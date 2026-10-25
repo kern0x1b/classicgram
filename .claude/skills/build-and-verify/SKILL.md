@@ -1,35 +1,44 @@
 ---
 name: build-and-verify
-description: Use when building this project with xmake and the Charon addon, setting up a new git worktree for it, reading a build failure, checking for duplicate method definitions after moving code between files, or running the layer/comment lint scripts. Covers what the build's binary checks refuse, and why a naive duplicate scan misses real duplicates.
+description: Use when building this project with revenant's xmake (`REVENANT_PATH`), setting up a new git worktree for it, reading a build failure, checking for duplicate method definitions after moving code between files, or running the layer/comment lint scripts. Covers what the build's binary checks refuse, and why a naive duplicate scan misses real duplicates.
 ---
 
 # Build and verify
 
 ## Building
 
-The build is xmake with the Charon addon, reading `xmake.lua`:
+The build is revenant's xmake reading `xmake.lua`. `REVENANT_PATH` must name a revenant checkout (the directory
+holding `toolchain/addon.lua` and `xmakew`); `xmake.lua` stops with a message when it does not. Run xmake through
+that checkout's `xmakew`, never a system xmake, which installs the addon globally. Pass `-P .` to every call from
+the project root: `xmakew` hands its arguments on unchanged, and without `-P` it builds revenant's own project.
 
 ```
-xmake f -p iphoneos -a armv7 -y        # once per checkout; inside a worktree add -P . to every call
-xmake -y                               # build/iphoneos/armv7/release/Telegram.app, plus the tweak and the daemon
-xmake build -y Telegram-harness        # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
-xmake deb -y                           # the .deb files; the app merged from armv7 and arm64
-xmake check                            # every check under scripts/, as declared in xmake.lua
+export REVENANT_PATH=/path/to/revenant
+"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y        # once per checkout and per worktree
+"$REVENANT_PATH/xmakew" build -P . -y                         # build/iphoneos/armv7/release/Telegram.app, plus the tweak and the daemon
+"$REVENANT_PATH/xmakew" build -P . -y Telegram-harness        # armv7 with the telegramdev:// debug harness: build/harness/Telegram.app
+"$REVENANT_PATH/xmakew" deb -P . -y                           # the .deb files; the app merged from armv7 and arm64
+"$REVENANT_PATH/xmakew" check -P .                            # every check under scripts/, as declared in xmake.lua
 ```
 
-Every dependency is a `package()` in `xmake.lua`, built into xmake's shared cache
-(`~/.xmake/packages`); the SDK, the armv7 linker, `ldid`, libc++ and apple-compat come from the
-addon at the tag `add_addons` names. Run every unattended xmake call with `-y` and stdin from
+The first configure can take LLVM, Swift and ld64 from revenant's releases with
+`REVENANT_PREBUILT=kern0x1b/revenant REVENANT_PREBUILT_ONLY=llvm,swift,ld64` set on the `f` call; without them LLVM
+is built from source, which takes hours (revenant's `docs/guides/getting-started.md`).
+
+Every dependency is a `package()` in `xmake.lua`, built into the package store of the pinned xmake
+(`XMAKE_GLOBALDIR`, which `xmakew` sets, shared by every worktree). The toolchain's own packages come from the
+checkout: `includes("@addon/revenant/apple-ios")` requires the iPhoneOS SDK (`iphoneos-sdk`), `ld64`, `ldid`, `llvm`
+and `firmware-tools`, and the packages in `xmake.lua` depend on `revenant@libcxx`, `revenant@openssl` and
+`revenant@apple-compat`. Run every unattended xmake call with `-y` and stdin from
 `/dev/null`: without `-y` it waits forever on a confirmation nobody answers. After a script change
 in a `package()`, raise its `revision` config, or the old build is reused.
 
-A build that exits 0 is one whose binary checks passed. The addon refuses, naming the file:
+A build that exits 0 is one whose binary checks passed. revenant refuses, naming the file:
 
 - an object or archive member recording a minimum iOS version other than the target's;
 - an import the device's own dyld cache does not export;
 - a rebased code pointer whose Thumb bit disagrees with the function it names;
 - a `__PAGEZERO` wrong for the architecture;
-- a bundled binary that loads a library the bundle carries from anywhere else;
 - a signature that does not carry a declared entitlement.
 
 There is no fixup step after the link any more; if one of these fails, the input is wrong.
@@ -65,10 +74,10 @@ next person opens the repository and sees the old tree.
 A `git worktree add` does not carry over untracked files. The one a build needs is
 `src/Resources/Config/tg_config.h`; `scripts/worktree-prepare.sh`, run from inside the new
 worktree, copies it from the main checkout and skips it if it is already there. Everything else a
-build uses lives in xmake's package cache (`~/.xmake/packages`), which every worktree on the machine
+build uses lives in the package store of the pinned xmake (`XMAKE_GLOBALDIR`), which every worktree on the machine
 shares, so a first build in a new worktree reuses what was already built instead of rebuilding it.
-A worktree sits inside the main checkout, which has its own `xmake.lua`, so every xmake call there
-takes `-P .`; the addon refuses otherwise.
+A worktree sits inside the main checkout, which has its own `xmake.lua`, so every call there takes `-P .`;
+revenant's `apple-ios` rule refuses otherwise.
 
 `src/Resources/Config/tg_config.h` is gitignored too and no worktree gets it from `git worktree
 add`; copy it in from the main checkout or the build stops at the first include of it.

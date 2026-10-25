@@ -116,13 +116,14 @@ alert on the lock screen.
 The tweak is the `TelegramSystemCall` target in the repository's `xmake.lua`:
 
 ```
-xmake build -y TelegramSystemCall   # the signed dylib and its filter plist
-xmake deb -y                        # among the packages, com.kern0x1b.telegramsystemcall_<version>_iphoneos-arm.deb
+"$REVENANT_PATH/xmakew" build -P . -y TelegramSystemCall   # the signed dylib and its filter plist
+"$REVENANT_PATH/xmakew" deb -P . -y                        # among the packages, com.kern0x1b.telegramsystemcall_<version>_iphoneos-arm.deb
 ```
 
-The SDK, the armv7 linker and `ldid` come from the Charon addon's packages.
+`REVENANT_PATH` names the revenant checkout that the build reads, as the repository README's Building section
+describes. The SDK (`iphoneos-sdk`), the armv7 linker (`ld64`) and `ldid` come from revenant's packages.
 
-The app half is already in the normal build - `xmake -y` at the repo root.
+The app half is already in the normal build - `"$REVENANT_PATH/xmakew" build -P . -y` at the repo root.
 **Both halves are needed.** An app without the tweak posts notifications nobody
 listens to and behaves exactly as before; a tweak without the app half never
 hears an incoming call.
