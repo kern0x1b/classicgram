@@ -1,8 +1,8 @@
 # Telegram Classic — house rules
 
 A Telegram client for hardware Telegram itself dropped: 32-bit armv7 iPhones and iPads on iOS 6.
-Objective-C against the iOS 6 SDK, built by xmake with the Charon addon from `xmake.lua`, TDLib
-reached at runtime through a `dlopen`ed `tdjson`.
+Objective-C against the iOS 6 SDK, built by xmake with the revenant toolchain that `REVENANT_PATH` names
+(see the Building section of `README.md`), TDLib reached at runtime through a `dlopen`ed `tdjson`.
 
 These rules bind anyone working in this repository, human or agent. They describe the project, not
 one person's setup. Keep device addresses, credentials, local paths and your own deploy loop in a
@@ -72,7 +72,7 @@ not a preference.
 
 ## Working rules
 
-- Build before claiming a change works: `xmake -y` has to finish with every one of its binary checks
+- Build before claiming a change works: `"$REVENANT_PATH/xmakew" build -P . -y` has to finish with every one of its binary checks
   passing, and the checks under `scripts/` have to stay green. Compiling is not verifying.
 - A screenshot that renders is not a screenshot that is correct. Compare the region you changed
   against the same region before the change, zoomed with nearest-neighbour — a smoothed zoom hides

@@ -6,15 +6,18 @@ review.
 
 ## Before you write code
 
-- Build once and run the tests: `xmake f -p iphoneos -a armv7 -y`, `xmake -y`, then
-  `xmake build -y host-tests && xmake run host-tests`. The build refuses a
+- Build once and run the tests, with revenant's `xmakew` and the `REVENANT_PATH` setup from the README's
+  Building section: `"$REVENANT_PATH/xmakew" f -P . -p iphoneos -a armv7 -y`, then
+  `"$REVENANT_PATH/xmakew" build -P . -y`, then `"$REVENANT_PATH/xmakew" build -P . -y host-tests` and
+  `"$REVENANT_PATH/xmakew" run -P . host-tests`. The build refuses a
   binary the device could not launch - a wrong minimum iOS version, a mismatched Thumb pointer, a
   missing entitlement - so a build that finishes is one the checks passed.
-- Install xmake, cmake and ninja (`brew install xmake cmake ninja`); `xmake.lua` names the Charon
-  addon at its tag and xmake fetches it on first use.
-- Install the hook: `xmake check --install-hook`. Before each commit it runs the checks whose files
-  are staged - the scripts under `scripts/`, declared in `xmake.lua` - and it refuses the same
-  things a reviewer would.
+- Install cmake and ninja (`brew install cmake ninja`), clone [revenant](https://github.com/kern0x1b/revenant),
+  and export `REVENANT_PATH` as that checkout. `xmake.lua` reads its toolchain from there and stops with a
+  message if the variable is unset.
+- Install the hook: `"$REVENANT_PATH/xmakew" check -P . --install-hook`. Before each commit it runs the checks
+  whose files are staged - the scripts under `scripts/`, declared in `xmake.lua` - and it refuses the same
+  things a reviewer would. The hook runs `xmake` from `PATH`, not `xmakew`, so it needs revenant's xmake on `PATH`.
 - Work on a branch in a worktree under `.claude/worktree/`, not in the main checkout. See
   [`.claude/skills/build-and-verify/SKILL.md`](.claude/skills/build-and-verify/SKILL.md) for the
   one file a fresh worktree needs before its first build.
