@@ -585,6 +585,12 @@ local function telegram_application(harness)
         "__darwin_check_fd_set_overflow is called by the SDK's own __darwin_check_fd_set inline, " ..
         "which compares its address with zero first; and __availability_version_check is reached " ..
         "only through compiler-rt's os_version_check, which looks the symbol up before calling it")
+    on_load(function (target)
+        local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
+        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
+        target:add("files", path.join(generated, "*.m"))
+        target:add("includedirs", generated)
+    end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
             raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run scripts/worktree-prepare.sh in a worktree")

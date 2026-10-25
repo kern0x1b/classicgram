@@ -116,6 +116,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "booster_page_merge/tg_booster_page_merge_tests.h"
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
+#import "td_models/tg_td_models_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
 #import "plain_emoji_text/tg_plain_emoji_text_tests.h"
@@ -1314,6 +1315,26 @@ int main(void) {
 				TGJoinedMemberPageMergeTestAppendsAndDeduplicates},
 			{"owned_set_page_merge_appends_and_deduplicates",
 				TGOwnedSetPageMergeTestAppendsAndDeduplicates},
+			{"td_models_decodes_a_text_message_into_typed_objects",
+				TGTDModelsTestDecodesATextMessageIntoTypedObjects},
+			{"td_models_keeps_an_unknown_variant_as_its_base_type",
+				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
+			{"td_models_refuses_a_mismatched_concrete_type",
+				TGTDModelsTestRefusesAMismatchedConcreteType},
+			{"td_models_reads_int64_from_a_string_without_loss",
+				TGTDModelsTestReadsInt64FromAStringWithoutLoss},
+			{"td_models_decodes_bytes_from_base64",
+				TGTDModelsTestDecodesBytesFromBase64},
+			{"td_models_encodes_a_function_request",
+				TGTDModelsTestEncodesAFunctionRequest},
+			{"td_models_encodes_nested_objects_and_arrays",
+				TGTDModelsTestEncodesNestedObjectsAndArrays},
+			{"td_models_round_trips_formatted_text",
+				TGTDModelsTestRoundTripsFormattedText},
+			{"td_models_decodes_an_update_and_an_error",
+				TGTDModelsTestDecodesAnUpdateAndAnError},
+			{"td_models_every_registered_type_decodes_from_its_bare_name",
+				TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",

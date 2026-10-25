@@ -21,6 +21,11 @@ while `1.0` is the release/package version.
 
 ## [Unreleased]
 
+- TDLib's schema is vendored in `tdlib/` pinned to the commit the library is built from, and
+  `tools/tdlib` generates typed Objective-C models, request classes and per-type `kind` enums from it at
+  build time, with a runtime in `src/Wire/TD` and host tests in `tests/td_models`. Nothing reads them yet;
+  the client migrates onto them one module at a time.
+
 Classicgram is developed continuously on `main`; there is no tagged release.
 The [feature table](README.md#feature-table) is the authoritative statement of
 what works. Notable recent changes:

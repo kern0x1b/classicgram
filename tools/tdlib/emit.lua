@@ -1,0 +1,333 @@
+import("model", {rootdir = os.scriptdir()})
+
+local SCALAR = {Int32 = "int32_t", Int53 = "int64_t", Int64 = "int64_t", Double = "double", Bool = "BOOL"}
+local BOXED = {Int32 = "NSNumber *", Int53 = "NSNumber *", Int64 = "NSNumber *", Double = "NSNumber *", Bool = "NSNumber *", String = "NSString *", Bytes = "NSData *"}
+
+local function field_model(m, field)
+    local info = model.parse_type(field.type)
+    local result = {
+        name = model.property_name(field.name),
+        json = field.name,
+        depth = info.depth,
+        kind = info.kind,
+        pointer = false
+    }
+    if info.kind == "Object" then
+        result.class = model.element_class(m, info.element)
+        assert(result.class, "no class for " .. info.element .. " in field " .. field.name)
+    end
+    local element_type
+    if info.kind == "Object" then
+        element_type = result.class .. " *"
+    else
+        element_type = BOXED[info.kind]
+    end
+    if info.depth == 0 then
+        if info.kind == "Object" then
+            result.type = element_type
+            result.pointer = true
+            result.nullable = true
+            result.attributes = "nonatomic, readonly, strong, nullable"
+        elseif info.kind == "String" or info.kind == "Bytes" then
+            result.type = element_type
+            result.pointer = true
+            result.attributes = "nonatomic, readonly, copy"
+        else
+            result.type = SCALAR[info.kind]
+            result.attributes = "nonatomic, readonly"
+        end
+    elseif info.depth == 1 then
+        result.type = "NSArray<" .. element_type .. "> *"
+        result.pointer = true
+        result.attributes = "nonatomic, readonly, copy"
+    elseif info.depth == 2 then
+        result.type = "NSArray<NSArray<" .. element_type .. "> *> *"
+        result.pointer = true
+        result.attributes = "nonatomic, readonly, copy"
+    else
+        error("vector nesting deeper than two in field " .. field.name)
+    end
+    return result
+end
+
+local function declaration(field)
+    local spacer = field.pointer and "" or " "
+    return string.format("@property (%s) %s%s%s;", field.attributes, field.type, spacer, field.name)
+end
+
+local function value_kind(field)
+    return "TDValueKind" .. field.kind
+end
+
+local function class_argument(field)
+    if field.class then
+        return "[" .. field.class .. " class]"
+    end
+    return "Nil"
+end
+
+local function read_expression(field)
+    if field.depth == 0 then
+        if field.kind == "Int32" then
+            return string.format('TDReadInt32(json, @"%s")', field.json)
+        elseif field.kind == "Int53" or field.kind == "Int64" then
+            return string.format('TDReadInt64(json, @"%s")', field.json)
+        elseif field.kind == "Object" then
+            return string.format('TDReadObject(json, @"%s", [%s class])', field.json, field.class)
+        else
+            return string.format('TDRead%s(json, @"%s")', field.kind, field.json)
+        end
+    end
+    local reader = field.depth == 1 and "TDReadArray" or "TDReadMatrix"
+    return string.format('%s(json, @"%s", %s, %s)', reader, field.json, value_kind(field), class_argument(field))
+end
+
+local function write_statement(field)
+    local ivar = "_" .. field.name
+    if field.depth == 0 then
+        if field.kind == "Object" then
+            return string.format('TDWriteObject(json, @"%s", %s);', field.json, ivar)
+        end
+        return string.format('TDWrite%s(json, @"%s", %s);', field.kind, field.json, ivar)
+    end
+    local writer = field.depth == 1 and "TDWriteArray" or "TDWriteMatrix"
+    return string.format('%s(json, @"%s", %s, %s);', writer, field.json, value_kind(field), ivar)
+end
+
+local function parameter_list(fields)
+    local parts = {}
+    for index, field in ipairs(fields) do
+        local label = index == 1 and ("initWith" .. model.capitalize(field.name)) or field.name
+        local nullability = field.nullable and "nullable " or ""
+        table.insert(parts, string.format("%s:(%s%s)%s", label, nullability, field.type, field.name))
+    end
+    return table.concat(parts, " ")
+end
+
+local function init_signature(fields)
+    if #fields == 0 then
+        return nil
+    end
+    return "- (instancetype)" .. parameter_list(fields)
+end
+
+local function assignment(field)
+    if field.kind == "Object" and field.depth == 0 then
+        return string.format("_%s = %s;", field.name, field.name)
+    end
+    if field.pointer then
+        return string.format("_%s = [%s copy];", field.name, field.name)
+    end
+    return string.format("_%s = %s;", field.name, field.name)
+end
+
+local function forward_declarations(fields, own)
+    local seen, list = {}, {}
+    for _, field in ipairs(fields) do
+        if field.class and field.class ~= own and not seen[field.class] then
+            seen[field.class] = true
+            table.insert(list, field.class)
+        end
+    end
+    table.sort(list)
+    return list
+end
+
+local function enum_member(base_name, item)
+    return base_name .. "Kind" .. model.capitalize(item.name)
+end
+
+function abstract_header(m, class_name, members)
+    local objc = m.class_class[class_name]
+    local lines = {"#import <Foundation/Foundation.h>", '#import "TDObject.h"', "", "NS_ASSUME_NONNULL_BEGIN", ""}
+    table.insert(lines, string.format("typedef NS_ENUM(NSInteger, %sKind) {", objc))
+    table.insert(lines, string.format("\t%sKindUnknown = 0,", objc))
+    for index, item in ipairs(members) do
+        table.insert(lines, string.format("\t%s%s", enum_member(objc, item), index < #members and "," or ""))
+    end
+    table.insert(lines, "};")
+    table.insert(lines, "")
+    table.insert(lines, string.format("@interface %s : TDObject", objc))
+    table.insert(lines, "")
+    table.insert(lines, string.format("@property (nonatomic, readonly) %sKind kind;", objc))
+    table.insert(lines, "")
+    table.insert(lines, "@end")
+    table.insert(lines, "")
+    table.insert(lines, "NS_ASSUME_NONNULL_END")
+    return table.concat(lines, "\n") .. "\n"
+end
+
+function abstract_implementation(m, class_name)
+    local objc = m.class_class[class_name]
+    local lines = {
+        string.format("@implementation %s", objc),
+        "",
+        "+ (BOOL)isAbstract {",
+        string.format("\treturn self == [%s class];", objc),
+        "}",
+        "",
+        string.format("- (%sKind)kind {", objc),
+        string.format("\treturn %sKindUnknown;", objc),
+        "}",
+        "",
+        "@end",
+        ""
+    }
+    return table.concat(lines, "\n")
+end
+
+local function object_fields(m, item)
+    local fields = {}
+    for _, field in ipairs(item.fields) do
+        table.insert(fields, field_model(m, field))
+    end
+    return fields
+end
+
+function header(m, item, is_function)
+    local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
+    local fields = object_fields(m, item)
+    local super, super_import
+    if is_function then
+        super, super_import = "TDFunction", "TDObject"
+    elseif m.abstract[item.result] then
+        super = m.class_class[item.result]
+        super_import = super
+    else
+        super, super_import = "TDObject", "TDObject"
+    end
+    local lines = {"#import <Foundation/Foundation.h>", string.format('#import "%s.h"', super_import), ""}
+    local forwards = forward_declarations(fields, objc)
+    for _, name in ipairs(forwards) do
+        table.insert(lines, "@class " .. name .. ";")
+    end
+    if #forwards > 0 then
+        table.insert(lines, "")
+    end
+    table.insert(lines, "NS_ASSUME_NONNULL_BEGIN")
+    table.insert(lines, "")
+    table.insert(lines, string.format("@interface %s : %s", objc, super))
+    table.insert(lines, "")
+    for _, field in ipairs(fields) do
+        table.insert(lines, declaration(field))
+    end
+    if #fields > 0 then
+        table.insert(lines, "")
+    end
+    local signature = init_signature(fields)
+    local encodes = is_function or m.encode[item.name]
+    if encodes and signature then
+        table.insert(lines, signature .. ";")
+        table.insert(lines, "")
+    end
+    table.insert(lines, "@end")
+    table.insert(lines, "")
+    table.insert(lines, "NS_ASSUME_NONNULL_END")
+    return table.concat(lines, "\n") .. "\n", fields
+end
+
+function implementation(m, item, is_function)
+    local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
+    local fields = object_fields(m, item)
+    local lines = {string.format("@implementation %s", objc), ""}
+    if not is_function and m.abstract[item.result] then
+        local base = m.class_class[item.result]
+        table.insert(lines, string.format("- (%sKind)kind {", base))
+        table.insert(lines, string.format("\treturn %s;", enum_member(base, item)))
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    if is_function then
+        table.insert(lines, "+ (Class)resultClass {")
+        table.insert(lines, string.format("\treturn [%s class];", model.element_class(m, model.parse_type(item.result).element)))
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    if not is_function and m.decode[item.name] then
+        table.insert(lines, "- (instancetype)initWithJSON:(NSDictionary *)json {")
+        table.insert(lines, "\tself = [super initWithJSON:json];")
+        if #fields > 0 then
+            table.insert(lines, "\tif (self) {")
+            for _, field in ipairs(fields) do
+                table.insert(lines, string.format("\t\t_%s = %s;", field.name, read_expression(field)))
+            end
+            table.insert(lines, "\t}")
+        end
+        table.insert(lines, "\treturn self;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    if is_function or m.encode[item.name] then
+        local signature = init_signature(fields)
+        if signature then
+            table.insert(lines, signature .. " {")
+            table.insert(lines, "\tself = [super init];")
+            table.insert(lines, "\tif (self) {")
+            for _, field in ipairs(fields) do
+                table.insert(lines, "\t\t" .. assignment(field))
+            end
+            table.insert(lines, "\t}")
+            table.insert(lines, "\treturn self;")
+            table.insert(lines, "}")
+            table.insert(lines, "")
+        end
+        table.insert(lines, "- (NSDictionary *)jsonRepresentation {")
+        table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
+        table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
+        for _, field in ipairs(fields) do
+            table.insert(lines, "\t" .. write_statement(field))
+        end
+        table.insert(lines, "\treturn json;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    table.insert(lines, "@end")
+    table.insert(lines, "")
+    return table.concat(lines, "\n"), fields
+end
+
+function registry(m, names)
+    local lines = {'#import "TDRegistry.h"', "#import <objc/runtime.h>", ""}
+    table.insert(lines, "static const char *const TDTypeTable[][2] = {")
+    for _, pair in ipairs(names) do
+        table.insert(lines, string.format('\t{"%s", "%s"},', pair[1], pair[2]))
+    end
+    table.insert(lines, "};")
+    table.insert(lines, "")
+    table.insert(lines, "Class TDClassForTypeName(NSString *typeName) {")
+    table.insert(lines, "\tstatic NSDictionary *table;")
+    table.insert(lines, "\tstatic dispatch_once_t once;")
+    table.insert(lines, "\tdispatch_once(&once, ^{")
+    table.insert(lines, "\t\tsize_t count = sizeof(TDTypeTable) / sizeof(TDTypeTable[0]);")
+    table.insert(lines, "\t\tNSMutableDictionary *built = [NSMutableDictionary dictionaryWithCapacity:count];")
+    table.insert(lines, "\t\tfor (size_t index = 0; index < count; index++) {")
+    table.insert(lines, "\t\t\tClass cls = objc_getClass(TDTypeTable[index][1]);")
+    table.insert(lines, "\t\t\tif (cls)")
+    table.insert(lines, "\t\t\t\tbuilt[@(TDTypeTable[index][0])] = cls;")
+    table.insert(lines, "\t\t}")
+    table.insert(lines, "\t\ttable = built;")
+    table.insert(lines, "\t});")
+    table.insert(lines, "\treturn table[typeName];")
+    table.insert(lines, "}")
+    table.insert(lines, "")
+    table.insert(lines, "NSArray<NSString *> *TDAllTypeNames(void) {")
+    table.insert(lines, "\tsize_t count = sizeof(TDTypeTable) / sizeof(TDTypeTable[0]);")
+    table.insert(lines, "\tNSMutableArray *names = [NSMutableArray arrayWithCapacity:count];")
+    table.insert(lines, "\tfor (size_t index = 0; index < count; index++)")
+    table.insert(lines, "\t\t[names addObject:@(TDTypeTable[index][0])];")
+    table.insert(lines, "\treturn names;")
+    table.insert(lines, "}")
+    return table.concat(lines, "\n") .. "\n"
+end
+
+function referenced_headers(fields, own)
+    local seen, list = {}, {}
+    for _, field in ipairs(fields) do
+        if field.class and field.class ~= own and not seen[field.class] then
+            seen[field.class] = true
+            table.insert(list, field.class)
+        end
+    end
+    table.sort(list)
+    return list
+end

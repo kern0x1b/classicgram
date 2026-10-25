@@ -132,6 +132,7 @@ local host_sources = {
     "../src/Screens/Settings/TGWallpaperRowText.m",
     "../src/Screens/Settings/TGWebBrowserExceptionURL.m",
     "../src/Wire/Types/*.m",
+    "../src/Wire/TD/*.m",
     "../src/Screens/Chat/Items/TGMessageItem.m",
     "../src/Screens/Chat/Items/TGMessageItemResolvedInputs.m",
     "../src/Screens/Chat/Items/TGMessageItemBuilder.m",
@@ -393,6 +394,7 @@ local host_tests = {
     "booster_page_merge/tg_booster_page_merge_tests.m",
     "joined_member_page_merge/tg_joined_member_page_merge_tests.m",
     "owned_set_page_merge/tg_owned_set_page_merge_tests.m",
+    "td_models/tg_td_models_tests.m",
     "preference_flags/tg_preference_flags_tests.m",
     "internal_link_username/tg_internal_link_username_tests.m",
     "plain_emoji_text/tg_plain_emoji_text_tests.m",
@@ -522,7 +524,8 @@ local host_includes = {
     "../src/Screens/Stories/Cells",
     "../src/Screens/Media",
     "../src/Screens/Settings",
-    "../src/Screens/Storage"
+    "../src/Screens/Storage",
+    "../src/Wire/TD"
 }
 
 target("host-tests")
@@ -541,6 +544,10 @@ target("host-tests")
     add_syslinks("c++", "z")
     add_tests("default")
     on_load(function (target)
+        local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
+        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
+        target:add("files", path.join(generated, "*.m"))
+        target:add("includedirs", generated)
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)

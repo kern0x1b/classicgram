@@ -33,6 +33,14 @@ a particular address, or a particular checkout path.
 Ids are `long long`. `file.id` is session-local: never persist it, never use it as a cache key.
 Only `remote.unique_id` survives a restart.
 
+## Generated TDLib models
+
+`src/Wire/TD` is the runtime for classes generated from `tdlib/td_api.tl` by `tools/tdlib` at build time
+(`tdlib/README.md`). New code reads TDLib answers and updates through those classes and sends requests as
+`TD` request objects; it does not index dictionaries by `@"@type"` or by field name. A `switch` over a
+generated `kind` has no `default`, so a variant TDLib adds shows up as a compiler warning. Never edit
+`tdlib/td_api.tl` by hand: `xmake lua tools/tdlib/update.lua <commit>` replaces it and its `PIN`.
+
 ## Where the look and the behaviour come from
 
 The look comes from Telegram for iOS as it shipped in 2013, the behaviour from the modern client,

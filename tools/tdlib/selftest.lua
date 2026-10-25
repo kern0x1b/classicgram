@@ -1,0 +1,109 @@
+import("schema", {rootdir = os.scriptdir()})
+import("model", {rootdir = os.scriptdir()})
+import("emit", {rootdir = os.scriptdir()})
+
+local SNIPPET = [[
+double ? = Double;
+string ? = String;
+
+int32 = Int32;
+int53 = Int53;
+int64 = Int64;
+bytes = Bytes;
+
+boolFalse = Bool;
+boolTrue = Bool;
+
+vector {t:Type} # [ t ] = Vector t;
+
+//@description An error @code Code @message Message
+error code:int32 message:string = Error;
+
+//@description Success
+ok = Ok;
+
+//@class Shape @description A shape
+
+//@description A circle @radius Radius @new_label Label @id Identifier @tags Tags
+shapeCircle radius:double new_label:string id:int64 tags:vector<string> = Shape;
+
+//@description A box @size Size @grid Grid
+shapeBox size:int32 grid:vector<vector<int32>> = Shape;
+
+//@description Holder @shape The shape; may be null
+holder shape:Shape = Holder;
+
+---functions---
+
+//@description Gets a holder @id Identifier
+getHolder id:int53 = Holder;
+
+//@description Draws a thing. Can be called only by bots
+drawBotThing = Ok;
+]]
+
+local function expect(condition, message)
+    assert(condition, message)
+end
+
+local function contains(text, part)
+    return text:find(part, 1, true) ~= nil
+end
+
+function main()
+    local parsed = schema.parse(SNIPPET)
+    expect(#parsed.classes.Shape == 2, "a class with two constructors must list both")
+    expect(parsed.by_name.holder.fields[1].type == "Shape", "a field must keep its TL type")
+    expect(parsed.by_name.shapeCircle.description == "A circle", "the description token must be read")
+    expect(parsed.class_docs.Shape == "A shape", "the class description must be read")
+    expect(#parsed.functions == 2, "both functions must parse")
+    expect(schema.bot_only(parsed.by_name.drawBotThing), "a bots-only description must be recognised")
+    expect(not schema.bot_only(parsed.by_name.getHolder), "an ordinary function must not be flagged")
+
+    expect(model.property_name("chat_id") == "chatId", "snake case must become camel case")
+    expect(model.property_name("id") == "identifier", "id must not become a bare id property")
+    expect(model.property_name("new_label") == "tdNewLabel", "a new-prefixed name must not follow the ownership convention")
+    expect(model.property_name("copy_title") == "tdCopyTitle", "a copy-prefixed name must not follow the ownership convention")
+    expect(model.property_name("default") == "defaultValue", "a C keyword must be renamed")
+    expect(model.property_name("description") == "descriptionValue", "an NSObject method name must be renamed")
+    expect(model.property_name("kind") == "kindValue", "the generated kind property must not be shadowed")
+    expect(model.property_name("newer") == "newer", "a word that merely starts with new must be kept")
+
+    local nested = model.parse_type("vector<vector<int32>>")
+    expect(nested.depth == 2 and nested.kind == "Int32", "nested vectors must be measured")
+    expect(model.parse_type("chat").kind == "Object", "a constructor type is an object")
+
+    local m = model.build(parsed)
+    expect(m.class_class.Shape == "TDShape" and m.abstract.Shape, "a class with several constructors is abstract")
+    expect(m.class_class.Holder == "TDHolder" and not m.abstract.Holder, "a class with one constructor is that constructor")
+    expect(m.ctor_class.shapeCircle == "TDShapeCircle", "a constructor maps to its own class")
+    expect(m.fn_class.getHolder == "TDGetHolder", "a function maps to a request class")
+
+    model.select_roots(m, {})
+    expect(#m.functions == 1, "bot-only functions are left out by default")
+    expect(m.decode.holder and m.decode.shapeCircle and m.decode.shapeBox and m.decode.error, "decoding must reach everything an answer contains")
+    expect(table.empty(m.encode),"a request with only scalar parameters encodes no other type")
+
+    local circle = parsed.by_name.shapeCircle
+    local header_text = emit.header(m, circle, false)
+    expect(contains(header_text, "@interface TDShapeCircle : TDShape"), "a variant must subclass its abstract type")
+    expect(contains(header_text, "@property (nonatomic, readonly) double radius;"), "a scalar property must be readonly")
+    expect(contains(header_text, "@property (nonatomic, readonly) int64_t identifier;"), "id must be exposed as identifier")
+    expect(contains(header_text, "@property (nonatomic, readonly, copy) NSArray<NSString *> *tags;"), "a vector must be a typed array")
+    local implementation_text = emit.implementation(m, circle, false)
+    expect(contains(implementation_text, 'TDReadDouble(json, @"radius")'), "a double must be read with its reader")
+    expect(contains(implementation_text, 'TDReadInt64(json, @"id")'), "an int64 must be read from the id key")
+    expect(contains(implementation_text, 'TDReadArray(json, @"tags", TDValueKindString, Nil)'), "an array must be read with its element kind")
+    expect(contains(implementation_text, "return TDShapeKindShapeCircle;"), "a variant must report its kind")
+    expect(not contains(implementation_text, "jsonRepresentation"), "a type that is only decoded must not encode")
+    local box_text = emit.implementation(m, parsed.by_name.shapeBox, false)
+    expect(contains(box_text, 'TDReadMatrix(json, @"grid", TDValueKindInt32, Nil)'), "a vector of vectors must be read as a matrix")
+    local holder_text = emit.header(m, parsed.by_name.holder, false)
+    expect(contains(holder_text, "@class TDShape;") and contains(holder_text, "@property (nonatomic, readonly, strong, nullable) TDShape *shape;"), "an object field is a nullable forward-declared property")
+    local base_text = emit.abstract_header(m, "Shape", {parsed.by_name.shapeBox, parsed.by_name.shapeCircle})
+    expect(contains(base_text, "TDShapeKindUnknown = 0,") and contains(base_text, "TDShapeKindShapeBox,"), "an abstract type must list every variant in its kind")
+    local registry_text = emit.registry(m, {{"holder", "TDHolder"}})
+    expect(contains(registry_text, '{"holder", "TDHolder"}'), "the registry must map a type name to its class")
+
+    print("tdlib generator self-test passed")
+end

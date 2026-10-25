@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_TD_MODELS_TESTS_H
+#define TG_HOST_TESTS_TD_MODELS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGTDModelsTestDecodesATextMessageIntoTypedObjects(void);
+TGTestOutcome TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType(void);
+TGTestOutcome TGTDModelsTestRefusesAMismatchedConcreteType(void);
+TGTestOutcome TGTDModelsTestReadsInt64FromAStringWithoutLoss(void);
+TGTestOutcome TGTDModelsTestDecodesBytesFromBase64(void);
+TGTestOutcome TGTDModelsTestEncodesAFunctionRequest(void);
+TGTestOutcome TGTDModelsTestEncodesNestedObjectsAndArrays(void);
+TGTestOutcome TGTDModelsTestRoundTripsFormattedText(void);
+TGTestOutcome TGTDModelsTestDecodesAnUpdateAndAnError(void);
+TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void);
+
+#endif
