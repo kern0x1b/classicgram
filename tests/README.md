@@ -14,15 +14,34 @@ xmake run host-tests
 
 ## Expect
 
-1160 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1438 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1160 test case(s), 3426 check(s), 0 failure(s)
+PASSED: 1438 test case(s), 9026 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
 inspects its output to decide pass/fail, only its exit code. `PASSED`/`FAILED` and the counts on
 that last line are for a human reading the log.
+
+## Flatten output must match the base commit
+
+`tools/flatten/equivalence.lua` checks that the Flatten helpers return exactly what a base commit
+returns, for every input the host cases do not reach. It reads the `MessageContent` variant names
+from `tdlib/td_api.tl`, generates a minimal message dictionary per variant (three seeded variants
+each) plus 1000 seeded mutants, and sends the same inputs to two binaries in one run: the old one
+linked from the base commit's copies of the changed `src/` files, the new one linked from the
+objects in the host object directory. Each input gets 21 probes (`tests/flatten_equivalence/`), and
+the run fails on any line that differs.
+
+```
+xmake lua tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv
+```
+
+Recompile the changed sources into the object directory first, under the same names the host build
+uses. A changed source with no object there (for example `src/TDLibClient/TGClient+MessageContent.m`,
+where `TGClient` is test-doubled on the host) is listed as not part of the host build and is not
+compared; check it with `-fsyntax-only` against the base commit instead.
 
 ## What it covers, and why these files
 
