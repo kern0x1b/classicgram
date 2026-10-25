@@ -1,5 +1,6 @@
 #import "TGFlattenMessageContent.h"
 #import "TGBase64.h"
+#import "TDMessageContent.h"
 
 static NSDictionary *TGFMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -101,60 +102,166 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 	NSDictionary *media = nil;
 	NSDictionary *mainFile = nil;
 
-	if ([kind isEqualToString:@"messagePhoto"]) {
-		NSArray *sizes = TGFMCArray(TGFMCDict(content[@"photo"])[@"sizes"]);
-		NSDictionary *largest = TGFMCDict([sizes lastObject]);
-		mainFile = TGFMCDict(largest[@"photo"]);
-		info[@"width"] = TGFMCNumber(largest[@"width"]);
-		info[@"height"] = TGFMCNumber(largest[@"height"]);
-		NSDictionary *smallest = TGFMCDict([sizes firstObject]);
-		info[@"thumbId"] = TGFMCFileId(smallest[@"photo"]);
-		media = TGFMCDict(content[@"photo"]);
-
-	} else if ([kind isEqualToString:@"messageVideo"]) {
-		media = TGFMCDict(content[@"video"]);
-		mainFile = TGFMCDict(media[@"video"]);
-
-	} else if ([kind isEqualToString:@"messageAnimation"]) {
-		media = TGFMCDict(content[@"animation"]);
-		mainFile = TGFMCDict(media[@"animation"]);
-
-	} else if ([kind isEqualToString:@"messageDocument"]) {
-		media = TGFMCDict(content[@"document"]);
-		mainFile = TGFMCDict(media[@"document"]);
-
-	} else if ([kind isEqualToString:@"messageAudio"]) {
-		media = TGFMCDict(content[@"audio"]);
-		mainFile = TGFMCDict(media[@"audio"]);
-		info[@"title"] = TGFMCString(media[@"title"]);
-		info[@"performer"] = TGFMCString(media[@"performer"]);
-		NSDictionary *cover = TGFMCDict(media[@"album_cover_thumbnail"]);
-		info[@"thumbId"] = TGFMCFileId(cover[@"file"]);
-
-	} else if ([kind isEqualToString:@"messageVoiceNote"]) {
-		media = TGFMCDict(content[@"voice_note"]);
-		mainFile = TGFMCDict(media[@"voice"]);
-		info[@"waveform"] = TGMCBase64(media[@"waveform"]);
-
-	} else if ([kind isEqualToString:@"messageVideoNote"]) {
-		media = TGFMCDict(content[@"video_note"]);
-		mainFile = TGFMCDict(media[@"video"]);
-		info[@"width"] = TGFMCNumber(media[@"length"]);
-		info[@"height"] = TGFMCNumber(media[@"length"]);
-
-	} else if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"]) {
-		BOOL isAnimatedEmoji = [kind isEqualToString:@"messageAnimatedEmoji"];
-		media = isAnimatedEmoji
-			? TGFMCDict(TGFMCDict(content[@"animated_emoji"])[@"sticker"])
-			: TGFMCDict(content[@"sticker"]);
-		mainFile = TGFMCDict(media[@"sticker"]);
-		info[@"title"] = isAnimatedEmoji
-			? TGFMCString(content[@"emoji"])
-			: TGFMCString(media[@"emoji"]);
-
-	} else {
-		return nil;
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
+	switch (contentKind) {
+		case TDMessageContentKindMessagePhoto: {
+			NSArray *sizes = TGFMCArray(TGFMCDict(content[@"photo"])[@"sizes"]);
+			NSDictionary *largest = TGFMCDict([sizes lastObject]);
+			mainFile = TGFMCDict(largest[@"photo"]);
+			info[@"width"] = TGFMCNumber(largest[@"width"]);
+			info[@"height"] = TGFMCNumber(largest[@"height"]);
+			NSDictionary *smallest = TGFMCDict([sizes firstObject]);
+			info[@"thumbId"] = TGFMCFileId(smallest[@"photo"]);
+			media = TGFMCDict(content[@"photo"]);
+			break;
+		}
+		case TDMessageContentKindMessageVideo: {
+			media = TGFMCDict(content[@"video"]);
+			mainFile = TGFMCDict(media[@"video"]);
+			break;
+		}
+		case TDMessageContentKindMessageAnimation: {
+			media = TGFMCDict(content[@"animation"]);
+			mainFile = TGFMCDict(media[@"animation"]);
+			break;
+		}
+		case TDMessageContentKindMessageDocument: {
+			media = TGFMCDict(content[@"document"]);
+			mainFile = TGFMCDict(media[@"document"]);
+			break;
+		}
+		case TDMessageContentKindMessageAudio: {
+			media = TGFMCDict(content[@"audio"]);
+			mainFile = TGFMCDict(media[@"audio"]);
+			info[@"title"] = TGFMCString(media[@"title"]);
+			info[@"performer"] = TGFMCString(media[@"performer"]);
+			NSDictionary *cover = TGFMCDict(media[@"album_cover_thumbnail"]);
+			info[@"thumbId"] = TGFMCFileId(cover[@"file"]);
+			break;
+		}
+		case TDMessageContentKindMessageVoiceNote: {
+			media = TGFMCDict(content[@"voice_note"]);
+			mainFile = TGFMCDict(media[@"voice"]);
+			info[@"waveform"] = TGMCBase64(media[@"waveform"]);
+			break;
+		}
+		case TDMessageContentKindMessageVideoNote: {
+			media = TGFMCDict(content[@"video_note"]);
+			mainFile = TGFMCDict(media[@"video"]);
+			info[@"width"] = TGFMCNumber(media[@"length"]);
+			info[@"height"] = TGFMCNumber(media[@"length"]);
+			break;
+		}
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageAnimatedEmoji: {
+			BOOL isAnimatedEmoji = contentKind == TDMessageContentKindMessageAnimatedEmoji;
+			media = isAnimatedEmoji
+				? TGFMCDict(TGFMCDict(content[@"animated_emoji"])[@"sticker"])
+				: TGFMCDict(content[@"sticker"]);
+			mainFile = TGFMCDict(media[@"sticker"]);
+			info[@"title"] = isAnimatedEmoji
+				? TGFMCString(content[@"emoji"])
+				: TGFMCString(media[@"emoji"]);
+			break;
+		}
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			return nil;
 	}
 
 	if (media) {

@@ -12,6 +12,7 @@
 #import "TGFlattenPayments.h"
 #import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
+#import "TDMessageContent.h"
 
 @implementation TGFlattenContext
 @end
@@ -75,21 +76,120 @@ static NSString *TGUnsupportedMessageTextValue(void) {
 }
 
 static BOOL TGDrawableMessageKind(NSString *ctype) {
-	static NSSet *drawable = nil;
-	if (!drawable)
-		drawable = [[NSSet alloc] initWithObjects:
-				@"messageText", @"messagePhoto", @"messageVideo", @"messageVideoNote",
-			@"messageAnimation", @"messageSticker", @"messageAnimatedEmoji",
-			@"messageDocument", @"messageVoiceNote", @"messageAudio",
-			@"messageContact", @"messageVenue", @"messageLocation",
-			@"messageLiveLocation", @"messagePoll", @"messageChecklist",
-			@"messageDice", @"messageGame", @"messageInvoice", @"messageStory",
-			@"messagePaidMedia", @"messageCall", @"messageGroupCall",
-			@"messageRichMessage",
-			@"messageExpiredPhoto", @"messageExpiredVideo",
-			@"messageExpiredVoiceNote", @"messageExpiredVideoNote",
-			@"messageUnsupported", nil];
-	return ctype.length && [drawable containsObject:ctype];
+	if (!ctype.length)
+		return NO;
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+	switch (contentKind) {
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageUnsupported:
+			return YES;
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
+	}
+	return NO;
 }
 
 static NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId) {
@@ -288,167 +388,468 @@ static NSString *TGServicePassportKinds(NSArray *types) {
 
 static NSString *TGServiceTopicLine(NSDictionary *content, NSString *ctype,
 	NSString *actor, BOOL named) {
-	if ([ctype isEqualToString:@"messageForumTopicCreated"])
-		return TGL(@"Notification.ForumTopicCreated", @"Topic created");
-	if ([ctype isEqualToString:@"messageForumTopicEdited"]) {
-		NSString *name = content[@"name"];
-		BOOL iconEdited = [content[@"edit_icon_custom_emoji_id"] boolValue];
-		if (name.length && iconEdited)
-			return named
-				? [NSString stringWithFormat:
-						  TGL(@"Notification.ForumTopicRenamedAndIconChangedAuthor",
-							  @"%@ changed the topic title to \"%@\" and changed the icon"),
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+	switch (contentKind) {
+		case TDMessageContentKindMessageForumTopicCreated:
+			return TGL(@"Notification.ForumTopicCreated", @"Topic created");
+		case TDMessageContentKindMessageForumTopicEdited: {
+			NSString *name = content[@"name"];
+			BOOL iconEdited = [content[@"edit_icon_custom_emoji_id"] boolValue];
+			if (name.length && iconEdited)
+				return named
+					? [NSString stringWithFormat:
+							  TGL(@"Notification.ForumTopicRenamedAndIconChangedAuthor",
+								  @"%@ changed the topic title to \"%@\" and changed the icon"),
+							  actor, name]
+					: [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamed",
+												@"Topic renamed to \"%@\""),
+						  name];
+			if (name.length)
+				return named
+					? [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamedAuthor",
+												@"%@ changed the topic title to \"%@\""),
 						  actor, name]
-				: [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamed",
-											@"Topic renamed to \"%@\""),
-					  name];
-		if (name.length)
-			return named
-				? [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamedAuthor",
-											@"%@ changed the topic title to \"%@\""),
-					  actor, name]
-				: [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamed",
-											@"Topic renamed to \"%@\""),
-					  name];
-		if (iconEdited)
-			return named
-				? [NSString stringWithFormat:
-						  TGL(@"Notification.ForumTopicIconOnlyChangedAuthor",
-							  @"%@ changed the topic icon"),
+					: [NSString stringWithFormat:TGL(@"Notification.ForumTopicRenamed",
+												@"Topic renamed to \"%@\""),
+						  name];
+			if (iconEdited)
+				return named
+					? [NSString stringWithFormat:
+							  TGL(@"Notification.ForumTopicIconOnlyChangedAuthor",
+								  @"%@ changed the topic icon"),
+							  actor]
+					: TGL(@"Notification.ForumTopicIconOnlyChanged", @"Topic icon changed");
+			return nil;
+		}
+		case TDMessageContentKindMessageForumTopicIsClosedToggled: {
+			BOOL closed = [content[@"is_closed"] boolValue];
+			if (named)
+				return closed
+					? [NSString stringWithFormat:TGL(@"Notification.ForumTopicClosedAuthor",
+												@"%@ closed topic"),
 						  actor]
-				: TGL(@"Notification.ForumTopicIconOnlyChanged", @"Topic icon changed");
-		return nil;
-	}
-	if ([ctype isEqualToString:@"messageForumTopicIsClosedToggled"]) {
-		BOOL closed = [content[@"is_closed"] boolValue];
-		if (named)
-			return closed
-				? [NSString stringWithFormat:TGL(@"Notification.ForumTopicClosedAuthor",
-											@"%@ closed topic"),
-					  actor]
-				: [NSString stringWithFormat:TGL(@"Notification.ForumTopicReopenedAuthor",
-											@"%@ reopened topic"),
-					  actor];
-		return closed ? TGL(@"Notification.ForumTopicClosed", @"Topic closed")
-					  : TGL(@"Notification.ForumTopicReopened", @"Topic reopened");
-	}
-	if ([ctype isEqualToString:@"messageForumTopicIsHiddenToggled"]) {
-		BOOL hidden = [content[@"is_hidden"] boolValue];
-		if (named)
-			return hidden
-				? [NSString stringWithFormat:TGL(@"Notification.ForumTopicHiddenAuthor",
-											@"%@ hid the topic"),
-					  actor]
-				: [NSString stringWithFormat:TGL(@"Notification.ForumTopicUnhiddenAuthor",
-											@"%@ unhid the topic"),
-					  actor];
-		return hidden ? TGL(@"Notification.ForumTopicHidden", @"Topic hidden")
-					  : TGL(@"Notification.ForumTopicUnhidden", @"Topic unhidden");
+					: [NSString stringWithFormat:TGL(@"Notification.ForumTopicReopenedAuthor",
+												@"%@ reopened topic"),
+						  actor];
+			return closed ? TGL(@"Notification.ForumTopicClosed", @"Topic closed")
+						  : TGL(@"Notification.ForumTopicReopened", @"Topic reopened");
+		}
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled: {
+			BOOL hidden = [content[@"is_hidden"] boolValue];
+			if (named)
+				return hidden
+					? [NSString stringWithFormat:TGL(@"Notification.ForumTopicHiddenAuthor",
+												@"%@ hid the topic"),
+						  actor]
+					: [NSString stringWithFormat:TGL(@"Notification.ForumTopicUnhiddenAuthor",
+												@"%@ unhid the topic"),
+						  actor];
+			return hidden ? TGL(@"Notification.ForumTopicHidden", @"Topic hidden")
+						  : TGL(@"Notification.ForumTopicUnhidden", @"Topic unhidden");
+		}
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
 	}
 	return nil;
 }
 
 static NSString *TGServiceGiftLine(TGFlattenContext *context, NSDictionary *content,
 	NSString *ctype, NSString *actor, BOOL mine) {
-	if ([ctype isEqualToString:@"messageGiftedPremium"]) {
-		NSString *length = TGServicePremiumLength(content);
-		return mine
-			? [NSString stringWithFormat:TGL(@"Notification.PremiumGift.SentYou",
-										@"You sent a gift for %@"),
-				  length]
-			: [NSString stringWithFormat:TGL(@"Notification.PremiumGift.Sent",
-										@"%@ sent you a gift for %@"),
-				  actor, length];
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+	switch (contentKind) {
+		case TDMessageContentKindMessageGiftedPremium: {
+			NSString *length = TGServicePremiumLength(content);
+			return mine
+				? [NSString stringWithFormat:TGL(@"Notification.PremiumGift.SentYou",
+											@"You sent a gift for %@"),
+					  length]
+				: [NSString stringWithFormat:TGL(@"Notification.PremiumGift.Sent",
+											@"%@ sent you a gift for %@"),
+					  actor, length];
+		}
+		case TDMessageContentKindMessagePremiumGiftCode: {
+			if ([content[@"is_from_giveaway"] boolValue])
+				return TGL(@"Notification.GiftLink", @"You received a gift");
+			NSString *length = TGServicePremiumLength(content);
+			return mine
+				? [NSString stringWithFormat:TGL(@"Notification.PremiumGift.SentYou",
+											@"You sent a gift for %@"),
+					  length]
+				: [NSString stringWithFormat:TGL(@"Notification.PremiumGift.Sent",
+											@"%@ sent you a gift for %@"),
+					  actor, length];
+		}
+		case TDMessageContentKindMessageGiftedStars: {
+			NSString *stars = TGServiceStars([content[@"star_count"] longLongValue]);
+			return mine
+				? [NSString stringWithFormat:TGL(@"Notification.StarsGift.SentYou",
+											@"You sent a gift for %@"),
+					  stars]
+				: [NSString stringWithFormat:TGL(@"Notification.StarsGift.Sent",
+											@"%@ sent you a gift for %@"),
+					  actor, stars];
+		}
+		case TDMessageContentKindMessageGiftedGrams: {
+			long long grams = [content[@"gram_amount"] longLongValue];
+			NSString *amount = [NSString stringWithFormat:@"%.2f TON", grams / 1000000000.0];
+			return mine
+				? [NSString stringWithFormat:TGL(@"Notification.GiftedTon.SentYou",
+											@"You sent a gift of %@"),
+					  amount]
+				: [NSString stringWithFormat:TGL(@"Notification.GiftedTon.Sent",
+											@"%@ sent you a gift of %@"),
+					  actor, amount];
+		}
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+			return TGL(@"Notification.StarsPrize", @"You received a gift");
+		case TDMessageContentKindMessageGift: {
+			NSString *sender = TGServiceSenderName(context, content[@"sender_id"]);
+			return mine
+				? [NSString stringWithFormat:TGL(@"Notification.Gift.SentYou",
+											@"You sent a gift to %@"),
+					  TGServiceSenderName(context, content[@"receiver_id"])]
+				: [NSString stringWithFormat:TGL(@"Notification.Gift.Sent",
+											@"%@ sent you a gift"),
+					  sender];
+		}
+		case TDMessageContentKindMessageUpgradedGift:
+			return mine
+				? TGL(@"Notification.StarsGift.UpgradeSelf",
+					  @"You turned a gift into a unique collectible")
+				: [NSString stringWithFormat:TGL(@"Notification.StarsGift.Upgrade",
+											@"%@ turned a gift into a unique collectible"),
+					  actor];
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+			return TGL(@"Notification.GiftUpgradeRefunded", @"The gift upgrade was refunded");
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
 	}
-	if ([ctype isEqualToString:@"messagePremiumGiftCode"]) {
-		if ([content[@"is_from_giveaway"] boolValue])
-			return TGL(@"Notification.GiftLink", @"You received a gift");
-		NSString *length = TGServicePremiumLength(content);
-		return mine
-			? [NSString stringWithFormat:TGL(@"Notification.PremiumGift.SentYou",
-										@"You sent a gift for %@"),
-				  length]
-			: [NSString stringWithFormat:TGL(@"Notification.PremiumGift.Sent",
-										@"%@ sent you a gift for %@"),
-				  actor, length];
-	}
-	if ([ctype isEqualToString:@"messageGiftedStars"]) {
-		NSString *stars = TGServiceStars([content[@"star_count"] longLongValue]);
-		return mine
-			? [NSString stringWithFormat:TGL(@"Notification.StarsGift.SentYou",
-										@"You sent a gift for %@"),
-				  stars]
-			: [NSString stringWithFormat:TGL(@"Notification.StarsGift.Sent",
-										@"%@ sent you a gift for %@"),
-				  actor, stars];
-	}
-	if ([ctype isEqualToString:@"messageGiftedGrams"]) {
-		long long grams = [content[@"gram_amount"] longLongValue];
-		NSString *amount = [NSString stringWithFormat:@"%.2f TON", grams / 1000000000.0];
-		return mine
-			? [NSString stringWithFormat:TGL(@"Notification.GiftedTon.SentYou",
-										@"You sent a gift of %@"),
-				  amount]
-			: [NSString stringWithFormat:TGL(@"Notification.GiftedTon.Sent",
-										@"%@ sent you a gift of %@"),
-				  actor, amount];
-	}
-	if ([ctype isEqualToString:@"messageGiveawayPrizeStars"])
-		return TGL(@"Notification.StarsPrize", @"You received a gift");
-	if ([ctype isEqualToString:@"messageGift"]) {
-		NSString *sender = TGServiceSenderName(context, content[@"sender_id"]);
-		return mine
-			? [NSString stringWithFormat:TGL(@"Notification.Gift.SentYou",
-										@"You sent a gift to %@"),
-				  TGServiceSenderName(context, content[@"receiver_id"])]
-			: [NSString stringWithFormat:TGL(@"Notification.Gift.Sent",
-										@"%@ sent you a gift"),
-				  sender];
-	}
-	if ([ctype isEqualToString:@"messageUpgradedGift"])
-		return mine
-			? TGL(@"Notification.StarsGift.UpgradeSelf",
-				  @"You turned a gift into a unique collectible")
-			: [NSString stringWithFormat:TGL(@"Notification.StarsGift.Upgrade",
-										@"%@ turned a gift into a unique collectible"),
-				  actor];
-	if ([ctype isEqualToString:@"messageRefundedUpgradedGift"])
-		return TGL(@"Notification.GiftUpgradeRefunded", @"The gift upgrade was refunded");
 	return nil;
 }
 
 NSString *TGPinnedDescriptorForContentKind(NSString *kind) {
-	if ([kind isEqualToString:@"messagePhoto"])
-		return TGL(@"Chat.PinnedDescriptor.Photo", @"a photo");
-	if ([kind isEqualToString:@"messageVideo"])
-		return TGL(@"Chat.PinnedDescriptor.Video", @"a video");
-	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGL(@"Chat.PinnedDescriptor.VideoMessage", @"a video message");
-	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Chat.PinnedDescriptor.VoiceMessage", @"a voice message");
-	if ([kind isEqualToString:@"messageAudio"])
-		return TGL(@"Chat.PinnedDescriptor.MusicFile", @"a music file");
-	if ([kind isEqualToString:@"messageDocument"])
-		return TGL(@"Chat.PinnedDescriptor.File", @"a file");
-	if ([kind isEqualToString:@"messageAnimation"])
-		return TGL(@"Chat.PinnedDescriptor.GIF", @"a GIF");
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"])
-		return TGL(@"Chat.PinnedDescriptor.Sticker", @"a sticker");
-	if ([kind isEqualToString:@"messageLocation"] ||
-		[kind isEqualToString:@"messageLiveLocation"] ||
-		[kind isEqualToString:@"messageVenue"])
-		return TGL(@"Chat.PinnedDescriptor.Map", @"a map");
-	if ([kind isEqualToString:@"messageContact"])
-		return TGL(@"Chat.PinnedDescriptor.Contact", @"a contact");
-	if ([kind isEqualToString:@"messageGame"])
-		return TGL(@"Chat.PinnedDescriptor.Game", @"a game");
-	if ([kind isEqualToString:@"messagePoll"])
-		return TGL(@"Chat.PinnedDescriptor.Poll", @"a poll");
-	if ([kind isEqualToString:@"messageChecklist"])
-		return TGL(@"Chat.PinnedDescriptor.Checklist", @"a checklist");
-	if ([kind isEqualToString:@"messageRichMessage"])
-		return TGL(@"Chat.PinnedDescriptor.Article", @"an article");
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
+	switch (contentKind) {
+		case TDMessageContentKindMessagePhoto:
+			return TGL(@"Chat.PinnedDescriptor.Photo", @"a photo");
+		case TDMessageContentKindMessageVideo:
+			return TGL(@"Chat.PinnedDescriptor.Video", @"a video");
+		case TDMessageContentKindMessageVideoNote:
+			return TGL(@"Chat.PinnedDescriptor.VideoMessage", @"a video message");
+		case TDMessageContentKindMessageVoiceNote:
+			return TGL(@"Chat.PinnedDescriptor.VoiceMessage", @"a voice message");
+		case TDMessageContentKindMessageAudio:
+			return TGL(@"Chat.PinnedDescriptor.MusicFile", @"a music file");
+		case TDMessageContentKindMessageDocument:
+			return TGL(@"Chat.PinnedDescriptor.File", @"a file");
+		case TDMessageContentKindMessageAnimation:
+			return TGL(@"Chat.PinnedDescriptor.GIF", @"a GIF");
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageAnimatedEmoji:
+			return TGL(@"Chat.PinnedDescriptor.Sticker", @"a sticker");
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageVenue:
+			return TGL(@"Chat.PinnedDescriptor.Map", @"a map");
+		case TDMessageContentKindMessageContact:
+			return TGL(@"Chat.PinnedDescriptor.Contact", @"a contact");
+		case TDMessageContentKindMessageGame:
+			return TGL(@"Chat.PinnedDescriptor.Game", @"a game");
+		case TDMessageContentKindMessagePoll:
+			return TGL(@"Chat.PinnedDescriptor.Poll", @"a poll");
+		case TDMessageContentKindMessageChecklist:
+			return TGL(@"Chat.PinnedDescriptor.Checklist", @"a checklist");
+		case TDMessageContentKindMessageRichMessage:
+			return TGL(@"Chat.PinnedDescriptor.Article", @"an article");
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
+	}
 	return nil;
 }
 
@@ -473,589 +874,695 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 	NSNumber *onlyForSelf = nil;
 	NSNumber *backgroundId = nil;
 
-	if ([ctype isEqualToString:@"messageBasicGroupChatCreate"] ||
-		[ctype isEqualToString:@"messageSupergroupChatCreate"]) {
-		NSString *title = content[@"title"];
-		if (isChannel)
-			line = TGL(@"Notification.CreatedChannel", @"Channel created");
-		else if (title.length && named)
-			line = [NSString stringWithFormat:TGL(@"Notification.CreatedChatWithTitle",
-										@"%@ created the group \"%@\""),
-				actor, title];
-		else if (named)
-			line = [NSString stringWithFormat:TGL(@"Notification.CreatedChat",
-										@"%@ created a group"),
-				actor];
-		else
-			line = TGL(@"Notification.CreatedGroup", @"Group created");
-
-	} else if ([ctype isEqualToString:@"messageChatChangeTitle"]) {
-		NSString *title = content[@"title"] ?: @"";
-		line = (named && !isChannel)
-			? [NSString stringWithFormat:TGL(@"Notification.ChangedGroupName",
-										@"%@ changed group name to \"%@\""),
-				  actor, title]
-			: [NSString stringWithFormat:TGL(@"Channel.MessageTitleUpdated",
-										@"Channel renamed to \"%@\" "),
-				  title];
-
-	} else if ([ctype isEqualToString:@"messageChatChangePhoto"]) {
-		NSDictionary *chatPhoto = [content[@"photo"] isKindOfClass:NSDictionary.class]
-			? content[@"photo"]
-			: nil;
-		BOOL animated = [chatPhoto[@"animation"] isKindOfClass:NSDictionary.class];
-		if (isChannel)
-			line = animated ? TGL(@"Channel.MessageVideoUpdated", @"Channel video updated")
-							: TGL(@"Channel.MessagePhotoUpdated", @"Channel photo updated");
-		else if (named)
-			line = animated
-				? [NSString stringWithFormat:TGL(@"Notification.ChangedGroupVideo",
-											@"%@ changed group video"),
-					  actor]
-				: [NSString stringWithFormat:TGL(@"Notification.ChangedGroupPhoto",
-											@"%@ changed group photo"),
-					  actor];
-		else
-			line = animated ? TGL(@"Group.MessageVideoUpdated", @"Group video updated")
-							: TGL(@"Group.MessagePhotoUpdated", @"Group photo updated");
-		photo = chatPhoto;
-
-	} else if ([ctype isEqualToString:@"messageChatDeletePhoto"]) {
-		if (isChannel)
-			line = TGL(@"Channel.MessagePhotoRemoved", @"Channel photo removed");
-		else if (named)
-			line = [NSString stringWithFormat:TGL(@"Notification.RemovedGroupPhoto",
-										@"%@ removed group photo"),
-				actor];
-		else
-			line = TGL(@"Group.MessagePhotoRemoved", @"Group photo removed");
-
-	} else if ([ctype isEqualToString:@"messageChatAddMembers"]) {
-		NSArray *added = content[@"member_user_ids"];
-		int64_t actorId = TGServiceSenderId(m[@"sender_id"]);
-		if (added.count == 1 && [added[0] longLongValue] == actorId)
-			line = isChannel
-				? [NSString stringWithFormat:TGL(@"Notification.JoinedChannel",
-											@"%@ joined the channel"),
-					  actor]
-				: [NSString stringWithFormat:TGL(@"Notification.JoinedChat",
-											@"%@ joined the group"),
-					  actor];
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.Invited",
-										@"%@ invited %@"),
-				actor, TGServiceUserList(context, added)];
-
-	} else if ([ctype isEqualToString:@"messageChatDeleteMember"]) {
-		int64_t goneId = [content[@"user_id"] longLongValue];
-		int64_t actorId = TGServiceSenderId(m[@"sender_id"]);
-		if (goneId == actorId)
-			line = isChannel
-				? [NSString stringWithFormat:TGL(@"Notification.LeftChannel",
-											@"%@ left the channel"),
-					  actor]
-				: [NSString stringWithFormat:TGL(@"Notification.LeftChat",
-											@"%@ left the group"),
-					  actor];
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.Kicked",
-										@"%@ removed %@"),
-				actor, TGServiceUserName(context, goneId)];
-
-	} else if ([ctype isEqualToString:@"messageChatJoinByLink"]) {
-		line = mine
-			? TGL(@"Notification.JoinedGroupByLinkYou",
-				  @"You joined the group via invite link")
-			: [NSString stringWithFormat:TGL(@"Notification.JoinedGroupByLink",
-										@"%@ joined the group via invite link"),
-				  actor];
-
-	} else if ([ctype isEqualToString:@"messageChatJoinByRequest"]) {
-		if (mine)
-			line = isChannel
-				? TGL(@"Notification.JoinedChannelByRequestYou",
-					  @"Your request to join the channel was approved")
-				: TGL(@"Notification.JoinedGroupByRequestYou",
-					  @"Your request to join the group was approved");
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.JoinedGroupByRequest",
-										@"%@ was accepted to the group chat"),
-				  actor];
-
-	} else if ([ctype isEqualToString:@"messageChatUpgradeTo"] ||
-		[ctype isEqualToString:@"messageChatUpgradeFrom"]) {
-		line = nil;
-
-	} else if ([ctype isEqualToString:@"messageChatOwnerLeft"]) {
-		NSString *heir = TGServiceUserName(context,
-			[content[@"new_owner_user_id"] longLongValue]);
-		line = [NSString stringWithFormat:
-				TGL(@"Notification.GroupCreatorChangePending",
-					@"%2$@ will become the new main admin in 7 days if %1$@ does not return."),
-			actor, heir];
-
-	} else if ([ctype isEqualToString:@"messageChatOwnerChanged"]) {
-		line = [NSString stringWithFormat:
-				TGL(@"Notification.GroupCreatorChangeApplied",
-					@"%@ has transferred ownership of the group to %@."),
-			actor,
-			TGServiceUserName(context, [content[@"new_owner_user_id"] longLongValue])];
-
-	} else if ([ctype isEqualToString:@"messageChatHasProtectedContentToggled"]) {
-		BOOL protectionOn = [content[@"new_has_protected_content"] boolValue];
-		if (protectionOn)
-			line = mine
-				? TGL(@"Notification.CopyProtection.EnabledYou",
-					  @"You disabled sharing in this chat")
-				: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Enabled",
-											@"%1$@ disabled sharing in this chat"),
-					  actor];
-		else
-			line = mine
-				? TGL(@"Notification.CopyProtection.DisabledYou",
-					  @"You enabled sharing in this chat")
-				: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Disabled",
-											@"%1$@ enabled sharing in this chat"),
-					  actor];
-
-	} else if ([ctype isEqualToString:@"messageChatHasProtectedContentDisableRequested"]) {
-		line = mine
-			? TGL(@"Notification.CopyProtection.RequestYou",
-				  @"You suggested enabling sharing in this chat")
-			: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Request",
-										@"%@ would like to enable sharing in this chat"),
-				  actor];
-
-	} else if ([ctype isEqualToString:@"messageChatAddedToCommunity"]) {
-		NSString *title = TGServiceTitleForChat(context,
-			[content[@"community_id"] longLongValue]);
-		if (title.length) {
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+	switch (contentKind) {
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageSupergroupChatCreate: {
+			NSString *title = content[@"title"];
 			if (isChannel)
-				line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedChannel",
-											@"The channel was added to %1$@ community"),
-					  title];
-			else if (mine)
-				line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedGroupYou",
-											@"You added this group to %1$@ community"),
-					  title];
+				line = TGL(@"Notification.CreatedChannel", @"Channel created");
+			else if (title.length && named)
+				line = [NSString stringWithFormat:TGL(@"Notification.CreatedChatWithTitle",
+											@"%@ created the group \"%@\""),
+					actor, title];
+			else if (named)
+				line = [NSString stringWithFormat:TGL(@"Notification.CreatedChat",
+											@"%@ created a group"),
+					actor];
 			else
-				line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedGroup",
-											@"%1$@ added this group to %2$@ community"),
-					  actor, title];
+				line = TGL(@"Notification.CreatedGroup", @"Group created");
+			break;
 		}
-
-	} else if ([ctype isEqualToString:@"messageChatRemovedFromCommunity"]) {
-		if (isChannel)
-			line = TGL(@"Notification.CommunityRemovedChannel",
-				@"The channel was removed from a community");
-		else
-			line = mine
-				? TGL(@"Notification.CommunityRemovedGroupYou",
-					  @"You removed this group from a community")
-				: [NSString stringWithFormat:TGL(@"Notification.CommunityRemovedGroup",
-											@"%1$@ removed this group from a community"),
-					  actor];
-
-	} else if ([ctype isEqualToString:@"messagePinMessage"]) {
-		line = [NSString stringWithFormat:TGL(@"Message.PinnedGenericMessage",
-									@"%@ pinned a message"),
-			actor];
-		NSNumber *target = content[@"message_id"];
-		if ([target isKindOfClass:NSNumber.class] && [target longLongValue])
-			pinnedId = target;
-
-	} else if ([ctype isEqualToString:@"messageScreenshotTaken"]) {
-		if (isSecretChat && context.secretServiceText)
-			line = context.secretServiceText(m);
-		if (!line.length)
-			line = mine
-				? TGL(@"Notification.SecretChatMessageScreenshotSelf",
-					  @"You took a screenshot!")
-				: [NSString stringWithFormat:TGL(@"Notification.SecretChatMessageScreenshot",
-											@"%@ took a screenshot!"),
-					  actor];
-
-	} else if ([ctype isEqualToString:@"messageChatSetTheme"]) {
-		NSString *theme = content[@"theme_name"];
-		if (!theme.length)
-			line = mine
-				? TGL(@"Notification.YouDisabledTheme", @"You disabled chat theme")
-				: [NSString stringWithFormat:TGL(@"Notification.DisabledTheme",
-											@"%@ disabled chat theme"),
-					  actor];
-		else
-			line = mine
-				? [NSString stringWithFormat:TGL(@"Notification.YouChangedTheme",
-											@"You changed chat theme to %@"),
-					  theme]
-				: [NSString stringWithFormat:TGL(@"Notification.ChangedTheme",
-											@"%@ changed chat theme to %@"),
-					  actor, theme];
-
-	} else if ([ctype isEqualToString:@"messageChatSetBackground"]) {
-		if (isChannel)
-			line = TGL(@"Notification.ChannelChangedWallpaper", @"Channel set a new wallpaper");
-		else if (mine)
-			line = TGL(@"Notification.YouChangedWallpaper",
-				@"You set a new wallpaper for this chat");
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.ChangedWallpaper",
-										@"%@ set a new wallpaper for this chat"),
-				actor];
-		NSNumber *oldBackground = content[@"old_background_message_id"];
-		if ([oldBackground isKindOfClass:NSNumber.class] && [oldBackground longLongValue])
-			oldBackgroundMessageId = oldBackground;
-		onlyForSelf = @([content[@"only_for_self"] boolValue]);
-		NSDictionary *chatBackground = [content[@"background"] isKindOfClass:NSDictionary.class]
-			? content[@"background"]
-			: nil;
-		NSDictionary *newBackground = [chatBackground[@"background"] isKindOfClass:NSDictionary.class]
-			? chatBackground[@"background"]
-			: nil;
-		if ([newBackground[@"id"] isKindOfClass:NSNumber.class])
-			backgroundId = newBackground[@"id"];
-
-	} else if ([ctype isEqualToString:@"messageChatSetMessageAutoDeleteTime"]) {
-		if (isSecretChat && context.secretServiceText)
-			line = context.secretServiceText(m);
-		NSInteger seconds = [content[@"message_auto_delete_time"] integerValue];
-		int64_t fromUser = [content[@"from_user_id"] longLongValue];
-		if (!line.length && isChannel) {
-			line = seconds > 0
-				? [NSString stringWithFormat:
-						  TGL(@"Conversation.AutoremoveTimerSetChannel",
-							  @"Messages in this channel will be automatically deleted after %@"),
-					  TGServiceTimeWords(seconds)]
-				: TGL(@"Conversation.AutoremoveTimerRemovedChannel",
-					  @"Messages in this channel will no longer be automatically deleted");
-		} else if (!line.length && seconds > 0) {
-			line = mine
-				? [NSString stringWithFormat:
-						  TGL(@"Conversation.AutoremoveTimerSetUserYou",
-							  @"You set messages to automatically delete after %@"),
-					  TGServiceTimeWords(seconds)]
-				: [NSString stringWithFormat:
-						  TGL(@"Conversation.AutoremoveTimerSetUser",
-							  @"%@ set messages to automatically delete after %@"),
-					  fromUser ? TGServiceUserName(context, fromUser) : actor,
-					  TGServiceTimeWords(seconds)];
-		} else if (!line.length) {
-			line = mine
-				? TGL(@"Conversation.AutoremoveTimerRemovedUserYou",
-					  @"You disabled the auto-delete timer")
-				: [NSString stringWithFormat:
-						  TGL(@"Conversation.AutoremoveTimerRemovedUser",
-							  @"%@ disabled the auto-delete timer"),
-					  fromUser ? TGServiceUserName(context, fromUser) : actor];
+		case TDMessageContentKindMessageChatChangeTitle: {
+			NSString *title = content[@"title"] ?: @"";
+			line = (named && !isChannel)
+				? [NSString stringWithFormat:TGL(@"Notification.ChangedGroupName",
+											@"%@ changed group name to \"%@\""),
+					  actor, title]
+				: [NSString stringWithFormat:TGL(@"Channel.MessageTitleUpdated",
+											@"Channel renamed to \"%@\" "),
+					  title];
+			break;
 		}
-
-	} else if ([ctype isEqualToString:@"messageChatBoost"]) {
-		NSInteger boosts = [content[@"boost_count"] integerValue];
-		if (boosts > 1) {
-			NSString *timesStr = TGLPlural(@"Notification.Boost.Times", boosts,
-				@"%ld time", @"%ld times");
-			line = mine
-				? [NSString stringWithFormat:TGL(@"Notification.Boost.MultipleYou",
-											@"You boosted the group %@"),
-					  timesStr]
-				: [NSString stringWithFormat:TGL(@"Notification.Boost.Multiple",
-											@"%@ boosted the group %@"),
-					  actor, timesStr];
-		} else
-			line = mine
-				? TGL(@"Notification.Boost.SingleYou", @"You boosted the group")
-				: [NSString stringWithFormat:TGL(@"Notification.Boost.Single",
-											@"%@ boosted the group"),
-					  actor];
-
-	} else if ([ctype isEqualToString:@"messageVideoChatStarted"]) {
-		line = isChannel
-			? TGL(@"Notification.LiveStreamStarted", @"Live stream started")
-			: (named
-					  ? [NSString stringWithFormat:TGL(@"Notification.VoiceChatStarted",
-												  @"%@ started a voice chat"),
-							actor]
-					  : TGL(@"Notification.VoiceChatStartedChannel", @"Voice chat started"));
-
-	} else if ([ctype isEqualToString:@"messageVideoChatEnded"]) {
-		NSString *length = TGServiceClockLength(
-			[content[@"duration"] integerValue]);
-		if (isChannel)
-			line = [NSString stringWithFormat:TGL(@"Notification.LiveStreamEnded",
-										@"Live stream ended (%@)"),
-				length];
-		else if (named)
-			line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatEndedGroup",
-										@"%@ ended the voice chat (%@)"),
-				actor, length];
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatEnded",
-										@"Voice chat ended (%@)"),
-				length];
-
-	} else if ([ctype isEqualToString:@"messageVideoChatScheduled"]) {
-		NSString *when = TGServiceDateWords(
-			[content[@"start_date"] doubleValue]);
-		if (isChannel)
-			line = [NSString stringWithFormat:TGL(@"Notification.LiveStreamScheduled",
-										@"Live stream scheduled for %@"),
-				when];
-		else if (named)
-			line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatScheduled",
-										@"%@ scheduled a voice chat for %@"),
-				actor, when];
-		else
-			line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatScheduledChannel",
-										@"Voice chat scheduled for %@"),
-				when];
-
-	} else if ([ctype isEqualToString:@"messageInviteVideoChatParticipants"]) {
-		NSArray *invited = content[@"user_ids"];
-		BOOL invitedMe = NO;
-		for (NSNumber *uid in invited)
-			if ([uid longLongValue] == context.myUserId)
-				invitedMe = YES;
-		line = invitedMe
-			? [NSString stringWithFormat:TGL(@"Notification.VoiceChatInvitationForYou",
-										@"%@ invited you to the voice chat"),
-				  actor]
-			: [NSString stringWithFormat:TGL(@"Notification.VoiceChatInvitation",
-										@"%@ invited %@ to the voice chat"),
-				  actor, TGServiceUserList(context, invited)];
-
-	} else if ([ctype isEqualToString:@"messageContactRegistered"]) {
-		line = [NSString stringWithFormat:TGL(@"Notification.Joined", @"%@ joined Telegram"),
-			actor];
-
-	} else if ([ctype isEqualToString:@"messageCustomServiceAction"]) {
-		line = content[@"text"];
-
-	} else if ([ctype isEqualToString:@"messageGameScore"]) {
-		NSInteger score = [content[@"score"] integerValue];
-		line = mine
-			? [NSString stringWithFormat:TGL(@"Notification.GameScoreYou", @"You scored %ld"),
-				  (long)score]
-			: [NSString stringWithFormat:TGL(@"Notification.GameScore", @"%@ scored %ld"),
-				  actor, (long)score];
-
-	} else if ([ctype isEqualToString:@"messageManagedBotCreated"]) {
-		line = [NSString stringWithFormat:TGL(@"Notification.ManagedBotCreated",
-									@"%@ was added as a business bot"),
-			TGServiceUserName(context, [content[@"bot_user_id"] longLongValue])];
-
-	} else if ([ctype isEqualToString:@"messagePaymentSuccessful"] ||
-		[ctype isEqualToString:@"messagePaymentSuccessfulBot"]) {
-		NSString *amount = TGServiceAmount(content[@"currency"],
-			[content[@"total_amount"] longLongValue]);
-		NSString *who = [ctype isEqualToString:@"messagePaymentSuccessful"]
-			? (TGServiceTitleForChat(context, [content[@"invoice_chat_id"] longLongValue])
-					  ?: actor)
-			: actor;
-		line = [NSString stringWithFormat:
-				TGL(@"Notification.PaymentSentNoTitle",
-					@"You have just successfully transferred %@ to %@"),
-			amount, who];
-
-	} else if ([ctype isEqualToString:@"messagePaymentRefunded"]) {
-		line = [NSString stringWithFormat:TGL(@"Notification.PaidMessageRefund",
-									@"%@ refunded you %@"),
-			TGServiceSenderName(context, content[@"owner_id"]),
-			TGServiceAmount(content[@"currency"],
-				[content[@"total_amount"] longLongValue])];
-
-	} else if ([ctype isEqualToString:@"messagePaidMessagesRefunded"]) {
-		line = [NSString stringWithFormat:TGL(@"Notification.PaidMessageRefund",
-									@"%@ refunded you %@"),
-			actor, TGServiceStars([content[@"star_count"] longLongValue])];
-
-	} else if ([ctype isEqualToString:@"messagePaidMessagePriceChanged"]) {
-		long long price = [content[@"paid_message_star_count"] longLongValue];
-		line = mine
-			? [NSString stringWithFormat:TGL(@"Notification.PaidMessagePriceChangedYou",
-										@"You changed price to %1$@ per message"),
-				  TGServiceStars(price)]
-			: [NSString stringWithFormat:TGL(@"Notification.PaidMessagePriceChanged",
-										@"%1$@ changed price to %2$@ per message"),
-				  actor, TGServiceStars(price)];
-
-	} else if ([ctype isEqualToString:@"messageDirectMessagePriceChanged"]) {
-		if (![content[@"is_enabled"] boolValue])
-			line = [NSString stringWithFormat:TGL(@"Notification.ChannelMessageDisabled",
-										@"%@ no longer accepts private messages"),
-				actor];
-		else {
-			long long price = [content[@"paid_message_star_count"] longLongValue];
-			if (price > 0) {
-				NSString *format = TGLPlural(@"Notification.ChannelMessagePriceChangedAndEnabledChannelMessage",
-					(NSInteger)price, @"{name} now accepts private messages for %d star",
-					@"{name} now accepts private messages for %d stars");
-				line = [format stringByReplacingOccurrencesOfString:@"{name}"
-									withString:actor];
-			} else
-				line = [NSString stringWithFormat:
-						  TGL(@"Notification.ChannelMessagePriceZeroChangedAndEnabledChannelMessage",
-							  @"%@ now accepts private messages"),
-					  actor];
-		}
-
-	} else if ([ctype isEqualToString:@"messageGiveawayCreated"]) {
-		long long stars = [content[@"star_count"] longLongValue];
-		if (stars > 0)
-			line = isChannel
-				? [NSString stringWithFormat:
-						  TGL(@"Notification.GiveawayStartedStars",
-							  @"%1$@ just started a giveaway of %2$@ Telegram Stars for its followers."
-							   "for its followers."),
-						  actor, @(stars)]
-				: [NSString stringWithFormat:
-						  TGL(@"Notification.GiveawayStartedStarsGroup",
-							  @"%1$@ just started a giveaway of %2$@ Telegram Stars for its members."
-							   "for its members."),
-						  actor, @(stars)];
-		else
-			line = isChannel
-				? [NSString stringWithFormat:
-						  TGL(@"Notification.GiveawayStarted",
-							  @"%@ just started a giveaway of Telegram Premium subscriptions for its followers."
-							   "for its followers."),
+		case TDMessageContentKindMessageChatChangePhoto: {
+			NSDictionary *chatPhoto = [content[@"photo"] isKindOfClass:NSDictionary.class]
+				? content[@"photo"]
+				: nil;
+			BOOL animated = [chatPhoto[@"animation"] isKindOfClass:NSDictionary.class];
+			if (isChannel)
+				line = animated ? TGL(@"Channel.MessageVideoUpdated", @"Channel video updated")
+								: TGL(@"Channel.MessagePhotoUpdated", @"Channel photo updated");
+			else if (named)
+				line = animated
+					? [NSString stringWithFormat:TGL(@"Notification.ChangedGroupVideo",
+												@"%@ changed group video"),
 						  actor]
-				: [NSString stringWithFormat:
-						  TGL(@"Notification.GiveawayStartedGroup",
-							  @"%@ just started a giveaway of Telegram Premium subscriptions for its members."
-							   "for its members."),
+					: [NSString stringWithFormat:TGL(@"Notification.ChangedGroupPhoto",
+												@"%@ changed group photo"),
 						  actor];
-
-	} else if ([ctype isEqualToString:@"messageGiveawayCompleted"]) {
-		NSInteger winners = [content[@"winner_count"] integerValue];
-		NSInteger unclaimed = [content[@"unclaimed_prize_count"] integerValue];
-		if (winners < 1)
-			line = TGL(@"Notification.GiveawayCompletedNoWinners",
-				@"Due to the giveaway terms, no winners could be selected.");
-		else if (unclaimed > 0)
+			else
+				line = animated ? TGL(@"Group.MessageVideoUpdated", @"Group video updated")
+								: TGL(@"Group.MessagePhotoUpdated", @"Group photo updated");
+			photo = chatPhoto;
+			break;
+		}
+		case TDMessageContentKindMessageChatDeletePhoto: {
+			if (isChannel)
+				line = TGL(@"Channel.MessagePhotoRemoved", @"Channel photo removed");
+			else if (named)
+				line = [NSString stringWithFormat:TGL(@"Notification.RemovedGroupPhoto",
+											@"%@ removed group photo"),
+					actor];
+			else
+				line = TGL(@"Group.MessagePhotoRemoved", @"Group photo removed");
+			break;
+		}
+		case TDMessageContentKindMessageChatAddMembers: {
+			NSArray *added = content[@"member_user_ids"];
+			int64_t actorId = TGServiceSenderId(m[@"sender_id"]);
+			if (added.count == 1 && [added[0] longLongValue] == actorId)
+				line = isChannel
+					? [NSString stringWithFormat:TGL(@"Notification.JoinedChannel",
+												@"%@ joined the channel"),
+						  actor]
+					: [NSString stringWithFormat:TGL(@"Notification.JoinedChat",
+												@"%@ joined the group"),
+						  actor];
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.Invited",
+											@"%@ invited %@"),
+					actor, TGServiceUserList(context, added)];
+			break;
+		}
+		case TDMessageContentKindMessageChatDeleteMember: {
+			int64_t goneId = [content[@"user_id"] longLongValue];
+			int64_t actorId = TGServiceSenderId(m[@"sender_id"]);
+			if (goneId == actorId)
+				line = isChannel
+					? [NSString stringWithFormat:TGL(@"Notification.LeftChannel",
+												@"%@ left the channel"),
+						  actor]
+					: [NSString stringWithFormat:TGL(@"Notification.LeftChat",
+												@"%@ left the group"),
+						  actor];
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.Kicked",
+											@"%@ removed %@"),
+					actor, TGServiceUserName(context, goneId)];
+			break;
+		}
+		case TDMessageContentKindMessageChatJoinByLink: {
+			line = mine
+				? TGL(@"Notification.JoinedGroupByLinkYou",
+					  @"You joined the group via invite link")
+				: [NSString stringWithFormat:TGL(@"Notification.JoinedGroupByLink",
+											@"%@ joined the group via invite link"),
+					  actor];
+			break;
+		}
+		case TDMessageContentKindMessageChatJoinByRequest: {
+			if (mine)
+				line = isChannel
+					? TGL(@"Notification.JoinedChannelByRequestYou",
+						  @"Your request to join the channel was approved")
+					: TGL(@"Notification.JoinedGroupByRequestYou",
+						  @"Your request to join the group was approved");
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.JoinedGroupByRequest",
+											@"%@ was accepted to the group chat"),
+					  actor];
+			break;
+		}
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChatUpgradeFrom: {
+			line = nil;
+			break;
+		}
+		case TDMessageContentKindMessageChatOwnerLeft: {
+			NSString *heir = TGServiceUserName(context,
+				[content[@"new_owner_user_id"] longLongValue]);
 			line = [NSString stringWithFormat:
-					TGL(@"Notification.GiveawayCompletedPartial",
-						@"%@ of the giveaway were selected, %ld prizes went unclaimed."),
-				TGServiceCountedWord(winners, @"winner"), (long)unclaimed];
-		else
+					TGL(@"Notification.GroupCreatorChangePending",
+						@"%2$@ will become the new main admin in 7 days if %1$@ does not return."),
+				actor, heir];
+			break;
+		}
+		case TDMessageContentKindMessageChatOwnerChanged: {
 			line = [NSString stringWithFormat:
-					TGL(@"Notification.GiveawayCompletedAllClaimed",
-						@"%@ of the giveaway were randomly selected by Telegram."),
-				TGServiceCountedWord(winners, @"winner")];
-
-	} else if ([ctype isEqualToString:@"messageProximityAlertTriggered"]) {
-		NSInteger metres = [content[@"distance"] integerValue];
-		NSString *span = metres >= 1000
-			? [NSString stringWithFormat:@"%.1f km", metres / 1000.0]
-			: [NSString stringWithFormat:@"%ld m", (long)metres];
-		line = [NSString stringWithFormat:TGL(@"Notification.ProximityReached",
-									@"%@ is now within %@ from %@"),
-			TGServiceSenderName(context, content[@"traveler_id"]), span,
-			TGServiceSenderName(context, content[@"watcher_id"])];
-
-	} else if ([ctype isEqualToString:@"messageSuggestProfilePhoto"]) {
-		line = TGL(@"Notification.SuggestedProfilePhoto", @"Suggested Profile Photo");
-		photo = [content[@"photo"] isKindOfClass:NSDictionary.class]
-			? content[@"photo"]
-			: nil;
-
-	} else if ([ctype isEqualToString:@"messageSuggestBirthdate"]) {
-		line = TGL(@"Notification.SuggestBirthdate", @"Suggested Date of Birth");
-
-	} else if ([ctype isEqualToString:@"messagePassportDataSent"]) {
-		NSString *recipient = TGServiceTitleForChat(context,
-			[m[@"chat_id"] longLongValue]) ?: actor;
-		line = [NSString stringWithFormat:TGL(@"Notification.PassportValuesSentMessage",
-									@"%1$@ received the following documents: %2$@"),
-			recipient, TGServicePassportKinds(content[@"types"])];
-
-	} else if ([ctype isEqualToString:@"messagePassportDataReceived"]) {
-		line = nil;
-
-	} else if ([ctype isEqualToString:@"messagePollOptionAdded"] ||
-		[ctype isEqualToString:@"messagePollOptionDeleted"]) {
-		NSString *option = content[@"text"][@"text"] ?: content[@"text"];
-		BOOL added = [ctype isEqualToString:@"messagePollOptionAdded"];
-		if ([option isKindOfClass:NSString.class] && [option length])
-			line = added
-				? [NSString stringWithFormat:TGL(@"Notification.PollAddedOption",
-											@"%@ added the poll option \"%@\""),
-					  actor, option]
-				: [NSString stringWithFormat:TGL(@"Notification.PollDeletedOption",
-											@"%@ removed the poll option \"%@\""),
-					  actor, option];
-
-	} else if ([ctype isEqualToString:@"messageChecklistTasksDone"]) {
-		NSInteger done = [content[@"marked_as_done_task_ids"] count];
-		NSInteger undone = [content[@"marked_as_not_done_task_ids"] count];
-		if (done)
-			line = [NSString stringWithFormat:TGL(@"Notification.TodoMultipleCompleted",
-										@"%@ marked %@ as done."),
-				actor, TGServiceCountedWord(done, @"task")];
-		else if (undone)
-			line = [NSString stringWithFormat:TGL(@"Notification.TodoMultipleIncompleted",
-										@"%@ marked %@ as undone."),
-				actor, TGServiceCountedWord(undone, @"task")];
-
-	} else if ([ctype isEqualToString:@"messageChecklistTasksAdded"]) {
-		line = [NSString stringWithFormat:TGL(@"Notification.ChecklistTasksAdded",
-									@"%@ added %@ to the checklist"),
-			actor, TGServiceCountedWord([content[@"tasks"] count], @"task")];
-
-	} else if ([ctype isEqualToString:@"messageSuggestedPostApproved"]) {
-		line = mine ? TGL(@"Chat.PostApproval.Status.UserApproved", @"Your message was approved")
-					: TGL(@"Chat.PostApproval.Status.AdminApproved", @"The message was approved");
-
-	} else if ([ctype isEqualToString:@"messageSuggestedPostDeclined"]) {
-		NSString *declineComment = [content[@"comment"] isKindOfClass:NSString.class]
-			? content[@"comment"]
-			: @"";
-		NSString *declineBase = mine ? TGL(@"Chat.PostApproval.Status.UserRejected", @"Your message was rejected")
-									  : TGL(@"Chat.PostApproval.Status.AdminRejected", @"The message was rejected");
-		line = declineComment.length
-			? [NSString stringWithFormat:@"%@\n%@", declineBase, declineComment]
-			: declineBase;
-
-	} else if ([ctype isEqualToString:@"messageSuggestedPostApprovalFailed"]) {
-		NSDictionary *failedPrice = [content[@"price"] isKindOfClass:NSDictionary.class]
-			? content[@"price"]
-			: nil;
-		NSString *failedPriceType = [failedPrice[@"@type"] isKindOfClass:NSString.class]
-			? failedPrice[@"@type"]
-			: @"";
-		NSString *failedAmount = [failedPriceType isEqualToString:@"suggestedPostPriceStar"]
-			? TGServiceStars([failedPrice[@"star_count"] longLongValue])
-			: [NSString stringWithFormat:@"%.2f TON",
-				[failedPrice[@"gram_cent_count"] doubleValue] / 100.0];
-		line = mine
-			? [NSString stringWithFormat:
-				TGL(@"Chat.PostApproval.DetailStatus.UserApprovalFailed",
-					@"Your post wasn't approved because you didn't have enough funds to pay %@"),
-				failedAmount]
-			: [NSString stringWithFormat:
-				TGL(@"Chat.PostApproval.DetailStatus.AdminApprovalFailed",
-					@"The post wasn't approved because the sender didn't have enough funds to pay %@"),
-				failedAmount];
-
-	} else if ([ctype isEqualToString:@"messageSuggestedPostPaid"]) {
-		NSString *channelName = TGServiceTitleForChat(context, [m[@"chat_id"] longLongValue])
-			?: TGL(@"ChatList.UnnamedChat", @"Chat");
-		long long stars = TGPayStars(content[@"star_amount"]);
-		NSString *amount = stars > 0
-			? TGServiceStars(stars)
-			: [NSString stringWithFormat:@"%.2f TON", [content[@"gram_amount"] longLongValue] / 1000000000.0];
-		line = [NSString stringWithFormat:
-					TGL(@"Chat.PostApproval.DetailStatus.PostedPaid",
-						@"%1$@ received %2$@ for publishing this post"),
-			channelName, amount];
-
-	} else if ([ctype isEqualToString:@"messageSuggestedPostRefunded"]) {
-		NSString *reason = content[@"reason"][@"@type"];
-		if ([reason isEqualToString:@"suggestedPostRefundReasonPostDeleted"])
-			line = TGL(@"Chat.PostApproval.DetailStatus.FailedDeleted",
-				@"Suggested post was refunded because the message was deleted");
-		else
-			line = TGL(@"Chat.PostApproval.DetailStatus.PaymentRefunded",
-				@"Suggested post was refunded because the payment for it was refunded");
+					TGL(@"Notification.GroupCreatorChangeApplied",
+						@"%@ has transferred ownership of the group to %@."),
+				actor,
+				TGServiceUserName(context, [content[@"new_owner_user_id"] longLongValue])];
+			break;
+		}
+		case TDMessageContentKindMessageChatHasProtectedContentToggled: {
+			BOOL protectionOn = [content[@"new_has_protected_content"] boolValue];
+			if (protectionOn)
+				line = mine
+					? TGL(@"Notification.CopyProtection.EnabledYou",
+						  @"You disabled sharing in this chat")
+					: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Enabled",
+												@"%1$@ disabled sharing in this chat"),
+						  actor];
+			else
+				line = mine
+					? TGL(@"Notification.CopyProtection.DisabledYou",
+						  @"You enabled sharing in this chat")
+					: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Disabled",
+												@"%1$@ enabled sharing in this chat"),
+						  actor];
+			break;
+		}
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested: {
+			line = mine
+				? TGL(@"Notification.CopyProtection.RequestYou",
+					  @"You suggested enabling sharing in this chat")
+				: [NSString stringWithFormat:TGL(@"Notification.CopyProtection.Request",
+											@"%@ would like to enable sharing in this chat"),
+					  actor];
+			break;
+		}
+		case TDMessageContentKindMessageChatAddedToCommunity: {
+			NSString *title = TGServiceTitleForChat(context,
+				[content[@"community_id"] longLongValue]);
+			if (title.length) {
+				if (isChannel)
+					line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedChannel",
+												@"The channel was added to %1$@ community"),
+						  title];
+				else if (mine)
+					line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedGroupYou",
+												@"You added this group to %1$@ community"),
+						  title];
+				else
+					line = [NSString stringWithFormat:TGL(@"Notification.CommunityAddedGroup",
+												@"%1$@ added this group to %2$@ community"),
+						  actor, title];
+			}
+			break;
+		}
+		case TDMessageContentKindMessageChatRemovedFromCommunity: {
+			if (isChannel)
+				line = TGL(@"Notification.CommunityRemovedChannel",
+					@"The channel was removed from a community");
+			else
+				line = mine
+					? TGL(@"Notification.CommunityRemovedGroupYou",
+						  @"You removed this group from a community")
+					: [NSString stringWithFormat:TGL(@"Notification.CommunityRemovedGroup",
+												@"%1$@ removed this group from a community"),
+						  actor];
+			break;
+		}
+		case TDMessageContentKindMessagePinMessage: {
+			line = [NSString stringWithFormat:TGL(@"Message.PinnedGenericMessage",
+										@"%@ pinned a message"),
+				actor];
+			NSNumber *target = content[@"message_id"];
+			if ([target isKindOfClass:NSNumber.class] && [target longLongValue])
+				pinnedId = target;
+			break;
+		}
+		case TDMessageContentKindMessageScreenshotTaken: {
+			if (isSecretChat && context.secretServiceText)
+				line = context.secretServiceText(m);
+			if (!line.length)
+				line = mine
+					? TGL(@"Notification.SecretChatMessageScreenshotSelf",
+						  @"You took a screenshot!")
+					: [NSString stringWithFormat:TGL(@"Notification.SecretChatMessageScreenshot",
+												@"%@ took a screenshot!"),
+						  actor];
+			break;
+		}
+		case TDMessageContentKindMessageChatSetTheme: {
+			NSString *theme = content[@"theme_name"];
+			if (!theme.length)
+				line = mine
+					? TGL(@"Notification.YouDisabledTheme", @"You disabled chat theme")
+					: [NSString stringWithFormat:TGL(@"Notification.DisabledTheme",
+												@"%@ disabled chat theme"),
+						  actor];
+			else
+				line = mine
+					? [NSString stringWithFormat:TGL(@"Notification.YouChangedTheme",
+												@"You changed chat theme to %@"),
+						  theme]
+					: [NSString stringWithFormat:TGL(@"Notification.ChangedTheme",
+												@"%@ changed chat theme to %@"),
+						  actor, theme];
+			break;
+		}
+		case TDMessageContentKindMessageChatSetBackground: {
+			if (isChannel)
+				line = TGL(@"Notification.ChannelChangedWallpaper", @"Channel set a new wallpaper");
+			else if (mine)
+				line = TGL(@"Notification.YouChangedWallpaper",
+					@"You set a new wallpaper for this chat");
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.ChangedWallpaper",
+											@"%@ set a new wallpaper for this chat"),
+					actor];
+			NSNumber *oldBackground = content[@"old_background_message_id"];
+			if ([oldBackground isKindOfClass:NSNumber.class] && [oldBackground longLongValue])
+				oldBackgroundMessageId = oldBackground;
+			onlyForSelf = @([content[@"only_for_self"] boolValue]);
+			NSDictionary *chatBackground = [content[@"background"] isKindOfClass:NSDictionary.class]
+				? content[@"background"]
+				: nil;
+			NSDictionary *newBackground = [chatBackground[@"background"] isKindOfClass:NSDictionary.class]
+				? chatBackground[@"background"]
+				: nil;
+			if ([newBackground[@"id"] isKindOfClass:NSNumber.class])
+				backgroundId = newBackground[@"id"];
+			break;
+		}
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime: {
+			if (isSecretChat && context.secretServiceText)
+				line = context.secretServiceText(m);
+			NSInteger seconds = [content[@"message_auto_delete_time"] integerValue];
+			int64_t fromUser = [content[@"from_user_id"] longLongValue];
+			if (!line.length && isChannel) {
+				line = seconds > 0
+					? [NSString stringWithFormat:
+							  TGL(@"Conversation.AutoremoveTimerSetChannel",
+								  @"Messages in this channel will be automatically deleted after %@"),
+						  TGServiceTimeWords(seconds)]
+					: TGL(@"Conversation.AutoremoveTimerRemovedChannel",
+						  @"Messages in this channel will no longer be automatically deleted");
+			} else if (!line.length && seconds > 0) {
+				line = mine
+					? [NSString stringWithFormat:
+							  TGL(@"Conversation.AutoremoveTimerSetUserYou",
+								  @"You set messages to automatically delete after %@"),
+						  TGServiceTimeWords(seconds)]
+					: [NSString stringWithFormat:
+							  TGL(@"Conversation.AutoremoveTimerSetUser",
+								  @"%@ set messages to automatically delete after %@"),
+						  fromUser ? TGServiceUserName(context, fromUser) : actor,
+						  TGServiceTimeWords(seconds)];
+			} else if (!line.length) {
+				line = mine
+					? TGL(@"Conversation.AutoremoveTimerRemovedUserYou",
+						  @"You disabled the auto-delete timer")
+					: [NSString stringWithFormat:
+							  TGL(@"Conversation.AutoremoveTimerRemovedUser",
+								  @"%@ disabled the auto-delete timer"),
+						  fromUser ? TGServiceUserName(context, fromUser) : actor];
+			}
+			break;
+		}
+		case TDMessageContentKindMessageChatBoost: {
+			NSInteger boosts = [content[@"boost_count"] integerValue];
+			if (boosts > 1) {
+				NSString *timesStr = TGLPlural(@"Notification.Boost.Times", boosts,
+					@"%ld time", @"%ld times");
+				line = mine
+					? [NSString stringWithFormat:TGL(@"Notification.Boost.MultipleYou",
+												@"You boosted the group %@"),
+						  timesStr]
+					: [NSString stringWithFormat:TGL(@"Notification.Boost.Multiple",
+												@"%@ boosted the group %@"),
+						  actor, timesStr];
+			} else
+				line = mine
+					? TGL(@"Notification.Boost.SingleYou", @"You boosted the group")
+					: [NSString stringWithFormat:TGL(@"Notification.Boost.Single",
+												@"%@ boosted the group"),
+						  actor];
+			break;
+		}
+		case TDMessageContentKindMessageVideoChatStarted: {
+			line = isChannel
+				? TGL(@"Notification.LiveStreamStarted", @"Live stream started")
+				: (named
+						  ? [NSString stringWithFormat:TGL(@"Notification.VoiceChatStarted",
+													  @"%@ started a voice chat"),
+								actor]
+						  : TGL(@"Notification.VoiceChatStartedChannel", @"Voice chat started"));
+			break;
+		}
+		case TDMessageContentKindMessageVideoChatEnded: {
+			NSString *length = TGServiceClockLength(
+				[content[@"duration"] integerValue]);
+			if (isChannel)
+				line = [NSString stringWithFormat:TGL(@"Notification.LiveStreamEnded",
+											@"Live stream ended (%@)"),
+					length];
+			else if (named)
+				line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatEndedGroup",
+											@"%@ ended the voice chat (%@)"),
+					actor, length];
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatEnded",
+											@"Voice chat ended (%@)"),
+					length];
+			break;
+		}
+		case TDMessageContentKindMessageVideoChatScheduled: {
+			NSString *when = TGServiceDateWords(
+				[content[@"start_date"] doubleValue]);
+			if (isChannel)
+				line = [NSString stringWithFormat:TGL(@"Notification.LiveStreamScheduled",
+											@"Live stream scheduled for %@"),
+					when];
+			else if (named)
+				line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatScheduled",
+											@"%@ scheduled a voice chat for %@"),
+					actor, when];
+			else
+				line = [NSString stringWithFormat:TGL(@"Notification.VoiceChatScheduledChannel",
+											@"Voice chat scheduled for %@"),
+					when];
+			break;
+		}
+		case TDMessageContentKindMessageInviteVideoChatParticipants: {
+			NSArray *invited = content[@"user_ids"];
+			BOOL invitedMe = NO;
+			for (NSNumber *uid in invited)
+				if ([uid longLongValue] == context.myUserId)
+					invitedMe = YES;
+			line = invitedMe
+				? [NSString stringWithFormat:TGL(@"Notification.VoiceChatInvitationForYou",
+											@"%@ invited you to the voice chat"),
+					  actor]
+				: [NSString stringWithFormat:TGL(@"Notification.VoiceChatInvitation",
+											@"%@ invited %@ to the voice chat"),
+					  actor, TGServiceUserList(context, invited)];
+			break;
+		}
+		case TDMessageContentKindMessageContactRegistered: {
+			line = [NSString stringWithFormat:TGL(@"Notification.Joined", @"%@ joined Telegram"),
+				actor];
+			break;
+		}
+		case TDMessageContentKindMessageCustomServiceAction: {
+			line = content[@"text"];
+			break;
+		}
+		case TDMessageContentKindMessageGameScore: {
+			NSInteger score = [content[@"score"] integerValue];
+			line = mine
+				? [NSString stringWithFormat:TGL(@"Notification.GameScoreYou", @"You scored %ld"),
+					  (long)score]
+				: [NSString stringWithFormat:TGL(@"Notification.GameScore", @"%@ scored %ld"),
+					  actor, (long)score];
+			break;
+		}
+		case TDMessageContentKindMessageManagedBotCreated: {
+			line = [NSString stringWithFormat:TGL(@"Notification.ManagedBotCreated",
+										@"%@ was added as a business bot"),
+				TGServiceUserName(context, [content[@"bot_user_id"] longLongValue])];
+			break;
+		}
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot: {
+			NSString *amount = TGServiceAmount(content[@"currency"],
+				[content[@"total_amount"] longLongValue]);
+			NSString *who = contentKind == TDMessageContentKindMessagePaymentSuccessful
+				? (TGServiceTitleForChat(context, [content[@"invoice_chat_id"] longLongValue])
+						  ?: actor)
+				: actor;
+			line = [NSString stringWithFormat:
+					TGL(@"Notification.PaymentSentNoTitle",
+						@"You have just successfully transferred %@ to %@"),
+				amount, who];
+			break;
+		}
+		case TDMessageContentKindMessagePaymentRefunded: {
+			line = [NSString stringWithFormat:TGL(@"Notification.PaidMessageRefund",
+										@"%@ refunded you %@"),
+				TGServiceSenderName(context, content[@"owner_id"]),
+				TGServiceAmount(content[@"currency"],
+					[content[@"total_amount"] longLongValue])];
+			break;
+		}
+		case TDMessageContentKindMessagePaidMessagesRefunded: {
+			line = [NSString stringWithFormat:TGL(@"Notification.PaidMessageRefund",
+										@"%@ refunded you %@"),
+				actor, TGServiceStars([content[@"star_count"] longLongValue])];
+			break;
+		}
+		case TDMessageContentKindMessagePaidMessagePriceChanged: {
+			long long price = [content[@"paid_message_star_count"] longLongValue];
+			line = mine
+				? [NSString stringWithFormat:TGL(@"Notification.PaidMessagePriceChangedYou",
+											@"You changed price to %1$@ per message"),
+					  TGServiceStars(price)]
+				: [NSString stringWithFormat:TGL(@"Notification.PaidMessagePriceChanged",
+											@"%1$@ changed price to %2$@ per message"),
+					  actor, TGServiceStars(price)];
+			break;
+		}
+		case TDMessageContentKindMessageDirectMessagePriceChanged: {
+			if (![content[@"is_enabled"] boolValue])
+				line = [NSString stringWithFormat:TGL(@"Notification.ChannelMessageDisabled",
+											@"%@ no longer accepts private messages"),
+					actor];
+			else {
+				long long price = [content[@"paid_message_star_count"] longLongValue];
+				if (price > 0) {
+					NSString *format = TGLPlural(@"Notification.ChannelMessagePriceChangedAndEnabledChannelMessage",
+						(NSInteger)price, @"{name} now accepts private messages for %d star",
+						@"{name} now accepts private messages for %d stars");
+					line = [format stringByReplacingOccurrencesOfString:@"{name}"
+										withString:actor];
+				} else
+					line = [NSString stringWithFormat:
+							  TGL(@"Notification.ChannelMessagePriceZeroChangedAndEnabledChannelMessage",
+								  @"%@ now accepts private messages"),
+						  actor];
+			}
+			break;
+		}
+		case TDMessageContentKindMessageGiveawayCreated: {
+			long long stars = [content[@"star_count"] longLongValue];
+			if (stars > 0)
+				line = isChannel
+					? [NSString stringWithFormat:
+							  TGL(@"Notification.GiveawayStartedStars",
+								  @"%1$@ just started a giveaway of %2$@ Telegram Stars for its followers."
+								   "for its followers."),
+							  actor, @(stars)]
+					: [NSString stringWithFormat:
+							  TGL(@"Notification.GiveawayStartedStarsGroup",
+								  @"%1$@ just started a giveaway of %2$@ Telegram Stars for its members."
+								   "for its members."),
+							  actor, @(stars)];
+			else
+				line = isChannel
+					? [NSString stringWithFormat:
+							  TGL(@"Notification.GiveawayStarted",
+								  @"%@ just started a giveaway of Telegram Premium subscriptions for its followers."
+								   "for its followers."),
+							  actor]
+					: [NSString stringWithFormat:
+							  TGL(@"Notification.GiveawayStartedGroup",
+								  @"%@ just started a giveaway of Telegram Premium subscriptions for its members."
+								   "for its members."),
+							  actor];
+			break;
+		}
+		case TDMessageContentKindMessageGiveawayCompleted: {
+			NSInteger winners = [content[@"winner_count"] integerValue];
+			NSInteger unclaimed = [content[@"unclaimed_prize_count"] integerValue];
+			if (winners < 1)
+				line = TGL(@"Notification.GiveawayCompletedNoWinners",
+					@"Due to the giveaway terms, no winners could be selected.");
+			else if (unclaimed > 0)
+				line = [NSString stringWithFormat:
+						TGL(@"Notification.GiveawayCompletedPartial",
+							@"%@ of the giveaway were selected, %ld prizes went unclaimed."),
+					TGServiceCountedWord(winners, @"winner"), (long)unclaimed];
+			else
+				line = [NSString stringWithFormat:
+						TGL(@"Notification.GiveawayCompletedAllClaimed",
+							@"%@ of the giveaway were randomly selected by Telegram."),
+					TGServiceCountedWord(winners, @"winner")];
+			break;
+		}
+		case TDMessageContentKindMessageProximityAlertTriggered: {
+			NSInteger metres = [content[@"distance"] integerValue];
+			NSString *span = metres >= 1000
+				? [NSString stringWithFormat:@"%.1f km", metres / 1000.0]
+				: [NSString stringWithFormat:@"%ld m", (long)metres];
+			line = [NSString stringWithFormat:TGL(@"Notification.ProximityReached",
+										@"%@ is now within %@ from %@"),
+				TGServiceSenderName(context, content[@"traveler_id"]), span,
+				TGServiceSenderName(context, content[@"watcher_id"])];
+			break;
+		}
+		case TDMessageContentKindMessageSuggestProfilePhoto: {
+			line = TGL(@"Notification.SuggestedProfilePhoto", @"Suggested Profile Photo");
+			photo = [content[@"photo"] isKindOfClass:NSDictionary.class]
+				? content[@"photo"]
+				: nil;
+			break;
+		}
+		case TDMessageContentKindMessageSuggestBirthdate: {
+			line = TGL(@"Notification.SuggestBirthdate", @"Suggested Date of Birth");
+			break;
+		}
+		case TDMessageContentKindMessagePassportDataSent: {
+			NSString *recipient = TGServiceTitleForChat(context,
+				[m[@"chat_id"] longLongValue]) ?: actor;
+			line = [NSString stringWithFormat:TGL(@"Notification.PassportValuesSentMessage",
+										@"%1$@ received the following documents: %2$@"),
+				recipient, TGServicePassportKinds(content[@"types"])];
+			break;
+		}
+		case TDMessageContentKindMessagePassportDataReceived: {
+			line = nil;
+			break;
+		}
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted: {
+			NSString *option = content[@"text"][@"text"] ?: content[@"text"];
+			BOOL added = contentKind == TDMessageContentKindMessagePollOptionAdded;
+			if ([option isKindOfClass:NSString.class] && [option length])
+				line = added
+					? [NSString stringWithFormat:TGL(@"Notification.PollAddedOption",
+												@"%@ added the poll option \"%@\""),
+						  actor, option]
+					: [NSString stringWithFormat:TGL(@"Notification.PollDeletedOption",
+												@"%@ removed the poll option \"%@\""),
+						  actor, option];
+			break;
+		}
+		case TDMessageContentKindMessageChecklistTasksDone: {
+			NSInteger done = [content[@"marked_as_done_task_ids"] count];
+			NSInteger undone = [content[@"marked_as_not_done_task_ids"] count];
+			if (done)
+				line = [NSString stringWithFormat:TGL(@"Notification.TodoMultipleCompleted",
+											@"%@ marked %@ as done."),
+					actor, TGServiceCountedWord(done, @"task")];
+			else if (undone)
+				line = [NSString stringWithFormat:TGL(@"Notification.TodoMultipleIncompleted",
+											@"%@ marked %@ as undone."),
+					actor, TGServiceCountedWord(undone, @"task")];
+			break;
+		}
+		case TDMessageContentKindMessageChecklistTasksAdded: {
+			line = [NSString stringWithFormat:TGL(@"Notification.ChecklistTasksAdded",
+										@"%@ added %@ to the checklist"),
+				actor, TGServiceCountedWord([content[@"tasks"] count], @"task")];
+			break;
+		}
+		case TDMessageContentKindMessageSuggestedPostApproved: {
+			line = mine ? TGL(@"Chat.PostApproval.Status.UserApproved", @"Your message was approved")
+						: TGL(@"Chat.PostApproval.Status.AdminApproved", @"The message was approved");
+			break;
+		}
+		case TDMessageContentKindMessageSuggestedPostDeclined: {
+			NSString *declineComment = [content[@"comment"] isKindOfClass:NSString.class]
+				? content[@"comment"]
+				: @"";
+			NSString *declineBase = mine ? TGL(@"Chat.PostApproval.Status.UserRejected", @"Your message was rejected")
+										  : TGL(@"Chat.PostApproval.Status.AdminRejected", @"The message was rejected");
+			line = declineComment.length
+				? [NSString stringWithFormat:@"%@\n%@", declineBase, declineComment]
+				: declineBase;
+			break;
+		}
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed: {
+			NSDictionary *failedPrice = [content[@"price"] isKindOfClass:NSDictionary.class]
+				? content[@"price"]
+				: nil;
+			NSString *failedPriceType = [failedPrice[@"@type"] isKindOfClass:NSString.class]
+				? failedPrice[@"@type"]
+				: @"";
+			NSString *failedAmount = [failedPriceType isEqualToString:@"suggestedPostPriceStar"]
+				? TGServiceStars([failedPrice[@"star_count"] longLongValue])
+				: [NSString stringWithFormat:@"%.2f TON",
+					[failedPrice[@"gram_cent_count"] doubleValue] / 100.0];
+			line = mine
+				? [NSString stringWithFormat:
+					TGL(@"Chat.PostApproval.DetailStatus.UserApprovalFailed",
+						@"Your post wasn't approved because you didn't have enough funds to pay %@"),
+					failedAmount]
+				: [NSString stringWithFormat:
+					TGL(@"Chat.PostApproval.DetailStatus.AdminApprovalFailed",
+						@"The post wasn't approved because the sender didn't have enough funds to pay %@"),
+					failedAmount];
+			break;
+		}
+		case TDMessageContentKindMessageSuggestedPostPaid: {
+			NSString *channelName = TGServiceTitleForChat(context, [m[@"chat_id"] longLongValue])
+				?: TGL(@"ChatList.UnnamedChat", @"Chat");
+			long long stars = TGPayStars(content[@"star_amount"]);
+			NSString *amount = stars > 0
+				? TGServiceStars(stars)
+				: [NSString stringWithFormat:@"%.2f TON", [content[@"gram_amount"] longLongValue] / 1000000000.0];
+			line = [NSString stringWithFormat:
+						TGL(@"Chat.PostApproval.DetailStatus.PostedPaid",
+							@"%1$@ received %2$@ for publishing this post"),
+				channelName, amount];
+			break;
+		}
+		case TDMessageContentKindMessageSuggestedPostRefunded: {
+			NSString *reason = content[@"reason"][@"@type"];
+			if ([reason isEqualToString:@"suggestedPostRefundReasonPostDeleted"])
+				line = TGL(@"Chat.PostApproval.DetailStatus.FailedDeleted",
+					@"Suggested post was refunded because the message was deleted");
+			else
+				line = TGL(@"Chat.PostApproval.DetailStatus.PaymentRefunded",
+					@"Suggested post was refunded because the payment for it was refunded");
+			break;
+		}
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
 	}
 
 	if (!line.length)
@@ -1226,73 +1733,157 @@ NSString *TGMessageContentKindLabel(NSDictionary *content) {
 		if (disappearing)
 			return disappearing;
 	}
-	if ([kind isEqualToString:@"messagePhoto"])
-		return TGL(@"Message.Photo", @"Photo");
-	if ([kind isEqualToString:@"messageVideo"])
-		return TGL(@"Message.Video", @"Video");
-	if ([kind isEqualToString:@"messageAnimation"])
-		return TGL(@"Message.Animation", @"GIF");
-	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Message.Audio", @"Voice message");
-	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGL(@"Message.VideoMessage", @"Video Message");
-	if ([kind isEqualToString:@"messageContact"])
-		return TGL(@"Message.Contact", @"Contact");
-	if ([kind isEqualToString:@"messagePoll"]) {
-		NSDictionary *poll = content[@"poll"];
-		id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
-		return [questionText isKindOfClass:NSString.class] && [questionText length]
-			? questionText
-			: TGL(@"Watch.Message.Poll", @"Poll");
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
+	switch (contentKind) {
+		case TDMessageContentKindMessagePhoto:
+			return TGL(@"Message.Photo", @"Photo");
+		case TDMessageContentKindMessageVideo:
+			return TGL(@"Message.Video", @"Video");
+		case TDMessageContentKindMessageAnimation:
+			return TGL(@"Message.Animation", @"GIF");
+		case TDMessageContentKindMessageVoiceNote:
+			return TGL(@"Message.Audio", @"Voice message");
+		case TDMessageContentKindMessageVideoNote:
+			return TGL(@"Message.VideoMessage", @"Video Message");
+		case TDMessageContentKindMessageContact:
+			return TGL(@"Message.Contact", @"Contact");
+		case TDMessageContentKindMessagePoll: {
+			NSDictionary *poll = content[@"poll"];
+			id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
+			return [questionText isKindOfClass:NSString.class] && [questionText length]
+				? questionText
+				: TGL(@"Watch.Message.Poll", @"Poll");
+		}
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageVenue:
+			return TGL(@"Message.Location", @"Location");
+		case TDMessageContentKindMessageLiveLocation:
+			return TGL(@"Message.LiveLocation", @"Live location");
+		case TDMessageContentKindMessageChecklist:
+			return TGL(@"Attachment.Todo", @"Checklist");
+		case TDMessageContentKindMessageCall:
+			return TGServiceCallTitle(content, NO);
+		case TDMessageContentKindMessageGroupCall:
+			return TGServiceGroupCallTitle(content, NO);
+		case TDMessageContentKindMessageStory:
+			return TGL(@"Message.Story", @"Story");
+		case TDMessageContentKindMessageGame:
+			return TGL(@"Message.Game", @"Game");
+		case TDMessageContentKindMessageInvoice: {
+			id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
+			return [productTitle isKindOfClass:NSString.class] && [productTitle length]
+				? productTitle
+				: TGL(@"Watch.Message.Invoice", @"Invoice");
+		}
+		case TDMessageContentKindMessageDice:
+			return content[@"emoji"] ?: TGL(@"Message.Dice", @"Dice");
+		case TDMessageContentKindMessageRichMessage:
+			return TGL(@"Attachment.Article", @"Article");
+		case TDMessageContentKindMessageExpiredPhoto:
+			return TGL(@"Message.ImageExpired", @"Photo has expired");
+		case TDMessageContentKindMessageExpiredVideo:
+			return TGL(@"Message.VideoExpired", @"Video has expired");
+		case TDMessageContentKindMessageExpiredVoiceNote:
+			return TGL(@"Message.VoiceMessageExpired", @"Expired voice message");
+		case TDMessageContentKindMessageExpiredVideoNote:
+			return TGL(@"Message.VideoMessageExpired", @"Expired video message");
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageAudio:
+			return TGMediaPreviewName(content) ?: TGL(@"Message.File", @"File");
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageAnimatedEmoji: {
+			NSString *emoji = contentKind == TDMessageContentKindMessageSticker
+				? content[@"sticker"][@"emoji"]
+				: content[@"emoji"];
+			if ([emoji isKindOfClass:NSString.class] && emoji.length)
+				return [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"),
+					emoji];
+			return TGL(@"Message.Sticker", @"Sticker");
+		}
+		case TDMessageContentKindMessagePaidMedia:
+			return TGL(@"Message.PaidMedia", @"Paid media");
+		case TDMessageContentKindMessageUnsupported:
+			return TGUnsupportedMessageTextValue();
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
 	}
-	if ([kind isEqualToString:@"messageLocation"] || [kind isEqualToString:@"messageVenue"])
-		return TGL(@"Message.Location", @"Location");
-	if ([kind isEqualToString:@"messageLiveLocation"])
-		return TGL(@"Message.LiveLocation", @"Live location");
-	if ([kind isEqualToString:@"messageChecklist"])
-		return TGL(@"Attachment.Todo", @"Checklist");
-	if ([kind isEqualToString:@"messageCall"])
-		return TGServiceCallTitle(content, NO);
-	if ([kind isEqualToString:@"messageGroupCall"])
-		return TGServiceGroupCallTitle(content, NO);
-	if ([kind isEqualToString:@"messageStory"])
-		return TGL(@"Message.Story", @"Story");
-	if ([kind isEqualToString:@"messageGame"])
-		return TGL(@"Message.Game", @"Game");
-	if ([kind isEqualToString:@"messageInvoice"]) {
-		id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
-		return [productTitle isKindOfClass:NSString.class] && [productTitle length]
-			? productTitle
-			: TGL(@"Watch.Message.Invoice", @"Invoice");
-	}
-	if ([kind isEqualToString:@"messageDice"])
-		return content[@"emoji"] ?: TGL(@"Message.Dice", @"Dice");
-	if ([kind isEqualToString:@"messageRichMessage"])
-		return TGL(@"Attachment.Article", @"Article");
-	if ([kind isEqualToString:@"messageExpiredPhoto"])
-		return TGL(@"Message.ImageExpired", @"Photo has expired");
-	if ([kind isEqualToString:@"messageExpiredVideo"])
-		return TGL(@"Message.VideoExpired", @"Video has expired");
-	if ([kind isEqualToString:@"messageExpiredVoiceNote"])
-		return TGL(@"Message.VoiceMessageExpired", @"Expired voice message");
-	if ([kind isEqualToString:@"messageExpiredVideoNote"])
-		return TGL(@"Message.VideoMessageExpired", @"Expired video message");
-	if ([kind isEqualToString:@"messageDocument"] || [kind isEqualToString:@"messageAudio"])
-		return TGMediaPreviewName(content) ?: TGL(@"Message.File", @"File");
-	if ([kind isEqualToString:@"messageSticker"] ||
-		[kind isEqualToString:@"messageAnimatedEmoji"]) {
-		NSString *emoji = [kind isEqualToString:@"messageSticker"]
-			? content[@"sticker"][@"emoji"]
-			: content[@"emoji"];
-		if ([emoji isKindOfClass:NSString.class] && emoji.length)
-			return [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"),
-				emoji];
-		return TGL(@"Message.Sticker", @"Sticker");
-	}
-	if ([kind isEqualToString:@"messagePaidMedia"])
-		return TGL(@"Message.PaidMedia", @"Paid media");
-	if ([kind isEqualToString:@"messageUnsupported"])
-		return TGUnsupportedMessageTextValue();
 	return nil;
 }
 
@@ -1422,8 +2013,117 @@ NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	if (previewRestrictionReason.length)
 		return previewRestrictionReason;
 
-	if ([ctype isEqualToString:@"messageText"])
-		return content[@"text"][@"text"] ?: @"";
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
+	switch (contentKind) {
+		case TDMessageContentKindMessageText:
+			return content[@"text"][@"text"] ?: @"";
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageAnimatedEmoji:
+		case TDMessageContentKindMessageAnimation:
+		case TDMessageContentKindMessageAudio:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageCall:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklist:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContact:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDice:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageDocument:
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVideoNote:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGame:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageGroupCall:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageInvoice:
+		case TDMessageContentKindMessageLiveLocation:
+		case TDMessageContentKindMessageLocation:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMedia:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePhoto:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePoll:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageRichMessage:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSticker:
+		case TDMessageContentKindMessageStory:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageUnsupported:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVenue:
+		case TDMessageContentKindMessageVideo:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageVideoNote:
+		case TDMessageContentKindMessageVoiceNote:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
+	}
 
 	NSString *disappearingLabel = TGMediaContentDisappears(content)
 		? TGDisappearingMediaLabel(ctype)
@@ -1435,90 +2135,169 @@ NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	if ([caption isKindOfClass:NSString.class] && caption.length)
 		return caption;
 
-	if ([ctype isEqualToString:@"messagePhoto"])
-		return TGL(@"Message.Photo", @"Photo");
-	if ([ctype isEqualToString:@"messageVideo"])
-		return TGL(@"Message.Video", @"Video");
-	if ([ctype isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Message.Audio", @"Voice message");
-	if ([ctype isEqualToString:@"messageVideoNote"])
-		return TGL(@"Message.VideoMessage", @"Video Message");
-	if ([ctype isEqualToString:@"messageSticker"])
-		return TGL(@"Message.Sticker", @"Sticker");
-	if ([ctype isEqualToString:@"messageDocument"]) {
-		NSString *name = content[@"document"][@"file_name"];
-		return ([name isKindOfClass:NSString.class] && name.length)
-			? name
-			: TGL(@"Message.File", @"File");
+	switch (contentKind) {
+		case TDMessageContentKindMessagePhoto:
+			return TGL(@"Message.Photo", @"Photo");
+		case TDMessageContentKindMessageVideo:
+			return TGL(@"Message.Video", @"Video");
+		case TDMessageContentKindMessageVoiceNote:
+			return TGL(@"Message.Audio", @"Voice message");
+		case TDMessageContentKindMessageVideoNote:
+			return TGL(@"Message.VideoMessage", @"Video Message");
+		case TDMessageContentKindMessageSticker:
+			return TGL(@"Message.Sticker", @"Sticker");
+		case TDMessageContentKindMessageDocument: {
+			NSString *name = content[@"document"][@"file_name"];
+			return ([name isKindOfClass:NSString.class] && name.length)
+				? name
+				: TGL(@"Message.File", @"File");
+		}
+		case TDMessageContentKindMessageAudio: {
+			NSString *title = content[@"audio"][@"title"];
+			return ([title isKindOfClass:NSString.class] && title.length)
+				? title
+				: TGL(@"SharedMedia.CategoryOther", @"Audio");
+		}
+		case TDMessageContentKindMessageAnimation:
+			return TGL(@"Message.Animation", @"GIF");
+		case TDMessageContentKindMessagePaidMedia:
+			return TGL(@"Message.PaidMedia", @"Paid media");
+		case TDMessageContentKindMessageUnsupported:
+			return TGUnsupportedMessageTextValue();
+		case TDMessageContentKindMessageAnimatedEmoji:
+			return content[@"emoji"] ?: TGL(@"Message.Emoji", @"Emoji");
+		case TDMessageContentKindMessageContact:
+			return TGL(@"Message.Contact", @"Contact");
+		case TDMessageContentKindMessageVenue:
+			return TGL(@"Message.Location", @"Location");
+		case TDMessageContentKindMessageLocation:
+			return TGL(@"Message.Location", @"Location");
+		case TDMessageContentKindMessageLiveLocation:
+			return TGL(@"Message.LiveLocation", @"Live location");
+		case TDMessageContentKindMessageCall:
+			return TGServiceCallLine(content, [message[@"is_outgoing"] boolValue]);
+		case TDMessageContentKindMessageGroupCall:
+			return TGServiceGroupCallLine(content, [message[@"is_outgoing"] boolValue]);
+		case TDMessageContentKindMessagePoll: {
+			NSDictionary *poll = content[@"poll"];
+			id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
+			return [questionText isKindOfClass:NSString.class] && [questionText length]
+				? questionText
+				: TGL(@"Watch.Message.Poll", @"Poll");
+		}
+		case TDMessageContentKindMessageRichMessage:
+			return TGL(@"Attachment.Article", @"Article");
+		case TDMessageContentKindMessageDice: {
+			NSString *emoji = content[@"emoji"];
+			return [emoji isKindOfClass:NSString.class] && emoji.length
+				? emoji
+				: TGL(@"Message.Dice", @"Dice");
+		}
+		case TDMessageContentKindMessageGame: {
+			NSString *title = content[@"game"][@"title"];
+			return [title isKindOfClass:NSString.class] && title.length
+				? title
+				: TGL(@"Message.Game", @"Game");
+		}
+		case TDMessageContentKindMessageInvoice: {
+			id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
+			return [productTitle isKindOfClass:NSString.class] && [productTitle length]
+				? productTitle
+				: TGL(@"Watch.Message.Invoice", @"Invoice");
+		}
+		case TDMessageContentKindMessageStory:
+			return TGL(@"Message.Story", @"Story");
+		case TDMessageContentKindMessageChecklist: {
+			NSString *title = content[@"list"][@"title"][@"text"];
+			return [title isKindOfClass:NSString.class] && title.length
+				? title
+				: TGL(@"Attachment.Todo", @"Checklist");
+		}
+		case TDMessageContentKindMessageExpiredPhoto:
+		case TDMessageContentKindMessageExpiredVideo:
+		case TDMessageContentKindMessageExpiredVoiceNote:
+		case TDMessageContentKindMessageExpiredVideoNote:
+			return [[TGClient shared] placeholderTextForContentKind:ctype];
+		case TDMessageContentKindUnknown:
+		case TDMessageContentKindMessageBasicGroupChatCreate:
+		case TDMessageContentKindMessageBotWriteAccessAllowed:
+		case TDMessageContentKindMessageChatAddMembers:
+		case TDMessageContentKindMessageChatAddedToCommunity:
+		case TDMessageContentKindMessageChatBoost:
+		case TDMessageContentKindMessageChatChangePhoto:
+		case TDMessageContentKindMessageChatChangeTitle:
+		case TDMessageContentKindMessageChatDeleteMember:
+		case TDMessageContentKindMessageChatDeletePhoto:
+		case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+		case TDMessageContentKindMessageChatHasProtectedContentToggled:
+		case TDMessageContentKindMessageChatJoinByLink:
+		case TDMessageContentKindMessageChatJoinByRequest:
+		case TDMessageContentKindMessageChatJoinFromCommunity:
+		case TDMessageContentKindMessageChatOwnerChanged:
+		case TDMessageContentKindMessageChatOwnerLeft:
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
+		case TDMessageContentKindMessageChatSetBackground:
+		case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+		case TDMessageContentKindMessageChatSetTheme:
+		case TDMessageContentKindMessageChatShared:
+		case TDMessageContentKindMessageChatUpgradeFrom:
+		case TDMessageContentKindMessageChatUpgradeTo:
+		case TDMessageContentKindMessageChecklistTasksAdded:
+		case TDMessageContentKindMessageChecklistTasksDone:
+		case TDMessageContentKindMessageContactRegistered:
+		case TDMessageContentKindMessageCustomServiceAction:
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
+		case TDMessageContentKindMessageForumTopicCreated:
+		case TDMessageContentKindMessageForumTopicEdited:
+		case TDMessageContentKindMessageForumTopicIsClosedToggled:
+		case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+		case TDMessageContentKindMessageGameScore:
+		case TDMessageContentKindMessageGift:
+		case TDMessageContentKindMessageGiftedGrams:
+		case TDMessageContentKindMessageGiftedPremium:
+		case TDMessageContentKindMessageGiftedStars:
+		case TDMessageContentKindMessageGiveaway:
+		case TDMessageContentKindMessageGiveawayCompleted:
+		case TDMessageContentKindMessageGiveawayCreated:
+		case TDMessageContentKindMessageGiveawayPrizeStars:
+		case TDMessageContentKindMessageGiveawayWinners:
+		case TDMessageContentKindMessageInviteVideoChatParticipants:
+		case TDMessageContentKindMessageManagedBotCreated:
+		case TDMessageContentKindMessagePaidMessagePriceChanged:
+		case TDMessageContentKindMessagePaidMessagesRefunded:
+		case TDMessageContentKindMessagePassportDataReceived:
+		case TDMessageContentKindMessagePassportDataSent:
+		case TDMessageContentKindMessagePaymentRefunded:
+		case TDMessageContentKindMessagePaymentSuccessful:
+		case TDMessageContentKindMessagePaymentSuccessfulBot:
+		case TDMessageContentKindMessagePinMessage:
+		case TDMessageContentKindMessagePollOptionAdded:
+		case TDMessageContentKindMessagePollOptionDeleted:
+		case TDMessageContentKindMessagePremiumGiftCode:
+		case TDMessageContentKindMessageProximityAlertTriggered:
+		case TDMessageContentKindMessageRefundedUpgradedGift:
+		case TDMessageContentKindMessageScreenshotTaken:
+		case TDMessageContentKindMessageStakeDice:
+		case TDMessageContentKindMessageSuggestBirthdate:
+		case TDMessageContentKindMessageSuggestProfilePhoto:
+		case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+		case TDMessageContentKindMessageSuggestedPostApproved:
+		case TDMessageContentKindMessageSuggestedPostDeclined:
+		case TDMessageContentKindMessageSuggestedPostPaid:
+		case TDMessageContentKindMessageSuggestedPostRefunded:
+		case TDMessageContentKindMessageSupergroupChatCreate:
+		case TDMessageContentKindMessageText:
+		case TDMessageContentKindMessageUpgradedGift:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+		case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+		case TDMessageContentKindMessageUsersShared:
+		case TDMessageContentKindMessageVideoChatEnded:
+		case TDMessageContentKindMessageVideoChatScheduled:
+		case TDMessageContentKindMessageVideoChatStarted:
+		case TDMessageContentKindMessageWebAppDataReceived:
+		case TDMessageContentKindMessageWebAppDataSent:
+			break;
 	}
-	if ([ctype isEqualToString:@"messageAudio"]) {
-		NSString *title = content[@"audio"][@"title"];
-		return ([title isKindOfClass:NSString.class] && title.length)
-			? title
-			: TGL(@"SharedMedia.CategoryOther", @"Audio");
-	}
-	if ([ctype isEqualToString:@"messageAnimation"])
-		return TGL(@"Message.Animation", @"GIF");
-	if ([ctype isEqualToString:@"messagePaidMedia"])
-		return TGL(@"Message.PaidMedia", @"Paid media");
-	if ([ctype isEqualToString:@"messageUnsupported"])
-		return TGUnsupportedMessageTextValue();
-	if ([ctype isEqualToString:@"messageAnimatedEmoji"])
-		return content[@"emoji"] ?: TGL(@"Message.Emoji", @"Emoji");
-	if ([ctype isEqualToString:@"messageContact"])
-		return TGL(@"Message.Contact", @"Contact");
-	if ([ctype isEqualToString:@"messageVenue"])
-		return TGL(@"Message.Location", @"Location");
-	if ([ctype isEqualToString:@"messageLocation"])
-		return TGL(@"Message.Location", @"Location");
-	if ([ctype isEqualToString:@"messageLiveLocation"])
-		return TGL(@"Message.LiveLocation", @"Live location");
-	if ([ctype isEqualToString:@"messageCall"])
-		return TGServiceCallLine(content, [message[@"is_outgoing"] boolValue]);
-	if ([ctype isEqualToString:@"messageGroupCall"])
-		return TGServiceGroupCallLine(content, [message[@"is_outgoing"] boolValue]);
-	if ([ctype isEqualToString:@"messagePoll"]) {
-		NSDictionary *poll = content[@"poll"];
-		id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
-		return [questionText isKindOfClass:NSString.class] && [questionText length]
-			? questionText
-			: TGL(@"Watch.Message.Poll", @"Poll");
-	}
-	if ([ctype isEqualToString:@"messageRichMessage"])
-		return TGL(@"Attachment.Article", @"Article");
-	if ([ctype isEqualToString:@"messageDice"]) {
-		NSString *emoji = content[@"emoji"];
-		return [emoji isKindOfClass:NSString.class] && emoji.length
-			? emoji
-			: TGL(@"Message.Dice", @"Dice");
-	}
-	if ([ctype isEqualToString:@"messageGame"]) {
-		NSString *title = content[@"game"][@"title"];
-		return [title isKindOfClass:NSString.class] && title.length
-			? title
-			: TGL(@"Message.Game", @"Game");
-	}
-	if ([ctype isEqualToString:@"messageInvoice"]) {
-		id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
-		return [productTitle isKindOfClass:NSString.class] && [productTitle length]
-			? productTitle
-			: TGL(@"Watch.Message.Invoice", @"Invoice");
-	}
-	if ([ctype isEqualToString:@"messageStory"])
-		return TGL(@"Message.Story", @"Story");
-	if ([ctype isEqualToString:@"messagePaidMedia"])
-		return TGL(@"Message.PaidMedia", @"Paid media");
-	if ([ctype isEqualToString:@"messageChecklist"]) {
-		NSString *title = content[@"list"][@"title"][@"text"];
-		return [title isKindOfClass:NSString.class] && title.length
-			? title
-			: TGL(@"Attachment.Todo", @"Checklist");
-	}
-	if ([ctype isEqualToString:@"messageExpiredPhoto"] ||
-		[ctype isEqualToString:@"messageExpiredVideo"] ||
-		[ctype isEqualToString:@"messageExpiredVoiceNote"] ||
-		[ctype isEqualToString:@"messageExpiredVideoNote"])
-		return [[TGClient shared] placeholderTextForContentKind:ctype];
 
 	int64_t previewActorId = TGServiceSenderId(message[@"sender_id"]);
 	NSString *previewActor = previewActorId
@@ -1601,6 +2380,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSNumber *onlyForSelfTarget = nil;
 	NSNumber *backgroundIdTarget = nil;
 
+	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
 	NSDictionary *serviceAction = TGServiceAction(context, m, content, ctype, actorName,
 		namedActor, [m[@"is_outgoing"] boolValue], isChannelChat, isSecretChat);
 
@@ -1623,317 +2403,424 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			minithumb = servicePhoto[@"minithumbnail"];
 		}
 
-	} else if ([ctype isEqualToString:@"messagePhoto"]) {
-		NSArray *sizes = content[@"photo"][@"sizes"];
-		if (sizes.count) {
-			photoFileId = [sizes lastObject][@"photo"][@"id"];
-			photoW = [sizes lastObject][@"width"];
-			photoH = [sizes lastObject][@"height"];
-			photoSizes = TGPhotoSizeList(sizes);
-		}
-		minithumb = content[@"photo"][@"minithumbnail"];
-
-	} else if ([ctype isEqualToString:@"messageVideo"]) {
-		photoFileId = content[@"video"][@"thumbnail"][@"file"][@"id"];
-		docFileId = content[@"video"][@"video"][@"id"];
-		docName = content[@"video"][@"file_name"];
-		photoW = content[@"video"][@"width"];
-		photoH = content[@"video"][@"height"];
-		duration = content[@"video"][@"duration"];
-		minithumb = content[@"video"][@"minithumbnail"];
-		mainFile = content[@"video"][@"video"];
-		docMime = content[@"video"][@"mime_type"];
-		supportsStreaming = [content[@"video"][@"supports_streaming"] boolValue];
-
-	} else if ([ctype isEqualToString:@"messageVideoNote"]) {
-		photoFileId = content[@"video_note"][@"thumbnail"][@"file"][@"id"];
-		docFileId = content[@"video_note"][@"video"][@"id"];
-		duration = content[@"video_note"][@"duration"];
-		minithumb = content[@"video_note"][@"minithumbnail"];
-		transcript = TGTrTranscript(content[@"video_note"][@"speech_recognition_result"]);
-
-	} else if ([ctype isEqualToString:@"messageAnimation"]) {
-		photoFileId = content[@"animation"][@"thumbnail"][@"file"][@"id"];
-		docFileId = content[@"animation"][@"animation"][@"id"];
-		docName = content[@"animation"][@"file_name"];
-		photoW = content[@"animation"][@"width"];
-		photoH = content[@"animation"][@"height"];
-		minithumb = content[@"animation"][@"minithumbnail"];
-		duration = content[@"animation"][@"duration"];
-		mainFile = content[@"animation"][@"animation"];
-		docMime = content[@"animation"][@"mime_type"];
-
-	} else if ([ctype isEqualToString:@"messageSticker"] ||
-		[ctype isEqualToString:@"messageAnimatedEmoji"]) {
-		NSDictionary *sticker = [ctype isEqualToString:@"messageSticker"]
-			? content[@"sticker"]
-			: content[@"animated_emoji"][@"sticker"];
-		NSString *format = sticker[@"format"][@"@type"];
-
-		if ([format isEqualToString:@"stickerFormatTgs"]) {
-			docFileId = sticker[@"sticker"][@"id"];
-			photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
-			docName = @"tgs";
-		} else if ([format isEqualToString:@"stickerFormatWebp"]) {
-			photoFileId = sticker[@"sticker"][@"id"];
-		} else if ([format isEqualToString:@"stickerFormatWebm"]) {
-			docFileId = sticker[@"sticker"][@"id"];
-			photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
-			docName = @"webm";
-		} else {
-			photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
-		}
-
-		photoW = sticker[@"width"];
-		photoH = sticker[@"height"];
-		stickerSetId = [sticker[@"set_id"] longLongValue];
-
-		extra = content[@"emoji"] ?: sticker[@"emoji"];
-
-	} else if ([ctype isEqualToString:@"messageDocument"]) {
-		photoFileId = content[@"document"][@"thumbnail"][@"file"][@"id"];
-		docFileId = content[@"document"][@"document"][@"id"];
-		docName = content[@"document"][@"file_name"];
-		mainFile = content[@"document"][@"document"];
-		docMime = content[@"document"][@"mime_type"];
-		minithumb = content[@"document"][@"minithumbnail"];
-		extra = docName.length ? docName : @"Document";
-
-	} else if ([ctype isEqualToString:@"messageVoiceNote"]) {
-		docFileId = content[@"voice_note"][@"voice"][@"id"];
-		mainFile = content[@"voice_note"][@"voice"];
-		duration = content[@"voice_note"][@"duration"];
-
-		waveform = TGCliBase64(content[@"voice_note"][@"waveform"]);
-		transcript = TGTrTranscript(content[@"voice_note"][@"speech_recognition_result"]);
-		extra = @"";
-
-	} else if ([ctype isEqualToString:@"messageAudio"]) {
-		docFileId = content[@"audio"][@"audio"][@"id"];
-		docName = content[@"audio"][@"file_name"];
-		mainFile = content[@"audio"][@"audio"];
-		docMime = content[@"audio"][@"mime_type"];
-		albumCoverId = content[@"audio"][@"album_cover_thumbnail"][@"file"][@"id"];
-		if (![albumCoverId isKindOfClass:NSNumber.class])
-			albumCoverId = nil;
-		duration = content[@"audio"][@"duration"];
-		NSNumber *rawSize = content[@"audio"][@"audio"][@"size"];
-		if (![rawSize isKindOfClass:NSNumber.class])
-			rawSize = content[@"audio"][@"audio"][@"expected_size"];
-		audioSize = [rawSize isKindOfClass:NSNumber.class] ? rawSize : nil;
-		audioIsLocal = [content[@"audio"][@"audio"][@"local"]
-							   [@"is_downloading_completed"] boolValue];
-		NSString *title = content[@"audio"][@"title"];
-		NSString *performer = content[@"audio"][@"performer"];
-		audioTitle = [title isKindOfClass:NSString.class] ? title : nil;
-		audioPerformer = [performer isKindOfClass:NSString.class] ? performer : nil;
-		NSString *shownTitle = audioTitle.length
-			? audioTitle
-			: (docName.length ? docName.lastPathComponent
-							  : (context.localizedFallback
-										? context.localizedFallback(@"SharedMedia.CategoryOther", @"Audio")
-										: @"Audio"));
-		NSInteger seconds = [duration integerValue];
-		NSMutableString *lines = [NSMutableString stringWithString:shownTitle];
-		if (audioPerformer.length)
-			[lines appendFormat:@"\n%@", audioPerformer];
-		if (seconds > 0)
-			[lines appendFormat:@"%@%@", audioPerformer.length ? @", " : @"\n",
-				TGDurationText(seconds)];
-		extra = lines;
-
-	} else if ([ctype isEqualToString:@"messageContact"]) {
-		NSDictionary *c = content[@"contact"];
-		NSString *name = [[NSString stringWithFormat:@"%@ %@",
-			c[@"first_name"] ?: @"", c[@"last_name"] ?: @""]
-			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-		extra = [NSString stringWithFormat:@"%@\n%@", name, c[@"phone_number"] ?: @""];
-		contactInfo = [c isKindOfClass:NSDictionary.class] ? c : nil;
-
-	} else if ([ctype isEqualToString:@"messageVenue"]) {
-		NSDictionary *v = content[@"venue"];
-		venueTitle = [v[@"title"] isKindOfClass:NSString.class] ? v[@"title"] : @"";
-		venueAddress = [v[@"address"] isKindOfClass:NSString.class] ? v[@"address"] : @"";
-		extra = [NSString stringWithFormat:@"%@\n%@", venueTitle, venueAddress];
-		latitude = v[@"location"][@"latitude"];
-		longitude = v[@"location"][@"longitude"];
-
-	} else if ([ctype isEqualToString:@"messageCall"]) {
-		NSString *reason = content[@"discard_reason"][@"@type"];
-		BOOL declined = [reason isEqualToString:@"callDiscardReasonDeclined"];
-		BOOL missed = [reason isEqualToString:@"callDiscardReasonMissed"] || declined;
-
-		extra = TGServiceCallLine(content, [m[@"is_outgoing"] boolValue]);
-		callTitle = TGServiceCallTitle(content, [m[@"is_outgoing"] boolValue]);
-		callSeconds = missed ? 0 : [content[@"duration"] integerValue];
-		callState = declined ? @"declined" : (missed ? @"missed" : @"answered");
-		isVideoCall = [content[@"is_video"] boolValue];
-		isService = NO;
-
-	} else if ([ctype isEqualToString:@"messageGroupCall"]) {
-		extra = TGServiceGroupCallLine(content, [m[@"is_outgoing"] boolValue]);
-		callTitle = TGServiceGroupCallTitle(content, [m[@"is_outgoing"] boolValue]);
-		callSeconds = [content[@"was_missed"] boolValue] || [content[@"is_active"] boolValue]
-			? 0
-			: [content[@"duration"] integerValue];
-		callState = [content[@"was_missed"] boolValue] ? @"missed" : @"answered";
-		isService = NO;
-
-	} else if ([ctype isEqualToString:@"messageDice"]) {
-		NSDictionary *finalState = content[@"final_state"];
-		NSString *finalStateType = finalState[@"@type"];
-		NSDictionary *diceSticker = nil;
-		if ([finalStateType isEqualToString:@"diceStickersRegular"])
-			diceSticker = finalState[@"sticker"];
-		else if ([finalStateType isEqualToString:@"diceStickersSlotMachine"])
-			diceSticker = finalState[@"center_reel"];
-		if (diceSticker) {
-			NSString *format = diceSticker[@"format"][@"@type"];
-			if ([format isEqualToString:@"stickerFormatTgs"]) {
-				docFileId = diceSticker[@"sticker"][@"id"];
-				photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
-				docName = @"tgs";
-			} else if ([format isEqualToString:@"stickerFormatWebp"]) {
-				photoFileId = diceSticker[@"sticker"][@"id"];
-			} else if ([format isEqualToString:@"stickerFormatWebm"]) {
-				docFileId = diceSticker[@"sticker"][@"id"];
-				photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
-				docName = @"webm";
-			} else {
-				photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
-			}
-			photoW = diceSticker[@"width"];
-			photoH = diceSticker[@"height"];
-			stickerSetId = [diceSticker[@"set_id"] longLongValue];
-		}
-		extra = [NSString stringWithFormat:@"%@  %@",
-			content[@"emoji"] ?: TGL(@"Message.Dice", @"Dice"), content[@"value"] ?: @""];
-
-	} else if ([ctype isEqualToString:@"messageGame"]) {
-		extra = [NSString stringWithFormat:TGL(@"Message.GameWithTitle", @"Game: %@"),
-			content[@"game"][@"title"] ?: @""];
-
-	} else if ([ctype isEqualToString:@"messageUnsupported"]) {
-		extra = TGUnsupportedMessageTextValue();
-		isService = NO;
-
-	} else if ([ctype isEqualToString:@"messageExpiredPhoto"] ||
-		[ctype isEqualToString:@"messageExpiredVideo"] ||
-		[ctype isEqualToString:@"messageExpiredVoiceNote"] ||
-		[ctype isEqualToString:@"messageExpiredVideoNote"]) {
-		extra = [[TGClient shared] placeholderTextForContentKind:ctype];
-		isService = NO;
-
-	} else if ([ctype isEqualToString:@"messagePoll"]) {
-		NSDictionary *poll = content[@"poll"];
-		id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
-		id question = questionText ?: TGL(@"Watch.Message.Poll", @"Poll");
-		NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", question];
-		NSInteger total = [poll[@"total_voter_count"] integerValue];
-		for (NSDictionary *option in poll[@"options"]) {
-			id rawOptionText = option[@"text"][@"text"] ?: option[@"text"];
-			id optionText = rawOptionText ?: @"";
-			[lines appendFormat:@"%@  %@  %ld%%\n",
-				[option[@"is_chosen"] boolValue] ? @"◉" : @"○",
-				optionText,
-				(long)[option[@"vote_percentage"] integerValue]];
-		}
-		[lines appendString:TGLPlural(@"MessagePoll.VotedCount", total, @"%ld voted", @"%ld voted")];
-		extra = lines;
-		isService = NO;
-
-	} else if ([ctype isEqualToString:@"messageLocation"]) {
-		NSDictionary *loc = content[@"location"];
-		latitude = loc[@"latitude"];
-		longitude = loc[@"longitude"];
-
-	} else if ([ctype isEqualToString:@"messageLiveLocation"]) {
-		NSDictionary *live = content[@"location"];
-		NSDictionary *loc = [live[@"location"] isKindOfClass:NSDictionary.class]
-			? live[@"location"]
-			: live;
-		extra = TGL(@"Message.LiveLocation", @"Live location");
-		latitude = loc[@"latitude"];
-		longitude = loc[@"longitude"];
-		livePeriod = [live[@"live_period"] integerValue];
-		liveHeading = [live[@"heading"] integerValue];
-		liveExpiresIn = [content[@"expires_in"] integerValue];
-		liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
-			[NSDate timeIntervalSinceReferenceDate]);
-
-	} else if ([ctype isEqualToString:@"messageInvoice"]) {
-		NSInteger amount = [content[@"total_amount"] integerValue];
-		NSString *currency = content[@"currency"] ?: @"";
-		invoiceReceiptMessageId = content[@"receipt_message_id"] ?: @0;
-		invoicePaid = [invoiceReceiptMessageId longLongValue] != 0;
-		id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
-		NSString *invoiceTitle = productTitle ?: TGL(@"Watch.Message.Invoice", @"Invoice");
-		NSString *amountLine = amount > 0
-			? [NSString stringWithFormat:@"%.2f %@", amount / 100.0, currency]
-			: nil;
-		extra = amountLine.length
-			? [NSString stringWithFormat:@"%@\n%@%@", invoiceTitle, amountLine,
-				  invoicePaid ? TGL(@"Message.InvoicePaidSuffix", @" - Paid") : @""]
-			: invoiceTitle;
-
-	} else if ([ctype isEqualToString:@"messageStory"]) {
-		extra = TGL(@"Message.Story", @"Story");
-
-	} else if ([ctype isEqualToString:@"messagePaidMedia"]) {
-		paidMediaStarCount = content[@"star_count"] ?: @0;
-		NSArray *paidItems = content[@"media"];
-		paidMediaUnlocked = NO;
-		if ([paidItems isKindOfClass:[NSArray class]]) {
-			for (NSDictionary *paidItem in paidItems) {
-				NSString *paidType = [paidItem isKindOfClass:[NSDictionary class]]
-					? paidItem[@"@type"]
-					: nil;
-				if (paidType.length && ![paidType isEqualToString:@"paidMediaPreview"]) {
-					paidMediaUnlocked = YES;
-					break;
+	} else {
+		switch (contentKind) {
+			case TDMessageContentKindMessagePhoto: {
+				NSArray *sizes = content[@"photo"][@"sizes"];
+				if (sizes.count) {
+					photoFileId = [sizes lastObject][@"photo"][@"id"];
+					photoW = [sizes lastObject][@"width"];
+					photoH = [sizes lastObject][@"height"];
+					photoSizes = TGPhotoSizeList(sizes);
 				}
+				minithumb = content[@"photo"][@"minithumbnail"];
+				break;
 			}
+			case TDMessageContentKindMessageVideo: {
+				photoFileId = content[@"video"][@"thumbnail"][@"file"][@"id"];
+				docFileId = content[@"video"][@"video"][@"id"];
+				docName = content[@"video"][@"file_name"];
+				photoW = content[@"video"][@"width"];
+				photoH = content[@"video"][@"height"];
+				duration = content[@"video"][@"duration"];
+				minithumb = content[@"video"][@"minithumbnail"];
+				mainFile = content[@"video"][@"video"];
+				docMime = content[@"video"][@"mime_type"];
+				supportsStreaming = [content[@"video"][@"supports_streaming"] boolValue];
+				break;
+			}
+			case TDMessageContentKindMessageVideoNote: {
+				photoFileId = content[@"video_note"][@"thumbnail"][@"file"][@"id"];
+				docFileId = content[@"video_note"][@"video"][@"id"];
+				duration = content[@"video_note"][@"duration"];
+				minithumb = content[@"video_note"][@"minithumbnail"];
+				transcript = TGTrTranscript(content[@"video_note"][@"speech_recognition_result"]);
+				break;
+			}
+			case TDMessageContentKindMessageAnimation: {
+				photoFileId = content[@"animation"][@"thumbnail"][@"file"][@"id"];
+				docFileId = content[@"animation"][@"animation"][@"id"];
+				docName = content[@"animation"][@"file_name"];
+				photoW = content[@"animation"][@"width"];
+				photoH = content[@"animation"][@"height"];
+				minithumb = content[@"animation"][@"minithumbnail"];
+				duration = content[@"animation"][@"duration"];
+				mainFile = content[@"animation"][@"animation"];
+				docMime = content[@"animation"][@"mime_type"];
+				break;
+			}
+			case TDMessageContentKindMessageSticker:
+			case TDMessageContentKindMessageAnimatedEmoji: {
+				NSDictionary *sticker = contentKind == TDMessageContentKindMessageSticker
+					? content[@"sticker"]
+					: content[@"animated_emoji"][@"sticker"];
+				NSString *format = sticker[@"format"][@"@type"];
+
+				if ([format isEqualToString:@"stickerFormatTgs"]) {
+					docFileId = sticker[@"sticker"][@"id"];
+					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+					docName = @"tgs";
+				} else if ([format isEqualToString:@"stickerFormatWebp"]) {
+					photoFileId = sticker[@"sticker"][@"id"];
+				} else if ([format isEqualToString:@"stickerFormatWebm"]) {
+					docFileId = sticker[@"sticker"][@"id"];
+					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+					docName = @"webm";
+				} else {
+					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+				}
+
+				photoW = sticker[@"width"];
+				photoH = sticker[@"height"];
+				stickerSetId = [sticker[@"set_id"] longLongValue];
+
+				extra = content[@"emoji"] ?: sticker[@"emoji"];
+				break;
+			}
+			case TDMessageContentKindMessageDocument: {
+				photoFileId = content[@"document"][@"thumbnail"][@"file"][@"id"];
+				docFileId = content[@"document"][@"document"][@"id"];
+				docName = content[@"document"][@"file_name"];
+				mainFile = content[@"document"][@"document"];
+				docMime = content[@"document"][@"mime_type"];
+				minithumb = content[@"document"][@"minithumbnail"];
+				extra = docName.length ? docName : @"Document";
+				break;
+			}
+			case TDMessageContentKindMessageVoiceNote: {
+				docFileId = content[@"voice_note"][@"voice"][@"id"];
+				mainFile = content[@"voice_note"][@"voice"];
+				duration = content[@"voice_note"][@"duration"];
+
+				waveform = TGCliBase64(content[@"voice_note"][@"waveform"]);
+				transcript = TGTrTranscript(content[@"voice_note"][@"speech_recognition_result"]);
+				extra = @"";
+				break;
+			}
+			case TDMessageContentKindMessageAudio: {
+				docFileId = content[@"audio"][@"audio"][@"id"];
+				docName = content[@"audio"][@"file_name"];
+				mainFile = content[@"audio"][@"audio"];
+				docMime = content[@"audio"][@"mime_type"];
+				albumCoverId = content[@"audio"][@"album_cover_thumbnail"][@"file"][@"id"];
+				if (![albumCoverId isKindOfClass:NSNumber.class])
+					albumCoverId = nil;
+				duration = content[@"audio"][@"duration"];
+				NSNumber *rawSize = content[@"audio"][@"audio"][@"size"];
+				if (![rawSize isKindOfClass:NSNumber.class])
+					rawSize = content[@"audio"][@"audio"][@"expected_size"];
+				audioSize = [rawSize isKindOfClass:NSNumber.class] ? rawSize : nil;
+				audioIsLocal = [content[@"audio"][@"audio"][@"local"]
+									   [@"is_downloading_completed"] boolValue];
+				NSString *title = content[@"audio"][@"title"];
+				NSString *performer = content[@"audio"][@"performer"];
+				audioTitle = [title isKindOfClass:NSString.class] ? title : nil;
+				audioPerformer = [performer isKindOfClass:NSString.class] ? performer : nil;
+				NSString *shownTitle = audioTitle.length
+					? audioTitle
+					: (docName.length ? docName.lastPathComponent
+									  : (context.localizedFallback
+												? context.localizedFallback(@"SharedMedia.CategoryOther", @"Audio")
+												: @"Audio"));
+				NSInteger seconds = [duration integerValue];
+				NSMutableString *lines = [NSMutableString stringWithString:shownTitle];
+				if (audioPerformer.length)
+					[lines appendFormat:@"\n%@", audioPerformer];
+				if (seconds > 0)
+					[lines appendFormat:@"%@%@", audioPerformer.length ? @", " : @"\n",
+						TGDurationText(seconds)];
+				extra = lines;
+				break;
+			}
+			case TDMessageContentKindMessageContact: {
+				NSDictionary *c = content[@"contact"];
+				NSString *name = [[NSString stringWithFormat:@"%@ %@",
+					c[@"first_name"] ?: @"", c[@"last_name"] ?: @""]
+					stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+				extra = [NSString stringWithFormat:@"%@\n%@", name, c[@"phone_number"] ?: @""];
+				contactInfo = [c isKindOfClass:NSDictionary.class] ? c : nil;
+				break;
+			}
+			case TDMessageContentKindMessageVenue: {
+				NSDictionary *v = content[@"venue"];
+				venueTitle = [v[@"title"] isKindOfClass:NSString.class] ? v[@"title"] : @"";
+				venueAddress = [v[@"address"] isKindOfClass:NSString.class] ? v[@"address"] : @"";
+				extra = [NSString stringWithFormat:@"%@\n%@", venueTitle, venueAddress];
+				latitude = v[@"location"][@"latitude"];
+				longitude = v[@"location"][@"longitude"];
+				break;
+			}
+			case TDMessageContentKindMessageCall: {
+				NSString *reason = content[@"discard_reason"][@"@type"];
+				BOOL declined = [reason isEqualToString:@"callDiscardReasonDeclined"];
+				BOOL missed = [reason isEqualToString:@"callDiscardReasonMissed"] || declined;
+
+				extra = TGServiceCallLine(content, [m[@"is_outgoing"] boolValue]);
+				callTitle = TGServiceCallTitle(content, [m[@"is_outgoing"] boolValue]);
+				callSeconds = missed ? 0 : [content[@"duration"] integerValue];
+				callState = declined ? @"declined" : (missed ? @"missed" : @"answered");
+				isVideoCall = [content[@"is_video"] boolValue];
+				isService = NO;
+				break;
+			}
+			case TDMessageContentKindMessageGroupCall: {
+				extra = TGServiceGroupCallLine(content, [m[@"is_outgoing"] boolValue]);
+				callTitle = TGServiceGroupCallTitle(content, [m[@"is_outgoing"] boolValue]);
+				callSeconds = [content[@"was_missed"] boolValue] || [content[@"is_active"] boolValue]
+					? 0
+					: [content[@"duration"] integerValue];
+				callState = [content[@"was_missed"] boolValue] ? @"missed" : @"answered";
+				isService = NO;
+				break;
+			}
+			case TDMessageContentKindMessageDice: {
+				NSDictionary *finalState = content[@"final_state"];
+				NSString *finalStateType = finalState[@"@type"];
+				NSDictionary *diceSticker = nil;
+				if ([finalStateType isEqualToString:@"diceStickersRegular"])
+					diceSticker = finalState[@"sticker"];
+				else if ([finalStateType isEqualToString:@"diceStickersSlotMachine"])
+					diceSticker = finalState[@"center_reel"];
+				if (diceSticker) {
+					NSString *format = diceSticker[@"format"][@"@type"];
+					if ([format isEqualToString:@"stickerFormatTgs"]) {
+						docFileId = diceSticker[@"sticker"][@"id"];
+						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+						docName = @"tgs";
+					} else if ([format isEqualToString:@"stickerFormatWebp"]) {
+						photoFileId = diceSticker[@"sticker"][@"id"];
+					} else if ([format isEqualToString:@"stickerFormatWebm"]) {
+						docFileId = diceSticker[@"sticker"][@"id"];
+						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+						docName = @"webm";
+					} else {
+						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+					}
+					photoW = diceSticker[@"width"];
+					photoH = diceSticker[@"height"];
+					stickerSetId = [diceSticker[@"set_id"] longLongValue];
+				}
+				extra = [NSString stringWithFormat:@"%@  %@",
+					content[@"emoji"] ?: TGL(@"Message.Dice", @"Dice"), content[@"value"] ?: @""];
+				break;
+			}
+			case TDMessageContentKindMessageGame: {
+				extra = [NSString stringWithFormat:TGL(@"Message.GameWithTitle", @"Game: %@"),
+					content[@"game"][@"title"] ?: @""];
+				break;
+			}
+			case TDMessageContentKindMessageUnsupported: {
+				extra = TGUnsupportedMessageTextValue();
+				isService = NO;
+				break;
+			}
+			case TDMessageContentKindMessageExpiredPhoto:
+			case TDMessageContentKindMessageExpiredVideo:
+			case TDMessageContentKindMessageExpiredVoiceNote:
+			case TDMessageContentKindMessageExpiredVideoNote: {
+				extra = [[TGClient shared] placeholderTextForContentKind:ctype];
+				isService = NO;
+				break;
+			}
+			case TDMessageContentKindMessagePoll: {
+				NSDictionary *poll = content[@"poll"];
+				id questionText = poll[@"question"][@"text"] ?: poll[@"question"];
+				id question = questionText ?: TGL(@"Watch.Message.Poll", @"Poll");
+				NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n", question];
+				NSInteger total = [poll[@"total_voter_count"] integerValue];
+				for (NSDictionary *option in poll[@"options"]) {
+					id rawOptionText = option[@"text"][@"text"] ?: option[@"text"];
+					id optionText = rawOptionText ?: @"";
+					[lines appendFormat:@"%@  %@  %ld%%\n",
+						[option[@"is_chosen"] boolValue] ? @"◉" : @"○",
+						optionText,
+						(long)[option[@"vote_percentage"] integerValue]];
+				}
+				[lines appendString:TGLPlural(@"MessagePoll.VotedCount", total, @"%ld voted", @"%ld voted")];
+				extra = lines;
+				isService = NO;
+				break;
+			}
+			case TDMessageContentKindMessageLocation: {
+				NSDictionary *loc = content[@"location"];
+				latitude = loc[@"latitude"];
+				longitude = loc[@"longitude"];
+				break;
+			}
+			case TDMessageContentKindMessageLiveLocation: {
+				NSDictionary *live = content[@"location"];
+				NSDictionary *loc = [live[@"location"] isKindOfClass:NSDictionary.class]
+					? live[@"location"]
+					: live;
+				extra = TGL(@"Message.LiveLocation", @"Live location");
+				latitude = loc[@"latitude"];
+				longitude = loc[@"longitude"];
+				livePeriod = [live[@"live_period"] integerValue];
+				liveHeading = [live[@"heading"] integerValue];
+				liveExpiresIn = [content[@"expires_in"] integerValue];
+				liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
+					[NSDate timeIntervalSinceReferenceDate]);
+				break;
+			}
+			case TDMessageContentKindMessageInvoice: {
+				NSInteger amount = [content[@"total_amount"] integerValue];
+				NSString *currency = content[@"currency"] ?: @"";
+				invoiceReceiptMessageId = content[@"receipt_message_id"] ?: @0;
+				invoicePaid = [invoiceReceiptMessageId longLongValue] != 0;
+				id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
+				NSString *invoiceTitle = productTitle ?: TGL(@"Watch.Message.Invoice", @"Invoice");
+				NSString *amountLine = amount > 0
+					? [NSString stringWithFormat:@"%.2f %@", amount / 100.0, currency]
+					: nil;
+				extra = amountLine.length
+					? [NSString stringWithFormat:@"%@\n%@%@", invoiceTitle, amountLine,
+						  invoicePaid ? TGL(@"Message.InvoicePaidSuffix", @" - Paid") : @""]
+					: invoiceTitle;
+				break;
+			}
+			case TDMessageContentKindMessageStory: {
+				extra = TGL(@"Message.Story", @"Story");
+				break;
+			}
+			case TDMessageContentKindMessagePaidMedia: {
+				paidMediaStarCount = content[@"star_count"] ?: @0;
+				NSArray *paidItems = content[@"media"];
+				paidMediaUnlocked = NO;
+				if ([paidItems isKindOfClass:[NSArray class]]) {
+					for (NSDictionary *paidItem in paidItems) {
+						NSString *paidType = [paidItem isKindOfClass:[NSDictionary class]]
+							? paidItem[@"@type"]
+							: nil;
+						if (paidType.length && ![paidType isEqualToString:@"paidMediaPreview"]) {
+							paidMediaUnlocked = YES;
+							break;
+						}
+					}
+				}
+				extra = [NSString stringWithFormat:TGL(@"Message.PaidMediaSummary",
+											@"Paid media, %@ stars%@"),
+					paidMediaStarCount,
+					paidMediaUnlocked ? TGL(@"Message.PaidMediaUnlockedSuffix", @" - Unlocked") : @""];
+				break;
+			}
+			case TDMessageContentKindMessageRichMessage: {
+				NSDictionary *rich = [content[@"message"] isKindOfClass:NSDictionary.class]
+					? content[@"message"]
+					: nil;
+				richBlocks = context.flattenedPageBlocks
+					? context.flattenedPageBlocks(rich[@"blocks"])
+					: @[];
+				richIsFull = [rich[@"is_full"] boolValue] || !richBlocks.count;
+				richIsRtl = [rich[@"is_rtl"] boolValue];
+				NSDictionary *summary = TGRichMessageSummary(richBlocks);
+				richKicker = [summary[@"kicker"] length] ? summary[@"kicker"] : nil;
+				richTitle = [summary[@"title"] length] ? summary[@"title"] : nil;
+				richSubtitle = [summary[@"subtitle"] length] ? summary[@"subtitle"] : nil;
+				richSnippet = [summary[@"snippet"] length] ? summary[@"snippet"] : nil;
+				richCoverFileId = [summary[@"coverFileId"] isKindOfClass:NSNumber.class]
+					? summary[@"coverFileId"]
+					: nil;
+				richCoverW = [summary[@"coverW"] isKindOfClass:NSNumber.class]
+					? summary[@"coverW"]
+					: nil;
+				richCoverH = [summary[@"coverH"] isKindOfClass:NSNumber.class]
+					? summary[@"coverH"]
+					: nil;
+				extra = richTitle.length ? richTitle : (context.localizedFallback ? context.localizedFallback(@"Attachment.Article", @"Article") : @"Article");
+				break;
+			}
+			case TDMessageContentKindMessageChecklist: {
+				NSDictionary *list = content[@"list"];
+				NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n",
+					list[@"title"][@"text"] ?: TGL(@"Attachment.Todo", @"Checklist")];
+				for (NSDictionary *task in list[@"tasks"])
+					[lines appendFormat:@"%@ %@\n",
+						[task[@"completed_by"] isKindOfClass:NSDictionary.class] ? @"☑" : @"☐",
+						task[@"text"][@"text"] ?: @""];
+				extra = [lines stringByTrimmingCharactersInSet:
+						[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+				break;
+			}
+			case TDMessageContentKindUnknown:
+			case TDMessageContentKindMessageBasicGroupChatCreate:
+			case TDMessageContentKindMessageBotWriteAccessAllowed:
+			case TDMessageContentKindMessageChatAddMembers:
+			case TDMessageContentKindMessageChatAddedToCommunity:
+			case TDMessageContentKindMessageChatBoost:
+			case TDMessageContentKindMessageChatChangePhoto:
+			case TDMessageContentKindMessageChatChangeTitle:
+			case TDMessageContentKindMessageChatDeleteMember:
+			case TDMessageContentKindMessageChatDeletePhoto:
+			case TDMessageContentKindMessageChatHasProtectedContentDisableRequested:
+			case TDMessageContentKindMessageChatHasProtectedContentToggled:
+			case TDMessageContentKindMessageChatJoinByLink:
+			case TDMessageContentKindMessageChatJoinByRequest:
+			case TDMessageContentKindMessageChatJoinFromCommunity:
+			case TDMessageContentKindMessageChatOwnerChanged:
+			case TDMessageContentKindMessageChatOwnerLeft:
+			case TDMessageContentKindMessageChatRemovedFromCommunity:
+			case TDMessageContentKindMessageChatSetBackground:
+			case TDMessageContentKindMessageChatSetMessageAutoDeleteTime:
+			case TDMessageContentKindMessageChatSetTheme:
+			case TDMessageContentKindMessageChatShared:
+			case TDMessageContentKindMessageChatUpgradeFrom:
+			case TDMessageContentKindMessageChatUpgradeTo:
+			case TDMessageContentKindMessageChecklistTasksAdded:
+			case TDMessageContentKindMessageChecklistTasksDone:
+			case TDMessageContentKindMessageContactRegistered:
+			case TDMessageContentKindMessageCustomServiceAction:
+			case TDMessageContentKindMessageDirectMessagePriceChanged:
+			case TDMessageContentKindMessageForumTopicCreated:
+			case TDMessageContentKindMessageForumTopicEdited:
+			case TDMessageContentKindMessageForumTopicIsClosedToggled:
+			case TDMessageContentKindMessageForumTopicIsHiddenToggled:
+			case TDMessageContentKindMessageGameScore:
+			case TDMessageContentKindMessageGift:
+			case TDMessageContentKindMessageGiftedGrams:
+			case TDMessageContentKindMessageGiftedPremium:
+			case TDMessageContentKindMessageGiftedStars:
+			case TDMessageContentKindMessageGiveaway:
+			case TDMessageContentKindMessageGiveawayCompleted:
+			case TDMessageContentKindMessageGiveawayCreated:
+			case TDMessageContentKindMessageGiveawayPrizeStars:
+			case TDMessageContentKindMessageGiveawayWinners:
+			case TDMessageContentKindMessageInviteVideoChatParticipants:
+			case TDMessageContentKindMessageManagedBotCreated:
+			case TDMessageContentKindMessagePaidMessagePriceChanged:
+			case TDMessageContentKindMessagePaidMessagesRefunded:
+			case TDMessageContentKindMessagePassportDataReceived:
+			case TDMessageContentKindMessagePassportDataSent:
+			case TDMessageContentKindMessagePaymentRefunded:
+			case TDMessageContentKindMessagePaymentSuccessful:
+			case TDMessageContentKindMessagePaymentSuccessfulBot:
+			case TDMessageContentKindMessagePinMessage:
+			case TDMessageContentKindMessagePollOptionAdded:
+			case TDMessageContentKindMessagePollOptionDeleted:
+			case TDMessageContentKindMessagePremiumGiftCode:
+			case TDMessageContentKindMessageProximityAlertTriggered:
+			case TDMessageContentKindMessageRefundedUpgradedGift:
+			case TDMessageContentKindMessageScreenshotTaken:
+			case TDMessageContentKindMessageStakeDice:
+			case TDMessageContentKindMessageSuggestBirthdate:
+			case TDMessageContentKindMessageSuggestProfilePhoto:
+			case TDMessageContentKindMessageSuggestedPostApprovalFailed:
+			case TDMessageContentKindMessageSuggestedPostApproved:
+			case TDMessageContentKindMessageSuggestedPostDeclined:
+			case TDMessageContentKindMessageSuggestedPostPaid:
+			case TDMessageContentKindMessageSuggestedPostRefunded:
+			case TDMessageContentKindMessageSupergroupChatCreate:
+			case TDMessageContentKindMessageText:
+			case TDMessageContentKindMessageUpgradedGift:
+			case TDMessageContentKindMessageUpgradedGiftPurchaseOffer:
+			case TDMessageContentKindMessageUpgradedGiftPurchaseOfferRejected:
+			case TDMessageContentKindMessageUsersShared:
+			case TDMessageContentKindMessageVideoChatEnded:
+			case TDMessageContentKindMessageVideoChatScheduled:
+			case TDMessageContentKindMessageVideoChatStarted:
+			case TDMessageContentKindMessageWebAppDataReceived:
+			case TDMessageContentKindMessageWebAppDataSent:
+				break;
 		}
-		extra = [NSString stringWithFormat:TGL(@"Message.PaidMediaSummary",
-									@"Paid media, %@ stars%@"),
-			paidMediaStarCount,
-			paidMediaUnlocked ? TGL(@"Message.PaidMediaUnlockedSuffix", @" - Unlocked") : @""];
-
-	} else if ([ctype isEqualToString:@"messageRichMessage"]) {
-		NSDictionary *rich = [content[@"message"] isKindOfClass:NSDictionary.class]
-			? content[@"message"]
-			: nil;
-		richBlocks = context.flattenedPageBlocks
-			? context.flattenedPageBlocks(rich[@"blocks"])
-			: @[];
-		richIsFull = [rich[@"is_full"] boolValue] || !richBlocks.count;
-		richIsRtl = [rich[@"is_rtl"] boolValue];
-		NSDictionary *summary = TGRichMessageSummary(richBlocks);
-		richKicker = [summary[@"kicker"] length] ? summary[@"kicker"] : nil;
-		richTitle = [summary[@"title"] length] ? summary[@"title"] : nil;
-		richSubtitle = [summary[@"subtitle"] length] ? summary[@"subtitle"] : nil;
-		richSnippet = [summary[@"snippet"] length] ? summary[@"snippet"] : nil;
-		richCoverFileId = [summary[@"coverFileId"] isKindOfClass:NSNumber.class]
-			? summary[@"coverFileId"]
-			: nil;
-		richCoverW = [summary[@"coverW"] isKindOfClass:NSNumber.class]
-			? summary[@"coverW"]
-			: nil;
-		richCoverH = [summary[@"coverH"] isKindOfClass:NSNumber.class]
-			? summary[@"coverH"]
-			: nil;
-		extra = richTitle.length ? richTitle : (context.localizedFallback ? context.localizedFallback(@"Attachment.Article", @"Article") : @"Article");
-
-	} else if ([ctype isEqualToString:@"messageChecklist"]) {
-		NSDictionary *list = content[@"list"];
-		NSMutableString *lines = [NSMutableString stringWithFormat:@"%@\n",
-			list[@"title"][@"text"] ?: TGL(@"Attachment.Todo", @"Checklist")];
-		for (NSDictionary *task in list[@"tasks"])
-			[lines appendFormat:@"%@ %@\n",
-				[task[@"completed_by"] isKindOfClass:NSDictionary.class] ? @"☑" : @"☐",
-				task[@"text"][@"text"] ?: @""];
-		extra = [lines stringByTrimmingCharactersInSet:
-				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	}
 
 	NSString *disappearingText = TGMessageDisappears(m)
@@ -1947,7 +2834,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		text = caption;
 	else if (extra.length)
 		text = extra;
-	else if (photoFileId || [ctype isEqualToString:@"messageVoiceNote"])
+	else if (photoFileId || contentKind == TDMessageContentKindMessageVoiceNote)
 		text = @"";
 	else
 		text = TGMessagePreview(m, context);
@@ -1959,7 +2846,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	if (!text.length && !photoFileId && !docFileId && !latitude &&
-		![ctype isEqualToString:@"messageText"]) {
+		contentKind != TDMessageContentKindMessageText) {
 		text = TGUnsupportedMessageTextValue();
 		isService = NO;
 	}
