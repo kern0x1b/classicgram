@@ -3,10 +3,13 @@ set_version("1.0.2")
 set_policy("package.requires_lock", true)
 set_policy("package.librarydeps.strict_compatibility", true)
 
-add_repositories("charon https://github.com/kern0x1b/charon.git main")
-add_addons("charon v0.8.1")
+local home = os.getenv("HOME")
+local revenant = os.getenv("REVENANT_PATH") or (home .. "/Git/projects/ios/revenant")
+add_repositories("revenant " .. revenant)
+add_addons("revenant", {sourcedir = path.join(revenant, "toolchain")})
 set_config("apple_minimum", "6.0")
-includes("@addon/charon/apple-ios")
+includes("@addon/revenant/apple-ios")
+on_config(function () import("@addon.revenant.binding", {anonymous = true}).check() end)
 
 set_allowedplats("iphoneos")
 set_allowedarchs("iphoneos|armv7", "iphoneos|arm64")
@@ -26,7 +29,7 @@ package("ogg")
     add_versions("1.3.6+7.g06a5e02", "06a5e0262cdc28aa4ae6797627a783b5010440f0")
     add_deps("cmake", "ninja", {kind = "binary"})
     on_install("iphoneos", function (package)
-        import("@addon.charon.apple.cmake").install(package, {
+        import("@addon.revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DINSTALL_DOCS=OFF",
             "-DINSTALL_PKG_CONFIG_MODULE=ON",
@@ -48,7 +51,7 @@ package("opus")
     add_deps("cmake", "ninja", {kind = "binary"})
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
-        import("@addon.charon.apple.cmake").install(package, {
+        import("@addon.revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DOPUS_BUILD_SHARED_LIBRARY=OFF",
             "-DOPUS_BUILD_TESTING=OFF",
@@ -73,7 +76,7 @@ package("opusfile")
     add_deps("ogg", "opus")
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
-        import("@addon.charon.apple.cmake").install(package, {
+        import("@addon.revenant.apple.cmake").install(package, {
             "-DBUILD_TESTING=OFF",
             "-DOP_DISABLE_HTTP=ON",
             "-DOP_DISABLE_EXAMPLES=ON",
@@ -99,7 +102,7 @@ package("webp")
         for _, tool in ipairs({"ANIM_UTILS", "CWEBP", "DWEBP", "GIF2WEBP", "IMG2WEBP", "VWEBP", "WEBPINFO", "LIBWEBPMUX", "WEBPMUX", "EXTRAS", "FUZZTEST"}) do
             table.insert(configs, "-DWEBP_BUILD_" .. tool .. "=OFF")
         end
-        import("@addon.charon.apple.cmake").install(package, configs, {prune = {"share", "lib/cmake", "lib/pkgconfig"}, licenses = {"COPYING"}})
+        import("@addon.revenant.apple.cmake").install(package, configs, {prune = {"share", "lib/cmake", "lib/pkgconfig"}, licenses = {"COPYING"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("WebPDecodeRGBA", {includes = "webp/decode.h"}))
@@ -113,7 +116,7 @@ package("libvpx")
     revision("6")
     add_urls("https://github.com/webmproject/libvpx.git")
     add_versions("1.17.0+60.gfcc9ba8", "fcc9ba864d5540a94c6dceb859c35d42dfddf50b")
-    add_deps("charon@apple-compat", {alias = "apple-compat"})
+    add_deps("revenant@apple-compat", {alias = "apple-compat"})
     add_links("vpx")
     local targets = {armv7 = "armv7-darwin-gcc", arm64 = "arm64-darwin-gcc"}
     on_install("iphoneos", function (package)
@@ -121,14 +124,14 @@ package("libvpx")
         if not target then
             raise("libvpx has no configure target for %s", package:arch())
         end
-        local envs = import("@addon.charon.apple.envs").build(package, import("package.tools.autoconf").buildenvs(package))
+        local envs = import("@addon.revenant.apple.envs").build(package, import("package.tools.autoconf").buildenvs(package))
         local toolchain = package:toolchains()[1]
         toolchain:load()
         local extra = table.join({"-miphoneos-version-min=" .. toolchain:config("deployment")},
-            import("@addon.charon.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"}))
-        os.tryrm("build_charon")
-        os.mkdir("build_charon")
-        os.cd("build_charon")
+            import("@addon.revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime"}))
+        os.tryrm("build_revenant")
+        os.mkdir("build_revenant")
+        os.cd("build_revenant")
         os.vrunv("../configure", {"--target=" .. target, "--extra-cflags=" .. table.concat(extra, " "),
             "--enable-neon", "--enable-static", "--disable-shared",
             "--disable-examples", "--disable-tools", "--disable-docs", "--disable-unit-tests",
@@ -138,7 +141,7 @@ package("libvpx")
         os.cp("vpx_version.h", package:installdir("include/vpx") .. "/")
         os.cd("..")
         os.cp("vpx/*.h", package:installdir("include/vpx") .. "/")
-        import("@addon.charon.apple.install").finish(package, {licenses = {"LICENSE", "PATENTS"}})
+        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE", "PATENTS"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("vpx_codec_version", {includes = "vpx/vpx_codec.h"}))
@@ -157,10 +160,10 @@ package("libopusenc")
     add_includedirs("include", "include/opus")
     on_install("iphoneos", function (package)
         local autoconf = import("package.tools.autoconf")
-        local envs = import("@addon.charon.apple.envs").build(package, autoconf.buildenvs(package))
+        local envs = import("@addon.revenant.apple.envs").build(package, autoconf.buildenvs(package))
         envs.PKG_CONFIG = path.join(package:dep("pkgconf"):installdir("bin"), "pkgconf")
         autoconf.install(package, {"--enable-static", "--disable-shared", "--disable-examples", "--disable-doc"}, {envs = envs})
-        import("@addon.charon.apple.install").finish(package, {prune = {"lib/*.la", "lib/pkgconfig", "share"}, licenses = {"COPYING"}})
+        import("@addon.revenant.apple.install").finish(package, {prune = {"lib/*.la", "lib/pkgconfig", "share"}, licenses = {"COPYING"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("ope_comments_create", {includes = "opusenc.h"}))
@@ -174,10 +177,10 @@ package("libwebm")
     revision("1")
     add_urls("https://github.com/webmproject/libwebm.git")
     add_versions("1.0.0.32+7.g6184f44", "6184f4484a826724b5293837134ab9492261b941")
-    add_deps("charon@libcxx", {alias = "libcxx"})
+    add_deps("revenant@libcxx", {alias = "libcxx"})
     add_links("webm")
     on_install("iphoneos", function (package)
-        import("@addon.charon.apple.sources").static(package, {
+        import("@addon.revenant.apple.sources").static(package, {
             name = "webm",
             files = {"webm_parser/src/*.cc"},
             includedirs = {".", "webm_parser", "webm_parser/include"},
@@ -197,7 +200,7 @@ package("libyuv")
     revision("2")
     add_urls("https://chromium.googlesource.com/libyuv/libyuv.git")
     add_versions("1971+2dd4257", "2dd4257364d39c38d79465c4ddc4b93137fe729b")
-    add_deps("charon@libcxx", {alias = "libcxx"})
+    add_deps("revenant@libcxx", {alias = "libcxx"})
     on_load(function (package)
         package:add("links", "yuv")
         if package:arch() == "arm64" then
@@ -210,7 +213,7 @@ package("libyuv")
             raise("libyuv has no NEON rows for %s", arch)
         end
         local defines = {"LIBYUV_DISABLE_SVE", "LIBYUV_DISABLE_SME"}
-        local sources = import("@addon.charon.apple.sources")
+        local sources = import("@addon.revenant.apple.sources")
         local common = {
             name = "yuv",
             files = {"source/*.cc|*_gcc.cc|*_win.cc|*_msa.cc|*_lsx.cc|*_lasx.cc|*_rvv.cc|*_sve.cc|*_sme.cc|*_neon.cc|*_neon64.cc|mjpeg_*.cc|convert_jpeg.cc"},
@@ -257,21 +260,20 @@ package("tdlib")
     add_patches("1.8.67", path.join(os.scriptdir(), "patches", "tdlib", "voip-primary-socket-callback.patch"), "95a9228262968a9861ebf5b95449497f4f22e7c2ea24fc903bd3b07464223440")
     add_configs("shared", {description = "libtdjson is always the dylib the application bundles.", default = true, type = "boolean", readonly = true})
     add_deps("cmake", "ninja", "gperf", {kind = "binary"})
-    add_deps("charon@openssl", {alias = "openssl"})
-    add_deps("charon@libcxx", {alias = "libcxx"})
-    add_deps("charon@apple-compat", {alias = "apple-compat"})
+    add_deps("revenant@openssl", {alias = "openssl"})
+    add_deps("revenant@libcxx", {alias = "libcxx"})
+    add_deps("revenant@apple-compat", {alias = "apple-compat"})
     add_links("tdjson")
     on_install("iphoneos", function (package)
-        local cmake = import("@addon.charon.apple.cmake")
+        local cmake = import("@addon.revenant.apple.cmake")
         local root = os.curdir()
         if not os.isdir("native-build") then
             os.mkdir("native-build")
             os.vrunv("cmake", {"-DTD_GENERATE_SOURCE_FILES=ON", root}, {curdir = path.join(root, "native-build")})
             os.vrunv("cmake", {"--build", ".", "--target", "prepare_cross_compiling"}, {curdir = path.join(root, "native-build")})
         end
-        local shims = import("@addon.charon.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime", "fdopendir"})
+        local shims = import("@addon.revenant.apple.compat").force_includes(package:dep("apple-compat"), {"clock_gettime", "fdopendir"})
         local opt = {cflags = table.copy(shims), cxxflags = table.copy(shims), deps = {"libcxx", "apple-compat"}, targets = {"tdjson"}, install = false}
-        os.tryrm("build_charon")
         local openssl = package:dep("openssl")
         local builddir = cmake.install(package, {
             "-DBUILD_SHARED_LIBS=ON",
@@ -295,7 +297,7 @@ package("tdlib")
         os.vrunv("xcrun", {"install_name_tool", "-id", "@rpath/libtdjson.dylib", dylib})
         os.cp("td/telegram/*.h", package:installdir("include/td/telegram") .. "/")
         os.cp("td/generate/scheme/td_api.tl", package:installdir("res") .. "/")
-        import("@addon.charon.apple.install").finish(package, {licenses = {"LICENSE_1_0.txt"}})
+        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE_1_0.txt"}})
     end)
 package_end()
 
@@ -308,8 +310,8 @@ package("tgcalls")
     add_versions("2026.6.15+e306932", "e3069322a3d1e16ecb11a5e302242e59ddd7f09e")
     add_patches("2026.6.15+e306932", path.join(os.scriptdir(), "patches", "tgcalls", "audio-session-on-ios-6.patch"), "f457021a627703851a451efd33e3991abcaa3a7ee3a786860aec1033cd059a8b")
     add_deps("opus", "libvpx")
-    add_deps("charon@openssl", {alias = "openssl"})
-    add_deps("charon@libcxx", {alias = "libcxx"})
+    add_deps("revenant@openssl", {alias = "openssl"})
+    add_deps("revenant@libcxx", {alias = "libcxx"})
     add_links("tgcalls")
     add_includedirs("include", "include/tgcalls", "include/webrtc", "include/webrtc/third_party/abseil-cpp", "include/webrtc/third_party/libyuv/include", "include/webrtc/sdk/objc", "include/webrtc/sdk/objc/base")
     add_frameworks("AVFoundation", "AudioToolbox", "CoreAudio", "UIKit", "Security", "SystemConfiguration", "CFNetwork")
@@ -419,7 +421,7 @@ package("tgcalls")
         end
         local webrtc = "tg_owt/src"
         local cxx = {"-std=c++20", "-Wno-deprecated-declarations", "-Wno-deprecated-volatile", "-Wno-deprecated-anon-enum-enum-conversion"}
-        import("@addon.charon.apple.sources").static(package, {
+        import("@addon.revenant.apple.sources").static(package, {
             name = "tgcalls",
             files = files,
             includedirs = {".", "tgcalls", "tgcalls/platform/darwin/iOS", "gen", webrtc, webrtc .. "/third_party/abseil-cpp",
@@ -460,7 +462,7 @@ package("quirc")
         import("package.tools.make").build(package, {"libquirc.a", "SDL_CFLAGS=", "OPENCV_CFLAGS="})
         os.cp("libquirc.a", package:installdir("lib"))
         os.cp("lib/quirc.h", package:installdir("include"))
-        import("@addon.charon.apple.install").finish(package, {licenses = {"LICENSE"}})
+        import("@addon.revenant.apple.install").finish(package, {licenses = {"LICENSE"}})
     end)
     on_test(function (package)
         assert(package:has_cfuncs("quirc_new", {includes = "quirc.h"}))
@@ -501,8 +503,8 @@ local dependencies = {
     {"tdlib", "1.8.67"},
     {"quirc", "1.2+7.g927d680"},
     {"qrcodegen", "1.8.0+31.g3c6d0b3"},
-    {"openssl", "4.0.2", "charon@"},
-    {"libcxx", "23.1.1", "charon@"},
+    {"openssl", "4.0.2", "revenant@"},
+    {"libcxx", "23.1.1", "revenant@"},
 }
 
 add_requires("tgcalls 2026.6.15+e306932", {alias = "tgcalls"})
@@ -533,7 +535,7 @@ local function source_include_dirs()
 end
 
 target("TGCallsEngine")
-    add_rules("@addon/charon/library")
+    add_rules("@addon/revenant/library")
     set_license("GPL-3.0")
     set_policy("check.target_package_licenses", false)
     add_files("src/CallsEngine/*.mm")
@@ -547,7 +549,7 @@ target("TGCallsEngine")
 target_end()
 
 local function telegram_application(harness)
-    add_rules("@addon/charon/app")
+    add_rules("@addon/revenant/app")
     set_basename("Telegram")
     if harness then
         set_default(false)
@@ -557,8 +559,8 @@ local function telegram_application(harness)
     else
         add_values("apple.architectures", "armv7", "arm64")
         add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+DebugHarness.m|App/AppDelegate+I18nDump.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
-        set_values("charon.control", "packaging/control")
-        add_values("charon.licenses", "LICENSE", "NOTICE")
+        set_values("revenant.control", "packaging/control")
+        add_values("revenant.licenses", "LICENSE", "NOTICE")
     end
     add_includedirs(source_include_dirs())
     local common = {"-O2", "-fPIC", "-fno-modules", "-Wall", "-Wconditional-uninitialized", "-Wunreachable-code", "-Wno-macro-redefined", "-Wno-deprecated-declarations", "-Wno-error"}
@@ -573,9 +575,9 @@ local function telegram_application(harness)
     add_values("app.resources", "src/Resources/images", "src/Resources/Localization", "src/Resources/AppIcon")
     add_deps("TGCallsEngine", {inherit = false})
     add_values("app.frameworks", "libcxx", "tdlib", "TGCallsEngine")
-    set_values("charon.entitlements", "src/Resources/entitlements.plist")
-    set_values("charon.strip", "-S -x")
-    set_values("charon.waive.weak-imports",
+    set_values("revenant.entitlements", "src/Resources/entitlements.plist")
+    set_values("revenant.strip", "-S -x")
+    set_values("revenant.waive.weak-imports",
         "libTGCallsEngine.dylib weakly imports five symbols iOS 6 does not export, and every use " ..
         "is behind a check: AVAudioSessionMediaServicesWereLostNotification (iOS 7) and " ..
         "AVAudioSessionSilenceSecondaryAudioHintNotification (iOS 8) are read only inside " ..
@@ -607,14 +609,14 @@ target("Telegram-harness")
 target_end()
 
 target("TelegramSystemCall")
-    add_rules("@addon/charon/tweak")
+    add_rules("@addon/revenant/tweak")
     add_files("tweaks/system-call/src/TSCTweak.m")
     add_frameworks("Foundation")
     add_mflags("-O2", "-Wall", "-Wextra", "-Wno-unused-parameter", "-Wno-deprecated-declarations", "-fobjc-exceptions")
     set_values("tweak.filter", "tweaks/system-call/packaging/TelegramSystemCall.plist")
-    set_values("charon.control", "tweaks/system-call/packaging/control")
-    set_values("charon.version", "1.0")
-    set_values("charon.maintainer-scripts", "tweaks/system-call/packaging/DEBIAN")
+    set_values("revenant.control", "tweaks/system-call/packaging/control")
+    set_values("revenant.version", "1.0")
+    set_values("revenant.maintainer-scripts", "tweaks/system-call/packaging/DEBIAN")
     after_link(function (target)
         local linked = os.iorunv("xcrun", {"otool", "-L", target:targetfile()})
         if linked:find("UIKit") or linked:find("substrate") then
@@ -624,31 +626,31 @@ target("TelegramSystemCall")
 target_end()
 
 target("telegramd")
-    add_rules("@addon/charon/daemon")
+    add_rules("@addon/revenant/daemon")
     add_files("daemon/relaunch/src/telegramd.c")
     add_frameworks("CoreFoundation")
     add_cflags("-Os", "-Wall", "-Wextra")
-    set_values("charon.entitlements", "daemon/relaunch/entitlements.plist")
+    set_values("revenant.entitlements", "daemon/relaunch/entitlements.plist")
     add_installfiles("daemon/relaunch/com.kern0x1b.telegramd.plist", {prefixdir = "Library/LaunchDaemons"})
     add_installfiles("daemon/relaunch/telegramd.conf", {prefixdir = "etc"})
-    set_values("charon.control", "daemon/relaunch/packaging/control")
-    set_values("charon.version", "1.0")
-    set_values("charon.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
+    set_values("revenant.control", "daemon/relaunch/packaging/control")
+    set_values("revenant.version", "1.0")
+    set_values("revenant.maintainer-scripts", "daemon/relaunch/packaging/DEBIAN")
 target_end()
 
 target("sbdriver")
-    add_rules("@addon/charon/tweak")
+    add_rules("@addon/revenant/tweak")
     set_default(false)
-    set_values("charon.install", "/tmp")
+    set_values("revenant.install", "/tmp")
     add_files("tools/device/sbdriver.m")
     add_frameworks("Foundation", "UIKit", "CoreGraphics")
     add_mflags("-O2", "-fno-objc-arc", "-fobjc-exceptions")
 target_end()
 
 target("screenshot")
-    add_rules("@addon/charon/daemon")
+    add_rules("@addon/revenant/daemon")
     set_default(false)
-    set_values("charon.install", "/tmp")
+    set_values("revenant.install", "/tmp")
     add_files("tools/device/screenshot.m")
     add_frameworks("Foundation", "UIKit", "CoreGraphics")
     add_mflags("-fobjc-arc")
@@ -664,8 +666,12 @@ local strings = "src/Resources/Localization/**.strings"
 local function check(name, script, files, opt)
     opt = opt or {}
     target("check-" .. name)
-        add_rules("@addon/charon/check")
-        set_values("check.script", table.unpack(script))
+        add_rules("@addon/revenant/check")
+        if path.extension(script[1]) == ".py" then
+            set_values("check.command", "python3", table.unpack(script))
+        else
+            set_values("check.script", table.unpack(script))
+        end
         if #files > 0 then
             add_values("check.files", table.unpack(files))
         end
