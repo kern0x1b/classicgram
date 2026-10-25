@@ -33,6 +33,10 @@ BOOL TGTableRowHasDisclosure(TGTableRowKind kind) {
 	return kind == TGTableRowKindDisclosure;
 }
 
+BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind) {
+	return kind == TGTableRowKindSwitch;
+}
+
 CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight) {
 	return TGTableRowIsPlate(kind) ? plateHeight : kTGTableScreenValueRowHeight;
 }
@@ -101,7 +105,7 @@ NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) 
 			TGTableRow *current = after.rows[rowIndex];
 			if (!TGTableScreenTextEqual(previous.identifier, current.identifier))
 				return nil;
-			if (!TGTableRowContentEqual(previous, current))
+			if (TGTableRowIsAlwaysRedrawn(current.kind) || !TGTableRowContentEqual(previous, current))
 				[changed addObject:TGTableScreenPath(sectionIndex, rowIndex)];
 		}
 	}

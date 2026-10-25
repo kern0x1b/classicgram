@@ -47,6 +47,16 @@
 	return row;
 }
 
++ (instancetype)linkRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 tone:(TGTableRowTone)tone
+							   action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindLink title:title];
+	row.tone = tone;
+	row.action = action;
+	return row;
+}
+
 + (instancetype)actionRowWithIdentifier:(NSString *)identifier
 								  title:(NSString *)title
 								enabled:(BOOL)enabled

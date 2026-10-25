@@ -138,6 +138,8 @@ local host_sources = {
     "../src/Screens/Settings/TGPrivacyBotsFlags.m",
     "../src/Screens/Settings/TGWallpaperRowText.m",
     "../src/Screens/Settings/TGWebBrowserExceptionURL.m",
+    "../src/Screens/Settings/TGWebBrowserExceptionRows.m",
+    "../src/Screens/Settings/TGPasscodeText.m",
     "../src/Wire/Types/*.m",
     "../src/Wire/TD/*.m",
     "../src/Screens/Chat/Items/TGMessageItem.m",
@@ -485,6 +487,9 @@ local host_tests = {
     "live_location_message_id_remap/tg_live_location_message_id_remap_tests.m",
     "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.m",
     "screen_schema/tg_screen_schema_tests.m",
+    "screen_schema/tg_screen_schema_row_kinds_tests.m",
+    "screen_schema/tg_screen_schema_passcode_tests.m",
+    "screen_schema/tg_screen_schema_web_browser_tests.m",
     "host_tests_main.m"
 }
 
