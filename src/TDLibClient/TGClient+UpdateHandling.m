@@ -48,6 +48,7 @@
 #import "TGBase64.h"
 #import "TGUpdateRoute.h"
 #import "TDUpdate.h"
+#import "TDRegistry.h"
 #import "TDError.h"
 #import "TDUser.h"
 #include "api_id.h"
@@ -298,7 +299,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	}
 }
 
-- (void)handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed {
+- (void)handleUpdate:(NSDictionary *)obj {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
@@ -332,15 +333,17 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		NSLog(@"TGClient: first %@", type);
 	}
 
-	if ([typed isKindOfClass:TDUpdate.class]) {
-		[self dispatchUpdate:obj group:TGUpdateGroupForKind(((TDUpdate *)typed).kind)];
+	TDUpdateKind kind = TDUpdateKindForTypeName(type);
+	if (kind != TDUpdateKindUnknown) {
+		[self dispatchUpdate:obj group:TGUpdateGroupForKind(kind)];
 		return;
 	}
-	if ([typed isKindOfClass:TDError.class]) {
+	Class target = [type isKindOfClass:NSString.class] ? TDClassForTypeName(type) : Nil;
+	if (target == TDError.class) {
 		[self handleErrorObject:obj];
 		return;
 	}
-	if ([typed isKindOfClass:TDUser.class] && obj[@"phone_number"])
+	if (target == TDUser.class && obj[@"phone_number"])
 		[self handleMeUser:obj];
 }
 

@@ -7,5 +7,6 @@ TGTestOutcome TGUpdateRoutingTestEveryHandledUpdateRoutesToItsGroup(void);
 TGTestOutcome TGUpdateRoutingTestEveryOtherUpdateIsIgnored(void);
 TGTestOutcome TGUpdateRoutingTestUnknownUpdateRoutesToNone(void);
 TGTestOutcome TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates(void);
+TGTestOutcome TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName(void);
 
 #endif

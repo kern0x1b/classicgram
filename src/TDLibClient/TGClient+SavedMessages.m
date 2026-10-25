@@ -6,7 +6,6 @@
 #import "TGClient+Messages.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGFlattenReactions.h"
-#import "TDObject.h"
 #import <objc/runtime.h>
 
 static NSMutableDictionary *TGSavedTopics(void) {
@@ -135,20 +134,20 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 }
 
 @interface TGClient (SavedMessagesSwizzle)
-- (void)handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed;
-- (void)tgsm_handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed;
+- (void)handleUpdate:(NSDictionary *)obj;
+- (void)tgsm_handleUpdate:(NSDictionary *)obj;
 @end
 
 @implementation TGClient (SavedMessages)
 
 + (void)load {
-	Method original = class_getInstanceMethod(self, @selector(handleUpdate:typed:));
-	Method replacement = class_getInstanceMethod(self, @selector(tgsm_handleUpdate:typed:));
+	Method original = class_getInstanceMethod(self, @selector(handleUpdate:));
+	Method replacement = class_getInstanceMethod(self, @selector(tgsm_handleUpdate:));
 	if (original && replacement)
 		method_exchangeImplementations(original, replacement);
 }
 
-- (void)tgsm_handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed {
+- (void)tgsm_handleUpdate:(NSDictionary *)obj {
 	if ([obj isKindOfClass:NSDictionary.class] && ![obj[@"@extra"] isKindOfClass:NSString.class]) {
 		NSString *type = obj[@"@type"];
 
@@ -186,7 +185,7 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 									([topicId isKindOfClass:NSNumber.class] ? topicId : @0)}];
 		}
 	}
-	[self tgsm_handleUpdate:obj typed:typed];
+	[self tgsm_handleUpdate:obj];
 }
 
 - (void)runSavedOk:(NSDictionary *)request completion:(void (^)(BOOL))completion {

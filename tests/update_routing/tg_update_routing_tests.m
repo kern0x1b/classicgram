@@ -197,3 +197,19 @@ TGTestOutcome TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	size_t count = sizeof(kTGUpdateRouteExpectations) / sizeof(kTGUpdateRouteExpectations[0]);
+	for (size_t i = 0; i < count; i++) {
+		const TGUpdateRouteExpectation *expected = &kTGUpdateRouteExpectations[i];
+		TDUpdateKind kind = TDUpdateKindForTypeName([NSString stringWithUTF8String:expected->type]);
+		BOOL routed = kind != TDUpdateKindUnknown && TGUpdateGroupForKind(kind) == expected->group;
+		if (!routed)
+			fprintf(stdout, "       %s does not route to the group the old chain gave it by name\n", expected->type);
+		TGTestExpectTrue(&outcome, routed, "every handled type name must route to its old-chain group without decoding");
+	}
+
+	return outcome;
+}

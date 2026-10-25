@@ -1344,6 +1344,8 @@ int main(void) {
 				TGUpdateRoutingTestUnknownUpdateRoutesToNone},
 			{"update_routing_responses_are_not_routed_as_updates",
 				TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates},
+			{"update_routing_every_handled_type_name_routes_to_its_group_by_name",
+				TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName},
 			{"td_models_kind_is_known_from_the_type_name_alone",
 				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
 			{"preference_flags_sticker_flags_default_on",
