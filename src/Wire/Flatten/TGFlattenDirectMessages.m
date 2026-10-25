@@ -5,6 +5,7 @@
 #import "TGMediaPreviewName.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
 
 static NSDictionary *TGDMDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -172,7 +173,7 @@ NSDictionary *TGDMFlattenTopic(NSDictionary *topic) {
 	if (![topic isKindOfClass:NSDictionary.class])
 		return nil;
 	NSDictionary *sender = TGDMDict(topic[@"sender_id"]);
-	BOOL senderIsChat = [TGDMString(sender[@"@type"]) isEqualToString:@"messageSenderChat"];
+	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGDMString(sender[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	int64_t senderUserId = senderIsChat ? 0 : TGDMInt64(sender[@"user_id"]);
 	int64_t senderChatId = senderIsChat ? TGDMInt64(sender[@"chat_id"]) : 0;
 	NSDictionary *last = TGDMDict(topic[@"last_message"]);

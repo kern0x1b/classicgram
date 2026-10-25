@@ -13,6 +13,20 @@
 #import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDPassportElementType.h"
+#import "TDStickerFormat.h"
+#import "TDCallDiscardReason.h"
+#import "TDDiceStickers.h"
+#import "TDMessageSender.h"
+#import "TDSuggestedPostRefundReason.h"
+#import "TDPollType.h"
+#import "TDPaidMedia.h"
+#import "TDMessageOrigin.h"
+#import "TDMessageReplyTo.h"
+#import "TDMessageSendingState.h"
+#import "TDMessageSelfDestructType.h"
+#import "TDSuggestedPostPrice.h"
+#import "TDSuggestedPostState.h"
 
 @implementation TGFlattenContext
 @end
@@ -305,10 +319,10 @@ static NSString *TGServicePremiumLength(NSDictionary *content) {
 }
 
 NSString *TGServiceCallTitle(NSDictionary *content, BOOL mine) {
-	NSString *reason = content[@"discard_reason"][@"@type"];
+	TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(content[@"discard_reason"][@"@type"]);
 	BOOL video = [content[@"is_video"] boolValue];
-	BOOL missed = [reason isEqualToString:@"callDiscardReasonMissed"];
-	BOOL declined = [reason isEqualToString:@"callDiscardReasonDeclined"];
+	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed;
+	BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
 
 	if (missed || declined)
 		return mine ? (video ? TGL(@"Notification.VideoCallCanceled", @"Cancelled Video Call")
@@ -322,10 +336,10 @@ NSString *TGServiceCallTitle(NSDictionary *content, BOOL mine) {
 }
 
 static NSString *TGServiceCallLine(NSDictionary *content, BOOL mine) {
-	NSString *reason = content[@"discard_reason"][@"@type"];
+	TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(content[@"discard_reason"][@"@type"]);
 	NSInteger seconds = [content[@"duration"] integerValue];
-	BOOL missed = [reason isEqualToString:@"callDiscardReasonMissed"] ||
-		[reason isEqualToString:@"callDiscardReasonDeclined"];
+	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed ||
+		reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
 	NSString *title = TGServiceCallTitle(content, mine);
 
 	if (!missed && seconds > 0)
@@ -360,25 +374,35 @@ static NSString *TGServicePassportKinds(NSArray *types) {
 			? entry[@"@type"]
 			: nil;
 		NSString *word = nil;
-		if ([kind isEqualToString:@"passportElementTypePersonalDetails"])
-			word = TGL(@"Notification.PassportValuePersonalDetails", @"personal details");
-		else if ([kind isEqualToString:@"passportElementTypePassport"] ||
-			[kind isEqualToString:@"passportElementTypeInternalPassport"] ||
-			[kind isEqualToString:@"passportElementTypeDriverLicense"] ||
-			[kind isEqualToString:@"passportElementTypeIdentityCard"])
-			word = TGL(@"Notification.PassportValueProofOfIdentity", @"proof of identity");
-		else if ([kind isEqualToString:@"passportElementTypeAddress"])
-			word = TGL(@"Notification.PassportValueAddress", @"your address");
-		else if ([kind isEqualToString:@"passportElementTypeBankStatement"] ||
-			[kind isEqualToString:@"passportElementTypeUtilityBill"] ||
-			[kind isEqualToString:@"passportElementTypeRentalAgreement"] ||
-			[kind isEqualToString:@"passportElementTypePassportRegistration"] ||
-			[kind isEqualToString:@"passportElementTypeTemporaryRegistration"])
-			word = TGL(@"Notification.PassportValueProofOfAddress", @"proof of address");
-		else if ([kind isEqualToString:@"passportElementTypePhoneNumber"])
-			word = TGL(@"Notification.PassportValuePhone", @"phone number");
-		else if ([kind isEqualToString:@"passportElementTypeEmailAddress"])
-			word = TGL(@"Notification.PassportValueEmail", @"email address");
+		switch (TDPassportElementTypeKindForTypeName(kind)) {
+			case TDPassportElementTypeKindPassportElementTypePersonalDetails:
+				word = TGL(@"Notification.PassportValuePersonalDetails", @"personal details");
+				break;
+			case TDPassportElementTypeKindPassportElementTypePassport:
+			case TDPassportElementTypeKindPassportElementTypeInternalPassport:
+			case TDPassportElementTypeKindPassportElementTypeDriverLicense:
+			case TDPassportElementTypeKindPassportElementTypeIdentityCard:
+				word = TGL(@"Notification.PassportValueProofOfIdentity", @"proof of identity");
+				break;
+			case TDPassportElementTypeKindPassportElementTypeAddress:
+				word = TGL(@"Notification.PassportValueAddress", @"your address");
+				break;
+			case TDPassportElementTypeKindPassportElementTypeBankStatement:
+			case TDPassportElementTypeKindPassportElementTypeUtilityBill:
+			case TDPassportElementTypeKindPassportElementTypeRentalAgreement:
+			case TDPassportElementTypeKindPassportElementTypePassportRegistration:
+			case TDPassportElementTypeKindPassportElementTypeTemporaryRegistration:
+				word = TGL(@"Notification.PassportValueProofOfAddress", @"proof of address");
+				break;
+			case TDPassportElementTypeKindPassportElementTypePhoneNumber:
+				word = TGL(@"Notification.PassportValuePhone", @"phone number");
+				break;
+			case TDPassportElementTypeKindPassportElementTypeEmailAddress:
+				word = TGL(@"Notification.PassportValueEmail", @"email address");
+				break;
+			case TDPassportElementTypeKindUnknown:
+				break;
+		}
 		if (word.length && ![words containsObject:word])
 			[words addObject:word];
 	}
@@ -1471,7 +1495,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			NSString *failedPriceType = [failedPrice[@"@type"] isKindOfClass:NSString.class]
 				? failedPrice[@"@type"]
 				: @"";
-			NSString *failedAmount = [failedPriceType isEqualToString:@"suggestedPostPriceStar"]
+			NSString *failedAmount = TDSuggestedPostPriceKindForTypeName(failedPriceType) == TDSuggestedPostPriceKindSuggestedPostPriceStar
 				? TGServiceStars([failedPrice[@"star_count"] longLongValue])
 				: [NSString stringWithFormat:@"%.2f TON",
 					[failedPrice[@"gram_cent_count"] doubleValue] / 100.0];
@@ -1501,7 +1525,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 		}
 		case TDMessageContentKindMessageSuggestedPostRefunded: {
 			NSString *reason = content[@"reason"][@"@type"];
-			if ([reason isEqualToString:@"suggestedPostRefundReasonPostDeleted"])
+			if (TDSuggestedPostRefundReasonKindForTypeName(reason) == TDSuggestedPostRefundReasonKindSuggestedPostRefundReasonPostDeleted)
 				line = TGL(@"Chat.PostApproval.DetailStatus.FailedDeleted",
 					@"Suggested post was refunded because the message was deleted");
 			else
@@ -1610,7 +1634,7 @@ static NSDictionary *TGCommentInfo(NSDictionary *m) {
 	for (NSDictionary *sender in replyInfo[@"recent_replier_ids"]) {
 		if (![sender isKindOfClass:NSDictionary.class])
 			continue;
-		if (![sender[@"@type"] isEqualToString:@"messageSenderUser"])
+		if (TDMessageSenderKindForTypeName(sender[@"@type"]) != TDMessageSenderKindMessageSenderUser)
 			continue;
 		[repliers addObject:sender[@"user_id"] ?: @0];
 	}
@@ -1691,7 +1715,7 @@ NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *content) {
 	}
 
 	NSDictionary *pollType = [poll[@"type"] isKindOfClass:NSDictionary.class] ? poll[@"type"] : nil;
-	BOOL isQuiz = [pollType[@"@type"] isEqualToString:@"pollTypeQuiz"];
+	BOOL isQuiz = TDPollTypeKindForTypeName(pollType[@"@type"]) == TDPollTypeKindPollTypeQuiz;
 	NSNumber *correctOptionId = isQuiz
 		? TGPollQuizCorrectOptionId(pollType[@"correct_option_ids"])
 		: @(-1);
@@ -1897,20 +1921,24 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, NSDictionary *orig
 	NSString *kind = [origin[@"@type"] isKindOfClass:NSString.class]
 		? origin[@"@type"]
 		: @"";
-	if ([kind isEqualToString:@"messageOriginUser"])
-		return context.userName
-			? context.userName([origin[@"sender_user_id"] longLongValue])
-			: nil;
-	if ([kind isEqualToString:@"messageOriginHiddenUser"])
-		return [origin[@"sender_name"] isKindOfClass:NSString.class]
-			? origin[@"sender_name"]
-			: nil;
-	if ([kind isEqualToString:@"messageOriginChannel"] ||
-		[kind isEqualToString:@"messageOriginChat"]) {
-		NSString *signature = origin[@"author_signature"];
-		return [signature isKindOfClass:NSString.class] && signature.length
-			? signature
-			: nil;
+	switch (TDMessageOriginKindForTypeName(kind)) {
+		case TDMessageOriginKindMessageOriginUser:
+			return context.userName
+				? context.userName([origin[@"sender_user_id"] longLongValue])
+				: nil;
+		case TDMessageOriginKindMessageOriginHiddenUser:
+			return [origin[@"sender_name"] isKindOfClass:NSString.class]
+				? origin[@"sender_name"]
+				: nil;
+		case TDMessageOriginKindMessageOriginChannel:
+		case TDMessageOriginKindMessageOriginChat: {
+			NSString *signature = origin[@"author_signature"];
+			return [signature isKindOfClass:NSString.class] && signature.length
+				? signature
+				: nil;
+		}
+		case TDMessageOriginKindUnknown:
+			break;
 	}
 	return nil;
 }
@@ -2456,18 +2484,25 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					: content[@"animated_emoji"][@"sticker"];
 				NSString *format = sticker[@"format"][@"@type"];
 
-				if ([format isEqualToString:@"stickerFormatTgs"]) {
-					docFileId = sticker[@"sticker"][@"id"];
-					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
-					docName = @"tgs";
-				} else if ([format isEqualToString:@"stickerFormatWebp"]) {
-					photoFileId = sticker[@"sticker"][@"id"];
-				} else if ([format isEqualToString:@"stickerFormatWebm"]) {
-					docFileId = sticker[@"sticker"][@"id"];
-					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
-					docName = @"webm";
-				} else {
-					photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+				switch (TDStickerFormatKindForTypeName(format)) {
+					case TDStickerFormatKindStickerFormatTgs: {
+						docFileId = sticker[@"sticker"][@"id"];
+						photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+						docName = @"tgs";
+						break;
+					}
+					case TDStickerFormatKindStickerFormatWebp:
+						photoFileId = sticker[@"sticker"][@"id"];
+						break;
+					case TDStickerFormatKindStickerFormatWebm: {
+						docFileId = sticker[@"sticker"][@"id"];
+						photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+						docName = @"webm";
+						break;
+					}
+					case TDStickerFormatKindUnknown:
+						photoFileId = sticker[@"thumbnail"][@"file"][@"id"];
+						break;
 				}
 
 				photoW = sticker[@"width"];
@@ -2551,9 +2586,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				break;
 			}
 			case TDMessageContentKindMessageCall: {
-				NSString *reason = content[@"discard_reason"][@"@type"];
-				BOOL declined = [reason isEqualToString:@"callDiscardReasonDeclined"];
-				BOOL missed = [reason isEqualToString:@"callDiscardReasonMissed"] || declined;
+				TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(content[@"discard_reason"][@"@type"]);
+				BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
+				BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed || declined;
 
 				extra = TGServiceCallLine(content, [m[@"is_outgoing"] boolValue]);
 				callTitle = TGServiceCallTitle(content, [m[@"is_outgoing"] boolValue]);
@@ -2577,24 +2612,37 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				NSDictionary *finalState = content[@"final_state"];
 				NSString *finalStateType = finalState[@"@type"];
 				NSDictionary *diceSticker = nil;
-				if ([finalStateType isEqualToString:@"diceStickersRegular"])
-					diceSticker = finalState[@"sticker"];
-				else if ([finalStateType isEqualToString:@"diceStickersSlotMachine"])
-					diceSticker = finalState[@"center_reel"];
+				switch (TDDiceStickersKindForTypeName(finalStateType)) {
+					case TDDiceStickersKindDiceStickersRegular:
+						diceSticker = finalState[@"sticker"];
+						break;
+					case TDDiceStickersKindDiceStickersSlotMachine:
+						diceSticker = finalState[@"center_reel"];
+						break;
+					case TDDiceStickersKindUnknown:
+						break;
+				}
 				if (diceSticker) {
 					NSString *format = diceSticker[@"format"][@"@type"];
-					if ([format isEqualToString:@"stickerFormatTgs"]) {
-						docFileId = diceSticker[@"sticker"][@"id"];
-						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
-						docName = @"tgs";
-					} else if ([format isEqualToString:@"stickerFormatWebp"]) {
-						photoFileId = diceSticker[@"sticker"][@"id"];
-					} else if ([format isEqualToString:@"stickerFormatWebm"]) {
-						docFileId = diceSticker[@"sticker"][@"id"];
-						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
-						docName = @"webm";
-					} else {
-						photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+					switch (TDStickerFormatKindForTypeName(format)) {
+						case TDStickerFormatKindStickerFormatTgs: {
+							docFileId = diceSticker[@"sticker"][@"id"];
+							photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+							docName = @"tgs";
+							break;
+						}
+						case TDStickerFormatKindStickerFormatWebp:
+							photoFileId = diceSticker[@"sticker"][@"id"];
+							break;
+						case TDStickerFormatKindStickerFormatWebm: {
+							docFileId = diceSticker[@"sticker"][@"id"];
+							photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+							docName = @"webm";
+							break;
+						}
+						case TDStickerFormatKindUnknown:
+							photoFileId = diceSticker[@"thumbnail"][@"file"][@"id"];
+							break;
 					}
 					photoW = diceSticker[@"width"];
 					photoH = diceSticker[@"height"];
@@ -2691,7 +2739,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						NSString *paidType = [paidItem isKindOfClass:[NSDictionary class]]
 							? paidItem[@"@type"]
 							: nil;
-						if (paidType.length && ![paidType isEqualToString:@"paidMediaPreview"]) {
+						if (paidType.length && TDPaidMediaKindForTypeName(paidType) != TDPaidMediaKindPaidMediaPreview) {
 							paidMediaUnlocked = YES;
 							break;
 						}
@@ -2877,57 +2925,64 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *replyKindLabel = nil;
 	NSString *replyAuthor = nil;
 	BOOL replyIsFragment = NO;
-	if ([replyTo[@"@type"] isEqualToString:@"messageReplyToMessage"]) {
-		replyId = replyTo[@"message_id"];
-		replyChatId = [replyTo[@"chat_id"] longLongValue];
+	switch (TDMessageReplyToKindForTypeName(replyTo[@"@type"])) {
+		case TDMessageReplyToKindMessageReplyToMessage: {
+			replyId = replyTo[@"message_id"];
+			replyChatId = [replyTo[@"chat_id"] longLongValue];
 
-		NSDictionary *quote = [replyTo[@"quote"] isKindOfClass:NSDictionary.class]
-			? replyTo[@"quote"]
-			: nil;
-		NSDictionary *quoted = [quote[@"text"] isKindOfClass:NSDictionary.class]
-			? quote[@"text"]
-			: nil;
-		replyText = [quoted[@"text"] isKindOfClass:NSString.class]
-			? quoted[@"text"]
-			: ([quote[@"text"] isKindOfClass:NSString.class] ? quote[@"text"] : nil);
-		if (replyText.length) {
-			replyEntities = TGFlattenEntities(quoted[@"entities"]);
-			replyIsFragment = [quote[@"is_manual"] boolValue];
-		}
+			NSDictionary *quote = [replyTo[@"quote"] isKindOfClass:NSDictionary.class]
+				? replyTo[@"quote"]
+				: nil;
+			NSDictionary *quoted = [quote[@"text"] isKindOfClass:NSDictionary.class]
+				? quote[@"text"]
+				: nil;
+			replyText = [quoted[@"text"] isKindOfClass:NSString.class]
+				? quoted[@"text"]
+				: ([quote[@"text"] isKindOfClass:NSString.class] ? quote[@"text"] : nil);
+			if (replyText.length) {
+				replyEntities = TGFlattenEntities(quoted[@"entities"]);
+				replyIsFragment = [quote[@"is_manual"] boolValue];
+			}
 
-		NSDictionary *replyContent = [replyTo[@"content"] isKindOfClass:NSDictionary.class]
-			? replyTo[@"content"]
-			: nil;
-		if (replyContent) {
-			replyKindLabel = TGMessageContentKindLabel(replyContent);
-			if (!replyText.length && !TGMediaContentDisappears(replyContent)) {
-				NSDictionary *replyFormatted =
-					[replyContent[@"text"] isKindOfClass:NSDictionary.class]
-					? replyContent[@"text"]
-					: ([replyContent[@"caption"] isKindOfClass:NSDictionary.class]
-							  ? replyContent[@"caption"]
-							  : nil);
-				NSString *replyBody = [replyFormatted[@"text"] isKindOfClass:NSString.class]
-					? replyFormatted[@"text"]
-					: nil;
-				if (replyBody.length) {
-					replyText = replyBody;
-					replyEntities = TGFlattenEntities(replyFormatted[@"entities"]);
+			NSDictionary *replyContent = [replyTo[@"content"] isKindOfClass:NSDictionary.class]
+				? replyTo[@"content"]
+				: nil;
+			if (replyContent) {
+				replyKindLabel = TGMessageContentKindLabel(replyContent);
+				if (!replyText.length && !TGMediaContentDisappears(replyContent)) {
+					NSDictionary *replyFormatted =
+						[replyContent[@"text"] isKindOfClass:NSDictionary.class]
+						? replyContent[@"text"]
+						: ([replyContent[@"caption"] isKindOfClass:NSDictionary.class]
+								  ? replyContent[@"caption"]
+								  : nil);
+					NSString *replyBody = [replyFormatted[@"text"] isKindOfClass:NSString.class]
+						? replyFormatted[@"text"]
+						: nil;
+					if (replyBody.length) {
+						replyText = replyBody;
+						replyEntities = TGFlattenEntities(replyFormatted[@"entities"]);
+					}
 				}
 			}
+			replyAuthor = TGReplyOriginName(context,
+				[replyTo[@"origin"] isKindOfClass:NSDictionary.class]
+					? replyTo[@"origin"]
+					: nil);
+			break;
 		}
-		replyAuthor = TGReplyOriginName(context,
-			[replyTo[@"origin"] isKindOfClass:NSDictionary.class]
-				? replyTo[@"origin"]
-				: nil);
-	} else if ([replyTo[@"@type"] isEqualToString:@"messageReplyToStory"]) {
-		replyId = [replyTo[@"story_id"] isKindOfClass:NSNumber.class]
-			? replyTo[@"story_id"]
-			: nil;
-		replyKindLabel = TGL(@"Message.ReplyToStory", @"Reply to Story");
-		replyText = replyKindLabel;
-		replyAuthor = TGServiceTitleForChat(context,
-			[replyTo[@"story_poster_chat_id"] longLongValue]);
+		case TDMessageReplyToKindMessageReplyToStory: {
+			replyId = [replyTo[@"story_id"] isKindOfClass:NSNumber.class]
+				? replyTo[@"story_id"]
+				: nil;
+			replyKindLabel = TGL(@"Message.ReplyToStory", @"Reply to Story");
+			replyText = replyKindLabel;
+			replyAuthor = TGServiceTitleForChat(context,
+				[replyTo[@"story_poster_chat_id"] longLongValue]);
+			break;
+		}
+		case TDMessageReplyToKindUnknown:
+			break;
 	}
 
 	NSString *forwardFrom = nil;
@@ -2939,25 +2994,36 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	int64_t forwardMessageId = 0;
 	BOOL forwardIsChannel = NO;
 	BOOL forwardIsHiddenUser = NO;
-	if ([originType isEqualToString:@"messageOriginUser"]) {
-		forwardUserId = [origin[@"sender_user_id"] longLongValue];
-		forwardFrom = (context.userName ? context.userName(forwardUserId) : nil)
-			?: TGL(@"Notification.ForwardFromUnknownUser", @"a user");
-	} else if ([originType isEqualToString:@"messageOriginHiddenUser"]) {
-		forwardFrom = origin[@"sender_name"];
-		forwardIsHiddenUser = YES;
-	} else if ([originType isEqualToString:@"messageOriginChannel"]) {
-		NSString *signature = origin[@"author_signature"];
-		forwardFrom = signature.length
-			? signature
-			: TGL(@"Notification.ForwardFromUnknownChannel", @"a channel");
-		forwardChatId = [origin[@"chat_id"] longLongValue];
-		forwardMessageId = [origin[@"message_id"] longLongValue];
-		forwardIsChannel = YES;
-	} else if ([originType isEqualToString:@"messageOriginChat"]) {
-		forwardFrom = origin[@"author_signature"]
-			?: TGL(@"Notification.ForwardFromUnknownChat", @"a chat");
-		forwardChatId = [origin[@"sender_chat_id"] longLongValue];
+	switch (TDMessageOriginKindForTypeName(originType)) {
+		case TDMessageOriginKindMessageOriginUser: {
+			forwardUserId = [origin[@"sender_user_id"] longLongValue];
+			forwardFrom = (context.userName ? context.userName(forwardUserId) : nil)
+				?: TGL(@"Notification.ForwardFromUnknownUser", @"a user");
+			break;
+		}
+		case TDMessageOriginKindMessageOriginHiddenUser: {
+			forwardFrom = origin[@"sender_name"];
+			forwardIsHiddenUser = YES;
+			break;
+		}
+		case TDMessageOriginKindMessageOriginChannel: {
+			NSString *signature = origin[@"author_signature"];
+			forwardFrom = signature.length
+				? signature
+				: TGL(@"Notification.ForwardFromUnknownChannel", @"a channel");
+			forwardChatId = [origin[@"chat_id"] longLongValue];
+			forwardMessageId = [origin[@"message_id"] longLongValue];
+			forwardIsChannel = YES;
+			break;
+		}
+		case TDMessageOriginKindMessageOriginChat: {
+			forwardFrom = origin[@"author_signature"]
+				?: TGL(@"Notification.ForwardFromUnknownChat", @"a chat");
+			forwardChatId = [origin[@"sender_chat_id"] longLongValue];
+			break;
+		}
+		case TDMessageOriginKindUnknown:
+			break;
 	}
 
 	NSDictionary *forwardSource = forwardInfo[@"source"];
@@ -2999,18 +3065,23 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? sending[@"@type"]
 		: nil;
 	NSString *sendState = @"sent";
-	if ([sendingType isEqualToString:@"messageSendingStatePending"])
-		sendState = @"pending";
-	else if ([sendingType isEqualToString:@"messageSendingStateFailed"])
-		sendState = @"failed";
+	switch (TDMessageSendingStateKindForTypeName(sendingType)) {
+		case TDMessageSendingStateKindMessageSendingStatePending:
+			sendState = @"pending";
+			break;
+		case TDMessageSendingStateKindMessageSendingStateFailed:
+			sendState = @"failed";
+			break;
+		case TDMessageSendingStateKindUnknown:
+			break;
+	}
 
 	NSDictionary *destructType = [m[@"self_destruct_type"] isKindOfClass:NSDictionary.class]
 		? m[@"self_destruct_type"]
 		: nil;
-	BOOL viewOnce = [destructType[@"@type"]
-		isEqualToString:@"messageSelfDestructTypeImmediately"];
-	NSInteger destructTimer = [destructType[@"@type"]
-								  isEqualToString:@"messageSelfDestructTypeTimer"]
+	TDMessageSelfDestructTypeKind destructKind = TDMessageSelfDestructTypeKindForTypeName(destructType[@"@type"]);
+	BOOL viewOnce = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
+	NSInteger destructTimer = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeTimer
 		? [destructType[@"self_destruct_time"] integerValue]
 		: 0;
 	NSTimeInterval destructInRaw = [m[@"self_destruct_in"] doubleValue];
@@ -3031,21 +3102,34 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		NSString *priceType = [price[@"@type"] isKindOfClass:NSString.class]
 			? price[@"@type"]
 			: @"";
-		if ([priceType isEqualToString:@"suggestedPostPriceStar"])
-			suggestedPostPrice = [NSString stringWithFormat:@"%@ stars",
-				price[@"star_count"] ?: @0];
-		else if ([priceType isEqualToString:@"suggestedPostPriceGram"])
-			suggestedPostPrice = [NSString stringWithFormat:@"%.2f TON",
-				[price[@"gram_cent_count"] doubleValue] / 100.0];
+		switch (TDSuggestedPostPriceKindForTypeName(priceType)) {
+			case TDSuggestedPostPriceKindSuggestedPostPriceStar:
+				suggestedPostPrice = [NSString stringWithFormat:@"%@ stars",
+					price[@"star_count"] ?: @0];
+				break;
+			case TDSuggestedPostPriceKindSuggestedPostPriceGram:
+				suggestedPostPrice = [NSString stringWithFormat:@"%.2f TON",
+					[price[@"gram_cent_count"] doubleValue] / 100.0];
+				break;
+			case TDSuggestedPostPriceKindUnknown:
+				break;
+		}
 		NSString *stateType = [suggestedPost[@"state"][@"@type"] isKindOfClass:NSString.class]
 			? suggestedPost[@"state"][@"@type"]
 			: @"";
-		if ([stateType isEqualToString:@"suggestedPostStatePending"])
-			suggestedPostState = @"pending";
-		else if ([stateType isEqualToString:@"suggestedPostStateApproved"])
-			suggestedPostState = @"approved";
-		else if ([stateType isEqualToString:@"suggestedPostStateDeclined"])
-			suggestedPostState = @"declined";
+		switch (TDSuggestedPostStateKindForTypeName(stateType)) {
+			case TDSuggestedPostStateKindSuggestedPostStatePending:
+				suggestedPostState = @"pending";
+				break;
+			case TDSuggestedPostStateKindSuggestedPostStateApproved:
+				suggestedPostState = @"approved";
+				break;
+			case TDSuggestedPostStateKindSuggestedPostStateDeclined:
+				suggestedPostState = @"declined";
+				break;
+			case TDSuggestedPostStateKindUnknown:
+				break;
+		}
 	}
 
 	BOOL hasSensitiveContent = [restrictionInfo[@"has_sensitive_content"] boolValue] &&
@@ -3066,7 +3150,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *senderIdInfo = [m[@"sender_id"] isKindOfClass:NSDictionary.class]
 		? m[@"sender_id"]
 		: nil;
-	BOOL senderIsChat = [senderIdInfo[@"@type"] isEqualToString:@"messageSenderChat"];
+	BOOL senderIsChat = TDMessageSenderKindForTypeName(senderIdInfo[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 	int64_t senderChatId = senderIsChat ? [senderIdInfo[@"chat_id"] longLongValue] : 0;
 	NSNumber *senderId = senderIsChat ? @(0) : (senderIdInfo[@"user_id"] ?: @(0));
 

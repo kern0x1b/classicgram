@@ -1,5 +1,11 @@
 #import "TGFlattenStory.h"
 #import "TGLocalization.h"
+#import "TDStoryPrivacySettings.h"
+#import "TDCanPostStoryResult.h"
+#import "TDStoryAreaType.h"
+#import "TDStoryContent.h"
+#import "TDStoryOrigin.h"
+#import "TDMessageSender.h"
 
 static NSArray *TGStoryArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : @[];
@@ -31,7 +37,7 @@ int64_t TGStorySenderId(NSDictionary *sender) {
 	NSDictionary *s = TGStoryDict(sender);
 	if (!s)
 		return 0;
-	if ([s[@"@type"] isEqualToString:@"messageSenderChat"])
+	if (TDMessageSenderKindForTypeName(s[@"@type"]) == TDMessageSenderKindMessageSenderChat)
 		return [TGStoryNumber(s[@"chat_id"]) longLongValue];
 	return [TGStoryNumber(s[@"user_id"]) longLongValue];
 }
@@ -49,30 +55,39 @@ NSDictionary *TGStoryPrivacyRules(NSString *privacy, NSArray *userIds) {
 
 NSString *TGStoryPrivacyName(NSDictionary *settings) {
 	NSString *t = TGStoryDict(settings)[@"@type"];
-	if ([t isEqualToString:@"storyPrivacySettingsCloseFriends"])
-		return @"closeFriends";
-	if ([t isEqualToString:@"storyPrivacySettingsSelectedUsers"])
-		return @"selected";
-	if ([t isEqualToString:@"storyPrivacySettingsContacts"])
-		return @"contacts";
-	if ([t isEqualToString:@"storyPrivacySettingsEveryone"])
-		return @"everyone";
+	switch (TDStoryPrivacySettingsKindForTypeName(t)) {
+		case TDStoryPrivacySettingsKindStoryPrivacySettingsCloseFriends:
+			return @"closeFriends";
+		case TDStoryPrivacySettingsKindStoryPrivacySettingsSelectedUsers:
+			return @"selected";
+		case TDStoryPrivacySettingsKindStoryPrivacySettingsContacts:
+			return @"contacts";
+		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
+			return @"everyone";
+		case TDStoryPrivacySettingsKindUnknown:
+			break;
+	}
 	return @"";
 }
 
 NSString *TGStoryLimitReason(NSString *type) {
-	if ([type isEqualToString:@"canPostStoryResultPremiumNeeded"])
-		return TGL(@"Story.PostError.PremiumNeeded", @"Posting more stories requires Telegram Premium.");
-	if ([type isEqualToString:@"canPostStoryResultBoostNeeded"])
-		return TGL(@"Story.PostError.BoostNeeded", @"This channel needs more boosts before it can post stories.");
-	if ([type isEqualToString:@"canPostStoryResultActiveStoryLimitExceeded"])
-		return TGL(@"Story.PostError.ActiveLimitExceeded", @"Too many active stories. Delete one first.");
-	if ([type isEqualToString:@"canPostStoryResultWeeklyLimitExceeded"])
-		return TGL(@"Story.PostError.WeeklyLimitReached", @"The weekly story limit has been reached.");
-	if ([type isEqualToString:@"canPostStoryResultMonthlyLimitExceeded"])
-		return TGL(@"Story.PostError.MonthlyLimitReached", @"The monthly story limit has been reached.");
-	if ([type isEqualToString:@"canPostStoryResultLiveStoryIsActive"])
-		return TGL(@"Story.PostError.LiveStoryActive", @"A live story is still running.");
+	switch (TDCanPostStoryResultKindForTypeName(type)) {
+		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
+			return TGL(@"Story.PostError.PremiumNeeded", @"Posting more stories requires Telegram Premium.");
+		case TDCanPostStoryResultKindCanPostStoryResultBoostNeeded:
+			return TGL(@"Story.PostError.BoostNeeded", @"This channel needs more boosts before it can post stories.");
+		case TDCanPostStoryResultKindCanPostStoryResultActiveStoryLimitExceeded:
+			return TGL(@"Story.PostError.ActiveLimitExceeded", @"Too many active stories. Delete one first.");
+		case TDCanPostStoryResultKindCanPostStoryResultWeeklyLimitExceeded:
+			return TGL(@"Story.PostError.WeeklyLimitReached", @"The weekly story limit has been reached.");
+		case TDCanPostStoryResultKindCanPostStoryResultMonthlyLimitExceeded:
+			return TGL(@"Story.PostError.MonthlyLimitReached", @"The monthly story limit has been reached.");
+		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
+			return TGL(@"Story.PostError.LiveStoryActive", @"A live story is still running.");
+		case TDCanPostStoryResultKindCanPostStoryResultOk:
+		case TDCanPostStoryResultKindUnknown:
+			break;
+	}
 	return TGL(@"Story.PostError.CannotPostNow", @"Stories cannot be posted right now.");
 }
 
@@ -157,39 +172,56 @@ NSDictionary *TGStoryAreaFlattened(NSDictionary *raw) {
 	NSString *venueProvider = @"";
 	NSString *venueId = @"";
 
-	if ([rawType isEqualToString:@"storyAreaTypeLocation"]) {
-		kind = @"location";
-		NSDictionary *location = TGStoryDict(type[@"location"]);
-		latitude = TGStoryNumber(location[@"latitude"]);
-		longitude = TGStoryNumber(location[@"longitude"]);
-		title = TGStoryString(TGStoryDict(type[@"address"])[@"city"]);
-	} else if ([rawType isEqualToString:@"storyAreaTypeVenue"]) {
-		kind = @"venue";
-		NSDictionary *venue = TGStoryDict(type[@"venue"]);
-		NSDictionary *location = TGStoryDict(venue[@"location"]);
-		latitude = TGStoryNumber(location[@"latitude"]);
-		longitude = TGStoryNumber(location[@"longitude"]);
-		title = TGStoryString(venue[@"title"]);
-		venueProvider = TGStoryString(venue[@"provider"]) ?: @"";
-		venueId = TGStoryString(venue[@"id"]) ?: @"";
-	} else if ([rawType isEqualToString:@"storyAreaTypeSuggestedReaction"]) {
-		kind = @"reaction";
-		emoji = TGStoryReactionEmoji(type[@"reaction_type"]);
-	} else if ([rawType isEqualToString:@"storyAreaTypeMessage"]) {
-		kind = @"message";
-		chatId = TGStoryNumber(type[@"chat_id"]);
-		messageId = TGStoryNumber(type[@"message_id"]);
-	} else if ([rawType isEqualToString:@"storyAreaTypeLink"]) {
-		kind = @"link";
-		url = TGStoryString(type[@"url"]);
-	} else if ([rawType isEqualToString:@"storyAreaTypeWeather"]) {
-		kind = @"weather";
-		emoji = TGStoryString(type[@"emoji"]);
-		title = [NSString stringWithFormat:@"%.0f°",
-			[TGStoryNumber(type[@"temperature"]) doubleValue]];
-	} else if ([rawType isEqualToString:@"storyAreaTypeUpgradedGift"]) {
-		kind = @"gift";
-		title = TGStoryString(type[@"gift_name"]);
+	switch (TDStoryAreaTypeKindForTypeName(rawType)) {
+		case TDStoryAreaTypeKindStoryAreaTypeLocation: {
+			kind = @"location";
+			NSDictionary *location = TGStoryDict(type[@"location"]);
+			latitude = TGStoryNumber(location[@"latitude"]);
+			longitude = TGStoryNumber(location[@"longitude"]);
+			title = TGStoryString(TGStoryDict(type[@"address"])[@"city"]);
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeVenue: {
+			kind = @"venue";
+			NSDictionary *venue = TGStoryDict(type[@"venue"]);
+			NSDictionary *location = TGStoryDict(venue[@"location"]);
+			latitude = TGStoryNumber(location[@"latitude"]);
+			longitude = TGStoryNumber(location[@"longitude"]);
+			title = TGStoryString(venue[@"title"]);
+			venueProvider = TGStoryString(venue[@"provider"]) ?: @"";
+			venueId = TGStoryString(venue[@"id"]) ?: @"";
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeSuggestedReaction: {
+			kind = @"reaction";
+			emoji = TGStoryReactionEmoji(type[@"reaction_type"]);
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeMessage: {
+			kind = @"message";
+			chatId = TGStoryNumber(type[@"chat_id"]);
+			messageId = TGStoryNumber(type[@"message_id"]);
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeLink: {
+			kind = @"link";
+			url = TGStoryString(type[@"url"]);
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeWeather: {
+			kind = @"weather";
+			emoji = TGStoryString(type[@"emoji"]);
+			title = [NSString stringWithFormat:@"%.0f°",
+				[TGStoryNumber(type[@"temperature"]) doubleValue]];
+			break;
+		}
+		case TDStoryAreaTypeKindStoryAreaTypeUpgradedGift: {
+			kind = @"gift";
+			title = TGStoryString(type[@"gift_name"]);
+			break;
+		}
+		case TDStoryAreaTypeKindUnknown:
+			break;
 	}
 
 	return @{
@@ -226,27 +258,36 @@ NSDictionary *TGStoryFlattened(NSDictionary *raw) {
 	NSNumber *width = @(0);
 	NSNumber *height = @(0);
 
-	if ([contentType isEqualToString:@"storyContentPhoto"]) {
-		kind = @"photo";
-		photoId = TGStoryLargestPhotoId(content[@"photo"]);
-	} else if ([contentType isEqualToString:@"storyContentVideo"]) {
-		kind = @"video";
-		NSDictionary *video = TGStoryDict(content[@"alternative_video"]) ?: TGStoryDict(content[@"video"]);
-		videoId = TGStoryNumber(TGStoryDict(video[@"video"])[@"id"]);
-		duration = TGStoryNumber(video[@"duration"]) ?: @(0);
-		width = TGStoryNumber(video[@"width"]) ?: @(0);
-		height = TGStoryNumber(video[@"height"]) ?: @(0);
-		NSDictionary *thumbnail = TGStoryDict(video[@"thumbnail"]);
-		photoId = TGStoryNumber(TGStoryDict(thumbnail[@"file"])[@"id"]);
-	} else if ([contentType isEqualToString:@"storyContentLive"]) {
-		kind = @"live";
+	switch (TDStoryContentKindForTypeName(contentType)) {
+		case TDStoryContentKindStoryContentPhoto: {
+			kind = @"photo";
+			photoId = TGStoryLargestPhotoId(content[@"photo"]);
+			break;
+		}
+		case TDStoryContentKindStoryContentVideo: {
+			kind = @"video";
+			NSDictionary *video = TGStoryDict(content[@"alternative_video"]) ?: TGStoryDict(content[@"video"]);
+			videoId = TGStoryNumber(TGStoryDict(video[@"video"])[@"id"]);
+			duration = TGStoryNumber(video[@"duration"]) ?: @(0);
+			width = TGStoryNumber(video[@"width"]) ?: @(0);
+			height = TGStoryNumber(video[@"height"]) ?: @(0);
+			NSDictionary *thumbnail = TGStoryDict(video[@"thumbnail"]);
+			photoId = TGStoryNumber(TGStoryDict(thumbnail[@"file"])[@"id"]);
+			break;
+		}
+		case TDStoryContentKindStoryContentLive:
+			kind = @"live";
+			break;
+		case TDStoryContentKindUnknown:
+		case TDStoryContentKindStoryContentUnsupported:
+			break;
 	}
 
 	NSDictionary *info = TGStoryDict(story[@"interaction_info"]);
 	NSDictionary *repost = TGStoryDict(story[@"repost_info"]);
 	NSDictionary *origin = TGStoryDict(repost[@"origin"]);
 	NSString *repostFrom = @"";
-	if ([origin[@"@type"] isEqualToString:@"storyOriginHiddenUser"])
+	if (TDStoryOriginKindForTypeName(origin[@"@type"]) == TDStoryOriginKindStoryOriginHiddenUser)
 		repostFrom = TGStoryString(origin[@"poster_name"]);
 
 	NSMutableArray *areas = [NSMutableArray array];

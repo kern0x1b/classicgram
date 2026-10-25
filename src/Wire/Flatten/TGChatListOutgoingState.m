@@ -1,4 +1,5 @@
 #import "TGChatListOutgoingState.h"
+#import "TDMessageSendingState.h"
 
 NSDictionary *TGChatListOutgoingState(NSDictionary *lastMessage, BOOL hasReader) {
 	NSDictionary *message = [lastMessage isKindOfClass:[NSDictionary class]] ? lastMessage : nil;
@@ -9,7 +10,7 @@ NSDictionary *TGChatListOutgoingState(NSDictionary *lastMessage, BOOL hasReader)
 		? sendingState[@"@type"]
 		: @"";
 	BOOL isOutgoing = [message[@"is_outgoing"] boolValue];
-	BOOL failed = isOutgoing && [sendingStateType isEqualToString:@"messageSendingStateFailed"];
+	BOOL failed = isOutgoing && TDMessageSendingStateKindForTypeName(sendingStateType) == TDMessageSendingStateKindMessageSendingStateFailed;
 	BOOL pending = isOutgoing && !failed && sendingState != nil;
 
 	return @{

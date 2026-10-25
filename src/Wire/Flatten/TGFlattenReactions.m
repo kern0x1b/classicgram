@@ -1,14 +1,19 @@
 #import "TGFlattenReactions.h"
 #import "TGLocalization.h"
+#import "TDReactionUnavailabilityReason.h"
+#import "TDMessageSender.h"
 
 NSString *TGReactionUnavailability(NSDictionary *reason) {
 	if (![reason isKindOfClass:NSDictionary.class])
 		return @"";
-	NSString *t = reason[@"@type"];
-	if ([t isEqualToString:@"reactionUnavailabilityReasonAnonymousAdministrator"]
-		|| [t isEqualToString:@"reactionUnavailabilityReasonGuest"]
-		|| [t isEqualToString:@"reactionUnavailabilityReasonRestricted"])
-		return TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.");
+	switch (TDReactionUnavailabilityReasonKindForTypeName(reason[@"@type"])) {
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonAnonymousAdministrator:
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
+			return TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.");
+		case TDReactionUnavailabilityReasonKindUnknown:
+			return @"";
+	}
 	return @"";
 }
 
@@ -32,7 +37,7 @@ NSString *TGReactionChipSignature(NSArray *chips) {
 int64_t TGReactionSenderId(NSDictionary *sender) {
 	if (![sender isKindOfClass:NSDictionary.class])
 		return 0;
-	if ([sender[@"@type"] isEqualToString:@"messageSenderChat"])
+	if (TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat)
 		return [sender[@"chat_id"] longLongValue];
 	return [sender[@"user_id"] longLongValue];
 }

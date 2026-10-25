@@ -4,6 +4,9 @@
 #import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDMessageSendingState.h"
+#import "TDTextEntityType.h"
 #import <math.h>
 
 static NSDictionary *TGMsgDictOf(id value) {
@@ -235,7 +238,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	NSDictionary *sender = [m[@"sender_id"] isKindOfClass:NSDictionary.class]
 		? m[@"sender_id"]
 		: nil;
-	if ([sender[@"@type"] isEqualToString:@"messageSenderChat"]) {
+	if (TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
 		if ([sender[@"chat_id"] isKindOfClass:NSNumber.class])
 			senderChatId = sender[@"chat_id"];
 	} else if ([sender[@"user_id"] isKindOfClass:NSNumber.class]) {
@@ -248,18 +251,25 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	NSString *sendingStateType = [sendingState[@"@type"] isKindOfClass:NSString.class]
 		? sendingState[@"@type"]
 		: @"";
+	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(sendingStateType);
 	NSString *sendingStatus = @"sent";
-	if ([sendingStateType isEqualToString:@"messageSendingStatePending"])
-		sendingStatus = @"pending";
-	else if ([sendingStateType isEqualToString:@"messageSendingStateFailed"])
-		sendingStatus = @"failed";
-	BOOL canRetry = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
+	switch (sendingKind) {
+		case TDMessageSendingStateKindMessageSendingStatePending:
+			sendingStatus = @"pending";
+			break;
+		case TDMessageSendingStateKindMessageSendingStateFailed:
+			sendingStatus = @"failed";
+			break;
+		case TDMessageSendingStateKindUnknown:
+			break;
+	}
+	BOOL canRetry = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
 		[sendingState[@"can_retry"] boolValue];
-	BOOL needAnotherReplyQuote = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
+	BOOL needAnotherReplyQuote = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
 		[sendingState[@"need_another_reply_quote"] boolValue];
-	BOOL needDropReply = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
+	BOOL needDropReply = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
 		[sendingState[@"need_drop_reply"] boolValue];
-	int64_t requiredPaidMessageStarCount = [sendingStateType isEqualToString:@"messageSendingStateFailed"]
+	int64_t requiredPaidMessageStarCount = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed
 		? [sendingState[@"required_paid_message_star_count"] longLongValue]
 		: 0;
 
@@ -434,7 +444,7 @@ NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
 		if (![entity isKindOfClass:NSDictionary.class])
 			continue;
 		NSDictionary *type = entity[@"type"];
-		if (![type[@"@type"] isEqualToString:@"textEntityTypeCustomEmoji"])
+		if (TDTextEntityTypeKindForTypeName(type[@"@type"]) != TDTextEntityTypeKindTextEntityTypeCustomEmoji)
 			continue;
 		NSRange range = NSMakeRange((NSUInteger)[entity[@"offset"] integerValue],
 			(NSUInteger)[entity[@"length"] integerValue]);
@@ -458,7 +468,7 @@ NSArray *TGMentionNameRunsFromEntities(NSArray *entities, NSString *text) {
 		if (![entity isKindOfClass:NSDictionary.class])
 			continue;
 		NSDictionary *type = entity[@"type"];
-		if (![type[@"@type"] isEqualToString:@"textEntityTypeMentionName"])
+		if (TDTextEntityTypeKindForTypeName(type[@"@type"]) != TDTextEntityTypeKindTextEntityTypeMentionName)
 			continue;
 		NSRange range = NSMakeRange((NSUInteger)[entity[@"offset"] integerValue],
 			(NSUInteger)[entity[@"length"] integerValue]);
@@ -492,7 +502,7 @@ static NSString *TGSendFailureDurationText(NSInteger seconds) {
 
 NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveForChat) {
 	NSDictionary *state = TGMsgDictOf(sendingState);
-	if (![TGMsgStringOf(state[@"@type"]) isEqualToString:@"messageSendingStateFailed"])
+	if (TDMessageSendingStateKindForTypeName(TGMsgStringOf(state[@"@type"])) != TDMessageSendingStateKindMessageSendingStateFailed)
 		return nil;
 
 	NSDictionary *error = TGMsgDictOf(state[@"error"]);

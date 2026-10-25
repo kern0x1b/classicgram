@@ -1,5 +1,7 @@
 #import "TGFlattenGroups.h"
 #import "TGLocalization.h"
+#import "TDChatMemberStatus.h"
+#import "TDMessageSender.h"
 
 static NSDictionary *TGDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -22,7 +24,7 @@ NSDictionary *TGUserSender(int64_t userId) {
 }
 
 NSDictionary *TGFlattenMemberIdentity(NSDictionary *memberId) {
-	BOOL isChat = [TGString(TGDict(memberId)[@"@type"]) isEqualToString:@"messageSenderChat"];
+	BOOL isChat = TDMessageSenderKindForTypeName(TGString(TGDict(memberId)[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	int64_t userId = isChat ? 0 : [TGDict(memberId)[@"user_id"] longLongValue];
 	int64_t chatId = isChat ? [TGDict(memberId)[@"chat_id"] longLongValue] : 0;
 	return @{
@@ -72,35 +74,48 @@ NSDictionary *TGReadFlags(NSDictionary *source, NSArray *keys) {
 }
 
 NSString *TGStatusName(NSString *type) {
-	if ([type isEqualToString:@"chatMemberStatusCreator"])
-		return @"creator";
-	if ([type isEqualToString:@"chatMemberStatusAdministrator"])
-		return @"administrator";
-	if ([type isEqualToString:@"chatMemberStatusMember"])
-		return @"member";
-	if ([type isEqualToString:@"chatMemberStatusRestricted"])
-		return @"restricted";
-	if ([type isEqualToString:@"chatMemberStatusBanned"])
-		return @"banned";
+	switch (TDChatMemberStatusKindForTypeName(type)) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return @"creator";
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return @"administrator";
+		case TDChatMemberStatusKindChatMemberStatusMember:
+			return @"member";
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+			return @"restricted";
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+			return @"banned";
+		case TDChatMemberStatusKindUnknown:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+			break;
+	}
 	return @"left";
 }
 
 NSDictionary *TGFlattenMemberRestriction(id status) {
 	NSString *type = TGString(TGDict(status)[@"@type"]);
-	if ([type isEqualToString:@"chatMemberStatusRestricted"])
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @([TGDict(status)[@"restricted_until_date"] integerValue]),
-			@"permissions" : TGDict(TGDict(status)[@"permissions"]) ?: @{},
-		};
-	if ([type isEqualToString:@"chatMemberStatusBanned"])
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @([TGDict(status)[@"banned_until_date"] integerValue]),
-			@"permissions" : @{},
-		};
+	switch (TDChatMemberStatusKindForTypeName(type)) {
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+			return @{
+				@"usesChatDefaults" : @NO,
+				@"isRestricted" : @YES,
+				@"untilDate" : @([TGDict(status)[@"restricted_until_date"] integerValue]),
+				@"permissions" : TGDict(TGDict(status)[@"permissions"]) ?: @{},
+			};
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+			return @{
+				@"usesChatDefaults" : @NO,
+				@"isRestricted" : @YES,
+				@"untilDate" : @([TGDict(status)[@"banned_until_date"] integerValue]),
+				@"permissions" : @{},
+			};
+		case TDChatMemberStatusKindUnknown:
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+			break;
+	}
 	return @{
 		@"usesChatDefaults" : @YES,
 		@"isRestricted" : @NO,

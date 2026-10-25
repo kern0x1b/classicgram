@@ -3,6 +3,9 @@
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDNotificationType.h"
+#import "TDMessageTopic.h"
 
 NSString *TGForumsMessagePreview(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
@@ -170,7 +173,7 @@ int32_t TGForumsTopicIdForNotification(NSDictionary *notification) {
 	NSDictionary *type = notification[@"type"];
 	if (![type isKindOfClass:NSDictionary.class])
 		return 0;
-	if (![type[@"@type"] isEqualToString:@"notificationTypeNewMessage"])
+	if (TDNotificationTypeKindForTypeName(type[@"@type"]) != TDNotificationTypeKindNotificationTypeNewMessage)
 		return 0;
 	NSDictionary *message = type[@"message"];
 	if (![message isKindOfClass:NSDictionary.class])
@@ -178,7 +181,7 @@ int32_t TGForumsTopicIdForNotification(NSDictionary *notification) {
 	NSDictionary *topicId = message[@"topic_id"];
 	if (![topicId isKindOfClass:NSDictionary.class])
 		return 0;
-	if (![topicId[@"@type"] isEqualToString:@"messageTopicForum"])
+	if (TDMessageTopicKindForTypeName(topicId[@"@type"]) != TDMessageTopicKindMessageTopicForum)
 		return 0;
 	return (int32_t)[topicId[@"forum_topic_id"] longLongValue];
 }
@@ -220,7 +223,7 @@ NSDictionary *TGForumsFlattenTopic(NSDictionary *topic, int64_t chatId) {
 	if (![name isKindOfClass:NSString.class])
 		name = @"";
 
-	BOOL creatorIsChat = [creator[@"@type"] isEqualToString:@"messageSenderChat"];
+	BOOL creatorIsChat = TDMessageSenderKindForTypeName(creator[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 	NSNumber *creatorId = creatorIsChat ? creator[@"chat_id"] : creator[@"user_id"];
 	if (![creatorId isKindOfClass:NSNumber.class])
 		creatorId = @(0);
