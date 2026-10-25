@@ -52,6 +52,12 @@
 #import "TDRegistry.h"
 #import "TDError.h"
 #import "TDUser.h"
+#import "TDChatAction.h"
+#import "TDChatType.h"
+#import "TDConnectionState.h"
+#import "TDMessageSender.h"
+#import "TDMessageTopic.h"
+#import "TDStickerFormat.h"
 #include "api_id.h"
 
 static const NSTimeInterval kRequestSweepInterval = 30.0;
@@ -82,52 +88,52 @@ static void TGPostForumTopicChange(TGClient *client, int64_t chatId, int32_t top
 static int64_t TGChatActionSenderId(NSDictionary *sender) {
 	if (![sender isKindOfClass:NSDictionary.class])
 		return 0;
-	if ([sender[@"@type"] isEqualToString:@"messageSenderChat"])
+	if (TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat)
 		return [sender[@"chat_id"] longLongValue];
 	return [sender[@"user_id"] longLongValue];
 }
 
 static BOOL TGChatActionSenderIsChat(NSDictionary *sender) {
 	return [sender isKindOfClass:NSDictionary.class] &&
-		[sender[@"@type"] isEqualToString:@"messageSenderChat"];
+		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 }
 
 static int64_t TGChatActionTopicId(NSDictionary *topic) {
 	if (![topic isKindOfClass:NSDictionary.class])
 		return 0;
 	NSString *type = topic[@"@type"];
-	if ([type isEqualToString:@"messageTopicForum"])
+	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicForum)
 		return [topic[@"forum_topic_id"] longLongValue];
-	if ([type isEqualToString:@"messageTopicThread"])
+	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicThread)
 		return [topic[@"message_thread_id"] longLongValue];
-	if ([type isEqualToString:@"messageTopicDirectMessages"])
+	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicDirectMessages)
 		return [topic[@"direct_messages_chat_topic_id"] longLongValue];
-	if ([type isEqualToString:@"messageTopicSavedMessages"])
+	if (TDMessageTopicKindForTypeName(type) == TDMessageTopicKindMessageTopicSavedMessages)
 		return [topic[@"saved_messages_topic_id"] longLongValue];
 	return 0;
 }
 
 static NSString *TGChatActionBarePhraseForKind(NSString *kind) {
-	if ([kind isEqualToString:@"chatActionTyping"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionTyping)
 		return TGChatActionTypingVerb();
-	if ([kind isEqualToString:@"chatActionRecordingVoiceNote"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVoiceNote)
 		return TGL(@"Chat.RecordingAudioVerb", @"recording audio...");
-	if ([kind isEqualToString:@"chatActionRecordingVideoNote"] ||
-		[kind isEqualToString:@"chatActionRecordingVideo"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideoNote ||
+		TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideo)
 		return TGL(@"Chat.RecordingVideoVerb", @"recording video...");
-	if ([kind isEqualToString:@"chatActionUploadingPhoto"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionUploadingPhoto)
 		return TGL(@"Chat.UploadingPhotoVerb", @"sending a photo...");
 	if ([kind hasPrefix:@"chatActionUploading"])
 		return TGL(@"Chat.UploadingFileVerb", @"sending a file...");
-	if ([kind isEqualToString:@"chatActionChoosingSticker"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingSticker)
 		return TGL(@"Chat.ChoosingStickerVerb", @"choosing a sticker...");
-	if ([kind isEqualToString:@"chatActionChoosingLocation"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingLocation)
 		return TGL(@"Chat.ChoosingLocationVerb", @"choosing a location...");
-	if ([kind isEqualToString:@"chatActionChoosingContact"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingContact)
 		return TGL(@"Chat.ChoosingContactVerb", @"choosing a contact...");
-	if ([kind isEqualToString:@"chatActionStartPlayingGame"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionStartPlayingGame)
 		return TGL(@"Chat.PlayingGameVerb", @"playing a game...");
-	if ([kind isEqualToString:@"chatActionWatchingAnimations"])
+	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionWatchingAnimations)
 		return TGL(@"Chat.WatchingAnimationsVerb", @"watching animations...");
 	return nil;
 }
@@ -719,9 +725,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			long long fileId = [file[@"id"] longLongValue];
 			if (fileId <= 0)
 				break;
-			BOOL isAnimated = [[sticker[@"format"] isKindOfClass:NSDictionary.class]
+			BOOL isAnimated = TDStickerFormatKindForTypeName([sticker[@"format"] isKindOfClass:NSDictionary.class]
 					? sticker[@"format"][@"@type"]
-					: @"" isEqualToString:@"stickerFormatTgs"];
+					: @"") == TDStickerFormatKindStickerFormatTgs;
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGAnimatedEmojiClickedNotification
 							  object:nil
@@ -903,13 +909,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)} completion:^(NSDictionary *chat) {
 		NSString *kind = chat[@"type"][@"@type"];
-		if ([kind isEqualToString:@"chatTypeSupergroup"]) {
+		if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup) {
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGUserBlockedStateDidChangeNotification
 							  object:@(chatId)];
 			return;
 		}
-		if (![kind isEqualToString:@"chatTypePrivate"] && ![kind isEqualToString:@"chatTypeSecret"])
+		if (TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypePrivate && TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypeSecret)
 			return;
 		int64_t peerUserId = [chat[@"type"][@"user_id"] longLongValue];
 		if (!peerUserId)
@@ -1042,16 +1048,29 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	NSLog(@"TGClient: connection %@", st);
 
 	TGConnectionState state = TGConnectionStateUnknown;
-	if ([st isEqualToString:@"connectionStateWaitingForNetwork"]) {
-		state = TGConnectionStateWaitingForNetwork;
-	} else if ([st isEqualToString:@"connectionStateConnecting"]) {
-		state = TGConnectionStateConnecting;
-	} else if ([st isEqualToString:@"connectionStateConnectingToProxy"]) {
-		state = TGConnectionStateConnectingToProxy;
-	} else if ([st isEqualToString:@"connectionStateUpdating"]) {
-		state = TGConnectionStateUpdating;
-	} else if ([st isEqualToString:@"connectionStateReady"]) {
-		state = TGConnectionStateReady;
+	switch (TDConnectionStateKindForTypeName(st)) {
+		case TDConnectionStateKindConnectionStateWaitingForNetwork: {
+			state = TGConnectionStateWaitingForNetwork;
+			break;
+		}
+		case TDConnectionStateKindConnectionStateConnecting: {
+			state = TGConnectionStateConnecting;
+			break;
+		}
+		case TDConnectionStateKindConnectionStateConnectingToProxy: {
+			state = TGConnectionStateConnectingToProxy;
+			break;
+		}
+		case TDConnectionStateKindConnectionStateUpdating: {
+			state = TGConnectionStateUpdating;
+			break;
+		}
+		case TDConnectionStateKindConnectionStateReady: {
+			state = TGConnectionStateReady;
+			break;
+		}
+		case TDConnectionStateKindUnknown:
+			break;
 	}
 
 	self.connectionState = state;
