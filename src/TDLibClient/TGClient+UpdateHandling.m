@@ -48,6 +48,7 @@
 #import "TGBase64.h"
 #import "TGUpdateRoute.h"
 #import "TDUpdate.h"
+#import "TDAuthorizationState.h"
 #import "TDRegistry.h"
 #import "TDError.h"
 #import "TDUser.h"
@@ -1378,67 +1379,83 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	TGAuthState s = TGAuthStateUnknown;
 
-	if ([type isEqualToString:@"authorizationStateWaitTdlibParameters"]) {
-		[self sendTdlibParameters];
-		[self flushPreInitRequests];
-		return;
-	} else if ([type isEqualToString:@"authorizationStateWaitPremiumPurchase"]) {
-		NSString *supportEmail = [state[@"support_email_address"] isKindOfClass:NSString.class]
-			? state[@"support_email_address"]
-			: @"";
-		NSString *message = supportEmail.length
-			? [NSString stringWithFormat:TGL(@"Login.PremiumPurchaseRequiredWithEmail",
-				@"This phone number requires buying Telegram Premium to register, which this client cannot do. Contact %@ for help."), supportEmail]
-			: TGL(@"Login.PremiumPurchaseRequired",
-				@"This phone number requires buying Telegram Premium to register, which this client cannot do.");
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGClientErrorNotification
-						  object:self
-						userInfo:@{TGClientErrorMessageKey : message}];
-		[self logOutWithCompletion:nil];
-		return;
-	} else if ([type isEqualToString:@"authorizationStateWaitPhoneNumber"]) {
-		s = TGAuthStateWaitPhoneNumber;
-	} else if ([type isEqualToString:@"authorizationStateWaitCode"]) {
-		s = TGAuthStateWaitCode;
-		NSDictionary *waitCodeInfo = TGAccountCodeInfoDict(state[@"code_info"]);
-		NSLog(@"TGClient: code info type=%@ length=%@ timeout=%@",
-			waitCodeInfo[@"type"], waitCodeInfo[@"length"], waitCodeInfo[@"timeout"]);
-	} else if ([type isEqualToString:@"authorizationStateWaitEmailAddress"]) {
-		s = TGAuthStateWaitEmailAddress;
-	} else if ([type isEqualToString:@"authorizationStateWaitEmailCode"]) {
-		s = TGAuthStateWaitEmailCode;
-		NSDictionary *codeInfo = state[@"code_info"];
-		NSString *pattern = [codeInfo[@"email_address_pattern"] isKindOfClass:NSString.class]
-			? codeInfo[@"email_address_pattern"]
-			: @"";
-		self.pendingEmailAddressPattern = pattern;
-	} else if ([type isEqualToString:@"authorizationStateWaitPassword"]) {
-		s = TGAuthStateWaitPassword;
-		NSString *hint = [state[@"password_hint"] isKindOfClass:NSString.class]
-			? state[@"password_hint"]
-			: @"";
-		self.pendingPasswordHint = hint;
-		self.pendingHasRecoveryEmail = [state[@"has_recovery_email_address"] boolValue];
-		NSString *recoveryPattern = [state[@"recovery_email_address_pattern"] isKindOfClass:NSString.class]
-			? state[@"recovery_email_address_pattern"]
-			: @"";
-		self.pendingRecoveryEmailPattern = recoveryPattern;
-	} else if ([type isEqualToString:@"authorizationStateWaitRegistration"]) {
-		s = TGAuthStateWaitRegistration;
-	} else if ([type isEqualToString:@"authorizationStateReady"]) {
-		s = TGAuthStateReady;
-		if (self.openChatId != 0)
-			[self openChat:self.openChatId];
-	} else if ([type isEqualToString:@"authorizationStateLoggingOut"]) {
-		s = TGAuthStateLoggingOut;
-	} else if ([type isEqualToString:@"authorizationStateClosed"]) {
-		[self failPendingRequests:@"client closed"];
-		if (self.suspending)
+	switch (TDAuthorizationStateKindForTypeName(type)) {
+		case TDAuthorizationStateKindUnknown:
+		case TDAuthorizationStateKindAuthorizationStateClosing:
+		case TDAuthorizationStateKindAuthorizationStateWaitOtherDeviceConfirmation:
 			return;
-		s = TGAuthStateClosed;
-	} else {
-		return;
+		case TDAuthorizationStateKindAuthorizationStateWaitTdlibParameters:
+			[self sendTdlibParameters];
+			[self flushPreInitRequests];
+			return;
+		case TDAuthorizationStateKindAuthorizationStateWaitPremiumPurchase: {
+			NSString *supportEmail = [state[@"support_email_address"] isKindOfClass:NSString.class]
+				? state[@"support_email_address"]
+				: @"";
+			NSString *message = supportEmail.length
+				? [NSString stringWithFormat:TGL(@"Login.PremiumPurchaseRequiredWithEmail",
+					@"This phone number requires buying Telegram Premium to register, which this client cannot do. Contact %@ for help."), supportEmail]
+				: TGL(@"Login.PremiumPurchaseRequired",
+					@"This phone number requires buying Telegram Premium to register, which this client cannot do.");
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGClientErrorNotification
+							  object:self
+							userInfo:@{TGClientErrorMessageKey : message}];
+			[self logOutWithCompletion:nil];
+			return;
+		}
+		case TDAuthorizationStateKindAuthorizationStateWaitPhoneNumber:
+			s = TGAuthStateWaitPhoneNumber;
+			break;
+		case TDAuthorizationStateKindAuthorizationStateWaitCode: {
+			s = TGAuthStateWaitCode;
+			NSDictionary *waitCodeInfo = TGAccountCodeInfoDict(state[@"code_info"]);
+			NSLog(@"TGClient: code info type=%@ length=%@ timeout=%@",
+				waitCodeInfo[@"type"], waitCodeInfo[@"length"], waitCodeInfo[@"timeout"]);
+			break;
+		}
+		case TDAuthorizationStateKindAuthorizationStateWaitEmailAddress:
+			s = TGAuthStateWaitEmailAddress;
+			break;
+		case TDAuthorizationStateKindAuthorizationStateWaitEmailCode: {
+			s = TGAuthStateWaitEmailCode;
+			NSDictionary *codeInfo = state[@"code_info"];
+			NSString *pattern = [codeInfo[@"email_address_pattern"] isKindOfClass:NSString.class]
+				? codeInfo[@"email_address_pattern"]
+				: @"";
+			self.pendingEmailAddressPattern = pattern;
+			break;
+		}
+		case TDAuthorizationStateKindAuthorizationStateWaitPassword: {
+			s = TGAuthStateWaitPassword;
+			NSString *hint = [state[@"password_hint"] isKindOfClass:NSString.class]
+				? state[@"password_hint"]
+				: @"";
+			self.pendingPasswordHint = hint;
+			self.pendingHasRecoveryEmail = [state[@"has_recovery_email_address"] boolValue];
+			NSString *recoveryPattern = [state[@"recovery_email_address_pattern"] isKindOfClass:NSString.class]
+				? state[@"recovery_email_address_pattern"]
+				: @"";
+			self.pendingRecoveryEmailPattern = recoveryPattern;
+			break;
+		}
+		case TDAuthorizationStateKindAuthorizationStateWaitRegistration:
+			s = TGAuthStateWaitRegistration;
+			break;
+		case TDAuthorizationStateKindAuthorizationStateReady:
+			s = TGAuthStateReady;
+			if (self.openChatId != 0)
+				[self openChat:self.openChatId];
+			break;
+		case TDAuthorizationStateKindAuthorizationStateLoggingOut:
+			s = TGAuthStateLoggingOut;
+			break;
+		case TDAuthorizationStateKindAuthorizationStateClosed:
+			[self failPendingRequests:@"client closed"];
+			if (self.suspending)
+				return;
+			s = TGAuthStateClosed;
+			break;
 	}
 
 	self.authState = s;

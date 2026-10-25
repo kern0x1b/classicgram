@@ -19,6 +19,8 @@ local host_sources = {
     "../src/TDLibClient/TGBase64.m",
     "../src/TDLibClient/TGResultIsError.m",
     "../src/TDLibClient/TGUpdateRoute.m",
+    "../src/TDLibClient/TGAuthorizationRoute.m",
+    "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
     "../src/Screens/Chat/TGFailedMessageTitle.m",
     "../src/Theme/TGSectionHeaderTitle.m",

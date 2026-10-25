@@ -6,6 +6,7 @@
 #import "TGClient+Messages.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGFlattenReactions.h"
+#import "TGSavedMessagesRoute.h"
 #import <objc/runtime.h>
 
 static NSMutableDictionary *TGSavedTopics(void) {
@@ -149,40 +150,47 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 
 - (void)tgsm_handleUpdate:(NSDictionary *)obj {
 	if ([obj isKindOfClass:NSDictionary.class] && ![obj[@"@extra"] isKindOfClass:NSString.class]) {
-		NSString *type = obj[@"@type"];
-
-		if ([type isEqualToString:@"updateSavedMessagesTopic"]) {
-			NSDictionary *flat = TGSavedFlattenTopic(obj[@"topic"], ^NSString *(int64_t chatId) {
-				return [[TGClient shared] cachedTitleForChatId:chatId];
-			});
-			if (flat) {
-				BOOL isEmptyAndUnpinned = [flat[@"order"] longLongValue] == 0 &&
-					![flat[@"isPinned"] boolValue];
-				if (isEmptyAndUnpinned)
-					[TGSavedTopics() removeObjectForKey:flat[@"id"]];
-				else
-					[TGSavedTopics() setObject:flat forKey:flat[@"id"]];
+		switch (TGSavedMessagesUpdateForTypeName(obj[@"@type"])) {
+			case TGSavedMessagesUpdateTopic: {
+				NSDictionary *flat = TGSavedFlattenTopic(obj[@"topic"], ^NSString *(int64_t chatId) {
+					return [[TGClient shared] cachedTitleForChatId:chatId];
+				});
+				if (flat) {
+					BOOL isEmptyAndUnpinned = [flat[@"order"] longLongValue] == 0 &&
+						![flat[@"isPinned"] boolValue];
+					if (isEmptyAndUnpinned)
+						[TGSavedTopics() removeObjectForKey:flat[@"id"]];
+					else
+						[TGSavedTopics() setObject:flat forKey:flat[@"id"]];
+					if (TGSavedTopicsChanged)
+						TGSavedTopicsChanged();
+					if (!isEmptyAndUnpinned)
+						TGSavedResolveTopicTitle(flat);
+				}
+				break;
+			}
+			case TGSavedMessagesUpdateTopicCount: {
+				NSNumber *count = obj[@"topic_count"];
+				if ([count isKindOfClass:NSNumber.class])
+					TGSavedTopicCount = [count integerValue];
 				if (TGSavedTopicsChanged)
 					TGSavedTopicsChanged();
-				if (!isEmptyAndUnpinned)
-					TGSavedResolveTopicTitle(flat);
+				break;
 			}
-		} else if ([type isEqualToString:@"updateSavedMessagesTopicCount"]) {
-			NSNumber *count = obj[@"topic_count"];
-			if ([count isKindOfClass:NSNumber.class])
-				TGSavedTopicCount = [count integerValue];
-			if (TGSavedTopicsChanged)
-				TGSavedTopicsChanged();
-		} else if ([type isEqualToString:@"updateSavedMessagesTags"]) {
-			NSDictionary *tagsBox = [obj[@"tags"] isKindOfClass:NSDictionary.class] ? obj[@"tags"] : nil;
-			NSNumber *topicId = obj[@"saved_messages_topic_id"];
-			TGSavedUpdateTagLabelsCache(tagsBox[@"tags"],
-				[topicId isKindOfClass:NSNumber.class] ? topicId.longLongValue : 0);
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGSavedMessagesTagsDidChangeNotification
-							  object:self
-							userInfo:@{TGSavedMessagesTagsTopicIdKey :
-									([topicId isKindOfClass:NSNumber.class] ? topicId : @0)}];
+			case TGSavedMessagesUpdateTags: {
+				NSDictionary *tagsBox = [obj[@"tags"] isKindOfClass:NSDictionary.class] ? obj[@"tags"] : nil;
+				NSNumber *topicId = obj[@"saved_messages_topic_id"];
+				TGSavedUpdateTagLabelsCache(tagsBox[@"tags"],
+					[topicId isKindOfClass:NSNumber.class] ? topicId.longLongValue : 0);
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGSavedMessagesTagsDidChangeNotification
+								  object:self
+								userInfo:@{TGSavedMessagesTagsTopicIdKey :
+										([topicId isKindOfClass:NSNumber.class] ? topicId : @0)}];
+				break;
+			}
+			case TGSavedMessagesUpdateNone:
+				break;
 		}
 	}
 	[self tgsm_handleUpdate:obj];

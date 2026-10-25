@@ -1,4 +1,5 @@
 #import "TGResultIsError.h"
+#import "TGAuthorizationRoute.h"
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
@@ -235,13 +236,6 @@ static TGClient *gSharedInstanceOverride = nil;
 }
 
 #pragma mark - background suspension
-
-static BOOL TGIsClosedAuthUpdate(NSDictionary *obj) {
-	if (![obj[@"@type"] isEqualToString:@"updateAuthorizationState"])
-		return NO;
-	return [obj[@"authorization_state"][@"@type"]
-		isEqualToString:@"authorizationStateClosed"];
-}
 
 - (void)suspendForBackgroundWithCompletion:(void (^)(void))completion {
 	if (self.suspended || (!self.running && !self.client)) {

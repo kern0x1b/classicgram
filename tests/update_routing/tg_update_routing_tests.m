@@ -1,6 +1,8 @@
 #import "tg_update_routing_tests.h"
 #import <Foundation/Foundation.h>
 #import "TGUpdateRoute.h"
+#import "TGAuthorizationRoute.h"
+#import "TGSavedMessagesRoute.h"
 #import "TDRegistry.h"
 #import "TDUpdate.h"
 #import "TDError.h"
@@ -210,6 +212,65 @@ TGTestOutcome TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName(void
 			fprintf(stdout, "       %s does not route to the group the old chain gave it by name\n", expected->type);
 		TGTestExpectTrue(&outcome, routed, "every handled type name must route to its old-chain group without decoding");
 	}
+
+	return outcome;
+}
+
+static BOOL TGOldIsClosedAuthUpdate(NSDictionary *obj) {
+	if (![obj[@"@type"] isEqualToString:@"updateAuthorizationState"])
+		return NO;
+	return [obj[@"authorization_state"][@"@type"]
+		isEqualToString:@"authorizationStateClosed"];
+}
+
+static TGSavedMessagesUpdate TGOldSavedMessagesUpdate(NSString *type) {
+	if ([type isEqualToString:@"updateSavedMessagesTopic"])
+		return TGSavedMessagesUpdateTopic;
+	if ([type isEqualToString:@"updateSavedMessagesTopicCount"])
+		return TGSavedMessagesUpdateTopicCount;
+	if ([type isEqualToString:@"updateSavedMessagesTags"])
+		return TGSavedMessagesUpdateTags;
+	return TGSavedMessagesUpdateNone;
+}
+
+TGTestOutcome TGUpdateRoutingTestClosedAuthUpdateAgreesWithStringsForEveryTypeName(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray<NSString *> *names = TDAllTypeNames();
+	TGTestExpectTrue(&outcome, names.count > 1000, "the generated type table must cover the schema, not a stub of it");
+
+	NSDictionary *closed = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : @"authorizationStateClosed"}};
+	NSDictionary *ready = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : @"authorizationStateReady"}};
+	TGTestExpectTrue(&outcome, TGIsClosedAuthUpdate(closed), "a closed authorization update must be recognised");
+	TGTestExpectTrue(&outcome, !TGIsClosedAuthUpdate(ready), "a ready authorization update must not be recognised as closed");
+
+	for (NSString *typeName in names) {
+		NSDictionary *asUpdate = @{@"@type" : typeName, @"authorization_state" : @{@"@type" : @"authorizationStateClosed"}};
+		NSDictionary *asState = @{@"@type" : @"updateAuthorizationState", @"authorization_state" : @{@"@type" : typeName}};
+		BOOL updateAgrees = TGIsClosedAuthUpdate(asUpdate) == TGOldIsClosedAuthUpdate(asUpdate);
+		BOOL stateAgrees = TGIsClosedAuthUpdate(asState) == TGOldIsClosedAuthUpdate(asState);
+		if (!updateAgrees || !stateAgrees)
+			fprintf(stdout, "       %s disagrees with the old string condition\n", typeName.UTF8String);
+		TGTestExpectTrue(&outcome, updateAgrees && stateAgrees, "the closed-auth check must agree with the old string condition for every type name");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGUpdateRoutingTestSavedMessagesUpdateAgreesWithStringsForEveryTypeName(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSInteger handled = 0;
+	for (NSString *typeName in TDAllTypeNames()) {
+		TGSavedMessagesUpdate expected = TGOldSavedMessagesUpdate(typeName);
+		TGSavedMessagesUpdate actual = TGSavedMessagesUpdateForTypeName(typeName);
+		if (expected != TGSavedMessagesUpdateNone)
+			handled++;
+		if (expected != actual)
+			fprintf(stdout, "       %s routes to %ld, the old string chain gave %ld\n", typeName.UTF8String, (long)actual, (long)expected);
+		TGTestExpectTrue(&outcome, expected == actual, "the saved-messages route must agree with the old string chain for every type name");
+	}
+	TGTestExpectEqualInteger(&outcome, handled, 3, "exactly the three saved-messages updates must reach the saved-messages wrapper");
 
 	return outcome;
 }
