@@ -140,6 +140,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "request_expiry/tg_request_expiry_tests.h"
 #import "media_preview_name/tg_media_preview_name_tests.h"
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
+#import "update_routing/tg_update_routing_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_extra_line/tg_push_extra_line_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
@@ -1335,6 +1336,14 @@ int main(void) {
 				TGTDModelsTestDecodesAnUpdateAndAnError},
 			{"td_models_every_registered_type_decodes_from_its_bare_name",
 				TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName},
+			{"update_routing_every_handled_update_routes_to_its_group",
+				TGUpdateRoutingTestEveryHandledUpdateRoutesToItsGroup},
+			{"update_routing_every_other_update_is_ignored",
+				TGUpdateRoutingTestEveryOtherUpdateIsIgnored},
+			{"update_routing_unknown_update_routes_to_none",
+				TGUpdateRoutingTestUnknownUpdateRoutesToNone},
+			{"update_routing_responses_are_not_routed_as_updates",
+				TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",

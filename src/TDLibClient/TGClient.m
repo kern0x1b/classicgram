@@ -3,6 +3,8 @@
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
 #import "TGClient+UpdateHandling.h"
+#import "TGInboxUpdate.h"
+#import "TDUpdate.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
@@ -510,18 +512,19 @@ static const NSUInteger kInboxHighWater = 512;
 			}
 
 			closed = TGIsClosedAuthUpdate(obj);
-			[self enqueueUpdate:obj];
+			TDObject *typed = [TDUpdate objectWithJSON:obj] ?: [TDObject objectWithJSON:obj];
+			[self enqueueUpdate:[[TGInboxUpdate alloc] initWithRaw:obj typed:typed]];
 		}
 	}
 
 	[self tearDownClient:client];
 }
 
-- (void)enqueueUpdate:(NSDictionary *)obj {
+- (void)enqueueUpdate:(TGInboxUpdate *)update {
 	BOOL schedule = NO;
 	NSInteger depth = 0;
 	[self.inboxLock lock];
-	[self.inbox addObject:obj];
+	[self.inbox addObject:update];
 	depth = self.inbox.count;
 	if (!self.inboxScheduled) {
 		self.inboxScheduled = YES;
@@ -550,9 +553,9 @@ static const NSUInteger kInboxHighWater = 512;
 		self.inboxScheduled = NO;
 	[self.inboxLock unlock];
 
-	for (NSDictionary *obj in batch) {
+	for (TGInboxUpdate *update in batch) {
 		@autoreleasepool {
-			[self handleUpdate:obj];
+			[self handleUpdate:update.raw typed:update.typed];
 		}
 	}
 

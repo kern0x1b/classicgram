@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_UPDATE_ROUTING_TESTS_H
+#define TG_HOST_TESTS_UPDATE_ROUTING_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGUpdateRoutingTestEveryHandledUpdateRoutesToItsGroup(void);
+TGTestOutcome TGUpdateRoutingTestEveryOtherUpdateIsIgnored(void);
+TGTestOutcome TGUpdateRoutingTestUnknownUpdateRoutesToNone(void);
+TGTestOutcome TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates(void);
+
+#endif

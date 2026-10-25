@@ -1,4 +1,6 @@
 #import "TGClient.h"
+#import "TDObject.h"
+#import "TGUpdateRoute.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -7,7 +9,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)failPendingRequests:(NSString *)reason;
 - (void)sweepPendingRequests;
 - (void)startPendingSweepTimer;
-- (void)handleUpdate:(NSDictionary *)obj;
+- (void)handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed;
+- (void)dispatchUpdate:(NSDictionary *)obj group:(TGUpdateGroup)group;
+- (void)handleUpdateOption:(NSDictionary *)obj;
 - (void)handleMeUser:(NSDictionary *)obj;
 - (void)handleUpdateUser:(NSDictionary *)obj;
 - (void)handleUpdateUserFullInfo:(NSDictionary *)obj;

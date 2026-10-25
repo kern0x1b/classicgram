@@ -46,6 +46,10 @@
 #import "TGTheme.h"
 #import <UIKit/UIKit.h>
 #import "TGBase64.h"
+#import "TGUpdateRoute.h"
+#import "TDUpdate.h"
+#import "TDError.h"
+#import "TDUser.h"
 #include "api_id.h"
 
 static const NSTimeInterval kRequestSweepInterval = 30.0;
@@ -216,6 +220,12 @@ static void TGPostMessageChange(TGClient *client, int64_t chatId, NSDictionary *
 					userInfo:info];
 }
 
+static void TGPostNotificationUpdate(NSDictionary *obj) {
+	[[NSNotificationCenter defaultCenter]
+		postNotificationName:TGNotificationUpdateNotification
+					  object:obj];
+}
+
 @implementation TGClient (UpdateHandling)
 
 #pragma mark - updates
@@ -288,7 +298,7 @@ static void TGPostMessageChange(TGClient *client, int64_t chatId, NSDictionary *
 	}
 }
 
-- (void)handleUpdate:(NSDictionary *)obj {
+- (void)handleUpdate:(NSDictionary *)obj typed:(TDObject *)typed {
 	[self sweepPendingRequests];
 
 	if (TGPerfLogging()) {
@@ -322,585 +332,509 @@ static void TGPostMessageChange(TGClient *client, int64_t chatId, NSDictionary *
 		NSLog(@"TGClient: first %@", type);
 	}
 
-	if ([type hasPrefix:@"updateNotification"] ||
-		[type isEqualToString:@"updateActiveNotifications"] ||
-		[type isEqualToString:@"updateHavePendingNotifications"] ||
-		[type isEqualToString:@"updateChatNotificationSettings"] ||
-		[type isEqualToString:@"updateScopeNotificationSettings"] ||
-		[type isEqualToString:@"updateChatReadInbox"] ||
-		[type isEqualToString:@"updateUnreadMessageCount"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGNotificationUpdateNotification
-						  object:obj];
-	}
-
-	if ([type isEqualToString:@"updateServiceNotification"]) {
-		NSDictionary *alert = TGServiceNotificationAlert(obj);
-		if (alert)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGServiceNotificationDidArriveNotification
-							  object:nil
-							userInfo:alert];
+	if ([typed isKindOfClass:TDUpdate.class]) {
+		[self dispatchUpdate:obj group:TGUpdateGroupForKind(((TDUpdate *)typed).kind)];
 		return;
 	}
-
-	if ([type isEqualToString:@"updateAuthorizationState"]) {
-		[self handleAuthState:obj[@"authorization_state"]];
+	if ([typed isKindOfClass:TDError.class]) {
+		[self handleErrorObject:obj];
 		return;
 	}
-
-	if ([type isEqualToString:@"updateScopeNotificationSettings"]) {
-		[self applyScopeNotificationSettingsUpdate:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateReactionNotificationSettings"]) {
-		[self applyReactionNotificationSettingsUpdate:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateAutosaveSettings"]) {
-		[self applyAutosaveSettingsUpdate:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"user"] && obj[@"phone_number"]) {
+	if ([typed isKindOfClass:TDUser.class] && obj[@"phone_number"])
 		[self handleMeUser:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateUser"]) {
-		[self handleUpdateUser:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateUserFullInfo"]) {
-		[self handleUpdateUserFullInfo:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateContactCloseBirthdays"]) {
-		[self handleUpdateContactCloseBirthdays:obj];
-		return;
-	}
+}
 
-	if ([type isEqualToString:@"updateNewMessage"]) {
-		[self handleUpdateNewMessage:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageContent"] ||
-		[type isEqualToString:@"updateMessageEdited"] ||
-		[type isEqualToString:@"updateMessageFactCheck"] ||
-		[type isEqualToString:@"updateMessageSuggestedPostInfo"] ||
-		[type isEqualToString:@"updateMessageContentOpened"]) {
-		[self handleUpdateMessageContent:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageSendSucceeded"] ||
-		[type isEqualToString:@"updateMessageSendFailed"]) {
-		[self handleUpdateMessageSent:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateDeleteMessages"]) {
-		[self handleUpdateDeleteMessages:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateNewChat"]) {
-		[self mergeChat:obj[@"chat"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatLastMessage"] ||
-		[type isEqualToString:@"updateChatPosition"] ||
-		[type isEqualToString:@"updateChatTitle"] ||
-		[type isEqualToString:@"updateChatPhoto"] ||
-		[type isEqualToString:@"updateChatReadInbox"] ||
-		[type isEqualToString:@"updateChatReadOutbox"] ||
-		[type isEqualToString:@"updateChatDraftMessage"] ||
-		[type isEqualToString:@"updateChatIsMarkedAsUnread"] ||
-		[type isEqualToString:@"updateChatIsTranslatable"] ||
-		[type isEqualToString:@"updateChatNotificationSettings"] ||
-		[type isEqualToString:@"updateChatVideoChat"] ||
-		[type isEqualToString:@"updateChatEmojiStatus"]) {
-		[self applyChatUpdate:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updatePoll"]) {
-		[self handleUpdatePoll:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageInteractionInfo"]) {
-		[self handleUpdateMessageInteractionInfo:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageIsPinned"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatPinnedMessagesDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageMentionRead"] ||
-		[type isEqualToString:@"updateChatUnreadMentionCount"]) {
-		NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
-		if (info)
-			info[@"unreadMentionCount"] = obj[@"unread_mention_count"] ?: @(0);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatUnreadMentionsDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateMessageUnreadReactions"] ||
-		[type isEqualToString:@"updateChatUnreadReactionCount"]) {
-		NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
-		if (info && obj[@"unread_reaction_count"])
-			info[@"unreadReactionCount"] = obj[@"unread_reaction_count"];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatUnreadReactionsDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatMessageAutoDeleteTime"]) {
-		NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
-		if (info)
-			info[@"autoDeleteSeconds"] = obj[@"message_auto_delete_time"] ?: @(0);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatMessageAutoDeleteTimeDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatOnlineMemberCount"]) {
-		NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
-		if (info)
-			info[@"onlineMemberCount"] = obj[@"online_member_count"] ?: @(0);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatOnlineMemberCountDidChangeNotification
-						  object:obj[@"chat_id"]
-						userInfo:@{TGChatOnlineMemberCountKey : obj[@"online_member_count"] ?: @(0)}];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatPendingJoinRequests"]) {
-		NSDictionary *info = [obj[@"pending_join_requests"] isKindOfClass:NSDictionary.class]
-			? obj[@"pending_join_requests"]
-			: nil;
-		NSNumber *count = [info[@"total_count"] isKindOfClass:NSNumber.class] ? info[@"total_count"] : @(0);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatPendingJoinRequestsDidChangeNotification
-						  object:obj[@"chat_id"]
-						userInfo:@{TGChatPendingJoinRequestsCountKey : count}];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatBlockList"]) {
-		[self handleUpdateChatBlockList:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatBackground"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatBackgroundDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateDefaultBackground"]) {
-		BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
-		NSDictionary *backgroundRow = TGASBackgroundRow(obj[@"background"]);
-		if (!forDarkTheme) {
-			BOOL isPhoto = backgroundRow && [backgroundRow[@"kind"] isEqualToString:@"wallpaper"];
-			[TGTheme shared].defaultBackgroundId = isPhoto ? backgroundRow[@"id"] : nil;
+- (void)dispatchUpdate:(NSDictionary *)obj group:(TGUpdateGroup)group {
+	switch (group) {
+		case TGUpdateGroupNone:
+		case TGUpdateGroupIgnored:
+		case TGUpdateGroupSavedMessages:
+			break;
+		case TGUpdateGroupNotification:
+			TGPostNotificationUpdate(obj);
+			break;
+		case TGUpdateGroupNotifyingScopeSettings:
+			TGPostNotificationUpdate(obj);
+			[self applyScopeNotificationSettingsUpdate:obj];
+			break;
+		case TGUpdateGroupNotifyingChatState:
+			TGPostNotificationUpdate(obj);
+			[self applyChatUpdate:obj];
+			break;
+		case TGUpdateGroupNotifyingUnreadMessageCount: {
+			TGPostNotificationUpdate(obj);
+			NSNumber *unread = [obj[@"unread_count"] isKindOfClass:NSNumber.class] ? obj[@"unread_count"] : nil;
+			NSNumber *unmutedUnread = [obj[@"unread_unmuted_count"] isKindOfClass:NSNumber.class]
+				? obj[@"unread_unmuted_count"] : nil;
+			if (unread && unmutedUnread) {
+				TGChatListId listId = TGChatListIdFromObject(obj[@"chat_list"]);
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGUnreadMessageCountDidChangeNotification
+								  object:self
+								userInfo:@{
+									@"listId" : @(listId),
+									@"unreadCount" : unread,
+									@"unmutedUnreadCount" : unmutedUnread
+								}];
+			}
+			break;
 		}
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatBackgroundDidChangeNotification
-						  object:nil
-						userInfo:backgroundRow ? @{TGDefaultBackgroundRowKey : backgroundRow} : nil];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatTheme"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatThemeDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatMessageSender"]) {
-		NSNumber *senderChatId = obj[@"chat_id"];
-		int64_t senderId = 0;
-		BOOL isChat = NO;
-		[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
-		if (senderChatId)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatMessageSenderDidChangeNotification
-							  object:senderChatId
-							userInfo:@{TGChatMessageSenderIdKey : @(senderId),
-									   TGChatMessageSenderIsChatKey : @(isChat)}];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatHasScheduledMessages"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
-						  object:obj[@"chat_id"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateInstalledStickerSets"]) {
-		NSString *stickerType = obj[@"sticker_type"][@"@type"];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGInstalledStickerSetsDidChangeNotification
-						  object:nil
-						userInfo:@{TGInstalledStickerSetsTypeKey : stickerType ?: @""}];
-		return;
-	}
-	if ([type isEqualToString:@"updateTrendingStickerSets"]) {
-		NSString *stickerType = obj[@"sticker_type"][@"@type"];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGTrendingStickerSetsDidChangeNotification
-						  object:nil
-						userInfo:@{TGTrendingStickerSetsTypeKey : stickerType ?: @""}];
-		return;
-	}
-	if ([type isEqualToString:@"updateRecentStickers"]) {
-		if ([obj[@"is_attached"] boolValue])
-			return;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGRecentStickersDidChangeNotification
-						  object:nil];
-		return;
-	}
-	if ([type isEqualToString:@"updateFavoriteStickers"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGFavoriteStickersDidChangeNotification
-						  object:nil];
-		return;
-	}
-	if ([type isEqualToString:@"updateSavedAnimations"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGSavedAnimationsDidChangeNotification
-						  object:nil];
-		return;
-	}
-	if ([type isEqualToString:@"updateSecretChat"]) {
-		NSDictionary *secretChat = [obj[@"secret_chat"] isKindOfClass:NSDictionary.class]
-			? obj[@"secret_chat"]
-			: nil;
-		NSNumber *secretId = [secretChat[@"id"] isKindOfClass:NSNumber.class] ? secretChat[@"id"] : nil;
-		if (secretId)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGSecretChatStateDidChangeNotification
-							  object:secretId];
-		return;
-	}
-	if ([type isEqualToString:@"updateAvailableMessageEffects"]) {
-		NSArray *reactionIds = obj[@"reaction_effect_ids"];
-		NSArray *stickerIds = obj[@"sticker_effect_ids"];
-		self.availableEffectReactionIds =
-			[reactionIds isKindOfClass:NSArray.class] ? reactionIds : @[];
-		self.availableEffectStickerIds =
-			[stickerIds isKindOfClass:NSArray.class] ? stickerIds : @[];
-		return;
-	}
-	if ([type isEqualToString:@"updateDefaultReactionType"]) {
-		[self applyServerDefaultReactionType:obj[@"reaction_type"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateDefaultPaidReactionType"]) {
-		[self applyServerDefaultPaidReactionType:obj[@"type"]];
-		return;
-	}
-	if ([type isEqualToString:@"updateTextCompositionStyles"]) {
-		NSMutableArray *styles = [NSMutableArray array];
-		for (NSDictionary *raw in obj[@"styles"]) {
-			if (![raw isKindOfClass:NSDictionary.class])
-				continue;
-			NSString *name = [raw[@"name"] isKindOfClass:NSString.class] ? raw[@"name"] : @"";
-			if (!name.length)
-				continue;
-			NSString *title = [raw[@"title"] isKindOfClass:NSString.class] ? raw[@"title"] : name;
-			[styles addObject:@{@"name" : name, @"title" : title}];
+		case TGUpdateGroupServiceNotification: {
+			NSDictionary *alert = TGServiceNotificationAlert(obj);
+			if (alert)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGServiceNotificationDidArriveNotification
+								  object:nil
+								userInfo:alert];
+			break;
 		}
-		self.textCompositionStyles = styles;
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAiWritingStylesDidChangeNotification
-						  object:nil];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatMember"]) {
-		NSNumber *memberChatId = obj[@"chat_id"];
-		int64_t affectedUserId = [obj[@"new_chat_member"][@"member_id"][@"user_id"] longLongValue];
-		if (memberChatId && affectedUserId)
+		case TGUpdateGroupAuthorizationState:
+			[self handleAuthState:obj[@"authorization_state"]];
+			break;
+		case TGUpdateGroupReactionNotificationSettings:
+			[self applyReactionNotificationSettingsUpdate:obj];
+			break;
+		case TGUpdateGroupAutosaveSettings:
+			[self applyAutosaveSettingsUpdate:obj];
+			break;
+		case TGUpdateGroupUser:
+			[self handleUpdateUser:obj];
+			break;
+		case TGUpdateGroupUserFullInfo:
+			[self handleUpdateUserFullInfo:obj];
+			break;
+		case TGUpdateGroupContactCloseBirthdays:
+			[self handleUpdateContactCloseBirthdays:obj];
+			break;
+		case TGUpdateGroupNewMessage:
+			[self handleUpdateNewMessage:obj];
+			break;
+		case TGUpdateGroupMessageContent:
+			[self handleUpdateMessageContent:obj];
+			break;
+		case TGUpdateGroupMessageSendResult:
+			[self handleUpdateMessageSent:obj];
+			break;
+		case TGUpdateGroupDeleteMessages:
+			[self handleUpdateDeleteMessages:obj];
+			break;
+		case TGUpdateGroupNewChat:
+			[self mergeChat:obj[@"chat"]];
+			break;
+		case TGUpdateGroupChatState:
+			[self applyChatUpdate:obj];
+			break;
+		case TGUpdateGroupPoll:
+			[self handleUpdatePoll:obj];
+			break;
+		case TGUpdateGroupMessageInteractionInfo:
+			[self handleUpdateMessageInteractionInfo:obj];
+			break;
+		case TGUpdateGroupMessageIsPinned:
 			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGChatMemberDidChangeNotification
-							  object:memberChatId
-							userInfo:@{TGChatMemberUserIdKey : @(affectedUserId)}];
-		return;
-	}
-	if ([type isEqualToString:@"updateChatPermissions"]) {
-		NSNumber *permsChatId = obj[@"chat_id"];
-		NSMutableDictionary *permsInfo = permsChatId ? self.chatsById[permsChatId] : nil;
-		if (permsInfo)
-			permsInfo[@"permissions"] = obj[@"permissions"];
-		if (permsChatId)
+				postNotificationName:TGChatPinnedMessagesDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		case TGUpdateGroupUnreadMentions: {
+			NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
+			if (info)
+				info[@"unreadMentionCount"] = obj[@"unread_mention_count"] ?: @(0);
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatUnreadMentionsDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		}
+		case TGUpdateGroupUnreadReactions: {
+			NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
+			if (info && obj[@"unread_reaction_count"])
+				info[@"unreadReactionCount"] = obj[@"unread_reaction_count"];
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatUnreadReactionsDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		}
+		case TGUpdateGroupMessageAutoDeleteTime: {
+			NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
+			if (info)
+				info[@"autoDeleteSeconds"] = obj[@"message_auto_delete_time"] ?: @(0);
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatMessageAutoDeleteTimeDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		}
+		case TGUpdateGroupOnlineMemberCount: {
+			NSMutableDictionary *info = self.chatsById[obj[@"chat_id"]];
+			if (info)
+				info[@"onlineMemberCount"] = obj[@"online_member_count"] ?: @(0);
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatOnlineMemberCountDidChangeNotification
+							  object:obj[@"chat_id"]
+							userInfo:@{TGChatOnlineMemberCountKey : obj[@"online_member_count"] ?: @(0)}];
+			break;
+		}
+		case TGUpdateGroupPendingJoinRequests: {
+			NSDictionary *info = [obj[@"pending_join_requests"] isKindOfClass:NSDictionary.class]
+				? obj[@"pending_join_requests"]
+				: nil;
+			NSNumber *count = [info[@"total_count"] isKindOfClass:NSNumber.class] ? info[@"total_count"] : @(0);
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatPendingJoinRequestsDidChangeNotification
+							  object:obj[@"chat_id"]
+							userInfo:@{TGChatPendingJoinRequestsCountKey : count}];
+			break;
+		}
+		case TGUpdateGroupBlockList:
+			[self handleUpdateChatBlockList:obj];
+			break;
+		case TGUpdateGroupChatBackground:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatBackgroundDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		case TGUpdateGroupDefaultBackground: {
+			BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
+			NSDictionary *backgroundRow = TGASBackgroundRow(obj[@"background"]);
+			if (!forDarkTheme) {
+				BOOL isPhoto = backgroundRow && [backgroundRow[@"kind"] isEqualToString:@"wallpaper"];
+				[TGTheme shared].defaultBackgroundId = isPhoto ? backgroundRow[@"id"] : nil;
+			}
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatBackgroundDidChangeNotification
+							  object:nil
+							userInfo:backgroundRow ? @{TGDefaultBackgroundRowKey : backgroundRow} : nil];
+			break;
+		}
+		case TGUpdateGroupChatTheme:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatThemeDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		case TGUpdateGroupChatMessageSender: {
+			NSNumber *senderChatId = obj[@"chat_id"];
+			int64_t senderId = 0;
+			BOOL isChat = NO;
+			[self parseMessageSender:obj[@"message_sender_id"] senderId:&senderId isChat:&isChat];
+			if (senderChatId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGChatMessageSenderDidChangeNotification
+								  object:senderChatId
+								userInfo:@{TGChatMessageSenderIdKey : @(senderId),
+										   TGChatMessageSenderIsChatKey : @(isChat)}];
+			break;
+		}
+		case TGUpdateGroupChatHasScheduledMessages:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatHasScheduledMessagesDidChangeNotification
+							  object:obj[@"chat_id"]];
+			break;
+		case TGUpdateGroupInstalledStickerSets: {
+			NSString *stickerType = obj[@"sticker_type"][@"@type"];
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGInstalledStickerSetsDidChangeNotification
+							  object:nil
+							userInfo:@{TGInstalledStickerSetsTypeKey : stickerType ?: @""}];
+			break;
+		}
+		case TGUpdateGroupTrendingStickerSets: {
+			NSString *stickerType = obj[@"sticker_type"][@"@type"];
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGTrendingStickerSetsDidChangeNotification
+							  object:nil
+							userInfo:@{TGTrendingStickerSetsTypeKey : stickerType ?: @""}];
+			break;
+		}
+		case TGUpdateGroupRecentStickers:
+			if ([obj[@"is_attached"] boolValue])
+				break;
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGRecentStickersDidChangeNotification
+							  object:nil];
+			break;
+		case TGUpdateGroupFavoriteStickers:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGFavoriteStickersDidChangeNotification
+							  object:nil];
+			break;
+		case TGUpdateGroupSavedAnimations:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGSavedAnimationsDidChangeNotification
+							  object:nil];
+			break;
+		case TGUpdateGroupSecretChat: {
+			NSDictionary *secretChat = [obj[@"secret_chat"] isKindOfClass:NSDictionary.class]
+				? obj[@"secret_chat"]
+				: nil;
+			NSNumber *secretId = [secretChat[@"id"] isKindOfClass:NSNumber.class] ? secretChat[@"id"] : nil;
+			if (secretId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGSecretChatStateDidChangeNotification
+								  object:secretId];
+			break;
+		}
+		case TGUpdateGroupAvailableMessageEffects: {
+			NSArray *reactionIds = obj[@"reaction_effect_ids"];
+			NSArray *stickerIds = obj[@"sticker_effect_ids"];
+			self.availableEffectReactionIds =
+				[reactionIds isKindOfClass:NSArray.class] ? reactionIds : @[];
+			self.availableEffectStickerIds =
+				[stickerIds isKindOfClass:NSArray.class] ? stickerIds : @[];
+			break;
+		}
+		case TGUpdateGroupDefaultReactionType:
+			[self applyServerDefaultReactionType:obj[@"reaction_type"]];
+			break;
+		case TGUpdateGroupDefaultPaidReactionType:
+			[self applyServerDefaultPaidReactionType:obj[@"type"]];
+			break;
+		case TGUpdateGroupTextCompositionStyles: {
+			NSMutableArray *styles = [NSMutableArray array];
+			for (NSDictionary *raw in obj[@"styles"]) {
+				if (![raw isKindOfClass:NSDictionary.class])
+					continue;
+				NSString *name = [raw[@"name"] isKindOfClass:NSString.class] ? raw[@"name"] : @"";
+				if (!name.length)
+					continue;
+				NSString *title = [raw[@"title"] isKindOfClass:NSString.class] ? raw[@"title"] : name;
+				[styles addObject:@{@"name" : name, @"title" : title}];
+			}
+			self.textCompositionStyles = styles;
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGAiWritingStylesDidChangeNotification
+							  object:nil];
+			break;
+		}
+		case TGUpdateGroupChatMember: {
+			NSNumber *memberChatId = obj[@"chat_id"];
+			int64_t affectedUserId = [obj[@"new_chat_member"][@"member_id"][@"user_id"] longLongValue];
+			if (memberChatId && affectedUserId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGChatMemberDidChangeNotification
+								  object:memberChatId
+								userInfo:@{TGChatMemberUserIdKey : @(affectedUserId)}];
+			break;
+		}
+		case TGUpdateGroupChatPermissions: {
+			NSNumber *permsChatId = obj[@"chat_id"];
+			NSMutableDictionary *permsInfo = permsChatId ? self.chatsById[permsChatId] : nil;
+			if (permsInfo)
+				permsInfo[@"permissions"] = obj[@"permissions"];
+			if (permsChatId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGChatPermissionsDidChangeNotification
+								  object:permsChatId];
+			break;
+		}
+		case TGUpdateGroupBasicGroup:
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatPermissionsDidChangeNotification
-							  object:permsChatId];
-		return;
-	}
-	if ([type isEqualToString:@"updateSupergroup"] ||
-		[type isEqualToString:@"updateBasicGroup"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatPermissionsDidChangeNotification
-						  object:nil];
-	}
-	if ([type isEqualToString:@"updateForumTopicInfo"]) {
-		NSDictionary *topicInfo = [obj[@"info"] isKindOfClass:NSDictionary.class] ? obj[@"info"] : nil;
-		TGPostForumTopicChange(self, [topicInfo[@"chat_id"] longLongValue],
-			(int32_t)[topicInfo[@"forum_topic_id"] longLongValue]);
-		return;
-	}
-	if ([type isEqualToString:@"updateForumTopic"]) {
-		int64_t topicChatId = [obj[@"chat_id"] longLongValue];
-		int32_t topicId = (int32_t)[obj[@"forum_topic_id"] longLongValue];
-		NSDictionary *topicSettings = [obj[@"notification_settings"] isKindOfClass:NSDictionary.class]
-			? obj[@"notification_settings"]
-			: nil;
-		[self cacheForumTopicNotificationSettingsForChat:topicChatId
-													topic:topicId
-											   useDefault:[topicSettings[@"use_default_mute_for"] boolValue]
-												  muteFor:[topicSettings[@"mute_for"] longLongValue]];
-		TGPostForumTopicChange(self, topicChatId, topicId);
-		return;
-	}
-	if ([type isEqualToString:@"updateChatActionBar"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatActionBarDidChangeNotification
-						  object:obj[@"chat_id"]
-						userInfo:@{@"action_bar" : TGChatActionBarInfo(obj[@"action_bar"])}];
-		return;
-	}
-	if ([type isEqualToString:@"updateConnectionState"]) {
-		[self handleUpdateConnectionState:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateNewCallSignalingData"]) {
-		int32_t callId = [obj[@"call_id"] intValue];
-		if (callId != [TGCall shared].callId)
-			return;
-		NSData *data = TGCliBase64(obj[@"data"]);
-		[[TGCall shared] handleSignalingData:data];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateCall"]) {
-		[[TGCall shared] handleUpdate:obj[@"call"]];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateGroupCall"]) {
-		NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;
-		int32_t groupCallId = [groupCall[@"id"] intValue];
-		if (groupCallId)
+							  object:nil];
+			break;
+		case TGUpdateGroupSupergroup:
 			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGGroupCallDidChangeNotification
-							  object:@(groupCallId)];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateGroupCallParticipant"]) {
-		int32_t groupCallId = [obj[@"group_call_id"] intValue];
-		if (groupCallId)
+				postNotificationName:TGChatPermissionsDidChangeNotification
+							  object:nil];
+			[self handleUpdateSupergroup:obj];
+			break;
+		case TGUpdateGroupForumTopicInfo: {
+			NSDictionary *topicInfo = [obj[@"info"] isKindOfClass:NSDictionary.class] ? obj[@"info"] : nil;
+			TGPostForumTopicChange(self, [topicInfo[@"chat_id"] longLongValue],
+				(int32_t)[topicInfo[@"forum_topic_id"] longLongValue]);
+			break;
+		}
+		case TGUpdateGroupForumTopic: {
+			int64_t topicChatId = [obj[@"chat_id"] longLongValue];
+			int32_t topicId = (int32_t)[obj[@"forum_topic_id"] longLongValue];
+			NSDictionary *topicSettings = [obj[@"notification_settings"] isKindOfClass:NSDictionary.class]
+				? obj[@"notification_settings"]
+				: nil;
+			[self cacheForumTopicNotificationSettingsForChat:topicChatId
+														topic:topicId
+												   useDefault:[topicSettings[@"use_default_mute_for"] boolValue]
+													  muteFor:[topicSettings[@"mute_for"] longLongValue]];
+			TGPostForumTopicChange(self, topicChatId, topicId);
+			break;
+		}
+		case TGUpdateGroupChatActionBar:
 			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGGroupCallDidChangeNotification
-							  object:@(groupCallId)];
-		return;
+				postNotificationName:TGChatActionBarDidChangeNotification
+							  object:obj[@"chat_id"]
+							userInfo:@{@"action_bar" : TGChatActionBarInfo(obj[@"action_bar"])}];
+			break;
+		case TGUpdateGroupConnectionState:
+			[self handleUpdateConnectionState:obj];
+			break;
+		case TGUpdateGroupCallSignalingData: {
+			int32_t callId = [obj[@"call_id"] intValue];
+			if (callId != [TGCall shared].callId)
+				break;
+			NSData *data = TGCliBase64(obj[@"data"]);
+			[[TGCall shared] handleSignalingData:data];
+			break;
+		}
+		case TGUpdateGroupCall:
+			[[TGCall shared] handleUpdate:obj[@"call"]];
+			break;
+		case TGUpdateGroupGroupCall: {
+			NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;
+			int32_t groupCallId = [groupCall[@"id"] intValue];
+			if (groupCallId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGGroupCallDidChangeNotification
+								  object:@(groupCallId)];
+			break;
+		}
+		case TGUpdateGroupGroupCallParticipant: {
+			int32_t groupCallId = [obj[@"group_call_id"] intValue];
+			if (groupCallId)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGGroupCallDidChangeNotification
+								  object:@(groupCallId)];
+			break;
+		}
+		case TGUpdateGroupFileDownloads:
+			[self handleUpdateDownloads:obj];
+			break;
+		case TGUpdateGroupFile:
+			[self handleUpdateFile:obj];
+			break;
+		case TGUpdateGroupStory:
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGStoryUpdateNotification
+							  object:obj];
+			break;
+		case TGUpdateGroupChatAction:
+			[self handleUpdateChatAction:obj];
+			break;
+		case TGUpdateGroupAnimatedEmojiMessageClicked: {
+			NSDictionary *sticker = [obj[@"sticker"] isKindOfClass:NSDictionary.class]
+				? obj[@"sticker"]
+				: nil;
+			NSDictionary *file = [sticker[@"sticker"] isKindOfClass:NSDictionary.class]
+				? sticker[@"sticker"]
+				: nil;
+			long long fileId = [file[@"id"] longLongValue];
+			if (fileId <= 0)
+				break;
+			BOOL isAnimated = [[sticker[@"format"] isKindOfClass:NSDictionary.class]
+					? sticker[@"format"][@"@type"]
+					: @"" isEqualToString:@"stickerFormatTgs"];
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGAnimatedEmojiClickedNotification
+							  object:nil
+							userInfo:@{
+								TGAnimatedEmojiClickedChatIdKey : obj[@"chat_id"] ?: @(0),
+								TGAnimatedEmojiClickedStickerFileIdKey : @(fileId),
+								TGAnimatedEmojiClickedIsAnimatedKey : @(isAnimated),
+							}];
+			break;
+		}
+		case TGUpdateGroupSupergroupFullInfo:
+			[self handleUpdateSupergroupFullInfo:obj];
+			break;
+		case TGUpdateGroupUserStatus:
+			[self handleUpdateUserStatus:obj];
+			break;
+		case TGUpdateGroupChatFolders:
+			[self handleUpdateChatFolders:obj];
+			break;
+		case TGUpdateGroupEmojiChatThemes:
+			[self handleUpdateEmojiChatThemes:obj];
+			break;
+		case TGUpdateGroupAccentColors:
+			[self handleUpdateAccentColors:obj];
+			break;
+		case TGUpdateGroupProfileAccentColors:
+			[self handleUpdateProfileAccentColors:obj];
+			break;
+		case TGUpdateGroupWebBrowserSettings:
+			[self handleUpdateWebBrowserSettings:obj];
+			break;
+		case TGUpdateGroupFreezeState:
+			[self handleUpdateFreezeState:obj];
+			break;
+		case TGUpdateGroupAgeVerificationParameters:
+			[self handleUpdateAgeVerificationParameters:obj];
+			break;
+		case TGUpdateGroupSpeechRecognitionTrial:
+			[self handleUpdateSpeechRecognitionTrial:obj];
+			break;
+		case TGUpdateGroupUnconfirmedSession:
+			[self handleUpdateUnconfirmedSession:obj];
+			break;
+		case TGUpdateGroupTermsOfService:
+			[self handleUpdateTermsOfService:obj];
+			break;
+		case TGUpdateGroupOption:
+			[self handleUpdateOption:obj];
+			break;
+		case TGUpdateGroupChatHasProtectedContent: {
+			int64_t protectedChatId = [obj[@"chat_id"] longLongValue];
+			BOOL nowProtected = [obj[@"has_protected_content"] boolValue];
+			NSMutableDictionary *knownChat = [self.chatsById[@(protectedChatId)] mutableCopy];
+			if (knownChat) {
+				knownChat[@"hasProtectedContent"] = @(nowProtected);
+				self.chatsById[@(protectedChatId)] = knownChat;
+			}
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGChatProtectedContentDidChangeNotification
+							  object:self
+							userInfo:@{
+								@"chatId" : @(protectedChatId),
+								@"hasProtectedContent" : @(nowProtected)
+							}];
+			break;
+		}
+		case TGUpdateGroupUnreadChatCount: {
+			TGChatListId chatCountListId = TGChatListIdFromObject(obj[@"chat_list"]);
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGUnreadChatCountDidChangeNotification
+							  object:self
+							userInfo:@{
+								@"listId" : @(chatCountListId),
+								@"unreadChats" : @(TGUnreadChatCountFromUpdate(obj, YES)),
+								@"unmutedUnreadChats" : @(TGUnreadChatCountFromUpdate(obj, NO))
+							}];
+			break;
+		}
+		case TGUpdateGroupQuickReplyShortcut:
+			[self handleQuickReplyUpdate:obj type:obj[@"@type"]];
+			break;
+		case TGUpdateGroupDirectMessagesChatTopic:
+			[self handleDirectMessagesTopicUpdate:obj];
+			break;
 	}
+}
 
-	if ([type isEqualToString:@"updateFileDownloads"] ||
-		[type isEqualToString:@"updateFileAddedToDownloads"] ||
-		[type isEqualToString:@"updateFileRemovedFromDownloads"]) {
-		[self handleUpdateDownloads:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateFile"]) {
-		[self handleUpdateFile:obj];
-		return;
-	}
-
-	if ([type hasPrefix:@"updateStory"] ||
-		[type isEqualToString:@"updateChatActiveStories"]) {
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGStoryUpdateNotification
-						  object:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateChatAction"]) {
-		[self handleUpdateChatAction:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateAnimatedEmojiMessageClicked"]) {
-		NSDictionary *sticker = [obj[@"sticker"] isKindOfClass:NSDictionary.class]
-			? obj[@"sticker"]
-			: nil;
-		NSDictionary *file = [sticker[@"sticker"] isKindOfClass:NSDictionary.class]
-			? sticker[@"sticker"]
-			: nil;
-		long long fileId = [file[@"id"] longLongValue];
-		if (fileId <= 0)
-			return;
-		BOOL isAnimated = [[sticker[@"format"] isKindOfClass:NSDictionary.class]
-				? sticker[@"format"][@"@type"]
-				: @"" isEqualToString:@"stickerFormatTgs"];
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGAnimatedEmojiClickedNotification
-						  object:nil
-						userInfo:@{
-							TGAnimatedEmojiClickedChatIdKey : obj[@"chat_id"] ?: @(0),
-							TGAnimatedEmojiClickedStickerFileIdKey : @(fileId),
-							TGAnimatedEmojiClickedIsAnimatedKey : @(isAnimated),
-						}];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateSupergroup"]) {
-		[self handleUpdateSupergroup:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateSupergroupFullInfo"]) {
-		[self handleUpdateSupergroupFullInfo:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateUserStatus"]) {
-		[self handleUpdateUserStatus:obj];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateChatFolders"]) {
-		[self handleUpdateChatFolders:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateEmojiChatThemes"]) {
-		[self handleUpdateEmojiChatThemes:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateAccentColors"]) {
-		[self handleUpdateAccentColors:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateProfileAccentColors"]) {
-		[self handleUpdateProfileAccentColors:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateWebBrowserSettings"]) {
-		[self handleUpdateWebBrowserSettings:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateFreezeState"]) {
-		[self handleUpdateFreezeState:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateAgeVerificationParameters"]) {
-		[self handleUpdateAgeVerificationParameters:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateSpeechRecognitionTrial"]) {
-		[self handleUpdateSpeechRecognitionTrial:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateUnconfirmedSession"]) {
-		[self handleUpdateUnconfirmedSession:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateTermsOfService"]) {
-		[self handleUpdateTermsOfService:obj];
-		return;
-	}
-	if ([type isEqualToString:@"updateOption"] &&
-		[obj[@"name"] isEqualToString:@"ignore_sensitive_content_restrictions"]) {
+- (void)handleUpdateOption:(NSDictionary *)obj {
+	if ([obj[@"name"] isEqualToString:@"ignore_sensitive_content_restrictions"]) {
 		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
 		self.ignoresSensitiveContentRestrictions = [value[@"value"] boolValue];
 		return;
 	}
-	if ([type isEqualToString:@"updateOption"] &&
-		[obj[@"name"] isEqualToString:@"can_ignore_sensitive_content_restrictions"]) {
+	if ([obj[@"name"] isEqualToString:@"can_ignore_sensitive_content_restrictions"]) {
 		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
 		self.canIgnoreSensitiveContentRestrictions = [value[@"value"] boolValue];
 		return;
 	}
-	if ([type isEqualToString:@"updateOption"] &&
-		[obj[@"name"] isEqualToString:@"pinned_forum_topic_count_max"]) {
+	if ([obj[@"name"] isEqualToString:@"pinned_forum_topic_count_max"]) {
 		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
 		NSInteger max = [value[@"value"] integerValue];
 		if (max > 0)
 			self.pinnedForumTopicCountMax = max;
 		return;
 	}
-	if ([type isEqualToString:@"updateOption"] &&
-		[obj[@"name"] isEqualToString:@"pinned_chat_count_max"]) {
+	if ([obj[@"name"] isEqualToString:@"pinned_chat_count_max"]) {
 		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
 		NSInteger max = [value[@"value"] integerValue];
 		if (max > 0)
 			self.pinnedChatCountMax = max;
 		return;
 	}
-	if ([type isEqualToString:@"updateOption"] &&
-		[obj[@"name"] isEqualToString:@"pinned_archived_chat_count_max"]) {
+	if ([obj[@"name"] isEqualToString:@"pinned_archived_chat_count_max"]) {
 		NSDictionary *value = [obj[@"value"] isKindOfClass:NSDictionary.class] ? obj[@"value"] : nil;
 		NSInteger max = [value[@"value"] integerValue];
 		if (max > 0)
 			self.pinnedArchivedChatCountMax = max;
-		return;
-	}
-	if ([type isEqualToString:@"updateChatHasProtectedContent"]) {
-		int64_t protectedChatId = [obj[@"chat_id"] longLongValue];
-		BOOL nowProtected = [obj[@"has_protected_content"] boolValue];
-		NSMutableDictionary *knownChat = [self.chatsById[@(protectedChatId)] mutableCopy];
-		if (knownChat) {
-			knownChat[@"hasProtectedContent"] = @(nowProtected);
-			self.chatsById[@(protectedChatId)] = knownChat;
-		}
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGChatProtectedContentDidChangeNotification
-						  object:self
-						userInfo:@{
-							@"chatId" : @(protectedChatId),
-							@"hasProtectedContent" : @(nowProtected)
-						}];
-		return;
-	}
-
-	if ([type isEqualToString:@"updateUnreadChatCount"]) {
-		TGChatListId chatCountListId = TGChatListIdFromObject(obj[@"chat_list"]);
-		[[NSNotificationCenter defaultCenter]
-			postNotificationName:TGUnreadChatCountDidChangeNotification
-						  object:self
-						userInfo:@{
-							@"listId" : @(chatCountListId),
-							@"unreadChats" : @(TGUnreadChatCountFromUpdate(obj, YES)),
-							@"unmutedUnreadChats" : @(TGUnreadChatCountFromUpdate(obj, NO))
-						}];
-		return;
-	}
-	if ([type isEqualToString:@"updateUnreadMessageCount"]) {
-		NSNumber *unread = [obj[@"unread_count"] isKindOfClass:NSNumber.class] ? obj[@"unread_count"] : nil;
-		NSNumber *unmutedUnread = [obj[@"unread_unmuted_count"] isKindOfClass:NSNumber.class]
-			? obj[@"unread_unmuted_count"] : nil;
-		if (unread && unmutedUnread) {
-			TGChatListId listId = TGChatListIdFromObject(obj[@"chat_list"]);
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUnreadMessageCountDidChangeNotification
-							  object:self
-							userInfo:@{
-								@"listId" : @(listId),
-								@"unreadCount" : unread,
-								@"unmutedUnreadCount" : unmutedUnread
-							}];
-		}
-		return;
-	}
-	if ([type hasPrefix:@"updateQuickReplyShortcut"]) {
-		[self handleQuickReplyUpdate:obj type:type];
-		return;
-	}
-	if ([type isEqualToString:@"updateDirectMessagesChatTopic"]) {
-		[self handleDirectMessagesTopicUpdate:obj];
-		return;
-	}
-	if ([type isEqualToString:@"error"]) {
-		[self handleErrorObject:obj];
 		return;
 	}
 }
