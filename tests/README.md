@@ -28,11 +28,15 @@ that last line are for a human reading the log.
 
 `tools/flatten/equivalence.lua` checks that the Flatten helpers return exactly what a base commit
 returns, for every input the host cases do not reach. It reads the `MessageContent` variant names
-from `tdlib/td_api.tl`, generates a minimal message dictionary per variant (three seeded variants
-each) plus 1000 seeded mutants, and sends the same inputs to two binaries in one run: the old one
-linked from the base commit's copies of the changed `src/` files, the new one linked from the
-objects in the host object directory. Each input gets 21 probes (`tests/flatten_equivalence/`), and
-the run fails on any line that differs.
+from `tdlib/td_api.tl`, and the abstract types the Flatten sources switch on (every
+`TD<Type>KindForTypeName` call under `src/Wire/Flatten`). It generates a minimal message dictionary
+per content name (three seeded variants each), an object for every constructor of each such type
+(three variants), a root object for each constructor in `ROOTS`, and a message per content name
+and constructor with that constructor forced into every position of its type, plus 1000 seeded
+mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
+commit's copies of the changed `src/` files, the new one linked from the objects in the host object
+directory. Each input gets 41 probes (`tests/flatten_equivalence/`), one per exported function the
+Flatten helpers changed or reach, and the run fails on any line that differs.
 
 ```
 xmake lua tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv

@@ -2,6 +2,7 @@ local SEED = 20261025
 local MUTANTS = 1000
 local VARIANTS = 3
 local MAX_DEPTH = 4
+local PROBES = 41
 local CHATS = {2001, 3001, 4001}
 local ARRAY_TAG = "\0array"
 local CLOCK_KEYS = {self_destruct_in = true, expires_in = true}
@@ -16,6 +17,7 @@ local PRIMITIVES = {
 }
 local NULL = {}
 local FLAVOURS = {"", "x\u{0}y", "\u{e9}", "\u{1F642}", string.rep("a", 200), "messageText", "messagePhoto", "MESSAGETEXT"}
+local ROOTS = {"message", "story", "formattedText", "forumTopic", "directMessagesChatTopic", "notification", "chatInviteLink"}
 
 local function array(items)
     local value = items or {}
@@ -140,10 +142,10 @@ end
 local function generator(constructors, results)
     local generate_type
 
-    local function generate_constructor(name, variant, depth)
+    local function generate_constructor(name, variant, depth, forced)
         local value = {["@type"] = name}
         for _, field in ipairs(constructors[name].fields) do
-            local generated = generate_type(field.type, field.name, variant, depth + 1)
+            local generated = generate_type(field.type, field.name, variant, depth + 1, forced)
             if generated ~= nil then
                 value[field.name] = generated
             end
@@ -151,7 +153,7 @@ local function generator(constructors, results)
         return value
     end
 
-    function generate_type(typ, field, variant, depth)
+    function generate_type(typ, field, variant, depth, forced)
         if depth > MAX_DEPTH then
             return nil
         end
@@ -160,7 +162,7 @@ local function generator(constructors, results)
             if variant % 3 == 0 then
                 return array()
             end
-            local item = generate_type(inner, field, variant, depth + 1)
+            local item = generate_type(inner, field, variant, depth + 1, forced)
             if item == nil then
                 return array()
             end
@@ -172,21 +174,30 @@ local function generator(constructors, results)
         if PRIMITIVES[typ] then
             return primitive(PRIMITIVES[typ], field, variant)
         end
+        if results[typ] and forced and forced[typ] then
+            return generate_constructor(forced[typ], variant, depth, forced)
+        end
         if results[typ] then
             local list = results[typ]
-            return generate_constructor(list[(variant + depth) % #list + 1], variant, depth)
+            return generate_constructor(list[(variant + depth) % #list + 1], variant, depth, forced)
         end
         if constructors[typ] then
-            return generate_constructor(typ, variant, depth)
+            return generate_constructor(typ, variant, depth, forced)
         end
         return nil
     end
 
-    return function (name, variant)
-        local message = generate_constructor("message", variant, 0)
-        message.content = generate_constructor(name, variant, 1)
+    local function build_message(name, variant, forced)
+        local message = generate_constructor("message", variant, 0, forced)
+        message.content = generate_constructor(name, variant, 1, forced)
         return message
     end
+
+    local function build_object(name, variant)
+        return generate_constructor(name, variant, 0, nil)
+    end
+
+    return build_message, build_object
 end
 
 local function pick_site(root)
@@ -244,9 +255,23 @@ local function mutate(root, names, allTypes)
     end
 end
 
-local function generate_inputs(schemaText)
+local function flatten_types(root)
+    local found, seen = {}, {}
+    for _, file in ipairs(os.files(path.join(root, "src", "Wire", "Flatten", "*.m"))) do
+        for name in io.readfile(file):gmatch("TD(%u[%w]*)KindForTypeName") do
+            if not seen[name] then
+                seen[name] = true
+                table.insert(found, name)
+            end
+        end
+    end
+    table.sort(found)
+    return found
+end
+
+local function generate_inputs(root, schemaText)
     local constructors, results = read_schema(schemaText)
-    local build = generator(constructors, results)
+    local build_message, build_object = generator(constructors, results)
     local names = {}
     for _, name in ipairs(results.MessageContent) do
         table.insert(names, name)
@@ -256,10 +281,50 @@ local function generate_inputs(schemaText)
         table.insert(allTypes, name)
     end
     table.sort(allTypes)
-    local inputs = {}
+    local types = flatten_types(root)
+
+    local inputs, seen = {}, {}
+    local counts = {content = #names, typed = 0, roots = 0, forced = 0}
+    local function add(value)
+        local text = encode(value)
+        if not seen[text] then
+            seen[text] = true
+            table.insert(inputs, value)
+            return true
+        end
+        return false
+    end
     for _, name in ipairs(names) do
         for variant = 0, VARIANTS - 1 do
-            table.insert(inputs, build(name, variant))
+            add(build_message(name, variant, nil))
+        end
+    end
+    for _, typ in ipairs(types) do
+        for _, name in ipairs(results[typ] or {}) do
+            for variant = 0, VARIANTS - 1 do
+                if add(build_object(name, variant)) then
+                    counts.typed = counts.typed + 1
+                end
+            end
+        end
+    end
+    for _, name in ipairs(ROOTS) do
+        if constructors[name] then
+            for variant = 0, VARIANTS - 1 do
+                if add(build_object(name, variant)) then
+                    counts.roots = counts.roots + 1
+                end
+            end
+        end
+    end
+    for _, name in ipairs(names) do
+        for _, typ in ipairs(types) do
+            for _, ctor in ipairs(results[typ] or {}) do
+                local message = build_message(name, 0, {[typ] = ctor})
+                if encode(message):find('"@type":"' .. ctor .. '"', 1, true) and add(message) then
+                    counts.forced = counts.forced + 1
+                end
+            end
         end
     end
     math.randomseed(SEED)
@@ -275,7 +340,9 @@ local function generate_inputs(schemaText)
     for _, input in ipairs(inputs) do
         table.insert(lines, encode(input))
     end
-    return "[" .. table.concat(lines, ",\n") .. "]\n", #names, #inputs
+    counts.total = #inputs
+    counts.types = #types
+    return "[" .. table.concat(lines, ",\n") .. "]\n", counts
 end
 
 local function must(program, args)
@@ -348,7 +415,7 @@ function main(base, objdir, flagsFile, scratch)
     scratch = path.absolute(scratch)
     objdir = path.absolute(objdir)
     local schema = io.readfile(path.join(root, "tdlib", "td_api.tl"))
-    local inputsText, contentCount, inputCount = generate_inputs(schema)
+    local inputsText, counts = generate_inputs(path.absolute(root), schema)
     os.mkdir(scratch)
     local inputsPath = path.join(scratch, "inputs.json")
     io.writefile(inputsPath, inputsText)
@@ -433,8 +500,9 @@ function main(base, objdir, flagsFile, scratch)
             exceptions = exceptions + 1
         end
     end
-    print(string.format("equivalence: %d inputs (%d content names x %d variants + %d mutants), %d lines compared",
-        inputCount, contentCount, VARIANTS, MUTANTS, #oldLines))
+    print(string.format("equivalence: %d inputs (%d content names x %d variants, %d typed objects of %d kinds, %d roots, %d forced messages, %d mutants)",
+        counts.total, counts.content, VARIANTS, counts.typed, counts.types, counts.roots, counts.forced, MUTANTS))
+    print(string.format("equivalence: %d lines compared, %d probes each", #oldLines, PROBES))
     print(string.format("equivalence: sources rebuilt from %s: %d", base, #changed))
     for _, relative in ipairs(changed) do
         print("  " .. relative)
