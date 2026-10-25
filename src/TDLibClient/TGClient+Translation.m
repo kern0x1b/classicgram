@@ -4,6 +4,20 @@
 #import "TGLocalization.h"
 #import "TGFlattenTranslation.h"
 #import "TGFlattenMessage.h"
+#import "TDAddCustomServerLanguagePack.h"
+#import "TDDeleteLanguagePack.h"
+#import "TDFormattedText.h"
+#import "TDGetLanguagePackInfo.h"
+#import "TDGetLanguagePackStrings.h"
+#import "TDGetLocalizationTargetInfo.h"
+#import "TDGetMessage.h"
+#import "TDGetOption.h"
+#import "TDRateSpeechRecognition.h"
+#import "TDSynchronizeLanguagePack.h"
+#import "TDTextEntity.h"
+#import "TDToggleChatIsTranslatable.h"
+#import "TDTranslateMessageText.h"
+#import "TDTranslateText.h"
 
 static NSString *TGTrString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
@@ -17,6 +31,16 @@ static NSDictionary *TGTrDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
+static NSArray *TGTrTypedEntities(NSArray *entities) {
+	NSMutableArray *typed = [NSMutableArray arrayWithCapacity:entities.count];
+	for (id entity in entities) {
+		TDTextEntity *value = [TDTextEntity objectWithJSON:entity];
+		if (value)
+			[typed addObject:value];
+	}
+	return typed;
+}
+
 @implementation TGClient (Translation)
 
 #pragma mark - translating text
@@ -26,13 +50,11 @@ static NSDictionary *TGTrDict(id value) {
 			  toLanguage:(NSString *)languageCode
 					tone:(NSString *)tone
 			  completion:(void (^)(NSString *, NSArray *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"translateMessageText",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"to_language_code" : languageCode.length ? languageCode : @"en",
-		@"tone" : tone ?: @"",
-	} completion:^(NSDictionary *result) {
+	TDTranslateMessageText *request = [[TDTranslateMessageText alloc] initWithChatId:chatId
+		messageId:messageId
+		toLanguageCode:languageCode.length ? languageCode : @"en"
+		tone:tone ?: @""];
+	[self sendFunction:request completion:^(NSDictionary *result) {
 		if (!completion)
 			return;
 		if (TGResultIsError(result)) {
@@ -56,12 +78,11 @@ static NSDictionary *TGTrDict(id value) {
 		return;
 	}
 
-	[self request:@{
-		@"@type" : @"translateText",
-		@"text" : TGTrFormattedText(text, entities),
-		@"to_language_code" : languageCode.length ? languageCode : @"en",
-		@"tone" : tone ?: @"",
-	} completion:^(NSDictionary *result) {
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:TGTrTypedEntities(entities)];
+	TDTranslateText *request = [[TDTranslateText alloc] initWithText:formatted
+		toLanguageCode:languageCode.length ? languageCode : @"en"
+		tone:tone ?: @""];
+	[self sendFunction:request completion:^(NSDictionary *result) {
 		if (!completion)
 			return;
 		if (TGResultIsError(result)) {
@@ -77,11 +98,8 @@ static NSDictionary *TGTrDict(id value) {
 - (void)setChat:(int64_t)chatId
 	translatable:(BOOL)translatable
 	  completion:(void (^)(BOOL ok))completion {
-	[self request:@{
-		@"@type" : @"toggleChatIsTranslatable",
-		@"chat_id" : @(chatId),
-		@"is_translatable" : @(translatable),
-	} completion:^(NSDictionary *result) {
+	TDToggleChatIsTranslatable *request = [[TDToggleChatIsTranslatable alloc] initWithChatId:chatId isTranslatable:translatable];
+	[self sendFunction:request completion:^(NSDictionary *result) {
 		if (completion)
 			completion(!TGResultIsError(result));
 	}];
@@ -99,8 +117,8 @@ static NSDictionary *TGTrDict(id value) {
 
 	__weak typeof(self) weakSelf = self;
 	void (^answer)(NSArray *, BOOL) = ^(NSArray *packs, BOOL failed) {
-		[weakSelf request:@{@"@type" : @"getOption",
-			@"name" : @"language_pack_id"}
+		TDGetOption *request = [[TDGetOption alloc] initWithName:@"language_pack_id"];
+		[weakSelf sendFunction:request
 			   completion:^(NSDictionary *option) {
 				   NSString *current = TGTrString(TGTrDict(option)[@"value"]);
 				   if (!current.length)
@@ -109,8 +127,8 @@ static NSDictionary *TGTrDict(id value) {
 			   }];
 	};
 
-	[self request:@{@"@type" : @"getLocalizationTargetInfo",
-		@"only_local" : @NO}
+	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
+	[self sendFunction:remoteRequest
 		completion:^(NSDictionary *target) {
 			NSArray *packs = TGTrPacks(target);
 			if (packs.count) {
@@ -118,8 +136,8 @@ static NSDictionary *TGTrDict(id value) {
 				return;
 			}
 			BOOL remoteFailed = TGResultIsError(target);
-			[weakSelf request:@{@"@type" : @"getLocalizationTargetInfo",
-				@"only_local" : @YES}
+			TDGetLocalizationTargetInfo *localRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:YES];
+			[weakSelf sendFunction:localRequest
 				completion:^(NSDictionary *local) {
 					NSArray *localPacks = TGTrPacks(local);
 					answer(localPacks, localPacks.count ? NO : remoteFailed || TGResultIsError(local));
@@ -130,8 +148,8 @@ static NSDictionary *TGTrDict(id value) {
 - (void)synchronizeLanguagePack:(NSString *)packId {
 	if (!packId.length)
 		return;
-	[self send:@{@"@type" : @"synchronizeLanguagePack",
-		@"language_pack_id" : packId}];
+	TDSynchronizeLanguagePack *request = [[TDSynchronizeLanguagePack alloc] initWithLanguagePackId:packId];
+	[self sendFunction:request completion:nil];
 }
 
 - (void)languagePackStrings:(NSString *)packId
@@ -150,9 +168,8 @@ static NSDictionary *TGTrDict(id value) {
 			[wanted addObject:key];
 	}
 
-	[self request:@{@"@type" : @"getLanguagePackStrings",
-		@"language_pack_id" : packId,
-		@"keys" : wanted}
+	TDGetLanguagePackStrings *request = [[TDGetLanguagePackStrings alloc] initWithLanguagePackId:packId keys:wanted];
+	[self sendFunction:request
 		completion:^(NSDictionary *result) {
 			if (TGResultIsError(result)) {
 				completion(nil);
@@ -178,8 +195,8 @@ static NSDictionary *TGTrDict(id value) {
 		return;
 	}
 
-	[self request:@{@"@type" : @"deleteLanguagePack",
-		@"language_pack_id" : packId}
+	TDDeleteLanguagePack *request = [[TDDeleteLanguagePack alloc] initWithLanguagePackId:packId];
+	[self sendFunction:request
 		completion:^(NSDictionary *result) {
 			if (completion)
 				completion(!TGResultIsError(result));
@@ -194,8 +211,8 @@ static NSDictionary *TGTrDict(id value) {
 		return;
 	}
 
-	[self request:@{@"@type" : @"getLanguagePackInfo",
-		@"language_pack_id" : packId}
+	TDGetLanguagePackInfo *request = [[TDGetLanguagePackInfo alloc] initWithLanguagePackId:packId];
+	[self sendFunction:request
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;
@@ -211,8 +228,8 @@ static NSDictionary *TGTrDict(id value) {
 		return;
 	}
 
-	[self request:@{@"@type" : @"addCustomServerLanguagePack",
-		@"language_pack_id" : packId}
+	TDAddCustomServerLanguagePack *request = [[TDAddCustomServerLanguagePack alloc] initWithLanguagePackId:packId];
+	[self sendFunction:request
 		completion:^(NSDictionary *result) {
 			if (completion)
 				completion(!TGResultIsError(result));
@@ -264,9 +281,8 @@ static NSDictionary *TGTrDict(id value) {
 - (void)speechTranscriptForMessage:(int64_t)messageId
 							inChat:(int64_t)chatId
 						completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
+	TDGetMessage *request = [[TDGetMessage alloc] initWithChatId:chatId messageId:messageId];
+	[self sendFunction:request
 		completion:^(NSDictionary *message) {
 			if (!completion)
 				return;
@@ -282,10 +298,8 @@ static NSDictionary *TGTrDict(id value) {
 - (void)rateSpeechRecognitionForMessage:(int64_t)messageId
 								 inChat:(int64_t)chatId
 								   good:(BOOL)good {
-	[self send:@{@"@type" : @"rateSpeechRecognition",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"is_good" : @(good)}];
+	TDRateSpeechRecognition *request = [[TDRateSpeechRecognition alloc] initWithChatId:chatId messageId:messageId isGood:good];
+	[self sendFunction:request completion:nil];
 }
 
 @end

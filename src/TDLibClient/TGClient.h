@@ -3,6 +3,8 @@
 #import "TGClientAuthenticating.h"
 #import "TGResultIsError.h"
 
+@class TDFunction;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGUserStatusDidChangeNotification;
@@ -179,6 +181,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)clearCachedChats;
 
 - (void)request:(NSDictionary *)request completion:(void (^ _Nullable)(NSDictionary *result))completion;
+- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion;
 
 #pragma mark - files
 
