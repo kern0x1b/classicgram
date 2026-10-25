@@ -1344,6 +1344,8 @@ int main(void) {
 				TGUpdateRoutingTestUnknownUpdateRoutesToNone},
 			{"update_routing_responses_are_not_routed_as_updates",
 				TGUpdateRoutingTestResponsesAreNotRoutedAsUpdates},
+			{"td_models_kind_is_known_from_the_type_name_alone",
+				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",

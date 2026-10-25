@@ -13,5 +13,6 @@ TGTestOutcome TGTDModelsTestEncodesNestedObjectsAndArrays(void);
 TGTestOutcome TGTDModelsTestRoundTripsFormattedText(void);
 TGTestOutcome TGTDModelsTestDecodesAnUpdateAndAnError(void);
 TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void);
+TGTestOutcome TGTDModelsTestKindIsKnownFromTheTypeNameAlone(void);
 
 #endif
