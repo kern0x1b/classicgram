@@ -6,6 +6,10 @@
 #import "TGFlattenPremium.h"
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
+#import "TDGiveawayInfo.h"
+#import "TDGiveawayPrize.h"
+#import "TDMessageSender.h"
+#import "TDSpeechRecognitionResult.h"
 
 static NSString *TGPremiumShortDate(NSTimeInterval seconds) {
 	if (seconds <= 0)
@@ -342,8 +346,7 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 				return;
 			}
 			NSDictionary *creator = TGPremiumDict(info[@"creator_id"]);
-			BOOL creatorIsChat = [TGPremiumString(creator[@"@type"])
-				isEqualToString:@"messageSenderChat"];
+			BOOL creatorIsChat = TDMessageSenderKindForTypeName(TGPremiumString(creator[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 			NSNumber *creatorId = creatorIsChat ? TGPremiumNumber(creator[@"chat_id"])
 												: TGPremiumNumber(creator[@"user_id"]);
 			long long useDate = [TGPremiumNumber(info[@"use_date"]) longLongValue];
@@ -475,8 +478,7 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 				completion(nil);
 				return;
 			}
-			BOOL ongoing = [TGPremiumString(info[@"@type"])
-				isEqualToString:@"giveawayInfoOngoing"];
+			BOOL ongoing = TDGiveawayInfoKindForTypeName(TGPremiumString(info[@"@type"])) == TDGiveawayInfoKindGiveawayInfoOngoing;
 			NSMutableDictionary *out = [NSMutableDictionary dictionary];
 			[out setObject:[NSNumber numberWithBool:ongoing] forKey:@"ongoing"];
 			[out setObject:TGPremiumNumber(info[@"creation_date"]) forKey:@"creationDate"];
@@ -684,12 +686,11 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 	NSDictionary *content = TGPremiumDict(message[@"content"]);
 	NSString *tag = TGPremiumTag(content, @"message");
 	if (!([tag isEqualToString:@"premiumGiftCode"] ||
-			[tag isEqualToString:@"giveawayPrizeStars"]))
+			TDGiveawayPrizeKindForTypeName(tag) == TDGiveawayPrizeKindGiveawayPrizeStars))
 		return nil;
 
 	NSDictionary *creator = TGPremiumDict(content[@"creator_id"]);
-	BOOL creatorIsChat = [TGPremiumString(creator[@"@type"])
-		isEqualToString:@"messageSenderChat"];
+	BOOL creatorIsChat = TDMessageSenderKindForTypeName(TGPremiumString(creator[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	NSNumber *creatorId = creatorIsChat ? TGPremiumNumber(creator[@"chat_id"])
 										: TGPremiumNumber(creator[@"user_id"]);
 	NSString *creatorName = @"";
@@ -713,7 +714,7 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 		@"stars" : TGPremiumNumber(content[@"star_count"]),
 		@"fromGiveaway" : [NSNumber numberWithBool:
 				[content[@"is_from_giveaway"] boolValue] ||
-			[tag isEqualToString:@"giveawayPrizeStars"]],
+			TDGiveawayPrizeKindForTypeName(tag) == TDGiveawayPrizeKindGiveawayPrizeStars],
 		@"unclaimed" : [NSNumber numberWithBool:
 				[content[@"is_unclaimed"] boolValue]],
 		@"creatorId" : creatorId,
@@ -1216,12 +1217,12 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 	if (!result)
 		return @{@"state" : @"none", @"text" : @""};
 	NSString *type = TGPremiumString(result[@"@type"]);
-	if ([type isEqualToString:@"speechRecognitionResultPending"])
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultPending)
 		return @{@"state" : @"pending",
 			@"text" : TGPremiumString(result[@"partial_text"])};
-	if ([type isEqualToString:@"speechRecognitionResultText"])
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultText)
 		return @{@"state" : @"text", @"text" : TGPremiumString(result[@"text"])};
-	if ([type isEqualToString:@"speechRecognitionResultError"]) {
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultError) {
 		NSDictionary *error = TGPremiumDict(result[@"error"]);
 		return @{@"state" : @"error",
 			@"text" : TGPremiumString(error[@"message"])};

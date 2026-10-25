@@ -11,6 +11,8 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
+#import "TDMessageContent.h"
+#import "TDMessageSender.h"
 
 NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChanged";
 NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgress";
@@ -152,8 +154,8 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
 	NSString *kind = TGMusicString(message[@"kind"]);
-	BOOL voice = [kind isEqualToString:@"messageVoiceNote"];
-	if (!voice && ![kind isEqualToString:@"messageAudio"])
+	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
+	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
 		return nil;
 	if (![message[@"docId"] isKindOfClass:NSNumber.class] ||
 		![message[@"id"] isKindOfClass:NSNumber.class])
@@ -192,7 +194,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 static NSString *TGMusicRawMessageSenderName(NSDictionary *sender, BOOL outgoing, NSString *chatTitle) {
 	if (outgoing)
 		return TGL(@"DialogList.You", @"You");
-	if ([TGTDLibTypeOf(sender) isEqualToString:@"messageSenderChat"])
+	if (TDMessageSenderKindForTypeName(TGTDLibTypeOf(sender)) == TDMessageSenderKindMessageSenderChat)
 		return chatTitle.length ? chatTitle : @"";
 	return TGMusicSenderName([sender[@"user_id"] longLongValue], NO);
 }
@@ -204,7 +206,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	if (![content isKindOfClass:NSDictionary.class])
 		return nil;
 	NSString *kind = TGTDLibTypeOf(content);
-	BOOL voice = [kind isEqualToString:@"messageVoiceNote"];
+	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
 	NSDictionary *media = voice ? content[@"voice_note"] : content[@"audio"];
 	if (![media isKindOfClass:NSDictionary.class])
 		return nil;
