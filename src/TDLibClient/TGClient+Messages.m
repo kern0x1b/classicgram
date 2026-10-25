@@ -11,6 +11,12 @@
 #import "TGFlattenMessages.h"
 #import "TGMessageTopic.h"
 #import "TGBase64.h"
+#import "TDMessageContent.h"
+#import "TDMessageReadDate.h"
+#import "TDMessageSchedulingState.h"
+#import "TDMessageSendingState.h"
+#import "TDStickerFormat.h"
+#import "TDUpdate.h"
 
 static NSDictionary *TGMsgDictOf(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -400,7 +406,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				completion(@"sent", NO);
 				return;
 			}
-			if ([type isEqualToString:@"messageSendingStateFailed"]) {
+			if (TDMessageSendingStateKindForTypeName(type) == TDMessageSendingStateKindMessageSendingStateFailed) {
 				completion(@"failed", [state[@"can_retry"] boolValue]);
 				return;
 			}
@@ -560,11 +566,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			}
 			NSDictionary *content = TGMsgDictOf(message[@"content"]);
 			NSString *kind = TGMsgStringOf(content[@"@type"]);
-			if (![kind isEqualToString:@"messageAudio"] && ![kind isEqualToString:@"messageDocument"]) {
+			if (TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageDocument) {
 				completion(nil, TGL(@"NotificationSound.NotAudio", @"This isn't an audio file."));
 				return;
 			}
-			NSDictionary *media = [kind isEqualToString:@"messageAudio"]
+			NSDictionary *media = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageAudio
 				? TGMsgDictOf(content[@"audio"])
 				: TGMsgDictOf(content[@"document"]);
 			NSString *mimeType = TGMsgStringOf(media[@"mime_type"]);
@@ -950,8 +956,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				NSDictionary *state = [m[@"scheduling_state"] isKindOfClass:NSDictionary.class]
 					? m[@"scheduling_state"]
 					: nil;
-				BOOL whenOnline = [state[@"@type"]
-					isEqualToString:@"messageSchedulingStateSendWhenOnline"];
+				BOOL whenOnline = TDMessageSchedulingStateKindForTypeName(state[@"@type"]) == TDMessageSchedulingStateKindMessageSchedulingStateSendWhenOnline;
 
 				NSMutableDictionary *entry = [flat mutableCopy];
 				entry[@"sendDate"] = state[@"send_date"] ?: @0;
@@ -1066,19 +1071,19 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			NSString *type = [result[@"@type"] isKindOfClass:NSString.class]
 				? result[@"@type"]
 				: @"";
-			if ([type isEqualToString:@"messageReadDateRead"]) {
+			if (TDMessageReadDateKindForTypeName(type) == TDMessageReadDateKindMessageReadDateRead) {
 				completion(@"read", [result[@"read_date"] doubleValue]);
 				return;
 			}
-			if ([type isEqualToString:@"messageReadDateTooOld"]) {
+			if (TDMessageReadDateKindForTypeName(type) == TDMessageReadDateKindMessageReadDateTooOld) {
 				completion(@"tooOld", 0);
 				return;
 			}
-			if ([type isEqualToString:@"messageReadDateUserPrivacyRestricted"]) {
+			if (TDMessageReadDateKindForTypeName(type) == TDMessageReadDateKindMessageReadDateUserPrivacyRestricted) {
 				completion(@"theirPrivacy", 0);
 				return;
 			}
-			if ([type isEqualToString:@"messageReadDateMyPrivacyRestricted"]) {
+			if (TDMessageReadDateKindForTypeName(type) == TDMessageReadDateKindMessageReadDateMyPrivacyRestricted) {
 				completion(@"myPrivacy", 0);
 				return;
 			}
@@ -1566,7 +1571,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type {
-	if ([type isEqualToString:@"updateQuickReplyShortcuts"]) {
+	TDUpdateKind updateKind = TDUpdateKindForTypeName(type);
+	if (updateKind == TDUpdateKindUpdateQuickReplyShortcuts) {
 		NSArray *ids = obj[@"shortcut_ids"];
 		NSMutableSet *keep = [NSMutableSet set];
 		for (NSNumber *shortcutId in ids)
@@ -1579,17 +1585,17 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		for (NSNumber *shortcutId in ids)
 			if ([shortcutId isKindOfClass:NSNumber.class])
 				[TGQuickReplyOrder() addObject:shortcutId];
-	} else if ([type isEqualToString:@"updateQuickReplyShortcut"]) {
+	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcut) {
 		NSDictionary *flat = TGQuickReplyShortcutFromUpdate(obj[@"shortcut"]);
 		if (flat)
 			TGQuickReplyStore()[flat[@"id"]] = flat;
-	} else if ([type isEqualToString:@"updateQuickReplyShortcutDeleted"]) {
+	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutDeleted) {
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class]) {
 			[TGQuickReplyStore() removeObjectForKey:shortcutId];
 			[TGQuickReplyOrder() removeObject:shortcutId];
 		}
-	} else if ([type isEqualToString:@"updateQuickReplyShortcutMessages"]) {
+	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class])
 			TGQuickReplyMessagesStore()[shortcutId] = TGFlattenedQuickReplyMessageList(obj);
@@ -1727,7 +1733,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 					@"fileId" : fileId,
 					@"emoji" : sticker[@"emoji"] ?: @"",
 
-					@"isAnimated" : @([format isEqualToString:@"stickerFormatTgs"]),
+					@"isAnimated" : @(TDStickerFormatKindForTypeName(format) == TDStickerFormatKindStickerFormatTgs),
 					@"thumbId" : thumbFile[@"id"] ?: @0,
 				}];
 			}

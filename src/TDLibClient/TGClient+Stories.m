@@ -8,6 +8,15 @@
 #import "TGFlattenStory.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
+#import "TDCanPostStoryResult.h"
+#import "TDInternalLinkType.h"
+#import "TDMessageSender.h"
+#import "TDPublicForward.h"
+#import "TDReportStoryResult.h"
+#import "TDStatisticalGraph.h"
+#import "TDStoryInteractionType.h"
+#import "TDStoryList.h"
+#import "TDUpdate.h"
 
 static NSArray *TGStoryArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : @[];
@@ -240,12 +249,12 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 	NSDictionary *update = TGStoryDict(note.object);
 	NSString *type = TGStoryString(update[@"@type"]);
 
-	if ([type isEqualToString:@"updateFile"]) {
+	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateFile) {
 		[self applyFileUpdate:TGStoryDict(update[@"file"])];
 		return;
 	}
 
-	if ([type isEqualToString:@"updateStoryPostSucceeded"]) {
+	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryPostSucceeded) {
 		if ([TGStoryNumber(update[@"old_story_id"]) integerValue] != _storyId)
 			return;
 		if (_progress)
@@ -254,19 +263,19 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 
-	if ([type isEqualToString:@"updateStoryPostFailed"]) {
+	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryPostFailed) {
 		NSDictionary *story = TGStoryDict(update[@"story"]);
 		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId)
 			return;
 		NSString *text = TGStoryErrorText(update[@"error"]);
 		NSString *typed = TGStoryString(TGStoryDict(update[@"error_type"])[@"@type"]);
-		if (typed.length && ![typed isEqualToString:@"canPostStoryResultOk"])
+		if (typed.length && TDCanPostStoryResultKindForTypeName(typed) != TDCanPostStoryResultKindCanPostStoryResultOk)
 			text = TGStoryLimitReason(typed);
 		[self finishWithStory:nil error:text];
 		return;
 	}
 
-	if ([type isEqualToString:@"updateStoryDeleted"]) {
+	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryDeleted) {
 		if ([TGStoryNumber(update[@"story_id"]) integerValue] != _storyId ||
 			[TGStoryNumber(update[@"story_poster_chat_id"]) longLongValue] != _chatId)
 			return;
@@ -274,7 +283,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 
-	if ([type isEqualToString:@"updateStory"]) {
+	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStory) {
 		NSDictionary *story = TGStoryDict(update[@"story"]);
 		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId ||
 			[TGStoryNumber(story[@"poster_chat_id"]) longLongValue] != _chatId)
@@ -358,8 +367,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			completion(nil);
 			return;
 		}
-		BOOL archived = [TGStoryDict(result[@"list"])[@"@type"]
-			isEqualToString:@"storyListArchive"];
+		BOOL archived = TDStoryListKindForTypeName(TGStoryDict(result[@"list"])[@"@type"]) == TDStoryListKindStoryListArchive;
 		completion(@{
 			@"chatId" : TGStoryNumber(result[@"chat_id"]) ?: @(chatId),
 			@"order" : TGStoryNumber(result[@"order"]) ?: @(0),
@@ -477,10 +485,17 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		NSDictionary *type = TGStoryDict(one[@"type"]);
 		NSString *rawType = TGStoryString(type[@"@type"]);
 		NSString *kind = @"view";
-		if ([rawType isEqualToString:@"storyInteractionTypeForward"])
-			kind = @"forward";
-		else if ([rawType isEqualToString:@"storyInteractionTypeRepost"])
-			kind = @"repost";
+		switch (TDStoryInteractionTypeKindForTypeName(rawType)) {
+			case TDStoryInteractionTypeKindStoryInteractionTypeForward:
+				kind = @"forward";
+				break;
+			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
+				kind = @"repost";
+				break;
+			case TDStoryInteractionTypeKindUnknown:
+			case TDStoryInteractionTypeKindStoryInteractionTypeView:
+				break;
+		}
 		BOOL blocked = [TGStoryDict(one[@"block_list"])[@"@type"] length] > 0;
 		[out addObject:@{
 			@"id" : @(actorId),
@@ -606,7 +621,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			NSDictionary *one = TGStoryDict(raw);
 			if (!one)
 				continue;
-			if ([one[@"@type"] isEqualToString:@"publicForwardStory"]) {
+			if (TDPublicForwardKindForTypeName(one[@"@type"]) == TDPublicForwardKindPublicForwardStory) {
 				NSDictionary *story = TGStoryFlattened(one[@"story"]);
 				if (!story)
 					continue;
@@ -644,7 +659,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		if (!completion)
 			return;
 		NSString *type = TGStoryString(TGStoryDict(result)[@"@type"]);
-		if ([type isEqualToString:@"canPostStoryResultOk"]) {
+		if (TDCanPostStoryResultKindForTypeName(type) == TDCanPostStoryResultKindCanPostStoryResultOk) {
 			completion(YES, nil);
 			return;
 		}
@@ -1093,7 +1108,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			int64_t senderId = TGStorySenderId(sender);
 			if (!senderId)
 				continue;
-			BOOL isChat = [sender[@"@type"] isEqualToString:@"messageSenderChat"];
+			BOOL isChat = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 			[out addObject:@{
 				@"id" : @(senderId),
 				@"isChat" : @(isChat),
@@ -1455,7 +1470,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		@"link" : link,
 	} completion:^(NSDictionary *result) {
 		NSDictionary *type = TGStoryDict(result);
-		if (![type[@"@type"] isEqualToString:@"internalLinkTypeStory"]) {
+		if (TDInternalLinkTypeKindForTypeName(type[@"@type"]) != TDInternalLinkTypeKindInternalLinkTypeStory) {
 			if (completion)
 				completion(0, 0);
 			return;
@@ -1491,14 +1506,14 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 	if (!g)
 		return nil;
 	NSString *type = TGStoryString(g[@"@type"]);
-	if ([type isEqualToString:@"statisticalGraphData"]) {
+	if (TDStatisticalGraphKindForTypeName(type) == TDStatisticalGraphKindStatisticalGraphData) {
 		return @{
 			@"key" : key,
 			@"title" : title,
 			@"json" : TGStoryString(g[@"json_data"]) ?: @"",
 		};
 	}
-	if ([type isEqualToString:@"statisticalGraphAsync"]) {
+	if (TDStatisticalGraphKindForTypeName(type) == TDStatisticalGraphKindStatisticalGraphAsync) {
 		return @{
 			@"key" : key,
 			@"title" : title,
@@ -1569,11 +1584,11 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 		if (!completion)
 			return;
 		NSString *type = TGStoryString(TGStoryDict(result)[@"@type"]);
-		if ([type isEqualToString:@"reportStoryResultOk"]) {
+		if (TDReportStoryResultKindForTypeName(type) == TDReportStoryResultKindReportStoryResultOk) {
 			completion(@{@"status" : @"ok"});
 			return;
 		}
-		if ([type isEqualToString:@"reportStoryResultOptionRequired"]) {
+		if (TDReportStoryResultKindForTypeName(type) == TDReportStoryResultKindReportStoryResultOptionRequired) {
 			NSMutableArray *options = [NSMutableArray array];
 			for (NSDictionary *raw in TGStoryArray(result[@"options"])) {
 				NSDictionary *option = TGStoryDict(raw);
@@ -1591,7 +1606,7 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 			});
 			return;
 		}
-		if ([type isEqualToString:@"reportStoryResultTextRequired"]) {
+		if (TDReportStoryResultKindForTypeName(type) == TDReportStoryResultKindReportStoryResultTextRequired) {
 			completion(@{
 				@"status" : @"text",
 				@"optionId" : TGStoryString(result[@"option_id"]),

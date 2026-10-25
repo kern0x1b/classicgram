@@ -6,6 +6,16 @@
 #import "TGFlattenBots.h"
 #import "TGLocalization.h"
 #import "TGMessageTopic.h"
+#import "TDBotWriteAccessAllowReason.h"
+#import "TDChatType.h"
+#import "TDInlineKeyboardButtonType.h"
+#import "TDInlineQueryResult.h"
+#import "TDInlineQueryResultsButtonType.h"
+#import "TDInternalLinkType.h"
+#import "TDKeyboardButtonType.h"
+#import "TDMessageContent.h"
+#import "TDReplyMarkup.h"
+#import "TDTargetChat.h"
 
 static NSMutableSet *TGBotStartLinksInFlight = nil;
 
@@ -53,43 +63,73 @@ static NSNumber *TGBInt64(id value) {
 	out[@"text"] = TGBString(button[@"text"]);
 	out[@"kind"] = @"unsupported";
 
-	if ([kindName isEqualToString:@"inlineKeyboardButtonTypeUrl"]) {
-		out[@"kind"] = @"url";
-		out[@"url"] = TGBString(type[@"url"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeLoginUrl"]) {
-		out[@"kind"] = @"loginUrl";
-		out[@"url"] = TGBString(type[@"url"]);
-		out[@"buttonId"] = TGBNumber(type[@"id"]);
-		out[@"forwardText"] = TGBString(type[@"forward_text"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeWebApp"]) {
-		out[@"kind"] = @"webApp";
-		out[@"url"] = TGBString(type[@"url"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeCallback"]) {
-		out[@"kind"] = @"callback";
-		out[@"data"] = TGBString(type[@"data"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeCallbackWithPassword"]) {
-		out[@"kind"] = @"callbackWithPassword";
-		out[@"data"] = TGBString(type[@"data"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeCallbackGame"]) {
-		out[@"kind"] = @"callbackGame";
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeSwitchInline"]) {
-		NSString *target = TGBString(TGBDict(type[@"target_chat"])[@"@type"]);
-		out[@"kind"] = @"switchInline";
-		out[@"query"] = TGBString(type[@"query"]);
-		if ([target isEqualToString:@"targetChatCurrent"])
-			out[@"target"] = @"current";
-		else if ([target isEqualToString:@"targetChatInternalLink"])
-			out[@"target"] = @"link";
-		else
-			out[@"target"] = @"chosen";
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeUser"]) {
-		out[@"kind"] = @"user";
-		out[@"userId"] = TGBNumber(type[@"user_id"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeCopyText"]) {
-		out[@"kind"] = @"copyText";
-		out[@"copyText"] = TGBString(type[@"text"]);
-	} else if ([kindName isEqualToString:@"inlineKeyboardButtonTypeBuy"]) {
-		out[@"kind"] = @"buy";
+	switch (TDInlineKeyboardButtonTypeKindForTypeName(kindName)) {
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUrl: {
+			out[@"kind"] = @"url";
+			out[@"url"] = TGBString(type[@"url"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeLoginUrl: {
+			out[@"kind"] = @"loginUrl";
+			out[@"url"] = TGBString(type[@"url"]);
+			out[@"buttonId"] = TGBNumber(type[@"id"]);
+			out[@"forwardText"] = TGBString(type[@"forward_text"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeWebApp: {
+			out[@"kind"] = @"webApp";
+			out[@"url"] = TGBString(type[@"url"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallback: {
+			out[@"kind"] = @"callback";
+			out[@"data"] = TGBString(type[@"data"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallbackWithPassword: {
+			out[@"kind"] = @"callbackWithPassword";
+			out[@"data"] = TGBString(type[@"data"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallbackGame: {
+			out[@"kind"] = @"callbackGame";
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeSwitchInline: {
+			NSString *target = TGBString(TGBDict(type[@"target_chat"])[@"@type"]);
+			out[@"kind"] = @"switchInline";
+			out[@"query"] = TGBString(type[@"query"]);
+			switch (TDTargetChatKindForTypeName(target)) {
+				case TDTargetChatKindTargetChatCurrent:
+					out[@"target"] = @"current";
+					break;
+				case TDTargetChatKindTargetChatInternalLink:
+					out[@"target"] = @"link";
+					break;
+				case TDTargetChatKindUnknown:
+				case TDTargetChatKindTargetChatChosen:
+					out[@"target"] = @"chosen";
+					break;
+			}
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUser: {
+			out[@"kind"] = @"user";
+			out[@"userId"] = TGBNumber(type[@"user_id"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCopyText: {
+			out[@"kind"] = @"copyText";
+			out[@"copyText"] = TGBString(type[@"text"]);
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeBuy: {
+			out[@"kind"] = @"buy";
+			break;
+		}
+		case TDInlineKeyboardButtonTypeKindUnknown:
+		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeDisabled:
+			break;
 	}
 
 	return out;
@@ -97,7 +137,7 @@ static NSNumber *TGBInt64(id value) {
 
 - (NSArray *)inlineKeyboardRowsForMessage:(NSDictionary *)message {
 	NSDictionary *markup = TGBMarkup(message);
-	if (![TGBString(markup[@"@type"]) isEqualToString:@"replyMarkupInlineKeyboard"])
+	if (TDReplyMarkupKindForTypeName(TGBString(markup[@"@type"])) != TDReplyMarkupKindReplyMarkupInlineKeyboard)
 		return nil;
 
 	NSMutableArray *rows = [NSMutableArray array];
@@ -125,33 +165,51 @@ static NSNumber *TGBInt64(id value) {
 	out[@"text"] = TGBString(button[@"text"]);
 	out[@"kind"] = @"unsupported";
 
-	if ([kindName isEqualToString:@"keyboardButtonTypeText"]) {
-		out[@"kind"] = @"text";
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeRequestPhoneNumber"]) {
-		out[@"kind"] = @"requestPhoneNumber";
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeRequestLocation"]) {
-		out[@"kind"] = @"requestLocation";
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeRequestPoll"]) {
-		out[@"kind"] = @"requestPoll";
-		out[@"forceQuiz"] = TGBNumber(type[@"force_quiz"]);
-		out[@"forceRegular"] = TGBNumber(type[@"force_regular"]);
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeRequestUsers"]) {
-		out[@"kind"] = @"requestUsers";
-		out[@"buttonId"] = TGBNumber(type[@"id"]);
-		out[@"maxQuantity"] = TGBNumber(type[@"max_quantity"]);
-		out[@"userIsBot"] = [TGBNumber(type[@"restrict_user_is_bot"]) boolValue]
-			? TGBNumber(type[@"user_is_bot"])
-			: @NO;
-		out[@"userIsPremium"] = [TGBNumber(type[@"restrict_user_is_premium"]) boolValue]
-			? TGBNumber(type[@"user_is_premium"])
-			: @NO;
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeRequestChat"]) {
-		out[@"kind"] = @"requestChat";
-		out[@"buttonId"] = TGBNumber(type[@"id"]);
-		out[@"chatIsChannel"] = TGBNumber(type[@"chat_is_channel"]);
-	} else if ([kindName isEqualToString:@"keyboardButtonTypeWebApp"]) {
-		out[@"kind"] = @"webApp";
-		out[@"url"] = TGBString(type[@"url"]);
+	switch (TDKeyboardButtonTypeKindForTypeName(kindName)) {
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeText: {
+			out[@"kind"] = @"text";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPhoneNumber: {
+			out[@"kind"] = @"requestPhoneNumber";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestLocation: {
+			out[@"kind"] = @"requestLocation";
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPoll: {
+			out[@"kind"] = @"requestPoll";
+			out[@"forceQuiz"] = TGBNumber(type[@"force_quiz"]);
+			out[@"forceRegular"] = TGBNumber(type[@"force_regular"]);
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestUsers: {
+			out[@"kind"] = @"requestUsers";
+			out[@"buttonId"] = TGBNumber(type[@"id"]);
+			out[@"maxQuantity"] = TGBNumber(type[@"max_quantity"]);
+			out[@"userIsBot"] = [TGBNumber(type[@"restrict_user_is_bot"]) boolValue]
+				? TGBNumber(type[@"user_is_bot"])
+				: @NO;
+			out[@"userIsPremium"] = [TGBNumber(type[@"restrict_user_is_premium"]) boolValue]
+				? TGBNumber(type[@"user_is_premium"])
+				: @NO;
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestChat: {
+			out[@"kind"] = @"requestChat";
+			out[@"buttonId"] = TGBNumber(type[@"id"]);
+			out[@"chatIsChannel"] = TGBNumber(type[@"chat_is_channel"]);
+			break;
+		}
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeWebApp: {
+			out[@"kind"] = @"webApp";
+			out[@"url"] = TGBString(type[@"url"]);
+			break;
+		}
+		case TDKeyboardButtonTypeKindUnknown:
+		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestManagedBot:
+			break;
 	}
 
 	return out;
@@ -161,13 +219,13 @@ static NSNumber *TGBInt64(id value) {
 	NSDictionary *markup = TGBMarkup(message);
 	NSString *kind = TGBString(markup[@"@type"]);
 
-	if ([kind isEqualToString:@"replyMarkupRemoveKeyboard"])
+	if (TDReplyMarkupKindForTypeName(kind) == TDReplyMarkupKindReplyMarkupRemoveKeyboard)
 		return @{@"mode" : @"remove", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : @""};
 
-	if ([kind isEqualToString:@"replyMarkupForceReply"])
+	if (TDReplyMarkupKindForTypeName(kind) == TDReplyMarkupKindReplyMarkupForceReply)
 		return @{@"mode" : @"forceReply", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : TGBString(markup[@"input_field_placeholder"])};
 
-	if (![kind isEqualToString:@"replyMarkupShowKeyboard"])
+	if (TDReplyMarkupKindForTypeName(kind) != TDReplyMarkupKindReplyMarkupShowKeyboard)
 		return nil;
 
 	NSMutableArray *rows = [NSMutableArray array];
@@ -391,9 +449,9 @@ static NSNumber *TGBInt64(id value) {
 				return;
 			NSDictionary *type = TGBDict(chat[@"type"]);
 			NSString *t = TGBString(type[@"@type"]);
-			if ([t isEqualToString:@"chatTypeBasicGroup"]) {
+			if (TDChatTypeKindForTypeName(t) == TDChatTypeKindChatTypeBasicGroup) {
 				[strongSelf tgb_botCommandsForBasicGroupId:type[@"basic_group_id"] completion:completion];
-			} else if ([t isEqualToString:@"chatTypeSupergroup"]) {
+			} else if (TDChatTypeKindForTypeName(t) == TDChatTypeKindChatTypeSupergroup) {
 				[strongSelf tgb_botCommandsForSupergroupId:type[@"supergroup_id"] completion:completion];
 			} else if (completion) {
 				completion(@[]);
@@ -502,9 +560,9 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 			if (!completion)
 				return;
 			NSString *kind = TGBString(TGBDict(result)[@"@type"]);
-			BOOL inGroup = [kind isEqualToString:@"internalLinkTypeBotStartInGroup"];
-			BOOL inChannel = [kind isEqualToString:@"internalLinkTypeBotAddToChannel"];
-			if (!inGroup && !inChannel && ![kind isEqualToString:@"internalLinkTypeBotStart"]) {
+			BOOL inGroup = TDInternalLinkTypeKindForTypeName(kind) == TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup;
+			BOOL inChannel = TDInternalLinkTypeKindForTypeName(kind) == TDInternalLinkTypeKindInternalLinkTypeBotAddToChannel;
+			if (!inGroup && !inChannel && TDInternalLinkTypeKindForTypeName(kind) != TDInternalLinkTypeKindInternalLinkTypeBotStart) {
 				completion(nil);
 				return;
 			}
@@ -530,9 +588,9 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		NSDictionary *chat = TGBDict(self.chatsById[key]);
 		NSDictionary *type = TGBDict(chat[@"type"]);
 		NSString *kind = TGBString(type[@"@type"]);
-		BOOL supergroup = [kind isEqualToString:@"chatTypeSupergroup"];
+		BOOL supergroup = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup;
 		BOOL channel = supergroup && [TGBNumber(type[@"is_channel"]) boolValue];
-		BOOL basicGroup = [kind isEqualToString:@"chatTypeBasicGroup"];
+		BOOL basicGroup = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup;
 		if (channelsOnly ? !channel : !(basicGroup || (supergroup && !channel)))
 			continue;
 		int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
@@ -607,7 +665,7 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 	}
 
 	NSString *chatKind = TGBString(TGBDict(TGBDict(self.chatsById[@(chatId)])[@"type"])[@"@type"]);
-	if (![chatKind isEqualToString:@"chatTypeBasicGroup"]) {
+	if (TDChatTypeKindForTypeName(chatKind) != TDChatTypeKindChatTypeBasicGroup) {
 		promote(chatId);
 		return;
 	}
@@ -713,63 +771,90 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 	NSNumber *thumbId = TGBFileIdOfThumbnail(result);
 	NSNumber *fileId = nil;
 
-	if ([type isEqualToString:@"inlineQueryResultArticle"]) {
-		out[@"url"] = TGBString(result[@"url"]);
-	} else if ([type isEqualToString:@"inlineQueryResultPhoto"]) {
-		out[@"kind"] = @"photo";
-		NSDictionary *photo = TGBDict(result[@"photo"]);
-		fileId = TGBFileIdOfPhoto(photo);
-		if (!thumbId)
-			thumbId = fileId;
-	} else if ([type isEqualToString:@"inlineQueryResultSticker"]) {
-		out[@"kind"] = @"sticker";
-		NSDictionary *sticker = TGBDict(result[@"sticker"]);
-		fileId = TGBFileIdOfDocument(sticker, @"sticker");
-		thumbId = TGBFileIdOfThumbnail(sticker) ?: fileId;
-		out[@"title"] = TGBString(sticker[@"emoji"]);
-	} else if ([type isEqualToString:@"inlineQueryResultAnimation"]) {
-		out[@"kind"] = @"animation";
-		NSDictionary *animation = TGBDict(result[@"animation"]);
-		fileId = TGBFileIdOfDocument(animation, @"animation");
-		thumbId = TGBFileIdOfThumbnail(animation);
-	} else if ([type isEqualToString:@"inlineQueryResultVideo"]) {
-		out[@"kind"] = @"video";
-		NSDictionary *video = TGBDict(result[@"video"]);
-		fileId = TGBFileIdOfDocument(video, @"video");
-		thumbId = TGBFileIdOfThumbnail(video);
-	} else if ([type isEqualToString:@"inlineQueryResultAudio"]) {
-		out[@"kind"] = @"audio";
-		NSDictionary *audio = TGBDict(result[@"audio"]);
-		fileId = TGBFileIdOfDocument(audio, @"audio");
-		out[@"title"] = TGBString(audio[@"title"]);
-		out[@"description"] = TGBString(audio[@"performer"]);
-	} else if ([type isEqualToString:@"inlineQueryResultVoiceNote"]) {
-		out[@"kind"] = @"voiceNote";
-		fileId = TGBFileIdOfDocument(TGBDict(result[@"voice_note"]), @"voice");
-	} else if ([type isEqualToString:@"inlineQueryResultDocument"]) {
-		out[@"kind"] = @"document";
-		NSDictionary *document = TGBDict(result[@"document"]);
-		fileId = TGBFileIdOfDocument(document, @"document");
-		thumbId = TGBFileIdOfThumbnail(document);
-	} else if ([type isEqualToString:@"inlineQueryResultLocation"]) {
-		out[@"kind"] = @"location";
-	} else if ([type isEqualToString:@"inlineQueryResultVenue"]) {
-		out[@"kind"] = @"venue";
-		NSDictionary *venue = TGBDict(result[@"venue"]);
-		out[@"title"] = TGBString(venue[@"title"]);
-		out[@"description"] = TGBString(venue[@"address"]);
-	} else if ([type isEqualToString:@"inlineQueryResultContact"]) {
-		out[@"kind"] = @"contact";
-		NSDictionary *contact = TGBDict(result[@"contact"]);
-		out[@"title"] = [NSString stringWithFormat:@"%@ %@",
-			TGBString(contact[@"first_name"]), TGBString(contact[@"last_name"])];
-		out[@"description"] = TGBString(contact[@"phone_number"]);
-	} else if ([type isEqualToString:@"inlineQueryResultGame"]) {
-		out[@"kind"] = @"game";
-		NSDictionary *game = TGBDict(result[@"game"]);
-		out[@"title"] = TGBString(game[@"title"]);
-		out[@"description"] = TGBString(game[@"description"]);
-		thumbId = TGBFileIdOfPhoto(TGBDict(game[@"photo"]));
+	switch (TDInlineQueryResultKindForTypeName(type)) {
+		case TDInlineQueryResultKindInlineQueryResultArticle: {
+			out[@"url"] = TGBString(result[@"url"]);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultPhoto: {
+			out[@"kind"] = @"photo";
+			NSDictionary *photo = TGBDict(result[@"photo"]);
+			fileId = TGBFileIdOfPhoto(photo);
+			if (!thumbId)
+				thumbId = fileId;
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultSticker: {
+			out[@"kind"] = @"sticker";
+			NSDictionary *sticker = TGBDict(result[@"sticker"]);
+			fileId = TGBFileIdOfDocument(sticker, @"sticker");
+			thumbId = TGBFileIdOfThumbnail(sticker) ?: fileId;
+			out[@"title"] = TGBString(sticker[@"emoji"]);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultAnimation: {
+			out[@"kind"] = @"animation";
+			NSDictionary *animation = TGBDict(result[@"animation"]);
+			fileId = TGBFileIdOfDocument(animation, @"animation");
+			thumbId = TGBFileIdOfThumbnail(animation);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultVideo: {
+			out[@"kind"] = @"video";
+			NSDictionary *video = TGBDict(result[@"video"]);
+			fileId = TGBFileIdOfDocument(video, @"video");
+			thumbId = TGBFileIdOfThumbnail(video);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultAudio: {
+			out[@"kind"] = @"audio";
+			NSDictionary *audio = TGBDict(result[@"audio"]);
+			fileId = TGBFileIdOfDocument(audio, @"audio");
+			out[@"title"] = TGBString(audio[@"title"]);
+			out[@"description"] = TGBString(audio[@"performer"]);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultVoiceNote: {
+			out[@"kind"] = @"voiceNote";
+			fileId = TGBFileIdOfDocument(TGBDict(result[@"voice_note"]), @"voice");
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultDocument: {
+			out[@"kind"] = @"document";
+			NSDictionary *document = TGBDict(result[@"document"]);
+			fileId = TGBFileIdOfDocument(document, @"document");
+			thumbId = TGBFileIdOfThumbnail(document);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultLocation: {
+			out[@"kind"] = @"location";
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultVenue: {
+			out[@"kind"] = @"venue";
+			NSDictionary *venue = TGBDict(result[@"venue"]);
+			out[@"title"] = TGBString(venue[@"title"]);
+			out[@"description"] = TGBString(venue[@"address"]);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultContact: {
+			out[@"kind"] = @"contact";
+			NSDictionary *contact = TGBDict(result[@"contact"]);
+			out[@"title"] = [NSString stringWithFormat:@"%@ %@",
+				TGBString(contact[@"first_name"]), TGBString(contact[@"last_name"])];
+			out[@"description"] = TGBString(contact[@"phone_number"]);
+			break;
+		}
+		case TDInlineQueryResultKindInlineQueryResultGame: {
+			out[@"kind"] = @"game";
+			NSDictionary *game = TGBDict(result[@"game"]);
+			out[@"title"] = TGBString(game[@"title"]);
+			out[@"description"] = TGBString(game[@"description"]);
+			thumbId = TGBFileIdOfPhoto(TGBDict(game[@"photo"]));
+			break;
+		}
+		case TDInlineQueryResultKindUnknown:
+			break;
 	}
 
 	if (thumbId)
@@ -805,8 +890,7 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		}
 		NSDictionary *button = TGBDict(result[@"button"]);
 		NSDictionary *buttonType = TGBDict(button[@"type"]);
-		BOOL startBot = [TGBString(buttonType[@"@type"])
-			isEqualToString:@"inlineQueryResultsButtonTypeStartBot"];
+		BOOL startBot = TDInlineQueryResultsButtonTypeKindForTypeName(TGBString(buttonType[@"@type"])) == TDInlineQueryResultsButtonTypeKindInlineQueryResultsButtonTypeStartBot;
 		completion(@{
 			@"queryId" : TGBInt64(result[@"inline_query_id"]),
 			@"nextOffset" : TGBString(result[@"next_offset"]),
@@ -957,16 +1041,16 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 	NSDictionary *content = TGBDict(m[@"content"]) ?: m;
 	NSString *type = TGBString(content[@"@type"]);
 
-	if ([type isEqualToString:@"messageBotWriteAccessAllowed"]) {
+	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageBotWriteAccessAllowed) {
 		NSString *reason = TGBString(TGBDict(content[@"reason"])[@"@type"]);
-		if ([reason isEqualToString:@"botWriteAccessAllowReasonLaunchedWebApp"]) {
+		if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
 			NSString *appTitle = TGBString(TGBDict(TGBDict(content[@"reason"])[@"web_app"])[@"title"]);
 			return [NSString stringWithFormat:TGL(@"AuthSessions.MessageApp", @"You allowed this bot to message you when you opened %@."), appTitle];
 		}
 		return TGL(@"Notification.BotWriteAllowedRequest", @"You allowed this bot to message you in the app.");
 	}
 
-	if ([type isEqualToString:@"messageUsersShared"]) {
+	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageUsersShared) {
 		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
 		NSMutableArray *names = [NSMutableArray array];
 		for (NSDictionary *rawUser in TGBArray(content[@"users"])) {
@@ -983,14 +1067,14 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		return [NSString stringWithFormat:TGL(@"Notification.RequestedPeerMultiple", @"You shared %1$@ with %2$@."), joined, botName];
 	}
 
-	if ([type isEqualToString:@"messageChatShared"]) {
+	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatShared) {
 		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
 		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
 		return [NSString stringWithFormat:TGL(@"Notification.RequestedPeer", @"You shared %1$@ with %2$@."), sharedChatTitle, botName];
 	}
 
-	if ([type isEqualToString:@"messageWebAppDataSent"] ||
-		[type isEqualToString:@"messageWebAppDataReceived"]) {
+	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataSent ||
+		TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataReceived) {
 		NSString *buttonText = TGBString(content[@"button_text"]);
 		return [NSString stringWithFormat:TGL(@"Notification.WebAppSentData", @"You have successfully transferred data from the \"%@\" button to the bot."), buttonText];
 	}
@@ -1045,12 +1129,12 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 			NSString *title = TGBString(chat[@"title"]);
 			NSDictionary *type = TGBDict(chat[@"type"]);
 			NSString *kind = type[@"@type"];
-			if ([kind isEqualToString:@"chatTypePrivate"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate) {
 				int64_t userId = [TGBNumber(type[@"user_id"]) longLongValue];
 				completion(userId != 0, NO, userId, title);
 				return;
 			}
-			if ([kind isEqualToString:@"chatTypeSupergroup"] || [kind isEqualToString:@"chatTypeBasicGroup"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup || TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
 				int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
 				completion(chatId != 0, YES, chatId, title);
 				return;
