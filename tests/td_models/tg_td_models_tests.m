@@ -235,3 +235,35 @@ TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGTDModelsTestKindIsKnownFromTheTypeNameAlone(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectEqualInteger(&outcome, TDUpdateKindForTypeName(@"updateNewMessage"), TDUpdateKindUpdateNewMessage,
+			"a known update name must give its kind without decoding anything");
+	TGTestExpectEqualInteger(&outcome, TDUpdateKindForTypeName(@"updateSomethingNewer"), TDUpdateKindUnknown,
+			"an update name this build lacks must give Unknown");
+	TGTestExpectEqualInteger(&outcome, TDUpdateKindForTypeName(nil), TDUpdateKindUnknown, "nil must give Unknown");
+	TGTestExpectEqualInteger(&outcome, TDUpdateKindForTypeName(@""), TDUpdateKindUnknown, "an empty name must give Unknown");
+	TGTestExpectEqualInteger(&outcome, TDUpdateKindForTypeName(@"message"), TDUpdateKindUnknown,
+			"the name of a type that is not an update must give Unknown");
+	TGTestExpectEqualInteger(&outcome, TDMessageContentKindForTypeName(@"messageText"), TDMessageContentKindMessageText,
+			"every abstract type has its own lookup");
+
+	NSInteger mismatches = 0;
+	NSInteger updates = 0;
+	for (NSString *name in TDAllTypeNames()) {
+		Class cls = TDClassForTypeName(name);
+		if (![cls isSubclassOfClass:[TDUpdate class]])
+			continue;
+		updates++;
+		TDUpdate *decoded = [TDUpdate objectWithJSON:@{@"@type" : name}];
+		if (TDUpdateKindForTypeName(name) != decoded.kind || decoded.kind == TDUpdateKindUnknown)
+			mismatches++;
+	}
+	TGTestExpectTrue(&outcome, updates > 100, "the registry must hold the updates");
+	TGTestExpectEqualInteger(&outcome, mismatches, 0,
+			"the kind found from the name must equal the kind of the decoded object, for every update");
+
+	return outcome;
+}

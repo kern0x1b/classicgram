@@ -54,7 +54,7 @@ function generate(schema_path, out_dir, options)
     for _, class_name in ipairs(class_names) do
         local objc = m.class_class[class_name]
         outputs[objc .. ".h"] = emit.abstract_header(m, class_name, members_by_class[class_name])
-        table.insert(units, {name = objc, imports = {objc}, body = emit.abstract_implementation(m, class_name)})
+        table.insert(units, {name = objc, imports = {objc}, body = emit.abstract_implementation(m, class_name, members_by_class[class_name])})
     end
 
     for _, item in ipairs(model.included_constructors(m)) do

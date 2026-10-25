@@ -153,13 +153,67 @@ function abstract_header(m, class_name, members)
     table.insert(lines, "")
     table.insert(lines, "@end")
     table.insert(lines, "")
+    table.insert(lines, "#ifdef __cplusplus")
+    table.insert(lines, 'extern "C" {')
+    table.insert(lines, "#endif")
+    table.insert(lines, "")
+    table.insert(lines, string.format("%sKind %sKindForTypeName(NSString * _Nullable typeName);", objc, objc))
+    table.insert(lines, "")
+    table.insert(lines, "#ifdef __cplusplus")
+    table.insert(lines, "}")
+    table.insert(lines, "#endif")
+    table.insert(lines, "")
     table.insert(lines, "NS_ASSUME_NONNULL_END")
     return table.concat(lines, "\n") .. "\n"
 end
 
-function abstract_implementation(m, class_name)
+local function byte_less(a, b)
+    local length = math.min(#a, #b)
+    for index = 1, length do
+        local left, right = a:byte(index), b:byte(index)
+        if left ~= right then
+            return left < right
+        end
+    end
+    return #a < #b
+end
+
+function abstract_implementation(m, class_name, members)
     local objc = m.class_class[class_name]
+    local sorted = {}
+    for _, item in ipairs(members) do
+        table.insert(sorted, item)
+    end
+    table.sort(sorted, function(a, b)
+        return byte_less(a.name, b.name)
+    end)
+    local entry = objc .. "KindEntry"
     local lines = {
+        "typedef struct {",
+        "\tconst char *name;",
+        string.format("\t%sKind kind;", objc),
+        string.format("} %s;", entry),
+        "",
+        string.format("static const %s %sKindTable[] = {", entry, objc)
+    }
+    for _, item in ipairs(sorted) do
+        table.insert(lines, string.format('\t{"%s", %s},', item.name, enum_member(objc, item)))
+    end
+    table.insert(lines, "};")
+    table.insert(lines, "")
+    table.insert(lines, string.format("static int %sKindCompare(const void *key, const void *element) {", objc))
+    table.insert(lines, string.format("\treturn strcmp(key, ((const %s *)element)->name);", entry))
+    table.insert(lines, "}")
+    table.insert(lines, "")
+    table.insert(lines, string.format("%sKind %sKindForTypeName(NSString *typeName) {", objc, objc))
+    table.insert(lines, "\tconst char *name = typeName.UTF8String;")
+    table.insert(lines, "\tif (!name)")
+    table.insert(lines, string.format("\t\treturn %sKindUnknown;", objc))
+    table.insert(lines, string.format("\tconst %s *hit = bsearch(name, %sKindTable, sizeof(%sKindTable) / sizeof(%sKindTable[0]), sizeof(%sKindTable[0]), %sKindCompare);", entry, objc, objc, objc, objc, objc))
+    table.insert(lines, string.format("\treturn hit ? hit->kind : %sKindUnknown;", objc))
+    table.insert(lines, "}")
+    table.insert(lines, "")
+    for _, line in ipairs({
         string.format("@implementation %s", objc),
         "",
         "+ (BOOL)isAbstract {",
@@ -172,7 +226,9 @@ function abstract_implementation(m, class_name)
         "",
         "@end",
         ""
-    }
+    }) do
+        table.insert(lines, line)
+    end
     return table.concat(lines, "\n")
 end
 

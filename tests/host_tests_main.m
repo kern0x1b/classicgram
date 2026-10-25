@@ -1335,6 +1335,8 @@ int main(void) {
 				TGTDModelsTestDecodesAnUpdateAndAnError},
 			{"td_models_every_registered_type_decodes_from_its_bare_name",
 				TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName},
+			{"td_models_kind_is_known_from_the_type_name_alone",
+				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",
