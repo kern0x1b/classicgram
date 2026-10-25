@@ -1,0 +1,70 @@
+#import "TGTableRow.h"
+
+@interface TGTableRow ()
+@property (nonatomic, copy, readwrite) NSString *identifier;
+@property (nonatomic, assign, readwrite) TGTableRowKind kind;
+@property (nonatomic, copy, readwrite) NSString *title;
+@end
+
+@implementation TGTableRow
+
++ (instancetype)rowWithIdentifier:(NSString *)identifier kind:(TGTableRowKind)kind title:(NSString *)title {
+	TGTableRow *row = [[self alloc] init];
+	row.identifier = identifier;
+	row.kind = kind;
+	row.title = title;
+	row.enabled = YES;
+	return row;
+}
+
++ (instancetype)valueRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+								detail:(NSString *)detail
+							  copyable:(BOOL)copyable {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindValue title:title];
+	row.detail = detail;
+	row.copyable = copyable;
+	return row;
+}
+
++ (instancetype)disclosureRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+									 detail:(NSString *)detail
+									 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindDisclosure title:title];
+	row.detail = detail;
+	row.action = action;
+	return row;
+}
+
++ (instancetype)switchRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+									 on:(BOOL)on
+								changed:(void (^)(BOOL on))changed {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindSwitch title:title];
+	row.on = on;
+	row.switchChanged = changed;
+	return row;
+}
+
++ (instancetype)actionRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+								enabled:(BOOL)enabled
+								 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAction title:title];
+	row.enabled = enabled;
+	row.action = action;
+	return row;
+}
+
++ (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
+									   title:(NSString *)title
+									 enabled:(BOOL)enabled
+									  action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindDestructiveAction title:title];
+	row.enabled = enabled;
+	row.action = action;
+	return row;
+}
+
+@end

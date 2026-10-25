@@ -1,0 +1,22 @@
+#import <CoreGraphics/CoreGraphics.h>
+#import <Foundation/Foundation.h>
+#import "TGTableRow.h"
+#import "TGTableScreen.h"
+
+typedef NS_ENUM(NSInteger, TGTableScreenSelection) {
+	TGTableScreenSelectionNone,
+	TGTableScreenSelectionCopy,
+	TGTableScreenSelectionRun
+};
+
+BOOL TGTableRowIsPlate(TGTableRowKind kind);
+BOOL TGTableRowHasDisclosure(TGTableRowKind kind);
+CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight);
+CGFloat TGTableScreenHeaderHeight(NSString *header);
+CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight);
+NSIndexPath *TGTableScreenIndexPathForIdentifier(TGTableScreen *screen, NSString *identifier);
+TGTableRow *TGTableScreenRowAtIndexPath(TGTableScreen *screen, NSIndexPath *indexPath);
+TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row);
+NSString *TGTableScreenCopyLine(NSString *title, NSString *value);
+NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to);
+NSTimeInterval TGTableScreenCopiedIndicatorInterval(void);

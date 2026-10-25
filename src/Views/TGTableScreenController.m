@@ -1,0 +1,192 @@
+#import "TGTableScreenController.h"
+#import "TGGroupedCaption.h"
+#import "TGIcons.h"
+#import "TGListBackground.h"
+#import "TGTableRow.h"
+#import "TGTableScreenLayout.h"
+#import "TGTableSection.h"
+#import "TGTheme.h"
+
+@interface TGTableScreenController ()
+@property (nonatomic, strong, readwrite) TGTableScreen *screen;
+@property (nonatomic, copy) NSString *copiedIdentifier;
+@end
+
+static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
+	while (view && ![view isKindOfClass:[UITableViewCell class]])
+		view = view.superview;
+	return (UITableViewCell *)view;
+}
+
+@implementation TGTableScreenController
+
+- (instancetype)initWithScreen:(TGTableScreen *)screen {
+	self = [super initWithStyle:UITableViewStyleGrouped];
+	if (self)
+		self.screen = screen;
+	return self;
+}
+
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	self.title = self.screen.title;
+	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
+		self.edgesForExtendedLayout = UIRectEdgeNone;
+	self.tableView.backgroundColor = TGGroupedListBackground();
+	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+}
+
+- (void)viewWillAppear:(BOOL)animated {
+	[super viewWillAppear:animated];
+	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+}
+
+- (void)reloadWithScreen:(TGTableScreen *)screen {
+	NSArray *changed = TGTableScreenChangedIndexPaths(self.screen, screen);
+	NSIndexPath *copied = self.copiedIdentifier ? TGTableScreenIndexPathForIdentifier(self.screen, self.copiedIdentifier) : nil;
+	self.screen = screen;
+	self.copiedIdentifier = nil;
+	self.title = screen.title;
+	if (!self.isViewLoaded)
+		return;
+	if (!changed) {
+		[self.tableView reloadData];
+		return;
+	}
+	NSMutableArray *paths = [changed mutableCopy];
+	if (copied && ![paths containsObject:copied])
+		[paths addObject:copied];
+	[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (TGTableSection *)sectionAtIndex:(NSInteger)index {
+	return self.screen.sections[(NSUInteger)index];
+}
+
+- (TGTableRow *)rowAtIndexPath:(NSIndexPath *)indexPath {
+	return TGTableScreenRowAtIndexPath(self.screen, indexPath);
+}
+
+- (NSString *)detailForRow:(TGTableRow *)row {
+	if (row.copyable && [row.identifier isEqualToString:self.copiedIdentifier])
+		return self.screen.copiedText;
+	return row.detail;
+}
+
+- (UIColor *)titleColourForTone:(TGTableRowTone)tone {
+	if (tone == TGTableRowTonePrimary)
+		return [[TGTheme shared] primaryTextColour];
+	if (tone == TGTableRowToneMuted)
+		return [[TGTheme shared] secondaryTextColour];
+	return [[TGTheme shared] groupedTitleColour];
+}
+
+- (UIColor *)detailColourForTone:(TGTableRowTone)tone {
+	return tone == TGTableRowToneMuted ? [[TGTheme shared] secondaryTextColour] : [[TGTheme shared] cellDetailColour];
+}
+
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
+	return (NSInteger)self.screen.sections.count;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+	return (NSInteger)[self sectionAtIndex:section].rows.count;
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
+	return TGTableScreenHeaderHeight([self sectionAtIndex:section].header);
+}
+
+- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
+												  width:tableView.bounds.size.width];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
+	NSString *footer = [self sectionAtIndex:section].footer;
+	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
+	return TGTableScreenFooterHeight(footer, measured);
+}
+
+- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer
+												  width:tableView.bounds.size.width];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+	return TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight());
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
+	if (!cell)
+		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"row"];
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	[TGIcons removeActionButtonFromCell:cell];
+	[[TGTheme shared] styleCell:cell];
+	if (TGTableRowIsPlate(row.kind)) {
+		TGActionButtonKind plate = row.kind == TGTableRowKindDestructiveAction ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
+		UIButton *button = [TGIcons actionButtonInCell:cell title:row.title kind:plate target:self action:@selector(plateTapped:)];
+		[TGIcons setActionButton:button enabled:row.enabled];
+		return cell;
+	}
+
+	cell.textLabel.text = row.title;
+	cell.detailTextLabel.text = [self detailForRow:row];
+	cell.textLabel.textColor = [self titleColourForTone:row.tone];
+	cell.detailTextLabel.textColor = [self detailColourForTone:row.tone];
+	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
+		? UITableViewCellSelectionStyleNone
+		: UITableViewCellSelectionStyleBlue;
+	cell.accessoryType = TGTableRowHasDisclosure(row.kind) ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
+	cell.accessoryView = nil;
+	if (row.kind == TGTableRowKindSwitch) {
+		UISwitch *toggle = [[UISwitch alloc] init];
+		toggle.on = row.on;
+		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
+		cell.accessoryView = toggle;
+	}
+	return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	TGTableScreenSelection selection = TGTableScreenSelectionForRow(row);
+	if (selection == TGTableScreenSelectionCopy)
+		[self copyRow:row atIndexPath:indexPath];
+	else if (selection == TGTableScreenSelectionRun)
+		row.action();
+}
+
+- (void)copyRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {
+	[[UIPasteboard generalPasteboard] setString:TGTableScreenCopyLine(row.title, row.detail)];
+	NSString *identifier = row.identifier;
+	self.copiedIdentifier = identifier;
+	[self.tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
+	__weak typeof(self) weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGTableScreenCopiedIndicatorInterval() * NSEC_PER_SEC)),
+		dispatch_get_main_queue(), ^{
+			TGTableScreenController *strongSelf = weakSelf;
+			if (!strongSelf || ![strongSelf.copiedIdentifier isEqualToString:identifier])
+				return;
+			strongSelf.copiedIdentifier = nil;
+			NSIndexPath *current = TGTableScreenIndexPathForIdentifier(strongSelf.screen, identifier);
+			if (current)
+				[strongSelf.tableView reloadRowsAtIndexPaths:@[ current ] withRowAnimation:UITableViewRowAnimationNone];
+		});
+}
+
+- (void)plateTapped:(UIButton *)sender {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(sender)]];
+	if (row.action && row.enabled)
+		row.action();
+}
+
+- (void)switchChanged:(UISwitch *)toggle {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(toggle)]];
+	if (row.switchChanged)
+		row.switchChanged(toggle.on);
+}
+
+@end

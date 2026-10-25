@@ -13,3 +13,9 @@ CGFloat TGGroupedHeaderHeight(NSString *title) {
 CGFloat TGGroupedCommentHeight(CGFloat textHeight) {
 	return textHeight <= 0 ? 0 : textHeight + kCommentVerticalPadding;
 }
+
+CGFloat TGGroupedFooterHeight(NSString *caption, CGFloat measured) {
+	if (!caption.length)
+		return 1;
+	return measured > 0 ? measured : 1;
+}

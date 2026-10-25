@@ -1,0 +1,21 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaTestRowKindsAndHeights(void);
+TGTestOutcome TGScreenSchemaTestHeaderAndFooterHeights(void);
+TGTestOutcome TGScreenSchemaTestIdentifierLookup(void);
+TGTestOutcome TGScreenSchemaTestRowAtIndexPath(void);
+TGTestOutcome TGScreenSchemaTestSelectionRouting(void);
+TGTestOutcome TGScreenSchemaTestCopyLine(void);
+TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfSameShape(void);
+TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfDifferentShape(void);
+TGTestOutcome TGScreenSchemaTestCopiedIndicatorInterval(void);
+TGTestOutcome TGScreenSchemaTestRowFactories(void);
+TGTestOutcome TGScreenSchemaTestDeviceDescriptionShape(void);
+TGTestOutcome TGScreenSchemaTestDeviceDescriptionRowsAndRouting(void);
+TGTestOutcome TGScreenSchemaTestDeviceDescriptionCopyLine(void);
+TGTestOutcome TGScreenSchemaTestDeviceDescriptionReload(void);
+
+#endif

@@ -1,11 +1,5 @@
 #import "TGGroupedCaption.h"
 
-CGFloat TGGroupedFooterHeight(NSString *caption, CGFloat measured) {
-	if (!caption.length)
-		return 1;
-	return measured > 0 ? measured : 1;
-}
-
 CGFloat TGActionRowHeight(void) {
 	return 45.0f;
 }
