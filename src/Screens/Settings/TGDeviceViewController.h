@@ -1,4 +1,4 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGDeviceViewController : UITableViewController
+@interface TGDeviceViewController : TGTableScreenController
 @end

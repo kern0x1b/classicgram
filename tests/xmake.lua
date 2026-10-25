@@ -78,6 +78,10 @@ local host_sources = {
     "../src/Wire/Flatten/TGChatListPreviewAuthor.m",
     "../src/Views/TGProfileSectionMetrics.m",
     "../src/Theme/TGGroupedMetrics.m",
+    "../src/Views/TGTableRow.m",
+    "../src/Views/TGTableSection.m",
+    "../src/Views/TGTableScreen.m",
+    "../src/Views/TGTableScreenLayout.m",
     "../src/Screens/Chat/TGChatTitleMute.m",
     "../src/Views/TGChatTitleCredibility.m",
     "../src/Views/TGChatTitlePremium.m",
@@ -483,6 +487,7 @@ local host_tests = {
     "wallpaper_revert_eligibility/tg_wallpaper_revert_eligibility_tests.m",
     "live_location_message_id_remap/tg_live_location_message_id_remap_tests.m",
     "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.m",
+    "screen_schema/tg_screen_schema_tests.m",
     "host_tests_main.m"
 }
 
@@ -555,6 +560,10 @@ target("host-tests")
         import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
         target:add("files", path.join(generated, "*.m"))
         target:add("includedirs", generated)
+        local screens = path.join(os.projectdir(), "build", "generated", "screens")
+        import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
+        target:add("files", path.join(screens, "*.m"))
+        target:add("includedirs", screens)
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)

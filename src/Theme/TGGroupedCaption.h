@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
+#import "TGGroupedMetrics.h"
 
-CGFloat TGGroupedFooterHeight(NSString *caption, CGFloat measured);
 CGFloat TGActionRowHeight(void);
 CGRect TGActionRowButtonFrame(CGFloat rowWidth);
 UIFont *TGGroupedRowTitleFont(void);

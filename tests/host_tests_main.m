@@ -142,6 +142,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "media_preview_name/tg_media_preview_name_tests.h"
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
+#import "screen_schema/tg_screen_schema_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_extra_line/tg_push_extra_line_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
@@ -3119,6 +3120,34 @@ int main(void) {
 				TGFloodWaitMessageTestMissingDigitsAfterMarkerReturnsNegativeOne},
 			{"flood_wait_message_zero_seconds_returns_negative_one",
 				TGFloodWaitMessageTestZeroSecondsReturnsNegativeOne},
+			{"screen_schema_row_kinds_and_heights",
+				TGScreenSchemaTestRowKindsAndHeights},
+			{"screen_schema_header_and_footer_heights",
+				TGScreenSchemaTestHeaderAndFooterHeights},
+			{"screen_schema_identifier_lookup",
+				TGScreenSchemaTestIdentifierLookup},
+			{"screen_schema_row_at_index_path",
+				TGScreenSchemaTestRowAtIndexPath},
+			{"screen_schema_selection_routing",
+				TGScreenSchemaTestSelectionRouting},
+			{"screen_schema_copy_line",
+				TGScreenSchemaTestCopyLine},
+			{"screen_schema_changed_index_paths_of_same_shape",
+				TGScreenSchemaTestChangedIndexPathsOfSameShape},
+			{"screen_schema_changed_index_paths_of_different_shape",
+				TGScreenSchemaTestChangedIndexPathsOfDifferentShape},
+			{"screen_schema_copied_indicator_interval",
+				TGScreenSchemaTestCopiedIndicatorInterval},
+			{"screen_schema_row_factories",
+				TGScreenSchemaTestRowFactories},
+			{"screen_schema_device_description_shape",
+				TGScreenSchemaTestDeviceDescriptionShape},
+			{"screen_schema_device_description_rows_and_routing",
+				TGScreenSchemaTestDeviceDescriptionRowsAndRouting},
+			{"screen_schema_device_description_copy_line",
+				TGScreenSchemaTestDeviceDescriptionCopyLine},
+			{"screen_schema_device_description_reload",
+				TGScreenSchemaTestDeviceDescriptionReload},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

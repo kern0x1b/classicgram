@@ -1,0 +1,322 @@
+local KINDS = {"value", "disclosure", "switch", "action", "destructive"}
+
+local KIND_FIELDS = {
+    value = {value = true, copy = true},
+    disclosure = {action = true, value = true},
+    switch = {on = true, action = true},
+    action = {action = true, enabled = true},
+    destructive = {action = true, enabled = true},
+}
+
+local ROW_FIELDS = {id = true, kind = true, title = true}
+local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true}
+local TEXT_FIELDS = {key = true, fallback = true}
+local SOURCE_FIELDS = {source = true}
+
+local IDENTIFIER = "^[a-z][a-z0-9_]*$"
+local GETTER = "^[a-z][A-Za-z0-9]*$"
+local ACTION = "^[a-z][A-Za-z0-9]*$"
+local SETTER = "^[a-z][A-Za-z0-9]*:$"
+local LOCALIZATION_KEY = "^[%w%._]+$"
+
+local SIGNATURE_NAMES = {
+    value = "a text getter",
+    bool = "a BOOL getter",
+    array = "a rows getter",
+    action = "an action",
+    setter = "a BOOL setter",
+}
+
+local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
+
+local function unescape(text)
+    return (text:gsub("\\(.)", function (character)
+        return ESCAPES[character] or character
+    end))
+end
+
+local function sorted_keys(tbl)
+    local keys = {}
+    for key in pairs(tbl) do
+        table.insert(keys, key)
+    end
+    table.sort(keys, function (a, b)
+        return tostring(a) < tostring(b)
+    end)
+    return keys
+end
+
+local function is_list(value)
+    return type(value) == "table" and #value > 0
+end
+
+local function check_fields(context, tbl, allowed)
+    for _, key in ipairs(sorted_keys(tbl)) do
+        if not allowed[key] then
+            raise(context .. ": unknown field '" .. tostring(key) .. "'")
+        end
+    end
+end
+
+function english_table(text)
+    local strings = {}
+    for line in text:gmatch("[^\n]+") do
+        local key, value = line:match('^%s*"(.-)"%s*=%s*"(.*)";%s*$')
+        if key then
+            strings[key] = unescape(value)
+        end
+    end
+    return strings
+end
+
+local function localized(context, value, english)
+    if type(value) ~= "table" then
+        raise(context .. ": a localized text must be a table with key and fallback")
+    end
+    check_fields(context, value, TEXT_FIELDS)
+    if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
+        raise(context .. ": a localized text needs a key such as Section.Name")
+    end
+    if type(value.fallback) ~= "string" or value.fallback == "" then
+        raise(context .. ": localized text '" .. value.key .. "' has no fallback")
+    end
+    local expected = english[value.key]
+    if expected == nil then
+        raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
+    end
+    if expected ~= value.fallback then
+        raise(context .. ": fallback '" .. value.fallback .. "' of key '" .. value.key ..
+            "' is not the English text '" .. expected .. "'")
+    end
+    return {key = value.key, fallback = value.fallback}
+end
+
+local function selector(context, field, value, pattern, what)
+    if type(value) ~= "string" or not value:match(pattern) then
+        raise(context .. ": " .. field .. " must name " .. what .. ", got '" .. tostring(value) .. "'")
+    end
+    return value
+end
+
+local function register(registry, context, name, signature)
+    local known = registry[name]
+    if known and known.signature ~= signature then
+        raise(context .. ": selector '" .. name .. "' is used as " .. SIGNATURE_NAMES[known.signature] ..
+            " and as " .. SIGNATURE_NAMES[signature])
+    end
+    registry[name] = {name = name, signature = signature}
+    return name
+end
+
+local function text_source(context, value, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a text must be a localized table or a source table")
+    end
+    if value.source ~= nil then
+        check_fields(context, value, SOURCE_FIELDS)
+        return {source = register(registry, context, selector(context, "source", value.source, GETTER,
+            "a method of the data source"), "value")}
+    end
+    return nil
+end
+
+local function optional_text(context, value, english, registry)
+    if value == nil then
+        return nil
+    end
+    local source = text_source(context, value, registry)
+    if source then
+        return source
+    end
+    return localized(context, value, english)
+end
+
+local function validate_row(screen_name, row, english, state)
+    local id = type(row) == "table" and row.id or "?"
+    local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
+    if type(row) ~= "table" then
+        raise(string.format("screen '%s': a row must be a table", screen_name))
+    end
+    local kind = row.kind
+    local known = false
+    for _, candidate in ipairs(KINDS) do
+        if candidate == kind then
+            known = true
+        end
+    end
+    if not known then
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive")
+    end
+    local allowed = {}
+    for key in pairs(ROW_FIELDS) do
+        allowed[key] = true
+    end
+    for key in pairs(KIND_FIELDS[kind]) do
+        allowed[key] = true
+    end
+    if kind == "destructive" and (row.value ~= nil or row.copy ~= nil or row.on ~= nil) then
+        raise(context .. ": a destructive action is the red plate and shows no value, so it takes no value, copy or on")
+    end
+    check_fields(context, row, allowed)
+    if type(row.id) ~= "string" or not row.id:match(IDENTIFIER) then
+        raise(string.format("screen '%s': a row id must be lower snake case, got '%s'", screen_name, tostring(row.id)))
+    end
+    if state.ids[row.id] then
+        raise(context .. ": the row id is used twice in this screen")
+    end
+    state.ids[row.id] = true
+    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english)}
+    if kind == "value" then
+        if row.value == nil then
+            raise(context .. ": a value row needs a value selector")
+        end
+        model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
+            "a getter of the data source"), "value")
+        if row.copy ~= nil then
+            if type(row.copy) ~= "boolean" then
+                raise(context .. ": copy must be true or false")
+            end
+            if row.copy and not state.copied then
+                raise(context .. ": a copyable row needs the screen's copied text")
+            end
+            model.copy = row.copy
+            state.copies = state.copies + (row.copy and 1 or 0)
+        end
+    elseif kind == "disclosure" then
+        if row.value ~= nil then
+            model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
+                "a getter of the data source"), "value")
+        end
+        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
+            "an action of the data source with no argument"), "action")
+    elseif kind == "switch" then
+        if row.on == nil then
+            raise(context .. ": a switch row needs an on selector")
+        end
+        if row.action == nil then
+            raise(context .. ": a switch row has no action selector, the setter that receives the new state")
+        end
+        model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
+            "a BOOL getter of the data source"), "bool")
+        model.action = register(state.registry, context, selector(context, "action", row.action, SETTER,
+            "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")
+    else
+        if row.action == nil then
+            raise(context .. ": a " .. kind .. " row has no action selector")
+        end
+        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
+            "an action of the data source with no argument"), "action")
+        if row.enabled ~= nil then
+            model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
+                "a BOOL getter of the data source"), "bool")
+        end
+    end
+    return model
+end
+
+local function validate_section(screen_name, section, english, state)
+    local context = string.format("screen '%s', section '%s'", screen_name, tostring(type(section) == "table" and section.id or "?"))
+    if type(section) ~= "table" then
+        raise(string.format("screen '%s': a section must be a table", screen_name))
+    end
+    check_fields(context, section, SECTION_FIELDS)
+    if type(section.id) ~= "string" or not section.id:match(IDENTIFIER) then
+        raise(string.format("screen '%s': a section id must be lower snake case, got '%s'", screen_name, tostring(section.id)))
+    end
+    if state.section_ids[section.id] then
+        raise(context .. ": the section id is used twice in this screen")
+    end
+    state.section_ids[section.id] = true
+    local model = {
+        id = section.id,
+        header = optional_text(context .. " header", section.header, english, state.registry),
+        footer = optional_text(context .. " footer", section.footer, english, state.registry),
+    }
+    if section.rows ~= nil and section.dynamic ~= nil then
+        raise(context .. ": a section takes either rows or dynamic, not both")
+    end
+    if section.dynamic ~= nil then
+        model.dynamic = register(state.registry, context, selector(context, "dynamic", section.dynamic, GETTER,
+            "a getter of the data source returning the rows"), "array")
+        return model
+    end
+    if not is_list(section.rows) then
+        raise(context .. ": a section has no rows; give rows or dynamic")
+    end
+    model.rows = {}
+    for _, row in ipairs(section.rows) do
+        table.insert(model.rows, validate_row(screen_name, row, english, state))
+    end
+    return model
+end
+
+local function pascal(name)
+    local out = {}
+    for part in name:gmatch("[^_]+") do
+        table.insert(out, part:sub(1, 1):upper() .. part:sub(2))
+    end
+    return table.concat(out, "")
+end
+
+local function camel(name)
+    local pascal_name = pascal(name)
+    return pascal_name:sub(1, 1):lower() .. pascal_name:sub(2)
+end
+
+function screen(name, source, english)
+    if not name:match(IDENTIFIER) then
+        raise(string.format("screens/%s.lua: the file name must be lower snake case", name))
+    end
+    local context = string.format("screen '%s'", name)
+    if type(source) ~= "table" then
+        raise(context .. ": description() must return a table")
+    end
+    check_fields(context, source, SCREEN_FIELDS)
+    if source.style ~= "grouped" then
+        raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
+    end
+    local title = localized(context .. " title", source.title, english)
+    local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
+    if not is_list(source.sections) then
+        raise(context .. ": a screen needs at least one section")
+    end
+    local state = {ids = {}, section_ids = {}, registry = {}, copied = copied ~= nil, copies = 0}
+    local class = "TG" .. pascal(name) .. "Screen"
+    local model = {
+        name = name,
+        class = class,
+        source = class .. "Source",
+        build = class .. "Build",
+        stem = camel(name),
+        title = title,
+        copied = copied,
+        sections = {},
+    }
+    for _, section in ipairs(source.sections) do
+        table.insert(model.sections, validate_section(name, section, english, state))
+    end
+    for _, section in ipairs(model.sections) do
+        section.variable = camel(section.id) .. "Section"
+    end
+    if state.copies > 0 and not copied then
+        raise(context .. ": copyable rows need the screen's copied text")
+    end
+    if copied and state.copies == 0 then
+        raise(context .. ": a copied text is given but no row copies")
+    end
+    model.selectors = {}
+    for _, key in ipairs(sorted_keys(state.registry)) do
+        table.insert(model.selectors, state.registry[key])
+    end
+    model.blocks = false
+    for _, section in ipairs(model.sections) do
+        for _, row in ipairs(section.rows or {}) do
+            if row.action then
+                model.blocks = true
+            end
+        end
+    end
+    return model
+end
+

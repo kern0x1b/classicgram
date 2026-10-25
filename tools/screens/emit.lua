@@ -1,0 +1,113 @@
+local DECLARATIONS = {
+    value = "- (NSString *)%s;",
+    bool = "- (BOOL)%s;",
+    array = "- (NSArray *)%s;",
+    action = "- (void)%s;",
+}
+
+local function objc_string(text)
+    local escaped = text:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", "\\n")
+    return '@"' .. escaped .. '"'
+end
+
+local function localized(value)
+    return "TGL(" .. objc_string(value.key) .. ", " .. objc_string(value.fallback) .. ")"
+end
+
+local function text(value)
+    if value == nil then
+        return "nil"
+    end
+    if value.source then
+        return "[source " .. value.source .. "]"
+    end
+    return localized(value)
+end
+
+local function getter(name)
+    return "[source " .. name .. "]"
+end
+
+local function declaration(entry)
+    if entry.signature == "setter" then
+        return "- (void)" .. entry.name .. "(BOOL)on;"
+    end
+    return string.format(DECLARATIONS[entry.signature], entry.name)
+end
+
+local function block(row)
+    if row.kind == "switch" then
+        return "^(BOOL on) { [weakSource " .. row.action .. "on]; }"
+    end
+    return "^{ [weakSource " .. row.action .. "]; }"
+end
+
+local function row_expression(row)
+    local id = objc_string(row.id)
+    local title = localized(row.title)
+    if row.kind == "value" then
+        return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
+            id, title, getter(row.value), row.copy and "YES" or "NO")
+    end
+    if row.kind == "disclosure" then
+        return string.format("[TGTableRow disclosureRowWithIdentifier:%s title:%s detail:%s action:%s]",
+            id, title, row.value and getter(row.value) or "nil", block(row))
+    end
+    if row.kind == "switch" then
+        return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
+            id, title, getter(row.on), block(row))
+    end
+    local enabled = row.enabled and getter(row.enabled) or "YES"
+    local factory = row.kind == "destructive" and "destructiveRowWithIdentifier" or "actionRowWithIdentifier"
+    return string.format("[TGTableRow %s:%s title:%s enabled:%s action:%s]",
+        factory, id, title, enabled, block(row))
+end
+
+local function add(lines, line)
+    table.insert(lines, line)
+end
+
+function header(model)
+    local lines = {'#import "TGTableScreen.h"', "", "@protocol " .. model.source .. " <NSObject>"}
+    for _, entry in ipairs(model.selectors) do
+        add(lines, declaration(entry))
+    end
+    add(lines, "@end")
+    add(lines, "")
+    add(lines, "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source);")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end
+
+function implementation(model)
+    local lines = {
+        '#import "' .. model.class .. '.h"',
+        '#import "TGLocalization.h"',
+        '#import "TGTableRow.h"',
+        '#import "TGTableScreen.h"',
+        '#import "TGTableSection.h"',
+        "",
+        "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
+    }
+    if model.blocks then
+        add(lines, "\t__weak id<" .. model.source .. "> weakSource = source;")
+    end
+    add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s];",
+        localized(model.title), text(model.copied)))
+    for _, section in ipairs(model.sections) do
+        add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
+            section.variable, objc_string(section.id), text(section.header), text(section.footer)))
+        if section.dynamic then
+            add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
+        else
+            for _, row in ipairs(section.rows) do
+                add(lines, "\t[" .. section.variable .. " addRow:" .. row_expression(row) .. "];")
+            end
+        end
+        add(lines, "\t[screen addSection:" .. section.variable .. "];")
+    end
+    add(lines, "\treturn screen;")
+    add(lines, "}")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end

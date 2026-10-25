@@ -1,0 +1,55 @@
+#import <Foundation/Foundation.h>
+
+typedef NS_ENUM(NSInteger, TGTableRowKind) {
+	TGTableRowKindValue,
+	TGTableRowKindDisclosure,
+	TGTableRowKindSwitch,
+	TGTableRowKindAction,
+	TGTableRowKindDestructiveAction
+};
+
+typedef NS_ENUM(NSInteger, TGTableRowTone) {
+	TGTableRowToneNormal,
+	TGTableRowTonePrimary,
+	TGTableRowToneMuted
+};
+
+@interface TGTableRow : NSObject
+
+@property (nonatomic, copy, readonly) NSString *identifier;
+@property (nonatomic, assign, readonly) TGTableRowKind kind;
+@property (nonatomic, copy, readonly) NSString *title;
+@property (nonatomic, copy) NSString *detail;
+@property (nonatomic, assign) BOOL enabled;
+@property (nonatomic, assign) BOOL on;
+@property (nonatomic, assign) BOOL copyable;
+@property (nonatomic, assign) TGTableRowTone tone;
+@property (nonatomic, copy) dispatch_block_t action;
+@property (nonatomic, copy) void (^switchChanged)(BOOL on);
+
++ (instancetype)valueRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+								detail:(NSString *)detail
+							  copyable:(BOOL)copyable;
+
++ (instancetype)disclosureRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+									 detail:(NSString *)detail
+									 action:(dispatch_block_t)action;
+
++ (instancetype)switchRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+									 on:(BOOL)on
+								changed:(void (^)(BOOL on))changed;
+
++ (instancetype)actionRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+								enabled:(BOOL)enabled
+								 action:(dispatch_block_t)action;
+
++ (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
+									   title:(NSString *)title
+									 enabled:(BOOL)enabled
+									  action:(dispatch_block_t)action;
+
+@end
