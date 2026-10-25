@@ -1352,6 +1352,8 @@ int main(void) {
 				TGUpdateRoutingTestSavedMessagesUpdateAgreesWithStringsForEveryTypeName},
 			{"td_models_kind_is_known_from_the_type_name_alone",
 				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
+			{"td_models_kind_lookup_rejects_an_embedded_nul",
+				TGTDModelsTestKindLookupRejectsAnEmbeddedNul},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",

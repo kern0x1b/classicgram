@@ -14,5 +14,6 @@ TGTestOutcome TGTDModelsTestRoundTripsFormattedText(void);
 TGTestOutcome TGTDModelsTestDecodesAnUpdateAndAnError(void);
 TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void);
 TGTestOutcome TGTDModelsTestKindIsKnownFromTheTypeNameAlone(void);
+TGTestOutcome TGTDModelsTestKindLookupRejectsAnEmbeddedNul(void);
 
 #endif

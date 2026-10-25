@@ -236,6 +236,18 @@ TGTestOutcome TGTDModelsTestEveryRegisteredTypeDecodesFromItsBareName(void) {
 	return outcome;
 }
 
+TGTestOutcome TGTDModelsTestKindLookupRejectsAnEmbeddedNul(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *withNul = [@"messageText" stringByAppendingFormat:@"%C%@", (unichar)0, @"junk"];
+	TGTestExpectEqualInteger(&outcome, TDMessageContentKindForTypeName(withNul), TDMessageContentKindUnknown,
+			"a name with an embedded NUL must not match the name before it");
+	TGTestExpectEqualInteger(&outcome, TDMessageContentKindForTypeName(@"messageText"), TDMessageContentKindMessageText,
+			"the plain name must still give its kind");
+
+	return outcome;
+}
+
 TGTestOutcome TGTDModelsTestKindIsKnownFromTheTypeNameAlone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
