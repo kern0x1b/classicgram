@@ -2,6 +2,7 @@
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
+#import "TGLocalization.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
@@ -78,6 +79,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		return [[TGTheme shared] primaryTextColour];
 	if (tone == TGTableRowToneMuted)
 		return [[TGTheme shared] secondaryTextColour];
+	if (tone == TGTableRowToneAccent)
+		return [[TGTheme shared] groupedActionColour];
+	if (tone == TGTableRowToneInfo)
+		return [[TGTheme shared] groupedInfoColour];
 	return [[TGTheme shared] groupedTitleColour];
 }
 
@@ -132,9 +137,12 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	}
 
 	cell.textLabel.text = row.title;
+	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.detailTextLabel.text = [self detailForRow:row];
 	cell.textLabel.textColor = [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = [self detailColourForTone:row.tone];
+	if (row.kind == TGTableRowKindLink)
+		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
 		? UITableViewCellSelectionStyleNone
 		: UITableViewCellSelectionStyleBlue;
@@ -175,6 +183,21 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 			if (current)
 				[strongSelf.tableView reloadRowsAtIndexPaths:@[ current ] withRowAnimation:UITableViewRowAnimationNone];
 		});
+}
+
+- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
+	return [self rowAtIndexPath:indexPath].removeAction != nil;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
+	return TGL(@"Common.Delete", @"Delete");
+}
+
+- (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
+	 forRowAtIndexPath:(NSIndexPath *)indexPath {
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (editingStyle == UITableViewCellEditingStyleDelete && row.removeAction)
+		row.removeAction();
 }
 
 - (void)plateTapped:(UIButton *)sender {

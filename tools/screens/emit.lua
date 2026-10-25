@@ -42,9 +42,20 @@ local function block(row)
     return "^{ [weakSource " .. row.action .. "]; }"
 end
 
+local function guard(condition, statement)
+    if condition then
+        return "if (" .. getter(condition) .. ") " .. statement
+    end
+    return statement
+end
+
 local function row_expression(row)
     local id = objc_string(row.id)
     local title = localized(row.title)
+    if row.kind == "link" then
+        return string.format("[TGTableRow linkRowWithIdentifier:%s title:%s tone:TGTableRowTone%s action:%s]",
+            id, title, row.tone, block(row))
+    end
     if row.kind == "value" then
         return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
             id, title, getter(row.value), row.copy and "YES" or "NO")
@@ -101,10 +112,10 @@ function implementation(model)
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
         else
             for _, row in ipairs(section.rows) do
-                add(lines, "\t[" .. section.variable .. " addRow:" .. row_expression(row) .. "];")
+                add(lines, "\t" .. guard(row.visible, "[" .. section.variable .. " addRow:" .. row_expression(row) .. "];"))
             end
         end
-        add(lines, "\t[screen addSection:" .. section.variable .. "];")
+        add(lines, "\t" .. guard(section.visible, "[screen addSection:" .. section.variable .. "];"))
     end
     add(lines, "\treturn screen;")
     add(lines, "}")

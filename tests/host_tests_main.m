@@ -143,6 +143,9 @@ static void TGInstallFatalSignalReporting(void) {
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
 #import "screen_schema/tg_screen_schema_tests.h"
+#import "screen_schema/tg_screen_schema_row_kinds_tests.h"
+#import "screen_schema/tg_screen_schema_passcode_tests.h"
+#import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_extra_line/tg_push_extra_line_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
@@ -3148,6 +3151,34 @@ int main(void) {
 				TGScreenSchemaTestDeviceDescriptionCopyLine},
 			{"screen_schema_device_description_reload",
 				TGScreenSchemaTestDeviceDescriptionReload},
+			{"screen_schema_link_rows",
+				TGScreenSchemaTestLinkRows},
+			{"screen_schema_remove_action_and_always_redrawn_switches",
+				TGScreenSchemaTestRemoveActionAndAlwaysRedrawnSwitches},
+			{"screen_schema_passcode_locked_shape",
+				TGScreenSchemaPasscodeTestLockedShape},
+			{"screen_schema_passcode_unlocked_shape",
+				TGScreenSchemaPasscodeTestUnlockedShape},
+			{"screen_schema_passcode_row_routing",
+				TGScreenSchemaPasscodeTestRowRouting},
+			{"screen_schema_passcode_redraw_keeps_switches_honest",
+				TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest},
+			{"screen_schema_passcode_auto_lock_options_and_titles",
+				TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles},
+			{"screen_schema_passcode_setup_refusals",
+				TGScreenSchemaPasscodeTestSetupRefusals},
+			{"screen_schema_web_browser_shape",
+				TGScreenSchemaWebBrowserTestShape},
+			{"screen_schema_web_browser_switch_row",
+				TGScreenSchemaWebBrowserTestSwitchRow},
+			{"screen_schema_web_browser_exception_rows_and_removal",
+				TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval},
+			{"screen_schema_web_browser_exceptions_section",
+				TGScreenSchemaWebBrowserTestExceptionsSection},
+			{"screen_schema_web_browser_removal_url_and_rows",
+				TGScreenSchemaWebBrowserTestRemovalURLAndRows},
+			{"screen_schema_web_browser_redraw_after_change",
+				TGScreenSchemaWebBrowserTestRedrawAfterChange},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

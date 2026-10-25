@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
 @interface TGPrivacyViewController : UITableViewController
 @end
@@ -10,7 +11,7 @@
 - (instancetype)initWithSetting:(NSString *)setting;
 @end
 
-@interface TGPasscodeViewController : UITableViewController
+@interface TGPasscodeViewController : TGTableScreenController
 @end
 
 @interface TGTwoStepViewController : UITableViewController

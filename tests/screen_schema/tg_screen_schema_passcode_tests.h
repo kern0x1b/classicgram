@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_PASSCODE_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_PASSCODE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaPasscodeTestLockedShape(void);
+TGTestOutcome TGScreenSchemaPasscodeTestUnlockedShape(void);
+TGTestOutcome TGScreenSchemaPasscodeTestRowRouting(void);
+TGTestOutcome TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest(void);
+TGTestOutcome TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles(void);
+TGTestOutcome TGScreenSchemaPasscodeTestSetupRefusals(void);
+
+#endif
