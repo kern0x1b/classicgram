@@ -8,6 +8,8 @@
 @property (nonatomic, assign) NSInteger tgTestResetForAccountSwitchCallCount;
 @property (nonatomic, assign) NSInteger tgTestResumeFromBackgroundCallCount;
 @property (nonatomic, assign) NSInteger tgTestLogOutCallCount;
+@property (nonatomic, strong) NSMutableArray *tgTestSentRequests;
+@property (nonatomic, strong) NSMutableArray *tgTestSentCompletions;
 @end
 
 #endif

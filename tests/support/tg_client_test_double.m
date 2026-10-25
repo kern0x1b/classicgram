@@ -1,6 +1,8 @@
 #import "tg_client_test_double.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
+#import "TDObject.h"
+#import "TGResultIsError.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
 
@@ -9,6 +11,8 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @property (nonatomic, assign) NSInteger tgTestResetForAccountSwitchCallCount;
 @property (nonatomic, assign) NSInteger tgTestResumeFromBackgroundCallCount;
 @property (nonatomic, assign) NSInteger tgTestLogOutCallCount;
+@property (nonatomic, strong) NSMutableArray *tgTestSentRequests;
+@property (nonatomic, strong) NSMutableArray *tgTestSentCompletions;
 @end
 
 @implementation TGClient
@@ -56,6 +60,15 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		completion(YES);
 }
 
+- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
+	if (!self.tgTestSentRequests) {
+		self.tgTestSentRequests = [NSMutableArray array];
+		self.tgTestSentCompletions = [NSMutableArray array];
+	}
+	[self.tgTestSentRequests addObject:[function jsonRepresentation]];
+	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
+}
+
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
 	if ([kind isEqualToString:@"messageExpiredPhoto"])
 		return TGL(@"Message.ImageExpired", @"Photo has expired");
@@ -73,3 +86,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 }
 
 @end
+
+NSString *TGResultErrorMessage(NSDictionary *result) {
+	return TGResultIsError(result) ? @"request failed" : nil;
+}

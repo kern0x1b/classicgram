@@ -2,6 +2,7 @@
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
+#import "TDObject.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
@@ -663,6 +664,10 @@ static const NSUInteger kInboxHighWater = 512;
 	withExtra[@"@extra"] = extra;
 	[self send:withExtra];
 	[self startPendingSweepTimer];
+}
+
+- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
+	[self request:[function jsonRepresentation] completion:completion];
 }
 
 #pragma mark - authorization steps

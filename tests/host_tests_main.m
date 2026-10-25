@@ -117,6 +117,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
+#import "typed_requests/tg_typed_requests_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
 #import "plain_emoji_text/tg_plain_emoji_text_tests.h"
@@ -1348,6 +1349,14 @@ int main(void) {
 				TGUpdateRoutingTestEveryHandledTypeNameRoutesToItsGroupByName},
 			{"td_models_kind_is_known_from_the_type_name_alone",
 				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
+			{"typed_requests_every_migrated_site_sends_its_legacy_dictionary",
+				TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary},
+			{"typed_requests_missing_entity_offset_is_sent_as_its_default",
+				TGTypedRequestsTestMissingEntityOffsetIsSentAsItsDefault},
+			{"typed_requests_non_entity_items_are_dropped",
+				TGTypedRequestsTestNonEntityItemsAreDropped},
+			{"typed_requests_custom_emoji_number_is_sent_as_a_decimal_string",
+				TGTypedRequestsTestCustomEmojiNumberIsSentAsDecimalString},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",
