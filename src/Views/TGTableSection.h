@@ -7,6 +7,7 @@
 @property (nonatomic, copy, readonly) NSString *header;
 @property (nonatomic, copy, readonly) NSString *footer;
 @property (nonatomic, strong, readonly) NSArray *rows;
+@property (nonatomic, strong, readonly) NSNumber *untitledFooterHeight;
 
 + (instancetype)sectionWithIdentifier:(NSString *)identifier
 							   header:(NSString *)header
@@ -14,5 +15,6 @@
 
 - (void)addRow:(TGTableRow *)row;
 - (void)addRows:(NSArray *)rows;
+- (void)overrideUntitledFooterHeight:(CGFloat)height;
 
 @end

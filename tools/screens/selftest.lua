@@ -517,6 +517,24 @@ refuses("a navigation takes no request fields", "device", with_navigation({url =
     {"unknown field 'request'"})
 refuses("a switch cannot open or push", "device", with_row({id = "state", kind = "switch", title = {key = "Device.Tier"},
     on = "enabled", action = {screen = "rulesController"}}), {"a switch cannot open a URL or push a screen"})
+local function with_untitled_footer(value)
+    local source = base()
+    source.sections[1].untitled_footer = value
+    return source
+end
+local footed = accepts("a section without footer text states its untitled footer height", "device", with_untitled_footer(8))
+if footed then
+    check(string.find(emit.implementation(footed), "[hardwareSection overrideUntitledFooterHeight:8];", 1, true) ~= nil,
+        "an untitled footer height is set on the section it belongs to")
+end
+accepts("a section can take the UIKit untitled footer height", "device", with_untitled_footer("uikit"))
+refuses("a section with footer text takes no untitled footer height", "device", (function ()
+    local source = with_untitled_footer(8)
+    source.sections[1].footer = {key = "Device.Model"}
+    return source
+end)(), {"takes no untitled footer height"})
+refuses("an untitled footer height is points or uikit", "device", with_untitled_footer(-3),
+    {"untitled_footer must be a height in points or uikit, got '-3'"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

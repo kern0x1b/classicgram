@@ -186,15 +186,20 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 												  width:tableView.bounds.size.width];
 }
 
+- (CGFloat)untitledFooterHeightForSection:(NSInteger)section {
+	NSNumber *own = [self sectionAtIndex:section].untitledFooterHeight;
+	return own ? own.doubleValue : self.screen.fidelity.untitledFooterHeight;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
 	NSString *footer = [self sectionAtIndex:section].footer;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
-	CGFloat height = TGTableScreenFooterHeight(footer, measured, self.screen.fidelity.untitledFooterHeight);
+	CGFloat height = TGTableScreenFooterHeight(footer, measured, [self untitledFooterHeightForSection:section]);
 	return height == TGTableFidelityUIKit ? tableView.sectionFooterHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	if (![self sectionAtIndex:section].footer.length && self.screen.fidelity.untitledFooterHeight == TGTableFidelityUIKit)
+	if (![self sectionAtIndex:section].footer.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
 	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer
 												  width:tableView.bounds.size.width];
