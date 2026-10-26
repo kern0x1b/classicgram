@@ -789,6 +789,8 @@ Common.Next
 Common.No
 Common.NotNow
 Common.OK
+Common.Off
+Common.On
 Common.Retry
 Common.Save
 Common.Search
