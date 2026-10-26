@@ -555,6 +555,17 @@ refuses_run("a placeholder outside a component is refused", function ()
     return library.expand({title = "$x"}, LIBRARY, "screen 'device'")
 end, {"the placeholder $x is only valid inside a component"})
 
+refuses_run("a section component cannot be used as a row", function ()
+    return expanded(component_screen({component = "rows_section", id = "x", footer = {key = "Device.Model"}, rows = {}}))
+end, {"component 'rows_section' is a section and cannot be used as a row"})
+
+refuses_run("a row component cannot be used as a section", function ()
+    local source = component_screen({component = "value_row", id = "model", title = {key = "Device.Model"},
+        value = "modelName", copy = true})
+    source.sections[1] = {component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = true}
+    return expanded(source)
+end, {"component 'value_row' is a row and cannot be used as a section"})
+
 local lone = library.new({}, {value_row = LIBRARY.components.value_row, action_row = LIBRARY.components.action_row})
 library.expand({rows = {{component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = false}}},
     lone, "screen 'device'")

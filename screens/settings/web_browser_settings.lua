@@ -4,20 +4,12 @@ function description()
         fidelity = "settings_leading",
         title = {key = "WebBrowser.Title"},
         sections = {
-            {
-                id = "links",
-                footer = {key = "WebBrowser.OpenLinksInfo"},
-                rows = {
-                    {component = "switch_row", id = "external", title = {key = "WebBrowser.OpenLinksIn.Title"},
-                        on = "opensLinksExternally", action = "setOpensLinksExternally:"},
-                },
-            },
-            {
-                id = "in_app",
-                header = {source = "inAppHeader"},
-                footer = {source = "inAppFooter"},
-                dynamic = "inAppRows",
-            },
+            {component = "rows_section", id = "links", footer = {key = "WebBrowser.OpenLinksInfo"}, rows = {
+                {component = "switch_row", id = "external", title = {key = "WebBrowser.OpenLinksIn.Title"},
+                    on = "opensLinksExternally", action = "setOpensLinksExternally:"},
+            }},
+            {component = "dynamic_section", id = "in_app", header = {source = "inAppHeader"},
+                footer = {source = "inAppFooter"}, dynamic = "inAppRows"},
             {
                 id = "external_list",
                 header = {source = "externalHeader"},

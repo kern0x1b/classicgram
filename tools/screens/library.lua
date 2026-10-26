@@ -5,6 +5,8 @@ local PARAM_TYPES = {
     action = {pattern = "^[a-z][A-Za-z0-9]*$"},
     tone = {one_of = {accent = true, info = true}},
     localized = {table = true},
+    text = {table = true},
+    rows = {table = true},
     boolean = {boolean = true},
 }
 
@@ -210,11 +212,14 @@ local function resolve(node, bindings, library, context)
     return node
 end
 
-function expand_invocation(node, outer, library, context)
+function expand_invocation(node, outer, library, context, expected)
     local name = node.component
     local component = library.components[name]
     if component == nil then
         raise(context .. ": unknown component '" .. tostring(name) .. "'")
+    end
+    if expected ~= nil and component.kind ~= expected then
+        raise(context .. ": component '" .. name .. "' is a " .. component.kind .. " and cannot be used as a " .. expected)
     end
     library.used[name] = true
     local local_context = context .. " component '" .. name .. "'"
@@ -240,16 +245,18 @@ function expand_invocation(node, outer, library, context)
     return resolve(component.template, bindings, library, local_context)
 end
 
-function expand(source, library, context)
+function expand(source, library, context, expected)
+    local slot = {rows = "row", sections = "section"}
     for key, value in pairs(source) do
         if type(value) == "string" and value:sub(1, 1) == "$" then
             raise(context .. ": the placeholder " .. value .. " is only valid inside a component")
         end
         if type(value) == "table" then
+            local kind = slot[key]
             if value.component ~= nil then
-                source[key] = expand_invocation(value, nil, library, context)
+                source[key] = expand_invocation(value, nil, library, context, expected)
             else
-                expand(value, library, context)
+                expand(value, library, context, kind)
             end
         end
     end

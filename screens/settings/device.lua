@@ -19,12 +19,8 @@ function description()
                     {component = "value_row", id = "tier", title = {key = "Device.Tier"}, value = "tierName", copy = true},
                 },
             },
-            {
-                id = "features",
-                header = {key = "Device.Features"},
-                footer = {source = "featuresFooter"},
-                dynamic = "capabilityRows",
-            },
+            {component = "dynamic_section", id = "features", header = {key = "Device.Features"},
+                footer = {source = "featuresFooter"}, dynamic = "capabilityRows"},
         },
     }
 end
