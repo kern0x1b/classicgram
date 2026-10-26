@@ -149,16 +149,11 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:caption width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(caption, measured);
+	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	if (!caption.length)
-		return nil;
-	return [[TGTheme shared] groupedCommentViewWithText:caption width:tableView.bounds.size.width];
+	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
 }
 
 - (UITableViewCell *)cellWithIdentifier:(NSString *)identifier style:(UITableViewCellStyle)style {

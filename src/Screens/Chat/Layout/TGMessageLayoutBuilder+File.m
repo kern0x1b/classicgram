@@ -148,10 +148,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, afterRow, width, kMessageLayoutPadH, NO, NO);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(
 		item, afterRow + reactions.height, width, kMessageLayoutPadH);
@@ -161,25 +158,5 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 	}
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
-	TGMessageLayoutStampGeometry stamp = TGMessageLayoutPlaceStampBesideBox(
-		item, context, computed.row.bubble, outgoing);
-	if (stamp.showsStamp) {
-		computed.row.platePlate = stamp.platePlate;
-		computed.row.plateTime = stamp.plateTime;
-		if (stamp.showsViews) {
-			computed.row.plateViews = stamp.plateViews;
-			computed.row.plateEye = stamp.plateEye;
-			computed.parts |= TGMessageLayoutPartPlateViews;
-		}
-		if (stamp.showsTicks) {
-			computed.row.plateTicks = stamp.plateTicks;
-			computed.parts |= TGMessageLayoutPartPlateTicks;
-		}
-	}
-	if (stamp.showsForwardJump) {
-		computed.row.forwardJump = stamp.forwardJump;
-		computed.parts |= TGMessageLayoutPartForwardJump;
-	}
-
-	return computed;
+	return TGMessageLayoutWithBesideStamp(computed, item, context, computed.row.bubble, outgoing);
 }

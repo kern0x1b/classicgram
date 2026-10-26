@@ -56,33 +56,10 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	CGFloat contentBottom = senderH + glyph.height;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, contentBottom, boxW, 0, outgoing, YES);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + glyphX, senderH, glyph.width,
 		TGMessageLayoutBareStampBoxHeight(item, glyph.height, YES));
-	TGMessageLayoutStampGeometry stamp = TGMessageLayoutPlaceStampBesideBox(
-		item, context, stampBox, outgoing);
-	if (stamp.showsStamp) {
-		computed.row.platePlate = stamp.platePlate;
-		computed.row.plateTime = stamp.plateTime;
-		if (stamp.showsViews) {
-			computed.row.plateViews = stamp.plateViews;
-			computed.row.plateEye = stamp.plateEye;
-			computed.parts |= TGMessageLayoutPartPlateViews;
-		}
-		if (stamp.showsTicks) {
-			computed.row.plateTicks = stamp.plateTicks;
-			computed.parts |= TGMessageLayoutPartPlateTicks;
-		}
-	}
-	if (stamp.showsForwardJump) {
-		computed.row.forwardJump = stamp.forwardJump;
-		computed.parts |= TGMessageLayoutPartForwardJump;
-	}
-
-	return computed;
+	return TGMessageLayoutWithBesideStamp(computed, item, context, stampBox, outgoing);
 }

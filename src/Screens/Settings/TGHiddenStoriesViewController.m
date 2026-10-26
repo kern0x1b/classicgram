@@ -86,10 +86,7 @@
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	CGFloat measured = [theme groupedCommentHeightForText:caption width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(caption, measured);
+	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {

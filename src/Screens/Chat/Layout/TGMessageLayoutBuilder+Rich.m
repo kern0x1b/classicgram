@@ -36,10 +36,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 	computed.sitsOnWallpaper = NO;
 	computed.bubble.preview = CGRectMake(kMessageLayoutPadH, top, contentWidth,
 		ceil(contentSize.height));
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	BOOL tall = bubbleH >= 48.0f;
 	if (TGMessageLayoutBubbleArtworkExists(tall, outgoing)) {
@@ -72,25 +69,5 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 	}
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
-	TGMessageLayoutStampGeometry stamp = TGMessageLayoutPlaceStampBesideBox(
-		item, context, computed.row.bubble, outgoing);
-	if (stamp.showsStamp) {
-		computed.row.platePlate = stamp.platePlate;
-		computed.row.plateTime = stamp.plateTime;
-		if (stamp.showsViews) {
-			computed.row.plateViews = stamp.plateViews;
-			computed.row.plateEye = stamp.plateEye;
-			computed.parts |= TGMessageLayoutPartPlateViews;
-		}
-		if (stamp.showsTicks) {
-			computed.row.plateTicks = stamp.plateTicks;
-			computed.parts |= TGMessageLayoutPartPlateTicks;
-		}
-	}
-	if (stamp.showsForwardJump) {
-		computed.row.forwardJump = stamp.forwardJump;
-		computed.parts |= TGMessageLayoutPartForwardJump;
-	}
-
-	return computed;
+	return TGMessageLayoutWithBesideStamp(computed, item, context, computed.row.bubble, outgoing);
 }
