@@ -1,20 +1,19 @@
-#import "TGListBackground.h"
 #import "TGUpgradedGiftInfoViewController.h"
+#import "TGUpgradedGiftInfoScreen.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+UpgradedGifts.h"
-#import "TGTheme.h"
-#import "TGWebViewController.h"
 #import "TGFlattenPayments.h"
+#import "TGTableRow.h"
 
 static NSString *const kTGGiftValueRowKind = @"value";
 
-@interface TGUpgradedGiftInfoViewController ()
+@interface TGUpgradedGiftInfoViewController () <TGUpgradedGiftInfoScreenSource>
+@property (nonatomic, copy) NSString *requestedTitle;
+@property (nonatomic, copy) NSArray *infoPairs;
+@property (nonatomic, copy) NSArray *valuePairs;
 @property (nonatomic, copy) NSString *giftName;
-@property (nonatomic, copy) NSString *screenTitle;
-@property (nonatomic, copy) NSArray *rows;
-@property (nonatomic, copy) NSArray *valueRows;
 @property (nonatomic, copy) NSString *fragmentUrl;
 @property (nonatomic, assign) NSInteger pendingRequests;
 @property (nonatomic, copy) NSDictionary *giftInfo;
@@ -24,28 +23,25 @@ static NSString *const kTGGiftValueRowKind = @"value";
 @implementation TGUpgradedGiftInfoViewController
 
 - (instancetype)initWithGiftName:(NSString *)name title:(NSString *)title {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGUpgradedGiftInfoViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGUpgradedGiftInfoScreenBuild(source); } style:TGUpgradedGiftInfoScreenStyle()];
 	if (self) {
+		source = self;
 		_giftName = [name copy];
-		_screenTitle = [title copy];
-		_rows = @[];
+		_requestedTitle = [title copy];
+		_infoPairs = @[];
+		_valuePairs = @[];
 	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.screenTitle.length ? self.screenTitle : TGStr_Gift_View_Title();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
 	[self load];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (NSString *)giftScreenTitle {
+	return self.requestedTitle.length ? self.requestedTitle : TGStr_Gift_View_Title();
 }
 
 - (NSString *)formattedAmount:(long long)amount currency:(NSString *)currency {
@@ -96,9 +92,9 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	self.fragmentUrl = nil;
 
 	if (!self.giftInfo && !self.valueInfo) {
-		self.rows = rows;
-		self.valueRows = valueRows;
-		[self.tableView reloadData];
+		self.infoPairs = rows;
+		self.valuePairs = valueRows;
+		[self refreshScreen];
 		return;
 	}
 
@@ -177,50 +173,38 @@ static NSString *const kTGGiftValueRowKind = @"value";
 			TGGiftValueInfoFragmentRowKind ]];
 	}
 
-	self.rows = rows;
-	self.valueRows = valueRows;
-	[self.tableView reloadData];
+	self.infoPairs = rows;
+	self.valuePairs = valueRows;
+	[self refreshScreen];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
+- (NSArray *)giftRows {
+	BOOL hasValueRows = self.valuePairs.count > 0;
+	NSMutableArray *result = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSArray *pair in self.infoPairs) {
+		NSString *identifier = [NSString stringWithFormat:@"gift_%ld", (long)index];
+		index++;
+		NSString *title = pair.firstObject ?: @"";
+		NSString *detail = pair.count > 1 ? pair[1] : @"";
+		BOOL isValueRow = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind];
+		if (isValueRow && hasValueRows) {
+			__weak typeof(self) weakSelf = self;
+			[result addObject:[TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:^{
+				TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
+				if (strongSelf)
+					[strongSelf openValueInfo];
+			}]];
+			continue;
+		}
+		[result addObject:[TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO]];
+	}
+	return result;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.rows.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"row"];
-	[[TGTheme shared] styleCell:cell];
-
-	NSArray *pair = (NSUInteger)indexPath.row < self.rows.count ? self.rows[(NSUInteger)indexPath.row] : nil;
-	BOOL isValueRow = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind];
-
-	cell.textLabel.text = pair.firstObject ?: @"";
-	cell.detailTextLabel.text = pair.count > 1 ? pair[1] : @"";
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.textColor = [[TGTheme shared] groupedInfoColour];
-	cell.selectionStyle = isValueRow ? UITableViewCellSelectionStyleDefault
-									 : UITableViewCellSelectionStyleNone;
-	cell.accessoryType = isValueRow && self.valueRows.count
-		? UITableViewCellAccessoryDisclosureIndicator
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSArray *pair = (NSUInteger)indexPath.row < self.rows.count ? self.rows[(NSUInteger)indexPath.row] : nil;
-	BOOL isValueRow = pair.count > 2 && [pair[2] isEqualToString:kTGGiftValueRowKind];
-	if (!isValueRow || !self.valueRows.count)
-		return;
+- (void)openValueInfo {
 	TGGiftValueInfoViewController *info = [[TGGiftValueInfoViewController alloc]
-		initWithRows:self.valueRows fragmentUrl:self.fragmentUrl];
+		initWithRows:self.valuePairs fragmentUrl:self.fragmentUrl];
 	[self.navigationController pushViewController:info animated:YES];
 }
 
