@@ -1,8 +1,8 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
 extern NSString *const TGGiftValueInfoFragmentRowKind;
 
-@interface TGGiftValueInfoViewController : UITableViewController
+@interface TGGiftValueInfoViewController : TGTableScreenController
 
 - (instancetype)initWithRows:(NSArray *)rows fragmentUrl:(NSString *)fragmentUrl;
 
