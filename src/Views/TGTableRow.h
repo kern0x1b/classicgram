@@ -56,6 +56,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) TGTableTextStyle detailStyle;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
+@property (nonatomic, assign) BOOL checked;
 @property (nonatomic, copy) NSString *textValue;
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic, assign) BOOL numericText;
@@ -122,6 +123,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							  numeric:(BOOL)numeric
 							   secure:(BOOL)secure
 							  changed:(void (^)(NSString *text))changed;
+
+- (instancetype)checkedWhen:(BOOL)checked;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

@@ -227,11 +227,14 @@ end
 
 local function row_expression(row)
     local expression = factory_expression(row)
-    if row.styled == nil then
-        return expression
+    if row.styled ~= nil then
+        expression = string.format("[%s styledWithTitleStyle:TGTableTextStyle%s detailStyle:TGTableTextStyle%s detailLines:%d disclosed:%s]",
+            expression, row.styled.title, row.styled.detail, row.styled.lines, row.styled.disclosed and "YES" or "NO")
     end
-    return string.format("[%s styledWithTitleStyle:TGTableTextStyle%s detailStyle:TGTableTextStyle%s detailLines:%d disclosed:%s]",
-        expression, row.styled.title, row.styled.detail, row.styled.lines, row.styled.disclosed and "YES" or "NO")
+    if row.checked ~= nil then
+        expression = string.format("[%s checkedWhen:%s]", expression, getter(row.checked))
+    end
+    return expression
 end
 
 local function add(lines, line)

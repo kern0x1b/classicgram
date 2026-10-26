@@ -827,6 +827,19 @@ refuses("editable is true or false", "device", (function ()
     source.editable = "yes"
     return source
 end)(), {"editable must be true or false, got 'yes'"})
+local checked_row = accepts("a value row shows a checkmark when its getter says so", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying"}))
+if checked_row then
+    check(string.find(emit.implementation(checked_row),
+        '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] checkedWhen:[source isNotifying]]',
+        1, true) ~= nil, "a checked row is marked from its getter when the screen is built")
+end
+refuses("a switch row takes no checkmark", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", checked = "isNotifying"}),
+    {"row 'notify'", "unknown field 'checked'"})
+refuses("a checkmark names a BOOL getter", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying:"}),
+    {"row 'model'", "checked must name a BOOL getter of the data source"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

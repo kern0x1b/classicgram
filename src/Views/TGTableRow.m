@@ -119,6 +119,11 @@
 	return row;
 }
 
+- (instancetype)checkedWhen:(BOOL)checked {
+	self.checked = checked;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines

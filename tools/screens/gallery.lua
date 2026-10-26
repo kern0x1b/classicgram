@@ -144,6 +144,7 @@ local function description(lib)
             title_style = "regular15", detail_style = "regular12"},
         {id = "gallery_text", kind = "text", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
             changed = "gallerySetText:", placeholder = SAMPLE_TEXT},
+        {id = "gallery_checked", kind = "value", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value, checked = SAMPLE_GETTER.on},
         {id = "gallery_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
             avatar = {source = "galleryUserId"}, action = "galleryPickSubtitle"},
         {id = "gallery_image", kind = "image", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},

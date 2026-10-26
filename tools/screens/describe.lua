@@ -1,16 +1,16 @@
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text"}
 
 local KIND_FIELDS = {
-    value = {value = true, copy = true},
+    value = {value = true, copy = true, checked = true},
     disclosure = {action = true, value = true},
     switch = {on = true, action = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
-    link = {action = true, tone = true},
+    link = {action = true, tone = true, checked = true},
     choice = {choice = true},
-    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
-    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
-    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
+    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
+    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
+    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
     text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true},
 }
 
@@ -739,6 +739,10 @@ local function validate_row(screen_name, row, english, state)
             model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
                 "a BOOL getter of the data source"), "bool")
         end
+    end
+    if row.checked ~= nil then
+        model.checked = register(state.registry, context, selector(context, "checked", row.checked, GETTER,
+            "a BOOL getter of the data source"), "bool")
     end
     return model
 end
