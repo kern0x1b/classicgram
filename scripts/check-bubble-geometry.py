@@ -3,7 +3,12 @@ import os
 import subprocess
 import collections
 import sys
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    print("check-bubble-geometry: skipped, the Pillow package (PIL) is not installed for this python3, "
+          "so no bubble was measured; this is an environment gap listed in scripts/README.md")
+    sys.exit(0)
 
 WALL_TOLERANCE = 10
 FLOOD_TOLERANCE = 30
