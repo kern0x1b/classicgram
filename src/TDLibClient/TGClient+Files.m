@@ -6,17 +6,10 @@
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
 NSString *const TGFileTypeDocument = @"fileTypeDocument";
-NSString *const TGFileTypeSticker = @"fileTypeSticker";
 NSString *const TGFileTypeAudio = @"fileTypeAudio";
-NSString *const TGFileTypeVoiceNote = @"fileTypeVoiceNote";
 NSString *const TGFileTypeAnimation = @"fileTypeAnimation";
-NSString *const TGFileTypeThumbnail = @"fileTypeThumbnail";
 
-NSString *const TGNetworkTypeWiFi = @"networkTypeWiFi";
-NSString *const TGNetworkTypeMobile = @"networkTypeMobile";
-NSString *const TGNetworkTypeMobileRoaming = @"networkTypeMobileRoaming";
 NSString *const TGNetworkTypeOther = @"networkTypeOther";
-NSString *const TGNetworkTypeNone = @"networkTypeNone";
 
 static NSArray *TGFilesArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;

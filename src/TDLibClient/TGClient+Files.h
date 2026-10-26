@@ -6,17 +6,10 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const TGFileTypePhoto;
 extern NSString *const TGFileTypeVideo;
 extern NSString *const TGFileTypeDocument;
-extern NSString *const TGFileTypeSticker;
 extern NSString *const TGFileTypeAudio;
-extern NSString *const TGFileTypeVoiceNote;
 extern NSString *const TGFileTypeAnimation;
-extern NSString *const TGFileTypeThumbnail;
 
-extern NSString *const TGNetworkTypeWiFi;
-extern NSString *const TGNetworkTypeMobile;
-extern NSString *const TGNetworkTypeMobileRoaming;
 extern NSString *const TGNetworkTypeOther;
-extern NSString *const TGNetworkTypeNone;
 
 @interface TGClient (Files)
 
