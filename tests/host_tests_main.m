@@ -119,6 +119,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "td_models/tg_td_models_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
+#import "translation_answer/tg_translation_answer_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
 #import "plain_emoji_text/tg_plain_emoji_text_tests.h"
@@ -1386,6 +1387,34 @@ int main(void) {
 				TGTypedAnswerTestTypedSendDecodesThroughTheRawSend},
 			{"typed_answer_nil_completion_only_sends",
 				TGTypedAnswerTestNilCompletionOnlySends},
+			{"translation_answer_translate_text_matches_old_parser_for_every_entity_kind",
+				TGTranslationAnswerTestTranslateTextMatchesTheOldParserForEveryEntityKind},
+			{"translation_answer_translate_text_error_matches_old_parser",
+				TGTranslationAnswerTestTranslateTextErrorMatchesTheOldParser},
+			{"translation_answer_translate_text_error_without_message_matches_old_parser",
+				TGTranslationAnswerTestTranslateTextErrorWithoutMessageMatchesTheOldParser},
+			{"translation_answer_translate_text_empty_error_message_is_the_documented_difference",
+				TGTranslationAnswerTestTranslateTextEmptyErrorMessageIsTheDocumentedDifference},
+			{"translation_answer_translate_text_mismatched_answer_is_the_documented_difference",
+				TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumentedDifference},
+			{"translation_answer_language_packs_match_old_parser_with_remote_packs",
+				TGTranslationAnswerTestLanguagePacksMatchTheOldParserWhenRemoteHasPacks},
+			{"translation_answer_language_packs_match_old_parser_with_only_local_packs",
+				TGTranslationAnswerTestLanguagePacksMatchTheOldParserWhenOnlyLocalHasPacks},
+			{"translation_answer_language_packs_fail_when_both_requests_fail",
+				TGTranslationAnswerTestLanguagePacksFailedWhenBothRequestsFail},
+			{"translation_answer_language_packs_empty_without_failure_when_neither_has_packs",
+				TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeitherHasPacks},
+			{"translation_answer_language_packs_mismatched_remote_is_the_documented_difference",
+				TGTranslationAnswerTestLanguagePacksMismatchedRemoteIsTheDocumentedDifference},
+			{"translation_answer_packs_drop_entries_without_an_id",
+				TGTranslationAnswerTestPacksDropEntriesWithoutAnId},
+			{"translation_answer_packs_of_an_absent_target_are_empty",
+				TGTranslationAnswerTestPacksOfAnAbsentTargetAreEmpty},
+			{"translation_answer_transcript_matches_old_parser_for_every_result",
+				TGTranslationAnswerTestTranscriptMatchesTheOldParserForEveryResult},
+			{"translation_answer_transcript_is_nil_without_a_speech_result",
+				TGTranslationAnswerTestTranscriptIsNilWithoutASpeechResult},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",

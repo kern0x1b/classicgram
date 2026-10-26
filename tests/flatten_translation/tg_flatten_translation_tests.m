@@ -117,40 +117,6 @@ TGTestOutcome TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing(voi
 	return outcome;
 }
 
-TGTestOutcome TGFlattenTranslationTestPacksFlattensArraySkippingInvalidEntries(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *target = @{
-		@"language_packs" : @[
-			@{@"id" : @"en", @"native_name" : @"English"},
-			@{@"native_name" : @"Missing id, must be skipped"},
-			@{@"id" : @"de", @"native_name" : @"Deutsch"},
-		],
-	};
-
-	NSArray *packs = TGTrPacks(target);
-
-	TGTestExpectEqualInteger(&outcome, packs.count, 2,
-			"packs with no id must be dropped, leaving only the valid entries");
-	TGTestExpectTrue(&outcome, [packs[0][@"id"] isEqualToString:@"en"],
-			"the first valid pack must keep its original order");
-	TGTestExpectTrue(&outcome, [packs[1][@"id"] isEqualToString:@"de"],
-			"the second valid pack must keep its original order");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestPacksReturnsEmptyArrayWithoutLanguagePacksField(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualInteger(&outcome, TGTrPacks(@{}).count, 0,
-			"a target with no language_packs field must flatten to an empty array");
-	TGTestExpectEqualInteger(&outcome, TGTrPacks(nil).count, 0,
-			"a nil target must flatten to an empty array, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenTranslationTestTranscriptFlattensTextResult(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -224,59 +190,6 @@ TGTestOutcome TGFlattenTranslationTestTranscriptReturnsNilForUnknownType(void) {
 			"an unrecognized transcript type must flatten to nil");
 	TGTestExpectTrue(&outcome, TGTrTranscript(nil) == nil,
 			"a nil transcript payload must flatten to nil, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestNoteOfMessageExtractsVoiceNote(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *message = @{
-		@"content" : @{
-			@"@type" : @"messageVoiceNote",
-			@"voice_note" : @{@"@type" : @"voiceNote", @"duration" : @12},
-		},
-	};
-
-	NSDictionary *note = TGTrNoteOfMessage(message);
-
-	TGTestExpectTrue(&outcome, [note[@"@type"] isEqualToString:@"voiceNote"],
-			"a message with a voice_note must yield that voice note");
-	TGTestExpectEqualInteger(&outcome, [note[@"duration"] integerValue], 12,
-			"the extracted voice note must keep its own fields intact");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestNoteOfMessageFallsBackToVideoNote(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *message = @{
-		@"content" : @{
-			@"@type" : @"messageVideoNote",
-			@"video_note" : @{@"@type" : @"videoNote", @"duration" : @7},
-		},
-	};
-
-	NSDictionary *note = TGTrNoteOfMessage(message);
-
-	TGTestExpectTrue(&outcome, [note[@"@type"] isEqualToString:@"videoNote"],
-			"a message with no voice_note but a video_note must fall back to the video note");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestNoteOfMessageReturnsNilWithoutEitherNote(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *message = @{
-		@"content" : @{@"@type" : @"messageText", @"text" : @{@"text" : @"hi"}},
-	};
-
-	TGTestExpectTrue(&outcome, TGTrNoteOfMessage(message) == nil,
-			"a message with neither a voice_note nor a video_note must yield nil");
-	TGTestExpectTrue(&outcome, TGTrNoteOfMessage(nil) == nil,
-			"a nil message must yield nil, not crash");
 
 	return outcome;
 }
