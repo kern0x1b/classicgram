@@ -1,5 +1,4 @@
 paidReactorsFromMessage
-propertiesOfPollOption
 removeNotification
 savedMessagesSparsePositionsForTopic
 savedMessagesTopic
