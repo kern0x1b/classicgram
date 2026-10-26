@@ -301,6 +301,9 @@ function implementation(model)
     if model.reveals_checked then
         add(lines, "\tscreen.revealsChecked = YES;")
     end
+    if model.intro then
+        add(lines, "\tscreen.intro = " .. text(model.intro) .. ";")
+    end
     if model.search_changed then
         if model.search_placeholder then
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")

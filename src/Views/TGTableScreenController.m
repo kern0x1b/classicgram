@@ -87,7 +87,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)updateBarItems {
-	[self updateSearchBar];
+	[self updateTableHeader];
 	if (self.screen.leftBarAction)
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
 			target:self
@@ -100,10 +100,11 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
 }
 
-- (void)updateSearchBar {
+- (void)updateTableHeader {
 	if (!self.screen.searchChanged) {
 		self.searchBar = nil;
-		self.tableView.tableHeaderView = nil;
+		self.tableView.tableHeaderView = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro
+			width:self.tableView.bounds.size.width];
 		return;
 	}
 	if (!self.searchBar) {

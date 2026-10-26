@@ -25,7 +25,7 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true}
+    left = true, right = true, search = true, reveal_checked = true, intro = true}
 local BAR_FIELDS = {title = true, action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -995,6 +995,12 @@ function screen(name, source, english, presets)
         model.search_changed = register(registry, context .. " search", selector(context .. " search", "changed",
             source.search.changed, SETTER, "a setter taking one text, ending in a colon like setQuery:"), "text_setter")
         model.search_placeholder = optional_text(context .. " search placeholder", source.search.placeholder, english, registry)
+    end
+    if source.intro ~= nil then
+        if source.search ~= nil then
+            raise(context .. ": an intro and a search both take the table header, give intro or search, not both")
+        end
+        model.intro = localized(context .. " intro", source.intro, english, registry)
     end
     model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
     model.bar_right = bar_item_of(context .. " right", source.right, english, registry)

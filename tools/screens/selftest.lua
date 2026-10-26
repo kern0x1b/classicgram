@@ -946,6 +946,26 @@ refuses("a search names a setter taking the text", "device", (function ()
     source.search = {changed = "setQuery"}
     return source
 end)(), {"changed must name a setter taking one text"})
+local introduced = accepts("a screen shows an intro above its sections", "device", (function ()
+    local source = base()
+    source.intro = {key = "Device.Model"}
+    return source
+end)())
+if introduced then
+    check(string.find(emit.implementation(introduced), "screen.intro = TGStr_Device_Model();", 1, true) ~= nil,
+        "an intro takes its localized text")
+end
+refuses("an intro and a search both take the table header", "device", (function ()
+    local source = base()
+    source.intro = {key = "Device.Model"}
+    source.search = {changed = "setQuery:"}
+    return source
+end)(), {"an intro and a search both take the table header"})
+refuses("an intro is a localized text", "device", (function ()
+    local source = base()
+    source.intro = "Model"
+    return source
+end)(), {"intro: a localized text must be a table with a key"})
 local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
     local source = base()
     source.left = {title = {key = "Device.Model"}, action = "forget"}

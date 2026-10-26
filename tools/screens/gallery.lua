@@ -168,7 +168,7 @@ local function description(lib)
         copied = SAMPLE_TEXT,
         editable = true,
         left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped"},
-        search = {placeholder = SAMPLE_TEXT, changed = "gallerySetQuery:"},
+        intro = SAMPLE_TEXT,
         reveal_checked = true,
         sections = sections,
     }
