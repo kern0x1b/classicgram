@@ -15,6 +15,7 @@
 	row.kind = kind;
 	row.title = title;
 	row.enabled = YES;
+	row.detailLines = 1;
 	return row;
 }
 
@@ -116,6 +117,17 @@
 	row.avatarUserId = userId;
 	row.action = action;
 	return row;
+}
+
+- (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
+						 detailStyle:(TGTableTextStyle)detailStyle
+						 detailLines:(NSInteger)detailLines
+						   disclosed:(BOOL)disclosed {
+	self.titleStyle = titleStyle;
+	self.detailStyle = detailStyle;
+	self.detailLines = detailLines;
+	self.disclosed = disclosed;
+	return self;
 }
 
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier

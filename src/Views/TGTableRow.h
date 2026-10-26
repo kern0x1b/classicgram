@@ -24,6 +24,14 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowToneDestructive
 };
 
+typedef NS_ENUM(NSInteger, TGTableTextStyle) {
+	TGTableTextStyleDefault,
+	TGTableTextStyleSystem,
+	TGTableTextStyleBold17,
+	TGTableTextStyleRegular15,
+	TGTableTextStyleRegular12
+};
+
 @interface TGTableRow : NSObject
 
 @property (nonatomic, copy, readonly) NSString *identifier;
@@ -42,6 +50,10 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 @property (nonatomic, copy) void (^choose)(NSInteger value);
 @property (nonatomic, assign) int64_t avatarUserId;
 @property (nonatomic, strong) UIImage *image;
+@property (nonatomic, assign) TGTableTextStyle titleStyle;
+@property (nonatomic, assign) TGTableTextStyle detailStyle;
+@property (nonatomic, assign) NSInteger detailLines;
+@property (nonatomic, assign) BOOL disclosed;
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -95,5 +107,10 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled
 									  action:(dispatch_block_t)action;
+
+- (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
+						 detailStyle:(TGTableTextStyle)detailStyle
+						 detailLines:(NSInteger)detailLines
+						   disclosed:(BOOL)disclosed;
 
 @end

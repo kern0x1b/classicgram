@@ -2,6 +2,7 @@
 #import "TGGroupedMetrics.h"
 
 static const NSTimeInterval kTGTableScreenCopiedInterval = 1.2;
+static const CGFloat kTGTableScreenExtraDetailLineHeight = 12;
 
 static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
@@ -18,6 +19,12 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.enabled == second.enabled
 		&& first.on == second.on
 		&& first.copyable == second.copyable
+		&& first.titleStyle == second.titleStyle
+		&& first.detailStyle == second.detailStyle
+		&& first.detailLines == second.detailLines
+		&& first.disclosed == second.disclosed
+		&& first.avatarUserId == second.avatarUserId
+		&& (first.image == second.image)
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
 		&& (first.choose != nil) == (second.choose != nil)
@@ -39,6 +46,10 @@ BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind) {
 
 CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat rowHeight) {
 	return TGTableRowIsPlate(kind) ? plateHeight : rowHeight;
+}
+
+CGFloat TGTableScreenDetailRowHeight(CGFloat rowHeight, NSInteger detailLines) {
+	return detailLines > 1 ? rowHeight + kTGTableScreenExtraDetailLineHeight * (detailLines - 1) : rowHeight;
 }
 
 CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight) {

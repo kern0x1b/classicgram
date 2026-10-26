@@ -39,12 +39,12 @@
 - (NSArray *)messageRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	for (NSDictionary *message in self.messages) {
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:[TGScheduledMessagesDataSource identifierForMessage:message]
+		[rows addObject:[[TGTableRow subtitleRowWithIdentifier:[TGScheduledMessagesDataSource identifierForMessage:message]
 			title:[self stampForMessage:message]
 			subtitle:[self previewForMessage:message]
 			action:^{
 				self.onSelect(message);
-			}]];
+			}] styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleSystem detailLines:2 disclosed:YES]];
 	}
 	return rows;
 }

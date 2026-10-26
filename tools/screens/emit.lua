@@ -164,7 +164,7 @@ local function options_expression(options)
     return "@[" .. table.concat(values, ", ") .. "]"
 end
 
-local function row_expression(row)
+local function factory_expression(row)
     local id = objc_string(row.id)
     local title = sentence(row.title)
     if row.kind == "choice" then
@@ -206,6 +206,15 @@ local function row_expression(row)
     local factory = row.kind == "destructive" and "destructiveRowWithIdentifier" or "actionRowWithIdentifier"
     return string.format("[TGTableRow %s:%s title:%s enabled:%s action:%s]",
         factory, id, title, enabled, block(row))
+end
+
+local function row_expression(row)
+    local expression = factory_expression(row)
+    if row.styled == nil then
+        return expression
+    end
+    return string.format("[%s styledWithTitleStyle:TGTableTextStyle%s detailStyle:TGTableTextStyle%s detailLines:%d disclosed:%s]",
+        expression, row.styled.title, row.styled.detail, row.styled.lines, row.styled.disclosed and "YES" or "NO")
 end
 
 local function add(lines, line)

@@ -48,6 +48,7 @@
 		TGTableRow *empty = [TGTableRow subtitleRowWithIdentifier:@"recent.empty"
 			title:TGStr_Conversation_EmptyPlaceholder() subtitle:nil action:nil];
 		empty.tone = TGTableRowToneMuted;
+		[empty styledWithTitleStyle:TGTableTextStyleRegular15 detailStyle:TGTableTextStyleRegular12 detailLines:1 disclosed:NO];
 		return @[ empty ];
 	}
 	NSMutableArray *rows = [NSMutableArray array];
@@ -57,8 +58,8 @@
 		NSString *when = TGTopicDate(TGTopicDouble(message, @"date"));
 		NSString *detail = TGTopicFlag(message, @"outgoing") ? TGStr_Topics_Info_YouAtDateFormat(when) : when;
 		NSString *identifier = [NSString stringWithFormat:@"recent.%lu", (unsigned long)index];
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
-			title:text.length ? text : TGStr_Message_File() subtitle:detail action:nil]];
+		[rows addObject:[[TGTableRow subtitleRowWithIdentifier:identifier
+			title:text.length ? text : TGStr_Message_File() subtitle:detail action:nil] styledWithTitleStyle:TGTableTextStyleRegular15 detailStyle:TGTableTextStyleRegular12 detailLines:1 disclosed:NO]];
 	}
 	return rows;
 }

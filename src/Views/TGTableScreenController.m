@@ -30,6 +30,18 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	return (UITableViewCell *)view;
 }
 
+static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
+	if (style == TGTableTextStyleSystem)
+		return nil;
+	if (style == TGTableTextStyleBold17)
+		return [UIFont boldSystemFontOfSize:17];
+	if (style == TGTableTextStyleRegular15)
+		return [UIFont systemFontOfSize:15];
+	if (style == TGTableTextStyleRegular12)
+		return [UIFont systemFontOfSize:12];
+	return kindDefault;
+}
+
 @implementation TGTableScreenController
 
 - (instancetype)initWithBuilder:(TGTableScreenBuilder)builder {
@@ -241,23 +253,27 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.kind == TGTableRowKindAvatar)
-		return kContactRowHeight;
+		return TGTableScreenDetailRowHeight(kContactRowHeight, row.detailLines);
 	CGFloat height = TGTableScreenRowHeight(row.kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
-	return height == TGTableFidelityUIKit ? tableView.rowHeight : height;
+	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
 	BOOL avatared = row.kind == TGTableRowKindAvatar;
-	BOOL subtitled = row.kind == TGTableRowKindSubtitle || avatared;
-	NSString *reuse = avatared ? @"avatar" : subtitled ? @"subtitle" : @"row";
+	BOOL subtitled = row.kind == TGTableRowKindSubtitle || row.kind == TGTableRowKindImage || avatared;
+	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
 		cell = [[UITableViewCell alloc] initWithStyle:subtitled ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1
 									  reuseIdentifier:reuse];
 		if (subtitled) {
-			cell.textLabel.font = avatared ? [UIFont systemFontOfSize:17] : [UIFont boldSystemFontOfSize:16];
-			cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
+			UIFont *titleFont = TGTableTextFont(row.titleStyle, avatared ? [UIFont systemFontOfSize:17] : [UIFont boldSystemFontOfSize:16]);
+			if (titleFont)
+				cell.textLabel.font = titleFont;
+			UIFont *detailFont = TGTableTextFont(row.detailStyle, [UIFont systemFontOfSize:13]);
+			if (detailFont)
+				cell.detailTextLabel.font = detailFont;
 		}
 	}
 	[TGIcons removeActionButtonFromCell:cell];
@@ -273,6 +289,8 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.detailTextLabel.text = [self detailForRow:row];
+	if (subtitled)
+		cell.detailTextLabel.numberOfLines = row.detailLines;
 	cell.textLabel.textColor = [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = subtitled ? [[TGTheme shared] secondaryTextColour] : [self detailColourForTone:row.tone];
 	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
@@ -280,7 +298,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
 		? UITableViewCellSelectionStyleNone
 		: UITableViewCellSelectionStyleBlue;
-	cell.accessoryType = TGTableRowHasDisclosure(row.kind) ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
+	cell.accessoryType = TGTableRowHasDisclosure(row.kind) || row.disclosed ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
 	cell.imageView.image = row.kind == TGTableRowKindImage ? row.image : nil;
 	if (avatared) {

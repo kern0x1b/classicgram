@@ -14,6 +14,7 @@ BOOL TGTableRowIsPlate(TGTableRowKind kind);
 BOOL TGTableRowHasDisclosure(TGTableRowKind kind);
 BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind);
 CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat rowHeight);
+CGFloat TGTableScreenDetailRowHeight(CGFloat rowHeight, NSInteger detailLines);
 CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight);
 CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight, CGFloat untitledHeight);
 NSIndexPath *TGTableScreenIndexPathForIdentifier(TGTableScreen *screen, NSString *identifier);

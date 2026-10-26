@@ -8,10 +8,13 @@ local KIND_FIELDS = {
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true},
     choice = {choice = true},
-    subtitle = {subtitle = true, action = true},
-    avatar = {avatar = true, subtitle = true, action = true},
-    image = {image = true, subtitle = true, action = true},
+    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
+    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
+    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
 }
+
+local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
+local MAX_DETAIL_LINES = 3
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
@@ -530,6 +533,39 @@ local function choice_of(context, value, english, registry)
     return choice
 end
 
+local function text_style_of(context, field, value)
+    if value == nil then
+        return "Default"
+    end
+    if type(value) ~= "string" or TEXT_STYLES[value] == nil then
+        raise(string.format("%s: %s must be default, system, bold17, regular15 or regular12, got '%s'", context, field, tostring(value)))
+    end
+    return TEXT_STYLES[value]
+end
+
+local function styled_of(context, row)
+    if row.title_style == nil and row.detail_style == nil and row.detail_lines == nil and row.disclosure == nil then
+        return nil
+    end
+    local lines = 1
+    if row.detail_lines ~= nil then
+        if type(row.detail_lines) ~= "number" or row.detail_lines ~= math.floor(row.detail_lines)
+            or row.detail_lines < 1 or row.detail_lines > MAX_DETAIL_LINES then
+            raise(string.format("%s: detail_lines must be a whole number from 1 to %d, got '%s'", context, MAX_DETAIL_LINES, tostring(row.detail_lines)))
+        end
+        lines = row.detail_lines
+    end
+    if row.disclosure ~= nil and type(row.disclosure) ~= "boolean" then
+        raise(context .. ": disclosure must be true or false")
+    end
+    return {
+        title = text_style_of(context, "title_style", row.title_style),
+        detail = text_style_of(context, "detail_style", row.detail_style),
+        lines = lines,
+        disclosed = row.disclosure == true,
+    }
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -640,6 +676,7 @@ local function validate_row(screen_name, row, english, state)
         model.avatar = register(state.registry, context, selector(context, "avatar", row.avatar.source, GETTER,
             "a method of the data source"), "user_id")
         model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
+        model.styled = styled_of(context, row)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
         end
@@ -651,6 +688,7 @@ local function validate_row(screen_name, row, english, state)
         model.image = register(state.registry, context, selector(context, "image", row.image.source, GETTER,
             "a method of the data source"), "image")
         model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
+        model.styled = styled_of(context, row)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
         end
@@ -659,6 +697,7 @@ local function validate_row(screen_name, row, english, state)
             raise(context .. ": a subtitle row needs a subtitle, a localized text or {source = \"getter\"}")
         end
         model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
+        model.styled = styled_of(context, row)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
         end

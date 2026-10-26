@@ -645,6 +645,30 @@ refuses("an image is a source table", "device", with_row({id = "logo", kind = "i
     image = "logoImage"}), {"an image row needs image = {source"})
 refuses("an image row takes no avatar", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"},
     image = {source = "logoImage"}, avatar = {source = "userId"}}), {"unknown field 'avatar'"})
+local styled_subtitle = accepts("a subtitle row sets its text styles, detail lines and disclosure", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}, title_style = "bold17", detail_style = "system",
+    detail_lines = 2, disclosure = true}))
+if styled_subtitle then
+    check(string.find(emit.implementation(styled_subtitle),
+        '[[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() action:nil] styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleSystem detailLines:2 disclosed:YES]',
+        1, true) ~= nil, "a styled subtitle row is emitted with its title style, detail style, detail lines and disclosure")
+end
+local styled_avatar = accepts("an avatar row takes text styles", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "userId"}, title_style = "regular15",
+    detail_style = "regular12"}))
+if styled_avatar then
+    check(string.find(emit.implementation(styled_avatar),
+        "styledWithTitleStyle:TGTableTextStyleRegular15 detailStyle:TGTableTextStyleRegular12 detailLines:1 disclosed:NO]",
+        1, true) ~= nil, "a styled avatar row is emitted with its styles and the default single detail line")
+end
+refuses("a title style is one of the named tokens", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15 or regular12, got 'huge'"})
+refuses("detail lines are a whole number from one to three", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, detail_lines = 4}), {"detail_lines must be a whole number from 1 to 3, got '4'"})
+refuses("disclosure is true or false", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, disclosure = "yes"}), {"disclosure must be true or false"})
+refuses("an action row takes no disclosure", "device", with_row({id = "tier", kind = "action", title = {key = "Device.Tier"},
+    action = "openTier", disclosure = true}), {"unknown field 'disclosure'"})
 local function with_navigation(action)
     return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
 end
