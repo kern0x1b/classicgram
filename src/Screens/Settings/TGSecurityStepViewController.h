@@ -1,10 +1,10 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
 @class TGSecurityStepViewController;
 
 typedef void (^TGSecurityStepBlock)(TGSecurityStepViewController *step, NSString *text);
 
-@interface TGSecurityStepViewController : UITableViewController <UITextFieldDelegate>
+@interface TGSecurityStepViewController : TGTableScreenController
 @property (nonatomic, strong) NSString *stepTitle;
 @property (nonatomic, strong) NSString *stepCaption;
 @property (nonatomic, strong) NSString *footerText;
