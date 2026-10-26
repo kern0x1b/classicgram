@@ -1,17 +1,22 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+Translation.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGFlattenTranslation.h"
+#import "TGFlattenTranslationAnswer.h"
 #import "TGFlattenMessage.h"
 #import "TDAddCustomServerLanguagePack.h"
 #import "TDDeleteLanguagePack.h"
+#import "TDError.h"
 #import "TDFormattedText.h"
 #import "TDGetLanguagePackInfo.h"
 #import "TDGetLanguagePackStrings.h"
 #import "TDGetLocalizationTargetInfo.h"
 #import "TDGetMessage.h"
 #import "TDGetOption.h"
+#import "TDLocalizationTargetInfo.h"
+#import "TDMessage.h"
 #import "TDRateSpeechRecognition.h"
 #import "TDSynchronizeLanguagePack.h"
 #import "TDTextEntity.h"
@@ -82,15 +87,15 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 	TDTranslateText *request = [[TDTranslateText alloc] initWithText:formatted
 		toLanguageCode:languageCode.length ? languageCode : @"en"
 		tone:tone ?: @""];
-	[self sendFunction:request completion:^(NSDictionary *result) {
+	[self sendFunction:request typedCompletion:^(TDFormattedText *answer, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			completion(nil, nil, TGResultErrorMessage(result));
+		if (error) {
+			completion(nil, nil, TGFlattenTranslationErrorMessage(error));
 			return;
 		}
-		NSString *out = TGTrString(result[@"text"]);
-		NSArray *outEntities = TGFlattenEntities(result[@"entities"]);
+		NSString *out = answer.text;
+		NSArray *outEntities = TGFlattenTranslationEntities(answer.entities);
 		completion(out.length ? out : nil, outEntities, @"");
 	}];
 }
@@ -129,18 +134,18 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 
 	TDGetLocalizationTargetInfo *remoteRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:NO];
 	[self sendFunction:remoteRequest
-		completion:^(NSDictionary *target) {
-			NSArray *packs = TGTrPacks(target);
+		typedCompletion:^(TDLocalizationTargetInfo *target, TDError *error) {
+			NSArray *packs = TGFlattenTranslationPacks(target);
 			if (packs.count) {
 				answer(packs, NO);
 				return;
 			}
-			BOOL remoteFailed = TGResultIsError(target);
+			BOOL remoteFailed = error != nil;
 			TDGetLocalizationTargetInfo *localRequest = [[TDGetLocalizationTargetInfo alloc] initWithOnlyLocal:YES];
 			[weakSelf sendFunction:localRequest
-				completion:^(NSDictionary *local) {
-					NSArray *localPacks = TGTrPacks(local);
-					answer(localPacks, localPacks.count ? NO : remoteFailed || TGResultIsError(local));
+				typedCompletion:^(TDLocalizationTargetInfo *local, TDError *localError) {
+					NSArray *localPacks = TGFlattenTranslationPacks(local);
+					answer(localPacks, localPacks.count ? NO : remoteFailed || localError != nil);
 				}];
 		}];
 }
@@ -283,15 +288,14 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 						completion:(void (^)(NSDictionary *))completion {
 	TDGetMessage *request = [[TDGetMessage alloc] initWithChatId:chatId messageId:messageId];
 	[self sendFunction:request
-		completion:^(NSDictionary *message) {
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(message)) {
+			if (error) {
 				completion(nil);
 				return;
 			}
-			NSDictionary *note = TGTrNoteOfMessage(message);
-			completion(note ? TGTrTranscript(note[@"speech_recognition_result"]) : nil);
+			completion(TGFlattenTranslationTranscript(message));
 		}];
 }
 

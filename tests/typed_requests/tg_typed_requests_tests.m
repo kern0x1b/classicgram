@@ -236,13 +236,20 @@ static NSArray *TGTypedRequestsSentByLanguagePacks(void) {
 	return client.tgTestSentRequests;
 }
 
+static NSArray *TGTypedRequestsAwaitSent(TGClient *client, NSUInteger count) {
+	NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5.0];
+	while (client.tgTestSentRequests.count < count && [deadline timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.005]];
+	return client.tgTestSentRequests;
+}
+
 static NSArray *TGTypedRequestsSentByLanguagePacksAfterEmptyRemote(void) {
 	TGClient *client = TGTypedRequestsNewClient();
 	[client languagePacksWithCompletion:^(NSArray *packs, NSString *current, BOOL failed) {
 	}];
 	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
 	remote(@{@"@type" : @"localizationTargetInfo", @"language_packs" : @[]});
-	return client.tgTestSentRequests;
+	return TGTypedRequestsAwaitSent(client, 2);
 }
 
 static NSArray *TGTypedRequestsSentByLanguagePacksAfterRemotePacks(void) {
@@ -251,8 +258,8 @@ static NSArray *TGTypedRequestsSentByLanguagePacksAfterRemotePacks(void) {
 	}];
 	void (^remote)(NSDictionary *) = client.tgTestSentCompletions[0];
 	remote(@{@"@type" : @"localizationTargetInfo",
-		@"language_packs" : @[@{@"id" : @"de", @"name" : @"Deutsch"}]});
-	return client.tgTestSentRequests;
+		@"language_packs" : @[@{@"@type" : @"languagePackInfo", @"id" : @"de", @"name" : @"Deutsch"}]});
+	return TGTypedRequestsAwaitSent(client, 2);
 }
 
 static NSArray *TGTypedRequestsSentBySynchronizeLanguagePack(void) {

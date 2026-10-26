@@ -9,10 +9,6 @@ static NSNumber *TGTrNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : @(0);
 }
 
-static NSArray *TGTrArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSDictionary *TGTrDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
@@ -52,17 +48,6 @@ NSDictionary *TGTrPack(id raw) {
 	};
 }
 
-NSArray *TGTrPacks(NSDictionary *target) {
-	NSArray *raw = TGTrArray(TGTrDict(target)[@"language_packs"]);
-	NSMutableArray *out = [NSMutableArray array];
-	for (id item in raw) {
-		NSDictionary *pack = TGTrPack(item);
-		if (pack)
-			[out addObject:pack];
-	}
-	return out;
-}
-
 NSDictionary *TGTrTranscript(id raw) {
 	NSDictionary *r = TGTrDict(raw);
 	NSString *type = TGTrString(r[@"@type"]);
@@ -81,14 +66,6 @@ NSDictionary *TGTrTranscript(id raw) {
 			@"error" : message.length ? message : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
 	}
 	return nil;
-}
-
-NSDictionary *TGTrNoteOfMessage(NSDictionary *message) {
-	NSDictionary *content = TGTrDict(TGTrDict(message)[@"content"]);
-	NSDictionary *note = TGTrDict(content[@"voice_note"]);
-	if (!note)
-		note = TGTrDict(content[@"video_note"]);
-	return note;
 }
 
 id TGTrStringValue(id raw) {
