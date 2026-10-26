@@ -385,26 +385,6 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 		}];
 }
 
-- (void)redeemGiftCode:(NSString *)code
-			completion:(void (^)(BOOL, NSDictionary *, NSString *))completion {
-	[self checkGiftCode:code completion:^(NSDictionary *info) {
-		if (!info) {
-			if (completion)
-				completion(NO, nil, TGL(@"Login.InvalidCodeError", @"Invalid code, please try again."));
-			return;
-		}
-		if ([info[@"used"] boolValue]) {
-			if (completion)
-				completion(NO, info, TGL(@"Login.InvalidCodeError", @"Invalid code, please try again."));
-			return;
-		}
-		[self applyGiftCode:code completion:^(BOOL ok, NSString *error) {
-			if (completion)
-				completion(ok, info, error);
-		}];
-	}];
-}
-
 #pragma mark - gifting premium
 
 - (void)premiumGiftPaymentOptionsWithCompletion:(void (^)(NSArray *))completion {
@@ -1206,28 +1186,6 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 			}
 			completion(YES, nil);
 		}];
-}
-
-+ (NSDictionary *)speechRecognitionFromMessage:(NSDictionary *)message {
-	NSDictionary *content = TGPremiumDict(TGPremiumDict(message)[@"content"]);
-	NSDictionary *note = TGPremiumDict(content[@"voice_note"]);
-	if (!note)
-		note = TGPremiumDict(content[@"video_note"]);
-	NSDictionary *result = TGPremiumDict(note[@"speech_recognition_result"]);
-	if (!result)
-		return @{@"state" : @"none", @"text" : @""};
-	NSString *type = TGPremiumString(result[@"@type"]);
-	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultPending)
-		return @{@"state" : @"pending",
-			@"text" : TGPremiumString(result[@"partial_text"])};
-	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultText)
-		return @{@"state" : @"text", @"text" : TGPremiumString(result[@"text"])};
-	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultError) {
-		NSDictionary *error = TGPremiumDict(result[@"error"]);
-		return @{@"state" : @"error",
-			@"text" : TGPremiumString(error[@"message"])};
-	}
-	return @{@"state" : @"none", @"text" : @""};
 }
 
 - (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update {

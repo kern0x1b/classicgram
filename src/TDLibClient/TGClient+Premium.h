@@ -47,9 +47,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 - (void)applyGiftCode:(NSString *)code
 		   completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
-- (void)redeemGiftCode:(NSString *)code
-			completion:(void (^ _Nullable)(BOOL ok, NSDictionary *info, NSString *error))completion;
-
 #pragma mark - gifting premium
 
 - (void)premiumGiftPaymentOptionsWithCompletion:(void (^ _Nullable)(NSArray *options))completion;
@@ -125,8 +122,6 @@ extern NSString *const TGSpeechRecognitionTrialDidChangeNotification;
 - (void)recognizeSpeechInMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-+ (NSDictionary *)speechRecognitionFromMessage:(NSDictionary *)message;
 
 - (void)handleUpdateSpeechRecognitionTrial:(NSDictionary *)update;
 - (void)clearSpeechRecognitionTrialForAccountSwitch;
