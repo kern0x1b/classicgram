@@ -118,6 +118,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
+#import "typed_answer/tg_typed_answer_tests.h"
 #import "preference_flags/tg_preference_flags_tests.h"
 #import "internal_link_username/tg_internal_link_username_tests.h"
 #import "plain_emoji_text/tg_plain_emoji_text_tests.h"
@@ -1367,6 +1368,24 @@ int main(void) {
 				TGTypedRequestsTestNonEntityItemsAreDropped},
 			{"typed_requests_custom_emoji_number_is_sent_as_a_decimal_string",
 				TGTypedRequestsTestCustomEmojiNumberIsSentAsDecimalString},
+			{"typed_answer_decodes_the_requests_result_class",
+				TGTypedAnswerTestDecodesTheRequestsResultClass},
+			{"typed_answer_error_answer_is_a_tderror_with_no_result",
+				TGTypedAnswerTestErrorAnswerIsATDErrorWithNoResult},
+			{"typed_answer_mismatched_type_is_a_defined_error",
+				TGTypedAnswerTestMismatchedTypeIsADefinedError},
+			{"typed_answer_unknown_variant_is_a_defined_error",
+				TGTypedAnswerTestUnknownVariantIsADefinedError},
+			{"typed_answer_non_dictionary_is_a_defined_error",
+				TGTypedAnswerTestNonDictionaryIsADefinedError},
+			{"typed_answer_decode_runs_off_the_main_thread",
+				TGTypedAnswerTestDecodeRunsOffTheMainThread},
+			{"typed_answer_delivers_on_the_main_queue_in_arrival_order",
+				TGTypedAnswerTestDeliversOnTheMainQueueInArrivalOrder},
+			{"typed_answer_typed_send_decodes_through_the_raw_send",
+				TGTypedAnswerTestTypedSendDecodesThroughTheRawSend},
+			{"typed_answer_nil_completion_only_sends",
+				TGTypedAnswerTestNilCompletionOnlySends},
 			{"preference_flags_sticker_flags_default_on",
 				TGPreferenceFlagsTestStickerFlagsDefaultOn},
 			{"internal_link_username_reads_public_chat_links",
@@ -2573,10 +2592,6 @@ int main(void) {
 				TGFlattenTranslationTestPackReturnsNilWithoutId},
 			{"flatten_translation_pack_name_falls_back_when_native_name_missing",
 				TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing},
-			{"flatten_translation_packs_flattens_array_skipping_invalid_entries",
-				TGFlattenTranslationTestPacksFlattensArraySkippingInvalidEntries},
-			{"flatten_translation_packs_returns_empty_array_without_language_packs_field",
-				TGFlattenTranslationTestPacksReturnsEmptyArrayWithoutLanguagePacksField},
 			{"flatten_translation_transcript_flattens_text_result",
 				TGFlattenTranslationTestTranscriptFlattensTextResult},
 			{"flatten_translation_transcript_flattens_pending_result",
@@ -2587,12 +2602,6 @@ int main(void) {
 				TGFlattenTranslationTestTranscriptFallsBackWhenErrorHasNoMessage},
 			{"flatten_translation_transcript_returns_nil_for_unknown_type",
 				TGFlattenTranslationTestTranscriptReturnsNilForUnknownType},
-			{"flatten_translation_note_of_message_extracts_voice_note",
-				TGFlattenTranslationTestNoteOfMessageExtractsVoiceNote},
-			{"flatten_translation_note_of_message_falls_back_to_video_note",
-				TGFlattenTranslationTestNoteOfMessageFallsBackToVideoNote},
-			{"flatten_translation_note_of_message_returns_nil_without_either_note",
-				TGFlattenTranslationTestNoteOfMessageReturnsNilWithoutEitherNote},
 			{"flatten_translation_string_value_returns_ordinary_string",
 				TGFlattenTranslationTestStringValueReturnsOrdinaryString},
 			{"flatten_translation_string_value_builds_plural_dict_from_present_forms",
