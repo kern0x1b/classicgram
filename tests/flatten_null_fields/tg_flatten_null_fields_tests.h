@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_FLATTEN_NULL_FIELDS_TESTS_H
+#define TG_HOST_TESTS_FLATTEN_NULL_FIELDS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGFlattenNullFieldsTestNullContentReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullForwardInfoReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullForwardOriginReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullForwardAuthorSignatureDoesNotCrash(void);
+TGTestOutcome TGFlattenNullFieldsTestNullReplyToReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullSuggestedPostStateReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullChecklistTasksReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullReactionsReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNumericTypeNameReadsAsAbsent(void);
+TGTestOutcome TGFlattenNullFieldsTestNullTypeNameReadsAsAbsent(void);
+
+#endif

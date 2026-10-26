@@ -1,5 +1,8 @@
 #import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
+#import "TGFlattenValues.h"
+#import "TDLanguagePackStringValue.h"
+#import "TDSpeechRecognitionResult.h"
 
 static NSString *TGTrString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
@@ -21,67 +24,67 @@ NSDictionary *TGTrFormattedText(NSString *text, NSArray *entities) {
 
 NSDictionary *TGTrPack(id raw) {
 	NSDictionary *p = TGTrDict(raw);
-	if (!TGTrString(p[@"id"]).length)
+	if (!TGFlattenLength(TGTrString(TGFlattenDictOf(p)[@"id"])))
 		return nil;
-	NSString *name = TGTrString(p[@"name"]);
-	if (!name.length)
-		name = TGTrString(p[@"native_name"]);
-	if (!name.length)
-		name = TGTrString(p[@"id"]);
-	NSString *nativeName = TGTrString(p[@"native_name"]);
-	if (!nativeName.length)
+	NSString *name = TGTrString(TGFlattenDictOf(p)[@"name"]);
+	if (!TGFlattenLength(name))
+		name = TGTrString(TGFlattenDictOf(p)[@"native_name"]);
+	if (!TGFlattenLength(name))
+		name = TGTrString(TGFlattenDictOf(p)[@"id"]);
+	NSString *nativeName = TGTrString(TGFlattenDictOf(p)[@"native_name"]);
+	if (!TGFlattenLength(nativeName))
 		nativeName = name;
 	return @{
-		@"id" : TGTrString(p[@"id"]),
+		@"id" : TGTrString(TGFlattenDictOf(p)[@"id"]),
 		@"name" : name,
 		@"nativeName" : nativeName,
-		@"baseId" : TGTrString(p[@"base_language_pack_id"]),
-		@"pluralCode" : TGTrString(p[@"plural_code"]),
-		@"official" : @([p[@"is_official"] boolValue]),
-		@"rtl" : @([p[@"is_rtl"] boolValue]),
-		@"beta" : @([p[@"is_beta"] boolValue]),
-		@"installed" : @([p[@"is_installed"] boolValue]),
-		@"totalStrings" : TGTrNumber(p[@"total_string_count"]),
-		@"translatedStrings" : TGTrNumber(p[@"translated_string_count"]),
-		@"localStrings" : TGTrNumber(p[@"local_string_count"]),
-		@"translationUrl" : TGTrString(p[@"translation_url"]),
+		@"baseId" : TGTrString(TGFlattenDictOf(p)[@"base_language_pack_id"]),
+		@"pluralCode" : TGTrString(TGFlattenDictOf(p)[@"plural_code"]),
+		@"official" : @(TGFlattenBool(TGFlattenDictOf(p)[@"is_official"])),
+		@"rtl" : @(TGFlattenBool(TGFlattenDictOf(p)[@"is_rtl"])),
+		@"beta" : @(TGFlattenBool(TGFlattenDictOf(p)[@"is_beta"])),
+		@"installed" : @(TGFlattenBool(TGFlattenDictOf(p)[@"is_installed"])),
+		@"totalStrings" : TGTrNumber(TGFlattenDictOf(p)[@"total_string_count"]),
+		@"translatedStrings" : TGTrNumber(TGFlattenDictOf(p)[@"translated_string_count"]),
+		@"localStrings" : TGTrNumber(TGFlattenDictOf(p)[@"local_string_count"]),
+		@"translationUrl" : TGTrString(TGFlattenDictOf(p)[@"translation_url"]),
 	};
 }
 
 NSDictionary *TGTrTranscript(id raw) {
 	NSDictionary *r = TGTrDict(raw);
-	NSString *type = TGTrString(r[@"@type"]);
-	if ([type isEqualToString:@"speechRecognitionResultText"])
+	NSString *type = TGTrString(TGFlattenDictOf(r)[@"@type"]);
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultText)
 		return @{@"state" : @"text",
-			@"text" : TGTrString(r[@"text"]),
+			@"text" : TGTrString(TGFlattenDictOf(r)[@"text"]),
 			@"error" : @""};
-	if ([type isEqualToString:@"speechRecognitionResultPending"])
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultPending)
 		return @{@"state" : @"pending",
-			@"text" : TGTrString(r[@"partial_text"]),
+			@"text" : TGTrString(TGFlattenDictOf(r)[@"partial_text"]),
 			@"error" : @""};
-	if ([type isEqualToString:@"speechRecognitionResultError"]) {
-		NSString *message = TGTrString(TGTrDict(r[@"error"])[@"message"]);
+	if (TDSpeechRecognitionResultKindForTypeName(type) == TDSpeechRecognitionResultKindSpeechRecognitionResultError) {
+		NSString *message = TGTrString(TGFlattenDictOf(TGTrDict(TGFlattenDictOf(r)[@"error"]))[@"message"]);
 		return @{@"state" : @"error",
 			@"text" : @"",
-			@"error" : message.length ? message : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
+			@"error" : TGFlattenLength(message) ? message : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
 	}
 	return nil;
 }
 
 id TGTrStringValue(id raw) {
 	NSDictionary *v = TGTrDict(raw);
-	NSString *type = TGTrString(v[@"@type"]);
-	if ([type isEqualToString:@"languagePackStringValueOrdinary"])
-		return TGTrString(v[@"value"]);
-	if (![type isEqualToString:@"languagePackStringValuePluralized"])
+	NSString *type = TGTrString(TGFlattenDictOf(v)[@"@type"]);
+	if (TDLanguagePackStringValueKindForTypeName(type) == TDLanguagePackStringValueKindLanguagePackStringValueOrdinary)
+		return TGTrString(TGFlattenDictOf(v)[@"value"]);
+	if (TDLanguagePackStringValueKindForTypeName(type) != TDLanguagePackStringValueKindLanguagePackStringValuePluralized)
 		return nil;
 
 	NSArray *forms = @[ @"zero", @"one", @"two", @"few", @"many", @"other" ];
 	NSMutableDictionary *plural = [NSMutableDictionary dictionary];
-	for (NSString *form in forms) {
+	for (NSString *form in TGFlattenCollectionOf(forms)) {
 		NSString *value = TGTrString(v[[form stringByAppendingString:@"_value"]]);
-		if (value.length)
+		if (TGFlattenLength(value))
 			[plural setObject:value forKey:form];
 	}
-	return plural.count ? plural : nil;
+	return [TGFlattenCollectionOf(plural) count] ? plural : nil;
 }

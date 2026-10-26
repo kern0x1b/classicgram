@@ -16,6 +16,11 @@
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
 #import "TGRightsDiff.h"
+#import "TDChatJoinResult.h"
+#import "TDChatMemberStatus.h"
+#import "TDChatType.h"
+#import "TDInviteLinkChatType.h"
+#import "TDMessageSender.h"
 
 static BOOL TGCMFailed(NSDictionary *result) {
 	return ![result isKindOfClass:NSDictionary.class] ||
@@ -120,7 +125,7 @@ static NSDictionary *TGCMEventFilterFields(void) {
 			}
 			NSDictionary *type = TGCMDict(chat[@"type"]);
 			int64_t supergroupId = 0;
-			if ([TGCMString(type[@"@type"]) isEqualToString:@"chatTypeSupergroup"])
+			if (TDChatTypeKindForTypeName(TGCMString(type[@"@type"])) == TDChatTypeKindChatTypeSupergroup)
 				supergroupId = [TGCMNumber(type[@"supergroup_id"]) longLongValue];
 			if (completion)
 				completion(supergroupId, chat);
@@ -242,7 +247,7 @@ static NSDictionary *TGCMEventFilterFields(void) {
 			NSDictionary *type = TGCMDict(chat[@"type"]);
 			NSString *kind = TGCMString(type[@"@type"]);
 
-			if ([kind isEqualToString:@"chatTypeBasicGroup"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
 				info[@"isBasicGroup"] = @YES;
 				NSNumber *groupId = TGCMNumber(type[@"basic_group_id"]);
 				[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
@@ -261,7 +266,7 @@ static NSDictionary *TGCMEventFilterFields(void) {
 				return;
 			}
 
-			if (![kind isEqualToString:@"chatTypeSupergroup"]) {
+			if (TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypeSupergroup) {
 				completion(info);
 				return;
 			}
@@ -543,16 +548,16 @@ static NSDictionary *TGCMEventFilterFields(void) {
 		NSDictionary *status = TGCMDict(result[@"status"]);
 		NSString *type = TGCMString(status[@"@type"]);
 		NSString *title = TGCMString(result[@"tag"]);
-		if ([type isEqualToString:@"chatMemberStatusCreator"]) {
+		if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusCreator) {
 			completion(TGCMFlatRights(status, YES, YES, title));
 			return;
 		}
-		if ([type isEqualToString:@"chatMemberStatusAdministrator"]) {
+		if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusAdministrator) {
 			completion(TGCMFlatRights(TGCMDict(status[@"rights"]), NO, YES, title));
 			return;
 		}
-		BOOL isMember = [type isEqualToString:@"chatMemberStatusMember"] ||
-			[type isEqualToString:@"chatMemberStatusRestricted"];
+		BOOL isMember = TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusMember ||
+			TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusRestricted;
 		NSMutableDictionary *out =
 			[NSMutableDictionary dictionaryWithDictionary:TGCMFlatRights(nil, NO, NO, title)];
 		out[@"isMember"] = @(isMember);
@@ -882,7 +887,7 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 				return;
 			}
 			NSString *kind = TGCMString(TGCMDict(result[@"type"])[@"@type"]);
-			BOOL isChannel = [kind isEqualToString:@"inviteLinkChatTypeChannel"];
+			BOOL isChannel = TDInviteLinkChatTypeKindForTypeName(kind) == TDInviteLinkChatTypeKindInviteLinkChatTypeChannel;
 			NSMutableDictionary *info = [NSMutableDictionary dictionary];
 			info[@"chatId"] = TGCMNumber(result[@"chat_id"]);
 			info[@"title"] = TGCMString(result[@"title"]);
@@ -914,15 +919,15 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 				return;
 			}
 			NSString *kind = TGCMString(result[@"@type"]);
-			if ([kind isEqualToString:@"chatJoinResultRequestSent"]) {
+			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultRequestSent) {
 				completion(0, YES, nil);
 				return;
 			}
-			if ([kind isEqualToString:@"chatJoinResultGuardBotApprovalRequired"]) {
+			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired) {
 				completion(0, NO, @"GUARD_BOT_REQUIRED");
 				return;
 			}
-			if ([kind isEqualToString:@"chatJoinResultDeclined"]) {
+			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultDeclined) {
 				completion(0, NO, @"GUARD_BOT_DECLINED");
 				return;
 			}
@@ -1148,8 +1153,8 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 	if ([action isEqualToString:@"MemberPromoted"]) {
 		NSDictionary *oldStatus = TGCMDict(body[@"old_status"]);
 		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
-		BOOL wasAdmin = [TGCMString(oldStatus[@"@type"]) isEqualToString:@"chatMemberStatusAdministrator"];
-		BOOL isAdmin = [TGCMString(newStatus[@"@type"]) isEqualToString:@"chatMemberStatusAdministrator"];
+		BOOL wasAdmin = TDChatMemberStatusKindForTypeName(TGCMString(oldStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
+		BOOL isAdmin = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
 		if (isAdmin && !wasAdmin)
 			return [NSString stringWithFormat:TGL(@"ChatEvents.PromotedToAdmin", @"%@ promoted %@ to admin"), who, targetName];
 		if (wasAdmin && !isAdmin)
@@ -1168,10 +1173,10 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
 		NSString *oldType = TGCMString(oldStatus[@"@type"]);
 		NSString *newType = TGCMString(newStatus[@"@type"]);
-		BOOL wasBanned = [oldType isEqualToString:@"chatMemberStatusBanned"];
-		BOOL isBanned = [newType isEqualToString:@"chatMemberStatusBanned"];
-		BOOL wasRestricted = [oldType isEqualToString:@"chatMemberStatusRestricted"];
-		BOOL isRestricted = [newType isEqualToString:@"chatMemberStatusRestricted"];
+		BOOL wasBanned = TDChatMemberStatusKindForTypeName(oldType) == TDChatMemberStatusKindChatMemberStatusBanned;
+		BOOL isBanned = TDChatMemberStatusKindForTypeName(newType) == TDChatMemberStatusKindChatMemberStatusBanned;
+		BOOL wasRestricted = TDChatMemberStatusKindForTypeName(oldType) == TDChatMemberStatusKindChatMemberStatusRestricted;
+		BOOL isRestricted = TDChatMemberStatusKindForTypeName(newType) == TDChatMemberStatusKindChatMemberStatusRestricted;
 		if (isBanned && !wasBanned) {
 			int64_t untilDate = TGCMInt64(newStatus[@"banned_until_date"]);
 			if (untilDate)
@@ -1249,7 +1254,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 	}
 	if ([action isEqualToString:@"MemberSubscriptionExtended"]) {
 		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
-		int64_t untilDate = [TGCMString(newStatus[@"@type"]) isEqualToString:@"chatMemberStatusMember"]
+		int64_t untilDate = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusMember
 			? TGCMInt64(newStatus[@"member_until_date"]) : 0;
 		if (untilDate)
 			return [NSString stringWithFormat:TGL(@"ChatEvents.ExtendedTheirSubscriptionUntil", @"%@ extended their subscription until %@"),
@@ -1376,7 +1381,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 
 			NSDictionary *sender = TGCMDict(event[@"member_id"]);
 			int64_t userId = 0;
-			if ([TGCMString(sender[@"@type"]) isEqualToString:@"messageSenderUser"])
+			if (TDMessageSenderKindForTypeName(TGCMString(sender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
 				userId = [TGCMNumber(sender[@"user_id"]) longLongValue];
 			NSString *name = userId ? [weakSelf nameForUserId:userId] : nil;
 			if (!name.length)
@@ -1393,7 +1398,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 
 			NSDictionary *messageSender = TGCMDict(message[@"sender_id"]);
 			int64_t messageAuthorId = 0;
-			if ([TGCMString(messageSender[@"@type"]) isEqualToString:@"messageSenderUser"])
+			if (TDMessageSenderKindForTypeName(TGCMString(messageSender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
 				messageAuthorId = [TGCMNumber(messageSender[@"user_id"]) longLongValue];
 			NSString *messageAuthorName = messageAuthorId ? [weakSelf nameForUserId:messageAuthorId] : nil;
 			NSString *targetName = TGCMEventTargetName(weakSelf, action, body);
@@ -1423,14 +1428,14 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 					 isChat:(BOOL *)outIsChat {
 	NSDictionary *dict = TGCMDict(sender);
 	NSString *type = TGCMString(dict[@"@type"]);
-	if ([type isEqualToString:@"messageSenderChat"]) {
+	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
 		if (outSenderId)
 			*outSenderId = TGCMInt64(dict[@"chat_id"]);
 		if (outIsChat)
 			*outIsChat = YES;
 		return YES;
 	}
-	if ([type isEqualToString:@"messageSenderUser"]) {
+	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderUser) {
 		if (outSenderId)
 			*outSenderId = TGCMInt64(dict[@"user_id"]);
 		if (outIsChat)
@@ -1487,7 +1492,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 					}
 				};
 
-				if ([type isEqualToString:@"messageSenderChat"]) {
+				if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
 					int64_t senderChatId = TGCMInt64(sender[@"chat_id"]);
 					[self request:@{@"@type" : @"getChat",
 						@"chat_id" : @(senderChatId)}
@@ -1680,14 +1685,14 @@ NSString *TGDraftText(id draftMessage) {
 					completion(out);
 			};
 
-			if ([kind isEqualToString:@"chatTypeBasicGroup"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
 				[weakSelf request:@{
 					@"@type" : @"getBasicGroupFullInfo",
 					@"basic_group_id" : type[@"basic_group_id"],
 				} completion:^(NSDictionary *full) { collect(full[@"members"]); }];
 				return;
 			}
-			if ([kind isEqualToString:@"chatTypeSupergroup"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup) {
 				[weakSelf request:@{
 					@"@type" : @"getSupergroupMembers",
 					@"supergroup_id" : type[@"supergroup_id"],
@@ -1715,10 +1720,10 @@ NSString *TGDraftText(id draftMessage) {
 			}
 			NSDictionary *type = chat[@"type"];
 			NSString *kind = type[@"@type"];
-			BOOL isChannel = [kind isEqualToString:@"chatTypeSupergroup"] &&
+			BOOL isChannel = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup &&
 				[type[@"is_channel"] boolValue];
 
-			if ([kind isEqualToString:@"chatTypePrivate"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate) {
 				int64_t peerUserId = [TGCMNumber(type[@"user_id"]) longLongValue];
 				[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked) {
 					if (completion)
@@ -1727,7 +1732,7 @@ NSString *TGDraftText(id draftMessage) {
 				return;
 			}
 
-			if ([kind isEqualToString:@"chatTypeSecret"]) {
+			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSecret) {
 				[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState) {
 					if (completion)
 						completion(canSend, NO, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0));
@@ -1761,7 +1766,7 @@ NSString *TGDraftText(id draftMessage) {
 								   completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
 									   BOOL canSend = [TGCMNumber(permissions[@"can_send_basic_messages"]) boolValue];
 									   NSNumber *supergroupId = TGCMNumber(type[@"supergroup_id"]);
-									   if (!isChannel && [kind isEqualToString:@"chatTypeSupergroup"] &&
+									   if (!isChannel && TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup &&
 										   [supergroupId longLongValue]) {
 										   [innerSelf request:@{@"@type" : @"getSupergroupFullInfo",
 											   @"supergroup_id" : supergroupId}
@@ -1850,13 +1855,13 @@ NSString *TGDraftText(id draftMessage) {
 				return;
 			}
 			NSString *kind = chat[@"type"][@"@type"];
-			BOOL isMembership = [kind isEqualToString:@"chatTypeSupergroup"] ||
-				[kind isEqualToString:@"chatTypeBasicGroup"];
+			BOOL isMembership = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup ||
+				TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup;
 			[self request:@{
 				@"@type" : @"deleteChatHistory",
 				@"chat_id" : @(chatId),
 				@"remove_from_chat_list" : @YES,
-				@"revoke" : @(revoke && [kind isEqualToString:@"chatTypePrivate"]),
+				@"revoke" : @(revoke && TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate),
 			} completion:^(NSDictionary *historyResult) {
 				if (TGResultIsError(historyResult)) {
 					if (completion)
@@ -1965,16 +1970,25 @@ NSString *TGDraftText(id draftMessage) {
 					});
 			};
 
-			if ([kind isEqualToString:@"chatTypeSupergroup"]) {
-				[weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
-					@"supergroup_id" : chat[@"type"][@"supergroup_id"]}
-					   completion:answer];
-			} else if ([kind isEqualToString:@"chatTypeBasicGroup"]) {
-				[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
-					@"basic_group_id" : chat[@"type"][@"basic_group_id"]}
-					   completion:answer];
-			} else {
-				answer(@{});
+			switch (TDChatTypeKindForTypeName(kind)) {
+				case TDChatTypeKindChatTypeSupergroup: {
+					[weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
+						@"supergroup_id" : chat[@"type"][@"supergroup_id"]}
+						   completion:answer];
+					break;
+				}
+				case TDChatTypeKindChatTypeBasicGroup: {
+					[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
+						@"basic_group_id" : chat[@"type"][@"basic_group_id"]}
+						   completion:answer];
+					break;
+				}
+				case TDChatTypeKindUnknown:
+				case TDChatTypeKindChatTypePrivate:
+				case TDChatTypeKindChatTypeSecret: {
+					answer(@{});
+					break;
+				}
 			}
 		}];
 }

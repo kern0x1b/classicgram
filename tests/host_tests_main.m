@@ -38,6 +38,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "layout/tg_chat_message_layout_tests.h"
 #import "layout_builder/tg_layout_builder_tests.h"
 #import "flatten_message/tg_flatten_message_tests.h"
+#import "flatten_null_fields/tg_flatten_null_fields_tests.h"
 #import "mosaic_layout/tg_mosaic_layout_tests.h"
 #import "utilities/tg_byte_format_tests.h"
 #import "utilities/tg_contact_name_tests.h"
@@ -300,6 +301,26 @@ int main(void) {
 				TGLayoutBuilderTestPollRetractRowRespectsAllowsRevoting},
 			{"flatten_message_flattens_text_message",
 				TGFlattenMessageTestFlattensTextMessage},
+			{"flatten_null_fields_null_content_reads_as_absent",
+				TGFlattenNullFieldsTestNullContentReadsAsAbsent},
+			{"flatten_null_fields_null_forward_info_reads_as_absent",
+				TGFlattenNullFieldsTestNullForwardInfoReadsAsAbsent},
+			{"flatten_null_fields_null_forward_origin_reads_as_absent",
+				TGFlattenNullFieldsTestNullForwardOriginReadsAsAbsent},
+			{"flatten_null_fields_null_forward_author_signature_does_not_crash",
+				TGFlattenNullFieldsTestNullForwardAuthorSignatureDoesNotCrash},
+			{"flatten_null_fields_null_reply_to_reads_as_absent",
+				TGFlattenNullFieldsTestNullReplyToReadsAsAbsent},
+			{"flatten_null_fields_null_suggested_post_state_reads_as_absent",
+				TGFlattenNullFieldsTestNullSuggestedPostStateReadsAsAbsent},
+			{"flatten_null_fields_null_checklist_tasks_read_as_empty",
+				TGFlattenNullFieldsTestNullChecklistTasksReadsAsAbsent},
+			{"flatten_null_fields_null_reactions_read_as_absent",
+				TGFlattenNullFieldsTestNullReactionsReadsAsAbsent},
+			{"flatten_null_fields_numeric_type_name_reads_as_absent",
+				TGFlattenNullFieldsTestNumericTypeNameReadsAsAbsent},
+			{"flatten_null_fields_null_type_name_reads_as_absent",
+				TGFlattenNullFieldsTestNullTypeNameReadsAsAbsent},
 			{"flatten_message_flattens_photo_with_caption",
 				TGFlattenMessageTestFlattensPhotoWithCaption},
 			{"flatten_message_flattens_voice_note_waveform",

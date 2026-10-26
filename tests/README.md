@@ -14,25 +14,44 @@ xmake run host-tests
 
 ## Expect
 
-1488 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1515 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1488 test case(s), 9369 check(s), 0 failure(s)
+PASSED: 1515 test case(s), 9449 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
 inspects its output to decide pass/fail, only its exit code. `PASSED`/`FAILED` and the counts on
-that last line are for a human reading the log.
+that last line are for a human reading the log. The check count of `date_utils_last_seen_yesterday_contains_yesterday_label`
+depends on the clock: it runs two checks only when the day before today is in the same year, and one otherwise,
+so the total can differ by one between runs on different days.
 
 ## Flatten output must match the base commit
 
 `tools/flatten/equivalence.lua` checks that the Flatten helpers return exactly what a base commit
 returns, for every input the host cases do not reach. It reads the `MessageContent` variant names
-from `tdlib/td_api.tl`, generates a minimal message dictionary per variant (three seeded variants
-each) plus 1000 seeded mutants, and sends the same inputs to two binaries in one run: the old one
-linked from the base commit's copies of the changed `src/` files, the new one linked from the
-objects in the host object directory. Each input gets 21 probes (`tests/flatten_equivalence/`), and
-the run fails on any line that differs.
+from `tdlib/td_api.tl`, and the abstract types the Flatten sources switch on (every
+`TD<Type>KindForTypeName` call under `src/Wire/Flatten`). It generates a minimal message dictionary
+per content name (three seeded variants each), an object for every constructor of each such type
+(three variants), a root object for each constructor in `ROOTS`, and a message per content name
+and constructor with that constructor forced into every position of its type, plus 1000 seeded
+mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
+commit's copies of the changed `src/` files, the new one linked from the objects in the host object
+directory. Each input gets 41 probes (`tests/flatten_equivalence/`), one per exported function the
+Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
+marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
+Every other probe must match exactly. The run fails when the new build raises in any probe, when a
+probe differs where the old build did not raise, or when the line counts differ.
+
+The inputs also include a copy of every input with each `@type` string replaced by the number 7, and
+another with each `@type` replaced by a JSON null, so the type-name readers are checked with values
+that are not strings. Two probes that call helpers directly pass the `@type` through the same string
+reader the flattener uses, because the helpers take an `NSString`. Probes that call a helper with an
+`NSString` parameter therefore never see a non-string type name; the flattening probes still do.
+
+Host cases for inputs that used to raise, such as a JSON null where an object was expected or a numeric
+`@type`, are in `tests/flatten_null_fields/` (10 cases). Each one flattens the input and the same
+message with the field absent, and requires the same result.
 
 ```
 xmake lua tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv

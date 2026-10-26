@@ -5,6 +5,8 @@
 #import "TGLocalization.h"
 #import "TGFlattenSearch.h"
 #import "TGMessageTopic.h"
+#import "TDChatType.h"
+#import "TDMessageSender.h"
 
 static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];
@@ -44,11 +46,11 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 	NSString *senderName = nil;
 	NSDictionary *sender = m[@"sender_id"];
 	if ([sender isKindOfClass:NSDictionary.class] &&
-		[sender[@"@type"] isEqualToString:@"messageSenderUser"]) {
+		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderUser) {
 		senderId = [sender[@"user_id"] longLongValue];
 		senderName = senderId ? [self nameForUserId:senderId] : nil;
 	} else if ([sender isKindOfClass:NSDictionary.class] &&
-		[sender[@"@type"] isEqualToString:@"messageSenderChat"]) {
+		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
 		int64_t senderChatId = [sender[@"chat_id"] longLongValue];
 		if (senderChatId && senderChatId != chatId)
 			senderName = [self tgs_titleForChat:senderChatId];
@@ -426,11 +428,11 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 			[type[@"@type"] isKindOfClass:NSString.class]
 		? type[@"@type"]
 		: @"";
-	BOOL isSupergroup = [typeName isEqualToString:@"chatTypeSupergroup"];
+	BOOL isSupergroup = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypeSupergroup;
 	BOOL isChannel = isSupergroup && [type[@"is_channel"] boolValue];
-	BOOL isGroup = [typeName isEqualToString:@"chatTypeBasicGroup"] ||
+	BOOL isGroup = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypeBasicGroup ||
 		(isSupergroup && !isChannel);
-	BOOL isPrivate = [typeName isEqualToString:@"chatTypePrivate"];
+	BOOL isPrivate = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypePrivate;
 
 	NSNumber *photoId = nil;
 	NSDictionary *photo = chat[@"photo"];

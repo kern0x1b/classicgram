@@ -11,6 +11,10 @@
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGDisappearingMedia.h"
+#import "TGChatListOutgoingState.h"
+#import "TGFlattenGroups.h"
+#import "TGFlattenReactions.h"
+#import "TGFlattenStory.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 static void TGEquivAppend(NSMutableString *out, id value);
@@ -83,9 +87,13 @@ static void TGEquivAppend(NSMutableString *out, id value) {
 	[out appendFormat:@"?%@", NSStringFromClass([value class])];
 }
 
+static NSArray *TGEquivArray(id value) {
+	return [value isKindOfClass:NSArray.class] ? value : @[];
+}
+
 static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *content = [m[@"content"] isKindOfClass:NSDictionary.class] ? m[@"content"] : nil;
-	id ctype = content[@"@type"];
+	NSString *ctype = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : nil;
 	NSMutableString *out = [NSMutableString string];
 	@try {
 		switch (probe) {
@@ -152,6 +160,66 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 		case 20:
 			TGEquivAppend(out, TGSearchPhotoIdForContent(m[@"content"]));
 			break;
+		case 21:
+			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
+			break;
+		case 22:
+			TGEquivAppend(out, TGDMFlattenTopic(m));
+			break;
+		case 23:
+			TGEquivAppend(out, TGForumsFlattenTopic(m, 2001));
+			break;
+		case 24:
+			TGEquivAppend(out, @(TGForumsTopicIdForNotification(m)));
+			break;
+		case 25:
+			TGEquivAppend(out, TGFlattenMemberIdentity(m));
+			break;
+		case 26:
+			TGEquivAppend(out, TGStatusName(m[@"@type"]));
+			break;
+		case 27:
+			TGEquivAppend(out, TGFlattenMemberRestriction(m));
+			break;
+		case 28:
+			TGEquivAppend(out, TGSendFailureMessage(m, NO));
+			break;
+		case 29:
+			TGEquivAppend(out, TGCustomEmojiRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
+			break;
+		case 30:
+			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
+			break;
+		case 31:
+			TGEquivAppend(out, TGReactionUnavailability(m));
+			break;
+		case 32:
+			TGEquivAppend(out, @(TGReactionSenderId(m)));
+			break;
+		case 33:
+			TGEquivAppend(out, TGStoryPrivacyName(m));
+			break;
+		case 34:
+			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
+			break;
+		case 35:
+			TGEquivAppend(out, @(TGStorySenderId(m)));
+			break;
+		case 36:
+			TGEquivAppend(out, TGStoryFlattened(m));
+			break;
+		case 37:
+			TGEquivAppend(out, TGStoriesFlattened(@[m]));
+			break;
+		case 38:
+			TGEquivAppend(out, TGStoryAreaFlattened(m));
+			break;
+		case 39:
+			TGEquivAppend(out, TGServiceCallTitle(m, NO));
+			break;
+		case 40:
+			TGEquivAppend(out, TGFlattenPollFields(m, m));
+			break;
 		}
 	} @catch (NSException *exception) {
 		[out appendFormat:@"!%@", exception.name];
@@ -159,7 +227,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 21;
+static const NSInteger TGEquivProbeCount = 41;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {

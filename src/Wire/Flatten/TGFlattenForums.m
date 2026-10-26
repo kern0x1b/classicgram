@@ -3,14 +3,18 @@
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDNotificationType.h"
+#import "TDMessageTopic.h"
+#import "TGFlattenValues.h"
 
 NSString *TGForumsMessagePreview(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return @"";
-	NSDictionary *content = message[@"content"];
+	NSDictionary *content = TGFlattenDictOf(message)[@"content"];
 	if (![content isKindOfClass:NSDictionary.class])
 		return @"";
-	NSString *type = content[@"@type"];
+	NSString *type = TGFlattenStringOf(TGFlattenDictOf(content)[@"@type"]);
 	if (![type isKindOfClass:NSString.class])
 		return @"";
 	if (TGMessageDisappears(message)) {
@@ -18,16 +22,16 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 		if (disappearing)
 			return disappearing;
 	}
-	NSDictionary *text = content[@"text"];
+	NSDictionary *text = TGFlattenDictOf(content)[@"text"];
 	if ([text isKindOfClass:NSDictionary.class]) {
-		NSString *body = text[@"text"];
+		NSString *body = TGFlattenDictOf(text)[@"text"];
 		if ([body isKindOfClass:NSString.class])
 			return body;
 	}
-	NSDictionary *caption = content[@"caption"];
+	NSDictionary *caption = TGFlattenDictOf(content)[@"caption"];
 	if ([caption isKindOfClass:NSDictionary.class]) {
-		NSString *body = caption[@"text"];
-		if ([body isKindOfClass:NSString.class] && body.length)
+		NSString *body = TGFlattenDictOf(caption)[@"text"];
+		if ([body isKindOfClass:NSString.class] && TGFlattenLength(body))
 			return body;
 	}
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
@@ -57,12 +61,12 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 		case TDMessageContentKindMessageForumTopicCreated:
 			return TGL(@"Notification.ForumTopicCreated", @"Topic created");
 		case TDMessageContentKindMessageForumTopicEdited: {
-			NSString *name = content[@"name"];
-			if ([name isKindOfClass:NSString.class] && name.length)
+			NSString *name = TGFlattenDictOf(content)[@"name"];
+			if ([name isKindOfClass:NSString.class] && TGFlattenLength(name))
 				return [NSString stringWithFormat:
 						TGL(@"Notification.ForumTopicRenamed", @"Topic renamed to \"%@\""),
 					name];
-			if ([content[@"edit_icon_custom_emoji_id"] boolValue])
+			if (TGFlattenBool(TGFlattenDictOf(content)[@"edit_icon_custom_emoji_id"]))
 				return TGL(@"Notification.ForumTopicIconOnlyChanged", @"Topic icon changed");
 			return @"";
 		}
@@ -167,61 +171,61 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 int32_t TGForumsTopicIdForNotification(NSDictionary *notification) {
 	if (![notification isKindOfClass:NSDictionary.class])
 		return 0;
-	NSDictionary *type = notification[@"type"];
+	NSDictionary *type = TGFlattenDictOf(notification)[@"type"];
 	if (![type isKindOfClass:NSDictionary.class])
 		return 0;
-	if (![type[@"@type"] isEqualToString:@"notificationTypeNewMessage"])
+	if (TDNotificationTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDNotificationTypeKindNotificationTypeNewMessage)
 		return 0;
-	NSDictionary *message = type[@"message"];
+	NSDictionary *message = TGFlattenDictOf(type)[@"message"];
 	if (![message isKindOfClass:NSDictionary.class])
 		return 0;
-	NSDictionary *topicId = message[@"topic_id"];
+	NSDictionary *topicId = TGFlattenDictOf(message)[@"topic_id"];
 	if (![topicId isKindOfClass:NSDictionary.class])
 		return 0;
-	if (![topicId[@"@type"] isEqualToString:@"messageTopicForum"])
+	if (TDMessageTopicKindForTypeName(TGFlattenDictOf(topicId)[@"@type"]) != TDMessageTopicKindMessageTopicForum)
 		return 0;
-	return (int32_t)[topicId[@"forum_topic_id"] longLongValue];
+	return (int32_t)TGFlattenLongLong(TGFlattenDictOf(topicId)[@"forum_topic_id"]);
 }
 
 static NSNumber *TGForumsInt64(id value) {
 	if ([value isKindOfClass:NSNumber.class])
 		return value;
 	if ([value isKindOfClass:NSString.class])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
+		return [NSNumber numberWithLongLong:TGFlattenLongLong(value)];
 	return [NSNumber numberWithLongLong:0];
 }
 
 NSDictionary *TGForumsFlattenTopic(NSDictionary *topic, int64_t chatId) {
 	if (![topic isKindOfClass:NSDictionary.class])
 		return nil;
-	NSDictionary *info = topic[@"info"];
+	NSDictionary *info = TGFlattenDictOf(topic)[@"info"];
 	if (![info isKindOfClass:NSDictionary.class])
 		return nil;
-	NSDictionary *icon = info[@"icon"];
+	NSDictionary *icon = TGFlattenDictOf(info)[@"icon"];
 	if (![icon isKindOfClass:NSDictionary.class])
 		icon = [NSDictionary dictionary];
-	NSDictionary *last = topic[@"last_message"];
+	NSDictionary *last = TGFlattenDictOf(topic)[@"last_message"];
 	if (![last isKindOfClass:NSDictionary.class])
 		last = nil;
-	NSDictionary *creator = info[@"creator_id"];
+	NSDictionary *creator = TGFlattenDictOf(info)[@"creator_id"];
 	if (![creator isKindOfClass:NSDictionary.class])
 		creator = [NSDictionary dictionary];
-	NSDictionary *settings = topic[@"notification_settings"];
+	NSDictionary *settings = TGFlattenDictOf(topic)[@"notification_settings"];
 	if (![settings isKindOfClass:NSDictionary.class])
 		settings = [NSDictionary dictionary];
 
-	NSNumber *topicId = info[@"forum_topic_id"];
+	NSNumber *topicId = TGFlattenDictOf(info)[@"forum_topic_id"];
 	if (![topicId isKindOfClass:NSNumber.class])
 		topicId = @(0);
-	NSNumber *ownerId = info[@"chat_id"];
+	NSNumber *ownerId = TGFlattenDictOf(info)[@"chat_id"];
 	if (![ownerId isKindOfClass:NSNumber.class])
 		ownerId = @(chatId);
-	NSString *name = info[@"name"];
+	NSString *name = TGFlattenDictOf(info)[@"name"];
 	if (![name isKindOfClass:NSString.class])
 		name = @"";
 
-	BOOL creatorIsChat = [creator[@"@type"] isEqualToString:@"messageSenderChat"];
-	NSNumber *creatorId = creatorIsChat ? creator[@"chat_id"] : creator[@"user_id"];
+	BOOL creatorIsChat = TDMessageSenderKindForTypeName(TGFlattenDictOf(creator)[@"@type"]) == TDMessageSenderKindMessageSenderChat;
+	NSNumber *creatorId = creatorIsChat ? TGFlattenDictOf(creator)[@"chat_id"] : TGFlattenDictOf(creator)[@"user_id"];
 	if (![creatorId isKindOfClass:NSNumber.class])
 		creatorId = @(0);
 
@@ -231,21 +235,21 @@ NSDictionary *TGForumsFlattenTopic(NSDictionary *topic, int64_t chatId) {
 		ownerId, @"chatId",
 		name, @"name",
 		TGForumsMessagePreview(last) ?: @"", @"text",
-		last[@"date"] ?: @(0), @"date",
-		topic[@"unread_count"] ?: @(0), @"unread",
-		topic[@"unread_mention_count"] ?: @(0), @"unreadMentions",
-		topic[@"unread_reaction_count"] ?: @(0), @"unreadReactions",
-		@([info[@"is_general"] boolValue]), @"isGeneral",
-		@([info[@"is_closed"] boolValue]), @"isClosed",
-		@([info[@"is_hidden"] boolValue]), @"isHidden",
-		@([topic[@"is_pinned"] boolValue]), @"isPinned",
-		@([info[@"is_outgoing"] boolValue]), @"isOutgoing",
-		icon[@"color"] ?: @(0), @"iconColor",
-		TGForumsInt64(icon[@"custom_emoji_id"]), @"iconEmojiId",
-		settings[@"mute_for"] ?: @(0), @"muteFor",
-		info[@"creation_date"] ?: @(0), @"creationDate",
+		TGFlattenDictOf(last)[@"date"] ?: @(0), @"date",
+		TGFlattenDictOf(topic)[@"unread_count"] ?: @(0), @"unread",
+		TGFlattenDictOf(topic)[@"unread_mention_count"] ?: @(0), @"unreadMentions",
+		TGFlattenDictOf(topic)[@"unread_reaction_count"] ?: @(0), @"unreadReactions",
+		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_general"])), @"isGeneral",
+		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_closed"])), @"isClosed",
+		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_hidden"])), @"isHidden",
+		@(TGFlattenBool(TGFlattenDictOf(topic)[@"is_pinned"])), @"isPinned",
+		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_outgoing"])), @"isOutgoing",
+		TGFlattenDictOf(icon)[@"color"] ?: @(0), @"iconColor",
+		TGForumsInt64(TGFlattenDictOf(icon)[@"custom_emoji_id"]), @"iconEmojiId",
+		TGFlattenDictOf(settings)[@"mute_for"] ?: @(0), @"muteFor",
+		TGFlattenDictOf(info)[@"creation_date"] ?: @(0), @"creationDate",
 		creatorId, @"creatorId",
 		@(creatorIsChat), @"creatorIsChat",
-		TGForumsInt64(topic[@"order"]), @"order",
+		TGForumsInt64(TGFlattenDictOf(topic)[@"order"]), @"order",
 		nil];
 }

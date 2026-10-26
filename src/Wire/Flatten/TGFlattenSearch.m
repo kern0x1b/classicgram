@@ -3,24 +3,25 @@
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TGFlattenValues.h"
 
 NSString *TGSearchTextForContent(NSDictionary *content) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return @"";
-	NSString *type = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : @"";
+	NSString *type = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"@type"] : @"";
 	if (TGMediaContentDisappears(content)) {
 		NSString *disappearing = TGDisappearingMediaLabel(type);
 		if (disappearing)
 			return disappearing;
 	}
-	NSDictionary *text = content[@"text"];
-	if ([text isKindOfClass:NSDictionary.class] && [text[@"text"] isKindOfClass:NSString.class])
-		return text[@"text"];
-	NSDictionary *caption = content[@"caption"];
+	NSDictionary *text = TGFlattenDictOf(content)[@"text"];
+	if ([text isKindOfClass:NSDictionary.class] && [TGFlattenDictOf(text)[@"text"] isKindOfClass:NSString.class])
+		return TGFlattenDictOf(text)[@"text"];
+	NSDictionary *caption = TGFlattenDictOf(content)[@"caption"];
 	if ([caption isKindOfClass:NSDictionary.class] &&
-		[caption[@"text"] isKindOfClass:NSString.class] &&
-		[caption[@"text"] length])
-		return caption[@"text"];
+		[TGFlattenDictOf(caption)[@"text"] isKindOfClass:NSString.class] &&
+		[TGFlattenDictOf(caption)[@"text"] length])
+		return TGFlattenDictOf(caption)[@"text"];
 
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
@@ -47,16 +48,16 @@ NSString *TGSearchTextForContent(NSDictionary *content) {
 		case TDMessageContentKindMessageCall:
 			return TGL(@"Conversation.Call", @"Call");
 		case TDMessageContentKindMessageDocument: {
-			NSDictionary *doc = content[@"document"];
-			NSString *name = [doc isKindOfClass:NSDictionary.class] ? doc[@"file_name"] : nil;
-			return [name isKindOfClass:NSString.class] && name.length
+			NSDictionary *doc = TGFlattenDictOf(content)[@"document"];
+			NSString *name = [doc isKindOfClass:NSDictionary.class] ? TGFlattenDictOf(doc)[@"file_name"] : nil;
+			return [name isKindOfClass:NSString.class] && TGFlattenLength(name)
 				? name
 				: TGL(@"Message.File", @"File");
 		}
 		case TDMessageContentKindMessageAudio: {
-			NSDictionary *audio = content[@"audio"];
-			NSString *title = [audio isKindOfClass:NSDictionary.class] ? audio[@"title"] : nil;
-			return [title isKindOfClass:NSString.class] && title.length
+			NSDictionary *audio = TGFlattenDictOf(content)[@"audio"];
+			NSString *title = [audio isKindOfClass:NSDictionary.class] ? TGFlattenDictOf(audio)[@"title"] : nil;
+			return [title isKindOfClass:NSString.class] && TGFlattenLength(title)
 				? title
 				: TGL(@"SharedMedia.CategoryOther", @"Audio");
 		}
@@ -161,16 +162,16 @@ NSString *TGSearchTextForContent(NSDictionary *content) {
 NSNumber *TGSearchPhotoIdForContent(NSDictionary *content) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *type = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : @"";
+	NSString *type = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"@type"] : @"";
 	NSString *key = nil;
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto: {
-			NSArray *sizes = content[@"photo"][@"sizes"];
-			if ([sizes isKindOfClass:NSArray.class] && sizes.count) {
+			NSArray *sizes = TGFlattenDictOf(TGFlattenDictOf(content)[@"photo"])[@"sizes"];
+			if ([sizes isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(sizes) count]) {
 				NSDictionary *largest = [sizes lastObject];
 				if ([largest isKindOfClass:NSDictionary.class])
-					return largest[@"photo"][@"id"];
+					return TGFlattenDictOf(TGFlattenDictOf(largest)[@"photo"])[@"id"];
 			}
 			return nil;
 		}
@@ -296,8 +297,8 @@ NSNumber *TGSearchPhotoIdForContent(NSDictionary *content) {
 	NSDictionary *media = content[key];
 	if (![media isKindOfClass:NSDictionary.class])
 		return nil;
-	NSDictionary *thumb = media[@"thumbnail"];
+	NSDictionary *thumb = TGFlattenDictOf(media)[@"thumbnail"];
 	if (![thumb isKindOfClass:NSDictionary.class])
 		return nil;
-	return thumb[@"file"][@"id"];
+	return TGFlattenDictOf(TGFlattenDictOf(thumb)[@"file"])[@"id"];
 }

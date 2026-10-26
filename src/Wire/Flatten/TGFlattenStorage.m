@@ -1,4 +1,6 @@
 #import "TGFlattenStorage.h"
+#import "TGFlattenValues.h"
+#import "TDNetworkType.h"
 
 static NSDictionary *TGFSDict(id value) {
 	if (![value isKindOfClass:[NSDictionary class]])
@@ -14,39 +16,39 @@ static NSArray *TGFSArray(id value) {
 
 NSString *TGStorageNetworkTypeName(NSString *type) {
 	NSString *lower = [(type ?: @"") lowercaseString];
-	if ([lower isEqualToString:@"wifi"])
+	if ([TGFlattenStringOf(lower) isEqualToString:@"wifi"])
 		return @"networkTypeWiFi";
-	if ([lower isEqualToString:@"mobile"] || [lower isEqualToString:@"cellular"])
+	if ([TGFlattenStringOf(lower) isEqualToString:@"mobile"] || [TGFlattenStringOf(lower) isEqualToString:@"cellular"])
 		return @"networkTypeMobile";
-	if ([lower isEqualToString:@"roaming"])
+	if ([TGFlattenStringOf(lower) isEqualToString:@"roaming"])
 		return @"networkTypeMobileRoaming";
-	if ([lower isEqualToString:@"none"])
+	if ([TGFlattenStringOf(lower) isEqualToString:@"none"])
 		return @"networkTypeNone";
 	return @"networkTypeOther";
 }
 
 NSString *TGStorageNetworkShortName(NSString *tdName) {
-	if ([tdName isEqualToString:@"networkTypeWiFi"])
+	if (TDNetworkTypeKindForTypeName(tdName) == TDNetworkTypeKindNetworkTypeWiFi)
 		return @"wifi";
-	if ([tdName isEqualToString:@"networkTypeMobile"])
+	if (TDNetworkTypeKindForTypeName(tdName) == TDNetworkTypeKindNetworkTypeMobile)
 		return @"mobile";
-	if ([tdName isEqualToString:@"networkTypeMobileRoaming"])
+	if (TDNetworkTypeKindForTypeName(tdName) == TDNetworkTypeKindNetworkTypeMobileRoaming)
 		return @"roaming";
-	if ([tdName isEqualToString:@"networkTypeNone"])
+	if (TDNetworkTypeKindForTypeName(tdName) == TDNetworkTypeKindNetworkTypeNone)
 		return @"none";
 	return @"other";
 }
 
 long long TGStorageFreedBytes(NSDictionary *stats) {
 	long long freed = 0;
-	for (id chatEntry in TGFSArray(stats[@"by_chat"])) {
+	for (id chatEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(stats)[@"by_chat"]))) {
 		NSDictionary *byChat = TGFSDict(chatEntry);
 		if (!byChat)
 			continue;
-		for (id typeEntry in TGFSArray(byChat[@"by_file_type"])) {
+		for (id typeEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(byChat)[@"by_file_type"]))) {
 			NSDictionary *byType = TGFSDict(typeEntry);
 			if (byType)
-				freed += [byType[@"size"] longLongValue];
+				freed += TGFlattenLongLong(TGFlattenDictOf(byType)[@"size"]);
 		}
 	}
 	return freed;
@@ -54,21 +56,21 @@ long long TGStorageFreedBytes(NSDictionary *stats) {
 
 NSDictionary *TGStorageSizesByFileType(NSDictionary *stats) {
 	NSMutableDictionary *sizes = [NSMutableDictionary dictionary];
-	for (id chatEntry in TGFSArray(stats[@"by_chat"])) {
+	for (id chatEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(stats)[@"by_chat"]))) {
 		NSDictionary *byChat = TGFSDict(chatEntry);
 		if (!byChat)
 			continue;
-		for (id typeEntry in TGFSArray(byChat[@"by_file_type"])) {
+		for (id typeEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(byChat)[@"by_file_type"]))) {
 			NSDictionary *byType = TGFSDict(typeEntry);
-			NSDictionary *kind = TGFSDict(byType[@"file_type"]);
-			NSString *name = kind[@"@type"];
+			NSDictionary *kind = TGFSDict(TGFlattenDictOf(byType)[@"file_type"]);
+			NSString *name = TGFlattenStringOf(TGFlattenDictOf(kind)[@"@type"]);
 			if (![name isKindOfClass:[NSString class]])
 				continue;
 			NSDictionary *have = sizes[name];
-			long long size = [have[@"size"] longLongValue] +
-				[byType[@"size"] longLongValue];
-			NSInteger count = [have[@"count"] integerValue] +
-				[byType[@"count"] integerValue];
+			long long size = TGFlattenLongLong(TGFlattenDictOf(have)[@"size"]) +
+				TGFlattenLongLong(TGFlattenDictOf(byType)[@"size"]);
+			NSInteger count = TGFlattenInteger(TGFlattenDictOf(have)[@"count"]) +
+				TGFlattenInteger(TGFlattenDictOf(byType)[@"count"]);
 			sizes[name] = @{@"size" : @(size),
 				@"count" : @(count)};
 		}
@@ -78,13 +80,13 @@ NSDictionary *TGStorageSizesByFileType(NSDictionary *stats) {
 
 NSArray *TGStorageChatIdsMissingTitles(NSArray *rows) {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (id entry in TGFSArray(rows)) {
+	for (id entry in TGFlattenCollectionOf(TGFSArray(rows))) {
 		NSDictionary *row = TGFSDict(entry);
 		if (!row)
 			continue;
-		NSString *title = [row[@"title"] isKindOfClass:[NSString class]] ? row[@"title"] : nil;
-		long long chatId = [row[@"chatId"] longLongValue];
-		if (title.length || chatId == 0)
+		NSString *title = [TGFlattenDictOf(row)[@"title"] isKindOfClass:[NSString class]] ? TGFlattenDictOf(row)[@"title"] : nil;
+		long long chatId = TGFlattenLongLong(TGFlattenDictOf(row)[@"chatId"]);
+		if (TGFlattenLength(title) || chatId == 0)
 			continue;
 		NSNumber *key = @(chatId);
 		if (![ids containsObject:key])
@@ -96,17 +98,17 @@ NSArray *TGStorageChatIdsMissingTitles(NSArray *rows) {
 NSArray *TGStorageChatRowsWithTitles(NSArray *rows, NSDictionary *titles) {
 	NSDictionary *known = TGFSDict(titles) ?: [NSDictionary dictionary];
 	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGFSArray(rows)) {
+	for (id entry in TGFlattenCollectionOf(TGFSArray(rows))) {
 		NSDictionary *row = TGFSDict(entry);
 		if (!row)
 			continue;
-		NSString *title = [row[@"title"] isKindOfClass:[NSString class]] ? row[@"title"] : nil;
-		if (title.length) {
+		NSString *title = [TGFlattenDictOf(row)[@"title"] isKindOfClass:[NSString class]] ? TGFlattenDictOf(row)[@"title"] : nil;
+		if (TGFlattenLength(title)) {
 			[out addObject:row];
 			continue;
 		}
-		NSString *resolved = known[@(([row[@"chatId"] longLongValue]))];
-		if (![resolved isKindOfClass:[NSString class]] || !resolved.length) {
+		NSString *resolved = known[@((TGFlattenLongLong(TGFlattenDictOf(row)[@"chatId"])))];
+		if (![resolved isKindOfClass:[NSString class]] || !TGFlattenLength(resolved)) {
 			[out addObject:row];
 			continue;
 		}
@@ -120,29 +122,29 @@ NSArray *TGStorageChatRowsWithTitles(NSArray *rows, NSDictionary *titles) {
 NSDictionary *TGStorageNormalizedAutoDownload(NSDictionary *values) {
 	NSDictionary *source = TGFSDict(values) ?: [NSDictionary dictionary];
 	return @{
-		@"enabled" : source[@"enabled"] ?: @NO,
-		@"maxPhotoSize" : source[@"maxPhotoSize"] ?: @(1024 * 1024),
-		@"maxVideoSize" : source[@"maxVideoSize"] ?: @0,
-		@"maxOtherSize" : source[@"maxOtherSize"] ?: @0,
-		@"videoUploadBitrate" : source[@"videoUploadBitrate"] ?: @0,
-		@"preloadLargeVideos" : source[@"preloadLargeVideos"] ?: @NO,
-		@"preloadNextAudio" : source[@"preloadNextAudio"] ?: @NO,
-		@"preloadStories" : source[@"preloadStories"] ?: @NO,
-		@"useLessDataForCalls" : source[@"useLessDataForCalls"] ?: @YES,
+		@"enabled" : TGFlattenDictOf(source)[@"enabled"] ?: @NO,
+		@"maxPhotoSize" : TGFlattenDictOf(source)[@"maxPhotoSize"] ?: @(1024 * 1024),
+		@"maxVideoSize" : TGFlattenDictOf(source)[@"maxVideoSize"] ?: @0,
+		@"maxOtherSize" : TGFlattenDictOf(source)[@"maxOtherSize"] ?: @0,
+		@"videoUploadBitrate" : TGFlattenDictOf(source)[@"videoUploadBitrate"] ?: @0,
+		@"preloadLargeVideos" : TGFlattenDictOf(source)[@"preloadLargeVideos"] ?: @NO,
+		@"preloadNextAudio" : TGFlattenDictOf(source)[@"preloadNextAudio"] ?: @NO,
+		@"preloadStories" : TGFlattenDictOf(source)[@"preloadStories"] ?: @NO,
+		@"useLessDataForCalls" : TGFlattenDictOf(source)[@"useLessDataForCalls"] ?: @YES,
 	};
 }
 
 NSDictionary *TGStorageAutoDownloadFromPreset(NSDictionary *preset) {
 	NSDictionary *source = TGFSDict(preset) ?: [NSDictionary dictionary];
 	return @{
-		@"enabled" : source[@"is_auto_download_enabled"] ?: @NO,
-		@"maxPhotoSize" : source[@"max_photo_file_size"] ?: @0,
-		@"maxVideoSize" : source[@"max_video_file_size"] ?: @0,
-		@"maxOtherSize" : source[@"max_other_file_size"] ?: @0,
-		@"videoUploadBitrate" : source[@"video_upload_bitrate"] ?: @0,
-		@"preloadLargeVideos" : source[@"preload_large_videos"] ?: @NO,
-		@"preloadNextAudio" : source[@"preload_next_audio"] ?: @NO,
-		@"preloadStories" : source[@"preload_stories"] ?: @NO,
-		@"useLessDataForCalls" : source[@"use_less_data_for_calls"] ?: @YES,
+		@"enabled" : TGFlattenDictOf(source)[@"is_auto_download_enabled"] ?: @NO,
+		@"maxPhotoSize" : TGFlattenDictOf(source)[@"max_photo_file_size"] ?: @0,
+		@"maxVideoSize" : TGFlattenDictOf(source)[@"max_video_file_size"] ?: @0,
+		@"maxOtherSize" : TGFlattenDictOf(source)[@"max_other_file_size"] ?: @0,
+		@"videoUploadBitrate" : TGFlattenDictOf(source)[@"video_upload_bitrate"] ?: @0,
+		@"preloadLargeVideos" : TGFlattenDictOf(source)[@"preload_large_videos"] ?: @NO,
+		@"preloadNextAudio" : TGFlattenDictOf(source)[@"preload_next_audio"] ?: @NO,
+		@"preloadStories" : TGFlattenDictOf(source)[@"preload_stories"] ?: @NO,
+		@"useLessDataForCalls" : TGFlattenDictOf(source)[@"use_less_data_for_calls"] ?: @YES,
 	};
 }

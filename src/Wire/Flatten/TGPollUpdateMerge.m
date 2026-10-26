@@ -1,4 +1,5 @@
 #import "TGPollUpdateMerge.h"
+#import "TGFlattenValues.h"
 
 NSArray *TGMessagesWithUpdatedPoll(NSArray *messages, NSDictionary *pollFields,
 		NSIndexSet **changedIndexes) {
@@ -9,17 +10,17 @@ NSArray *TGMessagesWithUpdatedPoll(NSArray *messages, NSDictionary *pollFields,
 	if (![pollFields isKindOfClass:[NSDictionary class]])
 		return messages;
 
-	long long pollId = [pollFields[@"pollId"] longLongValue];
+	long long pollId = TGFlattenLongLong(TGFlattenDictOf(pollFields)[@"pollId"]);
 	if (!pollId)
 		return messages;
 
 	NSMutableIndexSet *changed = [NSMutableIndexSet indexSet];
 	NSMutableArray *merged = [messages mutableCopy];
-	for (NSUInteger index = 0; index < merged.count; index++) {
+	for (NSUInteger index = 0; index < [TGFlattenCollectionOf(merged) count]; index++) {
 		NSDictionary *message = merged[index];
 		if (![message isKindOfClass:[NSDictionary class]])
 			continue;
-		if ([message[@"pollId"] longLongValue] != pollId)
+		if (TGFlattenLongLong(TGFlattenDictOf(message)[@"pollId"]) != pollId)
 			continue;
 		NSMutableDictionary *updated = [message mutableCopy];
 		[updated addEntriesFromDictionary:pollFields];

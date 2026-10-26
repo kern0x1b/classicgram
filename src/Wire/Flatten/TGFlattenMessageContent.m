@@ -1,6 +1,7 @@
 #import "TGFlattenMessageContent.h"
 #import "TGBase64.h"
 #import "TDMessageContent.h"
+#import "TGFlattenValues.h"
 
 static NSDictionary *TGFMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -20,13 +21,13 @@ static NSNumber *TGFMCNumber(id value) {
 
 static NSNumber *TGFMCFileId(id file) {
 	NSDictionary *dict = TGFMCDict(file);
-	return dict ? TGFMCNumber(dict[@"id"]) : @0;
+	return dict ? TGFMCNumber(TGFlattenDictOf(dict)[@"id"]) : @0;
 }
 
 static NSNumber *TGFMCThumbId(id owner) {
 	NSDictionary *dict = TGFMCDict(owner);
-	NSDictionary *thumbnail = TGFMCDict(dict[@"thumbnail"]);
-	return TGFMCFileId(thumbnail[@"file"]);
+	NSDictionary *thumbnail = TGFMCDict(TGFlattenDictOf(dict)[@"thumbnail"]);
+	return TGFMCFileId(TGFlattenDictOf(thumbnail)[@"file"]);
 }
 
 const NSInteger kSelfDestructViewOnce = -1;
@@ -49,21 +50,21 @@ NSString *TGMCEntityKind(NSString *typeName) {
 NSArray *TGMCFlattenEntities(id rawEntities) {
 	NSArray *entities = TGFMCArray(rawEntities);
 	NSMutableArray *out = [NSMutableArray array];
-	for (id item in entities) {
+	for (id item in TGFlattenCollectionOf(entities)) {
 		NSDictionary *entity = TGFMCDict(item);
-		NSDictionary *type = TGFMCDict(entity[@"type"]);
+		NSDictionary *type = TGFMCDict(TGFlattenDictOf(entity)[@"type"]);
 		if (!entity || !type)
 			continue;
 		[out addObject:@{
-			@"offset" : TGFMCNumber(entity[@"offset"]),
-			@"length" : TGFMCNumber(entity[@"length"]),
-			@"kind" : TGMCEntityKind(TGFMCString(type[@"@type"])),
-			@"url" : TGFMCString(type[@"url"]),
-			@"userId" : TGFMCNumber(type[@"user_id"]),
-			@"language" : TGFMCString(type[@"language"]),
-			@"timestamp" : TGFMCNumber(type[@"media_timestamp"]),
-			@"unixTime" : TGFMCNumber(type[@"unix_time"]),
-			@"customEmojiId" : @([type[@"custom_emoji_id"] longLongValue]),
+			@"offset" : TGFMCNumber(TGFlattenDictOf(entity)[@"offset"]),
+			@"length" : TGFMCNumber(TGFlattenDictOf(entity)[@"length"]),
+			@"kind" : TGMCEntityKind(TGFMCString(TGFlattenDictOf(type)[@"@type"])),
+			@"url" : TGFMCString(TGFlattenDictOf(type)[@"url"]),
+			@"userId" : TGFMCNumber(TGFlattenDictOf(type)[@"user_id"]),
+			@"language" : TGFMCString(TGFlattenDictOf(type)[@"language"]),
+			@"timestamp" : TGFMCNumber(TGFlattenDictOf(type)[@"media_timestamp"]),
+			@"unixTime" : TGFMCNumber(TGFlattenDictOf(type)[@"unix_time"]),
+			@"customEmojiId" : @(TGFlattenLongLong(TGFlattenDictOf(type)[@"custom_emoji_id"])),
 		}];
 	}
 	return out;
@@ -74,9 +75,9 @@ NSData *TGMCBase64(id value) {
 }
 
 NSDictionary *TGMCMediaInfo(NSDictionary *message) {
-	NSDictionary *content = TGFMCDict(message[@"content"]);
-	NSString *kind = TGFMCString(content[@"@type"]);
-	if (!content.count)
+	NSDictionary *content = TGFMCDict(TGFlattenDictOf(message)[@"content"]);
+	NSString *kind = TGFMCString(TGFlattenDictOf(content)[@"@type"]);
+	if (![TGFlattenCollectionOf(content) count])
 		return nil;
 
 	NSMutableDictionary *info = [NSMutableDictionary dictionary];
@@ -93,11 +94,11 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 	info[@"performer"] = @"";
 	info[@"waveform"] = [NSData data];
 	info[@"minithumb"] = [NSData data];
-	info[@"hasSpoiler"] = @([content[@"has_spoiler"] boolValue]);
-	info[@"isSecret"] = @([content[@"is_secret"] boolValue]);
-	info[@"isViewed"] = @([content[@"is_viewed"] boolValue] ||
-		[content[@"is_listened"] boolValue]);
-	info[@"caption"] = TGFMCString(TGFMCDict(content[@"caption"])[@"text"]);
+	info[@"hasSpoiler"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"has_spoiler"]));
+	info[@"isSecret"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"]));
+	info[@"isViewed"] = @(TGFlattenBool(TGFlattenDictOf(content)[@"is_viewed"]) ||
+		TGFlattenBool(TGFlattenDictOf(content)[@"is_listened"]));
+	info[@"caption"] = TGFMCString(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"caption"]))[@"text"]);
 
 	NSDictionary *media = nil;
 	NSDictionary *mainFile = nil;
@@ -105,63 +106,63 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto: {
-			NSArray *sizes = TGFMCArray(TGFMCDict(content[@"photo"])[@"sizes"]);
+			NSArray *sizes = TGFMCArray(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"photo"]))[@"sizes"]);
 			NSDictionary *largest = TGFMCDict([sizes lastObject]);
-			mainFile = TGFMCDict(largest[@"photo"]);
-			info[@"width"] = TGFMCNumber(largest[@"width"]);
-			info[@"height"] = TGFMCNumber(largest[@"height"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(largest)[@"photo"]);
+			info[@"width"] = TGFMCNumber(TGFlattenDictOf(largest)[@"width"]);
+			info[@"height"] = TGFMCNumber(TGFlattenDictOf(largest)[@"height"]);
 			NSDictionary *smallest = TGFMCDict([sizes firstObject]);
-			info[@"thumbId"] = TGFMCFileId(smallest[@"photo"]);
-			media = TGFMCDict(content[@"photo"]);
+			info[@"thumbId"] = TGFMCFileId(TGFlattenDictOf(smallest)[@"photo"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"photo"]);
 			break;
 		}
 		case TDMessageContentKindMessageVideo: {
-			media = TGFMCDict(content[@"video"]);
-			mainFile = TGFMCDict(media[@"video"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"video"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"video"]);
 			break;
 		}
 		case TDMessageContentKindMessageAnimation: {
-			media = TGFMCDict(content[@"animation"]);
-			mainFile = TGFMCDict(media[@"animation"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"animation"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"animation"]);
 			break;
 		}
 		case TDMessageContentKindMessageDocument: {
-			media = TGFMCDict(content[@"document"]);
-			mainFile = TGFMCDict(media[@"document"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"document"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"document"]);
 			break;
 		}
 		case TDMessageContentKindMessageAudio: {
-			media = TGFMCDict(content[@"audio"]);
-			mainFile = TGFMCDict(media[@"audio"]);
-			info[@"title"] = TGFMCString(media[@"title"]);
-			info[@"performer"] = TGFMCString(media[@"performer"]);
-			NSDictionary *cover = TGFMCDict(media[@"album_cover_thumbnail"]);
-			info[@"thumbId"] = TGFMCFileId(cover[@"file"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"audio"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"audio"]);
+			info[@"title"] = TGFMCString(TGFlattenDictOf(media)[@"title"]);
+			info[@"performer"] = TGFMCString(TGFlattenDictOf(media)[@"performer"]);
+			NSDictionary *cover = TGFMCDict(TGFlattenDictOf(media)[@"album_cover_thumbnail"]);
+			info[@"thumbId"] = TGFMCFileId(TGFlattenDictOf(cover)[@"file"]);
 			break;
 		}
 		case TDMessageContentKindMessageVoiceNote: {
-			media = TGFMCDict(content[@"voice_note"]);
-			mainFile = TGFMCDict(media[@"voice"]);
-			info[@"waveform"] = TGMCBase64(media[@"waveform"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"voice_note"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"voice"]);
+			info[@"waveform"] = TGMCBase64(TGFlattenDictOf(media)[@"waveform"]);
 			break;
 		}
 		case TDMessageContentKindMessageVideoNote: {
-			media = TGFMCDict(content[@"video_note"]);
-			mainFile = TGFMCDict(media[@"video"]);
-			info[@"width"] = TGFMCNumber(media[@"length"]);
-			info[@"height"] = TGFMCNumber(media[@"length"]);
+			media = TGFMCDict(TGFlattenDictOf(content)[@"video_note"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"video"]);
+			info[@"width"] = TGFMCNumber(TGFlattenDictOf(media)[@"length"]);
+			info[@"height"] = TGFMCNumber(TGFlattenDictOf(media)[@"length"]);
 			break;
 		}
 		case TDMessageContentKindMessageSticker:
 		case TDMessageContentKindMessageAnimatedEmoji: {
 			BOOL isAnimatedEmoji = contentKind == TDMessageContentKindMessageAnimatedEmoji;
 			media = isAnimatedEmoji
-				? TGFMCDict(TGFMCDict(content[@"animated_emoji"])[@"sticker"])
-				: TGFMCDict(content[@"sticker"]);
-			mainFile = TGFMCDict(media[@"sticker"]);
+				? TGFMCDict(TGFlattenDictOf(TGFMCDict(TGFlattenDictOf(content)[@"animated_emoji"]))[@"sticker"])
+				: TGFMCDict(TGFlattenDictOf(content)[@"sticker"]);
+			mainFile = TGFMCDict(TGFlattenDictOf(media)[@"sticker"]);
 			info[@"title"] = isAnimatedEmoji
-				? TGFMCString(content[@"emoji"])
-				: TGFMCString(media[@"emoji"]);
+				? TGFMCString(TGFlattenDictOf(content)[@"emoji"])
+				: TGFMCString(TGFlattenDictOf(media)[@"emoji"]);
 			break;
 		}
 		case TDMessageContentKindUnknown:
@@ -265,23 +266,23 @@ NSDictionary *TGMCMediaInfo(NSDictionary *message) {
 	}
 
 	if (media) {
-		if ([TGFMCNumber(info[@"width"]) integerValue] == 0)
-			info[@"width"] = TGFMCNumber(media[@"width"]);
-		if ([TGFMCNumber(info[@"height"]) integerValue] == 0)
-			info[@"height"] = TGFMCNumber(media[@"height"]);
-		info[@"duration"] = TGFMCNumber(media[@"duration"]);
-		info[@"fileName"] = TGFMCString(media[@"file_name"]);
-		info[@"mimeType"] = TGFMCString(media[@"mime_type"]);
-		if ([TGFMCNumber(info[@"thumbId"]) longLongValue] == 0)
+		if (TGFlattenInteger(TGFMCNumber(TGFlattenDictOf(info)[@"width"])) == 0)
+			info[@"width"] = TGFMCNumber(TGFlattenDictOf(media)[@"width"]);
+		if (TGFlattenInteger(TGFMCNumber(TGFlattenDictOf(info)[@"height"])) == 0)
+			info[@"height"] = TGFMCNumber(TGFlattenDictOf(media)[@"height"]);
+		info[@"duration"] = TGFMCNumber(TGFlattenDictOf(media)[@"duration"]);
+		info[@"fileName"] = TGFMCString(TGFlattenDictOf(media)[@"file_name"]);
+		info[@"mimeType"] = TGFMCString(TGFlattenDictOf(media)[@"mime_type"]);
+		if (TGFlattenLongLong(TGFMCNumber(TGFlattenDictOf(info)[@"thumbId"])) == 0)
 			info[@"thumbId"] = TGFMCThumbId(media);
-		NSDictionary *mini = TGFMCDict(media[@"minithumbnail"]);
+		NSDictionary *mini = TGFMCDict(TGFlattenDictOf(media)[@"minithumbnail"]);
 		if (mini)
-			info[@"minithumb"] = TGMCBase64(mini[@"data"]);
+			info[@"minithumb"] = TGMCBase64(TGFlattenDictOf(mini)[@"data"]);
 	}
 
 	if (mainFile) {
-		info[@"fileId"] = TGFMCNumber(mainFile[@"id"]);
-		info[@"size"] = TGFMCNumber(mainFile[@"size"]);
+		info[@"fileId"] = TGFMCNumber(TGFlattenDictOf(mainFile)[@"id"]);
+		info[@"size"] = TGFMCNumber(TGFlattenDictOf(mainFile)[@"size"]);
 	}
 
 	return info;

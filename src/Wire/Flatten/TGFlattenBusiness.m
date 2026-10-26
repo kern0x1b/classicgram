@@ -1,4 +1,6 @@
 #import "TGFlattenBusiness.h"
+#import "TGFlattenValues.h"
+#import "TDBusinessAwayMessageSchedule.h"
 
 static NSDictionary *TGBizDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -10,51 +12,58 @@ static NSArray *TGBizArray(id value) {
 
 NSDictionary *TGBizRecipientsFrom(NSDictionary *recipients) {
 	return @{
-		@"existingChats" : @([recipients[@"select_existing_chats"] boolValue]),
-		@"newChats" : @([recipients[@"select_new_chats"] boolValue]),
-		@"contacts" : @([recipients[@"select_contacts"] boolValue]),
-		@"nonContacts" : @([recipients[@"select_non_contacts"] boolValue]),
-		@"chatIds" : TGBizArray(recipients[@"chat_ids"]),
-		@"excludedChatIds" : TGBizArray(recipients[@"excluded_chat_ids"]),
-		@"excludeSelected" : @([recipients[@"exclude_selected"] boolValue]),
+		@"existingChats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"select_existing_chats"])),
+		@"newChats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"select_new_chats"])),
+		@"contacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"select_contacts"])),
+		@"nonContacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"select_non_contacts"])),
+		@"chatIds" : TGBizArray(TGFlattenDictOf(recipients)[@"chat_ids"]),
+		@"excludedChatIds" : TGBizArray(TGFlattenDictOf(recipients)[@"excluded_chat_ids"]),
+		@"excludeSelected" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"exclude_selected"])),
 	};
 }
 
 NSDictionary *TGBizRecipientsInput(NSDictionary *recipients) {
 	return @{
 		@"@type" : @"businessRecipients",
-		@"chat_ids" : TGBizArray(recipients[@"chatIds"]),
-		@"excluded_chat_ids" : TGBizArray(recipients[@"excludedChatIds"]),
-		@"select_existing_chats" : @([recipients[@"existingChats"] boolValue]),
-		@"select_new_chats" : @([recipients[@"newChats"] boolValue]),
-		@"select_contacts" : @([recipients[@"contacts"] boolValue]),
-		@"select_non_contacts" : @([recipients[@"nonContacts"] boolValue]),
-		@"exclude_selected" : @([recipients[@"excludeSelected"] boolValue]),
+		@"chat_ids" : TGBizArray(TGFlattenDictOf(recipients)[@"chatIds"]),
+		@"excluded_chat_ids" : TGBizArray(TGFlattenDictOf(recipients)[@"excludedChatIds"]),
+		@"select_existing_chats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"existingChats"])),
+		@"select_new_chats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"newChats"])),
+		@"select_contacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"contacts"])),
+		@"select_non_contacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"nonContacts"])),
+		@"exclude_selected" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"excludeSelected"])),
 	};
 }
 
 NSDictionary *TGBizAwayFrom(NSDictionary *away) {
 	if (!away)
 		return nil;
-	NSDictionary *schedule = TGBizDict(away[@"schedule"]);
+	NSDictionary *schedule = TGBizDict(TGFlattenDictOf(away)[@"schedule"]);
 	NSString *scheduleType = @"always";
 	long long startDate = 0, endDate = 0;
-	NSString *tag = [schedule[@"@type"] isKindOfClass:NSString.class] ? schedule[@"@type"] : @"";
-	if ([tag isEqualToString:@"businessAwayMessageScheduleOutsideOfOpeningHours"])
-		scheduleType = @"outsideHours";
-	else if ([tag isEqualToString:@"businessAwayMessageScheduleCustom"]) {
-		scheduleType = @"custom";
-		startDate = [schedule[@"start_date"] longLongValue];
-		endDate = [schedule[@"end_date"] longLongValue];
+	NSString *tag = [TGFlattenDictOf(schedule)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(schedule)[@"@type"] : @"";
+	switch (TDBusinessAwayMessageScheduleKindForTypeName(tag)) {
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours:
+			scheduleType = @"outsideHours";
+			break;
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom: {
+			scheduleType = @"custom";
+			startDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"start_date"]);
+			endDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"end_date"]);
+			break;
+		}
+		case TDBusinessAwayMessageScheduleKindUnknown:
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways:
+			break;
 	}
 	return @{
 		@"enabled" : @YES,
-		@"shortcutId" : @([away[@"shortcut_id"] integerValue]),
-		@"recipients" : TGBizRecipientsFrom(TGBizDict(away[@"recipients"])),
+		@"shortcutId" : @(TGFlattenInteger(TGFlattenDictOf(away)[@"shortcut_id"])),
+		@"recipients" : TGBizRecipientsFrom(TGBizDict(TGFlattenDictOf(away)[@"recipients"])),
 		@"schedule" : scheduleType,
 		@"startDate" : @(startDate),
 		@"endDate" : @(endDate),
-		@"offlineOnly" : @([away[@"offline_only"] boolValue]),
+		@"offlineOnly" : @(TGFlattenBool(TGFlattenDictOf(away)[@"offline_only"])),
 	};
 }
 
@@ -69,12 +78,12 @@ NSDictionary *TGBizOpeningHoursFrom(NSDictionary *hours) {
 			@"endMinute" : @(18 * 60),
 			@"intervals" : @[],
 		}]];
-	for (id entry in ([hours[@"opening_hours"] isKindOfClass:NSArray.class] ? hours[@"opening_hours"] : @[])) {
+	for (id entry in TGFlattenCollectionOf(([TGFlattenDictOf(hours)[@"opening_hours"] isKindOfClass:NSArray.class] ? TGFlattenDictOf(hours)[@"opening_hours"] : @[]))) {
 		NSDictionary *interval = TGBizDict(entry);
 		if (!interval)
 			continue;
-		NSInteger start = [interval[@"start_minute"] integerValue];
-		NSInteger end = [interval[@"end_minute"] integerValue];
+		NSInteger start = TGFlattenInteger(TGFlattenDictOf(interval)[@"start_minute"]);
+		NSInteger end = TGFlattenInteger(TGFlattenDictOf(interval)[@"end_minute"]);
 		NSInteger startDay = start / (24 * 60);
 		if (startDay < 0 || startDay > 6 || end <= start)
 			continue;
@@ -87,13 +96,13 @@ NSDictionary *TGBizOpeningHoursFrom(NSDictionary *hours) {
 			NSInteger relativeStart = cursor - rawDay * 24 * 60;
 			NSInteger relativeEnd = segmentEnd - rawDay * 24 * 60;
 			NSMutableDictionary *slot = days[(NSUInteger)day];
-			NSMutableArray *intervals = [slot[@"intervals"] mutableCopy];
+			NSMutableArray *intervals = [TGFlattenDictOf(slot)[@"intervals"] mutableCopy];
 			[intervals addObject:@{
 				@"startMinute" : @(relativeStart),
 				@"endMinute" : @(relativeEnd),
 			}];
 			slot[@"intervals"] = intervals;
-			if (![slot[@"open"] boolValue]) {
+			if (!TGFlattenBool(TGFlattenDictOf(slot)[@"open"])) {
 				slot[@"open"] = @YES;
 				slot[@"startMinute"] = @(relativeStart);
 				slot[@"endMinute"] = @(relativeEnd);
@@ -102,14 +111,14 @@ NSDictionary *TGBizOpeningHoursFrom(NSDictionary *hours) {
 		}
 	}
 	BOOL hasComplexSchedule = NO;
-	for (NSMutableDictionary *slot in days) {
-		if ([slot[@"intervals"] count] > 1) {
+	for (NSMutableDictionary *slot in TGFlattenCollectionOf(days)) {
+		if ([TGFlattenCollectionOf(TGFlattenDictOf(slot)[@"intervals"]) count] > 1) {
 			hasComplexSchedule = YES;
 			break;
 		}
 	}
 	return @{
-		@"timeZoneId" : [hours[@"time_zone_id"] isKindOfClass:NSString.class] ? hours[@"time_zone_id"] : @"",
+		@"timeZoneId" : [TGFlattenDictOf(hours)[@"time_zone_id"] isKindOfClass:NSString.class] ? TGFlattenDictOf(hours)[@"time_zone_id"] : @"",
 		@"days" : days,
 		@"hasComplexSchedule" : @(hasComplexSchedule),
 	};
@@ -139,27 +148,27 @@ static NSArray *TGBizRightsKeys(void) {
 
 NSDictionary *TGBizRightsFrom(NSDictionary *rights) {
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	for (NSArray *pair in TGBizRightsKeys())
-		out[pair[0]] = @([rights[pair[1]] boolValue]);
+	for (NSArray *pair in TGFlattenCollectionOf(TGBizRightsKeys()))
+		out[pair[0]] = @(TGFlattenBool(rights[pair[1]]));
 	return out;
 }
 
 NSDictionary *TGBizRightsInput(NSDictionary *rights) {
 	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithDictionary:@{@"@type" : @"businessBotRights"}];
-	for (NSArray *pair in TGBizRightsKeys())
-		out[pair[1]] = @([rights[pair[0]] boolValue]);
+	for (NSArray *pair in TGFlattenCollectionOf(TGBizRightsKeys()))
+		out[pair[1]] = @(TGFlattenBool(rights[pair[0]]));
 	return out;
 }
 
 NSDictionary *TGBizFlattenLink(NSDictionary *link) {
 	if (!TGBizDict(link))
 		return nil;
-	NSDictionary *text = TGBizDict(link[@"text"]);
+	NSDictionary *text = TGBizDict(TGFlattenDictOf(link)[@"text"]);
 	return @{
-		@"link" : [link[@"link"] isKindOfClass:NSString.class] ? link[@"link"] : @"",
-		@"title" : [link[@"title"] isKindOfClass:NSString.class] ? link[@"title"] : @"",
-		@"text" : [text[@"text"] isKindOfClass:NSString.class] ? text[@"text"] : @"",
-		@"entities" : TGBizArray(text[@"entities"]),
-		@"viewCount" : link[@"view_count"] ?: @0,
+		@"link" : [TGFlattenDictOf(link)[@"link"] isKindOfClass:NSString.class] ? TGFlattenDictOf(link)[@"link"] : @"",
+		@"title" : [TGFlattenDictOf(link)[@"title"] isKindOfClass:NSString.class] ? TGFlattenDictOf(link)[@"title"] : @"",
+		@"text" : [TGFlattenDictOf(text)[@"text"] isKindOfClass:NSString.class] ? TGFlattenDictOf(text)[@"text"] : @"",
+		@"entities" : TGBizArray(TGFlattenDictOf(text)[@"entities"]),
+		@"viewCount" : TGFlattenDictOf(link)[@"view_count"] ?: @0,
 	};
 }

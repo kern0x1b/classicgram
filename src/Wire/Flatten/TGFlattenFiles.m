@@ -1,6 +1,8 @@
 #import "TGFlattenFiles.h"
 #import "TGBase64.h"
 #import "TDMessageContent.h"
+#import "TGFlattenValues.h"
+#import "TDThumbnailFormat.h"
 
 static NSArray *TGFilesArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;
@@ -19,89 +21,89 @@ NSData *TGFilesDataFromBase64(id value) {
 }
 
 NSDictionary *TGFileInfo(NSDictionary *file) {
-	if (![file isKindOfClass:NSDictionary.class] || !file[@"id"])
+	if (![file isKindOfClass:NSDictionary.class] || !TGFlattenDictOf(file)[@"id"])
 		return nil;
-	NSDictionary *local = TGFilesDict(file[@"local"]) ?: @{};
-	NSDictionary *remote = TGFilesDict(file[@"remote"]) ?: @{};
-	id expectedSize = file[@"expected_size"] ?: (file[@"size"] ?: @0);
+	NSDictionary *local = TGFilesDict(TGFlattenDictOf(file)[@"local"]) ?: @{};
+	NSDictionary *remote = TGFilesDict(TGFlattenDictOf(file)[@"remote"]) ?: @{};
+	id expectedSize = TGFlattenDictOf(file)[@"expected_size"] ?: (TGFlattenDictOf(file)[@"size"] ?: @0);
 	return @{
-		@"id" : file[@"id"] ?: @0,
-		@"size" : file[@"size"] ?: @0,
+		@"id" : TGFlattenDictOf(file)[@"id"] ?: @0,
+		@"size" : TGFlattenDictOf(file)[@"size"] ?: @0,
 		@"expectedSize" : expectedSize,
-		@"path" : TGFilesString(local[@"path"]),
-		@"downloadedSize" : local[@"downloaded_size"] ?: @0,
-		@"prefixSize" : local[@"downloaded_prefix_size"] ?: @0,
-		@"downloadOffset" : local[@"download_offset"] ?: @0,
-		@"canBeDownloaded" : local[@"can_be_downloaded"] ?: @NO,
-		@"canBeDeleted" : local[@"can_be_deleted"] ?: @NO,
-		@"isDownloading" : local[@"is_downloading_active"] ?: @NO,
-		@"isDownloaded" : local[@"is_downloading_completed"] ?: @NO,
-		@"isUploading" : remote[@"is_uploading_active"] ?: @NO,
-		@"isUploaded" : remote[@"is_uploading_completed"] ?: @NO,
-		@"uploadedSize" : remote[@"uploaded_size"] ?: @0,
-		@"remoteId" : TGFilesString(remote[@"id"]),
-		@"uniqueId" : TGFilesString(remote[@"unique_id"]),
+		@"path" : TGFilesString(TGFlattenDictOf(local)[@"path"]),
+		@"downloadedSize" : TGFlattenDictOf(local)[@"downloaded_size"] ?: @0,
+		@"prefixSize" : TGFlattenDictOf(local)[@"downloaded_prefix_size"] ?: @0,
+		@"downloadOffset" : TGFlattenDictOf(local)[@"download_offset"] ?: @0,
+		@"canBeDownloaded" : TGFlattenDictOf(local)[@"can_be_downloaded"] ?: @NO,
+		@"canBeDeleted" : TGFlattenDictOf(local)[@"can_be_deleted"] ?: @NO,
+		@"isDownloading" : TGFlattenDictOf(local)[@"is_downloading_active"] ?: @NO,
+		@"isDownloaded" : TGFlattenDictOf(local)[@"is_downloading_completed"] ?: @NO,
+		@"isUploading" : TGFlattenDictOf(remote)[@"is_uploading_active"] ?: @NO,
+		@"isUploaded" : TGFlattenDictOf(remote)[@"is_uploading_completed"] ?: @NO,
+		@"uploadedSize" : TGFlattenDictOf(remote)[@"uploaded_size"] ?: @0,
+		@"remoteId" : TGFilesString(TGFlattenDictOf(remote)[@"id"]),
+		@"uniqueId" : TGFilesString(TGFlattenDictOf(remote)[@"unique_id"]),
 	};
 }
 
 NSDictionary *TGFileOfMessageContent(NSDictionary *content, long long preferredFileId) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *type = content[@"@type"];
+	NSString *type = TGFlattenStringOf(TGFlattenDictOf(content)[@"@type"]);
 	NSDictionary *file = nil;
 	NSString *name = @"";
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessageDocument: {
-			NSDictionary *doc = TGFilesDict(content[@"document"]);
-			file = TGFilesDict(doc[@"document"]);
-			name = TGFilesString(doc[@"file_name"]);
+			NSDictionary *doc = TGFilesDict(TGFlattenDictOf(content)[@"document"]);
+			file = TGFilesDict(TGFlattenDictOf(doc)[@"document"]);
+			name = TGFilesString(TGFlattenDictOf(doc)[@"file_name"]);
 			break;
 		}
 		case TDMessageContentKindMessageVideo: {
-			NSDictionary *video = TGFilesDict(content[@"video"]);
-			file = TGFilesDict(video[@"video"]);
-			name = TGFilesString(video[@"file_name"]);
+			NSDictionary *video = TGFilesDict(TGFlattenDictOf(content)[@"video"]);
+			file = TGFilesDict(TGFlattenDictOf(video)[@"video"]);
+			name = TGFilesString(TGFlattenDictOf(video)[@"file_name"]);
 			break;
 		}
 		case TDMessageContentKindMessageAudio: {
-			NSDictionary *audio = TGFilesDict(content[@"audio"]);
-			file = TGFilesDict(audio[@"audio"]);
-			name = TGFilesString(audio[@"file_name"]);
+			NSDictionary *audio = TGFilesDict(TGFlattenDictOf(content)[@"audio"]);
+			file = TGFilesDict(TGFlattenDictOf(audio)[@"audio"]);
+			name = TGFilesString(TGFlattenDictOf(audio)[@"file_name"]);
 			break;
 		}
 		case TDMessageContentKindMessageAnimation: {
-			NSDictionary *animation = TGFilesDict(content[@"animation"]);
-			file = TGFilesDict(animation[@"animation"]);
-			name = TGFilesString(animation[@"file_name"]);
+			NSDictionary *animation = TGFilesDict(TGFlattenDictOf(content)[@"animation"]);
+			file = TGFilesDict(TGFlattenDictOf(animation)[@"animation"]);
+			name = TGFilesString(TGFlattenDictOf(animation)[@"file_name"]);
 			break;
 		}
 		case TDMessageContentKindMessageVoiceNote: {
-			file = TGFilesDict(TGFilesDict(content[@"voice_note"])[@"voice"]);
+			file = TGFilesDict(TGFlattenDictOf(TGFilesDict(TGFlattenDictOf(content)[@"voice_note"]))[@"voice"]);
 			break;
 		}
 		case TDMessageContentKindMessageVideoNote: {
-			file = TGFilesDict(TGFilesDict(content[@"video_note"])[@"video"]);
+			file = TGFilesDict(TGFlattenDictOf(TGFilesDict(TGFlattenDictOf(content)[@"video_note"]))[@"video"]);
 			break;
 		}
 		case TDMessageContentKindMessagePhoto: {
-			NSArray *sizes = TGFilesArray(TGFilesDict(content[@"photo"])[@"sizes"]);
-			NSDictionary *photoFile = TGFilesDict([sizes lastObject][@"photo"]);
-			NSDictionary *liveVideo = TGFilesDict(content[@"video"]);
-			NSDictionary *liveVideoFile = TGFilesDict(liveVideo[@"video"]);
+			NSArray *sizes = TGFilesArray(TGFlattenDictOf(TGFilesDict(TGFlattenDictOf(content)[@"photo"]))[@"sizes"]);
+			NSDictionary *photoFile = TGFilesDict(TGFlattenDictOf([sizes lastObject])[@"photo"]);
+			NSDictionary *liveVideo = TGFilesDict(TGFlattenDictOf(content)[@"video"]);
+			NSDictionary *liveVideoFile = TGFilesDict(TGFlattenDictOf(liveVideo)[@"video"]);
 			if (preferredFileId && liveVideoFile &&
-				[liveVideoFile[@"id"] longLongValue] == preferredFileId) {
+				TGFlattenLongLong(TGFlattenDictOf(liveVideoFile)[@"id"]) == preferredFileId) {
 				file = liveVideoFile;
-				name = TGFilesString(liveVideo[@"file_name"]);
+				name = TGFilesString(TGFlattenDictOf(liveVideo)[@"file_name"]);
 			} else {
 				file = photoFile;
 			}
 			break;
 		}
 		case TDMessageContentKindMessageSticker: {
-			NSDictionary *sticker = TGFilesDict(content[@"sticker"]);
-			file = TGFilesDict(sticker[@"sticker"]);
-			name = TGFilesString(sticker[@"emoji"]);
+			NSDictionary *sticker = TGFilesDict(TGFlattenDictOf(content)[@"sticker"]);
+			file = TGFilesDict(TGFlattenDictOf(sticker)[@"sticker"]);
+			name = TGFilesString(TGFlattenDictOf(sticker)[@"emoji"]);
 			break;
 		}
 		case TDMessageContentKindUnknown:
@@ -211,7 +213,7 @@ NSDictionary *TGFileOfMessageContent(NSDictionary *content, long long preferredF
 
 NSDictionary *TGBestPhotoSizeInSizesForWidthScale(NSArray *sizes, CGFloat width, CGFloat scale) {
 	NSArray *list = TGFilesArray(sizes);
-	if (!list.count)
+	if (![TGFlattenCollectionOf(list) count])
 		return nil;
 	if (scale <= 0)
 		scale = 1;
@@ -222,13 +224,13 @@ NSDictionary *TGBestPhotoSizeInSizesForWidthScale(NSArray *sizes, CGFloat width,
 	NSDictionary *largest = nil;
 	NSInteger largestWidth = -1;
 
-	for (NSDictionary *size in list) {
+	for (NSDictionary *size in TGFlattenCollectionOf(list)) {
 		if (![size isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *file = TGFilesDict(size[@"photo"]);
+		NSDictionary *file = TGFilesDict(TGFlattenDictOf(size)[@"photo"]);
 		if (!file)
 			continue;
-		NSInteger sizeWidth = [size[@"width"] integerValue];
+		NSInteger sizeWidth = TGFlattenInteger(TGFlattenDictOf(size)[@"width"]);
 		if (sizeWidth > largestWidth) {
 			largestWidth = sizeWidth;
 			largest = size;
@@ -242,17 +244,17 @@ NSDictionary *TGBestPhotoSizeInSizesForWidthScale(NSArray *sizes, CGFloat width,
 	NSDictionary *chosen = best ?: largest;
 	if (!chosen)
 		return nil;
-	NSDictionary *file = TGFilesDict(chosen[@"photo"]) ?: @{};
-	NSDictionary *local = TGFilesDict(file[@"local"]) ?: @{};
-	NSDictionary *remote = TGFilesDict(file[@"remote"]) ?: @{};
+	NSDictionary *file = TGFilesDict(TGFlattenDictOf(chosen)[@"photo"]) ?: @{};
+	NSDictionary *local = TGFilesDict(TGFlattenDictOf(file)[@"local"]) ?: @{};
+	NSDictionary *remote = TGFilesDict(TGFlattenDictOf(file)[@"remote"]) ?: @{};
 	return @{
-		@"fileId" : file[@"id"] ?: @0,
-		@"uniqueId" : TGFilesString(remote[@"unique_id"]),
-		@"width" : chosen[@"width"] ?: @0,
-		@"height" : chosen[@"height"] ?: @0,
-		@"type" : TGFilesString(chosen[@"type"]),
-		@"path" : TGFilesString(local[@"path"]),
-		@"isDownloaded" : local[@"is_downloading_completed"] ?: @NO,
+		@"fileId" : TGFlattenDictOf(file)[@"id"] ?: @0,
+		@"uniqueId" : TGFilesString(TGFlattenDictOf(remote)[@"unique_id"]),
+		@"width" : TGFlattenDictOf(chosen)[@"width"] ?: @0,
+		@"height" : TGFlattenDictOf(chosen)[@"height"] ?: @0,
+		@"type" : TGFilesString(TGFlattenDictOf(chosen)[@"type"]),
+		@"path" : TGFilesString(TGFlattenDictOf(local)[@"path"]),
+		@"isDownloaded" : TGFlattenDictOf(local)[@"is_downloading_completed"] ?: @NO,
 	};
 }
 
@@ -260,23 +262,23 @@ NSDictionary *TGDecodableThumbnail(NSDictionary *thumbnail) {
 	NSDictionary *thumb = TGFilesDict(thumbnail);
 	if (!thumb)
 		return nil;
-	NSString *format = TGFilesDict(thumb[@"format"])[@"@type"];
-	if (![format isEqualToString:@"thumbnailFormatJpeg"] &&
-		![format isEqualToString:@"thumbnailFormatPng"])
+	NSString *format = TGFlattenStringOf(TGFlattenDictOf(TGFilesDict(TGFlattenDictOf(thumb)[@"format"]))[@"@type"]);
+	if (TDThumbnailFormatKindForTypeName(format) != TDThumbnailFormatKindThumbnailFormatJpeg &&
+		TDThumbnailFormatKindForTypeName(format) != TDThumbnailFormatKindThumbnailFormatPng)
 		return nil;
 
-	NSDictionary *file = TGFilesDict(thumb[@"file"]);
+	NSDictionary *file = TGFilesDict(TGFlattenDictOf(thumb)[@"file"]);
 	if (!file)
 		return nil;
-	NSDictionary *local = TGFilesDict(file[@"local"]) ?: @{};
-	NSDictionary *remote = TGFilesDict(file[@"remote"]) ?: @{};
+	NSDictionary *local = TGFilesDict(TGFlattenDictOf(file)[@"local"]) ?: @{};
+	NSDictionary *remote = TGFilesDict(TGFlattenDictOf(file)[@"remote"]) ?: @{};
 	return @{
-		@"fileId" : file[@"id"] ?: @0,
-		@"uniqueId" : TGFilesString(remote[@"unique_id"]),
-		@"width" : thumb[@"width"] ?: @0,
-		@"height" : thumb[@"height"] ?: @0,
+		@"fileId" : TGFlattenDictOf(file)[@"id"] ?: @0,
+		@"uniqueId" : TGFilesString(TGFlattenDictOf(remote)[@"unique_id"]),
+		@"width" : TGFlattenDictOf(thumb)[@"width"] ?: @0,
+		@"height" : TGFlattenDictOf(thumb)[@"height"] ?: @0,
 		@"type" : format ?: @"",
-		@"path" : TGFilesString(local[@"path"]),
-		@"isDownloaded" : local[@"is_downloading_completed"] ?: @NO,
+		@"path" : TGFilesString(TGFlattenDictOf(local)[@"path"]),
+		@"isDownloaded" : TGFlattenDictOf(local)[@"is_downloading_completed"] ?: @NO,
 	};
 }

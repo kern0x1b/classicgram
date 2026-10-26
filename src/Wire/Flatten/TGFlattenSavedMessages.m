@@ -4,32 +4,35 @@
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
 #import "TGMediaPreviewName.h"
+#import "TGFlattenValues.h"
+#import "TDReactionType.h"
+#import "TDSavedMessagesTopicType.h"
 
 NSString *TGSavedPreview(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return @"";
-	NSDictionary *content = message[@"content"];
+	NSDictionary *content = TGFlattenDictOf(message)[@"content"];
 	if (![content isKindOfClass:NSDictionary.class])
 		return @"";
-	NSString *type = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : @"";
+	NSString *type = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"@type"] : @"";
 	if (TGMessageDisappears(message)) {
 		NSString *disappearing = TGDisappearingMediaLabel(type);
 		if (disappearing)
 			return disappearing;
 	}
-	NSDictionary *text = content[@"text"];
+	NSDictionary *text = TGFlattenDictOf(content)[@"text"];
 	if ([text isKindOfClass:NSDictionary.class]) {
-		NSString *body = text[@"text"];
-		if ([body isKindOfClass:NSString.class] && body.length)
+		NSString *body = TGFlattenDictOf(text)[@"text"];
+		if ([body isKindOfClass:NSString.class] && TGFlattenLength(body))
 			return body;
 	}
-	NSDictionary *caption = content[@"caption"];
+	NSDictionary *caption = TGFlattenDictOf(content)[@"caption"];
 	if ([caption isKindOfClass:NSDictionary.class]) {
-		NSString *body = caption[@"text"];
-		if ([body isKindOfClass:NSString.class] && body.length)
+		NSString *body = TGFlattenDictOf(caption)[@"text"];
+		if ([body isKindOfClass:NSString.class] && TGFlattenLength(body))
 			return body;
 	}
-	if (!type.length)
+	if (!TGFlattenLength(type))
 		return @"";
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
@@ -50,7 +53,7 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		case TDMessageContentKindMessageAnimation:
 			return TGL(@"Message.Animation", @"GIF");
 		case TDMessageContentKindMessageAnimatedEmoji:
-			return content[@"emoji"] ?: TGL(@"Message.Emoji", @"Emoji");
+			return TGFlattenDictOf(content)[@"emoji"] ?: TGL(@"Message.Emoji", @"Emoji");
 		case TDMessageContentKindMessageLocation:
 			return TGL(@"Message.Location", @"Location");
 		case TDMessageContentKindMessageLiveLocation:
@@ -62,19 +65,19 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		case TDMessageContentKindMessagePoll:
 			return TGL(@"Watch.Message.Poll", @"Poll");
 		case TDMessageContentKindMessageDice: {
-			NSString *emoji = content[@"emoji"];
-			return [emoji isKindOfClass:NSString.class] && emoji.length
+			NSString *emoji = TGFlattenDictOf(content)[@"emoji"];
+			return [emoji isKindOfClass:NSString.class] && TGFlattenLength(emoji)
 				? emoji
 				: TGL(@"Message.Dice", @"Dice");
 		}
 		case TDMessageContentKindMessageGame: {
-			NSString *gameTitle = content[@"game"][@"title"];
-			return [gameTitle isKindOfClass:NSString.class] && gameTitle.length
+			NSString *gameTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"game"])[@"title"];
+			return [gameTitle isKindOfClass:NSString.class] && TGFlattenLength(gameTitle)
 				? gameTitle
 				: TGL(@"Message.Game", @"Game");
 		}
 		case TDMessageContentKindMessageInvoice: {
-			id productTitle = content[@"product_info"][@"title"] ?: content[@"title"];
+			id productTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"product_info"])[@"title"] ?: TGFlattenDictOf(content)[@"title"];
 			return [productTitle isKindOfClass:NSString.class] && [productTitle length]
 				? productTitle
 				: TGL(@"Watch.Message.Invoice", @"Invoice");
@@ -84,8 +87,8 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		case TDMessageContentKindMessagePaidMedia:
 			return TGL(@"Message.PaidMedia", @"Paid media");
 		case TDMessageContentKindMessageChecklist: {
-			NSString *checklistTitle = content[@"list"][@"title"][@"text"];
-			return [checklistTitle isKindOfClass:NSString.class] && checklistTitle.length
+			NSString *checklistTitle = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"list"])[@"title"])[@"text"];
+			return [checklistTitle isKindOfClass:NSString.class] && TGFlattenLength(checklistTitle)
 				? checklistTitle
 				: TGL(@"Attachment.Todo", @"Checklist");
 		}
@@ -184,41 +187,41 @@ NSString *TGSavedPreview(NSDictionary *message) {
 NSNumber *TGSavedTagCustomEmojiId(NSDictionary *tag) {
 	if (![tag isKindOfClass:NSDictionary.class])
 		return nil;
-	if (![tag[@"@type"] isEqualToString:@"reactionTypeCustomEmoji"])
+	if (TDReactionTypeKindForTypeName(TGFlattenDictOf(tag)[@"@type"]) != TDReactionTypeKindReactionTypeCustomEmoji)
 		return nil;
-	id raw = tag[@"custom_emoji_id"];
+	id raw = TGFlattenDictOf(tag)[@"custom_emoji_id"];
 	if (![raw isKindOfClass:NSNumber.class] && ![raw isKindOfClass:NSString.class])
 		return nil;
-	long long value = [raw longLongValue];
+	long long value = TGFlattenLongLong(raw);
 	return value ? @(value) : nil;
 }
 
 NSArray *TGSavedMessageTags(NSDictionary *message) {
-	NSDictionary *info = message[@"interaction_info"];
+	NSDictionary *info = TGFlattenDictOf(message)[@"interaction_info"];
 	if (![info isKindOfClass:NSDictionary.class])
 		return [NSArray array];
-	NSDictionary *reactions = info[@"reactions"];
+	NSDictionary *reactions = TGFlattenDictOf(info)[@"reactions"];
 	if (![reactions isKindOfClass:NSDictionary.class])
 		return [NSArray array];
-	NSArray *list = reactions[@"reactions"];
+	NSArray *list = TGFlattenDictOf(reactions)[@"reactions"];
 	if (![list isKindOfClass:NSArray.class])
 		return [NSArray array];
 
 	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *reaction in list) {
+	for (NSDictionary *reaction in TGFlattenCollectionOf(list)) {
 		if (![reaction isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *type = reaction[@"type"];
+		NSDictionary *type = TGFlattenDictOf(reaction)[@"type"];
 		if (![type isKindOfClass:NSDictionary.class])
 			continue;
-		NSString *emoji = type[@"emoji"];
-		if ([emoji isKindOfClass:NSString.class] && emoji.length) {
+		NSString *emoji = TGFlattenDictOf(type)[@"emoji"];
+		if ([emoji isKindOfClass:NSString.class] && TGFlattenLength(emoji)) {
 			[out addObject:emoji];
 			continue;
 		}
 		NSNumber *customEmojiId = TGSavedTagCustomEmojiId(type);
 		if (customEmojiId)
-			[out addObject:[NSString stringWithFormat:@"custom:%lld", [customEmojiId longLongValue]]];
+			[out addObject:[NSString stringWithFormat:@"custom:%lld", TGFlattenLongLong(customEmojiId)]];
 	}
 	return out;
 }
@@ -227,14 +230,14 @@ NSDictionary *TGSavedFlattenTopic(NSDictionary *topic,
 		NSString * (^resolveChatName)(int64_t chatId)) {
 	if (![topic isKindOfClass:NSDictionary.class])
 		return nil;
-	NSNumber *topicId = topic[@"id"];
+	NSNumber *topicId = TGFlattenDictOf(topic)[@"id"];
 	if (![topicId isKindOfClass:NSNumber.class])
 		return nil;
 
-	NSDictionary *type = topic[@"type"];
+	NSDictionary *type = TGFlattenDictOf(topic)[@"type"];
 	if (![type isKindOfClass:NSDictionary.class])
 		type = [NSDictionary dictionary];
-	NSString *typeName = type[@"@type"];
+	NSString *typeName = TGFlattenStringOf(TGFlattenDictOf(type)[@"@type"]);
 	if (![typeName isKindOfClass:NSString.class])
 		typeName = @"";
 
@@ -242,34 +245,42 @@ NSDictionary *TGSavedFlattenTopic(NSDictionary *topic,
 	NSString *title = @"";
 	int64_t originChatId = 0;
 
-	if ([typeName isEqualToString:@"savedMessagesTopicTypeMyNotes"]) {
-		kind = @"myNotes";
-		title = TGL(@"DialogList.MyNotes", @"My Notes");
-	} else if ([typeName isEqualToString:@"savedMessagesTopicTypeAuthorHidden"]) {
-		kind = @"authorHidden";
-		title = TGL(@"ChatList.AuthorHidden", @"Author Hidden");
-	} else {
-		NSNumber *chatId = type[@"chat_id"];
-		if ([chatId isKindOfClass:NSNumber.class])
-			originChatId = [chatId longLongValue];
-		NSString *known = resolveChatName ? resolveChatName(originChatId) : nil;
-		if ([known isKindOfClass:NSString.class] && known.length)
-			title = known;
+	switch (TDSavedMessagesTopicTypeKindForTypeName(typeName)) {
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeMyNotes: {
+			kind = @"myNotes";
+			title = TGL(@"DialogList.MyNotes", @"My Notes");
+			break;
+		}
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden: {
+			kind = @"authorHidden";
+			title = TGL(@"ChatList.AuthorHidden", @"Author Hidden");
+			break;
+		}
+		case TDSavedMessagesTopicTypeKindUnknown:
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeSavedFromChat: {
+			NSNumber *chatId = TGFlattenDictOf(type)[@"chat_id"];
+			if ([chatId isKindOfClass:NSNumber.class])
+				originChatId = TGFlattenLongLong(chatId);
+			NSString *known = resolveChatName ? resolveChatName(originChatId) : nil;
+			if ([known isKindOfClass:NSString.class] && TGFlattenLength(known))
+				title = known;
+			break;
+		}
 	}
 
-	NSDictionary *last = topic[@"last_message"];
+	NSDictionary *last = TGFlattenDictOf(topic)[@"last_message"];
 	if (![last isKindOfClass:NSDictionary.class])
 		last = [NSDictionary dictionary];
 
 	NSString *draftText = @"";
-	NSDictionary *draft = topic[@"draft_message"];
+	NSDictionary *draft = TGFlattenDictOf(topic)[@"draft_message"];
 	if ([draft isKindOfClass:NSDictionary.class]) {
-		NSDictionary *content = draft[@"content"];
+		NSDictionary *content = TGFlattenDictOf(draft)[@"content"];
 		if ([content isKindOfClass:NSDictionary.class]) {
-			NSDictionary *text = content[@"text"];
+			NSDictionary *text = TGFlattenDictOf(content)[@"text"];
 			if ([text isKindOfClass:NSDictionary.class] &&
-				[text[@"text"] isKindOfClass:NSString.class])
-				draftText = text[@"text"];
+				[TGFlattenDictOf(text)[@"text"] isKindOfClass:NSString.class])
+				draftText = TGFlattenDictOf(text)[@"text"];
 		}
 	}
 
@@ -279,11 +290,11 @@ NSDictionary *TGSavedFlattenTopic(NSDictionary *topic,
 		@(originChatId), @"chatId",
 		title, @"title",
 		TGSavedPreview(last) ?: @"", @"text",
-		last[@"date"] ?: @(0), @"date",
-		last[@"id"] ?: @(0), @"messageId",
-		@([last[@"is_outgoing"] boolValue]), @"outgoing",
-		@([topic[@"is_pinned"] boolValue]), @"isPinned",
-		topic[@"order"] ?: @(0), @"order",
+		TGFlattenDictOf(last)[@"date"] ?: @(0), @"date",
+		TGFlattenDictOf(last)[@"id"] ?: @(0), @"messageId",
+		@(TGFlattenBool(TGFlattenDictOf(last)[@"is_outgoing"])), @"outgoing",
+		@(TGFlattenBool(TGFlattenDictOf(topic)[@"is_pinned"])), @"isPinned",
+		TGFlattenDictOf(topic)[@"order"] ?: @(0), @"order",
 		draftText, @"draft",
 		[draft isKindOfClass:NSDictionary.class] ? draft : (id)[NSNull null], @"draftMessage",
 		nil];

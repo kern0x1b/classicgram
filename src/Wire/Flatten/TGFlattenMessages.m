@@ -4,6 +4,10 @@
 #import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDMessageSendingState.h"
+#import "TDTextEntityType.h"
+#import "TGFlattenValues.h"
 #import <math.h>
 
 static NSDictionary *TGMsgDictOf(id value) {
@@ -15,25 +19,25 @@ static NSString *TGMsgStringOf(id value) {
 }
 
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName) {
-	if ([mimeType isEqualToString:@"audio/mpeg"] || [mimeType isEqualToString:@"audio/mp3"])
+	if ([TGFlattenStringOf(mimeType) isEqualToString:@"audio/mpeg"] || [TGFlattenStringOf(mimeType) isEqualToString:@"audio/mp3"])
 		return YES;
-	return [fileName.pathExtension.lowercaseString isEqualToString:@"mp3"];
+	return [TGFlattenStringOf(fileName.pathExtension.lowercaseString) isEqualToString:@"mp3"];
 }
 
 NSString *TGMsgNotificationSoundPathFromRaw(NSDictionary *message) {
-	NSDictionary *content = TGMsgDictOf(message[@"content"]);
-	NSString *kind = TGMsgStringOf(content[@"@type"]);
+	NSDictionary *content = TGMsgDictOf(TGFlattenDictOf(message)[@"content"]);
+	NSString *kind = TGMsgStringOf(TGFlattenDictOf(content)[@"@type"]);
 	NSDictionary *media = nil;
 	NSString *fileKey = nil;
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
 	switch (contentKind) {
 		case TDMessageContentKindMessageAudio: {
-			media = TGMsgDictOf(content[@"audio"]);
+			media = TGMsgDictOf(TGFlattenDictOf(content)[@"audio"]);
 			fileKey = @"audio";
 			break;
 		}
 		case TDMessageContentKindMessageDocument: {
-			media = TGMsgDictOf(content[@"document"]);
+			media = TGMsgDictOf(TGFlattenDictOf(content)[@"document"]);
 			fileKey = @"document";
 			break;
 		}
@@ -146,45 +150,45 @@ NSString *TGMsgNotificationSoundPathFromRaw(NSDictionary *message) {
 	if (!media)
 		return nil;
 
-	NSString *mimeType = TGMsgStringOf(media[@"mime_type"]);
-	NSString *fileName = TGMsgStringOf(media[@"file_name"]);
+	NSString *mimeType = TGMsgStringOf(TGFlattenDictOf(media)[@"mime_type"]);
+	NSString *fileName = TGMsgStringOf(TGFlattenDictOf(media)[@"file_name"]);
 	if (!TGMsgLooksLikeMp3(mimeType, fileName))
 		return nil;
-	if ([media[@"duration"] doubleValue] >= 60)
+	if (TGFlattenDouble(TGFlattenDictOf(media)[@"duration"]) >= 60)
 		return nil;
 
 	NSDictionary *file = TGMsgDictOf(media[fileKey]);
-	if ([file[@"size"] longLongValue] >= 1024 * 1024)
+	if (TGFlattenLongLong(TGFlattenDictOf(file)[@"size"]) >= 1024 * 1024)
 		return nil;
-	NSDictionary *local = TGMsgDictOf(file[@"local"]);
-	if (![local[@"is_downloading_completed"] boolValue])
+	NSDictionary *local = TGMsgDictOf(TGFlattenDictOf(file)[@"local"]);
+	if (!TGFlattenBool(TGFlattenDictOf(local)[@"is_downloading_completed"]))
 		return nil;
-	NSString *path = TGMsgStringOf(local[@"path"]);
-	return path.length ? path : nil;
+	NSString *path = TGMsgStringOf(TGFlattenDictOf(local)[@"path"]);
+	return TGFlattenLength(path) ? path : nil;
 }
 
 NSDictionary *TGMsgSendOptions(NSDictionary *options) {
 	NSMutableDictionary *out = [@{
 		@"@type" : @"messageSendOptions",
-		@"disable_notification" : @([options[@"silent"] boolValue]),
-		@"protect_content" : @([options[@"protect"] boolValue]),
+		@"disable_notification" : @(TGFlattenBool(TGFlattenDictOf(options)[@"silent"])),
+		@"protect_content" : @(TGFlattenBool(TGFlattenDictOf(options)[@"protect"])),
 		@"from_background" : @NO,
 	} mutableCopy];
 
-	NSTimeInterval sendDate = [options[@"sendDate"] doubleValue];
+	NSTimeInterval sendDate = TGFlattenDouble(TGFlattenDictOf(options)[@"sendDate"]);
 	if (sendDate > 0)
 		out[@"scheduling_state"] = @{@"@type" : @"messageSchedulingStateSendAtDate",
 			@"send_date" : @((int32_t)sendDate)};
-	else if ([options[@"whenOnline"] boolValue])
+	else if (TGFlattenBool(TGFlattenDictOf(options)[@"whenOnline"]))
 		out[@"scheduling_state"] = @{@"@type" : @"messageSchedulingStateSendWhenOnline"};
 
-	int64_t effectId = [options[@"effectId"] longLongValue];
+	int64_t effectId = TGFlattenLongLong(TGFlattenDictOf(options)[@"effectId"]);
 	if (effectId)
 		out[@"effect_id"] = @(effectId);
 
-	int64_t paidStarCount = [options[@"paidStarCount"] longLongValue];
+	int64_t paidStarCount = TGFlattenLongLong(TGFlattenDictOf(options)[@"paidStarCount"]);
 	if (paidStarCount > 0) {
-		NSInteger messageCount = [options[@"paidStarMessageCount"] integerValue];
+		NSInteger messageCount = TGFlattenInteger(TGFlattenDictOf(options)[@"paidStarMessageCount"]);
 		if (messageCount < 1)
 			messageCount = 1;
 		out[@"paid_message_star_count"] = @(paidStarCount * messageCount);
@@ -196,11 +200,11 @@ NSDictionary *TGMsgSendOptions(NSDictionary *options) {
 BOOL TGMsgCanReactTo(NSDictionary *reactions) {
 	if (TGResultIsError(reactions))
 		return NO;
-	if ([reactions[@"unavailability_reason"] isKindOfClass:NSDictionary.class])
+	if ([TGFlattenDictOf(reactions)[@"unavailability_reason"] isKindOfClass:NSDictionary.class])
 		return NO;
-	for (NSString *key in @[ @"top_reactions", @"recent_reactions", @"popular_reactions" ]) {
+	for (NSString *key in TGFlattenCollectionOf(@[ @"top_reactions", @"recent_reactions", @"popular_reactions" ])) {
 		NSArray *list = reactions[key];
-		if ([list isKindOfClass:NSArray.class] && list.count)
+		if ([list isKindOfClass:NSArray.class] && [TGFlattenCollectionOf(list) count])
 			return YES;
 	}
 	return NO;
@@ -210,65 +214,72 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	if (![m isKindOfClass:NSDictionary.class])
 		return nil;
 
-	NSDictionary *content = [m[@"content"] isKindOfClass:NSDictionary.class]
-		? m[@"content"]
+	NSDictionary *content = [TGFlattenDictOf(m)[@"content"] isKindOfClass:NSDictionary.class]
+		? TGFlattenDictOf(m)[@"content"]
 		: @{};
-	NSString *ctype = [content[@"@type"] isKindOfClass:NSString.class]
-		? content[@"@type"]
+	NSString *ctype = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class]
+		? TGFlattenDictOf(content)[@"@type"]
 		: @"";
 
 	NSString *text = @"";
 	if (TGMessageDisappears(m)) {
 		text = TGDisappearingMediaLabel(ctype) ?: @"";
 	} else {
-		NSDictionary *body = [content[@"text"] isKindOfClass:NSDictionary.class]
-			? content[@"text"]
-			: ([content[@"caption"] isKindOfClass:NSDictionary.class]
-					  ? content[@"caption"]
+		NSDictionary *body = [TGFlattenDictOf(content)[@"text"] isKindOfClass:NSDictionary.class]
+			? TGFlattenDictOf(content)[@"text"]
+			: ([TGFlattenDictOf(content)[@"caption"] isKindOfClass:NSDictionary.class]
+					  ? TGFlattenDictOf(content)[@"caption"]
 					  : nil);
-		if ([body[@"text"] isKindOfClass:NSString.class])
-			text = body[@"text"];
+		if ([TGFlattenDictOf(body)[@"text"] isKindOfClass:NSString.class])
+			text = TGFlattenDictOf(body)[@"text"];
 	}
 
 	NSNumber *senderId = @0;
 	NSNumber *senderChatId = @0;
-	NSDictionary *sender = [m[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? m[@"sender_id"]
+	NSDictionary *sender = [TGFlattenDictOf(m)[@"sender_id"] isKindOfClass:NSDictionary.class]
+		? TGFlattenDictOf(m)[@"sender_id"]
 		: nil;
-	if ([sender[@"@type"] isEqualToString:@"messageSenderChat"]) {
-		if ([sender[@"chat_id"] isKindOfClass:NSNumber.class])
-			senderChatId = sender[@"chat_id"];
-	} else if ([sender[@"user_id"] isKindOfClass:NSNumber.class]) {
-		senderId = sender[@"user_id"];
+	if (TDMessageSenderKindForTypeName(TGFlattenDictOf(sender)[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
+		if ([TGFlattenDictOf(sender)[@"chat_id"] isKindOfClass:NSNumber.class])
+			senderChatId = TGFlattenDictOf(sender)[@"chat_id"];
+	} else if ([TGFlattenDictOf(sender)[@"user_id"] isKindOfClass:NSNumber.class]) {
+		senderId = TGFlattenDictOf(sender)[@"user_id"];
 	}
 
-	NSDictionary *sendingState = [m[@"sending_state"] isKindOfClass:NSDictionary.class]
-		? m[@"sending_state"]
+	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
+		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
-	NSString *sendingStateType = [sendingState[@"@type"] isKindOfClass:NSString.class]
-		? sendingState[@"@type"]
+	NSString *sendingStateType = [TGFlattenDictOf(sendingState)[@"@type"] isKindOfClass:NSString.class]
+		? TGFlattenDictOf(sendingState)[@"@type"]
 		: @"";
+	TDMessageSendingStateKind sendingKind = TDMessageSendingStateKindForTypeName(sendingStateType);
 	NSString *sendingStatus = @"sent";
-	if ([sendingStateType isEqualToString:@"messageSendingStatePending"])
-		sendingStatus = @"pending";
-	else if ([sendingStateType isEqualToString:@"messageSendingStateFailed"])
-		sendingStatus = @"failed";
-	BOOL canRetry = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
-		[sendingState[@"can_retry"] boolValue];
-	BOOL needAnotherReplyQuote = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
-		[sendingState[@"need_another_reply_quote"] boolValue];
-	BOOL needDropReply = [sendingStateType isEqualToString:@"messageSendingStateFailed"] &&
-		[sendingState[@"need_drop_reply"] boolValue];
-	int64_t requiredPaidMessageStarCount = [sendingStateType isEqualToString:@"messageSendingStateFailed"]
-		? [sendingState[@"required_paid_message_star_count"] longLongValue]
+	switch (sendingKind) {
+		case TDMessageSendingStateKindMessageSendingStatePending:
+			sendingStatus = @"pending";
+			break;
+		case TDMessageSendingStateKindMessageSendingStateFailed:
+			sendingStatus = @"failed";
+			break;
+		case TDMessageSendingStateKindUnknown:
+			break;
+	}
+	BOOL canRetry = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
+		TGFlattenBool(TGFlattenDictOf(sendingState)[@"can_retry"]);
+	BOOL needAnotherReplyQuote = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
+		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_another_reply_quote"]);
+	BOOL needDropReply = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed &&
+		TGFlattenBool(TGFlattenDictOf(sendingState)[@"need_drop_reply"]);
+	int64_t requiredPaidMessageStarCount = sendingKind == TDMessageSendingStateKindMessageSendingStateFailed
+		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
 		: 0;
 
 	return @{
-		@"id" : m[@"id"] ?: @0,
+		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
 		@"kind" : ctype,
-		@"date" : m[@"date"] ?: @0,
-		@"outgoing" : m[@"is_outgoing"] ?: @NO,
+		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
+		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"senderId" : senderId,
 		@"senderChatId" : senderChatId,
 		@"sendingState" : sendingStatus,
@@ -403,44 +414,44 @@ NSString *TGQuickReplyContentLabel(NSString *kind) {
 		case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
-	return kind.length ? TGL(@"Watch.Message.Unsupported", @"Unsupported Message") : @"";
+	return TGFlattenLength(kind) ? TGL(@"Watch.Message.Unsupported", @"Unsupported Message") : @"";
 }
 
 NSDictionary *TGQuickReplyShortcutFromUpdate(NSDictionary *shortcut) {
 	if (![shortcut isKindOfClass:NSDictionary.class])
 		return nil;
-	NSNumber *shortcutId = shortcut[@"id"];
+	NSNumber *shortcutId = TGFlattenDictOf(shortcut)[@"id"];
 	if (![shortcutId isKindOfClass:NSNumber.class])
 		return nil;
 
-	NSDictionary *brief = TGMsgBrief(shortcut[@"first_message"]);
-	NSString *preview = brief[@"text"];
-	if (!preview.length)
-		preview = TGQuickReplyContentLabel(brief[@"kind"] ?: @"");
+	NSDictionary *brief = TGMsgBrief(TGFlattenDictOf(shortcut)[@"first_message"]);
+	NSString *preview = TGFlattenDictOf(brief)[@"text"];
+	if (!TGFlattenLength(preview))
+		preview = TGQuickReplyContentLabel(TGFlattenDictOf(brief)[@"kind"] ?: @"");
 
 	return @{
 		@"id" : shortcutId,
-		@"name" : [shortcut[@"name"] isKindOfClass:NSString.class]
-			? shortcut[@"name"]
+		@"name" : [TGFlattenDictOf(shortcut)[@"name"] isKindOfClass:NSString.class]
+			? TGFlattenDictOf(shortcut)[@"name"]
 			: @"",
-		@"messageCount" : shortcut[@"message_count"] ?: @0,
+		@"messageCount" : TGFlattenDictOf(shortcut)[@"message_count"] ?: @0,
 		@"preview" : preview ?: @"",
 	};
 }
 
 NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
 	NSMutableArray *runs = [NSMutableArray array];
-	for (NSDictionary *entity in entities) {
+	for (NSDictionary *entity in TGFlattenCollectionOf(entities)) {
 		if (![entity isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *type = entity[@"type"];
-		if (![type[@"@type"] isEqualToString:@"textEntityTypeCustomEmoji"])
+		NSDictionary *type = TGFlattenDictOf(entity)[@"type"];
+		if (TDTextEntityTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDTextEntityTypeKindTextEntityTypeCustomEmoji)
 			continue;
-		NSRange range = NSMakeRange((NSUInteger)[entity[@"offset"] integerValue],
-			(NSUInteger)[entity[@"length"] integerValue]);
-		if (NSMaxRange(range) > text.length)
+		NSRange range = NSMakeRange((NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"offset"]),
+			(NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"length"]));
+		if (NSMaxRange(range) > TGFlattenLength(text))
 			continue;
-		long long customEmojiId = [type[@"custom_emoji_id"] longLongValue];
+		long long customEmojiId = TGFlattenLongLong(TGFlattenDictOf(type)[@"custom_emoji_id"]);
 		if (!customEmojiId)
 			continue;
 		[runs addObject:@{
@@ -454,17 +465,17 @@ NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
 
 NSArray *TGMentionNameRunsFromEntities(NSArray *entities, NSString *text) {
 	NSMutableArray *runs = [NSMutableArray array];
-	for (NSDictionary *entity in entities) {
+	for (NSDictionary *entity in TGFlattenCollectionOf(entities)) {
 		if (![entity isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *type = entity[@"type"];
-		if (![type[@"@type"] isEqualToString:@"textEntityTypeMentionName"])
+		NSDictionary *type = TGFlattenDictOf(entity)[@"type"];
+		if (TDTextEntityTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDTextEntityTypeKindTextEntityTypeMentionName)
 			continue;
-		NSRange range = NSMakeRange((NSUInteger)[entity[@"offset"] integerValue],
-			(NSUInteger)[entity[@"length"] integerValue]);
-		if (NSMaxRange(range) > text.length)
+		NSRange range = NSMakeRange((NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"offset"]),
+			(NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"length"]));
+		if (NSMaxRange(range) > TGFlattenLength(text))
 			continue;
-		int64_t userId = [type[@"user_id"] longLongValue];
+		int64_t userId = TGFlattenLongLong(TGFlattenDictOf(type)[@"user_id"]);
 		if (!userId)
 			continue;
 		[runs addObject:@{
@@ -492,22 +503,22 @@ static NSString *TGSendFailureDurationText(NSInteger seconds) {
 
 NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveForChat) {
 	NSDictionary *state = TGMsgDictOf(sendingState);
-	if (![TGMsgStringOf(state[@"@type"]) isEqualToString:@"messageSendingStateFailed"])
+	if (TDMessageSendingStateKindForTypeName(TGMsgStringOf(TGFlattenDictOf(state)[@"@type"])) != TDMessageSendingStateKindMessageSendingStateFailed)
 		return nil;
 
-	NSDictionary *error = TGMsgDictOf(state[@"error"]);
-	NSString *errorMessage = TGMsgStringOf(error[@"message"]);
-	double retryAfter = [state[@"retry_after"] doubleValue];
+	NSDictionary *error = TGMsgDictOf(TGFlattenDictOf(state)[@"error"]);
+	NSString *errorMessage = TGMsgStringOf(TGFlattenDictOf(error)[@"message"]);
+	double retryAfter = TGFlattenDouble(TGFlattenDictOf(state)[@"retry_after"]);
 
 	if ([errorMessage hasPrefix:kTGSlowModeWaitPrefix]) {
-		NSInteger seconds = [[errorMessage substringFromIndex:kTGSlowModeWaitPrefix.length] integerValue];
+		NSInteger seconds = TGFlattenInteger([errorMessage substringFromIndex:TGFlattenLength(kTGSlowModeWaitPrefix)]);
 		if (seconds <= 0 && retryAfter > 0)
 			seconds = (NSInteger)ceil(retryAfter);
 		return [NSString stringWithFormat:TGL(@"Toast.SlowModeWaitFormat", @"Slow mode is active. Try again in %@"),
 			TGSendFailureDurationText(seconds)];
 	}
 
-	NSInteger requiredPaidMessageStarCount = [state[@"required_paid_message_star_count"] integerValue];
+	NSInteger requiredPaidMessageStarCount = TGFlattenInteger(TGFlattenDictOf(state)[@"required_paid_message_star_count"]);
 	if (requiredPaidMessageStarCount > 0) {
 		NSString *starsText = TGLPlural(@"Chat.PaidMessage.Confirm.Text.Stars", requiredPaidMessageStarCount,
 			@"%@ Star", @"%@ Stars");
@@ -525,5 +536,5 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 			TGSendFailureDurationText(seconds)];
 	}
 
-	return errorMessage.length ? errorMessage : nil;
+	return TGFlattenLength(errorMessage) ? errorMessage : nil;
 }

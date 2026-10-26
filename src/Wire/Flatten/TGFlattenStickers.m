@@ -1,4 +1,8 @@
 #import "TGFlattenStickers.h"
+#import "TGFlattenValues.h"
+#import "TDStickerFormat.h"
+#import "TDStickerFullType.h"
+#import "TDStickerType.h"
 
 static NSArray *TGStickerArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;
@@ -16,7 +20,7 @@ static NSNumber *TGStickerNumber(id value) {
 	if ([value isKindOfClass:[NSNumber class]])
 		return value;
 	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
+		return [NSNumber numberWithLongLong:TGFlattenLongLong(value)];
 	return @0;
 }
 
@@ -25,35 +29,35 @@ static NSNumber *TGStickerDouble(id value) {
 }
 
 static NSString *TGStickerRemoteUniqueId(NSDictionary *file) {
-	return TGStickerString(TGStickerDict(file[@"remote"])[@"unique_id"]) ?: @"";
+	return TGStickerString(TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(file)[@"remote"]))[@"unique_id"]) ?: @"";
 }
 
 NSDictionary *TGFlattenSticker(id object) {
 	NSDictionary *sticker = TGStickerDict(object);
-	NSDictionary *stickerFile = TGStickerDict(sticker[@"sticker"]);
-	NSNumber *fileId = stickerFile[@"id"];
+	NSDictionary *stickerFile = TGStickerDict(TGFlattenDictOf(sticker)[@"sticker"]);
+	NSNumber *fileId = TGFlattenDictOf(stickerFile)[@"id"];
 	if (![fileId isKindOfClass:[NSNumber class]])
 		return nil;
 
-	NSString *format = TGStickerString(TGStickerDict(sticker[@"format"])[@"@type"]) ?: @"";
-	NSDictionary *fullType = TGStickerDict(sticker[@"full_type"]);
+	NSString *format = TGStickerString(TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(sticker)[@"format"]))[@"@type"]) ?: @"";
+	NSDictionary *fullType = TGStickerDict(TGFlattenDictOf(sticker)[@"full_type"]);
 	NSNumber *customEmojiId = @0;
-	if ([TGStickerString(fullType[@"@type"]) isEqualToString:@"stickerFullTypeCustomEmoji"])
-		customEmojiId = TGStickerNumber(fullType[@"custom_emoji_id"]);
+	if (TDStickerFullTypeKindForTypeName(TGStickerString(TGFlattenDictOf(fullType)[@"@type"])) == TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+		customEmojiId = TGStickerNumber(TGFlattenDictOf(fullType)[@"custom_emoji_id"]);
 
-	NSDictionary *thumbFile = TGStickerDict(TGStickerDict(sticker[@"thumbnail"])[@"file"]);
-	NSNumber *thumbId = thumbFile[@"id"];
+	NSDictionary *thumbFile = TGStickerDict(TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(sticker)[@"thumbnail"]))[@"file"]);
+	NSNumber *thumbId = TGFlattenDictOf(thumbFile)[@"id"];
 	if (![thumbId isKindOfClass:[NSNumber class]])
 		thumbId = @0;
 
 	return @{
 		@"fileId" : fileId,
-		@"setId" : TGStickerNumber(sticker[@"set_id"]),
-		@"emoji" : TGStickerString(sticker[@"emoji"]) ?: @"",
-		@"width" : TGStickerDouble(sticker[@"width"]),
-		@"height" : TGStickerDouble(sticker[@"height"]),
-		@"isAnimated" : @([format isEqualToString:@"stickerFormatTgs"]),
-		@"isVideo" : @([format isEqualToString:@"stickerFormatWebm"]),
+		@"setId" : TGStickerNumber(TGFlattenDictOf(sticker)[@"set_id"]),
+		@"emoji" : TGStickerString(TGFlattenDictOf(sticker)[@"emoji"]) ?: @"",
+		@"width" : TGStickerDouble(TGFlattenDictOf(sticker)[@"width"]),
+		@"height" : TGStickerDouble(TGFlattenDictOf(sticker)[@"height"]),
+		@"isAnimated" : @(TDStickerFormatKindForTypeName(format) == TDStickerFormatKindStickerFormatTgs),
+		@"isVideo" : @(TDStickerFormatKindForTypeName(format) == TDStickerFormatKindStickerFormatWebm),
 		@"thumbId" : thumbId,
 		@"uniqueId" : TGStickerRemoteUniqueId(stickerFile),
 		@"thumbUniqueId" : TGStickerRemoteUniqueId(thumbFile),
@@ -63,18 +67,18 @@ NSDictionary *TGFlattenSticker(id object) {
 
 BOOL TGIsFlattenableSticker(id object) {
 	NSDictionary *sticker = TGStickerDict(object);
-	return [TGStickerDict(sticker[@"sticker"])[@"id"] isKindOfClass:[NSNumber class]];
+	return [TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(sticker)[@"sticker"]))[@"id"] isKindOfClass:[NSNumber class]];
 }
 
 NSArray *TGFlattenStickerRange(id list, NSUInteger location, NSUInteger length) {
 	NSMutableArray *out = [NSMutableArray arrayWithCapacity:length];
 	NSInteger index = 0;
-	for (id item in TGStickerArray(list)) {
+	for (id item in TGFlattenCollectionOf(TGStickerArray(list))) {
 		if (!TGIsFlattenableSticker(item))
 			continue;
 		if (index++ < location)
 			continue;
-		if (out.count >= length)
+		if ([TGFlattenCollectionOf(out) count] >= length)
 			break;
 		@autoreleasepool {
 			NSDictionary *sticker = TGFlattenSticker(item);
@@ -87,7 +91,7 @@ NSArray *TGFlattenStickerRange(id list, NSUInteger location, NSUInteger length) 
 
 NSUInteger TGCountFlattenableStickers(id list) {
 	NSInteger count = 0;
-	for (id item in TGStickerArray(list))
+	for (id item in TGFlattenCollectionOf(TGStickerArray(list)))
 		if (TGIsFlattenableSticker(item))
 			count++;
 	return count;
@@ -95,7 +99,7 @@ NSUInteger TGCountFlattenableStickers(id list) {
 
 NSArray *TGFlattenStickers(id list) {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id item in TGStickerArray(list)) {
+	for (id item in TGFlattenCollectionOf(TGStickerArray(list))) {
 		@autoreleasepool {
 			NSDictionary *sticker = TGFlattenSticker(item);
 			if (sticker)
@@ -107,36 +111,36 @@ NSArray *TGFlattenStickers(id list) {
 
 NSDictionary *TGFlattenStickerSet(id object) {
 	NSDictionary *set = TGStickerDict(object);
-	if (!set[@"id"])
+	if (!TGFlattenDictOf(set)[@"id"])
 		return nil;
 
-	NSDictionary *thumbFile = TGStickerDict(TGStickerDict(set[@"thumbnail"])[@"file"]);
-	NSNumber *thumbId = thumbFile[@"id"];
+	NSDictionary *thumbFile = TGStickerDict(TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(set)[@"thumbnail"]))[@"file"]);
+	NSNumber *thumbId = TGFlattenDictOf(thumbFile)[@"id"];
 	if (![thumbId isKindOfClass:[NSNumber class]])
 		thumbId = @0;
 
-	NSArray *stickers = TGFlattenStickers(set[@"stickers"]);
-	NSArray *covers = TGFlattenStickers(set[@"covers"]);
-	NSNumber *count = [set[@"size"] isKindOfClass:[NSNumber class]]
-		? set[@"size"]
-		: @(stickers.count);
-	NSString *type = TGStickerString(TGStickerDict(set[@"sticker_type"])[@"@type"]) ?: @"";
+	NSArray *stickers = TGFlattenStickers(TGFlattenDictOf(set)[@"stickers"]);
+	NSArray *covers = TGFlattenStickers(TGFlattenDictOf(set)[@"covers"]);
+	NSNumber *count = [TGFlattenDictOf(set)[@"size"] isKindOfClass:[NSNumber class]]
+		? TGFlattenDictOf(set)[@"size"]
+		: @([TGFlattenCollectionOf(stickers) count]);
+	NSString *type = TGStickerString(TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(set)[@"sticker_type"]))[@"@type"]) ?: @"";
 
 	return @{
-		@"id" : TGStickerNumber(set[@"id"]),
-		@"title" : TGStickerString(set[@"title"]) ?: @"",
-		@"name" : TGStickerString(set[@"name"]) ?: @"",
+		@"id" : TGStickerNumber(TGFlattenDictOf(set)[@"id"]),
+		@"title" : TGStickerString(TGFlattenDictOf(set)[@"title"]) ?: @"",
+		@"name" : TGStickerString(TGFlattenDictOf(set)[@"name"]) ?: @"",
 		@"count" : count,
-		@"installed" : @([set[@"is_installed"] boolValue]),
-		@"archived" : @([set[@"is_archived"] boolValue]),
-		@"official" : @([set[@"is_official"] boolValue]),
-		@"viewed" : @([set[@"is_viewed"] boolValue]),
-		@"owned" : @([set[@"is_owned"] boolValue]),
-		@"isEmoji" : @([type isEqualToString:@"stickerTypeCustomEmoji"]),
-		@"isMask" : @([type isEqualToString:@"stickerTypeMask"]),
+		@"installed" : @(TGFlattenBool(TGFlattenDictOf(set)[@"is_installed"])),
+		@"archived" : @(TGFlattenBool(TGFlattenDictOf(set)[@"is_archived"])),
+		@"official" : @(TGFlattenBool(TGFlattenDictOf(set)[@"is_official"])),
+		@"viewed" : @(TGFlattenBool(TGFlattenDictOf(set)[@"is_viewed"])),
+		@"owned" : @(TGFlattenBool(TGFlattenDictOf(set)[@"is_owned"])),
+		@"isEmoji" : @(TDStickerTypeKindForTypeName(type) == TDStickerTypeKindStickerTypeCustomEmoji),
+		@"isMask" : @(TDStickerTypeKindForTypeName(type) == TDStickerTypeKindStickerTypeMask),
 		@"thumbId" : thumbId,
 		@"thumbUniqueId" : TGStickerRemoteUniqueId(thumbFile),
-		@"covers" : covers.count ? covers : stickers,
+		@"covers" : [TGFlattenCollectionOf(covers) count] ? covers : stickers,
 		@"stickers" : stickers,
 	};
 }

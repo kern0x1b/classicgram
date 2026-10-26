@@ -2,6 +2,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenForums.h"
+#import "TDMessageSender.h"
 
 static NSNumber *TGForumsInt64(id value) {
 	if ([value isKindOfClass:NSNumber.class])
@@ -187,7 +188,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 			NSDictionary *sender = m[@"sender_id"];
 			if (![sender isKindOfClass:NSDictionary.class])
 				sender = [NSDictionary dictionary];
-			BOOL senderIsChat = [sender[@"@type"] isEqualToString:@"messageSenderChat"];
+			BOOL senderIsChat = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 			NSNumber *senderId = senderIsChat ? sender[@"chat_id"] : sender[@"user_id"];
 			[out addObject:@{
 				@"id" : m[@"id"] ?: @(0),

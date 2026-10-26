@@ -1,6 +1,9 @@
 #import "TGFlattenUserStatus.h"
 #import "TGLocalization.h"
 #import "TGDateUtils.h"
+#import "TGFlattenValues.h"
+#import "TDStickerFormat.h"
+#import "TDUserStatus.h"
 
 static NSDictionary *TGFUSDict(id value) {
 	if (![value isKindOfClass:[NSDictionary class]])
@@ -43,15 +46,15 @@ NSString *TGUSLastSeenText(long long wasOnline) {
 }
 
 NSDictionary *TGUSStatusInfoForType(NSString *type, long long wasOnline, BOOL hiddenByMyPrivacy) {
-	if ([type isEqualToString:@"userStatusOnline"])
+	if (TDUserStatusKindForTypeName(type) == TDUserStatusKindUserStatusOnline)
 		return @{@"text" : TGL(@"Presence.online", @"online"), @"isOnline" : @YES, @"rank" : @(4000000000LL), @"wasOnline" : @(0), @"isApproximate" : @NO, @"hiddenByMyPrivacy" : @NO};
-	if ([type isEqualToString:@"userStatusOffline"])
+	if (TDUserStatusKindForTypeName(type) == TDUserStatusKindUserStatusOffline)
 		return @{@"text" : TGUSLastSeenText(wasOnline), @"isOnline" : @NO, @"rank" : @(wasOnline), @"wasOnline" : @(wasOnline), @"isApproximate" : @NO, @"hiddenByMyPrivacy" : @NO};
-	if ([type isEqualToString:@"userStatusRecently"])
+	if (TDUserStatusKindForTypeName(type) == TDUserStatusKindUserStatusRecently)
 		return @{@"text" : TGL(@"LastSeen.Lately", @"last seen recently"), @"isOnline" : @NO, @"rank" : @(3), @"wasOnline" : @(0), @"isApproximate" : @YES, @"hiddenByMyPrivacy" : @(hiddenByMyPrivacy)};
-	if ([type isEqualToString:@"userStatusLastWeek"])
+	if (TDUserStatusKindForTypeName(type) == TDUserStatusKindUserStatusLastWeek)
 		return @{@"text" : TGL(@"LastSeen.WithinAWeek", @"last seen within a week"), @"isOnline" : @NO, @"rank" : @(2), @"wasOnline" : @(0), @"isApproximate" : @YES, @"hiddenByMyPrivacy" : @(hiddenByMyPrivacy)};
-	if ([type isEqualToString:@"userStatusLastMonth"])
+	if (TDUserStatusKindForTypeName(type) == TDUserStatusKindUserStatusLastMonth)
 		return @{@"text" : TGL(@"LastSeen.WithinAMonth", @"last seen within a month"), @"isOnline" : @NO, @"rank" : @(1), @"wasOnline" : @(0), @"isApproximate" : @YES, @"hiddenByMyPrivacy" : @(hiddenByMyPrivacy)};
 
 	return @{@"text" : @"", @"isOnline" : @NO, @"rank" : @(0), @"wasOnline" : @(0), @"isApproximate" : @NO, @"hiddenByMyPrivacy" : @NO};
@@ -68,19 +71,19 @@ NSDictionary *TGUSFlatEmojiStatusIcon(NSDictionary *sticker,
 	out[@"expires"] = @(expires);
 	out[@"isGift"] = @(isGift);
 	out[@"giftTitle"] = giftTitle ?: @"";
-	out[@"emoji"] = TGFUSString(s[@"emoji"]);
+	out[@"emoji"] = TGFUSString(TGFlattenDictOf(s)[@"emoji"]);
 
-	NSDictionary *thumbFile = TGFUSDict(TGFUSDict(s[@"thumbnail"])[@"file"]);
-	if ([thumbFile[@"id"] isKindOfClass:NSNumber.class])
-		out[@"thumbFileId"] = thumbFile[@"id"];
+	NSDictionary *thumbFile = TGFUSDict(TGFlattenDictOf(TGFUSDict(TGFlattenDictOf(s)[@"thumbnail"]))[@"file"]);
+	if ([TGFlattenDictOf(thumbFile)[@"id"] isKindOfClass:NSNumber.class])
+		out[@"thumbFileId"] = TGFlattenDictOf(thumbFile)[@"id"];
 
-	NSDictionary *file = TGFUSDict(s[@"sticker"]);
-	if ([file[@"id"] isKindOfClass:NSNumber.class])
-		out[@"stickerFileId"] = file[@"id"];
+	NSDictionary *file = TGFUSDict(TGFlattenDictOf(s)[@"sticker"]);
+	if ([TGFlattenDictOf(file)[@"id"] isKindOfClass:NSNumber.class])
+		out[@"stickerFileId"] = TGFlattenDictOf(file)[@"id"];
 
-	NSString *format = TGFUSString(TGFUSDict(s[@"format"])[@"@type"]);
-	out[@"isAnimated"] = @([format isEqualToString:@"stickerFormatTgs"]);
-	out[@"isTgs"] = @([format isEqualToString:@"stickerFormatTgs"]);
+	NSString *format = TGFUSString(TGFlattenDictOf(TGFUSDict(TGFlattenDictOf(s)[@"format"]))[@"@type"]);
+	out[@"isAnimated"] = @(TDStickerFormatKindForTypeName(format) == TDStickerFormatKindStickerFormatTgs);
+	out[@"isTgs"] = @(TDStickerFormatKindForTypeName(format) == TDStickerFormatKindStickerFormatTgs);
 	return out;
 }
 
@@ -89,13 +92,13 @@ NSArray<NSNumber *> *TGUSMergePickableEmojiStatusIds(NSArray<NSNumber *> *themed
 	NSArray<NSNumber *> *defaultIds,
 	NSUInteger cap) {
 	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
-	for (NSArray<NSNumber *> *tier in @[ themedIds ?: @[], recentIds ?: @[], defaultIds ?: @[] ]) {
-		for (NSNumber *emojiId in tier) {
-			if (emojiId.longLongValue && ![ids containsObject:emojiId])
+	for (NSArray<NSNumber *> *tier in TGFlattenCollectionOf(@[ themedIds ?: @[], recentIds ?: @[], defaultIds ?: @[] ])) {
+		for (NSNumber *emojiId in TGFlattenCollectionOf(tier)) {
+			if (TGFlattenLongLong(emojiId) && ![ids containsObject:emojiId])
 				[ids addObject:emojiId];
 		}
 	}
-	if (cap && ids.count > cap)
-		[ids removeObjectsInRange:NSMakeRange(cap, ids.count - cap)];
+	if (cap && [TGFlattenCollectionOf(ids) count] > cap)
+		[ids removeObjectsInRange:NSMakeRange(cap, [TGFlattenCollectionOf(ids) count] - cap)];
 	return ids;
 }

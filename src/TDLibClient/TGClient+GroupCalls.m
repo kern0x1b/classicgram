@@ -2,6 +2,7 @@
 #import "TGTDLibInt64.h"
 #import "TGClient+GroupCalls.h"
 #import "TGClient+Private.h"
+#import "TDMessageSender.h"
 
 static NSDictionary *TGGroupCallDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -23,7 +24,7 @@ static int64_t TGGroupCallLongLong(id value) {
 
 - (NSDictionary *)tggroupcall_speaker:(NSDictionary *)speaker {
 	NSDictionary *sender = TGGroupCallDict(speaker[@"participant_id"]);
-	BOOL isChat = [TGGroupCallString(sender[@"@type"]) isEqualToString:@"messageSenderChat"];
+	BOOL isChat = TDMessageSenderKindForTypeName(TGGroupCallString(sender[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	int64_t senderId = isChat ? TGGroupCallLongLong(sender[@"chat_id"])
 							  : TGGroupCallLongLong(sender[@"user_id"]);
 	NSString *name = isChat

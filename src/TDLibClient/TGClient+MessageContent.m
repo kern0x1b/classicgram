@@ -10,6 +10,9 @@
 #import "TGLocalization.h"
 #import "TGStringTruncation.h"
 #import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDStickerFormat.h"
+#import "TDStoryContent.h"
 
 static NSDictionary *TGMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -990,7 +993,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		for (id item in TGMCArray(result[@"voters"])) {
 			NSDictionary *voter = TGMCDict(item);
 			NSDictionary *sender = TGMCDict(voter[@"voter_id"]);
-			BOOL isChatVoter = [sender[@"@type"] isEqualToString:@"messageSenderChat"];
+			BOOL isChatVoter = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
 			int64_t senderId = isChatVoter
 				? [TGMCNumber(sender[@"chat_id"]) longLongValue]
 				: [TGMCNumber(sender[@"user_id"]) longLongValue];
@@ -1207,7 +1210,7 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 				completion(0, NO);
 				return;
 			}
-			BOOL isAnimated = [TGMCString(result[@"format"][@"@type"]) isEqualToString:@"stickerFormatTgs"];
+			BOOL isAnimated = TDStickerFormatKindForTypeName(TGMCString(result[@"format"][@"@type"])) == TDStickerFormatKindStickerFormatTgs;
 			completion([TGMCFileId(result[@"sticker"]) longLongValue], isAnimated);
 		}];
 }
@@ -1242,7 +1245,7 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 				}
 				NSDictionary *storyContent = TGMCDict(story[@"content"]);
 				NSString *kind = TGMCString(storyContent[@"@type"]);
-				BOOL isVideo = [kind isEqualToString:@"storyContentVideo"];
+				BOOL isVideo = TDStoryContentKindForTypeName(kind) == TDStoryContentKindStoryContentVideo;
 				NSNumber *fileId = @0;
 				NSNumber *thumbId = @0;
 				if (isVideo) {

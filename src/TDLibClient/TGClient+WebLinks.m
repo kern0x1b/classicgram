@@ -2,6 +2,7 @@
 #import "TGStringTruncation.h"
 #import "TGClient+WebLinks.h"
 #import "TGFlattenWebLinks.h"
+#import "TDLoginUrlInfo.h"
 
 static NSString *TGWLString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
@@ -165,7 +166,7 @@ static NSDictionary *TGWLLoginUrlInfo(NSDictionary *result) {
 	NSString *type = TGWLString(result[@"@type"]);
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	out[@"url"] = TGWLString(result[@"url"]);
-	if ([type isEqualToString:@"loginUrlInfoOpen"]) {
+	if (TDLoginUrlInfoKindForTypeName(type) == TDLoginUrlInfoKindLoginUrlInfoOpen) {
 		out[@"needsConfirmation"] = @(![TGWLNumber(result[@"skip_confirmation"]) boolValue]);
 		return out;
 	}

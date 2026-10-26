@@ -9,6 +9,9 @@
 #import "TGFlattenReactions.h"
 #import "TGMessageTopic.h"
 #import "TGAccountManager.h"
+#import "TDChatAvailableReactions.h"
+#import "TDMessageEffectType.h"
+#import "TDReactionType.h"
 
 @interface TGClient (ReactionsWatchInternal)
 - (void)tgStartReactionWatchTimer;
@@ -121,14 +124,14 @@ static NSString *TGReactionEmoji(NSDictionary *type) {
 
 	NSString *kind = type[@"@type"];
 
-	if ([kind isEqualToString:@"reactionTypePaid"])
+	if (TDReactionTypeKindForTypeName(kind) == TDReactionTypeKindReactionTypePaid)
 		return TGReactionPaidGlyph;
 
 	NSString *emoji = type[@"emoji"];
 	if ([emoji isKindOfClass:NSString.class] && emoji.length)
 		return emoji;
 
-	if ([kind isEqualToString:@"reactionTypeCustomEmoji"]) {
+	if (TDReactionTypeKindForTypeName(kind) == TDReactionTypeKindReactionTypeCustomEmoji) {
 		NSString *key = TGReactionCustomEmojiKey(type);
 		NSString *known = key ? TGReactionCustomEmojiCache[key] : nil;
 		if (known.length)
@@ -142,8 +145,8 @@ static BOOL TGReactionIsCustom(NSDictionary *type) {
 	if (![type isKindOfClass:NSDictionary.class])
 		return NO;
 	NSString *t = type[@"@type"];
-	return [t isEqualToString:@"reactionTypeCustomEmoji"] ||
-		[t isEqualToString:@"reactionTypePaid"];
+	return TDReactionTypeKindForTypeName(t) == TDReactionTypeKindReactionTypeCustomEmoji ||
+		TDReactionTypeKindForTypeName(t) == TDReactionTypeKindReactionTypePaid;
 }
 
 static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableSet *premiumOut) {
@@ -404,26 +407,26 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	if (![reactions isKindOfClass:NSArray.class])
 		return @[];
 
-	BOOL canGetAddedReactions = [box[@"can_get_added_reactions"] boolValue];
+	BOOL canGetAddedReactions = [box[@"can_get_added_reactions"] respondsToSelector:@selector(boolValue)] && [box[@"can_get_added_reactions"] boolValue];
 	BOOL useSavedTagLabels = TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]);
 
 	NSMutableArray *out = [NSMutableArray array];
 	for (NSDictionary *r in reactions) {
 		if (![r isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *type = r[@"type"];
+		NSDictionary *type = [r[@"type"] isKindOfClass:NSDictionary.class] ? r[@"type"] : nil;
 		NSNumber *count = [r[@"total_count"] isKindOfClass:NSNumber.class]
 			? r[@"total_count"]
 			: @(0);
-		NSString *customId = [type[@"@type"] isEqualToString:@"reactionTypeCustomEmoji"]
+		NSString *customId = TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypeCustomEmoji
 			? TGReactionCustomEmojiKey(type)
 			: nil;
 		NSMutableDictionary *chip = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"emoji" : TGReactionEmoji(type),
 			@"count" : count,
-			@"chosen" : @([r[@"is_chosen"] boolValue]),
+			@"chosen" : @([r[@"is_chosen"] respondsToSelector:@selector(boolValue)] && [r[@"is_chosen"] boolValue]),
 			@"custom" : @(TGReactionIsCustom(type)),
-			@"paid" : @([type[@"@type"] isEqualToString:@"reactionTypePaid"]),
+			@"paid" : @(TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypePaid),
 			@"customEmojiId" : customId ?: @"",
 			@"canGetAddedReactions" : @(canGetAddedReactions),
 		}];
@@ -582,7 +585,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 					continue;
 				int64_t senderId = TGReactionSenderId(r[@"sender_id"]);
 				NSDictionary *type = [r[@"type"] isKindOfClass:NSDictionary.class] ? r[@"type"] : nil;
-				NSString *customId = [type[@"@type"] isEqualToString:@"reactionTypeCustomEmoji"]
+				NSString *customId = TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypeCustomEmoji
 					? TGReactionCustomEmojiKey(type)
 					: nil;
 				[out addObject:@{
@@ -1064,7 +1067,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			NSInteger maxCount = [available[@"max_reaction_count"] integerValue];
 			if (maxCount < 1)
 				maxCount = 1;
-			if ([available[@"@type"] isEqualToString:@"chatAvailableReactionsAll"]) {
+			if (TDChatAvailableReactionsKindForTypeName(available[@"@type"]) == TDChatAvailableReactionsKindChatAvailableReactionsAll) {
 				completion(@[], YES, maxCount, YES);
 				return;
 			}
@@ -1142,7 +1145,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			NSDictionary *typeInfo = [result[@"type"] isKindOfClass:NSDictionary.class] ? result[@"type"] : nil;
 			NSString *typeName = [typeInfo[@"@type"] isKindOfClass:NSString.class] ? typeInfo[@"@type"] : @"";
 			NSString *emoji = [result[@"emoji"] isKindOfClass:NSString.class] ? result[@"emoji"] : @"";
-			if (!emoji.length && [typeName isEqualToString:@"messageEffectTypePremiumSticker"]) {
+			if (!emoji.length && TDMessageEffectTypeKindForTypeName(typeName) == TDMessageEffectTypeKindMessageEffectTypePremiumSticker) {
 				NSDictionary *sticker = [typeInfo[@"sticker"] isKindOfClass:NSDictionary.class] ? typeInfo[@"sticker"] : nil;
 				NSString *stickerEmoji = [sticker[@"emoji"] isKindOfClass:NSString.class] ? sticker[@"emoji"] : @"";
 				emoji = stickerEmoji.length ? stickerEmoji : @"✨";

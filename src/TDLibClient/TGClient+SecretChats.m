@@ -3,6 +3,10 @@
 #import "TGClient+SecretChats.h"
 #import "TGFlattenSecretChats.h"
 #import "TGLocalization.h"
+#import "TDChatType.h"
+#import "TDMessageContent.h"
+#import "TDMessageSender.h"
+#import "TDNotificationType.h"
 
 NSString *const TGSecretChatStateDidChangeNotification = @"TGSecretChatStateDidChangeNotification";
 
@@ -41,7 +45,7 @@ static NSNumber *TGScNumber(id value) {
 	NSNumber *chatId = TGScNumber(chat[@"id"]);
 	if (!type || chatId.longLongValue == 0)
 		return;
-	if (![TGScString(type[@"@type"]) isEqualToString:@"chatTypeSecret"]) {
+	if (TDChatTypeKindForTypeName(TGScString(type[@"@type"])) != TDChatTypeKindChatTypeSecret) {
 		TGSecretChatIds()[chatId] = @(0);
 		return;
 	}
@@ -475,10 +479,10 @@ static NSNumber *TGScNumber(id value) {
 
 	int64_t senderId = 0;
 	NSDictionary *sender = TGScDict(msg[@"sender_id"]);
-	if ([TGScString(sender[@"@type"]) isEqualToString:@"messageSenderUser"])
+	if (TDMessageSenderKindForTypeName(TGScString(sender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
 		senderId = [TGScNumber(sender[@"user_id"]) longLongValue];
 
-	if ([kind isEqualToString:@"messageScreenshotTaken"]) {
+	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageScreenshotTaken) {
 		NSString *who = [self nameForUserId:senderId];
 		if ([msg[@"is_outgoing"] boolValue])
 			return TGL(@"Notification.SecretChatMessageScreenshotSelf", @"You took a screenshot!");
@@ -487,7 +491,7 @@ static NSNumber *TGScNumber(id value) {
 			who.length ? who : TGL(@"Premium.GiftedTitle.Someone", @"Someone")];
 	}
 
-	if ([kind isEqualToString:@"messageChatSetMessageAutoDeleteTime"]) {
+	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageChatSetMessageAutoDeleteTime) {
 		NSInteger seconds = [TGScNumber(content[@"message_auto_delete_time"]) integerValue];
 		int64_t fromUser = [TGScNumber(content[@"from_user_id"]) longLongValue];
 		NSString *duration = [[self class] autoDeleteTitleForSeconds:seconds];
@@ -517,7 +521,7 @@ static NSNumber *TGScNumber(id value) {
 - (NSString *)textForSecretChatNotification:(NSDictionary *)notification {
 	NSDictionary *note = TGScDict(notification);
 	NSDictionary *type = TGScDict(note[@"type"]);
-	if (![TGScString(type[@"@type"]) isEqualToString:@"notificationTypeNewSecretChat"])
+	if (TDNotificationTypeKindForTypeName(TGScString(type[@"@type"])) != TDNotificationTypeKindNotificationTypeNewSecretChat)
 		return nil;
 	return [NSString stringWithFormat:TGL(@"PUSH_ENCRYPTION_REQUEST", @"New encryption request%1$@"), @""];
 }

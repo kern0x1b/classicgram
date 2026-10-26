@@ -2,21 +2,22 @@
 
 #import "TDMessageContent.h"
 #import "TGLocalization.h"
+#import "TGFlattenValues.h"
 
 BOOL TGMediaContentDisappears(NSDictionary *content) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return NO;
-	if ([content[@"is_secret"] boolValue])
+	if (TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"]))
 		return YES;
-	return [content[@"self_destruct_type"] isKindOfClass:NSDictionary.class];
+	return [TGFlattenDictOf(content)[@"self_destruct_type"] isKindOfClass:NSDictionary.class];
 }
 
 BOOL TGMessageDisappears(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return NO;
-	if ([message[@"self_destruct_type"] isKindOfClass:NSDictionary.class])
+	if ([TGFlattenDictOf(message)[@"self_destruct_type"] isKindOfClass:NSDictionary.class])
 		return YES;
-	return TGMediaContentDisappears(message[@"content"]);
+	return TGMediaContentDisappears(TGFlattenDictOf(message)[@"content"]);
 }
 
 NSString *TGDisappearingMediaLabel(NSString *contentType) {

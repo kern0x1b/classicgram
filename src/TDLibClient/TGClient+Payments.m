@@ -4,6 +4,16 @@
 #import "TGClient+Private.h"
 #import "TGFlattenPayments.h"
 #import "TGAccountManager.h"
+#import "TDCanSendGiftResult.h"
+#import "TDGiftResaleResult.h"
+#import "TDMessageSender.h"
+#import "TDPaidReactionType.h"
+#import "TDPaymentFormType.h"
+#import "TDPaymentProvider.h"
+#import "TDPaymentReceiptType.h"
+#import "TDRevenueWithdrawalState.h"
+#import "TDSentGift.h"
+#import "TDStarSubscriptionType.h"
 
 static NSArray *TGPayArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];
@@ -135,7 +145,7 @@ static long long TGPayCachedStarBalance = 0;
 	NSDictionary *pricing = TGPayDict(subscription[@"pricing"]);
 	NSDictionary *type = TGPayDict(subscription[@"type"]);
 	NSString *typeName = TGPayString(type[@"@type"]);
-	BOOL isBot = [typeName isEqualToString:@"starSubscriptionTypeBot"];
+	BOOL isBot = TDStarSubscriptionTypeKindForTypeName(typeName) == TDStarSubscriptionTypeKindStarSubscriptionTypeBot;
 
 	return @{
 		@"id" : TGPayString(subscription[@"id"]),
@@ -223,12 +233,18 @@ static long long TGPayCachedStarBalance = 0;
 	NSDictionary *withdrawalState = TGPayDict(type[@"withdrawal_state"]);
 	NSString *withdrawalStateType = TGPayString(withdrawalState[@"@type"]);
 	if (withdrawalStateType.length) {
-		if ([withdrawalStateType isEqualToString:@"revenueWithdrawalStateSucceeded"])
-			[out setObject:@"succeeded" forKey:@"withdrawalState"];
-		else if ([withdrawalStateType isEqualToString:@"revenueWithdrawalStateFailed"])
-			[out setObject:@"failed" forKey:@"withdrawalState"];
-		else
-			[out setObject:@"pending" forKey:@"withdrawalState"];
+		switch (TDRevenueWithdrawalStateKindForTypeName(withdrawalStateType)) {
+			case TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded:
+				[out setObject:@"succeeded" forKey:@"withdrawalState"];
+				break;
+			case TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed:
+				[out setObject:@"failed" forKey:@"withdrawalState"];
+				break;
+			case TDRevenueWithdrawalStateKindUnknown:
+			case TDRevenueWithdrawalStateKindRevenueWithdrawalStatePending:
+				[out setObject:@"pending" forKey:@"withdrawalState"];
+				break;
+		}
 	}
 
 	NSNumber *userId = type[@"user_id"];
@@ -333,7 +349,7 @@ static long long TGPayCachedStarBalance = 0;
 - (NSDictionary *)tg_flattenForm:(NSDictionary *)form inputInvoice:(NSDictionary *)inputInvoice {
 	NSDictionary *type = TGPayDict(form[@"type"]);
 	NSDictionary *product = TGPayDict(form[@"product_info"]);
-	BOOL isStars = [type[@"@type"] isEqualToString:@"paymentFormTypeStars"];
+	BOOL isStars = TDPaymentFormTypeKindForTypeName(type[@"@type"]) == TDPaymentFormTypeKindPaymentFormTypeStars;
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	[out setObject:form[@"id"] ?: @0 forKey:@"formId"];
@@ -373,7 +389,7 @@ static long long TGPayCachedStarBalance = 0;
 	NSDictionary *provider = TGPayDict(type[@"payment_provider"]);
 	NSString *providerType = TGPayString(provider[@"@type"]);
 	[out setObject:providerType forKey:@"providerType"];
-	if ([providerType isEqualToString:@"paymentProviderOther"])
+	if (TDPaymentProviderKindForTypeName(providerType) == TDPaymentProviderKindPaymentProviderOther)
 		[out setObject:TGPayString(provider[@"url"]) forKey:@"providerUrl"];
 
 	NSMutableArray *saved = [NSMutableArray array];
@@ -602,7 +618,7 @@ static long long TGPayCachedStarBalance = 0;
 		}
 		NSDictionary *product = TGPayDict(result[@"product_info"]);
 		NSDictionary *type = TGPayDict(result[@"type"]);
-		BOOL isStars = [type[@"@type"] isEqualToString:@"paymentReceiptTypeStars"];
+		BOOL isStars = TDPaymentReceiptTypeKindForTypeName(type[@"@type"]) == TDPaymentReceiptTypeKindPaymentReceiptTypeStars;
 
 		NSMutableDictionary *out = [NSMutableDictionary dictionary];
 		[out setObject:result[@"date"] ?: @0 forKey:@"date"];
@@ -738,7 +754,7 @@ static long long TGPayCachedStarBalance = 0;
 
 - (NSDictionary *)tg_flattenReceivedGift:(NSDictionary *)received {
 	NSDictionary *sent = TGPayDict(received[@"gift"]);
-	BOOL isUnique = [sent[@"@type"] isEqualToString:@"sentGiftUpgraded"];
+	BOOL isUnique = TDSentGiftKindForTypeName(sent[@"@type"]) == TDSentGiftKindSentGiftUpgraded;
 	NSDictionary *gift = TGPayDict(sent[@"gift"]) ?: sent;
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
@@ -769,8 +785,7 @@ static long long TGPayCachedStarBalance = 0;
 	[out setObject:TGPayPlainText(received[@"text"]) forKey:@"text"];
 
 	NSDictionary *sender = TGPayDict(received[@"sender_id"]);
-	BOOL senderIsChat = [TGPayString(sender[@"@type"])
-		isEqualToString:@"messageSenderChat"];
+	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGPayString(sender[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	NSNumber *senderId = senderIsChat ? sender[@"chat_id"] : sender[@"user_id"];
 	if (![senderId isKindOfClass:NSNumber.class])
 		senderId = @0;
@@ -1251,11 +1266,11 @@ static long long TGPayCachedStarBalance = 0;
 			return;
 		}
 		NSString *type = TGPayString(result[@"@type"]);
-		if ([type isEqualToString:@"giftResaleResultOk"]) {
+		if (TDGiftResaleResultKindForTypeName(type) == TDGiftResaleResultKindGiftResaleResultOk) {
 			completion(YES, 0, nil);
 			return;
 		}
-		if ([type isEqualToString:@"giftResaleResultPriceIncreased"]) {
+		if (TDGiftResaleResultKindForTypeName(type) == TDGiftResaleResultKindGiftResaleResultPriceIncreased) {
 			NSDictionary *newPrice = TGPayDict(result[@"price"]);
 			completion(NO, [newPrice[@"star_count"] longLongValue], nil);
 			return;
@@ -1419,7 +1434,7 @@ static long long TGPayCachedStarBalance = 0;
 				completion(NO, nil);
 				return;
 			}
-			if ([TGPayString(result[@"@type"]) isEqualToString:@"canSendGiftResultOk"]) {
+			if (TDCanSendGiftResultKindForTypeName(TGPayString(result[@"@type"])) == TDCanSendGiftResultKindCanSendGiftResultOk) {
 				completion(YES, nil);
 				return;
 			}
@@ -1518,10 +1533,17 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 	NSString *kind = [type isKindOfClass:NSDictionary.class] ? type[@"@type"] : nil;
 	if (![kind isKindOfClass:NSString.class])
 		return;
-	if ([kind isEqualToString:@"paidReactionTypeAnonymous"])
-		[self setDefaultPaidReactionAnonymous:YES];
-	else if ([kind isEqualToString:@"paidReactionTypeRegular"])
-		[self setDefaultPaidReactionAnonymous:NO];
+	switch (TDPaidReactionTypeKindForTypeName(kind)) {
+		case TDPaidReactionTypeKindPaidReactionTypeAnonymous:
+			[self setDefaultPaidReactionAnonymous:YES];
+			break;
+		case TDPaidReactionTypeKindPaidReactionTypeRegular:
+			[self setDefaultPaidReactionAnonymous:NO];
+			break;
+		case TDPaidReactionTypeKindUnknown:
+		case TDPaidReactionTypeKindPaidReactionTypeChat:
+			break;
+	}
 }
 
 - (void)addPaidReactionToMessage:(int64_t)messageId

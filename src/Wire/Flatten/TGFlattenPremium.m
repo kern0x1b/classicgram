@@ -1,20 +1,21 @@
 #import "TGFlattenPremium.h"
 #import "TGStringTruncation.h"
 #import "TGLocalization.h"
+#import "TGFlattenValues.h"
 
 NSString *TGPremiumHumanize(NSString *tag) {
-	if (![tag isKindOfClass:[NSString class]] || !tag.length)
+	if (![tag isKindOfClass:[NSString class]] || !TGFlattenLength(tag))
 		return @"";
-	NSMutableString *out = [NSMutableString stringWithCapacity:tag.length + 8];
+	NSMutableString *out = [NSMutableString stringWithCapacity:TGFlattenLength(tag) + 8];
 	NSInteger i = 0;
-	for (i = 0; i < tag.length; i++) {
+	for (i = 0; i < TGFlattenLength(tag); i++) {
 		unichar c = [tag characterAtIndex:i];
 		if (c >= 'A' && c <= 'Z') {
-			if (out.length)
+			if (TGFlattenLength(out))
 				[out appendString:@" "];
-			[out appendFormat:@"%C", (unichar)(out.length ? c + 32 : c)];
+			[out appendFormat:@"%C", (unichar)(TGFlattenLength(out) ? c + 32 : c)];
 		} else {
-			if (!out.length && c >= 'a' && c <= 'z')
+			if (!TGFlattenLength(out) && c >= 'a' && c <= 'z')
 				c = (unichar)(c - 32);
 			[out appendFormat:@"%C", c];
 		}
@@ -25,12 +26,12 @@ NSString *TGPremiumHumanize(NSString *tag) {
 NSString *TGPremiumTag(NSDictionary *object, NSString *prefix) {
 	if (![object isKindOfClass:[NSDictionary class]])
 		return @"";
-	NSString *type = object[@"@type"];
+	NSString *type = TGFlattenStringOf(TGFlattenDictOf(object)[@"@type"]);
 	if (![type isKindOfClass:[NSString class]])
 		return @"";
-	if (prefix.length && type.length > prefix.length && [type hasPrefix:prefix]) {
-		NSString *rest = [type substringFromIndex:prefix.length];
-		if (!rest.length)
+	if (TGFlattenLength(prefix) && TGFlattenLength(type) > TGFlattenLength(prefix) && [type hasPrefix:prefix]) {
+		NSString *rest = [type substringFromIndex:TGFlattenLength(prefix)];
+		if (!TGFlattenLength(rest))
 			return @"";
 		return TGStringWithFirstCharacterLowercased(rest);
 	}
@@ -38,7 +39,7 @@ NSString *TGPremiumTag(NSDictionary *object, NSString *prefix) {
 }
 
 NSString *TGPremiumFullType(NSString *tag, NSString *prefix) {
-	if (![tag isKindOfClass:[NSString class]] || !tag.length)
+	if (![tag isKindOfClass:[NSString class]] || !TGFlattenLength(tag))
 		return nil;
 	if ([tag hasPrefix:prefix])
 		return tag;

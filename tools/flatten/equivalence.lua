@@ -2,6 +2,7 @@ local SEED = 20261025
 local MUTANTS = 1000
 local VARIANTS = 3
 local MAX_DEPTH = 4
+local PROBES = 41
 local CHATS = {2001, 3001, 4001}
 local ARRAY_TAG = "\0array"
 local CLOCK_KEYS = {self_destruct_in = true, expires_in = true}
@@ -16,6 +17,7 @@ local PRIMITIVES = {
 }
 local NULL = {}
 local FLAVOURS = {"", "x\u{0}y", "\u{e9}", "\u{1F642}", string.rep("a", 200), "messageText", "messagePhoto", "MESSAGETEXT"}
+local ROOTS = {"message", "story", "formattedText", "forumTopic", "directMessagesChatTopic", "notification", "chatInviteLink"}
 
 local function array(items)
     local value = items or {}
@@ -140,10 +142,10 @@ end
 local function generator(constructors, results)
     local generate_type
 
-    local function generate_constructor(name, variant, depth)
+    local function generate_constructor(name, variant, depth, forced)
         local value = {["@type"] = name}
         for _, field in ipairs(constructors[name].fields) do
-            local generated = generate_type(field.type, field.name, variant, depth + 1)
+            local generated = generate_type(field.type, field.name, variant, depth + 1, forced)
             if generated ~= nil then
                 value[field.name] = generated
             end
@@ -151,7 +153,7 @@ local function generator(constructors, results)
         return value
     end
 
-    function generate_type(typ, field, variant, depth)
+    function generate_type(typ, field, variant, depth, forced)
         if depth > MAX_DEPTH then
             return nil
         end
@@ -160,7 +162,7 @@ local function generator(constructors, results)
             if variant % 3 == 0 then
                 return array()
             end
-            local item = generate_type(inner, field, variant, depth + 1)
+            local item = generate_type(inner, field, variant, depth + 1, forced)
             if item == nil then
                 return array()
             end
@@ -172,20 +174,42 @@ local function generator(constructors, results)
         if PRIMITIVES[typ] then
             return primitive(PRIMITIVES[typ], field, variant)
         end
+        if results[typ] and forced and forced[typ] then
+            return generate_constructor(forced[typ], variant, depth, forced)
+        end
         if results[typ] then
             local list = results[typ]
-            return generate_constructor(list[(variant + depth) % #list + 1], variant, depth)
+            return generate_constructor(list[(variant + depth) % #list + 1], variant, depth, forced)
         end
         if constructors[typ] then
-            return generate_constructor(typ, variant, depth)
+            return generate_constructor(typ, variant, depth, forced)
         end
         return nil
     end
 
-    return function (name, variant)
-        local message = generate_constructor("message", variant, 0)
-        message.content = generate_constructor(name, variant, 1)
+    local function build_message(name, variant, forced)
+        local message = generate_constructor("message", variant, 0, forced)
+        message.content = generate_constructor(name, variant, 1, forced)
         return message
+    end
+
+    local function build_object(name, variant)
+        return generate_constructor(name, variant, 0, nil)
+    end
+
+    return build_message, build_object
+end
+
+local function retype(value, replacement)
+    if type(value) ~= "table" or value == NULL then
+        return
+    end
+    for key, child in pairs(value) do
+        if key == "@type" and type(child) == "string" then
+            value[key] = replacement
+        elseif type(child) == "table" then
+            retype(child, replacement)
+        end
     end
 end
 
@@ -206,6 +230,7 @@ end
 
 local function mutate(root, names, allTypes)
     local site = pick_site(root)
+    if not site then return end
     local container, key = site[1], site[2]
     local value = container[key]
     local choice = math.random(7)
@@ -244,9 +269,23 @@ local function mutate(root, names, allTypes)
     end
 end
 
-local function generate_inputs(schemaText)
+local function flatten_types(root)
+    local found, seen = {}, {}
+    for _, file in ipairs(os.files(path.join(root, "src", "Wire", "Flatten", "*.m"))) do
+        for name in io.readfile(file):gmatch("TD(%u[%w]*)KindForTypeName") do
+            if not seen[name] then
+                seen[name] = true
+                table.insert(found, name)
+            end
+        end
+    end
+    table.sort(found)
+    return found
+end
+
+local function generate_inputs(root, schemaText)
     local constructors, results = read_schema(schemaText)
-    local build = generator(constructors, results)
+    local build_message, build_object = generator(constructors, results)
     local names = {}
     for _, name in ipairs(results.MessageContent) do
         table.insert(names, name)
@@ -256,10 +295,50 @@ local function generate_inputs(schemaText)
         table.insert(allTypes, name)
     end
     table.sort(allTypes)
-    local inputs = {}
+    local types = flatten_types(root)
+
+    local inputs, seen = {}, {}
+    local counts = {content = #names, typed = 0, roots = 0, forced = 0}
+    local function add(value)
+        local text = encode(value)
+        if not seen[text] then
+            seen[text] = true
+            table.insert(inputs, value)
+            return true
+        end
+        return false
+    end
     for _, name in ipairs(names) do
         for variant = 0, VARIANTS - 1 do
-            table.insert(inputs, build(name, variant))
+            add(build_message(name, variant, nil))
+        end
+    end
+    for _, typ in ipairs(types) do
+        for _, name in ipairs(results[typ] or {}) do
+            for variant = 0, VARIANTS - 1 do
+                if add(build_object(name, variant)) then
+                    counts.typed = counts.typed + 1
+                end
+            end
+        end
+    end
+    for _, name in ipairs(ROOTS) do
+        if constructors[name] then
+            for variant = 0, VARIANTS - 1 do
+                if add(build_object(name, variant)) then
+                    counts.roots = counts.roots + 1
+                end
+            end
+        end
+    end
+    for _, name in ipairs(names) do
+        for _, typ in ipairs(types) do
+            for _, ctor in ipairs(results[typ] or {}) do
+                local message = build_message(name, 0, {[typ] = ctor})
+                if encode(message):find('"@type":"' .. ctor .. '"', 1, true) and add(message) then
+                    counts.forced = counts.forced + 1
+                end
+            end
         end
     end
     math.randomseed(SEED)
@@ -271,11 +350,24 @@ local function generate_inputs(schemaText)
         end
         table.insert(inputs, mutant)
     end
+    local retyped = {}
+    for _, input in ipairs(inputs) do
+        for _, replacement in ipairs({7, NULL}) do
+            local copy = clone(input)
+            retype(copy, replacement)
+            table.insert(retyped, copy)
+        end
+    end
+    for _, copy in ipairs(retyped) do
+        table.insert(inputs, copy)
+    end
     local lines = {}
     for _, input in ipairs(inputs) do
         table.insert(lines, encode(input))
     end
-    return "[" .. table.concat(lines, ",\n") .. "]\n", #names, #inputs
+    counts.total = #inputs
+    counts.types = #types
+    return "[" .. table.concat(lines, ",\n") .. "]\n", counts
 end
 
 local function must(program, args)
@@ -309,6 +401,52 @@ local function compile(source, output, flags)
         table.insert(args, flag)
     end
     must("xcrun", args)
+end
+
+local function base_flags_of(flags, root, baseTree)
+    local mapped = {}
+    local sourceRoot = path.join(root, "src") .. "/"
+    for _, flag in ipairs(flags) do
+        local dir = flag:match("^%-I(.+)$")
+        if dir and dir:sub(1, #sourceRoot) == sourceRoot then
+            table.insert(mapped, "-I" .. path.join(baseTree, "src", dir:sub(#sourceRoot + 1)))
+        else
+            table.insert(mapped, flag)
+        end
+    end
+    return mapped
+end
+
+local function symbols_of(object, flag)
+    local names = {}
+    for line in os.iorunv("xcrun", {"nm", flag, object}):gmatch("[^\n]+") do
+        table.insert(names, line:match("(%S+)$"))
+    end
+    return names
+end
+
+local function link_closure(root, objects)
+    local definers = {}
+    for _, object in ipairs(objects) do
+        for _, name in ipairs(symbols_of(object, "-gU")) do
+            definers[name] = definers[name] or {}
+            table.insert(definers[name], object)
+        end
+    end
+    local queue, seen = {root}, {[root] = true}
+    local index = 1
+    while index <= #queue do
+        for _, name in ipairs(symbols_of(queue[index], "-u")) do
+            for _, object in ipairs(definers[name] or {}) do
+                if not seen[object] then
+                    seen[object] = true
+                    table.insert(queue, object)
+                end
+            end
+        end
+        index = index + 1
+    end
+    return queue
 end
 
 local function link(output, objects)
@@ -348,7 +486,7 @@ function main(base, objdir, flagsFile, scratch)
     scratch = path.absolute(scratch)
     objdir = path.absolute(objdir)
     local schema = io.readfile(path.join(root, "tdlib", "td_api.tl"))
-    local inputsText, contentCount, inputCount = generate_inputs(schema)
+    local inputsText, counts = generate_inputs(path.absolute(root), schema)
     os.mkdir(scratch)
     local inputsPath = path.join(scratch, "inputs.json")
     io.writefile(inputsPath, inputsText)
@@ -363,6 +501,7 @@ function main(base, objdir, flagsFile, scratch)
     local archive = path.join(scratch, "base.tar")
     must("git", {"archive", "--format=tar", "-o", archive, base, "src"})
     must("tar", {"-xf", archive, "-C", baseTree})
+    local baseFlags = base_flags_of(flags, root, baseTree)
 
     local changed = {}
     local oldObjects = {}
@@ -374,7 +513,7 @@ function main(base, objdir, flagsFile, scratch)
         if os.isfile(path.join(baseTree, relative)) and os.isfile(path.join(objdir, "tests__..__" .. stem .. ".o")) then
             table.insert(replaced, stem .. ".o")
             local object = path.join(oldOutputDir, stem .. ".o")
-            compile(path.join(baseTree, relative), object, flags)
+            compile(path.join(baseTree, relative), object, baseFlags)
             table.insert(oldObjects, object)
             table.insert(changed, relative)
         else
@@ -406,8 +545,11 @@ function main(base, objdir, flagsFile, scratch)
 
     local newBinary = path.join(scratch, "equiv-new")
     local oldBinary = path.join(scratch, "equiv-old")
-    link(newBinary, newObjects)
-    link(oldBinary, oldLink)
+    local newLinked = link_closure(harness, newObjects)
+    local oldLinked = link_closure(harness, oldLink)
+    print(string.format("equivalence: linked %d of %d objects in the new build, %d of %d in the old build", #newLinked, #newObjects, #oldLinked, #oldLink))
+    link(newBinary, newLinked)
+    link(oldBinary, oldLinked)
 
     local newOutput = run_binary(newBinary, inputsPath, path.join(scratch, "new.txt"))
     local oldOutput = run_binary(oldBinary, inputsPath, path.join(scratch, "old.txt"))
@@ -419,29 +561,53 @@ function main(base, objdir, flagsFile, scratch)
     for line in newOutput:gmatch("[^\n]+") do
         table.insert(newLines, line)
     end
-    local mismatches, exceptions = 0, 0
+    local mismatches, newThrows, oldThrows, allowed = 0, 0, 0, 0
+    local inputsThrowing = 0
     for index = 1, #oldLines do
-        if oldLines[index] ~= newLines[index] then
-            mismatches = mismatches + 1
-            if mismatches <= 5 then
-                print("differs at input " .. (index - 1))
-                print("  old " .. oldLines[index]:sub(1, 400))
-                print("  new " .. tostring(newLines[index]):sub(1, 400))
+        local oldFields, newFields = {}, {}
+        for field in (oldLines[index] .. "\t"):gmatch("([^\t]*)\t") do table.insert(oldFields, field) end
+        for field in ((newLines[index] or "") .. "\t"):gmatch("([^\t]*)\t") do table.insert(newFields, field) end
+        local threwHere = false
+        for probe = 2, #oldFields do
+            local old, new = oldFields[probe], newFields[probe] or ""
+            if old:find("!", 1, true) then
+                oldThrows = oldThrows + 1
+                threwHere = true
+            end
+            if new:find("!", 1, true) then
+                newThrows = newThrows + 1
+                if newThrows <= 5 then
+                    print("new build throws at input " .. (index - 1) .. " probe " .. (probe - 2))
+                    print("  new " .. new:sub(1, 200))
+                end
+            end
+            if old ~= new then
+                if old:find("!", 1, true) then
+                    allowed = allowed + 1
+                else
+                    mismatches = mismatches + 1
+                    if mismatches <= 5 then
+                        print("differs at input " .. (index - 1) .. " probe " .. (probe - 2))
+                        print("  old " .. old:sub(1, 400))
+                        print("  new " .. new:sub(1, 400))
+                    end
+                end
             end
         end
-        if oldLines[index]:find("!", 1, true) then
-            exceptions = exceptions + 1
-        end
+        if threwHere then inputsThrowing = inputsThrowing + 1 end
     end
-    print(string.format("equivalence: %d inputs (%d content names x %d variants + %d mutants), %d lines compared",
-        inputCount, contentCount, VARIANTS, MUTANTS, #oldLines))
+    print(string.format("equivalence: %d inputs (%d content names x %d variants, %d typed objects of %d kinds, %d roots, %d forced messages, %d mutants)",
+        counts.total, counts.content, VARIANTS, counts.typed, counts.types, counts.roots, counts.forced, MUTANTS))
+    print(string.format("equivalence: %d lines compared, %d probes each", #oldLines, PROBES))
     print(string.format("equivalence: sources rebuilt from %s: %d", base, #changed))
     for _, relative in ipairs(changed) do
         print("  " .. relative)
     end
-    print(string.format("equivalence: inputs with an exception in an probe (old): %d", exceptions))
-    print(string.format("equivalence: mismatches: %d", mismatches + math.abs(#oldLines - #newLines)))
-    if mismatches > 0 or #oldLines ~= #newLines then
+    print(string.format("equivalence: inputs where the old build threw in a probe: %d (%d probes)", inputsThrowing, oldThrows))
+    print(string.format("equivalence: probes the old build threw in and the new build differs in: %d (allowed)", allowed))
+    print(string.format("equivalence: probes the new build threw in: %d (required 0)", newThrows))
+    print(string.format("equivalence: mismatches where the old build did not throw: %d (required 0)", mismatches))
+    if mismatches > 0 or newThrows > 0 or #oldLines ~= #newLines then
         raise("equivalence failed")
     end
 end

@@ -4,6 +4,9 @@
 #import "TGCall.h"
 #import "TGClient+Private.h"
 #import "TGFlattenCalls.h"
+#import "TDCallDiscardReason.h"
+#import "TDMessageContent.h"
+#import "TDMessageSender.h"
 
 static NSArray *TGCallsArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : @[];
@@ -27,7 +30,7 @@ static NSDictionary *TGCallsDictionary(id value) {
 
 - (NSDictionary *)tgcalls_rowForMessage:(NSDictionary *)message {
 	NSDictionary *content = TGCallsDictionary(message[@"content"]);
-	if (![content[@"@type"] isEqualToString:@"messageCall"])
+	if (TDMessageContentKindForTypeName(content[@"@type"]) != TDMessageContentKindMessageCall)
 		return nil;
 
 	int64_t chatId = TGCallsLongLong(message[@"chat_id"]);
@@ -37,15 +40,15 @@ static NSDictionary *TGCallsDictionary(id value) {
 	int64_t userId = chatId;
 	NSDictionary *sender = TGCallsDictionary(message[@"sender_id"]);
 	BOOL outgoing = [message[@"is_outgoing"] boolValue];
-	if (!outgoing && [sender[@"@type"] isEqualToString:@"messageSenderUser"]) {
+	if (!outgoing && TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderUser) {
 		int64_t senderId = TGCallsLongLong(sender[@"user_id"]);
 		if (senderId != 0)
 			userId = senderId;
 	}
 
 	NSString *reason = TGCallsString(TGCallsDictionary(content[@"discard_reason"])[@"@type"]);
-	BOOL declined = [reason isEqualToString:@"callDiscardReasonDeclined"];
-	BOOL missed = declined || [reason isEqualToString:@"callDiscardReasonMissed"];
+	BOOL declined = TDCallDiscardReasonKindForTypeName(reason) == TDCallDiscardReasonKindCallDiscardReasonDeclined;
+	BOOL missed = declined || TDCallDiscardReasonKindForTypeName(reason) == TDCallDiscardReasonKindCallDiscardReasonMissed;
 
 	NSString *name = [self nameForUserId:userId];
 	if (!name.length)

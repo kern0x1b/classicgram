@@ -1,5 +1,8 @@
 #import "TGFlattenGroups.h"
 #import "TGLocalization.h"
+#import "TDChatMemberStatus.h"
+#import "TDMessageSender.h"
+#import "TGFlattenValues.h"
 
 static NSDictionary *TGDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -10,8 +13,8 @@ static NSString *TGString(id value) {
 }
 
 NSString *TGGroupProfileTabName(id tab) {
-	NSString *type = TGString(TGDict(tab)[@"@type"]);
-	if (![type hasPrefix:@"profileTab"] || type.length <= 10)
+	NSString *type = TGString(TGFlattenDictOf(TGDict(tab))[@"@type"]);
+	if (![type hasPrefix:@"profileTab"] || TGFlattenLength(type) <= 10)
 		return @"";
 	return [[type substringFromIndex:10] lowercaseString];
 }
@@ -22,9 +25,9 @@ NSDictionary *TGUserSender(int64_t userId) {
 }
 
 NSDictionary *TGFlattenMemberIdentity(NSDictionary *memberId) {
-	BOOL isChat = [TGString(TGDict(memberId)[@"@type"]) isEqualToString:@"messageSenderChat"];
-	int64_t userId = isChat ? 0 : [TGDict(memberId)[@"user_id"] longLongValue];
-	int64_t chatId = isChat ? [TGDict(memberId)[@"chat_id"] longLongValue] : 0;
+	BOOL isChat = TDMessageSenderKindForTypeName(TGString(TGFlattenDictOf(TGDict(memberId))[@"@type"])) == TDMessageSenderKindMessageSenderChat;
+	int64_t userId = isChat ? 0 : TGFlattenLongLong(TGFlattenDictOf(TGDict(memberId))[@"user_id"]);
+	int64_t chatId = isChat ? TGFlattenLongLong(TGFlattenDictOf(TGDict(memberId))[@"chat_id"]) : 0;
 	return @{
 		@"isChat" : @(isChat),
 		@"userId" : @(userId),
@@ -57,50 +60,63 @@ NSArray *TGAdminRightKeys(void) {
 }
 
 NSDictionary *TGBuildFlags(NSDictionary *source, NSArray *keys, NSString *type) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:keys.count + 1];
+	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:[TGFlattenCollectionOf(keys) count] + 1];
 	out[@"@type"] = type;
-	for (NSString *key in keys)
-		out[key] = [source[key] boolValue] ? @YES : @NO;
+	for (NSString *key in TGFlattenCollectionOf(keys))
+		out[key] = TGFlattenBool(source[key]) ? @YES : @NO;
 	return out;
 }
 
 NSDictionary *TGReadFlags(NSDictionary *source, NSArray *keys) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:keys.count];
-	for (NSString *key in keys)
-		out[key] = [source[key] boolValue] ? @YES : @NO;
+	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:[TGFlattenCollectionOf(keys) count]];
+	for (NSString *key in TGFlattenCollectionOf(keys))
+		out[key] = TGFlattenBool(source[key]) ? @YES : @NO;
 	return out;
 }
 
 NSString *TGStatusName(NSString *type) {
-	if ([type isEqualToString:@"chatMemberStatusCreator"])
-		return @"creator";
-	if ([type isEqualToString:@"chatMemberStatusAdministrator"])
-		return @"administrator";
-	if ([type isEqualToString:@"chatMemberStatusMember"])
-		return @"member";
-	if ([type isEqualToString:@"chatMemberStatusRestricted"])
-		return @"restricted";
-	if ([type isEqualToString:@"chatMemberStatusBanned"])
-		return @"banned";
+	switch (TDChatMemberStatusKindForTypeName(type)) {
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+			return @"creator";
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+			return @"administrator";
+		case TDChatMemberStatusKindChatMemberStatusMember:
+			return @"member";
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+			return @"restricted";
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+			return @"banned";
+		case TDChatMemberStatusKindUnknown:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+			break;
+	}
 	return @"left";
 }
 
 NSDictionary *TGFlattenMemberRestriction(id status) {
-	NSString *type = TGString(TGDict(status)[@"@type"]);
-	if ([type isEqualToString:@"chatMemberStatusRestricted"])
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @([TGDict(status)[@"restricted_until_date"] integerValue]),
-			@"permissions" : TGDict(TGDict(status)[@"permissions"]) ?: @{},
-		};
-	if ([type isEqualToString:@"chatMemberStatusBanned"])
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @([TGDict(status)[@"banned_until_date"] integerValue]),
-			@"permissions" : @{},
-		};
+	NSString *type = TGString(TGFlattenDictOf(TGDict(status))[@"@type"]);
+	switch (TDChatMemberStatusKindForTypeName(type)) {
+		case TDChatMemberStatusKindChatMemberStatusRestricted:
+			return @{
+				@"usesChatDefaults" : @NO,
+				@"isRestricted" : @YES,
+				@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"restricted_until_date"])),
+				@"permissions" : TGDict(TGFlattenDictOf(TGDict(status))[@"permissions"]) ?: @{},
+			};
+		case TDChatMemberStatusKindChatMemberStatusBanned:
+			return @{
+				@"usesChatDefaults" : @NO,
+				@"isRestricted" : @YES,
+				@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"banned_until_date"])),
+				@"permissions" : @{},
+			};
+		case TDChatMemberStatusKindUnknown:
+		case TDChatMemberStatusKindChatMemberStatusCreator:
+		case TDChatMemberStatusKindChatMemberStatusAdministrator:
+		case TDChatMemberStatusKindChatMemberStatusMember:
+		case TDChatMemberStatusKindChatMemberStatusLeft:
+			break;
+	}
 	return @{
 		@"usesChatDefaults" : @YES,
 		@"isRestricted" : @NO,
@@ -111,50 +127,50 @@ NSDictionary *TGFlattenMemberRestriction(id status) {
 
 NSDictionary *TGSupergroupFilter(NSString *filter, NSString *query) {
 	NSString *text = query ?: @"";
-	if ([filter isEqualToString:@"administrators"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"administrators"])
 		return @{@"@type" : @"supergroupMembersFilterAdministrators"};
-	if ([filter isEqualToString:@"restricted"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"restricted"])
 		return @{@"@type" : @"supergroupMembersFilterRestricted", @"query" : text};
-	if ([filter isEqualToString:@"banned"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"banned"])
 		return @{@"@type" : @"supergroupMembersFilterBanned", @"query" : text};
-	if ([filter isEqualToString:@"bots"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"bots"])
 		return @{@"@type" : @"supergroupMembersFilterBots"};
-	if ([filter isEqualToString:@"contacts"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"contacts"])
 		return @{@"@type" : @"supergroupMembersFilterContacts", @"query" : text};
-	if (text.length)
+	if (TGFlattenLength(text))
 		return @{@"@type" : @"supergroupMembersFilterSearch", @"query" : text};
 	return @{@"@type" : @"supergroupMembersFilterRecent"};
 }
 
 NSDictionary *TGChatMembersFilter(NSString *filter) {
-	if ([filter isEqualToString:@"administrators"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"administrators"])
 		return @{@"@type" : @"chatMembersFilterAdministrators"};
-	if ([filter isEqualToString:@"restricted"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"restricted"])
 		return @{@"@type" : @"chatMembersFilterRestricted"};
-	if ([filter isEqualToString:@"banned"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"banned"])
 		return @{@"@type" : @"chatMembersFilterBanned"};
-	if ([filter isEqualToString:@"bots"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"bots"])
 		return @{@"@type" : @"chatMembersFilterBots"};
-	if ([filter isEqualToString:@"contacts"])
+	if ([TGFlattenStringOf(filter) isEqualToString:@"contacts"])
 		return @{@"@type" : @"chatMembersFilterContacts"};
 	return @{@"@type" : @"chatMembersFilterMembers"};
 }
 
 NSDictionary *TGFlattenInviteLink(NSDictionary *link) {
-	if (!TGDict(link) || ![TGString(link[@"@type"]) isEqualToString:@"chatInviteLink"])
+	if (!TGDict(link) || ![TGFlattenStringOf(TGString(TGFlattenDictOf(link)[@"@type"])) isEqualToString:@"chatInviteLink"])
 		return nil;
 	return @{
-		@"link" : TGString(link[@"invite_link"]),
-		@"name" : TGString(link[@"name"]),
-		@"creatorUserId" : link[@"creator_user_id"] ?: @(0),
-		@"date" : link[@"date"] ?: @(0),
-		@"expirationDate" : link[@"expiration_date"] ?: @(0),
-		@"memberLimit" : link[@"member_limit"] ?: @(0),
-		@"memberCount" : link[@"member_count"] ?: @(0),
-		@"pendingJoinRequestCount" : link[@"pending_join_request_count"] ?: @(0),
-		@"createsJoinRequest" : @([link[@"creates_join_request"] boolValue]),
-		@"isPrimary" : @([link[@"is_primary"] boolValue]),
-		@"isRevoked" : @([link[@"is_revoked"] boolValue]),
+		@"link" : TGString(TGFlattenDictOf(link)[@"invite_link"]),
+		@"name" : TGString(TGFlattenDictOf(link)[@"name"]),
+		@"creatorUserId" : TGFlattenDictOf(link)[@"creator_user_id"] ?: @(0),
+		@"date" : TGFlattenDictOf(link)[@"date"] ?: @(0),
+		@"expirationDate" : TGFlattenDictOf(link)[@"expiration_date"] ?: @(0),
+		@"memberLimit" : TGFlattenDictOf(link)[@"member_limit"] ?: @(0),
+		@"memberCount" : TGFlattenDictOf(link)[@"member_count"] ?: @(0),
+		@"pendingJoinRequestCount" : TGFlattenDictOf(link)[@"pending_join_request_count"] ?: @(0),
+		@"createsJoinRequest" : @(TGFlattenBool(TGFlattenDictOf(link)[@"creates_join_request"])),
+		@"isPrimary" : @(TGFlattenBool(TGFlattenDictOf(link)[@"is_primary"])),
+		@"isRevoked" : @(TGFlattenBool(TGFlattenDictOf(link)[@"is_revoked"])),
 	};
 }
 
@@ -180,8 +196,8 @@ NSString *TGTitleForAdministratorRightKey(NSString *key) {
 			@"can_manage_tags" : TGL(@"GroupRights.ManageTags", @"Manage Tags"),
 			@"is_anonymous" : TGL(@"GroupRights.RemainAnonymous", @"Remain Anonymous"),
 		};
-	NSString *title = TGString(key).length ? titles[key] : nil;
-	return title ?: (TGString(key).length ? key : @"");
+	NSString *title = TGFlattenLength(TGString(key)) ? titles[key] : nil;
+	return title ?: (TGFlattenLength(TGString(key)) ? key : @"");
 }
 
 NSString *TGTitleForMemberPermissionKey(NSString *key) {
@@ -205,8 +221,8 @@ NSString *TGTitleForMemberPermissionKey(NSString *key) {
 			@"can_pin_messages" : TGL(@"GroupRights.PinMessages", @"Pin Messages"),
 			@"can_create_topics" : TGL(@"GroupRights.CreateTopics", @"Create Topics"),
 		};
-	NSString *title = TGString(key).length ? titles[key] : nil;
-	return title ?: (TGString(key).length ? key : @"");
+	NSString *title = TGFlattenLength(TGString(key)) ? titles[key] : nil;
+	return title ?: (TGFlattenLength(TGString(key)) ? key : @"");
 }
 
 NSDictionary *TGMentionCandidate(int64_t userId, NSString *username, NSString *firstName,
@@ -214,9 +230,9 @@ NSDictionary *TGMentionCandidate(int64_t userId, NSString *username, NSString *f
 	NSString *displayName = [[NSString stringWithFormat:@"%@ %@",
 			TGString(firstName), TGString(lastName)]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-	if (!displayName.length)
+	if (!TGFlattenLength(displayName))
 		displayName = TGString(fallbackName);
-	if (!displayName.length)
+	if (!TGFlattenLength(displayName))
 		displayName = TGString(username);
 	return @{
 		@"id" : @(userId),

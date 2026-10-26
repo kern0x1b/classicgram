@@ -1,6 +1,8 @@
 #import "TGPushExtraLine.h"
 
 #import "TGLocalization.h"
+#import "TGFlattenValues.h"
+#import "TDPushMessageContent.h"
 
 static NSString *TGPushExtraString(NSDictionary *content, NSString *key) {
 	id value = content[key];
@@ -9,11 +11,11 @@ static NSString *TGPushExtraString(NSDictionary *content, NSString *key) {
 
 static NSInteger TGPushExtraCount(NSDictionary *content, NSString *key) {
 	id value = content[key];
-	return [value isKindOfClass:NSNumber.class] ? [value integerValue] : 0;
+	return [value isKindOfClass:NSNumber.class] ? TGFlattenInteger(value) : 0;
 }
 
 static NSString *TGPushExtraActor(NSString *actorName) {
-	return actorName.length ? actorName
+	return TGFlattenLength(actorName) ? actorName
 							: TGL(@"Notification.UnknownUserListLowercase", @"someone");
 }
 
@@ -35,22 +37,22 @@ BOOL TGPushExtraLineIsSelfNarrating(NSString *type) {
 			@"pushMessageContentProximityAlertTriggered",
 			@"pushMessageContentChecklistTasksAdded", @"pushMessageContentChecklistTasksDone",
 			@"pushMessageContentPollOptionAdded", nil];
-	return type.length && [narrating containsObject:type];
+	return TGFlattenLength(type) && [narrating containsObject:type];
 }
 
 NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *type = content[@"@type"];
+	NSString *type = TGFlattenStringOf(TGFlattenDictOf(content)[@"@type"]);
 	if (![type isKindOfClass:NSString.class])
 		return nil;
 	NSString *actor = TGPushExtraActor(actorName);
 
-	if ([type isEqualToString:@"pushMessageContentHidden"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentHidden)
 		return [NSString stringWithFormat:
 					TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"), @""];
 
-	if ([type isEqualToString:@"pushMessageContentPaidMedia"]) {
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPaidMedia) {
 		NSInteger stars = TGPushExtraCount(content, @"star_count");
 		return [NSString stringWithFormat:TGL(@"Notification.PaidPost",
 									@"%@ sent you a paid post for %@"),
@@ -58,21 +60,21 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			TGLPlural(@"Notification.StarsCount", stars, @"%lld Star", @"%lld Stars")];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentPremiumGiftCode"]) {
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPremiumGiftCode) {
 		NSInteger months = TGPushExtraCount(content, @"month_count");
 		return [NSString stringWithFormat:TGL(@"Notification.PremiumGift.Sent",
 									@"%@ sent you a gift for %@"),
 			actor, TGLPlural(@"MessageTimer.Months", months, @"%ld month", @"%ld months")];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentGiveaway"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGiveaway)
 		return [NSString stringWithFormat:
 					TGL(@"Notification.GiveawayStarted",
 						@"%@ just started a giveaway of Telegram Premium subscriptions for its followers."
 						 "for its followers."),
 			actor];
 
-	if ([type isEqualToString:@"pushMessageContentGift"]) {
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGift) {
 		NSInteger stars = TGPushExtraCount(content, @"star_count");
 		if (stars > 0)
 			return [NSString stringWithFormat:TGL(@"Notification.StarsGift.Sent",
@@ -84,8 +86,8 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentUpgradedGift"]) {
-		if ([content[@"is_upgrade"] boolValue])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentUpgradedGift) {
+		if (TGFlattenBool(TGFlattenDictOf(content)[@"is_upgrade"]))
 			return [NSString stringWithFormat:TGL(@"Notification.StarsGift.Upgrade",
 										@"%@ turned a gift into a unique collectible"),
 				actor];
@@ -94,8 +96,8 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentStory"]) {
-		if ([content[@"is_mention"] boolValue])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentStory) {
+		if (TGFlattenBool(TGFlattenDictOf(content)[@"is_mention"]))
 			return [NSString stringWithFormat:TGL(@"Notification.StoryMention",
 										@"%@ mentioned you in a story"),
 				actor];
@@ -104,8 +106,8 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentInviteVideoChatParticipants"]) {
-		if ([content[@"is_current_user"] boolValue])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentInviteVideoChatParticipants) {
+		if (TGFlattenBool(TGFlattenDictOf(content)[@"is_current_user"]))
 			return [NSString stringWithFormat:TGL(@"Notification.VideoChatInvitedYou",
 										@"%@ invited you to a video chat"),
 				actor];
@@ -114,8 +116,8 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentChatSetBackground"]) {
-		if ([content[@"is_same"] boolValue])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatSetBackground) {
+		if (TGFlattenBool(TGFlattenDictOf(content)[@"is_same"]))
 			return [NSString stringWithFormat:TGL(@"Notification.SameWallpaper",
 										@"%@ set the same wallpaper for this chat"),
 				actor];
@@ -124,9 +126,9 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentChatSetTheme"]) {
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatSetTheme) {
 		NSString *theme = TGPushExtraString(content, @"name");
-		if (!theme.length)
+		if (!TGFlattenLength(theme))
 			return [NSString stringWithFormat:TGL(@"Notification.DisabledTheme",
 										@"%@ disabled chat theme"),
 				actor];
@@ -135,37 +137,37 @@ NSString *TGPushExtraLine(NSDictionary *content, NSString *actorName) {
 			actor, theme];
 	}
 
-	if ([type isEqualToString:@"pushMessageContentRecurringPayment"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentRecurringPayment)
 		return [NSString stringWithFormat:TGL(@"Notification.RecurringPayment",
 									@"You were charged %@"),
 			TGPushExtraString(content, @"amount")];
 
-	if ([type isEqualToString:@"pushMessageContentSuggestProfilePhoto"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentSuggestProfilePhoto)
 		return TGL(@"Notification.SuggestedProfilePhoto", @"Suggested Profile Photo");
 
-	if ([type isEqualToString:@"pushMessageContentSuggestBirthdate"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentSuggestBirthdate)
 		return TGL(@"Notification.SuggestBirthdate", @"Suggested Date of Birth");
 
-	if ([type isEqualToString:@"pushMessageContentProximityAlertTriggered"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentProximityAlertTriggered)
 		return [NSString stringWithFormat:TGL(@"Notification.ProximityReachedYou",
 									@"%@ is now within %@ from you"),
 			actor, TGPushExtraDistance(TGPushExtraCount(content, @"distance"))];
 
-	if ([type isEqualToString:@"pushMessageContentChecklistTasksAdded"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChecklistTasksAdded)
 		return [NSString stringWithFormat:TGL(@"Notification.ChecklistTasksAdded",
 									@"%@ added %@ to the checklist"),
 			actor,
 			TGLPlural(@"Notification.TodoTasks", TGPushExtraCount(content, @"task_count"),
 				@"%ld task", @"%ld tasks")];
 
-	if ([type isEqualToString:@"pushMessageContentChecklistTasksDone"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChecklistTasksDone)
 		return [NSString stringWithFormat:TGL(@"Notification.TodoMultipleCompleted",
 									@"%@ marked %@ as done."),
 			actor,
 			TGLPlural(@"Notification.TodoTasks", TGPushExtraCount(content, @"task_count"),
 				@"%ld task", @"%ld tasks")];
 
-	if ([type isEqualToString:@"pushMessageContentPollOptionAdded"])
+	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPollOptionAdded)
 		return [NSString stringWithFormat:TGL(@"Notification.PollAddedOption",
 									@"%@ added the poll option \"%@\""),
 			actor, TGPushExtraString(content, @"text")];

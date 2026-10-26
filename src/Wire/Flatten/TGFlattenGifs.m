@@ -1,4 +1,6 @@
 #import "TGFlattenGifs.h"
+#import "TGFlattenValues.h"
+#import "TDThumbnailFormat.h"
 
 static NSDictionary *TGFGDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -12,32 +14,32 @@ static NSNumber *TGFGNumber(id value) {
 	if ([value isKindOfClass:[NSNumber class]])
 		return value;
 	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
+		return [NSNumber numberWithLongLong:TGFlattenLongLong(value)];
 	return @0;
 }
 
 static NSString *TGFGUniqueId(NSDictionary *file) {
-	return TGFGString(TGFGDict(file[@"remote"])[@"unique_id"]) ?: @"";
+	return TGFGString(TGFlattenDictOf(TGFGDict(TGFlattenDictOf(file)[@"remote"]))[@"unique_id"]) ?: @"";
 }
 
 NSDictionary *TGFlattenAnimation(id object) {
 	NSDictionary *animation = TGFGDict(object);
-	NSDictionary *file = TGFGDict(animation[@"animation"]);
-	NSNumber *fileId = file[@"id"];
+	NSDictionary *file = TGFGDict(TGFlattenDictOf(animation)[@"animation"]);
+	NSNumber *fileId = TGFlattenDictOf(file)[@"id"];
 	if (![fileId isKindOfClass:[NSNumber class]])
 		return nil;
 
-	NSDictionary *thumbnail = TGFGDict(animation[@"thumbnail"]);
-	NSDictionary *thumbFile = TGFGDict(thumbnail[@"file"]);
-	NSNumber *thumbId = thumbFile[@"id"];
+	NSDictionary *thumbnail = TGFGDict(TGFlattenDictOf(animation)[@"thumbnail"]);
+	NSDictionary *thumbFile = TGFGDict(TGFlattenDictOf(thumbnail)[@"file"]);
+	NSNumber *thumbId = TGFlattenDictOf(thumbFile)[@"id"];
 	if (![thumbId isKindOfClass:[NSNumber class]])
 		thumbId = @0;
 
-	NSString *thumbFormat = TGFGString(TGFGDict(thumbnail[@"format"])[@"@type"]) ?: @"";
-	BOOL thumbIsVideo = [thumbFormat isEqualToString:@"thumbnailFormatMpeg4"] ||
-		[thumbFormat isEqualToString:@"thumbnailFormatWebm"];
-	if ([thumbFormat isEqualToString:@"thumbnailFormatWebm"] ||
-		[thumbFormat isEqualToString:@"thumbnailFormatTgs"])
+	NSString *thumbFormat = TGFGString(TGFlattenDictOf(TGFGDict(TGFlattenDictOf(thumbnail)[@"format"]))[@"@type"]) ?: @"";
+	BOOL thumbIsVideo = TDThumbnailFormatKindForTypeName(thumbFormat) == TDThumbnailFormatKindThumbnailFormatMpeg4 ||
+		TDThumbnailFormatKindForTypeName(thumbFormat) == TDThumbnailFormatKindThumbnailFormatWebm;
+	if (TDThumbnailFormatKindForTypeName(thumbFormat) == TDThumbnailFormatKindThumbnailFormatWebm ||
+		TDThumbnailFormatKindForTypeName(thumbFormat) == TDThumbnailFormatKindThumbnailFormatTgs)
 		thumbId = @0;
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithDictionary:@{
@@ -46,14 +48,14 @@ NSDictionary *TGFlattenAnimation(id object) {
 		@"thumbIsVideo" : @(thumbIsVideo),
 		@"thumbUniqueId" : TGFGUniqueId(thumbFile),
 		@"uniqueId" : TGFGUniqueId(file),
-		@"width" : TGFGNumber(animation[@"width"]),
-		@"height" : TGFGNumber(animation[@"height"]),
-		@"duration" : TGFGNumber(animation[@"duration"]),
-		@"mimeType" : TGFGString(animation[@"mime_type"]) ?: @"",
-		@"title" : TGFGString(animation[@"file_name"]) ?: @"",
+		@"width" : TGFGNumber(TGFlattenDictOf(animation)[@"width"]),
+		@"height" : TGFGNumber(TGFlattenDictOf(animation)[@"height"]),
+		@"duration" : TGFGNumber(TGFlattenDictOf(animation)[@"duration"]),
+		@"mimeType" : TGFGString(TGFlattenDictOf(animation)[@"mime_type"]) ?: @"",
+		@"title" : TGFGString(TGFlattenDictOf(animation)[@"file_name"]) ?: @"",
 	}];
 
-	NSDictionary *mini = TGFGDict(animation[@"minithumbnail"]);
+	NSDictionary *mini = TGFGDict(TGFlattenDictOf(animation)[@"minithumbnail"]);
 	if (mini != nil)
 		out[@"minithumbnail"] = mini;
 	return out;
