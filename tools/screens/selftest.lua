@@ -448,6 +448,22 @@ refuses("a prompt that is also a confirmation is refused", "device", with_row({i
 refuses("a prompt request that is not a setter is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}),
     {"request must name a setter taking one text"})
+local sized = accepts("a value row formatted as bytes is accepted", "device", with_row({id = "size", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "size", format = "bytes"}}))
+if sized then
+    check(string.find(emit.header(sized), "- (long long)size;", 1, true) ~= nil, "a bytes value is declared as a long long getter")
+    check(string.find(emit.implementation(sized), "detail:TGMediaFormatBytes([source size])", 1, true) ~= nil,
+        "a bytes value is formatted by the byte formatter")
+end
+local toggled = accepts("a value row showing on or off is accepted", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "on_off"}}))
+if toggled then
+    check(string.find(emit.header(toggled), "- (BOOL)enabled;", 1, true) ~= nil, "an on or off value is declared as a BOOL getter")
+    check(string.find(emit.implementation(toggled), "detail:([source enabled] ? TGStr_Common_On() : TGStr_Common_Off())", 1, true) ~= nil,
+        "an on or off value shows the localized on or off text")
+end
+refuses("a value format other than bytes or on_off is refused", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "date"}}), {"format must be bytes or on_off, got 'date'"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

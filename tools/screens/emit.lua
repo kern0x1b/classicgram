@@ -1,6 +1,7 @@
 local DECLARATIONS = {
     value = "- (NSString *)%s;",
     count = "- (NSInteger)%s;",
+    bytes = "- (long long)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -122,6 +123,16 @@ local function guard(condition, statement)
     return statement
 end
 
+local function value_expression(row)
+    if row.format == "bytes" then
+        return "TGMediaFormatBytes(" .. getter(row.value) .. ")"
+    end
+    if row.format == "on_off" then
+        return "(" .. getter(row.value) .. " ? TGStr_Common_On() : TGStr_Common_Off())"
+    end
+    return getter(row.value)
+end
+
 local function row_expression(row)
     local id = objc_string(row.id)
     local title = sentence(row.title)
@@ -131,11 +142,11 @@ local function row_expression(row)
     end
     if row.kind == "value" then
         return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
-            id, title, getter(row.value), row.copy and "YES" or "NO")
+            id, title, value_expression(row), row.copy and "YES" or "NO")
     end
     if row.kind == "disclosure" then
         return string.format("[TGTableRow disclosureRowWithIdentifier:%s title:%s detail:%s action:%s]",
-            id, title, row.value and getter(row.value) or "nil", block(row))
+            id, title, row.value and value_expression(row) or "nil", block(row))
     end
     if row.kind == "switch" then
         return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
@@ -166,6 +177,7 @@ end
 function implementation(model)
     local lines = {
         '#import "' .. model.class .. '.h"',
+        '#import "TGByteFormat.h"',
         '#import "TGStrings.h"',
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',

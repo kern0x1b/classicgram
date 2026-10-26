@@ -48,6 +48,7 @@ local SIGNATURE_NAMES = {
     request = "a request with a completion",
     request_setter = "a setter with a completion",
     request_text = "a text setter with a completion",
+    bytes = "a byte count getter",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -401,6 +402,26 @@ local function has_link_row(sections)
     return false
 end
 
+local FORMAT_FIELDS = {source = true, format = true}
+local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool"}
+
+local function value_source(context, value)
+    if type(value) == "string" then
+        return value, nil
+    end
+    if type(value) ~= "table" then
+        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\" or \"on_off\"}")
+    end
+    check_fields(context .. " value", value, FORMAT_FIELDS)
+    if value.source == nil or value.format == nil then
+        raise(context .. " value: needs a source getter and a format")
+    end
+    if FORMAT_SIGNATURES[value.format] == nil then
+        raise(context .. " value: format must be bytes or on_off, got '" .. tostring(value.format) .. "'")
+    end
+    return value.source, value.format
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -461,8 +482,10 @@ local function validate_row(screen_name, row, english, state)
         if row.value == nil then
             raise(context .. ": a value row needs a value selector")
         end
-        model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
-            "a getter of the data source"), "value")
+        local source, format = value_source(context, row.value)
+        model.format = format
+        model.value = register(state.registry, context, selector(context, "value", source, GETTER,
+            "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         if row.copy ~= nil then
             if type(row.copy) ~= "boolean" then
                 raise(context .. ": copy must be true or false")
@@ -475,8 +498,10 @@ local function validate_row(screen_name, row, english, state)
         end
     elseif kind == "disclosure" then
         if row.value ~= nil then
-            model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
-                "a getter of the data source"), "value")
+            local source, format = value_source(context, row.value)
+            model.format = format
+            model.value = register(state.registry, context, selector(context, "value", source, GETTER,
+                "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         end
         assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "switch" then
