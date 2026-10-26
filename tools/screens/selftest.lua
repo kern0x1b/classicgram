@@ -898,6 +898,34 @@ refuses("a load-more section needs an action", "device", with_dynamic({id = "tie
     more = {available = "isNotifying"}}), {"section 'tiers' more", "needs an action selector"})
 refuses("a load-more section takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
     more = {available = "isNotifying", action = "loadMoreTiers", count = 20}}), {"unknown field 'count'"})
+local searched = accepts("a screen takes a search bar that reports each query", "device", (function ()
+    local source = base()
+    source.search = {placeholder = {key = "Device.Model"}, changed = "setQuery:"}
+    return source
+end)())
+if searched then
+    check(string.find(emit.implementation(searched), "screen.searchPlaceholder = TGStr_Device_Model();", 1, true) ~= nil,
+        "a search bar takes its localized placeholder")
+    check(string.find(emit.implementation(searched), "screen.searchChanged = ^(NSString *text) { [weakSource setQuery:text]; };", 1, true) ~= nil,
+        "each query is reported to the data source's setter")
+    check(string.find(emit.header(searched), "- (void)setQuery:(NSString *)text;", 1, true) ~= nil,
+        "the query setter is declared on the data source taking the text")
+end
+refuses("a search needs a changed selector", "device", (function ()
+    local source = base()
+    source.search = {placeholder = {key = "Device.Model"}}
+    return source
+end)(), {"a search needs a changed selector"})
+refuses("a search takes its own fields", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", count = 3}
+    return source
+end)(), {"unknown field 'count'"})
+refuses("a search names a setter taking the text", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery"}
+    return source
+end)(), {"changed must name a setter taking one text"})
 local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
     local source = base()
     source.left = {title = {key = "Device.Model"}, action = "forget"}

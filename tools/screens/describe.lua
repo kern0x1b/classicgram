@@ -25,8 +25,9 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true}
+    left = true, right = true, search = true}
 local BAR_FIELDS = {title = true, action = true}
+local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -961,6 +962,18 @@ function screen(name, source, english, presets)
     if copied and state.copies == 0 then
         raise(context .. ": a copied text is given but no row copies")
     end
+    if source.search ~= nil then
+        if type(source.search) ~= "table" then
+            raise(context .. ": search must be a table with changed and an optional placeholder")
+        end
+        check_fields(context .. " search", source.search, SEARCH_FIELDS)
+        if source.search.changed == nil then
+            raise(context .. " search: a search needs a changed selector, the setter that receives each query")
+        end
+        model.search_changed = register(registry, context .. " search", selector(context .. " search", "changed",
+            source.search.changed, SETTER, "a setter taking one text, ending in a colon like setQuery:"), "text_setter")
+        model.search_placeholder = optional_text(context .. " search placeholder", source.search.placeholder, english, registry)
+    end
     model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
     model.bar_right = bar_item_of(context .. " right", source.right, english, registry)
     if source.left ~= nil and source.done == true then
@@ -973,7 +986,7 @@ function screen(name, source, english, presets)
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
-    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil
+    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

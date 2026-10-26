@@ -298,6 +298,12 @@ function implementation(model)
         add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
         add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
     end
+    if model.search_changed then
+        if model.search_placeholder then
+            add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
+        end
+        add(lines, "\tscreen.searchChanged = ^(NSString *text) { [weakSource " .. model.search_changed .. "text]; };")
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))

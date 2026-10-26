@@ -16,7 +16,7 @@
 #import "TGTableSection.h"
 #import "TGTheme.h"
 
-@interface TGTableScreenController () <TGTableScreenOwner>
+@interface TGTableScreenController () <TGTableScreenOwner, UISearchBarDelegate>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, assign) TGTableStyle tableStyle;
@@ -24,6 +24,7 @@
 @property (nonatomic, strong) TGActionSheet *choiceSheet;
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @property (nonatomic, assign) BOOL requestingMore;
+@property (nonatomic, strong) UISearchBar *searchBar;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
@@ -85,6 +86,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)updateBarItems {
+	[self updateSearchBar];
 	if (self.screen.leftBarAction)
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
 			target:self
@@ -95,6 +97,33 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 			action:@selector(rightBarTapped)];
 	else if (self.screen.editable)
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
+}
+
+- (void)updateSearchBar {
+	if (!self.screen.searchChanged) {
+		self.searchBar = nil;
+		self.tableView.tableHeaderView = nil;
+		return;
+	}
+	if (!self.searchBar) {
+		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
+		bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
+		bar.autocorrectionType = UITextAutocorrectionTypeNo;
+		bar.delegate = self;
+		self.searchBar = bar;
+		self.tableView.tableHeaderView = bar;
+	}
+	self.searchBar.placeholder = self.screen.searchPlaceholder;
+}
+
+- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {
+	if (self.screen.searchChanged)
+		self.screen.searchChanged(searchText);
+}
+
+- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
+	[searchBar resignFirstResponder];
 }
 
 - (void)leftBarTapped {
