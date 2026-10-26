@@ -62,29 +62,6 @@ static NSMutableSet *TGSavedTitleLookups(void) {
 	return pending;
 }
 
-static NSDictionary *TGSavedFlattenMessage(NSDictionary *m) {
-	if (![m isKindOfClass:NSDictionary.class])
-		return nil;
-	NSDictionary *sender = m[@"sender_id"];
-	if (![sender isKindOfClass:NSDictionary.class])
-		sender = [NSDictionary dictionary];
-
-	NSNumber *messageId = m[@"id"];
-	if (![messageId isKindOfClass:NSNumber.class])
-		messageId = @(0);
-
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			messageId, @"id",
-		TGSavedPreview(m) ?: @"", @"text",
-		m[@"date"] ?: @(0), @"date",
-		@([m[@"is_outgoing"] boolValue]), @"outgoing",
-		sender[@"user_id"] ?: @(0), @"senderId",
-		sender[@"chat_id"] ?: @(0), @"senderChatId",
-		@([m[@"is_pinned"] boolValue]), @"isPinned",
-		TGSavedMessageTags(m), @"tags",
-		nil];
-}
-
 static void TGSavedResolveTopicTitle(NSDictionary *flat) {
 	if (![flat isKindOfClass:NSDictionary.class])
 		return;
@@ -262,61 +239,6 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 }
 
 #pragma mark - topic history
-
-- (void)savedMessagesTopic:(int64_t)topicId
-			 messageAtDate:(NSInteger)date
-				completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getSavedMessagesTopicMessageByDate",
-		@"saved_messages_topic_id" : @(topicId),
-		@"date" : @(date),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (![result[@"@type"] isEqualToString:@"message"]) {
-			completion(nil);
-			return;
-		}
-		completion(TGSavedFlattenMessage(result));
-	}];
-}
-
-- (void)savedMessagesSparsePositionsForTopic:(int64_t)topicId
-								 fromMessage:(int64_t)fromMessageId
-									   limit:(NSInteger)limit
-								  completion:(void (^)(NSArray *, NSInteger))completion {
-	if (limit <= 0)
-		limit = 100;
-	int64_t chatId = [self savedMessagesChatId];
-	[self request:@{
-		@"@type" : @"getChatSparseMessagePositions",
-		@"chat_id" : @(chatId),
-		@"filter" : @{@"@type" : @"searchMessagesFilterEmpty"},
-		@"from_message_id" : @(fromMessageId),
-		@"limit" : @(limit),
-		@"saved_messages_topic_id" : @(topicId),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSArray *positions = result[@"positions"];
-		if (![positions isKindOfClass:NSArray.class]) {
-			NSLog(@"TGClient: getChatSparseMessagePositions -> %@", result[@"message"]);
-			completion([NSArray array], 0);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray arrayWithCapacity:positions.count];
-		for (NSDictionary *p in positions) {
-			if (![p isKindOfClass:NSDictionary.class])
-				continue;
-			[out addObject:@{
-				@"position" : p[@"position"] ?: @(0),
-				@"messageId" : p[@"message_id"] ?: @(0),
-				@"date" : p[@"date"] ?: @(0),
-			}];
-		}
-		completion(out, [result[@"total_count"] integerValue]);
-	}];
-}
 
 #pragma mark - pinning topics
 

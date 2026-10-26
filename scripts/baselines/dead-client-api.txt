@@ -1,5 +1,3 @@
 paidReactorsFromMessage
-savedMessagesSparsePositionsForTopic
-savedMessagesTopic
 setCustomEmojiStickerSet
 setStickerSet
