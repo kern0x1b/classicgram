@@ -15,9 +15,6 @@ NSString *TGLocalizedPlural(NSString *key, NSInteger count);
 }
 #endif
 
-#define TGL(key, fallback) TGLocalizedString(key)
-#define TGLPlural(key, count, one, other) TGLocalizedPlural(key, count)
-
 NSLocale *TGFormatterLocale(void);
 
 NSTextAlignment TGLocalizedLeadingTextAlignment(void);
