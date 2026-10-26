@@ -86,37 +86,28 @@ NSString *TGStatusName(NSString *type) {
 			return @"restricted";
 		case TDChatMemberStatusKindChatMemberStatusBanned:
 			return @"banned";
-		case TDChatMemberStatusKindUnknown:
-		case TDChatMemberStatusKindChatMemberStatusLeft:
-			break;
+		default:
+			return @"left";
 	}
-	return @"left";
 }
 
 NSDictionary *TGFlattenMemberRestriction(id status) {
 	NSString *type = TGString(TGFlattenDictOf(TGDict(status))[@"@type"]);
-	switch (TDChatMemberStatusKindForTypeName(type)) {
-		case TDChatMemberStatusKindChatMemberStatusRestricted:
-			return @{
-				@"usesChatDefaults" : @NO,
-				@"isRestricted" : @YES,
-				@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"restricted_until_date"])),
-				@"permissions" : TGDict(TGFlattenDictOf(TGDict(status))[@"permissions"]) ?: @{},
-			};
-		case TDChatMemberStatusKindChatMemberStatusBanned:
-			return @{
-				@"usesChatDefaults" : @NO,
-				@"isRestricted" : @YES,
-				@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"banned_until_date"])),
-				@"permissions" : @{},
-			};
-		case TDChatMemberStatusKindUnknown:
-		case TDChatMemberStatusKindChatMemberStatusCreator:
-		case TDChatMemberStatusKindChatMemberStatusAdministrator:
-		case TDChatMemberStatusKindChatMemberStatusMember:
-		case TDChatMemberStatusKindChatMemberStatusLeft:
-			break;
-	}
+	TDChatMemberStatusKind statusKind = TDChatMemberStatusKindForTypeName(type);
+	if (statusKind == TDChatMemberStatusKindChatMemberStatusRestricted)
+		return @{
+			@"usesChatDefaults" : @NO,
+			@"isRestricted" : @YES,
+			@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"restricted_until_date"])),
+			@"permissions" : TGDict(TGFlattenDictOf(TGDict(status))[@"permissions"]) ?: @{},
+		};
+	if (statusKind == TDChatMemberStatusKindChatMemberStatusBanned)
+		return @{
+			@"usesChatDefaults" : @NO,
+			@"isRestricted" : @YES,
+			@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"banned_until_date"])),
+			@"permissions" : @{},
+		};
 	return @{
 		@"usesChatDefaults" : @YES,
 		@"isRestricted" : @NO,

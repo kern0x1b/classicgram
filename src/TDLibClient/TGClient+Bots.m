@@ -99,18 +99,13 @@ static NSNumber *TGBInt64(id value) {
 			NSString *target = TGBString(TGBDict(type[@"target_chat"])[@"@type"]);
 			out[@"kind"] = @"switchInline";
 			out[@"query"] = TGBString(type[@"query"]);
-			switch (TDTargetChatKindForTypeName(target)) {
-				case TDTargetChatKindTargetChatCurrent:
-					out[@"target"] = @"current";
-					break;
-				case TDTargetChatKindTargetChatInternalLink:
-					out[@"target"] = @"link";
-					break;
-				case TDTargetChatKindUnknown:
-				case TDTargetChatKindTargetChatChosen:
-					out[@"target"] = @"chosen";
-					break;
-			}
+			TDTargetChatKind targetKind = TDTargetChatKindForTypeName(target);
+			if (targetKind == TDTargetChatKindTargetChatCurrent)
+				out[@"target"] = @"current";
+			else if (targetKind == TDTargetChatKindTargetChatInternalLink)
+				out[@"target"] = @"link";
+			else
+				out[@"target"] = @"chosen";
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUser: {
@@ -127,8 +122,7 @@ static NSNumber *TGBInt64(id value) {
 			out[@"kind"] = @"buy";
 			break;
 		}
-		case TDInlineKeyboardButtonTypeKindUnknown:
-		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeDisabled:
+		default:
 			break;
 	}
 
@@ -207,8 +201,7 @@ static NSNumber *TGBInt64(id value) {
 			out[@"url"] = TGBString(type[@"url"]);
 			break;
 		}
-		case TDKeyboardButtonTypeKindUnknown:
-		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestManagedBot:
+		default:
 			break;
 	}
 
@@ -853,7 +846,7 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 			thumbId = TGBFileIdOfPhoto(TGBDict(game[@"photo"]));
 			break;
 		}
-		case TDInlineQueryResultKindUnknown:
+		default:
 			break;
 	}
 

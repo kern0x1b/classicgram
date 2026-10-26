@@ -89,6 +89,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_weblinks/tg_flatten_weblinks_tests.h"
 #import "flatten_chat_management/tg_flatten_chat_management_tests.h"
 #import "flatten_account/tg_flatten_account_tests.h"
+#import "flatten_variant_coverage/tg_flatten_variant_coverage_tests.h"
 #import "flatten_calls/tg_flatten_calls_tests.h"
 #import "topic_mute_text/tg_topic_mute_text_tests.h"
 #import "ownership_transfer_wait_text/tg_ownership_transfer_wait_text_tests.h"
@@ -916,6 +917,8 @@ int main(void) {
 				TGFlattenChatManagementTestFlatComposerPermissionsMissingOrNilMemberPermissionsIsAllFalse},
 			{"flatten_chat_management_flat_composer_permissions_slow_mode_seconds_remaining_is_rounded_up_and_clamped",
 				TGFlattenChatManagementTestFlatComposerPermissionsSlowModeSecondsRemainingIsRoundedUpAndClamped},
+			{"flatten_variant_coverage_added_variants_are_named",
+				TGFlattenVariantCoverageAddedVariantsAreNamed},
 			{"flatten_account_code_description_and_next_title_for_telegram_message",
 				TGFlattenAccountTestCodeDescriptionAndNextTitleForTelegramMessage},
 			{"flatten_account_code_description_and_next_title_for_sms",
@@ -2002,6 +2005,12 @@ int main(void) {
 				TGFlattenMessageContentTestBase64DecodesInputNeedingPadding},
 			{"flatten_message_content_base64_skips_invalid_characters",
 				TGFlattenMessageContentTestBase64SkipsInvalidCharacters},
+			{"flatten_messages_notification_sound_path_from_document",
+				TGFlattenMessagesTestNotificationSoundPathFromDocument},
+			{"flatten_messages_notification_sound_path_from_audio",
+				TGFlattenMessagesTestNotificationSoundPathFromAudio},
+			{"flatten_messages_notification_sound_path_is_nil_for_video",
+				TGFlattenMessagesTestNotificationSoundPathIsNilForVideo},
 			{"flatten_messages_brief_maps_sent_state_with_text_fallback",
 				TGFlattenMessagesTestBriefMapsSentStateWithTextFallback},
 			{"flatten_messages_brief_maps_pending_state",

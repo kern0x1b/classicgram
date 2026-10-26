@@ -1962,25 +1962,17 @@ NSString *TGDraftText(id draftMessage) {
 					});
 			};
 
-			switch (TDChatTypeKindForTypeName(kind)) {
-				case TDChatTypeKindChatTypeSupergroup: {
-					[weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
-						@"supergroup_id" : chat[@"type"][@"supergroup_id"]}
-						   completion:answer];
-					break;
-				}
-				case TDChatTypeKindChatTypeBasicGroup: {
-					[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
-						@"basic_group_id" : chat[@"type"][@"basic_group_id"]}
-						   completion:answer];
-					break;
-				}
-				case TDChatTypeKindUnknown:
-				case TDChatTypeKindChatTypePrivate:
-				case TDChatTypeKindChatTypeSecret: {
-					answer(@{});
-					break;
-				}
+			TDChatTypeKind chatTypeKind = TDChatTypeKindForTypeName(kind);
+			if (chatTypeKind == TDChatTypeKindChatTypeSupergroup) {
+				[weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
+					@"supergroup_id" : chat[@"type"][@"supergroup_id"]}
+					   completion:answer];
+			} else if (chatTypeKind == TDChatTypeKindChatTypeBasicGroup) {
+				[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
+					@"basic_group_id" : chat[@"type"][@"basic_group_id"]}
+					   completion:answer];
+			} else {
+				answer(@{});
 			}
 		}];
 }

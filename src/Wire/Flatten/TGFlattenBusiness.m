@@ -42,19 +42,13 @@ NSDictionary *TGBizAwayFrom(NSDictionary *away) {
 	NSString *scheduleType = @"always";
 	long long startDate = 0, endDate = 0;
 	NSString *tag = [TGFlattenDictOf(schedule)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(schedule)[@"@type"] : @"";
-	switch (TDBusinessAwayMessageScheduleKindForTypeName(tag)) {
-		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours:
-			scheduleType = @"outsideHours";
-			break;
-		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom: {
-			scheduleType = @"custom";
-			startDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"start_date"]);
-			endDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"end_date"]);
-			break;
-		}
-		case TDBusinessAwayMessageScheduleKindUnknown:
-		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways:
-			break;
+	TDBusinessAwayMessageScheduleKind scheduleKind = TDBusinessAwayMessageScheduleKindForTypeName(tag);
+	if (scheduleKind == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours)
+		scheduleType = @"outsideHours";
+	else if (scheduleKind == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
+		scheduleType = @"custom";
+		startDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"start_date"]);
+		endDate = TGFlattenLongLong(TGFlattenDictOf(schedule)[@"end_date"]);
 	}
 	return @{
 		@"enabled" : @YES,

@@ -6,7 +6,7 @@ when the three disagree.
 
 From the schema `tools/tdlib` generates one Objective-C class per TL constructor (`TDMessagePhoto`), one request
 class per function (`TDGetChat`), and for every abstract type a `kind` enum (`TDMessageContentKind`) so a
-`switch` without `default` warns when TDLib adds a variant. Decoding reads only the types an answer or an update
+`switch` can name the variants it handles. Decoding reads only the types an answer or an update
 can contain; encoding only the types a request can carry. Output goes to `build/generated/tdlib` and is never
 committed. The hand-written runtime is in `src/Wire/TD`.
 
@@ -18,7 +18,8 @@ git diff tdlib/td_api.tl
 ```
 
 The diff is the list of what Telegram changed. Then point the `tdlib` package in `xmake.lua` at the same commit
-and build; every `switch` over a `kind` that no longer covers all variants warns.
+and build. A new variant falls through the `default` of a `switch` without a warning, so `tools/tdlib/variants.lua`
+and its host test (see Checks) say which new variants no flatten source names.
 
 ## Typed answers
 
@@ -48,5 +49,17 @@ xmake lua tools/tdlib/coverage.lua tdlib/td_api.tl .
 The first tests the parser, naming rules and emitters. The second lists the updates, functions and variants
 that `src` never names.
 
-The host build compiles every file that switches over a generated `kind` enum with `-Werror=switch`
-(`switch_sources` in `tests/xmake.lua`). A new variant then fails that build until each such switch covers it.
+`switch_sources` in `tests/xmake.lua` compiles the two switches that must name every variant with `-Werror=switch`:
+`TGUpdateRoute.m` and the translation entity switch in `TGFlattenTranslationAnswer.m`. Other switches over a `kind`
+name what they handle and end in `default`.
+
+```
+xmake lua tools/tdlib/variants.lua
+xmake lua tools/tdlib/variants.lua known
+```
+
+The first writes `build/generated/coverage`: `TGVariantCoverage.inc` with the counts and the variants added since
+the pin that no flatten file names, and `unmentioned.txt` with every variant no file under `src/Wire/Flatten`
+names. The host test `flatten_variant_coverage_added_variants_are_named` fails for each of the added ones. Name the variant in `src/Wire/Flatten`,
+or run the second command once it is handled elsewhere; that rewrites `tdlib/KNOWN` with the pin on line 1 and
+every variant at that pin.

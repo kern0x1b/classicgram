@@ -953,7 +953,7 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 			body = TGL(@"Notification.CallIncoming", @"Incoming Call");
 			break;
 		}
-		case TDNotificationTypeKindUnknown:
+		default:
 			break;
 	}
 

@@ -748,3 +748,42 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromDocument(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"content" : @{@"@type" : @"messageDocument",
+		@"document" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"document" : file}}};
+	TGTestExpectTrue(&outcome,
+			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			"a downloaded small mp3 document must be a notification sound and give its local path");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestNotificationSoundPathFromAudio(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"content" : @{@"@type" : @"messageAudio",
+		@"audio" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"audio" : file}}};
+	TGTestExpectTrue(&outcome,
+			[TGMsgNotificationSoundPathFromRaw(message) isEqualToString:@"/downloads/song.mp3"],
+			"a downloaded small mp3 audio message must be a notification sound and give its local path");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestNotificationSoundPathIsNilForVideo(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *file = @{@"size" : @1000, @"local" : @{@"is_downloading_completed" : @YES, @"path" : @"/downloads/song.mp3"}};
+	NSDictionary *message = @{@"content" : @{@"@type" : @"messageVideo",
+		@"video" : @{@"mime_type" : @"audio/mpeg", @"file_name" : @"song.mp3", @"duration" : @10, @"video" : file}}};
+	TGTestExpectTrue(&outcome,
+			TGMsgNotificationSoundPathFromRaw(message) == nil,
+			"a video message is never a notification sound, whatever its file looks like");
+
+	return outcome;
+}

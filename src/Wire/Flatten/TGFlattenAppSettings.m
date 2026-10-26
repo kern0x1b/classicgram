@@ -84,20 +84,13 @@ NSDictionary *TGASBackgroundRow(id object) {
 	NSDictionary *type = TGASDict(TGFlattenDictOf(background)[@"type"]);
 	NSString *typeName = TGFlattenStringOf(TGFlattenDictOf(type)[@"@type"]);
 	NSString *kind = @"wallpaper";
-	switch (TDBackgroundTypeKindForTypeName(typeName)) {
-		case TDBackgroundTypeKindBackgroundTypePattern:
-			kind = @"pattern";
-			break;
-		case TDBackgroundTypeKindBackgroundTypeFill:
-			kind = @"fill";
-			break;
-		case TDBackgroundTypeKindBackgroundTypeChatTheme:
-			kind = @"theme";
-			break;
-		case TDBackgroundTypeKindUnknown:
-		case TDBackgroundTypeKindBackgroundTypeWallpaper:
-			break;
-	}
+	TDBackgroundTypeKind backgroundKind = TDBackgroundTypeKindForTypeName(typeName);
+	if (backgroundKind == TDBackgroundTypeKindBackgroundTypePattern)
+		kind = @"pattern";
+	else if (backgroundKind == TDBackgroundTypeKindBackgroundTypeFill)
+		kind = @"fill";
+	else if (backgroundKind == TDBackgroundTypeKindBackgroundTypeChatTheme)
+		kind = @"theme";
 	out[@"kind"] = kind;
 	out[@"isBlurred"] = @(TGFlattenBool(TGFlattenDictOf(type)[@"is_blurred"]));
 	out[@"isMoving"] = @(TGFlattenBool(TGFlattenDictOf(type)[@"is_moving"]));

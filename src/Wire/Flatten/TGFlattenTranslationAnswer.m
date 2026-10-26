@@ -147,8 +147,6 @@ static TDSpeechRecognitionResult *TGFlattenTranslationRecognition(TDMessage *mes
 NSDictionary *TGFlattenTranslationTranscript(TDMessage *message) {
 	TDSpeechRecognitionResult *result = TGFlattenTranslationRecognition(message);
 	switch (result.kind) {
-		case TDSpeechRecognitionResultKindUnknown:
-			return nil;
 		case TDSpeechRecognitionResultKindSpeechRecognitionResultText:
 			return @{@"state" : @"text",
 				@"text" : ((TDSpeechRecognitionResultText *)result).text,
@@ -163,8 +161,9 @@ NSDictionary *TGFlattenTranslationTranscript(TDMessage *message) {
 				@"text" : @"",
 				@"error" : failure.length ? failure : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
 		}
+		default:
+			return nil;
 	}
-	return nil;
 }
 
 NSString *TGFlattenTranslationErrorMessage(TDError *error) {
