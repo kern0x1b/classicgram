@@ -54,12 +54,7 @@ def self_test():
 def main(args):
     if "--self-test" in args:
         return self_test()
-    scheme = tree.td_api_scheme()
-    if not scheme:
-        print("lint-tdlib-type-names: skipped, xmake where tdlib names no installed td_api.tl "
-              "(xmake is not on PATH, or tdlib is not built yet)")
-        return 0
-    types = declared_types(tree.read(scheme))
+    types = declared_types(tree.read(tree.td_api_scheme()))
     root = tree.root_argument(args, tree.SRC)
     found = []
     checked = 0

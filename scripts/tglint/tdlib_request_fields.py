@@ -73,12 +73,7 @@ def top_level_keys(text, open_brace):
 
 
 def main(args):
-    scheme = tree.td_api_scheme()
-    if not scheme:
-        print("lint-tdlib-request-fields: skipped, xmake where tdlib names no installed td_api.tl "
-              "(xmake is not on PATH, or tdlib is not built yet)")
-        return 0
-    functions, names = schema(scheme)
+    functions, names = schema(tree.td_api_scheme())
     unknown_types = []
     unknown_fields = []
 

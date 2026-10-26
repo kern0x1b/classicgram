@@ -1,6 +1,5 @@
 import os
 import re
-import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "src")
@@ -77,36 +76,5 @@ def report(name, found, clean, summary):
     return 1
 
 
-def main_checkout():
-    pointer_path = os.path.join(ROOT, ".git")
-    if not os.path.isfile(pointer_path):
-        return None
-    pointer = open(pointer_path, encoding="utf-8").read().strip()
-    if not pointer.startswith("gitdir:"):
-        return None
-    path = pointer.split(":", 1)[1].strip()
-    if not os.path.isabs(path):
-        path = os.path.join(ROOT, path)
-    while path != os.path.dirname(path):
-        if os.path.basename(path) == ".git":
-            return os.path.dirname(path)
-        path = os.path.dirname(path)
-    return None
-
-
 def td_api_scheme():
-    for root in (ROOT, main_checkout()):
-        if not root or not os.path.isfile(os.path.join(root, "xmake.lua")):
-            continue
-        try:
-            answer = subprocess.run(["xmake", "where", "-P", root, "tdlib"],
-                                    capture_output=True, text=True, check=False,
-                                    stdin=subprocess.DEVNULL)
-        except FileNotFoundError:
-            return None
-        lines = answer.stdout.strip().splitlines()
-        if answer.returncode == 0 and lines:
-            candidate = os.path.join(lines[-1].strip(), "res", "td_api.tl")
-            if os.path.isfile(candidate):
-                return candidate
-    return None
+    return os.path.join(ROOT, "tdlib", "td_api.tl")
