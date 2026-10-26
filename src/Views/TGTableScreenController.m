@@ -38,6 +38,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	if (self.screen.closesWithDone)
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+			target:self
+			action:@selector(doneTapped)];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -57,6 +61,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	self.title = screen.title;
 	if (self.isViewLoaded)
 		[self.tableView reloadData];
+}
+
+- (void)doneTapped {
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {

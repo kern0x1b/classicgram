@@ -490,6 +490,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_collectible_info_tests.m",
     "screen_schema/tg_screen_schema_profile_permissions_tests.m",
     "screen_schema/tg_screen_schema_direct_messages_settings_tests.m",
+    "screen_schema/tg_screen_schema_age_verification_tests.m",
     "host_tests_main.m"
 }
 

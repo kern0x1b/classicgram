@@ -416,6 +416,42 @@ refuses("a title source with a localization key is refused", "device", (function
     return source
 end)(), {"screen 'device' title: unknown field 'key'"})
 
+local closing = accepts("a screen may close with a Done button", "device", (function ()
+    local source = base()
+    source.done = true
+    return source
+end)())
+if closing then
+    check(closing.closes == true, "a Done screen records its flag")
+    check(string.find(emit.implementation(closing), "\tscreen.closesWithDone = YES;\n", 1, true) ~= nil,
+        "a Done screen is built with closesWithDone set")
+end
+
+local staying = accepts("a screen may state done false", "device", (function ()
+    local source = base()
+    source.done = false
+    return source
+end)())
+if staying then
+    check(string.find(emit.implementation(staying), "closesWithDone", 1, true) == nil,
+        "a screen that does not close with Done sets no flag")
+end
+
+check(string.find(emit.implementation(plain), "closesWithDone", 1, true) == nil,
+    "a screen that does not state done sets no flag")
+
+refuses("done must be true or false", "device", (function ()
+    local source = base()
+    source.done = "yes"
+    return source
+end)(), {"screen 'device': done must be true or false, got 'yes'"})
+
+refuses("done takes no sections or rows of its own", "device", (function ()
+    local source = base()
+    source.done = {title = {key = "Common.Done", fallback = "Done"}}
+    return source
+end)(), {"screen 'device': done must be true or false"})
+
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))
 end

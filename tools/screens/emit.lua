@@ -110,6 +110,9 @@ function implementation(model)
     end
     add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s fidelity:%s];",
         text(model.title), text(model.copied), fidelity_expression(model.fidelity)))
+    if model.closes then
+        add(lines, "\tscreen.closesWithDone = YES;")
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))

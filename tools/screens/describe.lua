@@ -13,7 +13,7 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
 local TEXT_FIELDS = {key = true, fallback = true}
 local SOURCE_FIELDS = {source = true}
 
@@ -362,6 +362,9 @@ function screen(name, source, english)
     if source.style ~= "grouped" then
         raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
     end
+    if source.done ~= nil and type(source.done) ~= "boolean" then
+        raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
+    end
     local fidelity = fidelity_of(context, source.fidelity)
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
     if not is_list(source.sections) then
@@ -379,6 +382,7 @@ function screen(name, source, english)
         title = title,
         copied = copied,
         fidelity = fidelity,
+        closes = source.done == true,
         sections = {},
     }
     for _, section in ipairs(source.sections) do

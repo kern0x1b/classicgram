@@ -37,6 +37,7 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 @property (nonatomic, copy, readonly) NSString *copiedText;
 @property (nonatomic, assign, readonly) TGTableFidelity fidelity;
 @property (nonatomic, strong, readonly) NSArray *sections;
+@property (nonatomic, assign) BOOL closesWithDone;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(TGTableFidelity)fidelity;
 
