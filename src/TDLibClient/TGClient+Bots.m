@@ -5,6 +5,7 @@
 #import "TGClient+Private.h"
 #import "TGFlattenBots.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMessageTopic.h"
 #import "TDBotWriteAccessAllowReason.h"
 #import "TDChatType.h"
@@ -402,7 +403,7 @@ static NSNumber *TGBInt64(id value) {
 			continue;
 		[out addObject:@{
 			@"botUserId" : @(botUserId),
-			@"name" : ([self nameForUserId:botUserId] ?: TGL(@"Attachment.Bot", @"Bot")),
+			@"name" : ([self nameForUserId:botUserId] ?: TGStr_Attachment_Bot()),
 			@"commands" : commands,
 		}];
 	}
@@ -1045,9 +1046,9 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		NSString *reason = TGBString(TGBDict(content[@"reason"])[@"@type"]);
 		if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
 			NSString *appTitle = TGBString(TGBDict(TGBDict(content[@"reason"])[@"web_app"])[@"title"]);
-			return [NSString stringWithFormat:TGL(@"AuthSessions.MessageApp", @"You allowed this bot to message you when you opened %@."), appTitle];
+			return TGStr_AuthSessions_MessageApp(appTitle);
 		}
-		return TGL(@"Notification.BotWriteAllowedRequest", @"You allowed this bot to message you in the app.");
+		return TGStr_Notification_BotWriteAllowedRequest();
 	}
 
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageUsersShared) {
@@ -1063,20 +1064,20 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		}
 		NSString *joined = [names componentsJoinedByString:@", "];
 		if (names.count == 1)
-			return [NSString stringWithFormat:TGL(@"Notification.RequestedPeer", @"You shared %1$@ with %2$@."), joined, botName];
-		return [NSString stringWithFormat:TGL(@"Notification.RequestedPeerMultiple", @"You shared %1$@ with %2$@."), joined, botName];
+			return TGStr_Notification_RequestedPeer(joined, botName);
+		return TGStr_Notification_RequestedPeerMultiple(joined, botName);
 	}
 
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatShared) {
 		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
 		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
-		return [NSString stringWithFormat:TGL(@"Notification.RequestedPeer", @"You shared %1$@ with %2$@."), sharedChatTitle, botName];
+		return TGStr_Notification_RequestedPeer(sharedChatTitle, botName);
 	}
 
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataSent ||
 		TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataReceived) {
 		NSString *buttonText = TGBString(content[@"button_text"]);
-		return [NSString stringWithFormat:TGL(@"Notification.WebAppSentData", @"You have successfully transferred data from the \"%@\" button to the bot."), buttonText];
+		return TGStr_Notification_WebAppSentData(buttonText);
 	}
 
 	return nil;

@@ -1,5 +1,6 @@
 #import "TGClient+ChatState.h"
 #import "TGFlattenBusiness.h"
+#import "TGStrings.h"
 #import "TGChatPositions.h"
 #import "TGTDLibInt64.h"
 #import "TGClient+ChatManagement.h"
@@ -1116,49 +1117,46 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 		NSString *oldText = TGForumsMessagePreview(TGCMDict(body[@"old_message"]));
 		NSString *newText = TGForumsMessagePreview(TGCMDict(body[@"new_message"]));
 		if (oldText.length && newText.length && ![oldText isEqualToString:newText])
-			return [NSString stringWithFormat:TGL(@"ChatEvents.EditedAMessageFromTo", @"%@ edited a message from \"%@\" to \"%@\""),
-				who, oldText, newText];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.EditedAMessage", @"%@ edited a message"), who];
+			return TGStr_ChatEvents_EditedAMessageFromTo(who, oldText, newText);
+		return TGStr_ChatEvents_EditedAMessage(who);
 	}
 	if ([action isEqualToString:@"MessageDeleted"]) {
 		NSString *text = TGForumsMessagePreview(TGCMDict(body[@"message"]));
 		if (text.length)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.DeletedAMessageWithText", @"%@ deleted a message: \"%@\""), who, text];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.DeletedAMessage", @"%@ deleted a message"), who];
+			return TGStr_ChatEvents_DeletedAMessageWithText(who, text);
+		return TGStr_ChatEvents_DeletedAMessage(who);
 	}
 	if ([action isEqualToString:@"MessagePinned"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.PinnedAMessage", @"%@ pinned a message"), who];
+		return TGStr_ChatEvents_PinnedAMessage(who);
 	if ([action isEqualToString:@"MessageUnpinned"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.UnpinnedAMessage", @"%@ unpinned a message"), who];
+		return TGStr_ChatEvents_UnpinnedAMessage(who);
 	if ([action isEqualToString:@"PollStopped"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.StoppedAPoll", @"%@ stopped a poll"), who];
+		return TGStr_ChatEvents_StoppedAPoll(who);
 	if ([action isEqualToString:@"MemberJoined"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.Joined", @"%@ joined"), who];
+		return TGStr_ChatEvents_Joined(who);
 	if ([action isEqualToString:@"MemberJoinedByInviteLink"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.JoinedViaAnInviteLink", @"%@ joined via an invite link"), who];
+		return TGStr_ChatEvents_JoinedViaAnInviteLink(who);
 	if ([action isEqualToString:@"MemberJoinedByRequest"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.JoinedAfterApproval", @"%@ joined after approval"), who];
+		return TGStr_ChatEvents_JoinedAfterApproval(who);
 	if ([action isEqualToString:@"MemberLeft"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.Left", @"%@ left"), who];
+		return TGStr_ChatEvents_Left(who);
 	if ([action isEqualToString:@"MemberInvited"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.Invited", @"%@ invited %@"), who, targetName];
+		return TGStr_ChatEvents_Invited(who, targetName);
 	if ([action isEqualToString:@"MemberPromoted"]) {
 		NSDictionary *oldStatus = TGCMDict(body[@"old_status"]);
 		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
 		BOOL wasAdmin = TDChatMemberStatusKindForTypeName(TGCMString(oldStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
 		BOOL isAdmin = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
 		if (isAdmin && !wasAdmin)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.PromotedToAdmin", @"%@ promoted %@ to admin"), who, targetName];
+			return TGStr_ChatEvents_PromotedToAdmin(who, targetName);
 		if (wasAdmin && !isAdmin)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.Demoted", @"%@ demoted %@"), who, targetName];
+			return TGStr_ChatEvents_Demoted(who, targetName);
 		if (isAdmin && wasAdmin) {
 			NSInteger changed = TGCMAdminRightsDiffCount(TGCMDict(oldStatus[@"rights"]), TGCMDict(newStatus[@"rights"]));
 			if (changed > 0)
-				return TGCMFillActorAndTarget(TGLPlural(@"ChatEvents.AdjustedAdminRights", changed,
-					@"{actor} adjusted {target}'s admin rights (1 permission changed)",
-					@"{actor} adjusted {target}'s admin rights (%d permissions changed)"), who, targetName);
+				return TGCMFillActorAndTarget(TGStr_ChatEvents_AdjustedAdminRights(changed), who, targetName);
 		}
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedAdminRights", @"%@ changed %@'s admin rights"), who, targetName];
+		return TGStr_ChatEvents_ChangedAdminRights(who, targetName);
 	}
 	if ([action isEqualToString:@"MemberRestricted"]) {
 		NSDictionary *oldStatus = TGCMDict(body[@"old_status"]);
@@ -1172,124 +1170,108 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 		if (isBanned && !wasBanned) {
 			int64_t untilDate = TGCMInt64(newStatus[@"banned_until_date"]);
 			if (untilDate)
-				return [NSString stringWithFormat:TGL(@"ChatEvents.BannedUntil", @"%@ banned %@ until %@"),
-					who, targetName, [TGDateUtils stringForUntil:(int)untilDate]];
-			return [NSString stringWithFormat:TGL(@"ChatEvents.Banned", @"%@ banned %@"), who, targetName];
+				return TGStr_ChatEvents_BannedUntil(who, targetName, [TGDateUtils stringForUntil:(int)untilDate]);
+			return TGStr_ChatEvents_Banned(who, targetName);
 		}
 		if (wasBanned && !isBanned)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.Unbanned", @"%@ unbanned %@"), who, targetName];
+			return TGStr_ChatEvents_Unbanned(who, targetName);
 		if (isRestricted && !wasRestricted)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.Restricted", @"%@ restricted %@"), who, targetName];
+			return TGStr_ChatEvents_Restricted(who, targetName);
 		if (wasRestricted && !isRestricted)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.RemovedRestrictions", @"%@ removed %@'s restrictions"), who, targetName];
+			return TGStr_ChatEvents_RemovedRestrictions(who, targetName);
 		if (isRestricted && wasRestricted) {
 			NSInteger changed = TGCMPermissionsDiffCount(TGCMDict(oldStatus[@"permissions"]), TGCMDict(newStatus[@"permissions"]));
 			if (changed > 0)
-				return TGCMFillActorAndTarget(TGLPlural(@"ChatEvents.ChangedRestrictions", changed,
-					@"{actor} changed {target}'s restrictions (1 permission changed)",
-					@"{actor} changed {target}'s restrictions (%d permissions changed)"), who, targetName);
+				return TGCMFillActorAndTarget(TGStr_ChatEvents_ChangedRestrictions(changed), who, targetName);
 		}
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedMembershipStatus", @"%@ changed %@'s membership status"), who, targetName];
+		return TGStr_ChatEvents_ChangedMembershipStatus(who, targetName);
 	}
 	if ([action isEqualToString:@"TitleChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheTitleTo", @"%@ changed the title to \"%@\""),
-			who, TGCMString(body[@"new_title"])];
+		return TGStr_ChatEvents_ChangedTheTitleTo(who, TGCMString(body[@"new_title"]));
 	if ([action isEqualToString:@"DescriptionChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheDescription", @"%@ changed the description"), who];
+		return TGStr_ChatEvents_ChangedTheDescription(who);
 	if ([action isEqualToString:@"PhotoChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedThePhoto", @"%@ changed the photo"), who];
+		return TGStr_ChatEvents_ChangedThePhoto(who);
 	if ([action isEqualToString:@"UsernameChanged"] ||
 		[action isEqualToString:@"ActiveUsernamesChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedThePublicLink", @"%@ changed the public link"), who];
+		return TGStr_ChatEvents_ChangedThePublicLink(who);
 	if ([action isEqualToString:@"PermissionsChanged"]) {
 		NSInteger changed = TGCMPermissionsDiffCount(TGCMDict(body[@"old_permissions"]), TGCMDict(body[@"new_permissions"]));
 		if (changed > 0)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedThePermissionsCount", @"%@ changed the permissions (%ld changed)"), who, (long)changed];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedThePermissions", @"%@ changed the permissions"), who];
+			return TGStr_ChatEvents_ChangedThePermissionsCount(who, (long)changed);
+		return TGStr_ChatEvents_ChangedThePermissions(who);
 	}
 	if ([action isEqualToString:@"SlowModeDelayChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedSlowModeToS", @"%@ changed slow mode to %@s"),
-			who, TGCMNumber(body[@"new_slow_mode_delay"])];
+		return TGStr_ChatEvents_ChangedSlowModeToS(who, TGCMNumber(body[@"new_slow_mode_delay"]));
 	if ([action isEqualToString:@"InvitesToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedWhoMayInvite", @"%@ changed who may invite"), who];
+		return TGStr_ChatEvents_ChangedWhoMayInvite(who);
 	if ([action isEqualToString:@"SignMessagesToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedSignatures", @"%@ changed signatures"), who];
+		return TGStr_ChatEvents_ChangedSignatures(who);
 	if ([action isEqualToString:@"IsAllHistoryAvailableToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedHistoryVisibility", @"%@ changed history visibility"), who];
+		return TGStr_ChatEvents_ChangedHistoryVisibility(who);
 	if ([action isEqualToString:@"HasProtectedContentToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedContentProtection", @"%@ changed content protection"), who];
+		return TGStr_ChatEvents_ChangedContentProtection(who);
 	if ([action isEqualToString:@"HasAggressiveAntiSpamEnabledToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedAntiSpam", @"%@ changed anti-spam"), who];
+		return TGStr_ChatEvents_ChangedAntiSpam(who);
 	if ([action isEqualToString:@"InviteLinkEdited"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.EditedAnInviteLink", @"%@ edited an invite link"), who];
+		return TGStr_ChatEvents_EditedAnInviteLink(who);
 	if ([action isEqualToString:@"InviteLinkRevoked"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.RevokedAnInviteLink", @"%@ revoked an invite link"), who];
+		return TGStr_ChatEvents_RevokedAnInviteLink(who);
 	if ([action isEqualToString:@"InviteLinkDeleted"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.DeletedAnInviteLink", @"%@ deleted an invite link"), who];
+		return TGStr_ChatEvents_DeletedAnInviteLink(who);
 	if ([action isEqualToString:@"LinkedChatChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheLinkedChat", @"%@ changed the linked chat"), who];
+		return TGStr_ChatEvents_ChangedTheLinkedChat(who);
 	if ([action isEqualToString:@"LocationChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheLocation", @"%@ changed the location"), who];
+		return TGStr_ChatEvents_ChangedTheLocation(who);
 	if ([action isEqualToString:@"StickerSetChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheStickerSet", @"%@ changed the sticker set"), who];
+		return TGStr_ChatEvents_ChangedTheStickerSet(who);
 	if ([action isEqualToString:@"AvailableReactionsChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheReactions", @"%@ changed the reactions"), who];
+		return TGStr_ChatEvents_ChangedTheReactions(who);
 	if ([action isEqualToString:@"IsForumToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTopics", @"%@ changed topics"), who];
+		return TGStr_ChatEvents_ChangedTopics(who);
 	if ([action isEqualToString:@"MessageAutoDeleteTimeChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheAutoDeleteTimer", @"%@ changed the auto-delete timer"), who];
+		return TGStr_ChatEvents_ChangedTheAutoDeleteTimer(who);
 	if ([action isEqualToString:@"MemberTagChanged"]) {
 		NSString *newTag = TGCMString(body[@"new_tag"]);
 		if (newTag.length)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTagTo", @"%@ changed %@'s tag to \"%@\""), who, targetName, newTag];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.RemovedTag", @"%@ removed %@'s tag"), who, targetName];
+			return TGStr_ChatEvents_ChangedTagTo(who, targetName, newTag);
+		return TGStr_ChatEvents_RemovedTag(who, targetName);
 	}
 	if ([action isEqualToString:@"MemberSubscriptionExtended"]) {
 		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
 		int64_t untilDate = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusMember
 			? TGCMInt64(newStatus[@"member_until_date"]) : 0;
 		if (untilDate)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.ExtendedTheirSubscriptionUntil", @"%@ extended their subscription until %@"),
-				who, [TGDateUtils stringForUntil:(int)untilDate]];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ExtendedTheirSubscription", @"%@ extended their subscription"), who];
+			return TGStr_ChatEvents_ExtendedTheirSubscriptionUntil(who, [TGDateUtils stringForUntil:(int)untilDate]);
+		return TGStr_ChatEvents_ExtendedTheirSubscription(who);
 	}
 	if ([action isEqualToString:@"BackgroundChanged"])
-		return [NSString stringWithFormat:(TGCMDict(body[@"new_background"])
-			? TGL(@"ChatEvents.ChangedTheBackground", @"%@ changed the background")
-			: TGL(@"ChatEvents.RemovedTheBackground", @"%@ removed the background")), who];
+		return TGCMDict(body[@"new_background"]) ? TGStr_ChatEvents_ChangedTheBackground(who) : TGStr_ChatEvents_RemovedTheBackground(who);
 	if ([action isEqualToString:@"EmojiStatusChanged"])
-		return [NSString stringWithFormat:(TGCMDict(body[@"new_emoji_status"])
-			? TGL(@"ChatEvents.ChangedTheEmojiStatus", @"%@ changed the emoji status")
-			: TGL(@"ChatEvents.RemovedTheEmojiStatus", @"%@ removed the emoji status")), who];
+		return TGCMDict(body[@"new_emoji_status"]) ? TGStr_ChatEvents_ChangedTheEmojiStatus(who) : TGStr_ChatEvents_RemovedTheEmojiStatus(who);
 	if ([action isEqualToString:@"CustomEmojiStickerSetChanged"])
-		return [NSString stringWithFormat:(TGCMInt64(body[@"new_sticker_set_id"])
-			? TGL(@"ChatEvents.ChangedTheCustomEmojiStickerSet", @"%@ changed the custom emoji sticker set")
-			: TGL(@"ChatEvents.RemovedTheCustomEmojiStickerSet", @"%@ removed the custom emoji sticker set")), who];
+		return TGCMInt64(body[@"new_sticker_set_id"]) ? TGStr_ChatEvents_ChangedTheCustomEmojiStickerSet(who) : TGStr_ChatEvents_RemovedTheCustomEmojiStickerSet(who);
 	if ([action isEqualToString:@"AccentColorChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheAccentColor", @"%@ changed the accent color"), who];
+		return TGStr_ChatEvents_ChangedTheAccentColor(who);
 	if ([action isEqualToString:@"ProfileAccentColorChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedTheProfileColor", @"%@ changed the profile color"), who];
+		return TGStr_ChatEvents_ChangedTheProfileColor(who);
 	if ([action isEqualToString:@"ShowMessageSenderToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedMessageSenderVisibility", @"%@ changed message sender visibility"), who];
+		return TGStr_ChatEvents_ChangedMessageSenderVisibility(who);
 	if ([action isEqualToString:@"AutomaticTranslationToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedAutomaticTranslation", @"%@ changed automatic translation"), who];
+		return TGStr_ChatEvents_ChangedAutomaticTranslation(who);
 	if ([action isEqualToString:@"VideoChatCreated"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.StartedAVoiceChat", @"%@ started a voice chat"), who];
+		return TGStr_ChatEvents_StartedAVoiceChat(who);
 	if ([action isEqualToString:@"VideoChatEnded"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.EndedTheVoiceChat", @"%@ ended the voice chat"), who];
+		return TGStr_ChatEvents_EndedTheVoiceChat(who);
 	if ([action isEqualToString:@"VideoChatMuteNewParticipantsToggled"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedNewParticipantMuting", @"%@ changed new participant muting"), who];
+		return TGStr_ChatEvents_ChangedNewParticipantMuting(who);
 	if ([action isEqualToString:@"VideoChatParticipantIsMutedToggled"])
-		return [NSString stringWithFormat:(TGCMBool(body[@"is_muted"])
-			? TGL(@"ChatEvents.MutedInTheVoiceChat", @"%@ muted %@ in the voice chat")
-			: TGL(@"ChatEvents.UnmutedInTheVoiceChat", @"%@ unmuted %@ in the voice chat")),
-			who, targetName];
+		return TGCMBool(body[@"is_muted"]) ? TGStr_ChatEvents_MutedInTheVoiceChat(who, targetName) : TGStr_ChatEvents_UnmutedInTheVoiceChat(who, targetName);
 	if ([action isEqualToString:@"VideoChatParticipantVolumeLevelChanged"])
-		return [NSString stringWithFormat:TGL(@"ChatEvents.ChangedVolumeTo", @"%@ changed %@'s volume to %ld%%"),
-			who, targetName, (long)(TGCMInt64(body[@"volume_level"]) / 100)];
+		return TGStr_ChatEvents_ChangedVolumeTo(who, targetName, (long)(TGCMInt64(body[@"volume_level"]) / 100));
 	if ([action isEqualToString:@"ForumTopicCreated"]) {
 		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return [NSString stringWithFormat:TGL(@"ChatEvents.CreatedTheTopic", @"%@ created the topic \"%@\""), who, TGCMString(topic[@"name"])];
+		return TGStr_ChatEvents_CreatedTheTopic(who, TGCMString(topic[@"name"]));
 	}
 	if ([action isEqualToString:@"ForumTopicEdited"]) {
 		NSDictionary *oldTopic = TGCMDict(body[@"old_topic_info"]);
@@ -1297,33 +1279,27 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 		NSString *oldName = TGCMString(oldTopic[@"name"]);
 		NSString *newName = TGCMString(newTopic[@"name"]);
 		if (newName.length && ![newName isEqualToString:oldName])
-			return [NSString stringWithFormat:TGL(@"ChatEvents.RenamedTheTopicTo", @"%@ renamed the topic \"%@\" to \"%@\""), who, oldName, newName];
-		return [NSString stringWithFormat:TGL(@"ChatEvents.EditedTheTopic", @"%@ edited the topic \"%@\""), who, newName.length ? newName : oldName];
+			return TGStr_ChatEvents_RenamedTheTopicTo(who, oldName, newName);
+		return TGStr_ChatEvents_EditedTheTopic(who, newName.length ? newName : oldName);
 	}
 	if ([action isEqualToString:@"ForumTopicToggleIsClosed"]) {
 		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return [NSString stringWithFormat:(TGCMBool(topic[@"is_closed"])
-			? TGL(@"ChatEvents.ClosedTheTopic", @"%@ closed the topic \"%@\"")
-			: TGL(@"ChatEvents.ReopenedTheTopic", @"%@ reopened the topic \"%@\"")),
-			who, TGCMString(topic[@"name"])];
+		return TGCMBool(topic[@"is_closed"]) ? TGStr_ChatEvents_ClosedTheTopic(who, TGCMString(topic[@"name"])) : TGStr_ChatEvents_ReopenedTheTopic(who, TGCMString(topic[@"name"]));
 	}
 	if ([action isEqualToString:@"ForumTopicToggleIsHidden"]) {
 		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return [NSString stringWithFormat:(TGCMBool(topic[@"is_hidden"])
-			? TGL(@"ChatEvents.HidTheTopic", @"%@ hid the topic \"%@\"")
-			: TGL(@"ChatEvents.UnhidTheTopic", @"%@ unhid the topic \"%@\"")),
-			who, TGCMString(topic[@"name"])];
+		return TGCMBool(topic[@"is_hidden"]) ? TGStr_ChatEvents_HidTheTopic(who, TGCMString(topic[@"name"])) : TGStr_ChatEvents_UnhidTheTopic(who, TGCMString(topic[@"name"]));
 	}
 	if ([action isEqualToString:@"ForumTopicDeleted"]) {
 		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return [NSString stringWithFormat:TGL(@"ChatEvents.DeletedTheTopic", @"%@ deleted the topic \"%@\""), who, TGCMString(topic[@"name"])];
+		return TGStr_ChatEvents_DeletedTheTopic(who, TGCMString(topic[@"name"]));
 	}
 	if ([action isEqualToString:@"ForumTopicPinned"]) {
 		NSDictionary *newTopic = TGCMDict(body[@"new_topic_info"]);
 		if (newTopic)
-			return [NSString stringWithFormat:TGL(@"ChatEvents.PinnedTheTopic", @"%@ pinned the topic \"%@\""), who, TGCMString(newTopic[@"name"])];
+			return TGStr_ChatEvents_PinnedTheTopic(who, TGCMString(newTopic[@"name"]));
 		NSDictionary *oldTopic = TGCMDict(body[@"old_topic_info"]);
-		return [NSString stringWithFormat:TGL(@"ChatEvents.UnpinnedTheTopic", @"%@ unpinned the topic \"%@\""), who, TGCMString(oldTopic[@"name"])];
+		return TGStr_ChatEvents_UnpinnedTheTopic(who, TGCMString(oldTopic[@"name"]));
 	}
 
 	NSMutableString *words = [NSMutableString string];
@@ -1333,7 +1309,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 			[words appendString:@" "];
 		[words appendFormat:@"%C", c];
 	}
-	return [NSString stringWithFormat:TGL(@"ChatEvents.Text", @"%@: %@"), who, [words lowercaseString]];
+	return TGStr_ChatEvents_Text(who, [words lowercaseString]);
 }
 
 - (void)eventLogForChat:(int64_t)chatId
@@ -1377,7 +1353,7 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 				userId = [TGCMNumber(sender[@"user_id"]) longLongValue];
 			NSString *name = userId ? [weakSelf nameForUserId:userId] : nil;
 			if (!name.length)
-				name = TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+				name = TGStr_Premium_GiftedTitle_Someone();
 
 			NSDictionary *body = TGCMDict(event[@"action"]);
 			NSString *action = TGCMString(body[@"@type"]);
@@ -1469,8 +1445,8 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 					out[index] = @{
 						@"senderId" : [NSNumber numberWithLongLong:senderId],
 						@"name" : name.length ? name : (isChat
-							? TGL(@"Chat.SendAsChannelFallback", @"Channel")
-							: TGL(@"Chat.SendAsMyAccountFallback", @"My Account")),
+							? TGStr_Chat_SendAsChannelFallback()
+							: TGStr_Chat_SendAsMyAccountFallback()),
 						@"isChat" : @(isChat),
 						@"needsPremium" : @(needsPremium),
 					};

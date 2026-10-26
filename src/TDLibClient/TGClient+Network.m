@@ -2,6 +2,7 @@
 #import "TGClient+Network.h"
 #import "TGFlattenNetwork.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGClient (NetworkInternal)
 - (void)tgNetworkAutoDownloadPresetsWithCompletion:(void (^)(NSDictionary *presets))completion;
@@ -421,13 +422,13 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 - (NSString *)connectionStateTitle {
 	switch (self.connectionState) {
 		case TGConnectionStateWaitingForNetwork:
-			return TGL(@"State.WaitingForNetwork", @"Waiting for network");
+			return TGStr_State_WaitingForNetwork();
 		case TGConnectionStateConnecting:
-			return TGL(@"State.Connecting", @"Connecting...");
+			return TGStr_State_Connecting();
 		case TGConnectionStateConnectingToProxy:
-			return TGL(@"State.ConnectingToProxy", @"Connecting via proxy...");
+			return TGStr_State_ConnectingToProxy();
 		case TGConnectionStateUpdating:
-			return TGL(@"State.Updating", @"Updating...");
+			return TGStr_State_Updating();
 		default:
 			return nil;
 	}
@@ -436,13 +437,13 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 - (NSString *)connectionStateTitleForState:(TGConnectionState)state {
 	switch (state) {
 		case TGConnectionStateWaitingForNetwork:
-			return TGL(@"State.WaitingForNetwork", @"Waiting for network");
+			return TGStr_State_WaitingForNetwork();
 		case TGConnectionStateConnecting:
-			return TGL(@"State.Connecting", @"Connecting...");
+			return TGStr_State_Connecting();
 		case TGConnectionStateConnectingToProxy:
-			return TGL(@"State.ConnectingToProxy", @"Connecting via proxy...");
+			return TGStr_State_ConnectingToProxy();
 		case TGConnectionStateUpdating:
-			return TGL(@"State.Updating", @"Updating...");
+			return TGStr_State_Updating();
 		default:
 			return nil;
 	}

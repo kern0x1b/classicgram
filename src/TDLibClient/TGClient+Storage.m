@@ -5,6 +5,7 @@
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStorageCachePolicyLimits.h"
 #import "TGAccountManager.h"
 
@@ -414,7 +415,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	NSString *preview = TGSavedPreview(@{@"content" : content ?: @{}});
 	if (preview.length)
 		return preview;
-	return [NSString stringWithFormat:TGL(@"Storage.FileNumbered", @"File %lld"), fileId];
+	return TGStr_Storage_FileNumbered(fileId);
 }
 
 - (NSDictionary *)fileInMessage:(NSDictionary *)message withId:(long long)fileId {

@@ -2,6 +2,7 @@
 #import "TGDisappearingMedia.h"
 #import "TGClient+Notifications.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Private.h"
 #import "TGFlattenNotifications.h"
 #import "TGAccountManager.h"
@@ -42,7 +43,7 @@ static NSString *TGNotifString(NSDictionary *d, NSString *key) {
 }
 
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
-	return actor.length ? actor : TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
 }
 
 static NSString *TGNotifPipeFragment(NSString *localized) {
@@ -108,12 +109,11 @@ static NSString *TGNotifPinnedNoticeForPushContent(NSDictionary *content, NSStri
 		NSString *text = TGNotifString(content, @"text");
 		descriptor = text.length
 			? [NSString stringWithFormat:@"\"%@\"", text]
-			: TGL(@"Chat.PinnedDescriptor.Message", @"a message");
+			: TGStr_Chat_PinnedDescriptor_Message();
 	}
 	return descriptor.length
 		? TGComposePinnedNotice(actor, descriptor)
-		: [NSString stringWithFormat:TGL(@"Message.PinnedGenericMessage", @"%@ pinned a message"),
-			actor];
+		: TGStr_Message_PinnedGenericMessage(actor);
 }
 
 static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
@@ -608,140 +608,105 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPhoto) {
 		NSString *caption = TGNotifString(content, @"caption");
 		if ([content[@"is_secret"] boolValue])
-			return TGL(@"SecretImage.Title", @"Disappearing Photo");
-		return caption.length ? caption : TGL(@"Message.Photo", @"Photo");
+			return TGStr_SecretImage_Title();
+		return caption.length ? caption : TGStr_Message_Photo();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideo) {
 		NSString *caption = TGNotifString(content, @"caption");
 		if ([content[@"is_secret"] boolValue])
-			return TGL(@"SecretVideo.Title", @"Disappearing Video");
-		return caption.length ? caption : TGL(@"Message.Video", @"Video");
+			return TGStr_SecretVideo_Title();
+		return caption.length ? caption : TGStr_Message_Video();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAnimation) {
 		NSString *caption = TGNotifString(content, @"caption");
-		return caption.length ? caption : TGL(@"Message.Animation", @"GIF");
+		return caption.length ? caption : TGStr_Message_Animation();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVoiceNote)
-		return TGL(@"Message.Audio", @"Voice message");
+		return TGStr_Message_Audio();
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoNote)
-		return TGL(@"Message.VideoMessage", @"Video Message");
+		return TGStr_Message_VideoMessage();
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAudio)
-		return TGL(@"SharedMedia.CategoryOther", @"Audio");
+		return TGStr_SharedMedia_CategoryOther();
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentDocument)
-		return TGL(@"Message.File", @"File");
+		return TGStr_Message_File();
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentSticker) {
 		NSString *emoji = TGNotifString(content, @"emoji");
 		return emoji.length
-			? [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"), emoji]
-			: TGL(@"Message.Sticker", @"Sticker");
+			? TGStr_Message_StickerText(emoji)
+			: TGStr_Message_Sticker();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentContact) {
 		NSString *name = TGNotifString(content, @"name");
-		return name.length ? name : TGL(@"Message.Contact", @"Contact");
+		return name.length ? name : TGStr_Message_Contact();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentContactRegistered)
-		return TGNotifPipeFragment([NSString stringWithFormat:
-					TGL(@"PUSH_CONTACT_JOINED", @"%1$@|joined Telegram!"),
-			TGNotifActorOrSomeone(actorName)]);
+		return TGNotifPipeFragment(TGStr_PUSH_CONTACT_JOINED(TGNotifActorOrSomeone(actorName)));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentLocation)
-		return [content[@"is_live"] boolValue] ? TGL(@"Message.LiveLocation", @"Live location")
-												: TGL(@"Message.Location", @"Location");
+		return [content[@"is_live"] boolValue] ? TGStr_Message_LiveLocation()
+												: TGStr_Message_Location();
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPoll) {
 		NSString *question = TGNotifString(content, @"question");
-		return question.length ? question : TGL(@"Watch.Message.Poll", @"Poll");
+		return question.length ? question : TGStr_Watch_Message_Poll();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGame) {
 		NSString *title = TGNotifString(content, @"title");
-		return title.length ? title : TGL(@"Message.Game", @"Game");
+		return title.length ? title : TGStr_Message_Game();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGameScore) {
 		NSInteger score = [TGNotifNumber(content, @"score") integerValue];
-		return [NSString stringWithFormat:TGL(@"Notification.GameScore", @"%@ scored %ld"),
-			TGNotifActorOrSomeone(actorName), (long) score];
+		return TGStr_Notification_GameScore(TGNotifActorOrSomeone(actorName), (long) score);
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentInvoice) {
 		NSString *price = TGNotifString(content, @"price");
-		return price.length ? price : TGL(@"Watch.Message.Invoice", @"Invoice");
+		return price.length ? price : TGStr_Watch_Message_Invoice();
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentScreenshotTaken)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.SecretChatMessageScreenshot", @"%@ took a screenshot!"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_SecretChatMessageScreenshot(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatAddMembers) {
 		NSString *name = TGNotifString(content, @"member_name");
 		if ([content[@"is_returned"] boolValue])
-			return [NSString stringWithFormat:TGL(@"Notification.JoinedChat",
-										@"%@ joined the group"),
-				TGNotifActorOrSomeone(actorName)];
-		return [NSString stringWithFormat:TGL(@"Notification.Invited", @"%@ invited %@"),
-			TGNotifActorOrSomeone(actorName),
-			name.length ? name : TGL(@"Notification.UnknownUserListLowercase", @"someone")];
+			return TGStr_Notification_JoinedChat(TGNotifActorOrSomeone(actorName));
+		return TGStr_Notification_Invited(TGNotifActorOrSomeone(actorName), name.length ? name : TGStr_Notification_UnknownUserListLowercase());
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatDeleteMember) {
 		NSString *name = TGNotifString(content, @"member_name");
 		if ([content[@"is_left"] boolValue])
-			return [NSString stringWithFormat:TGL(@"Notification.LeftChat",
-										@"%@ left the group"),
-				TGNotifActorOrSomeone(actorName)];
-		return [NSString stringWithFormat:TGL(@"Notification.Kicked", @"%@ removed %@"),
-			TGNotifActorOrSomeone(actorName),
-			name.length ? name : TGL(@"Notification.UnknownUserListLowercase", @"someone")];
+			return TGStr_Notification_LeftChat(TGNotifActorOrSomeone(actorName));
+		return TGStr_Notification_Kicked(TGNotifActorOrSomeone(actorName), name.length ? name : TGStr_Notification_UnknownUserListLowercase());
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatChangeTitle) {
 		NSString *title = TGNotifString(content, @"title");
-		return [NSString stringWithFormat:
-					TGL(@"Notification.ChangedGroupName", @"%@ changed group name to \"%@\""),
-			TGNotifActorOrSomeone(actorName), title];
+		return TGStr_Notification_ChangedGroupName(TGNotifActorOrSomeone(actorName), title);
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatChangePhoto)
-		return [NSString stringWithFormat:TGL(@"Notification.ChangedGroupPhoto",
-									@"%@ changed group photo"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_ChangedGroupPhoto(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatJoinByLink)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.JoinedGroupByLink",
-						@"%@ joined the group via invite link"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_JoinedGroupByLink(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatJoinByRequest)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.JoinedGroupByRequest",
-						@"%@ was accepted to the group chat"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_JoinedGroupByRequest(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentBasicGroupChatCreate)
-		return [NSString stringWithFormat:TGL(@"Notification.CreatedChat",
-									@"%@ created a group"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_CreatedChat(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoChatStarted)
-		return [NSString stringWithFormat:TGL(@"Notification.VoiceChatStarted",
-									@"%@ started a voice chat"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_VoiceChatStarted(TGNotifActorOrSomeone(actorName));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoChatEnded)
-		return TGNotifPipeFragment([NSString stringWithFormat:
-					TGL(@"PUSH_CHAT_VOICECHAT_END", @"%2$@|%1$@ has ended the voice chat"),
-			TGNotifActorOrSomeone(actorName), @""]);
+		return TGNotifPipeFragment(TGStr_PUSH_CHAT_VOICECHAT_END(TGNotifActorOrSomeone(actorName), @""));
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentMessageForwards) {
 		NSInteger count = [TGNotifNumber(content, @"total_count") integerValue];
-		return TGLPlural(@"PUSH_MESSAGE_FWDS_TEXT", count, @"forwarded you a message",
-			@"forwarded you %d messages");
+		return TGStr_PUSH_MESSAGE_FWDS_TEXT(count);
 	}
 	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentMediaAlbum) {
 		NSInteger count = [TGNotifNumber(content, @"total_count") integerValue];
 		if ([content[@"has_photos"] boolValue])
-			return TGLPlural(@"PUSH_MESSAGE_PHOTOS_TEXT", count, @"sent you a photo",
-				@"sent you %d photos");
+			return TGStr_PUSH_MESSAGE_PHOTOS_TEXT(count);
 		if ([content[@"has_videos"] boolValue])
-			return TGLPlural(@"PUSH_MESSAGE_VIDEOS_TEXT", count, @"sent you a video",
-				@"sent you %d videos");
-		return TGLPlural(@"PUSH_MESSAGE_FILES_TEXT", count, @"sent you a file",
-			@"sent you %d files");
+			return TGStr_PUSH_MESSAGE_VIDEOS_TEXT(count);
+		return TGStr_PUSH_MESSAGE_FILES_TEXT(count);
 	}
 	NSString *extra = TGPushExtraLine(content, actorName);
 	if (extra.length)
 		return extra;
 
-	return [NSString stringWithFormat:
-				TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"),
-		@""];
+	return TGStr_PUSH_LOCKED_MESSAGE(@"");
 }
 
 - (NSString *)previewTextForMessageContent:(NSDictionary *)content actorName:(NSString *)actorName {
@@ -770,50 +735,50 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 		return captionText;
 
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessagePhoto)
-		return TGL(@"Message.Photo", @"Photo");
+		return TGStr_Message_Photo();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageVideo)
-		return TGL(@"Message.Video", @"Video");
+		return TGStr_Message_Video();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageAnimation)
-		return TGL(@"Message.Animation", @"GIF");
+		return TGStr_Message_Animation();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageVoiceNote)
-		return TGL(@"Message.Audio", @"Voice message");
+		return TGStr_Message_Audio();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageVideoNote)
-		return TGL(@"Message.VideoMessage", @"Video Message");
+		return TGStr_Message_VideoMessage();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageSticker) {
 		NSDictionary *sticker = content[@"sticker"];
 		NSString *emoji = [sticker isKindOfClass:[NSDictionary class]]
 			? TGNotifString(sticker, @"emoji")
 			: @"";
 		return emoji.length
-			? [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"), emoji]
-			: TGL(@"Message.Sticker", @"Sticker");
+			? TGStr_Message_StickerText(emoji)
+			: TGStr_Message_Sticker();
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageAnimatedEmoji) {
 		NSString *emoji = TGNotifString(content, @"emoji");
-		return emoji.length ? emoji : TGL(@"Message.Emoji", @"Emoji");
+		return emoji.length ? emoji : TGStr_Message_Emoji();
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageDocument) {
 		NSDictionary *document = content[@"document"];
 		NSString *name = [document isKindOfClass:[NSDictionary class]]
 			? TGNotifString(document, @"file_name")
 			: @"";
-		return name.length ? name : TGL(@"Message.File", @"File");
+		return name.length ? name : TGStr_Message_File();
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageAudio) {
 		NSDictionary *audio = content[@"audio"];
 		NSString *title = [audio isKindOfClass:[NSDictionary class]]
 			? TGNotifString(audio, @"title")
 			: @"";
-		return title.length ? title : TGL(@"SharedMedia.CategoryOther", @"Audio");
+		return title.length ? title : TGStr_SharedMedia_CategoryOther();
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageContact)
-		return TGL(@"Message.Contact", @"Contact");
+		return TGStr_Message_Contact();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageVenue)
-		return TGL(@"Message.Location", @"Location");
+		return TGStr_Message_Location();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageLocation)
 		return [content[@"live_period"] integerValue] > 0
-			? TGL(@"Message.LiveLocation", @"Live location")
-			: TGL(@"Message.Location", @"Location");
+			? TGStr_Message_LiveLocation()
+			: TGStr_Message_Location();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessagePoll) {
 		NSDictionary *poll = content[@"poll"];
 		NSDictionary *question = [poll isKindOfClass:[NSDictionary class]]
@@ -822,57 +787,38 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 		NSString *text = [question isKindOfClass:[NSDictionary class]]
 			? TGNotifString(question, @"text")
 			: @"";
-		return text.length ? text : TGL(@"Watch.Message.Poll", @"Poll");
+		return text.length ? text : TGStr_Watch_Message_Poll();
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageGame)
-		return TGL(@"Message.Game", @"Game");
+		return TGStr_Message_Game();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageInvoice)
-		return TGL(@"Watch.Message.Invoice", @"Invoice");
+		return TGStr_Watch_Message_Invoice();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageCall)
-		return TGL(@"Conversation.Call", @"Call");
+		return TGStr_Conversation_Call();
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageScreenshotTaken)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.SecretChatMessageScreenshot", @"%@ took a screenshot!"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_SecretChatMessageScreenshot(TGNotifActorOrSomeone(actorName));
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatAddMembers)
-		return [NSString stringWithFormat:TGL(@"Notification.Invited", @"%@ invited %@"),
-			TGNotifActorOrSomeone(actorName),
-			TGL(@"Notification.UnknownUserListLowercase", @"someone")];
+		return TGStr_Notification_Invited(TGNotifActorOrSomeone(actorName), TGStr_Notification_UnknownUserListLowercase());
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatDeleteMember)
-		return [NSString stringWithFormat:TGL(@"Notification.LeftChat", @"%@ left the group"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_LeftChat(TGNotifActorOrSomeone(actorName));
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatJoinByLink)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.JoinedGroupByLink",
-						@"%@ joined the group via invite link"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_JoinedGroupByLink(TGNotifActorOrSomeone(actorName));
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatJoinByRequest)
-		return [NSString stringWithFormat:
-					TGL(@"Notification.JoinedGroupByRequest",
-						@"%@ was accepted to the group chat"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_JoinedGroupByRequest(TGNotifActorOrSomeone(actorName));
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatChangeTitle) {
 		NSString *title = TGNotifString(content, @"title");
-		return [NSString stringWithFormat:
-					TGL(@"Notification.ChangedGroupName", @"%@ changed group name to \"%@\""),
-			TGNotifActorOrSomeone(actorName), title];
+		return TGStr_Notification_ChangedGroupName(TGNotifActorOrSomeone(actorName), title);
 	}
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatChangePhoto)
-		return [NSString stringWithFormat:TGL(@"Notification.ChangedGroupPhoto",
-									@"%@ changed group photo"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Notification_ChangedGroupPhoto(TGNotifActorOrSomeone(actorName));
 	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessagePinMessage)
-		return [NSString stringWithFormat:
-					TGL(@"Message.PinnedGenericMessage", @"%@ pinned a message"),
-			TGNotifActorOrSomeone(actorName)];
+		return TGStr_Message_PinnedGenericMessage(TGNotifActorOrSomeone(actorName));
 
 	NSString *kindLabel = TGMessageContentKindLabel(content);
 	if (kindLabel.length)
 		return kindLabel;
 
-	return [NSString stringWithFormat:
-				TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"),
-		@""];
+	return TGStr_PUSH_LOCKED_MESSAGE(@"");
 }
 
 - (NSString *)titleForChatId:(int64_t)chatId {
@@ -920,8 +866,7 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 				NSString *name = senderId ? [self nameForUserId:senderId] : nil;
 				if (![type[@"show_preview"] boolValue]) {
 					title = @"Telegram";
-					body = [NSString stringWithFormat:
-								TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"), @""];
+					body = TGStr_PUSH_LOCKED_MESSAGE(@"");
 				} else {
 					NSDictionary *messageContent = message[@"content"];
 					NSString *contentType =
@@ -933,8 +878,7 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 																   actorName:name];
 					body = preview.length
 						? preview
-						: [NSString stringWithFormat:
-									TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"), @""];
+						: TGStr_PUSH_LOCKED_MESSAGE(@"");
 					if (name.length && chatName.length && ![name isEqualToString:chatName] &&
 						!TGNotifMessageContentIsSelfNarrating(contentType))
 						body = [NSString stringWithFormat:@"%@: %@", name, body];
@@ -945,12 +889,11 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 			break;
 		}
 		case TDNotificationTypeKindNotificationTypeNewSecretChat: {
-			body = [NSString stringWithFormat:
-						TGL(@"PUSH_ENCRYPTION_REQUEST", @"New encryption request%1$@"), @""];
+			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
 			break;
 		}
 		case TDNotificationTypeKindNotificationTypeNewCall: {
-			body = TGL(@"Notification.CallIncoming", @"Incoming Call");
+			body = TGStr_Notification_CallIncoming();
 			break;
 		}
 		case TDNotificationTypeKindUnknown:

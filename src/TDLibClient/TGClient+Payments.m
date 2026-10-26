@@ -1,5 +1,6 @@
 #import "TGClient+ChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
 #import "TGFlattenPayments.h"
@@ -1356,11 +1357,11 @@ static long long TGPayCachedStarBalance = 0;
 		if (!completion)
 			return;
 		if (TGResultIsError(result)) {
-			completion(nil, TGPayErrorText(result, TGL(@"Stars.WithdrawLinkFailed", @"The withdrawal link could not be created.")));
+			completion(nil, TGPayErrorText(result, TGStr_Stars_WithdrawLinkFailed()));
 			return;
 		}
 		NSString *url = TGPayString(result[@"url"]);
-		completion(url.length ? url : nil, url.length ? nil : TGL(@"Stars.WithdrawLinkFailed", @"The withdrawal link could not be created."));
+		completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
 	}];
 }
 
