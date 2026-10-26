@@ -155,6 +155,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_format_tests.h"
 #import "screen_schema/tg_screen_schema_subtitle_tests.h"
 #import "screen_schema/tg_screen_schema_bot_commands_tests.h"
+#import "screen_schema/tg_screen_schema_avatar_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -3320,6 +3321,10 @@ int main(void) {
 				TGScreenSchemaBotCommandsTestShape},
 			{"screen_schema_bot_commands_pick",
 				TGScreenSchemaBotCommandsTestPick},
+			{"screen_schema_avatar_row_with_action",
+				TGScreenSchemaAvatarTestRowWithAction},
+			{"screen_schema_avatar_row_without_action",
+				TGScreenSchemaAvatarTestRowWithoutAction},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

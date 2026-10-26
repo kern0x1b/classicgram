@@ -598,6 +598,31 @@ refuses("a subtitle row takes no value", "device", with_row({id = "tier", kind =
     subtitle = {key = "Device.Model"}, value = "joined"}), {"unknown field 'value'"})
 refuses("a subtitle row takes no choice", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
     subtitle = {key = "Device.Model"}, choice = {}}), {"unknown field 'choice'"})
+local plain_avatar = accepts("an avatar row shows a user's photo from a getter", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, avatar = {source = "userId"}}))
+if plain_avatar then
+    check(plain_avatar.sections[1].rows[1].kind == "avatar", "an avatar row keeps its kind")
+    check(string.find(emit.header(plain_avatar), "- (int64_t)userId;", 1, true) ~= nil,
+        "an avatar's user id is declared as an integer getter")
+    check(string.find(emit.implementation(plain_avatar),
+        '[TGTableRow avatarRowWithIdentifier:@"bot" title:TGStr_Device_Tier() subtitle:nil userId:[source userId] action:nil]',
+        1, true) ~= nil, "an avatar row without a subtitle or action is emitted with its user id")
+end
+local live_avatar = accepts("an avatar row takes a subtitle and runs an action", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "userId"}, action = "openTier"}))
+if live_avatar then
+    check(string.find(emit.implementation(live_avatar),
+        '[TGTableRow avatarRowWithIdentifier:@"bot" title:TGStr_Device_Tier() subtitle:[source joined] userId:[source userId] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "an avatar row with a subtitle and an action is emitted with both")
+end
+refuses("an avatar row needs an avatar", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"}}),
+    {"an avatar row needs avatar = {source"})
+refuses("an avatar is a source table", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = "userId"}), {"an avatar row needs avatar = {source"})
+refuses("an avatar source takes only source", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "userId", key = "Device.Model"}}), {"unknown field 'key'"})
+refuses("an avatar row takes no value", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "userId"}, value = "joined"}), {"unknown field 'value'"})
 local function with_navigation(action)
     return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
 end

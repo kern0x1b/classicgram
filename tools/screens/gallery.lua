@@ -138,6 +138,8 @@ local function description(lib)
         {id = "gallery_subtitle", kind = "subtitle", title = SAMPLE_TEXT, subtitle = SAMPLE_TEXT},
         {id = "gallery_subtitle_action", kind = "subtitle", title = SAMPLE_TEXT,
             subtitle = {source = "galleryValue"}, action = "galleryPickSubtitle"},
+        {id = "gallery_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            avatar = {source = "galleryUserId"}, action = "galleryPickSubtitle"},
         {id = "gallery_number", kind = "disclosure", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
             action = {request = "gallerySetNumber:", on_success = {}, on_failure = {}, prompt = {
                 title = SAMPLE_TEXT, message = {source = "galleryValue"}, placeholder = SAMPLE_TEXT,
@@ -166,6 +168,7 @@ local function stub_source(model)
             or entry.signature == "count" and ("- (NSInteger)" .. entry.name .. " {")
             or entry.signature == "bool" and ("- (BOOL)" .. entry.name .. " {")
             or entry.signature == "timestamp" and ("- (long long)" .. entry.name .. " {")
+            or entry.signature == "user_id" and ("- (int64_t)" .. entry.name .. " {")
             or entry.signature == "request_text" and ("- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion {")
             or ("- (NSArray *)" .. entry.name .. " {")
         local result = entry.signature == "value" and '\treturn @"Sample";'
@@ -173,6 +176,7 @@ local function stub_source(model)
             or entry.signature == "bool" and "\treturn YES;"
             or entry.signature == "array" and "\treturn @[];"
             or entry.signature == "timestamp" and "\treturn 0;"
+            or entry.signature == "user_id" and "\treturn 0;"
             or entry.signature == "request_text" and "\tcompletion(YES);"
             or nil
         table.insert(lines, declaration)

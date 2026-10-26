@@ -37,6 +37,7 @@ TGTestOutcome TGScreenSchemaGalleryTestRowKinds(void) {
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindAction)], "the gallery shows an action row");
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindDestructiveAction)], "the gallery shows a destructive row");
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindSubtitle)], "the gallery shows a subtitle row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindAvatar)], "the gallery shows an avatar row");
 
 	return outcome;
 }

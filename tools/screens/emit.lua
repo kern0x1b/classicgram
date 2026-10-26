@@ -3,6 +3,7 @@ local DECLARATIONS = {
     count = "- (NSInteger)%s;",
     bytes = "- (long long)%s;",
     timestamp = "- (long long)%s;",
+    user_id = "- (int64_t)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -189,6 +190,11 @@ local function row_expression(row)
         local action = (row.action or row.request or row.navigation) and block(row) or "nil"
         return string.format("[TGTableRow subtitleRowWithIdentifier:%s title:%s subtitle:%s action:%s]",
             id, title, text(row.subtitle), action)
+    end
+    if row.kind == "avatar" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        return string.format("[TGTableRow avatarRowWithIdentifier:%s title:%s subtitle:%s userId:[source %s] action:%s]",
+            id, title, text(row.subtitle), row.avatar, action)
     end
     local enabled = row.enabled and getter(row.enabled) or "YES"
     local factory = row.kind == "destructive" and "destructiveRowWithIdentifier" or "actionRowWithIdentifier"

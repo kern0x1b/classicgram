@@ -94,6 +94,18 @@
 	return row;
 }
 
++ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+							   subtitle:(NSString *)subtitle
+								 userId:(int64_t)userId
+								 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAvatar title:title];
+	row.detail = subtitle;
+	row.avatarUserId = userId;
+	row.action = action;
+	return row;
+}
+
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled

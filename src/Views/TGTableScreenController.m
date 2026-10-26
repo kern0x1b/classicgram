@@ -10,6 +10,9 @@
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
+#import "TGContactName.h"
+#import "TGContactRowMetrics.h"
+#import "TGTableAvatarLoader.h"
 #import "TGTableSection.h"
 #import "TGTheme.h"
 
@@ -18,6 +21,7 @@
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, copy) NSString *copiedIdentifier;
 @property (nonatomic, strong) TGActionSheet *choiceSheet;
+@property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @end
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
@@ -37,6 +41,11 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	self.avatars = [[TGTableAvatarLoader alloc] init];
+	__weak typeof(self) weakSelf = self;
+	self.avatars.photoLoaded = ^(int64_t userId) {
+		[weakSelf avatarLoaded:userId];
+	};
 	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -139,6 +148,20 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
 }
 
+- (void)avatarLoaded:(int64_t)userId {
+	NSMutableArray *paths = [NSMutableArray array];
+	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			TGTableRow *row = rows[index];
+			if (row.kind == TGTableRowKindAvatar && row.avatarUserId == userId)
+				[paths addObject:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]];
+		}
+	}
+	if (paths.count)
+		[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
+}
+
 - (TGTableSection *)sectionAtIndex:(NSInteger)index {
 	return self.screen.sections[(NSUInteger)index];
 }
@@ -216,20 +239,24 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	CGFloat height = TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.kind == TGTableRowKindAvatar)
+		return kContactRowHeight;
+	CGFloat height = TGTableScreenRowHeight(row.kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
 	return height == TGTableFidelityUIKit ? tableView.rowHeight : height;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
-	BOOL subtitled = row.kind == TGTableRowKindSubtitle;
-	NSString *reuse = subtitled ? @"subtitle" : @"row";
+	BOOL avatared = row.kind == TGTableRowKindAvatar;
+	BOOL subtitled = row.kind == TGTableRowKindSubtitle || avatared;
+	NSString *reuse = avatared ? @"avatar" : subtitled ? @"subtitle" : @"row";
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
 		cell = [[UITableViewCell alloc] initWithStyle:subtitled ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1
 									  reuseIdentifier:reuse];
 		if (subtitled) {
-			cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
+			cell.textLabel.font = avatared ? [UIFont systemFontOfSize:17] : [UIFont boldSystemFontOfSize:16];
 			cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
 		}
 	}
@@ -255,6 +282,12 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		: UITableViewCellSelectionStyleBlue;
 	cell.accessoryType = TGTableRowHasDisclosure(row.kind) ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
+	if (avatared) {
+		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
+		cell.imageView.clipsToBounds = YES;
+		cell.imageView.layer.cornerRadius = kContactAvatarCorner;
+		cell.imageView.image = [self.avatars avatarForUserId:row.avatarUserId name:row.title];
+	}
 	if (row.kind == TGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = row.on;
