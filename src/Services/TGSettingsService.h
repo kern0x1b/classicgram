@@ -12,6 +12,9 @@
 + (int64_t)savedMessagesChatId;
 
 + (NSNumber *)photoFileIdForUserId:(int64_t)userId;
++ (NSNumber *)photoFileIdForChatId:(int64_t)chatId;
++ (void)resolvePhotoFileIdForChatId:(int64_t)chatId
+						 completion:(void (^)(NSNumber *fileId))completion;
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
 						 completion:(void (^)(NSNumber *fileId))completion;
 

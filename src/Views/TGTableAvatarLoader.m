@@ -9,6 +9,8 @@
 @interface TGTableAvatarLoader ()
 @property (nonatomic, strong) NSMutableDictionary *photos;
 @property (nonatomic, strong) NSMutableSet *requested;
+@property (nonatomic, strong) NSMutableDictionary *chatPhotos;
+@property (nonatomic, strong) NSMutableSet *chatRequested;
 @end
 
 @implementation TGTableAvatarLoader
@@ -18,8 +20,61 @@
 	if (self) {
 		_photos = [NSMutableDictionary dictionary];
 		_requested = [NSMutableSet set];
+		_chatPhotos = [NSMutableDictionary dictionary];
+		_chatRequested = [NSMutableSet set];
 	}
 	return self;
+}
+
+- (UIImage *)avatarForChatId:(int64_t)chatId name:(NSString *)name {
+	NSString *initials = name.length ? TGSafeFirstCharacter(name).uppercaseString : @"#";
+	UIImage *placeholder = [TGIcons avatarWithInitials:initials size:kContactAvatar colourId:chatId];
+	NSNumber *key = [NSNumber numberWithLongLong:chatId];
+	UIImage *cached = self.chatPhotos[key];
+	if (cached)
+		return cached;
+	if ([self.chatRequested containsObject:key])
+		return placeholder;
+
+	[self.chatRequested addObject:key];
+	__weak typeof(self) weakSelf = self;
+	void (^fetch)(NSNumber *) = ^(NSNumber *fileId) {
+		TGTableAvatarLoader *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!fileId || fileId.longLongValue <= 0) {
+			[strongSelf.chatRequested removeObject:key];
+			return;
+		}
+		[TGFileDownloadService downloadFile:fileId.longLongValue completion:^(NSString *path) {
+			TGTableAvatarLoader *downloadedSelf = weakSelf;
+			if (!downloadedSelf)
+				return;
+			[downloadedSelf.chatRequested removeObject:key];
+			if (!path.length)
+				return;
+			dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+				@autoreleasepool {
+					UIImage *thumb = TGDecodeSquareThumbnail(path, kContactAvatar);
+					dispatch_async(dispatch_get_main_queue(), ^{
+						TGTableAvatarLoader *innerSelf = weakSelf;
+						if (!innerSelf || !thumb)
+							return;
+						innerSelf.chatPhotos[key] = thumb;
+						if (innerSelf.chatPhotoLoaded)
+							innerSelf.chatPhotoLoaded(chatId);
+					});
+				}
+			});
+		}];
+	};
+
+	NSNumber *fileId = [TGSettingsService photoFileIdForChatId:chatId];
+	if (fileId.longLongValue > 0)
+		fetch(fileId);
+	else
+		[TGSettingsService resolvePhotoFileIdForChatId:chatId completion:fetch];
+	return placeholder;
 }
 
 - (UIImage *)avatarForUserId:(int64_t)userId name:(NSString *)name {

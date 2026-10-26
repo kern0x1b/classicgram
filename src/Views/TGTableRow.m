@@ -119,6 +119,19 @@
 	return row;
 }
 
++ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+								   subtitle:(NSString *)subtitle
+									 chatId:(int64_t)chatId
+									 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAvatar title:title];
+	row.detail = subtitle;
+	row.avatarIsChat = YES;
+	row.avatarChatId = chatId;
+	row.action = action;
+	return row;
+}
+
 - (instancetype)checkedWhen:(BOOL)checked {
 	self.checked = checked;
 	return self;

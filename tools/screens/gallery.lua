@@ -147,6 +147,8 @@ local function description(lib)
         {id = "gallery_checked", kind = "value", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value, checked = SAMPLE_GETTER.on},
         {id = "gallery_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
             avatar = {source = "galleryUserId"}, action = "galleryPickSubtitle"},
+        {id = "gallery_chat_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            avatar = {source = "galleryChatId", chat = true}},
         {id = "gallery_image", kind = "image", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
             image = {source = "galleryImage"}},
         {id = "gallery_number", kind = "disclosure", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
@@ -188,6 +190,7 @@ local function stub_source(model)
             or entry.signature == "bool" and ("- (BOOL)" .. entry.name .. " {")
             or entry.signature == "timestamp" and ("- (long long)" .. entry.name .. " {")
             or entry.signature == "user_id" and ("- (int64_t)" .. entry.name .. " {")
+            or entry.signature == "chat_id" and ("- (int64_t)" .. entry.name .. " {")
             or entry.signature == "image" and ("- (UIImage *)" .. entry.name .. " {")
             or entry.signature == "request_text" and ("- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion {")
             or entry.signature == "text_setter" and ("- (void)" .. entry.name .. "(NSString *)text {")
@@ -200,6 +203,7 @@ local function stub_source(model)
             or entry.signature == "array" and "\treturn @[];"
             or entry.signature == "timestamp" and "\treturn 0;"
             or entry.signature == "user_id" and "\treturn 0;"
+            or entry.signature == "chat_id" and "\treturn 0;"
             or entry.signature == "image" and "\treturn nil;"
             or entry.signature == "request_text" and "\tcompletion(YES);"
             or nil

@@ -37,6 +37,15 @@
 	return [[TGClient shared] photoFileIdForUserId:userId];
 }
 
++ (NSNumber *)photoFileIdForChatId:(int64_t)chatId {
+	return [[TGClient shared] photoFileIdForChat:chatId];
+}
+
++ (void)resolvePhotoFileIdForChatId:(int64_t)chatId
+						 completion:(void (^)(NSNumber *fileId))completion {
+	[[TGClient shared] photoFileIdForChat:chatId completion:completion];
+}
+
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
 						 completion:(void (^)(NSNumber *fileId))completion {
 	[[TGClient shared] resolvePhotoFileIdForUserId:userId completion:completion];

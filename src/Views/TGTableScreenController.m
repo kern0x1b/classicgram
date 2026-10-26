@@ -63,6 +63,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.avatars.photoLoaded = ^(int64_t userId) {
 		[weakSelf avatarLoaded:userId];
 	};
+	self.avatars.chatPhotoLoaded = ^(int64_t chatId) {
+		[weakSelf chatAvatarLoaded:chatId];
+	};
 	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -179,12 +182,21 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)avatarLoaded:(int64_t)userId {
+	[self reloadAvatarRowsForChat:NO identifier:userId];
+}
+
+- (void)chatAvatarLoaded:(int64_t)chatId {
+	[self reloadAvatarRowsForChat:YES identifier:chatId];
+}
+
+- (void)reloadAvatarRowsForChat:(BOOL)chat identifier:(int64_t)identifier {
 	NSMutableArray *paths = [NSMutableArray array];
 	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
 		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
 		for (NSUInteger index = 0; index < rows.count; index++) {
 			TGTableRow *row = rows[index];
-			if (row.kind == TGTableRowKindAvatar && row.avatarUserId == userId)
+			int64_t rowIdentifier = chat ? row.avatarChatId : row.avatarUserId;
+			if (row.kind == TGTableRowKindAvatar && row.avatarIsChat == chat && rowIdentifier == identifier)
 				[paths addObject:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]];
 		}
 	}
@@ -342,7 +354,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
 		cell.imageView.clipsToBounds = YES;
 		cell.imageView.layer.cornerRadius = kContactAvatarCorner;
-		cell.imageView.image = [self.avatars avatarForUserId:row.avatarUserId name:row.title];
+		cell.imageView.image = row.avatarIsChat
+			? [self.avatars avatarForChatId:row.avatarChatId name:row.title]
+			: [self.avatars avatarForUserId:row.avatarUserId name:row.title];
 	}
 	if (row.kind == TGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];

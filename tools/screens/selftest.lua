@@ -869,6 +869,19 @@ refuses("a status takes its own fields", "device", with_dynamic({id = "tiers", d
 refuses("a failed getter is a BOOL getter", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
     status = {failed = "loadFailed:", failed_text = {key = "Device.Tier"}}}),
     {"section 'tiers' status", "failed must name a BOOL getter of the data source"})
+local chat_avatar = accepts("an avatar row names a chat id with chat = true", "device", with_row({id = "chat", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "chatId", chat = true}}))
+if chat_avatar then
+    check(string.find(emit.implementation(chat_avatar), "chatAvatarRowWithIdentifier:@\"chat\" title:TGStr_Device_Tier() subtitle:", 1, true) ~= nil
+        and string.find(emit.implementation(chat_avatar), "chatId:[source chatId] action:nil]", 1, true) ~= nil,
+        "a chat avatar row is emitted with the chat id from its getter")
+    check(string.find(emit.header(chat_avatar), "- (int64_t)chatId;", 1, true) ~= nil,
+        "a chat avatar getter is declared on the data source as an integer")
+end
+refuses("a chat avatar takes chat = true only", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "chatId", chat = "yes"}}), {"row 'chat' avatar: chat must be true when it is given"})
+refuses("an avatar takes its own fields", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "chatId", photo = true}}), {"unknown field 'photo'"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

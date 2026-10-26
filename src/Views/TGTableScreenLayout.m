@@ -25,6 +25,8 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.disclosed == second.disclosed
 		&& first.checked == second.checked
 		&& first.avatarUserId == second.avatarUserId
+		&& first.avatarChatId == second.avatarChatId
+		&& first.avatarIsChat == second.avatarIsChat
 		&& (first.image == second.image)
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)

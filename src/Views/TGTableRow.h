@@ -51,6 +51,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) NSInteger choiceCurrent;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
 @property (nonatomic, assign) int64_t avatarUserId;
+@property (nonatomic, assign) int64_t avatarChatId;
+@property (nonatomic, assign) BOOL avatarIsChat;
 @property (nonatomic, strong) UIImage *image;
 @property (nonatomic, assign) TGTableTextStyle titleStyle;
 @property (nonatomic, assign) TGTableTextStyle detailStyle;
@@ -104,6 +106,12 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							   subtitle:(NSString *)subtitle
 								 userId:(int64_t)userId
 								 action:(dispatch_block_t)action;
+
++ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+								   subtitle:(NSString *)subtitle
+									 chatId:(int64_t)chatId
+									 action:(dispatch_block_t)action;
 
 + (instancetype)imageRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title

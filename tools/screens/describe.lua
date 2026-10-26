@@ -49,6 +49,7 @@ local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableR
 local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
 local UIKIT = "uikit"
 local SOURCE_FIELDS = {source = true}
+local AVATAR_FIELDS = {source = true, chat = true}
 
 local FIDELITY_VALUES = {
     separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
@@ -72,6 +73,7 @@ local SIGNATURE_NAMES = {
     bytes = "a byte count getter",
     timestamp = "a timestamp getter, seconds since 1970",
     user_id = "a user id getter",
+    chat_id = "a chat id getter",
     image = "an image getter",
     text_setter = "a text setter",
     bool = "a BOOL getter",
@@ -676,11 +678,15 @@ local function validate_row(screen_name, row, english, state)
         assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "avatar" then
         if type(row.avatar) ~= "table" or row.avatar.source == nil then
-            raise(context .. ": an avatar row needs avatar = {source = \"getter\"} naming the user id")
+            raise(context .. ": an avatar row needs avatar = {source = \"getter\"} naming the user id or, with chat = true, the chat id")
         end
-        check_fields(context .. " avatar", row.avatar, SOURCE_FIELDS)
+        check_fields(context .. " avatar", row.avatar, AVATAR_FIELDS)
+        if row.avatar.chat ~= nil and row.avatar.chat ~= true then
+            raise(context .. " avatar: chat must be true when it is given")
+        end
+        model.avatar_chat = row.avatar.chat == true
         model.avatar = register(state.registry, context, selector(context, "avatar", row.avatar.source, GETTER,
-            "a method of the data source"), "user_id")
+            "a method of the data source"), model.avatar_chat and "chat_id" or "user_id")
         model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
         model.styled = styled_of(context, row)
         if row.action ~= nil then
