@@ -25,7 +25,7 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true}
+    left = true, right = true, search = true, reveal_checked = true}
 local BAR_FIELDS = {title = true, action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -961,6 +961,28 @@ function screen(name, source, english, presets)
     end
     if copied and state.copies == 0 then
         raise(context .. ": a copied text is given but no row copies")
+    end
+    if source.reveal_checked ~= nil then
+        if type(source.reveal_checked) ~= "boolean" then
+            raise(context .. ": reveal_checked must be true or false, got '" .. tostring(source.reveal_checked) .. "'")
+        end
+        if source.reveal_checked then
+            local can_reveal = false
+            for _, section in ipairs(model.sections) do
+                if section.dynamic then
+                    can_reveal = true
+                end
+                for _, row in ipairs(section.rows or {}) do
+                    if row.checked then
+                        can_reveal = true
+                    end
+                end
+            end
+            if not can_reveal then
+                raise(context .. ": reveal_checked needs a checked row to scroll to")
+            end
+        end
+        model.reveals_checked = source.reveal_checked
     end
     if source.search ~= nil then
         if type(source.search) ~= "table" then

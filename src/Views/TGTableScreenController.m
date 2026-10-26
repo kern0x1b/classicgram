@@ -25,6 +25,7 @@
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, assign) BOOL revealedChecked;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
@@ -141,6 +142,23 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	if (TGTableScreenReloadsOnAppear(self.screen))
 		[self replaceScreen:[self buildCurrentScreen]];
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+	[super viewDidAppear:animated];
+	if (!self.screen.revealsChecked || self.revealedChecked)
+		return;
+	self.revealedChecked = YES;
+	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			if (((TGTableRow *)rows[index]).checked) {
+				NSIndexPath *path = [NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section];
+				[self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+				return;
+			}
+		}
+	}
 }
 
 - (TGTableScreen *)buildCurrentScreen {

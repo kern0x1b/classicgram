@@ -83,6 +83,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) dispatch_block_t rightBarAction;
 @property (nonatomic, copy) NSString *searchPlaceholder;
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);
+@property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(TGTableFidelity)fidelity;

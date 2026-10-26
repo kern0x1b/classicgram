@@ -898,6 +898,26 @@ refuses("a load-more section needs an action", "device", with_dynamic({id = "tie
     more = {available = "isNotifying"}}), {"section 'tiers' more", "needs an action selector"})
 refuses("a load-more section takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
     more = {available = "isNotifying", action = "loadMoreTiers", count = 20}}), {"unknown field 'count'"})
+local picker = accepts("a picker scrolls to its checked row when it appears", "device", (function ()
+    local source = base()
+    source.sections[1].rows[1].checked = "isNotifying"
+    source.reveal_checked = true
+    return source
+end)())
+if picker then
+    check(string.find(emit.implementation(picker), "screen.revealsChecked = YES;", 1, true) ~= nil,
+        "a picker that reveals its checked row is emitted with the flag")
+end
+refuses("a picker without a checked row is refused", "device", (function ()
+    local source = base()
+    source.reveal_checked = true
+    return source
+end)(), {"reveal_checked needs a checked row to scroll to"})
+refuses("reveal_checked is true or false", "device", (function ()
+    local source = base()
+    source.reveal_checked = "yes"
+    return source
+end)(), {"reveal_checked must be true or false, got 'yes'"})
 local searched = accepts("a screen takes a search bar that reports each query", "device", (function ()
     local source = base()
     source.search = {placeholder = {key = "Device.Model"}, changed = "setQuery:"}

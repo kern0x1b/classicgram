@@ -520,6 +520,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_bar_tests.m",
     "screen_schema/tg_screen_schema_paging_tests.m",
     "screen_schema/tg_screen_schema_search_tests.m",
+    "screen_schema/tg_screen_schema_picker_tests.m",
     "screen_schema/tg_screen_schema_diff_tests.m",
     "screen_schema/tg_screen_schema_connected_websites_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",

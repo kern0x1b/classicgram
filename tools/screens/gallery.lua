@@ -169,6 +169,7 @@ local function description(lib)
         editable = true,
         left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped"},
         search = {placeholder = SAMPLE_TEXT, changed = "gallerySetQuery:"},
+        reveal_checked = true,
         sections = sections,
     }
 end

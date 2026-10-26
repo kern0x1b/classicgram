@@ -298,6 +298,9 @@ function implementation(model)
         add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
         add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
     end
+    if model.reveals_checked then
+        add(lines, "\tscreen.revealsChecked = YES;")
+    end
     if model.search_changed then
         if model.search_placeholder then
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
