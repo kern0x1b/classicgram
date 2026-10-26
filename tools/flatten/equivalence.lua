@@ -403,6 +403,52 @@ local function compile(source, output, flags)
     must("xcrun", args)
 end
 
+local function base_flags_of(flags, root, baseTree)
+    local mapped = {}
+    local sourceRoot = path.join(root, "src") .. "/"
+    for _, flag in ipairs(flags) do
+        local dir = flag:match("^%-I(.+)$")
+        if dir and dir:sub(1, #sourceRoot) == sourceRoot then
+            table.insert(mapped, "-I" .. path.join(baseTree, "src", dir:sub(#sourceRoot + 1)))
+        else
+            table.insert(mapped, flag)
+        end
+    end
+    return mapped
+end
+
+local function symbols_of(object, flag)
+    local names = {}
+    for line in os.iorunv("xcrun", {"nm", flag, object}):gmatch("[^\n]+") do
+        table.insert(names, line:match("(%S+)$"))
+    end
+    return names
+end
+
+local function link_closure(root, objects)
+    local definers = {}
+    for _, object in ipairs(objects) do
+        for _, name in ipairs(symbols_of(object, "-gU")) do
+            definers[name] = definers[name] or {}
+            table.insert(definers[name], object)
+        end
+    end
+    local queue, seen = {root}, {[root] = true}
+    local index = 1
+    while index <= #queue do
+        for _, name in ipairs(symbols_of(queue[index], "-u")) do
+            for _, object in ipairs(definers[name] or {}) do
+                if not seen[object] then
+                    seen[object] = true
+                    table.insert(queue, object)
+                end
+            end
+        end
+        index = index + 1
+    end
+    return queue
+end
+
 local function link(output, objects)
     local args = {"clang", "-o", output}
     for _, object in ipairs(objects) do
@@ -455,6 +501,7 @@ function main(base, objdir, flagsFile, scratch)
     local archive = path.join(scratch, "base.tar")
     must("git", {"archive", "--format=tar", "-o", archive, base, "src"})
     must("tar", {"-xf", archive, "-C", baseTree})
+    local baseFlags = base_flags_of(flags, root, baseTree)
 
     local changed = {}
     local oldObjects = {}
@@ -466,7 +513,7 @@ function main(base, objdir, flagsFile, scratch)
         if os.isfile(path.join(baseTree, relative)) and os.isfile(path.join(objdir, "tests__..__" .. stem .. ".o")) then
             table.insert(replaced, stem .. ".o")
             local object = path.join(oldOutputDir, stem .. ".o")
-            compile(path.join(baseTree, relative), object, flags)
+            compile(path.join(baseTree, relative), object, baseFlags)
             table.insert(oldObjects, object)
             table.insert(changed, relative)
         else
@@ -498,8 +545,11 @@ function main(base, objdir, flagsFile, scratch)
 
     local newBinary = path.join(scratch, "equiv-new")
     local oldBinary = path.join(scratch, "equiv-old")
-    link(newBinary, newObjects)
-    link(oldBinary, oldLink)
+    local newLinked = link_closure(harness, newObjects)
+    local oldLinked = link_closure(harness, oldLink)
+    print(string.format("equivalence: linked %d of %d objects in the new build, %d of %d in the old build", #newLinked, #newObjects, #oldLinked, #oldLink))
+    link(newBinary, newLinked)
+    link(oldBinary, oldLinked)
 
     local newOutput = run_binary(newBinary, inputsPath, path.join(scratch, "new.txt"))
     local oldOutput = run_binary(oldBinary, inputsPath, path.join(scratch, "old.txt"))
