@@ -5,6 +5,7 @@
 @property (nonatomic, copy, readwrite) NSString *header;
 @property (nonatomic, copy, readwrite) NSString *footer;
 @property (nonatomic, strong) NSMutableArray *mutableRows;
+@property (nonatomic, strong, readwrite) NSNumber *untitledHeaderHeight;
 @property (nonatomic, strong, readwrite) NSNumber *untitledFooterHeight;
 @end
 
@@ -31,6 +32,10 @@
 
 - (void)addRows:(NSArray *)rows {
 	[self.mutableRows addObjectsFromArray:rows ?: @[]];
+}
+
+- (void)overrideUntitledHeaderHeight:(CGFloat)height {
+	self.untitledHeaderHeight = @(height);
 }
 
 - (void)overrideUntitledFooterHeight:(CGFloat)height {

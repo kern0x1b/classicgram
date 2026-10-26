@@ -13,7 +13,8 @@ local KIND_FIELDS = {
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true, untitled_footer = true}
+local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
+    untitled_header = true, untitled_footer = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
 local TEXT_FIELDS = {key = true, args = true}
 local ARG_FIELDS = {format = true, source = true}
@@ -624,6 +625,12 @@ local function validate_section(screen_name, section, english, state)
     if section.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", section.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
+    end
+    if section.untitled_header ~= nil then
+        if model.header ~= nil then
+            raise(context .. ": a section with a header text takes no untitled header height")
+        end
+        model.untitled_header = metric(context, "untitled_header", section.untitled_header)
     end
     if section.untitled_footer ~= nil then
         if model.footer ~= nil then

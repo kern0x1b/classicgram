@@ -222,6 +222,9 @@ function implementation(model)
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
+        if section.untitled_header then
+            add(lines, "\t[" .. section.variable .. " overrideUntitledHeaderHeight:" .. section.untitled_header .. "];")
+        end
         if section.untitled_footer then
             add(lines, "\t[" .. section.variable .. " overrideUntitledFooterHeight:" .. section.untitled_footer .. "];")
         end

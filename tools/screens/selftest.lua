@@ -544,6 +544,19 @@ refuses("a section with footer text takes no untitled footer height", "device", 
 end)(), {"takes no untitled footer height"})
 refuses("an untitled footer height is points or uikit", "device", with_untitled_footer(-3),
     {"untitled_footer must be a height in points or uikit, got '-3'"})
+local headless = with_untitled_footer(nil)
+headless.sections[1].header = nil
+headless.sections[1].untitled_header = 14
+local headed = accepts("a section without header text states its untitled header height", "device", headless)
+if headed then
+    check(string.find(emit.implementation(headed), "[hardwareSection overrideUntitledHeaderHeight:14];", 1, true) ~= nil,
+        "an untitled header height is set on the section it belongs to")
+end
+refuses("a section with header text takes no untitled header height", "device", (function ()
+    local source = with_untitled_footer(nil)
+    source.sections[1].untitled_header = 14
+    return source
+end)(), {"takes no untitled header height"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

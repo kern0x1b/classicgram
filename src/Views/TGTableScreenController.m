@@ -174,13 +174,18 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	return (NSInteger)[self sectionAtIndex:section].rows.count;
 }
 
+- (CGFloat)untitledHeaderHeightForSection:(NSInteger)section {
+	NSNumber *own = [self sectionAtIndex:section].untitledHeaderHeight;
+	return own ? own.doubleValue : self.screen.fidelity.untitledHeaderHeight;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	CGFloat height = TGTableScreenHeaderHeight([self sectionAtIndex:section].header, self.screen.fidelity.untitledHeaderHeight);
+	CGFloat height = TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
 	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	if (![self sectionAtIndex:section].header.length && self.screen.fidelity.untitledHeaderHeight == TGTableFidelityUIKit)
+	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
 	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
 												  width:tableView.bounds.size.width];
