@@ -8,5 +8,6 @@ TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void);
 TGTestOutcome TGScreenSchemaSeenByTestRows(void);
 TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void);
 TGTestOutcome TGScreenSchemaBotSearchTestStates(void);
+TGTestOutcome TGScreenSchemaStoryMessagePickerTestRows(void);
 
 #endif

@@ -3409,6 +3409,8 @@ int main(void) {
 				TGScreenSchemaLinkJoinsTestHeader},
 			{"screen_schema_bot_search_states",
 				TGScreenSchemaBotSearchTestStates},
+			{"screen_schema_story_message_picker_rows",
+				TGScreenSchemaStoryMessagePickerTestRows},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

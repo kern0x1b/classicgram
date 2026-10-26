@@ -247,6 +247,7 @@ local host_sources = {
     "../src/Views/TGSeenByStatusText.m",
     "../src/Screens/Profile/TGLinkJoinsDataSource.m",
     "../src/Screens/Business/TGBotSearchDataSource.m",
+    "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItem.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.m",
     "../src/Screens/Stars/Items/TGStarsListItem.m",
@@ -583,6 +584,7 @@ local host_includes = {
     "../src/Screens/Media",
     "../src/Screens/Settings",
     "../src/Screens/Business",
+    "../src/Screens/Stories",
     "../src/Screens/Storage",
     "../src/Wire/TD"
 }

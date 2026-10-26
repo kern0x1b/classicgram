@@ -1,53 +1,41 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGStoryMessagePickerViewController.h"
-#import "TGFlattenMessage.h"
-#import "TGDateUtils.h"
-
+#import "TGStoryMessagePickerDataSource.h"
+#import "TGStoryMessagePickerScreen.h"
 #import "TGClient.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Notifications.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGSnackbar.h"
 
 static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
 @interface TGStoryMessagePickerViewController ()
-@property (nonatomic, strong) NSArray *messages;
-@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, strong) TGStoryMessagePickerDataSource *source;
 @property (nonatomic, assign) BOOL checkingPick;
 @end
 
 @implementation TGStoryMessagePickerViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	TGStoryMessagePickerDataSource *source = [[TGStoryMessagePickerDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGStoryMessagePickerScreenBuild(source); } style:TGStoryMessagePickerScreenStyle()];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onPick = ^(int64_t messageId) {
+			[weakSelf pickMessageId:messageId];
+		};
+		source.onCancel = ^{
+			[weakSelf cancelPressed];
+		};
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
+	self.source.chatTitle = [[TGClient shared] titleForChatId:self.chatId] ?: @"";
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = [[TGClient shared] titleForChatId:self.chatId] ?: @"";
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel()
-												  bold:NO
-												target:self
-												action:@selector(cancelPressed)];
-	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancel];
-
 	[self reload];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)cancelPressed {
@@ -55,143 +43,44 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 }
 
 - (void)reload {
-	self.loaded = NO;
-	[self.tableView reloadData];
+	self.source.loaded = NO;
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] historyForChat:self.chatId limit:kTGStoryMessagePickerHistoryLimit
-							completion:^(NSArray *found) {
-								typeof(self) strongSelf = weakSelf;
-								if (strongSelf == nil)
-									return;
-								strongSelf.messages = [found isKindOfClass:NSArray.class]
-										? [found reverseObjectEnumerator].allObjects
-										: @[];
-								strongSelf.loaded = YES;
-								[strongSelf.tableView reloadData];
-							}];
+						   completion:^(NSArray *found) {
+							   typeof(self) strongSelf = weakSelf;
+							   if (strongSelf == nil)
+								   return;
+							   strongSelf.source.messages = [found isKindOfClass:NSArray.class]
+									   ? [found reverseObjectEnumerator].allObjects
+									   : @[];
+							   strongSelf.source.loaded = YES;
+							   [strongSelf refreshScreen];
+						   }];
 }
 
-- (NSDictionary *)messageAtRow:(NSInteger)row {
-	if (row < 0 || row >= (NSInteger)self.messages.count)
-		return nil;
-	return self.messages[row];
-}
-
-- (NSString *)previewForMessage:(NSDictionary *)m {
-	NSString *text = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
-	if (text.length)
-		return text;
-	NSString *caption = [m[@"captionText"] isKindOfClass:NSString.class] ? m[@"captionText"] : @"";
-	if (caption.length)
-		return caption;
-
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
-	if ([kind isEqualToString:@"messagePhoto"])
-		return TGStr_Message_Photo();
-	if ([kind isEqualToString:@"messageVideo"])
-		return TGStr_Message_Video();
-	if ([kind isEqualToString:@"messageAnimation"])
-		return TGStr_Message_Animation();
-	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGStr_Message_VideoMessage();
-	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGStr_Message_Audio();
-	if ([kind isEqualToString:@"messageAudio"])
-		return TGStr_SharedMedia_CategoryOther();
-	if ([kind isEqualToString:@"messageDocument"])
-		return TGStr_Message_File();
-	if ([kind isEqualToString:@"messageLocation"])
-		return TGStr_Map_Location();
-	if ([kind isEqualToString:@"messageContact"])
-		return TGStr_Attachment_Contact();
-	if ([kind isEqualToString:@"messagePoll"])
-		return TGStr_AttachmentMenu_Poll();
-	return TGMessageKindLabel(kind) ?: @"";
-}
-
-- (NSString *)stampForMessage:(NSDictionary *)m {
-	double when = [m[@"date"] isKindOfClass:NSNumber.class] ? [m[@"date"] doubleValue] : 0;
-	if (when <= 0)
-		return @"";
-	return [TGDateUtils stringForFullDateAndTime:(int)when];
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.messages.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (!self.loaded)
-		return TGStr_Story_Areas_LoadingMessages();
-	if (!self.messages.count)
-		return TGStr_Story_Areas_NoMessage();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGStoryMessagePickerCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									   reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-
-	NSDictionary *m = [self messageAtRow:indexPath.row];
-	cell.textLabel.text = [self previewForMessage:m];
-	cell.textLabel.numberOfLines = 2;
-	cell.detailTextLabel.text = [self stampForMessage:m];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-	return cell;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return 56;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+- (void)pickMessageId:(int64_t)messageId {
 	if (self.checkingPick)
 		return;
-	NSDictionary *m = [self messageAtRow:indexPath.row];
-	if (![m[@"id"] isKindOfClass:NSNumber.class]) {
-		[tableView deselectRowAtIndexPath:indexPath animated:YES];
-		return;
-	}
-	int64_t messageId = [m[@"id"] longLongValue];
-	int64_t chatId = self.chatId;
-
 	self.checkingPick = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] messageCanBeSharedInStory:messageId inChat:chatId
-									   completion:^(BOOL canShare) {
-										   typeof(self) strongSelf = weakSelf;
-										   if (strongSelf == nil)
-											   return;
-										   strongSelf.checkingPick = NO;
-										   [tableView deselectRowAtIndexPath:indexPath animated:YES];
-										   if (!canShare) {
-											   [TGSnackbar showInView:strongSelf.view
-																  text:TGStr_Story_Areas_MessageNotShareable()
-															   seconds:3
-															  onCommit:nil];
-											   return;
-										   }
-										   void (^picked)(int64_t) = strongSelf.onPicked;
-										   if (picked)
-											   picked(messageId);
-									   }];
+	[[TGClient shared] messageCanBeSharedInStory:messageId inChat:self.chatId
+									  completion:^(BOOL canShare) {
+										  typeof(self) strongSelf = weakSelf;
+										  if (strongSelf == nil)
+											  return;
+										  strongSelf.checkingPick = NO;
+										  if (!canShare) {
+											  [TGSnackbar showInView:strongSelf.view
+																 text:TGStr_Story_Areas_MessageNotShareable()
+															  seconds:3
+															 onCommit:nil];
+											  return;
+										  }
+										  void (^picked)(int64_t) = strongSelf.onPicked;
+										  if (picked)
+											  picked(messageId);
+									  }];
 }
 
 @end
