@@ -35,6 +35,12 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& (first.textChanged != nil) == (second.textChanged != nil)
 		&& first.numericText == second.numericText
 		&& first.secureText == second.secureText
+	&& first.emailText == second.emailText
+	&& first.textLimit == second.textLimit
+	&& first.returnsToNext == second.returnsToNext
+	&& first.fillsRow == second.fillsRow
+	&& first.focusesOnShow == second.focusesOnShow
+	&& (first.submitAction != nil) == (second.submitAction != nil)
 		&& TGTableScreenTextEqual(first.textValue, second.textValue)
 		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)

@@ -143,6 +143,36 @@
 	return self;
 }
 
+- (instancetype)emailKeyboard {
+	self.emailText = YES;
+	return self;
+}
+
+- (instancetype)limitedToLength:(NSInteger)length {
+	self.textLimit = length;
+	return self;
+}
+
+- (instancetype)returningToNext {
+	self.returnsToNext = YES;
+	return self;
+}
+
+- (instancetype)fillingRow {
+	self.fillsRow = YES;
+	return self;
+}
+
+- (instancetype)focusingOnShow {
+	self.focusesOnShow = YES;
+	return self;
+}
+
+- (instancetype)submittingWith:(dispatch_block_t)submit {
+	self.submitAction = submit;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines

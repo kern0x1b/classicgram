@@ -775,9 +775,9 @@ refuses("a text row without a change selector is refused", "device", with_row({i
 refuses("a text row's change selector ends in a colon", "device", with_row({id = "model", kind = "text",
     title = {key = "Device.Model"}, value = "modelName", changed = "setModelName"}),
     {"row 'model'", "changed must name a setter taking one text, ending in a colon like setSomething:, got 'setModelName'"})
-refuses("a text row keyboard is text or number", "device", with_row({id = "model", kind = "text",
-    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "email"}),
-    {"row 'model'", "keyboard must be text or number, got 'email'"})
+refuses("a text row keyboard is text, number or email", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "phone"}),
+    {"row 'model'", "keyboard must be text, number or email, got 'phone'"})
 refuses("a text row secure flag is true or false", "device", with_row({id = "model", kind = "text",
     title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", secure = "yes"}),
     {"row 'model'", "secure must be true or false"})
@@ -1045,16 +1045,35 @@ refuses("a right bar item replaces the edit button", "device", (function ()
     source.right = {title = {key = "Device.Model"}, action = "forget"}
     return source
 end)(), {"a right bar item replaces the edit button"})
-refuses("a bar item needs a title", "device", (function ()
+refuses("an action needs a title", "device", (function ()
     local source = base()
     source.right = {action = "forget"}
     return source
-end)(), {"needs a title, a localized text"})
-refuses("a bar item needs an action", "device", (function ()
+end)(), {"an action needs a title"})
+refuses("a title needs an action", "device", (function ()
     local source = base()
     source.right = {title = {key = "Device.Model"}}
     return source
-end)(), {"needs an action selector"})
+end)(), {"a bar item with a title needs an action"})
+refuses("a bar item needs a title, an action or a busy getter", "device", (function ()
+    local source = base()
+    source.right = {enabled = "resetAllowed"}
+    return source
+end)(), {"needs a title and an action, or a busy getter"})
+local busy_bar = accepts("a bar item shows a spinner from a getter", "device", (function ()
+    local source = base()
+    source.right = {busy = "resetRunning"}
+    return source
+end)())
+if busy_bar then
+    local implementation = emit.implementation(busy_bar)
+    check(string.find(implementation, "screen.rightBarBusy = [weakSource resetRunning];", 1, true) ~= nil,
+        "a busy bar item is read from its getter when the screen is built")
+    check(string.find(implementation, "screen.rightBarTitle", 1, true) == nil,
+        "a bar item with only a busy getter has no title")
+    check(string.find(emit.header(busy_bar), "- (BOOL)resetRunning;", 1, true) ~= nil,
+        "a busy getter is declared on the data source as a BOOL")
+end
 refuses("a bar item takes its own fields", "device", (function ()
     local source = base()
     source.right = {title = {key = "Device.Model"}, action = "forget", icon = "gear"}

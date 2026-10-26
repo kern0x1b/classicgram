@@ -11,7 +11,8 @@ local KIND_FIELDS = {
     subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
     avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
     image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true},
+    text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, limit = true, returns = true,
+        fill = true, submit = true, focus = true},
 }
 
 local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
@@ -26,7 +27,7 @@ local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
-local BAR_FIELDS = {title = true, action = true, enabled = true}
+local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -44,6 +45,7 @@ local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_succes
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
 local KEYBOARDS = {text = "Text", number = "Number"}
+local TEXT_KEYBOARDS = {text = "Text", number = "Number", email = "Email"}
 local CHOICE_FIELDS = {current = true, options = true, choose = true}
 local NAVIGATION_FIELDS = {url = true, screen = true}
 local OPTION_FIELDS = {title = true, value = true}
@@ -630,7 +632,10 @@ local function validate_row(screen_name, row, english, state)
         raise(context .. ": the row id is used twice in this screen")
     end
     state.ids[row.id] = true
-    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english, state.registry)}
+    local model = {id = row.id, kind = kind}
+    if row.title ~= nil or kind ~= "text" then
+        model.title = localized(context .. " title", row.title, english, state.registry)
+    end
     if row.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -731,10 +736,39 @@ local function validate_row(screen_name, row, english, state)
             "a setter taking one text, ending in a colon like setSomething:"), "text_setter")
         model.placeholder = optional_text(context .. " placeholder", row.placeholder, english, state.registry)
         if row.keyboard ~= nil then
-            if KEYBOARDS[row.keyboard] == nil then
-                raise(context .. ": keyboard must be text or number, got '" .. tostring(row.keyboard) .. "'")
+            if TEXT_KEYBOARDS[row.keyboard] == nil then
+                raise(context .. ": keyboard must be text, number or email, got '" .. tostring(row.keyboard) .. "'")
             end
             model.numeric = row.keyboard == "number"
+            model.email = row.keyboard == "email"
+        end
+        if row.limit ~= nil then
+            if type(row.limit) ~= "number" or row.limit < 1 or row.limit ~= math.floor(row.limit) then
+                raise(context .. ": limit must be a whole number of characters, above zero")
+            end
+            model.limit = row.limit
+        end
+        if row.returns ~= nil then
+            if row.returns ~= "next" and row.returns ~= "done" then
+                raise(context .. ": returns must be next or done, got '" .. tostring(row.returns) .. "'")
+            end
+            model.returns_next = row.returns == "next"
+        end
+        if row.fill ~= nil then
+            if type(row.fill) ~= "boolean" then
+                raise(context .. ": fill must be true or false")
+            end
+            model.fill = row.fill
+        end
+        if row.focus ~= nil then
+            if type(row.focus) ~= "boolean" then
+                raise(context .. ": focus must be true or false")
+            end
+            model.focus = row.focus
+        end
+        if row.submit ~= nil then
+            model.submit = register(state.registry, context, selector(context, "submit", row.submit, ACTION,
+                "an action of the data source with no argument"), "action")
         end
         if row.secure ~= nil then
             if type(row.secure) ~= "boolean" then
@@ -767,17 +801,22 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
-    if value.title == nil then
-        raise(context .. ": a bar item needs a title, a localized text")
+    if value.title == nil and value.action == nil and value.busy == nil then
+        raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
     end
-    if value.action == nil then
-        raise(context .. ": a bar item needs an action selector")
+    if (value.title == nil) ~= (value.action == nil) then
+        raise(context .. ": a bar item with a title needs an action, and an action needs a title")
     end
-    local item = {
-        title = optional_text(context .. " title", value.title, english, registry),
-        action = register(registry, context, selector(context, "action", value.action, ACTION,
-            "an action of the data source with no argument"), "action"),
-    }
+    local item = {}
+    if value.title ~= nil then
+        item.title = optional_text(context .. " title", value.title, english, registry)
+        item.action = register(registry, context, selector(context, "action", value.action, ACTION,
+            "an action of the data source with no argument"), "action")
+    end
+    if value.busy ~= nil then
+        item.busy = register(registry, context, selector(context, "busy", value.busy, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
     if value.enabled ~= nil then
         item.enabled = register(registry, context, selector(context, "enabled", value.enabled, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -1038,7 +1077,7 @@ function screen(name, source, english, presets)
             model.blocks = true
         end
         for _, row in ipairs(section.rows or {}) do
-            if row.action or row.request or row.choice or row.navigation then
+            if row.action or row.request or row.choice or row.navigation or row.submit then
                 model.blocks = true
             end
             if row.request or row.navigation then

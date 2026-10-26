@@ -5,5 +5,7 @@
 
 TGTestOutcome TGScreenSchemaTextTestRow(void);
 TGTestOutcome TGScreenSchemaTextTestChangesWhenTextChanges(void);
+TGTestOutcome TGScreenSchemaTextTestChainingFlags(void);
+TGTestOutcome TGScreenSchemaTextTestChangesWhenChainingChanges(void);
 
 #endif

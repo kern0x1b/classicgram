@@ -64,6 +64,12 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic, assign) BOOL numericText;
 @property (nonatomic, assign) BOOL secureText;
+@property (nonatomic, assign) BOOL emailText;
+@property (nonatomic, assign) NSInteger textLimit;
+@property (nonatomic, assign) BOOL returnsToNext;
+@property (nonatomic, assign) BOOL fillsRow;
+@property (nonatomic, assign) BOOL focusesOnShow;
+@property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
@@ -136,6 +142,18 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)checkedWhen:(BOOL)checked;
 
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
+
+- (instancetype)emailKeyboard;
+
+- (instancetype)limitedToLength:(NSInteger)length;
+
+- (instancetype)returningToNext;
+
+- (instancetype)fillingRow;
+
+- (instancetype)focusingOnShow;
+
+- (instancetype)submittingWith:(dispatch_block_t)submit;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
