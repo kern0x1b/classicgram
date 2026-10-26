@@ -1,12 +1,9 @@
-lastMessageInChat
 paidReactorsFromMessage
 propertiesOfPollOption
-recentlyOpenedChatsWithCompletion
 redeemGiftCode
 removeNotification
 savedMessagesSparsePositionsForTopic
 savedMessagesTopic
-searchChatList
 setAvailableReactionsInChat
 setCustomEmojiStickerSet
 setReactionWatchInterval

@@ -123,14 +123,9 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - search and recents
 
-- (void)searchChatList:(NSString *)query
-			completion:(void (^ _Nullable)(NSArray *local, NSArray *global))completion;
-
 - (void)topChatsWithCompletion:(void (^ _Nullable)(NSArray *chats))completion;
 
 - (void)removeTopChat:(int64_t)chatId;
-
-- (void)recentlyOpenedChatsWithCompletion:(void (^ _Nullable)(NSArray *chats))completion;
 
 - (void)addRecentlyFoundChat:(int64_t)chatId;
 - (void)removeRecentlyFoundChat:(int64_t)chatId;

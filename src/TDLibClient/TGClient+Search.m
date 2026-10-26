@@ -743,25 +743,6 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 		}];
 }
 
-- (void)lastMessageInChat:(int64_t)chatId
-			  noLaterThan:(NSInteger)date
-			   completion:(void (^)(int64_t messageId, NSInteger messageDate))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getChatMessageByDate", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id",
-					  [NSNumber numberWithInteger:date], @"date", nil]
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (![result isKindOfClass:NSDictionary.class] ||
-				![result[@"@type"] isEqualToString:@"message"]) {
-				completion(0, 0);
-				return;
-			}
-			completion([result[@"id"] longLongValue], [result[@"date"] integerValue]);
-		}];
-}
-
 - (void)messageCalendarForChat:(int64_t)chatId
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId

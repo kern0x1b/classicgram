@@ -769,31 +769,6 @@ static NSCache *TGChatTitleCache(void) {
 
 #pragma mark - search and recents
 
-- (void)searchChatList:(NSString *)query completion:(void (^)(NSArray *, NSArray *))completion {
-	if (![query isKindOfClass:NSString.class])
-		query = @"";
-	__block NSArray *local = nil;
-	__block NSArray *global = nil;
-	__block NSInteger done = 0;
-	void (^finish)(void) = ^{
-		done++;
-		if (done == 2 && completion)
-			completion(local ?: @[], global ?: @[]);
-	};
-	[self tgcl_chatRowsFrom:@{@"@type" : @"searchChats",
-		@"query" : query,
-		@"limit" : @(50)}
-				 completion:^(NSArray *chats) {
-					 local = chats;
-					 finish();
-				 }];
-	[self tgcl_chatRowsFrom:@{@"@type" : @"searchPublicChats", @"query" : query}
-				 completion:^(NSArray *chats) {
-					 global = chats;
-					 finish();
-				 }];
-}
-
 - (void)topChatsWithCompletion:(void (^)(NSArray *))completion {
 	[self tgcl_chatRowsFrom:@{@"@type" : @"getTopChats",
 		@"category" : @{@"@type" : @"topChatCategoryUsers"},
@@ -805,11 +780,6 @@ static NSCache *TGChatTitleCache(void) {
 	[self send:@{@"@type" : @"removeTopChat",
 		@"category" : @{@"@type" : @"topChatCategoryUsers"},
 		@"chat_id" : @(chatId)}];
-}
-
-- (void)recentlyOpenedChatsWithCompletion:(void (^)(NSArray *))completion {
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getRecentlyOpenedChats", @"limit" : @(20)}
-				 completion:completion];
 }
 
 - (void)addRecentlyFoundChat:(int64_t)chatId {
