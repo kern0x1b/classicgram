@@ -15,7 +15,7 @@ TGTestOutcome TGScreenSchemaGalleryTestShape(void) {
 
 	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
 	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Done"], "the gallery screen is titled Done");
-	TGTestExpectEqualInteger(&outcome, screen.sections.count, 12, "the gallery lists every component state in twelve sections");
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 13, "the gallery lists every component state in twelve sections and the formats in one more");
 
 	return outcome;
 }

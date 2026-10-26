@@ -2,6 +2,7 @@ local DECLARATIONS = {
     value = "- (NSString *)%s;",
     count = "- (NSInteger)%s;",
     bytes = "- (long long)%s;",
+    timestamp = "- (long long)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -25,6 +26,9 @@ end
 local function argument(arg)
     if arg.format == "count" then
         return "(long)" .. getter(arg.source)
+    end
+    if arg.format == "date" then
+        return "TGTableFormatDate(" .. getter(arg.source) .. ", " .. accessor(arg.missing) .. "())"
     end
     return getter(arg.source)
 end
@@ -94,8 +98,10 @@ local function request_block(row)
     if request.prompt ~= nil then
         local prompt = request.prompt
         return "^{ [weakScreen promptWithTitle:" .. (prompt.title and sentence(prompt.title) or "nil")
-            .. " message:" .. sentence(prompt.message)
+            .. " message:" .. text(prompt.message)
             .. " placeholder:" .. (prompt.placeholder and sentence(prompt.placeholder) or "nil")
+            .. " keyboard:TGTableKeyboard" .. prompt.keyboard
+            .. " initial:" .. (prompt.initial and getter(prompt.initial) or "nil")
             .. " button:" .. sentence(prompt.button)
             .. " perform:^(NSString *value) { [weakSource " .. request.selector .. "value completion:^(BOOL success) { "
             .. outcome .. "; }]; }]; }"
@@ -136,6 +142,9 @@ end
 local function value_expression(row)
     if row.format == "bytes" then
         return "TGMediaFormatBytes(" .. getter(row.value) .. ")"
+    end
+    if row.format == "date" then
+        return "TGTableFormatDate(" .. getter(row.value) .. ", " .. accessor(row.missing) .. "())"
     end
     if row.format == "on_off" then
         return "(" .. getter(row.value) .. " ? TGStr_Common_On() : TGStr_Common_Off())"
@@ -201,6 +210,7 @@ function implementation(model)
         '#import "' .. model.class .. '.h"',
         '#import "TGByteFormat.h"',
         '#import "TGStrings.h"',
+        '#import "TGTableFormat.h"',
         '#import "TGTableOption.h"',
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',

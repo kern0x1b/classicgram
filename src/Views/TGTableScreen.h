@@ -46,13 +46,18 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 	TGTableRequestPolicyAlert = 1 << 2
 };
 
+typedef NS_ENUM(NSInteger, TGTableKeyboard) {
+	TGTableKeyboardText,
+	TGTableKeyboardNumber
+};
+
 @class TGTableScreen;
 
 @protocol TGTableScreenOwner <NSObject>
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText;
 - (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
-- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)screen:(TGTableScreen *)screen openURL:(NSString *)url;
 - (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller;
 
@@ -73,7 +78,7 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 - (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
 	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
-- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)openURL:(NSString *)url;
 - (void)pushController:(UIViewController *)controller;
 

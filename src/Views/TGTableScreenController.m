@@ -84,7 +84,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	[alert show];
 }
 
-- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform {
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {
 	__weak TGAlertView *weakAlert = nil;
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
 		if (okButtonPressed)
@@ -92,7 +92,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	}];
 	weakAlert = alert;
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].placeholder = placeholder;
+	UITextField *field = [alert textFieldAtIndex:0];
+	field.placeholder = placeholder;
+	field.keyboardType = keyboard == TGTableKeyboardNumber ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
+	field.text = initial;
 	[alert show];
 }
 

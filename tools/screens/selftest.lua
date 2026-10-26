@@ -360,8 +360,8 @@ refuses("a text argument on a number format is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "text", source = "userName"}}}),
     {"argument 1 of key 'Device.Minimum': is text and needs %@, the text has %ld"})
 refuses("an unknown argument format is refused", "device",
-    with_footer({key = "Device.Minimum", args = {{format = "date", source = "when"}}}),
-    {"format must be count or text, got 'date'"})
+    with_footer({key = "Device.Minimum", args = {{format = "relative", source = "when"}}}),
+    {"format must be count, text or date, got 'relative'"})
 refuses("an argument with an unknown field is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", scale = 2}}}),
     {"unknown field 'scale'"})
@@ -443,7 +443,7 @@ if prompted then
     check(string.find(emit.header(prompted), "- (void)setNotifying:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
         "a text request is declared as a text setter with a completion")
     check(string.find(emit.implementation(prompted),
-        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
+        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() keyboard:TGTableKeyboardText initial:nil button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
         1, true) ~= nil, "a prompt asks for text and sends the entered value to the setter only when the button is pressed")
 end
 refuses("a prompt on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
@@ -471,8 +471,49 @@ if toggled then
     check(string.find(emit.implementation(toggled), "detail:([source enabled] ? TGStr_Common_On() : TGStr_Common_Off())", 1, true) ~= nil,
         "an on or off value shows the localized on or off text")
 end
-refuses("a value format other than bytes or on_off is refused", "device", with_row({id = "state", kind = "value",
-    title = {key = "Device.Model"}, value = {source = "enabled", format = "date"}}), {"format must be bytes or on_off, got 'date'"})
+refuses("a value format other than bytes, on_off or date is refused", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "relative"}}), {"format must be bytes, on_off or date, got 'relative'"})
+local dated = accepts("a value row formatted as a date is accepted", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "date", missing = {key = "Device.Copied"}}}))
+if dated then
+    check(string.find(emit.header(dated), "- (long long)joined;", 1, true) ~= nil, "a date value is declared as a timestamp getter")
+    check(string.find(emit.implementation(dated), "detail:TGTableFormatDate([source joined], TGStr_Device_Copied())", 1, true) ~= nil,
+        "a date value is formatted by the date formatter with its missing text")
+end
+refuses("a date value without a missing text is refused", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "date"}}),
+    {"a date needs the text to show when the date is missing"})
+refuses("a missing text on a value that is not a date is refused", "device", with_row({id = "size", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "size", format = "bytes", missing = {key = "Device.Copied"}}}),
+    {"only a date takes a missing text"})
+local dated_footer = accepts("a date argument in a footer is accepted", "device", with_footer({key = "Device.Name",
+    args = {{format = "date", source = "deletionDate", missing = {key = "Device.Copied"}}}}))
+if dated_footer then
+    check(string.find(emit.header(dated_footer), "- (long long)deletionDate;", 1, true) ~= nil, "a date argument is declared as a timestamp getter")
+    check(string.find(emit.implementation(dated_footer),
+        "TGStr_Device_Name(TGTableFormatDate([source deletionDate], TGStr_Device_Copied()))", 1, true) ~= nil,
+        "a date argument is formatted by the date formatter with its missing text")
+end
+refuses("a date argument without a missing text is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "date", source = "deletionDate"}}}),
+    {"a date needs the text to show when the date is missing"})
+refuses("a missing text on a count argument is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", missing = {key = "Device.Copied"}}}}),
+    {"only a date takes a missing text"})
+local prompt_formats = accepts("a prompt with a number pad, an initial text and a dynamic message is accepted", "device", with_row({id = "price",
+    kind = "disclosure", title = {key = "Device.Tier"}, value = "priceText", action = {request = "setPrice:", on_success = {}, on_failure = {},
+    prompt = {message = {source = "priceFooter"}, button = {key = "Device.Model"}, keyboard = "number", initial = "priceText"}}}))
+if prompt_formats then
+    check(string.find(emit.header(prompt_formats), "- (void)setPrice:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a number prompt is declared as a text setter with a completion")
+    check(string.find(emit.implementation(prompt_formats),
+        "promptWithTitle:nil message:[source priceFooter] placeholder:nil keyboard:TGTableKeyboardNumber initial:[source priceText] button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setPrice:value completion:^(BOOL success)",
+        1, true) ~= nil, "a number prompt shows the dynamic message, the initial text and the number pad")
+end
+refuses("a prompt keyboard other than text or number is refused", "device", with_row({id = "price", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "setPrice:", on_success = {}, on_failure = {},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}, keyboard = "email"}}}),
+    {"keyboard must be text or number, got 'email'"})
 local function with_choice(choice)
     return with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"}, choice = choice})
 end

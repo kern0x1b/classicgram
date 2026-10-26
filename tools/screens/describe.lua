@@ -17,13 +17,14 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
     untitled_header = true, untitled_footer = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
 local TEXT_FIELDS = {key = true, args = true}
-local ARG_FIELDS = {format = true, source = true}
-local ARG_HINTS = {count = "%ld", text = "%@"}
-local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
-local ARG_SIGNATURES = {count = "count", text = "value"}
+local ARG_FIELDS = {format = true, source = true, missing = true}
+local ARG_HINTS = {count = "%ld", text = "%@", date = "%@"}
+local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$", date = "^%%@$"}
+local ARG_SIGNATURES = {count = "count", text = "value", date = "timestamp"}
 local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, alert = true}
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
-local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
+local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
+local KEYBOARDS = {text = "Text", number = "Number"}
 local CHOICE_FIELDS = {current = true, options = true, choose = true}
 local NAVIGATION_FIELDS = {url = true, screen = true}
 local OPTION_FIELDS = {title = true, value = true}
@@ -55,6 +56,7 @@ local SIGNATURE_NAMES = {
     request_setter = "a setter with a completion",
     request_text = "a text setter with a completion",
     bytes = "a byte count getter",
+    timestamp = "a timestamp getter, seconds since 1970",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -175,7 +177,9 @@ local function specifiers(text)
     return found
 end
 
-local function sentence_arguments(context, key, text, args, registry)
+local localized
+
+local function sentence_arguments(context, key, text, args, registry, english)
     local given = args or {}
     if type(given) ~= "table" then
         raise(context .. ": args must be a list of {format = ..., source = ...}")
@@ -193,19 +197,28 @@ local function sentence_arguments(context, key, text, args, registry)
         end
         check_fields(argument, arg, ARG_FIELDS)
         if ARG_PATTERNS[arg.format] == nil then
-            raise(argument .. ": format must be count or text, got '" .. tostring(arg.format) .. "'")
+            raise(argument .. ": format must be count, text or date, got '" .. tostring(arg.format) .. "'")
         end
         if not specs[index]:match(ARG_PATTERNS[arg.format]) then
             raise(string.format("%s: is %s and needs %s, the text has %s",
                 argument, arg.format, ARG_HINTS[arg.format], specs[index]))
         end
         local source = selector(argument, "source", arg.source, GETTER, "a getter of the data source")
-        table.insert(result, {format = arg.format, source = register(registry, argument, source, ARG_SIGNATURES[arg.format])})
+        local item = {format = arg.format, source = register(registry, argument, source, ARG_SIGNATURES[arg.format])}
+        if arg.format == "date" then
+            if arg.missing == nil then
+                raise(argument .. ": a date needs the text to show when the date is missing, missing = {key = ...}")
+            end
+            item.missing = localized(argument .. " missing", arg.missing, english, registry)
+        elseif arg.missing ~= nil then
+            raise(argument .. ": only a date takes a missing text")
+        end
+        table.insert(result, item)
     end
     return result
 end
 
-local function localized(context, value, english, registry)
+function localized(context, value, english, registry)
     if type(value) ~= "table" then
         raise(context .. ": a localized text must be a table with a key, {key = \"Section.Name\"}")
     end
@@ -218,7 +231,7 @@ local function localized(context, value, english, registry)
         raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
     end
     local result = {key = value.key, english = text}
-    local args = sentence_arguments(context, value.key, text, value.args, registry)
+    local args = sentence_arguments(context, value.key, text, value.args, registry, english)
     if #args > 0 then
         result.args = args
     end
@@ -333,7 +346,7 @@ local function request_action(context, value, state, english, switch)
             raise(context .. " prompt: needs a message and a button, both localized texts")
         end
         prompt = {
-            message = localized(context .. " prompt message", value.prompt.message, english, state.registry),
+            message = optional_text(context .. " prompt message", value.prompt.message, english, state.registry),
             button = localized(context .. " prompt button", value.prompt.button, english, state.registry),
         }
         if value.prompt.title ~= nil then
@@ -341,6 +354,14 @@ local function request_action(context, value, state, english, switch)
         end
         if value.prompt.placeholder ~= nil then
             prompt.placeholder = localized(context .. " prompt placeholder", value.prompt.placeholder, english, state.registry)
+        end
+        prompt.keyboard = KEYBOARDS[value.prompt.keyboard or "text"]
+        if prompt.keyboard == nil then
+            raise(context .. " prompt: keyboard must be text or number, got '" .. tostring(value.prompt.keyboard) .. "'")
+        end
+        if value.prompt.initial ~= nil then
+            prompt.initial = register(state.registry, context, selector(context .. " prompt", "initial", value.prompt.initial, GETTER,
+                "a text getter of the data source"), "value")
         end
     end
     local name
@@ -431,24 +452,33 @@ local function has_link_row(sections)
     return false
 end
 
-local FORMAT_FIELDS = {source = true, format = true}
-local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool"}
+local FORMAT_FIELDS = {source = true, format = true, missing = true}
+local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool", date = "timestamp"}
 
-local function value_source(context, value)
+local function value_source(context, value, english, registry)
     if type(value) == "string" then
-        return value, nil
+        return value, nil, nil
     end
     if type(value) ~= "table" then
-        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\" or \"on_off\"}")
+        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\", \"on_off\" or \"date\"}")
     end
     check_fields(context .. " value", value, FORMAT_FIELDS)
     if value.source == nil or value.format == nil then
         raise(context .. " value: needs a source getter and a format")
     end
     if FORMAT_SIGNATURES[value.format] == nil then
-        raise(context .. " value: format must be bytes or on_off, got '" .. tostring(value.format) .. "'")
+        raise(context .. " value: format must be bytes, on_off or date, got '" .. tostring(value.format) .. "'")
     end
-    return value.source, value.format
+    if value.format == "date" then
+        if value.missing == nil then
+            raise(context .. " value: a date needs the text to show when the date is missing, missing = {key = ...}")
+        end
+        return value.source, value.format, localized(context .. " value missing", value.missing, english, registry)
+    end
+    if value.missing ~= nil then
+        raise(context .. " value: only a date takes a missing text")
+    end
+    return value.source, value.format, nil
 end
 
 local function choice_of(context, value, english, registry)
@@ -551,8 +581,9 @@ local function validate_row(screen_name, row, english, state)
         if row.value == nil then
             raise(context .. ": a value row needs a value selector")
         end
-        local source, format = value_source(context, row.value)
+        local source, format, missing = value_source(context, row.value, english, state.registry)
         model.format = format
+        model.missing = missing
         model.value = register(state.registry, context, selector(context, "value", source, GETTER,
             "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         if row.copy ~= nil then
@@ -567,8 +598,9 @@ local function validate_row(screen_name, row, english, state)
         end
     elseif kind == "disclosure" then
         if row.value ~= nil then
-            local source, format = value_source(context, row.value)
+            local source, format, missing = value_source(context, row.value, english, state.registry)
             model.format = format
+            model.missing = missing
             model.value = register(state.registry, context, selector(context, "value", source, GETTER,
                 "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         end
