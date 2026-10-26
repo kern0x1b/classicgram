@@ -1,8 +1,6 @@
-#import "TGScheduledFooterText.h"
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGScheduledMessagesViewController.h"
-#import "TGDateUtils.h"
+#import "TGScheduledMessagesDataSource.h"
+#import "TGScheduledMessagesScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -11,35 +9,58 @@
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
+#import "TGTableScreenLayout.h"
 
 static const NSInteger kItemSheetTag = 71;
 
 @interface TGScheduledMessagesViewController () <UIActionSheetDelegate>
-@property (nonatomic, strong) NSArray *messages;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, strong) TGScheduledMessagesDataSource *source;
 @property (nonatomic, assign) int64_t chosenMessageId;
 @property (nonatomic, strong) id messageObserverToken;
 @end
 
 @implementation TGScheduledMessagesViewController
 
-- (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
-		_chosenMessageId = 0;
+- (instancetype)init {
+	TGScheduledMessagesDataSource *source = [[TGScheduledMessagesDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGScheduledMessagesScreenBuild(source); }];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onSelect = ^(NSDictionary *message) {
+			[weakSelf presentActionsForMessage:message];
+		};
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
+	[self syncSource];
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = self.remindersStyle ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	self.title = [self screenTitle];
 	[self installMessageObserver];
 	[self reload];
+}
+
+- (NSString *)screenTitle {
+	return self.remindersStyle ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages();
+}
+
+- (void)syncSource {
+	self.source.remindersStyle = self.remindersStyle;
+	self.source.previewOfMessage = self.previewOfMessage;
+}
+
+- (void)refreshList {
+	[self syncSource];
+	[self refreshScreen];
+}
+
+- (void)refreshScreen {
+	[super refreshScreen];
+	self.title = [self screenTitle];
 }
 
 - (void)installMessageObserver {
@@ -71,44 +92,39 @@ static const NSInteger kItemSheetTag = 71;
 
 - (void)upsertScheduledMessage:(NSDictionary *)message replacingId:(int64_t)replacingId {
 	int64_t newId = [message[@"id"] isKindOfClass:[NSNumber class]] ? [message[@"id"] longLongValue] : 0;
+	NSArray *messages = self.source.messages;
 	NSInteger row = -1;
-	for (NSInteger i = 0; i < (NSInteger)self.messages.count; i++) {
-		int64_t candidateId = [self.messages[i][@"id"] longLongValue];
+	for (NSInteger i = 0; i < (NSInteger)messages.count; i++) {
+		int64_t candidateId = [messages[i][@"id"] longLongValue];
 		if (candidateId == replacingId || (newId && candidateId == newId)) {
 			row = i;
 			break;
 		}
 	}
-	NSMutableArray *updated = [self.messages mutableCopy] ?: [NSMutableArray array];
-	if (row >= 0) {
+	NSMutableArray *updated = [messages mutableCopy] ?: [NSMutableArray array];
+	if (row >= 0)
 		updated[row] = message;
-		self.messages = updated;
-		[self.tableView reloadRowsAtIndexPaths:@[ [NSIndexPath indexPathForRow:row inSection:0] ]
-							   withRowAnimation:UITableViewRowAnimationNone];
-		return;
-	}
-	[updated addObject:message];
-	self.messages = updated;
-	[self.tableView reloadData];
+	else
+		[updated addObject:message];
+	self.source.messages = updated;
+	[self refreshList];
 }
 
 - (void)removeMessageWithId:(int64_t)messageId {
+	NSArray *messages = self.source.messages;
 	NSInteger row = -1;
-	for (NSInteger i = 0; i < (NSInteger)self.messages.count; i++) {
-		if ([self.messages[i][@"id"] longLongValue] == messageId) {
+	for (NSInteger i = 0; i < (NSInteger)messages.count; i++) {
+		if ([messages[i][@"id"] longLongValue] == messageId) {
 			row = i;
 			break;
 		}
 	}
 	if (row < 0)
 		return;
-	NSMutableArray *remaining = [self.messages mutableCopy];
+	NSMutableArray *remaining = [messages mutableCopy];
 	[remaining removeObjectAtIndex:row];
-	self.messages = remaining;
-	[self.tableView deleteRowsAtIndexPaths:@[ [NSIndexPath indexPathForRow:row inSection:0] ]
-						   withRowAnimation:UITableViewRowAnimationAutomatic];
-	if (!self.messages.count)
-		[self.tableView reloadData];
+	self.source.messages = remaining;
+	[self refreshList];
 }
 
 - (void)dealloc {
@@ -129,23 +145,17 @@ static const NSInteger kItemSheetTag = 71;
 										__strong typeof(weakSelf) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										strongSelf.messages = [found isKindOfClass:[NSArray class]] ? found : @[];
-										strongSelf.loadFailed = failed;
-										strongSelf.loaded = YES;
-										[strongSelf.tableView reloadData];
+										strongSelf.source.messages = [found isKindOfClass:[NSArray class]] ? found : @[];
+										strongSelf.source.loadFailed = failed;
+										strongSelf.source.loaded = YES;
+										[strongSelf refreshList];
 									}];
-}
-
-- (NSDictionary *)messageAtRow:(NSInteger)row {
-	if (row < 0 || row >= (NSInteger)self.messages.count)
-		return nil;
-	return self.messages[row];
 }
 
 - (NSDictionary *)messageWithId:(int64_t)messageId {
 	if (!messageId)
 		return nil;
-	for (NSDictionary *m in self.messages) {
+	for (NSDictionary *m in self.source.messages) {
 		if ([m[@"id"] isKindOfClass:[NSNumber class]] && [m[@"id"] longLongValue] == messageId)
 			return m;
 	}
@@ -162,77 +172,7 @@ static const NSInteger kItemSheetTag = 71;
 		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:kind];
 }
 
-- (NSString *)stampForMessage:(NSDictionary *)m {
-	double when = [m[@"sendDate"] isKindOfClass:[NSNumber class]]
-		? [m[@"sendDate"] doubleValue]
-		: 0;
-	if (when <= 0)
-		return TGStr_ScheduledMessages_ScheduledOnline();
-	return [TGDateUtils stringForFullDateAndTime:(int)when];
-}
-
-- (NSString *)previewForMessage:(NSDictionary *)m {
-	if (self.previewOfMessage) {
-		NSString *made = self.previewOfMessage(m);
-		if (made.length)
-			return made;
-	}
-	NSString *text = [m[@"text"] isKindOfClass:[NSString class]] ? m[@"text"] : nil;
-	if (text.length)
-		return text;
-	return [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : TGStr_Call_Message();
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.messages.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForFooterInSection:(NSInteger)section {
-	return TGScheduledFooterText(self.loaded, self.loadFailed, self.messages.count, self.remindersStyle);
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGScheduledCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-
-	NSDictionary *m = [self messageAtRow:indexPath.row];
-	cell.textLabel.text = [self stampForMessage:m];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = [self previewForMessage:m];
-	cell.detailTextLabel.numberOfLines = 2;
-	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	return cell;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView
-	heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return 56;
-}
-
-- (void)tableView:(UITableView *)tableView
-	didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSDictionary *m = [self messageAtRow:indexPath.row];
-	if (!m)
-		return;
+- (void)presentActionsForMessage:(NSDictionary *)m {
 	self.chosenMessageId = [m[@"id"] isKindOfClass:[NSNumber class]] ? [m[@"id"] longLongValue] : 0;
 
 	BOOL canEdit = self.onEdit != nil && [self messageSupportsTextEdit:m];
@@ -245,7 +185,7 @@ static const NSInteger kItemSheetTag = 71;
 
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:[self stampForMessage:m]
+				sheetWithTitle:[self.source stampForMessage:m]
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:(NSInteger)titles.count - 1
@@ -253,8 +193,8 @@ static const NSInteger kItemSheetTag = 71;
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kItemSheetTag;
-	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-	[sheet tg_showFromRect:cell.frame inView:tableView];
+	NSIndexPath *path = TGTableScreenIndexPathForIdentifier(self.screen, [TGScheduledMessagesDataSource identifierForMessage:m]);
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:path] inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
