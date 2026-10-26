@@ -454,7 +454,6 @@ local host_tests = {
     "disk_cache/tg_disk_cache_tests.m",
     "database_encryption_key/tg_database_encryption_key_tests.m",
     "support/tg_client_test_double.m",
-    "support/host_localization_stub.m",
     "account_manager/tg_account_manager_tests.m",
     "reachability/tg_reachability_tests.m",
     "auto_download/tg_auto_download_tests.m",
