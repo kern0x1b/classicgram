@@ -125,24 +125,14 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 
 - (void)personalChatForUser:(int64_t)userId completion:(void (^ _Nullable)(int64_t chatId))completion;
 
-- (void)setMainProfileTab:(NSString *)tab completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)mainProfileTabForUser:(int64_t)userId completion:(void (^ _Nullable)(NSString *tab))completion;
-
 - (void)giftEligibilityForUser:(int64_t)userId
 					 completion:(void (^ _Nullable)(BOOL acceptsGifts, BOOL acceptsPremiumGift))completion;
 
 #pragma mark - support
 
-- (void)supportContactWithCompletion:(void (^ _Nullable)(NSDictionary *support))completion;
-
 - (void)isUserBlocked:(int64_t)userId completion:(void (^ _Nullable)(BOOL blocked))completion;
 
 - (void)contactsWithCompletion:(void (^ _Nullable)(NSArray *users))completion;
-- (void)addContactWithPhone:(NSString *)phone
-				  firstName:(NSString *)firstName
-				   lastName:(NSString *)lastName
-				 completion:(void (^ _Nullable)(BOOL ok))completion;
 - (void)privateChatWithUser:(int64_t)userId completion:(void (^ _Nullable)(int64_t chatId))completion;
 - (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^ _Nullable)(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString *blockReason))completion;

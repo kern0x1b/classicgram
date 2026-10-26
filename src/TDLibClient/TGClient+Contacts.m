@@ -745,31 +745,6 @@ static NSNumber *TGFileId(NSDictionary *file) {
 	}];
 }
 
-- (void)setMainProfileTab:(NSString *)tab completion:(void (^)(BOOL))completion {
-	NSArray *known = @[ @"posts", @"gifts", @"media", @"files",
-		@"links", @"music", @"voice", @"gifs" ];
-	NSString *name = [TGString(tab) lowercaseString];
-	if (![known containsObject:name]) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	NSString *type = [NSString stringWithFormat:@"profileTab%@",
-		TGStringWithFirstCharacterUppercased(name)];
-	[self tg_ok:@{
-		@"@type" : @"setMainProfileTab",
-		@"main_profile_tab" : @{@"@type" : type},
-	}
-		completion:completion];
-}
-
-- (void)mainProfileTabForUser:(int64_t)userId completion:(void (^)(NSString *))completion {
-	[self tg_userFull:userId completion:^(NSDictionary *full) {
-		if (completion)
-			completion(TGProfileTabName(full[@"main_profile_tab"]));
-	}];
-}
-
 - (void)giftEligibilityForUser:(int64_t)userId
 					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift))completion {
 	[self tg_userFull:userId completion:^(NSDictionary *full) {
@@ -790,35 +765,6 @@ static NSNumber *TGFileId(NSDictionary *file) {
 }
 
 #pragma mark - support
-
-- (void)supportContactWithCompletion:(void (^)(NSDictionary *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getSupportUser"} completion:^(NSDictionary *u) {
-		if (![u[@"@type"] isEqualToString:@"user"]) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		int64_t userId = [u[@"id"] longLongValue];
-		[weakSelf request:@{@"@type" : @"getSupportName"}
-			   completion:^(NSDictionary *text) {
-				   NSString *name = TGResultIsError(text) ? @"" : TGString(text[@"text"]);
-				   [weakSelf request:@{
-					   @"@type" : @"createPrivateChat",
-					   @"user_id" : @(userId),
-					   @"force" : @YES,
-				   } completion:^(NSDictionary *chat) {
-					   if (!completion)
-						   return;
-					   completion(@{
-						   @"userId" : @(userId),
-						   @"chatId" : @([chat[@"id"] longLongValue]),
-						   @"name" : name,
-					   });
-				   }];
-			   }];
-	}];
-}
 
 - (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL))completion {
 	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
@@ -928,25 +874,6 @@ static NSNumber *TGFileId(NSDictionary *file) {
 						[innerSelf deliverContacts:users];
 				}];
 		}
-	}];
-}
-
-- (void)addContactWithPhone:(NSString *)phone
-				  firstName:(NSString *)firstName
-				   lastName:(NSString *)lastName
-				 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"importContacts",
-		@"contacts" : @[ @{
-			@"@type" : @"importedContact",
-			@"phone_number" : phone ?: @"",
-			@"first_name" : firstName ?: @"",
-			@"last_name" : lastName ?: @"",
-		} ],
-	} completion:^(NSDictionary *result) {
-		BOOL ok = [result[@"@type"] isEqualToString:@"importedContacts"];
-		if (completion)
-			completion(ok);
 	}];
 }
 
