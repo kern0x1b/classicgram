@@ -3956,3 +3956,5 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
 "Chat.SimilarBotsLoading" = "Loading…";
+"AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
+"AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";

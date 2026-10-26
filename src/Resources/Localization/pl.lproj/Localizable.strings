@@ -3956,3 +3956,5 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
 "Chat.SimilarBotsLoading" = "Loading…";
+"AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
+"AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";

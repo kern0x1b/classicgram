@@ -3956,3 +3956,5 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
 "Chat.SimilarBotsLoading" = "Loading…";
+"AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
+"AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";

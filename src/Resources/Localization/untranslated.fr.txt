@@ -71,6 +71,8 @@ AuthSessions.CurrentSession
 AuthSessions.LinkDesktopDevice
 AuthSessions.LogOut
 AuthSessions.LogOutApplications
+AuthSessions.LogOutApplicationsConfirmText
+AuthSessions.LogOutApplicationsConfirmTitle
 AuthSessions.LoggedInWithTelegram
 AuthSessions.MessageApp
 AuthSessions.NotConfirmedBadge

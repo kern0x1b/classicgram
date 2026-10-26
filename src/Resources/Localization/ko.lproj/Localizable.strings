@@ -3954,3 +3954,5 @@
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
 "Chat.SimilarBotsLoading" = "Loading…";
+"AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
+"AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";
