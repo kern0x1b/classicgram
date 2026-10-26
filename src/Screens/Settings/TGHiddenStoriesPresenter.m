@@ -13,10 +13,6 @@
 	_items = items;
 }
 
-- (NSInteger)numberOfItems {
-	return (NSInteger)_items.count;
-}
-
 - (TGHiddenStoriesItem *)itemAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)_items.count)
 		return nil;

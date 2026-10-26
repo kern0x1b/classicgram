@@ -4,8 +4,6 @@
 
 @interface TGProfileDetailPresenter : NSObject
 
-@property (nonatomic, readonly) NSInteger numberOfItems;
-
 - (TGProfileDetailItem *)itemAtRow:(NSInteger)row;
 
 - (void)updateDetails:(NSArray *)details isSongPlaying:(BOOL)isSongPlaying;

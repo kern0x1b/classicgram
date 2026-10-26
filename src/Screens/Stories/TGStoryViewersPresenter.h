@@ -4,8 +4,6 @@
 
 @interface TGStoryViewersPresenter : NSObject
 
-@property (nonatomic, readonly) NSInteger numberOfItems;
-
 - (TGStoryViewersItem *)itemAtRow:(NSInteger)row;
 - (void)updateWithRows:(NSArray *)rows;
 
