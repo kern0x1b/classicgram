@@ -61,14 +61,15 @@
 		BOOL hasId = [m[@"id"] isKindOfClass:NSNumber.class];
 		int64_t messageId = hasId ? [m[@"id"] longLongValue] : 0;
 		NSString *identifier = [NSString stringWithFormat:@"storyPicker.%lu", (unsigned long)rows.count];
-		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 			title:[self previewForMessage:m]
 			subtitle:[self stampForMessage:m]
 			action:^{
 				TGStoryMessagePickerDataSource *strongSelf = weakSelf;
 				if (hasId && strongSelf.onPick)
 					strongSelf.onPick(messageId);
-			}]];
+			}];
+		[rows addObject:[row wrappingTitleToLines:2]];
 	}
 	return rows;
 }
