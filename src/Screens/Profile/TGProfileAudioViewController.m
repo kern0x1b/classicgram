@@ -1,46 +1,64 @@
-#import "TGGroupedCaption.h"
-#import "TGClient+ChatManagement.h"
-#import "TGIcons.h"
 #import "TGDurationText.h"
 #import "TGProfileAudioViewController.h"
+#import "TGProfileAudioScreen.h"
+#import "TGProfileAudioPickerScreen.h"
+#import "TGClient+ChatManagement.h"
 #import "TGClient+Search.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
-#import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGTableRow.h"
 
 static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	return TGDurationText(seconds);
 }
 
-@interface TGProfileAudioPickerViewController : UITableViewController
+static NSString *TGProfileAudioTitle(NSDictionary *audio) {
+	return [audio[@"title"] isKindOfClass:[NSString class]] && [audio[@"title"] length]
+		? audio[@"title"]
+		: [audio[@"file_name"] isKindOfClass:[NSString class]]
+		? audio[@"file_name"]
+		: @"Audio";
+}
+
+static NSString *TGProfileAudioSubtitle(NSDictionary *audio) {
+	NSString *performer = [audio[@"performer"] isKindOfClass:[NSString class]]
+		? audio[@"performer"]
+		: @"";
+	NSInteger duration = [audio[@"duration"] integerValue];
+	return performer.length
+		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
+		: TGProfileAudioDuration(duration);
+}
+
+@interface TGProfileAudioPickerViewController : TGTableScreenController
 @property (nonatomic, copy) void (^onPicked)(NSDictionary *message);
 @end
 
-@interface TGProfileAudioPickerViewController ()
+@interface TGProfileAudioPickerViewController () <TGProfileAudioPickerScreenSource>
 @property (nonatomic, strong) NSMutableArray *candidates;
 @property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL downloading;
+@property (nonatomic, assign) NSInteger downloadingIndex;
 @end
 
 @implementation TGProfileAudioPickerViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStylePlain];
-	if (self)
+	__block __weak TGProfileAudioPickerViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGProfileAudioPickerScreenBuild(source); } style:TGProfileAudioPickerScreenStyle()];
+	if (self) {
+		source = self;
 		_candidates = [NSMutableArray array];
+		_downloadingIndex = -1;
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGStr_Settings_ProfileMusicChoose();
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.rowHeight = 52;
 	int64_t savedId = [[TGClient shared] savedMessagesChatId];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] sharedMediaInChat:savedId
@@ -59,7 +77,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 									  ? result[@"messages"]
 									  : @[];
 								  [strongSelf.candidates addObjectsFromArray:messages];
-								  [strongSelf.tableView reloadData];
+								  [strongSelf refreshScreen];
 							  }];
 }
 
@@ -71,50 +89,34 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	return [content[@"audio"] isKindOfClass:[NSDictionary class]] ? content[@"audio"] : nil;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.candidates.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+- (NSString *)pickerFooter {
 	if (self.loaded && self.candidates.count == 0)
 		return TGStr_Settings_ProfileMusicNoneSaved();
 	return nil;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"pick"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"pick"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-
-	NSDictionary *audio = [self audioContentAt:indexPath.row];
-	NSString *title = [audio[@"title"] isKindOfClass:[NSString class]] && [audio[@"title"] length]
-		? audio[@"title"]
-		: [audio[@"file_name"] isKindOfClass:[NSString class]]
-		? audio[@"file_name"]
-		: @"Audio";
-	NSString *performer = [audio[@"performer"] isKindOfClass:[NSString class]]
-		? audio[@"performer"]
-		: @"";
-	NSInteger duration = [audio[@"duration"] integerValue];
-
-	cell.textLabel.text = title;
-	cell.detailTextLabel.text = performer.length
-		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
-		: TGProfileAudioDuration(duration);
-	return cell;
+- (NSArray *)audioRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)self.candidates.count; index++) {
+		NSDictionary *audio = [self audioContentAt:index];
+		NSString *identifier = [NSString stringWithFormat:@"audio_%ld", (long)index];
+		NSString *subtitle = (self.downloading && index == self.downloadingIndex)
+			? TGStr_DownloadList_DownloadingHeader()
+			: TGProfileAudioSubtitle(audio);
+		__weak typeof(self) weakSelf = self;
+		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier title:TGProfileAudioTitle(audio) subtitle:subtitle action:^{
+			TGProfileAudioPickerViewController *strongSelf = weakSelf;
+			[strongSelf pickAudioAtIndex:index];
+		}]];
+	}
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)pickAudioAtIndex:(NSInteger)index {
 	if (self.downloading)
 		return;
 
-	NSDictionary *message = self.candidates[(NSUInteger)indexPath.row];
+	NSDictionary *message = self.candidates[(NSUInteger)index];
 	NSDictionary *content = message[@"content"];
 	NSDictionary *audio = content[@"audio"];
 	NSDictionary *file = [audio[@"audio"] isKindOfClass:[NSDictionary class]] ? audio[@"audio"] : nil;
@@ -123,10 +125,8 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 		return;
 
 	self.downloading = YES;
-	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-	NSString *previousDetail = cell.detailTextLabel.text;
-	cell.detailTextLabel.text = TGStr_DownloadList_DownloadingHeader();
-	cell.userInteractionEnabled = NO;
+	self.downloadingIndex = index;
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] downloadFile:fileId completion:^(NSString *path) {
@@ -134,9 +134,9 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 		if (!strongSelf)
 			return;
 		strongSelf.downloading = NO;
+		strongSelf.downloadingIndex = -1;
 		if (!path.length) {
-			cell.detailTextLabel.text = previousDetail;
-			cell.userInteractionEnabled = YES;
+			[strongSelf refreshScreen];
 			return;
 		}
 		if (strongSelf.onPicked)
@@ -146,7 +146,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 
 @end
 
-@interface TGProfileAudioViewController ()
+@interface TGProfileAudioViewController () <TGProfileAudioScreenSource>
 @property (nonatomic, strong) NSMutableArray *audios;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
@@ -157,29 +157,19 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 @implementation TGProfileAudioViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
+	__block __weak TGProfileAudioViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGProfileAudioScreenBuild(source); } style:TGProfileAudioScreenStyle()];
+	if (self) {
+		source = self;
 		_audios = [NSMutableArray array];
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_Attachment_ProfileMusic();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.rowHeight = 52;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Add() bold:NO
-									   target:self
-									   action:@selector(addTapped)];
 	self.navigationItem.leftBarButtonItem = self.editButtonItem;
 	[self reload];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)reload {
@@ -191,7 +181,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 		strongSelf.myUserId = [account[@"id"] longLongValue];
 		if (!strongSelf.myUserId) {
 			strongSelf.loaded = YES;
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			return;
 		}
 		[[TGClient shared] profileAudiosForUser:strongSelf.myUserId offset:0 limit:20
@@ -203,7 +193,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 										 innerSelf.loadFailed = failed;
 										 if (!failed)
 											 innerSelf.audios = [audios mutableCopy] ?: [NSMutableArray array];
-										 [innerSelf.tableView reloadData];
+										 [innerSelf refreshScreen];
 									 }];
 	}];
 }
@@ -260,11 +250,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	}];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.audios.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+- (NSString *)songsFooter {
 	if (self.loadFailed)
 		return TGStr_Settings_ProfileMusicLoadFailed();
 	if (self.loaded && self.audios.count == 0)
@@ -272,55 +258,21 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	return TGStr_Settings_ProfileMusicFooter();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)songRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *song in self.audios) {
+		NSString *identifier = [NSString stringWithFormat:@"song_%ld", (long)index];
+		index++;
+		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier title:TGProfileAudioTitle(song) subtitle:TGProfileAudioSubtitle(song) action:nil]];
+	}
+	return rows;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"song"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"song"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-
-	NSDictionary *song = self.audios[(NSUInteger)indexPath.row];
-	NSString *title = [song[@"title"] isKindOfClass:[NSString class]] && [song[@"title"] length]
-		? song[@"title"]
-		: @"Audio";
-	NSString *performer = [song[@"performer"] isKindOfClass:[NSString class]]
-		? song[@"performer"]
-		: @"";
-	NSInteger duration = [song[@"duration"] integerValue];
-	cell.textLabel.text = title;
-	cell.detailTextLabel.text = performer.length
-		? [NSString stringWithFormat:@"%@ · %@", performer, TGProfileAudioDuration(duration)]
-		: TGProfileAudioDuration(duration);
-	return cell;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	return self.audios.count > 1;
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (editingStyle != UITableViewCellEditingStyleDelete)
-		return;
-	NSDictionary *song = self.audios[(NSUInteger)indexPath.row];
+- (void)removeSongAt:(NSInteger)index {
+	NSDictionary *song = self.audios[(NSUInteger)index];
 	long long fileId = [song[@"fileId"] longLongValue];
-	[self.audios removeObjectAtIndex:(NSUInteger)indexPath.row];
-	[tableView deleteRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationFade];
+	[self.audios removeObjectAtIndex:(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] removeProfileAudioFileId:fileId completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -334,16 +286,14 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	}];
 }
 
-- (void)tableView:(UITableView *)tableView
-	moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-		   toIndexPath:(NSIndexPath *)destinationIndexPath {
-	NSDictionary *song = self.audios[(NSUInteger)sourceIndexPath.row];
-	[self.audios removeObjectAtIndex:(NSUInteger)sourceIndexPath.row];
-	[self.audios insertObject:song atIndex:(NSUInteger)destinationIndexPath.row];
+- (void)moveSongFrom:(NSInteger)from to:(NSInteger)to {
+	NSDictionary *song = self.audios[(NSUInteger)from];
+	[self.audios removeObjectAtIndex:(NSUInteger)from];
+	[self.audios insertObject:song atIndex:(NSUInteger)to];
 
 	long long movedFileId = [song[@"fileId"] longLongValue];
-	long long afterFileId = destinationIndexPath.row > 0
-		? [self.audios[(NSUInteger)destinationIndexPath.row - 1][@"fileId"] longLongValue]
+	long long afterFileId = to > 0
+		? [self.audios[(NSUInteger)to - 1][@"fileId"] longLongValue]
 		: 0;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setProfileAudioFileId:movedFileId

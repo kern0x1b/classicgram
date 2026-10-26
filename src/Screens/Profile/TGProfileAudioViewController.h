@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGProfileAudioViewController : UITableViewController
+@interface TGProfileAudioViewController : TGTableScreenController
 
 - (instancetype)init;
 

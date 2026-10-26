@@ -1,0 +1,17 @@
+function description()
+    return {
+        style = "grouped",
+        fidelity = "media_list",
+        title = {key = "Attachment.ProfileMusic"},
+        right = {title = {key = "Common.Add"}, action = "addTapped"},
+        sections = {
+            {
+                id = "songs",
+                footer = {source = "songsFooter"},
+                dynamic = "songRows",
+                remove = {setter = "removeSongAt:", title = {key = "Common.Delete"}},
+                reorder = "moveSongFrom:to:",
+            },
+        },
+    }
+end
