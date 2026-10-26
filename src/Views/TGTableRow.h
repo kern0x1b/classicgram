@@ -44,6 +44,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) TGTableRowTone tone;
 @property (nonatomic, copy) dispatch_block_t action;
 @property (nonatomic, copy) dispatch_block_t removeAction;
+@property (nonatomic, copy) NSString *removeTitle;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
 @property (nonatomic, copy) NSArray *choiceOptions;
 @property (nonatomic, assign) NSInteger choiceCurrent;

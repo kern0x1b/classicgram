@@ -389,7 +389,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_Common_Delete();
+	NSString *title = [self rowAtIndexPath:indexPath].removeTitle;
+	NSCAssert(title.length, @"a row that can be removed names its swipe button");
+	return title;
 }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle

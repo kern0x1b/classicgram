@@ -239,6 +239,7 @@ local host_sources = {
     "../src/Screens/Groups/Items/TGNewGroupMembersItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
+    "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
     "../src/Screens/Settings/Items/TGHiddenStoriesItem.m",
     "../src/Screens/Settings/Items/TGHiddenStoriesItemBuilder.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItem.m",
@@ -512,6 +513,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_image_tests.m",
     "screen_schema/tg_screen_schema_styled_tests.m",
     "screen_schema/tg_screen_schema_diff_tests.m",
+    "screen_schema/tg_screen_schema_connected_websites_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
 }

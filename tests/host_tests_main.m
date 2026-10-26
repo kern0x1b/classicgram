@@ -159,6 +159,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_image_tests.h"
 #import "screen_schema/tg_screen_schema_styled_tests.h"
 #import "screen_schema/tg_screen_schema_diff_tests.h"
+#import "screen_schema/tg_screen_schema_connected_websites_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -3338,6 +3339,12 @@ int main(void) {
 				TGScreenSchemaDiffTestChangesKeepRows},
 			{"screen_schema_diff_refuses_structure",
 				TGScreenSchemaDiffTestRefusesStructure},
+			{"screen_schema_connected_websites_screen",
+				TGScreenSchemaConnectedWebsitesTestScreen},
+			{"screen_schema_connected_websites_rows",
+				TGScreenSchemaConnectedWebsitesTestRows},
+			{"screen_schema_connected_websites_hooks",
+				TGScreenSchemaConnectedWebsitesTestHooks},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

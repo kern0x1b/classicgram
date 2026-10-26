@@ -116,7 +116,7 @@ local function request_block(row)
     end
     local confirm = request.confirm
     return "^{ [weakScreen confirmWithTitle:" .. (confirm.title and sentence(confirm.title) or "nil")
-        .. " message:" .. sentence(confirm.message) .. " button:" .. sentence(confirm.button)
+        .. " message:" .. (confirm.message and sentence(confirm.message) or "nil") .. " button:" .. sentence(confirm.button)
         .. " perform:^{ " .. call .. "; }]; }"
 end
 

@@ -482,7 +482,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGConnectedWebsitesItemBuilder itemFromSite:@{@"domain" : @"example.org"}],
 		[TGHiddenStoriesItemBuilder itemFromPoster:@{@"name" : @"Ada"}],
 		[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @1} chosen:nil],
 		[TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @1} titleText:@"Ada" selected:nil],

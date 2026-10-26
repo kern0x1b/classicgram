@@ -1,5 +1,4 @@
 #import "UIKit.h"
-#import "TGConnectedWebsitesCellCatalogue.h"
 #import "TGHiddenStoriesCellCatalogue.h"
 #import "TGNewGroupMembersCellCatalogue.h"
 #import "TGOwnedSetsCellCatalogue.h"
@@ -11,18 +10,6 @@
 static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 	return [NSString stringWithFormat:@"%@.%ld", screen, (long)kind];
 }
-
-@implementation TGConnectedWebsitesCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGConnectedWebsitesRowKind)kind {
-	return TGHostCatalogueIdentifier(@"ConnectedWebsites", kind);
-}
-
-+ (Class)cellClassForKind:(TGConnectedWebsitesRowKind)kind {
-	return [NSObject class];
-}
-
-@end
 
 @implementation TGHiddenStoriesCellCatalogue
 

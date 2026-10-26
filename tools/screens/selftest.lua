@@ -443,7 +443,13 @@ refuses("a confirmation on a switch is refused", "device", with_switch_request({
     on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot confirm"})
 refuses("a confirmation without a button is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}}}}),
-    {"needs a message and a button"})
+    {"needs a button, a localized text"})
+local bare_confirm = accepts("a confirmation may omit its message", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {button = {key = "Device.Model"}}}}))
+if bare_confirm then
+    check(string.find(emit.implementation(bare_confirm), "confirmWithTitle:nil message:nil button:TGStr_Device_Model() perform:",
+        1, true) ~= nil, "a confirmation without a message asks with its button alone")
+end
 refuses("an unknown confirmation field is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"},
     button = {key = "Device.Model"}, destructive = true}}}), {"unknown field 'destructive'"})
@@ -996,7 +1002,7 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
-check(#realScreens == 18, "the eighteen migrated screens are found under screens/ in their area folders")
+check(#realScreens == 19, "the nineteen migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

@@ -334,11 +334,11 @@ local function request_action(context, value, state, english, switch)
             raise(context .. " action: a switch cannot confirm, a confirmation is asked before a press")
         end
         check_fields(context .. " confirm", value.confirm, CONFIRM_FIELDS)
-        if value.confirm.message == nil or value.confirm.button == nil then
-            raise(context .. " confirm: needs a message and a button, both localized texts")
+        if value.confirm.button == nil then
+            raise(context .. " confirm: needs a button, a localized text")
         end
         confirm = {
-            message = localized(context .. " confirm message", value.confirm.message, english, state.registry),
+            message = value.confirm.message ~= nil and localized(context .. " confirm message", value.confirm.message, english, state.registry) or nil,
             button = localized(context .. " confirm button", value.confirm.button, english, state.registry),
         }
         if value.confirm.title ~= nil then
