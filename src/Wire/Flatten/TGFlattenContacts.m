@@ -49,13 +49,6 @@ NSDictionary *TGFlatUser(NSDictionary *u) {
 	};
 }
 
-NSString *TGProfileTabName(id tab) {
-	NSString *type = TGFCString(TGFlattenDictOf(TGFCDict(tab))[@"@type"]);
-	if (![type hasPrefix:@"profileTab"] || TGFlattenLength(type) <= 10)
-		return nil;
-	return [[type substringFromIndex:10] lowercaseString];
-}
-
 static NSCalendar *TGFCGregorianCalendar(void) {
 	static NSCalendar *calendar;
 	if (!calendar)

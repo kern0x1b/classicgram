@@ -225,39 +225,3 @@ TGTestOutcome TGFlattenContactsTestFirstUsernameEmptyWhenNoUsernames(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenContactsTestProfileTabNameMapsEachKnownTab(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *cases = @{
-		@"profileTabPosts" : @"posts",
-		@"profileTabGifts" : @"gifts",
-		@"profileTabMedia" : @"media",
-		@"profileTabFiles" : @"files",
-		@"profileTabLinks" : @"links",
-		@"profileTabMusic" : @"music",
-		@"profileTabVoice" : @"voice",
-		@"profileTabGifs" : @"gifs",
-	};
-
-	for (NSString *type in cases) {
-		NSDictionary *tab = @{@"@type" : type};
-		NSString *result = TGProfileTabName(tab);
-		TGTestExpectTrue(&outcome, [result isEqualToString:cases[type]],
-				"each profileTab<Name> TDLib type must map to its lowercase tab name");
-	}
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenContactsTestProfileTabNameRejectsUnrelatedType(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGProfileTabName(@{@"@type" : @"somethingElse"}) == nil,
-			"a type without the profileTab prefix must map to nil");
-	TGTestExpectTrue(&outcome, TGProfileTabName(@{@"@type" : @"profileTab"}) == nil,
-			"the bare \"profileTab\" type with no suffix must map to nil, not an empty string");
-	TGTestExpectTrue(&outcome, TGProfileTabName(nil) == nil,
-			"a nil tab must map to nil, not crash");
-
-	return outcome;
-}
