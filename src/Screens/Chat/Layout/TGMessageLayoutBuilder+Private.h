@@ -147,6 +147,12 @@ TGMessageLayoutStampGeometry TGMessageLayoutPlaceStampBesideBox(TGMessageItem *i
 	CGRect box,
 	BOOL outgoing);
 
+TGMessageLayoutComputed TGMessageLayoutWithBesideStamp(TGMessageLayoutComputed computed,
+	TGMessageItem *item,
+	TGChatLayoutContext *context,
+	CGRect box,
+	BOOL outgoing);
+
 TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 	TGChatLayoutContext *context);
 TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,
