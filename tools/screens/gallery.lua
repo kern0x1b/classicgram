@@ -133,6 +133,8 @@ local function description(lib)
     table.insert(sections, {id = "formats", header = SAMPLE_TEXT, rows = {
         {id = "gallery_date", kind = "value", title = SAMPLE_TEXT,
             value = {source = "galleryDate", format = "date", missing = SAMPLE_TEXT}},
+        {id = "gallery_relative", kind = "value", title = SAMPLE_TEXT,
+            value = {source = "galleryDate", format = "relative", missing = SAMPLE_TEXT}},
         {id = "gallery_number", kind = "disclosure", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
             action = {request = "gallerySetNumber:", on_success = {}, on_failure = {}, prompt = {
                 title = SAMPLE_TEXT, message = {source = "galleryValue"}, placeholder = SAMPLE_TEXT,

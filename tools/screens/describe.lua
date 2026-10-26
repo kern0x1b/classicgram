@@ -18,9 +18,13 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
 local TEXT_FIELDS = {key = true, args = true}
 local ARG_FIELDS = {format = true, source = true, missing = true}
-local ARG_HINTS = {count = "%ld", text = "%@", date = "%@"}
-local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$", date = "^%%@$"}
-local ARG_SIGNATURES = {count = "count", text = "value", date = "timestamp"}
+local ARG_HINTS = {count = "%ld", text = "%@", date = "%@", relative = "%@"}
+local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$", date = "^%%@$", relative = "^%%@$"}
+local ARG_SIGNATURES = {count = "count", text = "value", date = "timestamp", relative = "timestamp"}
+local TIMED_MISSING = {
+    date = "a date needs the text to show when the date is missing",
+    relative = "a relative time needs the text to show when the time is missing",
+}
 local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, alert = true}
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
@@ -197,7 +201,7 @@ local function sentence_arguments(context, key, text, args, registry, english)
         end
         check_fields(argument, arg, ARG_FIELDS)
         if ARG_PATTERNS[arg.format] == nil then
-            raise(argument .. ": format must be count, text or date, got '" .. tostring(arg.format) .. "'")
+            raise(argument .. ": format must be count, text, date or relative, got '" .. tostring(arg.format) .. "'")
         end
         if not specs[index]:match(ARG_PATTERNS[arg.format]) then
             raise(string.format("%s: is %s and needs %s, the text has %s",
@@ -205,13 +209,13 @@ local function sentence_arguments(context, key, text, args, registry, english)
         end
         local source = selector(argument, "source", arg.source, GETTER, "a getter of the data source")
         local item = {format = arg.format, source = register(registry, argument, source, ARG_SIGNATURES[arg.format])}
-        if arg.format == "date" then
+        if TIMED_MISSING[arg.format] then
             if arg.missing == nil then
-                raise(argument .. ": a date needs the text to show when the date is missing, missing = {key = ...}")
+                raise(argument .. ": " .. TIMED_MISSING[arg.format] .. ", missing = {key = ...}")
             end
             item.missing = localized(argument .. " missing", arg.missing, english, registry)
         elseif arg.missing ~= nil then
-            raise(argument .. ": only a date takes a missing text")
+            raise(argument .. ": only a date or a relative time takes a missing text")
         end
         table.insert(result, item)
     end
@@ -453,30 +457,30 @@ local function has_link_row(sections)
 end
 
 local FORMAT_FIELDS = {source = true, format = true, missing = true}
-local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool", date = "timestamp"}
+local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool", date = "timestamp", relative = "timestamp"}
 
 local function value_source(context, value, english, registry)
     if type(value) == "string" then
         return value, nil, nil
     end
     if type(value) ~= "table" then
-        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\", \"on_off\" or \"date\"}")
+        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\", \"on_off\", \"date\" or \"relative\"}")
     end
     check_fields(context .. " value", value, FORMAT_FIELDS)
     if value.source == nil or value.format == nil then
         raise(context .. " value: needs a source getter and a format")
     end
     if FORMAT_SIGNATURES[value.format] == nil then
-        raise(context .. " value: format must be bytes, on_off or date, got '" .. tostring(value.format) .. "'")
+        raise(context .. " value: format must be bytes, on_off, date or relative, got '" .. tostring(value.format) .. "'")
     end
-    if value.format == "date" then
+    if TIMED_MISSING[value.format] then
         if value.missing == nil then
-            raise(context .. " value: a date needs the text to show when the date is missing, missing = {key = ...}")
+            raise(context .. " value: " .. TIMED_MISSING[value.format] .. ", missing = {key = ...}")
         end
         return value.source, value.format, localized(context .. " value missing", value.missing, english, registry)
     end
     if value.missing ~= nil then
-        raise(context .. " value: only a date takes a missing text")
+        raise(context .. " value: only a date or a relative time takes a missing text")
     end
     return value.source, value.format, nil
 end

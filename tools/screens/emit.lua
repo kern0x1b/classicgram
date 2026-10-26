@@ -23,12 +23,14 @@ local function getter(name)
     return "[source " .. name .. "]"
 end
 
+local FORMAT_FUNCTIONS = {date = "TGTableFormatDate", relative = "TGTableFormatRelative"}
+
 local function argument(arg)
     if arg.format == "count" then
         return "(long)" .. getter(arg.source)
     end
-    if arg.format == "date" then
-        return "TGTableFormatDate(" .. getter(arg.source) .. ", " .. accessor(arg.missing) .. "())"
+    if FORMAT_FUNCTIONS[arg.format] then
+        return FORMAT_FUNCTIONS[arg.format] .. "(" .. getter(arg.source) .. ", " .. accessor(arg.missing) .. "())"
     end
     return getter(arg.source)
 end
@@ -143,8 +145,8 @@ local function value_expression(row)
     if row.format == "bytes" then
         return "TGMediaFormatBytes(" .. getter(row.value) .. ")"
     end
-    if row.format == "date" then
-        return "TGTableFormatDate(" .. getter(row.value) .. ", " .. accessor(row.missing) .. "())"
+    if FORMAT_FUNCTIONS[row.format] then
+        return FORMAT_FUNCTIONS[row.format] .. "(" .. getter(row.value) .. ", " .. accessor(row.missing) .. "())"
     end
     if row.format == "on_off" then
         return "(" .. getter(row.value) .. " ? TGStr_Common_On() : TGStr_Common_Off())"

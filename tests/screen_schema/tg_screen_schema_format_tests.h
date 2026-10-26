@@ -5,5 +5,8 @@
 
 TGTestOutcome TGScreenSchemaFormatTestDateMissing(void);
 TGTestOutcome TGScreenSchemaFormatTestDateShown(void);
+TGTestOutcome TGScreenSchemaFormatTestRelativeMissing(void);
+TGTestOutcome TGScreenSchemaFormatTestRelativeSpans(void);
+TGTestOutcome TGScreenSchemaFormatTestRelativeNow(void);
 
 #endif

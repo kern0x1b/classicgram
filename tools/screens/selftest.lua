@@ -362,8 +362,8 @@ refuses("a text argument on a number format is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "text", source = "userName"}}}),
     {"argument 1 of key 'Device.Minimum': is text and needs %@, the text has %ld"})
 refuses("an unknown argument format is refused", "device",
-    with_footer({key = "Device.Minimum", args = {{format = "relative", source = "when"}}}),
-    {"format must be count, text or date, got 'relative'"})
+    with_footer({key = "Device.Minimum", args = {{format = "elapsed", source = "when"}}}),
+    {"format must be count, text, date or relative, got 'elapsed'"})
 refuses("an argument with an unknown field is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", scale = 2}}}),
     {"unknown field 'scale'"})
@@ -482,8 +482,8 @@ if toggled then
     check(string.find(emit.implementation(toggled), "detail:([source enabled] ? TGStr_Common_On() : TGStr_Common_Off())", 1, true) ~= nil,
         "an on or off value shows the localized on or off text")
 end
-refuses("a value format other than bytes, on_off or date is refused", "device", with_row({id = "state", kind = "value",
-    title = {key = "Device.Model"}, value = {source = "enabled", format = "relative"}}), {"format must be bytes, on_off or date, got 'relative'"})
+refuses("a value format other than bytes, on_off, date or relative is refused", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "elapsed"}}), {"format must be bytes, on_off, date or relative, got 'elapsed'"})
 local dated = accepts("a value row formatted as a date is accepted", "device", with_row({id = "since", kind = "value",
     title = {key = "Device.Model"}, value = {source = "joined", format = "date", missing = {key = "Device.Copied"}}}))
 if dated then
@@ -496,7 +496,27 @@ refuses("a date value without a missing text is refused", "device", with_row({id
     {"a date needs the text to show when the date is missing"})
 refuses("a missing text on a value that is not a date is refused", "device", with_row({id = "size", kind = "value",
     title = {key = "Device.Model"}, value = {source = "size", format = "bytes", missing = {key = "Device.Copied"}}}),
-    {"only a date takes a missing text"})
+    {"only a date or a relative time takes a missing text"})
+local relative_value = accepts("a value row formatted as a relative time is accepted", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "relative", missing = {key = "Device.Copied"}}}))
+if relative_value then
+    check(string.find(emit.implementation(relative_value), "detail:TGTableFormatRelative([source joined], TGStr_Device_Copied())", 1, true) ~= nil,
+        "a relative value is formatted by the relative formatter with its missing text")
+end
+refuses("a relative value without a missing text is refused", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "relative"}}),
+    {"a relative time needs the text to show when the time is missing"})
+local relative_footer = accepts("a relative argument in a footer is accepted", "device", with_footer({key = "Device.Name",
+    args = {{format = "relative", source = "joined", missing = {key = "Device.Copied"}}}}))
+if relative_footer then
+    check(string.find(emit.header(relative_footer), "- (long long)joined;", 1, true) ~= nil, "a relative argument is declared as a timestamp getter")
+    check(string.find(emit.implementation(relative_footer),
+        "TGStr_Device_Name(TGTableFormatRelative([source joined], TGStr_Device_Copied()))", 1, true) ~= nil,
+        "a relative argument is formatted by the relative formatter with its missing text")
+end
+refuses("a relative argument without a missing text is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "relative", source = "joined"}}}),
+    {"a relative time needs the text to show when the time is missing"})
 local dated_footer = accepts("a date argument in a footer is accepted", "device", with_footer({key = "Device.Name",
     args = {{format = "date", source = "deletionDate", missing = {key = "Device.Copied"}}}}))
 if dated_footer then
@@ -510,7 +530,7 @@ refuses("a date argument without a missing text is refused", "device",
     {"a date needs the text to show when the date is missing"})
 refuses("a missing text on a count argument is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", missing = {key = "Device.Copied"}}}}),
-    {"only a date takes a missing text"})
+    {"only a date or a relative time takes a missing text"})
 local prompt_formats = accepts("a prompt with a number pad, an initial text and a dynamic message is accepted", "device", with_row({id = "price",
     kind = "disclosure", title = {key = "Device.Tier"}, value = "priceText", action = {request = "setPrice:", on_success = {}, on_failure = {},
     prompt = {message = {source = "priceFooter"}, button = {key = "Device.Model"}, keyboard = "number", initial = "priceText"}}}))
