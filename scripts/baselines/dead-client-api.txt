@@ -1,4 +1,3 @@
-isGifSavedWithFileId
 lastMessageInChat
 paidReactorsFromMessage
 propertiesOfPollOption

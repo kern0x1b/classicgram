@@ -83,25 +83,6 @@ static NSNumber *TGGifNumber(id value) {
 	}];
 }
 
-- (void)isGifSavedWithFileId:(long long)fileId completion:(void (^)(BOOL))completion {
-	if (!completion)
-		return;
-	if (fileId <= 0) {
-		completion(NO);
-		return;
-	}
-	[self savedGifsWithCompletion:^(NSArray *gifs) {
-		BOOL found = NO;
-		for (NSDictionary *gif in gifs) {
-			if ([gif[@"fileId"] longLongValue] == fileId) {
-				found = YES;
-				break;
-			}
-		}
-		completion(found);
-	}];
-}
-
 #pragma mark - trending and search
 
 static int64_t TGGifCachedSearchBotId = 0;
