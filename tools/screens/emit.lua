@@ -87,7 +87,7 @@ local function request_block(row)
     local request = row.request
     local outcome = string.format("[weakScreen finishRequestWithSuccess:success successPolicy:%s failurePolicy:%s errorText:%s]",
         policy_expression(request.success), policy_expression(request.failure),
-        request.error and sentence(request.error) or "nil")
+        text(request.alert))
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. request.selector .. "on completion:^(BOOL success) { " .. outcome .. "; }]; }"
     end

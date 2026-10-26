@@ -374,7 +374,7 @@ local function with_switch_request(request)
 end
 
 local switched = accepts("a switch with a request and policies is accepted", "device", with_switch_request({request = "setNotifying:",
-    on_success = {}, on_failure = {"reload", "alert"}, error = {key = "Device.Tier"}}))
+    on_success = {}, on_failure = {"reload", "alert"}, alert = {key = "Device.Tier"}}))
 if switched then
     check(string.find(emit.header(switched), "- (void)setNotifying:(BOOL)on completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
         "a switch request is declared as a setter with a completion")
@@ -397,12 +397,21 @@ end
 
 refuses("a request without on_success is refused", "device", with_switch_request({request = "setNotifying:", on_failure = {}}),
     {"row 'notify' action: on_success must be a list of policies, {} for none"})
-refuses("an alert without an error text is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
-    on_failure = {"alert"}}), {"on_failure has alert, so it needs an error text"})
-refuses("an error text without an alert is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
-    on_failure = {"reload"}, error = {key = "Device.Tier"}}), {"an error text is shown only when on_failure has alert"})
-refuses("an alert on success is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"alert"},
-    on_failure = {}}), {"on_success takes pop or reload, got 'alert'"})
+refuses("an alert without an alert text is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"alert"}}), {"an alert policy needs an alert text"})
+refuses("an alert text without an alert policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"reload"}, alert = {key = "Device.Tier"}}), {"an alert text is given but no policy shows an alert"})
+refuses("an unknown success policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"copy"},
+    on_failure = {}}), {"on_success takes alert or pop or reload, got 'copy'"})
+local alerted = accepts("a success alert takes its text from the source", "device", with_row({id = "clear", kind = "destructive",
+    title = {key = "Device.Tier"}, enabled = "canLogIn", action = {request = "clearCache", on_success = {"reload", "alert"},
+    on_failure = {}, alert = {source = "clearResultText"}}}))
+if alerted then
+    check(string.find(emit.header(alerted), "- (NSString *)clearResultText;", 1, true) ~= nil, "an alert text from the source is a text getter")
+    check(string.find(emit.implementation(alerted),
+        '^{ [weakSource clearCacheWithCompletion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) failurePolicy:TGTableRequestPolicyNone errorText:[source clearResultText]]; }]; }',
+        1, true) ~= nil, "a success alert shows the source's text when the request succeeds")
+end
 refuses("a repeated policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"reload", "reload"},
     on_failure = {}}), {"on_success repeats 'reload'"})
 refuses("a switch request without a colon is refused", "device", with_switch_request({request = "setNotifying", on_success = {},

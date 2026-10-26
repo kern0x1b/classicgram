@@ -20,13 +20,14 @@ local ARG_FIELDS = {format = true, source = true}
 local ARG_HINTS = {count = "%ld", text = "%@"}
 local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
 local ARG_SIGNATURES = {count = "count", text = "value"}
-local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, error = true}
+local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, alert = true}
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
 local CHOICE_FIELDS = {current = true, options = true, choose = true}
 local NAVIGATION_FIELDS = {url = true, screen = true}
 local OPTION_FIELDS = {title = true, value = true}
-local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
+local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
+    alert = "TGTableRequestPolicyAlert"}
 local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
     alert = "TGTableRequestPolicyAlert"}
 local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
@@ -249,6 +250,29 @@ local function policies(context, name, value, allowed)
     return names
 end
 
+local function text_source(context, value, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a text must be a localized table or a source table")
+    end
+    if value.source ~= nil then
+        check_fields(context, value, SOURCE_FIELDS)
+        return {source = register(registry, context, selector(context, "source", value.source, GETTER,
+            "a method of the data source"), "value")}
+    end
+    return nil
+end
+
+local function optional_text(context, value, english, registry)
+    if value == nil then
+        return nil
+    end
+    local source = text_source(context, value, registry)
+    if source then
+        return source
+    end
+    return localized(context, value, english, registry)
+end
+
 local function request_action(context, value, state, english, switch)
     check_fields(context .. " action", value, REQUEST_FIELDS)
     local base
@@ -265,19 +289,19 @@ local function request_action(context, value, state, english, switch)
     local success = policies(context .. " action", "on_success", value.on_success, SUCCESS_POLICIES)
     local failure = policies(context .. " action", "on_failure", value.on_failure, FAILURE_POLICIES)
     local alerts = false
+    for _, policy in ipairs(success) do
+        alerts = alerts or policy == "TGTableRequestPolicyAlert"
+    end
     for _, policy in ipairs(failure) do
         alerts = alerts or policy == "TGTableRequestPolicyAlert"
     end
-    if alerts and value.error == nil then
-        raise(context .. " action: on_failure has alert, so it needs an error text, {key = \"Section.Name\"}")
+    if alerts and value.alert == nil then
+        raise(context .. " action: an alert policy needs an alert text, {key = \"Section.Name\"} or {source = \"getter\"}")
     end
-    if value.error ~= nil and not alerts then
-        raise(context .. " action: an error text is shown only when on_failure has alert")
+    if value.alert ~= nil and not alerts then
+        raise(context .. " action: an alert text is given but no policy shows an alert")
     end
-    local error_text = nil
-    if value.error ~= nil then
-        error_text = localized(context .. " action error", value.error, english, state.registry)
-    end
+    local alert_text = optional_text(context .. " action alert", value.alert, english, state.registry)
     local confirm = nil
     if value.confirm ~= nil then
         if switch then
@@ -326,7 +350,7 @@ local function request_action(context, value, state, english, switch)
     else
         name = register(state.registry, context, base .. "WithCompletion:", "request")
     end
-    return {selector = name, success = success, failure = failure, error = error_text, confirm = confirm, prompt = prompt}
+    return {selector = name, success = success, failure = failure, alert = alert_text, confirm = confirm, prompt = prompt}
 end
 
 local function navigation_action(context, value, state, switch)
@@ -366,29 +390,6 @@ local function assign(model, fields)
     for key, value in pairs(fields) do
         model[key] = value
     end
-end
-
-local function text_source(context, value, registry)
-    if type(value) ~= "table" then
-        raise(context .. ": a text must be a localized table or a source table")
-    end
-    if value.source ~= nil then
-        check_fields(context, value, SOURCE_FIELDS)
-        return {source = register(registry, context, selector(context, "source", value.source, GETTER,
-            "a method of the data source"), "value")}
-    end
-    return nil
-end
-
-local function optional_text(context, value, english, registry)
-    if value == nil then
-        return nil
-    end
-    local source = text_source(context, value, registry)
-    if source then
-        return source
-    end
-    return localized(context, value, english, registry)
 end
 
 local function screen_title(context, value, english, registry)
