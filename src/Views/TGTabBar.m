@@ -1,5 +1,6 @@
 #import "TGTabBar.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGTabBar ()
 
@@ -89,8 +90,8 @@ static const CGFloat kTabBarPadLabelFontSize = 13.0f;
 		self.allButtonViews = [NSMutableArray array];
 		self.allLabelViews = [NSMutableArray array];
 
-		NSArray *names = @[ TGL(@"Contacts.Title", @"Contacts"), TGL(@"Calls.TabTitle", @"Calls"),
-			TGL(@"DialogList.TabTitle", @"Chats"), TGL(@"Settings.Title", @"Settings") ];
+		NSArray *names = @[ TGStr_Contacts_Title(), TGStr_Calls_TabTitle(),
+			TGStr_DialogList_TabTitle(), TGStr_Settings_Title() ];
 		NSArray *icons = @[ @"TabIconContacts", @"TabIconCalls",
 			@"TabIconMessages", @"TabIconSettings" ];
 
@@ -205,8 +206,7 @@ static const CGFloat kTabBarPadLabelFontSize = 13.0f;
 			traits |= UIAccessibilityTraitSelected;
 		label.accessibilityTraits = traits;
 		label.accessibilityValue = (tab == kTabIndexChats && _unreadCount > 0)
-			? TGLPlural(@"VoiceOver.Chat.UnreadMessages", _unreadCount,
-				  @"%ld unread message", @"%ld unread messages")
+			? TGStr_VoiceOver_Chat_UnreadMessages(_unreadCount)
 			: nil;
 	}
 }

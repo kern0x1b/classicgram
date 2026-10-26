@@ -3,6 +3,7 @@
 #import <CoreText/CoreText.h>
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 const CGFloat kActionButtonHeight = 45.0f;
 const CGFloat kButtonsRowHeight = 43.0f;
@@ -134,5 +135,5 @@ NSString *TGProfileLastSeenText(long long wasOnline) {
 	NSString *stamp = [TGDateUtils stringForLastSeen:(int)wasOnline];
 	if (!stamp.length)
 		return nil;
-	return [NSString stringWithFormat:TGL(@"LastSeen.AtDate", @"last seen %@"), stamp];
+	return TGStr_LastSeen_AtDate(stamp);
 }

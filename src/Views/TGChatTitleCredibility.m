@@ -1,6 +1,7 @@
 #import "TGChatTitleCredibility.h"
 
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static const CGFloat kMarkTopOffset = 3.0f;
 static const CGFloat kCredibilityGap = 4.0f;
@@ -13,9 +14,9 @@ NSString *TGChatTitleCredibilityMark(NSDictionary *badges) {
 	if (![badges isKindOfClass:NSDictionary.class])
 		return nil;
 	if (TGChatTitleBool(badges[@"isScam"]))
-		return [TGL(@"Message.ScamAccount", @"Scam") uppercaseString];
+		return [TGStr_Message_ScamAccount() uppercaseString];
 	if (TGChatTitleBool(badges[@"isFake"]))
-		return [TGL(@"Message.FakeAccount", @"Fake") uppercaseString];
+		return [TGStr_Message_FakeAccount() uppercaseString];
 	if (TGChatTitleBool(badges[@"isVerified"]))
 		return @"✓";
 	return nil;

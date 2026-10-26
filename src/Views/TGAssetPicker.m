@@ -1,5 +1,6 @@
 #import "TGAssetPicker.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import <AssetsLibrary/AssetsLibrary.h>
 #import "TGLazyFramework.h"
@@ -349,7 +350,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	_cancelButton.exclusiveTouch = YES;
 	_cancelButton.titleLabel.font = [UIFont boldSystemFontOfSize:13];
 	_cancelButton.titleLabel.shadowOffset = CGSizeMake(0, -1);
-	[_cancelButton setTitle:TGL(@"Common.Cancel", @"Cancel") forState:UIControlStateNormal];
+	[_cancelButton setTitle:TGStr_Common_Cancel() forState:UIControlStateNormal];
 	[_cancelButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[_cancelButton setTitleShadowColor:[UIColor colorWithWhite:0.0f alpha:0.5f]
 							  forState:UIControlStateNormal];
@@ -391,7 +392,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	_sendButton.titleLabel.font = [UIFont boldSystemFontOfSize:13];
 	_sendButton.titleLabel.shadowOffset = CGSizeMake(0, -1);
 	_sendButton.adjustsImageWhenDisabled = NO;
-	[_sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[_sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	[_sendButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[_sendButton setTitleColor:[UIColor colorWithWhite:1.0f alpha:0.5f]
 					  forState:UIControlStateDisabled];
@@ -430,7 +431,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	_groupLabel.shadowOffset = CGSizeMake(0, -1);
 	_groupLabel.font = [UIFont boldSystemFontOfSize:17];
 	_groupLabel.textAlignment = NSTextAlignmentCenter;
-	_groupLabel.text = TGL(@"MediaPicker.CameraRoll", @"Camera Roll");
+	_groupLabel.text = TGStr_MediaPicker_CameraRoll();
 	[_panel addSubview:_groupLabel];
 
 	[self updatePanel];
@@ -499,10 +500,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 
 - (void)loadCameraRoll {
 	if (![TGAssetPicker available]) {
-		[self showNotice:TGL(@"AccessDenied.PhotosAndVideos",
-							 @"Telegram needs access to your photo library to send photos and videos.\n\nPlease go to Settings > Privacy > Photos and set Telegram to ON."
-							  "videos.\n\nPlease go to Settings > Privacy > Photos and set "
-							  "Telegram to ON.")];
+		[self showNotice:TGStr_AccessDenied_PhotosAndVideos()];
 		return;
 	}
 
@@ -531,16 +529,14 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 			if (!strongSelf)
 				return;
 			NSLog(@"asset picker: %@", error);
-			[strongSelf showNotice:TGL(@"AssetPicker.PhotosCouldNotBeRead",
-							   @"Your photos could not be read.")];
+			[strongSelf showNotice:TGStr_AssetPicker_PhotosCouldNotBeRead()];
 		}];
 }
 
 - (void)readGroupContents {
 	ALAssetsGroup *group = self.group;
 	if (!group) {
-		[self showNotice:TGL(@"AssetPicker.NoPhotosOnThisDevice",
-							 @"There are no photos on this device yet.")];
+		[self showNotice:TGStr_AssetPicker_NoPhotosOnThisDevice()];
 		return;
 	}
 
@@ -557,8 +553,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 				return;
 			strongSelf.assets = found;
 			if (!found.count) {
-				[strongSelf showNotice:TGL(@"AssetPicker.NoPhotosOnThisDevice",
-									@"There are no photos on this device yet.")];
+				[strongSelf showNotice:TGStr_AssetPicker_NoPhotosOnThisDevice()];
 				return;
 			}
 			[strongSelf showNotice:nil];
@@ -739,7 +734,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 }
 
 - (void)flashLimit {
-	_groupLabel.text = TGL(@"Chat.AttachmentLimitReached", @"You can't select more items.");
+	_groupLabel.text = TGStr_Chat_AttachmentLimitReached();
 	__weak TGAssetPicker *weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.6 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
@@ -747,7 +742,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 			if (!strongSelf)
 				return;
 			NSString *name = [strongSelf.group valueForProperty:TGALString(ALAssetsGroupPropertyName)];
-			strongSelf.groupLabel.text = name.length ? name : TGL(@"MediaPicker.CameraRoll", @"Camera Roll");
+			strongSelf.groupLabel.text = name.length ? name : TGStr_MediaPicker_CameraRoll();
 		});
 }
 
@@ -856,7 +851,7 @@ static NSString *TGAssetPickerStage(ALAsset *asset, double stamp, NSInteger seri
 	label.textColor = [UIColor whiteColor];
 	label.font = [UIFont boldSystemFontOfSize:14];
 	label.textAlignment = NSTextAlignmentCenter;
-	label.text = TGL(@"AssetPicker.Preparing", @"Preparing");
+	label.text = TGStr_AssetPicker_Preparing();
 	[_busyView addSubview:label];
 
 	[self.view addSubview:_busyView];

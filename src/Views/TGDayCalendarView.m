@@ -1,6 +1,7 @@
 #import "TGDayCalendarView.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -497,7 +498,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 	_navBar = [[UINavigationBar alloc] initWithFrame:CGRectZero];
 	[[TGTheme shared] styleNavigationBar:_navBar];
 	_navItem = [[UINavigationItem alloc] init];
-	NSString *cancel = TGL(@"Common.Cancel", @"Cancel");
+	NSString *cancel = TGStr_Common_Cancel();
 	SEL dismiss = @selector(externalDismiss);
 	_navItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:cancel bold:NO target:self action:dismiss];
 	_titleView = [[TGDayCalendarTitleView alloc] initWithFrame:CGRectMake(0, 0, 160, 32)];

@@ -9,6 +9,7 @@
 #import "TGImageDecode.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 
 static const CGFloat kSeenByAvatarSide = 40.0f;
@@ -46,7 +47,7 @@ static const NSTimeInterval kSeenByRefreshInterval = 5.0;
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGL(@"Chat.SeenBy", @"Seen By");
+	self.title = TGStr_Chat_SeenBy();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 

@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
 #import "TGActionSheet.h"
@@ -180,26 +181,26 @@
 	self.menuStickerFavourite = favourite;
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.Send", @"Send Sticker") action:@"send"]];
-	NSString *favouriteTitle = favourite ? TGL(@"Stickers.RemoveFromFavorites", @"Remove from Favourites") : TGL(@"Stickers.AddToFavorites", @"Add to Favourites");
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_Send() action:@"send"]];
+	NSString *favouriteTitle = favourite ? TGStr_Stickers_RemoveFromFavorites() : TGStr_Stickers_AddToFavorites();
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:favouriteTitle action:@"favourite"]];
 
 	NSNumber *setId = sticker[@"setId"];
 	if (setId == nil || [setId longLongValue] == 0)
 		setId = section[@"setId"];
 	if (TGStickerSectionIsSet(kind) == NO && [self sectionIndexForSetId:setId] >= 0)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.ViewPack", @"View Pack") action:@"pack"]];
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ViewPack() action:@"pack"]];
 
 	if (kind == kStickerSectionRecent) {
 		TGActionSheetAction *unrecent = [TGActionSheetAction alloc];
-		unrecent = [unrecent initWithTitle:TGL(@"Stickers.RemoveFromRecent", @"Remove from Recent")
+		unrecent = [unrecent initWithTitle:TGStr_Stickers_RemoveFromRecent()
 									action:@"unrecent"
 									  type:TGActionSheetActionTypeDestructive];
 		[actions addObject:unrecent];
 	}
 
 	TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-	cancel = [cancel initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	cancel = [cancel initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
 
 	NSString *title = sticker[@"emoji"];
@@ -250,7 +251,7 @@
 					return;
 				if (!ok) {
 					[TGSnackbar showInView:strongSelf.window ?: strongSelf
-									   text:TGL(@"Stickers.CouldNotRemoveFromFavorites", @"Couldn't remove the sticker from favourites.")
+									   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
 									seconds:2
 								   onCommit:nil];
 					return;
@@ -266,7 +267,7 @@
 				return;
 			if (!ok)
 				[TGSnackbar showInView:strongSelf.window ?: strongSelf
-								   text:TGL(@"Stickers.CouldNotAddToFavorites", @"Couldn't add the sticker to favourites.")
+								   text:TGStr_Stickers_CouldNotAddToFavorites()
 								seconds:2
 							   onCommit:nil];
 			[strongSelf refreshFavourites];

@@ -7,6 +7,7 @@
 #import "TGIcons.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGReactionPickerView (Interaction)
 
@@ -46,7 +47,7 @@
 							   if (!succeeded) {
 								   if (host)
 									   [TGSnackbar showInView:host
-														  text:TGL(@"Toast.CouldNotUpdateReaction", @"Could not update the reaction")
+														  text:TGStr_Toast_CouldNotUpdateReaction()
 													   seconds:2
 													  onCommit:nil];
 								   return;
@@ -74,15 +75,13 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:host
-							   text:TGL(@"Toast.CouldNotSetQuickReaction", @"Could not set your quick reaction")
+							   text:TGStr_Toast_CouldNotSetQuickReaction()
 							seconds:2
 						   onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:host
-						   text:[NSString stringWithFormat:
-									TGL(@"ReactionPicker.QuickReactionSet", @"%@ is now your quick reaction"),
-									emoji]
+						   text:TGStr_ReactionPicker_QuickReactionSet(emoji)
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -98,7 +97,7 @@
 		long long amount = amounts[i];
 		if (amount > _starBalance)
 			continue;
-		NSString *title = TGLPlural(@"SendStarReactions.SendButtonTitle", (NSInteger)amount, @"Send %@ Star", @"Send %@ Stars");
+		NSString *title = TGStr_SendStarReactions_SendButtonTitle((NSInteger)amount);
 		[actions addObject:[[TGActionSheetAction alloc]
 							   initWithTitle:title
 									  action:[NSString stringWithFormat:@"send%d", (int)amount]]];
@@ -107,16 +106,14 @@
 		return;
 
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:(_paidAnonymous ? TGL(@"ReactionPicker.ShowMyName", @"Show My Name") : TGL(@"Conversation.InputTextAnonymousPlaceholder", @"Send Anonymously"))
+						   initWithTitle:(_paidAnonymous ? TGStr_ReactionPicker_ShowMyName() : TGStr_Conversation_InputTextAnonymousPlaceholder())
 								  action:@"anonymous"]];
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 
-	NSString *title = [NSString stringWithFormat:
-			  TGL(@"ReactionPicker.YourStarBalance", @"Your Balance: %d Stars"),
-		(int)_starBalance];
+	NSString *title = TGStr_ReactionPicker_YourStarBalance((int)_starBalance);
 	_paidSheetPresented = YES;
 	__weak TGReactionPickerView *weakSelf = self;
 	void (^actionBlock)(id, NSString *) = ^(id target, NSString *action) {
@@ -167,7 +164,7 @@
 											 if (!addOk) {
 												 if (host)
 													 [TGSnackbar showInView:host
-																	   text:TGL(@"Toast.CouldNotSendPaidReaction", @"Could not send the Stars reaction")
+																	   text:TGStr_Toast_CouldNotSendPaidReaction()
 																	seconds:2
 																   onCommit:nil];
 												 return;
@@ -180,7 +177,7 @@
 																					  [TGReactionService cancelPaidReactionsOnMessage:messageId inChat:chatId];
 																					  if (host)
 																						  [TGSnackbar showInView:host
-																											text:TGL(@"Toast.CouldNotSendPaidReaction", @"Could not send the Stars reaction")
+																											text:TGStr_Toast_CouldNotSendPaidReaction()
 																										 seconds:2
 																										onCommit:nil];
 																				  }];
@@ -193,8 +190,8 @@
 	}
 
 	NSString *text = (stars == 1)
-		? TGL(@"Stars.Sending1Star", @"Sending 1 Star")
-		: [NSString stringWithFormat:TGL(@"Stars.SendingStarsCount", @"Sending %d Stars"), (int)stars];
+		? TGStr_Stars_Sending1Star()
+		: TGStr_Stars_SendingStarsCount((int)stars);
 	[TGSnackbar showInView:host text:text seconds:kPaidUndoSeconds onCommit:send];
 }
 

@@ -6,6 +6,7 @@
 #import "TGReactionService.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
 
@@ -349,7 +350,7 @@
 								   UIView *host = owner.navigationController.view ?: owner.view;
 								   if (host)
 									   [TGSnackbar showInView:host
-														  text:TGL(@"Toast.CouldNotUpdateReaction", @"Could not update the reaction")
+														  text:TGStr_Toast_CouldNotUpdateReaction()
 													   seconds:2
 													  onCommit:nil];
 								   return;
