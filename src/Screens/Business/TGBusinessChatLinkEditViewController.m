@@ -2,6 +2,7 @@
 #import "TGIcons.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -43,10 +44,10 @@ static const CGFloat kNameRowHeight = 44;
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	TGTheme *theme = [TGTheme shared];
-	self.title = TGL(@"Business.Links.EditLinkTitle", @"Link to Chat");
+	self.title = TGStr_Business_Links_EditLinkTitle();
 	self.view.backgroundColor = [theme listBackgroundColour];
 
-	self.saveItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Save", @"Save") bold:YES
+	self.saveItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
 												   target:self
 												   action:@selector(save)];
 	self.navigationItem.rightBarButtonItem = self.saveItem;
@@ -58,7 +59,7 @@ static const CGFloat kNameRowHeight = 44;
 	[theme styleCell:self.nameCell];
 	self.nameCell.frame = CGRectMake(0, 0, width, kNameRowHeight);
 	self.nameCell.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.nameCell.textLabel.text = TGL(@"Business.Links.LinkNameTitle", @"Link Title (Optional)");
+	self.nameCell.textLabel.text = TGStr_Business_Links_LinkNameTitle();
 	self.nameCell.textLabel.font = [UIFont systemFontOfSize:17];
 	self.nameCell.detailTextLabel.textColor = [theme cellDetailColour];
 	self.nameCell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -74,7 +75,7 @@ static const CGFloat kNameRowHeight = 44;
 	[self.view addSubview:separator];
 
 	CGFloat hintTop = kNameRowHeight + 12;
-	NSString *hintText = TGL(@"Business.Links.PreviewText", @"Filled into the message field when someone opens this link.");
+	NSString *hintText = TGStr_Business_Links_PreviewText();
 	CGSize hintSize = [hintText sizeWithFont:[UIFont systemFontOfSize:13]
 							constrainedToSize:CGSizeMake(width - 24, 200)
 								lineBreakMode:NSLineBreakByWordWrapping];
@@ -103,7 +104,7 @@ static const CGFloat kNameRowHeight = 44;
 	self.placeholder.backgroundColor = [UIColor clearColor];
 	self.placeholder.font = [UIFont systemFontOfSize:16];
 	self.placeholder.textColor = [theme secondaryTextColour];
-	self.placeholder.text = TGL(@"Chat.Placeholder.BusinessLinkPreset", @"Add a preset message...");
+	self.placeholder.text = TGStr_Chat_Placeholder_BusinessLinkPreset();
 	self.placeholder.hidden = self.initialText.length > 0;
 	[self.view addSubview:self.placeholder];
 }
@@ -114,16 +115,16 @@ static const CGFloat kNameRowHeight = 44;
 }
 
 - (void)updateNameCell {
-	self.nameCell.detailTextLabel.text = self.linkName.length ? self.linkName : TGL(@"GroupInfo.SharedMediaNone", @"None");
+	self.nameCell.detailTextLabel.text = self.linkName.length ? self.linkName : TGStr_GroupInfo_SharedMediaNone();
 }
 
 - (void)editName {
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Business.Links.LinkNameTitle", @"Link Title (Optional)")
+	alert = [alert initWithTitle:TGStr_Business_Links_LinkNameTitle()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Save", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Save(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = self.linkName ?: @"";
 	alert.tag = kNameAlertTag;
@@ -162,7 +163,7 @@ static const CGFloat kNameRowHeight = 44;
 				strongSelf.saveItem.enabled = YES;
 				[TGSnackbar showInView:strongSelf.navigationController.view
 								   text:TGFriendlyErrorText(errorMessage,
-										TGL(@"Toast.CouldNotSaveChatLink", @"Could not save the chat link"))
+										TGStr_Toast_CouldNotSaveChatLink())
 							seconds:2
 						   onCommit:nil];
 				return;
@@ -170,7 +171,7 @@ static const CGFloat kNameRowHeight = 44;
 			void (^onSaved)(void) = strongSelf.onSaved;
 			[strongSelf.navigationController popViewControllerAnimated:YES];
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGL(@"Business.Links.EditLinkToastSaved", @"Preset message saved.")
+							   text:TGStr_Business_Links_EditLinkToastSaved()
 							seconds:2
 						   onCommit:nil];
 			if (onSaved)
@@ -187,7 +188,7 @@ static const CGFloat kNameRowHeight = 44;
 				strongSelf.saveItem.enabled = YES;
 				[TGSnackbar showInView:strongSelf.navigationController.view
 								   text:TGFriendlyErrorText(errorMessage,
-										TGL(@"Toast.CouldNotSaveChatLink", @"Could not save the chat link"))
+										TGStr_Toast_CouldNotSaveChatLink())
 							seconds:2
 						   onCommit:nil];
 				return;
@@ -195,7 +196,7 @@ static const CGFloat kNameRowHeight = 44;
 			void (^onSaved)(void) = strongSelf.onSaved;
 			[strongSelf.navigationController popViewControllerAnimated:YES];
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGL(@"Business.Links.EditLinkToastSaved", @"Preset message saved.")
+							   text:TGStr_Business_Links_EditLinkToastSaved()
 							seconds:2
 						   onCommit:nil];
 			if (onSaved)

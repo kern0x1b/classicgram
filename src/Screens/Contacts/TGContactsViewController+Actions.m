@@ -11,6 +11,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -127,29 +128,29 @@
 	if (phone.length)
 		[title appendFormat:@"\n+%@", phone];
 	if (self.actionBirthdate.length)
-		[title appendFormat:@"\n%@", [NSString stringWithFormat:TGL(@"UserInfo.BirthdayFormat", @"Birthday %@"), self.actionBirthdate]];
+		[title appendFormat:@"\n%@", TGStr_UserInfo_BirthdayFormat(self.actionBirthdate)];
 	BOOL mutual = [self.actionFlags[@"isMutualContact"] boolValue];
 	if ([self.actionFlags[@"isSupport"] boolValue])
-		[title appendFormat:@"\n%@", TGL(@"Profile.ContactTelegramSupport", @"Telegram support")];
+		[title appendFormat:@"\n%@", TGStr_Profile_ContactTelegramSupport()];
 	else if (mutual)
-		[title appendFormat:@"\n%@", TGL(@"Profile.ContactMutualContact", @"Mutual contact")];
+		[title appendFormat:@"\n%@", TGStr_Profile_ContactMutualContact()];
 
 	NSMutableArray *keys = [NSMutableArray array];
 	NSMutableArray *otherTitles = [NSMutableArray array];
-	[otherTitles addObject:TGL(@"UserInfo.SendMessage", @"Send Message")];
+	[otherTitles addObject:TGStr_UserInfo_SendMessage()];
 	[keys addObject:@"message"];
-	[otherTitles addObject:TGL(@"UserInfo.StartSecretChat", @"Start Secret Chat")];
+	[otherTitles addObject:TGStr_UserInfo_StartSecretChat()];
 	[keys addObject:@"secret"];
 	if (!mutual) {
-		[otherTitles addObject:TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number")];
+		[otherTitles addObject:TGStr_Conversation_ShareMyPhoneNumber()];
 		[keys addObject:@"sharePhone"];
 	}
 	if (!self.actionBirthdate.length) {
-		[otherTitles addObject:TGL(@"UserInfo.SuggestBirthdate", @"Suggest Birthday")];
+		[otherTitles addObject:TGStr_UserInfo_SuggestBirthdate()];
 		[keys addObject:@"suggestBirthday"];
 	}
 	NSInteger deleteIndex = (NSInteger)otherTitles.count;
-	[otherTitles addObject:TGL(@"UserInfo.DeleteContact", @"Delete Contact")];
+	[otherTitles addObject:TGStr_UserInfo_DeleteContact()];
 	[keys addObject:@"delete"];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -157,7 +158,7 @@
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:deleteIndex
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	self.actionKeys = keys;
@@ -177,9 +178,9 @@
 						  if (![info isKindOfClass:NSDictionary.class]) {
 							  UIAlertView *alert = [[UIAlertView alloc]
 									  initWithTitle:nil
-											message:TGL(@"Profile.CreateEncryptedChatError", @"Could not start a secret chat.")
+											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil];
 							  [alert show];
 							  return;
@@ -192,9 +193,9 @@
 						  if (vc.chatId == 0 && vc.secretChatId == 0) {
 							  UIAlertView *alert = [[UIAlertView alloc]
 									  initWithTitle:nil
-											message:TGL(@"Profile.CreateEncryptedChatError", @"Could not start a secret chat.")
+											message:TGStr_Profile_CreateEncryptedChatError()
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil];
 							  [alert show];
 							  return;
@@ -219,11 +220,10 @@
 	self.phoneShareUser = u;
 	UIAlertView *alert = [[UIAlertView alloc]
 			initWithTitle:nil
-				  message:[NSString stringWithFormat:TGL(@"Conversation.ShareMyPhoneNumberConfirmation", @"Are you sure you want to share your phone number with %@?"),
-							  TGContactName(u)]
+				  message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(TGContactName(u))
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Share.Title", @"Share"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Share_Title(), nil];
 	alert.tag = 12;
 	[alert show];
 }
@@ -247,11 +247,11 @@
 	if (self.creatingChannel)
 		return;
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Compose.NewChannel", @"New Channel")
-						 message:TGL(@"Channel.TitlePlaceholder", @"Channel name")
+	alert = [alert initWithTitle:TGStr_Compose_NewChannel()
+						 message:TGStr_Channel_TitlePlaceholder()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Create", @"Create"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Create(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = 13;
 	[alert show];
@@ -273,9 +273,9 @@
 		strongSelf.creatingChannel = NO;
 		if (chatId == 0) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"Channel.CreateFailed", @"Could not create the channel.")
+										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -310,9 +310,9 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
-				   otherTitles:@[ TGL(@"UserInfo.DeleteContact", @"Delete Contact") ]
+				   otherTitles:@[ TGStr_UserInfo_DeleteContact() ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = 7;
@@ -364,9 +364,9 @@
 			return;
 		if (![user isKindOfClass:NSDictionary.class] || !user[@"id"]) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"Chat.ErrorFolderLinkExpired", @"That link is not valid any more.")
+										message:TGStr_Chat_ErrorFolderLinkExpired()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -385,8 +385,8 @@
 			[innerSelf reloadContacts];
 			[TGSnackbar showInView:innerSelf.view
 							   text:(saved
-								   ? TGL(@"Toast.ContactAdded", @"Added to contacts")
-								   : TGL(@"Toast.CouldNotSaveContact", @"Could not save the contact"))
+								   ? TGStr_Toast_ContactAdded()
+								   : TGStr_Toast_CouldNotSaveContact())
 							seconds:2
 						   onCommit:nil];
 		};
@@ -424,10 +424,10 @@
 			UIAlertView *alert = [[UIAlertView alloc]
 					initWithTitle:nil
 						  message:(ok
-									  ? [NSString stringWithFormat:TGL(@"Conversation.ShareMyPhoneNumber.StatusSuccess", @"%@ can now see your phone number."), TGContactName(u)]
-									  : TGL(@"Login.UnknownError", @"An error occurred, please try again later."))
+									  ? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGContactName(u))
+									  : TGStr_Login_UnknownError())
 						 delegate:nil
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				cancelButtonTitle:TGStr_Common_OK()
 				otherButtonTitles:nil];
 			[alert show];
 			if (!ok)
@@ -462,7 +462,7 @@
 			strongSelf.users = previous;
 			[strongSelf refreshTable];
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Contacts.CouldNotDeleteContact", @"Could not delete the contact.")
+							  text:TGStr_Contacts_CouldNotDeleteContact()
 						   seconds:2
 						  onCommit:nil];
 			return;

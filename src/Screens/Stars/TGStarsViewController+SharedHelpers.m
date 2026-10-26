@@ -1,6 +1,7 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Payments.h"
@@ -51,9 +52,9 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 
 - (void)showMessage:(NSString *)message {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Stars.Intro.Title", @"Telegram Stars")
+	alert = [alert initWithTitle:TGStr_Stars_Intro_Title()
 						 message:message
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 				   okButtonTitle:nil
 				 completionBlock:nil];
 	[alert show];
@@ -98,7 +99,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	__block TGAlertView *alert = nil;
 	alert = [[TGAlertView alloc] initWithTitle:title
 									   message:message
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+							 cancelButtonTitle:TGStr_Common_Cancel()
 								 okButtonTitle:actionTitle
 							   completionBlock:^(bool okButtonPressed) {
 								   TGAlertView *strongAlert = alert;
@@ -131,7 +132,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	__block TGAlertView *alert = nil;
 	alert = [[TGAlertView alloc] initWithTitle:title
 									   message:message
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+							 cancelButtonTitle:TGStr_Common_Cancel()
 								 okButtonTitle:actionTitle
 							   completionBlock:^(bool okButtonPressed) {
 								   TGAlertView *strongAlert = alert;
@@ -164,7 +165,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	NSString *username = user[@"username"];
 	if ([username isKindOfClass:[NSString class]] && username.length)
 		return [NSString stringWithFormat:@"@%@", username];
-	return TGL(@"Stars.SharedHelpers.User", @"User");
+	return TGStr_Stars_SharedHelpers_User();
 }
 
 - (void)pickUserWithTitle:(NSString *)title
@@ -172,7 +173,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	TGStarsListViewController *list =
 		[[TGStarsListViewController alloc] initWithTitle:title];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.SharedHelpers.NoContacts", @"No Contacts");
+	list.emptyText = TGStr_Stars_SharedHelpers_NoContacts();
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
@@ -191,7 +192,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 									   if (!userId)
 										   continue;
 									   NSString *name = [strongSelf nameFromUser:user];
-									   NSString *badge = [TGClient isPremiumUser:user] ? TGL(@"Premium.Premium", @"Premium") : nil;
+									   NSString *badge = [TGClient isPremiumUser:user] ? TGStr_Premium_Premium() : nil;
 									   [strongList appendRow:TGStarsBadgeRow(name, badge, nil, ^{
 										   typeof(self) innerSelf = weakSelf;
 										   if (!innerSelf)

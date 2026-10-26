@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGChatIdPickerViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
@@ -33,7 +34,7 @@
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	if (!self.singleSelection) {
-		_confirmButton = [TGIcons headerButtonWithTitle:(self.confirmTitle.length ? self.confirmTitle : TGL(@"Contacts.AddContact", @"Add"))
+		_confirmButton = [TGIcons headerButtonWithTitle:(self.confirmTitle.length ? self.confirmTitle : TGStr_Contacts_AddContact())
 													bold:YES
 												  target:self
 												  action:@selector(confirmTapped)];
@@ -82,7 +83,7 @@
 	NSString *title = TGReplyString(self.titles[key]);
 	if (!title.length)
 		title = [[TGClient shared] cachedTitleForChatId:[key longLongValue]];
-	NSString *shownTitle = title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+	NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 	cell.textLabel.text = shownTitle;
 	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
 	cell.imageView.image = [_avatarCache avatarForChatId:[key longLongValue] title:shownTitle];

@@ -2,6 +2,7 @@
 #import "TGStarsListViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGStarsListPresenter.h"
 #import "TGStarsListRowBridge.h"
@@ -24,7 +25,7 @@ static const CGFloat kStarsListTabBarHeight = 36;
 	if (self) {
 		self.title = title;
 		self.rows = [NSMutableArray array];
-		self.emptyText = TGL(@"Stars.NothingHere", @"Nothing Here");
+		self.emptyText = TGStr_Stars_NothingHere();
 		self.rowPresenter = [[TGStarsListPresenter alloc] init];
 		self.rowBridge = [[TGStarsListRowBridge alloc] initWithPresenter:self.rowPresenter];
 	}
@@ -224,11 +225,11 @@ static const CGFloat kStarsListTabBarHeight = 36;
 		cell.textLabel.textAlignment = isMore ? NSTextAlignmentLeft : NSTextAlignmentCenter;
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:isMore ? 17 : 14];
 		if (self.loading) {
-			cell.textLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+			cell.textLabel.text = TGStr_Channel_NotificationLoading();
 			cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
 			cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		} else if (isMore) {
-			cell.textLabel.text = TGL(@"Chat.RichText.ShowMore", @"Show more");
+			cell.textLabel.text = TGStr_Chat_RichText_ShowMore();
 			cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 			cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		} else {

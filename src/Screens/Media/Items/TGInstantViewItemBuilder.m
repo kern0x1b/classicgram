@@ -2,6 +2,7 @@
 #import "TGInstantViewController.h"
 #import "TGInstantViewCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGRichText.h"
 #import "TGHexColour.h"
@@ -73,8 +74,8 @@ static const CGFloat kPreviewBar = 2.0f;
 		bodyTextColour = TGColourFromHex(0x141617);
 		NSString *title = block[@"text"];
 		bodyText = title.length
-			? [NSString stringWithFormat:TGL(@"Chat.TapToOpenInSafari", @"%@\nTap to open in Safari"), title]
-			: TGL(@"Chat.TapToOpenInSafariGeneric", @"Tap to open in Safari");
+			? TGStr_Chat_TapToOpenInSafari(title)
+			: TGStr_Chat_TapToOpenInSafariGeneric();
 		bodyFrame = CGRectMake(15, 8, width - 30, 50);
 		cellBackgroundColour = TGColourFromHex(0xEEF1F4);
 	} else {

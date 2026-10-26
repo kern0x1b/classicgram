@@ -1,6 +1,7 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -14,10 +15,10 @@
 + (void)presentNotEnoughStarsAlertFromViewController:(UIViewController *)presenter {
 	__weak UIViewController *weakPresenter = presenter;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Stars.Intro.Title", @"Telegram Stars")
-						 message:TGL(@"Stars.NotEnoughStars", @"You don't have enough Stars for this.")
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   okButtonTitle:TGL(@"Stars.Purchase.GetStars", @"Get Stars")
+	alert = [alert initWithTitle:TGStr_Stars_Intro_Title()
+						 message:TGStr_Stars_NotEnoughStars()
+			   cancelButtonTitle:TGStr_Common_Cancel()
+				   okButtonTitle:TGStr_Stars_Purchase_GetStars()
 				 completionBlock:^(bool okButtonPressed) {
 					 UIViewController *strongPresenter = weakPresenter;
 					 UINavigationController *nav = strongPresenter.navigationController;
@@ -46,17 +47,17 @@
 			continue;
 		NSString *title = [self starsText:[option[@"stars"] longLongValue] signed:NO];
 		if ([option[@"isAdditional"] boolValue])
-			title = [NSString stringWithFormat:@"%@ %@", title, TGL(@"Stars.StarPacks.ExtraSuffix", @"(extra)")];
+			title = [NSString stringWithFormat:@"%@ %@", title, TGStr_Stars_StarPacks_ExtraSuffix()];
 		[list appendRow:TGStarsRow(title, nil, [self priceTextForOption:option], nil)];
 	}
 }
 
 - (void)pushStarPacksForUser:(int64_t)userId name:(NSString *)name {
 	TGStarsListViewController *list = [[TGStarsListViewController alloc]
-		initWithTitle:name.length ? name : TGL(@"Stars.Purchase.GiftStars", @"Gift Stars To")];
+		initWithTitle:name.length ? name : TGStr_Stars_Purchase_GiftStars()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.StarPacks.NoPacksAvailable", @"No Packs Available");
-	list.comment = TGL(@"Stars.StarPacks.ThesePacksMayBeBoughtAsGift", @"These are the packs that may be bought as a gift for this contact.");
+	list.emptyText = TGStr_Stars_StarPacks_NoPacksAvailable();
+	list.comment = TGStr_Stars_StarPacks_ThesePacksMayBeBoughtAsGift();
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
@@ -74,10 +75,10 @@
 
 - (void)pushStarPacks {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"Stars.Purchase.GetStars", @"Get Stars")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_Stars_Purchase_GetStars()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.StarPacks.NoPacksAvailable", @"No Packs Available");
-	list.comment = TGL(@"Stars.StarPacks.PricesShownInSmallestUnit", @"Prices are shown in the smallest unit of each currency. Stars are bought outside this client.");
+	list.emptyText = TGStr_Stars_StarPacks_NoPacksAvailable();
+	list.comment = TGStr_Stars_StarPacks_PricesShownInSmallestUnit();
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
@@ -87,11 +88,11 @@
 		if (!strongSelf || !strongList)
 			return;
 		[strongSelf fillList:strongList withOptions:options];
-		[strongList appendRow:TGStarsRow(TGL(@"Stars.StarPacks.PacksForAContact", @"Packs for a Contact"), nil, nil, ^{
+		[strongList appendRow:TGStarsRow(TGStr_Stars_StarPacks_PacksForAContact(), nil, nil, ^{
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			[innerSelf pickUserWithTitle:TGL(@"Stars.Purchase.GiftStars", @"Gift Stars To")
+			[innerSelf pickUserWithTitle:TGStr_Stars_Purchase_GiftStars()
 								 handler:^(int64_t userId, NSString *name) {
 									 typeof(self) pickSelf = weakSelf;
 									 if (pickSelf)

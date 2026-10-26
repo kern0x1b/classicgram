@@ -3,6 +3,7 @@
 #import "TGMessageLayout.h"
 #import "TGMessage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGStickerBubbleCell ()
 
@@ -38,8 +39,8 @@
 
 	NSString *emoji = item.message.text;
 	NSString *stickerDescription = emoji.length
-		? [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"), emoji]
-		: TGL(@"Message.Sticker", @"Sticker");
+		? TGStr_Message_StickerText(emoji)
+		: TGStr_Message_Sticker();
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[

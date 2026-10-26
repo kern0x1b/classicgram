@@ -5,6 +5,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Translation.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Reactions.h"
 #import "TGMessageActionsSheet.h"
 #import "TGSnackbar.h"
@@ -56,7 +57,7 @@
 	if (!TGChatIsPad())
 		return;
 
-	barButtonItem.title = barButtonItem.title.length ? barButtonItem.title : TGL(@"DialogList.Title", @"Chats");
+	barButtonItem.title = barButtonItem.title.length ? barButtonItem.title : TGStr_DialogList_Title();
 	self.masterRevealItem = barButtonItem;
 	self.masterPopover = popover;
 

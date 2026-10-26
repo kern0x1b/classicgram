@@ -1,5 +1,6 @@
 #import "TGTimeZonePickerViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
@@ -29,7 +30,7 @@ static NSString *TGTimeZoneOffsetText(NSTimeZone *zone) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"TimeZoneSelection.Title", @"Time Zone");
+	self.title = TGStr_TimeZoneSelection_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];

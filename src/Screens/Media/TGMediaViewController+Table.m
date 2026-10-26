@@ -3,6 +3,7 @@
 #import "TGClient+Files.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProgressIndicatorView.h"
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
@@ -219,7 +220,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 		return;
 	TGChatViewController *controller = [[TGChatViewController alloc] init];
 	controller.chatId = self.chatId;
-	controller.chatTitle = self.chatTitle.length ? self.chatTitle : TGL(@"ChatList.UnnamedChat", @"Chat");
+	controller.chatTitle = self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat();
 	controller.focusMessageId = messageId;
 	[self.navigationController pushViewController:controller animated:YES];
 }

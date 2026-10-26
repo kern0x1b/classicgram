@@ -5,6 +5,7 @@
 #import "TGFlattenChannels.h"
 #import "TGClient+Channels.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 @implementation TGMessageStatisticsViewController {
@@ -22,7 +23,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Stats.MessageTitle", @"Message Statistics");
+	self.title = TGStr_Stats_MessageTitle();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -66,7 +67,7 @@
 
 - (void)showEmpty {
 	_emptyLabel = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 24)];
-	_emptyLabel.text = TGL(@"Stats.Graph.LoadFailed", @"Could not load graph");
+	_emptyLabel.text = TGStr_Stats_Graph_LoadFailed();
 	_emptyLabel.textAlignment = NSTextAlignmentCenter;
 	_emptyLabel.numberOfLines = 0;
 	_emptyLabel.backgroundColor = [UIColor clearColor];
@@ -118,7 +119,7 @@
 	}
 	NSString *token = TGProfileText(graph[@"token"]);
 	if (!token.length) {
-		[self applyError:TGL(@"Stats.Graph.LoadFailed", @"Could not load graph") toChart:chart];
+		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -139,7 +140,7 @@
 											[strongSelf applyJson:loadedJson toChart:chart];
 											return;
 										}
-										[strongSelf applyError:(loadedError ?: TGL(@"Stats.Graph.LoadFailed", @"Could not load graph"))
+										[strongSelf applyError:(loadedError ?: TGStr_Stats_Graph_LoadFailed())
 													  toChart:chart];
 									}];
 }
@@ -148,7 +149,7 @@
 	NSDictionary *resolved = TGChPointsFromGraphJson(json, 30);
 	NSArray *points = [resolved[@"points"] isKindOfClass:[NSArray class]] ? resolved[@"points"] : nil;
 	if (!points.count) {
-		[self applyError:TGL(@"Stats.Graph.LoadFailed", @"Could not load graph") toChart:chart];
+		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
 	}
 	chart.errorText = nil;
@@ -161,8 +162,7 @@
 
 - (void)applyError:(NSString *)error toChart:(TGProfileChartView *)chart {
 	chart.points = @[];
-	chart.errorText = [NSString stringWithFormat:
-			TGL(@"Stats.Graph.CouldNotLoad", @"Could not load: %@"), error];
+	chart.errorText = TGStr_Stats_Graph_CouldNotLoad(error);
 }
 
 - (NSString *)dayTextFor:(NSNumber *)milliseconds {

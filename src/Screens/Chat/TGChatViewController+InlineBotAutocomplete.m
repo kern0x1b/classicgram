@@ -7,6 +7,7 @@
 #import "TGClient+DirectMessages.h"
 #import "TGClient+Gifs.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInlineQueryResultStrip.h"
 #import "TGMentionTrigger.h"
 
@@ -191,7 +192,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 							  TGChatViewController *innerSelf = weakSelf;
 							  if (!innerSelf || ok)
 								  return;
-							  [innerSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+							  [innerSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
 						  }];
 		[strongSelf clearInlineBotQuery];
 	};

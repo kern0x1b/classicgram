@@ -1,5 +1,6 @@
 #import "TGCollectibleInfoDataSource.h"
 #import "TGClient+Collectibles.h"
+#import "TGStrings.h"
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
 #import "TGTableScreenController.h"
@@ -65,7 +66,7 @@
 		return;
 
 	NSString *subject = self.screenTitle ?: @"";
-	NSString *storeName = TGL(@"CollectibleItemInfo.StoreName", @"Fragment");
+	NSString *storeName = TGStr_CollectibleItemInfo_StoreName();
 	NSString *dateText = [self formattedDate:[info[@"purchaseDate"] longLongValue]] ?: @"";
 
 	NSString *cryptoCurrency = info[@"cryptocurrency"];
@@ -78,12 +79,7 @@
 									  currency:info[@"currency"]] ?: @"";
 
 	BOOL isPhone = [self.collectibleType[@"phone_number"] length] > 0;
-	NSString *template = isPhone
-		? TGL(@"CollectibleItemInfo.PhoneText",
-			@"The phone number %1$@ was acquired on %2$@ on %3$@ for %4$@ (%5$@).")
-		: TGL(@"CollectibleItemInfo.UsernameText",
-			@"The username %1$@ was acquired on %2$@ on %3$@ for %4$@ (%5$@).");
-	self.infoSentence = [NSString stringWithFormat:template, subject, storeName, dateText, cryptoText, fiatText];
+	self.infoSentence = isPhone ? TGStr_CollectibleItemInfo_PhoneText(subject, storeName, dateText, cryptoText, fiatText) : TGStr_CollectibleItemInfo_UsernameText(subject, storeName, dateText, cryptoText, fiatText);
 
 	NSString *url = info[@"url"];
 	self.fragmentUrl = url.length ? url : nil;

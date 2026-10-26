@@ -2,6 +2,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MobileCoreServices/MobileCoreServices.h>
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
 #import "TGAccountInfoService.h"
@@ -68,7 +69,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 - (void)showMessage:(NSString *)message {
 	[[[TGAlertView alloc] initWithTitle:nil
 								message:message
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -83,8 +84,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			return;
 
 		if (![chats isKindOfClass:[NSArray class]] || chats.count == 0) {
-			[strongSelf showMessage:TGL(@"Stories.AccountCannotPostStories",
-										@"This account cannot post stories.")];
+			[strongSelf showMessage:TGStr_Stories_AccountCannotPostStories()];
 			[strongSelf finishPosted:NO];
 			return;
 		}
@@ -126,7 +126,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		[byTitle setObject:[chat objectForKey:@"id"] forKey:title];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
 	}
-	NSString *cancelTitle = TGL(@"Common.Cancel", @"Cancel");
+	NSString *cancelTitle = TGStr_Common_Cancel();
 	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:cancelTitle action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
 
@@ -134,7 +134,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	__weak TGStoryComposer *weakSelf = self;
 	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	TGActionSheet *sheet =
-		[sheetAlloc initWithTitle:TGL(@"Story.Privacy.PostStoryAs", @"Post As")
+		[sheetAlloc initWithTitle:TGStr_Story_Privacy_PostStoryAs()
 						  actions:actions
 					  actionBlock:^(id target, NSString *action) {
 						  (void)target;
@@ -165,8 +165,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		if (!canPost) {
 			NSString *message = (reason.length > 0
 									  ? reason
-									  : TGL(@"Stories.CannotBePostedRightNow",
-											@"Stories cannot be posted right now."));
+									  : TGStr_Stories_CannotBePostedRightNow());
 			if (strongSelf->_options != nil) {
 				strongSelf->_asChatId = previous;
 				[strongSelf showMessage:message];
@@ -175,7 +174,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			if (strongSelf->_chats.count > 1) {
 				[[[TGAlertView alloc] initWithTitle:nil
 											 message:message
-								   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								   cancelButtonTitle:TGStr_Common_OK()
 									   okButtonTitle:nil
 									 completionBlock:^(bool okButtonPressed) {
 					(void)okButtonPressed;
@@ -214,41 +213,40 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	BOOL canPickMovie = [libraryTypes containsObject:(NSString *)kUTTypeMovie];
 
 	if (!hasCamera && !hasLibrary) {
-		[self showMessage:TGL(@"Settings.ThereIsNoCameraAndNo",
-							  @"There is no camera and no photo library on this device.")];
+		[self showMessage:TGStr_Settings_ThereIsNoCameraAndNo()];
 		[self finishPosted:NO];
 		return;
 	}
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	if (hasCamera) {
-		NSString *cameraTitle = TGL(@"Common.TakePhoto", @"Take Photo");
+		NSString *cameraTitle = TGStr_Common_TakePhoto();
 		TGActionSheetAction *cameraAction = [[TGActionSheetAction alloc] initWithTitle:cameraTitle action:@"takePhoto"];
 		[actions addObject:cameraAction];
 	}
 	if (canRecord) {
-		NSString *recordTitle = TGL(@"Stories.RecordVideo", @"Record Video");
+		NSString *recordTitle = TGStr_Stories_RecordVideo();
 		TGActionSheetAction *recordAction = [[TGActionSheetAction alloc] initWithTitle:recordTitle action:@"recordVideo"];
 		[actions addObject:recordAction];
 	}
 	if (hasLibrary) {
-		NSString *libraryTitle = TGL(@"Common.ChoosePhoto", @"Choose Photo");
+		NSString *libraryTitle = TGStr_Common_ChoosePhoto();
 		TGActionSheetAction *libraryAction = [[TGActionSheetAction alloc] initWithTitle:libraryTitle action:@"choosePhoto"];
 		[actions addObject:libraryAction];
 	}
 	if (canPickMovie) {
-		NSString *movieTitle = TGL(@"Stories.ChooseVideo", @"Choose Video");
+		NSString *movieTitle = TGStr_Stories_ChooseVideo();
 		TGActionSheetAction *movieAction = [[TGActionSheetAction alloc] initWithTitle:movieTitle action:@"chooseVideo"];
 		[actions addObject:movieAction];
 	}
-	NSString *cancelTitle = TGL(@"Common.Cancel", @"Cancel");
+	NSString *cancelTitle = TGStr_Common_Cancel();
 	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:cancelTitle action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
 
 	__weak TGStoryComposer *weakSelf = self;
 	TGActionSheet *sheetAlloc = [TGActionSheet alloc];
 	TGActionSheet *sheet =
-		[sheetAlloc initWithTitle:TGL(@"Notification.LockScreenStoryPlaceholder", @"New Story")
+		[sheetAlloc initWithTitle:TGStr_Notification_LockScreenStoryPlaceholder()
 						  actions:actions
 					  actionBlock:^(id target, NSString *action) {
 						  (void)target;
@@ -304,8 +302,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 			if (staged)
 				[self presentOptions];
 			else
-				[self failStaging:TGL(@"Stories.CouldNotPrepareTheVideo",
-									  @"That video could not be prepared.")];
+				[self failStaging:TGStr_Stories_CouldNotPrepareTheVideo()];
 		}];
 		return;
 	}
@@ -319,8 +316,7 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 		if (staged)
 			[self presentOptions];
 		else
-			[self failStaging:TGL(@"Toast.CouldNotPreparePhoto",
-								  @"Could not prepare the photo")];
+			[self failStaging:TGStr_Toast_CouldNotPreparePhoto()];
 	}];
 }
 
@@ -449,7 +445,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 	CMTime length = asset.duration;
 	double seconds = CMTIME_IS_NUMERIC(length) ? CMTimeGetSeconds(length) : 0.0;
 	if (seconds > 60.0) {
-		_stageFailure = TGL(@"Stories.VideoTooLong", @"A story video can be at most one minute long.");
+		_stageFailure = TGStr_Stories_VideoTooLong();
 		return NO;
 	}
 
@@ -548,8 +544,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 			[strongSelf->_options setBusy:NO];
 			[strongSelf showMessage:(error.length > 0
 										  ? error
-										  : TGL(@"Stories.TheStoryCouldNotBePosted",
-												@"The story could not be posted."))];
+										  : TGStr_Stories_TheStoryCouldNotBePosted())];
 			return;
 		}
 		[strongSelf->_host dismissViewControllerAnimated:YES completion:nil];

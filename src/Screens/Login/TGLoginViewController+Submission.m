@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -26,10 +27,10 @@
 		self.slotToSwitchTo = existing;
 		UIAlertView *alert = [[UIAlertView alloc]
 				initWithTitle:nil
-					  message:TGL(@"Login.PhoneNumberAlreadyAuthorized", @"This number is already on this device.")
+					  message:TGStr_Login_PhoneNumberAlreadyAuthorized()
 					 delegate:self
-			cancelButtonTitle:TGL(@"Common.OK", @"OK")
-			otherButtonTitles:TGL(@"Login.PhoneNumberAlreadyAuthorizedSwitch", @"Switch"), nil];
+			cancelButtonTitle:TGStr_Common_OK()
+			otherButtonTitles:TGStr_Login_PhoneNumberAlreadyAuthorizedSwitch(), nil];
 		alert.tag = kLoginExistingAccountAlertTag;
 		[alert show];
 		return;
@@ -47,7 +48,7 @@
 										   return;
 									   [strongSelf setBusy:NO];
 									   [strongSelf shakeInputRow];
-									   [strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+									   [strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_UnknownError()
 										   forRetryAfterSeconds:retryAfterSeconds]];
 									   [strongSelf.inputField becomeFirstResponder];
 								   }];
@@ -64,7 +65,7 @@
 		if (!ok) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
-			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGL(@"Login.WrongCodeError", @"Wrong code, please try again.")
+			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_WrongCodeError()
 											 forRetryAfterSeconds:retryAfterSeconds]];
 		}
 	}];
@@ -79,7 +80,7 @@
 			return;
 		[strongSelf setBusy:NO];
 		if (!ok)
-			[strongSelf showLoginAlert:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+			[strongSelf showLoginAlert:TGStr_Login_UnknownError()];
 	}];
 }
 
@@ -93,7 +94,7 @@
 		if (!ok) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
-			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")
+			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()
 											 forRetryAfterSeconds:retryAfterSeconds]];
 		}
 	}];
@@ -107,7 +108,7 @@
 			return;
 		[strongSelf setBusy:NO];
 		if (pattern.length == 0) {
-			[strongSelf showLoginAlert:TGL(@"Login.EmailAddressNotAcceptedMessage", @"This email address was not accepted.")];
+			[strongSelf showLoginAlert:TGStr_Login_EmailAddressNotAcceptedMessage()];
 			return;
 		}
 		[strongSelf showEmailCodeStepWithPattern:pattern];
@@ -124,7 +125,7 @@
 		if (!ok) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
-			[strongSelf showLoginAlert:TGL(@"Login.InvalidCodeError", @"Invalid code, please try again.")];
+			[strongSelf showLoginAlert:TGStr_Login_InvalidCodeError()];
 		}
 	}];
 }
@@ -139,7 +140,7 @@
 		if (!ok) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
-			[strongSelf showLoginAlert:TGL(@"Login.InvalidCodeError", @"Invalid code, please try again.")];
+			[strongSelf showLoginAlert:TGStr_Login_InvalidCodeError()];
 			return;
 		}
 		strongSelf.verifiedRecoveryCode = text;
@@ -158,7 +159,7 @@
 		self.inputField.text = @"";
 		[self updateNextEnabled];
 		[self shakeInputRow];
-		[self showLoginAlert:TGL(@"TwoStepAuth.SetupPasswordConfirmFailed", @"Passwords don't match. Please try again.")];
+		[self showLoginAlert:TGStr_TwoStepAuth_SetupPasswordConfirmFailed()];
 		return;
 	}
 	[self showNewPasswordHintStep];
@@ -170,7 +171,7 @@
 		self.inputField.text = @"";
 		[self updateNextEnabled];
 		[self shakeInputRow];
-		[self showLoginAlert:TGL(@"TwoStepAuth.TheHintCannotBeThePasswordItself", @"The hint cannot be the password itself.")];
+		[self showLoginAlert:TGStr_TwoStepAuth_TheHintCannotBeThePasswordItself()];
 		return;
 	}
 	[self finishNewPasswordRecoveryWithHint:text.length > 0 ? text : nil];
@@ -185,7 +186,7 @@
 			return;
 		[strongSelf setBusy:NO];
 		if (!ok) {
-			[strongSelf showLoginAlert:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+			[strongSelf showLoginAlert:TGStr_Login_UnknownError()];
 			return;
 		}
 		strongSelf.pendingNewPassword = nil;
@@ -196,9 +197,7 @@
 - (NSString *)loginErrorMessage:(NSString *)genericMessage forRetryAfterSeconds:(NSInteger)retryAfterSeconds {
 	if (retryAfterSeconds < 0)
 		return genericMessage;
-	return TGLPlural(@"Login.FloodWait", retryAfterSeconds,
-		@"Please wait 1 second before trying again.",
-		@"Please wait %@ seconds before trying again.");
+	return TGStr_Login_FloodWait(retryAfterSeconds);
 }
 
 - (void)showLoginAlert:(NSString *)message {
@@ -206,7 +205,7 @@
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

@@ -9,6 +9,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -72,7 +73,7 @@ UIImage *TGContactsScaledImage(NSString *name, CGFloat side) {
 }
 
 NSString *TGContactsSortedByPresenceTitle(void) {
-	return TGL(@"Contacts.SortedByLastSeenTime", @"Sorted by Last Seen Time");
+	return TGStr_Contacts_SortedByLastSeenTime();
 }
 
 @implementation TGContactsViewController

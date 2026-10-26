@@ -3,6 +3,7 @@
 #import "TGClient+SavedMessages.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGSavedMessagesViewController (Reordering)
 
@@ -25,7 +26,7 @@
 	self.orderDirty = NO;
 	[self.tableView setEditing:YES animated:YES];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(finishReordering)];
 	self.navigationItem.rightBarButtonItem =
@@ -59,7 +60,7 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setPinnedSavedMessagesTopics:ids completion:^(BOOL ok) {
 		if (!ok)
-			[weakSelf showError:TGL(@"Topics.CouldNotReorder", @"Could not save the order of the pinned topics.")];
+			[weakSelf showError:TGStr_Topics_CouldNotReorder()];
 		[weakSelf applyCachedTopics];
 	}];
 }

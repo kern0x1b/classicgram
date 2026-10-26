@@ -2,6 +2,7 @@
 #import "TGMediaSendPreviewViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGLazyFramework.h"
 #import <AVFoundation/AVFoundation.h>
@@ -35,9 +36,9 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	self.title = self.videoPath.length
-		? TGL(@"Message.Video", @"Video")
-		: TGL(@"Message.Photo", @"Photo");
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		? TGStr_Message_Video()
+		: TGStr_Message_Photo();
+	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(cancelTapped)];
 
@@ -54,7 +55,7 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	self.captionField = [[UITextField alloc] init];
 	self.captionField.delegate = self;
 	self.captionField.font = [UIFont systemFontOfSize:16];
-	self.captionField.placeholder = TGL(@"MediaPicker.AddCaption", @"Add a caption");
+	self.captionField.placeholder = TGStr_MediaPicker_AddCaption();
 	self.captionField.returnKeyType = UIReturnKeyDefault;
 	TGStyleTextFieldOverDarkness(self.captionField);
 	self.captionField.text = self.initialCaption;
@@ -94,13 +95,13 @@ static const CGFloat kTGMediaPreviewBarHeight = 50.0f;
 	[self.silentButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.silentButton addTarget:self action:@selector(toggleSilentSend)
 				 forControlEvents:UIControlEventTouchUpInside];
-	self.silentButton.accessibilityLabel = TGL(@"Conversation.SendMessage.SendSilently", @"Send Without Sound");
+	self.silentButton.accessibilityLabel = TGStr_Conversation_SendMessage_SendSilently();
 	[self.bottomBar addSubview:self.silentButton];
 	[self updateSilentButtonAppearance];
 
 	self.sendButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.sendButton.titleLabel.font = [UIFont boldSystemFontOfSize:16];
-	[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	[self.sendButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[self.sendButton addTarget:self action:@selector(sendTapped)
 			  forControlEvents:UIControlEventTouchUpInside];

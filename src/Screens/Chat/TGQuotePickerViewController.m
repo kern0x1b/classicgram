@@ -1,6 +1,7 @@
 #import "TGQuotePickerViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGQuoteEntitySelection.h"
 
@@ -22,7 +23,7 @@ static const NSInteger kQuoteLengthLimit = 1024;
 		_sourceText = [text copy];
 		_sourceEntities = [entities copy];
 		_authorName = [author copy];
-		self.title = TGL(@"Conversation.MessageOptionsQuoteSelect", @"Select a Fragment");
+		self.title = TGStr_Conversation_MessageOptionsQuoteSelect();
 	}
 	return self;
 }
@@ -45,7 +46,7 @@ static const NSInteger kQuoteLengthLimit = 1024;
 	self.hint.font = [UIFont systemFontOfSize:13];
 	self.hint.textColor = [theme secondaryTextColour];
 	self.hint.numberOfLines = 2;
-	self.hint.text = TGL(@"ChatContextMenu.QuoteSelectionTip", @"Hold on a word, then move cursor to select more text to quote.");
+	self.hint.text = TGStr_ChatContextMenu_QuoteSelectionTip();
 	[self.view addSubview:self.hint];
 
 	self.textView = [[UITextView alloc] initWithFrame:
@@ -63,7 +64,7 @@ static const NSInteger kQuoteLengthLimit = 1024;
 	self.textView.delegate = self;
 	[self.view addSubview:self.textView];
 
-	NSString *title = TGL(@"Conversation.ContextMenuQuote", @"Quote");
+	NSString *title = TGStr_Conversation_ContextMenuQuote();
 	self.quoteItem = [TGIcons headerBarButtonItemWithTitle:title bold:YES
 													target:self
 													action:@selector(commitQuote)];

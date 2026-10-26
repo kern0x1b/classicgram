@@ -4,6 +4,7 @@
 #import "TGBusinessOpeningHoursViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -14,13 +15,13 @@ static NSString *TGOHDayName(NSInteger day) {
 	static NSArray *names = nil;
 	if (!names)
 		names = @[
-			TGL(@"Weekday.Monday", @"Monday"),
-			TGL(@"Weekday.Tuesday", @"Tuesday"),
-			TGL(@"Weekday.Wednesday", @"Wednesday"),
-			TGL(@"Weekday.Thursday", @"Thursday"),
-			TGL(@"Weekday.Friday", @"Friday"),
-			TGL(@"Weekday.Saturday", @"Saturday"),
-			TGL(@"Weekday.Sunday", @"Sunday"),
+			TGStr_Weekday_Monday(),
+			TGStr_Weekday_Tuesday(),
+			TGStr_Weekday_Wednesday(),
+			TGStr_Weekday_Thursday(),
+			TGStr_Weekday_Friday(),
+			TGStr_Weekday_Saturday(),
+			TGStr_Weekday_Sunday(),
 		];
 	if (day < 0 || day >= (NSInteger)names.count)
 		return @"";
@@ -53,7 +54,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self) {
-		self.title = TGL(@"Business.OpeningHours", @"Opening Hours");
+		self.title = TGStr_Business_OpeningHours();
 		_days = [NSMutableArray array];
 		for (NSInteger i = 0; i < 7; i++)
 			[_days addObject:[NSMutableDictionary dictionaryWithDictionary:@{
@@ -70,7 +71,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Save", @"Save") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
 									   target:self
 									   action:@selector(save)];
 
@@ -83,7 +84,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled =
 				TGFormCanSave(YES, YES, strongSelf.readOnly);
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadBusinessSettings", @"Could not read your business settings")
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -99,7 +100,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			TGFormCanSave(YES, NO, strongSelf.readOnly);
 		[strongSelf.tableView reloadData];
 		if (strongSelf.readOnly)
-			[strongSelf showAlert:TGL(@"BusinessHoursSetup.TooComplexToEdit", @"This business's hours are more complex than this app can edit. Open Settings on another device to change them.")];
+			[strongSelf showAlert:TGStr_BusinessHoursSetup_TooComplexToEdit()];
 	}];
 }
 
@@ -122,8 +123,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	if (section != 1)
 		return nil;
 	if (self.readOnly)
-		return TGL(@"BusinessHoursSetup.TooComplexToEdit", @"This business's hours are more complex than this app can edit. Open Settings on another device to change them.");
-	return TGL(@"Business.OpeningHoursInfo", @"Show to your customers when you are open for business.");
+		return TGStr_BusinessHoursSetup_TooComplexToEdit();
+	return TGStr_Business_OpeningHoursInfo();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -141,7 +142,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"timeZone"];
 		[[TGTheme shared] styleCell:cell];
 		cell.textLabel.font = TGGroupedRowTitleFont();
-		cell.textLabel.text = TGL(@"BusinessHoursSetup.TimeZone", @"Time Zone");
+		cell.textLabel.text = TGStr_BusinessHoursSetup_TimeZone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.detailTextLabel.text = self.timeZoneId;
 		cell.accessoryType = self.readOnly ? UITableViewCellAccessoryNone : UITableViewCellAccessoryDisclosureIndicator;
@@ -166,7 +167,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		? [NSString stringWithFormat:@"%@ – %@",
 			  TGOHTimeText([day[@"startMinute"] integerValue]),
 			  TGOHTimeText([day[@"endMinute"] integerValue])]
-		: TGL(@"BusinessHoursSetup.DayClosed", @"Closed");
+		: TGStr_BusinessHoursSetup_DayClosed();
 	cell.detailTextLabel.text = (open && extraIntervals > 0)
 		? [NSString stringWithFormat:@"%@ (+%ld)", rangeText, (long)extraIntervals]
 		: rangeText;
@@ -240,7 +241,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 
 	UIToolbar *bar = [[UIToolbar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
 	bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	NSString *title = field == 0 ? TGL(@"BusinessHoursSetup.DayIntervalStart", @"Opens At") : TGL(@"BusinessHoursSetup.DayIntervalEnd", @"Closes At");
+	NSString *title = field == 0 ? TGStr_BusinessHoursSetup_DayIntervalStart() : TGStr_BusinessHoursSetup_DayIntervalEnd();
 	UIBarButtonItem *label = [[UIBarButtonItem alloc] initWithTitle:title style:UIBarButtonItemStylePlain target:nil action:nil];
 	UIBarButtonItem *space = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:nil];
 	UIBarButtonItem *doneAlloc = [UIBarButtonItem alloc];
@@ -308,7 +309,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	}
 	NSInteger startMinute = [entry[@"startMinute"] integerValue];
 	if (minute <= startMinute) {
-		[self showAlert:TGL(@"BusinessHoursSetup.OvernightNotSupported", @"An overnight schedule for a single day can't be edited here. Choose a closing time later than the opening time.")];
+		[self showAlert:TGStr_BusinessHoursSetup_OvernightNotSupported()];
 		return;
 	}
 	entry[@"endMinute"] = @(minute);
@@ -331,11 +332,11 @@ static NSString *TGOHTimeText(NSInteger minute) {
 		strongSelf.saving = NO;
 		if (!ok) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-			[strongSelf showAlert:TGL(@"Toast.CouldNotSaveOpeningHours", @"Could not save opening hours")];
+			[strongSelf showAlert:TGStr_Toast_CouldNotSaveOpeningHours()];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"Toast.OpeningHoursSaved", @"Saved")
+						  text:TGStr_Toast_OpeningHoursSaved()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
@@ -347,7 +348,7 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

@@ -8,6 +8,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGGroupMembersViewController.h"
 #import "TGNewContactViewController.h"
 #import "TGActionSheet.h"
@@ -54,21 +55,21 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 	NSMutableArray *specs = [NSMutableArray array];
 	if ([type isEqualToString:@"chatActionBarReportSpam"]) {
-		[specs addObject:@{@"title" : TGL(@"Conversation.ReportSpam", @"Report as Spam"), @"destructive" : @YES, @"action" : @"reportSpam"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_ReportSpam(), @"destructive" : @YES, @"action" : @"reportSpam"}];
 	} else if ([type isEqualToString:@"chatActionBarInviteMembers"]) {
-		[specs addObject:@{@"title" : TGL(@"Conversation.AddMembers", @"Add Members"), @"destructive" : @NO, @"action" : @"addMembers"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_AddMembers(), @"destructive" : @NO, @"action" : @"addMembers"}];
 	} else if ([type isEqualToString:@"chatActionBarReportAddBlock"]) {
-		[specs addObject:@{@"title" : TGL(@"Conversation.BlockUser", @"Block User"), @"destructive" : @YES, @"action" : @"block"}];
-		[specs addObject:@{@"title" : TGL(@"Conversation.AddContact", @"Add Contact"), @"destructive" : @NO, @"action" : @"addContact"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_BlockUser(), @"destructive" : @YES, @"action" : @"block"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
 	} else if ([type isEqualToString:@"chatActionBarAddContact"]) {
-		[specs addObject:@{@"title" : TGL(@"Conversation.AddContact", @"Add Contact"), @"destructive" : @NO, @"action" : @"addContact"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_AddContact(), @"destructive" : @NO, @"action" : @"addContact"}];
 	} else if ([type isEqualToString:@"chatActionBarSharePhoneNumber"]) {
-		[specs addObject:@{@"title" : TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number"), @"destructive" : @NO, @"action" : @"sharePhone"}];
+		[specs addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"destructive" : @NO, @"action" : @"sharePhone"}];
 	} else if ([type isEqualToString:@"chatActionBarJoinRequest"]) {
 		NSString *pendingTitle = self.chatActionBar[@"title"];
 		if (![pendingTitle isKindOfClass:[NSString class]] || !pendingTitle.length)
 			pendingTitle = self.chatTitle ?: @"";
-		NSString *pendingText = [NSString stringWithFormat:TGL(@"Chat.JoinRequestPendingFormat", @"Your request to join %@ is pending"), pendingTitle];
+		NSString *pendingText = TGStr_Chat_JoinRequestPendingFormat(pendingTitle);
 		[specs addObject:@{@"title" : pendingText, @"destructive" : @NO, @"action" : @""}];
 	} else {
 		[self setActionBarShown:NO];
@@ -236,7 +237,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			return;
 		[strongSelf setChatActionBarInfo:dismissed];
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Toast.CouldNotOpenLink", @"Could not open this link")
+						  text:TGStr_Toast_CouldNotOpenLink()
 					   seconds:2
 					  onCommit:nil];
 	}];
@@ -244,15 +245,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 
 - (void)actionBarReportSpam {
 	NSString *reportMessage = self.group
-		? TGL(@"Conversation.ReportSpamGroupConfirmation",
-				@"Are you sure you want to report spam from this group?")
-		: TGL(@"Conversation.ReportSpamConfirmation", @"Are you sure you want to report spam from this user?");
+		? TGStr_Conversation_ReportSpamGroupConfirmation()
+		: TGStr_Conversation_ReportSpamConfirmation();
 	UIAlertView *confirmAlloc = [UIAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGL(@"Conversation.ReportSpam", @"Report as Spam")
+	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ReportSpam()
 											   message:reportMessage
 											  delegate:self
-									 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-									 otherButtonTitles:TGL(@"ReportPeer.Report", @"Report"), nil];
+									 cancelButtonTitle:TGStr_Common_Cancel()
+									 otherButtonTitles:TGStr_ReportPeer_Report(), nil];
 	confirm.tag = kActionBarReportAlertTag;
 	[confirm show];
 }
@@ -284,12 +284,12 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)actionBarBlockUser {
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:
-			[NSString stringWithFormat:TGL(@"UserInfo.BlockConfirmation", @"Block %@?"), self.chatTitle ?: TGL(@"GroupMembers.FallbackName", @"this user")]
+			TGStr_UserInfo_BlockConfirmation(self.chatTitle ?: TGStr_GroupMembers_FallbackName())
 											delegate:self
 								   cancelButtonTitle:nil
 							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGL(@"Conversation.Moderate.Report", @"Report Spam"), TGL(@"BlockedUsers.BlockTitle", @"Block"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+								   otherButtonTitles:TGStr_Conversation_Moderate_Report(), TGStr_BlockedUsers_BlockTitle(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kActionBarBlockSheetTag;
 	[sheet tg_showFromRect:self.actionBarView.bounds inView:self.actionBarView];
 }
@@ -303,8 +303,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)runActionBarBlockOption:(NSString *)title {
 	if (![title length])
 		return;
-	BOOL block = [title isEqualToString:TGL(@"BlockedUsers.BlockTitle", @"Block")];
-	BOOL report = [title isEqualToString:TGL(@"Conversation.Moderate.Report", @"Report Spam")];
+	BOOL block = [title isEqualToString:TGStr_BlockedUsers_BlockTitle()];
+	BOOL report = [title isEqualToString:TGStr_Conversation_Moderate_Report()];
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
 	[self setChatActionBarInfo:nil];
@@ -316,7 +316,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			if (!strongSelf)
 				return;
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotBlockUser", @"Could not block this user")
+							   text:TGStr_Toast_CouldNotBlockUser()
 							seconds:3
 						   onCommit:nil];
 		}];
@@ -351,7 +351,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 				return;
 			}
 			[TGSnackbar showInView:innerSelf.view
-							   text:TGL(@"Toast.CouldNotSaveContact", @"Could not save the contact")
+							   text:TGStr_Toast_CouldNotSaveContact()
 							seconds:2
 						   onCommit:nil];
 		};
@@ -360,15 +360,13 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)actionBarSharePhoneNumber {
-	NSString *shareMessage = [NSString stringWithFormat:
-			TGL(@"Conversation.ShareMyPhoneNumberConfirmation", @"Are you sure you want to share your phone number with %@?"),
-		self.chatTitle ?: @"this user"];
+	NSString *shareMessage = TGStr_Conversation_ShareMyPhoneNumberConfirmation(self.chatTitle ?: @"this user");
 	UIAlertView *confirmAlloc = [UIAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number")
+	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
 											   message:shareMessage
 											  delegate:self
-									 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-									 otherButtonTitles:TGL(@"Share.Title", @"Share"), nil];
+									 cancelButtonTitle:TGStr_Common_Cancel()
+									 otherButtonTitles:TGStr_Share_Title(), nil];
 	confirm.tag = kActionBarSharePhoneAlertTag;
 	[confirm show];
 }
@@ -382,7 +380,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+							   text:TGStr_Login_UnknownError()
 							seconds:3
 						   onCommit:nil];
 			return;
@@ -402,9 +400,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return NO;
 	NSInteger seconds = MAX(self.composerState.slowModeSecondsRemaining, (NSInteger)1);
 	[TGSnackbar showInView:self.view
-					   text:[NSString stringWithFormat:
-									TGL(@"Toast.SlowModeWaitFormat", @"Slow mode is active. Try again in %@"),
-								TGLPlural(@"MessageTimer.Seconds", seconds, @"%ld second", @"%ld seconds")]
+					   text:TGStr_Toast_SlowModeWaitFormat(TGStr_MessageTimer_Seconds(seconds))
 					seconds:3
 				   onCommit:nil];
 	return YES;
@@ -567,23 +563,23 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	self.channelActionButton = action;
 	self.channelActionBarView = bar;
 	if (frozenAccount) {
-		[self.channelActionButton setTitle:TGL(@"Chat.PanelFrozenAccount.Title", @"Your account is frozen — tap to view details")
+		[self.channelActionButton setTitle:TGStr_Chat_PanelFrozenAccount_Title()
 								  forState:UIControlStateNormal];
 	} else if (topicClosed) {
-		[self.channelActionButton setTitle:TGL(@"Chat.ThisTopicIsClosed", @"This topic is closed")
+		[self.channelActionButton setTitle:TGStr_Chat_ThisTopicIsClosed()
 								  forState:UIControlStateNormal];
 	} else if (secretChatBlocked) {
 		NSString *cachedStatus = self.secretChatBlockedStatusText;
 		[self.channelActionButton
-			setTitle:(cachedStatus.length ? cachedStatus : TGL(@"SecretChat.CannotSendYet", @"You cannot send messages yet"))
+			setTitle:(cachedStatus.length ? cachedStatus : TGStr_SecretChat_CannotSendYet())
 			forState:UIControlStateNormal];
 		if (!cachedStatus.length)
 			[self refreshSecretChatBlockedStatusText];
 	} else if (notMember) {
-		[self.channelActionButton setTitle:TGL(@"Channel.JoinChannel", @"Join")
+		[self.channelActionButton setTitle:TGStr_Channel_JoinChannel()
 								  forState:UIControlStateNormal];
 	} else if (blockedPrivateChat) {
-		[self.channelActionButton setTitle:TGL(@"Conversation.UnblockUser", @"Unblock User")
+		[self.channelActionButton setTitle:TGStr_Conversation_UnblockUser()
 								  forState:UIControlStateNormal];
 	} else {
 		self.channelMuted = [[TGClient shared] isChatMuted:self.chatId];
@@ -615,7 +611,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			return;
 		button.userInteractionEnabled = YES;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+						   text:TGStr_Login_UnknownError()
 						seconds:3
 					   onCommit:nil];
 	}];
@@ -636,7 +632,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 			return;
 		button.userInteractionEnabled = YES;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotUnblockUser", @"Could not unblock this user")
+						   text:TGStr_Toast_CouldNotUnblockUser()
 						seconds:3
 					   onCommit:nil];
 	}];
@@ -657,7 +653,7 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 }
 
 - (void)updateChannelActionTitle {
-	[self.channelActionButton setTitle:(self.channelMuted ? TGL(@"Conversation.Unmute", @"Unmute") : TGL(@"Call.Mute", @"Mute"))
+	[self.channelActionButton setTitle:(self.channelMuted ? TGStr_Conversation_Unmute() : TGStr_Call_Mute())
 							  forState:UIControlStateNormal];
 }
 

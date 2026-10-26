@@ -3,6 +3,7 @@
 #import "TGStringTruncation.h"
 #import "TGDurationText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 UIColor *TGCallsMissedColour(void) {
 	return [[TGTheme shared] groupedDestructiveColour];
@@ -23,12 +24,12 @@ NSString *TGCallsKindText(NSDictionary *call) {
 	BOOL video = [call[@"video"] boolValue];
 
 	if (TGCallsWasMissedByMe(call))
-		return video ? TGL(@"Notification.VideoCallMissed", @"Missed Video Call")
-					 : TGL(@"Notification.CallMissed", @"Missed Call");
-	return outgoing ? (video ? TGL(@"Notification.VideoCallOutgoing", @"Outgoing Video Call")
-								: TGL(@"Notification.CallOutgoing", @"Outgoing Call"))
-					: (video ? TGL(@"Notification.VideoCallIncoming", @"Incoming Video Call")
-								: TGL(@"Notification.CallIncoming", @"Incoming Call"));
+		return video ? TGStr_Notification_VideoCallMissed()
+					 : TGStr_Notification_CallMissed();
+	return outgoing ? (video ? TGStr_Notification_VideoCallOutgoing()
+								: TGStr_Notification_CallOutgoing())
+					: (video ? TGStr_Notification_VideoCallIncoming()
+								: TGStr_Notification_CallIncoming());
 }
 
 NSString *TGCallsSubtitleText(NSDictionary *call) {
@@ -51,5 +52,5 @@ NSString *TGCallsDisplayName(NSDictionary *group) {
 	NSString *name = group[@"name"];
 	if ([name isKindOfClass:NSString.class] && name.length)
 		return name;
-	return TGL(@"Contacts.UnknownName", @"Unknown");
+	return TGStr_Contacts_UnknownName();
 }

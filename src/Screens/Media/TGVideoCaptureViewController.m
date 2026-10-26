@@ -1,6 +1,7 @@
 #import "TGVideoCaptureViewController.h"
 #import "TGDurationText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGVideoRecorder.h"
 #import "TGTheme.h"
@@ -492,7 +493,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	self.noteSlide.backgroundColor = [UIColor clearColor];
 	self.noteSlide.font = [UIFont systemFontOfSize:15];
 	self.noteSlide.textColor = TGNoteHintColour();
-	self.noteSlide.text = TGL(@"Conversation.SlideToCancel", @"‹ Slide to cancel");
+	self.noteSlide.text = TGStr_Conversation_SlideToCancel();
 	[self.noteSlide sizeToFit];
 	self.noteSlide.frame = CGRectMake(
 		floor((row.size.width - self.noteSlide.frame.size.width) / 2),
@@ -504,7 +505,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 
 	self.noteCancel = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.noteCancel.titleLabel.font = [UIFont systemFontOfSize:17];
-	[self.noteCancel setTitle:TGL(@"Common.Cancel", @"Cancel") forState:UIControlStateNormal];
+	[self.noteCancel setTitle:TGStr_Common_Cancel() forState:UIControlStateNormal];
 	[self.noteCancel setTitleColor:[[TGTheme shared] accentColour]
 						  forState:UIControlStateNormal];
 	[self.noteCancel setTitleColor:[[[TGTheme shared] accentColour]
@@ -529,18 +530,18 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 	[self.noteStop setImage:TGNoteStopImage(YES) forState:UIControlStateHighlighted];
 	self.noteStop.alpha = 0.0f;
 	self.noteStop.userInteractionEnabled = NO;
-	self.noteStop.accessibilityLabel = TGL(@"VoiceOver.Recording.StopAndPreview", @"Stop and preview");
+	self.noteStop.accessibilityLabel = TGStr_VoiceOver_Recording_StopAndPreview();
 	[self.noteStop addTarget:self action:@selector(stopPressed)
 			forControlEvents:UIControlEventTouchUpInside];
 	[self.controlsRow addSubview:self.noteStop];
 
-	self.noteDiscard = [self plateButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	self.noteDiscard = [self plateButtonWithTitle:TGStr_Common_Cancel()
 											 tint:TGNoteDiscardColour()
 										   action:@selector(cancelPressed)];
 	self.noteDiscard.frame = CGRectMake(5.0f, floor((height - 29.0f) / 2), 62.0f, 29.0f);
 	[self.controlsRow addSubview:self.noteDiscard];
 
-	self.noteSend = [self plateButtonWithTitle:TGL(@"MediaPicker.Send", @"Send") tint:nil
+	self.noteSend = [self plateButtonWithTitle:TGStr_MediaPicker_Send() tint:nil
 										action:@selector(sendPressed)];
 	self.noteSend.frame = CGRectMake(row.size.width - 67.0f,
 		floor((height - 29.0f) / 2), 62.0f, 29.0f);
@@ -974,9 +975,9 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 		self.flip.showsTouchWhenHighlighted = YES;
 		[self.flip setImage:reverseArt forState:UIControlStateNormal];
 	} else {
-		self.flip = [self panelTextButtonWithTitle:TGL(@"Paint.Flip", @"Flip")];
+		self.flip = [self panelTextButtonWithTitle:TGStr_Paint_Flip()];
 	}
-	self.flip.accessibilityLabel = TGL(@"VoiceOver.Camera.Flip", @"Switch camera");
+	self.flip.accessibilityLabel = TGStr_VoiceOver_Camera_Flip();
 	CGSize flipSize = reverseArt ? reverseArt.size : CGSizeMake(80, 26);
 	self.flip.frame = CGRectMake((int)((bounds.size.width - flipSize.width) / 2),
 		(int)(row + 13 - flipSize.height / 2),
@@ -985,7 +986,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 		forControlEvents:UIControlEventTouchUpInside];
 	[self.topPanel addSubview:self.flip];
 
-	self.cancel = [self panelTextButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	self.cancel = [self panelTextButtonWithTitle:TGStr_Common_Cancel()];
 	self.cancel.frame = CGRectMake(bounds.size.width - 88, row, 76, 26);
 	[self.cancel addTarget:self action:@selector(cancelPressed)
 		  forControlEvents:UIControlEventTouchUpInside];
@@ -1016,19 +1017,19 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 							forState:UIControlStateNormal];
 	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, YES)
 							forState:UIControlStateHighlighted];
-	self.shutter.accessibilityLabel = TGL(@"VoiceOver.Camera.Shutter", @"Record");
+	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_Shutter();
 	[self.shutter addTarget:self action:@selector(shutterPressed)
 		   forControlEvents:UIControlEventTouchUpInside];
 	[self.bottomPanel addSubview:self.shutter];
 
-	self.retake = [self plateButtonWithTitle:TGL(@"Camera.Retake", @"Retake") green:NO];
+	self.retake = [self plateButtonWithTitle:TGStr_Camera_Retake() green:NO];
 	self.retake.frame = CGRectMake(12, (int)(height - 43 - 20), 130, 43);
 	self.retake.hidden = YES;
 	[self.retake addTarget:self action:@selector(retakePressed)
 		  forControlEvents:UIControlEventTouchUpInside];
 	[self.bottomPanel addSubview:self.retake];
 
-	self.send = [self plateButtonWithTitle:TGL(@"MediaPicker.Send", @"Send") green:YES];
+	self.send = [self plateButtonWithTitle:TGStr_MediaPicker_Send() green:YES];
 	self.send.frame = CGRectMake(bounds.size.width - 142, (int)(height - 43 - 20), 130, 43);
 	self.send.hidden = YES;
 	[self.send addTarget:self action:@selector(sendPressed)
@@ -1100,7 +1101,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 							forState:UIControlStateNormal];
 	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(YES, YES)
 							forState:UIControlStateHighlighted];
-	self.shutter.accessibilityLabel = TGL(@"VoiceOver.Camera.StopRecording", @"Stop recording");
+	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_StopRecording();
 	self.timeBadge.hidden = NO;
 	self.timeDot.hidden = NO;
 	self.timeDot.alpha = 1.0f;
@@ -1280,7 +1281,7 @@ static UIImage *TGNotePlateImage(NSString *name, UIColor *tint) {
 							forState:UIControlStateNormal];
 	[self.shutter setBackgroundImage:TGVideoCaptureShutterImage(NO, YES)
 							forState:UIControlStateHighlighted];
-	self.shutter.accessibilityLabel = TGL(@"VoiceOver.Camera.Shutter", @"Record");
+	self.shutter.accessibilityLabel = TGStr_VoiceOver_Camera_Shutter();
 
 	if (self.view.window != nil)
 		[self startSession];

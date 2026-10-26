@@ -4,6 +4,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Reactions.h"
 #import "TGClient+Search.h"
@@ -111,7 +112,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self.mentionIds removeLastObject];
 	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
 	if (![self scrollToMessageId:next.longLongValue])
-		[self showAlertTitle:@"" message:TGL(@"Conversation.MessageDoesntExist", @"Message doesn't exist")];
+		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.mentionIds.count)
 		[self updateMentionButton];
 	else
@@ -168,7 +169,7 @@ static UIImage *TGFloatingBadgeDisc(UIColor *fill, UIColor *border) {
 	[self.reactionMessageIds removeObjectAtIndex:0];
 	[[TGClient shared] markRead:@[ next ] inChat:self.chatId source:@"history"];
 	if (![self scrollToMessageId:next.longLongValue])
-		[self showAlertTitle:@"" message:TGL(@"Conversation.MessageDoesntExist", @"Message doesn't exist")];
+		[self showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	if (self.reactionMessageIds.count)
 		[self updateReactionButton];
 	else

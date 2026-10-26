@@ -6,6 +6,7 @@
 #import "TGBoosterPageMerge.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -32,7 +33,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Stats.Boosts", @"Boosts");
+	self.title = TGStr_Stats_Boosts();
 	self.boosters = @[];
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
@@ -142,22 +143,22 @@ static const NSInteger kBoostersPageLimit = 50;
 		? [features[@"story_per_day_count"] integerValue]
 		: 0;
 	if (stories > 0)
-		[parts addObject:TGLPlural(@"ChannelBoost.SummaryStoriesPerDay", stories, @"%ld story a day", @"%ld stories a day")];
+		[parts addObject:TGStr_ChannelBoost_SummaryStoriesPerDay(stories)];
 	NSInteger reactions =
 		[features[@"custom_emoji_reaction_count"] isKindOfClass:[NSNumber class]]
 		? [features[@"custom_emoji_reaction_count"] integerValue]
 		: 0;
 	if (reactions > 0)
-		[parts addObject:TGLPlural(@"ChannelBoost.SummaryCustomReactions", reactions, @"%ld custom reaction", @"%ld custom reactions")];
+		[parts addObject:TGStr_ChannelBoost_SummaryCustomReactions(reactions)];
 	NSInteger colours = [features[@"accent_color_count"] isKindOfClass:[NSNumber class]]
 		? [features[@"accent_color_count"] integerValue]
 		: 0;
 	if (colours > 0)
-		[parts addObject:TGLPlural(@"ChannelBoost.SummaryNameColours", colours, @"%ld name colour", @"%ld name colours")];
+		[parts addObject:TGStr_ChannelBoost_SummaryNameColours(colours)];
 	if (TGProfileBool(features[@"can_set_emoji_status"]))
-		[parts addObject:TGL(@"ChannelBoost.SummaryEmojiStatus", @"emoji status")];
+		[parts addObject:TGStr_ChannelBoost_SummaryEmojiStatus()];
 	if (TGProfileBool(features[@"can_set_custom_background"]))
-		[parts addObject:TGL(@"ChannelBoost.SummaryCustomBackground", @"custom background")];
+		[parts addObject:TGStr_ChannelBoost_SummaryCustomBackground()];
 	if (!parts.count)
 		return nil;
 	return [parts componentsJoinedByString:@", "];
@@ -180,20 +181,19 @@ static const NSInteger kBoostersPageLimit = 50;
 	if (!self.status)
 		return @[];
 	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:@[ TGL(@"Stats.Boosts.Level", @"Level"), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"level"]] ]];
-	[rows addObject:@[ TGL(@"Stats.Boosts.ExistingBoosts", @"Existing Boosts"), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"boost_count"]] ]];
+	[rows addObject:@[ TGStr_Stats_Boosts_Level(), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"level"]] ]];
+	[rows addObject:@[ TGStr_Stats_Boosts_ExistingBoosts(), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"boost_count"]] ]];
 	NSInteger next = [self numberForKey:@"next_level_boost_count"];
 	NSInteger current = [self numberForKey:@"boost_count"];
 	if (next > current)
-		[rows addObject:@[ TGL(@"Stats.Boosts.BoostsToLevelUp", @"Boosts to Level Up"),
-			[NSString stringWithFormat:TGL(@"ChannelBoost.MoreToNextLevel", @"%ld more"), (long)(next - current)] ]];
+		[rows addObject:@[ TGStr_Stats_Boosts_BoostsToLevelUp(),
+			TGStr_ChannelBoost_MoreToNextLevel((long)(next - current)) ]];
 	NSInteger premium = [self numberForKey:@"premium_member_count"];
 	if (premium > 0)
 		[rows addObject:@[ (self.channel
-					? TGL(@"Stats.Boosts.PremiumSubscribers", @"Premium Subscribers")
-					: TGL(@"Stats.Boosts.PremiumMembers", @"Premium Members")),
-			[NSString stringWithFormat:TGL(@"ChannelBoost.PremiumMembersCountFormat", @"%ld (%ld%%)"), (long)premium,
-				(long)[self numberForKey:@"premium_member_percentage"]] ]];
+					? TGStr_Stats_Boosts_PremiumSubscribers()
+					: TGStr_Stats_Boosts_PremiumMembers()),
+			TGStr_ChannelBoost_PremiumMembersCountFormat((long)premium, (long)[self numberForKey:@"premium_member_percentage"]) ]];
 	return rows;
 }
 
@@ -213,9 +213,9 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 2 && self.boosters.count)
-		return TGL(@"ChannelBoost.BoostedBySectionHeader", @"Boosted by");
+		return TGStr_ChannelBoost_BoostedBySectionHeader();
 	if (section == 3 && self.featureTable.count)
-		return TGL(@"ChannelBoost.LevelUnlocksSectionHeader", @"What each level unlocks");
+		return TGStr_ChannelBoost_LevelUnlocksSectionHeader();
 	return nil;
 }
 
@@ -234,16 +234,15 @@ static const NSInteger kBoostersPageLimit = 50;
 	if (section != 0)
 		return nil;
 	if (!self.status)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	NSString *base = self.channel
-		? TGL(@"ChannelBoost.SummaryFooterChannel", @"Boosts unlock extra features for this channel.")
-		: TGL(@"ChannelBoost.SummaryFooterGroup", @"Boosts unlock extra features for this group.");
+		? TGStr_ChannelBoost_SummaryFooterChannel()
+		: TGStr_ChannelBoost_SummaryFooterGroup();
 	NSString *next = [TGProfileBoostsController
 		summaryOfFeatures:self.nextLevelFeatures];
 	if (!next.length)
 		return base;
-	return [NSString stringWithFormat:TGL(@"ChannelBoost.SummaryFooterNextLevel", @"%@\nLevel %ld unlocks %@."), base,
-		(long)([self numberForKey:@"level"] + 1), next];
+	return TGStr_ChannelBoost_SummaryFooterNextLevel(base, (long)([self numberForKey:@"level"] + 1), next);
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -300,12 +299,12 @@ static const NSInteger kBoostersPageLimit = 50;
 		name = userId ? TGProfileText([[TGClient shared] nameForUserId:userId]) : nil;
 	}
 	NSString *source = TGProfileText(entry[@"source"]);
-	cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGL(@"Message.Giveaway", @"Giveaway") : TGL(@"Stats.Boosts.Unclaimed", @"Unclaimed"));
+	cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
 	NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
 		? [entry[@"count"] integerValue]
 		: 0;
 	cell.detailTextLabel.text = count > 1
-		? TGLPlural(@"Stats.Boosts.Boosts", count, @"%ld BOOST", @"%ld BOOSTS")
+		? TGStr_Stats_Boosts_Boosts(count)
 		: source;
 	if (TGProfileInt64(entry[@"user_id"]))
 		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
@@ -318,9 +317,9 @@ static const NSInteger kBoostersPageLimit = 50;
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 	BOOL boosted = TGProfileBool(self.status[@"is_boosted"]);
 	if (row == 0)
-		cell.textLabel.text = boosted ? TGL(@"ChannelBoost.BoostAgain", @"Boost Again") : TGL(@"ChannelBoost.BoostChannel", @"Boost This Chat");
+		cell.textLabel.text = boosted ? TGStr_ChannelBoost_BoostAgain() : TGStr_ChannelBoost_BoostChannel();
 	else
-		cell.textLabel.text = TGL(@"ChannelBoost.CopyLink", @"Copy Boost Link");
+		cell.textLabel.text = TGStr_ChannelBoost_CopyLink();
 }
 
 - (void)fillLevelFeatureCell:(UITableViewCell *)cell atRow:(NSInteger)row {
@@ -331,7 +330,7 @@ static const NSInteger kBoostersPageLimit = 50;
 	NSInteger number = [features[@"level"] isKindOfClass:[NSNumber class]]
 		? [features[@"level"] integerValue]
 		: (row + 1);
-	cell.textLabel.text = [NSString stringWithFormat:TGL(@"ChannelBoost.Level", @"Level %@"), [@(number) stringValue]];
+	cell.textLabel.text = TGStr_ChannelBoost_Level([@(number) stringValue]);
 	cell.detailTextLabel.text =
 		[TGProfileBoostsController summaryOfFeatures:features];
 }
@@ -358,9 +357,9 @@ static const NSInteger kBoostersPageLimit = 50;
 		if (!self.boostLink.length)
 			return;
 		[UIPasteboard generalPasteboard].string = self.boostLink;
-		[[[UIAlertView alloc] initWithTitle:nil message:TGL(@"ChannelBoost.BoostLinkCopied", @"Boost link copied.")
+		[[[UIAlertView alloc] initWithTitle:nil message:TGStr_ChannelBoost_BoostLinkCopied()
 								   delegate:nil
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  cancelButtonTitle:TGStr_Common_OK()
 						  otherButtonTitles:nil] show];
 		return;
 	}
@@ -416,17 +415,15 @@ static const NSInteger kBoostersPageLimit = 50;
 	NSString *message;
 	if (hasCommittedSlot) {
 		message = availableAgainDate > 0
-			? [NSString stringWithFormat:
-				TGL(@"ChannelBoost.Error.SlotsInCooldownDateText", @"All of your boost slots are currently boosting other chats. The next one becomes available %@."),
-				[TGDateUtils stringForUntil:(int)availableAgainDate]]
-			: TGL(@"ChannelBoost.Error.SlotsInCooldownText", @"All of your boost slots are currently boosting other chats. Try again once one of them becomes available.");
+			? TGStr_ChannelBoost_Error_SlotsInCooldownDateText([TGDateUtils stringForUntil:(int)availableAgainDate])
+			: TGStr_ChannelBoost_Error_SlotsInCooldownText();
 	} else {
-		message = TGL(@"ChannelBoost.Error.PremiumNeededText", @"Only Telegram Premium subscribers can boost channels. Do you want to subscribe to Telegram Premium?");
+		message = TGStr_ChannelBoost_Error_PremiumNeededText();
 	}
 	[[[UIAlertView alloc] initWithTitle:nil
 								message:message
 							   delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
@@ -434,14 +431,13 @@ static const NSInteger kBoostersPageLimit = 50;
 	__weak typeof(self) weakSelf = self;
 	NSString *fromName = fromChatId ? TGProfileText([[TGClient shared] titleForChatId:fromChatId]) : nil;
 	if (!fromName.length)
-		fromName = TGL(@"ChannelBoost.AnotherChat", @"another chat");
-	NSString *message = [NSString stringWithFormat:
-		TGL(@"ChannelBoost.ReassignConfirmText", @"This will move your boost from %@. Continue?"), fromName];
+		fromName = TGStr_ChannelBoost_AnotherChat();
+	NSString *message = TGStr_ChannelBoost_ReassignConfirmText(fromName);
 	TGAlertView *confirm = [[TGAlertView alloc]
 			initWithTitle:nil
 				  message:message
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"ChannelBoost.BoostAgain", @"Boost Again")
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_ChannelBoost_BoostAgain()
 		  completionBlock:^(bool okButtonPressed) {
 			  if (okButtonPressed)
 				  [weakSelf applyBoostWithSlotId:slotId];
@@ -454,9 +450,9 @@ static const NSInteger kBoostersPageLimit = 50;
 	[[TGClient shared] boostChat:self.chatId withSlotIds:@[ slotId ] completion:^(NSArray *updated) {
 		if (!updated) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"ChannelBoost.TheBoostCouldNotBeApplied", @"The boost could not be applied.")
+										message:TGStr_ChannelBoost_TheBoostCouldNotBeApplied()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}

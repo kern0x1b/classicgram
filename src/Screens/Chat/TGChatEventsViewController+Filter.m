@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -37,24 +38,21 @@ static NSArray *TGEventsMainCategories(void) {
 	static NSArray *categories = nil;
 	if (!categories) {
 		categories = [NSArray arrayWithObjects:
-				TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsRestrictions",
-									 @"New Restrictions"),
+				TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsRestrictions(),
 								  @[ @"memberRestrictions" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsAdmins", @"New Admins"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsAdmins(),
 							  @[ @"memberPromotions" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsNewMembers", @"New Members"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsNewMembers(),
 							  @[ @"memberJoins", @"memberInvites" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsLeaving", @"Members Removed"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsLeaving(),
 							  @[ @"memberLeaves" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsInfo", @"Group Info"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsInfo(),
 							  @[ @"infoChanges", @"settingChanges" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsDeletedMessages",
-								 @"Deleted Messages"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsDeletedMessages(),
 							  @[ @"messageDeletions" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsEditedMessages",
-								 @"Edited Messages"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsEditedMessages(),
 							  @[ @"messageEdits" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsPinned", @"Pinned messages"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsPinned(),
 							  @[ @"messagePins" ]),
 			nil];
 	}
@@ -65,15 +63,15 @@ static NSArray *TGEventsOtherCategories(void) {
 	static NSArray *categories = nil;
 	if (!categories) {
 		categories = [NSArray arrayWithObjects:
-				TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsInviteLinks", @"Invite Links"),
+				TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsInviteLinks(),
 								  @[ @"inviteLinkChanges" ]),
-			TGEventsCategory(TGL(@"Channel.AdminLogFilter.EventsCalls", @"Voice Chats"),
+			TGEventsCategory(TGStr_Channel_AdminLogFilter_EventsCalls(),
 							  @[ @"videoChatChanges" ]),
-			TGEventsCategory(TGL(@"ChatEvents.CategoryTopics", @"Topics"),
+			TGEventsCategory(TGStr_ChatEvents_CategoryTopics(),
 							  @[ @"forumChanges" ]),
-			TGEventsCategory(TGL(@"ChatEvents.CategoryMemberTags", @"Member Tags"),
+			TGEventsCategory(TGStr_ChatEvents_CategoryMemberTags(),
 							  @[ @"memberTagChanges" ]),
-			TGEventsCategory(TGL(@"ChatEvents.CategorySubscriptions", @"Subscriptions"),
+			TGEventsCategory(TGStr_ChatEvents_CategorySubscriptions(),
 							  @[ @"subscriptionExtensions" ]),
 			nil];
 	}
@@ -187,19 +185,19 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 
 - (NSString *)adminNameAtRow:(NSInteger)row {
 	NSString *name = TGEventsText([self adminAtRow:row], @"name");
-	return name.length ? name : TGL(@"ChatEvents.UnknownAdminName", @"Admin");
+	return name.length ? name : TGStr_ChatEvents_UnknownAdminName();
 }
 
 - (NSString *)adminStatusAtRow:(NSInteger)row {
 	NSDictionary *admin = [self adminAtRow:row];
 	if (!admin)
-		return TGL(@"GroupInfo.LabelAdmin", @"admin");
+		return TGStr_GroupInfo_LabelAdmin();
 	NSString *custom = TGEventsText(admin, @"customTitle");
 	if (custom.length)
 		return custom;
 	return [TGEventsNumber(admin, @"isOwner") boolValue]
-		? TGL(@"GroupInfo.LabelOwner", @"owner")
-		: TGL(@"GroupInfo.LabelAdmin", @"admin");
+		? TGStr_GroupInfo_LabelOwner()
+		: TGStr_GroupInfo_LabelAdmin();
 }
 
 - (void)viewDidLoad {
@@ -209,15 +207,15 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	self.tableView.rowHeight = 44;
 
 	if (self.page == TGEventsFilterPageOther) {
-		self.title = TGL(@"ChatEvents.OtherActions", @"Other Actions");
+		self.title = TGStr_ChatEvents_OtherActions();
 		return;
 	}
 
-	self.title = TGL(@"Channel.AdminLogFilter.Title", @"Filter");
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	self.title = TGStr_Channel_AdminLogFilter_Title();
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancelPressed)];
-	self.doneButton = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	self.doneButton = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											  target:self
 											  action:@selector(donePressed)];
 	self.navigationItem.leftBarButtonItem =
@@ -283,7 +281,7 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (self.page == TGEventsFilterPageOther)
 		return nil;
-	return section == 2 ? TGL(@"Channel.AdminLogFilter.AdminsTitle", @"ADMINS") : nil;
+	return section == 2 ? TGStr_Channel_AdminLogFilter_AdminsTitle() : nil;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -298,15 +296,11 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (self.page == TGEventsFilterPageOther)
-		return TGL(@"ChatEvents.RarerActionsFooter",
-				   @"Actions of these kinds are rarer, so they are kept on a screen of their own."
-					"own.");
+		return TGStr_ChatEvents_RarerActionsFooter();
 	if (section == 1)
-		return TGL(@"ChatEvents.OnlySelectedKindsListed",
-				   @"Only the selected kinds of action are listed.");
+		return TGStr_ChatEvents_OnlySelectedKindsListed();
 	if (section == 2)
-		return TGL(@"ChatEvents.OnlySelectedAdminsListed",
-				   @"Only actions taken by the selected admins are listed.");
+		return TGStr_ChatEvents_OnlySelectedAdminsListed();
 	return nil;
 }
 
@@ -407,7 +401,7 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	UITableViewCell *cell = [self cellWithIdentifier:@"variant"
 											   style:UITableViewCellStyleValue1
 										   tableView:tableView];
-	cell.textLabel.text = TGL(@"ChatEvents.OtherActions", @"Other Actions");
+	cell.textLabel.text = TGStr_ChatEvents_OtherActions();
 	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
 	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 	cell.detailTextLabel.text = [NSString stringWithFormat:@"%d / %d",
@@ -440,7 +434,7 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 		return [self categoryCell:categories[indexPath.row] tableView:tableView];
 
 	if (indexPath.section == 0) {
-		return [self switchCellWithTitle:TGL(@"Channel.AdminLog.TitleAllEvents", @"All Actions") on:[self allActionsSelected]
+		return [self switchCellWithTitle:TGStr_Channel_AdminLog_TitleAllEvents() on:[self allActionsSelected]
 								  action:@selector(allActionsToggled:)
 							   tableView:tableView];
 	}
@@ -452,7 +446,7 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	}
 
 	if (indexPath.row == 0) {
-		return [self switchCellWithTitle:TGL(@"Channel.AdminLogFilter.AdminsAll", @"All Admins")
+		return [self switchCellWithTitle:TGStr_Channel_AdminLogFilter_AdminsAll()
 									  on:self.userSelection.count == self.administrators.count
 								  action:@selector(allAdminsToggled:)
 							   tableView:tableView];

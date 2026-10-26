@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGVoiceRecorder.h"
 #import "TGStickerSuggestionStrip.h"
 #import "TGMusicPlayer.h"
@@ -148,7 +149,7 @@
 
 		UILabel *cancel = [[UILabel alloc] initWithFrame:
 				CGRectMake(100, (kInputHeight - 20) / 2, bar.size.width - 180, 20)];
-		cancel.text = TGL(@"Conversation.SlideToCancel", @"‹ Slide to cancel");
+		cancel.text = TGStr_Conversation_SlideToCancel();
 		cancel.font = [UIFont systemFontOfSize:15];
 		cancel.textColor = [UIColor colorWithRed:0.565f green:0.592f
 											blue:0.616f
@@ -190,7 +191,7 @@
 - (void)recordStart {
 	TGVoiceRecorder *recorder = [TGVoiceRecorder shared];
 	if ([recorder microphoneAccessDenied]) {
-		[self showAlertTitle:@"" message:TGL(@"AccessDenied.Microphone", @"Telegram needs access to your microphone. Please go to Settings > Privacy > Microphone and set Telegram to ON.")];
+		[self showAlertTitle:@"" message:TGStr_AccessDenied_Microphone()];
 		return;
 	}
 	BOOL wasUndetermined = [recorder microphoneAccessUndetermined];
@@ -221,7 +222,7 @@
 
 	if ([error.domain isEqualToString:TGVoiceRecorderErrorDomain] &&
 		error.code == TGVoiceRecorderErrorMicrophoneAccessDenied)
-		[self showAlertTitle:@"" message:TGL(@"AccessDenied.Microphone", @"Telegram needs access to your microphone. Please go to Settings > Privacy > Microphone and set Telegram to ON.")];
+		[self showAlertTitle:@"" message:TGStr_AccessDenied_Microphone()];
 }
 
 - (void)voiceRecorderWasInterrupted:(TGVoiceRecorder *)recorder {
@@ -352,11 +353,11 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	if (![m isKindOfClass:NSDictionary.class])
 		return nil;
 	NSString *sender = [m[@"outgoing"] boolValue]
-		? TGL(@"DialogList.You", @"You")
+		? TGStr_DialogList_You()
 		: [TGUserDisplayNameStore nameForUserId:[m[@"senderId"] longLongValue]];
 	if (!sender.length)
 		sender = self.chatTitle;
-	NSString *fallback = TGL(@"VoiceOver.Chat.RecordModeVideoMessage", @"Video message");
+	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();
 	return @{
 		TGMusicTrackMessageId : m[@"id"] ?: @(0),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],

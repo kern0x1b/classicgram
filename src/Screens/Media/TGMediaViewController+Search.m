@@ -1,6 +1,7 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGViewRecycler.h"
 #import "UIButton+TGScopeButtonStyle.h"
 
@@ -49,7 +50,7 @@
 			CGRectMake(0, 0, self.view.bounds.size.width, kMediaSearchBarHeight)];
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	UIImage *searchBackground = [UIImage imageNamed:@"SearchBarBackground.png"];
 	if (searchBackground && [self.searchBar respondsToSelector:@selector(setBackgroundImage:)])
 		[self.searchBar setBackgroundImage:searchBackground];

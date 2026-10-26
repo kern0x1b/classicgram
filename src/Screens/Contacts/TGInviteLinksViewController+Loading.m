@@ -1,6 +1,7 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInviteLinkService.h"
 
 const NSInteger kInviteRequestPageLimit = 50;
@@ -72,7 +73,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 										  return;
 									  strongSelf.loadingMoreRequests = NO;
 									  if (!requests) {
-										  [strongSelf failedWithMessage:TGL(@"InviteLink.MoreRequestsCouldNotBeLoaded", @"More requests could not be loaded.")];
+										  [strongSelf failedWithMessage:TGStr_InviteLink_MoreRequestsCouldNotBeLoaded()];
 										  [strongSelf.tableView reloadData];
 										  return;
 									  }

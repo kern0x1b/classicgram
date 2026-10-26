@@ -6,6 +6,7 @@
 #import "TGVenueContent.h"
 #import "TGLiveLocationContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 extern UIColor *TGMessageBodyColour(void);
 extern CGFloat TGMessageBaseFontSize(void);
@@ -74,12 +75,12 @@ extern CGFloat TGMessageBaseFontSize(void);
 	if ([item.message.content isKindOfClass:[TGVenueContent class]]) {
 		NSString *venueTitle = ((TGVenueContent *)item.message.content).title;
 		locationDescription = venueTitle.length
-			? [NSString stringWithFormat:@"%@, %@", TGL(@"Attachment.Location", @"Location"), venueTitle]
-			: TGL(@"Attachment.Location", @"Location");
+			? [NSString stringWithFormat:@"%@, %@", TGStr_Attachment_Location(), venueTitle]
+			: TGStr_Attachment_Location();
 	} else if ([item.message.content isKindOfClass:[TGLiveLocationContent class]]) {
-		locationDescription = TGL(@"Message.LiveLocation", @"Live location");
+		locationDescription = TGStr_Message_LiveLocation();
 	} else {
-		locationDescription = TGL(@"Attachment.Location", @"Location");
+		locationDescription = TGStr_Attachment_Location();
 	}
 
 	self.isAccessibilityElement = YES;

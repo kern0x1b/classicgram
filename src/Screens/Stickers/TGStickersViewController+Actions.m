@@ -6,6 +6,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -73,7 +74,7 @@
 
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message
-										  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										  cancelButtonTitle:TGStr_Common_OK()
 											  okButtonTitle:nil
 											completionBlock:nil];
 	[alert show];
@@ -92,7 +93,7 @@
 			return;
 		NSString *link = [NSString stringWithFormat:@"https://telegram.me/addstickers/%@", name];
 		[UIPasteboard generalPasteboard].string = link;
-		[strongSelf showAlertWithTitle:TGL(@"Story.ToastLinkCopied", @"Link Copied") message:link];
+		[strongSelf showAlertWithTitle:TGStr_Story_ToastLinkCopied() message:link];
 	}];
 }
 
@@ -136,9 +137,9 @@
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf showAlertWithTitle:TGL(@"Stickers.Favorites", @"Favourites")
-									message:ok ? TGL(@"Conversation.StickerRemovedFromFavorites", @"Sticker removed from favourites.")
-											   : TGL(@"Stickers.CouldNotRemoveFromFavorites", @"Couldn't remove the sticker from favourites.")];
+			[strongSelf showAlertWithTitle:TGStr_Stickers_Favorites()
+									message:ok ? TGStr_Conversation_StickerRemovedFromFavorites()
+											   : TGStr_Stickers_CouldNotRemoveFromFavorites()];
 		}];
 		return;
 	}
@@ -148,9 +149,9 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf showAlertWithTitle:TGL(@"Stickers.Favorites", @"Favourites")
-							   message:ok ? TGL(@"Conversation.StickerAddedToFavorites", @"Sticker added to favourites.")
-										  : TGL(@"Stickers.CouldNotAddToFavorites", @"Couldn't add the sticker to favourites.")];
+		[strongSelf showAlertWithTitle:TGStr_Stickers_Favorites()
+							   message:ok ? TGStr_Conversation_StickerAddedToFavorites()
+										  : TGStr_Stickers_CouldNotAddToFavorites()];
 	}];
 }
 
@@ -180,13 +181,13 @@
 
 - (void)presentSuggestModeSheet {
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stickers.SuggestAll", @"All Sets") action:@"suggestAll"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stickers.SuggestAdded", @"My Sets") action:@"suggestInstalled"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stickers.SuggestNone", @"None") action:@"suggestNone"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_SuggestAll() action:@"suggestAll"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_SuggestAdded() action:@"suggestInstalled"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_SuggestNone() action:@"suggestNone"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
-	[self presentSheetWithTitle:TGL(@"Stickers.SuggestStickers", @"Suggest by Emoji") actions:actions];
+	[self presentSheetWithTitle:TGStr_Stickers_SuggestStickers() actions:actions];
 }
 
 - (void)largeEmojiToggled:(UISwitch *)toggle {
@@ -223,7 +224,7 @@
 		[strongSelf installEditButton];
 		[strongSelf reloadArchivedCountBadge];
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Stickers.CouldNotArchiveSet", @"Couldn't Archive the Sticker Set")
+						  text:TGStr_Stickers_CouldNotArchiveSet()
 					   seconds:2
 					  onCommit:nil];
 	}];
@@ -259,7 +260,7 @@
 		[strongSelf.table reloadData];
 		[strongSelf installEditButton];
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Stickers.CouldNotUninstallSet", @"Couldn't Remove the Sticker Set")
+						  text:TGStr_Stickers_CouldNotUninstallSet()
 					   seconds:2
 					  onCommit:nil];
 	}];
@@ -277,7 +278,7 @@
 			strongButton.enabled = YES;
 			[strongButton setTitle:[strongSelf addButtonTitle] forState:UIControlStateNormal];
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Stickers.CouldNotInstallSet", @"Couldn't Add the Sticker Set")
+							  text:TGStr_Stickers_CouldNotInstallSet()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -396,7 +397,7 @@
 		if (!strongSelf || ok)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Stickers.CouldNotRemoveFromFavorites", @"Couldn't remove the sticker from favourites.")
+						   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -595,7 +596,7 @@
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (self.page == TGStickersPageRoot && section == kRootSectionSets && self.sets.count)
-		return TGL(@"Watch.Stickers.StickerPacks", @"Sticker Sets");
+		return TGStr_Watch_Stickers_StickerPacks();
 	return nil;
 }
 
@@ -606,8 +607,8 @@
 		if (self.searching)
 			return TGStickerSearchFooterText(self.searchFailed, self.sets.count);
 		return [self isMaskPage]
-			? TGL(@"MaskStickerSettings.Info", @"You can add masks to photos and videos you send. To do this, open the photo editor before sending a photo or video.")
-			: TGL(@"EmojiStickerSettings.Info", @"Artists are welcome to add their own emoji sets using our @stickers bot.\n\nTap on a message to view and add the whole set.");
+			? TGStr_MaskStickerSettings_Info()
+			: TGStr_EmojiStickerSettings_Info();
 	}
 	if (self.page == TGStickersPageRoot && self.searching) {
 		if (section != kRootSectionSets)
@@ -618,11 +619,11 @@
 		if (section != kRootSectionSets)
 			return nil;
 		if (self.sets.count == 0)
-			return self.loaded ? nil : TGL(@"Channel.NotificationLoading", @"Loading…");
-		return TGL(@"StickerPacksSettings.ManagingHelp", @"Artists are welcome to add their own sticker sets using our @stickers bot.\n\nTap on a sticker to view and add the whole set.");
+			return self.loaded ? nil : TGStr_Channel_NotificationLoading();
+		return TGStr_StickerPacksSettings_ManagingHelp();
 	}
 	if ([self isArchivePage] && section == 0 && self.sets.count)
-		return TGL(@"StickerPacksSettings.ArchivedPacks.Info", @"You can have up to 200 sticker sets installed.\nUnused stickers are archived when you add more.");
+		return TGStr_StickerPacksSettings_ArchivedPacks_Info();
 	if ([self isTrendingPage] && section == 0 && self.searching)
 		return TGStickerSearchFooterText(self.searchFailed, self.sets.count);
 	return nil;

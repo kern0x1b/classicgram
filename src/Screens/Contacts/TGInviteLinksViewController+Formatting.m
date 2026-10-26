@@ -2,6 +2,7 @@
 #import "TGDateUtils.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGHexColour.h"
 
 @implementation TGInviteLinksViewController (Formatting)
@@ -36,38 +37,35 @@
 
 	int64_t starCount = [link[@"subscriptionStarCount"] longLongValue];
 	if (starCount > 0)
-		[parts addObject:TGLPlural(@"InviteLink.SubscriptionStarsPerMonth",
-			(NSInteger)starCount, @"%lld star/month", @"%lld stars/month")];
+		[parts addObject:TGStr_InviteLink_SubscriptionStarsPerMonth((NSInteger)starCount)];
 
 	NSInteger members = [link[@"memberCount"] integerValue];
 	NSInteger limit = [link[@"memberLimit"] integerValue];
 	if (limit > 0)
-		[parts addObject:[NSString stringWithFormat:TGL(@"InviteLink.MembersJoinedOfLimit", @"%d of %d joined"),
-							 (int)members, (int)limit]];
+		[parts addObject:TGStr_InviteLink_MembersJoinedOfLimit((int)members, (int)limit)];
 	else
-		[parts addObject:TGLPlural(@"InviteLink.PeopleJoinedShort", members, @"%d joined", @"%d joined")];
+		[parts addObject:TGStr_InviteLink_PeopleJoinedShort(members)];
 
 	NSInteger pending = [link[@"pendingRequests"] integerValue];
 	if (pending > 0)
-		[parts addObject:TGLPlural(@"MemberRequests.PeopleRequestedShort", pending, @"%d requested", @"%d requested")];
+		[parts addObject:TGStr_MemberRequests_PeopleRequestedShort(pending)];
 
 	if (revoked) {
-		[parts addObject:TGL(@"InviteLink.Revoked", @"revoked")];
+		[parts addObject:TGStr_InviteLink_Revoked()];
 	} else {
 		long long expires = [link[@"expirationDate"] longLongValue];
 		if (expires > 0) {
 			NSTimeInterval left = (NSTimeInterval)expires - [[NSDate date] timeIntervalSince1970];
 			if (left <= 0) {
-				[parts addObject:TGL(@"InviteLink.Expired", @"expired")];
+				[parts addObject:TGStr_InviteLink_Expired()];
 			} else if (left < 60 * 60 * 24) {
 				long long remaining = (long long)left;
 				NSString *duration = left < 60 * 60
-					? TGLPlural(@"Call.ShortMinutes", (NSInteger)((remaining + 59) / 60), @"%d min", @"%d min")
-					: TGLPlural(@"Map.ETAHours", (NSInteger)((remaining + 3599) / 3600), @"%d h", @"%d h");
-				[parts addObject:[NSString stringWithFormat:TGL(@"InviteLink.ExpiresIn", @"expires in %@"), duration]];
+					? TGStr_Call_ShortMinutes((NSInteger)((remaining + 59) / 60))
+					: TGStr_Map_ETAHours((NSInteger)((remaining + 3599) / 3600));
+				[parts addObject:TGStr_InviteLink_ExpiresIn(duration)];
 			} else {
-				[parts addObject:[NSString stringWithFormat:TGL(@"InviteLink.ExpiresOn", @"expires %@"),
-									 [self dateText:expires]]];
+				[parts addObject:TGStr_InviteLink_ExpiresOn([self dateText:expires])];
 			}
 		}
 	}
@@ -80,8 +78,8 @@
 		return bio;
 	NSString *date = [self dateText:[request[@"date"] longLongValue]];
 	if (date.length)
-		return [NSString stringWithFormat:TGL(@"InviteLink.RequestedOn", @"requested %@"), date];
-	return TGL(@"InviteLink.WantsToJoin", @"wants to join");
+		return TGStr_InviteLink_RequestedOn(date);
+	return TGStr_InviteLink_WantsToJoin();
 }
 
 #pragma mark - captions
@@ -103,17 +101,17 @@
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	NSInteger kind = [self kindOfSection:section];
 	if (kind == kInviteSectionPrimary)
-		return TGL(@"InviteLink.InviteLink", @"Invite Link");
+		return TGStr_InviteLink_InviteLink();
 	if (kind == kInviteSectionRequests) {
-		NSString *base = TGL(@"MemberRequests.Title", @"Member Requests");
+		NSString *base = TGStr_MemberRequests_Title();
 		return self.requestTotal > (NSInteger)self.requests.count
 			? [NSString stringWithFormat:@"%@ (%d)", base, (int)self.requestTotal]
 			: base;
 	}
 	if (kind == kInviteSectionLinks)
-		return TGL(@"InviteLink.AdditionalLinks", @"Additional Links");
+		return TGStr_InviteLink_AdditionalLinks();
 	if (kind == kInviteSectionRevoked)
-		return TGL(@"InviteLink.RevokedLinks", @"Revoked Links");
+		return TGStr_InviteLink_RevokedLinks();
 	return nil;
 }
 
@@ -121,30 +119,30 @@
 	NSInteger kind = [self kindOfSection:section];
 	if (kind == kInviteSectionPrimary) {
 		if (!self.loaded)
-			return TGL(@"Channel.NotificationLoading", @"Loading…");
+			return TGStr_Channel_NotificationLoading();
 		if (self.failed)
-			return TGL(@"InviteLink.LoadFailedFooter", @"The links could not be loaded. Leave this screen and open it again to retry.");
+			return TGStr_InviteLink_LoadFailedFooter();
 		if (!self.primaryLink.length)
-			return TGL(@"InviteLink.NoLinkFooter", @"This chat has no invite link. Only an administrator with the right to invite users can make one.");
+			return TGStr_InviteLink_NoLinkFooter();
 		if (!self.canManage)
-			return TGL(@"InviteLink.PrimaryFooterViewOnly", @"Anyone with this link can join. Tap it to copy or share it.");
-		return TGL(@"InviteLink.PrimaryFooterManage", @"Anyone with this link can join. Tap it to copy, share or revoke it.");
+			return TGStr_InviteLink_PrimaryFooterViewOnly();
+		return TGStr_InviteLink_PrimaryFooterManage();
 	}
 	if (kind == kInviteSectionRequests)
 		return self.canManage
-			? TGL(@"InviteLink.RequestsFooterManage", @"Tap a person to approve or decline the request.")
-			: TGL(@"InviteLink.RequestsFooterViewOnly", @"Only an administrator who may invite users can answer these requests.");
+			? TGStr_InviteLink_RequestsFooterManage()
+			: TGStr_InviteLink_RequestsFooterViewOnly();
 	if (kind == kInviteSectionLinks) {
 		if (!self.loaded)
 			return nil;
 		if (!self.canManage)
-			return self.links.count ? TGL(@"InviteLink.LinksFooterViewOnly", @"Tap a link to copy or share it.") : nil;
+			return self.links.count ? TGStr_InviteLink_LinksFooterViewOnly() : nil;
 		if (!self.links.count)
-			return TGL(@"InviteLink.NoAdditionalLinksFooter", @"You have no additional links yet. A new link can carry its own expiry and member limit.");
-		return TGL(@"InviteLink.LinksFooterManage", @"Tap a link to copy, edit or revoke it, or swipe it away to revoke.");
+			return TGStr_InviteLink_NoAdditionalLinksFooter();
+		return TGStr_InviteLink_LinksFooterManage();
 	}
 	if (kind == kInviteSectionRevoked)
-		return TGL(@"InviteLink.RevokedFooter", @"A revoked link no longer works. Deleting it removes it from this list.");
+		return TGStr_InviteLink_RevokedFooter();
 	return nil;
 }
 

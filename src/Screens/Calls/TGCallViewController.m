@@ -1,5 +1,6 @@
 #import "TGCallPeerStateText.h"
 #import "TGTextFieldStyle.h"
+#import "TGStrings.h"
 #import "TGCallViewController.h"
 #import "TGStringTruncation.h"
 #import "TGCallEndText.h"
@@ -149,7 +150,7 @@
 
 	self.nameLabel = [[TGEmojiLabel alloc] initWithFrame:
 			CGRectMake(9, avatarY + side + 18 + retinaPixel, b.size.width - 18, 24)];
-	self.nameLabel.text = self.peerName.length ? self.peerName : TGL(@"User.DeletedAccount", @"Deleted Account");
+	self.nameLabel.text = self.peerName.length ? self.peerName : TGStr_User_DeletedAccount();
 	self.nameLabel.adjustsFontSizeToFitWidth = YES;
 	if ([self.nameLabel respondsToSelector:@selector(setMinimumScaleFactor:)])
 		self.nameLabel.minimumScaleFactor = 0.7f;
@@ -218,7 +219,7 @@
 	CGRect videoRowFrame = CGRectMake(9, baseline - 43 - 45 - 45, b.size.width - 18, 43);
 	CGFloat videoButtonWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
 
-	self.speakerButton = [self buttonWithTitle:TGL(@"Call.Speaker", @"Speaker")
+	self.speakerButton = [self buttonWithTitle:TGStr_Call_Speaker()
 										 asset:@"GroupedActionButton"
 										 frame:speakerFrame
 										action:@selector(toggleSpeaker)];
@@ -227,7 +228,7 @@
 	if (video) {
 		CGRect videoToggleFrame = CGRectMake(videoRowFrame.origin.x, videoRowFrame.origin.y,
 			videoButtonWidth, videoRowFrame.size.height);
-		UIButton *btn = [self buttonWithTitle:TGL(@"Call.Video", @"video")
+		UIButton *btn = [self buttonWithTitle:TGStr_Call_Video()
 										asset:@"GroupedActionButton"
 										frame:videoToggleFrame
 									   action:@selector(toggleLocalVideo)];
@@ -235,7 +236,7 @@
 		self.videoToggleButton.selected = !self.requestedVideo;
 		CGRect cameraSwitchFrame = CGRectMake(CGRectGetMaxX(videoRowFrame) - videoButtonWidth,
 			videoRowFrame.origin.y, videoButtonWidth, videoRowFrame.size.height);
-		btn = [self buttonWithTitle:TGL(@"Call.Flip", @"flip")
+		btn = [self buttonWithTitle:TGStr_Call_Flip()
 							  asset:@"GroupedActionButton"
 							  frame:cameraSwitchFrame
 							 action:@selector(switchCamera)];
@@ -243,18 +244,18 @@
 		self.videoToggleButton.hidden = YES;
 		self.cameraSwitchButton.hidden = YES;
 	}
-	self.muteButton = [self buttonWithTitle:TGL(@"Call.Mute", @"Mute")
+	self.muteButton = [self buttonWithTitle:TGStr_Call_Mute()
 									  asset:@"GroupedActionButton"
 									  frame:leftFrame
 									 action:@selector(toggleMute)];
-	NSString *endTitle = self.outgoing ? TGL(@"Call.End", @"End") : TGL(@"Call.Decline", @"Decline");
+	NSString *endTitle = self.outgoing ? TGStr_Call_End() : TGStr_Call_Decline();
 	self.endButton = [self buttonWithTitle:endTitle
 									 asset:@"MenuRedButton"
 									 frame:rightFrame
 									action:@selector(end)];
 
 	if (!self.outgoing) {
-		self.acceptButton = [self buttonWithTitle:TGL(@"Call.Accept", @"Accept")
+		self.acceptButton = [self buttonWithTitle:TGStr_Call_Accept()
 											asset:@"GroupedActionButtonGreen"
 											frame:leftFrame
 										   action:@selector(answer)];
@@ -354,8 +355,7 @@
 	self.cameraSwitchButton.hidden = !self.wasEstablished || !call.canSwitchCamera;
 	self.videoToggleButton.selected = !self.requestedVideo;
 	if (self.requestedVideo && self.wasEstablished && !call.localVideoActive) {
-		self.videoNoticeLabel.text = TGL(@"Call.VideoSendUnavailable",
-			@"This device can't send video. Continuing with audio only.");
+		self.videoNoticeLabel.text = TGStr_Call_VideoSendUnavailable();
 		self.videoNoticeLabel.hidden = NO;
 	} else {
 		self.videoNoticeLabel.hidden = YES;
@@ -663,28 +663,28 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 
 	switch (state) {
 		case TGCallStateNone:
-			self.statusLabel.text = self.outgoing ? TGL(@"Call.StatusRequesting", @"Contacting...")
-												  : (self.requestedVideo ? TGL(@"Call.StatusIncomingVideo", @"Telegram Video...")
-																		 : TGL(@"Call.StatusIncoming", @"Telegram Audio..."));
+			self.statusLabel.text = self.outgoing ? TGStr_Call_StatusRequesting()
+												  : (self.requestedVideo ? TGStr_Call_StatusIncomingVideo()
+																		 : TGStr_Call_StatusIncoming());
 			[self startRingingTone];
 			break;
 		case TGCallStatePending:
-			self.statusLabel.text = self.outgoing ? TGL(@"Call.StatusRinging", @"Ringing...")
-												  : (self.requestedVideo ? TGL(@"Call.StatusIncomingVideo", @"Telegram Video...")
-																		 : TGL(@"Call.StatusIncoming", @"Telegram Audio..."));
+			self.statusLabel.text = self.outgoing ? TGStr_Call_StatusRinging()
+												  : (self.requestedVideo ? TGStr_Call_StatusIncomingVideo()
+																		 : TGStr_Call_StatusIncoming());
 			[self startRingingTone];
 			self.acceptButton.hidden = self.outgoing;
 			self.muteButton.hidden = !self.outgoing;
 			break;
 		case TGCallStateExchangingKeys:
-			self.statusLabel.text = TGL(@"Call.StatusConnecting", @"Connecting...");
+			self.statusLabel.text = TGStr_Call_StatusConnecting();
 			self.acceptButton.hidden = YES;
 			self.muteButton.hidden = NO;
 			[self setEndButtonEnding];
 			[self stopTone];
 			break;
 		case TGCallStateConnecting:
-			self.statusLabel.text = TGL(@"Call.StatusConnecting", @"Connecting...");
+			self.statusLabel.text = TGStr_Call_StatusConnecting();
 			self.acceptButton.hidden = YES;
 			self.muteButton.hidden = NO;
 			[self setEndButtonEnding];
@@ -702,13 +702,13 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 			[self applyVerificationEmojis];
 			break;
 		case TGCallStateFailed:
-			self.statusLabel.text = [self endText:TGL(@"Call.StatusFailed", @"Call Failed")];
+			self.statusLabel.text = [self endText:TGStr_Call_StatusFailed()];
 			self.emojiKeyLabel.hidden = YES;
 			[self playEndTone];
 			[self finish];
 			break;
 		case TGCallStateEnded:
-			self.statusLabel.text = [self endText:TGL(@"Call.StatusEnded", @"Call Ended")];
+			self.statusLabel.text = [self endText:TGStr_Call_StatusEnded()];
 			self.emojiKeyLabel.hidden = YES;
 			[self playEndTone];
 			[self finish];
@@ -730,12 +730,12 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 }
 
 - (void)setEndButtonEnding {
-	[self.endButton setTitle:TGL(@"Call.End", @"End") forState:UIControlStateNormal];
+	[self.endButton setTitle:TGStr_Call_End() forState:UIControlStateNormal];
 }
 
 - (void)syncMuteTitle {
 	BOOL muted = [TGCall shared].muted;
-	[self.muteButton setTitle:(muted ? TGL(@"Conversation.Unmute", @"Unmute") : TGL(@"Call.Mute", @"Mute"))
+	[self.muteButton setTitle:(muted ? TGStr_Conversation_Unmute() : TGStr_Call_Mute())
 					 forState:UIControlStateNormal];
 }
 
@@ -756,15 +756,12 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	else
 		durationString = [NSString stringWithFormat:@"%02d:%02d",
 			(int)((seconds / 60) % 60), (int)(seconds % 60)];
-	NSString *line = [NSString stringWithFormat:
-			self.requestedVideo ? TGL(@"Call.StatusOngoingVideo", @"Telegram Video %@")
-								: TGL(@"Call.StatusOngoing", @"Telegram Audio %@"), durationString];
+	NSString *line = self.requestedVideo ? TGStr_Call_StatusOngoingVideo(durationString) : TGStr_Call_StatusOngoing(durationString);
 	NSString *peerState = TGCallPeerStateSuffix(self.peerAudioMuted,
 			self.peerVideoPaused,
 			self.requestedVideo);
 	if (peerState.length)
-		line = [NSString stringWithFormat:TGL(@"Call.StatusWithPeerState", @"%@ - %@"),
-				line, peerState];
+		line = TGStr_Call_StatusWithPeerState(line, peerState);
 	self.statusLabel.text = line;
 }
 
@@ -788,7 +785,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 											 ? AVAudioSessionPortOverrideSpeaker
 											 : AVAudioSessionPortOverrideNone)
 							   error:nil];
-	[self.speakerButton setTitle:TGL(@"Call.Speaker", @"Speaker") forState:UIControlStateNormal];
+	[self.speakerButton setTitle:TGStr_Call_Speaker() forState:UIControlStateNormal];
 	self.speakerButton.selected = self.speakerOn;
 	if ([TGCall shared].state == TGCallStateEstablished)
 		[self setProximityEnabled:!self.speakerOn];
@@ -829,7 +826,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	self.muteButton.hidden = NO;
 	self.speakerButton.hidden = NO;
 	[self setEndButtonEnding];
-	self.statusLabel.text = TGL(@"Call.StatusConnecting", @"Connecting...");
+	self.statusLabel.text = TGStr_Call_StatusConnecting();
 	[[TGCall shared] accept];
 }
 
@@ -837,7 +834,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	if (self.dismissing)
 		return;
 	[[TGCall shared] hangUp];
-	self.statusLabel.text = [self endText:TGL(@"Call.StatusEnded", @"Call Ended")];
+	self.statusLabel.text = [self endText:TGStr_Call_StatusEnded()];
 	[self playEndTone];
 	[self finish];
 }
@@ -898,7 +895,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 
 	self.ratingTitleLabel = [[UILabel alloc] initWithFrame:CGRectMake(9, 0, b.size.width - 18, 40)];
 	self.ratingTitleLabel.numberOfLines = 2;
-	self.ratingTitleLabel.text = TGL(@"Calls.RatingTitle", @"Please rate the quality\nof your Telegram call");
+	self.ratingTitleLabel.text = TGStr_Calls_RatingTitle();
 	self.ratingTitleLabel.font = [UIFont boldSystemFontOfSize:17];
 	self.ratingTitleLabel.textColor = [UIColor whiteColor];
 	self.ratingTitleLabel.shadowColor = chromeShadow;
@@ -928,7 +925,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 		star.backgroundColor = [UIColor clearColor];
 		star.titleLabel.font = [UIFont systemFontOfSize:30];
 		[star setTitle:@"☆" forState:UIControlStateNormal];
-		star.accessibilityLabel = TGLPlural(@"Call.RatingStars", star.tag, @"%@ star", @"%@ stars");
+		star.accessibilityLabel = TGStr_Call_RatingStars(star.tag);
 		[star setTitleColor:[UIColor colorWithWhite:1.0f alpha:0.6f] forState:UIControlStateNormal];
 		[star addTarget:self action:@selector(starPressed:)
 			forControlEvents:UIControlEventTouchUpInside];
@@ -939,12 +936,12 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	CGFloat y = starsY + starsHeight + 8;
 	self.problemButtons = [NSMutableArray array];
 	NSArray *titles = [NSArray arrayWithObjects:
-			TGL(@"CallFeedback.ReasonEcho", @"Echo"),
-		TGL(@"CallFeedback.ReasonNoise", @"Noise"),
-		TGL(@"CallFeedback.ReasonInterruption", @"Interruptions"),
-		TGL(@"CallFeedback.ReasonDistortedSpeech", @"Distorted speech"),
-		TGL(@"CallFeedback.ReasonSilentRemote", @"Silent remote"),
-		TGL(@"CallFeedback.ReasonDropped", @"Dropped"), nil];
+			TGStr_CallFeedback_ReasonEcho(),
+		TGStr_CallFeedback_ReasonNoise(),
+		TGStr_CallFeedback_ReasonInterruption(),
+		TGStr_CallFeedback_ReasonDistortedSpeech(),
+		TGStr_CallFeedback_ReasonSilentRemote(),
+		TGStr_CallFeedback_ReasonDropped(), nil];
 	CGFloat cellWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
 	for (NSInteger i = 0; i < [titles count]; i++) {
 		CGFloat px = (i % 2 == 0) ? 9 : (b.size.width - 9 - cellWidth);
@@ -974,7 +971,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	self.commentField.borderStyle = UITextBorderStyleNone;
 	self.commentField.backgroundColor = [UIColor colorWithWhite:0xf5 / 255.0f alpha:1.0f];
 	self.commentField.font = [UIFont systemFontOfSize:16];
-	self.commentField.placeholder = TGL(@"Calls.RatingFeedback", @"Write a comment...");
+	self.commentField.placeholder = TGStr_Calls_RatingFeedback();
 	self.commentField.returnKeyType = UIReturnKeyDone;
 	self.commentField.autocorrectionType = UITextAutocorrectionTypeDefault;
 	self.commentField.clearButtonMode = UITextFieldViewModeWhileEditing;
@@ -987,11 +984,11 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	CGFloat buttonWidth = (CGFloat)(int)((b.size.width - 9 * 2 - 10) / 2);
 	CGRect laterFrame = CGRectMake(9, baseline - 43, buttonWidth, 43);
 	CGRect sendFrame = CGRectMake(b.size.width - 9 - buttonWidth, baseline - 43, buttonWidth, 43);
-	self.laterButton = [self ratingButtonWithTitle:TGL(@"Common.NotNow", @"Not Now")
+	self.laterButton = [self ratingButtonWithTitle:TGStr_Common_NotNow()
 											 asset:@"GroupedActionButton"
 											 frame:laterFrame
 											action:@selector(skipRating)];
-	self.sendButton = [self ratingButtonWithTitle:TGL(@"CallFeedback.Send", @"Submit")
+	self.sendButton = [self ratingButtonWithTitle:TGStr_CallFeedback_Send()
 											asset:@"GroupedActionButtonGreen"
 											frame:sendFrame
 										   action:@selector(submitRating)];
@@ -1017,7 +1014,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	for (UIButton *star in self.starButtons) {
 		BOOL on = star.tag <= self.stars;
 		[star setTitle:(on ? @"★" : @"☆") forState:UIControlStateNormal];
-		star.accessibilityValue = on ? TGL(@"Call.RatingStarSelected", @"Selected") : nil;
+		star.accessibilityValue = on ? TGStr_Call_RatingStarSelected() : nil;
 		[star setTitleColor:(on ? [UIColor whiteColor] : [UIColor colorWithWhite:1.0f alpha:0.6f])
 				   forState:UIControlStateNormal];
 	}
@@ -1034,8 +1031,8 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	self.commentBackgroundView.hidden = !detail;
 
 	self.commentField.placeholder = (self.stars > 0 && self.stars < 4)
-		? TGL(@"Call.ReportPlaceholder", @"What went wrong?")
-		: TGL(@"Calls.RatingFeedback", @"Write a comment...");
+		? TGStr_Call_ReportPlaceholder()
+		: TGStr_Calls_RatingFeedback();
 
 	self.sendButton.enabled = (self.stars > 0);
 	self.sendButton.alpha = (self.stars > 0) ? 1.0f : 0.7f;
@@ -1093,7 +1090,7 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	self.sendButton.enabled = NO;
 	self.laterButton.enabled = NO;
-	self.statusLabel.text = TGL(@"Call.RatingSending", @"Sending...");
+	self.statusLabel.text = TGStr_Call_RatingSending();
 
 	if (self.stars > 0 && self.stars < 4)
 		[TGCallService sendCallDebugInformation:[self callDebugInformation]
@@ -1109,8 +1106,8 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 					   TGCallViewController *strongSelf = weakSelf;
 					   if (strongSelf == nil)
 						   return;
-					   strongSelf.statusLabel.text = ok ? TGL(@"CallFeedback.Success", @"Thank you")
-														: TGL(@"Call.RatingSendFailed", @"Could not send rating");
+					   strongSelf.statusLabel.text = ok ? TGStr_CallFeedback_Success()
+														: TGStr_Call_RatingSendFailed();
 					   [strongSelf closeRating];
 				   }];
 }

@@ -5,6 +5,7 @@
 #import "TGPollContent.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGRichText.h"
 
 @interface TGPollBubbleCell ()
@@ -43,7 +44,7 @@
 	self.retractButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.retractButton.hidden = YES;
 	self.retractButton.titleLabel.font = [UIFont systemFontOfSize:14];
-	[self.retractButton setTitle:TGL(@"Conversation.UnvotePoll", @"Retract Vote")
+	[self.retractButton setTitle:TGStr_Conversation_UnvotePoll()
 						forState:UIControlStateNormal];
 	[self.retractButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[self.retractButton setContentHorizontalAlignment:UIControlContentHorizontalAlignmentLeft];
@@ -54,7 +55,7 @@
 	self.addButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.addButton.hidden = YES;
 	self.addButton.titleLabel.font = [UIFont systemFontOfSize:14];
-	[self.addButton setTitle:TGL(@"CreatePoll.AddOption", @"Add an Option")
+	[self.addButton setTitle:TGStr_CreatePoll_AddOption()
 					forState:UIControlStateNormal];
 	[self.addButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[self.addButton setContentHorizontalAlignment:UIControlContentHorizontalAlignmentLeft];
@@ -211,7 +212,7 @@
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
 		item.senderDisplayName ?: @"",
-		TGL(@"AttachmentMenu.Poll", @"Poll"),
+		TGStr_AttachmentMenu_Poll(),
 		item.pollQuestionText ?: @"",
 		item.pollSubtitleText ?: @"",
 		item.stampText ?: @"",

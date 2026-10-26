@@ -4,6 +4,7 @@
 #import "TGStringTruncation.h"
 #import "TGClient+Account.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLoginService.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
@@ -126,7 +127,7 @@ static NSArray *TGPhoneCountries(void) {
 	self = [super initWithStyle:UITableViewStylePlain];
 	if (!self)
 		return nil;
-	self.title = TGL(@"Login.SelectCountry.Title", @"Country");
+	self.title = TGStr_Login_SelectCountry_Title();
 	return self;
 }
 
@@ -161,7 +162,7 @@ static NSArray *TGPhoneCountries(void) {
 
 	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	if ([self.searchBar respondsToSelector:@selector(setBackgroundImage:)]) {
 		UIImage *background = [UIImage imageNamed:@"SearchBarBackground.png"];
 		if (background)
@@ -220,7 +221,7 @@ static NSArray *TGPhoneCountries(void) {
 	UIImage *plate = [[UIImage imageNamed:@"HeaderButton_Login.png"] stretchableImageWithLeftCapWidth:11 topCapHeight:0];
 	UIImage *pressed = [[UIImage imageNamed:@"HeaderButton_Login_Pressed.png"] stretchableImageWithLeftCapWidth:11 topCapHeight:0];
 	if (!plate) {
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(cancelButtonPressed)];
 		return;
@@ -230,7 +231,7 @@ static NSArray *TGPhoneCountries(void) {
 	[button setBackgroundImage:plate forState:UIControlStateNormal];
 	if (pressed)
 		[button setBackgroundImage:pressed forState:UIControlStateHighlighted];
-	[button setTitle:TGL(@"Common.Cancel", @"Cancel") forState:UIControlStateNormal];
+	[button setTitle:TGStr_Common_Cancel() forState:UIControlStateNormal];
 	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
 	button.titleLabel.shadowOffset = CGSizeMake(0, -1);

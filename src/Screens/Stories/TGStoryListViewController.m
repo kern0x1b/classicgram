@@ -4,6 +4,7 @@
 #import "TGStoryPaging.h"
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Notifications.h"
@@ -90,7 +91,7 @@
 
 	if (self.mode == TGStoryListAlbums) {
 		self.navigationItem.rightBarButtonItem =
-			[TGIcons headerBarButtonItemWithTitle:TGL(@"ChatList.ContextMenuBadgeNew", @"New")
+			[TGIcons headerBarButtonItemWithTitle:TGStr_ChatList_ContextMenuBadgeNew()
 											 bold:NO
 										   target:self
 										   action:@selector(createAlbumPressed)];
@@ -114,7 +115,7 @@
 - (void)showMessage:(NSString *)message {
 	[[[TGAlertView alloc] initWithTitle:nil
 								message:message
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -464,10 +465,10 @@
 	if (self.mode != TGStoryListSettings)
 		return nil;
 	if (section == 0)
-		return TGL(@"Notification.Exceptions.StoriesHeader", @"STORY NOTIFICATIONS");
+		return TGStr_Notification_Exceptions_StoriesHeader();
 	if (section == 1)
-		return TGL(@"Stories.PreloadStories", @"Preload Stories");
-	return TGL(@"PrivacySettings.PrivacyTitle", @"PRIVACY");
+		return TGStr_Stories_PreloadStories();
+	return TGStr_PrivacySettings_PrivacyTitle();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -483,8 +484,7 @@
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	(void)tableView;
 	if (self.mode == TGStoryListSettings && section == 1)
-		return TGL(@"Stories.PreloadStoriesFooter",
-				   @"Fetching stories ahead of time uses more memory and data.");
+		return TGStr_Stories_PreloadStoriesFooter();
 	return nil;
 }
 
@@ -505,10 +505,10 @@
 - (NSString *)reactionSourceTitle {
 	NSString *source = [self reactionSource];
 	if ([source isEqualToString:@"contacts"])
-		return TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts");
+		return TGStr_PrivacySettings_LastSeenContacts();
 	if ([source isEqualToString:@"none"])
-		return TGL(@"PrivacySettings.LastSeenNobody", @"Nobody");
-	return TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody");
+		return TGStr_PrivacySettings_LastSeenNobody();
+	return TGStr_PrivacySettings_LastSeenEverybody();
 }
 
 - (BOOL)preloadOnNetwork:(NSString *)type {
@@ -521,7 +521,7 @@
 	if (title.length > 0)
 		return title;
 	NSString *resolved = [[TGClient shared] titleForChatId:TGStoryChatId(row, @"chatId")];
-	return resolved.length > 0 ? resolved : TGL(@"Contacts.UnknownName", @"Unknown");
+	return resolved.length > 0 ? resolved : TGStr_Contacts_UnknownName();
 }
 
 - (NSString *)storySummary:(NSDictionary *)story {
@@ -530,10 +530,10 @@
 		return caption;
 	NSString *kind = TGStoryString(story, @"kind");
 	if ([kind isEqualToString:@"video"])
-		return TGL(@"Message.Video", @"Video");
+		return TGStr_Message_Video();
 	if ([kind isEqualToString:@"live"])
-		return TGL(@"Story.Camera.Live", @"Live");
-	return TGL(@"Message.Photo", @"Photo");
+		return TGStr_Story_Camera_Live();
+	return TGStr_Message_Photo();
 }
 
 - (UITableViewCell *)menuCellIn:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
@@ -546,22 +546,22 @@
 	cell.detailTextLabel.text = @"";
 
 	if (indexPath.section == 1) {
-		cell.textLabel.text = TGL(@"Stories.StorySettings", @"Story Settings");
+		cell.textLabel.text = TGStr_Stories_StorySettings();
 		[[TGTheme shared] styleCell:cell];
 		return cell;
 	}
 
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"ChatList.Context.Archive", @"Archive");
+		cell.textLabel.text = TGStr_ChatList_Context_Archive();
 		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_archiveTotal];
 	} else if (indexPath.row == 1) {
-		cell.textLabel.text = TGL(@"StoryList.TitleSaved", @"My Stories");
+		cell.textLabel.text = TGStr_StoryList_TitleSaved();
 		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_profileTotal];
 	} else if (indexPath.row == 2) {
-		cell.textLabel.text = TGL(@"SearchImages.Title", @"Albums");
+		cell.textLabel.text = TGStr_SearchImages_Title();
 		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_albumCount];
 	} else {
-		cell.textLabel.text = TGL(@"Stories.SearchByLocation", @"Search Stories by Location");
+		cell.textLabel.text = TGStr_Stories_SearchByLocation();
 	}
 	[[TGTheme shared] styleCell:cell];
 	return cell;
@@ -579,16 +579,16 @@
 
 	if (indexPath.section == 0) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"PeerInfo.AllowedReactions.Title", @"Reactions");
+			cell.textLabel.text = TGStr_PeerInfo_AllowedReactions_Title();
 			cell.detailTextLabel.text = [self reactionSourceTitle];
 		} else {
-			cell.textLabel.text = TGL(@"Notifications.MessageNotificationsExceptions", @"Exceptions");
+			cell.textLabel.text = TGStr_Notifications_MessageNotificationsExceptions();
 			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_exceptionCount];
 			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		}
 	} else if (indexPath.section == 1) {
 		NSString *type = indexPath.row == 0 ? @"mobile" : @"wifi";
-		cell.textLabel.text = indexPath.row == 0 ? TGL(@"NetworkUsageSettings.Cellular", @"Cellular") : TGL(@"NetworkUsageSettings.Wifi", @"Wi-Fi");
+		cell.textLabel.text = indexPath.row == 0 ? TGStr_NetworkUsageSettings_Cellular() : TGStr_NetworkUsageSettings_Wifi();
 		UISwitch *toggle = [[UISwitch alloc] initWithFrame:CGRectZero];
 		toggle.tag = indexPath.row == 0 ? 1 : 2;
 		toggle.on = [self preloadOnNetwork:type];
@@ -599,10 +599,10 @@
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	} else {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"PrivacySettings.LastSeenCloseFriends", @"Close Friends");
+			cell.textLabel.text = TGStr_PrivacySettings_LastSeenCloseFriends();
 			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_closeFriendsCount];
 		} else {
-			cell.textLabel.text = TGL(@"Story.Privacy.ExcludedPeople", @"Excluded People");
+			cell.textLabel.text = TGStr_Story_Privacy_ExcludedPeople();
 			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_hiddenCount];
 			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		}
@@ -648,7 +648,7 @@
 		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
 		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:TGStoryNumber(row, @"id")]];
 		cell.detailTextLabel.text = isPinned
-			? [NSString stringWithFormat:TGL(@"Message.PinnedTextMessage", @"Pinned · %@"), age]
+			? TGStr_Message_PinnedTextMessage(age)
 			: age;
 	}
 
@@ -665,24 +665,24 @@
 	if (indexPath.section == 1) {
 		[TGStoryListViewController pushMode:TGStoryListSettings
 									 chatId:self.chatId
-									  title:TGL(@"Stories.StorySettings", @"Story Settings")
+									  title:TGStr_Stories_StorySettings()
 									   from:self];
 		return;
 	}
 	if (indexPath.row == 0)
 		[TGStoryListViewController pushMode:TGStoryListArchive
 									 chatId:self.chatId
-									  title:TGL(@"ChatList.Context.Archive", @"Archive")
+									  title:TGStr_ChatList_Context_Archive()
 									   from:self];
 	else if (indexPath.row == 1)
 		[TGStoryListViewController pushMode:TGStoryListProfile
 									 chatId:self.chatId
-									  title:TGL(@"StoryList.TitleSaved", @"My Stories")
+									  title:TGStr_StoryList_TitleSaved()
 									   from:self];
 	else if (indexPath.row == 2)
 		[TGStoryListViewController pushMode:TGStoryListAlbums
 									 chatId:self.chatId
-									  title:TGL(@"SearchImages.Title", @"Albums")
+									  title:TGStr_SearchImages_Title()
 									   from:self];
 	else
 		[self promptSearchByLocation];
@@ -712,7 +712,7 @@
 		CLPlacemark *placemark = placemarks.count ? [placemarks objectAtIndex:0] : nil;
 		if (error != nil || placemark == nil || !placemark.locality.length) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")
+							   text:TGStr_Chat_LocationIsNotAvailable()
 							seconds:3
 						   onCommit:nil];
 			return;
@@ -736,7 +736,7 @@
 	if (indexPath.section == 0 && indexPath.row == 1) {
 		[TGStoryListViewController pushMode:TGStoryListExceptions
 									 chatId:self.chatId
-									  title:TGL(@"Notifications.MessageNotificationsExceptions", @"Exceptions")
+									  title:TGStr_Notifications_MessageNotificationsExceptions()
 									   from:self];
 		return;
 	}
@@ -747,7 +747,7 @@
 	if (indexPath.section == 2 && indexPath.row == 1) {
 		[TGStoryListViewController pushMode:TGStoryListHidden
 									 chatId:self.chatId
-									  title:TGL(@"Story.Privacy.ExcludedPeople", @"Excluded People")
+									  title:TGStr_Story_Privacy_ExcludedPeople()
 									   from:self];
 	}
 }
@@ -835,15 +835,15 @@
 		[[NSUserDefaults standardUserDefaults] setBool:!desired forKey:key];
 		[[NSUserDefaults standardUserDefaults] synchronize];
 		weakToggle.on = !desired;
-		[strongSelf showMessage:TGL(@"Toast.CouldNotChangeStoryPreload", @"Could not change story preload settings")];
+		[strongSelf showMessage:TGStr_Toast_CouldNotChangeStoryPreload()];
 	}];
 }
 
 - (void)askReactionSource {
 	NSArray *titles = [NSArray arrayWithObjects:
-			TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody"),
-			TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-			TGL(@"PrivacySettings.LastSeenNobody", @"Nobody"), nil];
+			TGStr_PrivacySettings_LastSeenEverybody(),
+			TGStr_PrivacySettings_LastSeenContacts(),
+			TGStr_PrivacySettings_LastSeenNobody(), nil];
 	NSArray *values = [NSArray arrayWithObjects:@"all", @"contacts", @"none", nil];
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
@@ -852,7 +852,7 @@
 
 	__weak TGStoryListViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Notifications.Reactions.SheetTitleStories", @"Reaction notifications from")
+	sheet = [sheet initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -878,7 +878,7 @@
 							 [[NSUserDefaults standardUserDefaults] setObject:previousSource forKey:defaultsKey];
 							 [[NSUserDefaults standardUserDefaults] synchronize];
 							 [innerSelf->_tableView reloadData];
-							 [innerSelf showMessage:TGL(@"Toast.CouldNotChangeReactionNotifications", @"Could not change reaction notification settings")];
+							 [innerSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
 						 }];
 					 }
 						  target:self];
@@ -893,7 +893,7 @@
 			return;
 		if (failed) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadCloseFriends", @"Could not read your Close Friends list")
+							  text:TGStr_Toast_CouldNotLoadCloseFriends()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -906,7 +906,7 @@
 		}
 
 		[TGStoryContactPicker presentFrom:strongSelf
-									title:TGL(@"PrivacySettings.LastSeenCloseFriends", @"Close Friends")
+									title:TGStr_PrivacySettings_LastSeenCloseFriends()
 							  preselected:current
 								   picked:^(NSArray *userIds) {
 									   TGStoryListViewController *innerSelf = weakSelf;
@@ -918,7 +918,7 @@
 											   return;
 										   if (!ok) {
 											   [TGSnackbar showInView:doneSelf.navigationController.view
-																  text:TGL(@"Toast.CouldNotSaveCloseFriends", @"Could not save your Close Friends list")
+																  text:TGStr_Toast_CouldNotSaveCloseFriends()
 															   seconds:2
 															  onCommit:nil];
 											   return;
@@ -938,7 +938,7 @@
 	NSString *name = TGStoryString(user, @"name");
 	__weak TGStoryListViewController *weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
-					  text:[NSString stringWithFormat:TGL(@"StoryFeed.TooltipUnarchive", @"Stories from %@ will now be shown in Chats."), name]
+					  text:TGStr_StoryFeed_TooltipUnarchive(name)
 				   seconds:5
 				  onCommit:^{
 					  [[TGClient shared] setStorySender:userId
@@ -949,7 +949,7 @@
 						  if (!strongSelf)
 							  return;
 						  if (!ok) {
-							  [strongSelf showMessage:TGL(@"Toast.CouldNotUnhideStories", @"Could not unhide this account's stories")];
+							  [strongSelf showMessage:TGStr_Toast_CouldNotUnhideStories()];
 							  return;
 						  }
 						  [strongSelf reload];
@@ -963,8 +963,8 @@
 		return;
 
 	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"StoryFeed.ContextNotifyOff", @"Mute Stories") action:@"mute"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"StoryFeed.ContextNotifyOn", @"Unmute Stories") action:@"unmute"], nil];
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StoryFeed_ContextNotifyOff() action:@"mute"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StoryFeed_ContextNotifyOn() action:@"unmute"], nil];
 
 	__weak TGStoryListViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
@@ -990,7 +990,7 @@
 		if (strongSelf == nil)
 			return;
 		if (![album isKindOfClass:[NSDictionary class]]) {
-			[strongSelf showMessage:TGL(@"Stories.CouldNotCreateTheAlbum", @"Could not create the album")];
+			[strongSelf showMessage:TGStr_Stories_CouldNotCreateTheAlbum()];
 			return;
 		}
 		[strongSelf reload];
@@ -1008,9 +1008,9 @@
 		[[TGClient shared] createStoryAlbumInChat:strongSelf.chatId name:name storyIds:empty completion:created];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
-									   message:TGL(@"Stories.CreateAlbum.Placeholder", @"Album name")
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-								 okButtonTitle:TGL(@"Common.Create", @"Create")
+									   message:TGStr_Stories_CreateAlbum_Placeholder()
+							 cancelButtonTitle:TGStr_Common_Cancel()
+								 okButtonTitle:TGStr_Common_Create()
 							   completionBlock:entered];
 	weakAlert = alert;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
@@ -1028,7 +1028,7 @@
 		if (strongSelf == nil)
 			return;
 		if (![updated isKindOfClass:[NSDictionary class]]) {
-			[strongSelf showMessage:TGL(@"Stories.CouldNotRenameTheAlbum", @"Could not rename the album")];
+			[strongSelf showMessage:TGStr_Stories_CouldNotRenameTheAlbum()];
 			return;
 		}
 		[strongSelf reload];
@@ -1045,9 +1045,9 @@
 		[[TGClient shared] renameStoryAlbum:albumId inChat:strongSelf.chatId name:name completion:renamed];
 	};
 	alert = [[TGAlertView alloc] initWithTitle:nil
-									   message:TGL(@"Stories.CreateAlbum.Placeholder", @"Album name")
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-								 okButtonTitle:TGL(@"Conversation.LinkDialogSave", @"Save")
+									   message:TGStr_Stories_CreateAlbum_Placeholder()
+							 cancelButtonTitle:TGStr_Common_Cancel()
+								 okButtonTitle:TGStr_Conversation_LinkDialogSave()
 							   completionBlock:entered];
 	weakAlert = alert;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
@@ -1062,11 +1062,9 @@
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
 	[[[TGAlertView alloc] initWithTitle:nil
-								message:[NSString stringWithFormat:
-										TGL(@"Stories.DeleteAlbum.Confirmation", @"Delete %@?"),
-										TGStoryString(album, @"name") ?: @""]
-					  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-						  okButtonTitle:TGL(@"Common.Delete", @"Delete")
+								message:TGStr_Stories_DeleteAlbum_Confirmation(TGStoryString(album, @"name") ?: @"")
+					  cancelButtonTitle:TGStr_Common_Cancel()
+						  okButtonTitle:TGStr_Common_Delete()
 						completionBlock:^(bool okButtonPressed) {
 							if (!okButtonPressed)
 								return;
@@ -1077,7 +1075,7 @@
 								if (!strongSelf)
 									return;
 								if (!ok)
-									[strongSelf showMessage:TGL(@"Stories.CouldNotDeleteTheAlbum", @"Could not delete the album")];
+									[strongSelf showMessage:TGStr_Stories_CouldNotDeleteTheAlbum()];
 								[strongSelf reload];
 							}];
 						}] show];
@@ -1103,7 +1101,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showMessage:TGL(@"Stories.CouldNotReorderTheAlbum", @"Could not reorder the album")];
+			[strongSelf showMessage:TGStr_Stories_CouldNotReorderTheAlbum()];
 			[strongSelf reload];
 			return;
 		}
@@ -1134,8 +1132,7 @@
 							   if (strongSelf == nil)
 								   return;
 							   if (![album isKindOfClass:[NSDictionary class]]) {
-								   [strongSelf showMessage:TGL(@"Stories.CouldNotReorderTheAlbum",
-															   @"Could not reorder the album")];
+								   [strongSelf showMessage:TGStr_Stories_CouldNotReorderTheAlbum()];
 								   [strongSelf reload];
 								   return;
 							   }
@@ -1153,11 +1150,11 @@
 		if (strongSelf == nil)
 			return;
 		if (failed) {
-			[strongSelf showMessage:TGL(@"Stories.AlbumsLoadFailed", @"The albums could not be read")];
+			[strongSelf showMessage:TGStr_Stories_AlbumsLoadFailed()];
 			return;
 		}
 		if (![albums isKindOfClass:[NSArray class]] || albums.count == 0) {
-			[strongSelf showMessage:TGL(@"Stories.NoAlbumsYet", @"No albums yet")];
+			[strongSelf showMessage:TGStr_Stories_NoAlbumsYet()];
 			return;
 		}
 
@@ -1180,7 +1177,7 @@
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:name action:name]];
 	}
 	if (actions.count == 0) {
-		[self showMessage:TGL(@"Stories.NoAlbumsYet", @"No albums yet")];
+		[self showMessage:TGStr_Stories_NoAlbumsYet()];
 		return;
 	}
 
@@ -1190,9 +1187,8 @@
 		if (strongSelf == nil)
 			return;
 		BOOL ok = [album isKindOfClass:[NSDictionary class]];
-		[strongSelf showMessage:ok ? TGLPlural(@"Stories.ToastAddedToFolder", 1,
-											@"Story added to folder.", @"%@ stories added to folder.")
-							 : TGL(@"Stories.CouldNotAddToTheAlbum", @"Could not add to the album")];
+		[strongSelf showMessage:ok ? TGStr_Stories_ToastAddedToFolder(1)
+							 : TGStr_Stories_CouldNotAddToTheAlbum()];
 	};
 	void (^chosen)(id, NSString *) = ^(id target, NSString *action) {
 		(void)target;
@@ -1206,7 +1202,7 @@
 		[[TGClient shared] addStories:ids toAlbum:[albumId integerValue] inChat:chatId completion:added];
 	};
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Stories.MenuAddToAlbum", @"Add to album")
+	sheet = [sheet initWithTitle:TGStr_Stories_MenuAddToAlbum()
 						 actions:actions
 					 actionBlock:chosen
 						  target:self];
@@ -1223,8 +1219,7 @@
 							  if (strongSelf == nil)
 								  return;
 							  if (![album isKindOfClass:[NSDictionary class]]) {
-								  [strongSelf showMessage:TGL(@"Stories.CouldNotRemoveTheStory",
-															  @"Could not remove the story")];
+								  [strongSelf showMessage:TGStr_Stories_CouldNotRemoveTheStory()];
 								  return;
 							  }
 							  [strongSelf reload];
@@ -1256,7 +1251,7 @@
 		[strongSelf->_pinned removeAllObjects];
 		[strongSelf->_pinned addObjectsFromArray:previousPinned];
 		[strongSelf->_tableView reloadData];
-		[strongSelf showMessage:TGL(@"Stories.CouldNotPinTheStory", @"Could not pin the story")];
+		[strongSelf showMessage:TGStr_Stories_CouldNotPinTheStory()];
 	}];
 }
 
@@ -1269,33 +1264,33 @@
 
 	if (self.mode == TGStoryListProfile) {
 		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:storyId]];
-		NSString *pinTitle = isPinned ? TGL(@"ChatList.Context.Unpin", @"Unpin") : TGL(@"StoryList.ItemAction.Pin", @"Pin");
+		NSString *pinTitle = isPinned ? TGStr_ChatList_Context_Unpin() : TGStr_StoryList_ItemAction_Pin();
 		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:pinTitle action:@"pin"];
 		[actions addObject:sheetAction];
 		if (canAddToAlbum) {
-			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Stories.MenuAddToAlbum", @"Add to album") action:@"album"];
+			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stories_MenuAddToAlbum() action:@"album"];
 			[actions addObject:sheetAction];
 		}
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Story.Context.RemoveFromProfile", @"Remove from Profile") action:@"unprofile" type:TGActionSheetActionTypeDestructive];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Story_Context_RemoveFromProfile() action:@"unprofile" type:TGActionSheetActionTypeDestructive];
 		[actions addObject:sheetAction];
 	} else if (self.mode == TGStoryListArchive) {
-		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"StoryList.SaveToProfile", @"Save to Profile") action:@"profile"];
+		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StoryList_SaveToProfile() action:@"profile"];
 		[actions addObject:sheetAction];
 		if (canAddToAlbum) {
-			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Stories.MenuAddToAlbum", @"Add to album") action:@"album"];
+			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stories_MenuAddToAlbum() action:@"album"];
 			[actions addObject:sheetAction];
 		}
 	} else if (self.mode == TGStoryListAlbum) {
-		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Conversation.MessageOptionsLinkMoveUp", @"Move Up") action:@"up"];
+		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_MessageOptionsLinkMoveUp() action:@"up"];
 		[actions addObject:sheetAction];
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Stories.MenuRemoveFromAlbum", @"Remove from Album") action:@"remove" type:TGActionSheetActionTypeDestructive];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stories_MenuRemoveFromAlbum() action:@"remove" type:TGActionSheetActionTypeDestructive];
 		[actions addObject:sheetAction];
 	} else if (self.mode == TGStoryListAlbums) {
-		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.Gifts.RenameCollection", @"Rename") action:@"rename"];
+		TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_RenameCollection() action:@"rename"];
 		[actions addObject:sheetAction];
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Conversation.MessageOptionsLinkMoveUp", @"Move Up") action:@"albumup"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Conversation_MessageOptionsLinkMoveUp() action:@"albumup"];
 		[actions addObject:sheetAction];
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Stories.MenuDeleteAlbum", @"Delete Album") action:@"deletealbum" type:TGActionSheetActionTypeDestructive];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stories_MenuDeleteAlbum() action:@"deletealbum" type:TGActionSheetActionTypeDestructive];
 		[actions addObject:sheetAction];
 	}
 
@@ -1343,8 +1338,7 @@
 								 if (!innerSelf)
 									 return;
 								 if (!ok) {
-									 [innerSelf showMessage:TGL(@"Toast.CouldNotRemoveStoryFromProfile",
-																@"Could not remove the story from your profile")];
+									 [innerSelf showMessage:TGStr_Toast_CouldNotRemoveStoryFromProfile()];
 									 return;
 								 }
 								 [innerSelf reload];
@@ -1358,12 +1352,10 @@
 								 if (!innerSelf)
 									 return;
 								 if (!ok) {
-									 [innerSelf showMessage:TGL(@"Toast.CouldNotSaveStoryToProfile",
-																@"Could not save the story to your profile")];
+									 [innerSelf showMessage:TGStr_Toast_CouldNotSaveStoryToProfile()];
 									 return;
 								 }
-								 [innerSelf showMessage:TGL(@"Story.ToastSavedToProfileTitle",
-														 @"Story saved to your profile")];
+								 [innerSelf showMessage:TGStr_Story_ToastSavedToProfileTitle()];
 							 }];
 						 } else if ([action isEqualToString:@"up"])
 							 [strongSelf moveStoryUp:index];

@@ -11,6 +11,7 @@
 #import "TGProfileLinkJoinsController.h"
 #import "TGSupergroupUsernamesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
@@ -99,16 +100,16 @@
 }
 
 - (void)showUnrestrictBoostActions {
-	NSMutableArray *titles = [NSMutableArray arrayWithObject:TGL(@"PrivacySettings.PasscodeOff", @"Off")];
+	NSMutableArray *titles = [NSMutableArray arrayWithObject:TGStr_PrivacySettings_PasscodeOff()];
 	for (NSInteger count = 1; count <= 8; count++)
-		[titles addObject:TGLPlural(@"GroupInfo.Permissions.BoostCount", count, @"%ld Boost", @"%ld Boosts")];
+		[titles addObject:TGStr_GroupInfo_Permissions_BoostCount(count)];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"GroupInfo.Permissions.DontRestrictBoostersInfo", @"Members who boost this group by this many times ignore slow mode and permission restrictions.")
+				sheetWithTitle:TGStr_GroupInfo_Permissions_DontRestrictBoostersInfo()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 95;
@@ -126,20 +127,20 @@
 							weakSelf.unrestrictBoostCount = count;
 							[weakSelf rebuildManageRows];
 						}
-						[weakSelf showToast:(ok ? TGL(@"Toast.BoostBypassUpdated", @"Boost bypass updated")
-												: TGL(@"Toast.CouldNotChangeBoostBypass", @"Could not change the boost bypass"))];
+						[weakSelf showToast:(ok ? TGStr_Toast_BoostBypassUpdated()
+												: TGStr_Toast_CouldNotChangeBoostBypass())];
 					}];
 }
 
 - (void)showChannelMainProfileTabActions {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Profile.WhichTabDoesThisChannelS", @"Which tab does this channel's profile open on?")
+				sheetWithTitle:TGStr_Profile_WhichTabDoesThisChannelS()
 					  delegate:self
-				   otherTitles:@[ TGL(@"ChatList.Search.FilterGlobalPosts", @"Posts"),
-					   TGL(@"PeerInfo.PaneGifts", @"Gifts") ]
+				   otherTitles:@[ TGStr_ChatList_Search_FilterGlobalPosts(),
+					   TGStr_PeerInfo_PaneGifts() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 98;
@@ -161,10 +162,10 @@
 		if (!ok) {
 			strongSelf.channelMainProfileTab = previous;
 			[strongSelf rebuildManageRows];
-			[strongSelf showToast:TGL(@"Toast.CouldNotChangeProfileTab", @"Could not change this channel's profile tab")];
+			[strongSelf showToast:TGStr_Toast_CouldNotChangeProfileTab()];
 			return;
 		}
-		[strongSelf showToast:TGL(@"PeerInfo.Tabs.SetMainTab.Succeed", @"Tab order changed.")];
+		[strongSelf showToast:TGStr_PeerInfo_Tabs_SetMainTab_Succeed()];
 	}];
 }
 
@@ -243,10 +244,10 @@
 - (void)promptForChatTitle {
 	UIAlertView *rename = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:(self.channelChat ? TGL(@"GroupInfo.ChannelListNamePlaceholder", @"Channel name") : TGL(@"GroupInfo.GroupNamePlaceholder", @"Group name"))
+				  message:(self.channelChat ? TGStr_GroupInfo_ChannelListNamePlaceholder() : TGStr_GroupInfo_GroupNamePlaceholder())
 		delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
 	rename.tag = 73;
 	if ([rename respondsToSelector:@selector(setAlertViewStyle:)]) {
 		rename.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -260,10 +261,10 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
-				   otherTitles:@[ TGL(@"Common.ChoosePhoto", @"Choose Photo"),
-					   TGL(@"UserInfo.RemoveCustomPhoto", @"Remove Photo") ]
+				   otherTitles:@[ TGStr_Common_ChoosePhoto(),
+					   TGStr_UserInfo_RemoveCustomPhoto() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 87;
@@ -273,10 +274,10 @@
 - (void)promptForChatDescription {
 	UIAlertView *editor = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"Channel.Edit.AboutItem", @"Description")
+				  message:TGStr_Channel_Edit_AboutItem()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
 	editor.tag = 91;
 	if ([editor respondsToSelector:@selector(setAlertViewStyle:)]) {
 		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -288,10 +289,10 @@
 - (void)promptForStickerSet {
 	UIAlertView *editor = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"StickerPack.EditName.Title", @"Sticker set name")
+				  message:TGStr_StickerPack_EditName_Title()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
 	editor.tag = 90;
 	if ([editor respondsToSelector:@selector(setAlertViewStyle:)])
 		editor.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -300,11 +301,11 @@
 
 - (void)confirmUpgradeToSupergroup {
 	UIAlertView *confirm = [UIAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"GroupInfo.UpgradeButton", @"Upgrade to Supergroup")
-							 message:TGL(@"ConvertToSupergroup.HelpText", @"• New members can see the full message history\n• Deleted messages will disappear for all members\n• Admins can pin important messages\n• Creator can set a public link for the group")
+	confirm = [confirm initWithTitle:TGStr_GroupInfo_UpgradeButton()
+							 message:TGStr_ConvertToSupergroup_HelpText()
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Gift.Upgrade.Upgrade", @"Upgrade"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Gift_Upgrade_Upgrade(), nil];
 	confirm.tag = 88;
 	[confirm show];
 }
@@ -312,11 +313,11 @@
 - (void)confirmConvertToBroadcast {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"BroadcastGroups.ConfirmationAlert.Text", @"Only administrators will be able to post. This cannot be undone.")
+				sheetWithTitle:TGStr_BroadcastGroups_ConfirmationAlert_Text()
 					  delegate:self
-				   otherTitles:@[ TGL(@"GroupInfo.Permissions.BroadcastConvert", @"Convert to Broadcast Group") ]
+				   otherTitles:@[ TGStr_GroupInfo_Permissions_BroadcastConvert() ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 89;
@@ -329,11 +330,11 @@
 		return;
 	}
 	UIAlertView *confirm = [UIAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"ChatList.Search.FilterTopics", @"Topics")
-							 message:TGL(@"PeerInfo.Topics.EnableTopicsInfo", @"Members will be able to open separate topics instead of one message list. Only the owner may change this.")
+	confirm = [confirm initWithTitle:TGStr_ChatList_Search_FilterTopics()
+							 message:TGStr_PeerInfo_Topics_EnableTopicsInfo()
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"PeerInfo.Topics.EnableTopics", @"Turn On"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_PeerInfo_Topics_EnableTopics(), nil];
 	confirm.tag = 93;
 	[confirm show];
 }
@@ -341,12 +342,12 @@
 - (void)showChatHistoryActions {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"GroupInfo.GroupHistory", @"Chat history for new members")
+				sheetWithTitle:TGStr_GroupInfo_GroupHistory()
 					  delegate:self
-				   otherTitles:@[ TGL(@"GroupInfo.GroupHistoryVisible", @"Visible"),
-					   TGL(@"GroupInfo.GroupHistoryHidden", @"Hidden") ]
+				   otherTitles:@[ TGStr_GroupInfo_GroupHistoryVisible(),
+					   TGStr_GroupInfo_GroupHistoryHidden() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 79;
@@ -364,11 +365,11 @@
 	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"GroupInfo.Permissions.SlowmodeHeader", @"Slow mode")
+				sheetWithTitle:TGStr_GroupInfo_Permissions_SlowmodeHeader()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 74;
@@ -378,7 +379,7 @@
 - (void)pickChatPhoto {
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[self showToast:TGL(@"Toast.NoPhotoLibrary", @"No photo library")];
+		[self showToast:TGStr_Toast_NoPhotoLibrary()];
 		return;
 	}
 	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
@@ -392,7 +393,7 @@
 - (void)pickPersonalPhotoSuggesting:(BOOL)suggest {
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[self showToast:TGL(@"Toast.NoPhotoLibrary", @"No photo library")];
+		[self showToast:TGStr_Toast_NoPhotoLibrary()];
 		return;
 	}
 	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
@@ -412,7 +413,7 @@
 			weakSelf.avatarIsPlaceholder = NO;
 			[weakSelf showPlaceholderAvatarPlate];
 		}
-		[weakSelf showToast:(ok ? TGL(@"Toast.PhotoRemoved", @"Photo removed") : TGL(@"Toast.CouldNotRemovePhoto", @"Could not remove the photo"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
 
@@ -423,7 +424,7 @@
 	[TGContactsService removePersonalPhotoForUser:self.userId completion:^(BOOL ok) {
 		if (ok)
 			weakSelf.personalPhoto = NO;
-		[weakSelf showToast:(ok ? TGL(@"Toast.PhotoRemoved", @"Photo removed") : TGL(@"Toast.CouldNotRemovePhoto", @"Could not remove the photo"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
 
@@ -432,11 +433,11 @@
 	[TGProfileService upgradeBasicGroupToSupergroup:self.chatId
 										 completion:^(int64_t newChatId) {
 											 if (!newChatId) {
-												 [weakSelf showToast:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+												 [weakSelf showToast:TGStr_Login_UnknownError()];
 												 return;
 											 }
 											 [weakSelf applyUpgradedChatId:newChatId];
-											 [weakSelf showToast:TGL(@"Toast.GroupUpgraded", @"Group upgraded")];
+											 [weakSelf showToast:TGStr_Toast_GroupUpgraded()];
 										 }];
 }
 
@@ -460,8 +461,8 @@
 	[TGProfileService convertGroupToBroadcastGroup:self.chatId completion:^(BOOL ok) {
 		if (ok)
 			[weakSelf loadManagement];
-		[weakSelf showToast:(ok ? TGL(@"Toast.ConvertedToBroadcastGroup", @"Converted to a broadcast group")
-								: TGL(@"Toast.CouldNotConvertGroup", @"Could not convert this group"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_ConvertedToBroadcastGroup()
+								: TGStr_Toast_CouldNotConvertGroup())];
 	}];
 }
 
@@ -471,11 +472,11 @@
 				stickerSetName:(name.length ? name : nil)
 		completion:^(BOOL ok) {
 			if (ok) {
-				[weakSelf showToast:(name.length ? TGL(@"Toast.GroupStickersSet", @"Group stickers set")
-												 : TGL(@"Toast.GroupStickersRemoved", @"Group stickers removed"))];
+				[weakSelf showToast:(name.length ? TGStr_Toast_GroupStickersSet()
+												 : TGStr_Toast_GroupStickersRemoved())];
 				return;
 			}
-			[weakSelf showToast:TGL(@"Channel.Stickers.NotFound", @"No such sticker set found")];
+			[weakSelf showToast:TGStr_Channel_Stickers_NotFound()];
 		}];
 }
 
@@ -498,8 +499,8 @@
 			}
 			[weakSelf rebuildManageRows];
 		}
-		[weakSelf showToast:(ok ? TGL(@"Toast.DescriptionSaved", @"Description saved")
-								: TGL(@"Toast.CouldNotSaveDescription", @"Could not save the description"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_DescriptionSaved()
+								: TGStr_Toast_CouldNotSaveDescription())];
 	}];
 }
 
@@ -517,7 +518,7 @@
 		if (!strongSelf)
 			return;
 		if (!chatId) {
-			[strongSelf showToast:TGL(@"Toast.CouldNotOpenReport", @"Could not open the report")];
+			[strongSelf showToast:TGStr_Toast_CouldNotOpenReport()];
 			return;
 		}
 		strongSelf.reportChatId = chatId;
@@ -528,7 +529,7 @@
 - (void)reportGroupWithOption:(NSString *)optionId text:(NSString *)text {
 	int64_t target = self.reportChatId ? self.reportChatId : self.chatId;
 	if (!target) {
-		[self showToast:TGL(@"Toast.CouldNotSendReport", @"Could not send the report")];
+		[self showToast:TGStr_Toast_CouldNotSendReport()];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -536,7 +537,7 @@
 					   completion:^(NSString *status, NSString *title,
 						   NSArray *options, NSString *newOptionId, BOOL optional) {
 						   if ([status isEqualToString:@"ok"]) {
-							   [weakSelf showToast:TGL(@"Report.Succeed", @"Telegram moderators will study your report. Thank you!")];
+							   [weakSelf showToast:TGStr_Report_Succeed()];
 							   return;
 						   }
 						   if ([status isEqualToString:@"options"]) {
@@ -548,10 +549,10 @@
 							   return;
 						   }
 						   if ([status isEqualToString:@"messagesRequired"]) {
-							   [weakSelf showToast:TGL(@"Report.SelectMessagesInChat", @"Open the chat and select the messages you want to report, then use Report from there.")];
+							   [weakSelf showToast:TGStr_Report_SelectMessagesInChat()];
 							   return;
 						   }
-						   [weakSelf showToast:TGL(@"Toast.CouldNotSendReport", @"Could not send the report")];
+						   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 					   }];
 }
 
@@ -566,7 +567,7 @@
 			[usable addObject:option];
 	}
 	if (!usable.count) {
-		[self showToast:TGL(@"Toast.CouldNotSendReport", @"Could not send the report")];
+		[self showToast:TGStr_Toast_CouldNotSendReport()];
 		return;
 	}
 	self.reportOptions = usable;
@@ -575,11 +576,11 @@
 		[titles addObject:TGProfileText(option[@"text"])];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:(TGProfileText(title) ?: TGL(@"ReportPeer.Report", @"Report"))
+				sheetWithTitle:(TGProfileText(title) ?: TGStr_ReportPeer_Report())
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 85;
@@ -589,18 +590,18 @@
 - (void)promptForReportTextWithTitle:(NSString *)title optionId:(NSString *)optionId optional:(BOOL)optional {
 	self.reportOptionId = optionId;
 	self.reportTextOptional = optional;
-	NSString *message = TGProfileText(title) ?: TGL(@"ReportPeer.ReasonOther.Placeholder", @"Describe the problem");
+	NSString *message = TGProfileText(title) ?: TGStr_ReportPeer_ReasonOther_Placeholder();
 	UIAlertView *alert = optional
 		? [[TGAlertView alloc] initWithTitle:nil
 									  message:message
 									 delegate:self
 							cancelButtonTitle:nil
-							otherButtonTitles:TGL(@"PhotoEditor.Skip", @"Skip"), TGL(@"MediaPicker.Send", @"Send"), nil]
+							otherButtonTitles:TGStr_PhotoEditor_Skip(), TGStr_MediaPicker_Send(), nil]
 		: [[TGAlertView alloc] initWithTitle:nil
 									  message:message
 									 delegate:self
-							cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							otherButtonTitles:TGL(@"MediaPicker.Send", @"Send"), nil];
+							cancelButtonTitle:TGStr_Common_Cancel()
+							otherButtonTitles:TGStr_MediaPicker_Send(), nil];
 	alert.tag = 86;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -661,7 +662,7 @@
 	NSString *personalPath = [self writeJpegOf:image maxSide:640.0f
 										 named:@"personal-photo.jpg"];
 	if (!personalPath) {
-		[self showToast:TGL(@"Toast.CouldNotPreparePhoto", @"Could not prepare the photo")];
+		[self showToast:TGStr_Toast_CouldNotPreparePhoto()];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
@@ -681,16 +682,16 @@
 										   }
 									   }
 									   if (ok)
-										   [weakSelf showToast:(suggest ? TGL(@"Toast.PhotoSuggested", @"Photo suggested") : TGL(@"Toast.PhotoSet", @"Photo set"))];
+										   [weakSelf showToast:(suggest ? TGStr_Toast_PhotoSuggested() : TGStr_Toast_PhotoSet())];
 									   else
-										   [weakSelf showToast:TGL(@"Toast.CouldNotSetPhoto", @"Could not set the photo")];
+										   [weakSelf showToast:TGStr_Toast_CouldNotSetPhoto()];
 								   }];
 }
 
 - (void)applyPickedStoryPhoto:(UIImage *)image {
 	self.storyPath = [self writeJpegOf:image maxSide:720.0f named:@"story.jpg"];
 	if (!self.storyPath) {
-		[self showToast:TGL(@"Toast.CouldNotPreparePhoto", @"Could not prepare the photo")];
+		[self showToast:TGStr_Toast_CouldNotPreparePhoto()];
 		return;
 	}
 	[self askStoryPrivacy];
@@ -705,7 +706,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(BOOL ok) {
-		[weakSelf showToast:(ok ? TGL(@"Toast.PhotoUpdated", @"Photo updated") : TGL(@"Toast.CouldNotSetPhoto", @"Could not set the photo"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
 		if (!ok)
 			return;
 		UIImage *preview = TGDecodeSquareThumbnail(path, kProfileAvatarSide);
@@ -730,7 +731,7 @@
 		return;
 	}
 	[TGStoriesViewController pushStoriesOfChat:self.userId
-										  name:TGProfileText(self.name) ?: TGL(@"PeerInfo.PaneStories", @"Stories")
+										  name:TGProfileText(self.name) ?: TGStr_PeerInfo_PaneStories()
 										  from:self];
 }
 
@@ -774,7 +775,7 @@
 											 ? TGProfileInt64(info[@"chatId"])
 											 : 0;
 										 if (!chatId) {
-											 [weakSelf showToast:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+											 [weakSelf showToast:TGStr_Login_UnknownError()];
 											 return;
 										 }
 										 TGChatViewController *chat = [[TGChatViewController alloc] init];
@@ -846,7 +847,7 @@
 		[weakSelf applyFallbackNameFromUser];
 		[weakSelf appendUsernameRowTo:rows fromUser:user];
 		if (TGProfileBool(user[@"is_premium"]))
-			[rows addObject:@[ @"subscription", TGL(@"Premium.Title", @"Telegram Premium") ]];
+			[rows addObject:@[ @"subscription", TGStr_Premium_Title() ]];
 		weakSelf.baseDetailRows = rows;
 		[weakSelf rebuildDetailRows];
 
@@ -864,7 +865,7 @@
 		[rows addObject:@[ @"mobile", [@"+" stringByAppendingString:phone] ]];
 		self.phoneNumber = phone;
 	} else {
-		[rows addObject:@[ @"mobile", TGL(@"ContactInfo.PhoneNumberHidden", @"Hidden"), @YES ]];
+		[rows addObject:@[ @"mobile", TGStr_ContactInfo_PhoneNumberHidden(), @YES ]];
 		self.phoneNumber = nil;
 	}
 }
@@ -957,10 +958,10 @@
 	NSInteger minute = now.hour * 60 + now.minute;
 	NSString *interval = TGBusinessDayIntervalText(days, weekday);
 	if (!TGBusinessIsOpenAt(days, weekday, minute))
-		return TGL(@"BusinessHoursSetup.DayClosed", @"Closed");
+		return TGStr_BusinessHoursSetup_DayClosed();
 	if (!interval.length)
-		return TGL(@"BusinessHours.Open24", @"Open 24 hours");
-	return [NSString stringWithFormat:TGL(@"BusinessHours.OpenNow", @"Open now, %@"), interval];
+		return TGStr_BusinessHours_Open24();
+	return TGStr_BusinessHours_OpenNow(interval);
 }
 
 - (void)rebuildDetailRows {
@@ -981,7 +982,7 @@
 	if (self.contactRelation.length)
 		[more addObject:@[ @"contact", self.contactRelation ]];
 	if (self.noteLoaded && (self.contact || self.profileNote.length))
-		[more addObject:@[ @"note", self.profileNote.length ? self.profileNote : TGL(@"Profile.AddNote", @"Add note") ]];
+		[more addObject:@[ @"note", self.profileNote.length ? self.profileNote : TGStr_Profile_AddNote() ]];
 	NSInteger common = self.commonGroupsLoaded
 		? (NSInteger)self.commonGroups.count
 		: (self.fullProfileLoaded ? self.profileCommonGroupCount : 0);
@@ -1014,10 +1015,10 @@
 - (void)editNote {
 	UIAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"PeerInfo.AddNotesPlaceholder", @"Note about this contact")
+				  message:TGStr_PeerInfo_AddNotesPlaceholder()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
 	alert.tag = 81;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;

@@ -8,6 +8,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Translation.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGOldChannelsViewController.h"
@@ -48,7 +49,7 @@
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
@@ -65,10 +66,10 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showAlertTitle:@"" message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+			[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGL(@"Notification.BotWriteAllowedRequest", @"You allowed this bot to message you in the app.")];
+		[strongSelf showAlertTitle:@"" message:TGStr_Notification_BotWriteAllowedRequest()];
 	}];
 }
 
@@ -107,8 +108,8 @@
 							if (!addError.length || [addError isEqualToString:@"cancelled"])
 								return;
 							NSString *message = [addError isEqualToString:@"noChats"]
-								? TGL(@"Bot.AddToChatNoChats", @"You have no groups or channels to add this bot to.")
-								: TGFriendlyErrorText(addError, TGL(@"Login.UnknownError", @"An error occurred, please try again later."));
+								? TGStr_Bot_AddToChatNoChats()
+								: TGFriendlyErrorText(addError, TGStr_Login_UnknownError());
 							[TGSnackbar showInView:strongSelf.view text:message seconds:3 onCommit:nil];
 						}];
 }
@@ -130,14 +131,14 @@
 			return;
 		}
 		if ([errorCode isEqualToString:@"unsupported"]) {
-			[TGSnackbar showInView:strongSelf.view text:TGL(@"Toast.CouldNotOpenLink", @"Could not open this link") seconds:2 onCommit:nil];
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotOpenLink() seconds:2 onCommit:nil];
 			return;
 		}
 		if ([errorCode isEqualToString:@"notFound"]) {
-			[strongSelf showAlertTitle:@"" message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorCode, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError())];
 	}];
 }
 
@@ -161,26 +162,26 @@
 	self.pendingInviteLink = invite;
 	NSString *chatTitle = info[@"title"];
 	if (!chatTitle.length)
-		chatTitle = TGL(@"InviteLink.InviteLink", @"Invite Link");
+		chatTitle = TGStr_InviteLink_InviteLink();
 	BOOL requiresApproval = [info[@"requiresApproval"] boolValue];
 	NSInteger memberCount = [info[@"memberCount"] integerValue];
 	NSString *membersLine = memberCount > 0
-		? TGLPlural(@"Conversation.StatusMembers", memberCount, @"1 member", @"%@ members")
+		? TGStr_Conversation_StatusMembers(memberCount)
 		: nil;
 	NSString *action = requiresApproval
-		? TGL(@"Chat.RequestToJoinPrompt", @"Do you want to request to join this chat?")
-		: TGL(@"Chat.JoinPrompt", @"Do you want to join this chat?");
+		? TGStr_Chat_RequestToJoinPrompt()
+		: TGStr_Chat_JoinPrompt();
 	NSString *message = membersLine.length
 		? [NSString stringWithFormat:@"%@\n%@", membersLine, action]
 		: action;
 	NSString *confirmTitle = requiresApproval
-		? TGL(@"MemberRequests.RequestToJoin", @"Request to Join")
-		: TGL(@"Channel.JoinChannel", @"Join");
+		? TGStr_MemberRequests_RequestToJoin()
+		: TGStr_Channel_JoinChannel();
 	UIAlertView *ask = [UIAlertView alloc];
 	ask = [ask initWithTitle:chatTitle
 					 message:message
 					delegate:self
-		   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+		   cancelButtonTitle:TGStr_Common_Cancel()
 		   otherButtonTitles:confirmTitle, nil];
 	ask.tag = kJoinLinkAlertTag;
 	[ask show];
@@ -198,13 +199,13 @@
 			return;
 		if (!success) {
 			if (packNotFound) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"ApplyLanguage.LanguageNotSupportedError", @"This language pack does not exist.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
 			} else {
-				[TGSnackbar showInView:strongSelf.view text:TGL(@"Login.UnknownError", @"An error occurred, please try again later.") seconds:3 onCommit:nil];
+				[TGSnackbar showInView:strongSelf.view text:TGStr_Login_UnknownError() seconds:3 onCommit:nil];
 			}
 			return;
 		}
-		[TGSnackbar showInView:strongSelf.view text:TGL(@"ApplyLanguage.ApplySuccess", @"Language changed") seconds:3 onCommit:nil];
+		[TGSnackbar showInView:strongSelf.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
 	}];
 }
 
@@ -220,7 +221,7 @@
 			return;
 		}
 		if (requestSent) {
-			[strongSelf showAlertTitle:@"" message:TGL(@"Group.RequestToJoinSent", @"Your request to join has been sent.")];
+			[strongSelf showAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
 			return;
 		}
 		if ([errorCode isEqualToString:@"CHANNELS_TOO_MUCH"]) {
@@ -229,13 +230,13 @@
 			return;
 		}
 		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
-			[strongSelf showAlertTitle:TGL(@"Login.Fee.Verification.Title", @"Verification Required")
-					   message:TGL(@"Chat.VerificationRequiredMessage", @"This chat is protected by a verification bot. Complete the verification in the Telegram app, then use the invite link again.")];
+			[strongSelf showAlertTitle:TGStr_Login_Fee_Verification_Title()
+					   message:TGStr_Chat_VerificationRequiredMessage()];
 			return;
 		}
 		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
-			[strongSelf showAlertTitle:TGL(@"Chat.VerificationDeclined", @"Verification Declined")
-					   message:TGL(@"Chat.VerificationDeclinedMessage", @"The verification bot declined this join request.")];
+			[strongSelf showAlertTitle:TGStr_Chat_VerificationDeclined()
+					   message:TGStr_Chat_VerificationDeclinedMessage()];
 			return;
 		}
 	}];
@@ -250,7 +251,7 @@
 		if (!chats.count) {
 			strongSelf.pendingInviteLink = nil;
 			[strongSelf showAlertTitle:@""
-					   message:TGL(@"Join.ChannelsTooMuch", @"Sorry, you are a member of too many groups and channels. Please leave some before joining one.")];
+					   message:TGStr_Join_ChannelsTooMuch()];
 			return;
 		}
 		strongSelf.inactiveChannelsList = chats;
@@ -280,15 +281,15 @@
 	}
 	self.venueTitle = [self textInAlert:alertView];
 	if (!self.venueTitle.length) {
-		[self showAlertTitle:@"" message:TGL(@"Chat.APlaceNeedsAName", @"A place needs a name.")];
+		[self showAlertTitle:@"" message:TGStr_Chat_APlaceNeedsAName()];
 		return;
 	}
 	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Chat.Place", @"Place")
-				  message:TGL(@"Chat.ItsAddress", @"Its address")
+			initWithTitle:TGStr_Chat_Place()
+				  message:TGStr_Chat_ItsAddress()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"MediaPicker.Send", @"Send"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_MediaPicker_Send(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)]) {
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 		if (self.venueGeocodedAddress.length)
@@ -317,14 +318,14 @@
 		return;
 	self.pendingAiSuggestion = suggestion;
 	NSString *message = [NSString stringWithFormat:@"%@\n%@\n\n%@\n%@",
-			TGL(@"TextProcessing.OriginalBadge", @"Original:"), original ?: @"",
-			TGL(@"TextProcessing.ResultBadge", @"Result"), suggestion];
+			TGStr_TextProcessing_OriginalBadge(), original ?: @"",
+			TGStr_TextProcessing_ResultBadge(), suggestion];
 	UIAlertView *ask = [[TGAlertView alloc]
 			initWithTitle:title
 				  message:message
 				 delegate:self
-		cancelButtonTitle:TGL(@"TextProcessing.ActionClose", @"Close")
-		otherButtonTitles:TGL(@"TextProcessing.ActionApply", @"Apply"), nil];
+		cancelButtonTitle:TGStr_TextProcessing_ActionClose()
+		otherButtonTitles:TGStr_TextProcessing_ActionApply(), nil];
 	ask.tag = kAiSuggestionAlertTag;
 	[ask show];
 }
@@ -343,11 +344,11 @@
 		return;
 	self.pendingQuoteRetryMessageIds = messageIds;
 	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Conversation.QuoteOutdatedTitle", @"Quote Outdated")
-					message:TGL(@"Conversation.QuoteOutdatedText", @"The quoted text has changed and can no longer be used. You can retry sending this message without the quote.")
+			initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
+					message:TGStr_Conversation_QuoteOutdatedText()
 				   delegate:self
-		  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		  otherButtonTitles:TGL(@"Conversation.RetryWithoutQuote", @"Retry Without Quote"), nil];
+		  cancelButtonTitle:TGStr_Common_Cancel()
+		  otherButtonTitles:TGStr_Conversation_RetryWithoutQuote(), nil];
 	ask.tag = kQuoteOutdatedAlertTag;
 	[ask show];
 }

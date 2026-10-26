@@ -1,5 +1,6 @@
 #import "TGChatCell.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGSwipeGestureRecognizer.h"
 #import "TGChatListHelpers.h"
@@ -89,7 +90,7 @@ static const CGFloat kErrorBadgeHeight = 20.0f;
 	self.draftLabel.textColor = [UIColor colorWithRed:0xC4 / 255.0f green:0x2B / 255.0f
 												 blue:0x1E / 255.0f
 												alpha:1.0f];
-	self.draftLabel.text = TGL(@"DialogList.Draft", @"Draft:");
+	self.draftLabel.text = TGStr_DialogList_Draft();
 	self.draftLabel.hidden = YES;
 	[self.contentView addSubview:self.draftLabel];
 

@@ -1,5 +1,6 @@
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -23,9 +24,9 @@
 	localtime_r(&now, &nowParts);
 
 	if (parts.tm_year == nowParts.tm_year && parts.tm_yday == nowParts.tm_yday)
-		return TGL(@"Weekday.Today", @"Today");
+		return TGStr_Weekday_Today();
 	if (parts.tm_year == nowParts.tm_year && parts.tm_yday == nowParts.tm_yday - 1)
-		return TGL(@"Weekday.Yesterday", @"Yesterday");
+		return TGStr_Weekday_Yesterday();
 
 	return [TGDateUtils stringForFullDate:(int)date];
 }
@@ -63,7 +64,7 @@
 	NSString *action = TGEventsText(event, @"action");
 	if (action.length)
 		return action;
-	return TGL(@"ChatEvents.UnknownAction", @"Unknown action");
+	return TGStr_ChatEvents_UnknownAction();
 }
 
 - (NSArray *)groupedDisplayEvents {
@@ -104,7 +105,7 @@
 	NSDictionary *first = subEvents.firstObject;
 	NSString *name = TGEventsText(first, @"name");
 	if (!name.length)
-		name = TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+		name = TGStr_Premium_GiftedTitle_Someone();
 
 	NSMutableArray *peerNames = [NSMutableArray array];
 	NSMutableSet *seenAuthors = [NSMutableSet set];
@@ -118,15 +119,12 @@
 	NSString *peerNamesText = peerNames.count ? [peerNames componentsJoinedByString:@", "] : name;
 
 	BOOL expanded = groupKey && [self.expandedGroupIds containsObject:groupKey];
-	NSString *messagesString = TGLPlural(@"Channel.AdminLog.MessageManyDeleted.Messages",
-		(NSInteger)subEvents.count, @"%@ message", @"%@ messages");
+	NSString *messagesString = TGStr_Channel_AdminLog_MessageManyDeleted_Messages((NSInteger)subEvents.count);
 	NSString *moreText = expanded
-		? TGL(@"Channel.AdminLog.MessageManyDeleted.HideAll", @"hide all")
-		: TGL(@"Channel.AdminLog.MessageManyDeleted.ShowAll", @"show all");
+		? TGStr_Channel_AdminLog_MessageManyDeleted_HideAll()
+		: TGStr_Channel_AdminLog_MessageManyDeleted_ShowAll();
 
-	NSString *text = [NSString stringWithFormat:
-			TGL(@"Channel.AdminLog.MessageManyDeletedMore", @"%1$@ deleted %2$@ from %3$@  %4$@"),
-		name, messagesString, peerNamesText, moreText];
+	NSString *text = TGStr_Channel_AdminLog_MessageManyDeletedMore(name, messagesString, peerNamesText, moreText);
 
 	NSMutableDictionary *header = [NSMutableDictionary dictionaryWithDictionary:first];
 	header[@"isGroupHeader"] = @YES;

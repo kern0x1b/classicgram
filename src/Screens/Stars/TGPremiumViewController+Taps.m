@@ -3,6 +3,7 @@
 #import "TGPremiumViewControllerInternal.h"
 #import "TGPremiumListViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGAlertView.h"
 
@@ -26,10 +27,10 @@
 		switch (indexPath.row) {
 			case 0:
 			case 1:
-				[self pushListWithMode:TGPremiumListBoostLevels title:TGL(@"Premium.BoostLevels", @"Boost Levels")];
+				[self pushListWithMode:TGPremiumListBoostLevels title:TGStr_Premium_BoostLevels()];
 				break;
 			default:
-				[self pushListWithMode:TGPremiumListGiveaways title:TGL(@"Premium.Giveaways", @"Giveaways")];
+				[self pushListWithMode:TGPremiumListGiveaways title:TGStr_Premium_Giveaways()];
 				break;
 		}
 		return;
@@ -37,7 +38,7 @@
 
 	if (indexPath.section == TGPremiumSectionFeatures && self.features.count) {
 		if (indexPath.row == (NSInteger)self.features.count) {
-			[self pushListWithMode:TGPremiumListBusiness title:TGL(@"Premium.Business", @"Telegram Business")];
+			[self pushListWithMode:TGPremiumListBusiness title:TGStr_Premium_Business()];
 			return;
 		}
 		id rawFeature = self.features[indexPath.row];
@@ -55,7 +56,7 @@
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:feature[@"title"]
 							 message:subtitle
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					   cancelButtonTitle:TGStr_Common_OK()
 						   okButtonTitle:nil
 						 completionBlock:nil];
 		[alert show];
@@ -65,7 +66,7 @@
 	if (indexPath.section != TGPremiumSectionGiftCode)
 		return;
 
-	[self pushListWithMode:TGPremiumListGiftCodes title:TGL(@"Premium.GiftCodes", @"Gift Codes")];
+	[self pushListWithMode:TGPremiumListGiftCodes title:TGStr_Premium_GiftCodes()];
 }
 
 - (void)pushListWithMode:(NSInteger)mode title:(NSString *)title {
@@ -84,15 +85,11 @@
 	BOOL premium = [[TGClient shared] isPremiumAccount];
 	[[TGClient shared] premiumLimit:type completion:^(NSDictionary *fresh) {
 		NSDictionary *shown = [fresh isKindOfClass:[NSDictionary class]] ? fresh : limit;
-		NSString *message = [NSString stringWithFormat:
-				TGL(@"Premium.WithoutPremiumWithPremiumThisAccount", @"Without Premium: %d\nWith Premium: %d\n\nThis account: %d"),
-			(int)[shown[@"default"] integerValue],
-			(int)[shown[@"premium"] integerValue],
-			(int)[shown[premium ? @"premium" : @"default"] integerValue]];
+		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)[shown[@"default"] integerValue], (int)[shown[@"premium"] integerValue], (int)[shown[premium ? @"premium" : @"default"] integerValue]);
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:title
 							 message:message
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					   cancelButtonTitle:TGStr_Common_OK()
 						   okButtonTitle:nil
 						 completionBlock:nil];
 		[alert show];
@@ -104,9 +101,9 @@
 	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info) {
 		if (![info isKindOfClass:[NSDictionary class]]) {
 			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
-								  message:TGL(@"Login.InvalidCodeError", @"Invalid code, please try again.")
-						cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			alert = [alert initWithTitle:TGStr_GiftLink_Title()
+								  message:TGStr_Login_InvalidCodeError()
+						cancelButtonTitle:TGStr_Common_OK()
 							okButtonTitle:nil
 						  completionBlock:nil];
 			[alert show];
@@ -116,39 +113,39 @@
 		NSInteger months = [info[@"months"] integerValue];
 		NSInteger days = [info[@"days"] integerValue];
 		if (months > 0)
-			[message appendFormat:@"%@\n", TGLPlural(@"Premium.MonthsOfPremium", months, @"%@ month of Premium", @"%@ months of Premium")];
+			[message appendFormat:@"%@\n", TGStr_Premium_MonthsOfPremium(months)];
 		else if (days > 0)
-			[message appendFormat:@"%@\n", TGLPlural(@"Premium.DaysOfPremium", days, @"%@ day of Premium", @"%@ days of Premium")];
+			[message appendFormat:@"%@\n", TGStr_Premium_DaysOfPremium(days)];
 		if ([info[@"fromGiveaway"] boolValue])
-			[message appendFormat:@"%@\n", TGL(@"Premium.FromAGiveaway", @"From a giveaway")];
+			[message appendFormat:@"%@\n", TGStr_Premium_FromAGiveaway()];
 		NSString *created = TGPremiumDateText(info[@"creationDate"]);
 		if (created.length)
-			[message appendFormat:@"%@\n", [NSString stringWithFormat:TGL(@"Premium.CreatedDate", @"Created %@"), created]];
+			[message appendFormat:@"%@\n", TGStr_Premium_CreatedDate(created)];
 
 		if ([info[@"used"] boolValue]) {
 			NSString *usedDate = TGPremiumDateText(info[@"useDate"]);
 			[message appendString:usedDate.length
-				? [NSString stringWithFormat:TGL(@"GiftLink.UsedFooter", @"This link was used on %@."), usedDate]
-				: TGL(@"Premium.AlreadyUsed", @"Already used")];
+				? TGStr_GiftLink_UsedFooter(usedDate)
+				: TGStr_Premium_AlreadyUsed()];
 			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
+			alert = [alert initWithTitle:TGStr_GiftLink_Title()
 								 message:message
-						   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						   cancelButtonTitle:TGStr_Common_OK()
 							   okButtonTitle:nil
 							 completionBlock:nil];
 			[alert show];
 			return;
 		}
 
-		[message appendString:TGL(@"GiftLink.NotUsedFooter", @"This link hasn't been used yet.")];
+		[message appendString:TGStr_GiftLink_NotUsedFooter()];
 		void (^applied)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
-			NSString *failure = TGFriendlyErrorText(error, TGL(@"Premium.TheCodeCouldNotBeRedeemed", @"The code could not be redeemed."));
-			NSString *resultTitle = TGL(@"GiftLink.Title", @"Gift Code");
-			NSString *resultText = ok ? TGL(@"Premium.TheCodeWasAppliedToThis", @"The code was applied to this account.") : failure;
+			NSString *failure = TGFriendlyErrorText(error, TGStr_Premium_TheCodeCouldNotBeRedeemed());
+			NSString *resultTitle = TGStr_GiftLink_Title();
+			NSString *resultText = ok ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
 			TGAlertView *result = [TGAlertView alloc];
 			result = [result initWithTitle:resultTitle
 								   message:resultText
-							 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							 cancelButtonTitle:TGStr_Common_OK()
 								 okButtonTitle:nil
 							   completionBlock:nil];
 			[result show];
@@ -161,10 +158,10 @@
 			[[TGClient shared] applyGiftCode:code completion:applied];
 		};
 		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
+		alert = [alert initWithTitle:TGStr_GiftLink_Title()
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.Close", @"Close")
-					   okButtonTitle:TGL(@"GiftLink.UseLink", @"Use Link")
+				   cancelButtonTitle:TGStr_Common_Close()
+					   okButtonTitle:TGStr_GiftLink_UseLink()
 					 completionBlock:redeem];
 		[alert show];
 	}];

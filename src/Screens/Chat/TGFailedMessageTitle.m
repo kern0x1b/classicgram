@@ -2,9 +2,10 @@
 
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGFailedMessageTitle(NSString *sendErrorMessage) {
-	NSString *fallback = TGL(@"Conversation.MessageDeliveryFailed", @"This message was not sent");
+	NSString *fallback = TGStr_Conversation_MessageDeliveryFailed();
 	if (![sendErrorMessage isKindOfClass:[NSString class]] || !sendErrorMessage.length)
 		return fallback;
 	return TGFriendlyErrorText(sendErrorMessage, fallback);

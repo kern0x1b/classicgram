@@ -11,6 +11,7 @@
 #import "TGProfileLinkJoinsController.h"
 #import "TGSimilarChannelsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGSettingsService.h"
 #import "TGTheme.h"
@@ -146,10 +147,10 @@
 	[self appendGroupManageRowsTo:rows admin:admin];
 	[self appendFlagManageRowsTo:rows admin:admin];
 	if (self.canGetStatistics)
-		[rows addObject:@[ TGL(@"Stats.Statistics", @"Statistics"), @"stats", @"" ]];
+		[rows addObject:@[ TGStr_Stats_Statistics(), @"stats", @"" ]];
 	if (self.boostsKnown)
-		[rows addObject:@[ TGL(@"Stats.Boosts", @"Boosts"), @"boosts",
-			[NSString stringWithFormat:TGL(@"ChannelBoost.Level", @"Level %@"), [@(self.boostLevel) stringValue]] ]];
+		[rows addObject:@[ TGStr_Stats_Boosts(), @"boosts",
+			TGStr_ChannelBoost_Level([@(self.boostLevel) stringValue]) ]];
 	self.manageRows = rows;
 	[self rebuildSections];
 	[self.tableView reloadData];
@@ -158,73 +159,73 @@
 - (void)appendVideoChatManageRowsTo:(NSMutableArray *)rows {
 	if (self.videoChatGroupCallId <= 0 || !self.videoChatHasParticipants)
 		return;
-	[rows addObject:@[ TGL(@"VoiceChat.Title", @"Video Chat"), @"videochat",
-		self.videoChatHasParticipants ? TGL(@"GroupInfo.VideoChatActive", @"Active") : TGL(@"GroupInfo.VideoChatLive", @"Live") ]];
+	[rows addObject:@[ TGStr_VoiceChat_Title(), @"videochat",
+		self.videoChatHasParticipants ? TGStr_GroupInfo_VideoChatActive() : TGStr_GroupInfo_VideoChatLive() ]];
 }
 
 - (void)appendMembershipManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (self.canListMembers)
-		[rows addObject:@[ TGL(@"Compose.ChannelMembers", @"Members"), @"members",
+		[rows addObject:@[ TGStr_Compose_ChannelMembers(), @"members",
 			(self.memberCount > 0
 					? [NSString stringWithFormat:@"%ld",
 						  (long)self.memberCount]
 					: @"") ]];
 	if (admin) {
-		[rows addObject:@[ TGL(@"GroupInfo.Administrators", @"Administrators"), @"admins",
+		[rows addObject:@[ TGStr_GroupInfo_Administrators(), @"admins",
 			(self.adminCount > 0
 					? [NSString stringWithFormat:@"%ld",
 						  (long)self.adminCount]
 					: @"") ]];
 		if ([self hasRight:@"canInviteUsers"])
-			[rows addObject:@[ TGL(@"GroupInfo.InviteLinks", @"Invite Links"), @"links",
+			[rows addObject:@[ TGStr_GroupInfo_InviteLinks(), @"links",
 				(self.inviteLinkCount > 0
 						? [NSString stringWithFormat:@"%ld",
 							  (long)self.inviteLinkCount]
 						: @"") ]];
-		[rows addObject:@[ TGL(@"Group.Info.AdminLog", @"Recent Actions"), @"events", @"" ]];
+		[rows addObject:@[ TGStr_Group_Info_AdminLog(), @"events", @"" ]];
 	}
 }
 
 - (void)appendChatEditingManageRowsTo:(NSMutableArray *)rows {
 	if (!self.canEditChat)
 		return;
-	[rows addObject:@[ (self.channelChat ? TGL(@"GroupInfo.ChannelListNamePlaceholder", @"Channel name") : TGL(@"GroupInfo.GroupNamePlaceholder", @"Group name")),
+	[rows addObject:@[ (self.channelChat ? TGStr_GroupInfo_ChannelListNamePlaceholder() : TGStr_GroupInfo_GroupNamePlaceholder()),
 		@"title", self.groupTitle ?: @"" ]];
-	[rows addObject:@[ TGL(@"Channel.Edit.AboutItem", @"Description"), @"description",
+	[rows addObject:@[ TGStr_Channel_Edit_AboutItem(), @"description",
 		(self.chatDescription.length ? self.chatDescription : @"") ]];
-	[rows addObject:@[ TGL(@"Settings.SetPhoto", @"Set Photo"), @"photo", @"" ]];
+	[rows addObject:@[ TGStr_Settings_SetPhoto(), @"photo", @"" ]];
 }
 
 - (void)appendChannelManageRowsTo:(NSMutableArray *)rows admin:(BOOL)admin {
 	if (self.channelChat && self.signaturesKnown && [self hasRight:@"canChangeInfo"]) {
-		[rows addObject:@[ TGL(@"Channel.SignMessages", @"Sign Messages"), @"signatures",
-			(self.signMessages ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_Channel_SignMessages(), @"signatures",
+			(self.signMessages ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 		if (self.signMessages)
-			[rows addObject:@[ TGL(@"Channel.ShowAuthors", @"Show Authors' Profiles"), @"authors",
-				(self.showAuthorProfiles ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+			[rows addObject:@[ TGStr_Channel_ShowAuthors(), @"authors",
+				(self.showAuthorProfiles ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	}
 	if (admin && self.channelChat && self.discussionKnown)
-		[rows addObject:@[ TGL(@"VoiceChat.DiscussionGroup", @"Discussion group"), @"discussion",
-			(self.discussionChatId ? (self.discussionTitle ?: TGL(@"Conversation.InfoGroup", @"Group"))
-								   : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_VoiceChat_DiscussionGroup(), @"discussion",
+			(self.discussionChatId ? (self.discussionTitle ?: TGStr_Conversation_InfoGroup())
+								   : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.chatOwner && self.channelChat && self.managementLoaded)
-		[rows addObject:@[ TGL(@"Chat.Monoforum.Subtitle", @"Direct Messages"), @"directmessages",
+		[rows addObject:@[ TGStr_Chat_Monoforum_Subtitle(), @"directmessages",
 			(self.directMessagesGroup
 					? (self.directMessagesStarCount > 0
-							  ? TGLPlural(@"Privacy.Messages.Stars", self.directMessagesStarCount, @"%@ Star", @"%@ Stars")
-							  : TGL(@"Chat.PostSuggestion.PriceFree", @"Free"))
-					: TGL(@"PeerInfo.AllowChannelMessages.Off", @"Off")) ]];
+							  ? TGStr_Privacy_Messages_Stars(self.directMessagesStarCount)
+							  : TGStr_Chat_PostSuggestion_PriceFree())
+					: TGStr_PeerInfo_AllowChannelMessages_Off()) ]];
 	if (admin && self.channelChat && self.managementLoaded)
-		[rows addObject:@[ TGL(@"Channel.Info.AutoTranslate", @"Auto-Translate Messages"), @"autotranslate",
-			(self.automaticTranslation ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_Channel_Info_AutoTranslate(), @"autotranslate",
+			(self.automaticTranslation ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (admin && self.channelChat && self.canEditChat && self.managementLoaded)
-		[rows addObject:@[ TGL(@"GroupInfo.ProfileOpensOn", @"Profile Opens On"), @"channelprofiletab",
+		[rows addObject:@[ TGStr_GroupInfo_ProfileOpensOn(), @"channelprofiletab",
 			([self.channelMainProfileTab isEqualToString:@"gifts"]
-					? TGL(@"PeerInfo.PaneGifts", @"Gifts")
-					: TGL(@"ChatList.Search.FilterGlobalPosts", @"Posts")) ]];
+					? TGStr_PeerInfo_PaneGifts()
+					: TGStr_ChatList_Search_FilterGlobalPosts()) ]];
 	if (admin && self.channelChat && self.canEditChat) {
-		[rows addObject:@[ TGL(@"NameColor.Title.Account", @"Your Name Color"), @"chatcolour", @"" ]];
-		[rows addObject:@[ TGL(@"Premium.EmojiStatus", @"Emoji Status"), @"chatemojistatus", @"" ]];
+		[rows addObject:@[ TGStr_NameColor_Title_Account(), @"chatcolour", @"" ]];
+		[rows addObject:@[ TGStr_Premium_EmojiStatus(), @"chatemojistatus", @"" ]];
 	}
 	[self appendUsernamesManageRowTo:rows];
 }
@@ -233,7 +234,7 @@
 	if (!(self.chatOwner && self.supergroupChat))
 		return;
 	NSInteger count = self.activeUsernames.count + self.disabledUsernames.count;
-	[rows addObject:@[ TGL(@"Settings.Usernames", @"Usernames"), @"usernames",
+	[rows addObject:@[ TGStr_Settings_Usernames(), @"usernames",
 		(count > 0 ? [NSString stringWithFormat:@"%ld", (long)count] : @"") ]];
 }
 
@@ -241,25 +242,25 @@
 	if (!(admin && !self.channelChat))
 		return;
 	if ([self hasRight:@"canRestrictMembers"])
-		[rows addObject:@[ TGL(@"GroupInfo.Permissions", @"Permissions"), @"permissions", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_Permissions(), @"permissions", @"" ]];
 	if (self.supergroupChat) {
 		if ([self hasRight:@"canRestrictMembers"])
-			[rows addObject:@[ TGL(@"GroupInfo.Permissions.SlowmodeHeader", @"Slow mode"), @"slowmode",
+			[rows addObject:@[ TGStr_GroupInfo_Permissions_SlowmodeHeader(), @"slowmode",
 				[self slowModeTitle:self.slowModeDelay] ]];
 		if (self.slowModeDelay > 0 || self.hasRestrictedSendPermissions || self.unrestrictBoostCount > 0)
-			[rows addObject:@[ TGL(@"GroupInfo.Permissions.DontRestrictBoosters", @"Boost-Level Bypass"), @"unrestrictboost",
+			[rows addObject:@[ TGStr_GroupInfo_Permissions_DontRestrictBoosters(), @"unrestrictboost",
 				(self.unrestrictBoostCount > 0
 						? [NSString stringWithFormat:@"%ld",
 							  (long)self.unrestrictBoostCount]
-						: TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+						: TGStr_PrivacySettings_PasscodeOff()) ]];
 		if (self.canSetStickerSet)
-			[rows addObject:@[ TGL(@"Stickers.GroupStickers", @"Group Stickers"), @"stickers", @"" ]];
+			[rows addObject:@[ TGStr_Stickers_GroupStickers(), @"stickers", @"" ]];
 		if (self.chatOwner)
-			[rows addObject:@[ TGL(@"ChatList.Search.FilterTopics", @"Topics"), @"topics", [self forumRowValue] ]];
+			[rows addObject:@[ TGStr_ChatList_Search_FilterTopics(), @"topics", [self forumRowValue] ]];
 		[self appendUsernamesManageRowTo:rows];
-		[rows addObject:@[ TGL(@"GroupInfo.Permissions.BroadcastConvert", @"Convert to Broadcast Group"), @"broadcast", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_Permissions_BroadcastConvert(), @"broadcast", @"" ]];
 	} else {
-		[rows addObject:@[ TGL(@"GroupInfo.UpgradeButton", @"Upgrade to Supergroup"), @"upgrade", @"" ]];
+		[rows addObject:@[ TGStr_GroupInfo_UpgradeButton(), @"upgrade", @"" ]];
 	}
 }
 
@@ -267,19 +268,19 @@
 	if (!(admin && self.manageFlagsKnown))
 		return;
 	if (self.supergroupChat && !self.channelChat && [self hasRight:@"canChangeInfo"])
-		[rows addObject:@[ TGL(@"GroupInfo.GroupHistoryShort", @"Chat History"), @"history",
-			(self.historyAvailable ? TGL(@"GroupInfo.GroupHistoryVisible", @"Visible") : TGL(@"GroupInfo.GroupHistoryHidden", @"Hidden")) ]];
+		[rows addObject:@[ TGStr_GroupInfo_GroupHistoryShort(), @"history",
+			(self.historyAvailable ? TGStr_GroupInfo_GroupHistoryVisible() : TGStr_GroupInfo_GroupHistoryHidden()) ]];
 	if (self.canHideMembers && !self.channelChat)
-		[rows addObject:@[ TGL(@"GroupMembers.HideMembers", @"Hide Members"), @"hidemembers",
-			(self.hiddenMembers ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_GroupMembers_HideMembers(), @"hidemembers",
+			(self.hiddenMembers ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.canToggleAntiSpam && self.supergroupChat && !self.channelChat)
-		[rows addObject:@[ TGL(@"Group.AdminLog.AntiSpamTitle", @"Anti-Spam"), @"antispam",
-			(self.antiSpam ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_Group_AdminLog_AntiSpamTitle(), @"antispam",
+			(self.antiSpam ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.chatOwner)
-		[rows addObject:@[ TGL(@"Group.Setup.ForwardingDisabled", @"Protect Content"), @"protected",
-			(self.protectedContent ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off")) ]];
+		[rows addObject:@[ TGStr_Group_Setup_ForwardingDisabled(), @"protected",
+			(self.protectedContent ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff()) ]];
 	if (self.pendingJoinRequests > 0 && (self.chatOwner || [self hasRight:@"canInviteUsers"]))
-		[rows addObject:@[ TGL(@"GroupInfo.JoinRequests", @"Join Requests"), @"requests",
+		[rows addObject:@[ TGStr_GroupInfo_JoinRequests(), @"requests",
 			[NSString stringWithFormat:@"%ld",
 				(long)self.pendingJoinRequests] ]];
 }
@@ -459,13 +460,13 @@
 	if (self.primaryLinkJoinCount > 0)
 		title = [NSString stringWithFormat:@"%@\n%@",
 			self.primaryInviteLink,
-			TGLPlural(@"InviteLink.PeopleJoined", self.primaryLinkJoinCount, @"%@ people joined", @"%@ people joined")];
-	NSMutableArray *titles = [NSMutableArray arrayWithObject:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link")];
+			TGStr_InviteLink_PeopleJoined(self.primaryLinkJoinCount)];
+	NSMutableArray *titles = [NSMutableArray arrayWithObject:TGStr_GroupInfo_InviteLink_CopyLink()];
 	if (self.chatAdmin && self.primaryLinkJoinCount > 0)
-		[titles addObject:TGL(@"Profile.WhoJoined", @"Who Joined")];
+		[titles addObject:TGStr_Profile_WhoJoined()];
 	NSInteger revokeIndex = -1;
 	if (self.chatAdmin) {
-		[titles addObject:TGL(@"GroupInfo.InviteLink.RevokeLink", @"Revoke Link")];
+		[titles addObject:TGStr_GroupInfo_InviteLink_RevokeLink()];
 		revokeIndex = (NSInteger)titles.count - 1;
 	}
 	NSInteger cancelIndex;
@@ -474,7 +475,7 @@
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:revokeIndex
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 92;
@@ -488,13 +489,13 @@
 			? TGProfileText(link[@"link"])
 			: nil;
 		if (!text) {
-			[weakSelf showToast:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+			[weakSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
 		weakSelf.primaryInviteLink = text;
 		weakSelf.primaryLinkJoinCount = 0;
 		[weakSelf setDetail:text forLabel:@"invite link"];
-		[weakSelf showToast:TGL(@"GroupInfo.InviteLink.RevokeAlert.Success", @"The previous invite link is now inactive. A new invite link has just been generated.")];
+		[weakSelf showToast:TGStr_GroupInfo_InviteLink_RevokeAlert_Success()];
 	}];
 }
 
@@ -512,7 +513,7 @@
 			weakSelf.showAuthorProfiles = authors;
 			[weakSelf rebuildManageRows];
 		}
-		[weakSelf showToast:(ok ? TGL(@"Toast.SignaturesUpdated", @"Signatures updated") : TGL(@"Toast.CouldNotChangeSignatures", @"Could not change signatures"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_SignaturesUpdated() : TGStr_Toast_CouldNotChangeSignatures())];
 	}];
 }
 
@@ -531,8 +532,8 @@
 				[weakSelf rebuildManageRows];
 			}];
 		}
-		NSString *changed = available ? TGL(@"Toast.HistoryVisibleToNewMembers", @"History is visible to new members") : TGL(@"Toast.HistoryHiddenFromNewMembers", @"History is hidden from new members");
-		[weakSelf showToast:(ok ? changed : TGL(@"Toast.CouldNotChangeHistorySetting", @"Could not change the history setting"))];
+		NSString *changed = available ? TGStr_Toast_HistoryVisibleToNewMembers() : TGStr_Toast_HistoryHiddenFromNewMembers();
+		[weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeHistorySetting())];
 	}];
 }
 
@@ -545,8 +546,8 @@
 						   weakSelf.hiddenMembers = hidden;
 						   [weakSelf rebuildManageRows];
 					   }
-					   NSString *changed = hidden ? TGL(@"Toast.MemberListHidden", @"Member list hidden") : TGL(@"Toast.MemberListVisible", @"Member list visible");
-					   [weakSelf showToast:(ok ? changed : TGL(@"Toast.CouldNotChangeMemberList", @"Could not change the member list"))];
+					   NSString *changed = hidden ? TGStr_Toast_MemberListHidden() : TGStr_Toast_MemberListVisible();
+					   [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeMemberList())];
 				   }];
 }
 
@@ -559,8 +560,8 @@
 						   weakSelf.antiSpam = enabled;
 						   [weakSelf rebuildManageRows];
 					   }
-					   [weakSelf showToast:(ok ? (enabled ? TGL(@"Toast.AntiSpamOn", @"Anti-spam on") : TGL(@"Toast.AntiSpamOff", @"Anti-spam off"))
-											   : TGL(@"Toast.CouldNotChangeAntiSpam", @"Could not change anti-spam"))];
+					   [weakSelf showToast:(ok ? (enabled ? TGStr_Toast_AntiSpamOn() : TGStr_Toast_AntiSpamOff())
+											   : TGStr_Toast_CouldNotChangeAntiSpam())];
 				   }];
 }
 
@@ -573,17 +574,17 @@
 						   weakSelf.protectedContent = restricted;
 						   [weakSelf rebuildManageRows];
 					   }
-					   NSString *changed = restricted ? TGL(@"Toast.SavingContentRestricted", @"Saving content restricted") : TGL(@"Toast.SavingContentAllowed", @"Saving content allowed");
-					   [weakSelf showToast:(ok ? changed : TGL(@"Toast.CouldNotChangeContentProtection", @"Could not change content protection"))];
+					   NSString *changed = restricted ? TGStr_Toast_SavingContentRestricted() : TGStr_Toast_SavingContentAllowed();
+					   [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeContentProtection())];
 				   }];
 }
 
 - (NSString *)forumRowValue {
 	if (!self.forumChat)
-		return TGL(@"PrivacySettings.PasscodeOff", @"Off");
+		return TGStr_PrivacySettings_PasscodeOff();
 	if (!self.forumTopicsKnown)
-		return TGL(@"PrivacySettings.PasscodeOn", @"On");
-	return TGLPlural(@"GroupInfo.TopicCount", self.forumTopicCount, @"1 topic", @"%ld topics");
+		return TGStr_PrivacySettings_PasscodeOn();
+	return TGStr_GroupInfo_TopicCount(self.forumTopicCount);
 }
 
 - (void)loadForumTopicCount {
@@ -609,7 +610,7 @@
 										 ? TGProfileInt64(info[@"supergroupId"])
 										 : 0;
 									 if (!supergroupId) {
-										 [weakSelf showToast:TGL(@"Toast.OnlyOwnerCanChangeTopics", @"Only the owner can change topics")];
+										 [weakSelf showToast:TGStr_Toast_OnlyOwnerCanChangeTopics()];
 										 return;
 									 }
 									 [weakSelf applyForumMode:isForum toSupergroup:supergroupId];
@@ -629,8 +630,8 @@
 								 [weakSelf rebuildManageRows];
 								 [weakSelf loadForumTopicCount];
 							 }
-							 NSString *changed = isForum ? TGL(@"Toast.TopicsTurnedOn", @"Topics turned on") : TGL(@"Toast.TopicsTurnedOff", @"Topics turned off");
-							 [weakSelf showToast:(success ? changed : TGL(@"Toast.OnlyOwnerCanChangeTopics", @"Only the owner can change topics"))];
+							 NSString *changed = isForum ? TGStr_Toast_TopicsTurnedOn() : TGStr_Toast_TopicsTurnedOff();
+							 [weakSelf showToast:(success ? changed : TGStr_Toast_OnlyOwnerCanChangeTopics())];
 						 }];
 }
 
@@ -648,12 +649,12 @@
 	if (self.discussionChatId) {
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"VoiceChat.DiscussionGroup", @"Discussion group")
+					sheetWithTitle:TGStr_VoiceChat_DiscussionGroup()
 						  delegate:self
-					   otherTitles:@[ TGL(@"Conversation.LinkDialogOpen", @"Open"),
-						   TGL(@"Channel.DiscussionGroup.UnlinkGroup", @"Unlink") ]
+					   otherTitles:@[ TGStr_Conversation_LinkDialogOpen(),
+						   TGStr_Channel_DiscussionGroup_UnlinkGroup() ]
 				  destructiveIndex:-1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 76;
@@ -672,13 +673,13 @@
 				[usable addObject:chat];
 		}
 		if (!usable.count) {
-			[weakSelf showToast:TGL(@"Toast.NoGroupToLink", @"No group to link")];
+			[weakSelf showToast:TGStr_Toast_NoGroupToLink()];
 			return;
 		}
 		weakSelf.discussionCandidates = usable;
 		NSMutableArray *titles = [NSMutableArray array];
 		for (NSDictionary *chat in usable) {
-			NSString *title = TGProfileText(chat[@"title"]) ?: TGL(@"Conversation.InfoGroup", @"Group");
+			NSString *title = TGProfileText(chat[@"title"]) ?: TGStr_Conversation_InfoGroup();
 			NSString *suffix = [weakSelf discussionCandidateIneligibilitySuffix:chat[@"ineligibility"]];
 			if (suffix.length)
 				title = [NSString stringWithFormat:@"%@ (%@)", title, suffix];
@@ -686,11 +687,11 @@
 		}
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"Channel.DiscussionGroup.LinkGroup", @"Link a group")
+					sheetWithTitle:TGStr_Channel_DiscussionGroup_LinkGroup()
 						  delegate:weakSelf
 					   otherTitles:titles
 				  destructiveIndex:-1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 75;
@@ -712,8 +713,8 @@
 				}];
 			}
 		}
-		NSString *changed = discussionChatId ? TGL(@"Toast.DiscussionGroupLinked", @"Discussion group linked") : TGL(@"Toast.DiscussionGroupRemoved", @"Discussion group removed");
-		NSString *failure = TGFriendlyErrorText(errorMessage, TGL(@"Toast.CouldNotChangeDiscussionGroup", @"Could not change the discussion group"));
+		NSString *changed = discussionChatId ? TGStr_Toast_DiscussionGroupLinked() : TGStr_Toast_DiscussionGroupRemoved();
+		NSString *failure = TGFriendlyErrorText(errorMessage, TGStr_Toast_CouldNotChangeDiscussionGroup());
 		[weakSelf showToast:(ok ? changed : failure)];
 	}];
 }
@@ -722,18 +723,18 @@
 	if (![tag isKindOfClass:NSString.class])
 		return nil;
 	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGL(@"Channel.DiscussionGroup.NeedsUpgradeSuffix", @"needs upgrading to a supergroup first");
+		return TGStr_Channel_DiscussionGroup_NeedsUpgradeSuffix();
 	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGL(@"Channel.DiscussionGroup.NeedsHistorySuffix", @"needs old messages enabled first");
+		return TGStr_Channel_DiscussionGroup_NeedsHistorySuffix();
 	return nil;
 }
 
 - (NSString *)discussionCandidateIneligibilityToast:(NSString *)tag {
 	if ([tag isEqualToString:@"needsUpgrade"])
-		return TGL(@"Toast.DiscussionGroupNeedsUpgrade", @"This group needs to be upgraded to a supergroup first");
+		return TGStr_Toast_DiscussionGroupNeedsUpgrade();
 	if ([tag isEqualToString:@"needsHistoryToggle"])
-		return TGL(@"Toast.DiscussionGroupNeedsHistoryEnabled", @"This group needs its old messages made available first");
-	return TGL(@"Toast.CouldNotChangeDiscussionGroup", @"Could not change the discussion group");
+		return TGStr_Toast_DiscussionGroupNeedsHistoryEnabled();
+	return TGStr_Toast_CouldNotChangeDiscussionGroup();
 }
 
 - (void)showSimilarChannels {
@@ -745,12 +746,11 @@
 		if (!strongSelf)
 			return;
 		if (!chats) {
-			[strongSelf showToast:TGL(@"Toast.SimilarChannelsLoadFailed",
-								   @"The list of similar channels could not be loaded")];
+			[strongSelf showToast:TGStr_Toast_SimilarChannelsLoadFailed()];
 			return;
 		}
 		if (!chats.count) {
-			[strongSelf showToast:TGL(@"Toast.NoSimilarChannelsFound", @"No similar channels were found")];
+			[strongSelf showToast:TGStr_Toast_NoSimilarChannelsFound()];
 			return;
 		}
 		NSInteger shown = MIN((NSUInteger)8, chats.count);
@@ -783,12 +783,12 @@
 
 - (NSString *)slowModeTitle:(NSInteger)seconds {
 	if (seconds <= 0)
-		return TGL(@"GroupInfo.Permissions.SlowmodeValue.Off", @"Off");
+		return TGStr_GroupInfo_Permissions_SlowmodeValue_Off();
 	if (seconds < 60)
-		return [NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeSeconds", @"%lds"), (long)seconds];
+		return TGStr_GroupInfo_SlowmodeSeconds((long)seconds);
 	if (seconds < 3600)
-		return [NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeMinutes", @"%ldm"), (long)(seconds / 60)];
-	return [NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeHours", @"%ldh"), (long)(seconds / 3600)];
+		return TGStr_GroupInfo_SlowmodeMinutes((long)(seconds / 60));
+	return TGStr_GroupInfo_SlowmodeHours((long)(seconds / 3600));
 }
 
 - (void)openManageRow:(NSInteger)row {
@@ -956,8 +956,8 @@
 							 weakSelf.automaticTranslation = enabled;
 							 [weakSelf rebuildManageRows];
 						 }
-						 NSString *changed = enabled ? TGL(@"Toast.AutoTranslationOn", @"Auto-translation on") : TGL(@"Toast.AutoTranslationOff", @"Auto-translation off");
-						 [weakSelf showToast:(ok ? changed : TGL(@"Toast.CouldNotChangeAutoTranslation", @"Could not change auto-translation"))];
+						 NSString *changed = enabled ? TGStr_Toast_AutoTranslationOn() : TGStr_Toast_AutoTranslationOff();
+						 [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeAutoTranslation())];
 					 }];
 }
 

@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -41,11 +42,11 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Group.AdminLog.AntiSpamTitle", @"Anti-Spam");
+	self.title = TGStr_Group_AdminLog_AntiSpamTitle();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 
-	self.reportButton = [TGIcons headerButtonWithTitle:TGL(@"ReportPeer.Report", @"Report") bold:YES
+	self.reportButton = [TGIcons headerButtonWithTitle:TGStr_ReportPeer_Report() bold:YES
 												target:self
 												action:@selector(reportPressed)];
 	self.navigationItem.rightBarButtonItem =
@@ -85,7 +86,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return TGL(@"ChatEvents.RemovedByTheFilter", @"Removed by the Filter");
+	return TGStr_ChatEvents_RemovedByTheFilter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -99,10 +100,7 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGL(@"ChatEvents.ReportFalsePositivesFooter",
-			   @"Pick the messages the filter should not have removed and report them together. Reporting teaches the filter and does not bring the messages back."
-				"together. Reporting teaches the filter and does not bring the messages "
-				"back.");
+	return TGStr_ChatEvents_ReportFalsePositivesFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -130,14 +128,14 @@
 	NSString *name = TGEventsText(entry, @"name");
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.textLabel.text = name.length ? name : TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+	cell.textLabel.text = name.length ? name : TGStr_Premium_GiftedTitle_Someone();
 
 	NSString *summary = TGEventsText(entry, @"text");
 	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ · %@",
 		[TGDateUtils stringForShortTime:TGEventsInt(entry, @"date")],
-		summary.length ? summary : TGL(@"ChatEvents.MessageRemoved", @"Message removed")];
+		summary.length ? summary : TGStr_ChatEvents_MessageRemoved()];
 
 	NSNumber *messageId = [self messageIdAtRow:indexPath.row];
 	if (messageId && [self.selection containsObject:messageId])
@@ -160,7 +158,7 @@
 }
 
 - (void)showAlertWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -193,12 +191,8 @@
 						   [strongSelf.tableView reloadData];
 						   [strongSelf showAlertWithMessage:
 									succeededMessageIds.count
-										? TGL(@"ChatEvents.SomeDeletionsCouldNotBeReported",
-											  @"Some of these deletions could not be reported as false positives. The rest are still selected."
-											   "false positives. The rest are still selected.")
-										: TGL(@"ChatEvents.DeletionsCouldNotBeReported",
-											  @"These deletions could not be reported as false positives."
-											   "positives.")];
+										? TGStr_ChatEvents_SomeDeletionsCouldNotBeReported()
+										: TGStr_ChatEvents_DeletionsCouldNotBeReported()];
 					   }];
 }
 
@@ -230,8 +224,7 @@
 	self.spamBanner.backgroundColor = TGColourFromHex(0xf3f6fa);
 	[self.spamBanner setTitleColor:TGColourFromHex(0x345f8f)
 						  forState:UIControlStateNormal];
-	[self.spamBanner setTitle:TGLPlural(@"ChatEvents.AntiSpamReviewDRemoved", count,
-										 @"Anti-Spam · review %d removed", @"Anti-Spam · review %d removed")
+	[self.spamBanner setTitle:TGStr_ChatEvents_AntiSpamReviewDRemoved(count)
 					 forState:UIControlStateNormal];
 	[self layoutHeaderContainer];
 }

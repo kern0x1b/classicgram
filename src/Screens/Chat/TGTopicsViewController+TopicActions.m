@@ -1,5 +1,6 @@
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -30,7 +31,7 @@
 
 - (void)showError:(NSString *)message {
 	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
@@ -92,49 +93,49 @@
 	BOOL canEdit = [self canEditTopic:t];
 
 	if (!general && canEdit) {
-		[items addObject:@{@"title" : TGL(@"Common.Edit", @"Edit"), @"icon" : @"edit"}];
+		[items addObject:@{@"title" : TGStr_Common_Edit(), @"icon" : @"edit"}];
 		[keys addObject:@"edit"];
 	}
 	if (self.canManageTopics) {
-		[items addObject:@{@"title" : (pinned ? TGL(@"ChatList.Context.Unpin", @"Unpin") : TGL(@"ChatList.Context.Pin", @"Pin")),
+		[items addObject:@{@"title" : (pinned ? TGStr_ChatList_Context_Unpin() : TGStr_ChatList_Context_Pin()),
 			@"icon" : (pinned ? @"unpin" : @"pin")}];
 		[keys addObject:@"pin"];
 	}
 
 	if (!general && canEdit) {
-		[items addObject:@{@"title" : (closed ? TGL(@"ChatList.Context.ReopenTopic", @"Reopen") : TGL(@"ChatList.Context.CloseTopic", @"Close")),
+		[items addObject:@{@"title" : (closed ? TGStr_ChatList_Context_ReopenTopic() : TGStr_ChatList_Context_CloseTopic()),
 			@"icon" : (closed ? @"unmute" : @"mute")}];
 		[keys addObject:@"close"];
 	}
 	if (general && self.canManageTopics) {
-		[items addObject:@{@"title" : (hidden ? TGL(@"ChatList.ThreadUnhideAction", @"Unhide") : TGL(@"ChatList.ThreadHideAction", @"Hide")),
+		[items addObject:@{@"title" : (hidden ? TGStr_ChatList_ThreadUnhideAction() : TGStr_ChatList_ThreadHideAction()),
 			@"icon" : (hidden ? @"unmute" : @"mute")}];
 		[keys addObject:@"hide"];
 	}
 
 	BOOL muted = [self topicIsMuted:t];
-	[items addObject:@{@"title" : (muted ? TGL(@"ChatList.Context.Unmute", @"Unmute") : TGL(@"ChatList.Context.Mute", @"Mute")),
+	[items addObject:@{@"title" : (muted ? TGStr_ChatList_Context_Unmute() : TGStr_ChatList_Context_Mute()),
 		@"icon" : (muted ? @"unmute" : @"mute")}];
 	[keys addObject:@"mute"];
 
 	if (TGTopicInteger(t, @"unread") > 0 || TGTopicInteger(t, @"unreadMentions") > 0 || TGTopicInteger(t, @"unreadReactions") > 0) {
-		[items addObject:@{@"title" : TGL(@"ChatList.Context.MarkAsRead", @"Mark as Read"), @"icon" : @"unmute"}];
+		[items addObject:@{@"title" : TGStr_ChatList_Context_MarkAsRead(), @"icon" : @"unmute"}];
 		[keys addObject:@"read"];
 	}
 
-	[items addObject:@{@"title" : TGL(@"Conversation.ContextMenuCopyLink", @"Copy Link"), @"icon" : @"copy"}];
+	[items addObject:@{@"title" : TGStr_Conversation_ContextMenuCopyLink(), @"icon" : @"copy"}];
 	[keys addObject:@"link"];
 
-	[items addObject:@{@"title" : TGL(@"Topics.TopicInfo", @"Topic Info"), @"icon" : @"more"}];
+	[items addObject:@{@"title" : TGStr_Topics_TopicInfo(), @"icon" : @"more"}];
 	[keys addObject:@"info"];
 
 	if (pinned && !self.searchResults && self.canManageTopics && [self pinnedCount] > 1) {
-		[items addObject:@{@"title" : TGL(@"Chat.InlineTopicMenu.Reorder", @"Reorder Pins"), @"icon" : @"pin"}];
+		[items addObject:@{@"title" : TGStr_Chat_InlineTopicMenu_Reorder(), @"icon" : @"pin"}];
 		[keys addObject:@"reorder"];
 	}
 
 	if (!general && [self canDeleteTopic:t]) {
-		[items addObject:@{@"title" : TGL(@"Common.Delete", @"Delete"),
+		[items addObject:@{@"title" : TGStr_Common_Delete(),
 			@"icon" : @"delete",
 			@"destructive" : @YES}];
 		[keys addObject:@"delete"];
@@ -189,7 +190,7 @@
 - (void)openTopicInfoForTopic:(NSDictionary *)t topicId:(int32_t)topicId {
 	self.actionTopic = nil;
 	if (topicId == 0) {
-		[self showError:TGL(@"Topics.CouldNotLoad", @"Could not load the topic.")];
+		[self showError:TGStr_Topics_CouldNotLoad()];
 		return;
 	}
 	TGTopicInfoController *info = [[TGTopicInfoController alloc]
@@ -203,13 +204,11 @@
 
 - (void)showPinLimitReachedAlert {
 	NSInteger max = [TGClient shared].pinnedForumTopicCountMax;
-	NSString *message = TGLPlural(@"ChatList.MaxThreadPinsFinalText", max,
-		@"Sorry, you can't pin more than %@ topic to the top. Unpin some that are currently pinned.",
-		@"Sorry, you can't pin more than %@ topics to the top. Unpin some that are currently pinned.");
+	NSString *message = TGStr_ChatList_MaxThreadPinsFinalText(max);
 	TGAlertView *alert = [[TGAlertView alloc]
-		initWithTitle:TGL(@"Premium.LimitReached", @"Limit Reached")
+		initWithTitle:TGStr_Premium_LimitReached()
 			  message:message
-	  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	  cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -224,7 +223,7 @@
 	TGClient *client = [TGClient shared];
 	[client setForumTopicInChat:self.chatId topic:topicId pinned:pin completion:^(BOOL success) {
 		if (!success)
-			[weakSelf showError:pin ? TGL(@"Topics.CouldNotPin", @"Could not pin the topic.") : TGL(@"Topics.CouldNotUnpin", @"Could not unpin the topic.")];
+			[weakSelf showError:pin ? TGStr_Topics_CouldNotPin() : TGStr_Topics_CouldNotUnpin()];
 		[weakSelf reloadTopics];
 	}];
 }
@@ -234,7 +233,7 @@
 	TGClient *client = [TGClient shared];
 	[client setForumTopicInChat:self.chatId topic:topicId closed:close completion:^(BOOL success) {
 		if (!success)
-			[weakSelf showError:close ? TGL(@"Topics.CouldNotClose", @"Could not close the topic.") : TGL(@"Topics.CouldNotReopen", @"Could not reopen the topic.")];
+			[weakSelf showError:close ? TGStr_Topics_CouldNotClose() : TGStr_Topics_CouldNotReopen()];
 		[weakSelf reloadTopics];
 	}];
 }
@@ -244,7 +243,7 @@
 	TGClient *client = [TGClient shared];
 	[client setForumTopicInChat:self.chatId topic:topicId mutedFor:0 completion:^(BOOL success) {
 		if (!success)
-			[weakSelf showError:TGL(@"Topics.CouldNotUnmute", @"Could not unmute the topic.")];
+			[weakSelf showError:TGStr_Topics_CouldNotUnmute()];
 		[weakSelf reloadTopics];
 	}];
 }
@@ -254,7 +253,7 @@
 	[[TGClient shared] markForumTopicReadInChat:self.chatId topic:topicId
 									 completion:^(BOOL success) {
 										 if (!success)
-											 [weakSelf showError:TGL(@"Topics.CouldNotMarkRead", @"Could not mark the topic as read.")];
+											 [weakSelf showError:TGStr_Topics_CouldNotMarkRead()];
 										 [weakSelf reloadTopics];
 									 }];
 }
@@ -266,7 +265,7 @@
 									 if (link.length)
 										 [UIPasteboard generalPasteboard].string = link;
 									 else
-										 [weakSelf showError:TGL(@"Topics.CouldNotGetLink", @"Could not get a link to the topic.")];
+										 [weakSelf showError:TGStr_Topics_CouldNotGetLink()];
 								 }];
 }
 
@@ -275,17 +274,17 @@
 	TGClient *client = [TGClient shared];
 	[client setGeneralForumTopicInChat:self.chatId hidden:hide completion:^(BOOL success) {
 		if (!success)
-			[weakSelf showError:hide ? TGL(@"Topics.CouldNotHideGeneral", @"Could not hide the General topic.") : TGL(@"Topics.CouldNotShowGeneral", @"Could not show the General topic.")];
+			[weakSelf showError:hide ? TGStr_Topics_CouldNotHideGeneral() : TGStr_Topics_CouldNotShowGeneral()];
 		[weakSelf reloadTopics];
 	}];
 }
 
 - (void)showMuteDurationsForTopic:(int32_t)topicId {
 	NSArray *items = @[
-		@{@"title" : TGL(@"Notification.Mute1h", @"Mute for 1 hour"), @"icon" : @"mute"},
-		@{@"title" : TGLPlural(@"MuteFor.Hours", 8, @"Mute for %@ hour", @"Mute for %@ hours"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"MuteFor.Days_2", @"Mute for 2 days"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"MuteFor.Forever", @"Mute forever"), @"icon" : @"mute"},
+		@{@"title" : TGStr_Notification_Mute1h(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Hours(8), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Days_2(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Forever(), @"icon" : @"mute"},
 	];
 	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(kNotificationMuteForever) ];
 
@@ -298,7 +297,7 @@
 		TGClient *client = [TGClient shared];
 		[client setForumTopicInChat:strongSelf.chatId topic:topicId mutedFor:[seconds[choice] integerValue] completion:^(BOOL success) {
 			if (!success)
-				[weakSelf showError:TGL(@"Topics.CouldNotMute", @"Could not mute the topic.")];
+				[weakSelf showError:TGStr_Topics_CouldNotMute()];
 			[weakSelf reloadTopics];
 		}];
 	}];
@@ -308,14 +307,14 @@
 	self.actionTopic = topic;
 	NSString *name = TGTopicString(topic, @"name");
 	if (!name.length)
-		name = TGL(@"Topics.FallbackName", @"this topic");
-	NSString *question = [NSString stringWithFormat:TGL(@"ChatList.DeleteTopicConfirmationText", @"Delete %@ and all of its messages?"), name];
+		name = TGStr_Topics_FallbackName();
+	NSString *question = TGStr_ChatList_DeleteTopicConfirmationText(name);
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"ChatList.DeleteTopicConfirmationAction", @"Delete Topic")
+	alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 						 message:question
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = kTopicDeleteAlert;
 	[alert show];
 }

@@ -5,6 +5,7 @@
 #import "TGBusinessStartPageViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGBusinessStartPageStickerPickerViewController.h"
 #import "TGTheme.h"
@@ -29,7 +30,7 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self)
-		self.title = TGL(@"Business.Intro.Title", @"Start Page");
+		self.title = TGStr_Business_Intro_Title();
 	return self;
 }
 
@@ -52,12 +53,12 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Save", @"Save") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
 									   target:self
 									   action:@selector(save)];
 
-	self.titleField = [self makeFieldWithPlaceholder:TGL(@"Business.Intro.IntroTitlePlaceholder", @"Title")];
-	self.messageField = [self makeFieldWithPlaceholder:TGL(@"Business.Intro.IntroTextPlaceholder", @"Message")];
+	self.titleField = [self makeFieldWithPlaceholder:TGStr_Business_Intro_IntroTitlePlaceholder()];
+	self.messageField = [self makeFieldWithPlaceholder:TGStr_Business_Intro_IntroTextPlaceholder()];
 	self.messageField.returnKeyType = UIReturnKeyDone;
 
 	__weak typeof(self) weakSelf = self;
@@ -68,7 +69,7 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 		if (failed) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = TGFormCanSave(YES, YES, NO);
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadBusinessSettings", @"Could not read your business settings")
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -106,9 +107,9 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == TGBusinessStartPageSectionTitle)
-		return TGL(@"Business.Intro.IntroTitlePlaceholder", @"Title");
+		return TGStr_Business_Intro_IntroTitlePlaceholder();
 	if (section == TGBusinessStartPageSectionMessage)
-		return TGL(@"Conversation.InputTextPlaceholder", @"Message");
+		return TGStr_Conversation_InputTextPlaceholder();
 	return nil;
 }
 
@@ -124,7 +125,7 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == TGBusinessStartPageSectionMessage)
-		return TGL(@"Business.IntroInfo", @"Shown to new customers instead of an empty chat when they open a conversation with you for the first time.");
+		return TGStr_Business_IntroInfo();
 	return nil;
 }
 
@@ -141,9 +142,9 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 		UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:nil];
 		[[TGTheme shared] styleCell:cell];
 		cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-		cell.textLabel.text = TGL(@"Message.Sticker", @"Sticker");
+		cell.textLabel.text = TGStr_Message_Sticker();
 		NSString *emoji = [self.sticker[@"emoji"] isKindOfClass:NSString.class] ? self.sticker[@"emoji"] : nil;
-		cell.detailTextLabel.text = emoji.length ? emoji : TGL(@"GroupInfo.SharedMediaNone", @"None");
+		cell.detailTextLabel.text = emoji.length ? emoji : TGStr_GroupInfo_SharedMediaNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		return cell;
@@ -153,7 +154,7 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 		UITableViewCell *cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
 		[[TGTheme shared] styleCell:cell];
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"Business.Intro.RemoveSticker", @"Remove Sticker")
+							  title:TGStr_Business_Intro_RemoveSticker()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(removeStickerPressed)];
@@ -248,13 +249,13 @@ static const NSInteger TGBusinessStartPageSectionRemoveSticker = 3;
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotSaveStartPage", @"Could not save the start page")
+							  text:TGStr_Toast_CouldNotSaveStartPage()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"Toast.StartPageSaved", @"Saved")
+						  text:TGStr_Toast_StartPageSaved()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];

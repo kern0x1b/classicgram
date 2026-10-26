@@ -3,6 +3,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGActionSheet.h"
 #import "TGPopupMenu.h"
@@ -105,9 +106,9 @@
 
 - (void)showHashtagMenuFor:(NSString *)hashtag atPoint:(CGPoint)where {
 	NSArray *items = @[
-		@{@"title" : TGL(@"Chat.Context.Hashtag.Search", @"Search")},
-		@{@"title" : TGL(@"HashtagSearch.AllChats", @"All Chats")},
-		@{@"title" : TGL(@"Chat.Context.Hashtag.Copy", @"Copy Hashtag")},
+		@{@"title" : TGStr_Chat_Context_Hashtag_Search()},
+		@{@"title" : TGStr_HashtagSearch_AllChats()},
+		@{@"title" : TGStr_Chat_Context_Hashtag_Copy()},
 	];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.view
@@ -135,9 +136,9 @@
 - (void)showMentionMenuFor:(NSString *)mention atPoint:(CGPoint)where {
 	NSString *username = mention.length > 1 ? [mention substringFromIndex:1] : mention;
 	NSArray *items = @[
-		@{@"title" : TGL(@"Chat.Context.Username.SendMessage", @"Send Message")},
-		@{@"title" : TGL(@"Conversation.LinkDialogCopy", @"Copy")},
-		@{@"title" : TGL(@"Conversation.OpenProfile", @"Open Profile")},
+		@{@"title" : TGStr_Chat_Context_Username_SendMessage()},
+		@{@"title" : TGStr_Conversation_LinkDialogCopy()},
+		@{@"title" : TGStr_Conversation_OpenProfile()},
 	];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.view
@@ -157,7 +158,7 @@
 							  if (userId > 0) {
 								  [innerSelf openProfileForUserId:userId];
 							  } else {
-								  [innerSelf showAlertTitle:@"" message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+								  [innerSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 							  }
 						  }];
 					  }
@@ -178,11 +179,11 @@
 			[digits appendFormat:@"%C", c];
 	}
 	NSArray *items = @[
-		@{@"title" : TGL(@"Chat.Context.Phone.AddToContacts", @"Add to Contacts")},
-		@{@"title" : TGL(@"Chat.Context.Phone.TelegramVoiceCall", @"Telegram Voice Call")},
-		@{@"title" : TGL(@"Chat.Context.Phone.TelegramVideoCall", @"Telegram Video Call")},
-		@{@"title" : TGL(@"Chat.Context.Phone.CallViaCarrier", @"Call via Carrier")},
-		@{@"title" : TGL(@"Conversation.LinkDialogCopy", @"Copy")},
+		@{@"title" : TGStr_Chat_Context_Phone_AddToContacts()},
+		@{@"title" : TGStr_Chat_Context_Phone_TelegramVoiceCall()},
+		@{@"title" : TGStr_Chat_Context_Phone_TelegramVideoCall()},
+		@{@"title" : TGStr_Chat_Context_Phone_CallViaCarrier()},
+		@{@"title" : TGStr_Conversation_LinkDialogCopy()},
 	];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.view
@@ -205,7 +206,7 @@
 											  return;
 										  int64_t userId = [user[@"id"] longLongValue];
 										  if (!userId) {
-											  NSString *absent = TGL(@"Chat.Context.Phone.NotOnTelegram", @"This number is not on Telegram.");
+											  NSString *absent = TGStr_Chat_Context_Phone_NotOnTelegram();
 											  [innerSelf showAlertTitle:@"" message:absent];
 											  return;
 										  }
@@ -244,8 +245,8 @@
 			return;
 		[TGSnackbar showInView:strongSelf.view
 						   text:(saved
-							   ? TGL(@"Toast.ContactAdded", @"Added to contacts")
-							   : TGL(@"Toast.CouldNotSaveContact", @"Could not save the contact"))
+							   ? TGStr_Toast_ContactAdded()
+							   : TGStr_Toast_CouldNotSaveContact())
 						seconds:2
 					   onCommit:nil];
 	};
@@ -261,7 +262,7 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 
 - (void)showTimecodeMenuFor:(NSString *)secondsText atPoint:(CGPoint)where {
 	NSString *display = TGFormattedTimecode([secondsText doubleValue]);
-	NSArray *items = @[ @{@"title" : TGL(@"Conversation.LinkDialogCopy", @"Copy")} ];
+	NSArray *items = @[ @{@"title" : TGStr_Conversation_LinkDialogCopy()} ];
 	[TGPopupMenu showItems:items atPoint:where inView:self.view
 				  onChoice:^(NSInteger index, __unused NSString *title) {
 					  if (index == 0)
@@ -275,9 +276,9 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	NSTimeInterval unixTime = [unixTimeText doubleValue];
 
 	NSArray *items = @[
-		@{@"title" : TGL(@"Conversation.LinkDialogCopy", @"Copy")},
-		@{@"title" : TGL(@"Chat.Context.Date.AddToCalendar", @"Add to Calendar")},
-		@{@"title" : TGL(@"Chat.Context.Date.SetReminder", @"Set a Reminder")},
+		@{@"title" : TGStr_Conversation_LinkDialogCopy()},
+		@{@"title" : TGStr_Chat_Context_Date_AddToCalendar()},
+		@{@"title" : TGStr_Chat_Context_Date_SetReminder()},
 	];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.view
@@ -350,10 +351,10 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 	NSDictionary *me = [[TGClient shared] me];
 	int64_t savedMessagesChatId = [me[@"id"] longLongValue];
 	if (!savedMessagesChatId) {
-		[self showAlertTitle:@"" message:TGL(@"Chat.RemindersAreNotAvailable", @"Reminders are not available.")];
+		[self showAlertTitle:@"" message:TGStr_Chat_RemindersAreNotAvailable()];
 		return;
 	}
-	NSString *text = title.length ? title : TGL(@"ScheduledMessages.ReminderNotification", @"Reminder");
+	NSString *text = title.length ? title : TGStr_ScheduledMessages_ReminderNotification();
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] sendText:text
 						  toChat:savedMessagesChatId
@@ -366,8 +367,8 @@ static NSString *TGFormattedTimecode(NSTimeInterval seconds) {
 						  if (!strongSelf)
 							  return;
 						  [strongSelf showAlertTitle:@""
-											  message:(result ? TGL(@"Conversation.DateReminderSet", @"Reminder set")
-															   : TGL(@"Chat.RemindersAreNotAvailable", @"Reminders are not available."))];
+											  message:(result ? TGStr_Conversation_DateReminderSet()
+															   : TGStr_Chat_RemindersAreNotAvailable())];
 					  }];
 }
 

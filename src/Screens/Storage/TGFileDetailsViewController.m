@@ -8,6 +8,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGChatViewController.h"
 
 static const long long TGMediaExportChunk = 256 * 1024;
@@ -27,7 +28,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.title = self.fileName.length ? self.fileName : TGL(@"Attachment.File", @"File");
+	self.title = self.fileName.length ? self.fileName : TGStr_Attachment_File();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 
@@ -61,7 +62,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -81,8 +82,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		strongSelf.busy = NO;
 		if (!file) {
 			[strongSelf rebuildInfoRows];
-			[strongSelf showAlert:TGL(@"Media.FileNoLongerAvailable",
-							  @"This file is no longer available on this device.")];
+			[strongSelf showAlert:TGStr_Media_FileNoLongerAvailable()];
 			return;
 		}
 		strongSelf.file = file;
@@ -135,27 +135,27 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		total = [file[@"expectedSize"] longLongValue];
 	long long got = [file[@"downloadedSize"] longLongValue];
 
-	NSString *status = TGL(@"Media.NotDownloaded", @"Not downloaded");
+	NSString *status = TGStr_Media_NotDownloaded();
 	if ([file[@"isDownloaded"] boolValue])
-		status = TGL(@"Storage.Downloaded", @"Downloaded");
+		status = TGStr_Storage_Downloaded();
 	else if ([file[@"isDownloading"] boolValue])
-		status = TGL(@"DownloadList.DownloadingHeader", @"Downloading");
+		status = TGStr_DownloadList_DownloadingHeader();
 	else if (got > 0)
-		status = TGL(@"Media.PartlyDownloaded", @"Partly downloaded");
+		status = TGStr_Media_PartlyDownloaded();
 
-	[self addInfoRow:TGL(@"Media.FileStatus", @"Status")
-			   value:file ? status : TGL(@"Media.FileStatusUnknown", @"Unknown")];
+	[self addInfoRow:TGStr_Media_FileStatus()
+			   value:file ? status : TGStr_Media_FileStatusUnknown()];
 	if (self.extension.length)
-		[self addInfoRow:TGL(@"Media.FileKind", @"Kind") value:[self.extension uppercaseString]];
+		[self addInfoRow:TGStr_Media_FileKind() value:[self.extension uppercaseString]];
 	else if (self.mimeType.length)
-		[self addInfoRow:TGL(@"Media.FileKind", @"Kind") value:self.mimeType];
+		[self addInfoRow:TGStr_Media_FileKind() value:self.mimeType];
 	if (total > 0)
-		[self addInfoRow:TGL(@"Media.FileSize", @"Size") value:TGMediaFormatBytes(total)];
+		[self addInfoRow:TGStr_Media_FileSize() value:TGMediaFormatBytes(total)];
 	if (got > 0)
-		[self addInfoRow:TGL(@"Media.OnThisDevice", @"On this device")
+		[self addInfoRow:TGStr_Media_OnThisDevice()
 				   value:TGMediaFormatBytes(got)];
 	if (self.prefixSize >= 0)
-		[self addInfoRow:TGL(@"Media.PlayableFromStart", @"Playable from start")
+		[self addInfoRow:TGStr_Media_PlayableFromStart()
 				   value:TGMediaFormatBytes(self.prefixSize)];
 
 	[self.tableView reloadData];
@@ -176,7 +176,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return section == 0 ? TGL(@"Attachment.File", @"File") : nil;
+	return section == 0 ? TGStr_Attachment_File() : nil;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -221,14 +221,14 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"Media.OpenACopy", @"Open a Copy");
+		cell.textLabel.text = TGStr_Media_OpenACopy();
 	} else if (indexPath.row == 1) {
-		cell.textLabel.text = TGL(@"Media.DownloadPriority", @"Download Priority");
+		cell.textLabel.text = TGStr_Media_DownloadPriority();
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	} else if (indexPath.row == 2) {
-		cell.textLabel.text = TGL(@"Media.FetchAgain", @"Fetch Again");
+		cell.textLabel.text = TGStr_Media_FetchAgain();
 	} else {
-		cell.textLabel.text = TGL(@"MediaPlayer.ContextMenu.ShowInChat", @"Show in Chat");
+		cell.textLabel.text = TGStr_MediaPlayer_ContextMenu_ShowInChat();
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	}
 	return cell;
@@ -284,11 +284,11 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	self.sheetActions = @[ @(32), @(16), @(1) ];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Media.DownloadPriority", @"Download Priority")
+				sheetWithTitle:TGStr_Media_DownloadPriority()
 					  delegate:self
-				   otherTitles:@[ TGL(@"AutoDownloadSettings.DataUsageHigh", @"High"), TGL(@"AutoDownloadSettings.DataUsageMedium", @"Medium"), TGL(@"AutoDownloadSettings.DataUsageLow", @"Low") ]
+				   otherTitles:@[ TGStr_AutoDownloadSettings_DataUsageHigh(), TGStr_AutoDownloadSettings_DataUsageMedium(), TGStr_AutoDownloadSettings_DataUsageLow() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
@@ -309,8 +309,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 											 return;
 										 strongSelf.busy = NO;
 										 if (!file) {
-											 [strongSelf showAlert:TGL(@"Media.CouldNotChangePriority",
-																@"Could not change the priority.")];
+											 [strongSelf showAlert:TGStr_Media_CouldNotChangePriority()];
 											 return;
 										 }
 										 strongSelf.file = file;
@@ -338,8 +337,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		NSString *type = strongSelf.fileType.length ? strongSelf.fileType : [TGFileDownloadService fileTypeDocument];
 		if (![remoteId isKindOfClass:NSString.class] || remoteId.length == 0) {
 			strongSelf.busy = NO;
-			[strongSelf showAlert:TGL(@"Media.FileCannotBeDownloadedAgain",
-							  @"This file cannot be downloaded again.")];
+			[strongSelf showAlert:TGStr_Media_FileCannotBeDownloadedAgain()];
 			return;
 		}
 
@@ -350,8 +348,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 												return;
 											if (!resolved) {
 												innerSelf.busy = NO;
-												[innerSelf showAlert:TGL(@"Media.FileCannotBeDownloadedAgain",
-																	 @"This file cannot be downloaded again.")];
+												[innerSelf showAlert:TGStr_Media_FileCannotBeDownloadedAgain()];
 												return;
 											}
 											innerSelf.file = resolved;
@@ -369,7 +366,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 			return;
 		strongSelf.busy = NO;
 		if (!file) {
-			[strongSelf showAlert:TGL(@"Media.CouldNotStartDownload", @"Could not start the download.")];
+			[strongSelf showAlert:TGStr_Media_CouldNotStartDownload()];
 			return;
 		}
 		strongSelf.file = file;
@@ -385,13 +382,11 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	if (total <= 0)
 		total = [self.file[@"expectedSize"] longLongValue];
 	if (total <= 0) {
-		[self showAlert:TGL(@"Media.FileSizeNotKnownYet",
-							@"The size of this file is not known yet.")];
+		[self showAlert:TGStr_Media_FileSizeNotKnownYet()];
 		return;
 	}
 	if (total > TGMediaExportLimit) {
-		[self showAlert:TGL(@"Media.FileTooLargeToOpen",
-							@"This file is too large to open here. Play or save it instead.")];
+		[self showAlert:TGStr_Media_FileTooLargeToOpen()];
 		return;
 	}
 
@@ -402,7 +397,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:name];
 	[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 	if (![[NSFileManager defaultManager] createFileAtPath:path contents:nil attributes:nil]) {
-		[self showAlert:TGL(@"Media.CouldNotOpenACopy", @"Could not open a copy.")];
+		[self showAlert:TGStr_Media_CouldNotOpenACopy()];
 		return;
 	}
 
@@ -411,7 +406,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	self.exportOffset = 0;
 	self.exportTotal = total;
 	if (!self.exportHandle) {
-		[self showAlert:TGL(@"Media.CouldNotOpenACopy", @"Could not open a copy.")];
+		[self showAlert:TGStr_Media_CouldNotOpenACopy()];
 		return;
 	}
 
@@ -437,8 +432,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	if ([self.documentController presentPreviewAnimated:YES])
 		return;
 	if (![self.documentController presentOpenInMenuFromRect:self.view.bounds inView:self.view animated:YES])
-		[self showAlert:TGL(@"Media.NothingCanOpenThatFile",
-							@"Nothing on this device can open that file.")];
+		[self showAlert:TGStr_Media_NothingCanOpenThatFile()];
 }
 
 - (void)pullNextChunk {
@@ -458,15 +452,13 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
 		if (data.length == 0) {
-			[strongSelf finishExportWithError:TGL(@"Media.CouldNotReadTheWholeFile",
-										  @"Could not read the whole file.")];
+			[strongSelf finishExportWithError:TGStr_Media_CouldNotReadTheWholeFile()];
 			return;
 		}
 		@try {
 			[strongSelf.exportHandle writeData:data];
 		} @catch (NSException *exception) {
-			[strongSelf finishExportWithError:TGL(@"Media.CouldNotWriteTheCopy",
-										  @"Could not write the copy.")];
+			[strongSelf finishExportWithError:TGStr_Media_CouldNotWriteTheCopy()];
 			return;
 		}
 		strongSelf.exportOffset += (long long)data.length;

@@ -6,6 +6,7 @@
 #import "TGClient+Search.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
@@ -37,7 +38,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGL(@"Settings.ProfileMusicChoose", @"Choose from Saved Messages");
+	self.title = TGStr_Settings_ProfileMusicChoose();
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.rowHeight = 52;
 	int64_t savedId = [[TGClient shared] savedMessagesChatId];
@@ -76,9 +77,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (self.loaded && self.candidates.count == 0)
-		return TGL(@"Settings.ProfileMusicNoneSaved",
-			@"No audio files in Saved Messages yet. Forward or send one there first, "
-			@"then come back here.");
+		return TGStr_Settings_ProfileMusicNoneSaved();
 	return nil;
 }
 
@@ -126,7 +125,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 	self.downloading = YES;
 	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
 	NSString *previousDetail = cell.detailTextLabel.text;
-	cell.detailTextLabel.text = TGL(@"DownloadList.DownloadingHeader", @"Downloading");
+	cell.detailTextLabel.text = TGStr_DownloadList_DownloadingHeader();
 	cell.userInteractionEnabled = NO;
 
 	__weak typeof(self) weakSelf = self;
@@ -166,12 +165,12 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Attachment.ProfileMusic", @"Profile Music");
+	self.title = TGStr_Attachment_ProfileMusic();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.rowHeight = 52;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Add", @"Add") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Add() bold:NO
 									   target:self
 									   action:@selector(addTapped)];
 	self.navigationItem.leftBarButtonItem = self.editButtonItem;
@@ -267,15 +266,10 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (self.loadFailed)
-		return TGL(@"Settings.ProfileMusicLoadFailed",
-			@"The songs on your profile could not be read. What is on the profile has not "
-			@"changed.");
+		return TGStr_Settings_ProfileMusicLoadFailed();
 	if (self.loaded && self.audios.count == 0)
-		return TGL(@"Settings.ProfileMusicEmpty",
-			@"Songs shown here play from your profile. Add one from an audio file you have "
-			@"already sent to Saved Messages.");
-	return TGL(@"Settings.ProfileMusicFooter",
-		@"The first song is the one shown by default. Drag to reorder, swipe to remove.");
+		return TGStr_Settings_ProfileMusicEmpty();
+	return TGStr_Settings_ProfileMusicFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -333,7 +327,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 		if (!strongSelf || ok)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Profile.SongCouldNotBeRemoved", @"That song could not be removed.")
+						  text:TGStr_Profile_SongCouldNotBeRemoved()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf reload];
@@ -359,7 +353,7 @@ static NSString *TGProfileAudioDuration(NSInteger seconds) {
 		if (!strongSelf || ok)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Profile.SongsCouldNotBeReordered", @"Those songs could not be reordered.")
+						  text:TGStr_Profile_SongsCouldNotBeReordered()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf reload];

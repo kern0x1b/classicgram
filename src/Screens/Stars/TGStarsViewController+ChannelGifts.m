@@ -2,6 +2,7 @@
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+ChatList.h"
 #import "TGUpgradedGiftInfoViewController.h"
@@ -15,10 +16,10 @@
 - (void)pushGiftsOfChat:(int64_t)chatId {
 	NSString *chatTitle = [[TGClient shared] cachedTitleForChatId:chatId];
 	TGStarsListViewController *list = [[TGStarsListViewController alloc]
-		initWithTitle:chatTitle.length ? chatTitle : TGL(@"PeerInfo.PaneGifts", @"Gifts")];
+		initWithTitle:chatTitle.length ? chatTitle : TGStr_PeerInfo_PaneGifts()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.ChannelGifts.NoGifts", @"No Gifts");
-	list.comment = TGL(@"Stars.ChannelGifts.NotificationsReachEveryAdmin", @"Gift notifications reach every administrator of the channel.");
+	list.emptyText = TGStr_Stars_ChannelGifts_NoGifts();
+	list.comment = TGStr_Stars_ChannelGifts_NotificationsReachEveryAdmin();
 	[self.navigationController pushViewController:list animated:YES];
 	[self loadChannelGiftsPage:@"" chatId:chatId list:list];
 }
@@ -28,8 +29,8 @@
 								  enabled:(BOOL)enabled {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	return TGStarsRow(TGL(@"PeerInfo.Gifts.ChannelNotify", @"Notify About New Gifts"), nil,
-		enabled ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off"),
+	return TGStarsRow(TGStr_PeerInfo_Gifts_ChannelNotify(), nil,
+		enabled ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff(),
 		^{
 			typeof(self) innerSelf = weakSelf;
 			TGStarsListViewController *innerList = weakList;
@@ -42,12 +43,12 @@
 				if (!doneSelf)
 					return;
 				if (!ok) {
-					[doneSelf showMessage:TGFriendlyErrorText(error, TGL(@"Stars.ChannelGifts.NotifySettingFailed", @"This setting could not be saved."))];
+					[doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_ChannelGifts_NotifySettingFailed())];
 					return;
 				}
 				[doneSelf showMessage:newValue
-					? TGL(@"PeerInfo.Gifts.ChannelNotifyTooltip", @"You will receive a message from Telegram when your channel receives a gift.")
-					: TGL(@"PeerInfo.Gifts.ChannelNotifyDisabledTooltip", @"You will not receive a message from Telegram when your channel receives a gift.")];
+					? TGStr_PeerInfo_Gifts_ChannelNotifyTooltip()
+					: TGStr_PeerInfo_Gifts_ChannelNotifyDisabledTooltip()];
 				if (doneList && doneList.rows.count) {
 					doneList.rows[doneList.rows.count - 1] =
 						[doneSelf notifyToggleRowForChat:chatId list:doneList enabled:newValue];
@@ -77,12 +78,12 @@
 												 continue;
 											 NSString *title = gift[@"title"];
 											 if (![title isKindOfClass:[NSString class]] || !title.length)
-												 title = TGL(@"Gift.View.Title", @"Gift");
+												 title = TGStr_Gift_View_Title();
 											 NSString *sender = [strongSelf senderNameForGift:gift];
 											 NSMutableDictionary *marked =
 												 [NSMutableDictionary dictionaryWithDictionary:gift];
 											 marked[@"tgChannelGift"] = @YES;
-											 NSString *subtitle = sender.length ? [NSString stringWithFormat:TGL(@"Stars.ChannelGifts.FromSender", @"from %@"), sender] : TGL(@"Stars.ChannelGifts.FromAnonymous", @"from Anonymous");
+											 NSString *subtitle = sender.length ? TGStr_Stars_ChannelGifts_FromSender(sender) : TGStr_Stars_ChannelGifts_FromAnonymous();
 											 void (^openGift)(void) = ^{
 												 typeof(self) innerSelf = weakSelf;
 												 if (innerSelf)

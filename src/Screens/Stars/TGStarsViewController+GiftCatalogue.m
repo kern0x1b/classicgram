@@ -2,6 +2,7 @@
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+ChatList.h"
 #import "TGUpgradedGiftInfoViewController.h"
@@ -15,8 +16,8 @@
 - (void)pushUpgradePreviewForGiftId:(long long)giftId title:(NSString *)title {
 	TGStarsDetailViewController *detailAlloc = [TGStarsDetailViewController alloc];
 	TGStarsDetailViewController *controller =
-		[detailAlloc initWithTitle:TGL(@"Gift.Upgrade.Title", @"Upgrade Gift")
-							 pairs:@[ @[ TGL(@"Channel.NotificationLoading", @"Loading…"), @"..." ] ]
+		[detailAlloc initWithTitle:TGStr_Gift_Upgrade_Title()
+							 pairs:@[ @[ TGStr_Channel_NotificationLoading(), @"..." ] ]
 						   comment:nil];
 	__weak TGStarsDetailViewController *weakController = controller;
 	__weak typeof(self) weakSelf = self;
@@ -29,17 +30,17 @@
 								 if (!strongSelf || !strongController)
 									 return;
 								 if (![preview isKindOfClass:[NSDictionary class]]) {
-									 strongController.pairs = @[ @[ TGL(@"Stars.GiftCatalogue.Preview", @"Preview"), TGL(@"Gift.View.UnavailableTitle", @"Unavailable") ] ];
+									 strongController.pairs = @[ @[ TGStr_Stars_GiftCatalogue_Preview(), TGStr_Gift_View_UnavailableTitle() ] ];
 									 [strongController.tableView reloadData];
 									 return;
 								 }
 								 NSMutableArray *pairs = [NSMutableArray array];
-								 [pairs addObject:@[ TGL(@"Gift.View.Title", @"Gift"), title.length ? title : TGL(@"Gift.View.Title", @"Gift") ]];
+								 [pairs addObject:@[ TGStr_Gift_View_Title(), title.length ? title : TGStr_Gift_View_Title() ]];
 								 long long stars = [preview[@"starCount"] longLongValue];
 								 if (stars > 0)
-									 [pairs addObject:@[ TGL(@"Stars.GiftCatalogue.UpgradePrice", @"Upgrade Price"), [strongSelf starsText:stars signed:NO] ]];
+									 [pairs addObject:@[ TGStr_Stars_GiftCatalogue_UpgradePrice(), [strongSelf starsText:stars signed:NO] ]];
 								 NSArray *keys = @[ @"models", @"symbols", @"backdrops" ];
-								 NSArray *labels = @[ TGL(@"Gift.Variants.Models", @"Models"), TGL(@"Gift.Variants.Symbols", @"Symbols"), TGL(@"Gift.Variants.Backdrops", @"Backdrops") ];
+								 NSArray *labels = @[ TGStr_Gift_Variants_Models(), TGStr_Gift_Variants_Symbols(), TGStr_Gift_Variants_Backdrops() ];
 								 for (NSInteger index = 0; index < keys.count; index++) {
 									 NSArray *values = preview[keys[index]];
 									 NSInteger count = [values isKindOfClass:[NSArray class]]
@@ -49,28 +50,26 @@
 										 [NSString stringWithFormat:@"%d", (int)count] ]];
 								 }
 								 strongController.pairs = pairs;
-								 strongController.comment = TGL(@"Stars.GiftCatalogue.UpgradedGiftPicksAtRandom", @"An upgraded gift picks one model, symbol and backdrop at random.");
+								 strongController.comment = TGStr_Stars_GiftCatalogue_UpgradedGiftPicksAtRandom();
 								 [strongController.tableView reloadData];
 							 }];
 }
 
 - (void)pushResaleListingsForGiftId:(long long)giftId title:(NSString *)title {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"Gift.Options.Gift.Filter.Resale", @"Resale")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_Gift_Options_Gift_Filter_Resale()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.GiftCatalogue.NothingOnSale", @"Nothing on Sale");
-	list.comment = TGL(@"Stars.GiftCatalogue.BuyingSpendsStarsImmediately", @"Buying spends stars from your balance immediately.");
+	list.emptyText = TGStr_Stars_GiftCatalogue_NothingOnSale();
+	list.comment = TGStr_Stars_GiftCatalogue_BuyingSpendsStarsImmediately();
 	[self.navigationController pushViewController:list animated:YES];
 	[self loadResaleListingsInto:list giftId:giftId offset:@""];
 }
 
 - (void)confirmBuyResoldGiftNamed:(NSString *)name price:(long long)price {
 	__weak typeof(self) weakSelf = self;
-	[self confirmWithTitle:TGL(@"Gift.Buy.Confirm.Title", @"Buy Gift")
-				   message:[NSString stringWithFormat:
-								   TGL(@"Gift.Buy.Resale.Confirm.Text", @"Buy this gift for %@?"),
-							   [self starsText:price signed:NO]]
-					action:TGL(@"Stars.GiftCatalogue.BuyButton", @"Buy")
+	[self confirmWithTitle:TGStr_Gift_Buy_Confirm_Title()
+				   message:TGStr_Gift_Buy_Resale_Confirm_Text([self starsText:price signed:NO])
+					action:TGStr_Stars_GiftCatalogue_BuyButton()
 					 block:^{
 						 typeof(self) strongSelf = weakSelf;
 						 if (!strongSelf)
@@ -87,7 +86,7 @@
 												 return;
 											 }
 											 [innerSelf finishSimpleAction:ok
-																  failure:TGFriendlyErrorText(error, TGL(@"Stars.ThisGiftCouldNotBeBought", @"This gift could not be bought."))];
+																  failure:TGFriendlyErrorText(error, TGStr_Stars_ThisGiftCouldNotBeBought())];
 										 }];
 					 }];
 }
@@ -154,7 +153,7 @@
 		if (!strongSelf)
 			return;
 		if (!canSend) {
-			NSString *fallback = TGL(@"Gift.Options.GiftLocked.Title", @"Gift Locked");
+			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
 			[strongSelf showMessage:reason.length ? reason : fallback];
 			return;
 		}
@@ -177,14 +176,11 @@
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf confirmWithTitle:TGL(@"PeerInfo.Gifts.SendGift", @"Send Gift")
-								 message:[NSString stringWithFormat:TGL(@"Gift.Buy.Confirm.GiftText", @"Do you really want to buy %1$@ for %2$@ and gift it to %3$@?"),
-											 [title isKindOfClass:[NSString class]] && title.length
+			[strongSelf confirmWithTitle:TGStr_PeerInfo_Gifts_SendGift()
+								 message:TGStr_Gift_Buy_Confirm_GiftText([title isKindOfClass:[NSString class]] && title.length
 												 ? title
-												 : TGL(@"Stars.GiftCatalogue.ThisGift", @"this gift"),
-											 [strongSelf starsText:price signed:NO],
-											 name.length ? name : TGL(@"Stars.GiftCatalogue.ThisContactLowercase", @"this contact")]
-								  action:TGL(@"MediaPicker.Send", @"Send")
+												 : TGStr_Stars_GiftCatalogue_ThisGift(), [strongSelf starsText:price signed:NO], name.length ? name : TGStr_Stars_GiftCatalogue_ThisContactLowercase())
+								  action:TGStr_MediaPicker_Send()
 								   block:^{
 									   typeof(self) innerSelf = weakSelf;
 									   if (!innerSelf)
@@ -199,7 +195,7 @@
 													   typeof(self) doneSelf = weakSelf;
 													   if (doneSelf)
 														   [doneSelf finishSimpleAction:ok
-																				failure:TGFriendlyErrorText(error, TGL(@"Stars.TheGiftCouldNotBeSent", @"The gift could not be sent."))];
+																				failure:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeSent())];
 												   }];
 								   }];
 		}];
@@ -214,7 +210,7 @@
 		if (!strongSelf)
 			return;
 		if (!canSend) {
-			NSString *fallback = TGL(@"Gift.Options.GiftLocked.Title", @"Gift Locked");
+			NSString *fallback = TGStr_Gift_Options_GiftLocked_Title();
 			[strongSelf showMessage:reason.length ? reason : fallback];
 			return;
 		}
@@ -236,14 +232,11 @@
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			[strongSelf confirmWithTitle:TGL(@"PeerInfo.Gifts.SendGift", @"Send Gift")
-								 message:[NSString stringWithFormat:TGL(@"Gift.Buy.Confirm.GiftText", @"Do you really want to buy %1$@ for %2$@ and gift it to %3$@?"),
-											 [title isKindOfClass:[NSString class]] && title.length
+			[strongSelf confirmWithTitle:TGStr_PeerInfo_Gifts_SendGift()
+								 message:TGStr_Gift_Buy_Confirm_GiftText([title isKindOfClass:[NSString class]] && title.length
 												 ? title
-												 : TGL(@"Stars.GiftCatalogue.ThisGift", @"this gift"),
-											 [strongSelf starsText:price signed:NO],
-											 chatTitle.length ? chatTitle : TGL(@"HashtagSearch.ThisChat", @"this chat")]
-								  action:TGL(@"MediaPicker.Send", @"Send")
+												 : TGStr_Stars_GiftCatalogue_ThisGift(), [strongSelf starsText:price signed:NO], chatTitle.length ? chatTitle : TGStr_HashtagSearch_ThisChat())
+								  action:TGStr_MediaPicker_Send()
 								   block:^{
 									   typeof(self) innerSelf = weakSelf;
 									   if (!innerSelf)
@@ -258,7 +251,7 @@
 													   typeof(self) doneSelf = weakSelf;
 													   if (doneSelf)
 														   [doneSelf finishSimpleAction:ok
-																				failure:TGFriendlyErrorText(error, TGL(@"Stars.TheGiftCouldNotBeSent", @"The gift could not be sent."))];
+																				failure:TGFriendlyErrorText(error, TGStr_Stars_TheGiftCouldNotBeSent())];
 												   }];
 								   }];
 		}];
@@ -267,18 +260,18 @@
 
 - (NSArray *)pairsForCatalogueGift:(NSDictionary *)gift {
 	NSMutableArray *pairs = [NSMutableArray array];
-	[pairs addObject:@[ TGL(@"Chat.PostSuggestion.TablePrice", @"Price"), [self starsText:[gift[@"starCount"] longLongValue] signed:NO] ]];
+	[pairs addObject:@[ TGStr_Chat_PostSuggestion_TablePrice(), [self starsText:[gift[@"starCount"] longLongValue] signed:NO] ]];
 	long long upgrade = [gift[@"upgradeStarCount"] longLongValue];
 	if (upgrade > 0)
-		[pairs addObject:@[ TGL(@"Gift.View.Upgrade", @"Upgrade"), [self starsText:upgrade signed:NO] ]];
+		[pairs addObject:@[ TGStr_Gift_View_Upgrade(), [self starsText:upgrade signed:NO] ]];
 	if ([gift[@"isPremium"] boolValue])
-		[pairs addObject:@[ TGL(@"Premium.Premium", @"Premium"), TGL(@"Common.Yes", @"Yes") ]];
+		[pairs addObject:@[ TGStr_Premium_Premium(), TGStr_Common_Yes() ]];
 	NSInteger resaleCount = [gift[@"resaleCount"] integerValue];
 	if (resaleCount > 0) {
-		[pairs addObject:@[ TGL(@"Stars.GiftCatalogue.OnResale", @"On Resale"), [NSString stringWithFormat:@"%d", (int)resaleCount] ]];
+		[pairs addObject:@[ TGStr_Stars_GiftCatalogue_OnResale(), [NSString stringWithFormat:@"%d", (int)resaleCount] ]];
 		long long minResale = [gift[@"minResaleStarCount"] longLongValue];
 		if (minResale > 0)
-			[pairs addObject:@[ TGL(@"Gift.View.From", @"From"), [self starsText:minResale signed:NO] ]];
+			[pairs addObject:@[ TGStr_Gift_View_From(), [self starsText:minResale signed:NO] ]];
 	}
 
 	return pairs;
@@ -286,11 +279,11 @@
 
 - (NSDictionary *)catalogueSendToContactActionForGift:(NSDictionary *)gift {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Stars.GiftCatalogue.SendToAContact", @"Send to a Contact"), nil, NO, ^{
+	return TGStarsAction(TGStr_Stars_GiftCatalogue_SendToAContact(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf pickUserWithTitle:TGL(@"PeerInfo.Gifts.SendGift", @"Send Gift")
+		[strongSelf pickUserWithTitle:TGStr_PeerInfo_Gifts_SendGift()
 							  handler:^(int64_t userId, NSString *name) {
 								  typeof(self) innerSelf = weakSelf;
 								  if (innerSelf)
@@ -301,7 +294,7 @@
 
 - (NSDictionary *)catalogueSendToChannelActionForGift:(NSDictionary *)gift {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Stars.GiftCatalogue.SendToAChannel", @"Send to a Channel"), nil, NO, ^{
+	return TGStarsAction(TGStr_Stars_GiftCatalogue_SendToAChannel(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -316,7 +309,7 @@
 - (NSDictionary *)catalogueUpgradePreviewActionForGiftId:(long long)giftId
 												   title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Gift.Upgrade.Title", @"Upgrade Gift"), nil, NO, ^{
+	return TGStarsAction(TGStr_Gift_Upgrade_Title(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushUpgradePreviewForGiftId:giftId title:title];
@@ -327,7 +320,7 @@
 										   title:(NSString *)title
 										   count:(NSInteger)resaleCount {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Stars.GiftCatalogue.BuyFromResale", @"Buy From Resale"),
+	return TGStarsAction(TGStr_Stars_GiftCatalogue_BuyFromResale(),
 		[NSString stringWithFormat:@"%d", (int)resaleCount], NO, ^{
 			typeof(self) strongSelf = weakSelf;
 			if (strongSelf)
@@ -338,7 +331,7 @@
 - (void)pushCatalogueGift:(NSDictionary *)gift {
 	NSString *title = gift[@"title"];
 	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGL(@"Gift.View.Title", @"Gift");
+		title = TGStr_Gift_View_Title();
 	long long giftId = [gift[@"id"] longLongValue];
 	long long upgrade = [gift[@"upgradeStarCount"] longLongValue];
 	NSInteger resaleCount = [gift[@"resaleCount"] integerValue];
@@ -355,8 +348,7 @@
 		NSString *presetName = self.giftPresetName;
 		__weak typeof(self) presetWeakSelf = self;
 		[actions addObject:TGStarsAction(
-							   [NSString stringWithFormat:TGL(@"Gift.Send.TitleTo", @"Gift to %@"),
-								   presetName.length ? presetName : TGL(@"Stars.GiftCatalogue.ThisContact", @"This Contact")],
+							   TGStr_Gift_Send_TitleTo(presetName.length ? presetName : TGStr_Stars_GiftCatalogue_ThisContact()),
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
@@ -366,8 +358,7 @@
 		int64_t presetChatId = self.giftPresetChatId;
 		__weak typeof(self) presetWeakSelf = self;
 		[actions addObject:TGStarsAction(
-							   [NSString stringWithFormat:TGL(@"Gift.Send.TitleTo", @"Gift to %@"),
-								   self.giftPresetName.length ? self.giftPresetName : TGL(@"Stars.GiftCatalogue.ThisChannel", @"This Channel")],
+							   TGStr_Gift_Send_TitleTo(self.giftPresetName.length ? self.giftPresetName : TGStr_Stars_GiftCatalogue_ThisChannel()),
 							   nil, NO, ^{
 								   typeof(self) strongSelf = presetWeakSelf;
 								   if (strongSelf)
@@ -394,9 +385,9 @@
 
 - (void)pushGiftCatalogue {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"Gift.Options.Gift.Title", @"Gift Catalogue")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_Gift_Options_Gift_Title()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.GiftCatalogue.NoGiftsAvailable", @"No Gifts Available");
+	list.emptyText = TGStr_Stars_GiftCatalogue_NoGiftsAvailable();
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
@@ -411,13 +402,13 @@
 					continue;
 				NSString *title = gift[@"title"];
 				if (![title isKindOfClass:[NSString class]] || !title.length)
-					title = TGL(@"Gift.View.Title", @"Gift");
+					title = TGStr_Gift_View_Title();
 				long long price = [gift[@"starCount"] longLongValue];
 				NSString *subtitle = [strongSelf starsText:price signed:NO];
 				NSInteger resaleCount = [gift[@"resaleCount"] integerValue];
 				if (resaleCount > 0)
 					subtitle = [NSString stringWithFormat:@"%@ · %@",
-						subtitle, TGLPlural(@"Gift.Store.ForResale", resaleCount, @"%@ for resale", @"%@ for resale")];
+						subtitle, TGStr_Gift_Store_ForResale(resaleCount)];
 				[strongList appendRow:TGStarsRow(title, subtitle, nil, ^{
 					typeof(self) innerSelf = weakSelf;
 					if (innerSelf)

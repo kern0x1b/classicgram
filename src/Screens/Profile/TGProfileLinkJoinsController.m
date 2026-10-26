@@ -4,6 +4,7 @@
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -31,7 +32,7 @@ static const NSInteger kJoinsPageLimit = 50;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"InviteLink.JoinedListTitle", @"Joined via Link");
+	self.title = TGStr_InviteLink_JoinedListTitle();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[self reload];
@@ -111,11 +112,10 @@ static const NSInteger kJoinsPageLimit = 50;
 	if (!self.loaded)
 		return nil;
 	if (!self.members.count)
-		return TGL(@"InviteLink.PeopleJoinedShortNone", @"no one joined yet");
+		return TGStr_InviteLink_PeopleJoinedShortNone();
 	if (self.total > (NSInteger)self.members.count)
-		return [NSString stringWithFormat:TGL(@"InviteLink.JoinedShowingLatestFormat", @"%ld joined, showing the latest %ld"),
-			(long)self.total, (long)self.members.count];
-	return TGLPlural(@"InviteLink.PeopleJoinedShort", self.total, @"%@ joined", @"%@ joined");
+		return TGStr_InviteLink_JoinedShowingLatestFormat((long)self.total, (long)self.members.count);
+	return TGStr_InviteLink_PeopleJoinedShort(self.total);
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {

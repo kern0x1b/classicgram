@@ -2,6 +2,7 @@
 #import "TGQRCodeViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
@@ -38,7 +39,7 @@
 					return;
 				reported = YES;
 				[TGSnackbar showInView:innerSelf.view
-								  text:TGL(@"Toast.CouldNotSendLink", @"Could not send the link")
+								  text:TGStr_Toast_CouldNotSendLink()
 							   seconds:2
 							  onCommit:nil];
 			}];
@@ -56,17 +57,17 @@
 		return;
 
 	NSMutableArray *actions = [NSMutableArray array];
-	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link") action:@"copy"];
+	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() action:@"copy"];
 	[actions addObject:sheetAction];
-	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"GroupInfo.InviteLink.ShareLink", @"Share Link") action:@"share"];
+	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_ShareLink() action:@"share"];
 	[actions addObject:sheetAction];
-	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.QRCode.Title", @"QR Code") action:@"qr"];
+	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title() action:@"qr"];
 	[actions addObject:sheetAction];
 	if (self.canManage) {
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"GroupInfo.InviteLink.RevokeLink", @"Revoke Link") action:@"revoke" type:TGActionSheetActionTypeDestructive];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_RevokeLink() action:@"revoke" type:TGActionSheetActionTypeDestructive];
 		[actions addObject:sheetAction];
 	}
-	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:sheetAction];
 
 	__weak typeof(self) weakSelf = self;
@@ -101,25 +102,25 @@
 	self.pendingLink = link;
 
 	NSMutableArray *actions = [NSMutableArray array];
-	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link") action:@"copy"];
+	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_CopyLink() action:@"copy"];
 	[actions addObject:sheetAction];
 	if (!revoked) {
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"GroupInfo.InviteLink.ShareLink", @"Share Link") action:@"share"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_GroupInfo_InviteLink_ShareLink() action:@"share"];
 		[actions addObject:sheetAction];
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.QRCode.Title", @"QR Code") action:@"qr"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title() action:@"qr"];
 		[actions addObject:sheetAction];
 	}
 	if (!revoked && self.canManage) {
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.Create.EditTitle", @"Edit Link") action:@"edit"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_Create_EditTitle() action:@"edit"];
 		[actions addObject:sheetAction];
 	}
 	if (self.canManage) {
-		NSString *revokeTitle = revoked ? TGL(@"Business.Links.DeleteItemConfirmationAction", @"Delete Link") : TGL(@"GroupInfo.InviteLink.RevokeLink", @"Revoke Link");
+		NSString *revokeTitle = revoked ? TGStr_Business_Links_DeleteItemConfirmationAction() : TGStr_GroupInfo_InviteLink_RevokeLink();
 		NSString *revokeAction = revoked ? @"delete" : @"revoke";
 		sheetAction = [[TGActionSheetAction alloc] initWithTitle:revokeTitle action:revokeAction type:TGActionSheetActionTypeDestructive];
 		[actions addObject:sheetAction];
 	}
-	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:sheetAction];
 
 	__weak typeof(self) weakSelf = self;
@@ -153,7 +154,7 @@
 }
 
 - (void)failedWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -167,7 +168,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (!link) {
-			[strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeRevoked", @"The link could not be revoked.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
@@ -188,7 +189,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeRevoked", @"The link could not be revoked.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
 		[strongSelf reload];
@@ -208,7 +209,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeDeleted", @"The link could not be deleted.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -219,8 +220,8 @@
 	if (!self.revokedLinks.count)
 		return;
 
-	TGActionSheetAction *deleteAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.DeleteAllRevokedLinks", @"Delete All Revoked Links") action:@"deleteAll" type:TGActionSheetActionTypeDestructive];
-	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	TGActionSheetAction *deleteAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_DeleteAllRevokedLinks() action:@"deleteAll" type:TGActionSheetActionTypeDestructive];
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	NSArray *actions = [NSArray arrayWithObjects:deleteAction, cancelAction, nil];
 
 	__weak typeof(self) weakSelf = self;
@@ -228,7 +229,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf failedWithMessage:TGL(@"InviteLink.RevokedLinksCouldNotBeDeleted", @"The revoked links could not be deleted.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
 			return;
 		}
 		[strongSelf reload];
@@ -264,9 +265,9 @@
 	if (![name isKindOfClass:[NSString class]])
 		name = @"";
 
-	TGActionSheetAction *approveAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.RequestApprove", @"Approve") action:@"approve"];
-	TGActionSheetAction *declineAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Call.Decline", @"Decline") action:@"decline" type:TGActionSheetActionTypeDestructive];
-	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	TGActionSheetAction *approveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_RequestApprove() action:@"approve"];
+	TGActionSheetAction *declineAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Call_Decline() action:@"decline" type:TGActionSheetActionTypeDestructive];
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	NSArray *actions = [NSArray arrayWithObjects:approveAction, declineAction, cancelAction, nil];
 
 	__weak typeof(self) weakSelf = self;
@@ -307,7 +308,7 @@
 	void (^processed)(BOOL) = ^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok)
-			[strongSelf failedWithMessage:TGL(@"InviteLink.RequestCouldNotBeProcessed", @"The request could not be processed.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_RequestCouldNotBeProcessed()];
 		[strongSelf reload];
 	};
 	[TGInviteLinkService processJoinRequestFromUser:userId inChat:self.chatId approve:approve completion:processed];
@@ -321,7 +322,7 @@
 		: 0;
 	TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
 		initWithLink:link
-			 caption:TGL(@"InviteLink.QRCodeCaption", @"Anyone can scan this code to join the chat.")
+			 caption:TGStr_InviteLink_QRCodeCaption()
 		   expiresIn:(NSInteger)MAX((NSTimeInterval)0, left)
 		 refreshLink:nil];
 	[self.navigationController pushViewController:code animated:YES];

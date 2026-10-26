@@ -3,6 +3,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageLayout.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAnimatedStickerFormat.h"
 #import "TGVideoStickerView.h"
 
@@ -52,8 +53,8 @@
 
 	NSString *emoji = item.message.text;
 	NSString *stickerDescription = emoji.length
-		? [NSString stringWithFormat:@"%@, %@", TGL(@"Message.Sticker", @"Sticker"), emoji]
-		: TGL(@"Message.Sticker", @"Sticker");
+		? [NSString stringWithFormat:@"%@, %@", TGStr_Message_Sticker(), emoji]
+		: TGStr_Message_Sticker();
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[

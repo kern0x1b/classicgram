@@ -2,6 +2,7 @@
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLinkPreviewView.h"
 #import "TGFileStatusView.h"
 #import "TGReplySwipeRecognizer.h"
@@ -91,7 +92,7 @@ static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
 	NSString *state = [transcript[@"state"] isKindOfClass:NSString.class] ? transcript[@"state"] : nil;
 	if ([state isEqualToString:@"text"]) {
 		NSString *text = [transcript[@"text"] isKindOfClass:NSString.class] ? transcript[@"text"] : @"";
-		transcripts[messageId] = text.length ? text : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.");
+		transcripts[messageId] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 		[transcriptsPending removeObject:messageId];
 		return;
 	}

@@ -1,5 +1,6 @@
 #import "TGQRViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGChatViewController.h"
 #import "TGSettingsService.h"
@@ -63,7 +64,7 @@ static Class TGQRMetadataOutputClass(void) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	self.title = TGL(@"AuthSessions.AddDevice.ScanTitle", @"Scan QR Code");
+	self.title = TGStr_AuthSessions_AddDevice_ScanTitle();
 	self.view.backgroundColor = [UIColor colorWithRed:0x22 / 255.0f green:0x22 / 255.0f
 												 blue:0x22 / 255.0f
 												alpha:1.0f];
@@ -81,9 +82,7 @@ static Class TGQRMetadataOutputClass(void) {
 		AVAuthorizationStatus status =
 			[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
-			self.failure = TGL(@"QR.CameraAccessDenied",
-								@"Telegram does not have access to the camera. You can allow it in Settings > Privacy > Camera."
-								 "in Settings > Privacy > Camera.");
+			self.failure = TGStr_QR_CameraAccessDenied();
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
@@ -100,10 +99,7 @@ static Class TGQRMetadataOutputClass(void) {
 									[strongSelf startCamera];
 									[strongSelf applyScanWindow];
 								} else {
-									[strongSelf showFailure:TGL(@"QR.CameraAccessDenied",
-														@"Telegram does not have access to the camera. You can allow it in Settings > Privacy > Camera."
-														 "camera. You can allow it in Settings > "
-														 "Privacy > Camera.")];
+									[strongSelf showFailure:TGStr_QR_CameraAccessDenied()];
 								}
 							});
 						}];
@@ -117,7 +113,7 @@ static Class TGQRMetadataOutputClass(void) {
 		? [TGAVClass(AVCaptureDeviceInput) deviceInputWithDevice:camera error:&error]
 		: nil;
 	if (!input) {
-		self.failure = TGL(@"QR.NoCameraToScanWith", @"This device has no camera to scan with.");
+		self.failure = TGStr_QR_NoCameraToScanWith();
 		return;
 	}
 	self.camera = camera;
@@ -126,7 +122,7 @@ static Class TGQRMetadataOutputClass(void) {
 	[self.session addInput:input];
 
 	if (![self attachMetadataReader] && ![self attachFrameReader]) {
-		self.failure = TGL(@"QR.CannotRecogniseQRCodes", @"This device cannot recognise QR codes.");
+		self.failure = TGStr_QR_CannotRecogniseQRCodes();
 		self.session = nil;
 		return;
 	}
@@ -255,7 +251,7 @@ static Class TGQRMetadataOutputClass(void) {
 
 - (NSString *)defaultHintText {
 	if (self.deviceLinkSubject)
-		return TGL(@"AuthSessions.AddDevice.ScanInstallInfo", @"Go to getdesktop.telegram.org or web.telegram.org to get the QR code");
+		return TGStr_AuthSessions_AddDevice_ScanInstallInfo();
 	return @"";
 }
 
@@ -268,7 +264,7 @@ static Class TGQRMetadataOutputClass(void) {
 		return;
 	self.torch.hidden = ![self torchAvailable] || self.failureLabel != nil;
 	BOOL on = self.camera.torchMode == AVCaptureTorchModeOn;
-	[self.torch setTitle:on ? TGL(@"QR.LightOff", @"Light Off") : TGL(@"QR.LightOn", @"Light On") forState:UIControlStateNormal];
+	[self.torch setTitle:on ? TGStr_QR_LightOff() : TGStr_QR_LightOn() forState:UIControlStateNormal];
 }
 
 - (void)toggleTorch {
@@ -659,11 +655,11 @@ static Class TGQRMetadataOutputClass(void) {
 		BOOL isLink = [text hasPrefix:@"http://"] || [text hasPrefix:@"https://"] || [text hasPrefix:@"mailto:"] || [text hasPrefix:@"tel:"];
 		self.pendingLink = isLink ? text : nil;
 		UIAlertView *alert = [[UIAlertView alloc]
-				initWithTitle:TGL(@"PeerInfo.QRCode.Title", @"QR Code")
+				initWithTitle:TGStr_PeerInfo_QRCode_Title()
 					  message:text
 					 delegate:self
-			cancelButtonTitle:isLink ? TGL(@"Common.Cancel", @"Cancel") : TGL(@"Common.OK", @"OK")
-			otherButtonTitles:(isLink ? TGL(@"Conversation.LinkDialogOpen", @"Open") : nil), nil];
+			cancelButtonTitle:isLink ? TGStr_Common_Cancel() : TGStr_Common_OK()
+			otherButtonTitles:(isLink ? TGStr_Conversation_LinkDialogOpen() : nil), nil];
 		[alert show];
 		return;
 	}

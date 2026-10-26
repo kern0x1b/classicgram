@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -14,20 +15,20 @@
 	BOOL liveActive = self.liveLocationMessageId != 0;
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (!liveActive)
-		[otherTitles addObject:TGL(@"Map.SendMyCurrentLocation", @"Send My Current Location")];
+		[otherTitles addObject:TGStr_Map_SendMyCurrentLocation()];
 	if (liveActive)
-		[otherTitles addObject:TGL(@"Conversation.StopLiveLocation", @"Stop Sharing")];
+		[otherTitles addObject:TGStr_Conversation_StopLiveLocation()];
 	else
-		[otherTitles addObject:TGL(@"Map.ShareLiveLocation", @"Share My Live Location for...")];
+		[otherTitles addObject:TGStr_Map_ShareLiveLocation()];
 	if (!liveActive)
-		[otherTitles addObject:TGL(@"Map.SendThisPlace", @"Send a Place")];
+		[otherTitles addObject:TGStr_Map_SendThisPlace()];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Attachment.Location", @"Location")
+				sheetWithTitle:TGStr_Attachment_Location()
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kLocationSheetTag;
@@ -35,28 +36,28 @@
 }
 
 - (void)runLocationOption:(NSString *)chosen {
-	if ([chosen isEqualToString:TGL(@"Map.SendMyCurrentLocation", @"Send My Current Location")]) {
+	if ([chosen isEqualToString:TGStr_Map_SendMyCurrentLocation()]) {
 		self.locationMode = @"point";
 		[self sendCurrentLocation];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Map.ShareLiveLocation", @"Share My Live Location for...")]) {
+	if ([chosen isEqualToString:TGStr_Map_ShareLiveLocation()]) {
 		self.locationMode = @"live";
 		[self sendCurrentLocation];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Conversation.StopLiveLocation", @"Stop Sharing")]) {
+	if ([chosen isEqualToString:TGStr_Conversation_StopLiveLocation()]) {
 		[self stopSharingLiveLocation];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Map.SendThisPlace", @"Send a Place")]) {
+	if ([chosen isEqualToString:TGStr_Map_SendThisPlace()]) {
 		[self prefetchVenueLocation];
 		UIAlertView *ask =
-			[[TGAlertView alloc] initWithTitle:TGL(@"Chat.Place", @"Place")
-									   message:TGL(@"Chat.ItsName", @"Its name")
+			[[TGAlertView alloc] initWithTitle:TGStr_Chat_Place()
+									   message:TGStr_Chat_ItsName()
 									  delegate:self
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							 otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+							 cancelButtonTitle:TGStr_Common_Cancel()
+							 otherButtonTitles:TGStr_Common_Next(), nil];
 		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 			ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 		ask.tag = kVenueTitleAlertTag;
@@ -76,7 +77,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Map.StopLiveLocationFailed", @"Could not stop sharing your location")
+							   text:TGStr_Map_StopLiveLocationFailed()
 							seconds:3
 						   onCommit:nil];
 			return;

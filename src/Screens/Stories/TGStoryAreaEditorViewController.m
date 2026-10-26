@@ -6,6 +6,7 @@
 #import "TGStoryMessagePickerViewController.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGPlateMetrics.h"
 #import "TGSnackbar.h"
@@ -89,7 +90,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		self.title = TGL(@"Story.Areas.Title", @"Add to Your Story");
+		self.title = TGStr_Story_Areas_Title();
 		_chips = [[NSMutableArray alloc] init];
 		_linkAreaCountMax = kTGStoryAreaMaxLinksPremiumFallback;
 		_reactionAreaCountMax = kTGStoryAreaMaxReactionsFallback;
@@ -145,7 +146,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 			   action:@selector(addReactionArea)];
 	self.navigationItem.rightBarButtonItems = @[ messageButton, reactionButton, linkButton, locationButton ];
 	self.navigationItem.leftBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(donePressed)];
 
@@ -230,7 +231,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 	if ([typeName isEqualToString:@"inputStoryAreaTypeLocation"]) {
 		kind = @"location";
-		text = [NSString stringWithFormat:@"\U0001F4CD %@", TGL(@"Map.Location", @"Location")];
+		text = [NSString stringWithFormat:@"\U0001F4CD %@", TGStr_Map_Location()];
 		NSDictionary *loc = type[@"location"];
 		latitude = [loc[@"latitude"] doubleValue];
 		longitude = [loc[@"longitude"] doubleValue];
@@ -288,20 +289,20 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)addLocationArea {
 	if ([self countOfKind:@"location"] >= kTGStoryAreaMaxLocations) {
-		[self showMessage:TGL(@"Story.Areas.TooManyLocations", @"You can add up to 10 location areas.")];
+		[self showMessage:TGStr_Story_Areas_TooManyLocations()];
 		return;
 	}
 
 	Class managerClass = TGCLClass(CLLocationManager);
 	if (!managerClass) {
-		[self showMessage:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")];
+		[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
 		return;
 	}
 	if (_locationManager == nil) {
 		_locationManager = [[managerClass alloc] init];
 		_locationManager.delegate = self;
 	}
-	[self showMessage:TGL(@"Map.Locating", @"Finding your current location…")];
+	[self showMessage:TGStr_Map_Locating()];
 	[_locationManager startUpdatingLocation];
 }
 
@@ -316,11 +317,11 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 - (void)locationManager:(CLLocationManager *)manager didFailWithError:(NSError *)error {
 	(void)error;
 	[manager stopUpdatingLocation];
-	[self showMessage:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")];
+	[self showMessage:TGStr_Chat_LocationIsNotAvailable()];
 }
 
 - (void)placeLocationChipWithLatitude:(double)latitude longitude:(double)longitude {
-	NSString *text = [NSString stringWithFormat:@"\U0001F4CD %@", TGL(@"Map.Location", @"Location")];
+	NSString *text = [NSString stringWithFormat:@"\U0001F4CD %@", TGStr_Map_Location()];
 	TGStoryAreaChip *chip = [[TGStoryAreaChip alloc] initWithText:text];
 	chip.kind = @"location";
 	chip.latitude = latitude;
@@ -330,22 +331,20 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)addLinkArea {
 	if (!self.premium) {
-		[self showMessage:TGL(@"Story.Editor.TooltipPremiumExpiration", @"Other durations need Telegram Premium.")];
+		[self showMessage:TGStr_Story_Editor_TooltipPremiumExpiration()];
 		return;
 	}
 	if ([self countOfKind:@"link"] >= _linkAreaCountMax) {
-		NSString *value = TGLPlural(@"Story.Editor.TooltipLinkLimitValue",
-			_linkAreaCountMax, @"%@ link", @"%@ links");
-		[self showMessage:[NSString stringWithFormat:
-			TGL(@"Story.Editor.TooltipReachedLinkLimitText", @"You can't add more than %@ to a story."), value]];
+		NSString *value = TGStr_Story_Editor_TooltipLinkLimitValue(_linkAreaCountMax);
+		[self showMessage:TGStr_Story_Editor_TooltipReachedLinkLimitText(value)];
 		return;
 	}
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Conversation.LinkDialogOpen", @"Open")
+			initWithTitle:TGStr_Conversation_LinkDialogOpen()
 				  message:nil
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].placeholder = @"https://";
 	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeURL;
@@ -355,7 +354,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)addMessageArea {
 	if ([self countOfKind:@"message"] >= kTGStoryAreaMaxMessages) {
-		[self showMessage:TGL(@"Story.Areas.OnlyOneMessage", @"Only one message area can be added.")];
+		[self showMessage:TGStr_Story_Areas_OnlyOneMessage()];
 		return;
 	}
 	TGForwardPicker *picker = [[TGForwardPicker alloc] init];
@@ -405,11 +404,9 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)addReactionArea {
 	if ([self countOfKind:@"reaction"] >= _reactionAreaCountMax) {
-		NSString *value = TGLPlural(@"Story.Editor.TooltipPremiumReactionLimitValue",
-			_reactionAreaCountMax, @"%@ reaction tag", @"%@ reactions tags");
-		NSString *text = [NSString stringWithFormat:
-			TGL(@"Story.Editor.TooltipReachedReactionLimitText", @"You can't add up more than %@ to a story."), value];
-		NSString *title = TGL(@"Story.Editor.TooltipReachedReactionLimitTitle", @"Limit Reached");
+		NSString *value = TGStr_Story_Editor_TooltipPremiumReactionLimitValue(_reactionAreaCountMax);
+		NSString *text = TGStr_Story_Editor_TooltipReachedReactionLimitText(value);
+		NSString *title = TGStr_Story_Editor_TooltipReachedReactionLimitTitle();
 		[self showMessage:[NSString stringWithFormat:@"%@ %@", title, text]];
 		return;
 	}

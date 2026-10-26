@@ -1,5 +1,6 @@
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -64,7 +65,7 @@
 		return;
 	}
 
-	UIButton *create = [TGIcons headerButtonWithTitle:TGL(@"ChatList.ContextMenuBadgeNew", @"New") bold:NO
+	UIButton *create = [TGIcons headerButtonWithTitle:TGStr_ChatList_ContextMenuBadgeNew() bold:NO
 											   target:self
 											   action:@selector(newTopicPressed)];
 	self.navigationItem.rightBarButtonItem =

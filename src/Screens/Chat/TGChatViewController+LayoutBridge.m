@@ -14,6 +14,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGChatMessageLayout.h"
 #import "TGClient+ChatList.h"
@@ -114,7 +115,7 @@
 		if ([m[@"replyIsFragment"] boolValue] && quoteBody.length)
 			quoteBody = [NSString stringWithFormat:@"“%@”", quoteBody];
 		resolved.quoteBodyText = quoteBody;
-		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGL(@"Notification.Reply", @"Reply");
+		resolved.quoteAuthorText = [self quoteAuthorFor:m] ?: TGStr_Notification_Reply();
 		resolved.quoteThumbnailSize = [self quoteThumbnailFor:m] ? CGSizeMake(32, 32) : CGSizeZero;
 
 		CGFloat quoteTextX = kPadH + (resolved.quoteThumbnailSize.width > 0 ? 45 : 8);
@@ -210,13 +211,13 @@
 	}
 
 	if ([m[@"kind"] isEqualToString:@"messagePoll"]) {
-		resolved.pollQuestionText = m[@"pollQuestion"] ?: TGL(@"Watch.Message.Poll", @"Poll");
+		resolved.pollQuestionText = m[@"pollQuestion"] ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 
 	if ([m[@"kind"] isEqualToString:@"messageChecklist"])
 		resolved.checklistTitleText = m[@"checklistTitle"]
-			?: TGL(@"Attachment.Todo", @"Checklist");
+			?: TGStr_Attachment_Todo();
 
 	NSString *sendState = [self sendStateForMessage:m];
 	if ([sendState isEqualToString:@"pending"])
@@ -366,7 +367,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[self jumpToMessageId:replyTo.longLongValue inCurrentChatNotFound:^{
-		[weakSelf showAlertTitle:@"" message:TGL(@"Conversation.MessageDoesntExist", @"Message doesn't exist")];
+		[weakSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 	}];
 }
 
@@ -404,7 +405,7 @@
 
 - (NSString *)bubbleCell:(TGMessageRowCell *)__unused cell
 	 unreadBandTextAtRow:(NSInteger)__unused row {
-	return TGL(@"Conversation.UnreadMessages", @"Unread Messages");
+	return TGStr_Conversation_UnreadMessages();
 }
 
 - (void)bubbleCell:(TGMessageRowCell *)__unused cell

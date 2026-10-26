@@ -4,6 +4,7 @@
 #import "TGClient.h"
 #import "TGClient+Bots.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGFileDownloadService.h"
@@ -35,7 +36,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGL(@"PeerInfo.PaneRecommendedBots", @"Similar Bots");
+	self.title = TGStr_PeerInfo_PaneRecommendedBots();
 	self.tableView.rowHeight = kContactRowHeight;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
@@ -79,9 +80,8 @@
 		strongSelf->_total = total;
 		[strongSelf.tableView reloadData];
 		strongSelf->_statusLabel.text = bots
-			? TGL(@"Chat.NoSimilarBotsWereFound", @"No similar bots were found.")
-			: TGL(@"Chat.SimilarBotsLoadFailed",
-				  @"The list of similar bots could not be loaded.");
+			? TGStr_Chat_NoSimilarBotsWereFound()
+			: TGStr_Chat_SimilarBotsLoadFailed();
 		strongSelf->_statusLabel.hidden = strongSelf->_bots.count != 0;
 	}];
 }
@@ -145,7 +145,7 @@
 	if (!_bots.count)
 		return nil;
 	NSInteger count = _total > 0 ? _total : (NSInteger)_bots.count;
-	return TGLPlural(@"Chat.SimilarBotsCount", count, @"%ld similar bot", @"%ld similar bots");
+	return TGStr_Chat_SimilarBotsCount(count);
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
@@ -168,7 +168,7 @@
 	if (!name.length)
 		name = bot[@"username"];
 	if (!name.length)
-		name = TGL(@"Attachment.Bot", @"Bot");
+		name = TGStr_Attachment_Bot();
 	cell.textLabel.text = name;
 
 	NSString *username = bot[@"username"];

@@ -1,5 +1,6 @@
 #import "TGDirectMessagesSettingsDataSource.h"
 #import "TGAlertView.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Network.h"
 #import "TGDirectMessagesSettingsViewController.h"
@@ -37,7 +38,7 @@ static const NSInteger kTGDMDefaultCommissionPercent = 85;
 
 - (NSString *)screenTitle {
 	return self.controller.chatTitle.length ? self.controller.chatTitle
-										   : TGL(@"Chat.Monoforum.Subtitle", @"Direct Messages");
+										   : TGStr_Chat_Monoforum_Subtitle();
 }
 
 - (BOOL)isEnabled {
@@ -70,27 +71,24 @@ static const NSInteger kTGDMDefaultCommissionPercent = 85;
 }
 
 - (NSString *)priceFooterText {
-	return [NSString stringWithFormat:
-			TGL(@"ChannelMessages.PriceSectionFooterValue",
-				@"You will receive %1$@% of the selected fee for each incoming message."),
-			@(self.commissionPercent)];
+	return TGStr_ChannelMessages_PriceSectionFooterValue([@(self.commissionPercent) stringValue]);
 }
 
 - (NSString *)priceRowDetailText {
 	NSInteger starCount = self.controller.starCount;
 	return starCount > 0
-		? TGLPlural(@"Privacy.Messages.Stars", starCount, @"%@ Star", @"%@ Stars")
-		: TGL(@"Chat.PostSuggestion.PriceFree", @"Free");
+		? TGStr_Privacy_Messages_Stars(starCount)
+		: TGStr_Chat_PostSuggestion_PriceFree();
 }
 
 - (void)promptForPrice {
 	NSInteger starCount = self.controller.starCount;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"ChannelMessages.PriceSectionTitle", @"Direct Messages Price")
+			initWithTitle:TGStr_ChannelMessages_PriceSectionTitle()
 				  message:[self priceFooterText]
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kTGDMPricePromptTag;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;

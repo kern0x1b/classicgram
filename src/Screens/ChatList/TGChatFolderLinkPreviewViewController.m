@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGChatFolderLinkPreviewViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
@@ -25,10 +26,10 @@
 		NSDictionary *info = [reply isKindOfClass:NSDictionary.class] ? reply : nil;
 		if (!info) {
 			UIAlertView *bad = [UIAlertView alloc];
-			bad = [bad initWithTitle:TGL(@"ChatList.AddFolder", @"Add Folder")
-							 message:TGL(@"Chat.ErrorFolderLinkExpired", @"That link is not valid any more.")
+			bad = [bad initWithTitle:TGStr_ChatList_AddFolder()
+							 message:TGStr_Chat_ErrorFolderLinkExpired()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 			[bad show];
 			return;
@@ -117,8 +118,7 @@
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (!self.missingChatIds.count)
 		return nil;
-	return TGLPlural(@"FolderLinkPreview.ChatSectionJoinHeader", (NSInteger)self.missingChatIds.count,
-		@"%d CHAT IN THIS FOLDER TO JOIN", @"%d CHATS IN THIS FOLDER TO JOIN");
+	return TGStr_FolderLinkPreview_ChatSectionJoinHeader((NSInteger)self.missingChatIds.count);
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -150,7 +150,7 @@
 	NSString *title = self.titlesByChatId[chatId];
 	if (![title isKindOfClass:NSString.class] || !title.length)
 		title = [[TGClient shared] cachedTitleForChatId:chatId.longLongValue];
-	NSString *shownTitle = title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+	NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 
 	cell.textLabel.text = shownTitle;
 	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
@@ -192,7 +192,7 @@
 }
 
 - (NSString *)allAddedText {
-	return TGL(@"FolderLinkPreview.TextAllAdded", @"You have already added this\nfolder and its chats.");
+	return TGStr_FolderLinkPreview_TextAllAdded();
 }
 
 - (UIView *)joinFooterViewWithWidth:(CGFloat)width {
@@ -206,7 +206,7 @@
 	button.exclusiveTouch = YES;
 	button.backgroundColor = [[TGTheme shared] accentColour];
 	button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
-	[button setTitle:TGL(@"FolderLinkPreview.ButtonJoinChats", @"Join Chats") forState:UIControlStateNormal];
+	[button setTitle:TGStr_FolderLinkPreview_ButtonJoinChats() forState:UIControlStateNormal];
 	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[button addTarget:self action:@selector(joinTapped) forControlEvents:UIControlEventTouchUpInside];
 	[footer addSubview:button];
@@ -237,14 +237,13 @@
 			strongSelf.joining = NO;
 			strongSelf.joinButton.enabled = YES;
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+							   text:TGStr_Login_UnknownError()
 							seconds:3
 						   onCommit:nil];
 			return;
 		}
 		[nc popViewControllerAnimated:YES];
-		NSString *toast = [NSString stringWithFormat:
-			TGL(@"FolderLinkPreview.ToastFolderAddedTitle", @"Folder %@ Added"), name];
+		NSString *toast = TGStr_FolderLinkPreview_ToastFolderAddedTitle(name);
 		[TGSnackbar showInView:nc.view text:toast seconds:3 onCommit:nil];
 	}];
 }

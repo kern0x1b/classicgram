@@ -8,6 +8,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
@@ -46,8 +47,8 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = self.peerName.length ? self.peerName : TGL(@"SecretChat.Title", @"Secret Chat");
-	self.stateText = TGL(@"Channel.NotificationLoading", @"Loading…");
+	self.title = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
+	self.stateText = TGStr_Channel_NotificationLoading();
 	self.sendText = @"";
 	self.ladder = [TGClient autoDeleteLadder];
 	__weak typeof(self) weakSelf = self;
@@ -103,12 +104,12 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (NSString *)wordingForState:(NSString *)state {
 	if ([state isEqualToString:@"ready"])
-		return TGL(@"SecretChat.StateReady", @"Ready");
+		return TGStr_SecretChat_StateReady();
 	if ([state isEqualToString:@"pending"])
-		return TGL(@"SecretChat.StateWaiting", @"Waiting for the other side");
+		return TGStr_SecretChat_StateWaiting();
 	if ([state isEqualToString:@"closed"])
-		return TGL(@"SecretChat.StateCancelled", @"Cancelled");
-	return state.length ? state : TGL(@"SecretChat.StateUnknown", @"Unknown");
+		return TGStr_SecretChat_StateCancelled();
+	return state.length ? state : TGStr_SecretChat_StateUnknown();
 }
 
 - (void)reloadState {
@@ -118,7 +119,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		if (!strongSelf)
 			return;
 		if (![info isKindOfClass:NSDictionary.class]) {
-			strongSelf.stateText = TGL(@"SecretChat.Unavailable", @"Unavailable");
+			strongSelf.stateText = TGStr_SecretChat_Unavailable();
 			[strongSelf.tableView reloadData];
 			return;
 		}
@@ -143,7 +144,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 									TGSecretChatViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
-									strongSelf.sendText = canSend ? @"" : TGL(@"SecretChat.CannotSendYet", @"You cannot send messages yet");
+									strongSelf.sendText = canSend ? @"" : TGStr_SecretChat_CannotSendYet();
 									[strongSelf.tableView reloadData];
 								}];
 }
@@ -204,10 +205,8 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	caption.textAlignment = NSTextAlignmentCenter;
 	caption.font = [UIFont systemFontOfSize:13];
 	caption.textColor = [UIColor colorWithWhite:0.0f alpha:0.55f];
-	NSString *peerName = self.peerName.length ? self.peerName : TGL(@"SecretChat.Title", @"Secret Chat");
-	caption.text = [NSString stringWithFormat:
-			TGL(@"EncryptionKey.Description", @"This image and text were derived from the encryption key for this secret chat with %1$@.\n\n If they look the same on %2$@'s device, end-to-end encryption is guaranteed.\n\nLearn more at telegram.org"),
-		peerName, peerName];
+	NSString *peerName = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
+	caption.text = TGStr_EncryptionKey_Description(peerName, peerName);
 	[footer addSubview:caption];
 
 	UILabel *hashLabel = [[UILabel alloc] initWithFrame:CGRectMake(20, 152, width - 40, 46)];
@@ -233,9 +232,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"SecretChat.Title", @"Secret Chat");
+		return TGStr_SecretChat_Title();
 	if (section == 1)
-		return TGL(@"GlobalAutodeleteSettings.SetConfirmTitle", @"Self-Destruct Timer");
+		return TGStr_GlobalAutodeleteSettings_SetConfirmTitle();
 	return nil;
 }
 
@@ -253,7 +252,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (section == 0 && self.sendText.length)
 		return self.sendText;
 	if (section == 1)
-		return TGL(@"AutoremoveSetup.TimerInfoChat", @"Messages sent to this chat are removed for both sides after the timer runs out.");
+		return TGStr_AutoremoveSetup_TimerInfoChat();
 	return nil;
 }
 
@@ -279,23 +278,23 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 	if (indexPath.section == 0) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"SecretChat.Status", @"Status");
+			cell.textLabel.text = TGStr_SecretChat_Status();
 			cell.detailTextLabel.text = self.stateText;
 			cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		} else {
-			cell.textLabel.text = TGL(@"SavedMessages.OpenChat", @"Open Chat");
+			cell.textLabel.text = TGStr_SavedMessages_OpenChat();
 			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		}
 		return cell;
 	}
 	if (indexPath.section == 1) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"AutoremoveSetup.Title", @"Timer");
+			cell.textLabel.text = TGStr_AutoremoveSetup_Title();
 			cell.detailTextLabel.text = self.ttlKnown
 				? [TGClient autoDeleteTitleForSeconds:self.ttl]
 				: @"…";
 		} else {
-			cell.textLabel.text = TGL(@"SecretChat.DefaultForNewChats", @"Default for New Chats");
+			cell.textLabel.text = TGStr_SecretChat_DefaultForNewChats();
 			cell.detailTextLabel.text = TGSettingValueText(self.defaultTtlKnown,
 					self.defaultTtlFailed, [TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
 		}
@@ -303,7 +302,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return cell;
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"SecretChat.Terminate", @"Terminate Secret Chat")
+						  title:TGStr_SecretChat_Terminate()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmTerminate:)];
@@ -312,15 +311,12 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (void)confirmTerminate:(UIButton *)sender {
 	UIActionSheet *sheet = [[UIActionSheet alloc]
-				 initWithTitle:[NSString stringWithFormat:
-								 TGL(@"ChatList.DeleteSecretChatConfirmation",
-										 @"Are you sure you want to delete secret chat\nwith %@?"),
-								 self.peerName.length ? self.peerName : TGL(@"SecretChat.Title", @"Secret Chat")]
+				 initWithTitle:TGStr_ChatList_DeleteSecretChatConfirmation(self.peerName.length ? self.peerName : TGStr_SecretChat_Title())
 					  delegate:self
 			 cancelButtonTitle:nil
-		destructiveButtonTitle:TGL(@"AuthSessions.Terminate", @"Terminate")
-			 otherButtonTitles:TGL(@"SecretChat.TerminateAndDeleteHistory", @"Terminate and Delete History"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		destructiveButtonTitle:TGStr_AuthSessions_Terminate()
+			 otherButtonTitles:TGStr_SecretChat_TerminateAndDeleteHistory(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = 3;
 	UIView *anchor = sender.superview ?: self.view;
 	[sheet tg_showFromRect:sender.frame inView:anchor];
@@ -338,7 +334,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		if ([entryTitle isKindOfClass:NSString.class])
 			[sheet addButtonWithTitle:entryTitle];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = tag;
 	UIView *view = self.navigationController.view;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
@@ -348,15 +344,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (self.chatId != 0) {
 		TGChatViewController *vc = [[TGChatViewController alloc] init];
 		vc.chatId = self.chatId;
-		vc.chatTitle = self.peerName.length ? self.peerName : TGL(@"SecretChat.Title", @"Secret Chat");
+		vc.chatTitle = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
 		[self.navigationController pushViewController:vc animated:YES];
 		return;
 	}
 	if (self.secretChatId == 0) {
 		[[[UIAlertView alloc] initWithTitle:nil
-									message:TGL(@"Contacts.ThisSecretChatIsNotAvailable", @"This secret chat is not available.")
+									message:TGStr_Contacts_ThisSecretChatIsNotAvailable()
 								   delegate:nil
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  cancelButtonTitle:TGStr_Common_OK()
 						  otherButtonTitles:nil] show];
 		return;
 	}
@@ -367,9 +363,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			return;
 		if (chatId == 0) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"Contacts.CouldNotOpenThisSecretChat", @"Could not open this secret chat.")
+										message:TGStr_Contacts_CouldNotOpenThisSecretChat()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -394,15 +390,15 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		if (indexPath.row == 0) {
 			if (![self.rawState isEqualToString:@"ready"]) {
 				[[[UIAlertView alloc] initWithTitle:nil
-											message:TGL(@"SecretChat.CannotChangeTimerNow", @"You can't change the self-destruct timer for this chat right now.")
+											message:TGStr_SecretChat_CannotChangeTimerNow()
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil] show];
 				return;
 			}
-			[self showLadderWithTag:1 title:TGL(@"GlobalAutodeleteSettings.SetConfirmTitle", @"Self-Destruct Timer")];
+			[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()];
 		} else {
-			[self showLadderWithTag:2 title:TGL(@"SecretChat.DefaultForNewChats", @"Default for New Chats")];
+			[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats()];
 		}
 		return;
 	}
@@ -422,7 +418,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 				return;
 			if (!ok) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGL(@"Toast.CouldNotTerminateSecretChat", @"Could not terminate this secret chat")
+								   text:TGStr_Toast_CouldNotTerminateSecretChat()
 								seconds:2
 							   onCommit:nil];
 				return;
@@ -456,9 +452,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 				strongSelf.ttl = previous;
 				[strongSelf.tableView reloadData];
 				[[[UIAlertView alloc] initWithTitle:nil
-											message:TGL(@"SecretChat.TimerCouldNotBeChanged", @"That setting could not be changed.")
+											message:TGStr_SecretChat_TimerCouldNotBeChanged()
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil] show];
 				return;
 			}
@@ -482,9 +478,9 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			strongSelf.defaultTtl = previousDefault;
 			[strongSelf.tableView reloadData];
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"SecretChat.TimerCouldNotBeChanged", @"That setting could not be changed.")
+										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}

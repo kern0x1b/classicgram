@@ -8,6 +8,7 @@
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGBubbleCellBase.h"
@@ -28,7 +29,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	CGRect b = self.view.bounds;
 	self.chatSearchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, b.size.width, 44)];
 	self.chatSearchBar.delegate = self;
-	self.chatSearchBar.placeholder = TGL(@"Conversation.SearchPlaceholder", @"Search in chat");
+	self.chatSearchBar.placeholder = TGStr_Conversation_SearchPlaceholder();
 	self.chatSearchBar.showsCancelButton = YES;
 	self.chatSearchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[self.view addSubview:self.chatSearchBar];
@@ -331,7 +332,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 	NSInteger index = self.chatSearchCurrentIndex;
 
 	if (!self.chatSearchBar.text.length || (loaded == 0 && self.chatSearchExhausted)) {
-		self.chatSearchCountLabel.text = TGL(@"Conversation.SearchNoResults", @"No results");
+		self.chatSearchCountLabel.text = TGStr_Conversation_SearchNoResults();
 		self.chatSearchOlderButton.enabled = NO;
 		self.chatSearchNewerButton.enabled = NO;
 		return;

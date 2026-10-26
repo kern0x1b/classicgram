@@ -1,5 +1,6 @@
 #import "TGMusicPlayerViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMusicPlayer.h"
 #import "TGTheme.h"
 #import "TGAudioMetadata.h"
@@ -252,7 +253,7 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 - (instancetype)init {
 	if (!(self = [super initWithNibName:nil bundle:nil]))
 		return nil;
-	self.title = TGL(@"MusicPlayer.NowPlaying", @"Now Playing");
+	self.title = TGStr_MusicPlayer_NowPlaying();
 	self.wantsFullScreenLayout = NO;
 	return self;
 }
@@ -363,9 +364,9 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	_remaining.textAlignment = NSTextAlignmentRight;
 	[_scrubArea addSubview:_remaining];
 
-	_repeat = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Repeat", @"Repeat")
+	_repeat = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Repeat()
 										 action:@selector(repeatTapped) inView:_scrubArea];
-	_shuffle = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Shuffle", @"Shuffle")
+	_shuffle = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Shuffle()
 										  action:@selector(shuffleTapped) inView:_scrubArea];
 
 	UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc]
@@ -385,15 +386,15 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	_transportEdge = [[UIView alloc] initWithFrame:CGRectZero];
 	[_transport addSubview:_transportEdge];
 
-	_previous = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Previous", @"Previous")
+	_previous = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Previous()
 										   action:@selector(previousTapped) inView:_transport];
-	_toggle = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.Media.PlaybackPlay", @"Play")
+	_toggle = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_Media_PlaybackPlay()
 										 action:@selector(toggleTapped) inView:_transport];
-	_next = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Next", @"Next")
+	_next = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Next()
 									   action:@selector(nextTapped) inView:_transport];
 
 	self.navigationItem.leftBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(doneTapped)];
 
@@ -403,7 +404,7 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	_flipButton.adjustsImageWhenHighlighted = NO;
 	_flipButton.frame = CGRectMake(0, 0, 38, 30);
 	[TGIcons styleHeaderButton:_flipButton];
-	_flipButton.accessibilityLabel = TGL(@"VoiceOver.MusicPlayer.Playlist", @"Playlist");
+	_flipButton.accessibilityLabel = TGStr_VoiceOver_MusicPlayer_Playlist();
 	[_flipButton addTarget:self action:@selector(flipTapped)
 		  forControlEvents:UIControlEventTouchUpInside];
 	_flipItem = [[UIBarButtonItem alloc] initWithCustomView:_flipButton];
@@ -527,8 +528,8 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 						  ink, kPlayGlyph * scale)
 			 forState:UIControlStateNormal];
 	_toggle.accessibilityLabel = player.playing
-		? TGL(@"Conversation.StopVoiceMessagePauseAction", @"Pause")
-		: TGL(@"VoiceOver.Media.PlaybackPlay", @"Play");
+		? TGStr_Conversation_StopVoiceMessagePauseAction()
+		: TGStr_VoiceOver_Media_PlaybackPlay();
 	[_shuffle setImage:TGPlayerGlyph(@"shuffle",
 						   player.shuffleEnabled ? ink : idle, kModeGlyph)
 			  forState:UIControlStateNormal];
@@ -692,7 +693,7 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 		return;
 	}
 
-	self.title = player.chatTitle.length ? player.chatTitle : TGL(@"MusicPlayer.NowPlaying", @"Now Playing");
+	self.title = player.chatTitle.length ? player.chatTitle : TGStr_MusicPlayer_NowPlaying();
 
 	TGAudioMetadata *tags = [self currentTags];
 
@@ -702,17 +703,17 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	if (!title.length && [track[TGMusicTrackFileName] length])
 		title = [[track[TGMusicTrackFileName] lastPathComponent]
 			stringByDeletingPathExtension];
-	_title.text = title.length ? title : TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track");
+	_title.text = title.length ? title : TGStr_MediaPlayer_UnknownTrack();
 
 	NSString *performer = track[TGMusicTrackPerformer];
 	if (!performer.length)
 		performer = tags.performer;
 	if (player.loading)
-		_performer.text = TGL(@"MediaPlayer.Loading", @"Loading…");
+		_performer.text = TGStr_MediaPlayer_Loading();
 	else if (performer.length)
 		_performer.text = performer;
 	else
-		_performer.text = TGL(@"MediaPlayer.UnknownArtist", @"Unknown Artist");
+		_performer.text = TGStr_MediaPlayer_UnknownArtist();
 
 	UIImage *artwork = tags.artwork;
 	if (!artwork)
@@ -790,12 +791,12 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 	if (!title.length && [track[TGMusicTrackFileName] length])
 		title = [[track[TGMusicTrackFileName] lastPathComponent]
 			stringByDeletingPathExtension];
-	cell.textLabel.text = title.length ? title : TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track");
+	cell.textLabel.text = title.length ? title : TGStr_MediaPlayer_UnknownTrack();
 
 	NSString *performer = track[TGMusicTrackPerformer];
 	if (!performer.length)
 		performer = tags.performer;
-	cell.detailTextLabel.text = performer.length ? performer : TGL(@"MediaPlayer.UnknownArtist", @"Unknown Artist");
+	cell.detailTextLabel.text = performer.length ? performer : TGStr_MediaPlayer_UnknownArtist();
 
 	NSInteger seconds = [track[TGMusicTrackDuration] integerValue];
 	UILabel *clock = (UILabel *)[cell.accessoryView viewWithTag:0x7C10];

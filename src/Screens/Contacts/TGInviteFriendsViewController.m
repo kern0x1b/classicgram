@@ -4,6 +4,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <dlfcn.h>
 
 @interface TGMessageComposerShim : UIViewController
@@ -43,7 +44,7 @@ static BOOL TGCanSendSMS(void) {
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGL(@"Contacts.InviteFriends", @"Invite Friends");
+	self.title = TGStr_Contacts_InviteFriends();
 	self.selected = [NSMutableSet set];
 	self.tableView.rowHeight = kContactRowHeight;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -68,8 +69,8 @@ static BOOL TGCanSendSMS(void) {
 	if (!self.inviteButton)
 		return;
 	NSString *title = self.selected.count
-		? [NSString stringWithFormat:TGL(@"Contacts.InviteFriendsButtonWithCount", @"Invite (%d)"), (int)self.selected.count]
-		: TGL(@"Contacts.InviteFriendsButton", @"Invite");
+		? TGStr_Contacts_InviteFriendsButtonWithCount((int)self.selected.count)
+		: TGStr_Contacts_InviteFriendsButton();
 	self.inviteLabel.text = title;
 	CGSize size = [title sizeWithFont:self.inviteLabel.font];
 	self.inviteButton.frame = CGRectMake(0, 0, size.width + 16, 30);

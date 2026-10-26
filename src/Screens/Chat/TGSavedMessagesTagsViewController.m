@@ -1,6 +1,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Premium.h"
@@ -147,7 +148,7 @@ static UIImage *TGTagsBadgeImage(void) {
 	self.tableView.delegate = self;
 	[self.view addSubview:self.tableView];
 
-	self.title = self.tagTitle.length ? self.tagTitle : TGL(@"VoiceOver.MessageSelectionButtonTag", @"Tag");
+	self.title = self.tagTitle.length ? self.tagTitle : TGStr_VoiceOver_MessageSelectionButtonTag();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -212,7 +213,7 @@ static UIImage *TGTagsBadgeImage(void) {
 
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
-	chat.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	chat.chatTitle = TGStr_Settings_SavedMessages();
 	chat.focusMessageId = messageId;
 	if (self.topicId != 0) {
 		chat.savedTopicId = self.topicId;
@@ -434,11 +435,11 @@ static UIImage *TGTagsBadgeImage(void) {
 	self.spinner.hidesWhenStopped = YES;
 	[self.view addSubview:self.spinner];
 
-	self.title = self.topicTitle.length ? self.topicTitle : TGL(@"SavedMessagesTags.Tags", @"Tags");
+	self.title = self.topicTitle.length ? self.topicTitle : TGStr_SavedMessagesTags_Tags();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	NSString *reloadTitle = TGL(@"WebBrowser.Reload", @"Reload");
+	NSString *reloadTitle = TGStr_WebBrowser_Reload();
 	UIButton *reloadButton = [TGIcons headerButtonWithTitle:reloadTitle bold:NO target:self action:@selector(reloadPressed)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:reloadButton];
@@ -593,8 +594,8 @@ static UIImage *TGTagsBadgeImage(void) {
 
 	self.tableView.hidden = YES;
 	self.messageView.hidden = NO;
-	self.messageView.titleLabel.text = TGL(@"SavedMessagesTags.NoTags", @"No tags");
-	self.messageView.bodyLabel.text = TGL(@"SavedMessagesTags.TagASavedMessageWithA", @"Tag a saved message with a reaction and the tag shows up here, with the number of messages that carry it.");
+	self.messageView.titleLabel.text = TGStr_SavedMessagesTags_NoTags();
+	self.messageView.bodyLabel.text = TGStr_SavedMessagesTags_TagASavedMessageWithA();
 	[self layoutOverlays];
 }
 
@@ -611,7 +612,7 @@ static UIImage *TGTagsBadgeImage(void) {
 	if ([label isKindOfClass:[NSString class]] && label.length)
 		return label;
 	if (self.customEmojiIds[key])
-		return TGL(@"VoiceOver.MessageSelectionButtonTag", @"Tag");
+		return TGStr_VoiceOver_MessageSelectionButtonTag();
 	return key;
 }
 
@@ -646,7 +647,7 @@ static UIImage *TGTagsBadgeImage(void) {
 	}
 	cell.titleLabel.text = [self titleForTagKey:key];
 	cell.titleLabel.textColor = [[TGTheme shared] primaryTextColour];
-	cell.subtitleLabel.text = TGLPlural(@"ChatList.Search.Messages", count, @"%@ message", @"%@ messages");
+	cell.subtitleLabel.text = TGStr_ChatList_Search_Messages(count);
 	cell.badgeLabel.text = TGTagsCountString(count);
 	[cell setNeedsLayout];
 	return cell;
@@ -664,9 +665,9 @@ static UIImage *TGTagsBadgeImage(void) {
 		return;
 
 	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"Chat.ReactionContextMenu.FilterByTag", @"Show Messages") action:@"show"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Chat.EditTagTitle.TitleEdit", @"Rename Tag") action:@"rename"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_ReactionContextMenu_FilterByTag() action:@"show"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_EditTagTitle_TitleEdit() action:@"rename"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel],
 		nil];
 
@@ -711,9 +712,9 @@ static UIImage *TGTagsBadgeImage(void) {
 	if (![[TGClient shared] isPremiumAccount]) {
 		UIAlertView *premiumAlert = [TGAlertView alloc];
 		premiumAlert = [premiumAlert initWithTitle:nil
-											message:TGL(@"Chat.RenameTagRequiresPremium", @"Subscribe to Telegram Premium to rename message tags.")
+											message:TGStr_Chat_RenameTagRequiresPremium()
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil];
 		[premiumAlert show];
 		return;
@@ -723,10 +724,10 @@ static UIImage *TGTagsBadgeImage(void) {
 
 	UIAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
-						 message:TGL(@"Chat.EditTagTitle.Text", @"Name for this tag")
+						 message:TGStr_Chat_EditTagTitle_Text()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Done(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		UITextField *field = [alert textFieldAtIndex:0];
@@ -779,7 +780,7 @@ static UIImage *TGTagsBadgeImage(void) {
 		if (!ok) {
 			UIView *host = strongSelf.navigationController.view ? strongSelf.navigationController.view : strongSelf.view;
 			[TGSnackbar showInView:host
-							  text:TGL(@"Chat.CouldNotRenameTag", @"Could not rename the tag.")
+							  text:TGStr_Chat_CouldNotRenameTag()
 						   seconds:2
 						  onCommit:nil];
 			return;

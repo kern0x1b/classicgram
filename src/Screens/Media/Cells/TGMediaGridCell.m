@@ -2,6 +2,7 @@
 #import "TGMediaTileView.h"
 #import "TGViewRecycler.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGMediaGridCell
 
@@ -104,10 +105,10 @@
 			NSString *duration = TGMediaFormatDuration([item[@"duration"] integerValue]);
 			[tile showVideoBadge:duration];
 			tile.accessibilityLabel = [NSString stringWithFormat:@"%@, %@",
-				TGL(@"Message.Video", @"Video"), duration];
+				TGStr_Message_Video(), duration];
 		} else {
 			[tile hideVideoBadge];
-			tile.accessibilityLabel = TGL(@"Message.Photo", @"Photo");
+			tile.accessibilityLabel = TGStr_Message_Photo();
 		}
 		tile.isAccessibilityElement = YES;
 	}

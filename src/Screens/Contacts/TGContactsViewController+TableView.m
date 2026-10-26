@@ -11,6 +11,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -259,16 +260,16 @@
 	cell.accessoryType = UITableViewCellAccessoryNone;
 	cell.disclosureIndicator.hidden = NO;
 	if ([action isEqualToString:TGContactActionInvite]) {
-		cell.titleLabel.text = TGL(@"Contacts.InviteFriends", @"Invite Friends");
+		cell.titleLabel.text = TGStr_Contacts_InviteFriends();
 		[cell setIconNamed:@"ListIconInvite" at:CGPointMake(13, 12)];
 	} else if ([action isEqualToString:TGContactActionNewGroup]) {
-		cell.titleLabel.text = TGL(@"Compose.NewGroup", @"New Group");
+		cell.titleLabel.text = TGStr_Compose_NewGroup();
 		[cell setIconNamed:@"ListIconFriends" at:CGPointMake(10, 12)];
 	} else if ([action isEqualToString:TGContactActionNewChannel]) {
-		cell.titleLabel.text = TGL(@"Compose.NewChannel", @"New Channel");
+		cell.titleLabel.text = TGStr_Compose_NewChannel();
 		[cell setIconNamed:@"ListIconFriends" at:CGPointMake(10, 12)];
 	} else {
-		cell.titleLabel.text = TGL(@"Contacts.QrCode.MyCode", @"My QR Code");
+		cell.titleLabel.text = TGStr_Contacts_QrCode_MyCode();
 		[cell setIconNamed:@"ListIconInvite" at:CGPointMake(13, 12)];
 	}
 	[cell setNeedsLayout];
@@ -340,8 +341,8 @@
 	if (flagged && !self.pickerMode) {
 		cell.subtitleLabel.textColor = TGColourFromHex(0xcc1e2c);
 		NSString *mark = [badges[@"isScam"] boolValue]
-			? TGL(@"Message.ScamAccount", @"Scam").uppercaseString
-			: TGL(@"Message.FakeAccount", @"Fake").uppercaseString;
+			? TGStr_Message_ScamAccount().uppercaseString
+			: TGStr_Message_FakeAccount().uppercaseString;
 		cell.subtitleLabel.text = cell.subtitleLabel.text.length
 			? [NSString stringWithFormat:@"%@ · %@", mark, cell.subtitleLabel.text]
 			: mark;
@@ -459,7 +460,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView

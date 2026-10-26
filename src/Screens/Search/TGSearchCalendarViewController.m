@@ -1,6 +1,7 @@
 #import "TGSearchCalendarViewController.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGClient+Search.h"
@@ -15,7 +16,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Chat.JumpToDate", @"Jump to Date");
+	self.title = TGStr_Chat_JumpToDate();
 	_days = @[];
 	_positions = [NSMutableDictionary dictionary];
 	self.tableView.rowHeight = 44;
@@ -29,7 +30,7 @@
 	_status.textAlignment = NSTextAlignmentCenter;
 	_status.font = [UIFont systemFontOfSize:15];
 	_status.textColor = [[TGTheme shared] secondaryTextColour];
-	_status.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+	_status.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_status];
 
 	__weak typeof(self) weakSelf = self;
@@ -92,15 +93,13 @@
 
 - (void)refresh {
 	if (_calendarLoaded && !_days.count) {
-		_status.text = TGL(@"Conversation.EmptyPlaceholder", @"No messages here yet");
+		_status.text = TGStr_Conversation_EmptyPlaceholder();
 		_status.hidden = NO;
 	} else {
 		_status.hidden = _days.count != 0;
 	}
 	self.navigationItem.prompt = _sparseTotal > 0
-		? [NSString stringWithFormat:TGL(@"Chat.JumpToDate.MessagesInChatFormat", @"%@ in %@"),
-			  TGLPlural(@"ChatList.Search.Messages", _sparseTotal, @"%@ message", @"%@ messages"),
-			  (_chatTitle.length ? _chatTitle : TGL(@"HashtagSearch.ThisChat", @"this chat"))]
+		? TGStr_Chat_JumpToDate_MessagesInChatFormat(TGStr_ChatList_Search_Messages(_sparseTotal), (_chatTitle.length ? _chatTitle : TGStr_HashtagSearch_ThisChat()))
 		: nil;
 	[self.tableView reloadData];
 }

@@ -6,6 +6,7 @@
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGChatListViewController (MultiSelect)
 
@@ -18,7 +19,7 @@
 		self.rightItemBeforeMultiSelect = self.navigationItem.rightBarButtonItem;
 		self.leftItemBeforeMultiSelect = self.navigationItem.leftBarButtonItem;
 		self.navigationItem.rightBarButtonItem = nil;
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(endMultiSelect)];
 		[self buildBatchPanel];
@@ -77,8 +78,7 @@
 }
 
 - (void)updateMultiSelectChrome {
-	self.navigationItem.title = TGLPlural(@"ChatList.SelectedChats", self.selectedChatIds.count,
-		@"%@ Chat Selected", @"%@ Chats Selected");
+	self.navigationItem.title = TGStr_ChatList_SelectedChats(self.selectedChatIds.count);
 }
 
 - (void)buildBatchPanel {
@@ -98,11 +98,11 @@
 	}
 
 	NSArray *titles = @[
-		(self.showsArchive ? TGL(@"ChatList.Context.Unarchive", @"Unarchive")
-						   : TGL(@"ChatList.Context.Archive", @"Archive")),
-		TGL(@"ChatList.Context.Mute", @"Mute"),
-		TGL(@"ChatList.Read", @"Read"),
-		TGL(@"Common.Delete", @"Delete"),
+		(self.showsArchive ? TGStr_ChatList_Context_Unarchive()
+						   : TGStr_ChatList_Context_Archive()),
+		TGStr_ChatList_Context_Mute(),
+		TGStr_ChatList_Read(),
+		TGStr_Common_Delete(),
 	];
 	CGFloat slice = b.size.width / titles.count;
 	for (NSInteger i = 0; i < titles.count; i++) {
@@ -112,7 +112,7 @@
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
-		BOOL destructive = [titles[i] isEqualToString:TGL(@"Common.Delete", @"Delete")];
+		BOOL destructive = [titles[i] isEqualToString:TGStr_Common_Delete()];
 		UIColor *ink = destructive
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
 			: [[TGTheme shared] accentColour];
@@ -180,11 +180,11 @@
 
 - (void)showBatchMuteDurations {
 	NSArray *items = @[
-		@{@"title" : TGL(@"Notification.Mute1h", @"Mute for 1 hour"), @"icon" : @"mute"},
-		@{@"title" : TGLPlural(@"MuteFor.Hours", 8, @"Mute for %@ hour", @"Mute for %@ hours"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"MuteFor.Days_2", @"Mute for 2 days"), @"icon" : @"mute"},
-		@{@"title" : TGLPlural(@"MuteFor.Days", 7, @"Mute for %@ day", @"Mute for %@ days"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"MuteFor.Forever", @"Mute forever"), @"icon" : @"mute"},
+		@{@"title" : TGStr_Notification_Mute1h(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Hours(8), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Days_2(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Days(7), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Forever(), @"icon" : @"mute"},
 	];
 	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(7 * 24 * 3600),
 		@(kNotificationMuteForever) ];
@@ -217,7 +217,7 @@
 							  [innerSelf reload];
 							  if (anyFailed) {
 								  [TGSnackbar showInView:innerSelf.navigationController.view
-													 text:TGL(@"Toast.CouldNotMuteAllChats", @"Could not mute all of these chats")
+													 text:TGStr_Toast_CouldNotMuteAllChats()
 												  seconds:2
 												 onCommit:nil];
 							  }
@@ -227,8 +227,7 @@
 }
 
 - (void)confirmDeleteSelectedChats:(NSArray *)ids {
-	NSString *text = TGLPlural(@"ChatList.DeletedChats", ids.count,
-		@"Deleted %@ chat", @"Deleted %@ chats");
+	NSString *text = TGStr_ChatList_DeletedChats(ids.count);
 	[self endMultiSelect];
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view text:text seconds:5 kind:TGSnackbarKindDestructiveUndo onCommit:^{
@@ -245,7 +244,7 @@
 				[strongSelf reload];
 				if (anyFailed) {
 					[TGSnackbar showInView:strongSelf.navigationController.view
-									   text:TGL(@"Toast.CouldNotLeaveChats", @"Could not leave all of these chats")
+									   text:TGStr_Toast_CouldNotLeaveChats()
 									seconds:2
 								   onCommit:nil];
 				}

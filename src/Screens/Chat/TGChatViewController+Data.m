@@ -9,6 +9,7 @@
 #import "TGClient+ChatList.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPreferenceFlags.h"
 #import "TGLinkPreviewView.h"
 #import "TGReactionPickerView.h"
@@ -1072,7 +1073,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		@"url" : [NSString stringWithFormat:@"tg-rich-message:%lld", messageId],
 		@"siteName" : m[@"richKicker"] ?: @"",
 		@"title" : [m[@"richTitle"] length] ? m[@"richTitle"]
-											: TGL(@"Attachment.Article", @"Article"),
+											: TGStr_Attachment_Article(),
 		@"description" : subtitle.length
 			? [NSString stringWithFormat:@"%@\n%@", subtitle, snippet]
 			: snippet,
@@ -1300,8 +1301,8 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	}
 
 	self.emptyLabel.text = self.chatSearchBar
-		? TGL(@"Conversation.SearchNoResults", @"No results")
-		: TGL(@"Conversation.EmptyPlaceholder", @"No messages here yet");
+		? TGStr_Conversation_SearchNoResults()
+		: TGStr_Conversation_EmptyPlaceholder();
 	CGSize fits = [self.emptyLabel sizeThatFits:CGSizeMake(110, 1000)];
 	self.emptyLabel.frame = CGRectMake(floor((kEmptyPlateWidth - fits.width) / 2),
 		kEmptyPlateHeight - fits.height - 8,

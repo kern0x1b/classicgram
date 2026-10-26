@@ -1,22 +1,23 @@
 #import "TGProfileAutoDeleteSubtitle.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGProfileAutoDeleteSubtitleForSeconds(NSInteger seconds) {
 	if (seconds <= 0)
-		return TGL(@"PrivacySettings.PasscodeOff", @"Off");
+		return TGStr_PrivacySettings_PasscodeOff();
 	if (seconds == 86400)
-		return TGL(@"Notification.MessageLifetime1d", @"1 day");
+		return TGStr_Notification_MessageLifetime1d();
 	if (seconds == 604800)
-		return TGL(@"Notification.MessageLifetime1w", @"1 week");
+		return TGStr_Notification_MessageLifetime1w();
 	if (seconds == 2592000)
-		return TGLPlural(@"MessageTimer.Months", 1, @"%ld month", @"%ld months");
+		return TGStr_MessageTimer_Months(1);
 	if (seconds < 60)
-		return TGLPlural(@"MessageTimer.Seconds", seconds, @"%ld second", @"%ld seconds");
+		return TGStr_MessageTimer_Seconds(seconds);
 	if (seconds < 3600)
-		return TGLPlural(@"MessageTimer.Minutes", seconds / 60, @"%ld minute", @"%ld minutes");
+		return TGStr_MessageTimer_Minutes(seconds / 60);
 	if (seconds < 86400)
-		return TGLPlural(@"MessageTimer.Hours", seconds / 3600, @"%ld hour", @"%ld hours");
+		return TGStr_MessageTimer_Hours(seconds / 3600);
 	if (seconds < 604800)
-		return TGLPlural(@"MessageTimer.Days", seconds / 86400, @"%ld day", @"%ld days");
-	return TGLPlural(@"MessageTimer.Weeks", seconds / 604800, @"%ld week", @"%ld weeks");
+		return TGStr_MessageTimer_Days(seconds / 86400);
+	return TGStr_MessageTimer_Weeks(seconds / 604800);
 }

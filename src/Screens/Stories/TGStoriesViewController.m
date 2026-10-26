@@ -1,5 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
@@ -67,7 +68,7 @@
 	TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
 	list.mode = TGStoryListMenu;
 	list.chatId = TGStoryChatId(me, @"id");
-	list.title = TGL(@"Settings.MyStories", @"My Stories");
+	list.title = TGStr_Settings_MyStories();
 	return list;
 }
 
@@ -76,7 +77,7 @@
 					 from:(UIViewController *)controller {
 	[TGStoryListViewController pushMode:TGStoryListProfile
 								 chatId:chatId
-								  title:name.length ? name : TGL(@"PeerInfo.PaneStories", @"Stories")
+								  title:name.length ? name : TGStr_PeerInfo_PaneStories()
 								   from:controller];
 }
 
@@ -90,8 +91,8 @@
 		NSArray *stories = [active objectForKey:@"stories"];
 		if (![stories isKindOfClass:[NSArray class]] || stories.count == 0) {
 			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGL(@"Stories.StatusEmpty", @"No stories")
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										message:TGStr_Stories_StatusEmpty()
+							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
 								completionBlock:nil] show];
 			return;
@@ -127,7 +128,7 @@
 		if (TGStoryChatId(chat, @"id") == _chatId)
 			return TGStoryString(chat, @"title");
 	}
-	return TGL(@"Message.Story", @"Story");
+	return TGStr_Message_Story();
 }
 
 - (BOOL)isOwnStory {

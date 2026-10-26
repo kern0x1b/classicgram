@@ -1,6 +1,7 @@
 #import "TGNewContactViewController.h"
 #import "TGNewContactViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -48,7 +49,7 @@
 
 	CGFloat retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
 	UILabel *addLabel = [[UILabel alloc] init];
-	addLabel.text = TGL(@"NewContact.PhotoAdd", @"add");
+	addLabel.text = TGStr_NewContact_PhotoAdd();
 	addLabel.font = [UIFont boldSystemFontOfSize:14 + retinaPixel];
 	addLabel.backgroundColor = [UIColor clearColor];
 	addLabel.textColor = [UIColor whiteColor];
@@ -61,7 +62,7 @@
 	[self.addPhotoButton addSubview:addLabel];
 
 	UILabel *photoLabel = [[UILabel alloc] init];
-	photoLabel.text = TGL(@"NewContact.PhotoPhoto", @"photo");
+	photoLabel.text = TGStr_NewContact_PhotoPhoto();
 	photoLabel.font = [UIFont boldSystemFontOfSize:14 + retinaPixel];
 	photoLabel.backgroundColor = [UIColor clearColor];
 	photoLabel.textColor = [UIColor whiteColor];
