@@ -214,24 +214,6 @@ static NSDictionary *TGChDict(id value) {
 	}];
 }
 
-- (void)setAllHistoryAvailable:(BOOL)available
-					   forChat:(int64_t)chatId
-					completion:(void (^)(BOOL ok))completion {
-	[self tgch_supergroupIdForChat:chatId completion:^(NSNumber *supergroupId, BOOL isChannel) {
-		if (!supergroupId) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		[self tgch_send:@{
-			@"@type" : @"toggleSupergroupIsAllHistoryAvailable",
-			@"supergroup_id" : supergroupId,
-			@"is_all_history_available" : @(available),
-		}
-			 completion:completion];
-	}];
-}
-
 #pragma mark - Statistics
 
 - (void)canGetStatisticsForChat:(int64_t)chatId
@@ -455,66 +437,6 @@ static NSDictionary *TGChDict(id value) {
 		}];
 }
 
-- (void)publicForwardsOfMessage:(int64_t)messageId
-						 inChat:(int64_t)chatId
-						 offset:(NSString *)offset
-						  limit:(NSInteger)limit
-					 completion:(void (^)(NSArray *forwards, NSString *nextOffset, NSInteger totalCount))completion {
-	NSString *from = [offset isKindOfClass:NSString.class] ? offset : @"";
-	[self request:@{@"@type" : @"getMessagePublicForwards",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"offset" : from,
-		@"limit" : @(limit > 0 ? limit : 50)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, @"", 0);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id raw in TGChArray(result[@"forwards"]) ?: @[]) {
-				NSDictionary *forward = TGChDict(raw);
-				if (!forward)
-					continue;
-				NSString *type = TGChString(forward[@"@type"]);
-				if ([type isEqualToString:@"publicForwardMessage"]) {
-					NSDictionary *message = TGChDict(forward[@"message"]);
-					if (!message)
-						continue;
-					NSNumber *forwardChatId = TGChNumber(message[@"chat_id"]);
-					NSDictionary *interaction = TGChDict(message[@"interaction_info"]);
-					[out addObject:@{
-						@"chat_id" : forwardChatId,
-						@"message_id" : TGChNumber(message[@"id"]),
-						@"title" : [self tgch_titleForChat:[forwardChatId longLongValue]] ?: @"",
-						@"view_count" : TGChNumber(interaction[@"view_count"])
-					}];
-				} else if ([type isEqualToString:@"publicForwardStory"]) {
-					NSDictionary *story = TGChDict(forward[@"story"]);
-					if (!story)
-						continue;
-					NSNumber *senderChatId = TGChNumber(story[@"poster_chat_id"]);
-					[out addObject:@{
-						@"story_id" : TGChNumber(story[@"id"]),
-						@"sender_chat_id" : senderChatId,
-						@"title" : [self tgch_titleForChat:[senderChatId longLongValue]] ?: @""
-					}];
-				}
-			}
-			completion(out,
-				TGChString(result[@"next_offset"]),
-				(NSInteger)[TGChNumber(result[@"total_count"]) integerValue]);
-		}];
-}
-
-- (NSString *)tgch_titleForChat:(int64_t)chatId {
-	NSDictionary *chat = TGChDict(self.chatsById[@(chatId)]);
-	NSString *title = chat[@"title"];
-	return [title isKindOfClass:NSString.class] ? title : nil;
-}
-
 #pragma mark - Boosts
 
 - (NSArray *)tgch_flattenPrepaidGiveaways:(NSDictionary *)result {
@@ -713,19 +635,6 @@ static NSDictionary *TGChDict(id value) {
 			completion([self tgch_flattenBoosts:result],
 				TGChString(result[@"next_offset"]),
 				(NSInteger)[TGChNumber(result[@"total_count"]) integerValue]);
-		}];
-}
-
-- (void)boostsByUser:(int64_t)userId
-			  inChat:(int64_t)chatId
-		  completion:(void (^)(NSArray *boosts))completion {
-	[self request:@{@"@type" : @"getUserChatBoosts",
-		@"chat_id" : @(chatId),
-		@"user_id" : @(userId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			completion(TGResultIsError(result) ? nil : [self tgch_flattenBoosts:result]);
 		}];
 }
 
