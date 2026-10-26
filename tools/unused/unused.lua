@@ -258,10 +258,11 @@ function main(command)
     if command == "symbols" then
         return print(table.concat(symbolSites(scannedFiles()), "\n"))
     end
-    local keys, images, keyCount, imageCount = resourceCandidates(scannedFiles())
-    if command == "resources" then
-        print(string.format("keys: %d unused of %d; images: %d unused of %d", #keys, keyCount, #images, imageCount))
-        for _, key in ipairs(keys) do print("key " .. key) end
-        for _, image in ipairs(images) do print("image " .. image) end
+    if command ~= "resources" then
+        raise("usage: xmake lua tools/unused/unused.lua selftest | symbols | resources")
     end
+    local keys, images, keyCount, imageCount = resourceCandidates(scannedFiles())
+    print(string.format("keys: %d unused of %d; images: %d unused of %d", #keys, keyCount, #images, imageCount))
+    for _, key in ipairs(keys) do print("key " .. key) end
+    for _, image in ipairs(images) do print("image " .. image) end
 end

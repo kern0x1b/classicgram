@@ -10,6 +10,11 @@ static NSString *TGTestChatHistoryCachePath(void) {
 	return [caches stringByAppendingPathComponent:@"chat-history.plist"];
 }
 
+static void TGTestCreateChatHistoryCachesDirectory(void) {
+	NSString *caches = [TGTestChatHistoryCachePath() stringByDeletingLastPathComponent];
+	[[NSFileManager defaultManager] createDirectoryAtPath:caches withIntermediateDirectories:YES attributes:nil error:NULL];
+}
+
 static void TGTestRemoveChatHistoryCacheFile(void) {
 	[[NSFileManager defaultManager] removeItemAtPath:TGTestChatHistoryCachePath() error:NULL];
 }
@@ -155,6 +160,7 @@ TGTestOutcome TGChatHistoryCacheTestMemoryWarningNotificationClearsCache(void) {
 TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
+	TGTestCreateChatHistoryCachesDirectory();
 	TGTestRemoveChatHistoryCacheFile();
 
 	@autoreleasepool {
@@ -183,6 +189,7 @@ TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(vo
 TGTestOutcome TGChatHistoryCacheTestPersistWithNoMessagesRemovesStaleFile(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
+	TGTestCreateChatHistoryCachesDirectory();
 	TGTestRemoveChatHistoryCacheFile();
 
 	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
