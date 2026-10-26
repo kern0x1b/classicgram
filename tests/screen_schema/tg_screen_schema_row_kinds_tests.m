@@ -46,13 +46,13 @@ TGTestOutcome TGScreenSchemaTestRemoveActionAndAlwaysRedrawnSwitches(void) {
 		&& !TGTableRowIsAlwaysRedrawn(TGTableRowKindLink),
 		"every other row kind is drawn again only when its content changes");
 
-	TGTableScreen *before = [TGTableScreen screenWithTitle:@"S" copiedText:nil];
+	TGTableScreen *before = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
 	TGTableSection *beforeSection = [TGTableSection sectionWithIdentifier:@"s" header:nil footer:nil];
 	[beforeSection addRow:[TGTableRow switchRowWithIdentifier:@"t" title:@"T" on:YES changed:^(BOOL __unused on) {}]];
 	[beforeSection addRow:[TGTableRow valueRowWithIdentifier:@"u" title:@"U" detail:@"1" copyable:NO]];
 	[before addSection:beforeSection];
 
-	TGTableScreen *after = [TGTableScreen screenWithTitle:@"S" copiedText:nil];
+	TGTableScreen *after = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
 	TGTableSection *afterSection = [TGTableSection sectionWithIdentifier:@"s" header:nil footer:nil];
 	[afterSection addRow:[TGTableRow switchRowWithIdentifier:@"t" title:@"T" on:YES changed:^(BOOL __unused on) {}]];
 	[afterSection addRow:[TGTableRow valueRowWithIdentifier:@"u" title:@"U" detail:@"1" copyable:NO]];

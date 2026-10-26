@@ -12,7 +12,7 @@
 
 - (instancetype)init {
 	TGWebBrowserSettingsDataSource *source = [[TGWebBrowserSettingsDataSource alloc] init];
-	self = [super initWithScreen:TGWebBrowserSettingsScreenBuild(source)];
+	self = [super initWithBuilder:^{ return TGWebBrowserSettingsScreenBuild(source); }];
 	if (self) {
 		self.source = source;
 		source.controller = self;
@@ -31,13 +31,8 @@
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf reloadWithScreen:TGWebBrowserSettingsScreenBuild(strongSelf.source)];
+					[strongSelf refreshScreen];
 				}];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[self reloadWithScreen:TGWebBrowserSettingsScreenBuild(self.source)];
 }
 
 - (void)dealloc {

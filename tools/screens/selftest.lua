@@ -56,6 +56,7 @@ local function base()
         style = "grouped",
         title = {key = "Device.Model", fallback = "Model"},
         copied = {key = "Device.Copied", fallback = "copied"},
+        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "hardware",
@@ -78,6 +79,7 @@ local function full()
         style = "grouped",
         title = {key = "Device.Model", fallback = "Model"},
         copied = {key = "Device.Copied", fallback = "copied"},
+        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "general",
@@ -331,6 +333,88 @@ refuses("a visibility getter used as a text getter elsewhere is refused", "devic
         value = "tierName", visible = "modelName"})
     return source
 end)(), {"selector 'modelName' is used as a text getter and as a BOOL getter"})
+
+local fidelity_model = accepts("a screen states each fidelity setting by name", "device", full())
+if fidelity_model then
+    check(fidelity_model.fidelity.separator == "TGTableSeparatorGrouped" and fidelity_model.fidelity.alignment == "TGTableAlignmentSystem"
+        and fidelity_model.fidelity.link_highlight == "TGTableLinkHighlightSystem" and fidelity_model.fidelity.appear == "TGTableAppearReload",
+        "the four fidelity settings are recorded as the generated enum names")
+    check(string.find(emit.implementation(fidelity_model),
+        "fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload)];",
+        1, true) ~= nil, "the screen is built with its fidelity expression")
+end
+
+refuses("a screen without fidelity is refused", "device", (function ()
+    local source = base()
+    source.fidelity = nil
+    return source
+end)(), {"screen 'device'", "must state its fidelity, how each setting matches the original"})
+
+refuses("a fidelity that is not a table is refused", "device", (function ()
+    local source = base()
+    source.fidelity = "grouped"
+    return source
+end)(), {"screen 'device': fidelity must be a table of separator, alignment, link_highlight and appear"})
+
+refuses("an unknown fidelity setting is refused", "device", (function ()
+    local source = base()
+    source.fidelity.colour = "red"
+    return source
+end)(), {"screen 'device' fidelity: unknown field 'colour'"})
+
+refuses("a fidelity setting that is not stated is refused", "device", (function ()
+    local source = base()
+    source.fidelity.appear = nil
+    return source
+end)(), {"screen 'device' fidelity: appear must be stated"})
+
+refuses("a fidelity value outside its choices is refused", "device", (function ()
+    local source = base()
+    source.fidelity.separator = "red"
+    return source
+end)(), {"screen 'device' fidelity: separator must be grouped or system, got 'red'"})
+
+refuses("a white link highlight needs a link row", "device", (function ()
+    local source = base()
+    source.fidelity.link_highlight = "white"
+    return source
+end)(), {"screen 'device': a white link highlight needs a link row, the highlight of the original"})
+
+local whiteLink = accepts("a white link highlight with a link row is accepted", "device", (function ()
+    local source = full()
+    source.fidelity.link_highlight = "white"
+    table.insert(source.sections[1].rows, {id = "link", kind = "link", title = {key = "Device.Tier", fallback = "Tier"},
+        tone = "accent", action = "openTier"})
+    return source
+end)())
+if whiteLink then
+    check(string.find(emit.implementation(whiteLink), "TGTableLinkHighlightWhite, TGTableAppearReload)];", 1, true) ~= nil,
+        "a white link highlight is emitted as the white setting")
+end
+
+local sourcedTitle = accepts("a screen title may come from the data source", "device", (function ()
+    local source = base()
+    source.title = {source = "screenTitle"}
+    return source
+end)())
+if sourcedTitle then
+    check(string.find(emit.implementation(sourcedTitle), "screenWithTitle:[source screenTitle]", 1, true) ~= nil,
+        "a sourced title is emitted as the data source's text")
+    check(string.find(emit.header(sourcedTitle), "- (NSString *)screenTitle;", 1, true) ~= nil,
+        "a sourced title is declared as a text getter")
+end
+
+refuses("a title source that is not a getter is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "setShown:"}
+    return source
+end)(), {"screen 'device' title: source must name a method of the data source, got 'setShown:'"})
+
+refuses("a title source with a localization key is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "screenTitle", key = "Device.Model"}
+    return source
+end)(), {"screen 'device' title: unknown field 'key'"})
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

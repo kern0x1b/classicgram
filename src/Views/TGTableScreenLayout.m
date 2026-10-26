@@ -115,3 +115,19 @@ NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) 
 NSTimeInterval TGTableScreenCopiedIndicatorInterval(void) {
 	return kTGTableScreenCopiedInterval;
 }
+
+BOOL TGTableScreenUsesGroupedSeparator(TGTableScreen *screen) {
+	return screen.fidelity.separator == TGTableSeparatorGrouped;
+}
+
+BOOL TGTableScreenAlignsTextLeading(TGTableScreen *screen, TGTableRowKind kind) {
+	return screen.fidelity.alignment == TGTableAlignmentLeading && !TGTableRowIsPlate(kind);
+}
+
+BOOL TGTableScreenHighlightsLinkWhite(TGTableScreen *screen, TGTableRowKind kind) {
+	return screen.fidelity.linkHighlight == TGTableLinkHighlightWhite && kind == TGTableRowKindLink;
+}
+
+BOOL TGTableScreenReloadsOnAppear(TGTableScreen *screen) {
+	return screen.fidelity.appear == TGTableAppearReload;
+}

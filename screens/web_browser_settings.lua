@@ -1,6 +1,7 @@
 function description()
     return {
         style = "grouped",
+        fidelity = {separator = "system", alignment = "leading", link_highlight = "system", appear = "keep"},
         title = {key = "WebBrowser.Title", fallback = "Web Browser"},
         sections = {
             {

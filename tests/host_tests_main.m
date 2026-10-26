@@ -148,6 +148,11 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
+#import "screen_schema/tg_screen_schema_fidelity_tests.h"
+#import "screen_schema/tg_screen_schema_frozen_account_tests.h"
+#import "screen_schema/tg_screen_schema_collectible_info_tests.h"
+#import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
+#import "screen_schema/tg_screen_schema_direct_messages_settings_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_extra_line/tg_push_extra_line_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
@@ -3217,6 +3222,40 @@ int main(void) {
 				TGScreenSchemaWebBrowserTestRemovalURLAndRows},
 			{"screen_schema_web_browser_redraw_after_change",
 				TGScreenSchemaWebBrowserTestRedrawAfterChange},
+			{"screen_schema_fidelity_separator_setting",
+				TGScreenSchemaFidelityTestSeparatorSetting},
+			{"screen_schema_fidelity_leading_text_spares_plates",
+				TGScreenSchemaFidelityTestLeadingTextSparesPlates},
+			{"screen_schema_fidelity_white_link_only_on_links",
+				TGScreenSchemaFidelityTestWhiteLinkOnlyOnLinks},
+			{"screen_schema_fidelity_appear_only_when_stated",
+				TGScreenSchemaFidelityTestAppearOnlyWhenStated},
+			{"screen_schema_passcode_fidelity",
+				TGScreenSchemaPasscodeTestFidelity},
+			{"screen_schema_web_browser_fidelity",
+				TGScreenSchemaWebBrowserTestFidelity},
+			{"screen_schema_frozen_account_shape",
+				TGScreenSchemaFrozenAccountTestShape},
+			{"screen_schema_frozen_account_appeal_row_hidden_without_link",
+				TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
+			{"screen_schema_frozen_account_appeal_routing",
+				TGScreenSchemaFrozenAccountTestAppealRouting},
+			{"screen_schema_collectible_info_shape",
+				TGScreenSchemaCollectibleInfoTestShape},
+			{"screen_schema_collectible_info_row_hidden_without_link",
+				TGScreenSchemaCollectibleInfoTestRowHiddenWithoutLink},
+			{"screen_schema_collectible_info_learn_more_routing",
+				TGScreenSchemaCollectibleInfoTestLearnMoreRouting},
+			{"screen_schema_profile_permissions_shape",
+				TGScreenSchemaProfilePermissionsTestShape},
+			{"screen_schema_profile_permissions_toggle_routing",
+				TGScreenSchemaProfilePermissionsTestToggleRouting},
+			{"screen_schema_direct_messages_settings_shape",
+				TGScreenSchemaDirectMessagesSettingsTestShape},
+			{"screen_schema_direct_messages_settings_disabled_and_no_topics",
+				TGScreenSchemaDirectMessagesSettingsTestDisabledAndNoTopics},
+			{"screen_schema_direct_messages_settings_routing",
+				TGScreenSchemaDirectMessagesSettingsTestRouting},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

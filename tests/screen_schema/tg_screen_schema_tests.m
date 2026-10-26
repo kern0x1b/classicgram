@@ -65,7 +65,7 @@ static TGTableScreen *TGScreenSchemaDeviceScreen(NSString *model, NSInteger capa
 }
 
 static TGTableScreen *TGScreenSchemaSampleScreen(NSString *firstDetail, NSString *footer) {
-	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied"];
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
 	TGTableSection *first = [TGTableSection sectionWithIdentifier:@"first" header:@"One" footer:nil];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"a" title:@"A" detail:firstDetail copyable:YES]];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"b" title:@"B" detail:@"2" copyable:NO]];
@@ -245,14 +245,14 @@ TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfDifferentShape(void) {
 	TGTestExpectTrue(&outcome, TGTableScreenChangedIndexPaths(base, extraRow) == nil,
 		"a different number of rows needs the whole table drawn again");
 
-	TGTableScreen *renamedSection = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied"];
+	TGTableScreen *renamedSection = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
 	[renamedSection addSection:[TGTableSection sectionWithIdentifier:@"other" header:@"One" footer:nil]];
 	[renamedSection addSection:[TGTableSection sectionWithIdentifier:@"second" header:nil footer:@"Footer"]];
 	TGTestExpectTrue(&outcome, TGTableScreenChangedIndexPaths(base, renamedSection) == nil,
 		"a renamed section needs the whole table drawn again");
 
 	TGTableScreen *sample = TGScreenSchemaSampleScreen(@"1", @"Footer");
-	TGTableScreen *otherRowId = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied"];
+	TGTableScreen *otherRowId = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
 	TGTableSection *first = [TGTableSection sectionWithIdentifier:@"first" header:@"One" footer:nil];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"a" title:@"A" detail:@"1" copyable:YES]];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"renamed" title:@"B" detail:@"2" copyable:NO]];
@@ -309,6 +309,9 @@ TGTestOutcome TGScreenSchemaTestDeviceDescriptionShape(void) {
 
 	TGTableScreen *screen = TGScreenSchemaDeviceScreen(nil, 3);
 	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Device"], "the device screen is titled Device");
+	TGTestExpectTrue(&outcome, screen.fidelity.separator == TGTableSeparatorGrouped && screen.fidelity.alignment == TGTableAlignmentSystem
+		&& screen.fidelity.linkHighlight == TGTableLinkHighlightSystem && screen.fidelity.appear == TGTableAppearReload,
+		"the device screen states its original fidelity: grouped separator, system text, system highlight, reloaded on appear");
 	TGTestExpectTrue(&outcome, [screen.copiedText isEqualToString:@"copied"], "copied rows say copied");
 	TGTestExpectEqualInteger(&outcome, screen.sections.count, 2, "the device screen has a hardware section and a features section");
 

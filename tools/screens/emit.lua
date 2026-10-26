@@ -28,6 +28,11 @@ local function getter(name)
     return "[source " .. name .. "]"
 end
 
+local function fidelity_expression(fidelity)
+    return string.format("TGTableFidelityMake(%s, %s, %s, %s)",
+        fidelity.separator, fidelity.alignment, fidelity.link_highlight, fidelity.appear)
+end
+
 local function declaration(entry)
     if entry.signature == "setter" then
         return "- (void)" .. entry.name .. "(BOOL)on;"
@@ -103,8 +108,8 @@ function implementation(model)
     if model.blocks then
         add(lines, "\t__weak id<" .. model.source .. "> weakSource = source;")
     end
-    add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s];",
-        localized(model.title), text(model.copied)))
+    add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s fidelity:%s];",
+        text(model.title), text(model.copied), fidelity_expression(model.fidelity)))
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))

@@ -484,6 +484,11 @@ local host_tests = {
     "screen_schema/tg_screen_schema_row_kinds_tests.m",
     "screen_schema/tg_screen_schema_passcode_tests.m",
     "screen_schema/tg_screen_schema_web_browser_tests.m",
+    "screen_schema/tg_screen_schema_fidelity_tests.m",
+    "screen_schema/tg_screen_schema_frozen_account_tests.m",
+    "screen_schema/tg_screen_schema_collectible_info_tests.m",
+    "screen_schema/tg_screen_schema_profile_permissions_tests.m",
+    "screen_schema/tg_screen_schema_direct_messages_settings_tests.m",
     "host_tests_main.m"
 }
 

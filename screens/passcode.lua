@@ -1,6 +1,7 @@
 function description()
     return {
         style = "grouped",
+        fidelity = {separator = "system", alignment = "leading", link_highlight = "white", appear = "reload"},
         title = {key = "PrivacySettings.Passcode", fallback = "Passcode Lock"},
         sections = {
             {

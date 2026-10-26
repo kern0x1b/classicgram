@@ -1,17 +1,25 @@
 #import "TGTableScreen.h"
 
+TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlignmentStyle alignment,
+	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear) {
+	TGTableFidelity fidelity = {separator, alignment, linkHighlight, appear};
+	return fidelity;
+}
+
 @interface TGTableScreen ()
 @property (nonatomic, copy, readwrite) NSString *title;
 @property (nonatomic, copy, readwrite) NSString *copiedText;
+@property (nonatomic, assign, readwrite) TGTableFidelity fidelity;
 @property (nonatomic, strong) NSMutableArray *mutableSections;
 @end
 
 @implementation TGTableScreen
 
-+ (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText {
++ (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(TGTableFidelity)fidelity {
 	TGTableScreen *screen = [[self alloc] init];
 	screen.title = title;
 	screen.copiedText = copiedText;
+	screen.fidelity = fidelity;
 	screen.mutableSections = [NSMutableArray array];
 	return screen;
 }
