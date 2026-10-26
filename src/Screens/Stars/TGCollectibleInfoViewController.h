@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGCollectibleInfoViewController : UITableViewController
+@interface TGCollectibleInfoViewController : TGTableScreenController
 
 - (instancetype)initWithUsername:(NSString *)username;
 - (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title;

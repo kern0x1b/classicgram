@@ -494,6 +494,8 @@ local host_tests = {
     "screen_schema/tg_screen_schema_passcode_tests.m",
     "screen_schema/tg_screen_schema_web_browser_tests.m",
     "screen_schema/tg_screen_schema_fidelity_tests.m",
+    "screen_schema/tg_screen_schema_frozen_account_tests.m",
+    "screen_schema/tg_screen_schema_collectible_info_tests.m",
     "host_tests_main.m"
 }
 

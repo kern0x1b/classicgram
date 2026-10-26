@@ -404,6 +404,18 @@ if sourcedTitle then
         "a sourced title is declared as a text getter")
 end
 
+refuses("a title source that is not a getter is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "setShown:"}
+    return source
+end)(), {"screen 'device' title: source must name a method of the data source, got 'setShown:'"})
+
+refuses("a title source with a localization key is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "screenTitle", key = "Device.Model"}
+    return source
+end)(), {"screen 'device' title: unknown field 'key'"})
+
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))
 end
