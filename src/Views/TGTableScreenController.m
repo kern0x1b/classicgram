@@ -4,7 +4,7 @@
 #import "TGListBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGPrivacyViewControllerInternal.h"
+#import "TGComplaintAlert.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"

@@ -20,16 +20,6 @@
 #import "TGConnectedWebsitesViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 
-void TGPrivacyComplain(NSString *message) {
-	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:nil
-				  message:message
-				 delegate:nil
-		cancelButtonTitle:TGStr_Common_OK()
-		otherButtonTitles:nil];
-	[alert show];
-}
-
 #pragma mark - the hub
 
 @interface TGPrivacyViewController () <UIActionSheetDelegate, UIAlertViewDelegate>
