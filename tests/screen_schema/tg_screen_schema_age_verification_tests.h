@@ -4,6 +4,7 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGScreenSchemaAgeVerificationTestShape(void);
+TGTestOutcome TGScreenSchemaAgeVerificationTestMinimumAge(void);
 TGTestOutcome TGScreenSchemaAgeVerificationTestHiddenWithoutBot(void);
 TGTestOutcome TGScreenSchemaAgeVerificationTestVerifyRouting(void);
 

@@ -2,7 +2,6 @@
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
-#import "TGLocalization.h"
 #import "TGTableScreenController.h"
 
 @interface TGAgeVerificationDataSource ()
@@ -15,18 +14,8 @@
 	return [[TGClient shared] ageVerificationBotUsername];
 }
 
-- (NSString *)bodyText {
-	NSInteger minAge = [[TGClient shared] ageVerificationMinAge];
-	NSString *country = [[TGClient shared] ageVerificationCountry];
-	NSString *format = TGL(@"AgeVerification.Text",
-		@"To view sensitive content, you must confirm you are at least %ld years old.");
-	if (country.length) {
-		NSString *countryKey = [NSString stringWithFormat:@"AgeVerification.Text.%@", country];
-		NSString *countryFormat = TGLocalizedString(countryKey, @"");
-		if (countryFormat.length)
-			format = countryFormat;
-	}
-	return [NSString stringWithFormat:format, (long)minAge];
+- (NSInteger)minAge {
+	return [[TGClient shared] ageVerificationMinAge];
 }
 
 - (BOOL)hasBotUsername {
@@ -48,7 +37,7 @@
 									 return;
 								 TGChatViewController *chat = [[TGChatViewController alloc] init];
 								 chat.chatId = chatId;
-								 chat.chatTitle = title.length ? title : strongSelf.botUsername;
+								 chat.chatTitle = title;
 								 [strongSelf.controller.navigationController pushViewController:chat animated:YES];
 							 }];
 }

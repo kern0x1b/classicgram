@@ -14,7 +14,11 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
-local TEXT_FIELDS = {key = true}
+local TEXT_FIELDS = {key = true, args = true}
+local ARG_FIELDS = {format = true, source = true}
+local ARG_HINTS = {count = "%ld", text = "%@"}
+local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
+local ARG_SIGNATURES = {count = "count", text = "value"}
 local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
 local UIKIT = "uikit"
 local SOURCE_FIELDS = {source = true}
@@ -34,6 +38,7 @@ local LOCALIZATION_KEY = "^[%w%._]+$"
 
 local SIGNATURE_NAMES = {
     value = "a text getter",
+    count = "an integer getter",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -82,20 +87,6 @@ function english_table(text)
     return strings
 end
 
-local function localized(context, value, english)
-    if type(value) ~= "table" then
-        raise(context .. ": a localized text must be a table with a key, {key = \"Section.Name\"}")
-    end
-    check_fields(context, value, TEXT_FIELDS)
-    if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
-        raise(context .. ": a localized text needs a key such as Section.Name")
-    end
-    local text = english[value.key]
-    if text == nil then
-        raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
-    end
-    return {key = value.key, english = text}
-end
 
 local function metric(context, setting, value)
     if value == UIKIT then
@@ -158,6 +149,64 @@ local function register(registry, context, name, signature)
     return name
 end
 
+local function specifiers(text)
+    local found = {}
+    for spec in text:gsub("%%%%", ""):gmatch("%%[%-%+ #0]*%d*%.?%d*[hlLqjzt]*[%a@]") do
+        table.insert(found, spec)
+    end
+    return found
+end
+
+local function sentence_arguments(context, key, text, args, registry)
+    local given = args or {}
+    if type(given) ~= "table" then
+        raise(context .. ": args must be a list of {format = ..., source = ...}")
+    end
+    local specs = specifiers(text)
+    if #specs ~= #given then
+        raise(string.format("%s: key '%s' has %d format(s) and %d argument(s), they must match",
+            context, key, #specs, #given))
+    end
+    local result = {}
+    for index, arg in ipairs(given) do
+        local argument = string.format("%s, argument %d of key '%s'", context, index, key)
+        if type(arg) ~= "table" then
+            raise(argument .. " must be a table {format = ..., source = ...}")
+        end
+        check_fields(argument, arg, ARG_FIELDS)
+        if ARG_PATTERNS[arg.format] == nil then
+            raise(argument .. ": format must be count or text, got '" .. tostring(arg.format) .. "'")
+        end
+        if not specs[index]:match(ARG_PATTERNS[arg.format]) then
+            raise(string.format("%s: is %s and needs %s, the text has %s",
+                argument, arg.format, ARG_HINTS[arg.format], specs[index]))
+        end
+        local source = selector(argument, "source", arg.source, GETTER, "a getter of the data source")
+        table.insert(result, {format = arg.format, source = register(registry, argument, source, ARG_SIGNATURES[arg.format])})
+    end
+    return result
+end
+
+local function localized(context, value, english, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a localized text must be a table with a key, {key = \"Section.Name\"}")
+    end
+    check_fields(context, value, TEXT_FIELDS)
+    if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
+        raise(context .. ": a localized text needs a key such as Section.Name")
+    end
+    local text = english[value.key]
+    if text == nil then
+        raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
+    end
+    local result = {key = value.key, english = text}
+    local args = sentence_arguments(context, value.key, text, value.args, registry)
+    if #args > 0 then
+        result.args = args
+    end
+    return result
+end
+
 local function text_source(context, value, registry)
     if type(value) ~= "table" then
         raise(context .. ": a text must be a localized table or a source table")
@@ -178,7 +227,7 @@ local function optional_text(context, value, english, registry)
     if source then
         return source
     end
-    return localized(context, value, english)
+    return localized(context, value, english, registry)
 end
 
 local function screen_title(context, value, english, registry)
@@ -187,7 +236,7 @@ local function screen_title(context, value, english, registry)
         return {source = register(registry, context, selector(context, "source", value.source, GETTER,
             "a method of the data source"), "value")}
     end
-    return localized(context, value, english)
+    return localized(context, value, english, registry)
 end
 
 local function fidelity_of(context, value, presets)
@@ -270,7 +319,7 @@ local function validate_row(screen_name, row, english, state)
         raise(context .. ": the row id is used twice in this screen")
     end
     state.ids[row.id] = true
-    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english)}
+    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english, state.registry)}
     if row.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -399,11 +448,12 @@ function screen(name, source, english, presets)
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
     end
     local fidelity = fidelity_of(context, source.fidelity, presets)
-    local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
+    local registry = {}
+    local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")
     end
-    local state = {ids = {}, section_ids = {}, registry = {}, copied = copied ~= nil, copies = 0}
+    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0}
     local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {

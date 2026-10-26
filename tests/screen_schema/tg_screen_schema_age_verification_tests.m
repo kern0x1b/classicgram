@@ -9,13 +9,14 @@ static NSString *const kTGScreenSchemaAgeVerificationBody = @"To view sensitive 
 
 @interface TGScreenSchemaStubAgeVerificationSource : NSObject <TGAgeVerificationScreenSource>
 @property (nonatomic, assign) BOOL hasBot;
+@property (nonatomic, assign) NSInteger minimumAge;
 @property (nonatomic, assign) NSInteger verifyCount;
 @end
 
 @implementation TGScreenSchemaStubAgeVerificationSource
 
-- (NSString *)bodyText {
-	return kTGScreenSchemaAgeVerificationBody;
+- (NSInteger)minAge {
+	return self.minimumAge;
 }
 
 - (BOOL)hasBotUsername {
@@ -31,6 +32,7 @@ static NSString *const kTGScreenSchemaAgeVerificationBody = @"To view sensitive 
 static TGScreenSchemaStubAgeVerificationSource *TGScreenSchemaAgeVerificationSource(BOOL hasBot) {
 	TGScreenSchemaStubAgeVerificationSource *source = [[TGScreenSchemaStubAgeVerificationSource alloc] init];
 	source.hasBot = hasBot;
+	source.minimumAge = 18;
 	return source;
 }
 
@@ -58,6 +60,19 @@ TGTestOutcome TGScreenSchemaAgeVerificationTestShape(void) {
 	TGTestExpectTrue(&outcome, verify.kind == TGTableRowKindAction && [verify.identifier isEqualToString:@"verify"]
 		&& [verify.title isEqualToString:@"Verify My Age"],
 		"the verify row is an action plate titled Verify My Age");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaAgeVerificationTestMinimumAge(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaStubAgeVerificationSource *source = TGScreenSchemaAgeVerificationSource(YES);
+	source.minimumAge = 21;
+	TGTableScreen *screen = TGAgeVerificationScreenBuild(source);
+	TGTableSection *section = screen.sections[0];
+	TGTestExpectTrue(&outcome, [section.footer isEqualToString:@"To view sensitive content, you must confirm you are at least 21 years old."],
+		"the footer states the minimum age the source gives, not a fixed one");
 
 	return outcome;
 }

@@ -1,5 +1,6 @@
 local DECLARATIONS = {
     value = "- (NSString *)%s;",
+    count = "- (NSInteger)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -14,6 +15,28 @@ local function localized(value)
     return "TGL(" .. objc_string(value.key) .. ", " .. objc_string(value.english) .. ")"
 end
 
+local function getter(name)
+    return "[source " .. name .. "]"
+end
+
+local function argument(arg)
+    if arg.format == "count" then
+        return "(long)" .. getter(arg.source)
+    end
+    return getter(arg.source)
+end
+
+local function sentence(value)
+    if value.args == nil then
+        return localized(value)
+    end
+    local values = {}
+    for _, arg in ipairs(value.args) do
+        table.insert(values, argument(arg))
+    end
+    return "[NSString stringWithFormat:" .. localized(value) .. ", " .. table.concat(values, ", ") .. "]"
+end
+
 local function text(value)
     if value == nil then
         return "nil"
@@ -21,11 +44,7 @@ local function text(value)
     if value.source then
         return "[source " .. value.source .. "]"
     end
-    return localized(value)
-end
-
-local function getter(name)
-    return "[source " .. name .. "]"
+    return sentence(value)
 end
 
 local function fidelity_expression(fidelity)
@@ -57,7 +76,7 @@ end
 
 local function row_expression(row)
     local id = objc_string(row.id)
-    local title = localized(row.title)
+    local title = sentence(row.title)
     if row.kind == "link" then
         return string.format("[TGTableRow linkRowWithIdentifier:%s title:%s tone:TGTableRowTone%s action:%s]",
             id, title, row.tone, block(row))

@@ -12,7 +12,9 @@ local ENGLISH = describe.english_table([[
 "Device.Features" = "Features";
 "Device.Forget" = "Forget \"this\" device";
 "Device.Hardware" = "Hardware";
+"Device.Minimum" = "You must be at least %ld years old.";
 "Device.Model" = "Model";
+"Device.Name" = "Hello %@";
 "Device.Tier" = "Tier";
 ]])
 local REAL_ENGLISH = describe.english_table(io.readfile(path.join(ROOT, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
@@ -318,6 +320,54 @@ if info then
 end
 
 refuses("a link row without a tone is refused", "device", with_link(nil, "openTier"), {"row 'open'", "needs a tone"})
+
+local function with_footer(footer)
+    local source = base()
+    source.sections[1].footer = footer
+    return source
+end
+
+local counted = accepts("a footer with a count argument is accepted", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge"}}}))
+if counted then
+    check(string.find(emit.header(counted), "- (NSInteger)minimumAge;", 1, true) ~= nil,
+        "a count argument is declared as an integer getter")
+    check(string.find(emit.implementation(counted),
+        'footer:[NSString stringWithFormat:TGL(@"Device.Minimum", @"You must be at least %ld years old."), (long)[source minimumAge]]',
+        1, true) ~= nil, "a count argument is emitted as a long cast into the localized format")
+end
+
+local named = accepts("a footer with a text argument is accepted", "device",
+    with_footer({key = "Device.Name", args = {{format = "text", source = "userName"}}}))
+if named then
+    check(string.find(emit.header(named), "- (NSString *)userName;", 1, true) ~= nil,
+        "a text argument is declared as a text getter")
+    check(string.find(emit.implementation(named), '[NSString stringWithFormat:TGL(@"Device.Name", @"Hello %@"), [source userName]]',
+        1, true) ~= nil, "a text argument is emitted as the object into the localized format")
+end
+
+refuses("a format without an argument is refused", "device", with_footer({key = "Device.Minimum"}),
+    {"screen 'device', section 'hardware' footer", "has 1 format(s) and 0 argument(s)"})
+refuses("an argument for a text without a format is refused", "device",
+    with_footer({key = "Device.Model", args = {{format = "text", source = "userName"}}}), {"has 0 format(s) and 1 argument(s)"})
+refuses("more arguments than formats are refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "a"}, {format = "count", source = "b"}}}),
+    {"has 1 format(s) and 2 argument(s)"})
+refuses("a count argument on a text format is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "count", source = "minimumAge"}}}),
+    {"argument 1 of key 'Device.Name': is count and needs %ld, the text has %@"})
+refuses("a text argument on a number format is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "text", source = "userName"}}}),
+    {"argument 1 of key 'Device.Minimum': is text and needs %@, the text has %ld"})
+refuses("an unknown argument format is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "date", source = "when"}}}),
+    {"format must be count or text, got 'date'"})
+refuses("an argument with an unknown field is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", scale = 2}}}),
+    {"unknown field 'scale'"})
+refuses("a count argument that is a text getter elsewhere is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "modelName"}}}),
+    {"selector 'modelName' is used as an integer getter and as a text getter"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

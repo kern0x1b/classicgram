@@ -3286,6 +3286,8 @@ int main(void) {
 				TGScreenSchemaDirectMessagesSettingsTestRouting},
 			{"screen_schema_age_verification_shape",
 				TGScreenSchemaAgeVerificationTestShape},
+			{"screen_schema_age_verification_minimum_age",
+				TGScreenSchemaAgeVerificationTestMinimumAge},
 			{"screen_schema_age_verification_hidden_without_bot",
 				TGScreenSchemaAgeVerificationTestHiddenWithoutBot},
 			{"screen_schema_age_verification_verify_routing",

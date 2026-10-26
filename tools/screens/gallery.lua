@@ -150,9 +150,11 @@ local function stub_source(model)
         local declaration = entry.signature == "setter" and ("- (void)" .. entry.name .. "(BOOL)on {")
             or entry.signature == "action" and ("- (void)" .. entry.name .. " {")
             or entry.signature == "value" and ("- (NSString *)" .. entry.name .. " {")
+            or entry.signature == "count" and ("- (NSInteger)" .. entry.name .. " {")
             or entry.signature == "bool" and ("- (BOOL)" .. entry.name .. " {")
             or ("- (NSArray *)" .. entry.name .. " {")
         local result = entry.signature == "value" and '\treturn @"Sample";'
+            or entry.signature == "count" and "\treturn 1;"
             or entry.signature == "bool" and "\treturn YES;"
             or entry.signature == "array" and "\treturn @[];"
             or nil
