@@ -169,6 +169,7 @@ local function description(lib)
         editable = true,
         left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped"},
         intro = SAMPLE_TEXT,
+        refresh = {action = "galleryRefresh"},
         reveal_checked = true,
         sections = sections,
     }

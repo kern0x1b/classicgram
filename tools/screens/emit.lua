@@ -301,6 +301,9 @@ function implementation(model)
     if model.reveals_checked then
         add(lines, "\tscreen.revealsChecked = YES;")
     end
+    if model.refresh_action then
+        add(lines, "\tscreen.refreshAction = ^{ [weakSource " .. model.refresh_action .. "]; };")
+    end
     if model.intro then
         add(lines, "\tscreen.intro = " .. text(model.intro) .. ";")
     end

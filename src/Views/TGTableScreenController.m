@@ -84,6 +84,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 			target:self
 			action:@selector(doneTapped)];
 	[self updateBarItems];
+	[self updateRefreshControl];
 }
 
 - (void)updateBarItems {
@@ -98,6 +99,23 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 			action:@selector(rightBarTapped)];
 	else if (self.screen.editable)
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
+}
+
+- (void)updateRefreshControl {
+	if (!self.screen.refreshAction) {
+		self.refreshControl = nil;
+		return;
+	}
+	if (!self.refreshControl) {
+		UIRefreshControl *control = [[UIRefreshControl alloc] init];
+		[control addTarget:self action:@selector(refreshPulled) forControlEvents:UIControlEventValueChanged];
+		self.refreshControl = control;
+	}
+}
+
+- (void)refreshPulled {
+	if (self.screen.refreshAction)
+		self.screen.refreshAction();
 }
 
 - (void)updateTableHeader {
@@ -220,6 +238,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.requestingMore = NO;
 	self.title = screen.title;
 	[self updateBarItems];
+	[self updateRefreshControl];
+	[self.refreshControl endRefreshing];
 	if (self.isViewLoaded)
 		[self.tableView reloadData];
 }
@@ -241,6 +261,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (!self.isViewLoaded)
 		return;
 	[self updateBarItems];
+	[self updateRefreshControl];
+	[self.refreshControl endRefreshing];
 	if (!diffed) {
 		[self.tableView reloadData];
 		return;

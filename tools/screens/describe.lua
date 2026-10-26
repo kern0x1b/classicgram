@@ -25,8 +25,9 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dy
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true, intro = true}
+    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
 local BAR_FIELDS = {title = true, action = true}
+local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
@@ -1002,6 +1003,17 @@ function screen(name, source, english, presets)
         end
         model.intro = localized(context .. " intro", source.intro, english, registry)
     end
+    if source.refresh ~= nil then
+        if type(source.refresh) ~= "table" then
+            raise(context .. ": refresh must be a table with an action, the method run when the table is pulled down")
+        end
+        check_fields(context .. " refresh", source.refresh, REFRESH_FIELDS)
+        if source.refresh.action == nil then
+            raise(context .. " refresh: a refresh needs an action selector")
+        end
+        model.refresh_action = register(registry, context .. " refresh", selector(context .. " refresh", "action",
+            source.refresh.action, ACTION, "an action of the data source with no argument"), "action")
+    end
     model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
     model.bar_right = bar_item_of(context .. " right", source.right, english, registry)
     if source.left ~= nil and source.done == true then
@@ -1014,7 +1026,7 @@ function screen(name, source, english, presets)
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
-    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil
+    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

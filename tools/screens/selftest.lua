@@ -966,6 +966,37 @@ refuses("an intro is a localized text", "device", (function ()
     source.intro = "Model"
     return source
 end)(), {"intro: a localized text must be a table with a key"})
+local refreshed = accepts("a screen refreshes when it is pulled down", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList"}
+    return source
+end)())
+if refreshed then
+    check(string.find(emit.implementation(refreshed), "screen.refreshAction = ^{ [weakSource refreshList]; };", 1, true) ~= nil,
+        "a refresh runs its action on the data source")
+    check(string.find(emit.header(refreshed), "- (void)refreshList;", 1, true) ~= nil,
+        "the refresh action is declared on the data source with no argument")
+end
+refuses("a refresh needs an action", "device", (function ()
+    local source = base()
+    source.refresh = {}
+    return source
+end)(), {"a refresh needs an action selector"})
+refuses("a refresh action takes no argument", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList:"}
+    return source
+end)(), {"no argument"})
+refuses("a refresh is a table", "device", (function ()
+    local source = base()
+    source.refresh = "refreshList"
+    return source
+end)(), {"refresh must be a table with an action"})
+refuses("a refresh takes its own fields", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList", title = {key = "Common.Done"}}
+    return source
+end)(), {"unknown field 'title'"})
 local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
     local source = base()
     source.left = {title = {key = "Device.Model"}, action = "forget"}
