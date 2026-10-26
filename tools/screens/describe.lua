@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -7,6 +7,7 @@ local KIND_FIELDS = {
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true},
+    choice = {choice = true},
 }
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
@@ -22,6 +23,8 @@ local ARG_SIGNATURES = {count = "count", text = "value"}
 local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, error = true}
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
+local CHOICE_FIELDS = {current = true, options = true, choose = true}
+local OPTION_FIELDS = {title = true, value = true}
 local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
 local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
     alert = "TGTableRequestPolicyAlert"}
@@ -53,6 +56,7 @@ local SIGNATURE_NAMES = {
     array = "a rows getter",
     action = "an action",
     setter = "a BOOL setter",
+    integer_setter = "an integer setter",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -422,6 +426,46 @@ local function value_source(context, value)
     return value.source, value.format
 end
 
+local function choice_of(context, value, english, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a choice row needs a choice table with current, options and choose")
+    end
+    check_fields(context .. " choice", value, CHOICE_FIELDS)
+    if value.current == nil or value.options == nil or value.choose == nil then
+        raise(context .. " choice: needs current, options and choose")
+    end
+    if not is_list(value.options) then
+        raise(context .. " choice: options must be a list of {title = ..., value = ...}")
+    end
+    local choice = {
+        current = register(registry, context, selector(context .. " choice", "current", value.current, GETTER,
+            "an integer getter of the data source"), "count"),
+        choose = register(registry, context, selector(context .. " choice", "choose", value.choose, SETTER,
+            "an integer setter taking one integer, ending in a colon like setSomething:"), "integer_setter"),
+        options = {},
+    }
+    local values = {}
+    for index, option in ipairs(value.options) do
+        local option_context = string.format("%s choice, option %d", context, index)
+        if type(option) ~= "table" then
+            raise(option_context .. " must be a table {title = ..., value = ...}")
+        end
+        check_fields(option_context, option, OPTION_FIELDS)
+        if type(option.value) ~= "number" or option.value ~= math.floor(option.value) then
+            raise(option_context .. ": value must be a whole number, got '" .. tostring(option.value) .. "'")
+        end
+        if values[option.value] then
+            raise(string.format("%s: value %d is used twice", option_context, option.value))
+        end
+        values[option.value] = true
+        table.insert(choice.options, {
+            title = localized(option_context .. " title", option.title, english, registry),
+            value = option.value,
+        })
+    end
+    return choice
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -436,7 +480,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -514,6 +558,8 @@ local function validate_row(screen_name, row, english, state)
         model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
             "a BOOL getter of the data source"), "bool")
         assign(model, action_of(context, row.action, state, english, true))
+    elseif kind == "choice" then
+        model.choice = choice_of(context, row.choice, english, state.registry)
     elseif kind == "link" then
         if row.action == nil then
             raise(context .. ": a link row has no action selector")
@@ -645,7 +691,7 @@ function screen(name, source, english, presets)
     model.requests = false
     for _, section in ipairs(model.sections) do
         for _, row in ipairs(section.rows or {}) do
-            if row.action or row.request then
+            if row.action or row.request or row.choice then
                 model.blocks = true
             end
             if row.request then

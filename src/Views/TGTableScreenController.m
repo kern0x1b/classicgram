@@ -4,8 +4,10 @@
 #import "TGListBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
+#import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
@@ -15,6 +17,7 @@
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, copy) NSString *copiedIdentifier;
+@property (nonatomic, strong) TGActionSheet *choiceSheet;
 @end
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
@@ -236,6 +239,37 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		[self copyRow:row atIndexPath:indexPath];
 	else if (selection == TGTableScreenSelectionRun)
 		row.action();
+	else if (selection == TGTableScreenSelectionChoose)
+		[self chooseRow:row atIndexPath:indexPath];
+}
+
+- (void)chooseRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {
+	NSMutableArray *actions = [NSMutableArray array];
+	NSArray *options = row.choiceOptions;
+	for (NSUInteger index = 0; index < options.count; index++) {
+		TGTableOption *option = options[index];
+		NSString *title = option.value == row.choiceCurrent ? [option.title stringByAppendingString:@" ✓"] : option.title;
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title
+															   action:[NSString stringWithFormat:@"%lu", (unsigned long)index]]];
+	}
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+														   action:@"cancel"
+															 type:TGActionSheetActionTypeCancel]];
+	__weak typeof(self) weakSelf = self;
+	self.choiceSheet = [[TGActionSheet alloc] initWithTitle:row.title
+													actions:actions
+												actionBlock:^(__unused id target, NSString *action) {
+		TGTableScreenController *strongSelf = weakSelf;
+		if (strongSelf)
+			strongSelf.choiceSheet = nil;
+		if (!strongSelf || [action isEqualToString:@"cancel"])
+			return;
+		TGTableOption *option = options[(NSUInteger)[action integerValue]];
+		row.choose(option.value);
+		[strongSelf refreshScreen];
+	}
+													 target:self];
+	[self.choiceSheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
 }
 
 - (void)copyRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {

@@ -464,6 +464,38 @@ if toggled then
 end
 refuses("a value format other than bytes or on_off is refused", "device", with_row({id = "state", kind = "value",
     title = {key = "Device.Model"}, value = {source = "enabled", format = "date"}}), {"format must be bytes or on_off, got 'date'"})
+local function with_choice(choice)
+    return with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"}, choice = choice})
+end
+local function two_options()
+    return {{title = {key = "Device.Model"}, value = 0}, {title = {key = "Device.Tier"}, value = 86400}}
+end
+local picked = accepts("a choice row picks one of fixed integer options", "device", with_choice({current = "tierCount",
+    choose = "setTierCount:", options = two_options()}))
+if picked then
+    check(picked.sections[1].rows[1].kind == "choice", "a choice row keeps its kind")
+    check(string.find(emit.header(picked), "- (NSInteger)tierCount;", 1, true) ~= nil, "a choice's current value is declared as an integer getter")
+    check(string.find(emit.header(picked), "- (void)setTierCount:(NSInteger)value;", 1, true) ~= nil, "a choice's setter takes one integer")
+    check(string.find(emit.implementation(picked),
+        '[TGTableRow choiceRowWithIdentifier:@"auto_delete" title:TGStr_Device_Tier() current:[source tierCount] options:@[[TGTableOption optionWithTitle:TGStr_Device_Model() value:0], [TGTableOption optionWithTitle:TGStr_Device_Tier() value:86400]] choose:^(NSInteger value) { [weakSource setTierCount:value]; }]',
+        1, true) ~= nil, "a choice row is emitted with its options, current value and setter")
+end
+refuses("a choice needs current, options and choose", "device", with_choice({current = "tierCount", choose = "setTierCount:"}),
+    {"row 'auto_delete'", "needs current, options and choose"})
+refuses("a choice options is a list", "device", with_choice({current = "tierCount", choose = "setTierCount:", options = {}}),
+    {"options must be a list"})
+refuses("a choice option takes only title and value", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 0, enabled = true}}}), {"unknown field 'enabled'"})
+refuses("a choice value is a whole number", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 1.5}}}), {"value must be a whole number, got '1.5'"})
+refuses("a choice value is used once", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 0}, {title = {key = "Device.Tier"}, value = 0}}}), {"value 0 is used twice"})
+refuses("a choice has no action", "device", with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"},
+    action = "openTier", choice = {current = "tierCount", choose = "setTierCount:", options = two_options()}}), {"unknown field 'action'"})
+refuses("a choice current value is an integer getter", "device", with_choice({current = "", choose = "setTierCount:",
+    options = two_options()}), {"current must name an integer getter"})
+refuses("a choice setter names a setter", "device", with_choice({current = "tierCount", choose = "setTierCount",
+    options = two_options()}), {"choose must name an integer setter"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

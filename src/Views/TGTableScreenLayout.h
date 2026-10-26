@@ -6,7 +6,8 @@
 typedef NS_ENUM(NSInteger, TGTableScreenSelection) {
 	TGTableScreenSelectionNone,
 	TGTableScreenSelectionCopy,
-	TGTableScreenSelectionRun
+	TGTableScreenSelectionRun,
+	TGTableScreenSelectionChoose
 };
 
 BOOL TGTableRowIsPlate(TGTableRowKind kind);

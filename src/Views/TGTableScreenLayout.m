@@ -20,6 +20,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.copyable == second.copyable
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
+		&& (first.choose != nil) == (second.choose != nil)
 		&& TGTableScreenTextEqual(first.title, second.title)
 		&& TGTableScreenTextEqual(first.detail, second.detail);
 }
@@ -29,7 +30,7 @@ BOOL TGTableRowIsPlate(TGTableRowKind kind) {
 }
 
 BOOL TGTableRowHasDisclosure(TGTableRowKind kind) {
-	return kind == TGTableRowKindDisclosure;
+	return kind == TGTableRowKindDisclosure || kind == TGTableRowKindChoice;
 }
 
 BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind) {
@@ -76,6 +77,8 @@ TGTableRow *TGTableScreenRowAtIndexPath(TGTableScreen *screen, NSIndexPath *inde
 }
 
 TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row) {
+	if (row.kind == TGTableRowKindChoice)
+		return TGTableScreenSelectionChoose;
 	if (row.copyable && row.enabled)
 		return TGTableScreenSelectionCopy;
 	if (row.action && row.enabled)

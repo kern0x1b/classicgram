@@ -1,4 +1,5 @@
 #import "TGTableRow.h"
+#import "TGTableOption.h"
 
 @interface TGTableRow ()
 @property (nonatomic, copy, readwrite) NSString *identifier;
@@ -44,6 +45,22 @@
 	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindSwitch title:title];
 	row.on = on;
 	row.switchChanged = changed;
+	return row;
+}
+
++ (instancetype)choiceRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+								current:(NSInteger)current
+								options:(NSArray *)options
+								 choose:(void (^)(NSInteger value))choose {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindChoice title:title];
+	row.choiceOptions = options;
+	row.choiceCurrent = current;
+	row.choose = choose;
+	for (TGTableOption *option in options) {
+		if (option.value == current)
+			row.detail = option.title;
+	}
 	return row;
 }
 

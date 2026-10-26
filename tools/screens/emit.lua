@@ -65,6 +65,9 @@ local function declaration(entry)
     if entry.signature == "request_text" then
         return "- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion;"
     end
+    if entry.signature == "integer_setter" then
+        return "- (void)" .. entry.name .. "(NSInteger)value;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
@@ -133,9 +136,21 @@ local function value_expression(row)
     return getter(row.value)
 end
 
+local function options_expression(options)
+    local values = {}
+    for _, option in ipairs(options) do
+        table.insert(values, string.format("[TGTableOption optionWithTitle:%s value:%d]", sentence(option.title), option.value))
+    end
+    return "@[" .. table.concat(values, ", ") .. "]"
+end
+
 local function row_expression(row)
     local id = objc_string(row.id)
     local title = sentence(row.title)
+    if row.kind == "choice" then
+        return string.format("[TGTableRow choiceRowWithIdentifier:%s title:%s current:%s options:%s choose:^(NSInteger value) { [weakSource %svalue]; }]",
+            id, title, getter(row.choice.current), options_expression(row.choice.options), row.choice.choose)
+    end
     if row.kind == "link" then
         return string.format("[TGTableRow linkRowWithIdentifier:%s title:%s tone:TGTableRowTone%s action:%s]",
             id, title, row.tone, block(row))
@@ -179,6 +194,7 @@ function implementation(model)
         '#import "' .. model.class .. '.h"',
         '#import "TGByteFormat.h"',
         '#import "TGStrings.h"',
+        '#import "TGTableOption.h"',
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',
         '#import "TGTableSection.h"',
