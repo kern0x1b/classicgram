@@ -7,6 +7,7 @@
 #import "TGClient+Translation.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGResultIsError.h"
 
 static BOOL TGTAWait(BOOL (^condition)(void)) {
@@ -87,7 +88,7 @@ static NSDictionary *TGTAOldTranscript(id raw) {
 		NSString *message = TGTAOldString(TGTAOldDict(r[@"error"])[@"message"]);
 		return @{@"state" : @"error",
 			@"text" : @"",
-			@"error" : message.length ? message : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
+			@"error" : message.length ? message : TGStr_Message_AudioTranscription_ErrorEmpty()};
 	}
 	return nil;
 }
@@ -141,7 +142,7 @@ static NSString *TGTAOldErrorMessage(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return nil;
 	id message = [result isKindOfClass:NSDictionary.class] ? result[@"message"] : nil;
-	return [message isKindOfClass:NSString.class] ? message : TGL(@"TDLib.RequestFailed", @"request failed");
+	return [message isKindOfClass:NSString.class] ? message : TGStr_TDLib_RequestFailed();
 }
 
 static NSDictionary *TGTAUI(id text, id entities, id error) {
@@ -390,7 +391,7 @@ TGTestOutcome TGTranslationAnswerTestTranslateTextEmptyErrorMessageIsTheDocument
 
 	TGTestExpectTrue(&outcome, [TGTAOldTranslateText(answer)[@"error"] isEqualToString:@""],
 			"the old parser handed an empty error message to the UI as an empty string");
-	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:TGL(@"TDLib.RequestFailed", @"request failed")],
+	TGTestExpectTrue(&outcome, [actual[@"error"] isEqualToString:TGStr_TDLib_RequestFailed()],
 			"the typed path falls back to the localized request-failed text, as it already does for a missing message");
 
 	return outcome;
