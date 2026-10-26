@@ -1,9 +1,7 @@
-addCallStatisticsSent
 addContactWithPhone
 addFileToDownloads
 addLocalTextMessage
 applicationDownloadLinkWithCompletion
-autoDownloadPresetsWithCompletion
 boostsByUser
 cancelUploadOfFile
 chatAllowsMessageEditing
@@ -34,11 +32,9 @@ setReactionWatchInterval
 setReactions
 setScope
 setStickerSet
-setUseLessDataForCalls
 speechRecognitionFromMessage
 supportContactWithCompletion
 tappableEntitiesIn
-testProxy
 textForSecretChatNotification
 unwatchReactionsForMessage
 uploadFileAtPath

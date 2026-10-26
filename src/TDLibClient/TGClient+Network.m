@@ -253,26 +253,6 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 	}];
 }
 
-- (void)testProxy:(NSDictionary *)proxy
-			 dcId:(NSInteger)dcId
-		  timeout:(double)timeout
-	   completion:(void (^)(BOOL))completion {
-	NSDictionary *object = TGNetProxyObject(proxy);
-	if (!object) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self request:@{@"@type" : @"testProxy",
-		@"proxy" : object,
-		@"dc_id" : @(dcId > 0 ? dcId : 2),
-		@"timeout" : [NSNumber numberWithDouble:timeout > 0.0 ? timeout : 10.0]}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
 #pragma mark - proxy links
 
 - (void)proxyLinkFor:(NSDictionary *)proxy
@@ -332,22 +312,6 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 		}];
 }
 
-- (void)addCallStatisticsSent:(long long)sentBytes
-					 received:(long long)receivedBytes
-					 duration:(double)seconds
-				  networkKind:(NSString *)kind {
-	[self send:@{
-		@"@type" : @"addNetworkStatistics",
-		@"entry" : @{
-			@"@type" : @"networkStatisticsEntryCall",
-			@"network_type" : @{@"@type" : TGNetNetworkTypeName(kind)},
-			@"sent_bytes" : [NSNumber numberWithLongLong:sentBytes],
-			@"received_bytes" : [NSNumber numberWithLongLong:receivedBytes],
-			@"duration" : [NSNumber numberWithDouble:seconds],
-		},
-	}];
-}
-
 #pragma mark - auto-download
 
 - (void)tgNetworkAutoDownloadPresetsWithCompletion:(void (^)(NSDictionary *))completion {
@@ -364,10 +328,6 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 			}
 			completion(@{@"low" : low, @"medium" : medium, @"high" : high});
 		}];
-}
-
-- (void)autoDownloadPresetsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self tgNetworkAutoDownloadPresetsWithCompletion:completion];
 }
 
 - (void)setAutoDownloadSettings:(NSDictionary *)settings
@@ -408,21 +368,6 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 			return;
 		}
 		[weakSelf tgNetworkApplyAutoDownloadSettings:preset toEveryNetworkKind:completion];
-	}];
-}
-
-- (void)setUseLessDataForCalls:(BOOL)useLess completion:(void (^)(BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self tgNetworkAutoDownloadPresetsWithCompletion:^(NSDictionary *presets) {
-		NSDictionary *medium = TGNetDict(presets[@"medium"]);
-		if (!medium) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		NSMutableDictionary *settings = [NSMutableDictionary dictionaryWithDictionary:medium];
-		[settings setObject:useLess ? @YES : @NO forKey:@"useLessDataForCalls"];
-		[weakSelf tgNetworkApplyAutoDownloadSettings:settings toEveryNetworkKind:completion];
 	}];
 }
 
