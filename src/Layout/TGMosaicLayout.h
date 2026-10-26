@@ -3,7 +3,6 @@
 #define kMosaicMaxItems 10
 
 enum {
-	TGMosaicPositionNone = 0,
 	TGMosaicPositionTop = 1,
 	TGMosaicPositionBottom = 2,
 	TGMosaicPositionLeft = 4,
