@@ -8,16 +8,17 @@
 @implementation TGDeviceDataSource
 
 - (NSString *)modelName {
-	return [TGDevice modelName] ?: TGL(@"Device.UnknownModel", @"Unknown");
+	return [TGDevice modelName];
 }
 
 - (NSString *)machine {
-	return [TGDevice machine] ?: @"?";
+	return [TGDevice machine];
 }
 
 - (NSString *)chipAndMemory {
-	return [NSString stringWithFormat:@"%@, %lu MB",
-		[TGDevice chip] ?: @"?", (unsigned long)[TGDevice memoryMB]];
+	NSString *memory = [NSString stringWithFormat:@"%lu MB", (unsigned long)[TGDevice memoryMB]];
+	NSString *chip = [TGDevice chip];
+	return chip ? [NSString stringWithFormat:@"%@, %@", chip, memory] : memory;
 }
 
 - (NSString *)screenText {
@@ -30,20 +31,20 @@
 }
 
 - (NSString *)systemVersion {
-	return [UIDevice currentDevice].systemVersion ?: @"?";
+	return [UIDevice currentDevice].systemVersion;
 }
 
 - (NSString *)freeSpaceText {
 	NSString *path = NSHomeDirectory();
 	if (!path)
-		return @"?";
+		return nil;
 	NSError *error = nil;
 	NSDictionary *attributes = [[NSFileManager defaultManager]
 		attributesOfFileSystemForPath:path
 								error:&error];
 	NSNumber *free = attributes[NSFileSystemFreeSize];
 	if (!free)
-		return @"?";
+		return nil;
 	double megabytes = [free doubleValue] / (1024.0 * 1024.0);
 	if (megabytes >= 1024.0)
 		return [NSString stringWithFormat:@"%.1f GB", megabytes / 1024.0];
@@ -51,19 +52,19 @@
 }
 
 - (NSString *)tierName {
-	return [TGDevice tierName] ?: @"?";
+	return [TGDevice tierName];
 }
 
 - (NSArray *)capabilityRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	NSInteger index = 0;
-	for (TGCapability *capability in [TGCapabilities all] ?: @[]) {
+	for (TGCapability *capability in [TGCapabilities all]) {
 		NSString *identifier = [NSString stringWithFormat:@"capability.%ld", (long)index];
 		NSString *detail = capability.available
 			? TGL(@"Device.CapabilityOn", @"on")
-			: (capability.requirement ?: TGL(@"Device.CapabilityOff", @"off"));
+			: capability.requirement;
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
-													   title:capability.name ?: @""
+													   title:capability.name
 													  detail:detail
 													copyable:NO];
 		row.tone = capability.available ? TGTableRowTonePrimary : TGTableRowToneMuted;

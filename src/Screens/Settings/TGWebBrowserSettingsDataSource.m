@@ -19,11 +19,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 @implementation TGWebBrowserSettingsDataSource
 
 - (NSArray *)inAppExceptions {
-	return [[TGClient shared] cachedWebBrowserSettings][@"inAppExceptions"] ?: @[];
+	return [[TGClient shared] cachedWebBrowserSettings][@"inAppExceptions"];
 }
 
 - (NSArray *)externalExceptions {
-	return [[TGClient shared] cachedWebBrowserSettings][@"externalExceptions"] ?: @[];
+	return [[TGClient shared] cachedWebBrowserSettings][@"externalExceptions"];
 }
 
 - (BOOL)opensLinksExternally {

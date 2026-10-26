@@ -26,7 +26,7 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 			@"pinMessages" : TGL(@"Channel.EditAdmin.PermissionPinMessages", @"Pin Messages"),
 			@"createTopics" : TGL(@"Channel.EditAdmin.PermissionCreateTopics", @"Create Topics")};
 	});
-	return titles[key] ?: key;
+	return titles[key];
 }
 
 @interface TGProfilePermissionsDataSource ()
