@@ -89,14 +89,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
-	if (self.screen.leftBarAction)
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
+	if (self.screen.leftBarAction) {
+		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
 			target:self
 			action:@selector(leftBarTapped)];
-	if (self.screen.rightBarAction)
-		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
+		item.enabled = self.screen.leftBarEnabled;
+		self.navigationItem.leftBarButtonItem = item;
+	}
+	if (self.screen.rightBarAction) {
+		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
 			target:self
 			action:@selector(rightBarTapped)];
+		item.enabled = self.screen.rightBarEnabled;
+		self.navigationItem.rightBarButtonItem = item;
+	}
 	else if (self.screen.editable)
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
 }

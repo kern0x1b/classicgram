@@ -293,10 +293,16 @@ function implementation(model)
     if model.bar_left then
         add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
         add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
+        if model.bar_left.enabled then
+            add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
+        end
     end
     if model.bar_right then
         add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
         add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
+        if model.bar_right.enabled then
+            add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
+        end
     end
     if model.reveals_checked then
         add(lines, "\tscreen.revealsChecked = YES;")

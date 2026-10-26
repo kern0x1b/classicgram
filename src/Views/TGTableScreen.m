@@ -24,6 +24,8 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	screen.copiedText = copiedText;
 	screen.fidelity = fidelity;
 	screen.mutableSections = [NSMutableArray array];
+	screen.leftBarEnabled = YES;
+	screen.rightBarEnabled = YES;
 	return screen;
 }
 

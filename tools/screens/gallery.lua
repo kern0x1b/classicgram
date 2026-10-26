@@ -167,7 +167,7 @@ local function description(lib)
         title = SAMPLE_TEXT,
         copied = SAMPLE_TEXT,
         editable = true,
-        left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped"},
+        left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped", enabled = SAMPLE_GETTER.enabled},
         intro = SAMPLE_TEXT,
         refresh = {action = "galleryRefresh"},
         reveal_checked = true,

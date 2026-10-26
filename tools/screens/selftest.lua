@@ -1016,6 +1016,23 @@ if bar_items then
     check(string.find(emit.header(bar_items), "- (void)reset;", 1, true) ~= nil,
         "a bar action is declared on the data source with no argument")
 end
+local enabled_bar = accepts("a bar item is enabled from a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "resetAllowed"}
+    return source
+end)())
+if enabled_bar then
+    local implementation = emit.implementation(enabled_bar)
+    check(string.find(implementation, "screen.rightBarEnabled = [weakSource resetAllowed];", 1, true) ~= nil,
+        "a bar item's enabled state is read from its getter when the screen is built")
+    check(string.find(emit.header(enabled_bar), "- (BOOL)resetAllowed;", 1, true) ~= nil,
+        "a bar item's enabled getter is declared on the data source as a BOOL")
+end
+refuses("a bar item's enabled state must name a BOOL getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "Reset Allowed"}
+    return source
+end)(), {"must name a BOOL getter of the data source"})
 refuses("a left bar item replaces the done button", "device", (function ()
     local source = base()
     source.done = true
