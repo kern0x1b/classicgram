@@ -150,6 +150,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_tests.h"
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
+#import "screen_schema/tg_screen_schema_account_usernames_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -3287,6 +3288,12 @@ int main(void) {
 				TGScreenSchemaFidelityTestAppearOnlyWhenStated},
 			{"screen_schema_passcode_fidelity",
 				TGScreenSchemaPasscodeTestFidelity},
+			{"screen_schema_account_usernames_active_shape",
+				TGScreenSchemaAccountUsernamesTestActiveShape},
+			{"screen_schema_account_usernames_disabled_section",
+				TGScreenSchemaAccountUsernamesTestDisabledSection},
+			{"screen_schema_account_usernames_rows_run",
+				TGScreenSchemaAccountUsernamesTestRowsRun},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

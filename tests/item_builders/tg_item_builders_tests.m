@@ -3,7 +3,6 @@
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGSupergroupUsernamesItemBuilder.h"
-#import "../../src/Screens/Settings/Items/TGAccountUsernamesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGHiddenStoriesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.h"
@@ -361,27 +360,6 @@ TGTestOutcome TGItemBuildersTestNewGroupMembersMarksOnlyTheSelectedIds(void) {
 TGTestOutcome TGItemBuildersTestUsernameRowsPrefixTheHandle(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGAccountUsernamesItem *mine = [TGAccountUsernamesItemBuilder itemFromUsername:@"ada"
-															   showsEditableBadge:YES];
-	TGTestExpectTrue(&outcome, [mine.displayText isEqualToString:@"@ada"],
-			"the row shows the handle with its at sign");
-	TGTestExpectTrue(&outcome, [mine.username isEqualToString:@"ada"],
-			"the bare username is kept for the edit screen");
-	TGTestExpectTrue(&outcome, mine.showsEditableBadge, "the editable badge is carried through");
-	TGTestExpectTrue(&outcome,
-			![TGAccountUsernamesItemBuilder itemFromUsername:@"ada" showsEditableBadge:NO].showsEditableBadge,
-			"a row without the badge does not gain one");
-	TGTestExpectTrue(&outcome,
-		[[TGAccountUsernamesItemBuilder itemFromUsername:@"ada.bot"
-									  showsEditableBadge:NO]
-				.displayText isEqualToString:@"@ada.bot"],
-		"a handle with a dot is shown as it is, not reformatted");
-	TGTestExpectTrue(&outcome,
-		[[TGAccountUsernamesItemBuilder itemFromUsername:@""
-									  showsEditableBadge:NO]
-				.displayText isEqualToString:@"@"],
-		"an empty handle still builds a row rather than returning nothing to draw");
-
 	TGSupergroupUsernamesItem *group = [TGSupergroupUsernamesItemBuilder itemFromUsername:@"club"
 																			   badgeText:@"active"];
 	TGTestExpectTrue(&outcome, [group.displayText isEqualToString:@"@club"] &&
@@ -528,7 +506,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @1} titleText:@"Ada" selected:nil],
 		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],
 		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
-		[TGAccountUsernamesItemBuilder itemFromUsername:@"ada" showsEditableBadge:NO],
 		[TGSupergroupUsernamesItemBuilder itemFromUsername:@"club" badgeText:nil],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
 		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],
