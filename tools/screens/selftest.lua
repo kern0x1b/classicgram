@@ -882,6 +882,22 @@ refuses("a chat avatar takes chat = true only", "device", with_row({id = "chat",
     avatar = {source = "chatId", chat = "yes"}}), {"row 'chat' avatar: chat must be true when it is given"})
 refuses("an avatar takes its own fields", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
     avatar = {source = "chatId", photo = true}}), {"unknown field 'photo'"})
+local paged_list = accepts("a dynamic section loads its next page when more pages remain", "device", with_dynamic({id = "tiers",
+    dynamic = "capabilityRows", more = {available = "isNotifying", action = "loadMoreTiers"}}))
+if paged_list then
+    check(string.find(emit.implementation(paged_list), "tiersSection.hasMore = [source isNotifying];", 1, true) ~= nil,
+        "a load-more section takes whether more pages remain when the screen is built")
+    check(string.find(emit.implementation(paged_list), "tiersSection.loadMoreAction = ^{ [weakSource loadMoreTiers]; };", 1, true) ~= nil,
+        "a load-more section loads the next page through its action")
+    check(string.find(emit.header(paged_list), "- (void)loadMoreTiers;", 1, true) ~= nil,
+        "a load-more action is declared on the data source with no argument")
+end
+refuses("a load-more section needs an available getter", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {action = "loadMoreTiers"}}), {"section 'tiers' more", "needs an available getter"})
+refuses("a load-more section needs an action", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {available = "isNotifying"}}), {"section 'tiers' more", "needs an action selector"})
+refuses("a load-more section takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {available = "isNotifying", action = "loadMoreTiers", count = 20}}), {"unknown field 'count'"})
 local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
     local source = base()
     source.left = {title = {key = "Device.Model"}, action = "forget"}

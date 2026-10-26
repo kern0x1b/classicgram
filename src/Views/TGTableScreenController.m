@@ -23,9 +23,11 @@
 @property (nonatomic, copy) NSString *copiedIdentifier;
 @property (nonatomic, strong) TGActionSheet *choiceSheet;
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
+@property (nonatomic, assign) BOOL requestingMore;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
+static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -167,6 +169,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)replaceScreen:(TGTableScreen *)screen {
 	self.screen = screen;
 	self.copiedIdentifier = nil;
+	self.requestingMore = NO;
 	self.title = screen.title;
 	[self updateBarItems];
 	if (self.isViewLoaded)
@@ -185,6 +188,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
 	self.copiedIdentifier = nil;
+	self.requestingMore = NO;
 	self.title = screen.title;
 	if (!self.isViewLoaded)
 		return;
@@ -401,6 +405,16 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		cell.accessoryView = field;
 	}
 	return cell;
+}
+
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+	TGTableSection *section = [self sectionAtIndex:indexPath.section];
+	if (!section.hasMore || !section.loadMoreAction || self.requestingMore)
+		return;
+	if (indexPath.row < (NSInteger)section.rows.count - kTGTableScreenLoadMoreThreshold)
+		return;
+	self.requestingMore = YES;
+	section.loadMoreAction();
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

@@ -22,6 +22,8 @@
 @property (nonatomic, copy) NSString *loadingFooter;
 @property (nonatomic, copy) NSString *loadFailedFooter;
 @property (nonatomic, copy) NSString *emptyFooter;
+@property (nonatomic, assign) BOOL hasMore;
+@property (nonatomic, copy) dispatch_block_t loadMoreAction;
 
 - (NSString *)effectiveFooter;
 - (void)addRow:(TGTableRow *)row;

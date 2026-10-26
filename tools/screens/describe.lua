@@ -21,7 +21,8 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
-    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true}
+    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true}
+local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true}
@@ -840,6 +841,22 @@ local function validate_section(screen_name, section, english, state)
             raise(context .. " status: a status names a loading, failed or empty footer")
         end
     end
+    if section.more ~= nil then
+        if type(section.more) ~= "table" then
+            raise(context .. ": more must be a table with available and action")
+        end
+        check_fields(context .. " more", section.more, MORE_FIELDS)
+        if section.more.available == nil then
+            raise(context .. " more: a load-more section needs an available getter, true while more pages remain")
+        end
+        if section.more.action == nil then
+            raise(context .. " more: a load-more section needs an action selector that loads the next page")
+        end
+        model.more_available = register(state.registry, context, selector(context .. " more", "available", section.more.available,
+            GETTER, "a BOOL getter of the data source"), "bool")
+        model.more_action = register(state.registry, context, selector(context .. " more", "action", section.more.action,
+            ACTION, "an action of the data source with no argument"), "action")
+    end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")
     end
@@ -959,7 +976,7 @@ function screen(name, source, english, presets)
     model.blocks = model.bar_left ~= nil or model.bar_right ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
-        if section.reorder or section.remove then
+        if section.reorder or section.remove or section.more_action then
             model.blocks = true
         end
         for _, row in ipairs(section.rows or {}) do

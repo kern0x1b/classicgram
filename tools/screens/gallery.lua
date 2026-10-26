@@ -158,6 +158,7 @@ local function description(lib)
     }})
     table.insert(sections, {id = "editing", header = SAMPLE_TEXT, dynamic = SAMPLE_GETTER.dynamic,
         reorder = "galleryMoveRowFrom:to:", remove = {setter = "galleryRemoveRowAt:", title = SAMPLE_TEXT},
+        more = {available = SAMPLE_GETTER.on, action = "galleryLoadMore"},
         status = {loading = SAMPLE_GETTER.on, loading_text = SAMPLE_TEXT, failed = SAMPLE_GETTER.on,
             failed_text = SAMPLE_TEXT, empty_text = SAMPLE_TEXT}})
     return {

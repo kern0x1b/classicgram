@@ -318,6 +318,10 @@ function implementation(model)
         if section.empty_text then
             add(lines, "\t" .. section.variable .. ".emptyFooter = " .. text(section.empty_text) .. ";")
         end
+        if section.more_available then
+            add(lines, "\t" .. section.variable .. ".hasMore = " .. getter(section.more_available) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadMoreAction = ^{ [weakSource " .. section.more_action .. "]; };")
+        end
         if section.dynamic then
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
             if section.reorder then
