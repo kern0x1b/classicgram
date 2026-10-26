@@ -1,6 +1,7 @@
 #import "TGStorageDownloadsItemBuilder.h"
 #import "TGStorageDownloadsCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGByteFormat.h"
 
 @implementation TGStorageDownloadsItemBuilder
@@ -18,26 +19,26 @@
 
 + (TGStorageDownloadsItem *)itemForClearRow {
 	return [self itemWithKind:TGStorageDownloadsRowKindClear
-					titleText:TGL(@"DownloadList.ClearDownloadList", @"Clear Download List")
+					titleText:TGStr_DownloadList_ClearDownloadList()
 				   detailText:nil];
 }
 
 + (TGStorageDownloadsItem *)itemForLoadingRow {
 	return [self itemWithKind:TGStorageDownloadsRowKindLoading
-					titleText:TGL(@"Channel.NotificationLoading", @"Loading…")
+					titleText:TGStr_Channel_NotificationLoading()
 				   detailText:nil];
 }
 
 + (TGStorageDownloadsItem *)itemForEmptyRow {
 	return [self itemWithKind:TGStorageDownloadsRowKindEmpty
-					titleText:TGL(@"Storage.NothingDownloaded", @"Nothing downloaded")
+					titleText:TGStr_Storage_NothingDownloaded()
 				   detailText:nil];
 }
 
 + (TGStorageDownloadsItem *)itemForMoreRowLoading:(BOOL)loading {
 	NSString *titleText = loading
-		? TGL(@"Channel.NotificationLoading", @"Loading…")
-		: TGL(@"Chat.RichText.ShowMore", @"Show more");
+		? TGStr_Channel_NotificationLoading()
+		: TGStr_Chat_RichText_ShowMore();
 	return [self itemWithKind:TGStorageDownloadsRowKindMore titleText:titleText detailText:nil];
 }
 
@@ -48,8 +49,7 @@
 	NSString *suggested = [suggestedNames objectForKey:[entry objectForKey:@"fileId"]];
 	if (suggested.length)
 		return suggested;
-	return [NSString stringWithFormat:TGL(@"Storage.FileNumbered", @"File %lld"),
-		[[entry objectForKey:@"fileId"] longLongValue]];
+	return TGStr_Storage_FileNumbered([[entry objectForKey:@"fileId"] longLongValue]);
 }
 
 + (NSString *)detailForEntry:(NSDictionary *)entry {
@@ -58,13 +58,12 @@
 	BOOL complete = [[entry objectForKey:@"isComplete"] boolValue];
 	BOOL paused = [[entry objectForKey:@"isPaused"] boolValue];
 	if (complete)
-		return size > 0 ? TGMediaFormatBytes(size) : TGL(@"Storage.Downloaded", @"Downloaded");
+		return size > 0 ? TGMediaFormatBytes(size) : TGStr_Storage_Downloaded();
 	NSString *progress = size > 0
-		? [NSString stringWithFormat:TGL(@"Storage.SizeProgress", @"%@ of %@"),
-			  TGMediaFormatBytes(done), TGMediaFormatBytes(size)]
+		? TGStr_Storage_SizeProgress(TGMediaFormatBytes(done), TGMediaFormatBytes(size))
 		: TGMediaFormatBytes(done);
 	return paused
-		? [NSString stringWithFormat:TGL(@"Storage.Paused", @"paused, %@"), progress]
+		? TGStr_Storage_Paused(progress)
 		: progress;
 }
 

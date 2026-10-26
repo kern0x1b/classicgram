@@ -3,6 +3,7 @@
 #import "TGClient+UserStatus.h"
 #import "TGFlattenUserStatus.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSDictionary *TGUSDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -75,11 +76,8 @@ static NSString *TGUSErrorText(NSDictionary *result, NSString *fallback) {
 	if (![i[@"isApproximate"] boolValue])
 		return nil;
 	if ([i[@"hiddenByMyPrivacy"] boolValue])
-		return TGL(@"Profile.LastSeenHiddenByYourPrivacy",
-			@"You cannot see the exact last seen time because you hide yours. Allow others to see your Last Seen in Privacy settings to see theirs."
-			 "Allow others to see your Last Seen in Privacy settings to see theirs.");
-	return TGL(@"Profile.LastSeenHiddenByTheirPrivacy",
-		@"This user hides the exact time they were last online.");
+		return TGStr_Profile_LastSeenHiddenByYourPrivacy();
+	return TGStr_Profile_LastSeenHiddenByTheirPrivacy();
 }
 
 - (void)setSelfOnline:(BOOL)online {
@@ -144,10 +142,8 @@ static NSMutableDictionary *TGUSOnlineCache(void) {
 							 index:0
 						   running:0
 						completion:^(NSInteger online) {
-							NSString *membersText = TGLPlural(@"Conversation.StatusMembers",
-								members, @"1 member", @"%d members");
-							NSString *onlineText = TGLPlural(@"Conversation.StatusOnline",
-								online, @"1 online", @"%d online");
+							NSString *membersText = TGStr_Conversation_StatusMembers(members);
+							NSString *onlineText = TGStr_Conversation_StatusOnline(online);
 							NSString *text = online > 0
 								? [NSString stringWithFormat:@"%@, %@", membersText, onlineText]
 								: membersText;

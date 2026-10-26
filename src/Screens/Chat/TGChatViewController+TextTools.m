@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+AiWriting.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -19,22 +20,22 @@
 
 - (void)showTextTools {
 	UIActionSheet *sheet = [UIActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Paint.Text", @"Text")
+	sheet = [sheet initWithTitle:TGStr_Paint_Text()
 						delegate:self
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
 			   otherButtonTitles:nil];
-	NSString *markdownToggle = TGL(@"Chat.SendAsMarkdown", @"Send as Markdown");
+	NSString *markdownToggle = TGStr_Chat_SendAsMarkdown();
 	if (self.markdownComposing)
-		markdownToggle = TGL(@"Chat.SendAsPlainText", @"Send as Plain Text");
+		markdownToggle = TGStr_Chat_SendAsPlainText();
 	[sheet addButtonWithTitle:markdownToggle];
-	[sheet addButtonWithTitle:TGL(@"Chat.PreviewFormatting", @"Preview Formatting")];
-	[sheet addButtonWithTitle:TGL(@"Chat.PreviewLink", @"Preview Link")];
-	[sheet addButtonWithTitle:TGL(@"TextProcessing.TabTranslate", @"Translate")];
-	[sheet addButtonWithTitle:TGL(@"TextProcessing.TabFix", @"Fix")];
-	[sheet addButtonWithTitle:TGL(@"TextProcessing.TabStylize", @"Style")];
-	[sheet addButtonWithTitle:TGL(@"Chat.SaveAsQuickReply", @"Save as Quick Reply")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[sheet addButtonWithTitle:TGStr_Chat_PreviewFormatting()];
+	[sheet addButtonWithTitle:TGStr_Chat_PreviewLink()];
+	[sheet addButtonWithTitle:TGStr_TextProcessing_TabTranslate()];
+	[sheet addButtonWithTitle:TGStr_TextProcessing_TabFix()];
+	[sheet addButtonWithTitle:TGStr_TextProcessing_TabStylize()];
+	[sheet addButtonWithTitle:TGStr_Chat_SaveAsQuickReply()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kTextToolsSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
@@ -46,13 +47,13 @@
 	NSArray *styles = [[TGClient shared] cachedTextCompositionStyles];
 	if (!styles.count) {
 		[self showAlertTitle:@""
-					 message:TGL(@"Chat.NoAiRewriteStyles", @"No rewrite styles are available for this account yet.")];
+					 message:TGStr_Chat_NoAiRewriteStyles()];
 		return;
 	}
 
 	NSMutableArray *names = [NSMutableArray array];
 	UIActionSheet *sheet = [UIActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"TextProcessing.TabStylize", @"Style")
+	sheet = [sheet initWithTitle:TGStr_TextProcessing_TabStylize()
 						delegate:self
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
@@ -65,7 +66,7 @@
 		NSString *title = style[@"title"];
 		[sheet addButtonWithTitle:(title.length ? title : name)];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	self.pendingAiRewriteStyleNames = names;
 	sheet.tag = kAiRewriteStyleSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
@@ -95,13 +96,13 @@
 									  return;
 								  if (!result.length) {
 									  if ([strongSelf aiPremiumRequiredFor:errorMessage])
-										  [strongSelf showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-													 message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+										  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+													 message:TGStr_TextProcessing_LimitToast_Text()];
 									  else
-										  [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotRewriteText", @"Could not rewrite this text")];
+										  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRewriteText()];
 									  return;
 								  }
-								  [strongSelf presentAiSuggestion:result original:text title:TGL(@"TextProcessing.TitleEdit", @"AI Editor")];
+								  [strongSelf presentAiSuggestion:result original:text title:TGStr_TextProcessing_TitleEdit()];
 							  }];
 }
 
@@ -115,8 +116,8 @@
 		self.markdownComposing = !self.markdownComposing;
 		[TGSnackbar showInView:self.view
 						  text:(self.markdownComposing
-									   ? TGL(@"Chat.BoldItalicAndCodeWillBe", @"*bold*, _italic_ and `code` will be applied")
-									   : TGL(@"Chat.TextWillBeSentExactly", @"Text will be sent exactly as typed"))
+									   ? TGStr_Chat_BoldItalicAndCodeWillBe()
+									   : TGStr_Chat_TextWillBeSentExactly())
 			seconds:3
 					  onCommit:nil];
 		return;
@@ -155,11 +156,11 @@
 											   [lines addObject:value];
 									   }
 									   if ([preview[@"hasInstantView"] boolValue])
-										   [lines addObject:TGL(@"Chat.InstantViewAvailable", @"Instant View available")];
-									   NSString *previewTitle = preview[@"url"] ?: TGL(@"Channel.Edit.LinkItem", @"Link");
+										   [lines addObject:TGStr_Chat_InstantViewAvailable()];
+									   NSString *previewTitle = preview[@"url"] ?: TGStr_Channel_Edit_LinkItem();
 									   NSString *previewMessage = lines.count
 										   ? [lines componentsJoinedByString:@"\n"]
-										   : TGL(@"Chat.NothingIsKnownAboutThisLink", @"Nothing is known about this link yet.");
+										   : TGStr_Chat_NothingIsKnownAboutThisLink();
 									   [strongSelf showAlertTitle:previewTitle message:previewMessage];
 								   }];
 		return;
@@ -167,7 +168,7 @@
 
 	if (index == 3) {
 		if ([[TGClient shared] isSecretChat:self.chatId]) {
-			[self showAlertTitle:@"" message:TGL(@"Chat.TranslateUnavailableSecretChat", @"Translation is not available in Secret Chats.")];
+			[self showAlertTitle:@"" message:TGStr_Chat_TranslateUnavailableSecretChat()];
 			return;
 		}
 		NSString *preferred = [[NSLocale preferredLanguages] firstObject];
@@ -180,11 +181,11 @@
 										  return;
 									  if (!translated.length) {
 										  if ([strongSelf aiPremiumRequiredFor:errorMessage])
-											  [strongSelf showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-														 message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+											  [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+														 message:TGStr_TextProcessing_LimitToast_Text()];
 										  return;
 									  }
-									  [strongSelf presentAiSuggestion:translated original:text title:TGL(@"TextProcessing.TitleTranslate", @"Translation")];
+									  [strongSelf presentAiSuggestion:translated original:text title:TGStr_TextProcessing_TitleTranslate()];
 								  }];
 		};
 		if (self.markdownComposing) {
@@ -205,13 +206,13 @@
 				return;
 			if (!fixed.length) {
 				if ([strongSelf aiPremiumRequiredFor:errorMessage])
-					[strongSelf showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-							   message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+					[strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+							   message:TGStr_TextProcessing_LimitToast_Text()];
 				else
-					[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotFixText", @"Could not fix this text")];
+					[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotFixText()];
 				return;
 			}
-			[strongSelf presentAiSuggestion:fixed original:text title:TGL(@"TextProcessing.TitleEdit", @"AI Editor")];
+			[strongSelf presentAiSuggestion:fixed original:text title:TGStr_TextProcessing_TitleEdit()];
 		}];
 		return;
 	}
@@ -246,7 +247,7 @@
 								 [strongSelf fragmentOf:plainText entity:entity]]];
 		[strongSelf showAlertTitle:plainText
 				   message:(lines.count ? [lines componentsJoinedByString:@"\n"]
-										: TGL(@"Chat.NoFormattingInThisText", @"No formatting in this text."))];
+										: TGStr_Chat_NoFormattingInThisText())];
 	}];
 }
 

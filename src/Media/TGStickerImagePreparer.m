@@ -1,5 +1,6 @@
 #import "TGStickerImagePreparer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "webp/encode.h"
 
 static const NSInteger kStickerSide = 512;
@@ -62,7 +63,7 @@ static NSError *TGStickerPrepError(NSInteger code, NSString *message) {
 + (NSString *)stickerFilePathFromImage:(UIImage *)image error:(NSError **)error {
 	if (!image) {
 		if (error)
-			*error = TGStickerPrepError(1, TGL(@"Stickers.PrepareNoImage", @"No image supplied."));
+			*error = TGStickerPrepError(1, TGStr_Stickers_PrepareNoImage());
 		return nil;
 	}
 
@@ -71,7 +72,7 @@ static NSError *TGStickerPrepError(NSInteger code, NSString *message) {
 	uint8_t *pixels = [self rgbaBytesForImage:image targetSize:target stride:&stride];
 	if (!pixels) {
 		if (error)
-			*error = TGStickerPrepError(2, TGL(@"Stickers.PrepareRasteriseFailed", @"Could not rasterise the image."));
+			*error = TGStickerPrepError(2, TGStr_Stickers_PrepareRasteriseFailed());
 		return nil;
 	}
 
@@ -107,7 +108,7 @@ static NSError *TGStickerPrepError(NSInteger code, NSString *message) {
 	}
 
 	if (error)
-		*error = TGStickerPrepError(3, TGL(@"Stickers.PrepareTooLarge", @"Could not encode a sticker file under 512 KB."));
+		*error = TGStickerPrepError(3, TGStr_Stickers_PrepareTooLarge());
 	return nil;
 }
 

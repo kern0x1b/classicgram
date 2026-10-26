@@ -4,6 +4,7 @@
 #import "TGTheme.h"
 #import "TGTextSelectionWordRange.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGSelHandleView : UIView
 @property (nonatomic, assign) BOOL start;
@@ -183,7 +184,7 @@
 	CGRect first = [[rects firstObject] CGRectValue];
 	CGPoint point = CGPointMake(CGRectGetMidX(first), first.origin.y - 8);
 
-	NSArray *items = @[ @{@"title" : TGL(@"Conversation.LinkDialogCopy", @"Copy")} ];
+	NSArray *items = @[ @{@"title" : TGStr_Conversation_LinkDialogCopy()} ];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:point inView:self
 				  onChoice:^(NSInteger index, __unused NSString *title) {

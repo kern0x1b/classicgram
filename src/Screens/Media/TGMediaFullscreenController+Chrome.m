@@ -3,6 +3,7 @@
 #import "TGProgressIndicatorView.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 
 @implementation TGMediaFullscreenController (Chrome)
@@ -124,7 +125,7 @@
 	UIImage *closePlateHighlighted = [UIImage imageNamed:@"GalleryDoneButton_Highlighted.png"];
 	UIButton *done = [UIButton buttonWithType:UIButtonTypeCustom];
 	done.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-	NSString *closeTitle = TGL(@"Common.Close", @"Close");
+	NSString *closeTitle = TGStr_Common_Close();
 	[done setTitle:closeTitle forState:UIControlStateNormal];
 	[done setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[done setTitleShadowColor:[UIColor colorWithWhite:0.0f alpha:0.5f]
@@ -211,10 +212,10 @@
 		_playButton.frame = CGRectMake((CGFloat)(int)((bounds.size.width - 60) / 2),
 			(CGFloat)(int)((bottomPanelHeight - 30) / 2), 60, 30);
 		_playButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		[_playButton setTitle:TGL(@"VoiceOver.Media.PlaybackPlay", @"Play") forState:UIControlStateNormal];
+		[_playButton setTitle:TGStr_VoiceOver_Media_PlaybackPlay() forState:UIControlStateNormal];
 		[_playButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	}
-	_playButton.accessibilityLabel = TGL(@"VoiceOver.Media.PlaybackPlay", @"Play");
+	_playButton.accessibilityLabel = TGStr_VoiceOver_Media_PlaybackPlay();
 	_playButton.showsTouchWhenHighlighted = YES;
 	_playButton.exclusiveTouch = YES;
 	_playButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
@@ -267,7 +268,7 @@
 		[_actionButton setTitle:@"…" forState:UIControlStateNormal];
 		[_actionButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	}
-	_actionButton.accessibilityLabel = TGL(@"Common.More", @"More");
+	_actionButton.accessibilityLabel = TGStr_Common_More();
 	_actionButton.autoresizingMask = UIViewAutoresizingFlexibleTopMargin;
 	[_actionButton addTarget:self action:@selector(actionsTapped)
 			forControlEvents:UIControlEventTouchUpInside];
@@ -287,10 +288,10 @@
 		}
 	} else {
 		_deleteButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
-		[_deleteButton setTitle:TGL(@"Common.Delete", @"Delete") forState:UIControlStateNormal];
+		[_deleteButton setTitle:TGStr_Common_Delete() forState:UIControlStateNormal];
 		[_deleteButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	}
-	_deleteButton.accessibilityLabel = TGL(@"Common.Delete", @"Delete");
+	_deleteButton.accessibilityLabel = TGStr_Common_Delete();
 	_deleteButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
 	[_deleteButton addTarget:self action:@selector(deleteTapped)
 			forControlEvents:UIControlEventTouchUpInside];
@@ -363,8 +364,7 @@
 }
 
 - (void)renderBurnCountdown {
-	_burnCountdownLabel.text = [NSString stringWithFormat:
-			TGL(@"Media.DisappearsInSeconds", @"Disappears in %lds"), (long)_burnSecondsRemaining];
+	_burnCountdownLabel.text = TGStr_Media_DisappearsInSeconds((long)_burnSecondsRemaining);
 }
 
 - (void)stopBurnCountdown {
@@ -419,8 +419,7 @@
 	if (_inlinePlayer && _inlinePlayerIndex != _currentIndex)
 		[self stopInlinePlayer];
 
-	_counterLabel.text = [NSString stringWithFormat:TGL(@"Items.NOfM", @"%1$ld of %2$lu"),
-		(long)(_currentIndex + 1), (unsigned long)_items.count];
+	_counterLabel.text = TGStr_Items_NOfM((long)(_currentIndex + 1), (unsigned long)_items.count);
 
 	NSDictionary *item = _items[_currentIndex];
 	[self updateBurnCountdownForItem:item];

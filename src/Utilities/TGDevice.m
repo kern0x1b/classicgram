@@ -1,5 +1,6 @@
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <UIKit/UIKit.h>
 #include <sys/sysctl.h>
 
@@ -153,13 +154,13 @@ static const TGDeviceRow *TGFindDevice(void) {
 + (NSString *)tierName {
 	switch ([self tier]) {
 		case TGDeviceTierVintage:
-			return TGL(@"Device.TierVintage", @"Vintage");
+			return TGStr_Device_TierVintage();
 		case TGDeviceTierLegacy:
-			return TGL(@"Device.TierLegacy", @"Legacy");
+			return TGStr_Device_TierLegacy();
 		case TGDeviceTierModern:
-			return TGL(@"Device.TierModern", @"Modern");
+			return TGStr_Device_TierModern();
 		default:
-			return TGL(@"Device.TierFull", @"Full");
+			return TGStr_Device_TierFull();
 	}
 }
 

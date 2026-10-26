@@ -14,7 +14,7 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true}
-local TEXT_FIELDS = {key = true, fallback = true}
+local TEXT_FIELDS = {key = true}
 local SOURCE_FIELDS = {source = true}
 
 local FIDELITY_SETTINGS = {"separator", "alignment", "link_highlight", "appear"}
@@ -83,24 +83,20 @@ end
 
 local function localized(context, value, english)
     if type(value) ~= "table" then
-        raise(context .. ": a localized text must be a table with key and fallback")
+        raise(context .. ": a localized text must be a table with a key")
     end
     check_fields(context, value, TEXT_FIELDS)
     if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
         raise(context .. ": a localized text needs a key such as Section.Name")
     end
-    if type(value.fallback) ~= "string" or value.fallback == "" then
-        raise(context .. ": localized text '" .. value.key .. "' has no fallback")
-    end
     local expected = english[value.key]
     if expected == nil then
         raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
     end
-    if expected ~= value.fallback then
-        raise(context .. ": fallback '" .. value.fallback .. "' of key '" .. value.key ..
-            "' is not the English text '" .. expected .. "'")
+    if expected:find("%", 1, true) then
+        raise(context .. ": key '" .. value.key .. "' is a format; a screen title takes a plain key")
     end
-    return {key = value.key, fallback = value.fallback}
+    return {key = value.key}
 end
 
 local function selector(context, field, value, pattern, what)

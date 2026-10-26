@@ -4,6 +4,7 @@
 #import "TGFoldersViewController.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -150,10 +151,10 @@
 		NSString *title = entry[@"title"];
 		NSString *glyph = [self glyphForIconName:entry[@"icon"]];
 		if (![title isKindOfClass:[NSString class]] || !title.length)
-			title = TGL(@"ChatListFolder.DefaultTitle", @"Folder");
+			title = TGStr_ChatListFolder_DefaultTitle();
 		cell.textLabel.text = glyph
 				? [NSString stringWithFormat:@"%@  %@", glyph, title] : title;
-		cell.detailTextLabel.text = TGL(@"Contacts.AddContact", @"Add");
+		cell.detailTextLabel.text = TGStr_Contacts_AddContact();
 		cell.detailTextLabel.textColor = [[TGTheme shared] groupedActionColour];
 		return cell;
 	}
@@ -161,7 +162,7 @@
 	if (indexPath.section == 1 && indexPath.row == 1) {
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderTags"
 											 style:UITableViewCellStyleDefault];
-		cell.textLabel.text = TGL(@"Premium.FolderTags", @"Chat Folder Tags");
+		cell.textLabel.text = TGStr_Premium_FolderTags();
 		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		UISwitch *toggle = [[UISwitch alloc] init];
@@ -175,7 +176,7 @@
 	if (indexPath.section == 1) {
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAction"
 											 style:UITableViewCellStyleDefault];
-		cell.textLabel.text = TGL(@"ChatListFolderSettings.NewFolder", @"Create New Folder");
+		cell.textLabel.text = TGStr_ChatListFolderSettings_NewFolder();
 		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 		return cell;
 	}
@@ -184,7 +185,7 @@
 	if (folderIndex < 0) {
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAllChats"
 											 style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"HashtagSearch.AllChats", @"All Chats");
+		cell.textLabel.text = TGStr_HashtagSearch_AllChats();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		return cell;
 	}
@@ -197,12 +198,12 @@
 	NSDictionary *folder = self.folders[folderIndex];
 	NSString *title = folder[@"title"];
 	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGL(@"ChatListFolder.DefaultTitle", @"Folder");
+		title = TGStr_ChatListFolder_DefaultTitle();
 	NSString *glyph = [self glyphForIconName:self.icons[folder[@"id"]]];
 	cell.textLabel.text = glyph ? [NSString stringWithFormat:@"%@  %@", glyph, title] : title;
 	NSNumber *count = self.counts[folder[@"id"]];
 	if (count)
-		cell.detailTextLabel.text = TGLPlural(@"FolderLinkPreview.TextAddChatsCount", count.integerValue, @"%d chat", @"%d chats");
+		cell.detailTextLabel.text = TGStr_FolderLinkPreview_TextAddChatsCount(count.integerValue);
 	[self markDisclosure:cell];
 	return cell;
 }
@@ -216,7 +217,7 @@
 			CGFloat width = tableView.bounds.size.width;
 			self.nameField = [[UITextField alloc] initWithFrame:
 					CGRectMake(15, 12, width - 30 - 15, 22)];
-			self.nameField.placeholder = TGL(@"ChatListFolder.NamePlaceholder", @"Folder Name");
+			self.nameField.placeholder = TGStr_ChatListFolder_NamePlaceholder();
 			self.nameField.font = TGTextFieldFont();
 			self.nameField.textColor = [[TGTheme shared] primaryTextColour];
 			self.nameField.delegate = self;
@@ -246,13 +247,13 @@
 	if (indexPath.section == 0) {
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderIcon"
 											 style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"Folders.Icon", @"Icon");
+		cell.textLabel.text = TGStr_Folders_Icon();
 		NSString *icon = self.draft[@"icon"];
 		BOOL explicit = [icon isKindOfClass:[NSString class]] && icon.length;
 		NSString *shown = explicit ? icon : self.defaultIconName;
 		NSString *glyph = [self glyphForIconName:shown];
 		if (!shown.length)
-			cell.detailTextLabel.text = TGL(@"UserInfo.NotificationsDefault", @"Default");
+			cell.detailTextLabel.text = TGStr_UserInfo_NotificationsDefault();
 		else if (glyph)
 			cell.detailTextLabel.text = [NSString stringWithFormat:@"%@  %@", glyph, shown];
 		else
@@ -275,13 +276,13 @@
 			NSInteger count = [chatIds isKindOfClass:[NSArray class]]
 					? (NSInteger)chatIds.count : 0;
 			cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-			cell.detailTextLabel.text = TGLPlural(@"FolderLinkPreview.TextAddChatsCount", count, @"%d chat", @"%d chats");
+			cell.detailTextLabel.text = TGStr_FolderLinkPreview_TextAddChatsCount(count);
 			[self markDisclosure:cell];
 			return cell;
 		}
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAddLink"
 											 style:UITableViewCellStyleDefault];
-		cell.textLabel.text = TGL(@"ChatListFilter.CreateLinkNew", @"Create an Invite Link");
+		cell.textLabel.text = TGStr_ChatListFilter_CreateLinkNew();
 		cell.textLabel.textColor = [self draftHasExcludeOrFilterSet]
 			? [[TGTheme shared] groupedDisabledColour]
 			: [[TGTheme shared] groupedActionColour];
@@ -292,7 +293,7 @@
 		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderDelete"
 											 style:UITableViewCellStyleDefault];
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"ChatList.AlertDeleteFolderTitle", @"Delete Folder")
+							  title:TGStr_ChatList_AlertDeleteFolderTitle()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmDeleteFolder)];
@@ -334,7 +335,7 @@
 
 	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAddChats"
 										 style:UITableViewCellStyleDefault];
-	cell.textLabel.text = included ? TGL(@"ChatList.AddChatsToFolder", @"Add Chats") : TGL(@"ChatListFolder.ExcludeChatsTitle", @"Exclude Chats");
+	cell.textLabel.text = included ? TGStr_ChatList_AddChatsToFolder() : TGStr_ChatListFolder_ExcludeChatsTitle();
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 	return cell;
 }
@@ -345,7 +346,7 @@
 	NSDictionary *row = self.pickerChats[indexPath.row];
 	NSString *title = row[@"title"];
 	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGL(@"ChatList.UnnamedChat", @"Chat");
+		title = TGStr_ChatList_UnnamedChat();
 	cell.textLabel.text = title;
 	cell.textLabel.font = [UIFont systemFontOfSize:19];
 	NSNumber *identifier = row[@"id"];
@@ -358,7 +359,7 @@
 	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderIconName"
 										 style:UITableViewCellStyleDefault];
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"UserInfo.NotificationsDefault", @"Default");
+		cell.textLabel.text = TGStr_UserInfo_NotificationsDefault();
 		cell.textLabel.font = TGGroupedRowTitleFont();
 		[self markChecked:!(self.currentIcon.length) on:cell];
 		return cell;

@@ -3,6 +3,7 @@
 #import "TGMusicPlayer.h"
 #import "TGWebViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGFileDetailsViewController.h"
 
@@ -67,7 +68,7 @@
 		if (strongSelf.pendingDownloadFileIds.count == 0)
 			[strongSelf.spinner stopAnimating];
 		if (path.length == 0) {
-			[strongSelf showAlertMessage:TGL(@"Media.CouldNotStartDownload", @"Could not start the download.")];
+			[strongSelf showAlertMessage:TGStr_Media_CouldNotStartDownload()];
 			return;
 		}
 		if (isMusic) {
@@ -130,7 +131,7 @@
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

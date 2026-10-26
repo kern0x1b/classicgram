@@ -17,6 +17,7 @@
 #import "TGTheme.h"
 #import "TGMusicPlayer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static UIColor *TGBitmapDiscColour(void) {
 	return [UIColor colorWithWhite:0 alpha:0.45f];
@@ -48,7 +49,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	BOOL mine = [m[@"outgoing"] boolValue];
 	__weak typeof(self) weakSelf = self;
 	cell.linkPreview.buttonTitleOverride = isRichMessage
-		? TGL(@"Conversation.ReadMore", @"READ MORE")
+		? TGStr_Conversation_ReadMore()
 		: nil;
 	[cell.linkPreview configureWithPreview:preview
 									 image:[self previewImageFor:preview]

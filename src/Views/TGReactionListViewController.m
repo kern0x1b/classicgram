@@ -11,6 +11,7 @@
 #import "TGClient.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 
@@ -94,11 +95,11 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"PeerInfo.AllowedReactions.Title", @"Reactions");
+	self.title = TGStr_PeerInfo_AllowedReactions_Title();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(closePressed)];
 	UIBarButtonItem *rightItem = nil;
@@ -217,7 +218,7 @@
 		button.exclusiveTouch = YES;
 		button.frame = CGRectMake(currentX, 0, thisWidth, kListGroupHeight);
 		button.tag = i;
-		[button setTitle:(value.length > 0 ? value : TGL(@"ChatList.Tabs.All", @"All")) forState:UIControlStateNormal];
+		[button setTitle:(value.length > 0 ? value : TGStr_ChatList_Tabs_All()) forState:UIControlStateNormal];
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
@@ -367,8 +368,8 @@
 - (void)updateTitle {
 	NSInteger shown = _totalCount > 0 ? _totalCount : (NSInteger)_rows.count;
 	self.title = shown > 0
-		? TGLPlural(@"Chat.ContextReactionCount", shown, @"1 reaction", @"%@ reactions")
-		: TGL(@"PeerInfo.AllowedReactions.Title", @"Reactions");
+		? TGStr_Chat_ContextReactionCount(shown)
+		: TGStr_PeerInfo_AllowedReactions_Title();
 }
 
 - (void)updateStatus {
@@ -376,7 +377,7 @@
 		_statusLabel.hidden = YES;
 		return;
 	}
-	_statusLabel.text = TGL(@"ReactionPicker.NobodyHasReactedYet", @"Nobody has reacted yet");
+	_statusLabel.text = TGStr_ReactionPicker_NobodyHasReactedYet();
 	_statusLabel.hidden = NO;
 }
 
@@ -448,7 +449,7 @@
 		if (known.length > 0)
 			return known;
 	}
-	return TGL(@"Reactions.UnknownReactor", @"Unknown");
+	return TGStr_Reactions_UnknownReactor();
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -533,21 +534,21 @@
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	if (_canDelete) {
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGL(@"Chat.AdminActionSheet.DeleteAllReactions", @"Delete Reactions")
+							   initWithTitle:TGStr_Chat_AdminActionSheet_DeleteAllReactions()
 									  action:@"delete"
 										type:TGActionSheetActionTypeDestructive]];
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:[NSString stringWithFormat:TGL(@"Chat.AdminActionSheet.DeleteAllSingle", @"Delete All from %@"), _actionName]
+							   initWithTitle:TGStr_Chat_AdminActionSheet_DeleteAllSingle(_actionName)
 									  action:@"deleteAll"
 										type:TGActionSheetActionTypeDestructive]];
 	}
 	if (_canReport) {
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGL(@"ReportPeer.Report", @"Report")
+							   initWithTitle:TGStr_ReportPeer_Report()
 									  action:@"report"]];
 	}
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 
@@ -578,7 +579,7 @@
 		if (!ok) {
 			[strongSelf reload];
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotModerateReactions", @"Could not complete this action")
+							   text:TGStr_Toast_CouldNotModerateReactions()
 							seconds:2
 						   onCommit:nil];
 			return;

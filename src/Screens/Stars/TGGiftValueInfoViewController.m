@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
 
@@ -25,7 +26,7 @@ NSString *const TGGiftValueInfoFragmentRowKind = @"fragment";
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Gift.View.Value", @"Value");
+	self.title = TGStr_Gift_View_Value();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -46,8 +47,7 @@ NSString *const TGGiftValueInfoFragmentRowKind = @"fragment";
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGL(@"Stars.UpgradedGiftInfoFooter",
-		@"Values are estimates based on recent sales and are not an offer to buy or sell.");
+	return TGStr_Stars_UpgradedGiftInfoFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {

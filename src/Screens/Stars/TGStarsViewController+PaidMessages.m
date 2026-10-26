@@ -3,6 +3,7 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Privacy.h"
@@ -17,16 +18,16 @@
 - (void)editPaidMessagePrice {
 	int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
 	if (!myId) {
-		[self showMessage:TGL(@"Stars.ThisAccountIsNotReadyYet", @"This account is not ready yet.")];
+		[self showMessage:TGStr_Stars_ThisAccountIsNotReadyYet()];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self promptWithTitle:TGL(@"GroupInfo.Permissions.ChargeForMessages", @"Charge for Messages")
-				  message:TGL(@"Stars.StarsAStrangerPaysToSend", @"Stars a stranger pays to send you one message. Enter 0 to charge nothing.")
-			  placeholder:TGL(@"PeerInfo.BotBalance.Stars", @"Stars")
+	[self promptWithTitle:TGStr_GroupInfo_Permissions_ChargeForMessages()
+				  message:TGStr_Stars_StarsAStrangerPaysToSend()
+			  placeholder:TGStr_PeerInfo_BotBalance_Stars()
 				  numeric:YES
 				maxLength:0
-			  actionTitle:TGL(@"Conversation.LinkDialogSave", @"Save")
+			  actionTitle:TGStr_Conversation_LinkDialogSave()
 				  handler:^(NSString *text) {
 					  typeof(self) strongSelf = weakSelf;
 					  if (!strongSelf)
@@ -36,9 +37,8 @@
 						  return;
 					  [[TGClient shared] setNewChatPrivacyStarCount:stars completion:nil];
 					  [strongSelf showMessage:stars > 0
-							  ? [NSString stringWithFormat:TGL(@"Stars.PaidMessages.StrangersNowPay", @"Strangers now pay %@ per message."),
-									[strongSelf starsText:stars signed:NO]]
-							  : TGL(@"Stars.PaidMessages.AnybodyMayWriteFree", @"Anybody may write to you for free.")];
+							  ? TGStr_Stars_PaidMessages_StrangersNowPay([strongSelf starsText:stars signed:NO])
+							  : TGStr_Stars_PaidMessages_AnybodyMayWriteFree()];
 				  }];
 }
 
@@ -47,14 +47,12 @@
 							stars:(long long)stars
 						   refund:(BOOL)refund {
 	__weak typeof(self) weakSelf = self;
-	NSString *contactName = name.length ? name : TGL(@"Stars.PaidMessages.ThisContact", @"This contact");
-	[self confirmWithTitle:TGL(@"Chat.PaidMessage.RemoveFee.Title", @"Write for Free")
-				   message:[NSString stringWithFormat:
-								   TGL(@"Chat.PaidMessage.RemoveFee.Text", @"Are you sure you want to allow %@ to message you for free?"),
-							   contactName]
+	NSString *contactName = name.length ? name : TGStr_Stars_PaidMessages_ThisContact();
+	[self confirmWithTitle:TGStr_Chat_PaidMessage_RemoveFee_Title()
+				   message:TGStr_Chat_PaidMessage_RemoveFee_Text(contactName)
 					action:refund
-			? [NSString stringWithFormat:TGL(@"Chat.PaidMessage.RemoveFee.Refund", @"Refund already paid %@"), [self starsText:stars signed:NO]]
-			: TGL(@"Chat.PaidMessage.RemoveFee.Yes", @"Yes")
+			? TGStr_Chat_PaidMessage_RemoveFee_Refund([self starsText:stars signed:NO])
+			: TGStr_Chat_PaidMessage_RemoveFee_Yes()
 					 block:^{
 						 typeof(self) strongSelf = weakSelf;
 						 if (!strongSelf)
@@ -66,20 +64,20 @@
 							 if (!doneSelf)
 								 return;
 							 if (!ok) {
-								 [doneSelf showMessage:TGFriendlyErrorText(error, TGL(@"Stars.PaidMessages.RemoveFeeFailed", @"This fee could not be removed."))];
+								 [doneSelf showMessage:TGFriendlyErrorText(error, TGStr_Stars_PaidMessages_RemoveFeeFailed())];
 								 return;
 							 }
 							 [doneSelf.navigationController popViewControllerAnimated:YES];
 							 [doneSelf showMessage:refund
-									 ? TGL(@"Stars.PaidMessages.TheStarsWereReturnedAndThisContact", @"The stars were returned and this contact writes for free.")
-									 : TGL(@"Stars.PaidMessages.ThisContactWritesForFree", @"This contact writes for free.")];
+									 ? TGStr_Stars_PaidMessages_TheStarsWereReturnedAndThisContact()
+									 : TGStr_Stars_PaidMessages_ThisContactWritesForFree()];
 						 }];
 					 }];
 }
 
 - (void)pushPaidMessageDetailForUser:(int64_t)userId name:(NSString *)name {
-	NSString *title = name.length ? name : TGL(@"Attachment.Contact", @"Contact");
-	NSArray *pairs = @[ @[ TGL(@"Checkout.TotalPaidAmount", @"Paid So Far"), @"..." ] ];
+	NSString *title = name.length ? name : TGStr_Attachment_Contact();
+	NSArray *pairs = @[ @[ TGStr_Checkout_TotalPaidAmount(), @"..." ] ];
 	TGStarsDetailViewController *controller =
 		[[TGStarsDetailViewController alloc] initWithTitle:title pairs:pairs comment:nil];
 	__weak typeof(self) weakSelf = self;
@@ -90,16 +88,16 @@
 		TGStarsDetailViewController *strongController = weakController;
 		if (!strongSelf || !strongController)
 			return;
-		strongController.pairs = @[ @[ TGL(@"Checkout.TotalPaidAmount", @"Paid So Far"),
+		strongController.pairs = @[ @[ TGStr_Checkout_TotalPaidAmount(),
 			[strongSelf starsText:stars signed:NO] ] ];
 		NSMutableArray *actions = [NSMutableArray array];
-		[actions addObject:TGStarsAction(TGL(@"Stars.PaidMessages.LetThemWriteForFree", @"Let Them Write for Free"), nil, NO, ^{
+		[actions addObject:TGStarsAction(TGStr_Stars_PaidMessages_LetThemWriteForFree(), nil, NO, ^{
 			typeof(self) innerSelf = weakSelf;
 			if (innerSelf)
 				[innerSelf allowFreeMessagesFromUser:userId name:name stars:0 refund:NO];
 		})];
 		if (stars > 0) {
-			[actions addObject:TGStarsAction(TGL(@"Stars.PaidMessages.FreeAndRefundStars", @"Free and Refund Stars"), nil, YES, ^{
+			[actions addObject:TGStarsAction(TGStr_Stars_PaidMessages_FreeAndRefundStars(), nil, YES, ^{
 				typeof(self) innerSelf = weakSelf;
 				if (innerSelf)
 					[innerSelf allowFreeMessagesFromUser:userId name:name stars:stars refund:YES];
@@ -107,26 +105,26 @@
 		}
 		strongController.actions = actions;
 		strongController.actionsComment =
-			TGL(@"Stars.PaidMessages.AllowingAContactCannotBeUndone", @"Allowing a contact cannot be undone from here.");
+			TGStr_Stars_PaidMessages_AllowingAContactCannotBeUndone();
 		[strongController.tableView reloadData];
 	}];
 }
 
 - (void)pushPaidMessages {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"GroupInfo.Permissions.ChargeForMessages", @"Charge for Messages")];
-	list.comment = TGL(@"Privacy.Messages.ChargeForMessagesInfo", @"Strangers pay stars to write to you. A contact you allow always writes for free.");
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_GroupInfo_Permissions_ChargeForMessages()];
+	list.comment = TGStr_Privacy_Messages_ChargeForMessagesInfo();
 	__weak typeof(self) weakSelf = self;
-	[list appendRow:TGStarsRow(TGL(@"Stars.PaidMessages.PricePerMessage", @"Price per Message"), nil, nil, ^{
+	[list appendRow:TGStarsRow(TGStr_Stars_PaidMessages_PricePerMessage(), nil, nil, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf editPaidMessagePrice];
 	})];
-	[list appendRow:TGStarsRow(TGL(@"Stars.PaidMessages.FreeForAContact", @"Free for a Contact"), nil, nil, ^{
+	[list appendRow:TGStarsRow(TGStr_Stars_PaidMessages_FreeForAContact(), nil, nil, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf pickUserWithTitle:TGL(@"Chat.PaidMessage.RemoveFee.Title", @"Write for Free")
+		[strongSelf pickUserWithTitle:TGStr_Chat_PaidMessage_RemoveFee_Title()
 							  handler:^(int64_t userId, NSString *name) {
 								  typeof(self) innerSelf = weakSelf;
 								  if (innerSelf)
@@ -138,9 +136,9 @@
 
 - (void)pushAffiliatePrograms {
 	TGStarsListViewController *list = [[TGStarsListViewController alloc]
-		initWithTitle:TGL(@"AffiliateSetup.TitleJoin", @"Affiliate Programs")];
-	list.comment = TGL(@"AffiliateSetup.TextJoin", @"Share a bot's referral link and earn Telegram Stars whenever someone you referred spends there. Connecting costs nothing.");
-	list.emptyText = TGL(@"AffiliateSetup.SuggestedSectionEmpty", @"No affiliate programs found");
+		initWithTitle:TGStr_AffiliateSetup_TitleJoin()];
+	list.comment = TGStr_AffiliateSetup_TextJoin();
+	list.emptyText = TGStr_AffiliateSetup_SuggestedSectionEmpty();
 	list.loading = YES;
 	[self.navigationController pushViewController:list animated:YES];
 	[self reloadAffiliateProgramsInto:list];
@@ -179,14 +177,14 @@
 
 - (NSString *)affiliateBotName:(int64_t)botUserId {
 	NSString *name = [[TGClient shared] nameForUserId:botUserId];
-	return name.length ? name : TGL(@"Stars.Transaction.Subscription.Bot", @"Bot");
+	return name.length ? name : TGStr_Stars_Transaction_Subscription_Bot();
 }
 
 - (NSString *)affiliateDurationText:(NSDictionary *)program {
 	NSInteger months = [program[@"months"] integerValue];
 	if (months <= 0)
-		return TGL(@"AffiliateProgram.DurationLifetime", @"Ongoing");
-	return TGLPlural(@"AffiliateProgram.ValueLongMonths", months, @"%@ MONTH", @"%@ MONTHS");
+		return TGStr_AffiliateProgram_DurationLifetime();
+	return TGStr_AffiliateProgram_ValueLongMonths(months);
 }
 
 - (NSString *)affiliatePercentBadgeText:(NSInteger)commission {
@@ -225,9 +223,9 @@
 	int64_t botUserId = [program[@"botUserId"] longLongValue];
 	NSString *url = program[@"url"];
 	NSArray *pairs = @[
-		@[ TGL(@"AffiliateSetup.AlertApply.SectionCommission", @"Commission"),
+		@[ TGStr_AffiliateSetup_AlertApply_SectionCommission(),
 			[NSString stringWithFormat:@"%.1f%%", [program[@"commission"] integerValue] / 10.0] ],
-		@[ TGL(@"AffiliateSetup.SectionDuration", @"Duration"), [self affiliateDurationText:program] ],
+		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:program] ],
 	];
 	TGStarsDetailViewController *controller = [[TGStarsDetailViewController alloc]
 		initWithTitle:[self affiliateBotName:botUserId]
@@ -236,14 +234,14 @@
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
 	NSMutableArray *actions = [NSMutableArray array];
-	[actions addObject:TGStarsAction(TGL(@"AffiliateProgram.ActionCopyLink", @"Copy Referral Link"), nil, NO, ^{
+	[actions addObject:TGStarsAction(TGStr_AffiliateProgram_ActionCopyLink(), nil, NO, ^{
 		if (url.length)
 			[[UIPasteboard generalPasteboard] setString:url];
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
-			[strongSelf showMessage:TGL(@"AffiliateProgram.ToastLinkCopied.Title", @"Referral link copied.")];
+			[strongSelf showMessage:TGStr_AffiliateProgram_ToastLinkCopied_Title()];
 	})];
-	[actions addObject:TGStarsAction(TGL(@"AffiliateSetup.ProgramLeave", @"Disconnect"), nil, YES, ^{
+	[actions addObject:TGStarsAction(TGStr_AffiliateSetup_ProgramLeave(), nil, YES, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf disconnectAffiliate:url controller:weakController];
@@ -267,7 +265,7 @@
 				innerController.busy = NO;
 				[innerController.tableView reloadData];
 			}
-			[strongSelf showMessage:TGL(@"Toast.CouldNotDisconnectBot", @"Could not disconnect the bot")];
+			[strongSelf showMessage:TGStr_Toast_CouldNotDisconnectBot()];
 			return;
 		}
 		if (innerController.navigationController)
@@ -283,16 +281,11 @@
 
 	NSString *format;
 	if (months <= 0) {
-		format = TGL(@"AffiliateProgram.JoinSubtitleLifetime",
-			@"{bot} will share {commission} of the revenue from each user you refer to it forever.");
+		format = TGStr_AffiliateProgram_JoinSubtitleLifetime();
 	} else if (months < 12) {
-		format = TGLPlural(@"AffiliateProgram.JoinSubtitleMonths", months,
-			@"{bot} will share {commission} of the revenue from each user you refer to it for 1 month.",
-			@"{bot} will share {commission} of the revenue from each user you refer to it for %d months.");
+		format = TGStr_AffiliateProgram_JoinSubtitleMonths(months);
 	} else {
-		format = TGLPlural(@"AffiliateProgram.JoinSubtitleYears", months / 12,
-			@"{bot} will share {commission} of the revenue from each user you refer to it for 1 year.",
-			@"{bot} will share {commission} of the revenue from each user you refer to it for %d years.");
+		format = TGStr_AffiliateProgram_JoinSubtitleYears(months / 12);
 	}
 
 	format = [format stringByReplacingOccurrencesOfString:@"{bot}" withString:botName];
@@ -303,9 +296,9 @@
 - (void)pushSuggestedAffiliateDetail:(NSDictionary *)found {
 	int64_t botUserId = [found[@"botUserId"] longLongValue];
 	NSArray *pairs = @[
-		@[ TGL(@"AffiliateSetup.AlertApply.SectionCommission", @"Commission"),
+		@[ TGStr_AffiliateSetup_AlertApply_SectionCommission(),
 			[NSString stringWithFormat:@"%.1f%%", [found[@"commission"] integerValue] / 10.0] ],
-		@[ TGL(@"AffiliateSetup.SectionDuration", @"Duration"), [self affiliateDurationText:found] ],
+		@[ TGStr_AffiliateSetup_SectionDuration(), [self affiliateDurationText:found] ],
 	];
 	TGStarsDetailViewController *controller = [[TGStarsDetailViewController alloc]
 		initWithTitle:[self affiliateBotName:botUserId]
@@ -313,7 +306,7 @@
 			  comment:[self affiliateJoinSubtitle:found]];
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	controller.actions = @[ TGStarsAction(TGL(@"AffiliateProgram.ActionJoin", @"Connect"), nil, NO, ^{
+	controller.actions = @[ TGStarsAction(TGStr_AffiliateProgram_ActionJoin(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf connectAffiliateProgram:botUserId controller:weakController];
@@ -338,7 +331,7 @@
 			}
 			return;
 		}
-		[strongSelf showMessage:TGL(@"AffiliateProgram.ToastJoined.Text", @"You can now copy the referral link.")];
+		[strongSelf showMessage:TGStr_AffiliateProgram_ToastJoined_Text()];
 		if (innerController.navigationController)
 			[innerController.navigationController popViewControllerAnimated:YES];
 	}];
@@ -346,9 +339,9 @@
 
 - (void)clearSavedPaymentInfo {
 	__weak typeof(self) weakSelf = self;
-	[self confirmWithTitle:TGL(@"Privacy.PaymentsClearInfo", @"Clear Saved Payment Info")
-				   message:TGL(@"Privacy.PaymentsClearInfoHelp", @"The saved card and shipping details are forgotten.")
-					action:TGL(@"WebSearch.RecentSectionClear", @"Clear")
+	[self confirmWithTitle:TGStr_Privacy_PaymentsClearInfo()
+				   message:TGStr_Privacy_PaymentsClearInfoHelp()
+					action:TGStr_WebSearch_RecentSectionClear()
 					 block:^{
 						 typeof(self) strongSelf = weakSelf;
 						 if (!strongSelf)
@@ -357,8 +350,8 @@
 							 typeof(self) innerSelf = weakSelf;
 							 if (!innerSelf)
 								 return;
-							 NSString *cleared = TGL(@"Stars.PaidMessages.SavedPaymentDetailsWereCleared", @"Saved payment details were cleared.");
-							 NSString *failed = TGL(@"Stars.PaidMessages.TheDetailsCouldNotBeCleared", @"The details could not be cleared.");
+							 NSString *cleared = TGStr_Stars_PaidMessages_SavedPaymentDetailsWereCleared();
+							 NSString *failed = TGStr_Stars_PaidMessages_TheDetailsCouldNotBeCleared();
 							 [innerSelf showMessage:ok ? cleared : failed];
 						 }];
 					 }];

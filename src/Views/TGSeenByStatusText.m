@@ -1,13 +1,13 @@
 #import "TGSeenByStatusText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGSeenByStatusText(NSString *unavailableReason) {
 	if ([unavailableReason isEqualToString:@"tooOld"])
-		return TGL(@"Chat.SeenByTooOld",
-			@"The list of viewers is no longer available for old messages");
+		return TGStr_Chat_SeenByTooOld();
 	if ([unavailableReason isEqualToString:@"chatTooBig"])
-		return TGL(@"Chat.SeenByChatTooBig", @"The list of viewers isn't available in large groups");
+		return TGStr_Chat_SeenByChatTooBig();
 	if ([unavailableReason isKindOfClass:[NSString class]] && unavailableReason.length > 0)
-		return TGL(@"Chat.SeenByUnavailable", @"The list of viewers isn't available");
-	return TGL(@"Conversation.ContextMenuNoViews", @"Nobody Viewed");
+		return TGStr_Chat_SeenByUnavailable();
+	return TGStr_Conversation_ContextMenuNoViews();
 }

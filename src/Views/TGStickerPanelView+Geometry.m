@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
 #import "TGActionSheet.h"
@@ -176,7 +177,7 @@
 	if (platePressed != nil)
 		[button setBackgroundImage:[platePressed stretchableImageWithLeftCapWidth:24 topCapHeight:0]
 						  forState:UIControlStateHighlighted];
-	[button setTitle:TGL(@"Stickers.Install", @"ADD") forState:UIControlStateNormal];
+	[button setTitle:TGStr_Stickers_Install() forState:UIControlStateNormal];
 	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	button.titleLabel.font = [UIFont boldSystemFontOfSize:11];
 	button.titleLabel.shadowOffset = CGSizeMake(0, -1);
@@ -249,14 +250,12 @@
 		return;
 
 	NSString *names = [titles componentsJoinedByString:@", "];
-	NSString *message = [NSString stringWithFormat:
-			TGL(@"StickerPanel.PacksArchivedNotice", @"You have too many sticker packs. These were moved to the archive:\n%@"),
-		names];
+	NSString *message = TGStr_StickerPanel_PacksArchivedNotice(names);
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPanel.RefreshPacks", @"Refresh Packs") action:@"refresh"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPanel_RefreshPacks() action:@"refresh"]];
 	TGActionSheetAction *okAction = [[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"Common.OK", @"OK")
+		initWithTitle:TGStr_Common_OK()
 			   action:@"cancel"
 				 type:TGActionSheetActionTypeCancel];
 	[actions addObject:okAction];

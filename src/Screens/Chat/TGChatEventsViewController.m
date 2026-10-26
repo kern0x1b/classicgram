@@ -1,5 +1,6 @@
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -85,7 +86,7 @@ NSString *TGEventsText(NSDictionary *source, NSString *key) {
 	self.searchBar = [[UISearchBar alloc]
 		initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	self.searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.searchBar.barStyle = UIBarStyleDefault;
@@ -202,11 +203,11 @@ NSString *TGEventsText(NSDictionary *source, NSString *key) {
 	[self buildInfoButton];
 	[self buildSpinner];
 
-	self.title = TGL(@"Group.Info.AdminLog", @"Recent Actions");
+	self.title = TGStr_Group_Info_AdminLog();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	NSString *filterTitle = TGL(@"Channel.AdminLogFilter.Title", @"Filter");
+	NSString *filterTitle = TGStr_Channel_AdminLogFilter_Title();
 	UIButton *filter = [TGIcons headerButtonWithTitle:filterTitle
 												 bold:NO
 											   target:self
@@ -248,14 +249,12 @@ NSString *TGEventsText(NSDictionary *source, NSString *key) {
 
 - (void)infoButtonPressed {
 	NSString *text = self.broadcastChannel
-		? TGL(@"Channel.AdminLog.InfoPanelChannelAlertText",
-			  @"Actions taken by the admins of this chat over the last 48 hours are listed here.")
-		: TGL(@"Channel.AdminLog.InfoPanelAlertText",
-			  @"This is a list of all service actions taken by the group's members and admins in the last 48 hours.");
+		? TGStr_Channel_AdminLog_InfoPanelChannelAlertText()
+		: TGStr_Channel_AdminLog_InfoPanelAlertText();
 	[[[TGAlertView alloc]
-		initWithTitle:TGL(@"Channel.AdminLog.InfoPanelAlertTitle", @"What is the event log?")
+		initWithTitle:TGStr_Channel_AdminLog_InfoPanelAlertTitle()
 			  message:text
-	  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	  cancelButtonTitle:TGStr_Common_OK()
 		 okButtonTitle:nil
 	   completionBlock:nil] show];
 }

@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -94,7 +95,7 @@ static inline NSDictionary *tgDialCodes(void) {
 
 - (NSString *)countryNameForId:(NSString *)countryId {
 	if (countryId.length == 0)
-		return TGL(@"Login.SelectCountry.Title", @"Country");
+		return TGStr_Login_SelectCountry_Title();
 	NSString *name = [[NSLocale currentLocale] displayNameForKey:NSLocaleCountryCode value:countryId];
 	return name.length > 0 ? name : countryId;
 }
@@ -116,7 +117,7 @@ static inline NSDictionary *tgDialCodes(void) {
 
 - (void)setUnmatchedCountryTitle {
 	[self.countryButton setTitleColor:tgRGBA(0xf0f0f0, 0.7f) forState:UIControlStateNormal];
-	[self.countryButton setTitle:self.countryCodeField.text.length <= 1 ? TGL(@"Login.CountryCode", @"Country Code") : TGL(@"Login.InvalidCountryCode", @"Invalid Country Code")
+	[self.countryButton setTitle:self.countryCodeField.text.length <= 1 ? TGStr_Login_CountryCode() : TGStr_Login_InvalidCountryCode()
 						forState:UIControlStateNormal];
 }
 
@@ -148,7 +149,7 @@ static inline NSDictionary *tgDialCodes(void) {
 		return;
 
 	TGCountryPickerViewController *picker = [[TGCountryPickerViewController alloc] init];
-	picker.title = TGL(@"Login.SelectCountry.Title", @"Country");
+	picker.title = TGStr_Login_SelectCountry_Title();
 	__weak TGLoginViewController *weakSelf = self;
 	picker.onPick = ^(NSString *name, NSString *flag, NSString *dialCode) {
 		TGLoginViewController *strongSelf = weakSelf;
@@ -177,7 +178,7 @@ static inline NSDictionary *tgDialCodes(void) {
 			UITextAttributeTextShadowColor : TGColourFromHex(0x25272b),
 			UITextAttributeTextShadowOffset : [NSValue valueWithUIOffset:UIOffsetMake(0, 1)]};
 
-	UIButton *cancelButton = [self neutralLoginButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	UIButton *cancelButton = [self neutralLoginButtonWithTitle:TGStr_Common_Cancel()];
 	[self sizeLoginToolbarButton:cancelButton paddingLeft:7 paddingRight:7 minWidth:59];
 	[cancelButton addTarget:self action:@selector(dismissCountryPicker) forControlEvents:UIControlEventTouchUpInside];
 	picker.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancelButton];

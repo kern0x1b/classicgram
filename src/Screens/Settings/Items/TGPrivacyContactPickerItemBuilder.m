@@ -1,6 +1,7 @@
 #import "TGPrivacyContactPickerItemBuilder.h"
 #import "TGPrivacyContactPickerCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGPrivacyContactPickerItemBuilder
 
@@ -19,7 +20,7 @@
 		id username = user[@"username"];
 		if ([username isKindOfClass:[NSString class]] && [username length])
 			return username;
-		return TGL(@"Contacts.UnknownName", @"Unknown");
+		return TGStr_Contacts_UnknownName();
 	}
 	return name;
 }

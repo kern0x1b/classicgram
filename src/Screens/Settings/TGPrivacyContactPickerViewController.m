@@ -2,6 +2,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -45,7 +46,7 @@
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.rowHeight = 44;
 
-	UIButton *button = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *button = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											   target:self
 											   action:@selector(done)];
 	self.navigationItem.rightBarButtonItem =
@@ -91,7 +92,7 @@
 		id username = user[@"username"];
 		if ([username isKindOfClass:[NSString class]] && [username length])
 			return username;
-		return TGL(@"Contacts.UnknownName", @"Unknown");
+		return TGStr_Contacts_UnknownName();
 	}
 	return name;
 }

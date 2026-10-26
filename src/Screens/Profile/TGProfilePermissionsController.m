@@ -3,6 +3,7 @@
 #import "TGProfilePermissionsScreen.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGSnackbar.h"
 
 @interface TGProfilePermissionsController ()
@@ -26,7 +27,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(saveTapped)];
 	done.enabled = NO;
@@ -42,7 +43,7 @@
 			return;
 		if (failed) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadPermissions", @"Could not read the permissions of this group")
+							  text:TGStr_Toast_CouldNotLoadPermissions()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -66,7 +67,7 @@
 			strongSelf.saving = NO;
 			strongSelf.doneButton.enabled = YES;
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotSavePermissions", @"Could not save permissions")
+							  text:TGStr_Toast_CouldNotSavePermissions()
 						   seconds:2
 						  onCommit:nil];
 			return;

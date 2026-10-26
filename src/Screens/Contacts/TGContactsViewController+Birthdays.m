@@ -7,6 +7,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -27,7 +28,7 @@
 	if (![text isKindOfClass:NSString.class] || !text.length)
 		return nil;
 	return [self isBirthdayToday:birthdate]
-		? [NSString stringWithFormat:TGL(@"Contacts.BirthdayToday", @"%@ (today)"), text]
+		? TGStr_Contacts_BirthdayToday(text)
 		: text;
 }
 
@@ -37,7 +38,7 @@
 
 - (void)showBirthdayPickerForUser:(NSDictionary *)u {
 	self.birthdayUser = u;
-	[self showBirthdayPickerWithDoneTitle:TGL(@"UserInfo.SuggestPhoto.AlertSuggest", @"Suggest")
+	[self showBirthdayPickerWithDoneTitle:TGStr_UserInfo_SuggestPhoto_AlertSuggest()
 								   action:@selector(sendBirthdaySuggestion)
 							  initialDate:nil];
 }
@@ -123,8 +124,8 @@
 										   return;
 									   [TGSnackbar showInView:strongSelf.view
 														  text:(ok
-															  ? TGL(@"Contacts.BirthdaySuggested", @"Birthday suggested.")
-															  : TGL(@"Contacts.CouldNotSuggestBirthday", @"Could not suggest a birthday."))
+															  ? TGStr_Contacts_BirthdaySuggested()
+															  : TGStr_Contacts_CouldNotSuggestBirthday())
 													   seconds:2
 													  onCommit:nil];
 								   }];

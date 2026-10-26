@@ -1,5 +1,6 @@
 #import "TGChatViewController.h"
 #import "TGDateUtils.h"
+#import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
@@ -29,14 +30,14 @@
 		if (!strongSelf)
 			return;
 		if (!effects.count) {
-			[TGSnackbar showInView:strongSelf.view text:TGL(@"Chat.NoMessageEffectsAvailable", @"No message effects available")
+			[TGSnackbar showInView:strongSelf.view text:TGStr_Chat_NoMessageEffectsAvailable()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
 		strongSelf.effectChoices = effects;
 		UIActionSheet *sheet = [UIActionSheet alloc];
-		sheet = [sheet initWithTitle:TGL(@"Chat.MessageEffectMenu.TitleAddEffect", @"Add an animated effect")
+		sheet = [sheet initWithTitle:TGStr_Chat_MessageEffectMenu_TitleAddEffect()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
 			  destructiveButtonTitle:nil
@@ -44,8 +45,8 @@
 		for (NSDictionary *effect in effects)
 			[sheet addButtonWithTitle:(effect[@"emoji"] ?: @"?")];
 		if (strongSelf.pendingEffectId)
-			[sheet addButtonWithTitle:TGL(@"Stickers.SuggestNone", @"None")];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
+		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kEffectPickerSheetTag;
 		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
@@ -61,7 +62,7 @@
 	}
 	NSDictionary *effect = self.effectChoices[index];
 	if ([effect[@"isPremium"] boolValue] && ![[TGClient shared] isPremiumAccount]) {
-		[self showAlertTitle:@"" message:TGL(@"Chat.MessageEffectRequiresPremium", @"Subscribe to Telegram Premium to use this effect.")];
+		[self showAlertTitle:@"" message:TGStr_Chat_MessageEffectRequiresPremium()];
 		return;
 	}
 	self.pendingEffectId = [effect[@"id"] longLongValue];
@@ -143,7 +144,7 @@
 							 target:nil
 							 action:nil];
 	UIBarButtonItem *done = self.suggestPostMessageIdForSchedule
-		? [[UIBarButtonItem alloc] initWithTitle:TGL(@"Common.Done", @"Done")
+		? [[UIBarButtonItem alloc] initWithTitle:TGStr_Common_Done()
 											style:UIBarButtonItemStyleDone
 										   target:self
 										   action:@selector(commitSchedulePicker)]
@@ -156,7 +157,7 @@
 		!self.reschedulingMessageId && !self.suggestPostMessageIdForSchedule &&
 		![[TGClient shared] isSecretChat:self.chatId]) {
 		UIBarButtonItem *whenOnline = [[UIBarButtonItem alloc]
-			initWithTitle:TGL(@"Conversation.SendMessage.SendWhenOnline", @"When Online")
+			initWithTitle:TGStr_Conversation_SendMessage_SendWhenOnline()
 					style:UIBarButtonItemStylePlain
 				   target:self
 				   action:@selector(commitScheduleWhenOnline)];
@@ -223,12 +224,11 @@
 
 	NSString *title;
 	if (dayDelta == 0)
-		title = [NSString stringWithFormat:TGL(@"SuggestPost.Time.ProposeToday", @"Post today at %@"), time];
+		title = TGStr_SuggestPost_Time_ProposeToday(time);
 	else if (dayDelta == 1)
-		title = [NSString stringWithFormat:TGL(@"SuggestPost.Time.ProposeTomorrow", @"Post tomorrow at %@"), time];
+		title = TGStr_SuggestPost_Time_ProposeTomorrow(time);
 	else
-		title = [NSString stringWithFormat:TGL(@"SuggestPost.Time.ProposeOn", @"Post on %@ at %@"),
-					[TGDateUtils stringForFullDate:when], time];
+		title = TGStr_SuggestPost_Time_ProposeOn([TGDateUtils stringForFullDate:when], time);
 	self.scheduleDoneButton.title = title;
 }
 
@@ -263,7 +263,7 @@
 	NSTimeInterval stamp = [when timeIntervalSince1970];
 	if (stamp <= [[NSDate date] timeIntervalSince1970]) {
 		[TGSnackbar showInView:self.view
-						  text:TGL(@"ScheduledMessages.TimeHasPassed", @"That time has already passed. Please pick another time.")
+						  text:TGStr_ScheduledMessages_TimeHasPassed()
 					   seconds:3
 					  onCommit:nil];
 		return;
@@ -284,10 +284,7 @@
 		[NSDateFormatter localizedStringFromDate:when
 									   dateStyle:NSDateFormatterShortStyle
 									   timeStyle:NSDateFormatterShortStyle];
-	NSString *bannerFormat = [self isRemindersChat]
-		? TGL(@"Chat.ReminderForFormat", @"Reminder for %@")
-		: TGL(@"ScheduledMessages.ScheduledDate", @"Scheduled for %@");
-	[self showComposeBanner:[NSString stringWithFormat:bannerFormat, whenText]];
+	[self showComposeBanner:[self isRemindersChat] ? TGStr_Chat_ReminderForFormat(whenText) : TGStr_ScheduledMessages_ScheduledDate(whenText)];
 	[self.input becomeFirstResponder];
 }
 
@@ -295,7 +292,7 @@
 	[self dismissSchedulePicker];
 	self.scheduledSendDate = 0;
 	self.scheduleWhenOnline = YES;
-	[self showComposeBanner:TGL(@"Conversation.SendMessage.SendWhenOnline", @"When Online")];
+	[self showComposeBanner:TGStr_Conversation_SendMessage_SendWhenOnline()];
 	[self.input becomeFirstResponder];
 }
 
@@ -397,8 +394,8 @@
 	[self seedPendingStyleEntitiesFromMessage:m];
 	self.input.text = [self originalTextOf:m] ?: @"";
 	[self inputChanged];
-	[self.sendButton setTitle:TGL(@"Conversation.LinkDialogSave", @"Save") forState:UIControlStateNormal];
-	[self showComposeBanner:TGL(@"Chat.SendMessageMenu.EditMessage", @"Edit message")];
+	[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
+	[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];
 	[self.input becomeFirstResponder];
 }
 
@@ -417,7 +414,7 @@
 								  if (!strongSelf)
 									  return;
 								  if (!ok) {
-									  [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotRescheduleMessage", @"Could not reschedule the message")];
+									  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
 									  return;
 								  }
 								  [strongSelf loadScheduledMessages];

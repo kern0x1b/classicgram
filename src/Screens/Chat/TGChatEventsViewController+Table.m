@@ -1,6 +1,7 @@
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGStringTruncation.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -100,7 +101,7 @@ static NSString *TGEventsInitials(NSString *name) {
 
 	NSString *name = TGEventsText(event, @"name");
 	if (!name.length)
-		name = TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+		name = TGStr_Premium_GiftedTitle_Someone();
 
 	cell.backgroundColor = [UIColor whiteColor];
 	cell.contentView.backgroundColor = cell.backgroundColor;
@@ -161,17 +162,17 @@ static NSString *TGEventsInitials(NSString *name) {
 
 	NSMutableArray *actions = [NSMutableArray array];
 	TGActionSheetAction *jumpAction = [[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"ChatEvents.GoToMessage", @"Go to Message")
+		initWithTitle:TGStr_ChatEvents_GoToMessage()
 			   action:@"jump"];
 	[actions addObject:jumpAction];
 	if (canReportNotSpam) {
 		TGActionSheetAction *notSpamAction = [[TGActionSheetAction alloc]
-			initWithTitle:TGL(@"Conversation.ContextMenuReportFalsePositive", @"Report False Positive")
+			initWithTitle:TGStr_Conversation_ContextMenuReportFalsePositive()
 				   action:@"notSpam"];
 		[actions addObject:notSpamAction];
 	}
 	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		initWithTitle:TGStr_Common_Cancel()
 			   action:@"cancel"
 				 type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
@@ -202,7 +203,7 @@ static NSString *TGEventsInitials(NSString *name) {
 }
 
 - (void)showAlertWithMessage:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -216,8 +217,7 @@ static NSString *TGEventsInitials(NSString *name) {
 										return;
 									if (![properties isKindOfClass:[NSDictionary class]] || !properties.count) {
 										[strongSelf showAlertWithMessage:
-												TGL(@"ChatEvents.MessageNoLongerInChat",
-													@"This message is no longer in the chat.")];
+												TGStr_ChatEvents_MessageNoLongerInChat()];
 										return;
 									}
 									[strongSelf openChatFocusingMessage:messageId];
@@ -238,7 +238,7 @@ static NSString *TGEventsInitials(NSString *name) {
 
 	TGChatViewController *controller = [[TGChatViewController alloc] init];
 	controller.chatId = self.chatId;
-	controller.chatTitle = self.chatTitle.length ? self.chatTitle : TGL(@"ChatList.UnnamedChat", @"Chat");
+	controller.chatTitle = self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat();
 	controller.group = YES;
 	controller.focusMessageId = messageId;
 	[self.navigationController pushViewController:controller animated:YES];
@@ -256,14 +256,12 @@ static NSString *TGEventsInitials(NSString *name) {
 										   return;
 									   if (!ok) {
 										   [strongSelf showAlertWithMessage:
-			TGL(@"ChatEvents.DeletionCouldNotBeReported",
-				@"This deletion could not be reported as a false positive.")];
+			TGStr_ChatEvents_DeletionCouldNotBeReported()];
 										   return;
 									   }
 									   [strongSelf markReported:@[ [NSNumber numberWithLongLong:messageId] ]];
 									   [strongSelf showAlertWithMessage:
-			TGL(@"Group.AdminLog.AntiSpamFalsePositiveReportedText",
-				@"Telegram moderators will review your report. Thank you!")];
+			TGStr_Group_AdminLog_AntiSpamFalsePositiveReportedText()];
 								   }];
 }
 

@@ -1,6 +1,7 @@
 #import "TGStarsListItemBuilder.h"
 #import "TGStarsListCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGStarsListItemBuilder
 
@@ -30,9 +31,9 @@
 + (TGStarsListItem *)itemForStatusLoading:(BOOL)loading isMoreRow:(BOOL)isMoreRow emptyText:(NSString *)emptyText {
 	NSString *titleText;
 	if (loading)
-		titleText = TGL(@"Channel.NotificationLoading", @"Loading…");
+		titleText = TGStr_Channel_NotificationLoading();
 	else if (isMoreRow)
-		titleText = TGL(@"Chat.RichText.ShowMore", @"Show more");
+		titleText = TGStr_Chat_RichText_ShowMore();
 	else
 		titleText = emptyText;
 

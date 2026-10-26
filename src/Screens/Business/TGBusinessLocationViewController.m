@@ -6,6 +6,7 @@
 #import "TGBusinessLocationViewController.h"
 #import <MapKit/MapKit.h>
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -29,7 +30,7 @@
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self)
-		self.title = TGL(@"Business.Location", @"Location");
+		self.title = TGStr_Business_Location();
 	return self;
 }
 
@@ -39,14 +40,14 @@
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.saveButtonItem = [[UIBarButtonItem alloc]
-		initWithTitle:TGL(@"Common.Save", @"Save")
+		initWithTitle:TGStr_Common_Save()
 				style:UIBarButtonItemStyleDone
 			   target:self
 			   action:@selector(save)];
 	self.navigationItem.rightBarButtonItem = self.saveButtonItem;
 
 	self.addressField = [[UITextField alloc] initWithFrame:CGRectZero];
-	self.addressField.placeholder = TGL(@"BusinessLocationSetup.AddressPlaceholder", @"Enter Address");
+	self.addressField.placeholder = TGStr_BusinessLocationSetup_AddressPlaceholder();
 	self.addressField.font = TGTextFieldFont();
 	self.addressField.backgroundColor = [UIColor clearColor];
 	self.addressField.clearButtonMode = UITextFieldViewModeWhileEditing;
@@ -64,7 +65,7 @@
 		if (failed) {
 			strongSelf.saveButtonItem.enabled = TGFormCanSave(YES, YES, NO);
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadBusinessSettings", @"Could not read your business settings")
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -106,7 +107,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"BusinessLocationSetup.Text", @"Display the location of your business on your account.");
+		return TGStr_BusinessLocationSetup_Text();
 	return nil;
 }
 
@@ -137,7 +138,7 @@
 										reuseIdentifier:nil];
 		[[TGTheme shared] styleCell:cell];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		cell.textLabel.text = TGL(@"BusinessLocationSetup.SetLocationOnMap", @"Set Location on Map");
+		cell.textLabel.text = TGStr_BusinessLocationSetup_SetLocationOnMap();
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = self.hasPoint;
 		[toggle addTarget:self action:@selector(pointSwitchChanged:) forControlEvents:UIControlEventValueChanged];
@@ -167,7 +168,7 @@
 	}
 
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"BusinessLocationSetup.DeleteLocation", @"Delete Location")
+						  title:TGStr_BusinessLocationSetup_DeleteLocation()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(deleteLocationPressed)];
@@ -237,7 +238,7 @@
 	NSString *address = [self.addressField.text stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!address.length && self.hasPoint) {
-		[self showAlert:TGL(@"BusinessLocationSetup.ErrorAddressEmpty.Text", @"Address can't be empty.")];
+		[self showAlert:TGStr_BusinessLocationSetup_ErrorAddressEmpty_Text()];
 		return;
 	}
 	self.saving = YES;
@@ -257,12 +258,12 @@
 									   strongSelf.saving = NO;
 									   strongSelf.saveButtonItem.enabled = YES;
 									   [TGSnackbar showInView:host
-												  text:TGL(@"Toast.CouldNotSaveBusinessLocation", @"Could not save the business location")
+												  text:TGStr_Toast_CouldNotSaveBusinessLocation()
 											   seconds:2
 											  onCommit:nil];
 									   return;
 								   }
-								   NSString *saved = TGL(@"Toast.BusinessLocationSaved", @"Saved");
+								   NSString *saved = TGStr_Toast_BusinessLocationSaved();
 								   [TGSnackbar showInView:host text:saved seconds:2 onCommit:nil];
 								   [strongSelf.navigationController popViewControllerAnimated:YES];
 							   }];
@@ -272,7 +273,7 @@
 	TGAlertView *bareAlert = [TGAlertView alloc];
 	TGAlertView *alert = [bareAlert initWithTitle:nil message:message
 										 delegate:nil
-								cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								cancelButtonTitle:TGStr_Common_OK()
 								otherButtonTitles:nil];
 	[alert show];
 }

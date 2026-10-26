@@ -4,6 +4,7 @@
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGSavedMessagesViewController (TableView)
 
@@ -50,8 +51,8 @@
 	if ([self tableView:tableView numberOfRowsInSection:section] == 0)
 		return nil;
 	return [self sectionHoldsTopics:section]
-		? TGL(@"DialogList.TabTitle", @"Chats")
-		: TGL(@"DialogList.SearchSectionMessages", @"Messages");
+		? TGStr_DialogList_TabTitle()
+		: TGStr_DialogList_SearchSectionMessages();
 }
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
@@ -113,7 +114,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	vc.chatTitle = TGStr_Settings_SavedMessages();
 	vc.focusMessageId = [self.messageHits[row][@"id"] longLongValue];
 	[self presentSavedChat:vc];
 }

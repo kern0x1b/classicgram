@@ -3,6 +3,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "UIImage+WebP.h"
@@ -56,11 +57,11 @@ NSString *const TGStickerLargeEmojiKey = @"TGStickerLargeEmoji";
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode) {
 	switch (mode) {
 		case TGStickerSuggestModeInstalled:
-			return TGL(@"Stickers.SuggestAdded", @"My Sets");
+			return TGStr_Stickers_SuggestAdded();
 		case TGStickerSuggestModeNone:
-			return TGL(@"Stickers.SuggestNone", @"None");
+			return TGStr_Stickers_SuggestNone();
 		default:
-			return TGL(@"Stickers.SuggestAll", @"All Sets");
+			return TGStr_Stickers_SuggestAll();
 	}
 }
 
@@ -197,34 +198,34 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 
 - (NSString *)pageTitle {
 	if ([self isMaskPage])
-		return TGL(@"Paint.Masks", @"Masks");
+		return TGStr_Paint_Masks();
 	if ([self isEmojiListPage])
-		return TGL(@"StickersList.EmojiItem", @"Custom Emoji");
+		return TGStr_StickersList_EmojiItem();
 	if ((NSInteger)self.page == kStickersPageEmojiTrending)
-		return TGL(@"EmojiInput.TrendingEmoji", @"Trending Emoji");
+		return TGStr_EmojiInput_TrendingEmoji();
 	if ((NSInteger)self.page == kStickersPageEmojiArchived)
-		return TGL(@"StickersList.ArchivedEmojiItem", @"Archived Emoji");
+		return TGStr_StickersList_ArchivedEmojiItem();
 	if ((NSInteger)self.page == kStickersPageMasksArchived)
-		return TGL(@"StickerPacksSettings.ArchivedMasks", @"Archived Masks");
+		return TGStr_StickerPacksSettings_ArchivedMasks();
 	if ((NSInteger)self.page == kStickersPageRecent)
-		return TGL(@"Stickers.FrequentlyUsed", @"Recently Used");
+		return TGStr_Stickers_FrequentlyUsed();
 	if ((NSInteger)self.page == kStickersPagePremium)
-		return TGL(@"Stickers.PremiumStickers", @"Premium Stickers");
+		return TGStr_Stickers_PremiumStickers();
 	if ((NSInteger)self.page == kStickersPageGreeting)
-		return TGL(@"Stickers.GreetingStickersTitle", @"Greeting Stickers");
+		return TGStr_Stickers_GreetingStickersTitle();
 	switch (self.page) {
 		case TGStickersPageTrending:
-			return TGL(@"StickerPacksSettings.TrendingStickers", @"Trending Stickers");
+			return TGStr_StickerPacksSettings_TrendingStickers();
 		case TGStickersPageArchived:
-			return TGL(@"StickerPacksSettings.ArchivedPacks", @"Archived Stickers");
+			return TGStr_StickerPacksSettings_ArchivedPacks();
 		case TGStickersPageFavourites:
-			return TGL(@"Stickers.FavoriteStickers", @"Favourite Stickers");
+			return TGStr_Stickers_FavoriteStickers();
 		case TGStickersPageSet: {
 			NSString *title = self.set[@"title"];
-			return title.length ? title : TGL(@"EmojiInput.TabStickers", @"Stickers");
+			return title.length ? title : TGStr_EmojiInput_TabStickers();
 		}
 		default:
-			return TGL(@"EmojiInput.TabStickers", @"Stickers");
+			return TGStr_EmojiInput_TabStickers();
 	}
 }
 
@@ -317,7 +318,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 			CGRectMake(0, 0, self.view.bounds.size.width, kStickersSearchBarHeight)];
 	self.searchBar.delegate = self;
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.searchBar.placeholder = TGL(@"Stickers.Search", @"Search Stickers");
+	self.searchBar.placeholder = TGStr_Stickers_Search();
 	self.table.tableHeaderView = self.searchBar;
 }
 
@@ -399,9 +400,9 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		if (!foundNewlyArchived)
 			return;
 
-		NSString *title = TGL(@"ArchivedPacksAlert.Title", @"Some of your older sticker sets have been archived. You can reactivate them in the Sticker Settings.");
-		TGActionSheetAction *showArchiveAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"StoryList.ContextShowArchive", @"Show Archive") action:@"openArchive"];
-		TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.OK", @"OK") action:@"cancel" type:TGActionSheetActionTypeCancel];
+		NSString *title = TGStr_ArchivedPacksAlert_Title();
+		TGActionSheetAction *showArchiveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_StoryList_ContextShowArchive() action:@"openArchive"];
+		TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_OK() action:@"cancel" type:TGActionSheetActionTypeCancel];
 		NSArray *actions = @[ showArchiveAction, cancelAction ];
 		[strongSelf presentSheetWithTitle:title actions:actions];
 	};
@@ -606,14 +607,14 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		count = [self.set[@"count"] integerValue];
 	NSString *title;
 	if (editable) {
-		title = TGL(@"StickerPack.EditStickers", @"Edit Stickers");
+		title = TGStr_StickerPack_EditStickers();
 	} else if (count > 0) {
 		title = installed
-			? TGLPlural(@"StickerPack.RemoveStickerCount", count, @"Remove 1 Sticker", @"Remove %d Stickers")
-			: TGLPlural(@"StickerPack.AddStickerCount", count, @"Add 1 Sticker", @"Add %d Stickers");
+			? TGStr_StickerPack_RemoveStickerCount(count)
+			: TGStr_StickerPack_AddStickerCount(count);
 	} else {
-		title = installed ? TGL(@"StickerPack.RemoveStickerSet", @"Remove Sticker Set")
-						  : TGL(@"Conversation.ContextMenuStickerPackAdd", @"Add Stickers");
+		title = installed ? TGStr_StickerPack_RemoveStickerSet()
+						  : TGStr_Conversation_ContextMenuStickerPackAdd();
 	}
 	[self.bottomButton setTitle:title forState:UIControlStateNormal];
 
@@ -677,7 +678,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 }
 
 - (void)installEditButton {
-	NSString *title = self.reordering ? TGL(@"Common.Done", @"Done") : TGL(@"Common.Edit", @"Edit");
+	NSString *title = self.reordering ? TGStr_Common_Done() : TGStr_Common_Edit();
 	UIButton *button = [TGIcons headerButtonWithTitle:title bold:self.reordering
 											   target:self
 											   action:@selector(editTapped)];
@@ -687,12 +688,12 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 }
 
 - (void)refreshSetBarButton {
-	UIBarButtonItem *shareItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"StickerPack.ShareLink", @"Share Link")
+	UIBarButtonItem *shareItem = [TGIcons headerBarButtonItemWithTitle:TGStr_StickerPack_ShareLink()
 																   bold:NO
 																 target:self
 																 action:@selector(shareCurrentSet)];
 	if ([self currentSetIsEditable]) {
-		UIButton *button = [TGIcons headerButtonWithTitle:TGL(@"StickerPack.EditStickers", @"Edit Stickers")
+		UIButton *button = [TGIcons headerButtonWithTitle:TGStr_StickerPack_EditStickers()
 													 bold:YES
 												   target:self
 												   action:@selector(editCurrentSet)];
@@ -701,7 +702,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 		return;
 	}
 	BOOL installed = [self currentSetInstalled];
-	NSString *title = installed ? TGL(@"Appearance.RemoveTheme", @"Remove") : TGL(@"StickerPack.Add", @"Add");
+	NSString *title = installed ? TGStr_Appearance_RemoveTheme() : TGStr_StickerPack_Add();
 	UIButton *button = [TGIcons headerButtonWithTitle:title
 												 bold:!installed
 											   target:self

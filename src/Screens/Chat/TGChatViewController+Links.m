@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGInstantViewController.h"
 #import "TGMessageInfoViewController.h"
@@ -66,10 +67,10 @@
 		NSString *botTitle = [NSString stringWithFormat:@"@%@", username];
 		UIAlertView *ask = [UIAlertView alloc];
 		ask = [ask initWithTitle:botTitle
-						 message:TGL(@"Chat.StartAChatWithThisBot", @"Start a chat with this bot?")
+						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"UserInfo.StartSecretChatStart", @"Start"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
 		ask.tag = kBotStartAlertTag;
 		[ask show];
 	}];
@@ -145,7 +146,7 @@
 		}
 		strongSelf.tappedLinkTargets = targets;
 		UIActionSheet *sheet = [UIActionSheet alloc];
-		sheet = [sheet initWithTitle:TGL(@"PeerInfo.PaneLinks", @"Links")
+		sheet = [sheet initWithTitle:TGStr_PeerInfo_PaneLinks()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
 			  destructiveButtonTitle:nil
@@ -153,7 +154,7 @@
 		NSInteger shown = MIN((NSUInteger)8, targets.count);
 		for (NSInteger i = 0; i < shown; i++)
 			[sheet addButtonWithTitle:[targets objectAtIndex:i][@"label"]];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kTextLinksSheetTag;
 		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
@@ -307,7 +308,7 @@
 			return;
 		if (!link.length) {
 			[strongSelf showAlertTitle:@""
-					   message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+					   message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
 		[strongSelf openLink:link];
@@ -362,7 +363,7 @@
 			if (!target)
 				target = [chat[@"chatId"] longLongValue];
 			if (!target) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"Resolve.ChannelErrorNotFound", @"Sorry, this channel doesn't seem to exist.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
 				return;
 			}
 			[strongSelf openChatId:target
@@ -383,7 +384,7 @@
 				return;
 			int64_t userId = [user[@"id"] longLongValue];
 			if (!userId) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 				return;
 			}
 			[strongSelf openProfileForUserId:userId];
@@ -401,13 +402,13 @@
 			if (!strongSelf)
 				return;
 			if (!info) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"InviteLinks.InviteLinkExpired", @"This invite link has expired.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_InviteLinks_InviteLinkExpired()];
 				return;
 			}
 			int64_t known = [info[@"chatId"] longLongValue];
 			if (known) {
 				[strongSelf openChatId:known
-								  title:(info[@"title"] ?: TGL(@"ChatList.UnnamedChat", @"Chat"))
+								  title:(info[@"title"] ?: TGStr_ChatList_UnnamedChat())
 					isGroup:YES];
 				return;
 			}
@@ -426,7 +427,7 @@
 			if (!strongSelf)
 				return;
 			if (!pack) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"ApplyLanguage.LanguageNotSupportedError", @"This language pack does not exist.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
 				return;
 			}
 			NSString *name = pack[@"nativeName"];
@@ -437,10 +438,10 @@
 			strongSelf.pendingLanguagePackId = packId;
 			UIAlertView *ask = [UIAlertView alloc];
 			ask = [ask initWithTitle:name
-							 message:[NSString stringWithFormat:TGL(@"ApplyLanguage.ChangeLanguageOfficialText", @"You are about to apply a language pack %1$@.\n\nThis will translate the entire interface. You can suggest corrections in the translation panel.\n\nYou can change your language back at any time in Settings."), name]
+							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
 							delegate:strongSelf
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Conversation.ApplyLocalization", @"Add"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Conversation_ApplyLocalization(), nil];
 			ask.tag = kAddLanguagePackAlertTag;
 			[ask show];
 		}];
@@ -462,7 +463,7 @@
 			if (!target)
 				target = [chat[@"chatId"] longLongValue];
 			if (!target) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"Resolve.ChannelErrorNotFound", @"Sorry, this channel doesn't seem to exist.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
 				return;
 			}
 			NSString *chatTitle = chat[@"title"] ?: [NSString stringWithFormat:@"@%@", username];
@@ -481,7 +482,7 @@
 			if (!strongSelf)
 				return;
 			if (!set) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"StickerPack.ErrorNotFound", @"This sticker set no longer exists.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_StickerPack_ErrorNotFound()];
 				return;
 			}
 			TGStickersViewController *preview = [[TGStickersViewController alloc] init];
@@ -669,7 +670,7 @@
 			if (!target)
 				return;
 			[strongSelf openChatId:target
-					 title:(chat[@"title"] ?: TGL(@"Profile.ContactTelegramSupport", @"Telegram support"))
+					 title:(chat[@"title"] ?: TGStr_Profile_ContactTelegramSupport())
 				isGroup:NO];
 		}];
 		return YES;
@@ -721,12 +722,12 @@
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:code action:code]];
 	}
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
-		initWithTitle:TGL(@"AuthConfirmation.Emoji.Title", @"Tap the emoji shown\non your other device")
+		initWithTitle:TGStr_AuthConfirmation_Emoji_Title()
 			  actions:actions
 		  actionBlock:^(__unused id target, NSString *action) {
 			  TGChatViewController *strongSelf = weakSelf;
@@ -742,7 +743,7 @@
 					  return;
 				  if (!ok) {
 					  [[TGClient shared] declineOauthRequestForUrl:url];
-					  [innerSelf showAlertTitle:TGL(@"AuthConfirmation.LoginFail.Title", @"Login Failed") message:TGL(@"AuthConfirmation.LoginFail.TextUnknown", @"Please try logging in again.")];
+					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
 					  return;
 				  }
 				  [innerSelf presentOauthConfirmForUrl:url info:info matchCode:action];
@@ -759,9 +760,9 @@
 	NSString *appName = info[@"verifiedAppName"];
 	NSMutableString *message = [NSMutableString string];
 	if ([appName isKindOfClass:[NSString class]] && appName.length) {
-		[message appendFormat:TGL(@"Conversation.OpenBotLinkLogin", @"Log in to %@ as %@?"), domain, appName];
+		[message appendString:TGStr_Conversation_OpenBotLinkLogin(domain, appName)];
 	} else {
-		[message appendFormat:TGL(@"AuthConfirmation.Title", @"Log in to %@?"), domain];
+		[message appendString:TGStr_AuthConfirmation_Title(domain)];
 	}
 	NSString *platform = info[@"platform"];
 	NSString *location = info[@"location"];
@@ -775,10 +776,10 @@
 	BOOL allowWrite = [info[@"requestWriteAccess"] boolValue];
 	BOOL allowPhone = [info[@"requestPhoneNumberAccess"] boolValue];
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"AuthConfirmation.LogIn", @"Log in")
+			initWithTitle:TGStr_AuthConfirmation_LogIn()
 				  message:message
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"AuthConfirmation.LogIn", @"Log in")
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_AuthConfirmation_LogIn()
 		  completionBlock:^(bool okButtonPressed) {
 			  TGClient *client = [TGClient shared];
 			  if (!okButtonPressed) {
@@ -796,7 +797,7 @@
 										if (openUrl.length)
 											[TGWebViewController openURLString:openUrl fromViewController:strongSelf];
 										else
-											[strongSelf showAlertTitle:TGL(@"AuthConfirmation.LoginSuccess.Title", @"Login Successful") message:[NSString stringWithFormat:TGL(@"AuthConfirmation.LoginSuccess.Text", @"You are now logged in to %@."), domain]];
+											[strongSelf showAlertTitle:TGStr_AuthConfirmation_LoginSuccess_Title() message:TGStr_AuthConfirmation_LoginSuccess_Text(domain)];
 									}];
 		  }];
 	[alert show];
@@ -885,9 +886,9 @@
 							delegate:strongSelf
 				   cancelButtonTitle:nil
 			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGL(@"Web.OpenExternal", @"Open in Safari"),
-			TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link"), nil];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+				   otherButtonTitles:TGStr_Web_OpenExternal(),
+			TGStr_GroupInfo_InviteLink_CopyLink(), nil];
+		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kLinkSheetTag;
 		[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(strongSelf.view.bounds), CGRectGetMidY(strongSelf.view.bounds), 1, 1) inView:strongSelf.view];
 	}];
@@ -920,7 +921,7 @@
 - (void)pushRichMessageReaderWithBlocks:(NSArray *)blocks title:(NSString *)title {
 	TGInstantViewController *reader = [[TGInstantViewController alloc] init];
 	reader.presetBlocks = blocks ?: @[];
-	reader.readerTitle = title.length ? title : TGL(@"Attachment.Article", @"Article");
+	reader.readerTitle = title.length ? title : TGStr_Attachment_Article();
 	[self.navigationController pushViewController:reader animated:YES];
 }
 

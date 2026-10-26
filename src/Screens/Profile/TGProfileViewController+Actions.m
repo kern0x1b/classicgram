@@ -10,6 +10,7 @@
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
 #import "TGClient.h"
@@ -44,43 +45,43 @@
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
 		if (!self.chatId || ![TGContactsService isSecretChat:self.chatId])
-			[items addObject:@{@"title" : TGL(@"UserInfo.StartSecretChat", @"Start Secret Chat"), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_StartSecretChat(), @"icon" : @"privacy"}];
 		else
-			[items addObject:@{@"title" : TGL(@"Profile.EncryptionKey", @"Encryption Key"), @"icon" : @"privacy"}];
+			[items addObject:@{@"title" : TGStr_Profile_EncryptionKey(), @"icon" : @"privacy"}];
 	}
 	if (self.userId && self.contact) {
-		[items addObject:@{@"title" : TGL(@"Profile.EditContact", @"Edit contact"), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Profile_EditContact(), @"icon" : @"privacy"}];
 		[items addObject:@{@"title" : [self setCustomPhotoTitle], @"icon" : @"privacy"}];
-		[items addObject:@{@"title" : TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number"), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Conversation_ShareMyPhoneNumber(), @"icon" : @"privacy"}];
 	}
 	if (!self.userId && self.chatId)
-		[items addObject:@{@"title" : TGL(@"Report.Title.Group", @"Report group"), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_Report_Title_Group(), @"icon" : @"privacy"}];
 	if (!self.userId && self.chatId && self.channelChat)
-		[items addObject:@{@"title" : TGL(@"Premium.Limit.SimilarChatCount.Title", @"Similar Channels"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Premium_Limit_SimilarChatCount_Title(), @"icon" : @"chat"}];
 	if (self.userId && [TGPreferenceFlags storiesEnabled])
-		[items addObject:@{@"title" : TGL(@"PeerInfo.PaneStories", @"Stories"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_PaneStories(), @"icon" : @"chat"}];
 	if (self.userId && self.recipientAcceptsGifts)
-		[items addObject:@{@"title" : TGL(@"PeerInfo.Gifts.SendGift", @"Send Gift"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_Gifts_SendGift(), @"icon" : @"chat"}];
 	if (self.userId && self.recipientAcceptsPremiumGift)
-		[items addObject:@{@"title" : TGL(@"PeerInfo.GiftPremium", @"Gift Premium"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_PeerInfo_GiftPremium(), @"icon" : @"chat"}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGL(@"Profile.ExportVCard", @"Export vCard"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Profile_ExportVCard(), @"icon" : @"chat"}];
 	if (self.userId)
-		[items addObject:@{@"title" : TGL(@"ReportPeer.Report", @"Report"), @"icon" : @"privacy"}];
+		[items addObject:@{@"title" : TGStr_ReportPeer_Report(), @"icon" : @"privacy"}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGL(@"UserInfo.ChangeWallpaper", @"Change Wallpaper"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_UserInfo_ChangeWallpaper(), @"icon" : @"chat"}];
 	if (self.userId && self.chatId)
-		[items addObject:@{@"title" : TGL(@"Conversation.Theme", @"Chat Theme"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Conversation_Theme(), @"icon" : @"chat"}];
 	if (self.chatId && (self.userId || self.canEditChat))
 		[items addObject:@{@"title" : [NSString stringWithFormat:@"%@ (%@)",
-			TGL(@"PeerInfo.AutoremoveMessages", @"Auto-Delete Messages"),
+			TGStr_PeerInfo_AutoremoveMessages(),
 			[self autoDeleteMenuSubtitle]], @"icon" : @"delete"}];
 	if (self.chatId)
-		[items addObject:@{@"title" : (self.translatable ? TGL(@"PeerInfo.DisableAutoTranslate", @"Disable Auto-Translate") : TGL(@"PeerInfo.EnableAutoTranslate", @"Enable Auto-Translate")), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : (self.translatable ? TGStr_PeerInfo_DisableAutoTranslate() : TGStr_PeerInfo_EnableAutoTranslate()), @"icon" : @"chat"}];
 	if (self.chatId)
-		[items addObject:@{@"title" : TGL(@"DialogList.ClearHistoryConfirmation", @"Clear history"), @"icon" : @"delete"}];
+		[items addObject:@{@"title" : TGStr_DialogList_ClearHistoryConfirmation(), @"icon" : @"delete"}];
 	if (self.userId)
-		[items addObject:@{@"title" : (self.blocked ? TGL(@"Conversation.UnblockUser", @"Unblock User") : TGL(@"Conversation.BlockUser", @"Block User")),
+		[items addObject:@{@"title" : (self.blocked ? TGStr_Conversation_UnblockUser() : TGStr_Conversation_BlockUser()),
 			@"icon" : @"privacy",
 			@"destructive" : @YES}];
 	if (!items.count)
@@ -104,14 +105,14 @@
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Profile.EditContact", @"Edit contact")]) {
+	if ([title isEqualToString:TGStr_Profile_EditContact()]) {
 		if (!self.userId)
 			return;
 		[self pushContactFormEditing:YES];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number")]) {
+	if ([title isEqualToString:TGStr_Conversation_ShareMyPhoneNumber()]) {
 		if (!self.userId)
 			return;
 		[self confirmShareMyPhoneNumber];
@@ -123,28 +124,28 @@
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Report.Title.Group", @"Report group")]) {
+	if ([title isEqualToString:TGStr_Report_Title_Group()]) {
 		self.reportChatId = self.chatId;
 		[self reportGroupWithOption:nil text:nil];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Premium.Limit.SimilarChatCount.Title", @"Similar Channels")]) {
+	if ([title isEqualToString:TGStr_Premium_Limit_SimilarChatCount_Title()]) {
 		[self showSimilarChannels];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"ReportPeer.Report", @"Report")]) {
+	if ([title isEqualToString:TGStr_ReportPeer_Report()]) {
 		[self reportUser];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"PeerInfo.Gifts.SendGift", @"Send Gift")]) {
+	if ([title isEqualToString:TGStr_PeerInfo_Gifts_SendGift()]) {
 		[self openGiftsPageOpeningCatalogue:YES];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"PeerInfo.GiftPremium", @"Gift Premium")]) {
+	if ([title isEqualToString:TGStr_PeerInfo_GiftPremium()]) {
 		if (!self.userId)
 			return;
 		TGGiftPremiumViewController *gift = [[TGGiftPremiumViewController alloc]
@@ -154,17 +155,17 @@
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"UserInfo.StartSecretChat", @"Start Secret Chat")]) {
+	if ([title isEqualToString:TGStr_UserInfo_StartSecretChat()]) {
 		[self startSecretChat];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Profile.EncryptionKey", @"Encryption Key")]) {
+	if ([title isEqualToString:TGStr_Profile_EncryptionKey()]) {
 		[self openSecretChatInfo];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"PeerInfo.PaneStories", @"Stories")]) {
+	if ([title isEqualToString:TGStr_PeerInfo_PaneStories()]) {
 		[self openStoriesList];
 		return;
 	}
@@ -174,40 +175,40 @@
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Profile.ExportVCard", @"Export vCard")]) {
+	if ([title isEqualToString:TGStr_Profile_ExportVCard()]) {
 		[self exportContactVCard];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"UserInfo.ChangeWallpaper", @"Change Wallpaper")]) {
+	if ([title isEqualToString:TGStr_UserInfo_ChangeWallpaper()]) {
 		[self openChatBackground];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"Conversation.Theme", @"Chat Theme")]) {
+	if ([title isEqualToString:TGStr_Conversation_Theme()]) {
 		[self openChatTheme];
 		return;
 	}
 
-	if ([title hasPrefix:TGL(@"PeerInfo.AutoremoveMessages", @"Auto-Delete Messages")]) {
+	if ([title hasPrefix:TGStr_PeerInfo_AutoremoveMessages()]) {
 		[self showAutoDeleteActions];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"PeerInfo.EnableAutoTranslate", @"Enable Auto-Translate")] ||
-		[title isEqualToString:TGL(@"PeerInfo.DisableAutoTranslate", @"Disable Auto-Translate")]) {
+	if ([title isEqualToString:TGStr_PeerInfo_EnableAutoTranslate()] ||
+		[title isEqualToString:TGStr_PeerInfo_DisableAutoTranslate()]) {
 		[self toggleChatTranslatable];
 		return;
 	}
 
-	if ([title isEqualToString:TGL(@"DialogList.ClearHistoryConfirmation", @"Clear history")]) {
+	if ([title isEqualToString:TGStr_DialogList_ClearHistoryConfirmation()]) {
 		[self confirmClearHistory];
 		return;
 	}
 
 	if (!self.userId)
 		return;
-	if (![title isEqualToString:TGL(@"Conversation.BlockUser", @"Block User")] && ![title isEqualToString:TGL(@"Conversation.UnblockUser", @"Unblock User")])
+	if (![title isEqualToString:TGStr_Conversation_BlockUser()] && ![title isEqualToString:TGStr_Conversation_UnblockUser()])
 		return;
 	[self toggleBlockedState];
 }
@@ -237,8 +238,8 @@
 			[strongSelf rebuildDetailRows];
 		}
 		[strongSelf showToast:(saved
-							  ? (editing ? TGL(@"Toast.ContactUpdated", @"Contact updated") : TGL(@"Toast.ContactAdded", @"Added to contacts"))
-							  : TGL(@"Toast.CouldNotSaveContact", @"Could not save the contact"))];
+							  ? (editing ? TGStr_Toast_ContactUpdated() : TGStr_Toast_ContactAdded())
+							  : TGStr_Toast_CouldNotSaveContact())];
 	};
 	[self.navigationController pushViewController:form animated:YES];
 }
@@ -246,12 +247,11 @@
 - (void)confirmShareMyPhoneNumber {
 	NSString *name = TGProfileText(self.name) ?: @"";
 	UIAlertView *confirm = [UIAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number")
-							 message:[NSString stringWithFormat:
-								 TGL(@"Conversation.ShareMyPhoneNumberConfirmation", @"Are you sure you want to share your phone number with %@?"), name]
+	confirm = [confirm initWithTitle:TGStr_Conversation_ShareMyPhoneNumber()
+							 message:TGStr_Conversation_ShareMyPhoneNumberConfirmation(name)
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Share.Title", @"Share"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Share_Title(), nil];
 	confirm.tag = 107;
 	[confirm show];
 }
@@ -265,24 +265,24 @@
 		if (!strongSelf)
 			return;
 		[strongSelf showToast:(ok
-				? [NSString stringWithFormat:TGL(@"Conversation.ShareMyPhoneNumber.StatusSuccess", @"%@ can now see your phone number."), TGProfileText(strongSelf.name) ?: @""]
-				: TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+				? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGProfileText(strongSelf.name) ?: @"")
+				: TGStr_Login_UnknownError())];
 	}];
 }
 
 - (void)showContactPhotoActions {
 	NSMutableArray *titles = [NSMutableArray arrayWithObjects:
-		TGL(@"Common.ChoosePhoto", @"Choose Photo"),
-		TGL(@"AvatarEditor.SuggestProfilePhoto", @"Suggest Photo"), nil];
+		TGStr_Common_ChoosePhoto(),
+		TGStr_AvatarEditor_SuggestProfilePhoto(), nil];
 	if (self.personalPhoto)
-		[titles addObject:TGL(@"UserInfo.RemoveCustomPhoto", @"Remove Photo")];
+		[titles addObject:TGStr_UserInfo_RemoveCustomPhoto()];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 84;
@@ -305,16 +305,13 @@
 		[self leaveGroupConfirmed];
 		return;
 	}
-	NSString *message = [NSString stringWithFormat:
-			  TGL(@"LeaveGroup.Text",
-				  @"You will stop receiving messages from this group. If you do not return within 7 days, %@ will become the owner."),
-		  name];
+	NSString *message = TGStr_LeaveGroup_Text(name);
 	UIAlertView *confirm = [UIAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"Group.LeaveGroup", @"Leave Group")
+	confirm = [confirm initWithTitle:TGStr_Group_LeaveGroup()
 							 message:message
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"PeerInfo.AlertLeaveAction", @"Leave"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
 	confirm.tag = 72;
 	[confirm show];
 }
@@ -350,10 +347,10 @@
 		NSString *phone = weakSelf.phoneNumber;
 		if (!phone.length) {
 			UIAlertView *alert = [UIAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"Profile.ShareContactButton", @"Share contact")
-								 message:TGL(@"Contacts.CannotShareWithoutPhoneNumber", @"This account does not show its phone number.")
+			alert = [alert initWithTitle:TGStr_Profile_ShareContactButton()
+								 message:TGStr_Contacts_CannotShareWithoutPhoneNumber()
 								delegate:nil
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					   cancelButtonTitle:TGStr_Common_OK()
 					   otherButtonTitles:nil];
 			[alert show];
 			return;
@@ -368,8 +365,7 @@
 }
 
 - (NSString *)setCustomPhotoTitle {
-	return [NSString stringWithFormat:TGL(@"UserInfo.SetCustomPhoto", @"Set Photo for %@"),
-			TGProfileText(self.name) ?: @""];
+	return TGStr_UserInfo_SetCustomPhoto(TGProfileText(self.name) ?: @"");
 }
 
 - (NSString *)autoDeleteMenuSubtitle {
@@ -384,14 +380,14 @@
 	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"PeerInfo.AutoremoveMessages", @"Auto-Delete Messages")
+				sheetWithTitle:TGStr_PeerInfo_AutoremoveMessages()
 					  delegate:self
-				   otherTitles:@[ TGL(@"PrivacySettings.PasscodeOff", @"Off"),
-					   TGL(@"Notification.MessageLifetime1d", @"1 day"),
-					   TGL(@"Notification.MessageLifetime1w", @"1 week"),
-					   TGLPlural(@"MessageTimer.Months", 1, @"%ld month", @"%ld months") ]
+				   otherTitles:@[ TGStr_PrivacySettings_PasscodeOff(),
+					   TGStr_Notification_MessageLifetime1d(),
+					   TGStr_Notification_MessageLifetime1w(),
+					   TGStr_MessageTimer_Months(1) ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 70;
@@ -409,9 +405,9 @@
 		NSString *state = [info isKindOfClass:NSDictionary.class] ? info[@"state"] : nil;
 		if (![state isEqualToString:@"ready"]) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"SecretChat.CannotChangeTimerNow", @"You can't change the self-destruct timer for this chat right now.")
+										message:TGStr_SecretChat_CannotChangeTimerNow()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -429,11 +425,11 @@
 	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"GlobalAutodeleteSettings.SetConfirmTitle", @"Self-Destruct Timer")
+				sheetWithTitle:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 106;
@@ -449,8 +445,8 @@
 					completion:^(BOOL ok) {
 						if (ok)
 							weakSelf.translatable = enabled;
-						NSString *changed = enabled ? TGL(@"Toast.ChatAutoTranslateOn", @"Auto-translate turned on for this chat") : TGL(@"Toast.ChatAutoTranslateOff", @"Auto-translate turned off for this chat");
-						[weakSelf showToast:(ok ? changed : TGL(@"Toast.CouldNotChangeAutoTranslation", @"Could not change auto-translation"))];
+						NSString *changed = enabled ? TGStr_Toast_ChatAutoTranslateOn() : TGStr_Toast_ChatAutoTranslateOff();
+						[weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeAutoTranslation())];
 					}];
 }
 
@@ -465,12 +461,12 @@
 		NSString *name = TGProfileText(self.name) ?: @"";
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:[NSString stringWithFormat:TGL(@"PeerInfo.ClearConfirmationUser", @"Are you sure you want to delete all messages with %@?"), name]
+					sheetWithTitle:TGStr_PeerInfo_ClearConfirmationUser(name)
 						  delegate:self
-					   otherTitles:@[ TGL(@"ChatList.DeleteForCurrentUser", @"Delete just for me"),
-						   [NSString stringWithFormat:TGL(@"ChatList.DeleteForEveryone", @"Delete for me and %@"), name] ]
+					   otherTitles:@[ TGStr_ChatList_DeleteForCurrentUser(),
+						   TGStr_ChatList_DeleteForEveryone(name) ]
 				  destructiveIndex:1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 103;
@@ -479,14 +475,14 @@
 	}
 
 	NSString *message = isSecret
-		? TGL(@"PeerInfo.ClearConfirmationSecret", @"This will delete all messages in this secret chat, for both you and the other person.")
-		: TGL(@"PeerInfo.ClearConfirmationGroup", @"Are you sure you want to delete all messages in this chat?");
+		? TGStr_PeerInfo_ClearConfirmationSecret()
+		: TGStr_PeerInfo_ClearConfirmationGroup();
 	UIAlertView *confirm = [UIAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"DialogList.ClearHistoryConfirmation", @"Clear history")
+	confirm = [confirm initWithTitle:TGStr_DialogList_ClearHistoryConfirmation()
 							 message:message
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"WebSearch.RecentSectionClear", @"Clear"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
 	confirm.tag = 71;
 	[confirm show];
 }
@@ -503,12 +499,11 @@
 	NSString *name = TGProfileText(self.name) ?: @"";
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:[NSString stringWithFormat:
-					TGL(@"UserInfo.BlockConfirmationTitle", @"Do you want to block %@ from messaging and calling you on Telegram?"), name]
+				sheetWithTitle:TGStr_UserInfo_BlockConfirmationTitle(name)
 					  delegate:self
-				   otherTitles:@[ [NSString stringWithFormat:TGL(@"UserInfo.BlockActionTitle", @"Block %@"), name] ]
+				   otherTitles:@[ TGStr_UserInfo_BlockActionTitle(name) ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 101;
@@ -519,10 +514,10 @@
 	NSString *name = TGProfileText(self.name) ?: @"";
 	UIAlertView *confirm = [UIAlertView alloc];
 	confirm = [confirm initWithTitle:nil
-							 message:[NSString stringWithFormat:TGL(@"UserInfo.UnblockConfirmation", @"Unblock %@?"), name]
+							 message:TGStr_UserInfo_UnblockConfirmation(name)
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.No", @"No")
-				   otherButtonTitles:TGL(@"Common.Yes", @"Yes"), nil];
+				   cancelButtonTitle:TGStr_Common_No()
+				   otherButtonTitles:TGStr_Common_Yes(), nil];
 	confirm.tag = 102;
 	[confirm show];
 }
@@ -535,9 +530,9 @@
 			return;
 		if (ok) {
 			strongSelf.blocked = blocked;
-			[strongSelf showToast:(blocked ? TGL(@"Toast.UserBlocked", @"User blocked") : TGL(@"Toast.UserUnblocked", @"User unblocked"))];
+			[strongSelf showToast:(blocked ? TGStr_Toast_UserBlocked() : TGStr_Toast_UserUnblocked())];
 		} else {
-			[strongSelf showToast:(blocked ? TGL(@"Toast.CouldNotBlockUser", @"Could not block this user") : TGL(@"Toast.CouldNotUnblockUser", @"Could not unblock this user"))];
+			[strongSelf showToast:(blocked ? TGStr_Toast_CouldNotBlockUser() : TGStr_Toast_CouldNotUnblockUser())];
 		}
 		[strongSelf.tableView reloadData];
 	}];
@@ -554,11 +549,11 @@
 									BOOL contact = TGProfileBool(flags[@"isContact"]) || TGProfileBool(flags[@"isMutualContact"]);
 									NSString *note = nil;
 									if (TGProfileBool(flags[@"isCloseFriend"]))
-										note = TGL(@"Profile.ContactCloseFriend", @"Close friend");
+										note = TGStr_Profile_ContactCloseFriend();
 									else if (TGProfileBool(flags[@"isMutualContact"]))
-										note = TGL(@"Profile.ContactMutualContact", @"Mutual contact");
+										note = TGStr_Profile_ContactMutualContact();
 									else if (TGProfileBool(flags[@"isSupport"]))
-										note = TGL(@"Profile.ContactTelegramSupport", @"Telegram support");
+										note = TGStr_Profile_ContactTelegramSupport();
 									weakSelf.contact = contact;
 									weakSelf.contactRelation = note;
 									weakSelf.isBot = TGProfileBool(flags[@"isBot"]);
@@ -736,23 +731,23 @@
 		return;
 	if (!self.chatId)
 		return;
-	NSArray *durations = @[ TGL(@"Notification.MessageLifetime1d", @"1 day"),
-		TGL(@"Notification.MessageLifetime1w", @"1 week"),
-		TGLPlural(@"MessageTimer.Months", 1, @"%ld month", @"%ld months") ];
+	NSArray *durations = @[ TGStr_Notification_MessageLifetime1d(),
+		TGStr_Notification_MessageLifetime1w(),
+		TGStr_MessageTimer_Months(1) ];
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds[index] completion:^(BOOL ok) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showToast:TGL(@"Toast.CouldNotChangeAutoDelete", @"Could not change the auto-delete timer")];
+			[strongSelf showToast:TGStr_Toast_CouldNotChangeAutoDelete()];
 			return;
 		}
 		if (index == 0) {
-			[strongSelf showToast:TGL(@"Conversation.AutoremoveOff", @"Auto-Delete is now off.")];
+			[strongSelf showToast:TGStr_Conversation_AutoremoveOff()];
 			return;
 		}
-		[strongSelf showToast:[NSString stringWithFormat:TGL(@"Conversation.AutoremoveChanged", @"Auto-Delete timer set to %@"), durations[index - 1]]];
+		[strongSelf showToast:TGStr_Conversation_AutoremoveChanged(durations[index - 1])];
 	}];
 }
 
@@ -773,33 +768,31 @@
 			return;
 		if (!ok) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"SecretChat.TimerCouldNotBeChanged", @"That setting could not be changed.")
+										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
 		if (seconds <= 0) {
-			[strongSelf showToast:TGL(@"Notification.MessageLifetimeRemovedOutgoing", @"You disabled the self-destruct timer")];
+			[strongSelf showToast:TGStr_Notification_MessageLifetimeRemovedOutgoing()];
 			return;
 		}
-		[strongSelf showToast:[NSString stringWithFormat:
-			TGL(@"Notification.MessageLifetimeChangedOutgoing", @"You set the self-destruct timer to %1$@"),
-			[TGClient autoDeleteTitleForSeconds:seconds]]];
+		[strongSelf showToast:TGStr_Notification_MessageLifetimeChangedOutgoing([TGClient autoDeleteTitleForSeconds:seconds])];
 	}];
 }
 
 - (void)runInviteLinkAction:(NSString *)pressed {
-	if ([pressed isEqualToString:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link")]) {
+	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
 		[UIPasteboard generalPasteboard].string = self.primaryInviteLink ?: @"";
-		[self showToast:TGL(@"InviteLink.InviteLinkCopiedText", @"Invite link copied to clipboard")];
+		[self showToast:TGStr_InviteLink_InviteLinkCopiedText()];
 		return;
 	}
-	if ([pressed isEqualToString:TGL(@"Profile.WhoJoined", @"Who Joined")]) {
+	if ([pressed isEqualToString:TGStr_Profile_WhoJoined()]) {
 		[self openLinkJoins];
 		return;
 	}
-	if ([pressed isEqualToString:TGL(@"GroupInfo.InviteLink.RevokeLink", @"Revoke Link")] && self.chatAdmin)
+	if ([pressed isEqualToString:TGStr_GroupInfo_InviteLink_RevokeLink()] && self.chatAdmin)
 		[self replacePrimaryInviteLink];
 }
 
@@ -818,7 +811,7 @@
 									weakSelf.slowModeDelay = seconds;
 									[weakSelf loadManagement];
 								}
-								[weakSelf showToast:(ok ? TGL(@"Toast.SlowModeUpdated", @"Slow mode updated") : TGL(@"Toast.CouldNotChangeSlowMode", @"Could not change slow mode"))];
+								[weakSelf showToast:(ok ? TGStr_Toast_SlowModeUpdated() : TGStr_Toast_CouldNotChangeSlowMode())];
 							}];
 }
 
@@ -896,13 +889,13 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showToast:TGL(@"Toast.CouldNotClearHistory", @"Could not clear the chat history")];
+			[strongSelf showToast:TGStr_Toast_CouldNotClearHistory()];
 			return;
 		}
 		strongSelf.photoCount = 0;
 		strongSelf.fileCount = 0;
 		[strongSelf.tableView reloadData];
-		[strongSelf showToast:TGL(@"Undo.ChatCleared", @"Chat cleared")];
+		[strongSelf showToast:TGStr_Undo_ChatCleared()];
 	}];
 }
 
@@ -913,7 +906,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showToast:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")];
+			[strongSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
 		[strongSelf.navigationController popToRootViewControllerAnimated:YES];
@@ -929,7 +922,7 @@
 							weakSelf.noteLoaded = YES;
 							[weakSelf rebuildDetailRows];
 						}
-						[weakSelf showToast:(ok ? TGL(@"Toast.NoteSaved", @"Note saved") : TGL(@"Toast.CouldNotSaveNote", @"Could not save the note"))];
+						[weakSelf showToast:(ok ? TGStr_Toast_NoteSaved() : TGStr_Toast_CouldNotSaveNote())];
 					}];
 }
 
@@ -944,7 +937,7 @@
 			[weakSelf layoutNameBadge];
 			[weakSelf loadManagement];
 		}
-		[weakSelf showToast:(ok ? TGL(@"Toast.NameUpdated", @"Name updated") : TGL(@"Toast.CouldNotRename", @"Could not rename"))];
+		[weakSelf showToast:(ok ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
 	}];
 }
 

@@ -4,6 +4,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 
 static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
@@ -33,7 +34,7 @@ static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"CreateTopic.CreateTitle", @"New Topic");
+	self.title = TGStr_CreateTopic_CreateTitle();
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 
@@ -44,7 +45,7 @@ static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
 	[self buildNameFieldWithWidth:width];
 	[self buildColourSectionWithWidth:width];
 
-	UIButton *create = [TGIcons headerButtonWithTitle:TGL(@"Common.Create", @"Create") bold:YES
+	UIButton *create = [TGIcons headerButtonWithTitle:TGStr_Common_Create() bold:YES
 											   target:self
 											   action:@selector(createPressed)];
 	self.createButton = create;
@@ -62,7 +63,7 @@ static UIImage *TGTopicSwatchImage(NSInteger rgb, BOOL selected, CGFloat size) {
 	self.nameField.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.nameField.font = TGTextFieldFont();
 	self.nameField.textColor = [[TGTheme shared] primaryTextColour];
-	self.nameField.placeholder = TGL(@"CreateTopic.EnterTopicTitle", @"Name the topic.");
+	self.nameField.placeholder = TGStr_CreateTopic_EnterTopicTitle();
 	self.nameField.delegate = self;
 	self.nameField.returnKeyType = UIReturnKeyDone;
 	self.nameField.autocorrectionType = UITextAutocorrectionTypeNo;

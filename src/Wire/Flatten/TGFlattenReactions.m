@@ -1,5 +1,6 @@
 #import "TGFlattenReactions.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDReactionUnavailabilityReason.h"
 #import "TDMessageSender.h"
 #import "TGFlattenValues.h"
@@ -11,7 +12,7 @@ NSString *TGReactionUnavailability(NSDictionary *reason) {
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonAnonymousAdministrator:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
-			return TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.");
+			return TGStr_Chat_SendReactionRestricted();
 		default:
 			return @"";
 	}

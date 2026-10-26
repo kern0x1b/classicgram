@@ -4,6 +4,7 @@
 #import "TGBusinessMessageViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
@@ -13,15 +14,15 @@
 #import "TGClient+Messages.h"
 
 static NSString *TGBMDayText(NSInteger days) {
-	return TGLPlural(@"MessageTimer.Days", days, @"%d day", @"%d days");
+	return TGStr_MessageTimer_Days(days);
 }
 
 static NSString *TGBMScheduleText(NSString *schedule) {
 	if ([schedule isEqualToString:@"outsideHours"])
-		return TGL(@"BusinessMessageSetup.ScheduleOutsideBusinessHours", @"Outside of Opening Hours");
+		return TGStr_BusinessMessageSetup_ScheduleOutsideBusinessHours();
 	if ([schedule isEqualToString:@"custom"])
-		return TGL(@"BusinessMessageSetup.ScheduleCustom", @"Custom Time Span");
-	return TGL(@"CallSettings.Always", @"Always");
+		return TGStr_BusinessMessageSetup_ScheduleCustom();
+	return TGStr_CallSettings_Always();
 }
 
 @interface TGBusinessMessageViewController () <UIActionSheetDelegate>
@@ -61,8 +62,8 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		_inactivityDays = 7;
 		_schedule = @"always";
 		self.title = kind == TGBusinessMessageGreeting
-			? TGL(@"QuickReply.TitleGreetingMessage", @"Greeting Message")
-			: TGL(@"QuickReply.TitleAwayMessage", @"Away Message");
+			? TGStr_QuickReply_TitleGreetingMessage()
+			: TGStr_QuickReply_TitleAwayMessage();
 	}
 	return self;
 }
@@ -77,7 +78,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Save", @"Save") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
 									   target:self
 									   action:@selector(save)];
 	self.navigationItem.rightBarButtonItem.enabled = NO;
@@ -110,7 +111,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		if (failed) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = TGFormCanSave(YES, YES, NO);
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadBusinessSettings", @"Could not read your business settings")
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -172,16 +173,16 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		return;
 	}
 	if (!self.shortcutId) {
-		[self showAlert:TGL(@"Business.ChooseAMessageFirst", @"Choose a message first.")];
+		[self showAlert:TGStr_Business_ChooseAMessageFirst()];
 		return;
 	}
 	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGL(@"BusinessMessageSetup.Recipients.NoneSelected", @"Choose at least one recipient category.")];
+		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
 		return;
 	}
 	if (self.kind != TGBusinessMessageGreeting && [self.schedule isEqualToString:@"custom"]) {
 		if (self.startDate <= 0 || self.endDate <= 0 || self.endDate <= self.startDate) {
-			[self showAlert:TGL(@"BusinessMessageSetup.ScheduleCustomRangeInvalid", @"Set a start and end date, with the end date after the start date.")];
+			[self showAlert:TGStr_BusinessMessageSetup_ScheduleCustomRangeInvalid()];
 			return;
 		}
 	}
@@ -217,13 +218,13 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotSaveBusinessMessage", @"Could not save the message settings")
+							  text:TGStr_Toast_CouldNotSaveBusinessMessage()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"PeerInfo.SavedMessagesTabTitle", @"Saved")
+						  text:TGStr_PeerInfo_SavedMessagesTabTitle()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
@@ -238,7 +239,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -273,14 +274,14 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	switch (section) {
 		case 1:
 			return self.kind == TGBusinessMessageGreeting
-				? TGL(@"BusinessMessageSetup.GreetingMessageSectionHeader", @"Greeting Message")
-				: TGL(@"BusinessMessageSetup.AwayMessageSectionHeader", @"Away Message");
+				? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
+				: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
 		case 2:
-			return TGL(@"BusinessMessageSetup.RecipientsSectionHeader", @"Recipients");
+			return TGStr_BusinessMessageSetup_RecipientsSectionHeader();
 		case 3:
 			return self.kind == TGBusinessMessageGreeting
-				? TGL(@"BusinessMessageSetup.InactivitySectionHeader", @"Inactive Period")
-				: TGL(@"BusinessMessageSetup.ScheduleSectionHeader", @"Schedule");
+				? TGStr_BusinessMessageSetup_InactivitySectionHeader()
+				: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
 	}
 	return nil;
 }
@@ -298,10 +299,10 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0)
 		return self.kind == TGBusinessMessageGreeting
-			? TGL(@"BusinessMessageSetup.TextGreetingMessage", @"Sent once to a private chat that has been inactive for the chosen period.")
-			: TGL(@"BusinessMessageSetup.TextAwayMessage", @"Sent automatically to private chats while you are away.");
+			? TGStr_BusinessMessageSetup_TextGreetingMessage()
+			: TGStr_BusinessMessageSetup_TextAwayMessage();
 	if (section == 2)
-		return TGL(@"BusinessMessageSetup.Recipients.AwayMessageFooter", @"Choose which private chats can receive this message.");
+		return TGStr_BusinessMessageSetup_Recipients_AwayMessageFooter();
 	return nil;
 }
 
@@ -337,8 +338,8 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	if (indexPath.section == 0) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"enabled" style:UITableViewCellStyleDefault];
 		cell.textLabel.text = self.kind == TGBusinessMessageGreeting
-			? TGL(@"BusinessMessageSetup.ToggleGreetingMessage", @"Send a Greeting Message")
-			: TGL(@"BusinessMessageSetup.ToggleAwayMessage", @"Send an Away Message");
+			? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
+			: TGStr_BusinessMessageSetup_ToggleAwayMessage();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		cell.accessoryView = [self switchWithTag:0 on:self.enabled];
 		return cell;
@@ -346,10 +347,10 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 	if (indexPath.section == 1 && indexPath.row == 0) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"message" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"Conversation.InputTextPlaceholder", @"Message");
+		cell.textLabel.text = TGStr_Conversation_InputTextPlaceholder();
 		cell.detailTextLabel.text = self.shortcutName.length
 			? [NSString stringWithFormat:@"/%@", self.shortcutName]
-			: TGL(@"GroupInfo.SharedMediaNone", @"None");
+			: TGStr_GroupInfo_SharedMediaNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		return cell;
@@ -369,19 +370,19 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		switch (indexPath.row) {
 			case 0:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryExistingChats", @"Existing Chats");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats();
 				cell.accessoryView = [self switchWithTag:10 on:self.recipientExistingChats];
 				break;
 			case 1:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryNewChats", @"New Chats");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNewChats();
 				cell.accessoryView = [self switchWithTag:11 on:self.recipientNewChats];
 				break;
 			case 2:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryContacts", @"Contacts");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryContacts();
 				cell.accessoryView = [self switchWithTag:12 on:self.recipientContacts];
 				break;
 			default:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryNonContacts", @"Non-Contacts");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts();
 				cell.accessoryView = [self switchWithTag:13 on:self.recipientNonContacts];
 				break;
 		}
@@ -390,7 +391,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 	if (self.kind == TGBusinessMessageGreeting) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"inactivity" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"Business.InactiveFor", @"Inactive For");
+		cell.textLabel.text = TGStr_Business_InactiveFor();
 		cell.detailTextLabel.text = TGBMDayText(self.inactivityDays);
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -400,7 +401,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	BOOL custom = [self.schedule isEqualToString:@"custom"];
 	if (indexPath.row == 0) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"schedule" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"BusinessMessageSetup.ScheduleSectionHeader", @"Schedule");
+		cell.textLabel.text = TGStr_BusinessMessageSetup_ScheduleSectionHeader();
 		cell.detailTextLabel.text = TGBMScheduleText(self.schedule);
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -408,7 +409,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	}
 	if (custom && indexPath.row == 1) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"start" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"BusinessMessageSetup.ScheduleStartTime", @"Starts");
+		cell.textLabel.text = TGStr_BusinessMessageSetup_ScheduleStartTime();
 		cell.detailTextLabel.text = [self dateText:self.startDate];
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -416,14 +417,14 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	}
 	if (custom && indexPath.row == 2) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"end" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"BoostGift.DateEnds", @"Ends");
+		cell.textLabel.text = TGStr_BoostGift_DateEnds();
 		cell.detailTextLabel.text = [self dateText:self.endDate];
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		return cell;
 	}
 	UITableViewCell *cell = [self cellWithIdentifier:@"offline" style:UITableViewCellStyleDefault];
-	cell.textLabel.text = TGL(@"BusinessMessageSetup.SendWhenOffline", @"Only When Offline");
+	cell.textLabel.text = TGStr_BusinessMessageSetup_SendWhenOffline();
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	cell.accessoryView = [self switchWithTag:20 on:self.offlineOnly];
 	return cell;
@@ -431,7 +432,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
 	if (stamp <= 0)
-		return TGL(@"BusinessMessageSetup.ScheduleTimePlaceholder", @"Set");
+		return TGStr_BusinessMessageSetup_ScheduleTimePlaceholder();
 	NSDate *date = [NSDate dateWithTimeIntervalSince1970:stamp];
 	return [NSDateFormatter localizedStringFromDate:date
 										  dateStyle:NSDateFormatterMediumStyle
@@ -508,7 +509,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		[actions addObject:item];
 	}
 	TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-	cancel = [cancel initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	cancel = [cancel initWithTitle:TGStr_Common_Cancel()
 							action:@"cancel"
 							  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
@@ -534,7 +535,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"always") action:@"always"],
 		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"outsideHours") action:@"outsideHours"],
 		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"custom") action:@"custom"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel],
 	];

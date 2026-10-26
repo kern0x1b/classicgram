@@ -4,6 +4,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBubbleCellBase.h"
 #import "TGActionSheet.h"
 #import "TGRichText.h"
@@ -79,11 +80,11 @@ static UIImage *TGReplySwipeArrowImage(void) {
 						   cancelButtonTitle:nil
 					  destructiveButtonTitle:nil
 						   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGL(@"Conversation.ContextMenuOpenProfile", @"Open Profile")];
-	[sheet addButtonWithTitle:TGL(@"UserInfo.SendMessage", @"Send Message")];
+	[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuOpenProfile()];
+	[sheet addButtonWithTitle:TGStr_UserInfo_SendMessage()];
 	if (!self.postingBlocked)
-		[sheet addButtonWithTitle:TGL(@"Conversation.ContextMenuMention", @"Mention")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		[sheet addButtonWithTitle:TGStr_Conversation_ContextMenuMention()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kPeerMenuSheetTag;
 	UIView *anchor = view ?: self.view;
 	[sheet tg_showFromRect:anchor.bounds inView:anchor];
@@ -97,11 +98,11 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	if (userId <= 0)
 		return;
 
-	if ([chosen isEqualToString:TGL(@"Conversation.ContextMenuOpenProfile", @"Open Profile")]) {
+	if ([chosen isEqualToString:TGStr_Conversation_ContextMenuOpenProfile()]) {
 		[self openProfileForUserId:userId];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"UserInfo.SendMessage", @"Send Message")]) {
+	if ([chosen isEqualToString:TGStr_UserInfo_SendMessage()]) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
 			TGChatViewController *strongSelf = weakSelf;
@@ -111,7 +112,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		}];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Conversation.ContextMenuMention", @"Mention")])
+	if ([chosen isEqualToString:TGStr_Conversation_ContextMenuMention()])
 		[self insertMentionOfUser:userId name:name];
 }
 
@@ -461,10 +462,9 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return;
 	NSDictionary *m = [self messageAtRow:row];
 	[self setComposeMode:TGComposeModeReply messageId:[m[@"id"] longLongValue]];
-	[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:[NSString stringWithFormat:TGL(@"Chat.ReplyPanel.ReplyTo", @"Reply to: %@"),
-								bodyText.length ? bodyText : (m[@"kind"] ?: @"message")]];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
@@ -472,8 +472,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !username.length || strongSelf.replyToId != [m[@"id"] longLongValue])
 			return;
-		[strongSelf showComposeBanner:[NSString stringWithFormat:TGL(@"Chat.ReplyPanel.ReplyToBot", @"Reply to @%@: %@"),
-								  username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message")]];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
 	}];
 }
 

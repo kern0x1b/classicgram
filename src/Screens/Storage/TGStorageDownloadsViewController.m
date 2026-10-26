@@ -3,6 +3,7 @@
 #import "TGIcons.h"
 #import "TGStorageInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStorageService.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
@@ -68,12 +69,12 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"ChatList.Search.FilterDownloads", @"Downloads");
+	self.title = TGStr_ChatList_Search_FilterDownloads();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	TGStorageApplyTableBackground(self.tableView);
 	self.tableView.separatorColor = [[TGTheme shared] bubbleBorderColour];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"DownloadList.PauseAll", @"Pause All") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_DownloadList_PauseAll() bold:NO
 									   target:self
 									   action:@selector(pauseAllTapped)];
 	[self reload];
@@ -112,7 +113,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 
 - (void)updatePauseAllButtonTitle {
 	self.navigationItem.rightBarButtonItem.title =
-		[self anyActiveDownloads] ? TGL(@"DownloadList.PauseAll", @"Pause All") : TGL(@"DownloadList.ResumeAll", @"Resume All");
+		[self anyActiveDownloads] ? TGStr_DownloadList_PauseAll() : TGStr_DownloadList_ResumeAll();
 	self.navigationItem.rightBarButtonItem.enabled = self.entries.count > 0;
 }
 
@@ -248,8 +249,8 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	BOOL anyActive = [[self.counts objectForKey:@"active"] integerValue] > 0
 		|| [[self.counts objectForKey:@"paused"] integerValue] > 0;
 	NSString *title = anyActive
-		? TGL(@"DownloadList.DownloadingHeader", @"Downloading")
-		: TGL(@"DownloadList.DownloadedHeader", @"Recently Downloaded");
+		? TGStr_DownloadList_DownloadingHeader()
+		: TGStr_DownloadList_DownloadedHeader();
 	TGTheme *theme = [TGTheme shared];
 	return [theme groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
 }
@@ -281,7 +282,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 
 	if (indexPath.section == 1) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"DownloadList.ClearDownloadList", @"Clear Download List")
+							  title:TGStr_DownloadList_ClearDownloadList()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(presentClearSheet)];
@@ -289,7 +290,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	}
 
 	if (!self.loaded) {
-		cell.textLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		cell.textLabel.text = TGStr_Channel_NotificationLoading();
 		cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 		UIActivityIndicatorView *view = [[UIActivityIndicatorView alloc]
 			initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
@@ -299,13 +300,13 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	}
 
 	if (!self.entries.count) {
-		cell.textLabel.text = TGL(@"Storage.NothingDownloaded", @"Nothing downloaded");
+		cell.textLabel.text = TGStr_Storage_NothingDownloaded();
 		cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 		return cell;
 	}
 
 	if (indexPath.row >= (NSInteger)self.entries.count) {
-		cell.textLabel.text = self.loading ? TGL(@"Channel.NotificationLoading", @"Loading…") : TGL(@"Chat.RichText.ShowMore", @"Show more");
+		cell.textLabel.text = self.loading ? TGStr_Channel_NotificationLoading() : TGStr_Chat_RichText_ShowMore();
 		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		return cell;
@@ -341,13 +342,13 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	NSArray *actions;
 	NSInteger destructiveIndex;
 	if (!complete) {
-		titles = @[ TGL(@"DownloadList.CancelDownloading", @"Cancel Downloading"),
-			TGL(@"DownloadList.RemoveFileAlertRemove", @"Remove") ];
+		titles = @[ TGStr_DownloadList_CancelDownloading(),
+			TGStr_DownloadList_RemoveFileAlertRemove() ];
 		actions = @[ @(TGStorageDownloadActionCancel), @(TGStorageDownloadActionRemove) ];
 		destructiveIndex = 0;
 	} else {
-		titles = @[ TGL(@"DownloadList.DeleteFromCache", @"Delete from Cache"),
-			TGL(@"DownloadList.RemoveFileAlertRemove", @"Remove") ];
+		titles = @[ TGStr_DownloadList_DeleteFromCache(),
+			TGStr_DownloadList_RemoveFileAlertRemove() ];
 		actions = @[ @(TGStorageDownloadActionDelete), @(TGStorageDownloadActionRemove) ];
 		destructiveIndex = 0;
 	}
@@ -359,7 +360,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:destructiveIndex
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = TGStorageDownloadSheetItem;
@@ -371,15 +372,15 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	self.pendingIndex = -1;
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	NSString *heading = [NSString stringWithFormat:@"%@\n\n%@",
-		TGL(@"DownloadList.ClearAlertTitle", @"Downloaded Files"),
-		TGL(@"DownloadList.ClearAlertText", @"Telegram allows to store all received and sent\ndocuments in the cloud and save storage\nspace on your device.")];
+		TGStr_DownloadList_ClearAlertTitle(),
+		TGStr_DownloadList_ClearAlertText()];
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:heading
 					  delegate:self
-				   otherTitles:@[ TGL(@"DownloadList.OptionManageDeviceStorage", @"Manage Device Storage"),
-					   TGL(@"DownloadList.ClearDownloadList", @"Clear Download List") ]
+				   otherTitles:@[ TGStr_DownloadList_OptionManageDeviceStorage(),
+					   TGStr_DownloadList_ClearDownloadList() ]
 			  destructiveIndex:1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = TGStorageDownloadSheetClear;

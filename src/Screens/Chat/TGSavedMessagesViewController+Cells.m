@@ -4,6 +4,7 @@
 #import "TGIcons.h"
 #import "TGSingleLinePreview.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGSavedTopicCell : UITableViewCell
 @property (nonatomic, strong) UIImageView *avatar;
@@ -132,7 +133,7 @@
 	BOOL hasText = [text isKindOfClass:NSString.class] && text.length;
 	cell.textLabel.text = hasText
 		? text
-		: (kindLabel.length ? kindLabel : TGL(@"PeerInfo.PaneMedia", @"Media"));
+		: (kindLabel.length ? kindLabel : TGStr_PeerInfo_PaneMedia());
 
 	NSString *stamp = TGSavedDate([message[@"date"] doubleValue]);
 	NSString *detail = (kindLabel.length && ![kindLabel isEqualToString:cell.textLabel.text])
@@ -177,10 +178,10 @@
 	NSString *text = topic[@"text"];
 	if ([draft isKindOfClass:NSString.class] && draft.length) {
 		cell.previewLabel.text = TGSingleLinePreviewText([NSString stringWithFormat:@"%@ %@",
-			TGL(@"DialogList.Draft", @"Draft:"), draft]);
+			TGStr_DialogList_Draft(), draft]);
 	} else if ([text isKindOfClass:NSString.class] && text.length) {
 		cell.previewLabel.text = TGSingleLinePreviewText([topic[@"outgoing"] boolValue]
-			? [NSString stringWithFormat:@"%@: %@", TGL(@"DialogList.You", @"You"), text]
+			? [NSString stringWithFormat:@"%@: %@", TGStr_DialogList_You(), text]
 			: text);
 	}
 

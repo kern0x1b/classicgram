@@ -3,6 +3,7 @@
 #import "TGStringTruncation.h"
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -180,7 +181,7 @@ const NSInteger kTopicUnpinAllAlert = 94;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"ChatList.Search.FilterTopics", @"Topics");
+	self.title = TGStr_ChatList_Search_FilterTopics();
 	[self buildTitleView];
 	self.topics = @[];
 	self.tableView.rowHeight = kTopicRowHeight;
@@ -261,11 +262,11 @@ const NSInteger kTopicUnpinAllAlert = 94;
 
 	self.emptyContainer.titleLabel.font = [UIFont boldSystemFontOfSize:15];
 	self.emptyContainer.titleLabel.textColor = ink;
-	self.emptyContainer.titleLabel.text = TGL(@"ChatList.EmptyTopicsTitle", @"No Topics Yet");
+	self.emptyContainer.titleLabel.text = TGStr_ChatList_EmptyTopicsTitle();
 
 	self.emptyContainer.bodyLabel.font = [UIFont systemFontOfSize:14];
 	self.emptyContainer.bodyLabel.textColor = ink;
-	self.emptyContainer.bodyLabel.text = TGL(@"ChatList.EmptyTopicsText", @"Topics keep separate conversations in one group.");
+	self.emptyContainer.bodyLabel.text = TGStr_ChatList_EmptyTopicsText();
 
 	self.spinner = [[UIActivityIndicatorView alloc]
 		initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
@@ -290,7 +291,7 @@ const NSInteger kTopicUnpinAllAlert = 94;
 	self.searchBar = [[UISearchBar alloc] initWithFrame:
 			CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	self.searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[self styleSearchBar];
@@ -418,7 +419,7 @@ const NSInteger kTopicUnpinAllAlert = 94;
 	header.clipsToBounds = NO;
 
 	UILabel *name = [[TGEmojiLabel alloc] initWithFrame:CGRectMake(0, -2, 200, 19)];
-	name.text = self.chatTitle.length ? self.chatTitle : TGL(@"ChatList.Search.FilterTopics", @"Topics");
+	name.text = self.chatTitle.length ? self.chatTitle : TGStr_ChatList_Search_FilterTopics();
 	name.font = [UIFont boldSystemFontOfSize:16];
 	name.textColor = [theme barTitleColour];
 	name.backgroundColor = [UIColor clearColor];
@@ -445,9 +446,9 @@ const NSInteger kTopicUnpinAllAlert = 94;
 	if (count <= 0)
 		self.subtitleLabel.text = @"";
 	else if (count == 1)
-		self.subtitleLabel.text = TGL(@"Topics.1Topic", @"1 topic");
+		self.subtitleLabel.text = TGStr_Topics_1Topic();
 	else
-		self.subtitleLabel.text = [NSString stringWithFormat:TGL(@"Topics.LdTopics", @"%ld topics"), (long)count];
+		self.subtitleLabel.text = TGStr_Topics_LdTopics((long)count);
 }
 
 - (void)forumTopicChanged:(NSNotification *)note {

@@ -1,5 +1,6 @@
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -177,12 +178,12 @@
 
 	if (self.searchResults) {
 		empty = (self.searchResults.count == 0);
-		title = TGL(@"ChatList.Search.NoResults", @"No Results");
-		text = TGL(@"ChatList.Search.NoResultsDescription", @"There were no results.\nTry a new search.");
+		title = TGStr_ChatList_Search_NoResults();
+		text = TGStr_ChatList_Search_NoResultsDescription();
 	} else {
 		empty = (self.topics.count == 0 && self.loadedOnce);
-		title = TGL(@"ChatList.EmptyTopicsTitle", @"No Topics Yet");
-		text = TGL(@"ChatList.EmptyTopicsText", @"Topics keep separate conversations in one group.");
+		title = TGStr_ChatList_EmptyTopicsTitle();
+		text = TGStr_ChatList_EmptyTopicsText();
 	}
 
 	self.emptyContainer.hidden = !empty;
@@ -293,7 +294,7 @@
 
 	NSString *name = TGTopicString(t, @"name");
 	NSString *preview = TGTopicString(t, @"text");
-	NSString *title = name.length ? name : TGL(@"Topics.DefaultName", @"Topic");
+	NSString *title = name.length ? name : TGStr_Topics_DefaultName();
 	BOOL closed = TGTopicFlag(t, @"isClosed");
 	BOOL hidden = TGTopicFlag(t, @"isHidden");
 	BOOL isGeneral = TGTopicFlag(t, @"isGeneral");
@@ -301,17 +302,17 @@
 	cell.titleLabel.text = title;
 	if (isGeneral && hidden) {
 		cell.previewLabel.text = preview.length
-			? [NSString stringWithFormat:TGL(@"PeerInfo.HiddenCommunityStatus", @"Hidden · %@"), preview]
-			: TGL(@"Topics.Hidden", @"Hidden");
+			? TGStr_PeerInfo_HiddenCommunityStatus(preview)
+			: TGStr_Topics_Hidden();
 	} else if (closed) {
 		cell.previewLabel.text = preview.length
-			? [NSString stringWithFormat:TGL(@"Notification.ForumTopicClosedStatus", @"Closed · %@"), preview]
-			: TGL(@"Notification.ForumTopicClosed", @"Topic closed");
+			? TGStr_Notification_ForumTopicClosedStatus(preview)
+			: TGStr_Notification_ForumTopicClosed();
 		cell.previewLabel.textColor = TGColourFromHex(0x536c8c);
 	} else if (hidden) {
 		cell.previewLabel.text = preview.length
-			? [NSString stringWithFormat:TGL(@"PeerInfo.HiddenCommunityStatus", @"Hidden · %@"), preview]
-			: TGL(@"Topics.Hidden", @"Hidden");
+			? TGStr_PeerInfo_HiddenCommunityStatus(preview)
+			: TGStr_Topics_Hidden();
 	} else {
 		cell.previewLabel.text = preview;
 	}
@@ -414,7 +415,7 @@
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = self.chatId;
 	vc.threadId = threadId;
-	vc.chatTitle = name.length ? name : TGL(@"Topics.DefaultName", @"Topic");
+	vc.chatTitle = name.length ? name : TGStr_Topics_DefaultName();
 	vc.group = YES;
 	[self.navigationController pushViewController:vc animated:YES];
 

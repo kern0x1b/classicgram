@@ -4,6 +4,7 @@
 #import "TGMediaViewController.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "UIView+SafeTint.h"
 #import "UIButton+TGScopeButtonStyle.h"
 
@@ -114,7 +115,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 		return;
 	TGMediaViewController *media = [[TGMediaViewController alloc] initWithChatId:chatId];
 	media.initialScope = TGSavedMediaScopeForSavedScope(savedScope);
-	media.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	media.chatTitle = TGStr_Settings_SavedMessages();
 	[self.navigationController pushViewController:media animated:YES];
 }
 
@@ -132,7 +133,7 @@ static NSInteger TGSavedMediaScopeForSavedScope(NSInteger savedScope) {
 	self.searchBar = [[UISearchBar alloc] initWithFrame:
 			CGRectMake(0, 0, self.view.bounds.size.width, kSavedSearchBarHeight)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Chat.SearchTagsPlaceholder", @"Search messages or tags");
+	self.searchBar.placeholder = TGStr_Chat_SearchTagsPlaceholder();
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[self styleSearchBar];
 }

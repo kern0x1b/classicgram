@@ -2,29 +2,26 @@ function description()
     return {
         style = "grouped",
         fidelity = {separator = "system", alignment = "leading", link_highlight = "white", appear = "reload"},
-        title = {key = "PrivacySettings.Passcode", fallback = "Passcode Lock"},
+        title = {key = "PrivacySettings.Passcode"},
         sections = {
             {
                 id = "lock",
-                footer = {key = "Passcode.OnFooter",
-                    fallback = "When the passcode is on, Telegram asks for it before showing your chats again."},
+                footer = {key = "Passcode.OnFooter"},
                 rows = {
-                    {id = "lock", kind = "switch", title = {key = "PrivacySettings.Passcode", fallback = "Passcode Lock"},
+                    {id = "lock", kind = "switch", title = {key = "PrivacySettings.Passcode"},
                         on = "isPasscodeSet", action = "setPasscodeLockOn:"},
                 },
             },
             {
                 id = "security",
                 visible = "isPasscodeSet",
-                footer = {key = "Passcode.AutoLockAndSimpleFooter",
-                    fallback = "Auto-Lock is how long Telegram may stay open in the background before it asks again. " ..
-                        "A simple passcode is four digits; turn it off to use letters and numbers instead."},
+                footer = {key = "Passcode.AutoLockAndSimpleFooter"},
                 rows = {
-                    {id = "auto_lock", kind = "disclosure", title = {key = "PasscodeSettings.AutoLock", fallback = "Auto-Lock"},
+                    {id = "auto_lock", kind = "disclosure", title = {key = "PasscodeSettings.AutoLock"},
                         value = "autoLockTitle", action = "chooseAutoLock"},
-                    {id = "simple", kind = "switch", title = {key = "PasscodeSettings.SimplePasscode", fallback = "Simple Passcode"},
+                    {id = "simple", kind = "switch", title = {key = "PasscodeSettings.SimplePasscode"},
                         on = "isSimplePasscode", action = "setSimplePasscodeOn:"},
-                    {id = "change", kind = "link", title = {key = "PasscodeSettings.ChangePasscode", fallback = "Change Passcode"},
+                    {id = "change", kind = "link", title = {key = "PasscodeSettings.ChangePasscode"},
                         tone = "accent", action = "changePasscode"},
                 },
             },

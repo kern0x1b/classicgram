@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatState.h"
 #import "TGMessageReply.h"
 #import "TGClient+Messages.h"
@@ -472,13 +473,13 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		@"message_id" : @(messageId)}
 		completion:^(NSDictionary *message) {
 			if (TGResultIsError(message)) {
-				completion(nil, TGL(@"NotificationSound.MessageUnreadable", @"This message could not be read."));
+				completion(nil, TGStr_NotificationSound_MessageUnreadable());
 				return;
 			}
 			NSDictionary *content = TGMsgDictOf(message[@"content"]);
 			NSString *kind = TGMsgStringOf(content[@"@type"]);
 			if (TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageDocument) {
-				completion(nil, TGL(@"NotificationSound.NotAudio", @"This isn't an audio file."));
+				completion(nil, TGStr_NotificationSound_NotAudio());
 				return;
 			}
 			NSDictionary *media = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageAudio
@@ -487,12 +488,12 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			NSString *mimeType = TGMsgStringOf(media[@"mime_type"]);
 			NSString *fileName = TGMsgStringOf(media[@"file_name"]);
 			if (!TGMsgLooksLikeMp3(mimeType, fileName)) {
-				completion(nil, TGL(@"NotificationSound.NeedsMp3", @"Telegram only accepts notification sounds in MP3 format."));
+				completion(nil, TGStr_NotificationSound_NeedsMp3());
 				return;
 			}
 			NSString *path = TGMsgNotificationSoundPathFromRaw(message);
 			if (!path.length) {
-				completion(nil, TGL(@"NotificationSound.StillDownloading", @"This file hasn't finished downloading yet."));
+				completion(nil, TGStr_NotificationSound_StillDownloading());
 				return;
 			}
 			completion(path, nil);

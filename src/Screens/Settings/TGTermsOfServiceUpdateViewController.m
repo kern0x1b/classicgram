@@ -3,6 +3,7 @@
 #import "TGTermsOfServiceUpdateViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGClient+Privacy.h"
@@ -18,7 +19,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 			initWithTitle:nil
 				  message:message
 				 delegate:nil
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+		cancelButtonTitle:TGStr_Common_OK()
 		otherButtonTitles:nil];
 	[alert show];
 }
@@ -90,9 +91,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		if (minAge > 0) {
 			if (combined.length > 0)
 				[combined appendString:@"\n\n"];
-			[combined appendFormat:
-					TGL(@"Login.TermsOfServiceMinAgeFormat", @"You must be at least %d years old to use Telegram."),
-				(int)minAge];
+			[combined appendString:TGStr_Login_TermsOfServiceMinAgeFormat((int)minAge)];
 		}
 		self.bodyText = TGRichTextBuild(combined, entities, palette, YES);
 	}
@@ -101,13 +100,13 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Login.TermsOfServiceHeader", @"Terms of Service");
+	self.title = TGStr_Login_TermsOfServiceHeader();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.rowHeight = 44;
 
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Call.Accept", @"Accept") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Call_Accept() bold:YES
 									   target:self
 									   action:@selector(acceptTapped)];
 }
@@ -187,7 +186,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
 									  reuseIdentifier:@"decline"];
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Call.Decline", @"Decline")
+						  title:TGStr_Call_Decline()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmDecline)];
@@ -208,7 +207,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 			return;
 		if (!ok) {
 			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-			TGTermsOfServiceComplain(TGL(@"Login.UnknownError", @"An error occurred, please try again later."));
+			TGTermsOfServiceComplain(TGStr_Login_UnknownError());
 			return;
 		}
 		[[TGClient shared] clearPendingTermsOfService];
@@ -218,11 +217,11 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 - (void)confirmDecline {
 	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account")
-				  message:TGL(@"DeleteAccount.ConfirmationAlertText", @"All your chats, messages and contacts on Telegram will be lost. This cannot be undone.")
+			initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
+				  message:TGStr_DeleteAccount_ConfirmationAlertText()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = kDeclineConfirmAlertTag;
 	[alert show];
 }
@@ -242,7 +241,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		if (!strongSelf)
 			return;
 		if (![state isKindOfClass:[NSDictionary class]]) {
-			TGTermsOfServiceComplain(TGL(@"DeleteAccount.CouldNotBeDeletedMessage", @"The account could not be deleted. Please try again later."));
+			TGTermsOfServiceComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 			return;
 		}
 		if ([state[@"hasPassword"] boolValue]) {
@@ -256,14 +255,14 @@ static void TGTermsOfServiceComplain(NSString *message) {
 - (void)askAccountDeletionPassword {
 	__weak typeof(self) weakSelf = self;
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
-	step.stepTitle = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	step.stepCaption = TGL(@"TwoStepAuth.EnterPasswordPassword", @"Your current password");
-	step.placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	step.footerText = TGL(@"DeleteAccount.EnterPasswordFooter", @"Enter your password to permanently delete your account.");
-	step.actionTitle = TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account");
+	step.stepTitle = TGStr_LoginPassword_PasswordPlaceholder();
+	step.stepCaption = TGStr_TwoStepAuth_EnterPasswordPassword();
+	step.placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	step.footerText = TGStr_DeleteAccount_EnterPasswordFooter();
+	step.actionTitle = TGStr_DeleteAccount_ConfirmationAlertDelete();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterYourPassword", @"Please enter your password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterYourPassword()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -286,9 +285,9 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		if (ok)
 			return;
 		if (step)
-			[step refuseWithMessage:TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")];
+			[step refuseWithMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()];
 		else
-			TGTermsOfServiceComplain(TGL(@"DeleteAccount.CouldNotBeDeletedMessage", @"The account could not be deleted. Please try again later."));
+			TGTermsOfServiceComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 	}];
 }
 

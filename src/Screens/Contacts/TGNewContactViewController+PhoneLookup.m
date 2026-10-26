@@ -1,6 +1,7 @@
 #import "TGNewContactViewControllerInternal.h"
 #import "TGContactsService.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGNewContactViewController (PhoneLookup)
 
@@ -8,19 +9,18 @@
 	if ([self hasKnownPeer]) {
 		if (self.prefillPhone.length || self.editingExistingContact)
 			return nil;
-		return TGL(@"NewContact.PhoneOnlySharedWhenMutual", @"This person's phone number will only be shared with you once you become mutual contacts.");
+		return TGStr_NewContact_PhoneOnlySharedWhenMutual();
 	}
 	if (self.resolving)
-		return TGL(@"NewContact.PhoneCheckingNumber", @"Checking this number...");
+		return TGStr_NewContact_PhoneCheckingNumber();
 	if (!self.resolveFinished)
 		return nil;
 	if (self.resolvedUserId) {
 		if (self.resolvedName.length)
-			return [NSString stringWithFormat:TGL(@"NewContact.PhoneIsOnTelegram", @"%@ is on Telegram."),
-				self.resolvedName];
-		return TGL(@"NewContact.PhoneIsOnTelegramUnknownName", @"This number is on Telegram.");
+			return TGStr_NewContact_PhoneIsOnTelegram(self.resolvedName);
+		return TGStr_NewContact_PhoneIsOnTelegramUnknownName();
 	}
-	return TGL(@"NewContact.PhoneNotOnTelegramYet", @"This number is not on Telegram yet. The contact will be saved anyway.");
+	return TGStr_NewContact_PhoneNotOnTelegramYet();
 }
 
 - (void)resetPhoneLookup {

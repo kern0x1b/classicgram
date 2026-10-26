@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGNewContactViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 
@@ -69,7 +70,7 @@
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (!self)
 		return nil;
-	self.title = TGL(@"PhoneLabel.Title", @"Label");
+	self.title = TGStr_PhoneLabel_Title();
 	return self;
 }
 
@@ -79,7 +80,7 @@
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.rowHeight = 44.0f;
 
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancelPressed)];
 	TGNewContactApplyMinimumWidth(cancel, 59.0f);

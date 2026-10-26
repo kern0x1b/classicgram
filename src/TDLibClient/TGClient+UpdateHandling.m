@@ -12,6 +12,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGChatActionPhraseComposer.h"
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"
@@ -117,24 +118,24 @@ static NSString *TGChatActionBarePhraseForKind(NSString *kind) {
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionTyping)
 		return TGChatActionTypingVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVoiceNote)
-		return TGL(@"Chat.RecordingAudioVerb", @"recording audio...");
+		return TGStr_Chat_RecordingAudioVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideoNote ||
 		TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionRecordingVideo)
-		return TGL(@"Chat.RecordingVideoVerb", @"recording video...");
+		return TGStr_Chat_RecordingVideoVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionUploadingPhoto)
-		return TGL(@"Chat.UploadingPhotoVerb", @"sending a photo...");
+		return TGStr_Chat_UploadingPhotoVerb();
 	if ([kind hasPrefix:@"chatActionUploading"])
-		return TGL(@"Chat.UploadingFileVerb", @"sending a file...");
+		return TGStr_Chat_UploadingFileVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingSticker)
-		return TGL(@"Chat.ChoosingStickerVerb", @"choosing a sticker...");
+		return TGStr_Chat_ChoosingStickerVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingLocation)
-		return TGL(@"Chat.ChoosingLocationVerb", @"choosing a location...");
+		return TGStr_Chat_ChoosingLocationVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionChoosingContact)
-		return TGL(@"Chat.ChoosingContactVerb", @"choosing a contact...");
+		return TGStr_Chat_ChoosingContactVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionStartPlayingGame)
-		return TGL(@"Chat.PlayingGameVerb", @"playing a game...");
+		return TGStr_Chat_PlayingGameVerb();
 	if (TDChatActionKindForTypeName(kind) == TDChatActionKindChatActionWatchingAnimations)
-		return TGL(@"Chat.WatchingAnimationsVerb", @"watching animations...");
+		return TGStr_Chat_WatchingAnimationsVerb();
 	return nil;
 }
 
@@ -204,8 +205,7 @@ static NSString *TGChatActionDisplayPhrase(TGClient *client, NSMutableDictionary
 		}
 		if (senderKeys.count == 1)
 			return firstEntry[@"phrase"] ?: @"";
-		return TGLPlural(@"Chat.TypingMultipleUsers", (NSInteger)senderKeys.count,
-			@"%d person is typing...", @"%d people are typing...");
+		return TGStr_Chat_TypingMultipleUsers((NSInteger)senderKeys.count);
 	}
 
 	NSMutableArray *allPhrases = [NSMutableArray arrayWithCapacity:senderKeys.count];
@@ -1410,10 +1410,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 				? state[@"support_email_address"]
 				: @"";
 			NSString *message = supportEmail.length
-				? [NSString stringWithFormat:TGL(@"Login.PremiumPurchaseRequiredWithEmail",
-					@"This phone number requires buying Telegram Premium to register, which this client cannot do. Contact %@ for help."), supportEmail]
-				: TGL(@"Login.PremiumPurchaseRequired",
-					@"This phone number requires buying Telegram Premium to register, which this client cannot do.");
+				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
+				: TGStr_Login_PremiumPurchaseRequired();
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGClientErrorNotification
 							  object:self

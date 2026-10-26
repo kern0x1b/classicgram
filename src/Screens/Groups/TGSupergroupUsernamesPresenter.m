@@ -2,6 +2,7 @@
 #import "TGSupergroupUsernamesItem.h"
 #import "TGSupergroupUsernamesItemBuilder.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGSupergroupUsernamesPresenter {
 	NSArray<TGSupergroupUsernamesItem *> *_activeItems;
@@ -14,7 +15,7 @@
 	NSMutableArray<TGSupergroupUsernamesItem *> *activeItems = [NSMutableArray arrayWithCapacity:active.count];
 	for (NSString *username in active) {
 		BOOL isEditable = editableUsername.length && [username isEqualToString:editableUsername];
-		NSString *badgeText = isEditable ? TGL(@"GroupInfo.PublicLink", @"Public Link") : nil;
+		NSString *badgeText = isEditable ? TGStr_GroupInfo_PublicLink() : nil;
 		[activeItems addObject:[TGSupergroupUsernamesItemBuilder itemFromUsername:username badgeText:badgeText]];
 	}
 	_activeItems = activeItems;

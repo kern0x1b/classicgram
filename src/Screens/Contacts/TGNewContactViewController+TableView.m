@@ -1,5 +1,6 @@
 #import "TGNewContactViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 @implementation TGNewContactViewController (TableView)
@@ -118,12 +119,12 @@
 	BOOL syncRow = ![self hasKnownPeer] && !self.editingExistingContact && row == 0;
 	UISwitch *toggle = [[UISwitch alloc] init];
 	if (syncRow) {
-		cell.textLabel.text = TGL(@"AddContact.SyncToPhone", @"Sync Contact to Phone");
+		cell.textLabel.text = TGStr_AddContact_SyncToPhone();
 		toggle.on = self.syncToPhone;
 		[toggle addTarget:self action:@selector(syncToPhoneToggled:)
 			forControlEvents:UIControlEventValueChanged];
 	} else {
-		cell.textLabel.text = TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number");
+		cell.textLabel.text = TGStr_Conversation_ShareMyPhoneNumber();
 		toggle.on = self.sharePhoneNumber;
 		[toggle addTarget:self action:@selector(sharePhoneToggled:)
 			forControlEvents:UIControlEventValueChanged];
@@ -145,7 +146,7 @@
 	TGNewContactPhoneCell *cell = [self.tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell)
 		cell = [[TGNewContactPhoneCell alloc] initWithReuseIdentifier:reuse];
-	cell.labelView.text = TGL(@"ContactInfo.PhoneLabelMobile", @"mobile");
+	cell.labelView.text = TGStr_ContactInfo_PhoneLabelMobile();
 	cell.field = nil;
 	cell.lastInGroup = YES;
 	[cell setShowsRemoveControl:NO];
@@ -163,7 +164,7 @@
 	NSString *phone = self.prefillPhone.length
 		? ([self.prefillPhone hasPrefix:@"+"] ? self.prefillPhone
 											  : [@"+" stringByAppendingString:self.prefillPhone])
-		: TGL(@"ContactInfo.PhoneNumberHidden", @"Hidden");
+		: TGStr_ContactInfo_PhoneNumberHidden();
 	cell.staticValueLabel.textColor = self.prefillPhone.length
 		? [UIColor blackColor]
 		: [[TGTheme shared] secondaryTextColour];
@@ -234,7 +235,7 @@
 		[button setTitleShadowColor:[UIColor clearColor] forState:UIControlStateHighlighted];
 		button.exclusiveTouch = YES;
 		button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[button setTitle:TGL(@"AddContact.AddQR", @"Add via QR Code") forState:UIControlStateNormal];
+		[button setTitle:TGStr_AddContact_AddQR() forState:UIControlStateNormal];
 		[button addTarget:self action:@selector(qrTapped) forControlEvents:UIControlEventTouchUpInside];
 		[cell.contentView addSubview:button];
 	}

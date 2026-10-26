@@ -4,6 +4,7 @@
 #import "TGIcons.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -14,16 +15,16 @@ static NSString *TGPGTitleText(NSDictionary *giveaway) {
 	long long stars = [giveaway[@"prizeStars"] longLongValue];
 	NSInteger winners = [giveaway[@"winnerCount"] integerValue];
 	if (months > 0)
-		return TGLPlural(@"Stats.Boosts.PrepaidGiveawayCount", winners, @"%@ Telegram Premium", @"%@ Telegram Premiums");
-	return TGLPlural(@"BoostGift.PrepaidGiveaway.StarsCount", (NSInteger)stars, @"%@ Star", @"%@ Stars");
+		return TGStr_Stats_Boosts_PrepaidGiveawayCount(winners);
+	return TGStr_BoostGift_PrepaidGiveaway_StarsCount((NSInteger)stars);
 }
 
 static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	NSInteger months = [giveaway[@"prizeMonths"] integerValue];
 	NSInteger winners = [giveaway[@"winnerCount"] integerValue];
 	if (months > 0)
-		return [NSString stringWithFormat:TGL(@"Stats.Boosts.PrepaidGiveawayMonths", @"%@-month subscriptions"), @(months)];
-	return TGLPlural(@"BoostGift.PrepaidGiveaway.StarsWinners", winners, @"for %@ winner", @"among %@ winners");
+		return TGStr_Stats_Boosts_PrepaidGiveawayMonths([@(months) stringValue]);
+	return TGStr_BoostGift_PrepaidGiveaway_StarsWinners(winners);
 }
 
 @interface TGPrepaidGiveawayEditorViewController : UITableViewController
@@ -53,7 +54,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	if (self) {
 		_chatId = chatId;
 		_giveaways = giveaways ?: @[];
-		self.title = TGL(@"Stats.Boosts.PrepaidGiveawaysTitle", @"Prepaid Giveaways");
+		self.title = TGStr_Stats_Boosts_PrepaidGiveawaysTitle();
 	}
 	return self;
 }
@@ -71,7 +72,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGL(@"Stats.Boosts.PrepaidGiveawaysInfo", @"Each of these was already paid for. Launch one to start the giveaway now.");
+	return TGStr_Stats_Boosts_PrepaidGiveawaysInfo();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -130,10 +131,10 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.title = TGL(@"BoostGift.StartGiveaway", @"Launch a Giveaway");
+	self.title = TGStr_BoostGift_StartGiveaway();
 	self.winnersDate = [[NSDate dateWithTimeIntervalSinceNow:86400] timeIntervalSince1970];
 	self.publicWinners = YES;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"BoostGift.StartConfirmation.Start", @"Launch") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_BoostGift_StartConfirmation_Start() bold:YES
 									   target:self
 									   action:@selector(launch)];
 }
@@ -163,9 +164,9 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Stars.Transaction.Giveaway.Prize", @"Prize");
+		return TGStr_Stars_Transaction_Giveaway_Prize();
 	if (section == 1)
-		return TGL(@"Chat.Giveaway.Message.DateTitle", @"Winners will be chosen on");
+		return TGStr_Chat_Giveaway_Message_DateTitle();
 	return nil;
 }
 
@@ -181,9 +182,9 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 2)
-		return TGL(@"BoostGift.Group.LimitMembersInfo", @"Choose if you want to limit the giveaway only to those who joined the group after the giveaway started.");
+		return TGStr_BoostGift_Group_LimitMembersInfo();
 	if (section == 3)
-		return TGL(@"BoostGift.WinnersInfo", @"Choose whether to make the list of winners public when the giveaway ends.");
+		return TGStr_BoostGift_WinnersInfo();
 	return nil;
 }
 
@@ -211,7 +212,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	}
 	if (indexPath.section == 1) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"date" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"Stars.Transaction.Date", @"Date");
+		cell.textLabel.text = TGStr_Stars_Transaction_Date();
 		NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
 		NSString *dateText = [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
 		cell.detailTextLabel.text = dateText;
@@ -224,11 +225,11 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	UISwitch *toggle = [[UISwitch alloc] init];
 	if (indexPath.section == 2) {
-		cell.textLabel.text = TGL(@"BoostGift.Group.OnlyNewMembers", @"Only New Members");
+		cell.textLabel.text = TGStr_BoostGift_Group_OnlyNewMembers();
 		toggle.on = self.onlyNewMembers;
 		toggle.tag = 0;
 	} else {
-		cell.textLabel.text = TGL(@"BoostGift.Winners", @"Show Winners Publicly");
+		cell.textLabel.text = TGStr_BoostGift_Winners();
 		toggle.on = self.publicWinners;
 		toggle.tag = 1;
 	}
@@ -324,14 +325,14 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 
 	NSInteger winnerCount = [self.giveaway[@"winnerCount"] integerValue];
 	long long stars = [self.giveaway[@"prizeStars"] longLongValue];
-	NSString *message = TGL(@"BoostGift.StartConfirmation.Text", @"Launch this giveaway now? This cannot be undone.");
+	NSString *message = TGStr_BoostGift_StartConfirmation_Text();
 
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"BoostGift.StartGiveaway", @"Launch a Giveaway")
+	confirm = [confirm initWithTitle:TGStr_BoostGift_StartGiveaway()
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-					   okButtonTitle:TGL(@"BoostGift.StartConfirmation.Start", @"Launch")
+				   cancelButtonTitle:TGStr_Common_Cancel()
+					   okButtonTitle:TGStr_BoostGift_StartConfirmation_Start()
 					 completionBlock:^(bool okButtonPressed) {
 						 __strong typeof(weakSelf) strongSelf = weakSelf;
 						 if (!strongSelf || !okButtonPressed)
@@ -360,9 +361,9 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 							   return;
 						   if (!ok) {
 							   TGAlertView *failure = [TGAlertView alloc];
-							   failure = [failure initWithTitle:TGL(@"BoostGift.StartGiveaway", @"Launch a Giveaway")
-												   message:TGFriendlyErrorText(error, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))
-										 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							   failure = [failure initWithTitle:TGStr_BoostGift_StartGiveaway()
+												   message:TGFriendlyErrorText(error, TGStr_Login_UnknownError())
+										 cancelButtonTitle:TGStr_Common_OK()
 											 okButtonTitle:nil
 										   completionBlock:nil];
 							   [failure show];
@@ -370,7 +371,7 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 						   }
 						   [strongSelf.listController removeGiveawayWithId:giveawayId];
 						   [TGSnackbar showInView:strongSelf.navigationController.view
-											 text:TGL(@"BoostGift.GiveawayCreated.Title", @"Giveaway launched")
+											 text:TGStr_BoostGift_GiveawayCreated_Title()
 										  seconds:2
 										 onCommit:nil];
 						   [strongSelf.navigationController popViewControllerAnimated:YES];

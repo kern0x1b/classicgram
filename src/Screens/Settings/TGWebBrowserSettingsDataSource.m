@@ -3,6 +3,7 @@
 #import "TGAlertView.h"
 #import "TGClient+AppSettings.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGSectionHeaderTitle.h"
 #import "TGTableScreenController.h"
@@ -38,19 +39,19 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 		if (success)
 			return;
 		[self redraw];
-		TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
 
 - (NSString *)inAppHeader {
-	return TGSectionHeaderTitle(TGL(@"WebBrowser.Exceptions.OpenInApp", @"OPEN IN-APP"),
+	return TGSectionHeaderTitle(TGStr_WebBrowser_Exceptions_OpenInApp(),
 		(NSInteger)self.inAppExceptions.count);
 }
 
 - (NSString *)inAppFooter {
 	if (!self.inAppExceptions.count)
 		return nil;
-	return TGL(@"WebBrowser.Exceptions.InAppInfo", @"These sites will still be opened in-app.");
+	return TGStr_WebBrowser_Exceptions_InAppInfo();
 }
 
 - (NSArray *)inAppRows {
@@ -61,7 +62,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 }
 
 - (NSString *)externalHeader {
-	return TGSectionHeaderTitle(TGL(@"WebBrowser.Exceptions.DontOpenInApp", @"DON'T OPEN IN-APP"),
+	return TGSectionHeaderTitle(TGStr_WebBrowser_Exceptions_DontOpenInApp(),
 		(NSInteger)self.externalExceptions.count);
 }
 
@@ -83,18 +84,18 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 		if (!strongSelf)
 			return;
 		if (!success)
-			TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 		[strongSelf redraw];
 	}];
 }
 
 - (void)addException {
 	TGAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:TGL(@"WebBrowser.Exceptions.AddException", @"Add an Exception...")
-					 message:TGL(@"WebBrowser.Exceptions.Create.Placeholder", @"Website address")
+	ask = [ask initWithTitle:TGStr_WebBrowser_Exceptions_AddException()
+					 message:TGStr_WebBrowser_Exceptions_Create_Placeholder()
 					delegate:self
-		   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		   otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+		   cancelButtonTitle:TGStr_Common_Cancel()
+		   otherButtonTitles:TGStr_Common_Next(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kTGWebBrowserAddExceptionAlertTag;
@@ -103,11 +104,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 - (void)deleteAllExceptions {
 	TGAlertView *confirm = [TGAlertView alloc];
-	confirm = [confirm initWithTitle:TGL(@"WebBrowser.Exceptions.DeleteAll", @"Delete All Exceptions")
+	confirm = [confirm initWithTitle:TGStr_WebBrowser_Exceptions_DeleteAll()
 							 message:nil
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Common_Delete(), nil];
 	confirm.tag = kTGWebBrowserDeleteAllExceptionsAlertTag;
 	[confirm show];
 }
@@ -122,7 +123,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 			if (!strongSelf)
 				return;
 			if (!success)
-				TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[strongSelf redraw];
 		}];
 		return;
@@ -137,9 +138,9 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 	self.pendingExceptionUrl = entered;
 
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"WebBrowser.Exception.OpenInBrowser", @"Always Open Externally") action:@"external"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"WebBrowser.Exception.OpenInApp", @"Always Open In-App") action:@"inApp"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_WebBrowser_Exception_OpenInBrowser() action:@"external"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_WebBrowser_Exception_OpenInApp() action:@"inApp"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel],
 	];
 	__weak typeof(self) weakSelf = self;
 	void (^chosen)(id, NSString *) = ^(id target, NSString *action) {
@@ -155,7 +156,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 			if (!innerSelf)
 				return;
 			if (!success)
-				TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[innerSelf redraw];
 		}];
 	};

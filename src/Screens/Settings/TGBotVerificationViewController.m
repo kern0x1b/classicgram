@@ -3,6 +3,7 @@
 #import "TGListBackground.h"
 #import "TGBotVerificationViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBotService.h"
 #import "TGContactsService.h"
 #import "TGUserDisplayNameStore.h"
@@ -33,7 +34,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self)
-		self.title = TGL(@"BotVerification.ChooseChat", @"Choose Chat to Verify");
+		self.title = TGStr_BotVerification_ChooseChat();
 	return self;
 }
 
@@ -68,8 +69,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 - (NSString *)captionForSection:(NSInteger)section {
 	if (section != 0)
 		return nil;
-	return TGL(@"BotVerification.ChooseBotInfo", @"Only a bot Telegram has granted verification rights can mark a chat as verified. Enter that bot's username to act as it."
-			"Enter that bot's username to act as it.");
+	return TGStr_BotVerification_ChooseBotInfo();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -99,8 +99,8 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (indexPath.section == 0) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"bot" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"ChatbotSetup.BotSearchPlaceholder", @"Bot Username");
-		cell.detailTextLabel.text = self.botName.length ? self.botName : TGL(@"GroupInfo.SharedMediaNone", @"None");
+		cell.textLabel.text = TGStr_ChatbotSetup_BotSearchPlaceholder();
+		cell.detailTextLabel.text = self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		return cell;
@@ -112,9 +112,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 		NSString *organizationName = [self.parameters[@"organizationName"] length]
 			? self.parameters[@"organizationName"]
 			: @"";
-		cell.textLabel.text = [NSString stringWithFormat:
-				TGL(@"BotVerification.Verify.Placeholder", @"This page is verified by %@"),
-			organizationName];
+		cell.textLabel.text = TGStr_BotVerification_Verify_Placeholder(organizationName);
 		return cell;
 	}
 
@@ -122,13 +120,13 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 	cell.textLabel.textAlignment = NSTextAlignmentCenter;
 	if (indexPath.row == 0) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"BotVerification.Verify.Verify", @"Verify")
+							  title:TGStr_BotVerification_Verify_Verify()
 							   kind:TGActionButtonKindNeutral
 							 target:self
 							 action:@selector(askForGrantTarget)];
 	} else {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"BotVerification.Remove.Remove", @"Remove")
+							  title:TGStr_BotVerification_Remove_Remove()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(askForRevokeTarget)];
@@ -154,40 +152,40 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 
 - (void)askForBotUsername {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"ChatbotSetup.BotSearchPlaceholder", @"Bot Username")
+	alert = [alert initWithTitle:TGStr_ChatbotSetup_BotSearchPlaceholder()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Done(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = self.botName.length ? self.botName : @"";
-	[alert textFieldAtIndex:0].placeholder = TGL(@"ChatbotSetup.BotSearchPlaceholder", @"Bot Username");
+	[alert textFieldAtIndex:0].placeholder = TGStr_ChatbotSetup_BotSearchPlaceholder();
 	alert.tag = kBotAlertTag;
 	[alert show];
 }
 
 - (void)askForGrantTarget {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"BotVerification.ChooseChat", @"Choose Chat to Verify")
+	alert = [alert initWithTitle:TGStr_BotVerification_ChooseChat()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Next(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].placeholder = TGL(@"Profile.Username", @"username");
+	[alert textFieldAtIndex:0].placeholder = TGStr_Profile_Username();
 	alert.tag = kGrantTargetAlertTag;
 	[alert show];
 }
 
 - (void)askForRevokeTarget {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"BotVerification.ChooseChat", @"Choose Chat to Verify")
+	alert = [alert initWithTitle:TGStr_BotVerification_ChooseChat()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"BotVerification.Remove.Remove", @"Remove"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_BotVerification_Remove_Remove(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].placeholder = TGL(@"Profile.Username", @"username");
+	[alert textFieldAtIndex:0].placeholder = TGStr_Profile_Username();
 	alert.tag = kRevokeTargetAlertTag;
 	[alert show];
 }
@@ -213,7 +211,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 			if (!strongSelf)
 				return;
 			if (!found) {
-				[strongSelf showAlert:TGL(@"BotVerification.Resolve.ErrorNotFound", @"Sorry, this chat doesn't seem to exist.")];
+				[strongSelf showAlert:TGStr_BotVerification_Resolve_ErrorNotFound()];
 				return;
 			}
 			NSString *name = displayName.length ? displayName : text;
@@ -221,13 +219,11 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 			strongSelf.pendingTargetIsChat = isChat;
 			strongSelf.pendingTargetDisplayName = name;
 			TGAlertView *ask = [TGAlertView alloc];
-			ask = [ask initWithTitle:TGL(@"BotVerification.Verify.Verify", @"Verify")
-							 message:[NSString stringWithFormat:
-								 TGL(@"BotVerification.Verify.Confirm.Text", @"Do you want to verify “%@” with your verification mark and description?"),
-								 name]
+			ask = [ask initWithTitle:TGStr_BotVerification_Verify_Verify()
+							 message:TGStr_BotVerification_Verify_Confirm_Text(name)
 							delegate:strongSelf
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"BotVerification.Verify.Verify", @"Verify"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_BotVerification_Verify_Verify(), nil];
 			ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 			[ask textFieldAtIndex:0].text = strongSelf.parameters[@"defaultCustomDescription"] ?: @"";
 			ask.tag = kGrantDescriptionAlertTag;
@@ -254,11 +250,9 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 									__strong typeof(weakSelf) strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
-									NSString *note = TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+									NSString *note = TGStr_Login_UnknownError();
 									if (ok)
-										note = [NSString stringWithFormat:
-											TGL(@"BotVerification.Added", @"%@ has been notified and will receive your verification mark and description upon accepting."),
-											targetName];
+										note = TGStr_BotVerification_Added(targetName);
 									[TGSnackbar showInView:strongSelf.view text:note seconds:2 onCommit:nil];
 								}];
 		return;
@@ -273,7 +267,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 			if (!strongSelf)
 				return;
 			if (!found) {
-				[strongSelf showAlert:TGL(@"BotVerification.Resolve.ErrorNotFound", @"Sorry, this chat doesn't seem to exist.")];
+				[strongSelf showAlert:TGStr_BotVerification_Resolve_ErrorNotFound()];
 				return;
 			}
 			NSString *name = displayName.length ? displayName : text;
@@ -281,13 +275,11 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 			strongSelf.pendingTargetIsChat = isChat;
 			strongSelf.pendingTargetDisplayName = name;
 			TGAlertView *confirm = [TGAlertView alloc];
-			confirm = [confirm initWithTitle:TGL(@"BotVerification.Remove.Remove", @"Remove")
-									 message:[NSString stringWithFormat:
-										 TGL(@"BotVerification.Remove.Confirm.Text", @"Remove your verification mark from “%@”?"),
-										 name]
+			confirm = [confirm initWithTitle:TGStr_BotVerification_Remove_Remove()
+									 message:TGStr_BotVerification_Remove_Confirm_Text(name)
 									delegate:strongSelf
-						   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-						   otherButtonTitles:TGL(@"BotVerification.Remove.Remove", @"Remove"), nil];
+						   cancelButtonTitle:TGStr_Common_Cancel()
+						   otherButtonTitles:TGStr_BotVerification_Remove_Remove(), nil];
 			confirm.tag = kRevokeConfirmAlertTag;
 			[confirm show];
 		}];
@@ -311,11 +303,9 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 									 __strong typeof(weakSelf) innerSelf = weakSelf;
 									 if (!innerSelf)
 										 return;
-									 NSString *note = TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+									 NSString *note = TGStr_Login_UnknownError();
 									 if (ok)
-										 note = [NSString stringWithFormat:
-											 TGL(@"BotVerification.Removed", @"You have removed %@'s verification."),
-											 targetName];
+										 note = TGStr_BotVerification_Removed(targetName);
 									 [TGSnackbar showInView:innerSelf.view text:note seconds:2 onCommit:nil];
 								 }];
 	}
@@ -328,11 +318,11 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 		if (!strongSelf)
 			return;
 		if (failed) {
-			[strongSelf showAlert:TGL(@"ChatbotSetup.BotLookupFailed", @"That username could not be checked. Try again in a moment.")];
+			[strongSelf showAlert:TGStr_ChatbotSetup_BotLookupFailed()];
 			return;
 		}
 		if (!userId) {
-			[strongSelf showAlert:TGL(@"ChatbotSetup.BotNotFoundStatus", @"No bot was found with that username.")];
+			[strongSelf showAlert:TGStr_ChatbotSetup_BotNotFoundStatus()];
 			return;
 		}
 		strongSelf.botUserId = userId;
@@ -350,8 +340,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 				innerSelf.checked = NO;
 				innerSelf.parameters = nil;
 				[innerSelf.tableView reloadData];
-				[innerSelf showAlert:TGL(@"BotVerification.Resolve.ErrorNotVerifier",
-					@"This bot cannot verify chats.")];
+				[innerSelf showAlert:TGStr_BotVerification_Resolve_ErrorNotVerifier()];
 				return;
 			}
 			innerSelf.checked = YES;
@@ -366,7 +355,7 @@ static const NSInteger kRevokeConfirmAlertTag = 5;
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

@@ -8,6 +8,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Network.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGRichText.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
@@ -61,18 +62,18 @@
 										   TGChatViewController *strongSelf = weakSelf;
 										   if (!strongSelf)
 											   return;
-										   NSString *detail = TGL(@"Chat.NotReadYet", @"Not read yet");
+										   NSString *detail = TGStr_Chat_NotReadYet();
 										   if ([status isEqualToString:@"read"] && when > 0)
 											   detail = [NSDateFormatter
 												   localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
 																 dateStyle:NSDateFormatterShortStyle
 																 timeStyle:NSDateFormatterShortStyle];
 										   else if ([status isEqualToString:@"tooOld"])
-											   detail = TGL(@"Chat.TooOldToTell", @"Too old to tell");
+											   detail = TGStr_Chat_TooOldToTell();
 										   else if ([status isEqualToString:@"theirPrivacy"] ||
 											   [status isEqualToString:@"myPrivacy"])
-											   detail = TGL(@"Chat.HiddenByPrivacy", @"Hidden by privacy");
-										   [strongSelf showAlertTitle:TGL(@"DialogList.Read", @"Read") message:detail];
+											   detail = TGStr_Chat_HiddenByPrivacy();
+										   [strongSelf showAlertTitle:TGStr_DialogList_Read() message:detail];
 									   }];
 		}
 
@@ -85,14 +86,13 @@
 							   if (!strongSelf)
 								   return;
 							   (void)userId;
-							   [strongSelf showAlertTitle:TGL(@"Chat.ViewAuthor", @"View Author") message:name];
+							   [strongSelf showAlertTitle:TGStr_Chat_ViewAuthor() message:name];
 						   }];
 
 	} else if ([action isEqualToString:TGMessageActionReply]) {
 		[self setComposeMode:TGComposeModeReply messageId:messageId];
-		[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
-		[self showComposeBanner:[NSString stringWithFormat:TGL(@"Conversation.ReplyMessagePanelTitle", @"Reply to: %@"),
-									bodyText.length ? bodyText : (m[@"kind"] ?: TGL(@"Call.Message", @"Message"))]];
+		[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
+		[self showComposeBanner:TGStr_Conversation_ReplyMessagePanelTitle(bodyText.length ? bodyText : (m[@"kind"] ?: TGStr_Call_Message()))];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionEdit] ||
@@ -107,8 +107,8 @@
 		[self seedPendingStyleEntitiesFromMessage:m];
 		self.input.text = bodyText ?: @"";
 		[self inputChanged];
-		[self.sendButton setTitle:TGL(@"Conversation.LinkDialogSave", @"Save") forState:UIControlStateNormal];
-		[self showComposeBanner:TGL(@"Chat.SendMessageMenu.EditMessage", @"Edit message")];
+		[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
+		[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];
 		[self.input becomeFirstResponder];
 
 	} else if ([action isEqualToString:TGMessageActionCopy]) {
@@ -125,11 +125,11 @@
 								   if (!strongSelf)
 									   return;
 								   if (!link.length) {
-									   [strongSelf showAlertTitle:@"" message:TGL(@"Conversation.CouldNotGetLink", @"Could not get a link to the message.")];
+									   [strongSelf showAlertTitle:@"" message:TGStr_Conversation_CouldNotGetLink()];
 									   return;
 								   }
 								   [UIPasteboard generalPasteboard].string = link;
-								   [strongSelf showAlertTitle:TGL(@"Story.ToastLinkCopied", @"Link Copied") message:link];
+								   [strongSelf showAlertTitle:TGStr_Story_ToastLinkCopied() message:link];
 							   }];
 
 	} else if ([action isEqualToString:TGMessageActionForward]) {
@@ -149,10 +149,10 @@
 				if (!strongSelf)
 					return;
 				if (!ok) {
-					[strongSelf showAlertTitle:@"" message:TGL(@"GifPicker.ThisGIFIsHostedOutsideTelegram", @"This GIF is hosted outside Telegram and cannot be saved.")];
+					[strongSelf showAlertTitle:@"" message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()];
 					return;
 				}
-				[TGSnackbar showInView:strongSelf.view text:TGL(@"Gallery.GifSaved", @"Saved GIF") seconds:2 onCommit:nil];
+				[TGSnackbar showInView:strongSelf.view text:TGStr_Gallery_GifSaved() seconds:2 onCommit:nil];
 			}];
 		}
 
@@ -171,7 +171,7 @@
 											  TGChatViewController *innerSelf = weakSelf;
 											  if (!innerSelf || !sound)
 												  return;
-											  [TGSnackbar showInView:innerSelf.view text:TGL(@"Notifications.UploadSuccess.Title", @"Sound Added") seconds:2 onCommit:nil];
+											  [TGSnackbar showInView:innerSelf.view text:TGStr_Notifications_UploadSuccess_Title() seconds:2 onCommit:nil];
 										  }];
 									  }];
 
@@ -197,7 +197,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (!ok) {
-									 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotUnpinMessage", @"Could not unpin the message")];
+									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUnpinMessage()];
 									 return;
 								 }
 								 [strongSelf loadPinnedMessage];
@@ -235,14 +235,14 @@
 
 - (void)confirmApproveSuggestedPost:(int64_t)messageId price:(NSString *)price senderName:(NSString *)senderName {
 	NSString *message = price.length
-		? [NSString stringWithFormat:TGL(@"Chat.PostApproval.WillPay", @"You will receive %@ once the post is sent."), price]
-		: [NSString stringWithFormat:TGL(@"Chat.PostSuggestion.Approve.AdminConfirmationText", @"Do you really want to publish this post from %@?"), senderName.length ? senderName : @""];
+		? TGStr_Chat_PostApproval_WillPay(price)
+		: TGStr_Chat_PostSuggestion_Approve_AdminConfirmationText(senderName.length ? senderName : @"");
 	UIAlertView *confirmAlloc = [UIAlertView alloc];
-	UIAlertView *confirm = [confirmAlloc initWithTitle:TGL(@"Chat.PostApproval.Message.ActionApprove", @"Approve Post")
+	UIAlertView *confirm = [confirmAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionApprove()
 											   message:message
 											  delegate:self
-									 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-									 otherButtonTitles:TGL(@"Chat.PostApproval.Message.ActionApprove", @"Approve Post"), nil];
+									 cancelButtonTitle:TGStr_Common_Cancel()
+									 otherButtonTitles:TGStr_Chat_PostApproval_Message_ActionApprove(), nil];
 	confirm.tag = kApprovePostAlertTag;
 	self.suggestedPostMessageId = messageId;
 	[confirm show];
@@ -259,7 +259,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotApproveSuggestedPost", @"Could not approve the suggested post")];
+			[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotApproveSuggestedPost()];
 			return;
 		}
 		[strongSelf reload];
@@ -269,14 +269,14 @@
 - (void)showDeclineSuggestedPostPrompt:(int64_t)messageId {
 	self.suggestedPostMessageId = messageId;
 	UIAlertView *askAlloc = [TGAlertView alloc];
-	UIAlertView *ask = [askAlloc initWithTitle:TGL(@"Chat.PostApproval.Message.ActionReject", @"Decline Post")
+	UIAlertView *ask = [askAlloc initWithTitle:TGStr_Chat_PostApproval_Message_ActionReject()
 									   message:nil
 									  delegate:self
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							 otherButtonTitles:TGL(@"Call.Decline", @"Decline"), nil];
+							 cancelButtonTitle:TGStr_Common_Cancel()
+							 otherButtonTitles:TGStr_Call_Decline(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)]) {
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[ask textFieldAtIndex:0].placeholder = TGL(@"Chat.PostSuggestion.Reject.Placeholder", @"Optional");
+		[ask textFieldAtIndex:0].placeholder = TGStr_Chat_PostSuggestion_Reject_Placeholder();
 	}
 	ask.tag = kDeclinePostAlertTag;
 	[ask show];
@@ -286,15 +286,12 @@
 	self.suggestedPostMessageId = messageId;
 	BOOL editing = priceText.length > 0;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:(editing ? TGL(@"Chat.ContextMenu.SuggestedPost.EditPrice", @"Edit Price")
-								   : TGL(@"Chat.ContextMenu.SuggestedPost.Create", @"Suggest as Post"))
-				  message:[NSString stringWithFormat:
-							  TGL(@"Chat.PostSuggestion.Suggest.OfferDescriptionStars",
-								  @"Choose how many Stars you want to offer %@ to publish this message."),
-							  self.chatTitle.length ? self.chatTitle : TGL(@"ChatList.UnnamedChat", @"Chat")]
+			initWithTitle:(editing ? TGStr_Chat_ContextMenu_SuggestedPost_EditPrice()
+								   : TGStr_Chat_ContextMenu_SuggestedPost_Create())
+				  message:TGStr_Chat_PostSuggestion_Suggest_OfferDescriptionStars(self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat())
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Next(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
@@ -308,15 +305,15 @@
 	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGL(@"SuggestPost.SetTimeFormat.Any", @"Anytime"),
-		TGL(@"SuggestPost.SetTime.Label", @"Time"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+											  otherButtonTitles:TGStr_SuggestPost_SetTimeFormat_Any(),
+		TGStr_SuggestPost_SetTime_Label(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSuggestPostTimingSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
 - (void)runSuggestPostTimingOption:(NSString *)title {
-	if ([title isEqualToString:TGL(@"SuggestPost.SetTimeFormat.Any", @"Anytime")]) {
+	if ([title isEqualToString:TGStr_SuggestPost_SetTimeFormat_Any()]) {
 		[self performAddOfferWithSendDate:0];
 		return;
 	}
@@ -341,7 +338,7 @@
 						if (!strongSelf)
 							return;
 						if (!ok) {
-							[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotSuggestPost", @"Could not suggest the post")];
+							[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSuggestPost()];
 							return;
 						}
 						[strongSelf reload];
@@ -360,7 +357,7 @@
 									 if (!strongSelf)
 										 return;
 									 if (!ok) {
-										 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotDeclineSuggestedPost", @"Could not decline the suggested post")];
+										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeclineSuggestedPost()];
 										 return;
 									 }
 									 [strongSelf reload];
@@ -371,16 +368,16 @@
 	self.factCheckMessageId = messageId;
 	BOOL hasExisting = [existing isKindOfClass:NSString.class] && existing.length > 0;
 	UIAlertView *ask = hasExisting
-		? [[TGAlertView alloc] initWithTitle:TGL(@"Message.FactCheck", @"Fact Check")
-									 message:TGL(@"FactCheck.Placeholder", @"Add Fact Check")
+		? [[TGAlertView alloc] initWithTitle:TGStr_Message_FactCheck()
+									 message:TGStr_FactCheck_Placeholder()
 									delegate:self
-						   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-						   otherButtonTitles:TGL(@"Appearance.RemoveTheme", @"Remove"), TGL(@"Conversation.LinkDialogSave", @"Save"), nil]
-		: [[TGAlertView alloc] initWithTitle:TGL(@"Message.FactCheck", @"Fact Check")
-									 message:TGL(@"FactCheck.Placeholder", @"Add Fact Check")
+						   cancelButtonTitle:TGStr_Common_Cancel()
+						   otherButtonTitles:TGStr_Appearance_RemoveTheme(), TGStr_Conversation_LinkDialogSave(), nil]
+		: [[TGAlertView alloc] initWithTitle:TGStr_Message_FactCheck()
+									 message:TGStr_FactCheck_Placeholder()
 									delegate:self
-						   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-						   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+						   cancelButtonTitle:TGStr_Common_Cancel()
+						   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	if (hasExisting && [ask respondsToSelector:@selector(textFieldAtIndex:)])
@@ -412,7 +409,7 @@
 							 if (!strongSelf)
 								 return;
 							 if (!ok) {
-								 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotSaveFactCheck", @"Could not save the fact check")];
+								 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveFactCheck()];
 								 return;
 							 }
 							 [strongSelf reload];
@@ -444,12 +441,11 @@
 			return;
 		}
 		UIAlertView *warn = [UIAlertView alloc];
-		warn = [warn initWithTitle:TGL(@"Chat.PostApproval.DeleteWarning.Title", @"Delete Post")
-							message:TGL(@"Chat.PostApproval.DeleteWarning.Text",
-								@"The payment for this post will be refunded if you delete it now. Are you sure you want to delete it?")
+		warn = [warn initWithTitle:TGStr_Chat_PostApproval_DeleteWarning_Title()
+							message:TGStr_Chat_PostApproval_DeleteWarning_Text()
 						   delegate:strongSelf
-				  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				  otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+				  cancelButtonTitle:TGStr_Common_Cancel()
+				  otherButtonTitles:TGStr_Common_Delete(), nil];
 		warn.tag = kSuggestedPostDeleteWarningAlertTag;
 		[warn show];
 	}];
@@ -467,7 +463,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					  text:(forEveryone ? TGL(@"Chat.DeletedForEveryone", @"Deleted for everyone") : TGL(@"Chat.DeletedForYou", @"Deleted for you"))
+					  text:(forEveryone ? TGStr_Chat_DeletedForEveryone() : TGStr_Chat_DeletedForYou())
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
@@ -478,7 +474,7 @@
 												 if (!strongSelf)
 													 return;
 												 if (!ok) {
-													 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotDeleteMessages", @"Could not delete these messages")];
+													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }
 											 }];
@@ -522,7 +518,7 @@
 
 													 NSString *name = [client nameForUserId:senderId];
 													 if (!name.length)
-														 name = TGL(@"Notification.ForwardFromUnknownUser", @"a user");
+														 name = TGStr_Notification_ForwardFromUnknownUser();
 													 innerSelf.moderationUserId = senderId;
 													 innerSelf.moderationName = name;
 													 innerSelf.moderationMessageIds = ([m[@"id"] isKindOfClass:NSNumber.class]
@@ -531,10 +527,10 @@
 
 													 NSMutableArray *titles = [NSMutableArray array];
 													 if (canDeleteAllFromUser)
-														 [titles addObject:TGL(@"Chat.AdminActionSheet.DeleteAllMessages", @"Delete All Messages")];
+														 [titles addObject:TGStr_Chat_AdminActionSheet_DeleteAllMessages()];
 													 if (canRestrict) {
-														 [titles addObject:TGL(@"Conversation.ContextMenuBanFull", @"Ban")];
-														 [titles addObject:TGL(@"Conversation.ReportSpam", @"Report as Spam")];
+														 [titles addObject:TGStr_Conversation_ContextMenuBanFull()];
+														 [titles addObject:TGStr_Conversation_ReportSpam()];
 													 }
 
 													 UIActionSheet *sheetAlloc = [UIActionSheet alloc];
@@ -546,7 +542,7 @@
 															  otherButtonTitles:nil];
 													 for (NSString *title in titles)
 														 [sheet addButtonWithTitle:title];
-													 sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Done", @"Done")];
+													 sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Done()];
 													 sheet.tag = kModerationSheetTag;
 													 [sheet tg_showFromRect:CGRectMake(CGRectGetMidX(innerSelf.view.bounds), CGRectGetMidY(innerSelf.view.bounds), 1, 1) inView:innerSelf.view];
 												 }];
@@ -556,9 +552,9 @@
 - (void)runModerationAction:(NSString *)action {
 	if (!self.moderationUserId || !action.length)
 		return;
-	if (![action isEqualToString:TGL(@"Chat.AdminActionSheet.DeleteAllMessages", @"Delete All Messages")] &&
-		![action isEqualToString:TGL(@"Conversation.ContextMenuBanFull", @"Ban")] &&
-		![action isEqualToString:TGL(@"Conversation.ReportSpam", @"Report as Spam")])
+	if (![action isEqualToString:TGStr_Chat_AdminActionSheet_DeleteAllMessages()] &&
+		![action isEqualToString:TGStr_Conversation_ContextMenuBanFull()] &&
+		![action isEqualToString:TGStr_Conversation_ReportSpam()])
 		return;
 
 	self.pendingModerationAction = action;
@@ -568,7 +564,7 @@
 					  delegate:self
 				   otherTitles:@[ action ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kModerationConfirmSheetTag;
@@ -580,7 +576,7 @@
 	if (!userId)
 		return;
 
-	if ([action isEqualToString:TGL(@"Chat.AdminActionSheet.DeleteAllMessages", @"Delete All Messages")]) {
+	if ([action isEqualToString:TGStr_Chat_AdminActionSheet_DeleteAllMessages()]) {
 		__weak typeof(self) weakSelf = self;
 		TGClient *client = [TGClient shared];
 		[client deleteMessagesFromUser:userId
@@ -590,14 +586,14 @@
 								if (!strongSelf)
 									return;
 								if (!ok) {
-									[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotDeleteMessages", @"Could not delete these messages")];
+									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 									return;
 								}
 								[strongSelf reload];
 							}];
 		return;
 	}
-	if ([action isEqualToString:TGL(@"Conversation.ContextMenuBanFull", @"Ban")]) {
+	if ([action isEqualToString:TGStr_Conversation_ContextMenuBanFull()]) {
 		__weak typeof(self) weakSelf = self;
 		TGClient *client = [TGClient shared];
 		[client banMember:userId
@@ -609,11 +605,11 @@
 					if (!strongSelf)
 						return;
 					if (!ok)
-						[strongSelf showAlertTitle:@"" message:TGL(@"Chat.CouldNotBanMember", @"Could not ban this member from the group.")];
+						[strongSelf showAlertTitle:@"" message:TGStr_Chat_CouldNotBanMember()];
 				}];
 		return;
 	}
-	if ([action isEqualToString:TGL(@"Conversation.ReportSpam", @"Report as Spam")] && self.moderationMessageIds.count) {
+	if ([action isEqualToString:TGStr_Conversation_ReportSpam()] && self.moderationMessageIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
 									completion:^(BOOL ok) {
@@ -621,8 +617,8 @@
 										if (!strongSelf)
 											return;
 										[strongSelf showAlertTitle:@"" message:(ok
-												? TGL(@"Report.Succeed", @"Telegram moderators will study your report. Thank you!")
-												: TGL(@"Report.Failed", @"This message could not be reported."))];
+												? TGStr_Report_Succeed()
+												: TGStr_Report_Failed())];
 									}];
 	}
 }
@@ -630,15 +626,15 @@
 - (void)showPinOptionsForMessage:(int64_t)messageId {
 	self.pinMessageId = messageId;
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGL(@"Conversation.PinOlderMessageAlertTitle", @"Pin message")
+	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Conversation_PinOlderMessageAlertTitle()
 											delegate:self
 								   cancelButtonTitle:nil
 							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGL(@"Conversation.PinMessageAlert.PinAndNotifyMembers", @"Pin and Notify"),
-		TGL(@"Conversation.PinMessageAlert.OnlyPin", @"Pin Silently"), nil];
+								   otherButtonTitles:TGStr_Conversation_PinMessageAlert_PinAndNotifyMembers(),
+		TGStr_Conversation_PinMessageAlert_OnlyPin(), nil];
 	if (!self.group)
-		[sheet addButtonWithTitle:TGL(@"Conversation.PinMessagesForMe", @"Pin only for me")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		[sheet addButtonWithTitle:TGStr_Conversation_PinMessagesForMe()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kPinOptionsSheetTag;
 	UIView *anchor = [self bubbleViewForMessageId:messageId];
 	[sheet tg_showFromRect:anchor.bounds inView:anchor];
@@ -649,9 +645,9 @@
 	self.pinMessageId = 0;
 	if (!messageId || !chosen.length)
 		return;
-	BOOL silently = [chosen isEqualToString:TGL(@"Conversation.PinMessageAlert.OnlyPin", @"Pin Silently")] ||
-		[chosen isEqualToString:TGL(@"Conversation.PinMessagesForMe", @"Pin only for me")];
-	BOOL onlyForMe = [chosen isEqualToString:TGL(@"Conversation.PinMessagesForMe", @"Pin only for me")];
+	BOOL silently = [chosen isEqualToString:TGStr_Conversation_PinMessageAlert_OnlyPin()] ||
+		[chosen isEqualToString:TGStr_Conversation_PinMessagesForMe()];
+	BOOL onlyForMe = [chosen isEqualToString:TGStr_Conversation_PinMessagesForMe()];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] pinMessage:messageId inChat:self.chatId
@@ -661,7 +657,7 @@
 							if (!strongSelf)
 								return;
 							if (!ok) {
-								[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotPinMessage", @"Could not pin the message")];
+								[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotPinMessage()];
 								return;
 							}
 							[strongSelf loadPinnedMessage];
@@ -670,18 +666,17 @@
 
 - (void)showForwardOptions {
 	NSString *title = (self.forwardIds.count > 1)
-		? TGLPlural(@"Conversation.ForwardOptions.ForwardTitle", (NSInteger)self.forwardIds.count,
-			  @"Forward %@ Message", @"Forward %@ Messages")
-		: TGL(@"Conversation.ForwardOptions.ForwardTitleSingle", @"Forward Message");
+		? TGStr_Conversation_ForwardOptions_ForwardTitle((NSInteger)self.forwardIds.count)
+		: TGStr_Conversation_ForwardOptions_ForwardTitleSingle();
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
 								   cancelButtonTitle:nil
 							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGL(@"Conversation.ForwardTitle", @"Forward"),
-		TGL(@"Conversation.ForwardOptions.HideSendersName", @"Hide sender name"),
-		TGL(@"Conversation.ForwardOptions.HideCaption", @"Hide Captions"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+								   otherButtonTitles:TGStr_Conversation_ForwardTitle(),
+		TGStr_Conversation_ForwardOptions_HideSendersName(),
+		TGStr_Conversation_ForwardOptions_HideCaption(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kForwardSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
@@ -787,15 +782,14 @@
 		NSString *name = [[TGClient shared] cachedTitleForChatId:chatId];
 		if (!forwarded) {
 			NSString *message = name.length
-				? [NSString stringWithFormat:TGL(@"Toast.CouldNotForwardToChatFormat", @"Could not forward to %@"), name]
-				: TGL(@"Toast.CouldNotForwardMessages", @"Could not forward these messages");
+				? TGStr_Toast_CouldNotForwardToChatFormat(name)
+				: TGStr_Toast_CouldNotForwardMessages();
 			[self showAlertTitle:@"" message:message];
 			return;
 		}
 		NSString *message = name.length
-			? [NSString stringWithFormat:TGL(@"Toast.SomeMessagesForwardedToChatFormat", @"%lu of %lu messages forwarded to %@"),
-				(unsigned long)forwarded, (unsigned long)requestedPerTarget, name]
-			: TGL(@"Toast.SomeMessagesNotForwarded", @"Some messages could not be forwarded");
+			? TGStr_Toast_SomeMessagesForwardedToChatFormat((unsigned long)forwarded, (unsigned long)requestedPerTarget, name)
+			: TGStr_Toast_SomeMessagesNotForwarded();
 		[TGSnackbar showInView:self.view text:message seconds:2 onCommit:nil];
 		return;
 	}
@@ -817,19 +811,18 @@
 	}
 
 	if (!anyPartial && !anyUnnamed) {
-		NSString *message = [NSString stringWithFormat:TGL(@"Toast.CouldNotForwardToChatFormat", @"Could not forward to %@"),
-			[failedNames componentsJoinedByString:@", "]];
+		NSString *message = TGStr_Toast_CouldNotForwardToChatFormat([failedNames componentsJoinedByString:@", "]);
 		[self showAlertTitle:@"" message:message];
 		return;
 	}
 
 	if (!totalForwarded) {
-		[self showAlertTitle:@"" message:TGL(@"Toast.CouldNotForwardMessages", @"Could not forward these messages")];
+		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotForwardMessages()];
 		return;
 	}
 
 	[TGSnackbar showInView:self.view
-						text:TGL(@"Toast.SomeMessagesNotForwarded", @"Some messages could not be forwarded")
+						text:TGStr_Toast_SomeMessagesNotForwarded()
 					 seconds:2
 					onCommit:nil];
 }
@@ -846,7 +839,7 @@
 	NSArray *entities = [self originalEntitiesOf:m];
 	int64_t messageId = [m[@"id"] longLongValue];
 	NSString *author = [m[@"outgoing"] boolValue]
-		? TGL(@"DialogList.You", @"You")
+		? TGStr_DialogList_You()
 		: [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
 
 	TGQuotePickerViewController *picker =
@@ -860,8 +853,8 @@
 		strongSelf.replyQuoteText = fragment;
 		strongSelf.replyQuoteEntities = quoteEntities;
 		strongSelf.replyQuotePosition = position;
-		[strongSelf.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
-		[strongSelf showComposeBanner:[NSString stringWithFormat:TGL(@"Chat.ReplyPanel.ReplyTo", @"Reply to: %@"), strongSelf.replyQuoteText]];
+		[strongSelf.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(strongSelf.replyQuoteText)];
 		[strongSelf.input becomeFirstResponder];
 	};
 	[self.navigationController pushViewController:picker animated:YES];
@@ -904,14 +897,14 @@
 	}
 	if ([syncedTranscript[@"state"] isEqualToString:@"text"]) {
 		NSString *text = [syncedTranscript[@"text"] isKindOfClass:NSString.class] ? syncedTranscript[@"text"] : @"";
-		self.transcripts[key] = text.length ? text : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.");
+		self.transcripts[key] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 		[self tg_invalidateLayoutForMessageId:messageId];
 		[self.table reloadData];
 		return;
 	}
 
 	[self.transcriptsPending addObject:key];
-	self.transcripts[key] = TGL(@"Chat.InProgress", @"In progress");
+	self.transcripts[key] = TGStr_Chat_InProgress();
 	[self tg_invalidateLayoutForMessageId:messageId];
 	[self.table reloadData];
 
@@ -961,7 +954,7 @@
 												? transcript[@"text"]
 												: @"";
 											[innerSelf.transcriptsPending removeObject:key];
-											innerSelf.transcripts[key] = text.length ? text : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.");
+											innerSelf.transcripts[key] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
 											[innerSelf tg_invalidateLayoutForMessageId:messageId];
 											[innerSelf.table reloadData];
 											return;
@@ -991,11 +984,11 @@
 
 - (void)showTranscriptionFailureAlertFor:(NSString *)errorMessage {
 	if ([self transcriptionUpsellRequiredFor:errorMessage]) {
-		[self showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-					  message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+		[self showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+					  message:TGStr_TextProcessing_LimitToast_Text()];
 		return;
 	}
-	NSString *fallback = TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.");
+	NSString *fallback = TGStr_Message_AudioTranscription_ErrorEmpty();
 	[self showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, fallback)];
 }
 
@@ -1027,10 +1020,10 @@
 								 [strongSelf.translationsPending removeObjectForKey:key];
 								 if (!text.length) {
 									 if ([strongSelf aiPremiumRequiredFor:errorMessage])
-										 [strongSelf showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-													message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+										 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+													message:TGStr_TextProcessing_LimitToast_Text()];
 									 else
-										 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotTranslateMessage", @"Could not translate this message")];
+										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotTranslateMessage()];
 									 return;
 								 }
 								 strongSelf.translations[key] = text;
@@ -1101,10 +1094,10 @@
 							 return;
 						 if (!text.length) {
 							 if ([strongSelf aiPremiumRequiredFor:errorMessage])
-								 [strongSelf showAlertTitle:TGL(@"TextProcessing.LimitToast.Title", @"Daily limit reached")
-											message:TGL(@"TextProcessing.LimitToast.Text", @"Get Telegram Premium for 50x more text edits per day.")];
+								 [strongSelf showAlertTitle:TGStr_TextProcessing_LimitToast_Title()
+											message:TGStr_TextProcessing_LimitToast_Text()];
 							 else
-								 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotSummarizeMessage", @"Could not summarize this message")];
+								 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSummarizeMessage()];
 							 return;
 						 }
 						 strongSelf.aiSummaries[@(messageId)] = text;
@@ -1138,14 +1131,14 @@
 				strongSelf.reportOptions = result[@"options"];
 				UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 				UIActionSheet *sheet =
-					[sheetAlloc initWithTitle:(result[@"title"] ?: TGL(@"ReportPeer.Report", @"Report"))
+					[sheetAlloc initWithTitle:(result[@"title"] ?: TGStr_ReportPeer_Report())
 									  delegate:strongSelf
 							 cancelButtonTitle:nil
 						destructiveButtonTitle:nil
 							 otherButtonTitles:nil];
 				for (NSDictionary *option in strongSelf.reportOptions)
 					[sheet addButtonWithTitle:(option[@"text"] ?: @"")];
-				sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+				sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 				sheet.tag = kReportSheetTag;
 				UIView *anchor = [strongSelf bubbleViewForMessageId:[messageIds.firstObject longLongValue]];
 				[sheet tg_showFromRect:anchor.bounds inView:anchor];
@@ -1157,16 +1150,16 @@
 				strongSelf.reportTextOptional = [result[@"optional"] boolValue];
 				UIAlertView *askAlloc = [TGAlertView alloc];
 				UIAlertView *ask = strongSelf.reportTextOptional
-					? [askAlloc initWithTitle:TGL(@"ReportPeer.Report", @"Report")
-									   message:TGL(@"ShareMenu.Comment", @"Add a comment")
+					? [askAlloc initWithTitle:TGStr_ReportPeer_Report()
+									   message:TGStr_ShareMenu_Comment()
 									  delegate:strongSelf
 							 cancelButtonTitle:nil
-							 otherButtonTitles:TGL(@"PhotoEditor.Skip", @"Skip"), TGL(@"MediaPicker.Send", @"Send"), nil]
-					: [askAlloc initWithTitle:TGL(@"ReportPeer.Report", @"Report")
-									   message:TGL(@"ShareMenu.Comment", @"Add a comment")
+							 otherButtonTitles:TGStr_PhotoEditor_Skip(), TGStr_MediaPicker_Send(), nil]
+					: [askAlloc initWithTitle:TGStr_ReportPeer_Report()
+									   message:TGStr_ShareMenu_Comment()
 									  delegate:strongSelf
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							 otherButtonTitles:TGL(@"MediaPicker.Send", @"Send"), nil];
+							 cancelButtonTitle:TGStr_Common_Cancel()
+							 otherButtonTitles:TGStr_MediaPicker_Send(), nil];
 				if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 					ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 				ask.tag = kReportTextAlertTag;
@@ -1176,7 +1169,7 @@
 			if ([status isEqualToString:@"messagesRequired"]) {
 				strongSelf.reportSelectionOptionId = optionId;
 				[TGSnackbar showInView:strongSelf.view
-								   text:TGL(@"Report.SelectMessages", @"Select the messages to include as evidence, then tap Report.")
+								   text:TGStr_Report_SelectMessages()
 								seconds:3
 							   onCommit:nil];
 				[strongSelf beginSelectionWithMessage:[messageIds.firstObject longLongValue]];
@@ -1184,8 +1177,8 @@
 			}
 			[strongSelf showAlertTitle:@""
 					   message:([status isEqualToString:@"ok"]
-									   ? TGL(@"Report.Succeed", @"Telegram moderators will study your report. Thank you!")
-									   : TGL(@"Report.Failed", @"This message could not be reported."))];
+									   ? TGStr_Report_Succeed()
+									   : TGStr_Report_Failed())];
 		}];
 }
 

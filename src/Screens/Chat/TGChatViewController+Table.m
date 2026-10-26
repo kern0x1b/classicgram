@@ -7,6 +7,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGRichText.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
@@ -65,7 +66,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSString *who = [m[@"serviceActor"] isKindOfClass:NSString.class] &&
 			[m[@"serviceActor"] length]
 		? m[@"serviceActor"]
-		: TGL(@"Community.Request.UnknownRequester", @"Someone");
+		: TGStr_Community_Request_UnknownRequester();
 	return TGComposePinnedNotice(who, [self pinnedDescriptorFor:target]);
 }
 
@@ -151,8 +152,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (name.length)
 		return name;
 	return [kind isEqualToString:@"messageAudio"]
-		? TGL(@"SharedMedia.CategoryOther", @"Audio")
-		: TGL(@"Message.File", @"File");
+		? TGStr_SharedMedia_CategoryOther()
+		: TGStr_Message_File();
 }
 
 - (NSString *)contactNameFor:(NSDictionary *)m {
@@ -234,7 +235,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			return bare.length ? bare : tagged;
 		return tagged;
 	}
-	return bare.length ? bare : TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track");
+	return bare.length ? bare : TGStr_MediaPlayer_UnknownTrack();
 }
 
 - (NSString *)audioPerformerFor:(NSDictionary *)m tags:(TGAudioMetadata *)tags {
@@ -242,7 +243,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return m[@"audioPerformer"];
 	if (tags.performer.length)
 		return tags.performer;
-	return TGL(@"MediaPlayer.UnknownArtist", @"Unknown Artist");
+	return TGStr_MediaPlayer_UnknownArtist();
 }
 
 - (NSString *)audioArtistFor:(NSDictionary *)m

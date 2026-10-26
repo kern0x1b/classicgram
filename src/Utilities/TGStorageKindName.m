@@ -1,48 +1,49 @@
 #import "TGStorageKindName.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGStorageKindName(NSString *kind) {
 	if ([kind isEqualToString:@"fileTypePhoto"])
-		return TGL(@"Cache.Photos", @"Photos");
+		return TGStr_Cache_Photos();
 	if ([kind isEqualToString:@"fileTypeVideo"])
-		return TGL(@"Cache.Videos", @"Videos");
+		return TGStr_Cache_Videos();
 	if ([kind isEqualToString:@"fileTypeVideoNote"])
-		return TGL(@"AutoDownloadSettings.VideoMessagesTitle", @"Video Messages");
+		return TGStr_AutoDownloadSettings_VideoMessagesTitle();
 	if ([kind isEqualToString:@"fileTypeAnimation"])
-		return TGL(@"Stickers.Gifs", @"GIFs");
+		return TGStr_Stickers_Gifs();
 	if ([kind isEqualToString:@"fileTypeDocument"])
-		return TGL(@"StorageManagement.SectionFiles", @"Files");
+		return TGStr_StorageManagement_SectionFiles();
 	if ([kind isEqualToString:@"fileTypeAudio"])
-		return TGL(@"Cache.Music", @"Music");
+		return TGStr_Cache_Music();
 	if ([kind isEqualToString:@"fileTypeVoiceNote"])
-		return TGL(@"AutoDownloadSettings.VoiceMessagesTitle", @"Voice Messages");
+		return TGStr_AutoDownloadSettings_VoiceMessagesTitle();
 	if ([kind isEqualToString:@"fileTypeSticker"])
-		return TGL(@"StorageManagement.SectionStickers", @"Stickers");
+		return TGStr_StorageManagement_SectionStickers();
 	if ([kind isEqualToString:@"fileTypeProfilePhoto"])
-		return TGL(@"Cache.ProfilePhotos", @"Profile photos");
+		return TGStr_Cache_ProfilePhotos();
 	if ([kind isEqualToString:@"fileTypeThumbnail"])
-		return TGL(@"Cache.Thumbnails", @"Thumbnails");
+		return TGStr_Cache_Thumbnails();
 	if ([kind isEqualToString:@"fileTypeWallpaper"])
-		return TGL(@"Cache.Wallpapers", @"Wallpapers");
+		return TGStr_Cache_Wallpapers();
 	if ([kind isEqualToString:@"fileTypeSecret"])
-		return TGL(@"Cache.SecretMedia", @"Secret media");
+		return TGStr_Cache_SecretMedia();
 	if ([kind isEqualToString:@"fileTypeSecretThumbnail"])
-		return TGL(@"Cache.SecretThumbnails", @"Secret thumbnails");
+		return TGStr_Cache_SecretThumbnails();
 	if ([kind isEqualToString:@"fileTypePhotoStory"] ||
 		[kind isEqualToString:@"fileTypeSelfDestructingPhoto"])
-		return TGL(@"Cache.Photos", @"Photos");
+		return TGStr_Cache_Photos();
 	if ([kind isEqualToString:@"fileTypeVideoStory"] ||
 		[kind isEqualToString:@"fileTypeLivePhotoVideo"] ||
 		[kind isEqualToString:@"fileTypeSelfDestructingVideo"] ||
 		[kind isEqualToString:@"fileTypeSelfDestructingLivePhotoVideo"])
-		return TGL(@"Cache.Videos", @"Videos");
+		return TGStr_Cache_Videos();
 	if ([kind isEqualToString:@"fileTypeSelfDestructingVideoNote"])
-		return TGL(@"AutoDownloadSettings.VideoMessagesTitle", @"Video Messages");
+		return TGStr_AutoDownloadSettings_VideoMessagesTitle();
 	if ([kind isEqualToString:@"fileTypeSelfDestructingVoiceNote"])
-		return TGL(@"AutoDownloadSettings.VoiceMessagesTitle", @"Voice Messages");
+		return TGStr_AutoDownloadSettings_VoiceMessagesTitle();
 	if ([kind isEqualToString:@"fileTypeNotificationSound"])
-		return TGL(@"Notifications.SoundsSection", @"Sounds");
+		return TGStr_Notifications_SoundsSection();
 	if ([kind hasPrefix:@"fileType"])
-		return TGL(@"Storage.OtherFiles", @"Other files");
+		return TGStr_Storage_OtherFiles();
 	return kind;
 }

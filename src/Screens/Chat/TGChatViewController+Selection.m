@@ -6,6 +6,7 @@
 #import "TGClient.h"
 #import "TGFileDownloadService.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGActionSheet.h"
@@ -45,7 +46,7 @@
 		self.rightItemBeforeSelection = self.navigationItem.rightBarButtonItem;
 		self.titleViewBeforeSelection = self.navigationItem.titleView;
 		self.navigationItem.titleView = nil;
-		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(endSelection)];
 		[self buildSelectionPanel];
@@ -111,8 +112,7 @@
 
 - (void)updateSelectionChrome {
 	self.navigationItem.title = self.selecting
-		? [NSString stringWithFormat:TGL(@"Conversation.SelectedMessagesFormat", @"%lu Selected"),
-			  (unsigned long)self.selectedIds.count]
+		? TGStr_Conversation_SelectedMessagesFormat((unsigned long)self.selectedIds.count)
 		: nil;
 }
 
@@ -138,15 +138,15 @@
 
 	NSArray *titles;
 	if (self.reportSelectionOptionId.length)
-		titles = @[ TGL(@"ReportPeer.Report", @"Report") ];
+		titles = @[ TGStr_ReportPeer_Report() ];
 	else if ([[TGClient shared] isSecretChat:self.chatId])
-		titles = @[ TGL(@"Common.More", @"More"), TGL(@"Common.Delete", @"Delete") ];
+		titles = @[ TGStr_Common_More(), TGStr_Common_Delete() ];
 	else
-		titles = @[ TGL(@"Conversation.ContextMenuForward", @"Forward"),
-			TGL(@"Conversation.ContextMenuCopy", @"Copy"),
-			TGL(@"Conversation.LinkDialogSave", @"Save"),
-			TGL(@"Common.More", @"More"),
-			TGL(@"Common.Delete", @"Delete") ];
+		titles = @[ TGStr_Conversation_ContextMenuForward(),
+			TGStr_Conversation_ContextMenuCopy(),
+			TGStr_Conversation_LinkDialogSave(),
+			TGStr_Common_More(),
+			TGStr_Common_Delete() ];
 	CGFloat slice = b.size.width / titles.count;
 	for (NSInteger i = 0; i < titles.count; i++) {
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -155,7 +155,7 @@
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		button.tag = (NSInteger)i;
 		[button setTitle:titles[i] forState:UIControlStateNormal];
-		UIColor *ink = [titles[i] isEqualToString:TGL(@"Common.Delete", @"Delete")]
+		UIColor *ink = [titles[i] isEqualToString:TGStr_Common_Delete()]
 			? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
 			: [[TGTheme shared] accentColour];
 		[button setTitleColor:ink forState:UIControlStateNormal];
@@ -194,15 +194,15 @@
 }
 
 - (UIButton *)selectionForwardButton {
-	return [self selectionButtonWithTitle:TGL(@"Conversation.ContextMenuForward", @"Forward")];
+	return [self selectionButtonWithTitle:TGStr_Conversation_ContextMenuForward()];
 }
 
 - (UIButton *)selectionSaveButton {
-	return [self selectionButtonWithTitle:TGL(@"Conversation.LinkDialogSave", @"Save")];
+	return [self selectionButtonWithTitle:TGStr_Conversation_LinkDialogSave()];
 }
 
 - (UIButton *)selectionCopyButton {
-	return [self selectionButtonWithTitle:TGL(@"Conversation.ContextMenuCopy", @"Copy")];
+	return [self selectionButtonWithTitle:TGStr_Conversation_ContextMenuCopy()];
 }
 
 - (void)updateSelectionSaveAvailability {
@@ -343,13 +343,13 @@
 		[self submitReportSelection];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Conversation.ContextMenuForward", @"Forward")])
+	if ([title isEqualToString:TGStr_Conversation_ContextMenuForward()])
 		[self forwardSelected];
-	else if ([title isEqualToString:TGL(@"Conversation.ContextMenuCopy", @"Copy")])
+	else if ([title isEqualToString:TGStr_Conversation_ContextMenuCopy()])
 		[self copySelected];
-	else if ([title isEqualToString:TGL(@"Conversation.LinkDialogSave", @"Save")])
+	else if ([title isEqualToString:TGStr_Conversation_LinkDialogSave()])
 		[self saveSelectedToCameraRoll];
-	else if ([title isEqualToString:TGL(@"Common.More", @"More")])
+	else if ([title isEqualToString:TGStr_Common_More()])
 		[self showSelectionMore];
 	else
 		[self confirmDeleteSelected];
@@ -373,15 +373,15 @@
 	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
 											  cancelButtonTitle:nil
 										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGL(@"Conversation.MessageDialogRetry", @"Resend"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+											  otherButtonTitles:TGStr_Conversation_MessageDialogRetry(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSelectionMoreSheetTag;
-	UIButton *anchorButton = [self selectionButtonWithTitle:TGL(@"Common.More", @"More")];
+	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_More()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
 
 - (void)runSelectionMore:(NSString *)chosen {
-	if (![chosen isEqualToString:TGL(@"Conversation.MessageDialogRetry", @"Resend")] || !self.selectedIds.count)
+	if (![chosen isEqualToString:TGStr_Conversation_MessageDialogRetry()] || !self.selectedIds.count)
 		return;
 	NSArray *messageIds = [self.selectedIds copy];
 	BOOL needAnotherReplyQuote = NO;
@@ -521,7 +521,7 @@
 									 if (!strongSelf || !path)
 										 return;
 									 if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-										 [strongSelf showAlertTitle:@"" message:TGL(@"Chat.ThisVideoCannotBeSaved", @"This video cannot be saved.")];
+										 [strongSelf showAlertTitle:@"" message:TGStr_Chat_ThisVideoCannotBeSaved()];
 										 return;
 									 }
 									 UISaveVideoAtPathToSavedPhotosAlbum(path, strongSelf,
@@ -584,10 +584,10 @@
 - (void)video:(NSString *)path didFinishSavingWithError:(NSError *)error
 				 contextInfo:(void *)contextInfo {
 	if (error) {
-		[self showAlertTitle:@"" message:TGL(@"Toast.CouldNotSaveMedia", @"Could not save")];
+		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveMedia()];
 		return;
 	}
-	[self showAlertTitle:@"" message:TGL(@"WebApp.Download.SavedToPhotos", @"Saved to Camera Roll")];
+	[self showAlertTitle:@"" message:TGStr_WebApp_Download_SavedToPhotos()];
 }
 
 - (void)confirmDeleteSelected {
@@ -600,8 +600,8 @@
 		}
 	}
 	BOOL offerForEveryone = !secret && allDeletableForEveryone;
-	NSString *title = TGLPlural(@"Chat.DeleteMessagesConfirmation", (NSInteger)self.selectedIds.count, @"Delete message", @"Delete %lu messages");
-	NSString *destructiveTitle = offerForEveryone ? TGL(@"Stickers.Delete.ForEveryone", @"Delete for Everyone") : TGL(@"Common.Delete", @"Delete");
+	NSString *title = TGStr_Chat_DeleteMessagesConfirmation((NSInteger)self.selectedIds.count);
+	NSString *destructiveTitle = offerForEveryone ? TGStr_Stickers_Delete_ForEveryone() : TGStr_Common_Delete();
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:title
 											delegate:self
@@ -609,10 +609,10 @@
 							  destructiveButtonTitle:destructiveTitle
 								   otherButtonTitles:nil];
 	if (offerForEveryone)
-		[sheet addButtonWithTitle:TGL(@"ChatList.DeleteForMe", @"Delete for Me")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		[sheet addButtonWithTitle:TGStr_ChatList_DeleteForMe()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSelectionDeleteSheetTag;
-	UIButton *anchorButton = [self selectionButtonWithTitle:TGL(@"Common.Delete", @"Delete")];
+	UIButton *anchorButton = [self selectionButtonWithTitle:TGStr_Common_Delete()];
 	[sheet tg_showFromRect:anchorButton.bounds inView:(anchorButton ?: self.view)];
 }
 
@@ -632,7 +632,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					  text:(forEveryone ? TGL(@"Chat.DeletedForEveryone", @"Deleted for everyone") : TGL(@"Chat.DeletedForYou", @"Deleted for you"))
+					  text:(forEveryone ? TGStr_Chat_DeletedForEveryone() : TGStr_Chat_DeletedForYou())
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
@@ -643,7 +643,7 @@
 												 if (!strongSelf)
 													 return;
 												 if (!ok) {
-													 [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotDeleteMessages", @"Could not delete these messages")];
+													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }
 											 }];

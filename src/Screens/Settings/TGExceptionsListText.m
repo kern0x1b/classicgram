@@ -1,11 +1,11 @@
 #import "TGExceptionsListText.h"
 #import "TGListStateText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGExceptionsListText(BOOL loaded, BOOL failed) {
 	return TGListStateText(loaded, failed,
-		TGL(@"Channel.NotificationLoading", @"Loading…"),
-		TGL(@"Notifications.ExceptionsLoadFailed",
-				@"The chats with their own notification settings could not be read."),
-		TGL(@"Notifications.ExceptionsNone", @"No exceptions"));
+		TGStr_Channel_NotificationLoading(),
+		TGStr_Notifications_ExceptionsLoadFailed(),
+		TGStr_Notifications_ExceptionsNone());
 }

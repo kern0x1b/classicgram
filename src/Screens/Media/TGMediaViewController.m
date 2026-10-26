@@ -5,6 +5,7 @@
 #import "TGTheme.h"
 #import "TGViewRecycler.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #pragma mark - shared media
 
@@ -132,7 +133,7 @@
 	NSArray *titles = TGMediaScopeTitles();
 	self.title = (self.scope >= 0 && self.scope < (NSInteger)titles.count)
 		? titles[self.scope]
-		: TGL(@"PeerInfo.PaneMedia", @"Media");
+		: TGStr_PeerInfo_PaneMedia();
 }
 
 - (void)viewDidLoad {

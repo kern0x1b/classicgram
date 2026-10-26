@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTableScreenController.h"
 #import "TGWebViewController.h"
 
@@ -27,11 +28,8 @@
 										 timeStyle:NSDateFormatterNoStyle]
 		: @"";
 	self.appealFooterText = deletionText.length
-		? [NSString stringWithFormat:
-				  TGL(@"FrozenAccount.Appeal.Text",
-					  @"Appeal before %@, or your account will be deleted."),
-			  deletionText]
-		: TGL(@"FrozenAccount.SubmitAppeal", @"Submit an Appeal");
+		? TGStr_FrozenAccount_Appeal_Text(deletionText)
+		: TGStr_FrozenAccount_SubmitAppeal();
 }
 
 - (BOOL)hasAppealLink {

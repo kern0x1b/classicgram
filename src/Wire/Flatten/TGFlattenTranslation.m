@@ -1,5 +1,6 @@
 #import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 #import "TDLanguagePackStringValue.h"
 #import "TDSpeechRecognitionResult.h"
@@ -66,7 +67,7 @@ NSDictionary *TGTrTranscript(id raw) {
 		NSString *message = TGTrString(TGFlattenDictOf(TGTrDict(TGFlattenDictOf(r)[@"error"]))[@"message"]);
 		return @{@"state" : @"error",
 			@"text" : @"",
-			@"error" : TGFlattenLength(message) ? message : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
+			@"error" : TGFlattenLength(message) ? message : TGStr_Message_AudioTranscription_ErrorEmpty()};
 	}
 	return nil;
 }

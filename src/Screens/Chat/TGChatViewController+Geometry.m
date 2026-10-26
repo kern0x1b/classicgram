@@ -16,6 +16,7 @@
 #import "TGPreferenceFlags.h"
 #import "TGProfileViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGRichText.h"
 #import "TGReactionPickerView.h"
@@ -45,7 +46,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSDictionary *original = self.quotes[replyId];
 	if (original) {
 		if ([original[@"outgoing"] boolValue])
-			return TGL(@"DialogList.You", @"You");
+			return TGStr_DialogList_You();
 		int64_t senderChatId = [original[@"senderChatId"] longLongValue];
 		NSString *known = senderChatId != 0
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
@@ -62,41 +63,41 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 - (NSString *)quoteKindLabelFor:(NSDictionary *)original {
 	NSString *kind = original[@"kind"];
 	if ([kind isEqualToString:@"messagePhoto"])
-		return TGL(@"Message.Photo", @"Photo");
+		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
-		return TGL(@"Message.Video", @"Video");
+		return TGStr_Message_Video();
 	if ([kind isEqualToString:@"messageAnimation"])
-		return TGL(@"Message.Animation", @"GIF");
+		return TGStr_Message_Animation();
 	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Message.Audio", @"Voice message");
+		return TGStr_Message_Audio();
 	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGL(@"Message.VideoMessage", @"Video Message");
+		return TGStr_Message_VideoMessage();
 	if ([kind isEqualToString:@"messageContact"])
-		return TGL(@"Message.Contact", @"Contact");
+		return TGStr_Message_Contact();
 	if ([kind isEqualToString:@"messagePoll"])
-		return TGL(@"Watch.Message.Poll", @"Poll");
+		return TGStr_Watch_Message_Poll();
 	if ([kind isEqualToString:@"messageChecklist"])
-		return TGL(@"Chat.Todo.Message.Title", @"Checklist");
+		return TGStr_Chat_Todo_Message_Title();
 	if ([kind isEqualToString:@"messageLocation"])
-		return TGL(@"Message.Location", @"Location");
+		return TGStr_Message_Location();
 	if ([kind isEqualToString:@"messageLiveLocation"])
-		return TGL(@"Message.LiveLocation", @"Live location");
+		return TGStr_Message_LiveLocation();
 	if ([kind isEqualToString:@"messageVenue"])
-		return TGL(@"Message.Location", @"Location");
+		return TGStr_Message_Location();
 	if ([kind isEqualToString:@"messageStory"])
-		return TGL(@"Message.Story", @"Story");
+		return TGStr_Message_Story();
 	if ([kind isEqualToString:@"messageGame"])
-		return TGL(@"Message.Game", @"Game");
+		return TGStr_Message_Game();
 	if ([kind isEqualToString:@"messageInvoice"])
-		return TGL(@"Watch.Message.Invoice", @"Invoice");
+		return TGStr_Watch_Message_Invoice();
 	if ([kind isEqualToString:@"messageRichMessage"]) {
 		NSString *title = [original[@"richTitle"] isKindOfClass:NSString.class]
 			? original[@"richTitle"]
 			: @"";
-		return title.length ? title : TGL(@"Attachment.Article", @"Article");
+		return title.length ? title : TGStr_Attachment_Article();
 	}
 	if ([kind hasPrefix:@"messageExpired"])
-		return TGL(@"Chat.ExpiredMediaQuoteLabel", @"Expired media");
+		return TGStr_Chat_ExpiredMediaQuoteLabel();
 	if ([kind isEqualToString:@"messageAudio"]) {
 		NSString *title = [original[@"audioTitle"] isKindOfClass:NSString.class]
 			? original[@"audioTitle"]
@@ -108,20 +109,20 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 			return [NSString stringWithFormat:@"%@ — %@", performer, title];
 		if (title.length)
 			return title;
-		return TGL(@"RichTextPreview.Music", @"Music");
+		return TGStr_RichTextPreview_Music();
 	}
 	if ([kind isEqualToString:@"messageDocument"]) {
 		NSString *name = [original[@"docName"] isKindOfClass:NSString.class]
 			? original[@"docName"]
 			: @"";
-		return name.length ? name : TGL(@"Message.File", @"File");
+		return name.length ? name : TGStr_Message_File();
 	}
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"]) {
 		NSString *text = original[@"text"];
 		return [text isKindOfClass:NSString.class] && text.length
-			? [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"), text]
-			: TGL(@"Message.Sticker", @"Sticker");
+			? TGStr_Message_StickerText(text)
+			: TGStr_Message_Sticker();
 	}
 	return nil;
 }
@@ -319,7 +320,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 
 	NSString *stamp = [TGDateUtils stringForShortTime:(int)(minute * 60)];
 	if (edited)
-		stamp = [NSString stringWithFormat:TGL(@"Chat.PrivateMessageEditTimestamp.Date", @"edited %@"), stamp];
+		stamp = TGStr_Chat_PrivateMessageEditTimestamp_Date(stamp);
 	if (stamps.count > 2048)
 		[stamps removeAllObjects];
 	stamps[key] = stamp;
@@ -424,7 +425,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 			return;
 		if (!chatId) {
 			[strongSelf showAlertTitle:@""
-							   message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+							   message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
 		[TGProfileViewController showProfileForChatId:chatId
@@ -441,7 +442,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		if (!strongSelf || !chatId)
 			return;
 		[strongSelf openChatId:chatId
-				   title:(title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat"))
+				   title:(title.length ? title : TGStr_ChatList_UnnamedChat())
 			isGroup:NO
 			focusMessage:0];
 	}];
@@ -457,7 +458,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 			return;
 		if (!name.length && !title.length) {
 			[strongSelf showAlertTitle:@""
-					   message:TGL(@"Chat.ToastQuoteChatUnavailbalePrivateChat", @"This quote is from a private chat")];
+					   message:TGStr_Chat_ToastQuoteChatUnavailbalePrivateChat()];
 			return;
 		}
 		[strongSelf openChatId:chatId
@@ -484,12 +485,12 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 								 int64_t discussionChatId = [thread[@"chatId"] longLongValue];
 								 if (!discussionChatId) {
 									 [strongSelf showAlertTitle:@""
-										 message:TGL(@"Conversation.CommentsNoLongerAvailable", @"These comments are no longer available")];
+										 message:TGStr_Conversation_CommentsNoLongerAvailable()];
 									 return;
 								 }
 								 TGChatViewController *controller = [[TGChatViewController alloc] init];
 								 controller.chatId = discussionChatId;
-								 controller.chatTitle = TGL(@"Conversation.TitleNoComments", @"Comments");
+								 controller.chatTitle = TGStr_Conversation_TitleNoComments();
 								 controller.group = YES;
 								 controller.threadId = [thread[@"threadId"] longLongValue];
 								 [strongSelf.navigationController pushViewController:controller animated:YES];
@@ -606,11 +607,10 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	NSTimeInterval expiresAt = [m[@"liveExpiresAt"] doubleValue];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	if (TGLiveLocationHasExpired(period, expiresAt, now))
-		return TGL(@"Chat.LiveLocationEnded", @"Live location ended");
+		return TGStr_Chat_LiveLocationEnded();
 
 	NSTimeInterval since1970 = expiresAt + NSTimeIntervalSince1970;
-	return [NSString stringWithFormat:TGL(@"Chat.LiveLocationUntil", @"Live until %@"),
-		[TGDateUtils stringForShortTime:(int)since1970]];
+	return TGStr_Chat_LiveLocationUntil([TGDateUtils stringForShortTime:(int)since1970]);
 }
 
 - (BOOL)messageBurnsOnOpening:(NSDictionary *)m {
@@ -666,7 +666,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return base;
 	}
 	NSString *separator = base.length ? @"\n\n" : @"";
-	NSString *quoteBody = [NSString stringWithFormat:@"%@\n%@", TGL(@"Message.FactCheck", @"Fact Check"), factCheck];
+	NSString *quoteBody = [NSString stringWithFormat:@"%@\n%@", TGStr_Message_FactCheck(), factCheck];
 	if (outRange)
 		*outRange = NSMakeRange(base.length + separator.length, quoteBody.length);
 	return [NSString stringWithFormat:@"%@%@%@", base ?: @"", separator, quoteBody];
@@ -680,9 +680,9 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return nil;
 
 	NSString *label = [state isEqualToString:@"pending"]
-		? TGL(@"Chat.SuggestedPostAwaitingApproval", @"Suggested post - awaiting approval")
-		: [state isEqualToString:@"approved"] ? TGL(@"Chat.SuggestedPostApproved", @"Suggested post - approved")
-		: [state isEqualToString:@"declined"] ? TGL(@"Chat.SuggestedPostDeclined", @"Suggested post - declined")
+		? TGStr_Chat_SuggestedPostAwaitingApproval()
+		: [state isEqualToString:@"approved"] ? TGStr_Chat_SuggestedPostApproved()
+		: [state isEqualToString:@"declined"] ? TGStr_Chat_SuggestedPostDeclined()
 											  : nil;
 	if (!label)
 		return nil;
@@ -696,8 +696,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 
 	long long sendDate = [m[@"suggestedPostSendDate"] longLongValue];
 	if (sendDate > 0) {
-		[line appendFormat:TGL(@"Chat.SuggestedPostSendsFormat", @" - sends %@"),
-			[TGDateUtils stringForDateAndTime:(int)sendDate]];
+		[line appendString:TGStr_Chat_SuggestedPostSendsFormat([TGDateUtils stringForDateAndTime:(int)sendDate])];
 	}
 	return line;
 }
@@ -730,7 +729,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		NSString *caption = [self textOf:m];
 		if (countdown.length)
 			return [NSString stringWithFormat:@"%@\n%@",
-				caption.length ? caption : TGL(@"Message.LiveLocation", @"Live location"), countdown];
+				caption.length ? caption : TGStr_Message_LiveLocation(), countdown];
 	}
 	NSString *withFactCheck = [self appendingFactCheckTo:[self textOf:m] forMessage:m quoteRange:NULL];
 	return [self appendingSuggestedPostTo:withFactCheck forMessage:m quoteRange:NULL];
@@ -771,7 +770,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 			@"timestamp" : @0,
 		}];
 		NSInteger factCheckStart = quoteRange.location
-			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGL(@"Message.FactCheck", @"Fact Check")] length];
+			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
 		NSArray *factCheckEntities = [m[@"factCheckEntities"] isKindOfClass:NSArray.class]
 			? m[@"factCheckEntities"]
 			: nil;
@@ -999,7 +998,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 
 	NSMutableArray *parts = [NSMutableArray array];
 	if (isGif) {
-		[parts addObject:TGL(@"Message.Animation", @"GIF")];
+		[parts addObject:TGStr_Message_Animation()];
 	} else {
 		NSInteger seconds = [m[@"duration"] integerValue];
 		if (seconds > 0)
@@ -1296,7 +1295,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		cover.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35f];
 
 		UILabel *label = [[UILabel alloc] init];
-		label.text = TGL(@"Message.TapToView", @"Tap to view");
+		label.text = TGStr_Message_TapToView();
 		label.font = [UIFont boldSystemFontOfSize:13];
 		label.textColor = [UIColor whiteColor];
 		label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.45f];

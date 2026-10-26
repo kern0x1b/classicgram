@@ -1,18 +1,17 @@
 #import "TGScheduledFooterText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGScheduledFooterText(BOOL loaded, BOOL failed, NSUInteger count, BOOL remindersStyle) {
 	if (!loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (failed)
-		return TGL(@"ScheduledMessages.LoadFailedFooter",
-				@"The list could not be loaded. It is not that there is nothing waiting - leave "
-				@"this screen and come back to try again.");
+		return TGStr_ScheduledMessages_LoadFailedFooter();
 	if (!count)
 		return remindersStyle
-			? TGL(@"ScheduledMessages.NothingToRemindFooter", @"Nothing is waiting to remind you.")
-			: TGL(@"ScheduledMessages.NothingToSendFooter", @"Nothing is waiting to be sent in this chat.");
+			? TGStr_ScheduledMessages_NothingToRemindFooter()
+			: TGStr_ScheduledMessages_NothingToSendFooter();
 	return remindersStyle
-		? TGL(@"ScheduledMessages.TapReminderFooter", @"Tap a reminder to fire it now, move it or throw it away.")
-		: TGL(@"ScheduledMessages.TapMessageFooter", @"Tap a message to send it now, move it or throw it away.");
+		? TGStr_ScheduledMessages_TapReminderFooter()
+		: TGStr_ScheduledMessages_TapMessageFooter();
 }

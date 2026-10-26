@@ -4,6 +4,7 @@
 #import "TGFriendlyError.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -57,7 +58,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Username.Title", @"Username");
+	self.title = TGStr_Username_Title();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 }
@@ -88,22 +89,19 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0)
-		return TGSectionHeaderTitle(TGL(@"Username.SectionActive", @"Active"),
+		return TGSectionHeaderTitle(TGStr_Username_SectionActive(),
 			(NSInteger)self.active.count);
 	if (section == [self disabledSection])
-		return TGSectionHeaderTitle(TGL(@"Username.SectionDisabled", @"Disabled"),
+		return TGSectionHeaderTitle(TGStr_Username_SectionDisabled(),
 			(NSInteger)self.disabled.count);
 	return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Username.SupergroupActiveFooter",
-				@"The first username is shown as the primary. Tap a username to move "
-				@"it to the top or turn it off. The public link username cannot be "
-				@"turned off.");
+		return TGStr_Username_SupergroupActiveFooter();
 	if (section == [self disabledSection])
-		return TGL(@"Username.SectionDisabledFooter", @"Tap a username to turn it back on.");
+		return TGStr_Username_SectionDisabledFooter();
 	return nil;
 }
 
@@ -157,7 +155,7 @@
 		badge.font = [UIFont systemFontOfSize:13];
 		badge.textColor = [[TGTheme shared] secondaryTextColour];
 		badge.textAlignment = NSTextAlignmentRight;
-		badge.text = TGL(@"GroupInfo.PublicLink", @"Public Link");
+		badge.text = TGStr_GroupInfo_PublicLink();
 		cell.accessoryView = badge;
 	} else {
 		cell.accessoryView = nil;
@@ -190,9 +188,9 @@
 	BOOL isEditable = self.editableUsername.length && [username isEqualToString:self.editableUsername];
 	NSMutableArray *titles = [NSMutableArray array];
 	if (row > 0)
-		[titles addObject:TGL(@"Username.MoveToTopAction", @"Move to Top")];
+		[titles addObject:TGStr_Username_MoveToTopAction()];
 	if (!isEditable)
-		[titles addObject:TGL(@"Username.DisableAction", @"Disable")];
+		[titles addObject:TGStr_Username_DisableAction()];
 	if (!titles.count)
 		return;
 
@@ -203,7 +201,7 @@
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = 501;
@@ -226,9 +224,9 @@
 	if (!username.length || buttonIndex < 0 || buttonIndex >= (NSInteger)titles.count)
 		return;
 	NSString *action = titles[buttonIndex];
-	if ([action isEqualToString:TGL(@"Username.MoveToTopAction", @"Move to Top")])
+	if ([action isEqualToString:TGStr_Username_MoveToTopAction()])
 		[self promoteUsername:username];
-	else if ([action isEqualToString:TGL(@"Username.DisableAction", @"Disable")])
+	else if ([action isEqualToString:TGStr_Username_DisableAction()])
 		[self disableUsername:username];
 }
 
@@ -252,7 +250,7 @@
 							 strongSelf.busy = NO;
 							 if (!ok) {
 								 [strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-											TGL(@"Username.DisableFailed", @"This username could not be turned off."))];
+											TGStr_Username_DisableFailed())];
 								 return;
 							 }
 							 [strongSelf.active removeObject:username];
@@ -273,7 +271,7 @@
 							 strongSelf.busy = NO;
 							 if (!ok) {
 								 [strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-											TGL(@"Username.EnableFailed", @"This username could not be turned on."))];
+											TGStr_Username_EnableFailed())];
 								 return;
 							 }
 							 [strongSelf.disabled removeObject:username];
@@ -294,7 +292,7 @@
 								 strongSelf.busy = NO;
 								 if (!ok) {
 									 [strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-											TGL(@"Username.ReorderFailed", @"This order could not be saved."))];
+											TGStr_Username_ReorderFailed())];
 									 return;
 								 }
 								 strongSelf.active = [NSMutableArray arrayWithArray:order];
@@ -312,7 +310,7 @@
 }
 
 - (void)showFailure:(NSString *)message {
-	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	[[[TGAlertView alloc] initWithTitle:nil message:message cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }

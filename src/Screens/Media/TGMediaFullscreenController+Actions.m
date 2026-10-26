@@ -6,6 +6,7 @@
 #import "TGClient+Stickers.h"
 #import "TGForwardPicker.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "UIImage+WebP.h"
@@ -23,7 +24,7 @@
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -86,13 +87,13 @@
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	for (NSString *action in actions) {
 		if ([action isEqualToString:@"save"])
-			[otherTitles addObject:TGL(@"Preview.SaveToCameraRoll", @"Save to Camera Roll")];
+			[otherTitles addObject:TGStr_Preview_SaveToCameraRoll()];
 		else if ([action isEqualToString:@"showInChat"])
-			[otherTitles addObject:TGL(@"MediaPlayer.ContextMenu.ShowInChat", @"Show in Chat")];
+			[otherTitles addObject:TGStr_MediaPlayer_ContextMenu_ShowInChat()];
 		else if ([action isEqualToString:@"forward"])
-			[otherTitles addObject:TGL(@"Conversation.ContextMenuForward", @"Forward")];
+			[otherTitles addObject:TGStr_Conversation_ContextMenuForward()];
 		else if ([action isEqualToString:@"whichSticker"])
-			[otherTitles addObject:TGL(@"StickerPack.ViewPack", @"View Pack")];
+			[otherTitles addObject:TGStr_StickerPack_ViewPack()];
 	}
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -100,7 +101,7 @@
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
@@ -140,14 +141,14 @@
 	BOOL offerForEveryone = !secret && canDeleteForEveryone;
 
 	NSString *singleTitle = [item[@"isVideo"] boolValue]
-		? TGL(@"Preview.DeleteVideo", @"Delete Video")
-		: TGL(@"Preview.DeletePhoto", @"Delete Photo");
+		? TGStr_Preview_DeleteVideo()
+		: TGStr_Preview_DeletePhoto();
 
 	NSMutableArray *otherTitles = [NSMutableArray array];
 	if (offerForEveryone) {
 		self.sheetActions = @[ @"deleteForEveryone", @"deleteForMe" ];
-		[otherTitles addObject:TGL(@"Stickers.Delete.ForEveryone", @"Delete for Everyone")];
-		[otherTitles addObject:TGL(@"ChatList.DeleteForMe", @"Delete for Me")];
+		[otherTitles addObject:TGStr_Stickers_Delete_ForEveryone()];
+		[otherTitles addObject:TGStr_ChatList_DeleteForMe()];
 	} else {
 		self.sheetActions = @[ @"delete" ];
 		[otherTitles addObject:singleTitle];
@@ -159,7 +160,7 @@
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
@@ -226,14 +227,14 @@
 		strongSelf.stickerSetChoices = sets;
 		NSMutableArray *otherTitles = [NSMutableArray array];
 		for (NSDictionary *set in sets)
-			[otherTitles addObject:[set[@"title"] length] ? set[@"title"] : TGL(@"Stickers.UntitledSet", @"Sticker Set")];
+			[otherTitles addObject:[set[@"title"] length] ? set[@"title"] : TGStr_Stickers_UntitledSet()];
 		NSInteger destructiveButtonIndex, cancelButtonIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"Preview.SelectStickerSet", @"Select a sticker set")
+					sheetWithTitle:TGStr_Preview_SelectStickerSet()
 						  delegate:strongSelf
 					   otherTitles:otherTitles
 				  destructiveIndex:-1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:&destructiveButtonIndex
 				 cancelButtonIndex:&cancelButtonIndex];
 		sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
@@ -287,12 +288,12 @@
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGL(@"Toast.CouldNotSaveMedia", @"Could not save")];
+			[strongSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
 			return;
 		}
 		if (isVideo) {
 			if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
-				[strongSelf showMessage:TGL(@"Chat.ThisVideoCannotBeSaved", @"This video cannot be saved.")];
+				[strongSelf showMessage:TGStr_Chat_ThisVideoCannotBeSaved()];
 				return;
 			}
 			UISaveVideoAtPathToSavedPhotosAlbum(path, strongSelf,
@@ -308,7 +309,7 @@
 				if (!innerSelf)
 					return;
 				if (!decoded) {
-					[innerSelf showMessage:TGL(@"Toast.CouldNotSaveMedia", @"Could not save")];
+					[innerSelf showMessage:TGStr_Toast_CouldNotSaveMedia()];
 					return;
 				}
 				UIImageWriteToSavedPhotosAlbum(decoded, innerSelf,
@@ -320,8 +321,8 @@
 
 - (void)media:(id)item didFinishSavingWithError:(NSError *)error contextInfo:(void *)contextInfo {
 	[self showMessage:error
-		? TGL(@"Toast.CouldNotSaveMedia", @"Could not save")
-		: TGL(@"WebApp.Download.SavedToPhotos", @"Saved to Camera Roll")];
+		? TGStr_Toast_CouldNotSaveMedia()
+		: TGStr_WebApp_Download_SavedToPhotos()];
 }
 
 - (void)forwardCurrentItem {
@@ -334,15 +335,15 @@
 
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Conversation.ForwardOptions.ForwardTitleSingle", @"Forward Message")
+				sheetWithTitle:TGStr_Conversation_ForwardOptions_ForwardTitleSingle()
 					  delegate:self
 				   otherTitles:@[
-					   TGL(@"Conversation.ForwardTitle", @"Forward"),
-					   TGL(@"Conversation.ForwardOptions.HideSendersName", @"Hide sender name"),
-					   TGL(@"Conversation.ForwardOptions.HideCaption", @"Hide Captions"),
+					   TGStr_Conversation_ForwardTitle(),
+					   TGStr_Conversation_ForwardOptions_HideSendersName(),
+					   TGStr_Conversation_ForwardOptions_HideCaption(),
 				   ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
@@ -366,7 +367,7 @@
 										TGMediaFullscreenController *strongSelf = weakSelf;
 										if (!strongSelf || forwarded.count)
 											return;
-										[strongSelf showMessage:TGL(@"Toast.CouldNotForwardMessages", @"Could not forward these messages")];
+										[strongSelf showMessage:TGStr_Toast_CouldNotForwardMessages()];
 									}];
 	};
 
@@ -393,7 +394,7 @@
 							   if (!strongSelf)
 								   return;
 							   if (!ok) {
-								   [strongSelf showMessage:TGL(@"Toast.CouldNotDeleteMessages", @"Could not delete these messages")];
+								   [strongSelf showMessage:TGStr_Toast_CouldNotDeleteMessages()];
 								   return;
 							   }
 							   if (strongSelf.onMessageDeleted)

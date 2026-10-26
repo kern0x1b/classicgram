@@ -1,5 +1,6 @@
 #import "TGPasscodeLock.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGDevice.h"
 #import "TGPasscodeLockoutState.h"
 #import <Security/Security.h>
@@ -307,7 +308,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	self.titleLabel.textAlignment = NSTextAlignmentCenter;
 	self.titleLabel.shadowColor = [UIColor colorWithWhite:0.0f alpha:0.55f];
 	self.titleLabel.shadowOffset = CGSizeMake(0, -1);
-	self.titleLabel.text = TGL(@"EnterPasscode.EnterPasscode", @"Enter your passcode");
+	self.titleLabel.text = TGStr_EnterPasscode_EnterPasscode();
 	[self.view addSubview:self.titleLabel];
 
 	if (self.simple)
@@ -347,7 +348,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	self.keys = keys;
 
 	self.deleteButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	[self.deleteButton setTitle:TGL(@"Common.Delete", @"Delete") forState:UIControlStateNormal];
+	[self.deleteButton setTitle:TGStr_Common_Delete() forState:UIControlStateNormal];
 	[self.deleteButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.deleteButton setTitleColor:[UIColor colorWithWhite:1.0f alpha:0.4f]
 							forState:UIControlStateHighlighted];
@@ -372,7 +373,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	self.field.autocorrectionType = UITextAutocorrectionTypeNo;
 	self.field.font = [UIFont systemFontOfSize:17];
 	self.field.delegate = self;
-	self.field.placeholder = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
+	self.field.placeholder = TGStr_PrivacySettings_Passcode();
 	[self.view addSubview:self.field];
 }
 
@@ -540,9 +541,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	self.field.alpha = alpha;
 
 	if (lockedOut) {
-		self.titleLabel.text = [NSString stringWithFormat:
-				TGL(@"EnterPasscode.TryAgainInSecondsFormat", @"Try again in %d s"),
-			(int)ceil(remaining)];
+		self.titleLabel.text = TGStr_EnterPasscode_TryAgainInSecondsFormat((int)ceil(remaining));
 		if (self.field && self.view.window)
 			[self.field resignFirstResponder];
 		if (!self.lockoutTimer)
@@ -552,7 +551,7 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 	}
 
 	[self stopLockoutTimer];
-	self.titleLabel.text = TGL(@"EnterPasscode.EnterPasscode", @"Enter your passcode");
+	self.titleLabel.text = TGStr_EnterPasscode_EnterPasscode();
 }
 
 - (void)lockoutTick {

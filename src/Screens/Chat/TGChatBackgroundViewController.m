@@ -4,6 +4,7 @@
 #import "TGChatBackgroundViewController.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
@@ -14,7 +15,7 @@ static void TGCBComplain(NSString *message) {
 	UIAlertView *alert = [UIAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -25,14 +26,14 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 		NSNumber *top = row[@"topColor"];
 		NSNumber *bottom = row[@"bottomColor"];
 		BOOL gradient = [top isKindOfClass:NSNumber.class] && [bottom isKindOfClass:NSNumber.class] && [top unsignedIntValue] != [bottom unsignedIntValue];
-		return gradient ? TGL(@"Wallpaper.Gradient", @"Gradient") : TGL(@"Wallpaper.SolidColour", @"Solid Colour");
+		return gradient ? TGStr_Wallpaper_Gradient() : TGStr_Wallpaper_SolidColour();
 	}
 	if ([kind isEqualToString:@"pattern"])
-		return [NSString stringWithFormat:TGL(@"Wallpaper.PatternNumbered", @"Pattern %ld"), (long)(index + 1)];
+		return TGStr_Wallpaper_PatternNumbered((long)(index + 1));
 	NSString *name = row[@"name"];
 	if ([name isKindOfClass:NSString.class] && name.length)
 		return name;
-	return [NSString stringWithFormat:TGL(@"Wallpaper.PhotographNumbered", @"Photograph %ld"), (long)(index + 1)];
+	return TGStr_Wallpaper_PhotographNumbered((long)(index + 1));
 }
 
 @interface TGChatBackgroundViewController () <UIActionSheetDelegate,
@@ -54,7 +55,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self) {
 		_chatId = chatId;
-		self.title = TGL(@"Wallpaper.Title", @"Chat Wallpaper");
+		self.title = TGStr_Wallpaper_Title();
 	}
 	return self;
 }
@@ -117,9 +118,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section != 0)
 		return nil;
-	return TGL(@"Chat.WallpaperChatOnlyFooter",
-		@"This changes the wallpaper in this one chat only, on every device where you use "
-		@"Telegram. It does not change the appearance of this app.");
+	return TGStr_Chat_WallpaperChatOnlyFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -148,16 +147,16 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 
 	if (indexPath.section == 0) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"Wallpaper.SetCustomBackground", @"Choose from library");
+			cell.textLabel.text = TGStr_Wallpaper_SetCustomBackground();
 			cell.textLabel.textColor = [[TGTheme shared] accentColour];
 			return cell;
 		}
 		if (indexPath.row == 1) {
-			cell.textLabel.text = TGL(@"Business.Intro.ResetToDefault", @"Reset to Default");
+			cell.textLabel.text = TGStr_Business_Intro_ResetToDefault();
 			cell.textLabel.textColor = [[TGTheme shared] accentColour];
 			return cell;
 		}
-		cell.textLabel.text = TGL(@"Story.Editor.Blur.Title", @"Blur");
+		cell.textLabel.text = TGStr_Story_Editor_Blur_Title();
 		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = self.blurred;
@@ -209,7 +208,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				TGCBComplain(TGL(@"Chat.WallpaperCouldNotBeReset", @"That wallpaper could not be reset."));
+				TGCBComplain(TGStr_Chat_WallpaperCouldNotBeReset());
 				return;
 			}
 			strongSelf.currentBackgroundId = nil;
@@ -232,10 +231,10 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 	}
 
 	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+											  cancelButtonTitle:TGStr_Common_Cancel()
 										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGL(@"Wallpaper.ApplyForMe", @"Set Only for Me"),
-		TGL(@"Wallpaper.ApplyForBoth", @"Set for Both of Us"), nil];
+											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
+		TGStr_Wallpaper_ApplyForBoth(), nil];
 	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
 	[sheet tg_showFromRect:cell.frame inView:tableView];
 }
@@ -270,8 +269,8 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 												return;
 											if (!ok) {
 												NSString *complaint = premiumRequired
-													? TGL(@"Chat.WallpaperBothSidesNeedsPremium", @"Telegram Premium is needed to set a wallpaper for both sides of the chat.")
-													: TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set.");
+													? TGStr_Chat_WallpaperBothSidesNeedsPremium()
+													: TGStr_Chat_WallpaperCouldNotBeSet();
 												TGCBComplain(complaint);
 												return;
 											}
@@ -296,8 +295,8 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 						  if (!strongSelf)
 							  return;
 						  if (!ok) {
-							  NSString *premium = TGL(@"Chat.WallpaperBothSidesNeedsPremium", @"Telegram Premium is needed to set a wallpaper for both sides of the chat.");
-							  TGCBComplain(premiumRequired ? premium : TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set."));
+							  NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
+							  TGCBComplain(premiumRequired ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
 							  return;
 						  }
 						  strongSelf.currentBackgroundId = rowId;
@@ -308,7 +307,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 - (void)presentCustomPhotoPicker {
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
-		TGCBComplain(TGL(@"Chat.ThereIsNoPhotoLibraryOn", @"There is no photo library on this device."));
+		TGCBComplain(TGStr_Chat_ThereIsNoPhotoLibraryOn());
 		return;
 	}
 	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
@@ -347,7 +346,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 			[NSString stringWithFormat:@"chat-wallpaper-%.0f.jpg",
 				[[NSDate date] timeIntervalSince1970] * 1000]];
 	if (!jpeg || ![jpeg writeToFile:path atomically:YES]) {
-		TGCBComplain(TGL(@"Settings.ThePictureIsInPlaceOn", @"The picture is in place on this device, but Telegram would not store it on the account."));
+		TGCBComplain(TGStr_Settings_ThePictureIsInPlaceOn());
 		return;
 	}
 
@@ -358,10 +357,10 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 	}
 
 	UIActionSheet *sheet = [[UIActionSheet alloc] initWithTitle:nil delegate:self
-											  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+											  cancelButtonTitle:TGStr_Common_Cancel()
 										 destructiveButtonTitle:nil
-											  otherButtonTitles:TGL(@"Wallpaper.ApplyForMe", @"Set Only for Me"),
-		TGL(@"Wallpaper.ApplyForBoth", @"Set for Both of Us"), nil];
+											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
+		TGStr_Wallpaper_ApplyForBoth(), nil];
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.navigationController.view.bounds), CGRectGetMidY(self.navigationController.view.bounds), 1, 1) inView:self.navigationController.view];
 }
 

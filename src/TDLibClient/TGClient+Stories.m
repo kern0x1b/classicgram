@@ -8,6 +8,7 @@
 #import "TGFlattenStory.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDCanPostStoryResult.h"
 #import "TDInternalLinkType.h"
 #import "TDMessageSender.h"
@@ -193,8 +194,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 - (void)deadlinePassed {
 	_deadline = nil;
 	[self finishWithStory:nil
-					error:TGL(@"Story.PostError.UploadStalled",
-						@"The upload stopped making progress. Check the connection and try again.")];
+					error:TGStr_Story_PostError_UploadStalled()];
 }
 
 - (void)finishWithStory:(NSDictionary *)story error:(NSString *)error {
@@ -279,7 +279,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		if ([TGStoryNumber(update[@"story_id"]) integerValue] != _storyId ||
 			[TGStoryNumber(update[@"story_poster_chat_id"]) longLongValue] != _chatId)
 			return;
-		[self finishWithStory:nil error:TGL(@"Story.PostError.Cancelled", @"Posting the story was cancelled.")];
+		[self finishWithStory:nil error:TGStr_Story_PostError_Cancelled()];
 		return;
 	}
 
@@ -296,7 +296,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 + (void)cancelAllForAccountSwitch {
 	NSArray *watchers = [TGStoryPostWatchers() copy];
 	for (TGStoryPostWatcher *watcher in watchers)
-		[watcher finishWithStory:nil error:TGL(@"Story.PostError.AccountSwitched", @"Account switched")];
+		[watcher finishWithStory:nil error:TGStr_Story_PostError_AccountSwitched()];
 }
 
 @end
@@ -701,12 +701,12 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			  completion:(void (^)(NSDictionary *, NSString *))completion {
 	if (!path.length || !content) {
 		if (completion)
-			completion(nil, TGL(@"Story.PostError.NothingToPost", @"There is nothing to post."));
+			completion(nil, TGStr_Story_PostError_NothingToPost());
 		return;
 	}
 	if (![[NSFileManager defaultManager] fileExistsAtPath:path]) {
 		if (completion)
-			completion(nil, TGL(@"Story.PostError.FileMissing", @"The picked file went missing before it could be posted."));
+			completion(nil, TGStr_Story_PostError_FileMissing());
 		return;
 	}
 
@@ -740,7 +740,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		NSNumber *storyId = TGStoryNumber(temporary[@"id"]);
 		if (!storyId) {
 			if (completion)
-				completion(nil, TGL(@"Story.PostError.NotAccepted", @"Telegram did not accept the story."));
+				completion(nil, TGStr_Story_PostError_NotAccepted());
 			return;
 		}
 		if (![temporary[@"is_being_posted"] boolValue]) {
@@ -850,13 +850,13 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
-				completion(nil, TGL(@"Stories.CouldNotRepostThisStory", @"Could not repost this story"));
+				completion(nil, TGStr_Stories_CouldNotRepostThisStory());
 			return;
 		}
 		NSDictionary *content = TGStoryRepostContent(source);
 		if (!content) {
 			if (completion)
-				completion(nil, TGL(@"Story.PostError.RepostUnavailable", @"This story can no longer be reposted."));
+				completion(nil, TGStr_Story_PostError_RepostUnavailable());
 			return;
 		}
 		[strongSelf request:@{
@@ -1539,7 +1539,7 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 			return;
 		}
 		NSMutableArray *graphs = [NSMutableArray array];
-		NSDictionary *interaction = TGStoryGraph(@"story_interaction_graph", TGL(@"Stats.ViewsAndShares", @"Views and Shares"),
+		NSDictionary *interaction = TGStoryGraph(@"story_interaction_graph", TGStr_Stats_ViewsAndShares(),
 			result[@"story_interaction_graph"]);
 		if (interaction)
 			[graphs addObject:interaction];

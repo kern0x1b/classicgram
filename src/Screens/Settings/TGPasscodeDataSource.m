@@ -2,6 +2,7 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPasscodeLock.h"
 #import "TGPasscodeText.h"
 #import "TGSecurityStepViewController.h"
@@ -13,7 +14,7 @@ static TGSecurityStepViewController *TGPasscodeStep(NSString *title, NSString *c
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
 	step.stepTitle = title;
 	step.stepCaption = caption;
-	step.placeholder = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
+	step.placeholder = TGStr_PrivacySettings_Passcode();
 	step.footerText = footer;
 	step.secure = YES;
 	step.numeric = simple;
@@ -23,13 +24,11 @@ static TGSecurityStepViewController *TGPasscodeStep(NSString *title, NSString *c
 static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, NSString *text) {
 	NSTimeInterval remaining = [[TGPasscodeLock shared] lockoutRemainingSeconds];
 	if (remaining > 0) {
-		[sender refuseWithMessage:[NSString stringWithFormat:
-				TGL(@"EnterPasscode.TryAgainInSecondsFormat", @"Try again in %d s"),
-			(int)ceil(remaining)]];
+		[sender refuseWithMessage:TGStr_EnterPasscode_TryAgainInSecondsFormat((int)ceil(remaining))];
 		return NO;
 	}
 	if (![[TGPasscodeLock shared] attemptUnlock:text]) {
-		[sender refuseWithMessage:TGL(@"Passcode.ThatPasscodeIsWrong", @"That passcode is wrong.")];
+		[sender refuseWithMessage:TGStr_Passcode_ThatPasscodeIsWrong()];
 		return NO;
 	}
 	return YES;
@@ -86,11 +85,11 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 		[titles addObject:TGPasscodeAutoLockPickerTitle([option integerValue], current)];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"PasscodeSettings.AutoLock", @"Auto-Lock")
+				sheetWithTitle:TGStr_PasscodeSettings_AutoLock()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = kTGPasscodeAutoLockSheetTag;
@@ -114,11 +113,11 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 
 - (void)startVerifyThen:(dispatch_block_t)done {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
-	NSString *caption = TGL(@"EnterPasscode.EnterCurrentPasscode", @"Enter your current passcode");
-	NSString *footer = TGL(@"Passcode.EnterCurrentPasscodeFooter", @"Enter the passcode you are using now.");
+	NSString *title = TGStr_PrivacySettings_Passcode();
+	NSString *caption = TGStr_EnterPasscode_EnterCurrentPasscode();
+	NSString *footer = TGStr_Passcode_EnterCurrentPasscodeFooter();
 	TGSecurityStepViewController *step = TGPasscodeStep(title, caption, footer, [self isSimplePasscode]);
-	step.actionTitle = TGL(@"Common.Done", @"Done");
+	step.actionTitle = TGStr_Common_Done();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!TGPasscodeVerifyCurrentSubmit(sender, text))
 			return;
@@ -133,9 +132,9 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 
 - (void)startVerifyThenChange:(dispatch_block_t)next {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
-	NSString *caption = TGL(@"EnterPasscode.EnterCurrentPasscode", @"Enter your current passcode");
-	NSString *footer = TGL(@"Passcode.EnterCurrentPasscodeFooter", @"Enter the passcode you are using now.");
+	NSString *title = TGStr_PrivacySettings_Passcode();
+	NSString *caption = TGStr_EnterPasscode_EnterCurrentPasscode();
+	NSString *footer = TGStr_Passcode_EnterCurrentPasscodeFooter();
 	TGSecurityStepViewController *step = TGPasscodeStep(title, caption, footer, [self isSimplePasscode]);
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!TGPasscodeVerifyCurrentSubmit(sender, text))
@@ -150,10 +149,10 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 
 - (void)startSetPasscodeSimple:(BOOL)simple {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
+	NSString *title = TGStr_PrivacySettings_Passcode();
 	NSString *footer = simple
-		? TGL(@"Passcode.EnterExactlyFourDigitsFooter", @"Enter a passcode of exactly four digits.")
-		: TGL(@"Passcode.EnterAtLeastFourCharactersFooter", @"Enter a passcode of at least four letters or digits.");
+		? TGStr_Passcode_EnterExactlyFourDigitsFooter()
+		: TGStr_Passcode_EnterAtLeastFourCharactersFooter();
 	TGSecurityStepViewController *step = TGPasscodeStep(title, nil, footer, simple);
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		NSString *refusal = TGPasscodeSetupRefusal(text, simple);
@@ -168,16 +167,16 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 
 - (void)askPasscodeAgain:(NSString *)passcode simple:(BOOL)simple {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"EnterPasscode.RepeatNewPasscode", @"Re-enter your new passcode");
+	NSString *title = TGStr_EnterPasscode_RepeatNewPasscode();
 	TGSecurityStepViewController *step = TGPasscodeStep(title, nil, nil, simple);
-	step.actionTitle = TGL(@"Common.Done", @"Done");
+	step.actionTitle = TGStr_Common_Done();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (![text isEqualToString:passcode]) {
-			[sender refuseWithMessage:TGL(@"PasscodeSettings.DoNotMatch", @"Passcodes don't match. Please try again.")];
+			[sender refuseWithMessage:TGStr_PasscodeSettings_DoNotMatch()];
 			return;
 		}
 		if (![[TGPasscodeLock shared] setPasscode:passcode simple:simple]) {
-			[sender refuseWithMessage:TGL(@"Passcode.TheKeychainWouldNotKeepThePasscode", @"The keychain would not keep the passcode, so it has not been set.")];
+			[sender refuseWithMessage:TGStr_Passcode_TheKeychainWouldNotKeepThePasscode()];
 			return;
 		}
 		TGTableScreenController *controller = weakSelf.controller;

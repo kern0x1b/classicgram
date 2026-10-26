@@ -1,6 +1,7 @@
 #import "TGStoryContactPicker.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGContactsService.h"
 #import "TGTheme.h"
 #import "TGStoryHelpers.h"
@@ -18,7 +19,7 @@
 	if (host == nil)
 		return;
 	TGStoryContactPicker *picker = [[TGStoryContactPicker alloc] init];
-	picker.title = title.length > 0 ? title : TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts");
+	picker.title = title.length > 0 ? title : TGStr_Story_Privacy_CategorySelectedContacts();
 	picker.preselected = preselected;
 	picker.onPicked = picked;
 	UINavigationController *navigation =
@@ -36,11 +37,11 @@
 	}
 
 	self.navigationItem.leftBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(cancelPressed)];
 	self.navigationItem.rightBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(donePressed)];
 
@@ -98,7 +99,7 @@
 	if (last.length > 0)
 		return last;
 	NSString *username = TGStoryString(contact, @"username");
-	return username.length > 0 ? username : TGL(@"Attachment.Contact", @"Contact");
+	return username.length > 0 ? username : TGStr_Attachment_Contact();
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {

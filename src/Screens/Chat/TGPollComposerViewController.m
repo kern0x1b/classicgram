@@ -3,6 +3,7 @@
 #import "TGListBackground.h"
 #import "TGPollComposerViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Network.h"
 #import "TGTheme.h"
@@ -150,7 +151,7 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"CreatePoll.Title", @"New Poll");
+	self.title = TGStr_CreatePoll_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -158,23 +159,23 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 	self.tableView.rowHeight = 44.0f;
 	self.tableView.allowsSelectionDuringEditing = YES;
 
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancelPressed)];
 	TGPollApplyMinimumWidth(cancel, 59.0f);
 	self.navigationItem.leftBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:cancel];
 
-	self.sendButton = [TGIcons headerButtonWithTitle:TGL(@"MediaPicker.Send", @"Send") bold:YES
+	self.sendButton = [TGIcons headerButtonWithTitle:TGStr_MediaPicker_Send() bold:YES
 											  target:self
 											  action:@selector(sendPressed)];
 	TGPollApplyMinimumWidth(self.sendButton, 51.0f);
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:self.sendButton];
 
-	self.questionField = [self makeFieldWithPlaceholder:TGL(@"CreatePoll.TextPlaceholder", @"Ask a question") limit:kTGPollQuestionLengthMax];
+	self.questionField = [self makeFieldWithPlaceholder:TGStr_CreatePoll_TextPlaceholder() limit:kTGPollQuestionLengthMax];
 	self.questionField.clearButtonMode = UITextFieldViewModeWhileEditing;
-	self.explanationField = [self makeFieldWithPlaceholder:TGL(@"CreatePoll.Explanation", @"Add a Comment (Optional)") limit:kTGPollExplanationLengthMax];
+	self.explanationField = [self makeFieldWithPlaceholder:TGStr_CreatePoll_Explanation() limit:kTGPollExplanationLengthMax];
 	self.explanationField.returnKeyType = UIReturnKeyDone;
 
 	while (self.optionFields.count < kTGPollOptionCountMin)
@@ -266,7 +267,7 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 }
 
 - (UITextField *)makeOptionField {
-	return [self makeFieldWithPlaceholder:TGL(@"CreatePoll.OptionPlaceholder", @"Option") limit:kTGPollOptionLengthMax];
+	return [self makeFieldWithPlaceholder:TGStr_CreatePoll_OptionPlaceholder() limit:kTGPollOptionLengthMax];
 }
 
 - (NSString *)trimmed:(NSString *)text {
@@ -322,8 +323,8 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 			self.optionFields.count > kTGPollOptionCountMin &&
 			!field.text.length;
 		field.placeholder = trailingBlank
-			? TGL(@"CreatePoll.AddOption", @"Add an Option")
-			: [NSString stringWithFormat:@"%@ %lu", TGL(@"CreatePoll.OptionPlaceholder", @"Option"), (unsigned long)(i + 1)];
+			? TGStr_CreatePoll_AddOption()
+			: [NSString stringWithFormat:@"%@ %lu", TGStr_CreatePoll_OptionPlaceholder(), (unsigned long)(i + 1)];
 	}
 }
 
@@ -560,12 +561,12 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == kTGPollSectionQuestion)
-		return TGL(@"CreatePoll.TextHeader", @"QUESTION");
+		return TGStr_CreatePoll_TextHeader();
 	if (section == kTGPollSectionOptions)
-		return TGL(@"CreatePoll.OptionsTitle", @"OPTIONS");
+		return TGStr_CreatePoll_OptionsTitle();
 	if (section == kTGPollSectionSettings)
-		return TGL(@"CreatePoll.SettingsTitle", @"SETTINGS");
-	return TGL(@"CreatePoll.ExplanationHeader", @"EXPLANATION");
+		return TGStr_CreatePoll_SettingsTitle();
+	return TGStr_CreatePoll_ExplanationHeader();
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -581,19 +582,18 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == kTGPollSectionOptions) {
 		if (self.quizMode)
-			return TGL(@"CreatePoll.QuizTip", @"Tap to choose the correct answer");
+			return TGStr_CreatePoll_QuizTip();
 		if (self.optionFields.count >= self.optionCountMax)
-			return TGL(@"CreatePoll.AllOptionsAdded", @"You have added the maximum number of options.");
+			return TGStr_CreatePoll_AllOptionsAdded();
 		NSInteger remaining = self.optionCountMax - self.optionFields.count;
-		return TGLPlural(@"CreatePoll.AddMoreOptions", (NSInteger)remaining,
-			@"You can add 1 more option.", @"You can add %@ more options.");
+		return TGStr_CreatePoll_AddMoreOptions((NSInteger)remaining);
 	}
 	if (section == kTGPollSectionSettings)
 		return self.quizMode
-			? TGL(@"CreatePoll.QuizInfo", @"Polls in Quiz Mode have one correct answer. Users can't revoke their answers.")
-			: TGL(@"CreatePoll.AnonymousFooter", @"An anonymous poll never shows who voted for what.");
+			? TGStr_CreatePoll_QuizInfo()
+			: TGStr_CreatePoll_AnonymousFooter();
 	if (section == kTGPollSectionExplanation)
-		return TGL(@"CreatePoll.ExplanationInfo", @"Users will see this comment after choosing a wrong answer, good for educational purposes.");
+		return TGStr_CreatePoll_ExplanationInfo();
 	return nil;
 }
 
@@ -648,14 +648,14 @@ static void TGPollApplyMinimumWidth(UIButton *button, CGFloat minimumWidth) {
 	if (indexPath.section == kTGPollSectionSettings) {
 		NSInteger setting = [self settingForRow:indexPath.row];
 		if (setting == kTGPollSettingAnonymous)
-			return [self switchCellWithTitle:TGL(@"CreatePoll.Anonymous", @"Anonymous Voting")
+			return [self switchCellWithTitle:TGStr_CreatePoll_Anonymous()
 										  on:self.anonymous
 									  action:@selector(anonymousToggled:)];
 		if (setting == kTGPollSettingMultiple)
-			return [self switchCellWithTitle:TGL(@"CreatePoll.MultiAnswer", @"Multiple Answers")
+			return [self switchCellWithTitle:TGStr_CreatePoll_MultiAnswer()
 										  on:self.multipleAnswers
 									  action:@selector(multipleToggled:)];
-		return [self switchCellWithTitle:TGL(@"CreatePoll.Quiz", @"Quiz Mode")
+		return [self switchCellWithTitle:TGStr_CreatePoll_Quiz()
 									  on:self.quizMode
 								  action:@selector(quizToggled:)];
 	}

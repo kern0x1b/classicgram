@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -24,7 +25,7 @@
 	}
 
 	UIButton *backButton =
-		[self loginToolbarButtonWithTitle:TGL(@"Common.Back", @"Back")
+		[self loginToolbarButtonWithTitle:TGStr_Common_Back()
 									plate:@"BackButton_Login.png"
 								  pressed:@"BackButton_Login_Pressed.png"
 							  leftCapHalf:NO
@@ -85,7 +86,7 @@
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || ok)
 			return;
-		[strongSelf showLoginAlert:TGL(@"Login.StartOverFailedMessage", @"Could not start over. Please try again.")];
+		[strongSelf showLoginAlert:TGStr_Login_StartOverFailedMessage()];
 	}];
 	[self showPhoneStep];
 }
@@ -121,7 +122,7 @@
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode)
 			return;
 		if (info == nil) {
-			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGL(@"Login.ResendCodeFailedMessage", @"Telegram could not resend the code. Please try again.")
+			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_ResendCodeFailedMessage()
 													  forRetryAfterSeconds:retryAfterSeconds]];
 			if (retryAfterSeconds >= 0)
 				[strongSelf startResendCountdownWithSeconds:retryAfterSeconds];
@@ -169,7 +170,7 @@
 	}];
 
 	[self updateResendTitle];
-	[self showLoginAlert:[self loginErrorMessage:TGL(@"Login.CallFailedMessage", @"Telegram could not call you. Please try again.")
+	[self showLoginAlert:[self loginErrorMessage:TGStr_Login_CallFailedMessage()
 							 forRetryAfterSeconds:retryAfterSeconds]];
 }
 
@@ -224,15 +225,14 @@
 
 - (void)updateResendTitle {
 	if (self.resendSeconds > 0) {
-		NSString *format;
+		int minutes = (int)self.resendSeconds / 60;
+		int seconds = (int)self.resendSeconds % 60;
 		if (self.currentStep == TGLoginStepEmailCode)
-			format = TGL(@"Login.ResendEmailCountdownFormat", @"You will be able to reset your email address in %d:%02d");
+			self.timeoutLabel.text = TGStr_Login_ResendEmailCountdownFormat(minutes, seconds);
 		else if ([self nextCodeTypeIsCall])
-			format = TGL(@"Login.ResendCallCountdownFormat", @"Telegram will call you in %d:%.2d");
+			self.timeoutLabel.text = TGStr_Login_ResendCallCountdownFormat(minutes, seconds);
 		else
-			format = TGL(@"Login.ResendCodeCountdownFormat", @"Telegram will send you a new code in %d:%02d");
-		self.timeoutLabel.text = [NSString stringWithFormat:format,
-			(int)self.resendSeconds / 60, (int)self.resendSeconds % 60];
+			self.timeoutLabel.text = TGStr_Login_ResendCodeCountdownFormat(minutes, seconds);
 		self.resendButton.enabled = NO;
 	} else {
 		self.resendButton.enabled = YES;
@@ -259,7 +259,7 @@
 			if (ok)
 				[strongSelf showEmailStep];
 			else
-				[strongSelf showLoginAlert:TGL(@"Login.EmailResetFailedMessage", @"The email address could not be reset.")];
+				[strongSelf showLoginAlert:TGStr_Login_EmailResetFailedMessage()];
 		}];
 		return;
 	}
@@ -272,7 +272,7 @@
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode)
 			return;
 		if (info == nil) {
-			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGL(@"Login.ResendCodeFailedMessage", @"Telegram could not resend the code. Please try again.")
+			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_ResendCodeFailedMessage()
 													  forRetryAfterSeconds:retryAfterSeconds]];
 			if (retryAfterSeconds >= 0)
 				[strongSelf startResendCountdownWithSeconds:retryAfterSeconds];

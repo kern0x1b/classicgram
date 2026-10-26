@@ -5,6 +5,7 @@
 #import "TGStoryPostOptions.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGStoryHelpers.h"
 #import "TGActionSheet.h"
@@ -20,17 +21,17 @@ static NSString *TGStoryPeriodTitle(NSInteger seconds) {
 		hours = 12;
 	else if (seconds == TGStoryPeriodTwoDays)
 		hours = 48;
-	return TGLPlural(@"MessageTimer.Hours", hours, @"%@ hour", @"%@ hours");
+	return TGStr_MessageTimer_Hours(hours);
 }
 
 static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	if ([privacy isEqualToString:@"contacts"])
-		return TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts");
+		return TGStr_PrivacySettings_LastSeenContacts();
 	if ([privacy isEqualToString:@"closeFriends"])
-		return TGL(@"Story.Privacy.CategoryCloseFriends", @"Close Friends");
+		return TGStr_Story_Privacy_CategoryCloseFriends();
 	if ([privacy isEqualToString:@"selected"])
-		return TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts");
-	return TGL(@"Story.Privacy.CategoryEveryone", @"Everyone");
+		return TGStr_Story_Privacy_CategorySelectedContacts();
+	return TGStr_Story_Privacy_CategoryEveryone();
 }
 
 @implementation TGStoryPostOptions {
@@ -45,15 +46,15 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.title = TGL(@"Notification.LockScreenStoryPlaceholder", @"New Story");
+	self.title = TGStr_Notification_LockScreenStoryPlaceholder();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 
 	self.navigationItem.leftBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(cancelPressed)];
 	self.navigationItem.rightBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Stars.Transaction.Reaction.Post", @"Post") bold:NO
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Stars_Transaction_Reaction_Post() bold:NO
 									   target:self
 									   action:@selector(postPressed)];
 
@@ -145,7 +146,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	_overlayLabel.textColor = [UIColor whiteColor];
 	_overlayLabel.textAlignment = NSTextAlignmentCenter;
 	_overlayLabel.font = [UIFont boldSystemFontOfSize:14];
-	_overlayLabel.text = TGL(@"Stories.Uploading0", @"Uploading 0%");
+	_overlayLabel.text = TGStr_Stories_Uploading0();
 	[plate addSubview:_overlayLabel];
 
 	_overlayProgress = [[UIProgressView alloc] initWithProgressViewStyle:
@@ -192,8 +193,8 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 		fraction = 1.0f;
 	_overlayProgress.progress = fraction;
 	_overlayLabel.text = fraction >= 1.0f
-		? TGL(@"Stories.Posting", @"Posting")
-		: [NSString stringWithFormat:TGL(@"Share.UploadProgress", @"Uploading • %d%%"), (int)(fraction * 100.0f)];
+		? TGStr_Stories_Posting()
+		: TGStr_Share_UploadProgress((int)(fraction * 100.0f));
 }
 
 #pragma mark - actions
@@ -220,10 +221,10 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 
 - (void)changePrivacy {
 	NSArray *titles = [NSArray arrayWithObjects:
-			TGL(@"Story.Privacy.CategoryEveryone", @"Everyone"),
-			TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-			TGL(@"Story.Privacy.CategoryCloseFriends", @"Close Friends"),
-			TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts"), nil];
+			TGStr_Story_Privacy_CategoryEveryone(),
+			TGStr_PrivacySettings_LastSeenContacts(),
+			TGStr_Story_Privacy_CategoryCloseFriends(),
+			TGStr_Story_Privacy_CategorySelectedContacts(), nil];
 	NSArray *values = [NSArray arrayWithObjects:
 			@"everyone", @"contacts", @"closeFriends", @"selected", nil];
 
@@ -231,14 +232,14 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	for (NSString *title in titles)
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
 	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
 										action:@"cancel"
 										  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
 
 	__weak TGStoryPostOptions *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Story.Context.Privacy", @"Who Can See")
+	sheet = [sheet initWithTitle:TGStr_Story_Context_Privacy()
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -256,7 +257,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 							 return;
 						 }
 						 [TGStoryContactPicker presentFrom:strongSelf
-													 title:TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts")
+													 title:TGStr_Story_Privacy_CategorySelectedContacts()
 											   preselected:strongSelf.userIds
 													picked:^(NSArray *userIds) {
 														TGStoryPostOptions *innerSelf = weakSelf;
@@ -274,7 +275,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 - (void)changePrivacyExceptions {
 	__weak TGStoryPostOptions *weakSelf = self;
 	[TGStoryContactPicker presentFrom:self
-								title:TGL(@"Story.Privacy.HideFrom", @"Hide From")
+								title:TGStr_Story_Privacy_HideFrom()
 						  preselected:self.userIds
 							   picked:^(NSArray *userIds) {
 								   TGStoryPostOptions *strongSelf = weakSelf;
@@ -300,14 +301,14 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
 	}
 	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
 										action:@"cancel"
 										  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
 
 	__weak TGStoryPostOptions *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Story.Editor.ExpirationText", @"Choose how long the story will be visible.")
+	sheet = [sheet initWithTitle:TGStr_Story_Editor_ExpirationText()
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -319,8 +320,8 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 						 if (chosen != TGStoryPeriodDay && !strongSelf.premium) {
 							 TGAlertView *premiumAlert = [TGAlertView alloc];
 							 premiumAlert = [premiumAlert initWithTitle:nil
-																message:TGL(@"Story.Editor.TooltipPremiumExpiration", @"Other durations need Telegram Premium.")
-													  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+																message:TGStr_Story_Editor_TooltipPremiumExpiration()
+													  cancelButtonTitle:TGStr_Common_OK()
 														  okButtonTitle:nil
 														completionBlock:nil];
 							 [premiumAlert show];
@@ -368,12 +369,11 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	(void)tableView;
 	NSString *kind = [self kindAt:[NSIndexPath indexPathForRow:0 inSection:section]];
 	if ([kind isEqualToString:@"page"])
-		return TGL(@"Story.KeepsOnPageAfterExpires", @"Keeps the story on your page after it expires.");
+		return TGStr_Story_KeepsOnPageAfterExpires();
 	if ([kind isEqualToString:@"period"] && !self.premium)
-		return TGL(@"Story.DurationsOtherThan24HoursNeedPremium",
-				   @"Durations other than 24 hours need Telegram Premium.");
+		return TGStr_Story_DurationsOtherThan24HoursNeedPremium();
 	if ([kind isEqualToString:@"areas"])
-		return TGL(@"Story.Areas.Footer", @"Add a location, a link or a message to your story.");
+		return TGStr_Story_Areas_Footer();
 	return nil;
 }
 
@@ -399,7 +399,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 					CGRectInset(cell.contentView.bounds, 12.0f, 0.0f)];
 			_captionField.autoresizingMask = UIViewAutoresizingFlexibleWidth |
 				UIViewAutoresizingFlexibleHeight;
-			_captionField.placeholder = TGL(@"MediaPicker.AddCaption", @"Add a caption");
+			_captionField.placeholder = TGStr_MediaPicker_AddCaption();
 			_captionField.font = TGTextFieldFont();
 			_captionField.returnKeyType = UIReturnKeyDone;
 			_captionField.delegate = self;
@@ -423,7 +423,7 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 										  reuseIdentifier:@"page"];
 			cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		}
-		cell.textLabel.text = TGL(@"Story.Privacy.KeepOnMyPage", @"Keep on My Page");
+		cell.textLabel.text = TGStr_Story_Privacy_KeepOnMyPage();
 		UISwitch *control = [[UISwitch alloc] init];
 		control.on = self.toProfile;
 		[control addTarget:self
@@ -440,26 +440,25 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 									  reuseIdentifier:@"value"];
 	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	if ([kind isEqualToString:@"chat"]) {
-		cell.textLabel.text = TGL(@"Story.Privacy.PostStoryAs", @"Post As");
+		cell.textLabel.text = TGStr_Story_Privacy_PostStoryAs();
 		cell.detailTextLabel.text = self.chatTitle ?: @"";
 	} else if ([kind isEqualToString:@"privacy"]) {
-		cell.textLabel.text = TGL(@"Story.Context.Privacy", @"Who Can See");
+		cell.textLabel.text = TGStr_Story_Context_Privacy();
 		cell.detailTextLabel.text = [self.privacy isEqualToString:@"selected"]
-			? TGLPlural(@"Story.ContextPrivacy.LabelOnlySelected", (NSInteger)self.userIds.count, @"%@ Person", @"%@ People")
+			? TGStr_Story_ContextPrivacy_LabelOnlySelected((NSInteger)self.userIds.count)
 			: TGStoryPrivacyTitle(self.privacy);
 	} else if ([kind isEqualToString:@"privacyExcept"]) {
-		cell.textLabel.text = TGL(@"Story.Privacy.HideFrom", @"Hide From");
+		cell.textLabel.text = TGStr_Story_Privacy_HideFrom();
 		cell.detailTextLabel.text = self.userIds.count
-			? TGLPlural(@"Story.ContextPrivacy.LabelOnlySelected", (NSInteger)self.userIds.count,
-				  @"%@ Person", @"%@ People")
-			: TGL(@"GroupInfo.SharedMediaNone", @"None");
+			? TGStr_Story_ContextPrivacy_LabelOnlySelected((NSInteger)self.userIds.count)
+			: TGStr_GroupInfo_SharedMediaNone();
 	} else if ([kind isEqualToString:@"areas"]) {
-		cell.textLabel.text = TGL(@"Story.Areas.Title", @"Add to Your Story");
+		cell.textLabel.text = TGStr_Story_Areas_Title();
 		cell.detailTextLabel.text = self.areas.count
-			? [NSString stringWithFormat:TGL(@"Story.Areas.LuAdded", @"%lu Added"), (unsigned long)self.areas.count]
-			: TGL(@"GroupInfo.SharedMediaNone", @"None");
+			? TGStr_Story_Areas_LuAdded((unsigned long)self.areas.count)
+			: TGStr_GroupInfo_SharedMediaNone();
 	} else {
-		cell.textLabel.text = TGL(@"Stories.ExpiresIn", @"Expires In");
+		cell.textLabel.text = TGStr_Stories_ExpiresIn();
 		cell.detailTextLabel.text = TGStoryPeriodTitle(self.period);
 	}
 	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];

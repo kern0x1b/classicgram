@@ -4,6 +4,7 @@
 #import "TGSessionsViewController.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGTheme.h"
@@ -83,7 +84,7 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Settings.Devices", @"Devices");
+	self.title = TGStr_Settings_Devices();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	TGSessionsApplyBackground(self.tableView);
@@ -151,7 +152,7 @@ static UIView *TGSessionsDisclosureView(void) {
 	if (!app.length)
 		app = [self stringIn:session forKey:@"name"];
 	if (!app.length)
-		app = TGL(@"AuthSessions.UnknownApplication", @"Unknown application");
+		app = TGStr_AuthSessions_UnknownApplication();
 	NSString *version = [self stringIn:session forKey:@"appVersion"];
 	if (version.length)
 		return [NSString stringWithFormat:@"%@ %@", app, version];
@@ -177,9 +178,9 @@ static UIView *TGSessionsDisclosureView(void) {
 		[second addObject:location];
 
 	if ([session[@"isCurrent"] boolValue]) {
-		[second addObject:TGL(@"Presence.online", @"online")];
+		[second addObject:TGStr_Presence_online()];
 	} else if ([session[@"isUnconfirmed"] boolValue]) {
-		[second addObject:TGL(@"AuthSessions.NotConfirmedBadge", @"Not confirmed")];
+		[second addObject:TGStr_AuthSessions_NotConfirmedBadge()];
 	} else {
 		NSString *seen = [self lastActiveTextForSession:session];
 		if (seen.length)
@@ -205,7 +206,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		age = 0;
 
 	if (age < 60)
-		return TGL(@"Time.JustNow", @"just now");
+		return TGStr_Time_JustNow();
 
 	if (age < 60 * 60 * 12)
 		return [TGDateUtils stringForShortTime:(int)stamp];
@@ -245,39 +246,33 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (section == 1)
-		return [self currentSession] ? TGL(@"AuthSessions.CurrentSession", @"This device") : nil;
+		return [self currentSession] ? TGStr_AuthSessions_CurrentSession() : nil;
 	if (section == 2)
 		return [self othersOnly].count
-				   ? TGL(@"AuthSessions.OtherSessions", @"Active sessions")
+				   ? TGStr_AuthSessions_OtherSessions()
 				   : nil;
 	if (section == 4)
 		return self.loaded
-				   ? TGL(@"AuthSessions.TerminateIfAwayTitle",
-						 @"Automatically terminate old sessions")
+				   ? TGStr_AuthSessions_TerminateIfAwayTitle()
 				   : nil;
 	return nil;
 }
 
 - (NSString *)footerTitleForSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"AuthSessions.ScanFooter",
-				   @"Scan the QR code shown by Telegram on a computer to log that computer in. You are asked to confirm before anything is sent."
-					"in. You are asked to confirm before anything is sent.");
+		return TGStr_AuthSessions_ScanFooter();
 	if (section == 4) {
 		if (!self.loaded)
 			return nil;
-		return TGL(@"AuthSessions.TerminateIfAwayFooter",
-				   @"If you do not log in from another device for this period of time, that session ends by itself."
-					"session ends by itself.");
+		return TGStr_AuthSessions_TerminateIfAwayFooter();
 	}
 	if (section != 2)
 		return nil;
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if ([self othersOnly].count)
-		return TGL(@"AuthSessions.TapToSeeDetails",
-				   @"Tap a session to see its details, or swipe it away to terminate it.");
-	return TGL(@"AuthSessions.NoOtherActiveSessions", @"You have no other active sessions.");
+		return TGStr_AuthSessions_TapToSeeDetails();
+	return TGStr_AuthSessions_NoOtherActiveSessions();
 }
 
 - (NSArray *)ttlOptions {
@@ -290,14 +285,14 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (NSString *)ttlTitleForDays:(NSInteger)days {
 	if (days <= 0)
-		return TGL(@"AuthSessions.TerminateIfAwayNever", @"Never");
+		return TGStr_AuthSessions_TerminateIfAwayNever();
 	if (days <= 7)
-		return TGL(@"AuthSessions.TerminateIfAwayOneWeek", @"1 week");
+		return TGStr_AuthSessions_TerminateIfAwayOneWeek();
 	if (days <= 30)
-		return TGL(@"AuthSessions.TerminateIfAwayOneMonth", @"1 month");
+		return TGStr_AuthSessions_TerminateIfAwayOneMonth();
 	if (days <= 90)
-		return TGL(@"AuthSessions.TerminateIfAwayThreeMonths", @"3 months");
-	return TGL(@"AuthSessions.TerminateIfAwaySixMonths", @"6 months");
+		return TGStr_AuthSessions_TerminateIfAwayThreeMonths();
+	return TGStr_AuthSessions_TerminateIfAwaySixMonths();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -403,7 +398,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		[button setTitleShadowColor:titleShadow forState:UIControlStateHighlighted];
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
 		button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		[button setTitle:TGL(@"AuthSessions.TerminateOtherSessions", @"Terminate All Other Sessions")
+		[button setTitle:TGStr_AuthSessions_TerminateOtherSessions()
 				forState:UIControlStateNormal];
 		[button addTarget:self action:@selector(confirmTerminateAll)
 			forControlEvents:UIControlEventTouchUpInside];
@@ -418,7 +413,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
 									  reuseIdentifier:@"ttl"];
 	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.text = TGL(@"AuthSessions.TerminateIfAwayFor", @"If inactive for");
+	cell.textLabel.text = TGStr_AuthSessions_TerminateIfAwayFor();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
@@ -444,7 +439,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
 									  reuseIdentifier:@"link"];
 	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.text = TGL(@"AuthSessions.LinkDesktopDevice", @"Link Desktop Device");
+	cell.textLabel.text = TGStr_AuthSessions_LinkDesktopDevice();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
@@ -480,7 +475,7 @@ static UIView *TGSessionsDisclosureView(void) {
 
 	NSDictionary *session = [self sessionAtIndexPath:indexPath];
 	NSString *name = session ? [self titleForSession:session]
-							 : TGL(@"AuthSessions.UnknownApplication", @"Unknown application");
+							 : TGStr_AuthSessions_UnknownApplication();
 
 	[[TGTheme shared] styleCell:cell];
 
@@ -532,7 +527,7 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"AuthSessions.Terminate", @"Terminate");
+	return TGStr_AuthSessions_Terminate();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -579,7 +574,7 @@ static UIView *TGSessionsDisclosureView(void) {
 				[strongSelf refresh];
 				if (strongSelf)
 					[TGSnackbar showInView:[strongSelf sheetHostView]
-									  text:TGL(@"AuthSessions.TerminateSessionFailed", @"That session could not be terminated.")
+									  text:TGStr_AuthSessions_TerminateSessionFailed()
 								   seconds:2
 								  onCommit:nil];
 			}
@@ -607,7 +602,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		[strongSelf refresh];
 		if (!ok && strongSelf)
 			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGL(@"AuthSessions.TerminateAllSessionsFailed", @"The other sessions could not be terminated.")
+							  text:TGStr_AuthSessions_TerminateAllSessionsFailed()
 						   seconds:2
 						  onCommit:nil];
 	}];
@@ -620,10 +615,10 @@ static UIView *TGSessionsDisclosureView(void) {
 
 	__weak typeof(self) weakSelf = self;
 	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGL(@"AuthSessions.TerminateOtherSessionsConfirmTitle", @"Terminate all other sessions?")
-				  message:TGL(@"AuthSessions.TerminateOtherSessionsConfirmText", @"This will terminate all sessions except this one. All other devices will be signed out.")
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"AuthSessions.TerminateOtherSessions", @"Terminate All Other Sessions")
+			initWithTitle:TGStr_AuthSessions_TerminateOtherSessionsConfirmTitle()
+				  message:TGStr_AuthSessions_TerminateOtherSessionsConfirmText()
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_AuthSessions_TerminateOtherSessions()
 		  completionBlock:^(bool okButtonPressed) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  if (!strongSelf || !okButtonPressed)
@@ -645,13 +640,13 @@ static UIView *TGSessionsDisclosureView(void) {
 									  action:[NSString stringWithFormat:@"ttl%d", (int)days]]];
 	}
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 
 	__weak typeof(self) weakSelf = self;
 	self.currentActionSheet = [[TGActionSheet alloc]
-		initWithTitle:TGL(@"AuthSessions.TerminateIfAwayFor", @"If inactive for")
+		initWithTitle:TGStr_AuthSessions_TerminateIfAwayFor()
 			  actions:actions
 		  actionBlock:^(__unused id target, NSString *action) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -671,7 +666,7 @@ static UIView *TGSessionsDisclosureView(void) {
 				  innerSelf.ttlDays = previous;
 				  [innerSelf.tableView reloadData];
 				  [TGSnackbar showInView:[innerSelf sheetHostView]
-									text:TGL(@"Toast.CouldNotChangeSessionTimeout", @"Could not change the session timeout")
+									text:TGStr_Toast_CouldNotChangeSessionTimeout()
 								 seconds:2
 								onCommit:nil];
 			  }];
@@ -690,10 +685,9 @@ static UIView *TGSessionsDisclosureView(void) {
 	[self.scanner resumeScanning];
 	UIAlertView *notALoginCode = [[UIAlertView alloc]
 			initWithTitle:nil
-					  message:TGL(@"AuthSessions.AddDevice.NotALoginCode",
-							  @"That wasn't a device login code. Point the camera at the QR code shown on the device you want to sign in.")
+					  message:TGStr_AuthSessions_AddDevice_NotALoginCode()
 					 delegate:nil
-			cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];
 	[notALoginCode show];
 }
@@ -706,10 +700,10 @@ static UIView *TGSessionsDisclosureView(void) {
 
 	__weak typeof(self) weakSelf = self;
 	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGL(@"AuthSessions.AddDevice.ConfirmTitle", @"Log in to this device?")
-				  message:TGL(@"AuthSessions.AddDevice.ConfirmText", @"This will let the device that showed this QR code sign in to your Telegram account.")
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"AuthConfirmation.LogIn", @"Log in")
+			initWithTitle:TGStr_AuthSessions_AddDevice_ConfirmTitle()
+				  message:TGStr_AuthSessions_AddDevice_ConfirmText()
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_AuthConfirmation_LogIn()
 		  completionBlock:^(bool okButtonPressed) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  if (!strongSelf)
@@ -733,9 +727,9 @@ static UIView *TGSessionsDisclosureView(void) {
 			[strongSelf.scanner resumeScanning];
 			UIAlertView *stale = [[UIAlertView alloc]
 					initWithTitle:nil
-						  message:TGL(@"AuthSessions.AddDevice.InvalidQRCode", @"That QR code could not be used. It may have expired.")
+						  message:TGStr_AuthSessions_AddDevice_InvalidQRCode()
 						 delegate:nil
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				cancelButtonTitle:TGStr_Common_OK()
 				otherButtonTitles:nil];
 			[stale show];
 			return;
@@ -759,7 +753,7 @@ static UIView *TGSessionsDisclosureView(void) {
 	if (![appName isKindOfClass:[NSString class]] || !appName.length)
 		appName = session[@"deviceModel"];
 	if (![appName isKindOfClass:[NSString class]] || !appName.length)
-		appName = TGL(@"Settings.Devices", @"Devices");
+		appName = TGStr_Settings_Devices();
 	BOOL passwordPending = [session[@"isPasswordPending"] boolValue];
 
 	CGFloat width = host.bounds.size.width - 24;
@@ -775,8 +769,8 @@ static UIView *TGSessionsDisclosureView(void) {
 
 	UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 9, width - 100, 20)];
 	title.text = passwordPending
-		? TGL(@"AuthSessions.PasswordPendingTitle", @"Password Needed")
-		: TGL(@"AuthSessions.AddedDeviceTitle", @"Login Successful");
+		? TGStr_AuthSessions_PasswordPendingTitle()
+		: TGStr_AuthSessions_AddedDeviceTitle();
 	title.font = [UIFont boldSystemFontOfSize:14];
 	title.textColor = [UIColor whiteColor];
 	title.backgroundColor = [UIColor clearColor];
@@ -784,7 +778,7 @@ static UIView *TGSessionsDisclosureView(void) {
 
 	UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(14, 31, width - 100, 20)];
 	subtitle.text = passwordPending
-		? TGL(@"AuthSessions.PasswordPendingText", @"Enter it on the other device to finish.")
+		? TGStr_AuthSessions_PasswordPendingText()
 		: appName;
 	subtitle.font = [UIFont systemFontOfSize:13];
 	subtitle.textColor = [UIColor colorWithWhite:1 alpha:0.7f];
@@ -794,7 +788,7 @@ static UIView *TGSessionsDisclosureView(void) {
 	UIButton *terminate = [UIButton buttonWithType:UIButtonTypeCustom];
 	terminate.frame = CGRectMake(width - 84, 0, 84, toast.bounds.size.height);
 	terminate.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	[terminate setTitle:TGL(@"AuthSessions.AddedDeviceTerminate", @"Terminate") forState:UIControlStateNormal];
+	[terminate setTitle:TGStr_AuthSessions_AddedDeviceTerminate() forState:UIControlStateNormal];
 	[terminate setTitleColor:[UIColor colorWithRed:1.0f green:0.27f blue:0.23f alpha:1.0f]
 					 forState:UIControlStateNormal];
 	terminate.titleLabel.font = [UIFont boldSystemFontOfSize:14];
@@ -967,48 +961,48 @@ static UIView *TGSessionsDisclosureView(void) {
 		app = [NSString stringWithFormat:@"%@ %@", app, version];
 	if (app.length)
 		[rows addObject:[NSArray arrayWithObjects:
-				TGL(@"AuthSessions.View.Application", @"Application"), app, nil]];
+				TGStr_AuthSessions_View_Application(), app, nil]];
 
 	NSString *device = [self stringIn:session forKey:@"deviceModel"];
 	if (device.length)
 		[rows addObject:[NSArray arrayWithObjects:
-				TGL(@"AuthSessions.View.Device", @"Device"), device, nil]];
+				TGStr_AuthSessions_View_Device(), device, nil]];
 
 	NSString *platform = [self firstStringIn:session keys:
 			[NSArray arrayWithObjects:@"platform", @"systemVersion", nil]];
 	if (platform.length)
 		[rows addObject:[NSArray arrayWithObjects:
-				TGL(@"AuthSessions.View.OS", @"Operating System"), platform, nil]];
+				TGStr_AuthSessions_View_OS(), platform, nil]];
 
 	NSString *ip = [self firstStringIn:session keys:
 			[NSArray arrayWithObjects:@"ipAddress", @"ip", nil]];
 	if (ip.length)
-		[rows addObject:[NSArray arrayWithObjects:TGL(@"AuthSessions.View.IP", @"IP Address"), ip, nil]];
+		[rows addObject:[NSArray arrayWithObjects:TGStr_AuthSessions_View_IP(), ip, nil]];
 
 	NSString *location = [self stringIn:session forKey:@"location"];
 	if (location.length)
 		[rows addObject:[NSArray arrayWithObjects:
-				TGL(@"AuthSessions.View.Location", @"Location"), location, nil]];
+				TGStr_AuthSessions_View_Location(), location, nil]];
 
 	NSString *login = [self dateTextIn:session keys:
 			[NSArray arrayWithObjects:@"loginDate", nil]];
 	if (login.length)
 		[rows addObject:[NSArray arrayWithObjects:
-				TGL(@"AuthSessions.LoggedInAt", @"Logged in"), login, nil]];
+				TGStr_AuthSessions_LoggedInAt(), login, nil]];
 
 	if (!self.current) {
 		NSString *seen = [self dateTextIn:session keys:
 				[NSArray arrayWithObjects:@"lastActiveDate", @"lastActive", nil]];
 		if (seen.length)
 			[rows addObject:[NSArray arrayWithObjects:
-					TGL(@"AuthSessions.LastActiveAt", @"Last active"), seen, nil]];
+					TGStr_AuthSessions_LastActiveAt(), seen, nil]];
 	}
 	self.infoRows = rows;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"AuthSessions.SessionDetailTitle", @"Session");
+	self.title = TGStr_AuthSessions_SessionDetailTitle();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	TGSessionsApplyBackground(self.tableView);
@@ -1085,17 +1079,15 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (section == 1 && [self showsSwitches])
-		return TGL(@"AuthSessions.View.AcceptTitle", @"Accept on This Device");
+		return TGStr_AuthSessions_View_AcceptTitle();
 	return nil;
 }
 
 - (NSString *)footerTitleForSection:(NSInteger)section {
 	if (section == 1 && [self showsSwitches])
-		return TGL(@"AuthSessions.AcceptsFooter",
-				   @"Calls and secret chats can be turned off for this session without ending it."
-					"ending it.");
+		return TGStr_AuthSessions_AcceptsFooter();
 	if (section == 2 && self.unconfirmed)
-		return TGL(@"AuthSessions.NotConfirmedYet", @"You have not confirmed this login yet.");
+		return TGStr_AuthSessions_NotConfirmedYet();
 	return nil;
 }
 
@@ -1157,8 +1149,8 @@ static UIView *TGSessionsDisclosureView(void) {
 		cell.accessoryView = toggle;
 	}
 	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.text = row == 0 ? TGL(@"AuthSessions.View.AcceptIncomingCalls", @"Incoming Calls")
-								   : TGL(@"AuthSessions.View.AcceptSecretChats", @"New Secret Chats");
+	cell.textLabel.text = row == 0 ? TGStr_AuthSessions_View_AcceptIncomingCalls()
+								   : TGStr_AuthSessions_View_AcceptSecretChats();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -1178,8 +1170,8 @@ static UIView *TGSessionsDisclosureView(void) {
 									  reuseIdentifier:@"action"];
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:confirmRow ? TGL(@"ChatList.SessionReview.PanelConfirm", @"It's Me")
-										   : TGL(@"AuthSessions.TerminateSession", @"Terminate Session")
+						  title:confirmRow ? TGStr_ChatList_SessionReview_PanelConfirm()
+										   : TGStr_AuthSessions_TerminateSession()
 						   kind:confirmRow ? TGActionButtonKindNeutral : TGActionButtonKindDestructive
 						 target:self
 						 action:confirmRow ? @selector(confirmSession) : @selector(confirmTerminate)];
@@ -1226,7 +1218,7 @@ static UIView *TGSessionsDisclosureView(void) {
 						   strongSelf.acceptsSecrets = previousSecrets;
 						   [strongSelf.tableView reloadData];
 						   [TGSnackbar showInView:[strongSelf sheetHostView]
-											  text:TGL(@"Toast.CouldNotChangeSessionSettings", @"Could not change the session settings")
+											  text:TGStr_Toast_CouldNotChangeSessionSettings()
 										   seconds:2
 										  onCommit:nil];
 					   }];
@@ -1244,7 +1236,7 @@ static UIView *TGSessionsDisclosureView(void) {
 			[strongSelf.detailDelegate sessionDetailDidChangeSessions:strongSelf];
 		} else {
 			[TGSnackbar showInView:[strongSelf sheetHostView]
-							  text:TGL(@"Toast.CouldNotConfirmSession", @"Could not confirm this session")
+							  text:TGStr_Toast_CouldNotConfirmSession()
 						   seconds:2
 						  onCommit:nil];
 		}
@@ -1260,7 +1252,7 @@ static UIView *TGSessionsDisclosureView(void) {
 		if (!ok) {
 			if (strongSelf)
 				[TGSnackbar showInView:[strongSelf sheetHostView]
-								  text:TGL(@"AuthSessions.TerminateSessionFailed", @"That session could not be terminated.")
+								  text:TGStr_AuthSessions_TerminateSessionFailed()
 							   seconds:2
 							  onCommit:nil];
 			return;
@@ -1272,11 +1264,11 @@ static UIView *TGSessionsDisclosureView(void) {
 
 - (void)confirmTerminate {
 	TGActionSheetAction *terminate = [[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"AuthSessions.TerminateSession", @"Terminate Session")
+		initWithTitle:TGStr_AuthSessions_TerminateSession()
 			   action:@"terminate"
 				 type:TGActionSheetActionTypeDestructive];
 	TGActionSheetAction *cancel = [[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		initWithTitle:TGStr_Common_Cancel()
 			   action:@"cancel"
 				 type:TGActionSheetActionTypeCancel];
 	NSArray *actions = [NSArray arrayWithObjects:terminate, cancel, nil];

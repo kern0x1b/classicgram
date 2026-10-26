@@ -3,6 +3,7 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGContactsService.h"
 #import "TGUserDisplayNameStore.h"
@@ -39,7 +40,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self) {
-		self.title = TGL(@"ChatbotSetup.TitleItem", @"Chatbots");
+		self.title = TGStr_ChatbotSetup_TitleItem();
 		_rights = [NSMutableDictionary dictionary];
 	}
 	return self;
@@ -50,7 +51,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Save", @"Save") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
 									   target:self
 									   action:@selector(save)];
 	self.navigationItem.rightBarButtonItem.enabled = NO;
@@ -64,20 +65,20 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 
 - (NSArray *)rightsList {
 	return @[
-		@[ @"canReply", TGL(@"ChatbotSetup.Rights.ReplyToMessages", @"Reply to messages") ],
-		@[ @"canReadMessages", TGL(@"ChatbotSetup.Rights.MarkAsRead", @"Mark messages as read") ],
-		@[ @"canDeleteSentMessages", TGL(@"ChatbotSetup.Rights.DeleteSentMessages", @"Delete its own messages") ],
-		@[ @"canDeleteAllMessages", TGL(@"ChatbotSetup.Rights.DeleteReceivedMessages", @"Delete any message") ],
-		@[ @"canEditName", TGL(@"ChatbotSetup.Rights.EditName", @"Edit your name") ],
-		@[ @"canEditBio", TGL(@"ChatbotSetup.Rights.EditBio", @"Edit your bio") ],
-		@[ @"canEditProfilePhoto", TGL(@"ChatbotSetup.Rights.EditProfilePhoto", @"Edit your profile photo") ],
-		@[ @"canEditUsername", TGL(@"ChatbotSetup.Rights.EditUsername", @"Edit your username") ],
-		@[ @"canViewGiftsAndStars", TGL(@"ChatbotSetup.Rights.ViewGifts", @"View gifts and Star balance") ],
-		@[ @"canSellGifts", TGL(@"ChatbotSetup.Rights.SellGifts", @"Sell received gifts") ],
-		@[ @"canChangeGiftSettings", TGL(@"ChatbotSetup.Rights.ChangeGiftSettings", @"Change gift settings") ],
-		@[ @"canTransferAndUpgradeGifts", TGL(@"ChatbotSetup.Rights.TransferAndUpgradeGifts", @"Transfer and upgrade gifts") ],
-		@[ @"canTransferStars", TGL(@"ChatbotSetup.Rights.TransferStars", @"Transfer Stars to itself") ],
-		@[ @"canManageStories", TGL(@"ChatbotSetup.Rights.ManageStories", @"Post, edit and delete stories") ],
+		@[ @"canReply", TGStr_ChatbotSetup_Rights_ReplyToMessages() ],
+		@[ @"canReadMessages", TGStr_ChatbotSetup_Rights_MarkAsRead() ],
+		@[ @"canDeleteSentMessages", TGStr_ChatbotSetup_Rights_DeleteSentMessages() ],
+		@[ @"canDeleteAllMessages", TGStr_ChatbotSetup_Rights_DeleteReceivedMessages() ],
+		@[ @"canEditName", TGStr_ChatbotSetup_Rights_EditName() ],
+		@[ @"canEditBio", TGStr_ChatbotSetup_Rights_EditBio() ],
+		@[ @"canEditProfilePhoto", TGStr_ChatbotSetup_Rights_EditProfilePhoto() ],
+		@[ @"canEditUsername", TGStr_ChatbotSetup_Rights_EditUsername() ],
+		@[ @"canViewGiftsAndStars", TGStr_ChatbotSetup_Rights_ViewGifts() ],
+		@[ @"canSellGifts", TGStr_ChatbotSetup_Rights_SellGifts() ],
+		@[ @"canChangeGiftSettings", TGStr_ChatbotSetup_Rights_ChangeGiftSettings() ],
+		@[ @"canTransferAndUpgradeGifts", TGStr_ChatbotSetup_Rights_TransferAndUpgradeGifts() ],
+		@[ @"canTransferStars", TGStr_ChatbotSetup_Rights_TransferStars() ],
+		@[ @"canManageStories", TGStr_ChatbotSetup_Rights_ManageStories() ],
 	];
 }
 
@@ -126,9 +127,9 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == TGBCBSectionRecipients)
-		return TGL(@"BusinessMessageSetup.RecipientsSectionHeader", @"Recipients");
+		return TGStr_BusinessMessageSetup_RecipientsSectionHeader();
 	if (section == TGBCBSectionRights)
-		return TGL(@"ChatbotSetup.PermissionsSectionHeader", @"What the Bot Can Do");
+		return TGStr_ChatbotSetup_PermissionsSectionHeader();
 	return nil;
 }
 
@@ -144,7 +145,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == TGBCBSectionBot)
-		return TGL(@"ChatbotSetup.Text", @"Let a bot answer messages sent to this account.");
+		return TGStr_ChatbotSetup_Text();
 	return nil;
 }
 
@@ -171,8 +172,8 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (indexPath.section == TGBCBSectionBot) {
 		UITableViewCell *cell = [self cellWithIdentifier:@"bot" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGL(@"Business.Bot", @"Bot");
-		cell.detailTextLabel.text = self.botName.length ? self.botName : TGL(@"GroupInfo.SharedMediaNone", @"None");
+		cell.textLabel.text = TGStr_Business_Bot();
+		cell.detailTextLabel.text = self.botName.length ? self.botName : TGStr_GroupInfo_SharedMediaNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		return cell;
@@ -184,19 +185,19 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 		BOOL on = NO;
 		switch (indexPath.row) {
 			case 0:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryExistingChats", @"Existing Chats");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats();
 				on = self.recipientExistingChats;
 				break;
 			case 1:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryNewChats", @"New Chats");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNewChats();
 				on = self.recipientNewChats;
 				break;
 			case 2:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryContacts", @"Contacts");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryContacts();
 				on = self.recipientContacts;
 				break;
 			default:
-				cell.textLabel.text = TGL(@"BusinessMessageSetup.Recipients.CategoryNonContacts", @"Non-Contacts");
+				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts();
 				on = self.recipientNonContacts;
 				break;
 		}
@@ -224,7 +225,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 
 	UITableViewCell *cell = [self cellWithIdentifier:@"disconnect" style:UITableViewCellStyleDefault];
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Business.DisconnectBot", @"Disconnect Bot")
+						  title:TGStr_Business_DisconnectBot()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmDisconnect)];
@@ -290,7 +291,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 	if (!self.botUserId)
 		return;
 	if (!self.recipientExistingChats && !self.recipientNewChats && !self.recipientContacts && !self.recipientNonContacts) {
-		[self showAlert:TGL(@"BusinessMessageSetup.Recipients.NoneSelected", @"Choose at least one recipient category.")];
+		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
 		return;
 	}
 	NSDictionary *recipients = @{
@@ -309,13 +310,13 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotSaveBotSettings", @"Could not save the bot settings")
+							  text:TGStr_Toast_CouldNotSaveBotSettings()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"PeerInfo.SavedMessagesTabTitle", @"Saved")
+						  text:TGStr_PeerInfo_SavedMessagesTabTitle()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
@@ -330,7 +331,7 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -338,10 +339,10 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 - (void)confirmDisconnect {
 	__weak typeof(self) weakSelf = self;
 	UIAlertView *confirm = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Business.DisconnectBot", @"Disconnect Bot")
-				  message:TGL(@"Business.DisconnectBotConfirmText", @"The bot will stop replying to messages sent to this account.")
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"Business.DisconnectBot", @"Disconnect Bot")
+			initWithTitle:TGStr_Business_DisconnectBot()
+				  message:TGStr_Business_DisconnectBotConfirmText()
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_Business_DisconnectBot()
 		  completionBlock:^(bool okButtonPressed) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  if (!strongSelf || !okButtonPressed)
@@ -362,13 +363,13 @@ typedef NS_ENUM(NSInteger, TGBCBSection) {
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotDisconnectBot", @"Could not disconnect the bot")
+							  text:TGStr_Toast_CouldNotDisconnectBot()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"Business.BotDisconnected", @"Bot disconnected")
+						  text:TGStr_Business_BotDisconnected()
 					   seconds:2
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];

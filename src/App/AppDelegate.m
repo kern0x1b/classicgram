@@ -15,6 +15,7 @@
 #import <execinfo.h>
 #import <signal.h>
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGLaunchSnapshot.h"
 #import "TGPasscodeLock.h"
@@ -986,10 +987,10 @@ static void TGWatchForIncomingCalls(void) {
 		NSString *askTitle = [NSString stringWithFormat:@"@%@", username];
 		UIAlertView *ask = [UIAlertView alloc];
 		ask = [ask initWithTitle:askTitle
-						 message:TGL(@"Chat.StartAChatWithThisBot", @"Start a chat with this bot?")
+						 message:TGStr_Chat_StartAChatWithThisBot()
 						delegate:strongSelf
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"UserInfo.StartSecretChatStart", @"Start"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_UserInfo_StartSecretChatStart(), nil];
 		ask.tag = kAppBotStartAlertTag;
 		[ask show];
 	}];
@@ -1015,8 +1016,8 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)showBotAddFailure:(NSString *)errorCode {
 	NSString *message = [errorCode isEqualToString:@"noChats"]
-		? TGL(@"Bot.AddToChatNoChats", @"You have no groups or channels to add this bot to.")
-		: TGFriendlyErrorText(errorCode, TGL(@"Login.UnknownError", @"An error occurred, please try again later."));
+		? TGStr_Bot_AddToChatNoChats()
+		: TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError());
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[TGSnackbar showInView:self.window.rootViewController.view text:message seconds:3 onCommit:nil];
 	});
@@ -1044,8 +1045,8 @@ static void TGWatchForIncomingCalls(void) {
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSString *message = [errorCode isEqualToString:@"notFound"]
-				? TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")
-				: TGFriendlyErrorText(errorCode, TGL(@"Login.UnknownError", @"An error occurred, please try again later."));
+				? TGStr_Resolve_ErrorNotFound()
+				: TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError());
 			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
 		});
 	}];
@@ -1129,7 +1130,7 @@ static void TGWatchForIncomingCalls(void) {
 		} else {
 			TGChatViewController *vc = [[TGChatViewController alloc] init];
 			vc.chatId = chatId;
-			vc.chatTitle = found[@"title"] ?: TGL(@"ChatList.UnnamedChat", @"Chat");
+			vc.chatTitle = found[@"title"] ?: TGStr_ChatList_UnnamedChat();
 			vc.group = [found[@"isGroup"] boolValue];
 			vc.focusMessageId = messageId;
 			vc.threadId = threadId;
@@ -1451,7 +1452,7 @@ static void TGWatchForIncomingCalls(void) {
 	alert = [alert initWithTitle:@""
 						 message:msg
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

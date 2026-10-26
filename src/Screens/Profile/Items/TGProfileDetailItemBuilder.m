@@ -1,41 +1,42 @@
 #import "TGProfileDetailItemBuilder.h"
 #import "TGProfileDetailCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGHexColour.h"
 
 @implementation TGProfileDetailItemBuilder
 
 + (NSString *)displayLabelForKind:(NSString *)kind {
 	if ([kind isEqualToString:@"mobile"])
-		return TGL(@"Profile.LabelMobile", @"mobile");
+		return TGStr_Profile_LabelMobile();
 	if ([kind isEqualToString:@"about"])
-		return TGL(@"Profile.LabelBio", @"bio");
+		return TGStr_Profile_LabelBio();
 	if ([kind isEqualToString:@"username"])
-		return TGL(@"Profile.LabelUsername", @"username");
+		return TGStr_Profile_LabelUsername();
 	if ([kind isEqualToString:@"groups in common"])
-		return TGL(@"Profile.LabelGroups", @"groups");
+		return TGStr_Profile_LabelGroups();
 	if ([kind isEqualToString:@"invite link"])
-		return TGL(@"Profile.LabelLink", @"link");
+		return TGStr_Profile_LabelLink();
 	if ([kind isEqualToString:@"song"])
-		return TGL(@"Profile.SongLabel", @"song");
+		return TGStr_Profile_SongLabel();
 	if ([kind isEqualToString:@"note"])
-		return TGL(@"Profile.LabelNotes", @"notes");
+		return TGStr_Profile_LabelNotes();
 	if ([kind isEqualToString:@"members"])
-		return TGL(@"Profile.LabelMembers", @"members");
+		return TGStr_Profile_LabelMembers();
 	if ([kind isEqualToString:@"admins"])
-		return TGL(@"Profile.LabelAdmins", @"admins");
+		return TGStr_Profile_LabelAdmins();
 	if ([kind isEqualToString:@"subscription"])
-		return TGL(@"Profile.SubscriptionLabel", @"subscription");
+		return TGStr_Profile_SubscriptionLabel();
 	if ([kind isEqualToString:@"birthday"])
-		return TGL(@"Profile.LabelBirthday", @"birthday");
+		return TGStr_Profile_LabelBirthday();
 	if ([kind isEqualToString:@"status"])
-		return TGL(@"Profile.LabelStatus", @"status");
+		return TGStr_Profile_LabelStatus();
 	if ([kind isEqualToString:@"restricted"])
-		return TGL(@"Profile.RestrictedLabel", @"restricted");
+		return TGStr_Profile_RestrictedLabel();
 	if ([kind isEqualToString:@"contact"])
-		return TGL(@"Profile.ContactLabel", @"contact");
+		return TGStr_Profile_ContactLabel();
 	if ([kind isEqualToString:@"gift"])
-		return TGL(@"Profile.LabelGift", @"gift");
+		return TGStr_Profile_LabelGift();
 	return kind;
 }
 

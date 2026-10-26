@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGPopupMenu.h"
@@ -59,8 +60,8 @@
 								 strongSelf.replyQuoteEntities = quoteEntities;
 								 strongSelf.replyQuotePosition = quotePosition;
 								 [strongSelf showComposeBanner:(quoteText.length
-									 ? [NSString stringWithFormat:TGL(@"Chat.ReplyPanel.ReplyTo", @"Reply to: %@"), quoteText]
-									 : TGL(@"Chat.ReplyPanel.ReplyToMessage", @"Reply to message"))];
+									 ? TGStr_Chat_ReplyPanel_ReplyTo(quoteText)
+									 : TGStr_Chat_ReplyPanel_ReplyToMessage())];
 							 }
 						 }];
 }
@@ -104,33 +105,31 @@
 
 	NSMutableArray *titles = [NSMutableArray array];
 	if (hasText)
-		[titles addObject:TGL(@"Conversation.SendMessage.SendSilently", @"Send Without Sound")];
+		[titles addObject:TGStr_Conversation_SendMessage_SendSilently()];
 	if ([self allowsViewOnceMedia]) {
-		NSString *viewOnce = self.sendMediaOnce ? TGL(@"Chat.KeepMediaInTheChat", @"Keep Media in the Chat")
-												: TGL(@"MediaPicker.Timer.ViewOnce", @"Send Media Once");
+		NSString *viewOnce = self.sendMediaOnce ? TGStr_Chat_KeepMediaInTheChat()
+												: TGStr_MediaPicker_Timer_ViewOnce();
 		[titles addObject:viewOnce];
 		NSString *timer = self.pendingSelfDestructSeconds > 0
-			? [NSString stringWithFormat:TGL(@"Chat.SelfDestructTimer", @"Self-Destruct Timer: %@"),
-				[TGClient autoDeleteTitleForSeconds:self.pendingSelfDestructSeconds]]
-			: TGL(@"Chat.SelfDestructTimerPlaceholder", @"Self-Destruct Timer");
+			? TGStr_Chat_SelfDestructTimer([TGClient autoDeleteTitleForSeconds:self.pendingSelfDestructSeconds])
+			: TGStr_Chat_SelfDestructTimerPlaceholder();
 		[titles addObject:timer];
 	}
 	if ([self allowsMessageEffects])
 		[titles addObject:(self.pendingEffectId
-								  ? [NSString stringWithFormat:TGL(@"Chat.MessageEffect", @"Message Effect: %@"),
-										self.pendingEffectEmoji ?: @""]
-								  : TGL(@"Chat.MessageEffectPlaceholder", @"Message Effect"))];
+								  ? TGStr_Chat_MessageEffect(self.pendingEffectEmoji ?: @"")
+								  : TGStr_Chat_MessageEffectPlaceholder())];
 	if (self.availableSenders.count > 1)
-		[titles addObject:TGL(@"Conversation.SendMessageAs", @"Send Message As...")];
+		[titles addObject:TGStr_Conversation_SendMessageAs()];
 	if (![[TGClient shared] isSecretChat:self.chatId])
-		[titles addObject:TGL(@"Chat.TextTools", @"Text Tools")];
+		[titles addObject:TGStr_Chat_TextTools()];
 	if (hasText && self.directMessagesTopicId == 0 && ![[TGClient shared] isSecretChat:self.chatId]) {
-		[titles addObject:(reminders ? TGL(@"Conversation.SetReminder.Title", @"Remind me") : TGL(@"Conversation.SendMessage.ScheduleMessage", @"Schedule Message"))];
+		[titles addObject:(reminders ? TGStr_Conversation_SetReminder_Title() : TGStr_Conversation_SendMessage_ScheduleMessage())];
 		if (!self.group && !reminders && !self.chatIsWithBot)
-			[titles addObject:TGL(@"Conversation.SendMessage.SendWhenOnline", @"When Online")];
+			[titles addObject:TGStr_Conversation_SendMessage_SendWhenOnline()];
 	}
 	if (self.scheduledMessages.count)
-		[titles addObject:(reminders ? TGL(@"ScheduledMessages.RemindersTitle", @"Reminders") : TGL(@"VoiceOver.ScheduledMessages", @"Scheduled Messages"))];
+		[titles addObject:(reminders ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages())];
 
 	if (!titles.count)
 		return;
@@ -150,53 +149,53 @@
 }
 
 - (void)runSendOption:(NSString *)title {
-	if ([title isEqualToString:TGL(@"Conversation.SendMessage.SendSilently", @"Send Without Sound")]) {
+	if ([title isEqualToString:TGStr_Conversation_SendMessage_SendSilently()]) {
 		self.sendSilently = YES;
 		[self sendTapped];
 		self.sendSilently = NO;
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Conversation.SendMessage.SendWhenOnline", @"When Online")]) {
+	if ([title isEqualToString:TGStr_Conversation_SendMessage_SendWhenOnline()]) {
 		self.scheduleWhenOnline = YES;
 		[self sendTapped];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"MediaPicker.Timer.ViewOnce", @"Send Media Once")] ||
-		[title isEqualToString:TGL(@"Chat.KeepMediaInTheChat", @"Keep Media in the Chat")]) {
+	if ([title isEqualToString:TGStr_MediaPicker_Timer_ViewOnce()] ||
+		[title isEqualToString:TGStr_Chat_KeepMediaInTheChat()]) {
 		self.sendMediaOnce = !self.sendMediaOnce;
 		if (self.sendMediaOnce)
 			self.pendingSelfDestructSeconds = 0;
 		[TGSnackbar showInView:self.view
 						  text:(self.sendMediaOnce
-									   ? TGL(@"Chat.TheNextPhotoOrVideoCan", @"The next photo or video can be opened once")
-									   : TGL(@"Chat.PhotosAndVideosStayInTheChat", @"Photos and videos stay in the chat"))
+									   ? TGStr_Chat_TheNextPhotoOrVideoCan()
+									   : TGStr_Chat_PhotosAndVideosStayInTheChat())
 			seconds:3
 					  onCommit:nil];
 		return;
 	}
-	if ([title hasPrefix:TGL(@"Chat.SelfDestructTimerPlaceholder", @"Self-Destruct Timer")]) {
+	if ([title hasPrefix:TGStr_Chat_SelfDestructTimerPlaceholder()]) {
 		[self showSelfDestructTimerPicker];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Chat.TextTools", @"Text Tools")]) {
+	if ([title isEqualToString:TGStr_Chat_TextTools()]) {
 		[self showTextTools];
 		return;
 	}
-	if ([title hasPrefix:TGL(@"Chat.MessageEffectPlaceholder", @"Message Effect")]) {
+	if ([title hasPrefix:TGStr_Chat_MessageEffectPlaceholder()]) {
 		[self showEffectPicker];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Conversation.SendMessageAs", @"Send Message As...")]) {
+	if ([title isEqualToString:TGStr_Conversation_SendMessageAs()]) {
 		[self showSendAsPicker];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Conversation.SendMessage.ScheduleMessage", @"Schedule Message")] ||
-		[title isEqualToString:TGL(@"Conversation.SetReminder.Title", @"Remind me")]) {
+	if ([title isEqualToString:TGStr_Conversation_SendMessage_ScheduleMessage()] ||
+		[title isEqualToString:TGStr_Conversation_SetReminder_Title()]) {
 		[self showSchedulePicker];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"VoiceOver.ScheduledMessages", @"Scheduled Messages")] ||
-		[title isEqualToString:TGL(@"ScheduledMessages.RemindersTitle", @"Reminders")])
+	if ([title isEqualToString:TGStr_VoiceOver_ScheduledMessages()] ||
+		[title isEqualToString:TGStr_ScheduledMessages_RemindersTitle()])
 		[self showScheduledMessages];
 }
 
@@ -210,16 +209,16 @@
 				   action:[NSString stringWithFormat:@"%ld", (long)seconds]]];
 	}
 	[actions addObject:[[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"MediaPicker.Timer.DoNotDelete", @"Do Not Delete")
+		initWithTitle:TGStr_MediaPicker_Timer_DoNotDelete()
 			   action:@"off"]];
 	[actions addObject:[[TGActionSheetAction alloc]
-		initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		initWithTitle:TGStr_Common_Cancel()
 			   action:@"cancel"
 				 type:TGActionSheetActionTypeCancel]];
 
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
-		initWithTitle:TGL(@"Chat.SelfDestructTimerPlaceholder", @"Self-Destruct Timer")
+		initWithTitle:TGStr_Chat_SelfDestructTimerPlaceholder()
 			  actions:actions
 		  actionBlock:^(__unused id target, NSString *action) {
 			  TGChatViewController *strongSelf = weakSelf;
@@ -231,11 +230,8 @@
 				  strongSelf.sendMediaOnce = NO;
 			  [TGSnackbar showInView:strongSelf.view
 								text:(seconds > 0
-											 ? [NSString stringWithFormat:
-													TGL(@"Chat.TheNextPhotoOrVideoWillSelfDestruct",
-														@"The next photo or video will self-destruct %@ after being viewed"),
-													[TGClient autoDeleteTitleForSeconds:seconds]]
-											 : TGL(@"Chat.PhotosAndVideosStayInTheChat", @"Photos and videos stay in the chat"))
+											 ? TGStr_Chat_TheNextPhotoOrVideoWillSelfDestruct([TGClient autoDeleteTitleForSeconds:seconds])
+											 : TGStr_Chat_PhotosAndVideosStayInTheChat())
 							 seconds:3
 							onCommit:nil];
 		  }
@@ -287,8 +283,8 @@
 		return;
 	NSString *name = self.currentSenderIsChat ? [self currentSenderName] : nil;
 	self.inputPlaceholder.text = name.length
-		? [NSString stringWithFormat:TGL(@"Conversation.SendAsPlaceholder", @"Message as %@"), name]
-		: TGL(@"Conversation.InputTextPlaceholder", @"Message");
+		? TGStr_Conversation_SendAsPlaceholder(name)
+		: TGStr_Conversation_InputTextPlaceholder();
 }
 
 - (NSString *)currentSenderName {
@@ -310,7 +306,7 @@
 		strongSelf.availableSenders = senders;
 		if (senders.count < 2) {
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Chat.SendAsNoLongerAvailable", @"You can no longer send messages as someone else in this chat.")
+							  text:TGStr_Chat_SendAsNoLongerAvailable()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -321,7 +317,7 @@
 
 - (void)presentSendAsPickerForSenders:(NSArray *)senders {
 	UIActionSheet *sheet = [[UIActionSheet alloc]
-				 initWithTitle:TGL(@"Conversation.SendMessageAs", @"Send Message As...")
+				 initWithTitle:TGStr_Conversation_SendMessageAs()
 					  delegate:self
 			 cancelButtonTitle:nil
 		destructiveButtonTitle:nil
@@ -332,12 +328,12 @@
 		NSString *title = sender[@"name"];
 		NSString *displayTitle = title;
 		if (current)
-			displayTitle = [NSString stringWithFormat:TGL(@"Chat.Current", @"%@ (current)"), title];
+			displayTitle = TGStr_Chat_Current(title);
 		else if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount]))
-			displayTitle = [NSString stringWithFormat:TGL(@"Chat.RequiresPremiumSuffix", @"%@ (Premium)"), title];
+			displayTitle = TGStr_Chat_RequiresPremiumSuffix(title);
 		[sheet addButtonWithTitle:displayTitle];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSendAsSheetTag;
 	[sheet tg_showFromRect:self.sendButton.bounds inView:self.sendButton];
 }
@@ -352,7 +348,7 @@
 		return;
 	if (TGSendAsSenderRequiresPremiumUpgrade(sender, [[TGClient shared] isPremiumAccount])) {
 		[self showAlertTitle:@""
-					  message:TGL(@"Chat.SendAsNeedsPremium", @"Telegram Premium is needed to send messages as this channel.")];
+					  message:TGStr_Chat_SendAsNeedsPremium()];
 		return;
 	}
 	int64_t chatId = self.chatId;
@@ -364,7 +360,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Chat.CouldNotChangeSender", @"Could not change who sends the message.")
+							  text:TGStr_Chat_CouldNotChangeSender()
 						   seconds:2
 						  onCommit:nil];
 			[[TGClient shared] currentMessageSenderForChat:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat) {

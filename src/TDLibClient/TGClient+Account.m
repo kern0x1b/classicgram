@@ -8,6 +8,7 @@
 #import "TGFlattenAccount.h"
 #import "TGFlattenMessageContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSArray *TGAccountArray(id value) {
 	if (![value isKindOfClass:[NSArray class]])
@@ -1168,7 +1169,7 @@ static NSDictionary *TGAccountFlattenSession(NSDictionary *session) {
 			NSString *giftId = [entry[@"received_gift_id"] isKindOfClass:[NSString class]] ? entry[@"received_gift_id"] : @"";
 			NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
 				@"giftId" : giftId,
-				@"title" : gift[@"title"] ?: TGL(@"GiftLink.Gift", @"Gift"),
+				@"title" : gift[@"title"] ?: TGStr_GiftLink_Gift(),
 				@"isUnique" : @(isUnique),
 				@"isSaved" : @([entry[@"is_saved"] boolValue]),
 				@"isPinned" : @([entry[@"is_pinned"] boolValue]),
@@ -1208,12 +1209,12 @@ static NSDictionary *TGAccountFlattenSession(NSDictionary *session) {
 			double until = [option[@"value"] doubleValue];
 			if (until <= 0) {
 				if (completion)
-					completion(TGL(@"Stars.Subscription.Active", @"Active"));
+					completion(TGStr_Stars_Subscription_Active());
 				return;
 			}
 			if (completion)
 				completion([NSString stringWithFormat:@"%@ %@",
-					TGL(@"Stars.Transaction.Subscription.Status.Expires", @"Expires"),
+					TGStr_Stars_Transaction_Subscription_Status_Expires(),
 					[TGDateUtils stringForFullDate:(int)until]]);
 		}];
 }

@@ -5,6 +5,7 @@
 #import "TGClient+MessageContent.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPollComposerViewController.h"
 #import "TGSnackbar.h"
 #import "TGTheme.h"
@@ -82,7 +83,7 @@
 									 }
 									 if (!messageId) {
 										 [TGSnackbar showInView:strongSelf.view
-															text:TGL(@"Toast.CouldNotSendPoll", @"Could not send the poll")
+															text:TGStr_Toast_CouldNotSendPoll()
 														 seconds:3
 														onCommit:nil];
 										 if (completion)
@@ -147,11 +148,11 @@
 	BOOL closed = [m[@"pollClosed"] boolValue];
 	NSInteger total = [m[@"pollTotal"] integerValue];
 	NSString *count = total == 0
-		? (closed ? TGL(@"Chat.Poll.NoVotes", @"No votes") : TGL(@"Chat.Poll.NoVotesYet", @"No votes yet"))
-		: TGLPlural(@"Chat.Poll.VotedCount", total, @"%ld voted", @"%ld voted");
+		? (closed ? TGStr_Chat_Poll_NoVotes() : TGStr_Chat_Poll_NoVotesYet())
+		: TGStr_Chat_Poll_VotedCount(total);
 	if (closed)
-		return [NSString stringWithFormat:TGL(@"Chat.Poll.FinalResults", @"Final results  ·  %@"), count];
-	NSString *kind = [m[@"pollAnonymous"] boolValue] ? TGL(@"Chat.Poll.Anonymous", @"Anonymous Poll") : TGL(@"Chat.Poll.Public", @"Public Poll");
+		return TGStr_Chat_Poll_FinalResults(count);
+	NSString *kind = [m[@"pollAnonymous"] boolValue] ? TGStr_Chat_Poll_Anonymous() : TGStr_Chat_Poll_Public();
 	return [NSString stringWithFormat:@"%@  ·  %@", kind, count];
 }
 
@@ -171,7 +172,7 @@
 	NSNumber *messageKey = @(messageId);
 	if ([self.pollVotesInFlight containsObject:messageKey]) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Toast.PollVoteInProgress", @"Your vote is still being submitted")
+						   text:TGStr_Toast_PollVoteInProgress()
 						seconds:2
 					   onCommit:nil];
 		return;
@@ -240,7 +241,7 @@
 						  [strongSelf.pollPendingSelections removeObjectForKey:messageKey];
 						  if (!ok) {
 							  [TGSnackbar showInView:strongSelf.view
-												 text:TGL(@"Toast.CouldNotVotePoll", @"Could not submit your vote")
+												 text:TGStr_Toast_CouldNotVotePoll()
 											  seconds:3
 											 onCommit:nil];
 						  }
@@ -259,11 +260,11 @@
 
 	self.pollAddMessageId = messageId;
 	UIAlertView *ask = [[TGAlertView alloc]
-			initWithTitle:TGL(@"CreatePoll.AddOption", @"Add an Option")
+			initWithTitle:TGStr_CreatePoll_AddOption()
 				  message:nil
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kPollAddOptionAlertTag;
@@ -289,7 +290,7 @@
 									   return;
 								   if (!ok) {
 									   [TGSnackbar showInView:strongSelf.view
-														  text:TGL(@"Toast.CouldNotAddPollOption", @"Could not add the option")
+														  text:TGStr_Toast_CouldNotAddPollOption()
 													   seconds:3
 													  onCommit:nil];
 									   return;

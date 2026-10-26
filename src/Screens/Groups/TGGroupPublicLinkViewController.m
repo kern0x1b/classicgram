@@ -3,6 +3,7 @@
 #import "TGListBackground.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient+Groups.h"
 #import "TGIcons.h"
@@ -37,7 +38,7 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"GroupInfo.PublicLink", @"Public Link");
+	self.title = TGStr_GroupInfo_PublicLink();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
@@ -67,7 +68,7 @@
 	self.field.delegate = self;
 	self.field.font = TGTextFieldFont();
 	self.field.textColor = [[TGTheme shared] primaryTextColour];
-	self.field.placeholder = TGL(@"Group.PublicLink.Placeholder", @"link");
+	self.field.placeholder = TGStr_Group_PublicLink_Placeholder();
 	self.field.text = self.existingUsername ?: @"";
 	self.field.autocapitalizationType = UITextAutocapitalizationTypeNone;
 	self.field.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -77,15 +78,15 @@
 	[self.field addTarget:self action:@selector(fieldChanged)
 		 forControlEvents:UIControlEventEditingChanged];
 
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Conversation.LinkDialogSave", @"Save") bold:YES
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Conversation_LinkDialogSave() bold:YES
 									   target:self
 									   action:@selector(save)];
 	self.navigationItem.rightBarButtonItem.enabled = NO;
 
 	[self rebuildSections];
 	[self setFooterText:(self.channel
-								? TGL(@"Channel.Username.CreatePublicLinkHelp", @"People can share this link with others and find your channel using Telegram search.")
-								: TGL(@"Group.Username.CreatePublicLinkHelp", @"People can share this link with others and find your group using Telegram search."))
+								? TGStr_Channel_Username_CreatePublicLinkHelp()
+								: TGStr_Group_Username_CreatePublicLinkHelp())
 					 ok:NO];
 	[self.field becomeFirstResponder];
 }
@@ -151,19 +152,19 @@
 
 	if (clean.length == 0) {
 		[self setFooterText:(self.channel
-									? TGL(@"Channel.Username.CreatePublicLinkHelp", @"People can share this link with others and find your channel using Telegram search.")
-									: TGL(@"Group.Username.CreatePublicLinkHelp", @"People can share this link with others and find your group using Telegram search."))
+									? TGStr_Channel_Username_CreatePublicLinkHelp()
+									: TGStr_Group_Username_CreatePublicLinkHelp())
 						 ok:NO];
 		return;
 	}
 	if (clean.length < 5) {
 		[self setFooterText:(self.channel
-									? TGL(@"Channel.Username.InvalidTooShort", @"Channel names must have at least 5 characters.")
-									: TGL(@"Group.Username.InvalidTooShort", @"Group names must have at least 5 characters."))
+									? TGStr_Channel_Username_InvalidTooShort()
+									: TGStr_Group_Username_InvalidTooShort())
 						 ok:NO];
 		return;
 	}
-	[self setFooterText:TGL(@"CreateBot.UsernameStatus.Checking", @"Checking...") ok:NO];
+	[self setFooterText:TGStr_CreateBot_UsernameStatus_Checking() ok:NO];
 	[self performSelector:@selector(runCheck) withObject:nil afterDelay:0.4f];
 }
 
@@ -190,30 +191,30 @@
 		self.checkOk = YES;
 		self.checkedUsername = name;
 		self.navigationItem.rightBarButtonItem.enabled = !self.saving;
-		[self setFooterText:[NSString stringWithFormat:TGL(@"Channel.Username.UsernameIsAvailable", @"%@ is available."), name]
+		[self setFooterText:TGStr_Channel_Username_UsernameIsAvailable(name)
 						 ok:YES];
 		return;
 	}
 	if ([status isEqualToString:@"too-many"]) {
-		[self setFooterText:TGL(@"Group.Username.RemoveExistingUsernamesInfo", @"Sorry, you have reserved too many public usernames. You can revoke the link from one of your older groups or channels, or create a private entity instead.")
+		[self setFooterText:TGStr_Group_Username_RemoveExistingUsernamesInfo()
 						 ok:NO];
 		[self loadCreatedPublicChats];
 		return;
 	}
 	if ([status isEqualToString:@"unavailable"]) {
-		[self setFooterText:TGL(@"Group.PublicLink.PublicGroupsUnavailable", @"You can't be a member of a public group or channel right now. This is a restriction on your account, not a problem with the name you chose.")
+		[self setFooterText:TGStr_Group_PublicLink_PublicGroupsUnavailable()
 						 ok:NO];
 		return;
 	}
-	NSString *text = TGL(@"Group.PublicLink.NotAvailable", @"This link is not available.");
+	NSString *text = TGStr_Group_PublicLink_NotAvailable();
 	if ([status isEqualToString:@"occupied"])
-		text = TGL(@"Channel.Username.InvalidTaken", @"Sorry, this name is already taken.");
+		text = TGStr_Channel_Username_InvalidTaken();
 	else if ([status isEqualToString:@"invalid"])
-		text = TGL(@"Channel.Username.InvalidCharacters", @"Sorry, this name is invalid.");
+		text = TGStr_Channel_Username_InvalidCharacters();
 	else if ([status isEqualToString:@"purchasable"])
-		text = TGL(@"EditProfile.UsernameHintPurchasable", @"That username is only available for purchase.");
+		text = TGStr_EditProfile_UsernameHintPurchasable();
 	else if ([status isEqualToString:@"error"])
-		text = TGL(@"Group.PublicLink.CheckError", @"Could not check this link. Try again.");
+		text = TGStr_Group_PublicLink_CheckError();
 	[self setFooterText:text ok:NO];
 }
 
@@ -246,9 +247,9 @@
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	NSString *kind = [self kindOfSection:section];
 	if ([kind isEqualToString:@"link"])
-		return TGL(@"Channel.Edit.LinkItem", @"Link");
+		return TGStr_Channel_Edit_LinkItem();
 	if ([kind isEqualToString:@"chats"])
-		return TGL(@"Group.PublicLink.YourPublicLinks", @"Your public links");
+		return TGStr_Group_PublicLink_YourPublicLinks();
 	return nil;
 }
 
@@ -305,7 +306,7 @@
 										  reuseIdentifier:removeReuse];
 		}
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"GroupInfo.RemovePublicLink", @"Remove Public Link")
+							  title:TGStr_GroupInfo_RemovePublicLink()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(removePublicLinkPressed)];
@@ -335,9 +336,9 @@
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
-						 message:TGL(@"GroupInfo.RemovePublicLinkConfirmation", @"Remove the public link? The group becomes private and the old link stops working.")
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   okButtonTitle:TGL(@"Appearance.RemoveTheme", @"Remove")
+						 message:TGStr_GroupInfo_RemovePublicLinkConfirmation()
+			   cancelButtonTitle:TGStr_Common_Cancel()
+				   okButtonTitle:TGStr_Appearance_RemoveTheme()
 				 completionBlock:^(bool okPressed) {
 					 TGGroupPublicLinkViewController *strongSelf = weakSelf;
 					 if (!strongSelf)
@@ -376,11 +377,9 @@
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil
-						 message:[NSString stringWithFormat:
-							TGL(@"Group.PublicLink.RevokeOtherLinkConfirmation", @"Revoke the public link from %@?"),
-							title.length ? title : @""]
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   okButtonTitle:TGL(@"Appearance.RemoveTheme", @"Remove")
+						 message:TGStr_Group_PublicLink_RevokeOtherLinkConfirmation(title.length ? title : @"")
+			   cancelButtonTitle:TGStr_Common_Cancel()
+				   okButtonTitle:TGStr_Appearance_RemoveTheme()
 				 completionBlock:^(bool okPressed) {
 					 TGGroupPublicLinkViewController *strongSelf = weakSelf;
 					 if (!strongSelf || !okPressed)
@@ -398,9 +397,9 @@
 			return;
 		if (!ok) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+										message:TGStr_Login_UnknownError()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -411,7 +410,7 @@
 		[strongSelf rebuildSections];
 		[strongSelf.tableView reloadData];
 		if ([strongSelf cleanedText].length >= 5) {
-			[strongSelf setFooterText:TGL(@"CreateBot.UsernameStatus.Checking", @"Checking...") ok:NO];
+			[strongSelf setFooterText:TGStr_CreateBot_UsernameStatus_Checking() ok:NO];
 			[strongSelf runCheck];
 		}
 	}];
@@ -443,9 +442,9 @@
 		strongSelf.navigationItem.rightBarButtonItem.enabled = strongSelf.checkOk;
 		if (!ok) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+										message:TGStr_Login_UnknownError()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}

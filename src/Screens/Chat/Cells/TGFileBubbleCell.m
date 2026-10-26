@@ -4,6 +4,7 @@
 #import "TGMessage.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 extern CGFloat TGMessageBaseFontSize(void);
 extern UIColor *TGMessageBodyColour(void);
@@ -131,10 +132,10 @@ extern UIColor *TGMessageBodyColour(void);
 		self.audioProgress.frame = layout.bubble.waveform;
 
 	NSString *kindNoun = isContact
-		? TGL(@"Attachment.Contact", @"Contact")
+		? TGStr_Attachment_Contact()
 		: (item.message.kind == TGMessageContentKindAudio
-				  ? TGL(@"Attachment.Audio", @"Audio")
-				  : TGL(@"Attachment.File", @"File"));
+				  ? TGStr_Attachment_Audio()
+				  : TGStr_Attachment_File());
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[

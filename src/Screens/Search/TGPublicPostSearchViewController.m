@@ -1,5 +1,6 @@
 #import "TGPublicPostSearchViewController.h"
 #import "TGIcons.h"
+#import "TGStrings.h"
 
 #import "TGClient+Search.h"
 #import "TGLocalization.h"
@@ -36,7 +37,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 - (instancetype)init {
 	self = [super init];
 	if (self) {
-		self.title = TGL(@"DialogList.SearchSectionPublicPosts", @"Public Posts");
+		self.title = TGStr_DialogList_SearchSectionPublicPosts();
 		_rows = [[NSMutableArray alloc] init];
 		_query = @"";
 		_nextOffset = @"";
@@ -50,7 +51,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 
 	_bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 44.0f)];
 	_bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_bar.placeholder = TGL(@"HashtagSearch.SearchPlaceholder", @"Hashtag search");
+	_bar.placeholder = TGStr_HashtagSearch_SearchPlaceholder();
 	_bar.delegate = self;
 	[self.view addSubview:_bar];
 
@@ -83,7 +84,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 	_spinner.hidesWhenStopped = YES;
 	[self.view addSubview:_spinner];
 
-	[self setStatusText:TGL(@"HashtagSearch.SearchPrompt", @"Type a hashtag to find public posts that carry it.")];
+	[self setStatusText:TGStr_HashtagSearch_SearchPrompt()];
 	[self layoutChrome];
 }
 
@@ -119,8 +120,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 
 - (void)setPaidSearchButtonStarCount:(NSInteger)stars {
 	_pendingPaidStarCount = stars;
-	NSString *template = TGL(@"ChatList.GlobalSearch.SearchButtonPaidTitle", @"Search for  *  %@");
-	NSString *title = [[NSString stringWithFormat:template, @(stars)]
+	NSString *title = [TGStr_ChatList_GlobalSearch_SearchButtonPaidTitle([@(stars) stringValue])
 			stringByReplacingOccurrencesOfString:@"*" withString:@"★"];
 	[_paidSearchButton setTitle:title forState:UIControlStateNormal];
 	_paidSearchButton.hidden = NO;
@@ -177,7 +177,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 		if (limits == nil) {
 			strongSelf->_loading = NO;
 			[strongSelf->_spinner stopAnimating];
-			[strongSelf setStatusText:TGL(@"Story.PublicPosts.LimitsFailed", @"Could not check today's search limits. Try again.")];
+			[strongSelf setStatusText:TGStr_Story_PublicPosts_LimitsFailed()];
 			return;
 		}
 		strongSelf->_lastLimits = limits;
@@ -196,8 +196,7 @@ static NSString *const kTGPublicPostCellId = @"post";
 	NSInteger stars = [limits[@"starCount"] integerValue];
 	if (stars <= 0) {
 		NSInteger dailyFreeQueryCount = [limits[@"dailyFreeQueryCount"] integerValue];
-		[self setStatusText:TGLPlural(@"ChatList.GlobalSearch.LimitPlaceholder.Text", dailyFreeQueryCount,
-					@"You can make up to\n%@ search query per day.", @"You can make up to\n%@ search queries per day.")];
+		[self setStatusText:TGStr_ChatList_GlobalSearch_LimitPlaceholder_Text(dailyFreeQueryCount)];
 		return;
 	}
 	[self setPaidSearchButtonStarCount:stars];
@@ -212,13 +211,10 @@ static NSString *const kTGPublicPostCellId = @"post";
 	NSUInteger generation = _searchGeneration;
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Stars.Transfer.Title", @"Confirm Your Purchase")
-						 message:[NSString stringWithFormat:
-								   TGL(@"Story.PublicPosts.ConfirmPaidSearchMessage",
-									   @"%@ will be taken from your balance to run this search."),
-								 [NSString stringWithFormat:@"%ld ★", (long)stars]]
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   okButtonTitle:TGL(@"Stars.Transfer.Pay", @"Confirm and Pay")
+	alert = [alert initWithTitle:TGStr_Stars_Transfer_Title()
+						 message:TGStr_Story_PublicPosts_ConfirmPaidSearchMessage([NSString stringWithFormat:@"%ld ★", (long)stars])
+			   cancelButtonTitle:TGStr_Common_Cancel()
+				   okButtonTitle:TGStr_Stars_Transfer_Pay()
 				 completionBlock:^(bool okButtonPressed) {
 					 typeof(self) strongSelf = weakSelf;
 					 if (!strongSelf)
@@ -274,15 +270,14 @@ static NSString *const kTGPublicPostCellId = @"post";
 	}
 	[self hidePaidSearchButton];
 	if (_rows.count == 0) {
-		[self setStatusText:TGL(@"HashtagSearch.NoResults", @"No public posts matched that search.")];
+		[self setStatusText:TGStr_HashtagSearch_NoResults()];
 		return;
 	}
 	NSInteger remaining = [_lastLimits[@"remainingFreeQueryCount"] integerValue];
 	if (_nextOffset.length == 0) {
-		[self setStatusText:TGL(@"Story.PublicPosts.EndOfResults", @"End of results.")];
+		[self setStatusText:TGStr_Story_PublicPosts_EndOfResults()];
 	} else {
-		[self setStatusText:TGLPlural(@"ChatList.GlobalSearch.StartPlaceholder.RemainingSubtitle", remaining,
-									@"%@ free search remaining today.", @"%@ free searches remaining today.")];
+		[self setStatusText:TGStr_ChatList_GlobalSearch_StartPlaceholder_RemainingSubtitle(remaining)];
 	}
 }
 
@@ -305,8 +300,8 @@ static NSString *const kTGPublicPostCellId = @"post";
 	NSString *text = [row[@"text"] isKindOfClass:NSString.class] ? row[@"text"] : @"";
 	NSInteger date = [row[@"date"] integerValue];
 
-	cell.textLabel.text = chatTitle.length ? chatTitle : TGL(@"ChatList.UnnamedChat", @"Chat");
-	NSString *snippet = text.length ? text : TGL(@"Business.Links.ItemNoText", @"(no text)");
+	cell.textLabel.text = chatTitle.length ? chatTitle : TGStr_ChatList_UnnamedChat();
+	NSString *snippet = text.length ? text : TGStr_Business_Links_ItemNoText();
 	cell.detailTextLabel.text = date > 0
 		? [NSString stringWithFormat:@"%@ · %@", [TGDateUtils stringForMessageListDate:(int)date], snippet]
 		: snippet;

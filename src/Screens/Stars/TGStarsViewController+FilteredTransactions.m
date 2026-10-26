@@ -1,6 +1,7 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -22,7 +23,7 @@
 		if (!strongSelf || !strongList)
 			return;
 		if (![transactions isKindOfClass:[NSArray class]]) {
-			strongList.emptyText = TGL(@"Stars.HistoryUnavailable", @"History Unavailable");
+			strongList.emptyText = TGStr_Stars_HistoryUnavailable();
 			[strongList finishLoadingWithMore:NO];
 			return;
 		}
@@ -63,7 +64,7 @@
 	TGStarsListViewController *list =
 		[[TGStarsListViewController alloc] initWithTitle:title];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.FilteredTransactions.NoPayments", @"No Payments");
+	list.emptyText = TGStr_Stars_FilteredTransactions_NoPayments();
 	[self.navigationController pushViewController:list animated:YES];
 	[self loadTransactionsInto:list direction:direction offset:@""];
 }

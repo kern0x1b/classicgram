@@ -2,6 +2,7 @@
 #import "TGChatListViewControllerInternal.h"
 #import "RootViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Messages.h"
@@ -95,19 +96,19 @@
 						hasFolders:(BOOL)hasFolders
 							 group:(BOOL)isGroup {
 	NSMutableArray *items = [NSMutableArray array];
-	[items addObject:@{@"title" : (pinned ? TGL(@"ChatList.Context.Unpin", @"Unpin") : TGL(@"ChatList.Context.Pin", @"Pin")),
+	[items addObject:@{@"title" : (pinned ? TGStr_ChatList_Context_Unpin() : TGStr_ChatList_Context_Pin()),
 		@"icon" : (pinned ? @"unpin" : @"pin")}];
-	[items addObject:@{@"title" : (unread ? TGL(@"ChatList.Context.MarkAsRead", @"Mark as Read") : TGL(@"ChatList.Context.MarkAsUnread", @"Mark as Unread")),
+	[items addObject:@{@"title" : (unread ? TGStr_ChatList_Context_MarkAsRead() : TGStr_ChatList_Context_MarkAsUnread()),
 		@"icon" : @"chat"}];
-	[items addObject:@{@"title" : (muted ? [self unmuteTitleForChat:chatId] : TGL(@"ChatList.Context.Mute", @"Mute")),
+	[items addObject:@{@"title" : (muted ? [self unmuteTitleForChat:chatId] : TGStr_ChatList_Context_Mute()),
 		@"icon" : (muted ? @"unmute" : @"mute")}];
-	[items addObject:@{@"title" : TGL(@"GroupInfo.Notifications", @"Notifications…"), @"icon" : @"mute"}];
-	[items addObject:@{@"title" : (self.showsArchive ? TGL(@"ChatList.Context.Unarchive", @"Unarchive") : TGL(@"ChatList.Context.Archive", @"Archive")),
+	[items addObject:@{@"title" : TGStr_GroupInfo_Notifications(), @"icon" : @"mute"}];
+	[items addObject:@{@"title" : (self.showsArchive ? TGStr_ChatList_Context_Unarchive() : TGStr_ChatList_Context_Archive()),
 		@"icon" : (self.showsArchive ? @"unarchive" : @"archive")}];
 	if (hasFolders)
-		[items addObject:@{@"title" : TGL(@"ChatList.Context.AddToFolder", @"Add to Folder"), @"icon" : @"folder"}];
-	[items addObject:@{@"title" : (isGroup ? TGL(@"PeerInfo.AlertLeaveAction", @"Leave") : TGL(@"Common.Delete", @"Delete")), @"icon" : @"delete", @"destructive" : @YES}];
-	[items addObject:@{@"title" : TGL(@"ChatList.Context.Select", @"Select"), @"icon" : @"select"}];
+		[items addObject:@{@"title" : TGStr_ChatList_Context_AddToFolder(), @"icon" : @"folder"}];
+	[items addObject:@{@"title" : (isGroup ? TGStr_PeerInfo_AlertLeaveAction() : TGStr_Common_Delete()), @"icon" : @"delete", @"destructive" : @YES}];
+	[items addObject:@{@"title" : TGStr_ChatList_Context_Select(), @"icon" : @"select"}];
 	return items;
 }
 
@@ -176,7 +177,7 @@
 			if (listId == TGChatListMain || listId == TGChatListArchive)
 				continue;
 			[items addObject:@{@"title" : (TGReplyString(list[@"title"])
-								?: TGL(@"ChatListFolder.DefaultTitle", @"Folder")),
+								?: TGStr_ChatListFolder_DefaultTitle()),
 				@"icon" : @"folder"}];
 			[ids addObject:@(listId)];
 		}
@@ -199,7 +200,7 @@
 							  tail.actionChat = nil;
 							  if (!ok) {
 								  [TGSnackbar showInView:tail.navigationController.view
-													text:TGL(@"ChatList.Context.AddToFolderFailed", @"Telegram could not add the chat to the folder.")
+													text:TGStr_ChatList_Context_AddToFolderFailed()
 												 seconds:2
 												onCommit:nil];
 								  return;
@@ -225,7 +226,7 @@
 		if (!listId)
 			continue;
 		[items addObject:@{@"title" : (TGReplyString(folder[@"title"])
-							  ?: TGL(@"ChatListFolder.DefaultTitle", @"Folder")),
+							  ?: TGStr_ChatListFolder_DefaultTitle()),
 			@"icon" : @"folder"}];
 		[ids addObject:@(listId)];
 	}
@@ -297,7 +298,7 @@
 				return;
 			if (!success) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGL(@"ChatList.Context.PinFailed", @"Telegram could not update the chat.")
+								  text:TGStr_ChatList_Context_PinFailed()
 							   seconds:2
 							  onCommit:nil];
 				return;
@@ -315,7 +316,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"ChatList.Context.MarkAsReadFailed", @"Telegram could not mark the chat as read.")
+							  text:TGStr_ChatList_Context_MarkAsReadFailed()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -336,10 +337,10 @@
 
 - (void)showNotificationsAlertWithMessage:(NSString *)message {
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Notifications.Title", @"Notifications")
+	alert = [alert initWithTitle:TGStr_Notifications_Title()
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -358,13 +359,13 @@
 								  preview:(BOOL)preview
 							  usesDefault:(BOOL)usesDefault {
 	NSMutableArray *items = [NSMutableArray array];
-	[items addObject:@{@"title" : (muted ? [self unmuteTitleForChat:chatId] : TGL(@"ChatList.Context.Mute", @"Mute")),
+	[items addObject:@{@"title" : (muted ? [self unmuteTitleForChat:chatId] : TGStr_ChatList_Context_Mute()),
 		@"icon" : (muted ? @"unmute" : @"mute")}];
-	[items addObject:@{@"title" : (preview ? TGL(@"Notification.Exceptions.PreviewAlwaysOff", @"Hide Message Text")
-									: TGL(@"Notification.Exceptions.PreviewAlwaysOn", @"Show Message Text")),
+	[items addObject:@{@"title" : (preview ? TGStr_Notification_Exceptions_PreviewAlwaysOff()
+									: TGStr_Notification_Exceptions_PreviewAlwaysOn()),
 		@"icon" : @"chat"}];
 	if (!usesDefault)
-		[items addObject:@{@"title" : TGL(@"Notifications.ExceptionsResetToDefaults", @"Use Default Settings"), @"icon" : @"chat"}];
+		[items addObject:@{@"title" : TGStr_Notifications_ExceptionsResetToDefaults(), @"icon" : @"chat"}];
 	return items;
 }
 
@@ -379,7 +380,7 @@
 							   return;
 						   strongSelf.actionChat = nil;
 						   if (!ok) {
-							   [strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+							   [strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 							   return;
 						   }
 						   [strongSelf reload];
@@ -403,7 +404,7 @@
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}
 			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
@@ -420,7 +421,7 @@
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}
 			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
@@ -439,7 +440,7 @@
 			return;
 		NSDictionary *settings = TGReplyDictionary(reply);
 		if (!settings) {
-			[strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.NotificationSettingsCouldNotBeReadMessage", @"Telegram would not answer for this chat.")];
+			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_NotificationSettingsCouldNotBeReadMessage()];
 			return;
 		}
 
@@ -464,12 +465,12 @@
 
 - (void)showMuteDurationsForChat:(int64_t)chatId {
 	NSArray *items = @[
-		@{@"title" : TGL(@"Notification.Mute1h", @"Mute for 1 hour"), @"icon" : @"mute"},
-		@{@"title" : TGLPlural(@"MuteFor.Hours", 8, @"Mute for %@ hour", @"Mute for %@ hours"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"MuteFor.Days_2", @"Mute for 2 days"), @"icon" : @"mute"},
-		@{@"title" : TGLPlural(@"MuteFor.Days", 7, @"Mute for %@ day", @"Mute for %@ days"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"PeerInfo.MuteFor", @"Mute for"), @"icon" : @"mute"},
-		@{@"title" : TGL(@"PeerInfo.MuteForever", @"Mute forever"), @"icon" : @"mute"},
+		@{@"title" : TGStr_Notification_Mute1h(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Hours(8), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Days_2(), @"icon" : @"mute"},
+		@{@"title" : TGStr_MuteFor_Days(7), @"icon" : @"mute"},
+		@{@"title" : TGStr_PeerInfo_MuteFor(), @"icon" : @"mute"},
+		@{@"title" : TGStr_PeerInfo_MuteForever(), @"icon" : @"mute"},
 	];
 	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(7 * 24 * 3600),
 		@(-1), @(kNotificationMuteForever) ];
@@ -493,7 +494,7 @@
 						  if (!innerSelf)
 							  return;
 						  if (!ok) {
-							  [innerSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+							  [innerSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 							  return;
 						  }
 						  innerSelf.muteRemaining[@(chatId)] = @(value);
@@ -587,7 +588,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 			return;
 		}
 		if (seconds > 0)
@@ -624,7 +625,7 @@
 }
 
 - (NSString *)unmuteTitleForChat:(int64_t)chatId {
-	return TGL(@"ChatList.Context.Unmute", @"Unmute");
+	return TGStr_ChatList_Context_Unmute();
 }
 
 - (void)setChat:(int64_t)chatId archived:(BOOL)archived {
@@ -637,7 +638,7 @@
 				return;
 			if (!ok) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								  text:TGL(@"ChatList.Context.ArchiveFailed", @"Telegram could not update the chat.")
+								  text:TGStr_ChatList_Context_ArchiveFailed()
 							   seconds:2
 							  onCommit:nil];
 				return;
@@ -658,13 +659,11 @@
 }
 
 - (void)showChatPinLimitReachedAlert:(NSInteger)max {
-	NSString *message = [NSString stringWithFormat:
-			TGL(@"Premium.MaxPinsFinalText", @"Sorry, you can't pin more than %@ chats to the top. Unpin some that are currently pinned."),
-		@(max)];
+	NSString *message = TGStr_Premium_MaxPinsFinalText([@(max) stringValue]);
 	TGAlertView *alert = [[TGAlertView alloc]
-		initWithTitle:TGL(@"Premium.LimitReached", @"Limit Reached")
+		initWithTitle:TGStr_Premium_LimitReached()
 			  message:message
-	  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+	  cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -688,7 +687,7 @@
 			return;
 		if (!success) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"ChatList.Context.PinFailed", @"Telegram could not update the chat.")
+							  text:TGStr_ChatList_Context_PinFailed()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -709,10 +708,10 @@
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
 					sheetWithTitle:nil
 						  delegate:self
-					   otherTitles:@[ TGL(@"ChatList.DeleteForCurrentUser", @"Delete just for me"),
-						   [NSString stringWithFormat:TGL(@"ChatList.DeleteForEveryone", @"Delete for me and %@"), name] ]
+					   otherTitles:@[ TGStr_ChatList_DeleteForCurrentUser(),
+						   TGStr_ChatList_DeleteForEveryone(name) ]
 				  destructiveIndex:1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 2;
@@ -750,8 +749,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
 					  text:(isLeave
-						  ? TGL(@"Undo.ChatLeft", @"Left")
-						  : TGL(@"Undo.ChatDeleted", @"Chat deleted"))
+						  ? TGStr_Undo_ChatLeft()
+						  : TGStr_Undo_ChatDeleted())
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
@@ -763,7 +762,7 @@
 						  [innerSelf reload];
 						  if (!ok) {
 							  [TGSnackbar showInView:innerSelf.navigationController.view
-												 text:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+												 text:TGStr_Login_UnknownError()
 											  seconds:2
 											 onCommit:nil];
 						  }

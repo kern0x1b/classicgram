@@ -3,6 +3,7 @@
 #import "TGAgeVerificationViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGTheme.h"
@@ -22,29 +23,20 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"AgeVerification.Title", @"Age Verification");
+	self.title = TGStr_AgeVerification_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.rowHeight = 44;
 
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(doneTapped)];
 
 	NSInteger minAge = [[TGClient shared] ageVerificationMinAge];
-	NSString *country = [[TGClient shared] ageVerificationCountry];
 	self.botUsername = [[TGClient shared] ageVerificationBotUsername];
 
-	NSString *format = TGL(@"AgeVerification.Text",
-		@"To view sensitive content, you must confirm you are at least %ld years old.");
-	if (country.length) {
-		NSString *countryKey = [NSString stringWithFormat:@"AgeVerification.Text.%@", country];
-		NSString *countryFormat = TGLocalizedString(countryKey, @"");
-		if (countryFormat.length)
-			format = countryFormat;
-	}
-	self.bodyText = [NSString stringWithFormat:format, (long)minAge];
+	self.bodyText = TGStr_AgeVerification_Text((long)minAge);
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -80,7 +72,7 @@
 									  reuseIdentifier:@"bot"];
 	[[TGTheme shared] styleCell:cell];
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"AgeVerification.Verify", @"Verify My Age")
+						  title:TGStr_AgeVerification_Verify()
 						   kind:TGActionButtonKindNeutral
 						 target:self
 						 action:@selector(verifyPressed)];

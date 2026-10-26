@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGEmoji.h"
 
@@ -38,7 +39,7 @@
 	[self setComposeMode:TGComposeModeNew messageId:0];
 	self.scheduledSendDate = 0;
 	self.scheduleWhenOnline = NO;
-	[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	[self refreshSendAsPlaceholder];
 	[self setComposeBannerShown:NO];
 	[self inputChanged];
@@ -114,7 +115,7 @@
 		UIButton *cancel = [UIButton buttonWithType:UIButtonTypeCustom];
 		cancel.frame = CGRectMake(b.size.width - 44, 0, 44, kComposeBannerHeight);
 		cancel.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-		[cancel setTitle:TGL(@"Chat.ComposeBannerClose", @"×") forState:UIControlStateNormal];
+		[cancel setTitle:TGStr_Chat_ComposeBannerClose() forState:UIControlStateNormal];
 		[cancel setTitleColor:[[TGTheme shared] secondaryTextColour]
 					 forState:UIControlStateNormal];
 		[cancel setTitleColor:[[TGTheme shared] accentColour]

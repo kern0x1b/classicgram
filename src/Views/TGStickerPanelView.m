@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import <QuartzCore/QuartzCore.h>
 
@@ -209,7 +210,7 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 		_tabStrip.backgroundColor = [UIColor clearColor];
 		[_keyBar addSubview:_tabStrip];
 
-		_searchKey = [self functionKeyWithGlyph:TGStickerPanelSearchGlyph() title:TGL(@"Stickers.FindButton", @"Find")];
+		_searchKey = [self functionKeyWithGlyph:TGStickerPanelSearchGlyph() title:TGStr_Stickers_FindButton()];
 		[_searchKey addTarget:self action:@selector(toggleSearch)
 			 forControlEvents:UIControlEventTouchUpInside];
 		[_keyBar addSubview:_searchKey];
@@ -221,7 +222,7 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 
 		_searchBar = [[UISearchBar alloc] initWithFrame:CGRectZero];
 		_searchBar.delegate = self;
-		_searchBar.placeholder = TGL(@"Stickers.Search", @"Search Stickers");
+		_searchBar.placeholder = TGStr_Stickers_Search();
 		_searchBar.showsCancelButton = YES;
 		_searchBar.autocapitalizationType = UITextAutocapitalizationTypeNone;
 		_searchBar.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -257,7 +258,7 @@ const NSTimeInterval kStickerPanelSnapshotLifetime = 600.0;
 								forState:UIControlStateNormal];
 		[_retryButton setBackgroundImage:[platePressed stretchableImageWithLeftCapWidth:24 topCapHeight:0]
 								forState:UIControlStateHighlighted];
-		[_retryButton setTitle:TGL(@"Conversation.MessageDialogRetry", @"Resend") forState:UIControlStateNormal];
+		[_retryButton setTitle:TGStr_Conversation_MessageDialogRetry() forState:UIControlStateNormal];
 		[_retryButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		_retryButton.titleLabel.font = [UIFont boldSystemFontOfSize:14];
 		_retryButton.titleLabel.shadowOffset = CGSizeMake(0, -1);

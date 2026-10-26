@@ -1,5 +1,6 @@
 #import "TGFlattenAccount.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 #import "TDAuthenticationCodeType.h"
 
@@ -30,26 +31,23 @@ static NSNumber *TGFABool(id value) {
 NSString *TGAccountCodeDescription(NSDictionary *type, NSString *phone) {
 	NSString *name = TGFAString(TGFlattenDictOf(type)[@"@type"]);
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage)
-		return [NSString stringWithFormat:TGL(@"Login.EnterCodeTelegramText", @"We've sent the code to the Telegram app for %@ on your other device."),
-			TGFlattenLength(phone) ? phone : TGL(@"Login.Account.YourPhone", @"your phone")];
+		return TGStr_Login_EnterCodeTelegramText(TGFlattenLength(phone) ? phone : TGStr_Login_Account_YourPhone());
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSms ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseAndroid ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFirebaseIos)
-		return [NSString stringWithFormat:TGL(@"Login.EnterCodeSMSText", @"We've sent an SMS with an activation code to your phone %@."),
-			TGFlattenLength(phone) ? phone : TGL(@"Login.Account.YourPhone", @"your phone")];
+		return TGStr_Login_EnterCodeSMSText(TGFlattenLength(phone) ? phone : TGStr_Login_Account_YourPhone());
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeCall)
-		return TGL(@"Login.CodeSentCall", @"We are calling your phone to dictate a code.");
+		return TGStr_Login_CodeSentCall();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeMissedCall)
-		return TGL(@"Login.CodePhonePatternInfoText", @"Please enter the last digits\nof the number that called.");
+		return TGStr_Login_CodePhonePatternInfoText();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall)
-		return TGL(@"Login.Account.FlashCallNotice", @"We are calling your phone. Do not answer.");
+		return TGStr_Login_Account_FlashCallNotice();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFragment)
-		return [NSString stringWithFormat:TGL(@"Login.EnterCodeFragmentText", @"Get the code for %@ in the Anonymous Numbers section on Fragment."),
-			TGFlattenLength(phone) ? phone : TGL(@"Login.Account.YourPhone", @"your phone")];
+		return TGStr_Login_EnterCodeFragmentText(TGFlattenLength(phone) ? phone : TGStr_Login_Account_YourPhone());
 	if (TGFlattenLength(name))
-		return TGL(@"Login.Account.EnterCodeReceived", @"Enter the code you received.");
+		return TGStr_Login_Account_EnterCodeReceived();
 	return @"";
 }
 
@@ -58,17 +56,17 @@ NSString *TGAccountNextTitle(NSDictionary *type) {
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeCall ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeMissedCall ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall)
-		return TGL(@"Login.SendCodeViaCall", @"Call me to dictate the code");
+		return TGStr_Login_SendCodeViaCall();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSms ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord ||
 		TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase)
-		return TGL(@"Login.SendCodeViaSms", @"Send the code as an SMS");
+		return TGStr_Login_SendCodeViaSms();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeFragment)
-		return TGL(@"Login.GetCodeViaFragment", @"Get a code via Fragment");
+		return TGStr_Login_GetCodeViaFragment();
 	if (TDAuthenticationCodeTypeKindForTypeName(name) == TDAuthenticationCodeTypeKindAuthenticationCodeTypeTelegramMessage)
-		return TGL(@"Login.Account.SendCodeViaTelegram", @"Send code via Telegram");
+		return TGStr_Login_Account_SendCodeViaTelegram();
 	if (TGFlattenLength(name))
-		return TGL(@"Login.Account.SendCodeAgain", @"Send code again");
+		return TGStr_Login_Account_SendCodeAgain();
 	return @"";
 }
 

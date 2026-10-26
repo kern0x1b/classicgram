@@ -2,6 +2,7 @@
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGGiftValueInfoViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+UpgradedGifts.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
@@ -34,7 +35,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.screenTitle.length ? self.screenTitle : TGL(@"Gift.View.Title", @"Gift");
+	self.title = self.screenTitle.length ? self.screenTitle : TGStr_Gift_View_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -103,15 +104,15 @@ static NSString *const kTGGiftValueRowKind = @"value";
 
 	NSString *modelName = self.giftInfo[@"modelName"];
 	if (modelName.length)
-		[rows addObject:@[ TGL(@"Gift.Unique.Model", @"Model"), modelName ]];
+		[rows addObject:@[ TGStr_Gift_Unique_Model(), modelName ]];
 
 	NSString *symbolName = self.giftInfo[@"symbolName"];
 	if (symbolName.length)
-		[rows addObject:@[ TGL(@"Gift.Unique.Symbol", @"Symbol"), symbolName ]];
+		[rows addObject:@[ TGStr_Gift_Unique_Symbol(), symbolName ]];
 
 	NSString *backdropName = self.giftInfo[@"backdropName"];
 	if (backdropName.length)
-		[rows addObject:@[ TGL(@"Gift.Unique.Backdrop", @"Backdrop"), backdropName ]];
+		[rows addObject:@[ TGStr_Gift_Unique_Backdrop(), backdropName ]];
 
 	long long number = [self.giftInfo[@"number"] longLongValue];
 	long long total = [self.giftInfo[@"totalCount"] longLongValue];
@@ -119,7 +120,7 @@ static NSString *const kTGGiftValueRowKind = @"value";
 		NSString *edition = total > 0
 			? [NSString stringWithFormat:@"#%lld of %lld", number, total]
 			: [NSString stringWithFormat:@"#%lld", number];
-		[rows addObject:@[ TGL(@"Gift.Unique.Availability", @"Availability"), edition ]];
+		[rows addObject:@[ TGStr_Gift_Unique_Availability(), edition ]];
 	}
 
 	BOOL haveValueInfo = [self.valueInfo[@"currency"] length] > 0;
@@ -131,8 +132,8 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	if (marketValue.length) {
 		[rows addObject:@[
 			[self.valueInfo[@"isAverage"] boolValue]
-				? TGL(@"Gift.Estimated.Value", @"Estimated Value")
-				: TGL(@"Gift.View.Value", @"Value"),
+				? TGStr_Gift_Estimated_Value()
+				: TGStr_Gift_View_Value(),
 			marketValue,
 			kTGGiftValueRowKind,
 		]];
@@ -140,39 +141,39 @@ static NSString *const kTGGiftValueRowKind = @"value";
 
 	NSString *initialSaleDate = [self formattedDate:[self.valueInfo[@"initialSaleDate"] longLongValue]];
 	if (initialSaleDate.length)
-		[valueRows addObject:@[ TGL(@"Gift.Value.InitialSale", @"Initial Sale"), initialSaleDate ]];
+		[valueRows addObject:@[ TGStr_Gift_Value_InitialSale(), initialSaleDate ]];
 
 	NSString *initialPrice = [self formattedAmount:[self.valueInfo[@"initialSalePrice"] longLongValue]
 										  currency:self.valueInfo[@"currency"]];
 	if (initialPrice.length)
-		[valueRows addObject:@[ TGL(@"Gift.Value.InitialPrice", @"Initial Price"), initialPrice ]];
+		[valueRows addObject:@[ TGStr_Gift_Value_InitialPrice(), initialPrice ]];
 
 	NSString *lastSaleDate = [self formattedDate:[self.valueInfo[@"lastSaleDate"] longLongValue]];
 	if (lastSaleDate.length)
-		[valueRows addObject:@[ TGL(@"Gift.Value.LastSale", @"Last Sale"), lastSaleDate ]];
+		[valueRows addObject:@[ TGStr_Gift_Value_LastSale(), lastSaleDate ]];
 
 	NSString *lastSalePrice = [self formattedAmount:[self.valueInfo[@"lastSalePrice"] longLongValue]
 										   currency:self.valueInfo[@"currency"]];
 	if (lastSalePrice.length) {
-		[valueRows addObject:@[ TGL(@"Gift.Value.LastPrice", @"Last Price"), lastSalePrice ]];
+		[valueRows addObject:@[ TGStr_Gift_Value_LastPrice(), lastSalePrice ]];
 	}
 
 	NSString *averagePrice = [self formattedAmount:[self.valueInfo[@"averageSalePrice"] longLongValue]
 										  currency:self.valueInfo[@"currency"]];
 	if (averagePrice.length)
-		[valueRows addObject:@[ TGL(@"Gift.Value.AveragePrice", @"Average Sale (30d)"), averagePrice ]];
+		[valueRows addObject:@[ TGStr_Gift_Value_AveragePrice(), averagePrice ]];
 
 	NSInteger telegramListed = [self.valueInfo[@"telegramListedCount"] integerValue];
 	NSInteger fragmentListed = [self.valueInfo[@"fragmentListedCount"] integerValue];
 	if (telegramListed > 0 || fragmentListed > 0) {
-		[valueRows addObject:@[ TGL(@"Gift.Options.Gift.Resale", @"On Resale"),
+		[valueRows addObject:@[ TGStr_Gift_Options_Gift_Resale(),
 			[NSString stringWithFormat:@"%d", (int)(telegramListed + fragmentListed)] ]];
 	}
 
 	NSString *url = self.valueInfo[@"fragmentUrl"];
 	if (url.length) {
 		self.fragmentUrl = url;
-		[valueRows addObject:@[ TGL(@"Gift.UnavailableAction.OpenFragment", @"View on Fragment"), @"",
+		[valueRows addObject:@[ TGStr_Gift_UnavailableAction_OpenFragment(), @"",
 			TGGiftValueInfoFragmentRowKind ]];
 	}
 

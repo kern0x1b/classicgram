@@ -3,6 +3,7 @@
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 extern UIColor *TGMessageBodyColour(void);
 
@@ -82,7 +83,7 @@ extern UIColor *TGMessageBodyColour(void);
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
 		item.senderDisplayName ?: @"",
-		TGL(@"VoiceOver.Chat.VoiceMessage", @"Voice message"),
+		TGStr_VoiceOver_Chat_VoiceMessage(),
 		item.voiceDurationText ?: @"",
 		item.transcriptText ?: @"",
 		item.stampText ?: @"",

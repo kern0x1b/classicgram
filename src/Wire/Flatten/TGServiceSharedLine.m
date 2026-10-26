@@ -1,6 +1,7 @@
 #import "TGServiceSharedLine.h"
 #import "TDMessageContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 #import "TDBotWriteAccessAllowReason.h"
 
@@ -41,23 +42,19 @@ static NSString *TGBotWriteAccessLine(NSDictionary *content) {
 	NSString *reason = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"reason"])[@"@type"]);
 	if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp ||
 		TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonAcceptedRequest)
-		return TGL(@"Notification.BotWriteAllowedRequest",
-			@"You allowed this bot to message you in the app.");
+		return TGStr_Notification_BotWriteAllowedRequest();
 	if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonConnectedWebsite) {
 		NSString *domain = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"reason"])[@"domain_name"]);
 		if (domain)
-			return [NSString stringWithFormat:TGL(@"Notification.BotWriteAllowedWebsite",
-									  @"You allowed this bot to message you when you logged in on %@."),
-				domain];
+			return TGStr_Notification_BotWriteAllowedWebsite(domain);
 	}
-	return TGL(@"Notification.BotWriteAllowedMenu",
-		@"You allowed this bot to message you when you added it to your attachment menu.");
+	return TGStr_Notification_BotWriteAllowedMenu();
 }
 
 NSString *TGServiceSharedLine(NSDictionary *content, NSString *ctype, NSString *botName) {
 	if (![content isKindOfClass:[NSDictionary class]] || !TGFlattenLength(ctype))
 		return nil;
-	NSString *bot = TGSharedLineString(botName) ?: TGL(@"Chat.ServiceBot", @"the bot");
+	NSString *bot = TGSharedLineString(botName) ?: TGStr_Chat_ServiceBot();
 
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
 	switch (contentKind) {
@@ -65,15 +62,13 @@ NSString *TGServiceSharedLine(NSDictionary *content, NSString *ctype, NSString *
 			NSString *shared = TGSharedUsersName(TGFlattenDictOf(content)[@"users"]);
 			if (!shared)
 				return nil;
-			return [NSString stringWithFormat:TGL(@"Notification.RequestedPeer",
-									  @"You shared %1$@ with %2$@."), shared, bot];
+			return TGStr_Notification_RequestedPeer(shared, bot);
 		}
 		case TDMessageContentKindMessageChatShared: {
 			NSString *title = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"chat"])[@"title"]);
 			if (!title)
 				return nil;
-			return [NSString stringWithFormat:TGL(@"Notification.RequestedPeer",
-									  @"You shared %1$@ with %2$@."), title, bot];
+			return TGStr_Notification_RequestedPeer(title, bot);
 		}
 		case TDMessageContentKindMessageBotWriteAccessAllowed:
 			return TGBotWriteAccessLine(content);

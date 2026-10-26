@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGBusinessBotSearchViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGContactsService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGTheme.h"
@@ -36,7 +37,7 @@ typedef NS_ENUM(NSInteger, TGBBSState) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Business.Bot", @"Bot");
+	self.title = TGStr_Business_Bot();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -46,7 +47,7 @@ typedef NS_ENUM(NSInteger, TGBBSState) {
 	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.searchBar.placeholder = TGL(@"ChatbotSetup.BotSearchPlaceholder", @"Bot Username");
+	self.searchBar.placeholder = TGStr_ChatbotSetup_BotSearchPlaceholder();
 	self.searchBar.text = self.initialUsername;
 	self.tableView.tableHeaderView = self.searchBar;
 
@@ -173,13 +174,13 @@ typedef NS_ENUM(NSInteger, TGBBSState) {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	switch (self.state) {
 		case TGBBSStateNotFound:
-			return TGL(@"ChatbotSetup.BotNotFoundStatus", @"No bot was found with that username.");
+			return TGStr_ChatbotSetup_BotNotFoundStatus();
 		case TGBBSStateLookupFailed:
-			return TGL(@"ChatbotSetup.BotLookupFailed", @"That username could not be checked. Try again in a moment.");
+			return TGStr_ChatbotSetup_BotLookupFailed();
 		case TGBBSStateNotBot:
-			return TGL(@"ChatbotSetup.UsernameIsNotBot", @"The specified username belongs to a user, not a bot.");
+			return TGStr_ChatbotSetup_UsernameIsNotBot();
 		case TGBBSStateNotEligible:
-			return TGL(@"ChatbotSetup.BotCannotConnect", @"This bot cannot be connected to a business account.");
+			return TGStr_ChatbotSetup_BotCannotConnect();
 		default:
 			return nil;
 	}

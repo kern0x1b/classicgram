@@ -2,6 +2,7 @@
 #import "TGFriendlyError.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -24,7 +25,7 @@
 		return;
 	}
 
-	[self showStatus:TGL(@"Channel.NotificationLoading", @"Loading…")];
+	[self showStatus:TGStr_Channel_NotificationLoading()];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] folderWithId:self.folderId completion:^(NSDictionary *definition) {
 		typeof(self) strongSelf = weakSelf;
@@ -32,7 +33,7 @@
 			return;
 		if (![definition isKindOfClass:[NSDictionary class]] || definition.count == 0) {
 			strongSelf.draftFailed = YES;
-			[strongSelf showStatus:TGL(@"Folders.TheFolderCouldNotBeLoaded", @"This folder could not be loaded.\nGo back and try again.")];
+			[strongSelf showStatus:TGStr_Folders_TheFolderCouldNotBeLoaded()];
 			return;
 		}
 		strongSelf.draft = [definition mutableCopy];
@@ -125,9 +126,9 @@
 				return;
 			}
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGL(@"Folders.FolderNotSaved", @"Folder Not Saved")
-						  message:TGFriendlyErrorText(errorMessage, TGL(@"Folders.TelegramRefusedThisFolderItMay", @"Telegram refused this folder. It may be full, or the name may be taken."))
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					initWithTitle:TGStr_Folders_FolderNotSaved()
+						  message:TGFriendlyErrorText(errorMessage, TGStr_Folders_TelegramRefusedThisFolderItMay())
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -144,11 +145,11 @@
 }
 
 - (NSArray *)includeTitles {
-	return @[ TGL(@"ChatListFolder.CategoryContacts", @"Contacts"),
-		TGL(@"ChatListFolder.CategoryNonContacts", @"Non-Contacts"),
-		TGL(@"ChatListFolder.CategoryGroups", @"Groups"),
-		TGL(@"ChatListFolder.CategoryChannels", @"Channels"),
-		TGL(@"ChatListFolder.CategoryBots", @"Bots") ];
+	return @[ TGStr_ChatListFolder_CategoryContacts(),
+		TGStr_ChatListFolder_CategoryNonContacts(),
+		TGStr_ChatListFolder_CategoryGroups(),
+		TGStr_ChatListFolder_CategoryChannels(),
+		TGStr_ChatListFolder_CategoryBots() ];
 }
 
 - (NSArray *)excludeKeys {
@@ -156,9 +157,9 @@
 }
 
 - (NSArray *)excludeTitles {
-	return @[ TGL(@"ChatListFolder.CategoryMuted", @"Muted"),
-		TGL(@"ChatListFolder.CategoryRead", @"Read"),
-		TGL(@"ChatListFolder.CategoryArchived", @"Archived") ];
+	return @[ TGStr_ChatListFolder_CategoryMuted(),
+		TGStr_ChatListFolder_CategoryRead(),
+		TGStr_ChatListFolder_CategoryArchived() ];
 }
 
 - (BOOL)draftHasExcludeOrFilterSet {
@@ -198,10 +199,10 @@
 - (void)confirmDeleteFolder {
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"ChatList.AlertDeleteFolderTitle", @"Delete Folder")
-				  message:TGL(@"ChatList.RemoveFolderConfirmation", @"The chats in this folder will not be deleted.")
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:@[ TGL(@"Common.Delete", @"Delete") ]
+			initWithTitle:TGStr_ChatList_AlertDeleteFolderTitle()
+				  message:TGStr_ChatList_RemoveFolderConfirmation()
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:@[ TGStr_Common_Delete() ]
 		  completionBlock:^(bool okPressed) {
 			  typeof(self) strongSelf = weakSelf;
 			  if (!okPressed || !strongSelf)
@@ -236,14 +237,12 @@
 				completion(nil);
 			return;
 		}
-		NSString *message = TGLPlural(@"Folders.ChatsOnlyInThisFolder", (NSInteger)chatIds.count,
-			@"One chat is only in this folder. Leave it as well?",
-			@"%d chats are only in this folder. Leave them as well?");
+		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
 		TGAlertView *sheet = [TGAlertView alloc];
-		sheet = [sheet initWithTitle:TGL(@"FolderLinkPreview.ButtonRemoveFolderAndChats", @"Leave Chats")
+		sheet = [sheet initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats()
 							 message:message
-				   cancelButtonTitle:TGL(@"FolderLinkPreview.ButtonRemoveFolder", @"Keep Chats")
-				   otherButtonTitles:@[ TGL(@"FolderLinkPreview.ButtonRemoveFolderAndChats", @"Leave Chats") ]
+				   cancelButtonTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder()
+				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
 					 completionBlock:^(bool leave) {
 						 if (completion)
 							 completion(leave ? chatIds : nil);
@@ -261,8 +260,8 @@
 		if (!success) {
 			TGAlertView *alert = [[TGAlertView alloc]
 					initWithTitle:@""
-						  message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -347,12 +346,10 @@
 	NSString *title = folder[@"title"];
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:[NSString stringWithFormat:
-								  TGL(@"ChatList.RemoveFolderConfirmationTitle", @"Remove %@?"),
-							  [title isKindOfClass:[NSString class]] ? title : @"this folder"]
-				  message:TGL(@"ChatList.RemoveFolderConfirmation", @"The chats in this folder will not be deleted.")
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:@[ TGL(@"Common.Delete", @"Delete") ]
+			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle([title isKindOfClass:[NSString class]] ? title : @"this folder")
+				  message:TGStr_ChatList_RemoveFolderConfirmation()
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:@[ TGStr_Common_Delete() ]
 		  completionBlock:^(bool okPressed) {
 			  typeof(self) strongSelf = weakSelf;
 			  if (!strongSelf)
@@ -374,8 +371,8 @@
 					  if (!success) {
 						  TGAlertView *errorAlert = [[TGAlertView alloc]
 								  initWithTitle:@""
-									  message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))
-							cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
+							cancelButtonTitle:TGStr_Common_OK()
 								okButtonTitle:nil
 							  completionBlock:nil];
 						  [errorAlert show];
@@ -392,7 +389,7 @@
 						  finalSelf.mainListPosition = finalSelf.folders.count;
 					  [finalSelf.tableView reloadData];
 					  if (finalSelf.folders.count == 0)
-						  [finalSelf showStatus:TGL(@"Folders.NoFoldersYet", @"No folders yet.\nCreate one to group your chats.")];
+						  [finalSelf showStatus:TGStr_Folders_NoFoldersYet()];
 				  }];
 			  }];
 		  }];
@@ -402,10 +399,10 @@
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (self.page == TGFoldersPageEditor && indexPath.section == 3)
-		return TGL(@"Common.Delete", @"Delete");
+		return TGStr_Common_Delete();
 	return self.page == TGFoldersPageEditor
-		? TGL(@"ChatList.RemoveFolderAction", @"Remove")
-		: TGL(@"Common.Delete", @"Delete");
+		? TGStr_ChatList_RemoveFolderAction()
+		: TGStr_Common_Delete();
 }
 
 @end

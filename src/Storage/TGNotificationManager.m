@@ -1,6 +1,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Network.h"
 #import "TGClient+Private.h"
@@ -98,12 +99,11 @@ static NSString *TGNotificationSafeText(NSString *text) {
 }
 
 static NSString *TGNotificationAggregateText(NSUInteger count) {
-	return TGLPlural(@"Notification.AggregateNewMessages", (NSInteger)count,
-			@"%lu new message", @"%lu new messages");
+	return TGStr_Notification_AggregateNewMessages((NSInteger)count);
 }
 
 static NSString *TGNotificationLockedText(void) {
-	return [NSString stringWithFormat:TGL(@"PUSH_LOCKED_MESSAGE", @"You have a new message%1$@"), @""];
+	return TGStr_PUSH_LOCKED_MESSAGE(@"");
 }
 
 static NSString *const TGNotificationToneKey = @"TGNotificationToneId";
@@ -475,7 +475,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 			title.length && ![safe hasPrefix:title])
 		alertBody = [NSString stringWithFormat:@"%@: %@", title, safe];
 	local.alertBody = alertBody;
-	local.alertAction = TGL(@"Notification.ViewAction", @"View");
+	local.alertAction = TGStr_Notification_ViewAction();
 	local.userInfo = @{
 		@"chatId" : @(chatId),
 		@"groupId" : @(groupId),
@@ -544,7 +544,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	titleLabel.font = [UIFont boldSystemFontOfSize:14];
 	titleLabel.textColor = [[TGTheme shared] primaryTextColour];
 	titleLabel.backgroundColor = [UIColor clearColor];
-	titleLabel.text = title.length ? title : TGL(@"Tour.Title1", @"Telegram");
+	titleLabel.text = title.length ? title : TGStr_Tour_Title1();
 	[banner addSubview:titleLabel];
 
 	UILabel *bodyLabel = [[UILabel alloc] initWithFrame:CGRectMake(12, 26, width - 24, 24)];
@@ -720,21 +720,21 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 + (NSArray *)builtInToneNames {
 	return @[
-		TGL(@"NotificationsSound.Tritone", @"Tri-tone"),
-		TGL(@"NotificationsSound.Tremolo", @"Tremolo"),
-		TGL(@"NotificationsSound.Alert", @"Alert"),
-		TGL(@"NotificationsSound.Bell", @"Bell"),
-		TGL(@"NotificationsSound.Calypso", @"Calypso"),
-		TGL(@"NotificationsSound.Chime", @"Chime"),
-		TGL(@"NotificationsSound.Glass", @"Glass"),
-		TGL(@"NotificationsSound.Telegraph", @"Telegraph"),
+		TGStr_NotificationsSound_Tritone(),
+		TGStr_NotificationsSound_Tremolo(),
+		TGStr_NotificationsSound_Alert(),
+		TGStr_NotificationsSound_Bell(),
+		TGStr_NotificationsSound_Calypso(),
+		TGStr_NotificationsSound_Chime(),
+		TGStr_NotificationsSound_Glass(),
+		TGStr_NotificationsSound_Telegraph(),
 	];
 }
 
 + (NSString *)nameForToneId:(long long)toneId {
 	NSInteger index = [[self builtInToneIds] indexOfObject:@(toneId)];
 	if (index == NSNotFound)
-		return TGL(@"UserInfo.NotificationsDefault", @"Default");
+		return TGStr_UserInfo_NotificationsDefault();
 	return [self builtInToneNames][index];
 }
 

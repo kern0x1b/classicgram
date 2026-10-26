@@ -1,5 +1,6 @@
 #import "TGAuthErrorMessage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGAuthErrorMessage(NSString *rawMessage) {
 	NSString *raw = [rawMessage isKindOfClass:[NSString class]] ? rawMessage : @"";
@@ -8,19 +9,19 @@ NSString *TGAuthErrorMessage(NSString *rawMessage) {
 
 	if ([code isEqualToString:@"PHONE_CODE_INVALID"] || [code isEqualToString:@"PHONE_CODE_EMPTY"] ||
 		[code isEqualToString:@"CODE_INVALID"])
-		return TGL(@"Login.InvalidCodeError", @"Invalid code, please try again.");
+		return TGStr_Login_InvalidCodeError();
 	if ([code isEqualToString:@"PHONE_CODE_EXPIRED"])
-		return TGL(@"Login.CodeExpiredError", @"That code has expired. Please request a new one.");
+		return TGStr_Login_CodeExpiredError();
 	if ([code isEqualToString:@"PHONE_NUMBER_INVALID"])
-		return TGL(@"Login.InvalidPhoneError", @"That phone number is not valid.");
+		return TGStr_Login_InvalidPhoneError();
 	if ([code isEqualToString:@"PHONE_NUMBER_BANNED"] || [code isEqualToString:@"USER_DEACTIVATED_BAN"])
-		return TGL(@"Login.PhoneBannedError", @"This phone number is banned.");
+		return TGStr_Login_PhoneBannedError();
 	if ([code isEqualToString:@"PASSWORD_HASH_INVALID"] || [code isEqualToString:@"PASSWORD_INVALID"])
-		return TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.");
+		return TGStr_TwoStepAuth_ThatPasswordIsWrong();
 	if ([code isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
-		return TGL(@"Login.PhoneNumberOccupiedError", @"That phone number is already in use.");
+		return TGStr_Login_PhoneNumberOccupiedError();
 	if ([code isEqualToString:@"FIRSTNAME_INVALID"] || [code isEqualToString:@"LASTNAME_INVALID"])
-		return TGL(@"Login.InvalidNameError", @"Please enter your name.");
+		return TGStr_Login_InvalidNameError();
 
-	return TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+	return TGStr_Login_UnknownError();
 }

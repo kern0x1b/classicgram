@@ -12,6 +12,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPreferenceFlags.h"
 #import "TGEmoji.h"
 #import "TGClient+Network.h"
@@ -36,7 +37,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 200, 36)];
 
 	TGEmojiLabel *name = [[TGEmojiLabel alloc] initWithFrame:CGRectMake(0, 1, 200, 20)];
-	name.text = self.chatTitle ?: TGL(@"ChatList.UnnamedChat", @"Chat");
+	name.text = self.chatTitle ?: TGStr_ChatList_UnnamedChat();
 	name.font = [UIFont boldSystemFontOfSize:16];
 	name.textColor = [[TGTheme shared] barTitleColour];
 	name.backgroundColor = [UIColor clearColor];
@@ -363,8 +364,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || count <= 0)
 			return;
-		strongSelf.chatHeaderRestingSubtitle = TGLPlural(@"Conversation.StatusMembers", count,
-			@"1 member", @"%@ members");
+		strongSelf.chatHeaderRestingSubtitle = TGStr_Conversation_StatusMembers(count);
 		[strongSelf refreshHeaderRestingSubtitle];
 	}];
 
@@ -385,7 +385,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	int32_t groupCallId = [[TGClient shared] activeVideoChatGroupCallIdForChat:self.chatId];
 	BOOL hasParticipants = [[TGClient shared] videoChatHasParticipantsForChat:self.chatId];
 	NSString *next = (groupCallId > 0 && hasParticipants)
-		? [NSString stringWithFormat:@"\U0001F534 %@", TGL(@"VoiceChat.Title", @"Video Chat")]
+		? [NSString stringWithFormat:@"\U0001F534 %@", TGStr_VoiceChat_Title()]
 		: (self.chatHeaderRestingSubtitle ?: @"");
 	[self applyHeaderSubtitleText:next];
 }
@@ -721,8 +721,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 		[strongSelf updateChannelActionTitle];
 		[TGSnackbar showInView:strongSelf.view
 						   text:(muted
-									? TGL(@"Toast.CouldNotMuteChat", @"Could not mute this chat")
-									: TGL(@"Toast.CouldNotUnmuteChat", @"Could not unmute this chat"))
+									? TGStr_Toast_CouldNotMuteChat()
+									: TGStr_Toast_CouldNotUnmuteChat())
 						seconds:3
 					   onCommit:nil];
 	}];

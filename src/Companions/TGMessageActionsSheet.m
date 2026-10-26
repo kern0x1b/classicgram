@@ -1,5 +1,6 @@
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInAppNotificationPreferences.h"
 #import "TGPopupMenu.h"
 #import "TGActionSheet.h"
@@ -266,78 +267,78 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	BOOL hasText = self.messageText.length > 0;
 
 	if ([self flag:@"canReactTo" in:properties])
-		[self add:items ids:ids title:TGL(@"Chat.ReactAction", @"React") icon:@"react"
+		[self add:items ids:ids title:TGStr_Chat_ReactAction() icon:@"react"
 				 action:TGMessageActionReact
 			destructive:NO];
 
 	if ([self flag:@"canReply" in:properties]) {
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuReply", @"Reply") icon:@"reply"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuReply() icon:@"reply"
 				 action:TGMessageActionReply
 			destructive:NO];
 		if (self.canQuoteText)
-			[self add:items ids:ids title:TGL(@"Conversation.ContextMenuQuote", @"Quote") icon:@"reply"
+			[self add:items ids:ids title:TGStr_Conversation_ContextMenuQuote() icon:@"reply"
 					 action:TGMessageActionQuote
 				destructive:NO];
 	}
 
 	if ([self flag:@"canEdit" in:properties] || [self flag:@"canEditMedia" in:properties])
-		[self add:items ids:ids title:TGL(@"Conversation.MessageDialogEdit", @"Edit") icon:@"edit"
+		[self add:items ids:ids title:TGStr_Conversation_MessageDialogEdit() icon:@"edit"
 				 action:TGMessageActionEdit
 			destructive:NO];
 
 	if (hasText && [self flag:@"canCopy" in:properties]) {
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuCopy", @"Copy") icon:@"copy"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuCopy() icon:@"copy"
 				 action:TGMessageActionCopy
 			destructive:NO];
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuSelectText", @"Select Text") icon:@"copy"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuSelectText() icon:@"copy"
 				 action:TGMessageActionSelectText
 			destructive:NO];
 	}
 
 	if ([self flag:@"canGetLink" in:properties])
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuCopyLink", @"Copy Link") icon:@"copy"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuCopyLink() icon:@"copy"
 				 action:TGMessageActionCopyLink
 			destructive:NO];
 
 	if ([self flag:@"canForward" in:properties])
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuForward", @"Forward") icon:@"forward"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuForward() icon:@"forward"
 				 action:TGMessageActionForward
 			destructive:NO];
 
 	if ([self flag:@"canSave" in:properties]) {
 		if ([self.mediaKind isEqualToString:@"photo"])
-			[self add:items ids:ids title:TGL(@"Gallery.SaveImage", @"Save Image") icon:@"save"
+			[self add:items ids:ids title:TGStr_Gallery_SaveImage() icon:@"save"
 					 action:TGMessageActionSaveImage
 				destructive:NO];
 		else if ([self.mediaKind isEqualToString:@"video"])
-			[self add:items ids:ids title:TGL(@"Gallery.SaveVideo", @"Save Video") icon:@"save"
+			[self add:items ids:ids title:TGStr_Gallery_SaveVideo() icon:@"save"
 					 action:TGMessageActionSaveVideo
 				destructive:NO];
 		else if ([self.mediaKind isEqualToString:@"gif"])
-			[self add:items ids:ids title:TGL(@"Preview.SaveGif", @"Save GIF") icon:@"save"
+			[self add:items ids:ids title:TGStr_Preview_SaveGif() icon:@"save"
 					 action:TGMessageActionSaveGif
 				destructive:NO];
 	}
 
 	if ([self flag:@"canSetAsNotificationSound" in:properties])
-		[self add:items ids:ids title:TGL(@"Chat.SaveForNotifications", @"Set as Notification Sound") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_SaveForNotifications() icon:nil
 				 action:TGMessageActionSetNotificationSound
 			destructive:NO];
 
 	if ([self flag:@"canPin" in:properties]) {
 		if (self.resolvedPinned)
-			[self add:items ids:ids title:TGL(@"Conversation.Unpin", @"Unpin") icon:@"unpin"
+			[self add:items ids:ids title:TGStr_Conversation_Unpin() icon:@"unpin"
 					 action:TGMessageActionUnpin
 				destructive:NO];
 		else
-			[self add:items ids:ids title:TGL(@"Conversation.Pin", @"Pin") icon:@"pin"
+			[self add:items ids:ids title:TGStr_Conversation_Pin() icon:@"pin"
 					 action:TGMessageActionPin
 				destructive:NO];
 	}
 
 	if (self.canTranscribe)
 		[self add:items ids:ids
-				  title:(self.transcriptShown ? TGL(@"Chat.HideTranscript", @"Hide Transcript") : TGL(@"Chat.Transcribe", @"Transcribe"))
+				  title:(self.transcriptShown ? TGStr_Chat_HideTranscript() : TGStr_Chat_Transcribe())
 			icon:nil
 				 action:TGMessageActionTranscribe
 			destructive:NO];
@@ -347,14 +348,14 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 		: hasText;
 	if (canTranslate && [TGInAppNotificationPreferences showTranslateButton])
 		[self add:items ids:ids
-				  title:(self.translationShown ? TGL(@"Chat.HideTranslation", @"Hide Translation") : TGL(@"Conversation.ContextMenuTranslate", @"Translate"))
+				  title:(self.translationShown ? TGStr_Chat_HideTranslation() : TGStr_Conversation_ContextMenuTranslate())
 			icon:nil
 				 action:TGMessageActionTranslate
 			destructive:NO];
 
 	if (hasText && ![[TGClient shared] isSecretChat:self.chatId])
 		[self add:items ids:ids
-				  title:(self.summaryShown ? TGL(@"Chat.HideSummary", @"Hide Summary") : TGL(@"Chat.Summarize", @"Summarize"))
+				  title:(self.summaryShown ? TGStr_Chat_HideSummary() : TGStr_Chat_Summarize())
 			icon:nil
 				 action:TGMessageActionSummarize
 			destructive:NO];
@@ -362,15 +363,15 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	BOOL forMe = [self flag:@"canDeleteForMe" in:properties];
 	BOOL forEveryone = [self flag:@"canDeleteForEveryone" in:properties];
 	if (forEveryone && !forMe)
-		[self add:items ids:ids title:TGL(@"Conversation.DeleteMessagesForEveryone", @"Delete for Everyone") icon:@"delete"
+		[self add:items ids:ids title:TGStr_Conversation_DeleteMessagesForEveryone() icon:@"delete"
 				 action:TGMessageActionDeleteForEveryone
 			destructive:YES];
 	else if (forMe && !forEveryone)
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuDelete", @"Delete") icon:@"delete"
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuDelete() icon:@"delete"
 				 action:TGMessageActionDeleteForMe
 			destructive:YES];
 	else if (forMe && forEveryone)
-		[self add:items ids:ids title:TGL(@"Common.Delete", @"Delete") icon:@"delete"
+		[self add:items ids:ids title:TGStr_Common_Delete() icon:@"delete"
 				 action:TGMessageActionDeleteRow
 			destructive:YES];
 
@@ -379,59 +380,59 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	if (self.canGetViewers || self.canGetReadDate)
 		[self add:items ids:ids
 				  title:(self.viewerCount > 0
-								? TGLPlural(@"Conversation.ContextMenuSeen", self.viewerCount, @"1 Seen", @"%@ Seen")
-								: TGL(@"Chat.SeenBy", @"Seen By"))
+								? TGStr_Conversation_ContextMenuSeen(self.viewerCount)
+								: TGStr_Chat_SeenBy())
 				   icon:nil
 				 action:TGMessageActionSeenBy
 			destructive:NO];
 
 	if ([self flag:@"canGetAuthor" in:properties])
-		[self add:items ids:ids title:TGL(@"Chat.ViewAuthor", @"View Author") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_ViewAuthor() icon:nil
 				 action:TGMessageActionViewAuthor
 			destructive:NO];
 
 	if (self.allowsSelection && (properties[@"canSelect"] == nil || [self flag:@"canSelect" in:properties]))
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuSelect", @"Select") icon:nil
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuSelect() icon:nil
 				 action:TGMessageActionSelect
 			destructive:NO];
 
 	if ([self flag:@"canReport" in:properties])
-		[self add:items ids:ids title:TGL(@"Conversation.ContextMenuReport", @"Report") icon:nil
+		[self add:items ids:ids title:TGStr_Conversation_ContextMenuReport() icon:nil
 				 action:TGMessageActionReport
 			destructive:NO];
 
 	if ([self flag:@"canSetFactCheck" in:properties])
 		[self add:items ids:ids
-				  title:(self.factCheckText.length ? TGL(@"Conversation.ContextMenuEditFactCheck", @"Edit Fact Check") : TGL(@"Conversation.ContextMenuAddFactCheck", @"Add Fact Check"))
+				  title:(self.factCheckText.length ? TGStr_Conversation_ContextMenuEditFactCheck() : TGStr_Conversation_ContextMenuAddFactCheck())
 			icon:nil
 				 action:TGMessageActionFactCheck
 			destructive:NO];
 
 	if ([self flag:@"canApproveSuggestedPost" in:properties])
 		[self add:items ids:ids
-				  title:TGL(@"Chat.PostApproval.Message.ActionApprove", @"Approve Post")
+				  title:TGStr_Chat_PostApproval_Message_ActionApprove()
 				   icon:nil
 				 action:TGMessageActionApprovePost
 			destructive:NO];
 
 	if ([self flag:@"canDeclineSuggestedPost" in:properties])
-		[self add:items ids:ids title:TGL(@"Chat.PostApproval.Message.ActionReject", @"Decline Post") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_PostApproval_Message_ActionReject() icon:nil
 				 action:TGMessageActionDeclinePost
 			destructive:YES];
 
 	if ([self flag:@"canAddOffer" in:properties])
-		[self add:items ids:ids title:TGL(@"Chat.ContextMenu.SuggestedPost.Create", @"Suggest as Post") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_Create() icon:nil
 				 action:TGMessageActionSuggestPost
 			destructive:NO];
 	else if ([self flag:@"canEditSuggestedPostInfo" in:properties]) {
 		if ([self flag:@"canEdit" in:properties] || [self flag:@"canEditMedia" in:properties])
-			[self add:items ids:ids title:TGL(@"Chat.ContextMenu.SuggestedPost.EditMessage", @"Edit Message") icon:nil
+			[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_EditMessage() icon:nil
 					 action:TGMessageActionSuggestPostEditMessage
 				destructive:NO];
-		[self add:items ids:ids title:TGL(@"Chat.ContextMenu.SuggestedPost.EditTime", @"Edit Time") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_EditTime() icon:nil
 				 action:TGMessageActionSuggestPost
 			destructive:NO];
-		[self add:items ids:ids title:TGL(@"Chat.ContextMenu.SuggestedPost.EditPrice", @"Edit Price") icon:nil
+		[self add:items ids:ids title:TGStr_Chat_ContextMenu_SuggestedPost_EditPrice() icon:nil
 				 action:TGMessageActionSuggestPost
 			destructive:NO];
 	}
@@ -476,14 +477,14 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	if (forEveryone) {
 		TGActionSheetAction *everyone = [[TGActionSheetAction alloc]
-			initWithTitle:TGL(@"Stickers.Delete.ForEveryone", @"Delete for Everyone")
+			initWithTitle:TGStr_Stickers_Delete_ForEveryone()
 				   action:TGMessageActionDeleteForEveryone
 					 type:TGActionSheetActionTypeDestructive];
 		[actions addObject:everyone];
 	}
 	if (forMe) {
-		NSString *meTitle = forEveryone ? TGL(@"ChatList.DeleteForMe", @"Delete for Me")
-										: TGL(@"Common.Delete", @"Delete");
+		NSString *meTitle = forEveryone ? TGStr_ChatList_DeleteForMe()
+										: TGStr_Common_Delete();
 		TGActionSheetActionType meType =
 			forEveryone ? TGActionSheetActionTypeGeneric : TGActionSheetActionTypeDestructive;
 		TGActionSheetAction *mine = [[TGActionSheetAction alloc]
@@ -522,10 +523,10 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 
 - (void)reportUnavailable {
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Tour.Title1", @"Telegram")
-				  message:TGL(@"Conversation.MessageDoesntExist", @"Message doesn't exist")
+			initWithTitle:TGStr_Tour_Title1()
+				  message:TGStr_Conversation_MessageDoesntExist()
 		cancelButtonTitle:nil
-			okButtonTitle:TGL(@"Common.OK", @"OK")
+			okButtonTitle:TGStr_Common_OK()
 		  completionBlock:nil];
 	[alert show];
 	[self finishWithAction:nil];

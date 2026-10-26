@@ -5,6 +5,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "UIImage+WebP.h"
@@ -27,52 +28,52 @@
 
 - (NSArray *)rootPageRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:@{@"title" : TGL(@"StickerPacksSettings.TrendingStickers", @"Trending Stickers"),
+	[rows addObject:@{@"title" : TGStr_StickerPacksSettings_TrendingStickers(),
 		@"detail" : self.trendingNewCount
-			? [NSString stringWithFormat:TGL(@"Stickers.NewCountShort", @"%d new"), (int)self.trendingNewCount]
+			? TGStr_Stickers_NewCountShort((int)self.trendingNewCount)
 			: @"",
 		@"page" : @(TGStickersPageTrending)}];
 	if (self.archivedCount > 0)
-		[rows addObject:@{@"title" : TGL(@"StickerPacksSettings.ArchivedPacks", @"Archived Stickers"),
+		[rows addObject:@{@"title" : TGStr_StickerPacksSettings_ArchivedPacks(),
 			@"detail" : [NSString stringWithFormat:@"%d", (int)self.archivedCount],
 			@"page" : @(TGStickersPageArchived)}];
 	if (self.favouriteCount > 0)
-		[rows addObject:@{@"title" : TGL(@"Stickers.FavoriteStickers", @"Favourite Stickers"),
+		[rows addObject:@{@"title" : TGStr_Stickers_FavoriteStickers(),
 			@"detail" : [NSString stringWithFormat:@"%d", (int)self.favouriteCount],
 			@"page" : @(TGStickersPageFavourites)}];
 	if (self.recentCount > 0)
-		[rows addObject:@{@"title" : TGL(@"Stickers.FrequentlyUsed", @"Recently Used"),
+		[rows addObject:@{@"title" : TGStr_Stickers_FrequentlyUsed(),
 			@"detail" : [NSString stringWithFormat:@"%d", (int)self.recentCount],
 			@"page" : @(kStickersPageRecent)}];
-	[rows addObject:@{@"title" : TGL(@"StickersList.EmojiItem", @"Custom Emoji"),
+	[rows addObject:@{@"title" : TGStr_StickersList_EmojiItem(),
 		@"detail" : self.emojiSetCount
 			? [NSString stringWithFormat:@"%d", (int)self.emojiSetCount]
 			: @"",
 		@"page" : @(kStickersPageEmoji)}];
 	if (self.maskCount > 0)
-		[rows addObject:@{@"title" : TGL(@"Paint.Masks", @"Masks"),
+		[rows addObject:@{@"title" : TGStr_Paint_Masks(),
 			@"detail" : [NSString stringWithFormat:@"%d", (int)self.maskCount],
 			@"page" : @(kStickersPageMasks)}];
-	[rows addObject:@{@"title" : TGL(@"Stickers.PremiumStickers", @"Premium Stickers"), @"detail" : @"", @"page" : @(kStickersPagePremium)}];
-	[rows addObject:@{@"title" : TGL(@"Stickers.GreetingStickersTitle", @"Greeting Stickers"), @"detail" : @"", @"page" : @(kStickersPageGreeting)}];
-	[rows addObject:@{@"title" : TGL(@"Stickers.MyStickerSets", @"My Sticker Sets"), @"detail" : @"", @"page" : @0, @"ownedSets" : @YES}];
+	[rows addObject:@{@"title" : TGStr_Stickers_PremiumStickers(), @"detail" : @"", @"page" : @(kStickersPagePremium)}];
+	[rows addObject:@{@"title" : TGStr_Stickers_GreetingStickersTitle(), @"detail" : @"", @"page" : @(kStickersPageGreeting)}];
+	[rows addObject:@{@"title" : TGStr_Stickers_MyStickerSets(), @"detail" : @"", @"page" : @0, @"ownedSets" : @YES}];
 	return rows;
 }
 
 - (NSArray *)subpageRows {
 	if ([self isEmojiListPage]) {
-		return @[ @{@"title" : TGL(@"EmojiInput.TrendingEmoji", @"Trending Emoji"),
+		return @[ @{@"title" : TGStr_EmojiInput_TrendingEmoji(),
 					 @"detail" : self.subpageTrendingCount
 						 ? [NSString stringWithFormat:@"%d", (int)self.subpageTrendingCount]
 						 : @"",
 					 @"page" : @(kStickersPageEmojiTrending)},
-			@{@"title" : TGL(@"StickersList.ArchivedEmojiItem", @"Archived Emoji"),
+			@{@"title" : TGStr_StickersList_ArchivedEmojiItem(),
 				@"detail" : self.archivedCount
 					? [NSString stringWithFormat:@"%d", (int)self.archivedCount]
 					: @"",
 				@"page" : @(kStickersPageEmojiArchived)} ];
 	}
-	return @[ @{@"title" : TGL(@"StickerPacksSettings.ArchivedMasks", @"Archived Masks"),
+	return @[ @{@"title" : TGStr_StickerPacksSettings_ArchivedMasks(),
 		@"detail" : self.archivedCount
 			? [NSString stringWithFormat:@"%d", (int)self.archivedCount]
 			: @"",
@@ -169,11 +170,11 @@
 
 - (NSString *)countTextForSet:(NSDictionary *)set {
 	NSInteger count = [self stickerCountForSet:set];
-	return TGLPlural(@"StickerPack.StickerCount", count, @"1 sticker", @"%d stickers");
+	return TGStr_StickerPack_StickerCount(count);
 }
 
 - (NSString *)addButtonTitle {
-	return [self isArchivePage] ? TGL(@"StickerPacks.ActionUnarchive", @"Add Back") : TGL(@"Stickers.Install", @"ADD");
+	return [self isArchivePage] ? TGStr_StickerPacks_ActionUnarchive() : TGStr_Stickers_Install();
 }
 
 - (UIButton *)addButton {
@@ -201,7 +202,7 @@
 	button.enabled = !installed;
 	if (installed) {
 		[button setBackgroundImage:nil forState:UIControlStateNormal];
-		[button setTitle:TGL(@"Stickers.Installed", @"ADDED") forState:UIControlStateDisabled];
+		[button setTitle:TGStr_Stickers_Installed() forState:UIControlStateDisabled];
 	} else {
 		[button setBackgroundImage:TGStickersPlate(@"GroupedActionButtonGreen.png")
 						  forState:UIControlStateNormal];
@@ -215,7 +216,7 @@
 		return;
 	button.enabled = NO;
 	[button setBackgroundImage:nil forState:UIControlStateDisabled];
-	[button setTitle:TGL(@"Stickers.Installed", @"ADDED") forState:UIControlStateDisabled];
+	[button setTitle:TGStr_Stickers_Installed() forState:UIControlStateDisabled];
 	[self installSet:self.sets[row] fromRow:row button:button];
 }
 
@@ -330,7 +331,7 @@
 		button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
 		button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		[button setTitle:TGL(@"Stickers.ClearRecent", @"Clear Recent Stickers") forState:UIControlStateNormal];
+		[button setTitle:TGStr_Stickers_ClearRecent() forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
 		[button setTitleShadowColor:TGStickersRedShadow() forState:UIControlStateNormal];
@@ -352,10 +353,10 @@
 
 - (void)clearRecentTapped {
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stickers.ClearRecent", @"Clear Recent Stickers")
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_ClearRecent()
 											action:@"clearRecent"
 											  type:TGActionSheetActionTypeDestructive],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
 	[self presentSheetWithTitle:nil actions:actions];
@@ -365,22 +366,22 @@
 	UITableViewCell *cell = [self plainCellForTable:tableView];
 
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"Stickers.SuggestStickers", @"Suggest by Emoji");
+		cell.textLabel.text = TGStr_Stickers_SuggestStickers();
 		cell.detailTextLabel.text = TGStickersSuggestModeName(TGStickersSuggestMode());
 		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		return cell;
 	}
 
 	if (row == 2) {
-		cell.textLabel.text = TGL(@"Stickers.EmojiKeywords", @"Emoji Keywords");
+		cell.textLabel.text = TGStr_Stickers_EmojiKeywords();
 		cell.detailTextLabel.text = @"";
 		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		return cell;
 	}
 
 	BOOL large = (row == 3);
-	cell.textLabel.text = large ? TGL(@"Appearance.LargeEmoji", @"Large Emoji")
-								: TGL(@"StickerPacksSettings.AnimatedStickers", @"Loop Animated Stickers");
+	cell.textLabel.text = large ? TGStr_Appearance_LargeEmoji()
+								: TGStr_StickerPacksSettings_AnimatedStickers();
 	cell.detailTextLabel.text = @"";
 	cell.accessoryType = UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
@@ -545,7 +546,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Appearance.RemoveTheme", @"Remove");
+	return TGStr_Appearance_RemoveTheme();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -560,17 +561,17 @@
 
 	if ([self isArchivePage]) {
 		TGActionSheetAction *deleteAction = [TGActionSheetAction alloc];
-		deleteAction = [deleteAction initWithTitle:TGL(@"Common.Delete", @"Delete")
+		deleteAction = [deleteAction initWithTitle:TGStr_Common_Delete()
 											action:@"removeSet"
 											  type:TGActionSheetActionTypeDestructive];
 		TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-		cancelAction = [cancelAction initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel];
 		NSArray *archivedActions = @[
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPacks.ActionUnarchive", @"Add Back") action:@"restoreSet"],
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.CopyLink", @"Copy Link") action:@"copyLink"],
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.ShareLink", @"Share Link") action:@"shareSet"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPacks_ActionUnarchive() action:@"restoreSet"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_CopyLink() action:@"copyLink"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ShareLink() action:@"shareSet"],
 			deleteAction,
 			cancelAction
 		];
@@ -579,12 +580,12 @@
 	}
 
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerSettings.ContextHide", @"Archive") action:@"archiveSet"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.CopyLink", @"Copy Link") action:@"copyLink"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"StickerPack.ShareLink", @"Share Link") action:@"shareSet"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Appearance.RemoveTheme", @"Remove") action:@"removeSet"
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerSettings_ContextHide() action:@"archiveSet"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_CopyLink() action:@"copyLink"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ShareLink() action:@"shareSet"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Appearance_RemoveTheme() action:@"removeSet"
 											  type:TGActionSheetActionTypeDestructive],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
 	[self presentSheetWithTitle:set[@"title"] actions:actions];

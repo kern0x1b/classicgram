@@ -1,0 +1,19 @@
+#ifndef TG_HOST_TESTS_STRINGS_TESTS_H
+#define TG_HOST_TESTS_STRINGS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStringsTestEnglishTableResolvesEveryKey(void);
+TGTestOutcome TGStringsTestBundleTextWhenPackLacksKey(void);
+TGTestOutcome TGStringsTestPackTextWhenPresent(void);
+TGTestOutcome TGStringsTestPluralAccessorUsesEnglishForms(void);
+TGTestOutcome TGStringsTestPluralPackFormsReplaceBundle(void);
+TGTestOutcome TGStringsTestIncompletePackPluralIsNotInstalled(void);
+TGTestOutcome TGStringsTestFormatAccessorFormatsArguments(void);
+TGTestOutcome TGStringsTestPercentOnlyAccessorRendersPercent(void);
+TGTestOutcome TGStringsTestRawFormatAccessorReturnsFormat(void);
+TGTestOutcome TGStringsTestPackFormatWithSameSpecifiersIsInstalled(void);
+TGTestOutcome TGStringsTestPackFormatWithForeignSpecifiersIsRefused(void);
+TGTestOutcome TGStringsTestPackPluralFormThatIsNotCountOnlyIsRefused(void);
+
+#endif

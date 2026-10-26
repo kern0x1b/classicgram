@@ -3,6 +3,7 @@
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGChecklistBubbleCell ()
 
@@ -30,7 +31,7 @@
 	self.addButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.addButton.hidden = YES;
 	self.addButton.titleLabel.font = [UIFont systemFontOfSize:14];
-	[self.addButton setTitle:TGL(@"CreateTodo.AddTitle", @"Add a Task")
+	[self.addButton setTitle:TGStr_CreateTodo_AddTitle()
 					forState:UIControlStateNormal];
 	[self.addButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[self.addButton setContentHorizontalAlignment:UIControlContentHorizontalAlignmentLeft];

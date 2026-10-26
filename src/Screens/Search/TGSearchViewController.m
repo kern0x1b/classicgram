@@ -13,6 +13,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 
@@ -31,10 +32,10 @@ const NSInteger kSheetSender = 4;
 }
 
 + (NSArray *)chatTypeTitles {
-	return @[ TGL(@"HashtagSearch.AllChats", @"All Chats"),
-		TGL(@"ChatSettings.PrivateChats", @"Private Chats"),
-		TGL(@"ChatSettings.Groups", @"Groups"),
-		TGL(@"AutoDownloadSettings.Channels", @"Channels") ];
+	return @[ TGStr_HashtagSearch_AllChats(),
+		TGStr_ChatSettings_PrivateChats(),
+		TGStr_ChatSettings_Groups(),
+		TGStr_AutoDownloadSettings_Channels() ];
 }
 
 + (NSString *)chatTypeForIndex:(NSInteger)index {
@@ -51,12 +52,12 @@ const NSInteger kSheetSender = 4;
 }
 
 + (NSArray *)scopeTitles {
-	return @[ TGL(@"ChatList.Tabs.All", @"All"),
-		TGL(@"PeerInfo.PaneMedia", @"Media"),
-		TGL(@"PeerInfo.PaneLinks", @"Links"),
-		TGL(@"PeerInfo.PaneFiles", @"Files"),
-		TGL(@"Cache.Music", @"Music"),
-		TGL(@"PeerInfo.PaneVoiceAndVideo", @"Voice") ];
+	return @[ TGStr_ChatList_Tabs_All(),
+		TGStr_PeerInfo_PaneMedia(),
+		TGStr_PeerInfo_PaneLinks(),
+		TGStr_PeerInfo_PaneFiles(),
+		TGStr_Cache_Music(),
+		TGStr_PeerInfo_PaneVoiceAndVideo() ];
 }
 
 + (NSString *)filterForScope:(NSInteger)scope {
@@ -136,14 +137,14 @@ const NSInteger kSheetSender = 4;
 	self.bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, barWidth, 44)];
 	self.bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.bar.delegate = self;
-	self.bar.placeholder = TGL(@"Common.Search", @"Search");
+	self.bar.placeholder = TGStr_Common_Search();
 	self.bar.barStyle = UIBarStyleDefault;
 	[self.bar tg_setTintColor:[[TGTheme shared] accentColour]];
 	if ([self.bar respondsToSelector:@selector(setBackgroundImage:)])
 		[self.bar setBackgroundImage:[[self class] transparentBarBackground]];
 	self.navigationItem.titleView = self.bar;
 	self.navigationItem.hidesBackButton = YES;
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancel)];
 	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancel];
@@ -297,7 +298,7 @@ const NSInteger kSheetSender = 4;
 		NSString *subtitle = @"";
 		NSInteger members = [entry[@"memberCount"] integerValue];
 		if (members > 0)
-			subtitle = TGLPlural(@"Conversation.StatusMembers", members, @"1 member", @"%@ members");
+			subtitle = TGStr_Conversation_StatusMembers(members);
 		else if (username.length && ![title isEqualToString:[@"@" stringByAppendingString:username]])
 			subtitle = [@"@" stringByAppendingString:username];
 

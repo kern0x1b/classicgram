@@ -5,6 +5,7 @@
 #import "TGClient+Gifs.h"
 #import "TGClient+Premium.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStickerPanelView.h"
 #import "TGStickersViewController.h"
 #import "TGGifPickerViewController.h"
@@ -42,8 +43,7 @@
 		if ([sticker[@"customEmojiId"] longLongValue] != 0) {
 			if (![[TGClient shared] isPremiumAccount]) {
 				[strongSelf showAlertTitle:@""
-									message:TGL(@"EmojiInput.PremiumEmojiToast.Text",
-										@"Subscribe to Telegram Premium to unlock premium emoji.")];
+									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
 				return;
 			}
 			NSString *glyph = sticker[@"emoji"];

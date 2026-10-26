@@ -4,6 +4,7 @@
 #import "TGStorageChatViewController.h"
 #import "TGStorageDownloadsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStorageService.h"
 #import "TGDiskCache.h"
 #import "TGRemoteImageView.h"
@@ -98,19 +99,19 @@ long long TGStorageSizeValueAtIndex(NSInteger index) {
 
 NSString *TGStorageTTLName(NSInteger ttl) {
 	if (ttl <= 0)
-		return TGL(@"MessageTimer.Forever", @"Forever");
+		return TGStr_MessageTimer_Forever();
 	if (ttl <= 3 * 24 * 60 * 60)
-		return TGLPlural(@"MessageTimer.Days", 3, @"%ld day", @"%ld days");
+		return TGStr_MessageTimer_Days(3);
 	if (ttl <= 7 * 24 * 60 * 60)
-		return TGLPlural(@"MessageTimer.Weeks", 1, @"%ld week", @"%ld weeks");
+		return TGStr_MessageTimer_Weeks(1);
 	if (ttl <= 30 * 24 * 60 * 60)
-		return TGLPlural(@"MessageTimer.Months", 1, @"%ld month", @"%ld months");
-	return TGLPlural(@"MessageTimer.Days", (NSInteger)(ttl / (24 * 60 * 60)), @"%ld day", @"%ld days");
+		return TGStr_MessageTimer_Months(1);
+	return TGStr_MessageTimer_Days((NSInteger)(ttl / (24 * 60 * 60)));
 }
 
 NSString *TGStorageSizeName(long long maxBytes) {
 	if (maxBytes <= 0)
-		return TGL(@"Cache.NoLimit", @"No Limit");
+		return TGStr_Cache_NoLimit();
 	return TGMediaFormatBytes(maxBytes);
 }
 
@@ -122,7 +123,7 @@ NSString *TGStorageSizeName(long long maxBytes) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Cache.Title", @"Storage");
+	self.title = TGStr_Cache_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	TGStorageApplyTableBackground(self.tableView);
@@ -185,12 +186,11 @@ NSString *TGStorageSizeName(long long maxBytes) {
 	NSInteger paused = [[self.downloadCounts objectForKey:@"paused"] integerValue];
 	NSInteger completed = [[self.downloadCounts objectForKey:@"completed"] integerValue];
 	if (active + paused + completed == 0)
-		return TGL(@"Storage.DownloadsNone", @"None");
-	NSString *done = TGLPlural(@"Storage.DownloadsCompletedCount", completed, @"1 done", @"%ld done");
+		return TGStr_Storage_DownloadsNone();
+	NSString *done = TGStr_Storage_DownloadsCompletedCount(completed);
 	if (active + paused == 0)
 		return done;
-	NSString *inProgress = TGLPlural(@"Storage.DownloadsInProgressCount", active + paused,
-		@"1 in progress", @"%ld in progress");
+	NSString *inProgress = TGStr_Storage_DownloadsInProgressCount(active + paused);
 	return [NSString stringWithFormat:@"%@, %@", inProgress, done];
 }
 
@@ -306,7 +306,7 @@ NSString *TGStorageSizeName(long long maxBytes) {
 		int64_t chatId = (int64_t)[[chat objectForKey:@"chatId"] longLongValue];
 		NSString *title = [chat objectForKey:@"title"];
 		if (![title isKindOfClass:[NSString class]] || !title.length)
-			title = chatId == 0 ? TGL(@"Storage.OtherFiles", @"Other files") : TGL(@"Storage.UnknownChat", @"Unknown chat");
+			title = chatId == 0 ? TGStr_Storage_OtherFiles() : TGStr_Storage_UnknownChat();
 		[rows addObject:@{@"chatId" : [NSNumber numberWithLongLong:chatId],
 			@"title" : title,
 			@"size" : [NSNumber numberWithLongLong:size]}];

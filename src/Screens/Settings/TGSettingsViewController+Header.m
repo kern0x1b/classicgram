@@ -4,6 +4,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -100,7 +101,7 @@
 	CGFloat inset = TGSettingsGroupedInset(width);
 	UILabel *status = [[UILabel alloc] initWithFrame:
 			CGRectMake(94 + inset, 52, MAX(20.0f, width - 94 - 9 - inset * 2), 24)];
-	status.text = TGL(@"Presence.online", @"online");
+	status.text = TGStr_Presence_online();
 	status.font = [UIFont systemFontOfSize:14];
 	status.textColor = TGColourFromHex(0x6d7d90);
 	status.backgroundColor = [UIColor clearColor];
@@ -125,11 +126,11 @@
 		return name;
 	if ([me[@"username"] isKindOfClass:[NSString class]] && [me[@"username"] length])
 		return me[@"username"];
-	return TGL(@"Tour.Title1", @"Telegram");
+	return TGStr_Tour_Title1();
 }
 
 - (NSString *)initialsForName:(NSString *)name {
-	NSString *source = name.length ? name : TGL(@"Tour.Title1", @"Telegram");
+	NSString *source = name.length ? name : TGStr_Tour_Title1();
 	return [TGSafeFirstCharacter(source) uppercaseString];
 }
 
@@ -147,9 +148,9 @@
 	if (connection.length) {
 		self.headerStatusLabel.text = [connection lowercaseString];
 	} else if (!userId) {
-		self.headerStatusLabel.text = TGL(@"State.connecting", @"connecting...");
+		self.headerStatusLabel.text = TGStr_State_connecting();
 	} else {
-		self.headerStatusLabel.text = TGL(@"Presence.online", @"online");
+		self.headerStatusLabel.text = TGStr_Presence_online();
 	}
 
 	NSNumber *fileId = [TGSettingsService photoFileIdForUserId:userId];
@@ -218,10 +219,9 @@
 	NSDictionary *info = [NSBundle mainBundle].infoDictionary;
 	UILabel *label = [[UILabel alloc] initWithFrame:
 			CGRectMake(0, 0, self.view.bounds.size.width ?: TGSettingsScreenWidth(), 58)];
-	NSString *version = [NSString stringWithFormat:TGL(@"Settings.TelegramArmv7", @"Classicgram %@ (%@)"),
-		info[@"CFBundleShortVersionString"] ?: @"", info[@"CFBundleVersion"] ?: @""];
+	NSString *version = TGStr_Settings_TelegramArmv7(info[@"CFBundleShortVersionString"] ?: @"", info[@"CFBundleVersion"] ?: @"");
 	label.text = [NSString stringWithFormat:@"%@\n%@", version,
-		TGL(@"Settings.UnofficialNotice", @"Unofficial Telegram client · uses the Telegram API")];
+		TGStr_Settings_UnofficialNotice()];
 	label.numberOfLines = 2;
 	label.font = [UIFont systemFontOfSize:14];
 	label.textAlignment = NSTextAlignmentCenter;

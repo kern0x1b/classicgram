@@ -8,6 +8,7 @@
 #import "TGStringTruncation.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGPaidReactorsViewController () <UITableViewDataSource, UITableViewDelegate> {
 	int64_t _chatId;
@@ -48,11 +49,11 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Reactions.TopPaidReactors", @"Top Reactors");
+	self.title = TGStr_Reactions_TopPaidReactors();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(closePressed)];
 	if (done != nil)
@@ -121,7 +122,7 @@
 	NSInteger total = TGPaidReactorsTotalStars(_rows);
 	self.title = total > 0
 		? TGPaidReactorsStarText(total)
-		: TGL(@"Reactions.TopPaidReactors", @"Top Reactors");
+		: TGStr_Reactions_TopPaidReactors();
 }
 
 - (void)updateStatus {
@@ -129,7 +130,7 @@
 		_statusLabel.hidden = YES;
 		return;
 	}
-	_statusLabel.text = TGL(@"ReactionPicker.NobodyHasReactedYet", @"Nobody has reacted yet");
+	_statusLabel.text = TGStr_ReactionPicker_NobodyHasReactedYet();
 	_statusLabel.hidden = NO;
 }
 
@@ -200,7 +201,7 @@
 
 	NSString *name = [row objectForKey:@"name"];
 	if (![name isKindOfClass:[NSString class]] || name.length == 0)
-		name = TGL(@"Reactions.UnknownReactor", @"Unknown");
+		name = TGStr_Reactions_UnknownReactor();
 	cell.textLabel.text = name;
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
 	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];

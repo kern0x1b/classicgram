@@ -4,6 +4,7 @@
 #import "TGScheduledMessagesViewController.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
@@ -34,7 +35,7 @@ static const NSInteger kItemSheetTag = 71;
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = self.remindersStyle ? TGL(@"ScheduledMessages.RemindersTitle", @"Reminders") : TGL(@"VoiceOver.ScheduledMessages", @"Scheduled Messages");
+	self.title = self.remindersStyle ? TGStr_ScheduledMessages_RemindersTitle() : TGStr_VoiceOver_ScheduledMessages();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[self installMessageObserver];
@@ -166,7 +167,7 @@ static const NSInteger kItemSheetTag = 71;
 		? [m[@"sendDate"] doubleValue]
 		: 0;
 	if (when <= 0)
-		return TGL(@"ScheduledMessages.ScheduledOnline", @"Scheduled until online");
+		return TGStr_ScheduledMessages_ScheduledOnline();
 	return [TGDateUtils stringForFullDateAndTime:(int)when];
 }
 
@@ -179,7 +180,7 @@ static const NSInteger kItemSheetTag = 71;
 	NSString *text = [m[@"text"] isKindOfClass:[NSString class]] ? m[@"text"] : nil;
 	if (text.length)
 		return text;
-	return [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : TGL(@"Call.Message", @"Message");
+	return [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : TGStr_Call_Message();
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -236,11 +237,11 @@ static const NSInteger kItemSheetTag = 71;
 
 	BOOL canEdit = self.onEdit != nil && [self messageSupportsTextEdit:m];
 	NSMutableArray *titles = [NSMutableArray arrayWithObject:
-		(self.remindersStyle ? TGL(@"ScheduledMessages.SendNow", @"Remind Me Now") : TGL(@"ScheduledMessages.SendMessageNow", @"Send Now"))];
+		(self.remindersStyle ? TGStr_ScheduledMessages_SendNow() : TGStr_ScheduledMessages_SendMessageNow())];
 	if (canEdit)
-		[titles addObject:TGL(@"Conversation.MessageDialogEdit", @"Edit")];
-	[titles addObject:TGL(@"ScheduledMessages.EditTime", @"Reschedule")];
-	[titles addObject:TGL(@"Common.Delete", @"Delete")];
+		[titles addObject:TGStr_Conversation_MessageDialogEdit()];
+	[titles addObject:TGStr_ScheduledMessages_EditTime()];
+	[titles addObject:TGStr_Common_Delete()];
 
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -248,7 +249,7 @@ static const NSInteger kItemSheetTag = 71;
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:(NSInteger)titles.count - 1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kItemSheetTag;
@@ -304,7 +305,7 @@ static const NSInteger kItemSheetTag = 71;
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Toast.CouldNotSendScheduledMessage", @"Could not send the scheduled message")
+							  text:TGStr_Toast_CouldNotSendScheduledMessage()
 						   seconds:3
 						  onCommit:nil];
 			return;
@@ -321,7 +322,7 @@ static const NSInteger kItemSheetTag = 71;
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					  text:TGL(@"Chat.DeletedForYou", @"Deleted for you")
+					  text:TGStr_Chat_DeletedForYou()
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
@@ -333,7 +334,7 @@ static const NSInteger kItemSheetTag = 71;
 													 return;
 												 if (!ok) {
 													 [TGSnackbar showInView:strongSelf.view
-																	  text:TGL(@"Toast.CouldNotDeleteScheduledMessage", @"Could not delete the scheduled message")
+																	  text:TGStr_Toast_CouldNotDeleteScheduledMessage()
 																   seconds:3
 																  onCommit:nil];
 													 [strongSelf reload];

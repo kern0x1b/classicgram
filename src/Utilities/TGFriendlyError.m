@@ -1,6 +1,7 @@
 #import "TGFriendlyError.h"
 
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFloodWaitText.h"
 #import "TGFloodWaitMessage.h"
 
@@ -20,70 +21,66 @@ static NSString *TGKnownErrorText(NSString *message) {
 	if (wait.length)
 		return wait;
 	if ([message hasPrefix:@"FLOOD_WAIT_"] || [message hasPrefix:@"SLOWMODE_WAIT_"])
-		return TGL(@"Error.TooManyAttempts", @"Too many attempts. Please try again later.");
+		return TGStr_Error_TooManyAttempts();
 	if ([message isEqualToString:@"USER_PRIVACY_RESTRICTED"])
-		return TGL(@"Error.PrivacyRestricted",
-			@"This person's privacy settings do not allow that.");
+		return TGStr_Error_PrivacyRestricted();
 	if ([message isEqualToString:@"CHAT_ADMIN_REQUIRED"] ||
 		[message isEqualToString:@"CHAT_WRITE_FORBIDDEN"] ||
 		[message isEqualToString:@"CHAT_SEND_MEDIA_FORBIDDEN"])
-		return TGL(@"Error.NotAllowedHere", @"You are not allowed to do that here.");
+		return TGStr_Error_NotAllowedHere();
 	if ([message isEqualToString:@"USER_ALREADY_PARTICIPANT"])
-		return TGL(@"Error.AlreadyAMember", @"That person is already a member.");
+		return TGStr_Error_AlreadyAMember();
 	if ([message isEqualToString:@"INVITE_HASH_EXPIRED"] ||
 		[message isEqualToString:@"INVITE_HASH_INVALID"] ||
 		[message isEqualToString:@"INVITE_REQUEST_SENT"])
-		return TGL(@"Error.InviteLinkNoLongerValid", @"This invite link is no longer valid.");
+		return TGStr_Error_InviteLinkNoLongerValid();
 	if ([message isEqualToString:@"CHANNELS_TOO_MUCH"])
-		return TGL(@"Error.TooManyGroupsAndChannels",
-			@"You are in too many groups and channels. Leave one first.");
+		return TGStr_Error_TooManyGroupsAndChannels();
 	if ([message isEqualToString:@"PEER_ID_INVALID"] ||
 		[message isEqualToString:@"USER_NOT_MUTUAL_CONTACT"])
-		return TGL(@"Error.ChatNoLongerReachable", @"That chat could not be reached.");
+		return TGStr_Error_ChatNoLongerReachable();
 	if ([message isEqualToString:@"FILTER_INCLUDE_EMPTY"])
-		return TGL(@"Error.FolderNeedsAChat", @"A folder needs at least one chat in it.");
+		return TGStr_Error_FolderNeedsAChat();
 	if ([message isEqualToString:@"FILTER_TITLE_EMPTY"])
-		return TGL(@"Error.FolderNeedsAName", @"A folder needs a name.");
+		return TGStr_Error_FolderNeedsAName();
 	if ([message isEqualToString:@"FILTERS_TOO_MUCH"])
-		return TGL(@"Error.TooManyFolders", @"You already have as many folders as Telegram allows.");
+		return TGStr_Error_TooManyFolders();
 	if ([message isEqualToString:@"USERNAME_INVALID"])
-		return TGL(@"Error.UsernameInvalid", @"That username is not valid.");
+		return TGStr_Error_UsernameInvalid();
 	if ([message isEqualToString:@"USERNAME_OCCUPIED"] ||
 		[message isEqualToString:@"USERNAME_PURCHASE_AVAILABLE"])
-		return TGL(@"Error.UsernameTaken", @"That username is already taken.");
+		return TGStr_Error_UsernameTaken();
 	if ([message isEqualToString:@"USERNAMES_ACTIVE_TOO_MUCH"])
-		return TGL(@"Username.TooManyActiveLinks",
-			@"Sorry, you can't have that many active links. Turn off another link first.");
+		return TGStr_Username_TooManyActiveLinks();
 	if ([message isEqualToString:@"STICKERSET_INVALID"])
-		return TGL(@"Error.StickerSetGone", @"That sticker set no longer exists.");
+		return TGStr_Error_StickerSetGone();
 	if ([message isEqualToString:@"MESSAGE_TOO_LONG"])
-		return TGL(@"Error.MessageTooLong", @"That message is too long to send.");
+		return TGStr_Error_MessageTooLong();
 	if ([message isEqualToString:@"MEDIA_EMPTY"])
-		return TGL(@"Error.MediaRejected", @"Telegram rejected that file.");
+		return TGStr_Error_MediaRejected();
 	if ([message isEqualToString:@"Chat not found"] ||
 		[message isEqualToString:@"Invalid chat identifier specified"])
-		return TGL(@"Error.ChatNoLongerReachable", @"That chat could not be reached.");
+		return TGStr_Error_ChatNoLongerReachable();
 	if ([message isEqualToString:@"Message not found"] ||
 		[message isEqualToString:@"MESSAGE_ID_INVALID"])
-		return TGL(@"Error.MessageGone", @"That message is no longer there.");
+		return TGStr_Error_MessageGone();
 	if ([message isEqualToString:@"User not found"] ||
 		[message isEqualToString:@"USER_ID_INVALID"])
-		return TGL(@"Error.PersonNotFound", @"That person could not be found.");
+		return TGStr_Error_PersonNotFound();
 	if ([message isEqualToString:@"Have no rights to send a message"] ||
 		[message isEqualToString:@"Not enough rights"] ||
 		[message isEqualToString:@"Have no write access to the chat"])
-		return TGL(@"Error.NotAllowedHere", @"You are not allowed to do that here.");
+		return TGStr_Error_NotAllowedHere();
 	if ([message isEqualToString:@"Request aborted"] ||
 		[message isEqualToString:@"Connection closed"])
-		return TGL(@"Error.RequestDidNotFinish",
-			@"That did not finish. Check the connection and try again.");
+		return TGStr_Error_RequestDidNotFinish();
 	return nil;
 }
 
 NSString *TGFriendlyErrorText(NSString *message, NSString *fallback) {
 	NSString *unknownFallback = fallback.length
 		? fallback
-		: TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+		: TGStr_Login_UnknownError();
 	if (![message isKindOfClass:NSString.class] || !message.length)
 		return unknownFallback;
 	NSString *known = TGKnownErrorText(message);

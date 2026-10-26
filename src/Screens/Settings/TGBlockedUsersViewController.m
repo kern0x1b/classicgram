@@ -3,6 +3,7 @@
 #import "TGListLoadFailure.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -36,7 +37,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGL(@"Settings.BlockedUsers", @"Blocked Users");
+	self.title = TGStr_Settings_BlockedUsers();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -89,7 +90,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 - (void)addTapped {
 	__weak typeof(self) weakSelf = self;
 	TGPrivacyContactPickerViewController *picker = [TGPrivacyContactPickerViewController alloc];
-	picker = [picker initWithTitle:TGL(@"Conversation.BlockUser", @"Block User")
+	picker = [picker initWithTitle:TGStr_Conversation_BlockUser()
 						  selected:nil
 						completion:^(NSArray *userIds) {
 							[weakSelf blockUsers:userIds];
@@ -114,7 +115,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 			if (--outstanding > 0)
 				return;
 			if (anyFailed)
-				TGPrivacyComplain(TGL(@"BlockedUsers.NotEveryoneCouldBeBlocked", @"Not everyone could be blocked."));
+				TGPrivacyComplain(TGStr_BlockedUsers_NotEveryoneCouldBeBlocked());
 			[weakSelf reload];
 		}];
 	}
@@ -196,13 +197,12 @@ static const NSInteger kBlockedUsersPageSize = 100;
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (TGListShowsLoadFailureNotice(self.failed, self.senders.count))
-		return TGL(@"BlockedUsers.LoadFailed", @"The list of blocked users could not be loaded.");
+		return TGStr_BlockedUsers_LoadFailed();
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (!self.senders.count)
-		return TGL(@"BlockedUsers.EmptyFooter", @"You have not blocked anyone. Blocked users cannot send you messages or add you to groups."
-				"messages or add you to groups.");
-	return TGL(@"BlockedUsers.SwipeToUnblockFooter", @"Swipe a name to unblock.");
+		return TGStr_BlockedUsers_EmptyFooter();
+	return TGStr_BlockedUsers_SwipeToUnblockFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -224,12 +224,12 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	[[TGTheme shared] styleCell:cell];
 	NSDictionary *sender = self.senders[indexPath.row];
 	id name = sender[@"name"];
-	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGL(@"User.DeletedAccount", @"Deleted Account");
+	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	NSString *username = [sender[@"username"] isKindOfClass:[NSString class]] ? sender[@"username"] : @"";
 	cell.detailTextLabel.text = [sender[@"isChat"] boolValue]
-		? TGL(@"Conversation.InfoGroup", @"Group")
+		? TGStr_Conversation_InfoGroup()
 		: (username.length ? [@"@" stringByAppendingString:username] : @"");
 	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
@@ -243,7 +243,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"BlockedUsers.Unblock", @"Unblock");
+	return TGStr_BlockedUsers_Unblock();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -266,7 +266,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	[[TGClient shared] setSender:[senderId longLongValue] isChat:isChat blocked:NO completion:^(BOOL ok) {
 		if (ok)
 			return;
-		TGPrivacyComplain(TGL(@"BlockedUsers.CouldNotBeUnblocked", @"That person could not be unblocked."));
+		TGPrivacyComplain(TGStr_BlockedUsers_CouldNotBeUnblocked());
 		[weakSelf reload];
 	}];
 }

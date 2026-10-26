@@ -8,6 +8,7 @@
 #import "TGListLoadFailure.h"
 #import "TGAvatarRowKey.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient+Groups.h"
 #import "TGIcons.h"
@@ -126,16 +127,16 @@
 
 - (NSString *)titleForManageAction:(NSString *)action {
 	if ([action isEqualToString:@"addMembers"])
-		return TGL(@"Group.Members.AddMembers", @"Add Members");
+		return TGStr_Group_Members_AddMembers();
 	if ([action isEqualToString:@"defaultPermissions"])
-		return TGL(@"GroupInfo.Permissions", @"Permissions");
+		return TGStr_GroupInfo_Permissions();
 	if ([action isEqualToString:@"publicLink"]) {
 		NSString *current = TGMembersString(self.groupInfo, @"editableUsername");
 		return current.length
-			? [NSString stringWithFormat:TGL(@"Group.PublicLinkWithUsername", @"Public Link (t.me/%@)"), current]
-			: TGL(@"GroupInfo.PublicLink", @"Public Link");
+			? TGStr_Group_PublicLinkWithUsername(current)
+			: TGStr_GroupInfo_PublicLink();
 	}
-	return TGL(@"GroupInfo.ConvertToSupergroup", @"Convert to Supergroup");
+	return TGStr_GroupInfo_ConvertToSupergroup();
 }
 
 - (void)updateManageButton {
@@ -146,7 +147,7 @@
 	}
 	if (self.navigationItem.rightBarButtonItem)
 		return;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Media.LimitedAccessManage", @"Manage") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Media_LimitedAccessManage() bold:NO
 									   target:self
 									   action:@selector(showManageMenu)];
 }
@@ -167,7 +168,7 @@
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = 2;
@@ -210,8 +211,8 @@
 		return;
 	}
 	if ([action isEqualToString:@"upgrade"]) {
-		[self confirm:TGL(@"Group.UpgradeConfirmation", @"Warning: this action is irreversible. It is not possible to downgrade a supergroup to a regular group.")
-					 ok:TGL(@"Gift.Upgrade.Upgrade", @"Upgrade")
+		[self confirm:TGStr_Group_UpgradeConfirmation()
+					 ok:TGStr_Gift_Upgrade_Upgrade()
 			destructive:YES run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
@@ -232,9 +233,9 @@
 									   return;
 								   if (newChatId == 0) {
 									   [[[UIAlertView alloc] initWithTitle:nil
-																	message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+																	message:TGStr_Login_UnknownError()
 																   delegate:nil
-														  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+														  cancelButtonTitle:TGStr_Common_OK()
 														  otherButtonTitles:nil] show];
 									   return;
 								   }
@@ -281,7 +282,7 @@
 	if (self.mode < 0 || self.mode >= (NSInteger)titles.count)
 		self.mode = 0;
 	if (self.mode == 0 && count > 0)
-		self.title = TGLPlural(@"Conversation.StatusMembers", count, @"1 member", @"%@ members");
+		self.title = TGStr_Conversation_StatusMembers(count);
 	else
 		self.title = [titles objectAtIndex:(NSUInteger)self.mode];
 }
@@ -489,7 +490,7 @@
 - (void)updateStatusView {
 	if (self.loading) {
 		[self.spinner startAnimating];
-		self.statusLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		self.statusLabel.text = TGStr_Channel_NotificationLoading();
 		self.statusLabel.hidden = NO;
 		self.emptyPlaceholder.hidden = YES;
 		self.retryButton.hidden = YES;
@@ -502,7 +503,7 @@
 
 	NSArray *rows = [self rows];
 	if (TGListShowsLoadFailureNotice(self.failed, rows.count)) {
-		self.statusLabel.text = TGL(@"Group.Members.LoadFailed", @"The member list could not be loaded.");
+		self.statusLabel.text = TGStr_Group_Members_LoadFailed();
 		self.statusLabel.hidden = NO;
 		self.retryButton.hidden = NO;
 		self.emptyPlaceholder.hidden = YES;
@@ -510,8 +511,8 @@
 	}
 	if (rows.count == 0 && self.loaded) {
 		if ([self hasSearchQuery])
-			[self layoutEmptyPlaceholderWithTitle:TGL(@"ChatList.Search.NoResults", @"No Results")
-											 help:TGL(@"Contacts.Search.NoResults", @"No contact or Telegram user matches that name.")];
+			[self layoutEmptyPlaceholderWithTitle:TGStr_ChatList_Search_NoResults()
+											 help:TGStr_Contacts_Search_NoResults()];
 		else
 			[self layoutEmptyPlaceholderWithTitle:[self emptyTextForMode:self.mode]
 											 help:[self emptyHelpForMode:self.mode]];

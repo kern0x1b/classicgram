@@ -9,6 +9,7 @@
 #import "TGPopupMenu.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPreferenceFlags.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -20,7 +21,7 @@
 
 - (void)showError:(NSString *)message {
 	[[[UIAlertView alloc] initWithTitle:nil message:message delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
@@ -45,19 +46,19 @@
 	NSMutableArray *items = [NSMutableArray array];
 	NSMutableArray *keys = [NSMutableArray array];
 
-	[items addObject:@{@"title" : (pinned ? TGL(@"ChatList.Context.Unpin", @"Unpin") : TGL(@"ChatList.Context.Pin", @"Pin")),
+	[items addObject:@{@"title" : (pinned ? TGStr_ChatList_Context_Unpin() : TGStr_ChatList_Context_Pin()),
 		@"icon" : (pinned ? @"unpin" : @"pin")}];
 	[keys addObject:@"pin"];
 
 	if (pinned && [self pinnedCount] > 1) {
-		[items addObject:@{@"title" : TGL(@"Chat.InlineTopicMenu.Reorder", @"Reorder Pins"), @"icon" : @"pin"}];
+		[items addObject:@{@"title" : TGStr_Chat_InlineTopicMenu_Reorder(), @"icon" : @"pin"}];
 		[keys addObject:@"reorder"];
 	}
 
-	[items addObject:@{@"title" : TGL(@"Chat.ClearByDate", @"Clear by Date"), @"icon" : @"delete"}];
+	[items addObject:@{@"title" : TGStr_Chat_ClearByDate(), @"icon" : @"delete"}];
 	[keys addObject:@"range"];
 
-	[items addObject:@{@"title" : TGL(@"Common.Delete", @"Delete"),
+	[items addObject:@{@"title" : TGStr_Common_Delete(),
 		@"icon" : @"delete",
 		@"destructive" : @YES}];
 	[keys addObject:@"delete"];
@@ -90,8 +91,8 @@
 		self.actionTopic = nil;
 		[[TGClient shared] setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
 			if (!ok)
-				[weakSelf showError:pin ? TGL(@"Topics.CouldNotPin", @"Could not pin the topic.")
-										: TGL(@"Topics.CouldNotUnpin", @"Could not unpin the topic.")];
+				[weakSelf showError:pin ? TGStr_Topics_CouldNotPin()
+										: TGStr_Topics_CouldNotUnpin()];
 			[weakSelf applyCachedTopics];
 		}];
 		return;
@@ -112,13 +113,13 @@
 	}
 
 	if ([key isEqualToString:@"delete"]) {
-		NSString *message = [NSString stringWithFormat:TGL(@"ChatList.DeleteSavedPeerConfirmation", @"Delete every saved message from %@?"), TGSavedTopicTitle(topic)];
+		NSString *message = TGStr_ChatList_DeleteSavedPeerConfirmation(TGSavedTopicTitle(topic));
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"ChatList.DeleteTopicConfirmationAction", @"Delete Topic")
+		alert = [alert initWithTitle:TGStr_ChatList_DeleteTopicConfirmationAction()
 							 message:message
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Common_Delete(), nil];
 		alert.tag = kSavedDeleteAlertTag;
 		[alert show];
 	}
@@ -205,13 +206,11 @@
 	self.rangeMaxDate = (NSInteger)start + 86399;
 
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"MessageCalendar.Title", @"Calendar")
-						 message:TGLPlural(@"MessageCalendar.DeleteAlertText", 1,
-							@"Are you sure you want to delete all messages for the selected day?",
-							@"Are you sure you want to delete all messages for the selected %@ days?")
+	alert = [alert initWithTitle:TGStr_MessageCalendar_Title()
+						 message:TGStr_MessageCalendar_DeleteAlertText(1)
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"MessageCalendar.ClearHistoryForThisDay", @"Clear History For This Day"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_MessageCalendar_ClearHistoryForThisDay(), nil];
 	alert.tag = kSavedRangeAlertTag;
 	[alert show];
 }
@@ -228,7 +227,7 @@
 											 to:self.rangeMaxDate
 									 completion:^(BOOL ok) {
 										 if (!ok)
-											 [weakSelf showError:TGL(@"Topics.CouldNotClearMessages", @"Could not clear the messages.")];
+											 [weakSelf showError:TGStr_Topics_CouldNotClearMessages()];
 										 [weakSelf applyCachedTopics];
 									 }];
 }
@@ -316,11 +315,11 @@
 
 	BOOL canEdit = [self reminderSupportsTextEdit:reminder];
 	NSMutableArray *titles = [NSMutableArray arrayWithObject:
-		TGL(@"ScheduledMessages.SendNow", @"Remind Me Now")];
+		TGStr_ScheduledMessages_SendNow()];
 	if (canEdit)
-		[titles addObject:TGL(@"Conversation.MessageDialogEdit", @"Edit")];
-	[titles addObject:TGL(@"ScheduledMessages.EditTime", @"Reschedule")];
-	[titles addObject:TGL(@"Common.Delete", @"Delete")];
+		[titles addObject:TGStr_Conversation_MessageDialogEdit()];
+	[titles addObject:TGStr_ScheduledMessages_EditTime()];
+	[titles addObject:TGStr_Common_Delete()];
 
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -328,7 +327,7 @@
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:(NSInteger)titles.count - 1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kSavedReminderMenuSheetTag;
@@ -348,7 +347,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					  text:TGL(@"Chat.DeletedForYou", @"Deleted for you")
+					  text:TGStr_Chat_DeletedForYou()
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
@@ -370,7 +369,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	vc.chatTitle = TGStr_Settings_SavedMessages();
 	[self presentSavedChat:vc];
 
 	[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(NSDictionary *full) {
@@ -387,7 +386,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	vc.chatTitle = TGStr_Settings_SavedMessages();
 	[self presentSavedChat:vc];
 
 	dispatch_async(dispatch_get_main_queue(), ^{
@@ -419,13 +418,13 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteSavedMessagesTopic:topicId completion:^(BOOL ok) {
 		if (!ok)
-			[weakSelf showError:TGL(@"Topics.CouldNotDelete", @"Could not delete the topic.")];
+			[weakSelf showError:TGStr_Topics_CouldNotDelete()];
 		[weakSelf applyCachedTopics];
 	}];
 }
 
 - (void)showListButtons {
-	UIButton *more = [TGIcons headerButtonWithTitle:TGL(@"Common.More", @"More") bold:NO
+	UIButton *more = [TGIcons headerButtonWithTitle:TGStr_Common_More() bold:NO
 											 target:self
 											 action:@selector(showModeMenu)];
 	self.navigationItem.rightBarButtonItem =
@@ -434,16 +433,16 @@
 
 - (void)showModeMenu {
 	UIActionSheet *sheet = [UIActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Settings.SavedMessages", @"Saved Messages")
+	sheet = [sheet initWithTitle:TGStr_Settings_SavedMessages()
 						delegate:self
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
 			   otherButtonTitles:nil];
 	[sheet addButtonWithTitle:[@"✓ " stringByAppendingString:
-									  TGL(@"Chat.SavedMessagesModeMenu.ViewAsChats", @"View as Chats")]];
-	[sheet addButtonWithTitle:TGL(@"Chat.SavedMessagesModeMenu.ViewAsMessages", @"View as Messages")];
-	[sheet addButtonWithTitle:TGL(@"Premium.MessageTags", @"Saved Message Tags")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+									  TGStr_Chat_SavedMessagesModeMenu_ViewAsChats()]];
+	[sheet addButtonWithTitle:TGStr_Chat_SavedMessagesModeMenu_ViewAsMessages()];
+	[sheet addButtonWithTitle:TGStr_Premium_MessageTags()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kSavedModeSheetTag;
 	[self presentSheet:sheet fromBarButtonItem:self.navigationItem.rightBarButtonItem];
 }
@@ -467,7 +466,7 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	vc.chatTitle = TGStr_Settings_SavedMessages();
 	[self presentSavedChat:vc];
 }
 

@@ -1,17 +1,15 @@
 #import "TGTopicMuteText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGTopicMuteText(NSInteger seconds) {
 	if (seconds <= 0)
-		return TGL(@"UserInfo.NotificationsEnabled", @"Enabled");
+		return TGStr_UserInfo_NotificationsEnabled();
 	if (seconds >= 366 * 24 * 3600)
-		return TGL(@"Notifications.ExceptionsMuted", @"Muted");
+		return TGStr_Notifications_ExceptionsMuted();
 	if (seconds >= 24 * 3600)
-		return [NSString stringWithFormat:TGL(@"MutedForTime.Prefix", @"Muted for %@"),
-			TGLPlural(@"MutedForTime.Days", (long)(seconds / (24 * 3600)), @"1 day", @"%ld days")];
+		return TGStr_MutedForTime_Prefix(TGStr_MutedForTime_Days((long)(seconds / (24 * 3600))));
 	if (seconds >= 3600)
-		return [NSString stringWithFormat:TGL(@"MutedForTime.Prefix", @"Muted for %@"),
-			TGLPlural(@"MutedForTime.Hours", (long)(seconds / 3600), @"1 hour", @"%ld hours")];
-	return [NSString stringWithFormat:TGL(@"MutedForTime.Prefix", @"Muted for %@"),
-		TGLPlural(@"MutedForTime.Minutes", (long)MAX((NSInteger)1, seconds / 60), @"1 minute", @"%ld minutes")];
+		return TGStr_MutedForTime_Prefix(TGStr_MutedForTime_Hours((long)(seconds / 3600)));
+	return TGStr_MutedForTime_Prefix(TGStr_MutedForTime_Minutes((long)MAX((NSInteger)1, seconds / 60)));
 }

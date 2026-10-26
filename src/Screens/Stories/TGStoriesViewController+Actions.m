@@ -1,6 +1,7 @@
 #import "TGStoriesViewController.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
@@ -71,9 +72,9 @@
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
 	alert = [[TGAlertView alloc] initWithTitle:nil
-									   message:TGL(@"Notification.Reply", @"Reply")
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-								 okButtonTitle:TGL(@"MediaPicker.Send", @"Send")
+									   message:TGStr_Notification_Reply()
+							 cancelButtonTitle:TGStr_Common_Cancel()
+								 okButtonTitle:TGStr_MediaPicker_Send()
 							   completionBlock:^(bool okButtonPressed) {
 								   [weakSelf setModalPaused:NO];
 								   if (!okButtonPressed)
@@ -92,14 +93,14 @@
 										   return;
 									   if (!ok) {
 										   [[[TGAlertView alloc] initWithTitle:nil
-																	   message:TGL(@"Toast.CouldNotSendMessage", @"Your message could not be sent.")
-															 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+																	   message:TGStr_Toast_CouldNotSendMessage()
+															 cancelButtonTitle:TGStr_Common_OK()
 																 okButtonTitle:nil
 															   completionBlock:nil] show];
 										   return;
 									   }
 									   [TGSnackbar showInView:innerSelf.view
-														  text:TGL(@"Story.ReplySent", @"Your reply was sent.")
+														  text:TGStr_Story_ReplySent()
 													   seconds:2
 													  onCommit:nil];
 								   }];
@@ -204,15 +205,14 @@
 				 if (!repostedStory) {
 					 [[[TGAlertView alloc] initWithTitle:nil
 												 message:TGFriendlyErrorText(error,
-														 TGL(@"Stories.CouldNotRepostThisStory",
-															 @"Could not repost this story"))
-										   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+														 TGStr_Stories_CouldNotRepostThisStory())
+										   cancelButtonTitle:TGStr_Common_OK()
 											   okButtonTitle:nil
 											 completionBlock:nil] show];
 					 return;
 				 }
 				 [TGSnackbar showInView:strongSelf.view
-									text:TGL(@"Story.MessageReposted.Personal", @"Message reposted to your stories.")
+									text:TGStr_Story_MessageReposted_Personal()
 								 seconds:3
 								onCommit:nil];
 			 }];
@@ -224,7 +224,7 @@
 
 	if ([self currentImage] != nil) {
 		TGActionSheetAction *saveAction = [TGActionSheetAction alloc];
-		[actions addObject:[saveAction initWithTitle:TGL(@"Story.Context.SaveToGallery", @"Save to Gallery")
+		[actions addObject:[saveAction initWithTitle:TGStr_Story_Context_SaveToGallery()
 											  action:@"save"]];
 	}
 
@@ -234,7 +234,7 @@
 	NSString *hashtag = [self hashtagInCaption];
 	if (hashtag.length > 0) {
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:[NSString stringWithFormat:TGL(@"HashtagSearch.StoriesFoundInfo", @"View stories with %@"), hashtag]
+							   initWithTitle:TGStr_HashtagSearch_StoriesFoundInfo(hashtag)
 									  action:@"hashtag"]];
 	}
 
@@ -246,58 +246,58 @@
 - (void)appendOtherPosterActionsTo:(NSMutableArray *)actions {
 	if ([self unreadStoryIds].count > 0) {
 		TGActionSheetAction *readAction = [TGActionSheetAction alloc];
-		[actions addObject:[readAction initWithTitle:TGL(@"ChatList.Context.MarkAllAsRead", @"Mark All as Read")
+		[actions addObject:[readAction initWithTitle:TGStr_ChatList_Context_MarkAllAsRead()
 											  action:@"markread"]];
 	}
 	TGActionSheetAction *stealthAction = [TGActionSheetAction alloc];
-	[actions addObject:[stealthAction initWithTitle:TGL(@"Premium.Stories.Stealth.Title", @"Stealth Mode")
+	[actions addObject:[stealthAction initWithTitle:TGStr_Premium_Stories_Stealth_Title()
 											 action:@"stealth"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"StoryFeed.ContextArchive", @"Hide Stories") action:@"hide"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"ReportPeer.Report", @"Report") action:@"report"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StoryFeed_ContextArchive() action:@"hide"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_ReportPeer_Report() action:@"report"]];
 }
 
 - (void)appendStoryStateActionsTo:(NSMutableArray *)actions story:(NSDictionary *)story {
 	if (story != nil && TGStoryFlag(story, @"canEdit")) {
 		TGActionSheetAction *replaceAction = [TGActionSheetAction alloc];
-		[actions addObject:[replaceAction initWithTitle:TGL(@"Story.Context.Edit", @"Edit Story")
+		[actions addObject:[replaceAction initWithTitle:TGStr_Story_Context_Edit()
 												 action:@"replace"]];
 	}
 
 	if (story != nil && TGStoryFlag(story, @"canEdit") &&
 		[story[@"kind"] isEqualToString:@"video"]) {
 		TGActionSheetAction *coverAction = [TGActionSheetAction alloc];
-		[actions addObject:[coverAction initWithTitle:TGL(@"Story.SaveCover", @"Set Current Frame as Cover")
+		[actions addObject:[coverAction initWithTitle:TGStr_Story_SaveCover()
 											   action:@"cover"]];
 	}
 
 	if (story != nil && TGStoryFlag(story, @"canGetStatistics")) {
 		TGActionSheetAction *statsAction = [TGActionSheetAction alloc];
-		[actions addObject:[statsAction initWithTitle:TGL(@"Stats.Statistics", @"Statistics")
+		[actions addObject:[statsAction initWithTitle:TGStr_Stats_Statistics()
 											   action:@"statistics"]];
 	}
 
 	if ([[TGClient shared] me] != nil) {
 		TGActionSheetAction *myStoryAction = [TGActionSheetAction alloc];
-		[actions addObject:[myStoryAction initWithTitle:TGL(@"Settings.MyStories", @"My Stories")
+		[actions addObject:[myStoryAction initWithTitle:TGStr_Settings_MyStories()
 												 action:@"mystories"]];
 	}
 
 	if (story != nil && TGStoryFlag(story, @"canToggleProfile")) {
 		NSString *title = TGStoryFlag(story, @"onProfile")
-			? TGL(@"Story.Context.RemoveFromProfile", @"Remove from Profile")
-			: TGL(@"Story.Context.SaveToProfile", @"Save to Profile");
+			? TGStr_Story_Context_RemoveFromProfile()
+			: TGStr_Story_Context_SaveToProfile();
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:@"profile"]];
 	}
 
 	if (story != nil && TGStoryFlag(story, @"canSetPrivacy")) {
 		TGActionSheetAction *privacyAction = [TGActionSheetAction alloc];
-		[actions addObject:[privacyAction initWithTitle:TGL(@"Story.Context.Privacy", @"Who Can See")
+		[actions addObject:[privacyAction initWithTitle:TGStr_Story_Context_Privacy()
 												 action:@"privacy"]];
 	}
 
 	if (story != nil && TGStoryFlag(story, @"canDelete")) {
 		TGActionSheetAction *delAction = [TGActionSheetAction alloc];
-		[actions addObject:[delAction initWithTitle:TGL(@"Common.Delete", @"Delete")
+		[actions addObject:[delAction initWithTitle:TGStr_Common_Delete()
 											 action:@"delete"
 											   type:TGActionSheetActionTypeDestructive]];
 	}
@@ -346,10 +346,10 @@
 							  exceptUserIds:(NSArray *)exceptUserIds
 							selectedUserIds:(NSArray *)selectedUserIds {
 	NSArray *titles = [NSArray arrayWithObjects:
-			TGL(@"Story.Privacy.CategoryEveryone", @"Everyone"),
-			TGL(@"Story.Privacy.CategoryContacts", @"Contacts"),
-			TGL(@"Story.Privacy.CategoryCloseFriends", @"Close Friends"),
-			TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts"), nil];
+			TGStr_Story_Privacy_CategoryEveryone(),
+			TGStr_Story_Privacy_CategoryContacts(),
+			TGStr_Story_Privacy_CategoryCloseFriends(),
+			TGStr_Story_Privacy_CategorySelectedContacts(), nil];
 	NSArray *values = [NSArray arrayWithObjects:
 			@"everyone", @"contacts", @"closeFriends", @"selected", nil];
 
@@ -360,7 +360,7 @@
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Story.Context.Privacy", @"Who Can See")
+	sheet = [sheet initWithTitle:TGStr_Story_Context_Privacy()
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -382,8 +382,8 @@
 												   if (ok)
 													   return;
 												   [[[TGAlertView alloc] initWithTitle:nil
-															   message:TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed.")
-													 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+															   message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+													 cancelButtonTitle:TGStr_Common_OK()
 														 okButtonTitle:nil
 													   completionBlock:nil] show];
 											   }];
@@ -391,7 +391,7 @@
 						 }
 
 						 [TGStoryContactPicker presentFrom:strongSelf
-													 title:TGL(@"Story.Privacy.CategorySelectedContacts", @"Selected Contacts")
+													 title:TGStr_Story_Privacy_CategorySelectedContacts()
 											   preselected:selectedUserIds
 													picked:^(NSArray *userIds) {
 														TGStoriesViewController *innerSelf = weakSelf;
@@ -407,8 +407,8 @@
 																			  if (ok)
 																				  return;
 																			  [[[TGAlertView alloc] initWithTitle:nil
-																						  message:TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed.")
-																			cancelButtonTitle:TGL(@"Common.OK", @"OK")
+																						  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+																			cancelButtonTitle:TGStr_Common_OK()
 																					okButtonTitle:nil
 																			  completionBlock:nil] show];
 																		  }];
@@ -503,12 +503,10 @@
 			return;
 		[strongSelf setModalPaused:NO];
 		NSString *message = ok
-			? TGL(@"Stories.StealthModeActivatedInfo",
-				  @"Your recent views are hidden and you won't leave new ones for a while.")
-			: TGL(@"Story.StealthMode.UpgradeText",
-				  @"Subscribe to Telegram Premium to hide the fact that you viewed peoples' stories from them.");
-		[[[TGAlertView alloc] initWithTitle:TGL(@"Premium.Stories.Stealth.Title", @"Stealth Mode") message:message
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			? TGStr_Stories_StealthModeActivatedInfo()
+			: TGStr_Story_StealthMode_UpgradeText();
+		[[[TGAlertView alloc] initWithTitle:TGStr_Premium_Stories_Stealth_Title() message:message
+						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
 							completionBlock:nil] show];
 	}];
@@ -532,7 +530,7 @@
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Story.Privacy.ChooseCoverInfo", @"Set the story's cover frame")
+	sheet = [sheet initWithTitle:TGStr_Story_Privacy_ChooseCoverInfo()
 						 actions:actions
 					 actionBlock:^(id target, NSString *action) {
 						 (void)target;
@@ -552,8 +550,8 @@
 							 if (ok)
 								 return;
 							 [[[TGAlertView alloc] initWithTitle:nil
-														 message:TGL(@"Toast.CouldNotEditStory", @"Could not edit this story")
-											   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+														 message:TGStr_Toast_CouldNotEditStory()
+											   cancelButtonTitle:TGStr_Common_OK()
 												   okButtonTitle:nil
 												 completionBlock:nil] show];
 						 }];
@@ -585,8 +583,8 @@
 		}
 		if (!UIVideoAtPathIsCompatibleWithSavedPhotosAlbum(path)) {
 			[[[TGAlertView alloc] initWithTitle:nil
-										 message:TGL(@"Chat.ThisVideoCannotBeSaved", @"This video cannot be saved.")
-							   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										 message:TGStr_Chat_ThisVideoCannotBeSaved()
+							   cancelButtonTitle:TGStr_Common_OK()
 								   okButtonTitle:nil
 								 completionBlock:nil] show];
 			return;
@@ -605,8 +603,8 @@
 
 - (void)reportStorySaveFailed {
 	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGL(@"Toast.CouldNotSaveMedia", @"Could not save")
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								message:TGStr_Toast_CouldNotSaveMedia()
+					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -617,7 +615,7 @@
 		return;
 	}
 	[TGSnackbar showInView:self.view
-					   text:TGL(@"WebApp.Download.SavedToPhotos", @"Saved to Camera Roll")
+					   text:TGStr_WebApp_Download_SavedToPhotos()
 					seconds:3
 				   onCommit:nil];
 }
@@ -643,8 +641,8 @@
 			return;
 		if (!ok) {
 			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGL(@"Toast.CouldNotHideStories", @"Could not hide this account's stories")
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										message:TGStr_Toast_CouldNotHideStories()
+							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
 								completionBlock:nil] show];
 			return;
@@ -681,8 +679,8 @@
 							  [strongSelf updateChrome];
 						  }
 						  [[[TGAlertView alloc] initWithTitle:nil
-													  message:TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed.")
-											cancelButtonTitle:TGL(@"Common.OK", @"OK")
+													  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
+											cancelButtonTitle:TGStr_Common_OK()
 												okButtonTitle:nil
 											  completionBlock:nil] show];
 					  }];
@@ -692,9 +690,9 @@
 	int64_t chatId = _chatId;
 	__weak TGStoriesViewController *weakSelf = self;
 	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGLPlural(@"StoryList.DeleteConfirmation.Title", 1, @"Delete 1 story?", @"Delete %@ stories?")
-					  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-						  okButtonTitle:TGL(@"Common.Delete", @"Delete")
+								message:TGStr_StoryList_DeleteConfirmation_Title(1)
+					  cancelButtonTitle:TGStr_Common_Cancel()
+						  okButtonTitle:TGStr_Common_Delete()
 						completionBlock:^(bool okButtonPressed) {
 							if (!okButtonPressed)
 								return;
@@ -706,8 +704,8 @@
 									return;
 								if (!ok) {
 									[[[TGAlertView alloc] initWithTitle:nil
-																message:TGL(@"Toast.CouldNotDeleteStory", @"Could not delete this story")
-													  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+																message:TGStr_Toast_CouldNotDeleteStory()
+													  cancelButtonTitle:TGStr_Common_OK()
 														  okButtonTitle:nil
 														completionBlock:nil] show];
 									return;
@@ -735,7 +733,7 @@
 	list.mode = TGStoryListVenue;
 	list.venueProvider = provider;
 	list.venueId = venueId;
-	list.title = title.length > 0 ? title : TGL(@"StoryGridScreen.TitleLocationSearch", @"Location");
+	list.title = title.length > 0 ? title : TGStr_StoryGridScreen_TitleLocationSearch();
 	[self.navigationController pushViewController:list animated:YES];
 }
 
@@ -745,7 +743,7 @@
 		return;
 	[TGStoryListViewController pushMode:TGStoryListMenu
 								 chatId:TGStoryChatId(me, @"id")
-								  title:TGL(@"StoryList.TitleSaved", @"My Stories")
+								  title:TGStr_StoryList_TitleSaved()
 								   from:self];
 }
 
@@ -770,8 +768,8 @@
 - (void)replacePhoto {
 	if (![UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
 		[[[TGAlertView alloc] initWithTitle:nil
-									message:TGL(@"Toast.NoPhotoLibrary", @"No photo library")
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									message:TGStr_Toast_NoPhotoLibrary()
+						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
 							completionBlock:nil] show];
 		return;
@@ -832,8 +830,8 @@
 
 	if (!written) {
 		[[[TGAlertView alloc] initWithTitle:nil
-									message:TGL(@"Toast.CouldNotPreparePhoto", @"Could not prepare the photo")
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									message:TGStr_Toast_CouldNotPreparePhoto()
+						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
 							completionBlock:nil] show];
 		return;
@@ -858,8 +856,8 @@
 			return;
 		if (!ok) {
 			[[[TGAlertView alloc] initWithTitle:nil
-										message:TGL(@"Toast.CouldNotEditStory", @"Could not edit this story")
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										message:TGStr_Toast_CouldNotEditStory()
+							  cancelButtonTitle:TGStr_Common_OK()
 								  okButtonTitle:nil
 								completionBlock:nil] show];
 			return;
@@ -907,8 +905,8 @@
 	if ([status isEqualToString:@"ok"]) {
 		[self setModalPaused:NO];
 		[[[TGAlertView alloc] initWithTitle:nil
-									message:TGL(@"Report.Succeed", @"Telegram moderators will study your report. Thank you!")
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									message:TGStr_Report_Succeed()
+						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
 							completionBlock:nil] show];
 		return;
@@ -928,8 +926,8 @@
 
 	[self setModalPaused:NO];
 	[[[TGAlertView alloc] initWithTitle:nil
-								message:TGL(@"Stories.CouldNotReportThisStory", @"Could not report this story")
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								message:TGStr_Stories_CouldNotReportThisStory()
+					  cancelButtonTitle:TGStr_Common_OK()
 						  okButtonTitle:nil
 						completionBlock:nil] show];
 }
@@ -988,11 +986,11 @@
 	__weak TGStoriesViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
-	NSString *cancelTitle = optional ? TGL(@"PhotoEditor.Skip", @"Skip") : TGL(@"Common.Cancel", @"Cancel");
+	NSString *cancelTitle = optional ? TGStr_PhotoEditor_Skip() : TGStr_Common_Cancel();
 	alert = [[TGAlertView alloc] initWithTitle:nil
-									   message:TGL(@"ShareMenu.Comment", @"Add a comment")
+									   message:TGStr_ShareMenu_Comment()
 							 cancelButtonTitle:cancelTitle
-								 okButtonTitle:TGL(@"MediaPicker.Send", @"Send")
+								 okButtonTitle:TGStr_MediaPicker_Send()
 							   completionBlock:^(bool okButtonPressed) {
 								   TGStoriesViewController *strongSelf = weakSelf;
 								   if (strongSelf == nil)

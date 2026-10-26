@@ -1,5 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
@@ -174,7 +175,7 @@
 	_deleteButton.hidden = !(story != nil && TGStoryFlag(story, @"canDelete"));
 
 	if ([self isOwnStory] && (story == nil || TGStoryFlag(story, @"canGetViewers"))) {
-		[_middleButton setTitle:TGLPlural(@"Story.Footer.Views", TGStoryNumber(story, @"views"), @"%d view", @"%d views")
+		[_middleButton setTitle:TGStr_Story_Footer_Views(TGStoryNumber(story, @"views"))
 					   forState:UIControlStateNormal];
 	} else {
 		NSString *mine = story != nil ? TGStoryString(story, @"myReaction") : @"";
@@ -315,9 +316,9 @@
 								   provider:(NSString *)provider
 									venueId:(NSString *)venueId {
 	NSArray *actions = [NSArray arrayWithObjects:
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"Map.OpenInMaps", @"Open in Maps") action:@"maps"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Story.ViewLocation", @"View Location") action:@"search"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_OpenInMaps() action:@"maps"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Story_ViewLocation() action:@"search"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel],
 		nil];
 	__weak typeof(self) weakSelf = self;

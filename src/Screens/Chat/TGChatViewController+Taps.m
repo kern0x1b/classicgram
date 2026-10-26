@@ -13,6 +13,7 @@
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMessageRowCell.h"
 #import "TGChatMessageLayout.h"
 #import "TGImageDecode.h"
@@ -240,7 +241,7 @@
 					return;
 				if (![properties[@"canSave"] boolValue]) {
 					[TGSnackbar showInView:innerSelf.view
-									   text:TGL(@"Toast.SavingContentRestricted", @"Saving content restricted")
+									   text:TGStr_Toast_SavingContentRestricted()
 									seconds:3 onCommit:nil];
 					return;
 				}
@@ -259,7 +260,7 @@
 					return;
 				if ([innerSelf offerOpenInForFileAtPath:saved fromRow:indexPath.row])
 					return;
-				[innerSelf showAlertTitle:name message:TGL(@"WebApp.Download.SavedToFiles", @"Saved to Files.")];
+				[innerSelf showAlertTitle:name message:TGStr_WebApp_Download_SavedToFiles()];
 			}];
 		}];
 		return;
@@ -381,7 +382,7 @@
 								 if (!strongSelf)
 									 return;
 								 if (!pinned || ![strongSelf scrollToMessageId:pinned])
-									 [strongSelf showAlertTitle:@"" message:TGL(@"Conversation.MessageDoesntExist", @"Message doesn't exist")];
+									 [strongSelf showAlertTitle:@"" message:TGStr_Conversation_MessageDoesntExist()];
 							 }];
 }
 
@@ -394,9 +395,9 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:title
 					  delegate:self
-				   otherTitles:@[ TGL(@"Conversation.MessageDialogRetry", @"Resend"), TGL(@"Common.Delete", @"Delete") ]
+				   otherTitles:@[ TGStr_Conversation_MessageDialogRetry(), TGStr_Common_Delete() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kFailedMessageSheetTag;
@@ -412,14 +413,14 @@
 	if (!messageId)
 		return;
 
-	if ([chosen isEqualToString:TGL(@"Common.Delete", @"Delete")]) {
+	if ([chosen isEqualToString:TGStr_Common_Delete()]) {
 		NSInteger row = [self rowForMessageId:messageId];
 		NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
 		if (found)
 			[self deleteMessage:found forEveryone:NO];
 		return;
 	}
-	if (![chosen isEqualToString:TGL(@"Conversation.MessageDialogRetry", @"Resend")])
+	if (![chosen isEqualToString:TGStr_Conversation_MessageDialogRetry()])
 		return;
 
 	NSInteger row = [self rowForMessageId:messageId];
@@ -545,14 +546,14 @@
 - (void)image:(UIImage *)image didFinishSavingWithError:(NSError *)error
 				 contextInfo:(void *)contextInfo {
 	if (error) {
-		[self showAlertTitle:@"" message:TGL(@"Toast.CouldNotSaveMedia", @"Could not save")];
+		[self showAlertTitle:@"" message:TGStr_Toast_CouldNotSaveMedia()];
 		return;
 	}
 	UIAlertView *alert = [UIAlertView alloc];
 	alert = [alert initWithTitle:@""
-						 message:TGL(@"WebApp.Download.SavedToPhotos", @"Saved to Camera Roll")
+						 message:TGStr_WebApp_Download_SavedToPhotos()
 		delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -562,7 +563,7 @@
 	alert = [alert initWithTitle:(title ?: @"")
 						 message:(message ?: @"")
 		delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -578,17 +579,17 @@
 		if (!strongSelf)
 			return;
 		NSString *status = [info[@"statusText"] isKindOfClass:NSString.class] ? info[@"statusText"] : nil;
-		[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGL(@"Message.Giveaway", @"Giveaway"))
-							message:(status.length ? status : TGL(@"Premium.NoDetailsForThisGiveaway", @"No details for this giveaway."))];
+		[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGStr_Message_Giveaway())
+							message:(status.length ? status : TGStr_Premium_NoDetailsForThisGiveaway())];
 	}];
 }
 
 - (void)showRecordingFailure {
 	UIAlertView *alert = [UIAlertView alloc];
 	alert = [alert initWithTitle:@""
-						 message:TGL(@"Chat.CouldNotStartRecording", @"Could not start recording")
+						 message:TGStr_Chat_CouldNotStartRecording()
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -738,17 +739,17 @@
 		return;
 
 	NSString *shown = self.chatTitle.length ? self.chatTitle
-											: TGL(@"User.DeletedAccount", @"Deleted Account");
-	NSString *callTitle = video ? TGL(@"ContactList.Context.VideoCall", @"Video Call")
-								: TGL(@"Conversation.Call", @"Call");
+											: TGStr_User_DeletedAccount();
+	NSString *callTitle = video ? TGStr_ContactList_Context_VideoCall()
+								: TGStr_Conversation_Call();
 	NSArray *actions = @[ [[TGActionSheetAction alloc] initWithTitle:callTitle action:@"call"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel] ];
 
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
-		initWithTitle:[NSString stringWithFormat:TGL(@"NewCall.ActionCallSingle", @"Call %@?"), shown]
+		initWithTitle:TGStr_NewCall_ActionCallSingle(shown)
 			  actions:actions
 		  actionBlock:^(__unused id target, NSString *action) {
 			  TGChatViewController *strongSelf = weakSelf;

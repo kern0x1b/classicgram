@@ -3,6 +3,7 @@
 #import "TGMessageLayout.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 extern UIColor *TGMessageBodyColour(void);
 extern CGFloat TGMessageBaseFontSize(void);
@@ -120,13 +121,13 @@ extern CGFloat TGMessageBaseFontSize(void);
 
 	NSUInteger albumItemCount = (NSUInteger)count;
 	NSString *albumItemCountText = albumItemCount > 0
-		? TGLPlural(@"VoiceOver.Chat.AlbumItemCount", (NSInteger)albumItemCount, @"%ld item", @"%ld items")
+		? TGStr_VoiceOver_Chat_AlbumItemCount((NSInteger)albumItemCount)
 		: nil;
 
 	self.isAccessibilityElement = YES;
 	self.accessibilityLabel = [self tg_accessibilityLabelWithParts:@[
 		item.senderDisplayName ?: @"",
-		TGL(@"Attachment.PhotoAlbum", @"Photo Album"),
+		TGStr_Attachment_PhotoAlbum(),
 		albumItemCountText ?: @"",
 		item.bodyText ?: @"",
 		item.stampText ?: @"",

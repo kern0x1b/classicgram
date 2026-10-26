@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "UIImage+WebP.h"
@@ -824,11 +825,11 @@
 
 	if (self.page == TGStickersPageFavourites) {
 		TGActionSheetAction *unfavourite = [TGActionSheetAction alloc];
-		unfavourite = [unfavourite initWithTitle:TGL(@"Stickers.RemoveFromFavorites", @"Remove from Favourites")
+		unfavourite = [unfavourite initWithTitle:TGStr_Stickers_RemoveFromFavorites()
 										  action:@"removeFavourite"
 											type:TGActionSheetActionTypeDestructive];
 		TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-		cancel = [cancel initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+		cancel = [cancel initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 		NSArray *actions = @[ unfavourite, cancel ];
 		[self presentSheetWithTitle:nil actions:actions];
 		return;
@@ -848,12 +849,12 @@
 		switch (TGStickerFavouriteActionFor(favourite, failed)) {
 			case TGStickerFavouriteActionRemove:
 				[actions addObject:[[TGActionSheetAction alloc]
-									   initWithTitle:TGL(@"Stickers.RemoveFromFavorites", @"Remove from Favourites")
+									   initWithTitle:TGStr_Stickers_RemoveFromFavorites()
 											  action:@"unfavouriteSticker"]];
 				break;
 			case TGStickerFavouriteActionAdd:
 				[actions addObject:[[TGActionSheetAction alloc]
-									   initWithTitle:TGL(@"Stickers.AddToFavorites", @"Add to Favourites")
+									   initWithTitle:TGStr_Stickers_AddToFavorites()
 											  action:@"favouriteSticker"]];
 				break;
 			case TGStickerFavouriteActionUnknown:
@@ -861,11 +862,11 @@
 		}
 		if (recent)
 			[actions addObject:[[TGActionSheetAction alloc]
-								   initWithTitle:TGL(@"Stickers.RemoveFromRecent", @"Remove from Recent")
+								   initWithTitle:TGStr_Stickers_RemoveFromRecent()
 										  action:@"removeRecent"
 											type:TGActionSheetActionTypeDestructive]];
 		TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-		cancel = [cancel initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+		cancel = [cancel initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 		[actions addObject:cancel];
 		[strongSelf presentSheetWithTitle:sticker[@"emoji"] actions:actions];
 	}];

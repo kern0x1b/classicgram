@@ -23,12 +23,168 @@ NSLocale *TGFormatterLocale(void) {
 	return locale;
 }
 
+static NSArray *TGLocalizationPluralCategories(void) {
+	return @[@"zero", @"one", @"two", @"few", @"many", @"other"];
+}
+
+static NSDictionary *TGLocalizationBundleTable(NSString *packId) {
+	NSBundle *bundle = [NSBundle mainBundle];
+	NSString *code = [[packId componentsSeparatedByString:@"-"] firstObject];
+	NSString *directory = packId.length ? [bundle pathForResource:packId ofType:@"lproj"] : nil;
+	if (!directory.length && code.length)
+		directory = [bundle pathForResource:code ofType:@"lproj"];
+	if (!directory.length)
+		directory = [bundle pathForResource:@"en" ofType:@"lproj"];
+	return [NSDictionary dictionaryWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.strings"]];
+}
+
+static NSRegularExpression *TGLocalizationSpecifierExpression(void) {
+	static NSRegularExpression *expression = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		expression = [NSRegularExpression regularExpressionWithPattern:@"%%|%(?:([0-9]+)\\$)?([-+ #0]*)([0-9]*)(\\.[0-9]*)?(hh|ll|[hlqLzjt])?(.)" options:0 error:nil];
+	});
+	return expression;
+}
+
+static NSRegularExpression *TGLocalizationCountExpression(void) {
+	static NSRegularExpression *expression = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		expression = [NSRegularExpression regularExpressionWithPattern:@"^(@|(h|hh|l|ll|q)?[diu])$" options:0 error:nil];
+	});
+	return expression;
+}
+
+static NSString *const TGLocalizationConversions = @"@diuoxXfeEgG";
+
+static NSArray *TGLocalizationSignature(NSString *text, BOOL countsOnly) {
+	NSArray *matches = [TGLocalizationSpecifierExpression() matchesInString:text options:0 range:NSMakeRange(0, text.length)];
+	NSMutableArray *signature = [NSMutableArray array];
+	NSUInteger covered = 0;
+	NSUInteger sequential = 0;
+	BOOL numbered = NO;
+	BOOL plain = NO;
+	for (NSTextCheckingResult *match in matches) {
+		if ([[text substringWithRange:match.range] isEqualToString:@"%%"]) {
+			covered += 2;
+			continue;
+		}
+		covered += 1;
+		NSString *conversion = [text substringWithRange:[match rangeAtIndex:6]];
+		if ([TGLocalizationConversions rangeOfString:conversion options:NSLiteralSearch].location == NSNotFound)
+			return nil;
+		NSMutableString *shape = [NSMutableString string];
+		for (NSUInteger group = 2; group <= 6; group++) {
+			NSRange range = [match rangeAtIndex:group];
+			if (range.location != NSNotFound)
+				[shape appendString:[text substringWithRange:range]];
+		}
+		NSRange positionRange = [match rangeAtIndex:1];
+		NSInteger position;
+		if (positionRange.location == NSNotFound) {
+			position = ++sequential;
+			plain = YES;
+		} else {
+			position = [[text substringWithRange:positionRange] integerValue];
+			numbered = YES;
+			if (position < 1 || countsOnly)
+				return nil;
+		}
+		if (countsOnly && ![TGLocalizationCountExpression() numberOfMatchesInString:shape options:0 range:NSMakeRange(0, shape.length)])
+			return nil;
+		[signature addObject:[NSString stringWithFormat:@"%ld %@", (long)position, shape]];
+	}
+	if (numbered && plain)
+		return nil;
+	if (covered != [[text componentsSeparatedByString:@"%"] count] - 1)
+		return nil;
+	return [signature sortedArrayUsingSelector:@selector(compare:)];
+}
+
+static BOOL TGLocalizationOverlayMatches(NSString *bundleText, NSString *overlayText) {
+	NSArray *expected = TGLocalizationSignature(bundleText, NO);
+	return expected && [expected isEqualToArray:TGLocalizationSignature(overlayText, NO)];
+}
+
+static BOOL TGLocalizationFormsComplete(NSDictionary *forms, NSString *pluralCode) {
+	for (NSInteger count = 0; count <= 1000; count++) {
+		if (![forms[TGPluralFormName(count, pluralCode)] isKindOfClass:[NSString class]])
+			return NO;
+	}
+	return YES;
+}
+
+static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralCode) {
+	for (id form in forms.allValues) {
+		if (![form isKindOfClass:[NSString class]] || !TGLocalizationSignature(form, YES))
+			return NO;
+	}
+	return TGLocalizationFormsComplete(forms, pluralCode);
+}
+
+static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionary *overlay, NSString *pluralCode) {
+	NSMutableDictionary *table = [bundle mutableCopy];
+	NSMutableDictionary *families = [NSMutableDictionary dictionary];
+	NSMutableSet *members = [NSMutableSet set];
+	for (NSString *key in bundle) {
+		if (![key hasSuffix:@"_any"])
+			continue;
+		NSString *base = [key substringToIndex:key.length - 4];
+		if (!bundle[[base stringByAppendingString:@"_1"]])
+			continue;
+		families[base] = @YES;
+		[members addObject:key];
+		[members addObject:[base stringByAppendingString:@"_1"]];
+	}
+
+	for (NSString *key in overlay) {
+		id value = overlay[key];
+		NSString *bundleText = bundle[key];
+		if (![value isKindOfClass:[NSString class]] || ![bundleText isKindOfClass:[NSString class]])
+			continue;
+		BOOL accepted = [members containsObject:key]
+			? TGLocalizationSignature(value, YES) != nil
+			: TGLocalizationOverlayMatches(bundleText, value);
+		if (accepted)
+			table[key] = value;
+	}
+
+	for (NSString *base in families) {
+		NSString *one = table[[base stringByAppendingString:@"_1"]];
+		NSString *other = table[[base stringByAppendingString:@"_any"]];
+		NSMutableDictionary *forms = [NSMutableDictionary dictionary];
+		for (NSString *category in TGLocalizationPluralCategories())
+			forms[category] = [category isEqualToString:@"one"] ? one : other;
+		table[base] = forms;
+	}
+
+	for (NSString *key in overlay) {
+		id value = overlay[key];
+		if (!families[key])
+			continue;
+		if ([value isKindOfClass:[NSString class]]) {
+			if (!TGLocalizationSignature(value, YES))
+				continue;
+			NSMutableDictionary *forms = [NSMutableDictionary dictionary];
+			for (NSString *category in TGLocalizationPluralCategories())
+				forms[category] = value;
+			table[key] = forms;
+		} else if ([value isKindOfClass:[NSDictionary class]] && TGLocalizationFormsAcceptable(value, pluralCode)) {
+			table[key] = value;
+		}
+	}
+	return table;
+}
+
 @interface TGLocalization ()
 
 @property (nonatomic, copy) NSString *packId;
-@property (nonatomic, strong) NSDictionary *overrides;
+@property (nonatomic, strong) NSDictionary *bundleTable;
+@property (nonatomic, strong) NSDictionary *overlay;
 @property (nonatomic, copy) NSString *pluralCode;
 @property (nonatomic, assign) BOOL rtl;
+@property (nonatomic, strong) NSDictionary *merged;
 
 @end
 
@@ -44,6 +200,10 @@ NSLocale *TGFormatterLocale(void) {
 	return instance;
 }
 
+- (void)rebuildTableLocked {
+	self.merged = TGLocalizationMergedTable(self.bundleTable, self.overlay, self.pluralCode);
+}
+
 - (void)loadInstalledPack {
 	NSString *path = TGLocalizationPackFilePath();
 	NSDictionary *stored = path.length ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
@@ -52,11 +212,14 @@ NSLocale *TGFormatterLocale(void) {
 	NSString *pluralCode = [stored[@"pluralCode"] isKindOfClass:[NSString class]] ? stored[@"pluralCode"] : nil;
 	BOOL rtl = [stored[@"rtl"] boolValue];
 	BOOL usable = packId.length && ![packId isEqualToString:@"en"] && strings.count;
+	NSString *language = usable ? packId : nil;
 	@synchronized (self) {
-		self.packId = usable ? packId : nil;
-		self.overrides = usable ? strings : nil;
-		self.pluralCode = usable ? pluralCode : nil;
+		self.packId = language;
+		self.bundleTable = TGLocalizationBundleTable(language);
+		self.overlay = usable ? strings : nil;
+		self.pluralCode = usable ? (pluralCode.length ? pluralCode : packId) : @"en";
 		self.rtl = usable ? rtl : NO;
+		[self rebuildTableLocked];
 	}
 }
 
@@ -82,12 +245,15 @@ NSLocale *TGFormatterLocale(void) {
 			flat[key] = value;
 	}];
 
-	NSString *safePluralCode = pluralCode.length ? pluralCode : packId;
+	NSString *code = pluralCode.length ? pluralCode : packId;
+	NSDictionary *bundle = TGLocalizationBundleTable(packId);
 	@synchronized (self) {
 		self.packId = packId;
-		self.overrides = flat;
-		self.pluralCode = safePluralCode;
+		self.bundleTable = bundle;
+		self.overlay = flat;
+		self.pluralCode = code;
 		self.rtl = rtl;
+		[self rebuildTableLocked];
 	}
 
 	NSString *path = TGLocalizationPackFilePath();
@@ -95,7 +261,7 @@ NSLocale *TGFormatterLocale(void) {
 		NSDictionary *stored = @{
 			@"packId" : packId,
 			@"strings" : flat,
-			@"pluralCode" : safePluralCode,
+			@"pluralCode" : code,
 			@"rtl" : @(rtl),
 		};
 		[stored writeToFile:path atomically:YES];
@@ -105,11 +271,14 @@ NSLocale *TGFormatterLocale(void) {
 }
 
 - (void)clearInstalledPack {
+	NSDictionary *bundle = TGLocalizationBundleTable(nil);
 	@synchronized (self) {
 		self.packId = nil;
-		self.overrides = nil;
-		self.pluralCode = nil;
+		self.bundleTable = bundle;
+		self.overlay = nil;
+		self.pluralCode = @"en";
 		self.rtl = NO;
+		[self rebuildTableLocked];
 	}
 	NSString *path = TGLocalizationPackFilePath();
 	if (path.length)
@@ -153,7 +322,7 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 
 - (NSString *)installedPackPluralCode {
 	@synchronized (self) {
-		return self.pluralCode.length ? self.pluralCode : @"en";
+		return self.pluralCode;
 	}
 }
 
@@ -163,20 +332,9 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 	}
 }
 
-- (NSString *)overrideForKey:(NSString *)key {
-	if (!key.length)
-		return nil;
+- (NSDictionary *)mergedTable {
 	@synchronized (self) {
-		id value = self.overrides[key];
-		return [value isKindOfClass:[NSString class]] ? value : nil;
-	}
-}
-
-- (id)overrideValueForKey:(NSString *)key {
-	if (!key.length)
-		return nil;
-	@synchronized (self) {
-		return self.overrides[key];
+		return self.merged;
 	}
 }
 
@@ -184,38 +342,6 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 
 NSTextAlignment TGLocalizedLeadingTextAlignment(void) {
 	return [[TGLocalization shared] installedPackIsRTL] ? NSTextAlignmentRight : NSTextAlignmentLeft;
-}
-
-static UIImage *TGHorizontallyFlipped(UIImage *image) {
-	UIGraphicsBeginImageContextWithOptions(image.size, NO, image.scale);
-	CGContextRef ctx = UIGraphicsGetCurrentContext();
-	CGContextTranslateCTM(ctx, image.size.width, 0);
-	CGContextScaleCTM(ctx, -1, 1);
-	[image drawAtPoint:CGPointZero];
-	UIImage *flipped = UIGraphicsGetImageFromCurrentImageContext();
-	UIGraphicsEndImageContext();
-	return flipped;
-}
-
-UIImage *TGLocalizedDirectionalStretchableImage(UIImage *image, NSInteger leftCapWidth) {
-	if (!image)
-		return nil;
-	if (![[TGLocalization shared] installedPackIsRTL])
-		return [image stretchableImageWithLeftCapWidth:(int)leftCapWidth topCapHeight:0];
-
-	NSInteger mirroredLeftCap = (NSInteger)image.size.width - leftCapWidth - 1;
-	if (mirroredLeftCap < 0)
-		mirroredLeftCap = 0;
-	UIImage *flipped = TGHorizontallyFlipped(image);
-	return [flipped stretchableImageWithLeftCapWidth:(int)mirroredLeftCap topCapHeight:0];
-}
-
-UIImage *TGLocalizedDirectionalImage(UIImage *image) {
-	if (!image)
-		return nil;
-	if (![[TGLocalization shared] installedPackIsRTL])
-		return image;
-	return TGHorizontallyFlipped(image);
 }
 
 BOOL TGLocalizedIsRTL(void) {
@@ -226,129 +352,17 @@ CGRect TGLocalizedMirroredRect(CGRect rect, CGFloat containerWidth) {
 	return TGMirroredRectInContainer(rect, containerWidth, TGLocalizedIsRTL());
 }
 
-void TGApplyRTLTableMirroring(UITableView *tableView) {
-	tableView.transform = TGLocalizedIsRTL()
-		? CGAffineTransformMakeScale(-1, 1)
-		: CGAffineTransformIdentity;
+NSString *TGLocalizedString(NSString *key) {
+	return [[TGLocalization shared] mergedTable][key];
 }
 
-void TGApplyRTLCellMirroring(UITableViewCell *cell) {
-	CGAffineTransform t = TGLocalizedIsRTL()
-		? CGAffineTransformMakeScale(-1, 1)
-		: CGAffineTransformIdentity;
-	cell.imageView.transform = t;
-	cell.textLabel.transform = t;
-	cell.detailTextLabel.transform = t;
-	if (TGLocalizedIsRTL()) {
-		cell.textLabel.textAlignment = NSTextAlignmentRight;
-		cell.detailTextLabel.textAlignment = NSTextAlignmentRight;
-	}
+NSString *TGLocalizedLiteralPercent(NSString *text) {
+	return [text stringByReplacingOccurrencesOfString:@"%%" withString:@"%"];
 }
 
-void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView) {
-	if (!headerOrFooterView)
-		return;
-	CGAffineTransform t = TGLocalizedIsRTL()
-		? CGAffineTransformMakeScale(-1, 1)
-		: CGAffineTransformIdentity;
-	for (UIView *sub in headerOrFooterView.subviews) {
-		if ([sub isKindOfClass:[UILabel class]])
-			sub.transform = t;
-		else
-			TGApplyRTLHeaderMirroring(sub);
-	}
-}
-
-static NSBundle *TGLocalizationLanguageBundle(void) {
-	static NSString *cachedPackId = nil;
-	static NSBundle *cachedBundle = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		[[NSNotificationCenter defaultCenter] addObserverForName:TGLocalizationDidChangeNotification
-														   object:nil
-															queue:nil
-													   usingBlock:^(NSNotification *note) {
-														   (void)note;
-														   @synchronized ([TGLocalization class]) {
-															   cachedPackId = nil;
-															   cachedBundle = nil;
-														   }
-													   }];
-	});
-
-	NSString *packId = [[TGLocalization shared] installedPackId] ?: @"en";
-
-	@synchronized ([TGLocalization class]) {
-		if ([packId isEqualToString:cachedPackId])
-			return cachedBundle;
-	}
-
-	NSBundle *bundle = nil;
-	NSString *path = [[NSBundle mainBundle] pathForResource:packId ofType:@"lproj"];
-	if (!path.length) {
-		NSString *baseCode = [packId componentsSeparatedByString:@"-"].firstObject;
-		if (baseCode.length && ![baseCode isEqualToString:packId])
-			path = [[NSBundle mainBundle] pathForResource:baseCode ofType:@"lproj"];
-	}
-	if (path.length)
-		bundle = [NSBundle bundleWithPath:path];
-
-	NSBundle *resolved = bundle ?: [NSBundle mainBundle];
-	@synchronized ([TGLocalization class]) {
-		cachedPackId = packId;
-		cachedBundle = resolved;
-	}
-	return resolved;
-}
-
-NSString *TGLocalizedString(NSString *key, NSString *fallback) {
-	NSString *safeFallback = fallback ?: key ?
-											 : @"";
-	if (!key.length)
-		return safeFallback;
-
-	NSString *override = [[TGLocalization shared] overrideForKey:key];
-	if (override.length)
-		return override;
-
-	NSString *bundled = [TGLocalizationLanguageBundle() localizedStringForKey:key value:safeFallback table:@"Localizable"];
-	return bundled.length ? bundled : safeFallback;
-}
-
-NSString *TGLocalizedPlural(NSString *key, NSInteger count, NSString *fallbackOne, NSString *fallbackOther) {
+NSString *TGLocalizedPlural(NSString *key, NSInteger count) {
 	TGLocalization *shared = [TGLocalization shared];
-	id override = [shared overrideValueForKey:key];
-	NSString *installedForm = TGPluralFormName(count, [shared installedPackPluralCode]);
-
-	if ([override isKindOfClass:[NSDictionary class]]) {
-		NSDictionary *forms = override;
-		NSString *value = forms[installedForm] ?: (forms[@"other"] ?: forms[@"one"]);
-		if ([value isKindOfClass:[NSString class]] && value.length)
-			return TGPluralSubstituteCount(value, count);
-	}
-	if ([override isKindOfClass:[NSString class]] && [(NSString *) override length])
-		return TGPluralSubstituteCount(override, count);
-
-	if (key.length) {
-		NSBundle *bundle = TGLocalizationLanguageBundle();
-		NSString *miss = @"\x01TGLocalizationPluralMiss\x01";
-		NSString *bundledOne = [bundle localizedStringForKey:[key stringByAppendingString:@"_1"] value:miss table:@"Localizable"];
-		NSString *bundledOther = [bundle localizedStringForKey:[key stringByAppendingString:@"_any"] value:miss table:@"Localizable"];
-		if ([bundledOne isEqualToString:miss])
-			bundledOne = nil;
-		if ([bundledOther isEqualToString:miss])
-			bundledOther = nil;
-		BOOL wantsOneForm = [installedForm isEqualToString:@"one"];
-		NSString *bundledValue = wantsOneForm ? (bundledOne ?: bundledOther) : (bundledOther ?: bundledOne);
-		if (bundledValue.length)
-			return TGPluralSubstituteCount(bundledValue, count);
-	}
-
-	NSString *safeOne = fallbackOne.length ? fallbackOne : fallbackOther;
-	NSString *safeOther = fallbackOther.length ? fallbackOther : fallbackOne;
-	NSString *englishForm = TGPluralFormName(count, @"en");
-	NSString *safeFallback = [englishForm isEqualToString:@"one"] ? safeOne : safeOther;
-	safeFallback = safeFallback.length ? safeFallback : (key ?: @"");
-
-	return TGPluralSubstituteCount(safeFallback, count);
+	NSDictionary *forms = [shared mergedTable][key];
+	NSString *pattern = forms[TGPluralFormName(count, [shared installedPackPluralCode])];
+	return TGPluralSubstituteCount(pattern, count);
 }

@@ -4,6 +4,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -35,11 +36,11 @@
 #pragma mark - wallpaper
 
 + (NSArray *)wallpaperColourNames {
-	return @[ TGL(@"Wallpaper.ColourSlate", @"Slate"),
-		TGL(@"Wallpaper.ColourSky", @"Sky"),
-		TGL(@"Wallpaper.ColourSand", @"Sand"),
-		TGL(@"Wallpaper.ColourMoss", @"Moss"),
-		TGL(@"Wallpaper.ColourCharcoal", @"Charcoal") ];
+	return @[ TGStr_Wallpaper_ColourSlate(),
+		TGStr_Wallpaper_ColourSky(),
+		TGStr_Wallpaper_ColourSand(),
+		TGStr_Wallpaper_ColourMoss(),
+		TGStr_Wallpaper_ColourCharcoal() ];
 }
 
 + (NSArray *)wallpaperColourValues {
@@ -50,9 +51,9 @@
 }
 
 + (NSArray *)wallpaperGradientNames {
-	return @[ TGL(@"Wallpaper.GradientDusk", @"Dusk"),
-		TGL(@"Wallpaper.GradientSea", @"Sea"),
-		TGL(@"Wallpaper.GradientPaper", @"Paper") ];
+	return @[ TGStr_Wallpaper_GradientDusk(),
+		TGStr_Wallpaper_GradientSea(),
+		TGStr_Wallpaper_GradientPaper() ];
 }
 
 + (NSArray *)wallpaperGradientValues {
@@ -90,11 +91,11 @@
 
 - (void)confirmClearBackgroundList {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Wallpaper.ResetWallpapers", @"Reset Chat Backgrounds")
-				  message:TGL(@"Wallpaper.ResetWallpapersInfo", @"Remove all uploaded chat backgrounds and restore pre-installed backgrounds for all themes.")
+			initWithTitle:TGStr_Wallpaper_ResetWallpapers()
+				  message:TGStr_Wallpaper_ResetWallpapersInfo()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Wallpaper.ResetWallpapersConfirmation", @"Reset Chat Backgrounds"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Wallpaper_ResetWallpapersConfirmation(), nil];
 	confirm.tag = 406;
 	[confirm show];
 }
@@ -104,10 +105,10 @@
 		return;
 	if (![TGCapabilities canShowWallpaper]) {
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Settings.ChatBackground", @"Chat Background")
-							 message:TGL(@"Settings.ThisDeviceHasTooLittleMemory", @"This device has too little memory to hold a photographic wallpaper. Colours and gradients still work.")
+		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
+							 message:TGStr_Settings_ThisDeviceHasTooLittleMemory()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -118,10 +119,10 @@
 		self.wallpaperOriginal = nil;
 		self.wallpaperBackgroundId = nil;
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Settings.ChatBackground", @"Chat Background")
-							 message:TGL(@"Settings.ThatBackgroundIsMissingFromThis", @"That background is missing from this build.")
+		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
+							 message:TGStr_Settings_ThatBackgroundIsMissingFromThis()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -145,7 +146,7 @@
 									 forDarkTheme:NO
 									   completion:^(NSDictionary *background) {
 										   if (![background isKindOfClass:[NSDictionary class]])
-											   TGPrivacyComplain(TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set."));
+											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 									   }];
 }
 
@@ -174,7 +175,7 @@
 	[[TGTheme shared] setWallpaperImage:nil];
 	[TGSettingsService resetDefaultBackgroundForDarkTheme:NO completion:^(BOOL success) {
 		if (!success)
-			TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 	[self.tableView reloadData];
 }
@@ -182,11 +183,11 @@
 - (void)showWallpaperColourSheet {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Wallpaper.SetColor", @"Set a Color")
+				sheetWithTitle:TGStr_Wallpaper_SetColor()
 					  delegate:self
 				   otherTitles:[TGSettingsViewController wallpaperColourNames]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 150;
@@ -234,10 +235,10 @@
 	BOOL isPhoto = [background[@"fileId"] isKindOfClass:[NSNumber class]] && ![[TGSettingsViewController kindOfBackground:background] isEqualToString:@"pattern"];
 	if (isPhoto && ![TGCapabilities canShowWallpaper]) {
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Settings.ChatBackground", @"Chat Background")
-							 message:TGL(@"Settings.ThisDeviceHasTooLittleMemory", @"This device has too little memory to hold a photographic wallpaper. Colours and gradients still work.")
+		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
+							 message:TGStr_Settings_ThisDeviceHasTooLittleMemory()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -249,7 +250,7 @@
 								  forDarkTheme:NO
 									completion:^(NSDictionary *applied) {
 										if (!applied) {
-											TGPrivacyComplain(TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set."));
+											TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											return;
 										}
 										[weakSelf adoptBackgroundLocally:applied];
@@ -451,7 +452,7 @@
 									 forDarkTheme:NO
 									   completion:^(NSDictionary *background) {
 										   if (![background isKindOfClass:[NSDictionary class]]) {
-											   TGPrivacyComplain(TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set."));
+											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											   return;
 										   }
 										   weakSelf.wallpaperOriginal = nil;
@@ -475,7 +476,7 @@
 			if (!strongSelf)
 				return;
 			if (!success) {
-				TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 				return;
 			}
 			NSMutableArray *rest = [strongSelf.backgrounds mutableCopy];
@@ -505,10 +506,10 @@
 											   return;
 										   [UIPasteboard generalPasteboard].string = url;
 										   UIAlertView *copied = [UIAlertView alloc];
-										   copied = [copied initWithTitle:TGL(@"Conversation.LinkCopied", @"Link copied to clipboard")
+										   copied = [copied initWithTitle:TGStr_Conversation_LinkCopied()
 																  message:url
 																 delegate:nil
-														cancelButtonTitle:TGL(@"Common.OK", @"OK")
+														cancelButtonTitle:TGStr_Common_OK()
 														otherButtonTitles:nil];
 										   [copied show];
 									   }];
@@ -518,10 +519,10 @@
 	if (![UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Settings.ChatBackground", @"Chat Background")
-							 message:TGL(@"Chat.ThereIsNoPhotoLibraryOn", @"There is no photo library on this device.")
+		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
+							 message:TGStr_Chat_ThereIsNoPhotoLibraryOn()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -603,7 +604,7 @@
 	NSString *path = [NSTemporaryDirectory()
 		stringByAppendingPathComponent:@"tg-wallpaper.jpg"];
 	if (!jpeg || ![jpeg writeToFile:path atomically:YES]) {
-		TGPrivacyComplain(TGL(@"Settings.ThePictureIsInPlaceOn", @"The picture is in place on this device, but Telegram would not store it on the account."));
+		TGPrivacyComplain(TGStr_Settings_ThePictureIsInPlaceOn());
 		return;
 	}
 
@@ -619,7 +620,7 @@
 										   if (![background isKindOfClass:[NSDictionary class]]) {
 											   strongSelf.wallpaperBackgroundId = nil;
 											   [TGTheme shared].defaultBackgroundId = nil;
-											   TGPrivacyComplain(TGL(@"Chat.WallpaperCouldNotBeSet", @"That wallpaper could not be set."));
+											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											   return;
 										   }
 										   strongSelf.wallpaperBackgroundId = [background[@"id"] isKindOfClass:[NSString class]]
@@ -663,11 +664,11 @@
 
 - (void)confirmResetUsage {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"NetworkUsageSettings.ResetStats", @"Reset statistics")
-				  message:TGL(@"NetworkUsageSettings.ResetStatsConfirmation", @"Do you want to reset your usage statistics?")
+			initWithTitle:TGStr_NetworkUsageSettings_ResetStats()
+				  message:TGStr_NetworkUsageSettings_ResetStatsConfirmation()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Notifications.Reset", @"Reset"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Notifications_Reset(), nil];
 	confirm.tag = 405;
 	[confirm show];
 }
@@ -728,14 +729,13 @@
 - (void)confirmedClearLocalDatabase {
 	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed) {
 		NSString *message = freed > 0
-			? [NSString stringWithFormat:TGL(@"ClearCache.Success", @"%@ freed on your %@!"),
-				TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device"]
-			: TGL(@"Storage.NothingToClear", @"There was nothing to clear.");
+			? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
+			: TGStr_Storage_NothingToClear();
 		UIAlertView *alert = [[UIAlertView alloc]
-				initWithTitle:TGL(@"Cache.Title", @"Storage")
+				initWithTitle:TGStr_Cache_Title()
 					  message:message
 					 delegate:nil
-			cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];
 		[alert show];
 	}];
@@ -755,7 +755,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService resetInstalledBackgroundsWithCompletion:^(BOOL success) {
 		if (!success) {
-			TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			return;
 		}
 		[weakSelf loadWallpaperPage];

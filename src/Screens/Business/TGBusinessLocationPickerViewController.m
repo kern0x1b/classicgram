@@ -3,6 +3,7 @@
 #import <MapKit/MapKit.h>
 #import <CoreLocation/CoreLocation.h>
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 
@@ -31,7 +32,7 @@
 		_hasPoint = hasPoint;
 		_latitude = latitude;
 		_longitude = longitude;
-		self.title = TGL(@"Map.ChooseLocationTitle", @"Location");
+		self.title = TGStr_Map_ChooseLocationTitle();
 		self.hidesBottomBarWhenPushed = YES;
 	}
 	return self;
@@ -50,13 +51,13 @@
 	self.centerPin = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"MapLocationIcon_Active"]];
 	[self.view addSubview:self.centerPin];
 
-	self.useMyLocationButton = [self buttonWithTitle:TGL(@"Location.AddMyLocation", @"Add My Current Location")];
+	self.useMyLocationButton = [self buttonWithTitle:TGStr_Location_AddMyLocation()];
 	self.useMyLocationButton.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[self.useMyLocationButton setTitleColor:[[TGTheme shared] accentColour] forState:UIControlStateNormal];
 	[self.useMyLocationButton addTarget:self action:@selector(useMyLocation) forControlEvents:UIControlEventTouchUpInside];
 	[self.view addSubview:self.useMyLocationButton];
 
-	self.confirmButton = [self buttonWithTitle:TGL(@"Location.AddThisLocation", @"Add This Location")];
+	self.confirmButton = [self buttonWithTitle:TGStr_Location_AddThisLocation()];
 	self.confirmButton.backgroundColor = [[TGTheme shared] accentColour];
 	[self.confirmButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	[self.confirmButton addTarget:self action:@selector(confirm) forControlEvents:UIControlEventTouchUpInside];
@@ -173,9 +174,9 @@
 - (void)showAccessDenied {
 	TGAlertView *bareAlert = [TGAlertView alloc];
 	TGAlertView *alert = [bareAlert initWithTitle:nil
-										   message:TGL(@"AccessDenied.Location", @"Telegram needs access to your location. Please go to Settings > Privacy > Location and set Telegram to ON.")
+										   message:TGStr_AccessDenied_Location()
 										  delegate:nil
-								 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								 cancelButtonTitle:TGStr_Common_OK()
 								 otherButtonTitles:nil];
 	[alert show];
 }
@@ -183,9 +184,9 @@
 - (void)showUnavailable {
 	TGAlertView *bareAlert = [TGAlertView alloc];
 	TGAlertView *alert = [bareAlert initWithTitle:nil
-										   message:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")
+										   message:TGStr_Chat_LocationIsNotAvailable()
 										  delegate:nil
-								 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								 cancelButtonTitle:TGStr_Common_OK()
 								 otherButtonTitles:nil];
 	[alert show];
 }

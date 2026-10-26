@@ -1,5 +1,6 @@
 #import "TGClient+Contacts.h"
 #import "TGStringTruncation.h"
+#import "TGStrings.h"
 #import "TGGroupMembersViewController.h"
 #import "TGGroupMembersViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -121,7 +122,7 @@
 
 	NSString *name = TGMembersString(member, @"name");
 	if (!name.length)
-		name = TGL(@"Contacts.UnknownName", @"Unknown");
+		name = TGStr_Contacts_UnknownName();
 	[cell setName:name];
 	cell.subtitleLabel.text = [self statusTextForMember:member];
 	cell.roleLabel.text = TGMembersRoleText(member) ?: @"";
@@ -207,46 +208,46 @@
 - (NSDictionary *)menuItemForAction:(NSString *)action {
 	if ([action isEqualToString:@"promote"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupMembers.ActionPromoteToAdmin", @"Promote to Admin"), @"title",
+				TGStr_GroupMembers_ActionPromoteToAdmin(), @"title",
 			@"edit", @"icon", nil];
 	if ([action isEqualToString:@"editRights"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupInfo.ActionEditAdmin", @"Edit Admin Rights"), @"title",
+				TGStr_GroupInfo_ActionEditAdmin(), @"title",
 			@"edit", @"icon", nil];
 	if ([action isEqualToString:@"editRestrictions"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupMembers.ActionEditRestrictions", @"Edit Restrictions"), @"title",
+				TGStr_GroupMembers_ActionEditRestrictions(), @"title",
 			@"edit", @"icon", nil];
 	if ([action isEqualToString:@"dismiss"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"Channel.Moderator.AccessLevelRevoke", @"Dismiss Admin"), @"title",
+				TGStr_Channel_Moderator_AccessLevelRevoke(), @"title",
 			@"edit", @"icon", nil];
 	if ([action isEqualToString:@"transferOwnership"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupMembers.ActionTransferOwnership", @"Transfer Ownership"), @"title",
+				TGStr_GroupMembers_ActionTransferOwnership(), @"title",
 			@"edit", @"icon",
 			[NSNumber numberWithBool:YES], @"destructive", nil];
 	if ([action isEqualToString:@"restrict"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupInfo.ActionRestrict", @"Restrict"), @"title", @"mute", @"icon", nil];
+				TGStr_GroupInfo_ActionRestrict(), @"title", @"mute", @"icon", nil];
 	if ([action isEqualToString:@"unrestrict"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"GroupMembers.ActionLiftRestrictions", @"Lift Restrictions"), @"title",
+				TGStr_GroupMembers_ActionLiftRestrictions(), @"title",
 			@"unmute", @"icon", nil];
 	if ([action isEqualToString:@"unban"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"Channel.BanUser.Unban", @"Unban"), @"title", @"unmute", @"icon", nil];
+				TGStr_Channel_BanUser_Unban(), @"title", @"unmute", @"icon", nil];
 	if ([action isEqualToString:@"ban"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"Conversation.ContextMenuBanFull", @"Ban"), @"title", @"delete", @"icon",
+				TGStr_Conversation_ContextMenuBanFull(), @"title", @"delete", @"icon",
 			[NSNumber numberWithBool:YES], @"destructive", nil];
 	if ([action isEqualToString:@"deleteMessages"])
 		return [NSDictionary dictionaryWithObjectsAndKeys:
-				TGL(@"Chat.AdminActionSheet.DeleteAllMessages", @"Delete All Messages"), @"title",
+				TGStr_Chat_AdminActionSheet_DeleteAllMessages(), @"title",
 			@"delete", @"icon",
 			[NSNumber numberWithBool:YES], @"destructive", nil];
 	return [NSDictionary dictionaryWithObjectsAndKeys:
-			TGL(@"GroupMembers.ActionRemoveFromGroup", @"Remove from Group"), @"title",
+			TGStr_GroupMembers_ActionRemoveFromGroup(), @"title",
 		@"delete", @"icon",
 		[NSNumber numberWithBool:YES], @"destructive", nil];
 }
@@ -363,20 +364,20 @@
 	int64_t userId = TGMembersUserId(member);
 	NSString *name = TGMembersString(member, @"name");
 	if (!name.length)
-		name = TGL(@"GroupMembers.FallbackName", @"this user");
+		name = TGStr_GroupMembers_FallbackName();
 	__weak typeof(self) weakSelf = self;
 
 	if ([self actionNeedsSupergroup:action]) {
 		if (![self.myStatus isEqualToString:@"creator"]) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"GroupMembers.RequiresSupergroupUpgrade", @"This action requires the group to be a supergroup. Ask the group owner to upgrade it.")
+										message:TGStr_GroupMembers_RequiresSupergroupUpgrade()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
-		[self confirm:TGL(@"Group.UpgradeConfirmation", @"Warning: this action is irreversible. It is not possible to downgrade a supergroup to a regular group.")
-					 ok:TGL(@"Gift.Upgrade.Upgrade", @"Upgrade")
+		[self confirm:TGStr_Group_UpgradeConfirmation()
+					 ok:TGStr_Gift_Upgrade_Upgrade()
 			destructive:YES run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
@@ -400,8 +401,8 @@
 		return;
 	}
 	if ([action isEqualToString:@"dismiss"]) {
-		[self confirm:[NSString stringWithFormat:TGL(@"GroupMembers.ConfirmDismissAdmin", @"Dismiss %@ as administrator?"), name]
-					 ok:TGL(@"Channel.Management.DismissAdmin", @"Dismiss")
+		[self confirm:TGStr_GroupMembers_ConfirmDismissAdmin(name)
+					 ok:TGStr_Channel_Management_DismissAdmin()
 			destructive:NO run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
@@ -431,8 +432,8 @@
 		return;
 	}
 	if ([action isEqualToString:@"deleteMessages"]) {
-		[self confirm:[NSString stringWithFormat:TGL(@"GroupMembers.ConfirmDeleteMessages", @"Delete every message %@ has sent here?"), name]
-					 ok:TGL(@"Common.Delete", @"Delete")
+		[self confirm:TGStr_GroupMembers_ConfirmDeleteMessages(name)
+					 ok:TGStr_Common_Delete()
 			destructive:YES run:^{
 				TGGroupMembersViewController *strongSelf = weakSelf;
 				if (!strongSelf)
@@ -442,8 +443,8 @@
 		return;
 	}
 
-	[self confirm:[NSString stringWithFormat:TGL(@"GroupMembers.ConfirmRemove", @"Remove %@ from this group?"), name]
-				 ok:TGL(@"Appearance.RemoveTheme", @"Remove")
+	[self confirm:TGStr_GroupMembers_ConfirmRemove(name)
+				 ok:TGStr_Appearance_RemoveTheme()
 		destructive:YES run:^{
 			TGGroupMembersViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -454,12 +455,12 @@
 
 - (void)presentTwoStepVerificationRequirement {
 	__weak typeof(self) weakSelf = self;
-	NSString *requirements = TGL(@"OwnershipTransfer.SecurityRequirements", @"Ownership transfers are available if:\n\n• 2-Step verification was enabled for your account more than 7 days ago.\n\n• You have logged in on this device more than 24 hours ago.");
+	NSString *requirements = TGStr_OwnershipTransfer_SecurityRequirements();
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"OwnershipTransfer.SecurityCheck", @"Security Check")
+			initWithTitle:TGStr_OwnershipTransfer_SecurityCheck()
 				  message:requirements
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"OwnershipTransfer.SetupTwoStepAuth", @"Enable 2-Step Verification")
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_OwnershipTransfer_SetupTwoStepAuth()
 		  completionBlock:^(bool okPressed) {
 			  TGGroupMembersViewController *strongSelf = weakSelf;
 			  if (!okPressed || !strongSelf)
@@ -483,7 +484,7 @@
 	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:title
 				  message:message
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+		cancelButtonTitle:TGStr_Common_Cancel()
 			okButtonTitle:ok
 		  completionBlock:^(bool okPressed) {
 			  if (okPressed && run)
@@ -498,7 +499,7 @@
 		[[[UIAlertView alloc] initWithTitle:nil
 									message:failureText
 								   delegate:nil
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  cancelButtonTitle:TGStr_Common_OK()
 						  otherButtonTitles:nil] show];
 		return;
 	}
@@ -599,8 +600,7 @@
 		if (!strongSelf)
 			return;
 		[strongSelf finishWithSuccess:ok
-				  failureText:TGL(@"GroupMembers.CouldNotDismissAdministrator",
-								  @"Could not dismiss this administrator.")
+				  failureText:TGStr_GroupMembers_CouldNotDismissAdministrator()
 					   userId:userId];
 	}];
 }
@@ -625,8 +625,7 @@
 										   TGGroupMembersViewController *innerSelf = weakSelf;
 										   if (!innerSelf)
 											   return;
-										   NSString *failure = TGL(@"GroupMembers.CouldNotLiftRestrictions",
-																   @"Could not lift the restrictions.");
+										   NSString *failure = TGStr_GroupMembers_CouldNotLiftRestrictions();
 										   [innerSelf finishWithSuccess:ok failureText:failure userId:userId];
 									   }];
 						   }];
@@ -644,14 +643,12 @@
 
 - (void)presentOwnershipTransferTooFreshAlert:(NSString *)reason retryAfterSeconds:(NSInteger)retryAfterSeconds {
 	NSString *durationText = TGOwnershipTransferRetryDurationText(retryAfterSeconds);
-	NSString *format = [reason isEqualToString:@"sessionTooFresh"]
-		? TGL(@"OwnershipTransfer.SessionTooFreshFormat", @"This session was created too recently. Try again in %@.")
-		: TGL(@"OwnershipTransfer.PasswordTooFreshFormat", @"Your 2-Step Verification password was set up too recently. Try again in %@.");
+	NSString *tooFreshText = [reason isEqualToString:@"sessionTooFresh"] ? TGStr_OwnershipTransfer_SessionTooFreshFormat(durationText) : TGStr_OwnershipTransfer_PasswordTooFreshFormat(durationText);
 	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:TGL(@"OwnershipTransfer.SecurityCheck", @"Security Check")
-				  message:[NSString stringWithFormat:format, durationText]
+			initWithTitle:TGStr_OwnershipTransfer_SecurityCheck()
+				  message:tooFreshText
 				 delegate:nil
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+		cancelButtonTitle:TGStr_Common_OK()
 		otherButtonTitles:nil];
 	[alert show];
 }
@@ -673,12 +670,10 @@
 		NSString *group = [strongSelf.groupInfo[@"title"] isKindOfClass:NSString.class]
 			? strongSelf.groupInfo[@"title"]
 			: @"";
-		NSString *description = [NSString stringWithFormat:
-				TGL(@"Group.OwnershipTransfer.DescriptionInfo", @"This will transfer the full owner rights for %1$@ to %2$@.\n\nYou will no longer be considered the creator of the group. The new owner will be free to remove any of your admin privileges or even ban you."),
-				group, name];
-		[strongSelf confirmWithTitle:TGL(@"Group.OwnershipTransfer.Title", @"Transfer Group Ownership")
+		NSString *description = TGStr_Group_OwnershipTransfer_DescriptionInfo(group, name);
+		[strongSelf confirmWithTitle:TGStr_Group_OwnershipTransfer_Title()
 					 message:description
-						  ok:TGL(@"Channel.OwnershipTransfer.ChangeOwner", @"Change Owner")
+						  ok:TGStr_Channel_OwnershipTransfer_ChangeOwner()
 				 destructive:YES
 						 run:^{
 							 TGGroupMembersViewController *innerSelf = weakSelf;
@@ -686,11 +681,11 @@
 								 return;
 							 innerSelf->_pendingUserId = userId;
 							 UIAlertView *prompt = [[TGAlertView alloc]
-									 initWithTitle:TGL(@"Channel.OwnershipTransfer.EnterPassword", @"Enter Password")
-										   message:TGL(@"Channel.OwnershipTransfer.EnterPasswordText", @"Please enter your 2-Step Verification password to complete the transfer.")
+									 initWithTitle:TGStr_Channel_OwnershipTransfer_EnterPassword()
+										   message:TGStr_Channel_OwnershipTransfer_EnterPasswordText()
 										  delegate:innerSelf
-								 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-								 otherButtonTitles:TGL(@"OwnershipTransfer.Transfer", @"Transfer"), nil];
+								 cancelButtonTitle:TGStr_Common_Cancel()
+								 otherButtonTitles:TGStr_OwnershipTransfer_Transfer(), nil];
 							 prompt.alertViewStyle = UIAlertViewStyleSecureTextInput;
 							 [prompt show];
 						 }];
@@ -718,12 +713,12 @@
 							  if (!ok) {
 								  NSString *message = errorMessage.length
 									  ? errorMessage
-									  : TGL(@"TwoStepAuth.EnterPasswordInvalid", @"Could not transfer this group. Check the password and try again.");
+									  : TGStr_TwoStepAuth_EnterPasswordInvalid();
 								  UIAlertView *alert = [[UIAlertView alloc]
 										  initWithTitle:nil
 												message:message
 											   delegate:nil
-									  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									  cancelButtonTitle:TGStr_Common_OK()
 									  otherButtonTitles:nil];
 								  [alert show];
 								  return;
@@ -741,7 +736,7 @@
 		if (!strongSelf)
 			return;
 		[strongSelf finishWithSuccess:ok
-				  failureText:TGL(@"GroupMembers.CouldNotLiftThisBan", @"Could not lift this ban.")
+				  failureText:TGStr_GroupMembers_CouldNotLiftThisBan()
 					   userId:userId];
 	}];
 }
@@ -753,8 +748,7 @@
 		if (!strongSelf)
 			return;
 		[strongSelf finishWithSuccess:ok
-				  failureText:TGL(@"GroupMembers.CouldNotRemoveThisMember",
-								  @"Could not remove this member.")
+				  failureText:TGStr_GroupMembers_CouldNotRemoveThisMember()
 					   userId:userId];
 	}];
 }
@@ -766,8 +760,7 @@
 		if (!strongSelf)
 			return;
 		[strongSelf finishWithSuccess:ok
-				  failureText:TGL(@"GroupMembers.CouldNotDeleteMessages",
-								  @"Could not delete these messages.")
+				  failureText:TGStr_GroupMembers_CouldNotDeleteMessages()
 					   userId:userId];
 	}];
 }

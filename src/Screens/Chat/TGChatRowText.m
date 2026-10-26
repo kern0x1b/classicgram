@@ -2,6 +2,7 @@
 #import "TGDurationText.h"
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStringTruncation.h"
 
 NSString *TGPinnedDescriptor(NSDictionary *target) {
@@ -18,7 +19,7 @@ NSString *TGPinnedDescriptor(NSDictionary *target) {
 	body = [body stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceCharacterSet]];
 	if (!body.length)
-		return TGL(@"Chat.PinnedDescriptor.Message", @"a message");
+		return TGStr_Chat_PinnedDescriptor_Message();
 	if (body.length > 14)
 		body = [TGSafeSubstringToIndex(body, 14) stringByAppendingString:@"..."];
 	return [NSString stringWithFormat:@"\"%@\"", body];

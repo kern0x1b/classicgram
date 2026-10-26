@@ -1,6 +1,7 @@
 #import "TGPremiumViewController.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
 
@@ -134,34 +135,34 @@
 
 	if (indexPath.section == TGPremiumSectionAccount) {
 		if (!self.optionsLoaded)
-			return [self statusCellInTable:tableView text:TGL(@"Channel.NotificationLoading", @"Loading…")];
+			return [self statusCellInTable:tableView text:TGStr_Channel_NotificationLoading()];
 		UITableViewCell *cell = [self plainCellInTable:tableView
 												 style:UITableViewCellStyleValue1
 											   reuseId:@"TGPremiumOption"];
 		switch (indexPath.row) {
 			case 0:
-				cell.textLabel.text = TGL(@"Premium.Premium", @"Premium");
+				cell.textLabel.text = TGStr_Premium_Premium();
 				cell.detailTextLabel.text = [self.options[@"isPremium"] boolValue]
-					? TGL(@"Stars.Subscription.Active", @"Active")
-					: TGL(@"PrivacySettings.PasscodeOff", @"Off");
+					? TGStr_Stars_Subscription_Active()
+					: TGStr_PrivacySettings_PasscodeOff();
 				break;
 			case 1:
-				cell.textLabel.text = TGL(@"Premium.FasterSpeed", @"Faster Download Speed");
+				cell.textLabel.text = TGStr_Premium_FasterSpeed();
 				cell.detailTextLabel.text = [self.options[@"isPremium"] boolValue]
-					? TGL(@"Stars.Subscription.Active", @"Active")
-					: TGL(@"PrivacySettings.PasscodeOff", @"Off");
+					? TGStr_Stars_Subscription_Active()
+					: TGStr_PrivacySettings_PasscodeOff();
 				break;
 			case 2:
-				cell.textLabel.text = TGL(@"Premium.UploadSize", @"Max upload size");
+				cell.textLabel.text = TGStr_Premium_UploadSize();
 				cell.detailTextLabel.text = [self formattedSize:
 						[self.options[@"maxUploadFileSize"] longLongValue]];
 				break;
 			case 3:
-				cell.textLabel.text = TGL(@"PeerInfo.BotBalance.Stars", @"Stars");
+				cell.textLabel.text = TGStr_PeerInfo_BotBalance_Stars();
 				cell.detailTextLabel.text = [self formattedNumber:self.options[@"starCount"]];
 				break;
 			default:
-				cell.textLabel.text = TGL(@"Premium.VoiceToText", @"Voice transcription");
+				cell.textLabel.text = TGStr_Premium_VoiceToText();
 				cell.detailTextLabel.text = [self transcriptionTrialText];
 				break;
 		}
@@ -170,7 +171,7 @@
 
 	if (indexPath.section == TGPremiumSectionLimits) {
 		if (!self.limits.count)
-			return [self statusCellInTable:tableView text:TGL(@"Channel.NotificationLoading", @"Loading…")];
+			return [self statusCellInTable:tableView text:TGStr_Channel_NotificationLoading()];
 		id rawLimit = self.limits[indexPath.row];
 		if (![rawLimit isKindOfClass:[NSDictionary class]])
 			return [self statusCellInTable:tableView text:@"-"];
@@ -191,10 +192,10 @@
 
 	if (indexPath.section == TGPremiumSectionFeatures) {
 		if (!self.features.count)
-			return [self statusCellInTable:tableView text:TGL(@"Channel.NotificationLoading", @"Loading…")];
+			return [self statusCellInTable:tableView text:TGStr_Channel_NotificationLoading()];
 		if (indexPath.row == (NSInteger)self.features.count) {
 			UITableViewCell *cell = [self plainCellInTable:tableView style:UITableViewCellStyleValue1 reuseId:@"TGPremiumBusiness"];
-			cell.textLabel.text = TGL(@"Premium.Business", @"Telegram Business");
+			cell.textLabel.text = TGStr_Premium_Business();
 			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 			cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 			return cell;
@@ -222,7 +223,7 @@
 			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 			cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		} else {
-			cell.detailTextLabel.text = TGL(@"Premium.NotAvailableInThisClient", @"Not available in this client");
+			cell.detailTextLabel.text = TGStr_Premium_NotAvailableInThisClient();
 			cell.detailTextLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 		}
 		return cell;
@@ -230,7 +231,7 @@
 
 	if (indexPath.section == TGPremiumSectionBoosts) {
 		if (!self.slotsLoaded)
-			return [self statusCellInTable:tableView text:TGL(@"Channel.NotificationLoading", @"Loading…")];
+			return [self statusCellInTable:tableView text:TGStr_Channel_NotificationLoading()];
 		UITableViewCell *cell = [self plainCellInTable:tableView
 												 style:UITableViewCellStyleValue1
 											   reuseId:@"TGPremiumBoost"];
@@ -243,18 +244,17 @@
 					if ([slot isKindOfClass:[NSDictionary class]] && [slot[@"free"] boolValue])
 						free++;
 				}
-				cell.textLabel.text = TGL(@"Premium.BoostSlots", @"Boost slots");
+				cell.textLabel.text = TGStr_Premium_BoostSlots();
 				cell.detailTextLabel.text = self.slots.count
-					? [NSString stringWithFormat:TGL(@"Premium.FreeOfTotal", @"%@ free of %@"),
-						  @(free), @(self.slots.count)]
-					: TGL(@"GroupInfo.SharedMediaNone", @"None");
+					? TGStr_Premium_FreeOfTotal([@(free) stringValue], [@(self.slots.count) stringValue])
+					: TGStr_GroupInfo_SharedMediaNone();
 				break;
 			}
 			case 1:
-				cell.textLabel.text = TGL(@"Premium.WhatBoostsUnlock", @"What Boosts Unlock");
+				cell.textLabel.text = TGStr_Premium_WhatBoostsUnlock();
 				break;
 			default:
-				cell.textLabel.text = TGL(@"Premium.GiveawaysIEntered", @"Giveaways I Entered");
+				cell.textLabel.text = TGStr_Premium_GiveawaysIEntered();
 				break;
 		}
 		return cell;
@@ -263,7 +263,7 @@
 	UITableViewCell *cell = [self plainCellInTable:tableView
 											 style:UITableViewCellStyleValue1
 										   reuseId:@"TGPremiumBoost"];
-	cell.textLabel.text = TGL(@"Premium.GiftCodes", @"Gift Codes");
+	cell.textLabel.text = TGStr_Premium_GiftCodes();
 	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 	return cell;

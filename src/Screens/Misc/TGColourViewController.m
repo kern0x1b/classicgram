@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGColourViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGSettingsService.h"
 #import "TGTheme.h"
 
@@ -10,7 +11,7 @@ static void TGColourComplain(NSString *message) {
 		[[UIAlertView alloc] initWithTitle:nil
 								   message:message
 								  delegate:nil
-						 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						 cancelButtonTitle:TGStr_Common_OK()
 						 otherButtonTitles:nil];
 	[alert show];
 }
@@ -19,14 +20,14 @@ static NSString *TGColourName(NSInteger colorId) {
 	if (colorId < 0)
 		colorId = 0;
 	switch (colorId) {
-		case 0: return TGL(@"Misc.ColourNameRed", @"Red");
-		case 1: return TGL(@"Misc.ColourNameOrange", @"Orange");
-		case 2: return TGL(@"Misc.ColourNameViolet", @"Violet");
-		case 3: return TGL(@"Misc.ColourNameGreen", @"Green");
-		case 4: return TGL(@"Misc.ColourNameCyan", @"Cyan");
-		case 5: return TGL(@"Misc.ColourNameBlue", @"Blue");
-		case 6: return TGL(@"Misc.ColourNamePink", @"Pink");
-		default: return [NSString stringWithFormat:TGL(@"Misc.ColourNumbered", @"Colour %ld"), (long)(colorId + 1)];
+		case 0: return TGStr_Misc_ColourNameRed();
+		case 1: return TGStr_Misc_ColourNameOrange();
+		case 2: return TGStr_Misc_ColourNameViolet();
+		case 3: return TGStr_Misc_ColourNameGreen();
+		case 4: return TGStr_Misc_ColourNameCyan();
+		case 5: return TGStr_Misc_ColourNameBlue();
+		case 6: return TGStr_Misc_ColourNamePink();
+		default: return TGStr_Misc_ColourNumbered((long)(colorId + 1));
 	}
 }
 
@@ -66,8 +67,8 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.chatId ? TGL(@"NameColor.Title.Channel", @"Your Channel Color")
-							  : TGL(@"NameColor.Title.Account", @"Your Name Color");
+	self.title = self.chatId ? TGStr_NameColor_Title_Channel()
+							  : TGStr_NameColor_Title_Account();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -132,8 +133,8 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return section == 0 ? TGL(@"Misc.NameColourSectionTitle", @"Name Colour")
-						 : TGL(@"Misc.ProfileColourSectionTitle", @"Profile Colour");
+	return section == 0 ? TGStr_Misc_NameColourSectionTitle()
+						 : TGStr_Misc_ProfileColourSectionTitle();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -150,10 +151,8 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 	if (section != 1)
 		return nil;
 	if (self.chatId)
-		return TGL(@"Misc.ChatColourFooterBoosts",
-			@"The colour behind the chat's name and on its profile page. Changing it needs enough boosts.");
-	return TGL(@"Misc.MyColourFooterPremium",
-		@"The colour behind your name and on your profile page. Telegram Premium is required to change it.");
+		return TGStr_Misc_ChatColourFooterBoosts();
+	return TGStr_Misc_MyColourFooterPremium();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -181,7 +180,7 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
 
 	if (indexPath.section == 1 && indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"Stickers.SuggestNone", @"None");
+		cell.textLabel.text = TGStr_Stickers_SuggestNone();
 		cell.imageView.image = nil;
 		[self mark:self.profileColorId < 0 on:cell];
 		return cell;
@@ -242,10 +241,8 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 			strongSelf.accentColorId = previous;
 			[strongSelf.tableView reloadData];
 			TGColourComplain(strongSelf.chatId
-				? TGL(@"Misc.NameColourRejectedBoosts",
-					@"Telegram would not take that colour. Changing the name colour needs enough boosts.")
-				: TGL(@"Misc.NameColourRejectedPremium",
-					@"Telegram would not take that colour. Changing the name colour needs Telegram Premium."));
+				? TGStr_Misc_NameColourRejectedBoosts()
+				: TGStr_Misc_NameColourRejectedPremium());
 		};
 		if (self.chatId)
 			[TGSettingsService setChatAccentColorId:colorId backgroundCustomEmojiId:0
@@ -264,8 +261,7 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 		: profileRow;
 
 	if (!self.chatId && colorId >= 0 && ![TGSettingsService isPremiumAccount]) {
-		TGColourComplain(TGL(@"Misc.ProfileColourRejectedPremium",
-			@"Telegram would not take that colour. Changing the profile colour needs Telegram Premium."));
+		TGColourComplain(TGStr_Misc_ProfileColourRejectedPremium());
 		return;
 	}
 
@@ -284,10 +280,8 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 		strongSelf.profileColorId = previous;
 		[strongSelf.tableView reloadData];
 		TGColourComplain(strongSelf.chatId
-			? TGL(@"Misc.ProfileColourRejectedBoosts",
-				@"Telegram would not take that colour. Changing the profile colour needs enough boosts.")
-			: TGL(@"Misc.ProfileColourRejectedPremium",
-				@"Telegram would not take that colour. Changing the profile colour needs Telegram Premium."));
+			? TGStr_Misc_ProfileColourRejectedBoosts()
+			: TGStr_Misc_ProfileColourRejectedPremium());
 	};
 	if (self.chatId)
 		[TGSettingsService setChatProfileAccentColorId:colorId backgroundCustomEmojiId:0

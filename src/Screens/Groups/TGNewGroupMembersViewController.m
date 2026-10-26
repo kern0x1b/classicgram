@@ -5,6 +5,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGNewGroupMembersPresenter.h"
 #import "TGNewGroupMembersRowBridge.h"
@@ -22,7 +23,7 @@
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGL(@"Compose.NewGroup", @"New Group");
+	self.title = TGStr_Compose_NewGroup();
 	self.selected = [NSMutableArray array];
 	self.rowPresenter = [[TGNewGroupMembersPresenter alloc] init];
 	self.rowBridge = [[TGNewGroupMembersRowBridge alloc] initWithPresenter:self.rowPresenter];
@@ -55,8 +56,8 @@
 
 - (void)updateNextButton {
 	NSString *title = self.selected.count
-		? [NSString stringWithFormat:TGL(@"NewGroupMembers.NextWithCount", @"Next (%d)"), (int)self.selected.count]
-		: TGL(@"Common.Next", @"Next");
+		? TGStr_NewGroupMembers_NextWithCount((int)self.selected.count)
+		: TGStr_Common_Next();
 	self.nextLabel.text = title;
 	CGSize size = [title sizeWithFont:self.nextLabel.font];
 	self.nextButton.frame = CGRectMake(0, 0, size.width + 16, 30);
@@ -113,11 +114,11 @@
 	if (!self.selected.count || self.creatingGroup)
 		return;
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Compose.NewGroup", @"New Group")
-						 message:TGL(@"GroupInfo.GroupNamePlaceholder", @"Group name")
+	alert = [alert initWithTitle:TGStr_Compose_NewGroup()
+						 message:TGStr_GroupInfo_GroupNamePlaceholder()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Create", @"Create"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Create(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert show];
 }
@@ -145,9 +146,9 @@
 							   strongSelf.nextButton.enabled = strongSelf.selected.count > 0;
 							   if (chatId == 0) {
 								   [[[UIAlertView alloc] initWithTitle:nil
-																	message:TGL(@"NewGroupMembers.CouldNotCreateGroup", @"Could not create the group.")
+																	message:TGStr_NewGroupMembers_CouldNotCreateGroup()
 																   delegate:nil
-														  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+														  cancelButtonTitle:TGStr_Common_OK()
 														  otherButtonTitles:nil] show];
 								   return;
 							   }

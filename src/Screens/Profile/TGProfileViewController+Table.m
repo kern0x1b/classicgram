@@ -10,6 +10,7 @@
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGContactsService.h"
 #import "TGProfileSectionMetrics.h"
 #import "TGUserDisplayNameStore.h"
@@ -180,7 +181,7 @@
 										   reuseIdentifier:@"storybutton"];
 	cell.rightButton.hidden = YES;
 	cell.leftButton.hidden = NO;
-	[cell.leftButton setTitle:TGL(@"Story.Privacy.PostStory", @"Post a Story") forState:UIControlStateNormal];
+	[cell.leftButton setTitle:TGStr_Story_Privacy_PostStory() forState:UIControlStateNormal];
 	[cell.leftButton removeTarget:self action:NULL
 				 forControlEvents:UIControlEventTouchUpInside];
 	[cell.leftButton addTarget:self action:@selector(postStoryTapped)
@@ -196,7 +197,7 @@
 		cell = [[TGProfileRedButtonCell alloc]
 			  initWithStyle:UITableViewCellStyleDefault
 			reuseIdentifier:@"delete"];
-	[cell.button setTitle:TGL(@"UserInfo.DeleteContact", @"Delete Contact") forState:UIControlStateNormal];
+	[cell.button setTitle:TGStr_UserInfo_DeleteContact() forState:UIControlStateNormal];
 	[cell.button removeTarget:self action:NULL
 			 forControlEvents:UIControlEventTouchUpInside];
 	[cell.button addTarget:self action:@selector(deleteContactTapped)
@@ -222,7 +223,7 @@
 	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.textLabel.text = self.personalChatTitle ?: TGL(@"Channel.Setup.Title", @"Channel");
+	cell.textLabel.text = self.personalChatTitle ?: TGStr_Channel_Setup_Title();
 	cell.detailTextLabel.text = nil;
 	cell.imageView.image = nil;
 	return cell;
@@ -293,8 +294,8 @@
 	NSInteger starCount = [giftDict[@"starCount"] integerValue];
 	if (giftTitle && starCount > 0)
 		return [NSString stringWithFormat:@"%@ - %@", giftTitle,
-			TGLPlural(@"Premium.Gift.Stars", starCount, @"%@ Star", @"%@ Stars")];
-	return giftTitle ?: TGL(@"Attachment.Gift", @"Gift");
+			TGStr_Premium_Gift_Stars(starCount)];
+	return giftTitle ?: TGStr_Attachment_Gift();
 }
 
 - (NSString *)detailValueForRow:(NSInteger)row {
@@ -449,7 +450,7 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 		title.font = [UIFont boldSystemFontOfSize:17];
 		title.backgroundColor = [UIColor clearColor];
 		title.highlightedTextColor = [UIColor whiteColor];
-		title.text = TGL(@"GroupInfo.SharedMedia", @"Shared Media");
+		title.text = TGStr_GroupInfo_SharedMedia();
 		[cell.contentView addSubview:title];
 	}
 	[[TGTheme shared] styleCell:cell];
@@ -498,7 +499,7 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 		title.font = [UIFont boldSystemFontOfSize:17];
 		title.backgroundColor = [UIColor clearColor];
 		title.highlightedTextColor = [UIColor whiteColor];
-		title.text = TGL(@"Notifications.Title", @"Notifications");
+		title.text = TGStr_Notifications_Title();
 		[cell.contentView addSubview:title];
 	}
 	[[TGTheme shared] styleCell:cell];
@@ -530,9 +531,9 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
-				   otherTitles:@[ TGL(@"UserInfo.DeleteContact", @"Delete Contact") ]
+				   otherTitles:@[ TGStr_UserInfo_DeleteContact() ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 82;
@@ -549,12 +550,12 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showToast:TGL(@"Toast.CouldNotDeleteContact", @"Could not delete the contact")];
+			[strongSelf showToast:TGStr_Toast_CouldNotDeleteContact()];
 			return;
 		}
 		strongSelf.contact = NO;
 		[strongSelf rebuildDetailRows];
-		[strongSelf showToast:[NSString stringWithFormat:TGL(@"Conversation.DeletedFromContacts", @"%@ deleted from your contacts"), name]];
+		[strongSelf showToast:TGStr_Conversation_DeletedFromContacts(name)];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	}];
 }
@@ -623,8 +624,7 @@ static NSString *TGProfileMemberRoleLabel(NSString *status) {
 	NSString *username = [value hasPrefix:@"@"] ? [value substringFromIndex:1] : value;
 	if (!username.length || !self.navigationController)
 		return;
-	NSString *caption = [NSString stringWithFormat:
-			TGL(@"Profile.ScanCodeToOpenFormat", @"Anyone can scan this code to open @%@."), username];
+	NSString *caption = TGStr_Profile_ScanCodeToOpenFormat(username);
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link) {
 		typeof(self) strongSelf = weakSelf;

@@ -8,6 +8,7 @@
 #import "TGActionSheet.h"
 #import "TGChatFolderLinkPreviewViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGChatViewController.h"
 #import "TGClient+ChatList.h"
@@ -45,11 +46,11 @@
 
 - (void)askFolderInviteLink {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"ChatList.AddFolder", @"Add Folder")
-						 message:TGL(@"ChatListFolder.PasteLink", @"Paste a folder invite link")
+	alert = [alert initWithTitle:TGStr_ChatList_AddFolder()
+						 message:TGStr_ChatListFolder_PasteLink()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"ChatListFolder.Check", @"Check"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_ChatListFolder_Check(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	UITextField *field = [alert textFieldAtIndex:0];
 	field.keyboardType = UIKeyboardTypeURL;
@@ -113,10 +114,10 @@
 
 - (NSArray *)folderStripEntries {
 	NSMutableArray *entries = [NSMutableArray array];
-	[entries addObject:@{@"title" : TGL(@"ChatList.Tabs.AllChats", @"All Chats"), @"folder" : @0}];
+	[entries addObject:@{@"title" : TGStr_ChatList_Tabs_AllChats(), @"folder" : @0}];
 	for (id entry in [self folderList]) {
 		NSDictionary *folder = TGReplyDictionary(entry);
-		[entries addObject:@{@"title" : (TGReplyString(folder[@"title"]) ?: TGL(@"ChatListFolder.DefaultTitle", @"Folder")),
+		[entries addObject:@{@"title" : (TGReplyString(folder[@"title"]) ?: TGStr_ChatListFolder_DefaultTitle()),
 			@"folder" : ([folder[@"id"] isKindOfClass:[NSNumber class]]
 					? folder[@"id"]
 					: @0)}];
@@ -205,9 +206,9 @@
 											toView:host];
 
 	NSArray *items = @[
-		@{@"title" : TGL(@"ChatList.Context.MarkAllAsRead", @"Mark All as Read"), @"icon" : @"chat"},
-		@{@"title" : TGL(@"ChatList.AddFolderFromLink", @"Add Folder from Link…"), @"icon" : @"folder"},
-		@{@"title" : TGL(@"ChatList.EditFolders", @"Edit Folders"), @"icon" : @"folder"},
+		@{@"title" : TGStr_ChatList_Context_MarkAllAsRead(), @"icon" : @"chat"},
+		@{@"title" : TGStr_ChatList_AddFolderFromLink(), @"icon" : @"folder"},
+		@{@"title" : TGStr_ChatList_EditFolders(), @"icon" : @"folder"},
 	];
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:host
@@ -449,15 +450,15 @@
 - (void)composeTapped {
 	[self closeOpenSwipeCellAnimated:NO];
 	self.sheetItems = @[
-		@{@"kind" : @"newMessage", @"title" : TGL(@"Compose.NewMessage", @"New Message")},
-		@{@"kind" : @"addStory", @"title" : TGL(@"StoryFeed.ContextAddStory", @"Add Story")},
+		@{@"kind" : @"newMessage", @"title" : TGStr_Compose_NewMessage()},
+		@{@"kind" : @"addStory", @"title" : TGStr_StoryFeed_ContextAddStory()},
 	];
-	[self presentSheetForItemsWithTitle:TGL(@"VoiceOver.Navigation.Compose", @"Compose") cancelTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[self presentSheetForItemsWithTitle:TGStr_VoiceOver_Navigation_Compose() cancelTitle:TGStr_Common_Cancel()];
 }
 
 - (void)startNewMessage {
 	TGContactsViewController *contacts = [[TGContactsViewController alloc] init];
-	contacts.title = TGL(@"Compose.NewMessage", @"New Message");
+	contacts.title = TGStr_Compose_NewMessage();
 	contacts.pickerMode = YES;
 	[self.navigationController pushViewController:contacts animated:YES];
 }
@@ -707,7 +708,7 @@
 	[items addObject:@{@"kind" : @"list",
 		@"title" : [NSString stringWithFormat:@"%@%@%@",
 			(self.folderId == 0 ? @"✓ " : @""),
-			TGL(@"ChatList.Tabs.AllChats", @"All Chats"),
+			TGStr_ChatList_Tabs_AllChats(),
 			[self unreadSuffixForList:TGChatListMain]],
 		@"folder" : @0}];
 	for (id entry in folders) {
@@ -715,29 +716,29 @@
 		NSInteger listId = [f[@"id"] integerValue];
 		if (!listId)
 			continue;
-		NSString *name = TGReplyString(f[@"title"]) ?: TGL(@"ChatListFolder.DefaultTitle", @"Folder");
+		NSString *name = TGReplyString(f[@"title"]) ?: TGStr_ChatListFolder_DefaultTitle();
 		[items addObject:@{@"kind" : @"list",
 			@"title" : [NSString stringWithFormat:@"%@%@%@",
 				(self.folderId == listId ? @"✓ " : @""), name,
 				[self unreadSuffixForList:(TGChatListId)listId]],
 			@"folder" : @(listId)}];
 	}
-	[items addObject:@{@"kind" : @"folderLink", @"title" : TGL(@"ChatList.AddFolderFromLink", @"Add Folder from Link…")}];
-	[items addObject:@{@"kind" : @"editFolders", @"title" : TGL(@"ChatList.EditFolders", @"Edit Folders")}];
+	[items addObject:@{@"kind" : @"folderLink", @"title" : TGStr_ChatList_AddFolderFromLink()}];
+	[items addObject:@{@"kind" : @"editFolders", @"title" : TGStr_ChatList_EditFolders()}];
 	self.sheetItems = items;
 
-	NSString *sheetTitle = TGL(@"ChatList.ThisAccountHasNoChatFolders", @"This account has no chat folders yet");
+	NSString *sheetTitle = TGStr_ChatList_ThisAccountHasNoChatFolders();
 	if (folders.count)
-		sheetTitle = TGL(@"ChatListFolder.SelectorTitle", @"Chat Folders");
-	[self presentSheetForItemsWithTitle:sheetTitle cancelTitle:TGL(@"Common.Cancel", @"Cancel")];
+		sheetTitle = TGStr_ChatListFolder_SelectorTitle();
+	[self presentSheetForItemsWithTitle:sheetTitle cancelTitle:TGStr_Common_Cancel()];
 }
 
 - (void)listOptionsTapped {
 	self.sheetItems = @[
-		@{@"kind" : @"markAllRead", @"title" : TGL(@"ChatList.Context.MarkAllAsRead", @"Mark All as Read")},
+		@{@"kind" : @"markAllRead", @"title" : TGStr_ChatList_Context_MarkAllAsRead()},
 	];
 
-	[self presentSheetForItemsWithTitle:[self defaultTitle] cancelTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[self presentSheetForItemsWithTitle:[self defaultTitle] cancelTitle:TGStr_Common_Cancel()];
 }
 
 - (void)actionsTapped {
@@ -774,10 +775,10 @@
 
 - (void)archiveOptionsTapped {
 	self.sheetItems = @[
-		@{@"kind" : @"markAllRead", @"title" : TGL(@"ChatList.Context.MarkAllAsRead", @"Mark All as Read")},
-		@{@"kind" : @"archiveSettings", @"title" : TGL(@"ChatList.Archive.ContextSettings", @"Archive Settings")},
+		@{@"kind" : @"markAllRead", @"title" : TGStr_ChatList_Context_MarkAllAsRead()},
+		@{@"kind" : @"archiveSettings", @"title" : TGStr_ChatList_Archive_ContextSettings()},
 	];
-	[self presentSheetForItemsWithTitle:TGL(@"ChatList.ArchivedChatsTitle", @"Archived Chats") cancelTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[self presentSheetForItemsWithTitle:TGStr_ChatList_ArchivedChatsTitle() cancelTitle:TGStr_Common_Cancel()];
 }
 
 - (void)showArchiveSettings {
@@ -789,9 +790,9 @@
 		strongSelf.archiveSettings = TGReplyDictionary(reply) ?: @{};
 
 		NSArray *keys = @[ @"archiveUnknownSenders", @"keepUnmutedArchived", @"keepFoldersArchived" ];
-		NSArray *names = @[ TGL(@"ChatList.Archive.ToggleArchiveUnknown", @"Archive new chats from unknown senders"),
-			TGL(@"ChatList.Archive.ToggleKeepUnmutedArchived", @"Keep unmuted chats archived"),
-			TGL(@"ChatList.Archive.ToggleKeepFoldersArchived", @"Keep chats from folders archived") ];
+		NSArray *names = @[ TGStr_ChatList_Archive_ToggleArchiveUnknown(),
+			TGStr_ChatList_Archive_ToggleKeepUnmutedArchived(),
+			TGStr_ChatList_Archive_ToggleKeepFoldersArchived() ];
 		NSMutableArray *items = [NSMutableArray array];
 		for (NSInteger i = 0; i < keys.count; i++) {
 			BOOL on = [strongSelf.archiveSettings[keys[i]] boolValue];
@@ -802,7 +803,7 @@
 		}
 		strongSelf.sheetItems = items;
 
-		[strongSelf presentSheetForItemsWithTitle:TGL(@"ChatList.Archive.ContextSettings", @"Archive Settings") cancelTitle:TGL(@"Common.Done", @"Done")];
+		[strongSelf presentSheetForItemsWithTitle:TGStr_ChatList_Archive_ContextSettings() cancelTitle:TGStr_Common_Done()];
 	}];
 }
 
@@ -1318,15 +1319,15 @@ static CGFloat TGAvatarScale(void) {
 	if (cell.titleLabel.text.length)
 		[parts addObject:cell.titleLabel.text];
 	if (!cell.draftLabel.hidden)
-		[parts addObject:TGL(@"DialogList.Draft", @"Draft:")];
+		[parts addObject:TGStr_DialogList_Draft()];
 	if (cell.previewLabel.text.length)
 		[parts addObject:cell.previewLabel.text];
 	if (cell.dateLabel.text.length)
 		[parts addObject:cell.dateLabel.text];
 	if (unread > 0)
-		[parts addObject:TGLPlural(@"VoiceOver.Chat.UnreadMessages", unread, @"%ld unread message", @"%ld unread messages")];
+		[parts addObject:TGStr_VoiceOver_Chat_UnreadMessages(unread)];
 	if (muted)
-		[parts addObject:TGL(@"Notifications.ExceptionsMuted", @"Muted")];
+		[parts addObject:TGStr_Notifications_ExceptionsMuted()];
 
 	cell.isAccessibilityElement = YES;
 	cell.accessibilityLabel = [parts componentsJoinedByString:@", "];

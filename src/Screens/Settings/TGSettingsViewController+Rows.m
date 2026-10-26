@@ -5,6 +5,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -133,50 +134,50 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		[rows addObject:@[ name, @"profile" ]];
 	}
 	if ([[TGAccountManager shared] canAddAccount])
-		[rows addObject:@[ TGL(@"Settings.AddAccount", @"Add Account"), @"add" ]];
+		[rows addObject:@[ TGStr_Settings_AddAccount(), @"add" ]];
 	return rows;
 }
 
 + (NSArray *)profileRows {
-	return @[ @[ TGL(@"Settings.MyProfile", @"My Profile"), @"devices" ],
-		@[ TGL(@"Settings.MyAccount", @"Account"), @"devices" ] ];
+	return @[ @[ TGStr_Settings_MyProfile(), @"devices" ],
+		@[ TGStr_Settings_MyAccount(), @"devices" ] ];
 }
 
 + (NSArray *)proxyRows {
-	return @[ @[ TGL(@"SocksProxySetup.Title", @"Proxy"), @"data" ] ];
+	return @[ @[ TGStr_SocksProxySetup_Title(), @"data" ] ];
 }
 
 + (NSArray *)shortcutRows {
-	return @[ @[ TGL(@"Settings.SavedMessages", @"Saved Messages"), @"pin" ],
-		@[ TGL(@"Premium.MessageTags", @"Saved Message Tags"), @"pin" ],
-		@[ TGL(@"CallSettings.RecentCalls", @"Recent Calls"), @"call" ],
-		@[ TGL(@"Settings.Devices", @"Devices"), @"devices" ],
-		@[ TGL(@"Settings.ChatFolders", @"Chat Folders"), @"chat" ],
-		@[ TGL(@"Settings.MyStories", @"My Stories"), @"more" ] ];
+	return @[ @[ TGStr_Settings_SavedMessages(), @"pin" ],
+		@[ TGStr_Premium_MessageTags(), @"pin" ],
+		@[ TGStr_CallSettings_RecentCalls(), @"call" ],
+		@[ TGStr_Settings_Devices(), @"devices" ],
+		@[ TGStr_Settings_ChatFolders(), @"chat" ],
+		@[ TGStr_Settings_MyStories(), @"more" ] ];
 }
 
 + (NSArray *)advancedRows {
-	return @[ @[ TGL(@"Settings.NotificationsAndSounds", @"Notifications and Sounds"), @"notifications" ],
-		@[ TGL(@"Settings.PrivacySettings", @"Privacy and Security"), @"privacy" ],
-		@[ TGL(@"Settings.ChatSettings", @"Data and Storage"), @"data" ],
-		@[ TGL(@"Settings.Appearance", @"Appearance"), @"chat" ],
-		@[ TGL(@"Settings.AppLanguage", @"Language"), @"language" ] ];
+	return @[ @[ TGStr_Settings_NotificationsAndSounds(), @"notifications" ],
+		@[ TGStr_Settings_PrivacySettings(), @"privacy" ],
+		@[ TGStr_Settings_ChatSettings(), @"data" ],
+		@[ TGStr_Settings_Appearance(), @"chat" ],
+		@[ TGStr_Settings_AppLanguage(), @"language" ] ];
 }
 
 + (NSArray *)paymentRows {
-	return @[ @[ TGL(@"Settings.Premium", @"Telegram Premium"), @"more" ],
-		@[ TGL(@"Stars.Intro.Title", @"Telegram Stars"), @"react" ] ];
+	return @[ @[ TGStr_Settings_Premium(), @"more" ],
+		@[ TGStr_Stars_Intro_Title(), @"react" ] ];
 }
 
 + (NSArray *)extraRows {
-	return @[ @[ TGL(@"PeerInfo.VerifyAccounts", @"Verify Accounts"), @"verified" ],
-		@[ TGL(@"DialogList.SearchSectionPublicPosts", @"Public Posts"), @"search" ] ];
+	return @[ @[ TGStr_PeerInfo_VerifyAccounts(), @"verified" ],
+		@[ TGStr_DialogList_SearchSectionPublicPosts(), @"search" ] ];
 }
 
 + (NSArray *)helpRows {
-	return @[ @[ TGL(@"Settings.Support", @"Ask a Question"), @"chat" ],
-		@[ TGL(@"Settings.FAQ", @"Telegram FAQ"), @"faq" ],
-		@[ TGL(@"Permissions.PrivacyPolicy", @"Privacy Policy"), @"policy" ] ];
+	return @[ @[ TGStr_Settings_Support(), @"chat" ],
+		@[ TGStr_Settings_FAQ(), @"faq" ],
+		@[ TGStr_Permissions_PrivacyPolicy(), @"policy" ] ];
 }
 
 - (UITableViewCell *)fillRootCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
@@ -195,7 +196,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	}
 
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Settings.Logout", @"Log Out")
+						  title:TGStr_Settings_Logout()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmLogout)];
@@ -245,13 +246,13 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 - (NSString *)initialsForAccountName:(NSString *)name {
 	if (name.length)
 		return TGSafeFirstCharacter(name).uppercaseString;
-	return TGSafeFirstCharacter(TGL(@"Tour.Title1", @"Telegram")).uppercaseString;
+	return TGSafeFirstCharacter(TGStr_Tour_Title1()).uppercaseString;
 }
 
 - (UITableViewCell *)fillAccountCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
 	NSArray *accounts = [[TGAccountManager shared] accounts];
 	if ((NSUInteger)indexPath.row >= accounts.count) {
-		cell.textLabel.text = TGL(@"Settings.AddAccount", @"Add Account");
+		cell.textLabel.text = TGStr_Settings_AddAccount();
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 		cell.textLabel.textColor = [[TGTheme shared] accentColour];
 		return cell;
@@ -307,8 +308,8 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (self.page == TGSettingsPageLanguage)
-		return TGL(@"Common.Delete", @"Delete");
-	return TGL(@"Settings.Logout", @"Log Out");
+		return TGStr_Common_Delete();
+	return TGStr_Settings_Logout();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -336,10 +337,10 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		objectAtIndex:(NSUInteger)indexPath.row];
 	self.slotPendingSignOut = [account[@"slot"] integerValue];
 	UIActionSheet *confirm = [[UIActionSheet alloc]
-					 initWithTitle:TGL(@"Settings.LogoutConfirmationText", @"Note that you can seamlessly use Telegram on all your devices at once.\n\nRemember, logging out kills all your Secret Chats.")
+					 initWithTitle:TGStr_Settings_LogoutConfirmationText()
 						  delegate:self
-				 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			destructiveButtonTitle:TGL(@"Settings.Logout", @"Log Out")
+				 cancelButtonTitle:TGStr_Common_Cancel()
+			destructiveButtonTitle:TGStr_Settings_Logout()
 				 otherButtonTitles:nil];
 	confirm.tag = 180;
 	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
@@ -349,14 +350,14 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 - (void)decorateRootCell:(UITableViewCell *)cell
 					kind:(NSInteger)kind
 				   title:(NSString *)title {
-	if (kind == TGSettingsRootKindPayment && [title isEqualToString:TGL(@"Settings.Premium", @"Telegram Premium")]) {
+	if (kind == TGSettingsRootKindPayment && [title isEqualToString:TGStr_Settings_Premium()]) {
 		cell.detailTextLabel.text = self.premiumSummary.length
 			? self.premiumSummary
 			: @"";
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
 	}
-	if (kind == TGSettingsRootKindProxy && [title isEqualToString:TGL(@"SocksProxySetup.Title", @"Proxy")]) {
+	if (kind == TGSettingsRootKindProxy && [title isEqualToString:TGStr_SocksProxySetup_Title()]) {
 		cell.detailTextLabel.text = self.proxyDetail.length ? self.proxyDetail : @"";
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
@@ -371,7 +372,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 									  reuseIdentifier:reuse];
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Settings.SetProfilePhoto", @"Set Profile Photo")
+						  title:TGStr_Settings_SetProfilePhoto()
 						   kind:TGActionButtonKindNeutral
 						 target:self
 						 action:@selector(changePhotoButtonPressed)];
@@ -383,20 +384,20 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	NSMutableArray *titles = [NSMutableArray array];
 	if ([UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypeCamera]) {
-		[titles addObject:TGL(@"Common.TakePhoto", @"Take Photo")];
+		[titles addObject:TGStr_Common_TakePhoto()];
 		[actions addObject:@"camera"];
 	}
 	if ([UIImagePickerController isSourceTypeAvailable:
 				UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[titles addObject:TGL(@"Media.ChooseFromGallery", @"Choose from Library")];
+		[titles addObject:TGStr_Media_ChooseFromGallery()];
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Privacy.ProfilePhoto", @"Profile Photo")
-							 message:TGL(@"Settings.ThereIsNoCameraAndNo", @"There is no camera and no photo library on this device.")
+		alert = [alert initWithTitle:TGStr_Privacy_ProfilePhoto()
+							 message:TGStr_Settings_ThereIsNoCameraAndNo()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -407,7 +408,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 160;
@@ -459,7 +460,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 									  reuseIdentifier:reuse];
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Settings.Logout", @"Log Out")
+						  title:TGStr_Settings_Logout()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmLogout)];
@@ -501,7 +502,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillReactionCell:cell at:path];
 
 	if (path.section == TGSettingsNotifSectionStories) {
-		cell.textLabel.text = TGL(@"Notifications.StoriesTitle", @"Stories");
+		cell.textLabel.text = TGStr_Notifications_StoriesTitle();
 		NSNumber *count = self.exceptionCounts[TGSettingsStoriesExceptionsScope];
 		cell.detailTextLabel.text = count ? [count stringValue] : @"";
 		[self markDisclosure:cell];
@@ -510,13 +511,13 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 	if (path.section == TGSettingsNotifSectionSounds) {
 		if (path.row == 0) {
-			cell.textLabel.text = TGL(@"Notifications.TextTone", @"Notification Tone");
+			cell.textLabel.text = TGStr_Notifications_TextTone();
 			cell.detailTextLabel.text = [TGNotificationManager
 				nameForToneId:[TGNotificationManager selectedToneId]];
 			[self markDisclosure:cell];
 			return cell;
 		}
-		cell.textLabel.text = TGL(@"Notifications.AlertTones", @"Notification Sounds");
+		cell.textLabel.text = TGStr_Notifications_AlertTones();
 		NSNumber *count = self.savedSoundsLoaded ? @(self.savedSounds.count) : nil;
 		cell.detailTextLabel.text = count ? [count stringValue] : @"";
 		[self markDisclosure:cell];
@@ -524,7 +525,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	}
 
 	if (path.section == TGSettingsNotifSectionContacts) {
-		cell.textLabel.text = TGL(@"NotificationSettings.ContactJoined", @"New Contacts");
+		cell.textLabel.text = TGStr_NotificationSettings_ContactJoined();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		cell.accessoryView = [self notificationSwitchOn:!self.contactRegisteredMuted tag:path.section * 10 + path.row];
 		return cell;
@@ -532,13 +533,13 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 	if (path.section == TGSettingsNotifSectionBadge) {
 		if (path.row == 0) {
-			cell.textLabel.text = TGL(@"Notifications.Badge.CountUnreadMessages", @"Count Unread Messages");
+			cell.textLabel.text = TGStr_Notifications_Badge_CountUnreadMessages();
 			cell.selectionStyle = UITableViewCellSelectionStyleNone;
 			BOOL countsMessages = ![TGPreferenceFlags badgeCountsUnreadChats];
 			cell.accessoryView = [self notificationSwitchOn:countsMessages tag:path.section * 10 + path.row];
 			return cell;
 		}
-		cell.textLabel.text = TGL(@"Notifications.Badge.IncludeMutedChats", @"Include Muted Chats");
+		cell.textLabel.text = TGStr_Notifications_Badge_IncludeMutedChats();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		BOOL includesMuted = [TGPreferenceFlags badgeIncludesMuted];
 		cell.accessoryView = [self notificationSwitchOn:includesMuted tag:path.section * 10 + path.row];
@@ -546,9 +547,9 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	}
 
 	if (path.section == TGSettingsNotifSectionInApp) {
-		NSArray *titles = @[ TGL(@"Notifications.InAppSounds", @"In-App Sounds"),
-			TGL(@"Notifications.InAppVibrate", @"In-App Vibrate"),
-			TGL(@"Notifications.InAppPreview", @"In-App Preview") ];
+		NSArray *titles = @[ TGStr_Notifications_InAppSounds(),
+			TGStr_Notifications_InAppVibrate(),
+			TGStr_Notifications_InAppPreview() ];
 		cell.textLabel.text = titles[path.row];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		BOOL on = path.row == 0 ? [TGInAppNotificationPreferences inAppSoundsEnabled]
@@ -559,7 +560,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	}
 
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Notifications.ResetAllNotifications", @"Reset All Notifications")
+						  title:TGStr_Notifications_ResetAllNotifications()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmResetAllNotifications)];
@@ -568,7 +569,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 - (UITableViewCell *)fillReactionCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (path.row == 0) {
-		cell.textLabel.text = TGL(@"Notifications.Reactions", @"Notify About Reactions");
+		cell.textLabel.text = TGStr_Notifications_Reactions();
 		NSUInteger index = [[TGSettingsViewController reactionSources]
 			indexOfObject:[TGSettingsViewController reactionSource]];
 		if (index == NSNotFound)
@@ -579,7 +580,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return cell;
 	}
 	if (path.row == 1) {
-		cell.textLabel.text = TGL(@"Settings.NotifyAboutPollVotes", @"Notify About Poll Votes");
+		cell.textLabel.text = TGStr_Settings_NotifyAboutPollVotes();
 		NSUInteger index = [[TGSettingsViewController reactionSources]
 			indexOfObject:[TGSettingsViewController pollVoteSource]];
 		if (index == NSNotFound)
@@ -589,7 +590,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		[self markDisclosure:cell];
 		return cell;
 	}
-	cell.textLabel.text = TGL(@"Settings.ReactionPreview", @"Reaction Preview");
+	cell.textLabel.text = TGStr_Settings_ReactionPreview();
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	cell.accessoryView = [self notificationSwitchOn:
 			[TGSettingsViewController reactionPreview]
@@ -608,7 +609,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	NSString *scope = [TGSettingsViewController notificationScopes][path.section];
 
 	if ([row isEqualToString:@"exceptions"]) {
-		cell.textLabel.text = TGL(@"Notifications.MessageNotificationsExceptions", @"Exceptions");
+		cell.textLabel.text = TGStr_Notifications_MessageNotificationsExceptions();
 		NSNumber *count = self.exceptionCounts[scope];
 		cell.detailTextLabel.text = count ? [count stringValue] : @"";
 		[self markDisclosure:cell];
@@ -617,16 +618,16 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 	BOOL on = NO;
 	if ([row isEqualToString:@"alert"]) {
-		cell.textLabel.text = TGL(@"Notifications.MessageNotificationsAlert", @"Alert");
+		cell.textLabel.text = TGStr_Notifications_MessageNotificationsAlert();
 		on = ![settings[@"muted"] boolValue];
 	} else if ([row isEqualToString:@"preview"]) {
-		cell.textLabel.text = TGL(@"Notifications.MessageNotificationsPreview", @"Message Preview");
+		cell.textLabel.text = TGStr_Notifications_MessageNotificationsPreview();
 		on = [settings[@"showPreview"] boolValue];
 	} else if ([row isEqualToString:@"pinned"]) {
-		cell.textLabel.text = TGL(@"Channel.AdminLogFilter.EventsPinned", @"Pinned messages");
+		cell.textLabel.text = TGStr_Channel_AdminLogFilter_EventsPinned();
 		on = ![settings[@"disablePinnedMessageNotifications"] boolValue];
 	} else {
-		cell.textLabel.text = TGL(@"Settings.Mentions", @"Mentions");
+		cell.textLabel.text = TGStr_Settings_Mentions();
 		on = ![settings[@"disableMentionNotifications"] boolValue];
 	}
 
@@ -638,7 +639,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 - (UITableViewCell *)fillSoundCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (!self.savedSoundsLoaded) {
-		cell.textLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		cell.textLabel.text = TGStr_Channel_NotificationLoading();
 		cell.textLabel.font = [UIFont systemFontOfSize:15];
 		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -650,7 +651,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	NSString *title = [sound[@"title"] isKindOfClass:[NSString class]]
 		? sound[@"title"]
 		: nil;
-	cell.textLabel.text = title.length ? title : TGL(@"GroupInfo.Sound", @"Sound");
+	cell.textLabel.text = title.length ? title : TGStr_GroupInfo_Sound();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	cell.detailTextLabel.text = TGSettingsDuration([sound[@"duration"] doubleValue]);
@@ -660,7 +661,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 - (UITableViewCell *)fillExceptionCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (path.section == 1) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"Notifications.DeleteAllExceptions", @"Delete All Exceptions")
+							  title:TGStr_Notifications_DeleteAllExceptions()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmClearExceptions)];
@@ -679,29 +680,29 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	NSString *title = [chat[@"title"] isKindOfClass:[NSString class]]
 		? chat[@"title"]
 		: nil;
-	cell.textLabel.text = title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+	cell.textLabel.text = title.length ? title : TGStr_ChatList_UnnamedChat();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		cell.detailTextLabel.text = TGL(@"Notifications.ExceptionsMuted", @"Muted");
+		cell.detailTextLabel.text = TGStr_Notifications_ExceptionsMuted();
 		return cell;
 	}
 	NSMutableArray *parts = [NSMutableArray array];
 	[parts addObject:[chat[@"muted"] boolValue]
-		? TGL(@"Notifications.ExceptionsMuted", @"Muted")
-		: TGL(@"Notifications.ExceptionsUnmuted", @"Unmuted")];
+		? TGStr_Notifications_ExceptionsMuted()
+		: TGStr_Notifications_ExceptionsUnmuted()];
 	if (chat[@"showPreview"])
 		[parts addObject:[chat[@"showPreview"] boolValue]
-			? TGL(@"Notifications.ExceptionsPreviewOn", @"Preview On")
-			: TGL(@"Notifications.ExceptionsPreviewOff", @"Preview Off")];
+			? TGStr_Notifications_ExceptionsPreviewOn()
+			: TGStr_Notifications_ExceptionsPreviewOff()];
 	if ([chat[@"customSound"] boolValue])
-		[parts addObject:TGL(@"Notifications.ExceptionsCustomSound", @"Custom Sound")];
+		[parts addObject:TGStr_Notifications_ExceptionsCustomSound()];
 	cell.detailTextLabel.text = [parts componentsJoinedByString:@", "];
 	return cell;
 }
 
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGL(@"Settings.ShowStories", @"Show Stories");
+	cell.textLabel.text = TGStr_Settings_ShowStories();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	UISwitch *toggle = [[UISwitch alloc] init];
 	toggle.on = [TGPreferenceFlags storiesEnabled];
@@ -732,7 +733,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGL(@"Localization.ShowTranslate", @"Show Translate Button");
+	cell.textLabel.text = TGStr_Localization_ShowTranslate();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.text = nil;
 	UISwitch *toggle = [[UISwitch alloc] init];
@@ -764,16 +765,16 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		? language[@"name"]
 		: nil;
 	NSString *languageName = nativeName.length ? nativeName : englishName;
-	cell.textLabel.text = languageName.length ? languageName : TGL(@"Settings.AppLanguage", @"Language");
+	cell.textLabel.text = languageName.length ? languageName : TGStr_Settings_AppLanguage();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 
 	NSMutableArray *parts = [NSMutableArray array];
 	if (englishName.length && ![englishName isEqualToString:languageName])
 		[parts addObject:englishName];
 	if ([language[@"installed"] boolValue])
-		[parts addObject:TGL(@"Localization.Downloaded", @"downloaded")];
+		[parts addObject:TGStr_Localization_Downloaded()];
 	if (self.suggestedLanguage.length && [language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.suggestedLanguage])
-		[parts addObject:TGL(@"Localization.SuggestedHere", @"suggested here")];
+		[parts addObject:TGStr_Localization_SuggestedHere()];
 	cell.detailTextLabel.text = [parts componentsJoinedByString:@" - "];
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 
@@ -787,7 +788,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	if ((NSUInteger)path.row >= sizes.count)
 		return cell;
 	cell.textLabel.text = [NSString stringWithFormat:@"%.0f %@", [sizes[path.row] floatValue],
-		TGL(@"ChatSettings.TextSizeUnits", @"pt")];
+		TGStr_ChatSettings_TextSizeUnits()];
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	[self markChecked:(path.row == (NSInteger)[TGTheme shared].messageFontStep)
 				   on:cell];
@@ -796,8 +797,8 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 - (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
 	if (indexPath.section == 0) {
-		cell.textLabel.text = TGL(@"Settings.ChatBackground", @"Chat Background");
-		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGL(@"Wallpaper.Set", @"Set") : TGL(@"Stickers.SuggestNone", @"None");
+		cell.textLabel.text = TGStr_Settings_ChatBackground();
+		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		[self markDisclosure:cell];
 		return cell;
@@ -805,19 +806,19 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 	if (indexPath.section == 1) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"ChatSettings.TextSize", @"Text Size");
+			cell.textLabel.text = TGStr_ChatSettings_TextSize();
 			cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f %@", [TGTheme shared].messageFontSize,
-				TGL(@"ChatSettings.TextSizeUnits", @"pt")];
+				TGStr_ChatSettings_TextSizeUnits()];
 			cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		} else {
-			cell.textLabel.text = TGL(@"ChatSettings.StickersAndReactions", @"Stickers and Emoji");
+			cell.textLabel.text = TGStr_ChatSettings_StickersAndReactions();
 		}
 		[self markDisclosure:cell];
 		return cell;
 	}
 
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"Settings.ChatList", @"Chat List");
+		cell.textLabel.text = TGStr_Settings_ChatList();
 		cell.detailTextLabel.text = [TGPreferenceFlags chatListLayoutTitle];
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
@@ -832,7 +833,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGL(@"CallSettings.TabIcon", @"Show Calls Tab");
+	cell.textLabel.text = TGStr_CallSettings_TabIcon();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.text = nil;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -845,7 +846,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGL(@"Settings.SavedMessagesAsList", @"Saved Messages as List");
+	cell.textLabel.text = TGStr_Settings_SavedMessagesAsList();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.text = nil;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -888,7 +889,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		[close setTitleColor:[[TGTheme shared] secondaryTextColour]
 					forState:UIControlStateNormal];
 	}
-	close.accessibilityLabel = TGL(@"Common.Close", @"Close");
+	close.accessibilityLabel = TGStr_Common_Close();
 	close.tag = indexPath.row;
 	[close addTarget:self action:@selector(suggestionDismissTapped:)
 		forControlEvents:UIControlEventTouchUpInside];
@@ -908,7 +909,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return cell;
 	}
 
-	cell.textLabel.text = TGL(@"ChatSettings.UseLessDataForCalls", @"Use less data for calls");
+	cell.textLabel.text = TGStr_ChatSettings_UseLessDataForCalls();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	UISwitch *toggle = [[UISwitch alloc] init];
 	toggle.on = self.lessCallData;

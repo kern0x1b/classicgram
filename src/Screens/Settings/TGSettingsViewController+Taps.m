@@ -2,6 +2,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
@@ -146,7 +147,7 @@
 			[strongSelf.muted removeObjectForKey:scope];
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeNotificationSettings", @"Could not change notification settings")
+						   text:TGStr_Toast_CouldNotChangeNotificationSettings()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -194,13 +195,13 @@
 - (void)showPollVoteSourceSheet {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Settings.NotifyAboutPollVotesFrom", @"Notify about poll votes from")
+				sheetWithTitle:TGStr_Settings_NotifyAboutPollVotesFrom()
 					  delegate:self
-				   otherTitles:@[ TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody"),
-					   TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-					   TGL(@"PrivacySettings.LastSeenNobody", @"Nobody") ]
+				   otherTitles:@[ TGStr_PrivacySettings_LastSeenEverybody(),
+					   TGStr_PrivacySettings_LastSeenContacts(),
+					   TGStr_PrivacySettings_LastSeenNobody() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 142;
@@ -210,13 +211,13 @@
 - (void)showReactionSourceSheet {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Notifications.Reactions.SheetTitleMessages", @"Notify about reactions from")
+				sheetWithTitle:TGStr_Notifications_Reactions_SheetTitleMessages()
 					  delegate:self
-				   otherTitles:@[ TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody"),
-					   TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-					   TGL(@"PrivacySettings.LastSeenNobody", @"Nobody") ]
+				   otherTitles:@[ TGStr_PrivacySettings_LastSeenEverybody(),
+					   TGStr_PrivacySettings_LastSeenContacts(),
+					   TGStr_PrivacySettings_LastSeenNobody() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 141;
@@ -225,11 +226,11 @@
 
 - (void)confirmResetAllNotifications {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Notifications.ResetAllNotifications", @"Reset All Notifications")
-				  message:TGL(@"Notifications.ResetAllNotificationsText", @"Are you sure you want to reset all notification settings to default?")
+			initWithTitle:TGStr_Notifications_ResetAllNotifications()
+				  message:TGStr_Notifications_ResetAllNotificationsText()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Notifications.Reset", @"Reset"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Notifications_Reset(), nil];
 	confirm.tag = 404;
 	[confirm show];
 }
@@ -244,11 +245,11 @@
 
 - (void)confirmClearExceptions {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Notifications.DeleteAllExceptions", @"Delete All Exceptions")
-				  message:TGL(@"Notification.Exceptions.DeleteAllConfirmation", @"Are you sure you want to delete all exceptions?")
+			initWithTitle:TGStr_Notifications_DeleteAllExceptions()
+				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Notification.Exceptions.DeleteAll", @"Delete All"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
 	confirm.tag = 407;
 	[confirm show];
 }
@@ -270,7 +271,7 @@
 	long long selected = [TGNotificationManager selectedToneId];
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	if (path.row == 0) {
-		cell.textLabel.text = TGL(@"UserInfo.NotificationsDefault", @"Default");
+		cell.textLabel.text = TGStr_UserInfo_NotificationsDefault();
 		[self markChecked:![ids containsObject:@(selected)] on:cell];
 		return cell;
 	}
@@ -316,11 +317,11 @@
 		: @"Sound";
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title.length ? title : TGL(@"GroupInfo.Sound", @"Sound")
+				sheetWithTitle:title.length ? title : TGStr_GroupInfo_Sound()
 					  delegate:self
-				   otherTitles:@[ TGL(@"PeerInfo.DeleteToneTitle", @"Delete Sound") ]
+				   otherTitles:@[ TGStr_PeerInfo_DeleteToneTitle() ]
 			  destructiveIndex:0
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 155;
@@ -363,9 +364,9 @@
 		BOOL preview = [settings[@"showPreview"] boolValue];
 
 		NSArray *items = @[
-			@{@"title" : muted ? TGL(@"ChatList.Context.Unmute", @"Unmute") : TGL(@"ChatList.Context.Mute", @"Mute")},
-			@{@"title" : preview ? TGL(@"Notification.Exceptions.PreviewAlwaysOff", @"Hide Message Text") : TGL(@"Notification.Exceptions.PreviewAlwaysOn", @"Show Message Text")},
-			@{@"title" : TGL(@"Notifications.ExceptionsResetToDefaults", @"Use Default Settings")},
+			@{@"title" : muted ? TGStr_ChatList_Context_Unmute() : TGStr_ChatList_Context_Mute()},
+			@{@"title" : preview ? TGStr_Notification_Exceptions_PreviewAlwaysOff() : TGStr_Notification_Exceptions_PreviewAlwaysOn()},
+			@{@"title" : TGStr_Notifications_ExceptionsResetToDefaults()},
 		];
 
 		CGRect rowFrame = [strongSelf.tableView rectForRowAtIndexPath:path];
@@ -390,7 +391,7 @@
 
 - (void)reportExceptionSettingCouldNotBeChanged {
 	[TGSnackbar showInView:self.view
-					   text:TGL(@"Toast.CouldNotChangeNotificationSettings", @"Could not change notification settings")
+					   text:TGStr_Toast_CouldNotChangeNotificationSettings()
 					seconds:2
 				   onCommit:nil];
 }
@@ -408,10 +409,10 @@
 	}
 
 	NSArray *items = @[
-		@{@"title" : TGL(@"Notification.Mute1h", @"Mute for 1 hour")},
-		@{@"title" : TGLPlural(@"MuteFor.Hours", 8, @"Mute for %@ hour", @"Mute for %@ hours")},
-		@{@"title" : TGL(@"MuteFor.Days_2", @"Mute for 2 days")},
-		@{@"title" : TGL(@"MuteFor.Forever", @"Mute forever")},
+		@{@"title" : TGStr_Notification_Mute1h()},
+		@{@"title" : TGStr_MuteFor_Hours(8)},
+		@{@"title" : TGStr_MuteFor_Days_2()},
+		@{@"title" : TGStr_MuteFor_Forever()},
 	];
 	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(kNotificationMuteForever) ];
 
@@ -480,7 +481,7 @@
 		strongSelf.exceptions = restored;
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeNotificationException", @"Could not remove this notification exception")
+						   text:TGStr_Toast_CouldNotChangeNotificationException()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -722,10 +723,10 @@
 - (void)confirmDeleteSyncedContacts {
 	UIAlertView *confirm = [[UIAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"Privacy.ContactsResetConfirmation", @"This will remove your contacts from the Telegram servers.\nIf 'Sync Contacts' is enabled, contacts will be re-synced.")
+				  message:TGStr_Privacy_ContactsResetConfirmation()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Privacy.ContactsReset", @"Delete Synced Contacts"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Privacy_ContactsReset(), nil];
 	confirm.tag = 408;
 	[confirm show];
 }
@@ -746,22 +747,22 @@
 
 - (void)confirmLogout {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"LogoutOptions.Title", @"Log out")
-				  message:TGL(@"Settings.LogoutConfirmationTitle", @"Sign out of this account on this device?")
+			initWithTitle:TGStr_LogoutOptions_Title()
+				  message:TGStr_Settings_LogoutConfirmationTitle()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"LogoutOptions.Title", @"Log out"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_LogoutOptions_Title(), nil];
 	confirm.tag = 401;
 	[confirm show];
 }
 
 - (void)confirmClearDatabase {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Cache.ClearCache", @"Clear local database")
-				  message:TGL(@"ClearCache.Description", @"Messages and media cached on this device are removed. Nothing is deleted from Telegram itself.")
+			initWithTitle:TGStr_Cache_ClearCache()
+				  message:TGStr_ClearCache_Description()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"WebSearch.RecentSectionClear", @"Clear"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
 	confirm.tag = 402;
 	[confirm show];
 }
@@ -772,7 +773,7 @@
 		return [[TGSavedMessagesViewController alloc] init];
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
-	chat.chatTitle = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	chat.chatTitle = TGStr_Settings_SavedMessages();
 	return chat;
 }
 
@@ -806,10 +807,10 @@
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title {
 	if (!self.navigationController) {
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"SettingsSearch.Synonyms.Support", @"Support")
-							 message:TGL(@"Settings.TheSupportChatCouldNotBe", @"The support chat could not be opened.")
+		alert = [alert initWithTitle:TGStr_SettingsSearch_Synonyms_Support()
+							 message:TGStr_Settings_TheSupportChatCouldNotBe()
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 		return;
@@ -855,9 +856,9 @@
 									[strongSelf.tableView reloadData];
 									UIAlertView *alert = [UIAlertView alloc];
 									alert = [alert initWithTitle:@""
-													 message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
+													 message:TGStr_Login_UnknownError()
 													delegate:nil
-											   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+											   cancelButtonTitle:TGStr_Common_OK()
 											   otherButtonTitles:nil];
 									[alert show];
 									return;
@@ -897,10 +898,10 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:sheetTitle
 					  delegate:self
-				   otherTitles:@[ TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link"),
-					   TGLPlural(@"Wallpaper.DeleteConfirmation", 1, @"Delete Background", @"Delete %@ Backgrounds") ]
+				   otherTitles:@[ TGStr_GroupInfo_InviteLink_CopyLink(),
+					   TGStr_Wallpaper_DeleteConfirmation(1) ]
 			  destructiveIndex:1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 152;

@@ -6,6 +6,7 @@
 #import "TGProfileChartView.h"
 #import "TGProfileViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -55,7 +56,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Stats.Statistics", @"Statistics");
+	self.title = TGStr_Stats_Statistics();
 	self.values = @[];
 	self.topSenders = @[];
 	self.topAdmins = @[];
@@ -119,7 +120,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	_emptyLabel.textAlignment = NSTextAlignmentCenter;
 	_emptyLabel.font = [UIFont systemFontOfSize:15];
 	_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_emptyLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+	_emptyLabel.text = TGStr_Channel_NotificationLoading();
 	UIView *background = [[UIView alloc] initWithFrame:self.tableView.bounds];
 	background.autoresizingMask =
 		UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -137,11 +138,11 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 
 - (NSArray *)modeTitles {
 	if (self.channelChat)
-		return @[ TGL(@"Stats.Growth", @"Growth"),
-			TGL(@"Stats.Boosts", @"Boosts") ];
-	return @[ TGL(@"Stats.Growth", @"Growth"),
-		TGL(@"Stats.GroupMembers", @"Members"),
-		TGL(@"Stats.Boosts", @"Boosts") ];
+		return @[ TGStr_Stats_Growth(),
+			TGStr_Stats_Boosts() ];
+	return @[ TGStr_Stats_Growth(),
+		TGStr_Stats_GroupMembers(),
+		TGStr_Stats_Boosts() ];
 }
 
 - (NSArray *)modeValues {
@@ -300,7 +301,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 
 - (void)updateEmptyLabel {
 	if (!self.loaded) {
-		_emptyLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		_emptyLabel.text = TGStr_Channel_NotificationLoading();
 		_emptyLabel.hidden = NO;
 		return;
 	}
@@ -319,7 +320,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	}
 	if (self.mode == 2) {
 		_emptyLabel.hidden = NO;
-		_emptyLabel.text = TGL(@"Stats.Boosts.NoBoostersYet", @"Nobody has boosted this channel yet.");
+		_emptyLabel.text = TGStr_Stats_Boosts_NoBoostersYet();
 		return;
 	}
 	_emptyLabel.hidden = YES;
@@ -355,7 +356,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 								  } else {
 									  weakSelf.loadError = errorMessage.length
 										  ? errorMessage
-										  : TGL(@"Stats.LoadFailed", @"Could not load statistics");
+										  : TGStr_Stats_LoadFailed();
 								  }
 								  [weakSelf loadGraphs];
 								  [weakSelf applyMode];
@@ -417,7 +418,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 											? [weakSelf pointsFromGraphJson:loadedJson]
 											: nil;
 										NSString *finalError = loadedError
-											?: (points ? nil : TGL(@"Stats.Graph.LoadFailed", @"Could not load graph"));
+											?: (points ? nil : TGStr_Stats_Graph_LoadFailed());
 										[weakSelf applyGraphPoints:points error:finalError title:title isPrimary:isPrimary];
 									}];
 }
@@ -443,15 +444,13 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	}
 	if (isPrimary) {
 		self.chartView.points = @[];
-		self.chartView.errorText = [NSString stringWithFormat:
-				TGL(@"Stats.Graph.CouldNotLoad", @"Could not load: %@"),
-				error ?: TGL(@"Stats.Graph.LoadFailed", @"Could not load graph")];
+		self.chartView.errorText = TGStr_Stats_Graph_CouldNotLoad(error ?: TGStr_Stats_Graph_LoadFailed());
 		[self applyMode];
 		return;
 	}
 	[_extraGraphs addObject:@{
 		@"title" : title,
-		@"error" : error ?: TGL(@"Stats.Graph.LoadFailed", @"Could not load graph"),
+		@"error" : error ?: TGStr_Stats_Graph_LoadFailed(),
 	}];
 	[self applyMode];
 }
@@ -521,18 +520,18 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 				continue;
 			NSString *text = nil;
 			if (i == 0)
-				text = TGLPlural(@"Stats.GroupTopAdminDeletions", value, @"%ld deletion", @"%ld deletions");
+				text = TGStr_Stats_GroupTopAdminDeletions(value);
 			else if (i == 1)
-				text = TGLPlural(@"Stats.GroupTopAdminBans", value, @"%ld ban", @"%ld bans");
+				text = TGStr_Stats_GroupTopAdminBans(value);
 			else
-				text = TGLPlural(@"Stats.GroupTopAdminRestrictions", value, @"%ld restriction", @"%ld restrictions");
+				text = TGStr_Stats_GroupTopAdminRestrictions(value);
 			[parts addObject:text];
 		}
 	} else if (section == 2) {
 		id raw = [entry objectForKey:@"added_member_count"];
 		NSInteger value = [raw isKindOfClass:[NSNumber class]] ? [raw integerValue] : 0;
 		if (value > 0)
-			[parts addObject:TGLPlural(@"Stats.GroupTopInviterInvites", value, @"%ld invitation", @"%ld invitations")];
+			[parts addObject:TGStr_Stats_GroupTopInviterInvites(value)];
 	}
 	return parts.count ? [parts componentsJoinedByString:@", "] : nil;
 }
@@ -551,11 +550,11 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 						 isKindOfClass:[NSNumber class]]
 		? [self.boostStatus[@"next_level_boost_count"] integerValue]
 		: 0;
-	[rows addObject:@[ TGL(@"Stats.Boosts.Level", @"Level"), [NSString stringWithFormat:@"%ld", (long)level] ]];
-	[rows addObject:@[ TGL(@"Stats.Boosts.ExistingBoosts", @"Existing Boosts"), [NSString stringWithFormat:@"%ld", (long)count] ]];
+	[rows addObject:@[ TGStr_Stats_Boosts_Level(), [NSString stringWithFormat:@"%ld", (long)level] ]];
+	[rows addObject:@[ TGStr_Stats_Boosts_ExistingBoosts(), [NSString stringWithFormat:@"%ld", (long)count] ]];
 	if (next > count)
-		[rows addObject:@[ TGL(@"Stats.Boosts.BoostsToLevelUp", @"Boosts to Level Up"),
-			[NSString stringWithFormat:TGL(@"Stats.Boosts.MoreToNextLevel", @"%ld more"), (long)(next - count)] ]];
+		[rows addObject:@[ TGStr_Stats_Boosts_BoostsToLevelUp(),
+			TGStr_Stats_Boosts_MoreToNextLevel((long)(next - count)) ]];
 	return rows;
 }
 
@@ -587,20 +586,20 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (self.mode == 0) {
 		if (section == 0)
-			return self.values.count ? TGL(@"Stats.MessageOverview", @"Overview") : nil;
+			return self.values.count ? TGStr_Stats_MessageOverview() : nil;
 		if (section == [self recentInteractionsSectionIndex])
-			return TGL(@"Stats.RecentPostsTitle", @"RECENT POSTS");
+			return TGStr_Stats_RecentPostsTitle();
 		return TGProfileText([self extraGraphForSection:section][@"title"]);
 	}
 	if (self.mode == 1 && [self peopleForSection:section].count) {
 		if (section == 1)
-			return TGL(@"Stats.GroupTopAdminsTitle", @"TOP ADMINS");
+			return TGStr_Stats_GroupTopAdminsTitle();
 		if (section == 2)
-			return TGL(@"Stats.GroupTopInvitersTitle", @"TOP INVITERS");
-		return TGL(@"Stats.GroupTopPostersTitle", @"TOP MEMBERS");
+			return TGStr_Stats_GroupTopInvitersTitle();
+		return TGStr_Stats_GroupTopPostersTitle();
 	}
 	if (self.mode == 2 && section == 1 && self.boosters.count)
-		return TGL(@"Stats.BoostedBy", @"Boosted by");
+		return TGStr_Stats_BoostedBy();
 	return nil;
 }
 
@@ -719,7 +718,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 
 	UILabel *subtitle = (UILabel *)[cell.contentView viewWithTag:24];
 	subtitle.text = characters > 0
-		? TGLPlural(@"Stats.GroupTopPosterChars", characters, @"%ld symbol per message", @"%ld symbols per message")
+		? TGStr_Stats_GroupTopPosterChars(characters)
 		: nil;
 
 	UILabel *count = (UILabel *)[cell.contentView viewWithTag:25];
@@ -784,9 +783,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	} else {
 		chart.hidden = YES;
 		errorLabel.hidden = NO;
-		errorLabel.text = [NSString stringWithFormat:
-				TGL(@"Stats.Graph.CouldNotLoad", @"Could not load: %@"),
-				TGProfileText(entry[@"error"]) ?: @""];
+		errorLabel.text = TGStr_Stats_Graph_CouldNotLoad(TGProfileText(entry[@"error"]) ?: @"");
 	}
 	return cell;
 }
@@ -878,9 +875,9 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	}
 	NSString *source = TGProfileText(entry[@"source"]);
 	if (unclaimed)
-		cell.textLabel.text = TGL(@"Stats.Boosts.Unclaimed", @"Unclaimed");
+		cell.textLabel.text = TGStr_Stats_Boosts_Unclaimed();
 	else
-		cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGL(@"Message.Giveaway", @"Giveaway") : TGL(@"Stats.Boosts.Unclaimed", @"Unclaimed"));
+		cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
 	NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
 		? [entry[@"count"] integerValue]
 		: 0;
@@ -911,8 +908,8 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 		? [entry[@"story_id"] longLongValue]
 		: 0;
 	cell.textLabel.text = storyId
-		? [NSString stringWithFormat:TGL(@"Stats.RecentPostStory", @"Story #%lld"), storyId]
-		: [NSString stringWithFormat:TGL(@"Stats.RecentPostMessage", @"Message #%lld"), messageId];
+		? TGStr_Stats_RecentPostStory(storyId)
+		: TGStr_Stats_RecentPostMessage(messageId);
 	cell.detailTextLabel.text = [self recentInteractionSummaryFor:entry];
 	return cell;
 }
@@ -929,11 +926,11 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 		? [entry[@"reaction_count"] integerValue]
 		: 0;
 	if (views > 0)
-		[parts addObject:TGLPlural(@"Stats.RecentPostViews", views, @"%ld view", @"%ld views")];
+		[parts addObject:TGStr_Stats_RecentPostViews(views)];
 	if (shares > 0)
-		[parts addObject:TGLPlural(@"Stats.RecentPostShares", shares, @"%ld share", @"%ld shares")];
+		[parts addObject:TGStr_Stats_RecentPostShares(shares)];
 	if (reactions > 0)
-		[parts addObject:TGLPlural(@"Stats.RecentPostReactions", reactions, @"%ld reaction", @"%ld reactions")];
+		[parts addObject:TGStr_Stats_RecentPostReactions(reactions)];
 	return parts.count ? [parts componentsJoinedByString:@", "] : nil;
 }
 

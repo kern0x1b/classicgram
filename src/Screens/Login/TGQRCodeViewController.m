@@ -1,5 +1,6 @@
 #import "TGQRCodeViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGQRImage.h"
 #import "TGTheme.h"
 #import "TGResendCountdown.h"
@@ -41,7 +42,7 @@
 	[super viewDidLoad];
 	TGTheme *theme = [TGTheme shared];
 	[theme styleNavigationBar:self.navigationController.navigationBar];
-	self.title = TGL(@"PeerInfo.QRCode.Title", @"QR Code");
+	self.title = TGStr_PeerInfo_QRCode_Title();
 	self.view.backgroundColor = [theme listBackgroundColour];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -84,7 +85,7 @@
 	[self.actionButton setBackgroundImage:plate forState:UIControlStateNormal];
 	[self.actionButton setBackgroundImage:(platePressed ?: plate)
 								 forState:UIControlStateHighlighted];
-	[self.actionButton setTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link") forState:UIControlStateNormal];
+	[self.actionButton setTitle:TGStr_GroupInfo_InviteLink_CopyLink() forState:UIControlStateNormal];
 
 	UIColor *slate = [UIColor colorWithRed:0x4a / 255.0f green:0x65 / 255.0f
 									  blue:0x87 / 255.0f
@@ -187,12 +188,12 @@
 	if (!self.link.length)
 		return;
 	[UIPasteboard generalPasteboard].string = self.link;
-	[self.actionButton setTitle:TGL(@"PeerInfo.QRCode.CopiedTitle", @"Copied") forState:UIControlStateNormal];
+	[self.actionButton setTitle:TGStr_PeerInfo_QRCode_CopiedTitle() forState:UIControlStateNormal];
 	[self performSelector:@selector(restoreCopyTitle) withObject:nil afterDelay:1.2];
 }
 
 - (void)restoreCopyTitle {
-	[self.actionButton setTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link") forState:UIControlStateNormal];
+	[self.actionButton setTitle:TGStr_GroupInfo_InviteLink_CopyLink() forState:UIControlStateNormal];
 }
 
 - (void)dealloc {

@@ -6,6 +6,7 @@
 #import "TGHexColour.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -33,13 +34,13 @@ static NSString *TGForwardWeekdayShort(int wday) {
 	else
 		wday--;
 	NSArray *names = @[
-		TGL(@"Weekday.ShortMonday", @"Mon"),
-		TGL(@"Weekday.ShortTuesday", @"Tue"),
-		TGL(@"Weekday.ShortWednesday", @"Wed"),
-		TGL(@"Weekday.ShortThursday", @"Thu"),
-		TGL(@"Weekday.ShortFriday", @"Fri"),
-		TGL(@"Weekday.ShortSaturday", @"Sat"),
-		TGL(@"Weekday.ShortSunday", @"Sun"),
+		TGStr_Weekday_ShortMonday(),
+		TGStr_Weekday_ShortTuesday(),
+		TGStr_Weekday_ShortWednesday(),
+		TGStr_Weekday_ShortThursday(),
+		TGStr_Weekday_ShortFriday(),
+		TGStr_Weekday_ShortSaturday(),
+		TGStr_Weekday_ShortSunday(),
 	];
 	return names[(NSUInteger)wday];
 }
@@ -304,7 +305,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	self.title = TGL(@"Conversation.ForwardTitle", @"Forward");
+	self.title = TGStr_Conversation_ForwardTitle();
 	self.chats = [self orderedChats];
 	self.contacts = [NSArray array];
 	self.mode = [self.requiredKind isEqualToString:@"user"] ? 1 : 0;
@@ -345,7 +346,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancel)];
 	CGRect cancelFrame = cancel.frame;
@@ -359,7 +360,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 44)];
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	UIImage *searchBackground = [UIImage imageNamed:@"SearchBarBackground.png"];
 	if (searchBackground && [self.searchBar respondsToSelector:@selector(setBackgroundImage:)])
 		[self.searchBar setBackgroundImage:searchBackground];
@@ -626,16 +627,16 @@ static const NSUInteger kFrequentRowLimit = 5;
 
 	if (self.visibleRows.count == 0) {
 		if (query.length > 0)
-			[self showEmptyTitle:TGL(@"ChatList.Search.NoResults", @"No Results") text:@"" icon:NO];
+			[self showEmptyTitle:TGStr_ChatList_Search_NoResults() text:@"" icon:NO];
 		else if (self.mode == 1)
-			[self showEmptyTitle:self.contactsLoaded ? TGL(@"ForwardPicker.YouHaveNoContactsYet", @"You have no contacts yet") : TGL(@"Channel.NotificationLoading", @"Loading…")
+			[self showEmptyTitle:self.contactsLoaded ? TGStr_ForwardPicker_YouHaveNoContactsYet() : TGStr_Channel_NotificationLoading()
 							text:self.contactsLoaded
-					? TGL(@"ForwardPicker.PeopleFromYourAddressBookWho", @"People from your address book who use Telegram show up here.")
+					? TGStr_ForwardPicker_PeopleFromYourAddressBookWho()
 					: @""
 							icon:NO];
 		else
-			[self showEmptyTitle:TGL(@"DialogList.NoMessagesTitle", @"You have no conversations yet")
-							text:TGL(@"DialogList.NoMessagesText", @"Start messaging by pressing the pencil button in the top right corner or go to the Contacts section.")
+			[self showEmptyTitle:TGStr_DialogList_NoMessagesTitle()
+							text:TGStr_DialogList_NoMessagesText()
 							icon:YES];
 	} else {
 		self.emptyContainer.hidden = YES;
@@ -670,7 +671,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 
 	NSMutableArray *sections = [NSMutableArray array];
 	[sections addObject:[NSDictionary dictionaryWithObjectsAndKeys:
-			TGL(@"DialogList.SearchSectionRecent", @"Recent"), @"letter", frequent, @"rows", nil]];
+			TGStr_DialogList_SearchSectionRecent(), @"letter", frequent, @"rows", nil]];
 	if (rest.count)
 		[sections addObject:[NSDictionary dictionaryWithObject:rest forKey:@"rows"]];
 	return sections;
@@ -802,8 +803,8 @@ static const NSUInteger kFrequentRowLimit = 5;
 	_groupSeparators = [[NSMutableArray alloc] init];
 
 	NSArray *titles = [NSArray arrayWithObjects:
-			TGL(@"Conversation.ForwardChats", @"Chats"),
-			TGL(@"Conversation.ForwardContacts", @"Contacts"), nil];
+			TGStr_Conversation_ForwardChats(),
+			TGStr_Conversation_ForwardContacts(), nil];
 	CGFloat overallWidth = kGroupButtonWidth * titles.count + kGroupSeparatorWidth * (titles.count - 1);
 	CGFloat originX = (CGFloat)(int)((bounds.size.width - overallWidth) / 2);
 	CGFloat originY = (CGFloat)(int)((kToolbarHeight - kGroupButtonHeight) / 2);
@@ -1056,7 +1057,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 		if (savedId != 0 && [row[@"id"] longLongValue] == savedId)
 			return TGSavedMessagesTitle();
 		NSString *title = row[@"title"];
-		return [title isKindOfClass:NSString.class] && title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+		return [title isKindOfClass:NSString.class] && title.length ? title : TGStr_ChatList_UnnamedChat();
 	}
 	return [self titleForContact:row];
 }
@@ -1071,7 +1072,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 		NSString *phone = row[@"phone"];
 		if ([phone isKindOfClass:NSString.class] && phone.length)
 			return phone;
-		return TGL(@"Attachment.Contact", @"Contact");
+		return TGStr_Attachment_Contact();
 	}
 	if (last.length == 0)
 		return first;
@@ -1163,10 +1164,8 @@ static const NSUInteger kFrequentRowLimit = 5;
 		return;
 	NSInteger count = [self pickedCount];
 	NSString *title = count
-		? [NSString stringWithFormat:
-				  TGL(@"ForwardPicker.ForwardCount", @"Forward (%lu)"),
-			  (unsigned long)count]
-		: TGL(@"Conversation.ForwardTitle", @"Forward");
+		? TGStr_ForwardPicker_ForwardCount((unsigned long)count)
+		: TGStr_Conversation_ForwardTitle();
 	self.doneButton = [TGIcons headerButtonWithTitle:title bold:YES
 											  target:self
 											  action:@selector(finishMultiplePicks)];
@@ -1235,8 +1234,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 	if (index >= chats.count) {
 		self.picking = NO;
 		if (!chats.count) {
-			[self showFailure:TGL(@"ForwardPicker.CouldNotOpenChatWithContact",
-					@"Could not open a chat with this contact.")];
+			[self showFailure:TGStr_ForwardPicker_CouldNotOpenChatWithContact()];
 			return;
 		}
 		[self finishWithChats:chats];
@@ -1258,27 +1256,16 @@ static const NSUInteger kFrequentRowLimit = 5;
 		NSString *where = name.length
 			? [NSString stringWithFormat:@"\"%@\"", name]
 			: (isChannel
-				   ? TGL(@"ForwardPicker.ThatChannel", @"that channel")
-				   : TGL(@"ForwardPicker.OneOfTheChatsYouPicked",
-						 @"one of the chats you picked"));
+				   ? TGStr_ForwardPicker_ThatChannel()
+				   : TGStr_ForwardPicker_OneOfTheChatsYouPicked());
 		if (canSend && slowModeSecondsRemaining > 0) {
 			NSInteger seconds = MAX(slowModeSecondsRemaining, (NSInteger)1);
-			[strongSelf showFailure:[NSString stringWithFormat:
-										TGL(@"ForwardPicker.SlowModeWaitInChatFormat",
-											@"Slow mode is active in %@. Try again in %@"),
-									where,
-									TGLPlural(@"MessageTimer.Seconds", seconds, @"%ld second", @"%ld seconds")]];
+			[strongSelf showFailure:TGStr_ForwardPicker_SlowModeWaitInChatFormat(where, TGStr_MessageTimer_Seconds(seconds))];
 			return;
 		}
 		[strongSelf showFailure:(isChannel
-								? [NSString stringWithFormat:
-										  TGL(@"ForwardPicker.CantPostIn",
-											  @"You can't post in %@."),
-									  where]
-								: [NSString stringWithFormat:
-										  TGL(@"ForwardPicker.CantSendMessagesIn",
-											  @"You can't send messages in %@."),
-									  where])];
+								? TGStr_ForwardPicker_CantPostIn(where)
+								: TGStr_ForwardPicker_CantSendMessagesIn(where))];
 	}];
 }
 
@@ -1305,15 +1292,15 @@ static const NSUInteger kFrequentRowLimit = 5;
 	NSString *title = [self titleForRow:row];
 	BOOL quoted = (self.mode == 0) && [row[@"isGroup"] boolValue];
 	NSString *message = quoted
-		? [NSString stringWithFormat:TGL(@"Chat.ForwardToQuoted", @"Forward to \"%@\"?"), title]
-		: [NSString stringWithFormat:TGL(@"Chat.ForwardTo", @"Forward to %@?"), title];
+		? TGStr_Chat_ForwardToQuoted(title)
+		: TGStr_Chat_ForwardTo(title);
 
 	BOOL isContact = (self.mode == 1);
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
-			   cancelButtonTitle:TGL(@"Common.No", @"No")
-				   okButtonTitle:TGL(@"Common.Yes", @"Yes")
+			   cancelButtonTitle:TGStr_Common_No()
+				   okButtonTitle:TGStr_Common_Yes()
 				 completionBlock:^(bool okButtonPressed) {
 					 TGForwardPicker *strongSelf = weakSelf;
 					 if (!strongSelf || !okButtonPressed)
@@ -1339,8 +1326,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 			return;
 		strongSelf.picking = NO;
 		if (chatId == 0) {
-			[strongSelf showFailure:TGL(@"ForwardPicker.CouldNotOpenChatWithContact",
-								@"Could not open a chat with this contact.")];
+			[strongSelf showFailure:TGStr_ForwardPicker_CouldNotOpenChatWithContact()];
 			return;
 		}
 		[strongSelf finishWithChat:chatId];
@@ -1361,10 +1347,8 @@ static const NSUInteger kFrequentRowLimit = 5;
 		strongSelf.picking = NO;
 		if (!canSend) {
 			[strongSelf showFailure:isChannel
-					? TGL(@"ForwardPicker.CantPostInThisChannel",
-						  @"You can't post in this channel.")
-					: TGL(@"ForwardPicker.CantSendMessagesHere",
-						  @"You can't send messages here.")];
+					? TGStr_ForwardPicker_CantPostInThisChannel()
+					: TGStr_ForwardPicker_CantSendMessagesHere()];
 			return;
 		}
 		[strongSelf finishWithChat:chatId];
@@ -1390,7 +1374,7 @@ static const NSUInteger kFrequentRowLimit = 5;
 
 - (void)showFailure:(NSString *)message {
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:nil message:message
-										  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										  cancelButtonTitle:TGStr_Common_OK()
 											  okButtonTitle:nil
 											completionBlock:nil];
 	[alert show];

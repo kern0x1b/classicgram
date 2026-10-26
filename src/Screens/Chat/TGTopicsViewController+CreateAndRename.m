@@ -1,5 +1,6 @@
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -49,11 +50,11 @@
 - (void)askTopicNameForEdit:(NSDictionary *)topic {
 	self.actionTopic = topic;
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"CreateTopic.EditTitle", @"Edit Topic")
-						 message:TGL(@"CreateTopic.EnterTopicTitle", @"Name the topic.")
+	alert = [alert initWithTitle:TGStr_CreateTopic_EditTitle()
+						 message:TGStr_CreateTopic_EnterTopicTitle()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kTopicNameAlertEdit;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -83,7 +84,7 @@
 											   return;
 										   strongSelf.deletingTopic = NO;
 										   if (!success)
-											   [strongSelf showError:TGL(@"Topics.CouldNotDelete", @"Could not delete the topic.")];
+											   [strongSelf showError:TGStr_Topics_CouldNotDelete()];
 										   [strongSelf reloadTopics];
 									   }];
 		return;
@@ -95,7 +96,7 @@
 	NSString *name = [[alertView textFieldAtIndex:0].text
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (name.length == 0) {
-		[self showError:TGL(@"Topics.NameRequired", @"The topic needs a name.")];
+		[self showError:TGStr_Topics_NameRequired()];
 		return;
 	}
 
@@ -130,7 +131,7 @@
 	NSMutableArray *actions = [NSMutableArray array];
 
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:(editing ? TGL(@"Topics.KeepIcon", @"Keep Icon") : TGL(@"Topics.NoIcon", @"No Icon"))
+						   initWithTitle:(editing ? TGStr_Topics_KeepIcon() : TGStr_Topics_NoIcon())
 								  action:@"none"]];
 
 	for (NSInteger i = 0; i < icons.count; i++) {
@@ -142,11 +143,11 @@
 
 	if (editing)
 		[actions addObject:[[TGActionSheetAction alloc]
-							   initWithTitle:TGL(@"Topics.ColourOnly", @"Colour Only")
+							   initWithTitle:TGStr_Topics_ColourOnly()
 									  action:@"clear"]];
 
 	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	cancelAction = [cancelAction initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	cancelAction = [cancelAction initWithTitle:TGStr_Common_Cancel()
 										action:@"cancel"
 										  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
@@ -209,7 +210,7 @@
 								  iconEmojiId:emojiId
 								   completion:^(NSDictionary *topic) {
 									   if (!topic)
-										   [weakSelf showError:TGL(@"Topics.CouldNotCreate", @"Could not create the topic.")];
+										   [weakSelf showError:TGStr_Topics_CouldNotCreate()];
 									   [weakSelf reloadTopics];
 								   }];
 }
@@ -230,7 +231,7 @@
 								iconEmojiId:emojiId
 								 completion:^(BOOL success) {
 									 if (!success)
-										 [weakSelf showError:TGL(@"Topics.CouldNotEdit", @"Could not edit the topic.")];
+										 [weakSelf showError:TGStr_Topics_CouldNotEdit()];
 									 [weakSelf reloadTopics];
 								 }];
 }

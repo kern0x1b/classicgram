@@ -4,6 +4,7 @@
 #import "TGInstantViewController.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+WebLinks.h"
 #import "TGTheme.h"
 #import "TGWebViewController.h"
@@ -151,7 +152,7 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 	_rowBridge = [[TGInstantViewRowBridge alloc] initWithPresenter:_presenter];
 	_rowBridge.delegate = self;
 
-	NSString *host = [[NSURL URLWithString:(self.url ?: @"")] host] ?: TGL(@"InstantPage.Title", @"Instant View");
+	NSString *host = [[NSURL URLWithString:(self.url ?: @"")] host] ?: TGStr_InstantPage_Title();
 	self.title = self.readerTitle.length ? self.readerTitle : host;
 
 	_table = [[UITableView alloc] initWithFrame:self.view.bounds
@@ -167,7 +168,7 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 	_placeholder.textAlignment = NSTextAlignmentCenter;
 	_placeholder.backgroundColor = [UIColor clearColor];
 	_placeholder.textColor = TGColourFromHex(0x999999);
-	_placeholder.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+	_placeholder.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_placeholder];
 
 	if (self.presetBlocks) {
@@ -521,8 +522,8 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 		body.textColor = TGColourFromHex(0x141617);
 		NSString *title = block[@"text"];
 		body.text = title.length
-			? [NSString stringWithFormat:TGL(@"Chat.TapToOpenInSafari", @"%@\nTap to open in Safari"), title]
-			: TGL(@"Chat.TapToOpenInSafariGeneric", @"Tap to open in Safari");
+			? TGStr_Chat_TapToOpenInSafari(title)
+			: TGStr_Chat_TapToOpenInSafariGeneric();
 		body.frame = CGRectMake(15, 8, width - 30, 50);
 		cell.backgroundColor = TGColourFromHex(0xEEF1F4);
 		return cell;
