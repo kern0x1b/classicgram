@@ -544,6 +544,14 @@ TGMessageLayoutComputed TGMessageLayoutWithBesideStamp(TGMessageLayoutComputed c
 	return computed;
 }
 
+TGMessageLayoutComputed TGMessageLayoutWithReactions(TGMessageLayoutComputed computed, TGMessageLayoutReactionGeometry reactions) {
+	if (reactions.present) {
+		computed.bubble.reactions = reactions.frame;
+		computed.parts |= TGMessageLayoutPartReactions;
+	}
+	return computed;
+}
+
 static const CGFloat kMessageLayoutBubbleTailCap = 12.0f;
 
 UIImage *TGMessageLayoutBubbleArtwork(BOOL tall, BOOL outgoing) {

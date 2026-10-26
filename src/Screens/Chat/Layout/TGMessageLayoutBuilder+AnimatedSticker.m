@@ -76,10 +76,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildAnimatedSticker(TGMessageItem *item,
 	CGFloat contentBottom = senderH + headerH + side;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, contentBottom, boxW, 0, outgoing, YES);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + artX, senderH + headerH, side,

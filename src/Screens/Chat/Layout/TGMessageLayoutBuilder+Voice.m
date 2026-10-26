@@ -86,10 +86,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildVoice(TGMessageItem *item,
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, afterVoice, bubbleW, kMessageLayoutPadH, NO, NO);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	return TGMessageLayoutWithBesideStamp(computed, item, context, computed.row.bubble, outgoing);

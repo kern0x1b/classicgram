@@ -36,10 +36,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildRichMessage(TGMessageItem *item,
 	computed.sitsOnWallpaper = NO;
 	computed.bubble.preview = CGRectMake(kMessageLayoutPadH, top, contentWidth,
 		ceil(contentSize.height));
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	BOOL tall = bubbleH >= 48.0f;
 	if (TGMessageLayoutBubbleArtworkExists(tall, outgoing)) {

@@ -153,6 +153,8 @@ TGMessageLayoutComputed TGMessageLayoutWithBesideStamp(TGMessageLayoutComputed c
 	CGRect box,
 	BOOL outgoing);
 
+TGMessageLayoutComputed TGMessageLayoutWithReactions(TGMessageLayoutComputed computed, TGMessageLayoutReactionGeometry reactions);
+
 TGMessageLayoutComputed TGMessageLayoutBuildService(TGMessageItem *item,
 	TGChatLayoutContext *context);
 TGMessageLayoutComputed TGMessageLayoutBuildText(TGMessageItem *item,

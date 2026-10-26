@@ -56,10 +56,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildBareEmoji(TGMessageItem *item,
 	CGFloat contentBottom = senderH + glyph.height;
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, contentBottom, boxW, 0, outgoing, YES);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	computed.parts |= TGMessageLayoutPartPlateBeside;
 	CGRect stampBox = CGRectMake(boxX + glyphX, senderH, glyph.width,

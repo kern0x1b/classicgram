@@ -148,10 +148,7 @@ TGMessageLayoutComputed TGMessageLayoutBuildFile(TGMessageItem *item,
 
 	TGMessageLayoutReactionGeometry reactions = TGMessageLayoutReactionBlock(
 		item, afterRow, width, kMessageLayoutPadH, NO, NO);
-	if (reactions.present) {
-		computed.bubble.reactions = reactions.frame;
-		computed.parts |= TGMessageLayoutPartReactions;
-	}
+	computed = TGMessageLayoutWithReactions(computed, reactions);
 
 	TGMessageLayoutReactionGeometry comments = TGMessageLayoutCommentsBlock(
 		item, afterRow + reactions.height, width, kMessageLayoutPadH);
