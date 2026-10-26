@@ -4,7 +4,6 @@ extern NSString *const TGVoiceRecorderErrorDomain;
 
 typedef NS_ENUM(NSInteger, TGVoiceRecorderErrorCode) {
 	TGVoiceRecorderErrorMicrophoneAccessDenied = 1,
-	TGVoiceRecorderErrorInterrupted = 2,
 };
 
 @class TGVoiceRecorder;
