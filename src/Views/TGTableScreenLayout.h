@@ -21,6 +21,7 @@ NSIndexPath *TGTableScreenIndexPathForIdentifier(TGTableScreen *screen, NSString
 TGTableRow *TGTableScreenRowAtIndexPath(TGTableScreen *screen, NSIndexPath *indexPath);
 TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row);
 NSString *TGTableScreenCopyLine(NSString *title, NSString *value);
+BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **removed, NSArray **inserted, NSArray **changed);
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to);
 NSTimeInterval TGTableScreenCopiedIndicatorInterval(void);
 BOOL TGTableScreenUsesGroupedSeparator(TGTableScreen *screen);

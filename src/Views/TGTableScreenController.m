@@ -143,21 +143,30 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {
-	NSArray *changed = TGTableScreenChangedIndexPaths(self.screen, screen);
-	NSIndexPath *copied = self.copiedIdentifier ? TGTableScreenIndexPathForIdentifier(self.screen, self.copiedIdentifier) : nil;
+	NSArray *removed = nil;
+	NSArray *inserted = nil;
+	NSArray *changed = nil;
+	BOOL diffed = self.isViewLoaded && TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
 	self.copiedIdentifier = nil;
 	self.title = screen.title;
 	if (!self.isViewLoaded)
 		return;
-	if (!changed) {
+	if (!diffed) {
 		[self.tableView reloadData];
 		return;
 	}
+	[self.tableView beginUpdates];
+	[self.tableView deleteRowsAtIndexPaths:removed withRowAnimation:UITableViewRowAnimationAutomatic];
+	[self.tableView insertRowsAtIndexPaths:inserted withRowAnimation:UITableViewRowAnimationAutomatic];
+	[self.tableView endUpdates];
 	NSMutableArray *paths = [changed mutableCopy];
+	NSIndexPath *copied = copiedIdentifier ? TGTableScreenIndexPathForIdentifier(self.screen, copiedIdentifier) : nil;
 	if (copied && ![paths containsObject:copied])
 		[paths addObject:copied];
-	[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
+	if (paths.count)
+		[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
 }
 
 - (void)avatarLoaded:(int64_t)userId {
