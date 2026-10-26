@@ -420,6 +420,7 @@ local host_tests = {
     "flatten_weblinks/tg_flatten_weblinks_tests.m",
     "flatten_chat_management/tg_flatten_chat_management_tests.m",
     "flatten_account/tg_flatten_account_tests.m",
+    "flatten_variant_coverage/tg_flatten_variant_coverage_tests.m",
     "flatten_calls/tg_flatten_calls_tests.m",
     "topic_mute_text/tg_topic_mute_text_tests.m",
     "ownership_transfer_wait_text/tg_ownership_transfer_wait_text_tests.m",
@@ -585,6 +586,8 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        import("tools.tdlib.variants", {rootdir = os.projectdir()}).generate(os.projectdir())
+        target:add("includedirs", path.join(os.projectdir(), "build", "generated", "coverage"))
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)
