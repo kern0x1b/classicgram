@@ -79,8 +79,30 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 			target:self
 			action:@selector(doneTapped)];
-	if (self.screen.editable)
+	[self updateBarItems];
+}
+
+- (void)updateBarItems {
+	if (self.screen.leftBarAction)
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
+			target:self
+			action:@selector(leftBarTapped)];
+	if (self.screen.rightBarAction)
+		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
+			target:self
+			action:@selector(rightBarTapped)];
+	else if (self.screen.editable)
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
+}
+
+- (void)leftBarTapped {
+	if (self.screen.leftBarAction)
+		self.screen.leftBarAction();
+}
+
+- (void)rightBarTapped {
+	if (self.screen.rightBarAction)
+		self.screen.rightBarAction();
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -146,6 +168,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.screen = screen;
 	self.copiedIdentifier = nil;
 	self.title = screen.title;
+	[self updateBarItems];
 	if (self.isViewLoaded)
 		[self.tableView reloadData];
 }
@@ -165,6 +188,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.title = screen.title;
 	if (!self.isViewLoaded)
 		return;
+	[self updateBarItems];
 	if (!diffed) {
 		[self.tableView reloadData];
 		return;

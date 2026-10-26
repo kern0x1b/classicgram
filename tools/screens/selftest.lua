@@ -882,6 +882,52 @@ refuses("a chat avatar takes chat = true only", "device", with_row({id = "chat",
     avatar = {source = "chatId", chat = "yes"}}), {"row 'chat' avatar: chat must be true when it is given"})
 refuses("an avatar takes its own fields", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
     avatar = {source = "chatId", photo = true}}), {"unknown field 'photo'"})
+local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
+    local source = base()
+    source.left = {title = {key = "Device.Model"}, action = "forget"}
+    source.right = {title = {key = "Device.Tier"}, action = "reset"}
+    return source
+end)())
+if bar_items then
+    local implementation = emit.implementation(bar_items)
+    check(string.find(implementation, "screen.leftBarTitle = TGStr_Device_Model();", 1, true) ~= nil,
+        "a left bar item is titled from its localized text")
+    check(string.find(implementation, "screen.leftBarAction = ^{ [weakSource forget]; };", 1, true) ~= nil,
+        "a left bar item runs its action on the data source")
+    check(string.find(implementation, "screen.rightBarTitle = TGStr_Device_Tier();", 1, true) ~= nil,
+        "a right bar item is titled from its localized text")
+    check(string.find(implementation, "screen.rightBarAction = ^{ [weakSource reset]; };", 1, true) ~= nil,
+        "a right bar item runs its action on the data source")
+    check(string.find(emit.header(bar_items), "- (void)reset;", 1, true) ~= nil,
+        "a bar action is declared on the data source with no argument")
+end
+refuses("a left bar item replaces the done button", "device", (function ()
+    local source = base()
+    source.done = true
+    source.left = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)(), {"a left bar item replaces the done button"})
+refuses("a right bar item replaces the edit button", "device", (function ()
+    local source = base()
+    source.editable = true
+    source.right = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)(), {"a right bar item replaces the edit button"})
+refuses("a bar item needs a title", "device", (function ()
+    local source = base()
+    source.right = {action = "forget"}
+    return source
+end)(), {"needs a title, a localized text"})
+refuses("a bar item needs an action", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Model"}}
+    return source
+end)(), {"needs an action selector"})
+refuses("a bar item takes its own fields", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Model"}, action = "forget", icon = "gear"}
+    return source
+end)(), {"unknown field 'icon'"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

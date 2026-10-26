@@ -23,7 +23,9 @@ local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
     untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
+    left = true, right = true}
+local BAR_FIELDS = {title = true, action = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -754,6 +756,27 @@ local function validate_row(screen_name, row, english, state)
     return model
 end
 
+local function bar_item_of(context, value, english, registry)
+    if value == nil then
+        return nil
+    end
+    if type(value) ~= "table" then
+        raise(context .. " must be a table with a title and an action")
+    end
+    check_fields(context, value, BAR_FIELDS)
+    if value.title == nil then
+        raise(context .. ": a bar item needs a title, a localized text")
+    end
+    if value.action == nil then
+        raise(context .. ": a bar item needs an action selector")
+    end
+    return {
+        title = optional_text(context .. " title", value.title, english, registry),
+        action = register(registry, context, selector(context, "action", value.action, ACTION,
+            "an action of the data source with no argument"), "action"),
+    }
+end
+
 local function validate_section(screen_name, section, english, state)
     local context = string.format("screen '%s', section '%s'", screen_name, tostring(type(section) == "table" and section.id or "?"))
     if type(section) ~= "table" then
@@ -921,11 +944,19 @@ function screen(name, source, english, presets)
     if copied and state.copies == 0 then
         raise(context .. ": a copied text is given but no row copies")
     end
+    model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
+    model.bar_right = bar_item_of(context .. " right", source.right, english, registry)
+    if source.left ~= nil and source.done == true then
+        raise(context .. ": a left bar item replaces the done button, give done or left, not both")
+    end
+    if source.right ~= nil and source.editable == true then
+        raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
+    end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
-    model.blocks = false
+    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove then

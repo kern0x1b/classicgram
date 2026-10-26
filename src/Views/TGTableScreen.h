@@ -77,6 +77,10 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, strong, readonly) NSArray *sections;
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
+@property (nonatomic, copy) NSString *leftBarTitle;
+@property (nonatomic, copy) dispatch_block_t leftBarAction;
+@property (nonatomic, copy) NSString *rightBarTitle;
+@property (nonatomic, copy) dispatch_block_t rightBarAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(TGTableFidelity)fidelity;

@@ -290,6 +290,14 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
+    if model.bar_left then
+        add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
+        add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
+    end
+    if model.bar_right then
+        add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
+        add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))

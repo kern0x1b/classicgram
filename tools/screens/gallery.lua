@@ -166,6 +166,7 @@ local function description(lib)
         title = SAMPLE_TEXT,
         copied = SAMPLE_TEXT,
         editable = true,
+        left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped"},
         sections = sections,
     }
 end
