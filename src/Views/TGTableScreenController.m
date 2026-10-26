@@ -221,10 +221,18 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"row"];
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	BOOL subtitled = row.kind == TGTableRowKindSubtitle;
+	NSString *reuse = subtitled ? @"subtitle" : @"row";
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
+	if (!cell) {
+		cell = [[UITableViewCell alloc] initWithStyle:subtitled ? UITableViewCellStyleSubtitle : UITableViewCellStyleValue1
+									  reuseIdentifier:reuse];
+		if (subtitled) {
+			cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
+			cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
+		}
+	}
 	[TGIcons removeActionButtonFromCell:cell];
 	[[TGTheme shared] styleCell:cell];
 	if (TGTableRowIsPlate(row.kind)) {
@@ -239,7 +247,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.detailTextLabel.text = [self detailForRow:row];
 	cell.textLabel.textColor = [self titleColourForTone:row.tone];
-	cell.detailTextLabel.textColor = [self detailColourForTone:row.tone];
+	cell.detailTextLabel.textColor = subtitled ? [[TGTheme shared] secondaryTextColour] : [self detailColourForTone:row.tone];
 	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
 		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone

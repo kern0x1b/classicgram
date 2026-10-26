@@ -577,6 +577,27 @@ refuses("a choice current value is an integer getter", "device", with_choice({cu
     options = two_options()}), {"current must name an integer getter"})
 refuses("a choice setter names a setter", "device", with_choice({current = "tierCount", choose = "setTierCount",
     options = two_options()}), {"choose must name an integer setter"})
+local static_subtitle = accepts("a subtitle row shows a fixed subtitle", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}}))
+if static_subtitle then
+    check(static_subtitle.sections[1].rows[1].kind == "subtitle", "a subtitle row keeps its kind")
+    check(string.find(emit.implementation(static_subtitle),
+        '[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() action:nil]',
+        1, true) ~= nil, "a static subtitle row is emitted without an action")
+end
+local live_subtitle = accepts("a subtitle row reads a getter and runs an action", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, action = "openTier"}))
+if live_subtitle then
+    check(string.find(emit.implementation(live_subtitle),
+        '[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:[source joined] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "a subtitle row reads its subtitle from a getter and runs its action when tapped")
+end
+refuses("a subtitle row needs a subtitle", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"}}),
+    {"a subtitle row needs a subtitle"})
+refuses("a subtitle row takes no value", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, value = "joined"}), {"unknown field 'value'"})
+refuses("a subtitle row takes no choice", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, choice = {}}), {"unknown field 'choice'"})
 local function with_navigation(action)
     return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
 end

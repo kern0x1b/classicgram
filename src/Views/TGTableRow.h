@@ -7,7 +7,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindAction,
 	TGTableRowKindDestructiveAction,
 	TGTableRowKindLink,
-	TGTableRowKindChoice
+	TGTableRowKindChoice,
+	TGTableRowKindSubtitle
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -66,6 +67,11 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 								  title:(NSString *)title
 								enabled:(BOOL)enabled
 								 action:(dispatch_block_t)action;
+
++ (instancetype)subtitleRowWithIdentifier:(NSString *)identifier
+									title:(NSString *)title
+								 subtitle:(NSString *)subtitle
+								   action:(dispatch_block_t)action;
 
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title

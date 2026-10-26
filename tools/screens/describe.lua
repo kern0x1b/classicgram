@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -8,6 +8,7 @@ local KIND_FIELDS = {
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true},
     choice = {choice = true},
+    subtitle = {subtitle = true, action = true},
 }
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
@@ -539,7 +540,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -627,6 +628,14 @@ local function validate_row(screen_name, row, english, state)
         end
         model.tone = LINK_TONES[row.tone]
         assign(model, action_of(context, row.action, state, english, false))
+    elseif kind == "subtitle" then
+        if row.subtitle == nil then
+            raise(context .. ": a subtitle row needs a subtitle, a localized text or {source = \"getter\"}")
+        end
+        model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
+        if row.action ~= nil then
+            assign(model, action_of(context, row.action, state, english, false))
+        end
     else
         if row.action == nil then
             raise(context .. ": a " .. kind .. " row has no action selector")

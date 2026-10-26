@@ -84,6 +84,16 @@
 	return row;
 }
 
++ (instancetype)subtitleRowWithIdentifier:(NSString *)identifier
+									title:(NSString *)title
+								 subtitle:(NSString *)subtitle
+								   action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindSubtitle title:title];
+	row.detail = subtitle;
+	row.action = action;
+	return row;
+}
+
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled

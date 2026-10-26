@@ -185,6 +185,11 @@ local function row_expression(row)
         return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
             id, title, getter(row.on), block(row))
     end
+    if row.kind == "subtitle" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        return string.format("[TGTableRow subtitleRowWithIdentifier:%s title:%s subtitle:%s action:%s]",
+            id, title, text(row.subtitle), action)
+    end
     local enabled = row.enabled and getter(row.enabled) or "YES"
     local factory = row.kind == "destructive" and "destructiveRowWithIdentifier" or "actionRowWithIdentifier"
     return string.format("[TGTableRow %s:%s title:%s enabled:%s action:%s]",
