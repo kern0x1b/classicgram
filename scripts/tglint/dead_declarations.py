@@ -1,4 +1,5 @@
 import collections
+import os
 import re
 
 from tglint import tree
@@ -8,6 +9,7 @@ METHOD_RE = re.compile(r"^[-+]\s*\([\w\s\*<>]+\)\s*(\w+)\s*;$")
 SIGNATURE_RE = re.compile(r"^[-+]\s*\([\w\s\*<>]+\)\s*(\w+)\s*[;{]?\s*$")
 GETTER_RE = re.compile(r"getter\s*=\s*(\w+)")
 WORD_RE = re.compile(r"[A-Za-z_]\w*")
+GENERATOR = os.path.join(tree.ROOT, "tools", "screens", "emit.lua")
 
 
 def main(args):
@@ -16,6 +18,7 @@ def main(args):
     declarations = []
     methods = []
     signatures = collections.Counter()
+    generated = collections.Counter(WORD_RE.findall(tree.read(GENERATOR)))
     for path in tree.walk(tree.SRC, tree.IMPLEMENTATION_AND_HEADERS):
         text = tree.read(path)
         words.update(WORD_RE.findall(text))
@@ -50,7 +53,7 @@ def main(args):
         dead.append((relative, number, name))
 
     for path, number, name in methods:
-        if words[name] - signatures[name] > 0:
+        if words[name] + generated[name] - signatures[name] > 0:
             continue
         relative = tree.relative(path)
         if f"{relative} {name}" in known:
