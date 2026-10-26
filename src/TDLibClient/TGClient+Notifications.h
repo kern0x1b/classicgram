@@ -20,8 +20,6 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 			 values:(NSDictionary *)changes
 		 completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)setScope:(NSString *)scope muteForSeconds:(NSInteger)seconds;
-
 #pragma mark - per-chat settings
 
 - (void)notificationSettingsForChat:(int64_t)chatId
@@ -87,8 +85,6 @@ extern NSString *const TGReactionNotificationSoundIdKey;
 						   completion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - local alerts
-
-- (void)removeNotification:(NSInteger)notificationId inGroup:(NSInteger)groupId;
 
 - (void)removeNotificationGroup:(NSInteger)groupId
 			 upToNotificationId:(NSInteger)maxNotificationId;

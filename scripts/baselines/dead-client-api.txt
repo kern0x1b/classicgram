@@ -1,7 +1,5 @@
 paidReactorsFromMessage
-removeNotification
 savedMessagesSparsePositionsForTopic
 savedMessagesTopic
 setCustomEmojiStickerSet
-setScope
 setStickerSet

@@ -194,10 +194,6 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 	}];
 }
 
-- (void)setScope:(NSString *)scope muteForSeconds:(NSInteger)seconds {
-	[self updateScope:scope values:@{@"muteFor" : @(seconds)} completion:nil];
-}
-
 #pragma mark - per-chat settings
 
 - (void)notificationSettingsForChat:(int64_t)chatId
@@ -584,14 +580,6 @@ static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
 }
 
 #pragma mark - local alerts
-
-- (void)removeNotification:(NSInteger)notificationId inGroup:(NSInteger)groupId {
-	[self send:@{
-		@"@type" : @"removeNotification",
-		@"notification_group_id" : @(groupId),
-		@"notification_id" : @(notificationId),
-	}];
-}
 
 - (void)removeNotificationGroup:(NSInteger)groupId
 			 upToNotificationId:(NSInteger)maxNotificationId {
