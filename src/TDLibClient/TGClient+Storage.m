@@ -362,22 +362,6 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	}];
 }
 
-- (void)addFileToDownloads:(long long)fileId
-					inChat:(int64_t)chatId
-				   message:(int64_t)messageId
-				completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"addFileToDownloads",
-		@"file_id" : @(fileId),
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"priority" : @(1),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGStorageFailed(result));
-	}];
-}
-
 - (void)clearDownloadsOnlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
 				 deleteFromCache:(BOOL)deleteFromCache {

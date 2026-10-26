@@ -43,12 +43,6 @@ extern NSString *const TGNetworkTypeNone;
 
 #pragma mark - downloads list
 
-- (void)addFileToDownloads:(long long)fileId
-					inChat:(int64_t)chatId
-				 messageId:(int64_t)messageId
-				  priority:(NSInteger)priority
-				completion:(void (^ _Nullable)(NSDictionary *file))completion;
-
 - (void)searchDownloadsWithQuery:(NSString *)query
 					  onlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
@@ -87,13 +81,6 @@ extern NSString *const TGNetworkTypeNone;
 - (NSData *)minithumbnailData:(NSDictionary *)minithumbnail;
 
 #pragma mark - uploading
-
-- (void)uploadFileAtPath:(NSString *)path
-					type:(NSString *)type
-				priority:(NSInteger)priority
-			  completion:(void (^ _Nullable)(NSDictionary *file))completion;
-
-- (void)cancelUploadOfFile:(long long)fileId;
 
 #pragma mark - auto-download settings
 

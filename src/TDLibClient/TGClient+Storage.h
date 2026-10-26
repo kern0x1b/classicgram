@@ -54,11 +54,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)cancelDownloadFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending;
 
-- (void)addFileToDownloads:(long long)fileId
-					inChat:(int64_t)chatId
-				   message:(int64_t)messageId
-				completion:(void (^ _Nullable)(BOOL ok))completion;
-
 - (void)clearDownloadsOnlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
 				 deleteFromCache:(BOOL)deleteFromCache;

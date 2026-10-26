@@ -1,9 +1,7 @@
 addContactWithPhone
-addFileToDownloads
 addLocalTextMessage
 applicationDownloadLinkWithCompletion
 boostsByUser
-cancelUploadOfFile
 chatAllowsMessageEditing
 convertChatToBroadcastGroup
 dropOriginalDetailsOfGift
@@ -37,6 +35,5 @@ supportContactWithCompletion
 tappableEntitiesIn
 textForSecretChatNotification
 unwatchReactionsForMessage
-uploadFileAtPath
 validateOrderInfo
 watchReactionsForMessage
