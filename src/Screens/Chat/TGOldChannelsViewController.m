@@ -1,13 +1,15 @@
 #import "TGListBackground.h"
 #import "TGOldChannelsViewController.h"
+#import "TGOldChannelsScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGClient+ChatManagement.h"
 #import "TGSnackbar.h"
+#import "TGTableRow.h"
 
-@interface TGOldChannelsViewController () <UIAlertViewDelegate>
+@interface TGOldChannelsViewController () <UIAlertViewDelegate, TGOldChannelsScreenSource>
 @property (nonatomic, strong) NSMutableSet *chosen;
 @property (nonatomic, assign) BOOL leaving;
 @end
@@ -15,23 +17,28 @@
 @implementation TGOldChannelsViewController
 
 - (instancetype)init {
-	return [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGOldChannelsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGOldChannelsScreenBuild(source); } style:TGOldChannelsScreenStyle()];
+	if (self) {
+		source = self;
+		_chosen = [NSMutableSet set];
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_OldChannels_Title();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	self.chosen = [NSMutableSet set];
 	[self updateLeaveButton];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+}
+
+- (void)refreshScreen {
+	[super refreshScreen];
+	[self updateLeaveButton];
 }
 
 - (NSString *)leaveButtonTitle {
@@ -91,51 +98,33 @@
 	return [NSString stringWithFormat:@"%@, %@", count, inactivity];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.chats.count;
+- (NSArray *)chatRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *chat in self.chats) {
+		NSString *identifier = [NSString stringWithFormat:@"chat_%ld", (long)index];
+		index++;
+		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+		NSNumber *chatId = [chat[@"id"] isKindOfClass:NSNumber.class] ? chat[@"id"] : nil;
+		BOOL checked = chatId && [self.chosen containsObject:chatId];
+		__weak typeof(self) weakSelf = self;
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier title:title subtitle:[self subtitleForChat:chat] action:^{
+			TGOldChannelsViewController *strongSelf = weakSelf;
+			[strongSelf toggleChatId:chatId];
+		}];
+		[rows addObject:[row checkedWhen:checked]];
+	}
+	return rows;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			TGStr_OldChannels_ChannelsHeader()];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderViewWithTitle:
-					TGStr_OldChannels_ChannelsHeader()
-												  width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"row"];
-	[[TGTheme shared] styleCell:cell];
-	NSDictionary *chat = [self.chats objectAtIndex:(NSUInteger)indexPath.row];
-	cell.textLabel.text = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
-	cell.detailTextLabel.text = [self subtitleForChat:chat];
-	cell.detailTextLabel.textColor = [[TGTheme shared] groupedDisabledColour];
-	NSNumber *chatId = [chat[@"id"] isKindOfClass:NSNumber.class] ? chat[@"id"] : nil;
-	cell.accessoryType = (chatId && [self.chosen containsObject:chatId])
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSDictionary *chat = [self.chats objectAtIndex:(NSUInteger)indexPath.row];
-	NSNumber *chatId = [chat[@"id"] isKindOfClass:NSNumber.class] ? chat[@"id"] : nil;
+- (void)toggleChatId:(NSNumber *)chatId {
 	if (!chatId)
 		return;
 	if ([self.chosen containsObject:chatId])
 		[self.chosen removeObject:chatId];
 	else
 		[self.chosen addObject:chatId];
-	[tableView reloadRowsAtIndexPaths:@[ indexPath ]
-					 withRowAnimation:UITableViewRowAnimationNone];
-	[self updateLeaveButton];
+	[self refreshScreen];
 }
 
 - (void)leaveChosen {
