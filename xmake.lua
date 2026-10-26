@@ -556,7 +556,7 @@ local function telegram_application(harness)
     if harness then
         set_default(false)
         set_targetdir("$(builddir)/harness")
-        add_files("src/**.m|Resources/**|CallsEngine/**|App/AppDelegate+I18nDump.m", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
+        add_files("src/**.m|Resources/**|CallsEngine/**", "src/**.c|Resources/**|CallsEngine/**", "src/**.mm|Resources/**|CallsEngine/**")
         add_values("app.resources", "src/Resources/CustomKeys.txt")
     else
         add_values("apple.architectures", "armv7", "arm64")
