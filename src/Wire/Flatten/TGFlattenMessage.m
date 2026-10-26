@@ -811,8 +811,8 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			long long stars = TGFlattenLongLong(TGFlattenDictOf(content)[@"star_count"]);
 			if (stars > 0)
 				line = isChannel
-					? TGStr_Notification_GiveawayStartedStars(actor, @(stars))
-					: TGStr_Notification_GiveawayStartedStarsGroup(actor, @(stars));
+					? TGStr_Notification_GiveawayStartedStars(actor, [@(stars) stringValue])
+					: TGStr_Notification_GiveawayStartedStarsGroup(actor, [@(stars) stringValue]);
 			else
 				line = isChannel
 					? TGStr_Notification_GiveawayStarted(actor)
@@ -1825,7 +1825,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 						}
 					}
 				}
-				extra = TGStr_Message_PaidMediaSummary(paidMediaStarCount, paidMediaUnlocked ? TGStr_Message_PaidMediaUnlockedSuffix() : @"");
+				extra = TGStr_Message_PaidMediaSummary([paidMediaStarCount stringValue], paidMediaUnlocked ? TGStr_Message_PaidMediaUnlockedSuffix() : @"");
 				break;
 			}
 			case TDMessageContentKindMessageRichMessage: {
