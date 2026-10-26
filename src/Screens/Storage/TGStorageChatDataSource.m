@@ -1,0 +1,147 @@
+#import "TGStorageChatDataSource.h"
+#import "TGByteFormat.h"
+#import "TGDevice.h"
+#import "TGStorageKindName.h"
+#import "TGStorageService.h"
+#import "TGStrings.h"
+#import "TGTableRow.h"
+#import "TGTableScreenController.h"
+
+@interface TGStorageChatDataSource ()
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL working;
+@property (nonatomic, strong) NSArray *typeSizes;
+@property (nonatomic, assign) long long freed;
+@end
+
+@implementation TGStorageChatDataSource
+
+- (instancetype)init {
+	self = [super init];
+	if (self)
+		_typeSizes = @[];
+	return self;
+}
+
+- (void)dealloc {
+	[NSObject cancelPreviousPerformRequestsWithTarget:self];
+}
+
+- (void)reload {
+	__weak typeof(self) weakSelf = self;
+	[TGStorageService storageUsageForChat:self.chatId
+							   completion:^(long long bytes, NSInteger files) {
+								   TGStorageChatDataSource *strongSelf = weakSelf;
+								   if (!strongSelf)
+									   return;
+								   strongSelf.loaded = YES;
+								   strongSelf.bytes = bytes < 0 ? 0 : bytes;
+								   strongSelf.files = files < 0 ? 0 : files;
+								   [strongSelf.controller refreshScreen];
+							   }];
+	[TGStorageService storageUsageByFileTypeForChat:self.chatId
+										 completion:^(NSDictionary *sizes) {
+											 TGStorageChatDataSource *strongSelf = weakSelf;
+											 if (!strongSelf)
+												 return;
+											 strongSelf.typeSizes = [strongSelf sortedTypeSizesFrom:sizes];
+											 [strongSelf.controller refreshScreen];
+										 }];
+}
+
+- (NSArray *)sortedTypeSizesFrom:(NSDictionary *)sizes {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSString *kind in sizes) {
+		NSDictionary *entry = sizes[kind];
+		if (![entry isKindOfClass:[NSDictionary class]])
+			continue;
+		long long size = [entry[@"size"] longLongValue];
+		if (size <= 0)
+			continue;
+		[rows addObject:@{@"title" : TGStorageKindName(kind),
+			@"size" : @(size)}];
+	}
+	[rows sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+		long long sa = [a[@"size"] longLongValue];
+		long long sb = [b[@"size"] longLongValue];
+		if (sa == sb)
+			return NSOrderedSame;
+		return sa > sb ? NSOrderedAscending : NSOrderedDescending;
+	}];
+	return rows;
+}
+
+- (NSString *)screenTitle {
+	return self.chatTitle.length ? self.chatTitle : TGStr_ChatList_UnnamedChat();
+}
+
+- (NSString *)sizeText {
+	if (!self.loaded)
+		return @"";
+	return self.bytes > 0 ? TGMediaFormatBytes(self.bytes) : TGStr_Cache_ClearEmpty();
+}
+
+- (NSString *)fileCountText {
+	return [NSString stringWithFormat:@"%ld", (long)self.files];
+}
+
+- (BOOL)hasTypeRows {
+	return self.typeSizes.count > 0;
+}
+
+- (NSArray *)typeRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSUInteger index = 0;
+	for (NSDictionary *entry in self.typeSizes) {
+		NSString *identifier = [NSString stringWithFormat:@"type_%lu", (unsigned long)index];
+		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier
+													 title:entry[@"title"]
+													detail:TGMediaFormatBytes([entry[@"size"] longLongValue])
+												  copyable:NO]];
+		index++;
+	}
+	return rows;
+}
+
+- (BOOL)canClear {
+	return !self.working && self.bytes > 0;
+}
+
+- (NSString *)clearResultText {
+	if (self.freed > 0)
+		return TGStr_ClearCache_Success(TGMediaFormatBytes(self.freed), [TGDevice modelName] ?: @"device");
+	return TGStr_Storage_NothingToClear();
+}
+
+- (void)clearCacheWithCompletion:(void (^)(BOOL success))completion {
+	self.working = YES;
+	[self.controller refreshScreen];
+	[self performSelector:@selector(clearTimedOut) withObject:nil afterDelay:60.0];
+
+	__weak typeof(self) weakSelf = self;
+	[TGStorageService clearCacheForChat:self.chatId
+							 completion:^(long long freed) {
+								 TGStorageChatDataSource *strongSelf = weakSelf;
+								 if (!strongSelf || !strongSelf.working)
+									 return;
+								 [NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(clearTimedOut) object:nil];
+								 strongSelf.working = NO;
+								 strongSelf.bytes = 0;
+								 strongSelf.files = 0;
+								 strongSelf.typeSizes = @[];
+								 strongSelf.freed = freed;
+								 if (strongSelf.didChange)
+									 strongSelf.didChange();
+								 completion(YES);
+								 [strongSelf reload];
+							 }];
+}
+
+- (void)clearTimedOut {
+	if (!self.working)
+		return;
+	self.working = NO;
+	[self.controller refreshScreen];
+}
+
+@end
