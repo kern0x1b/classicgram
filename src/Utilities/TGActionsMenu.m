@@ -1,5 +1,6 @@
 #import "TGActionsMenu.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFolderStore.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -161,15 +162,15 @@ static TGActionsMenuView *sOpenMenu = nil;
 }
 
 - (NSArray *)rootItems {
-	return @[ @{@"title" : TGL(@"ChatListFolderSettings.Title", @"Folders"), @"action" : TGActionsMenuOpenFolders},
-		@{@"title" : TGL(@"StoryFeed.ContextAddStory", @"Add Story"), @"action" : TGActionsMenuAddStory},
-		@{@"title" : TGL(@"ChatList.ReadAll", @"Read All"), @"action" : TGActionsMenuMarkAllRead} ];
+	return @[ @{@"title" : TGStr_ChatListFolderSettings_Title(), @"action" : TGActionsMenuOpenFolders},
+		@{@"title" : TGStr_StoryFeed_ContextAddStory(), @"action" : TGActionsMenuAddStory},
+		@{@"title" : TGStr_ChatList_ReadAll(), @"action" : TGActionsMenuMarkAllRead} ];
 }
 
 - (NSArray *)allFolderItems {
 	NSMutableArray *items = [[NSMutableArray alloc] init];
 
-	[items addObject:@{@"title" : [self decoratedTitle:TGL(@"HashtagSearch.AllChats", @"All Chats") forList:0],
+	[items addObject:@{@"title" : [self decoratedTitle:TGStr_HashtagSearch_AllChats() forList:0],
 		@"action" : TGActionsMenuSelectList,
 		@"folder" : @0,
 		@"current" : [NSNumber numberWithBool:_currentFolderId == 0]}];
@@ -185,14 +186,14 @@ static TGActionsMenuView *sOpenMenu = nil;
 		NSInteger listId = [folder[@"id"] integerValue];
 		NSString *title = folder[@"title"];
 		if (![title isKindOfClass:[NSString class]] || title.length == 0)
-			title = TGL(@"ChatListFolder.DefaultTitle", @"Folder");
+			title = TGStr_ChatListFolder_DefaultTitle();
 		[items addObject:@{@"title" : [self decoratedTitle:title forList:listId],
 			@"action" : TGActionsMenuSelectList,
 			@"folder" : [NSNumber numberWithInteger:listId],
 			@"current" : [NSNumber numberWithBool:listId == _currentFolderId]}];
 	}
 
-	[items addObject:@{@"title" : folders.count != 0 ? TGL(@"Common.Edit", @"Edit") : TGL(@"ChatListFolder.TitleCreate", @"New Folder"),
+	[items addObject:@{@"title" : folders.count != 0 ? TGStr_Common_Edit() : TGStr_ChatListFolder_TitleCreate(),
 		@"action" : TGActionsMenuEditFolders}];
 
 	return items;
@@ -212,7 +213,7 @@ static TGActionsMenuView *sOpenMenu = nil;
 	for (NSInteger i = _folderOffset; i < all.count && page.count < kMenuFolderWindow; i++)
 		[page addObject:[all objectAtIndex:i]];
 
-	[page addObject:@{@"title" : TGL(@"Common.More", @"More"), @"action" : TGActionsMenuMoreFolders}];
+	[page addObject:@{@"title" : TGStr_Common_More(), @"action" : TGActionsMenuMoreFolders}];
 	return page;
 }
 

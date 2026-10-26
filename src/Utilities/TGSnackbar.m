@@ -1,5 +1,6 @@
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "UIView+SafeTint.h"
@@ -208,7 +209,7 @@ static TGSnackbar *sOpenBar = nil;
 	CGFloat textLeft = kBadgeLeft + kBadgeMinWidth + 8.0f;
 	CGRect labelFrame = CGRectMake(textLeft, 0, self.bounds.size.width - textLeft - kButtonWidth - 16, kBarHeight);
 	UILabel *label = [[UILabel alloc] initWithFrame:labelFrame];
-	label.text = ([text isKindOfClass:[NSString class]] && text.length > 0) ? text : TGL(@"Common.Done", @"Done");
+	label.text = ([text isKindOfClass:[NSString class]] && text.length > 0) ? text : TGStr_Common_Done();
 	label.numberOfLines = 1;
 	label.lineBreakMode = NSLineBreakByTruncatingTail;
 	label.font = [UIFont boldSystemFontOfSize:13];
@@ -242,7 +243,7 @@ static TGSnackbar *sOpenBar = nil;
 		[undo setBackgroundImage:pressedBackground forState:UIControlStateHighlighted];
 	}
 
-	[undo setTitle:TGL(@"Undo.Undo", @"Undo") forState:UIControlStateNormal];
+	[undo setTitle:TGStr_Undo_Undo() forState:UIControlStateNormal];
 	[undo setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	undo.titleLabel.font = [UIFont boldSystemFontOfSize:13];
 	UIColor *shadowColor = [UIColor colorWithRed:0x3c / 255.0f

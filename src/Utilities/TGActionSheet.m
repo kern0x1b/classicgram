@@ -1,5 +1,6 @@
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGActionSheetAction
 
@@ -30,7 +31,7 @@
 @implementation TGActionSheet
 
 static NSString *TGActionSheetCancelTitle() {
-	NSString *title = TGL(@"Common.Cancel", @"Cancel");
+	NSString *title = TGStr_Common_Cancel();
 	if (title.length == 0 || [title isEqualToString:@"Common.Cancel"])
 		title = @"Cancel";
 	return title;

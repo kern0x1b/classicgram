@@ -1,24 +1,25 @@
 #import "TGPrivacySettingTitle.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGPrivacySettingTitle(NSString *setting) {
 	if (![setting isKindOfClass:[NSString class]] || !setting.length)
 		return @"";
 	NSDictionary *titles = @{
-		@"ShowStatus" : TGL(@"Privacy.Setting.LastSeen", @"Last Seen"),
-		@"ShowProfilePhoto" : TGL(@"Privacy.Setting.ProfilePhoto", @"Profile Photo"),
-		@"ShowBio" : TGL(@"Privacy.Setting.Bio", @"Bio"),
-		@"ShowBirthdate" : TGL(@"Privacy.Setting.Birthday", @"Birthday"),
-		@"ShowPhoneNumber" : TGL(@"Privacy.Setting.PhoneNumber", @"Phone Number"),
-		@"ShowProfileAudio" : TGL(@"Privacy.Setting.ProfileVoiceMusic", @"Profile Voice/Music"),
-		@"ShowLinkInForwardedMessages" : TGL(@"Privacy.Setting.ForwardedMessages", @"Forwarded Messages"),
-		@"AllowChatInvites" : TGL(@"Privacy.Setting.GroupsandChannels", @"Groups and Channels"),
-		@"AllowCalls" : TGL(@"Privacy.Setting.Calls", @"Calls"),
-		@"AllowPeerToPeerCalls" : TGL(@"Privacy.Setting.PeertoPeerCalls", @"Peer-to-Peer Calls"),
-		@"AllowPrivateVoiceAndVideoNoteMessages" : TGL(@"Privacy.Setting.VoiceMessages", @"Voice Messages"),
-		@"AllowFindingByPhoneNumber" : TGL(@"Privacy.Setting.FindMebyPhone", @"Find Me by Phone"),
-		@"AutosaveGifts" : TGL(@"Privacy.Setting.SaveGiftstoMyProfile", @"Save Gifts to My Profile"),
-		@"AllowUnpaidMessages" : TGL(@"Privacy.Setting.ChargeForMessages", @"Charge For Messages"),
+		@"ShowStatus" : TGStr_Privacy_Setting_LastSeen(),
+		@"ShowProfilePhoto" : TGStr_Privacy_Setting_ProfilePhoto(),
+		@"ShowBio" : TGStr_Privacy_Setting_Bio(),
+		@"ShowBirthdate" : TGStr_Privacy_Setting_Birthday(),
+		@"ShowPhoneNumber" : TGStr_Privacy_Setting_PhoneNumber(),
+		@"ShowProfileAudio" : TGStr_Privacy_Setting_ProfileVoiceMusic(),
+		@"ShowLinkInForwardedMessages" : TGStr_Privacy_Setting_ForwardedMessages(),
+		@"AllowChatInvites" : TGStr_Privacy_Setting_GroupsandChannels(),
+		@"AllowCalls" : TGStr_Privacy_Setting_Calls(),
+		@"AllowPeerToPeerCalls" : TGStr_Privacy_Setting_PeertoPeerCalls(),
+		@"AllowPrivateVoiceAndVideoNoteMessages" : TGStr_Privacy_Setting_VoiceMessages(),
+		@"AllowFindingByPhoneNumber" : TGStr_Privacy_Setting_FindMebyPhone(),
+		@"AutosaveGifts" : TGStr_Privacy_Setting_SaveGiftstoMyProfile(),
+		@"AllowUnpaidMessages" : TGStr_Privacy_Setting_ChargeForMessages(),
 	};
 	return titles[setting] ?: setting;
 }

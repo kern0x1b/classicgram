@@ -1,8 +1,9 @@
 #import "TGChatActionPhraseComposer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGChatActionTypingVerb(void) {
-	return TGL(@"Chat.TypingVerb", @"typing...");
+	return TGStr_Chat_TypingVerb();
 }
 
 NSString *TGComposeChatActionDisplayPhrase(NSArray<NSString *> *displayNames, NSArray<NSString *> *allPhrases) {
@@ -12,8 +13,7 @@ NSString *TGComposeChatActionDisplayPhrase(NSArray<NSString *> *displayNames, NS
 	NSString *firstName = displayNames.firstObject ?: @"";
 	NSString *firstPhrase = allPhrases.firstObject ?: @"";
 	if (allPhrases.count == 1)
-		return [NSString stringWithFormat:TGL(@"Chat.TypingSingleUserFormat", @"%@ is %@"),
-			firstName, firstPhrase];
+		return TGStr_Chat_TypingSingleUserFormat(firstName, firstPhrase);
 
 	BOOL sameKind = YES;
 	for (NSString *phrase in allPhrases) {
@@ -26,11 +26,9 @@ NSString *TGComposeChatActionDisplayPhrase(NSArray<NSString *> *displayNames, NS
 
 	if (allPhrases.count == 2) {
 		NSString *secondName = displayNames.count > 1 ? displayNames[1] : @"";
-		return [NSString stringWithFormat:TGL(@"Chat.TypingTwoUsersFormat", @"%@ and %@ are %@"),
-			firstName, secondName, verb];
+		return TGStr_Chat_TypingTwoUsersFormat(firstName, secondName, verb);
 	}
 
 	NSInteger othersCount = (NSInteger)allPhrases.count - 1;
-	return [NSString stringWithFormat:TGL(@"Chat.TypingUserAndOthersFormat", @"%@ and %@ others are %@"),
-		firstName, @(othersCount), verb];
+	return TGStr_Chat_TypingUserAndOthersFormat(firstName, [@(othersCount) stringValue], verb);
 }
