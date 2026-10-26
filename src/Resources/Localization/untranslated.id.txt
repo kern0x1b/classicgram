@@ -1088,6 +1088,7 @@ Error.StickerSetGone
 Error.TooManyAttempts
 Error.TooManyFolders
 Error.TooManyGroupsAndChannels
+Error.UnreadableData
 Error.UsernameInvalid
 Error.UsernameTaken
 FactCheck.Placeholder

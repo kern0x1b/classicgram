@@ -92,13 +92,9 @@
 		weakSelf.channelMainProfileTab = TGProfileText(info[@"mainProfileTab"]) ?: @"";
 		weakSelf.videoChatGroupCallId = [info[@"videoChatGroupCallId"] intValue];
 		weakSelf.videoChatHasParticipants = TGProfileBool(info[@"videoChatHasParticipants"]);
-		weakSelf.activeUsernames = [info[@"activeUsernames"] isKindOfClass:[NSArray class]]
-			? info[@"activeUsernames"]
-			: @[];
-		weakSelf.disabledUsernames = [info[@"disabledUsernames"] isKindOfClass:[NSArray class]]
-			? info[@"disabledUsernames"]
-			: @[];
-		weakSelf.editableUsername = TGProfileText(info[@"editableUsername"]) ?: @"";
+		weakSelf.activeUsernames = info[@"activeUsernames"];
+		weakSelf.disabledUsernames = info[@"disabledUsernames"];
+		weakSelf.editableUsername = TGProfileText(info[@"editableUsername"]);
 		[weakSelf refreshDerivedManagementRights];
 		weakSelf.channelChat = TGProfileBool(info[@"isChannel"]);
 		weakSelf.supergroupChat = TGProfileBool(info[@"isSupergroup"]);

@@ -24,10 +24,8 @@
 		return nil;
 	source = self;
 	self.chatId = chatId;
-	self.active = [NSMutableArray arrayWithArray:
-			[active isKindOfClass:[NSArray class]] ? active : @[]];
-	self.disabled = [NSMutableArray arrayWithArray:
-			[disabled isKindOfClass:[NSArray class]] ? disabled : @[]];
+	self.active = [NSMutableArray arrayWithArray:active];
+	self.disabled = [NSMutableArray arrayWithArray:disabled];
 	self.editableUsername = editableUsername.length ? editableUsername : nil;
 	return self;
 }

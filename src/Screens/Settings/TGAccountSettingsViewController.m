@@ -285,12 +285,10 @@
 - (NSString *)usernameDetail {
 	if (![self.usernames isKindOfClass:[NSDictionary class]])
 		return @"...";
-	NSString *editable = [self.usernames[@"editable"] isKindOfClass:[NSString class]]
-		? self.usernames[@"editable"]
-		: @"";
-	NSArray *active = [self.usernames[@"active"] isKindOfClass:[NSArray class]]
-		? self.usernames[@"active"]
-		: @[];
+	NSString *editable = self.usernames[@"editable"];
+	NSArray *active = self.usernames[@"active"];
+	if (![active isKindOfClass:[NSArray class]] || (editable && ![editable isKindOfClass:[NSString class]]))
+		return TGStr_Error_UnreadableData();
 	if (!editable.length && !active.count)
 		return TGStr_Stickers_SuggestNone();
 	NSString *head = editable.length ? [NSString stringWithFormat:@"@%@", editable]
@@ -521,15 +519,15 @@
 }
 
 - (void)pushUsernamesScreen {
-	NSArray *active = [self.usernames[@"active"] isKindOfClass:[NSArray class]]
-		? self.usernames[@"active"]
-		: @[];
-	NSArray *disabled = [self.usernames[@"disabled"] isKindOfClass:[NSArray class]]
-		? self.usernames[@"disabled"]
-		: @[];
-	NSString *editable = [self.usernames[@"editable"] isKindOfClass:[NSString class]]
-		? self.usernames[@"editable"]
-		: @"";
+	NSArray *active = self.usernames[@"active"];
+	NSArray *disabled = self.usernames[@"disabled"];
+	NSString *editable = self.usernames[@"editable"];
+	if (![active isKindOfClass:[NSArray class]] || ![disabled isKindOfClass:[NSArray class]]
+		|| (editable && ![editable isKindOfClass:[NSString class]])) {
+		[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Error_UnreadableData() cancelButtonTitle:TGStr_Common_OK()
+							  okButtonTitle:nil completionBlock:nil] show];
+		return;
+	}
 	TGAccountUsernamesViewController *screen = [[TGAccountUsernamesViewController alloc]
 		initWithActiveUsernames:active
 			  disabledUsernames:disabled
@@ -539,9 +537,10 @@
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.usernames = @{@"editable" : editable,
-			@"active" : newActive ?: @[],
-			@"disabled" : newDisabled ?: @[]};
+		NSMutableDictionary *updated = [strongSelf.usernames mutableCopy];
+		updated[@"active"] = newActive;
+		updated[@"disabled"] = newDisabled;
+		strongSelf.usernames = updated;
 		[strongSelf.tableView reloadData];
 	};
 	if (self.navigationController)

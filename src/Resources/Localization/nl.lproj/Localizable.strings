@@ -3954,3 +3954,4 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "State.WaitingForNetwork" = "Waiting for network";
 "Common.Off" = "Off";
 "Common.On" = "On";
+"Error.UnreadableData" = "This information could not be read.";
