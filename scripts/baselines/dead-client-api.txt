@@ -1,4 +1,3 @@
-convertChatToBroadcastGroup
 dropOriginalDetailsOfGift
 isGifSavedWithFileId
 lastMessageInChat

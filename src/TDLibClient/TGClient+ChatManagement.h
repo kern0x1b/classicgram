@@ -80,9 +80,6 @@ NS_ASSUME_NONNULL_BEGIN
 									   inChat:(int64_t)chatId
 								   completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)convertChatToBroadcastGroup:(int64_t)chatId
-						 completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - invite links
 
 - (void)primaryInviteLinkForChat:(int64_t)chatId
