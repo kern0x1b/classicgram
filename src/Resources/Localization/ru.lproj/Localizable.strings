@@ -2918,7 +2918,8 @@
 "Gift.Convert.Convert" = "Convert";
 "Gift.Convert.Title" = "Convert to Stars";
 "Gift.Options.Gift.Filter.Resale" = "Resale";
-"Gift.Options.Gift.Premium.Left" = "%@ left (_1) / %@ left (_any)";
+"Gift.Options.Gift.Premium.Left_1" = "%@ left";
+"Gift.Options.Gift.Premium.Left_any" = "%@ left";
 "Gift.Send.Customize.MessageFieldPlaceholder" = "Say something nice";
 "Gift.Send.Customize.MessagePlaceholder" = "Message (optional)";
 "Gift.Send.Premium.Confirmation.Text" = "Are you sure you want to gift Telegram Premium to %1$@ for %2$@?";

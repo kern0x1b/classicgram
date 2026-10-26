@@ -1126,7 +1126,8 @@ Gift.Convert.Title
 Gift.Estimated.Value
 Gift.Options.Gift.Filter.Limited
 Gift.Options.Gift.Filter.Resale
-Gift.Options.Gift.Premium.Left
+Gift.Options.Gift.Premium.Left_1
+Gift.Options.Gift.Premium.Left_any
 Gift.Options.Gift.Resale
 Gift.Options.Gift.Title
 Gift.Options.GiftLocked.Title
