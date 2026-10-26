@@ -5,6 +5,7 @@
 #import "TGFoldersViewController.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -48,9 +49,9 @@
 
 - (void)showNoChatsSelectedAlert {
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"FolderLinkScreen.ChatCountHeaderUnavailable", @"No Chats to Share")
-				  message:TGL(@"FolderLinkScreen.TitleDescriptionUnavailable", @"Only groups and channels you can invite people to can go into a folder link.")
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			initWithTitle:TGStr_FolderLinkScreen_ChatCountHeaderUnavailable()
+				  message:TGStr_FolderLinkScreen_TitleDescriptionUnavailable()
+		cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -58,9 +59,9 @@
 
 - (void)showInviteLinkFiltersUnsupportedAlert {
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"FolderLinkScreen.Title", @"Share Folder")
-				  message:TGL(@"ChatListFilter.CreateLinkFiltersUnsupported", @"Invite links can only be created for folders with no excluded chats or filters. Remove them first.")
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			initWithTitle:TGStr_FolderLinkScreen_Title()
+				  message:TGStr_ChatListFilter_CreateLinkFiltersUnsupported()
+		cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -93,7 +94,7 @@
 		}
 		[strongSelf pushChatPickerWithFixedChats:rows
 										 selected:chatIds
-											title:TGL(@"FolderLinkScreen.Title", @"Share Folder")
+											title:TGStr_FolderLinkScreen_Title()
 									   completion:^(NSArray *selectedChatIds) {
 											 typeof(self) innerSelf = weakSelf;
 											 if (!innerSelf)
@@ -113,9 +114,9 @@
 									   completion:^(NSDictionary *link) {
 		if (![link isKindOfClass:[NSDictionary class]]) {
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGL(@"FolderLinkScreen.Title", @"Share Folder")
-						  message:TGL(@"ChatListFilter.CreateLinkUnknownError", @"Link Not Created")
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					initWithTitle:TGStr_FolderLinkScreen_Title()
+						  message:TGStr_ChatListFilter_CreateLinkUnknownError()
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -143,11 +144,11 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:link[@"link"]
 					  delegate:self
-				   otherTitles:@[ TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link"),
-					   TGL(@"FolderLinkScreen.ContextActionNameLink", @"Rename Link"),
-					   TGL(@"Business.Links.DeleteItemConfirmationAction", @"Delete Link") ]
+				   otherTitles:@[ TGStr_GroupInfo_InviteLink_CopyLink(),
+					   TGStr_FolderLinkScreen_ContextActionNameLink(),
+					   TGStr_Business_Links_DeleteItemConfirmationAction() ]
 			  destructiveIndex:2
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = kLinkSheetTag;
@@ -161,11 +162,11 @@
 	if (!link)
 		return;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"InviteLink.Create.LinkNameTitle", @"Link Name")
+			initWithTitle:TGStr_InviteLink_Create_LinkNameTitle()
 				  message:nil
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kRenameLinkAlertTag;
 	NSString *name = link[@"name"];
@@ -186,9 +187,9 @@
 			return;
 		if (!success) {
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGL(@"FolderLinkScreen.Title", @"Share Folder")
-						  message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					initWithTitle:TGStr_FolderLinkScreen_Title()
+						  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -222,7 +223,7 @@
 		NSArray *currentChatIds = [link[@"chatIds"] isKindOfClass:[NSArray class]] ? link[@"chatIds"] : @[];
 		[strongSelf pushChatPickerWithFixedChats:rows
 										 selected:currentChatIds
-											title:TGL(@"FolderLinkScreen.Title", @"Share Folder")
+											title:TGStr_FolderLinkScreen_Title()
 									   completion:^(NSArray *selectedChatIds) {
 											 typeof(self) innerSelf = weakSelf;
 											 if (!innerSelf)
@@ -245,9 +246,9 @@
 						   completion:^(NSDictionary *updated) {
 							   if (![updated isKindOfClass:[NSDictionary class]]) {
 								   TGAlertView *alert = [[TGAlertView alloc]
-										   initWithTitle:TGL(@"FolderLinkScreen.Title", @"Share Folder")
-											     message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
-									   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										   initWithTitle:TGStr_FolderLinkScreen_Title()
+											     message:TGStr_Login_UnknownError()
+									   cancelButtonTitle:TGStr_Common_OK()
 											okButtonTitle:nil
 										  completionBlock:nil];
 								   [alert show];

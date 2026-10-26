@@ -5,6 +5,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -34,7 +35,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"AuthSessions.LoggedInWithTelegram", @"Connected Websites");
+	self.title = TGStr_AuthSessions_LoggedInWithTelegram();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -80,7 +81,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0 && self.websites.count)
-		return TGL(@"AuthSessions.LoggedInWithTelegram", @"Connected Websites");
+		return TGStr_AuthSessions_LoggedInWithTelegram();
 	return nil;
 }
 
@@ -98,17 +99,15 @@
 	if (section == 0) {
 		switch (TGListStatusOfList(self.loaded, self.loadFailed, self.websites.count)) {
 			case TGListStatusLoading:
-				return TGL(@"Channel.NotificationLoading", @"Loading…");
+				return TGStr_Channel_NotificationLoading();
 			case TGListStatusFailed:
-				return TGL(@"AuthSessions.ConnectedWebsitesLoadFailed",
-					@"The list of websites could not be loaded.");
+				return TGStr_AuthSessions_ConnectedWebsitesLoadFailed();
 			case TGListStatusEmpty:
-				return TGL(@"AuthSessions.NoConnectedWebsites",
-					@"No website is using your Telegram account to sign you in.");
+				return TGStr_AuthSessions_NoConnectedWebsites();
 			case TGListStatusRows:
 				break;
 		}
-		return TGL(@"AuthSessions.SwipeToDisconnectWebsite", @"Swipe a website to log out of it.");
+		return TGStr_AuthSessions_SwipeToDisconnectWebsite();
 	}
 	return nil;
 }
@@ -133,7 +132,7 @@
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
 										  reuseIdentifier:@"all"];
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"AuthSessions.LogOutApplications", @"Disconnect All Websites")
+							  title:TGStr_AuthSessions_LogOutApplications()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmDisconnectAll:)];
@@ -164,7 +163,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"AuthSessions.LogOut", @"Disconnect");
+	return TGStr_AuthSessions_LogOut();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -180,7 +179,7 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] disconnectWebsite:[siteId longLongValue] completion:^(BOOL ok) {
 		if (!ok)
-			TGPrivacyComplain(TGL(@"AuthSessions.WebsiteDisconnectFailed", @"That website could not be disconnected."));
+			TGPrivacyComplain(TGStr_AuthSessions_WebsiteDisconnectFailed());
 		[weakSelf reload];
 	}];
 }
@@ -195,8 +194,8 @@
 	UIActionSheet *sheet = [[UIActionSheet alloc]
 				 initWithTitle:nil
 					  delegate:self
-			 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		destructiveButtonTitle:TGL(@"AuthSessions.LogOutApplications", @"Disconnect All Websites")
+			 cancelButtonTitle:TGStr_Common_Cancel()
+		destructiveButtonTitle:TGStr_AuthSessions_LogOutApplications()
 			 otherButtonTitles:nil];
 	sheet.tag = 91;
 	UIView *anchor = sender.superview ?: self.view;
@@ -209,7 +208,7 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] disconnectAllWebsitesWithCompletion:^(BOOL ok) {
 		if (!ok)
-			TGPrivacyComplain(TGL(@"AuthSessions.AllWebsitesDisconnectFailed", @"The websites could not be disconnected."));
+			TGPrivacyComplain(TGStr_AuthSessions_AllWebsitesDisconnectFailed());
 		[weakSelf reload];
 	}];
 }

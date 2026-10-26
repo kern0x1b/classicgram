@@ -2,6 +2,7 @@
 #import "TGActionSheet.h"
 #import "TGWallpaperGradientViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGSettingsService.h"
 #import "TGSettingsViewController.h"
@@ -70,7 +71,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGL(@"Wallpaper.Gradient", @"Gradient");
+	self.title = TGStr_Wallpaper_Gradient();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	self.tableView.rowHeight = 50;
@@ -168,11 +169,11 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 - (void)presentColourSheetForTop:(BOOL)isTop fromView:(UIView *)view {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Wallpaper.SetColor", @"Set a Color")
+				sheetWithTitle:TGStr_Wallpaper_SetColor()
 					  delegate:self
 				   otherTitles:[TGSettingsViewController wallpaperColourNames]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = isTop ? kWallpaperGradientTopSheetTag : kWallpaperGradientBottomSheetTag;

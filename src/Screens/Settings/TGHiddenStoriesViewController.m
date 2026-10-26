@@ -3,6 +3,7 @@
 #import "TGListLoadFailure.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Stories.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -32,7 +33,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGL(@"Story.Privacy.HideMyStoriesFrom", @"Hide My Stories From");
+	self.title = TGStr_Story_Privacy_HideMyStoriesFrom();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -73,16 +74,15 @@
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	switch (TGListStatusOfList(self.loaded, self.loadFailed, self.posters.count)) {
 		case TGListStatusLoading:
-			return TGL(@"Channel.NotificationLoading", @"Loading…");
+			return TGStr_Channel_NotificationLoading();
 		case TGListStatusFailed:
-			return TGL(@"HiddenStories.LoadFailed",
-				@"The people whose stories you hid could not be loaded.");
+			return TGStr_HiddenStories_LoadFailed();
 		case TGListStatusEmpty:
-			return TGL(@"HiddenStories.EmptyFooter", @"Stories you hide are listed here.");
+			return TGStr_HiddenStories_EmptyFooter();
 		case TGListStatusRows:
 			break;
 	}
-	return TGL(@"HiddenStories.SwipeToUnhideFooter", @"Swipe a name to put their stories back in the tray.");
+	return TGStr_HiddenStories_SwipeToUnhideFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -106,7 +106,7 @@
 									  reuseIdentifier:@"poster"];
 	[[TGTheme shared] styleCell:cell];
 	id name = self.posters[indexPath.row][@"name"];
-	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGL(@"User.DeletedAccount", @"Deleted Account");
+	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -119,7 +119,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"ChatList.ThreadUnhideAction", @"Unhide");
+	return TGStr_ChatList_ThreadUnhideAction();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -155,8 +155,8 @@
 		[strongSelf.rowPresenter updateWithPosters:strongSelf.posters];
 		[strongSelf.tableView reloadData];
 		[[[TGAlertView alloc] initWithTitle:nil
-									message:TGL(@"Toast.CouldNotUnhideStories", @"Could not unhide this account's stories")
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+									message:TGStr_Toast_CouldNotUnhideStories()
+						  cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil
 							completionBlock:nil] show];
 	}];

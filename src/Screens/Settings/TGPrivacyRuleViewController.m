@@ -3,6 +3,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGFlattenPrivacy.h"
 #import "TGTheme.h"
@@ -59,8 +60,7 @@ typedef enum {
 		if (!strongSelf)
 			return;
 		if (![info isKindOfClass:[NSDictionary class]]) {
-			TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeRead",
-					@"That setting could not be read."));
+			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
 			[strongSelf.tableView reloadData];
 			return;
 		}
@@ -100,10 +100,10 @@ typedef enum {
 
 - (NSString *)titleForValue:(NSString *)value {
 	if ([value isEqualToString:@"contacts"])
-		return TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts");
+		return TGStr_PrivacySettings_LastSeenContacts();
 	if ([value isEqualToString:@"nobody"])
-		return TGL(@"PrivacySettings.LastSeenNobody", @"Nobody");
-	return TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody");
+		return TGStr_PrivacySettings_LastSeenNobody();
+	return TGStr_PrivacySettings_LastSeenEverybody();
 }
 
 - (BOOL)showsAllowedRow {
@@ -151,8 +151,8 @@ typedef enum {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Privacy.WhoCanSeeThis", @"Who can see this");
-	return TGL(@"Privacy.Exceptions", @"EXCEPTIONS");
+		return TGStr_Privacy_WhoCanSeeThis();
+	return TGStr_Privacy_Exceptions();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -168,18 +168,14 @@ typedef enum {
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0) {
 		if (!self.loaded)
-			return TGL(@"Channel.NotificationLoading", @"Loading…");
+			return TGStr_Channel_NotificationLoading();
 		if ([self.setting isEqualToString:@"AllowFindingByPhoneNumber"])
-			return TGL(@"Privacy.FindByPhoneNumberRestriction",
-				@"Telegram does not let this one be closed to everybody: "
-				@"people who already have your number can always find you.");
+			return TGStr_Privacy_FindByPhoneNumberRestriction();
 		if ([self.setting isEqualToString:@"ShowPhoneNumber"])
-			return TGL(@"PrivacyPhoneNumberSettings.CustomHelp",
-				@"Users who already have your number saved in the contacts "
-				@"will also see it on Telegram.");
+			return TGStr_PrivacyPhoneNumberSettings_CustomHelp();
 		return nil;
 	}
-	return TGL(@"Privacy.ExceptionsFooter", @"These people are treated differently, whatever you chose above.");
+	return TGStr_Privacy_ExceptionsFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -227,11 +223,11 @@ typedef enum {
 		UISwitch *toggle = [[UISwitch alloc] init];
 		if (kind == TGPrivacyExceptionRowBots) {
 			BOOL everybody = [self.value isEqualToString:@"everybody"];
-			cell.textLabel.text = everybody ? TGL(@"Privacy.ExcludeBots", @"Exclude Bots") : TGL(@"Privacy.IncludeBots", @"Include Bots");
+			cell.textLabel.text = everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots();
 			toggle.on = everybody ? self.restrictBots : self.allowBots;
 			toggle.tag = 1;
 		} else {
-			cell.textLabel.text = TGL(@"Privacy.IncludePremiumUsers", @"Include Premium Users");
+			cell.textLabel.text = TGStr_Privacy_IncludePremiumUsers();
 			toggle.on = self.allowPremiumUsers;
 			toggle.tag = 2;
 		}
@@ -248,14 +244,14 @@ typedef enum {
 	[[TGTheme shared] styleCell:cell];
 	BOOL allowedRow = [self isAllowedRowAt:indexPath];
 	NSArray *list = allowedRow ? self.allowedUsers : self.restrictedUsers;
-	cell.textLabel.text = allowedRow ? TGL(@"PrivacyLastSeenSettings.AlwaysShareWith", @"Always Share With") : TGL(@"PrivacyLastSeenSettings.NeverShareWith", @"Never Share With");
+	cell.textLabel.text = allowedRow ? TGStr_PrivacyLastSeenSettings_AlwaysShareWith() : TGStr_PrivacyLastSeenSettings_NeverShareWith();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 	if (!list.count)
-		cell.detailTextLabel.text = TGL(@"PrivacyLastSeenSettings.EmpryUsersPlaceholder", @"Add Users");
+		cell.detailTextLabel.text = TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
 	else
-		cell.detailTextLabel.text = TGLPlural(@"UserCount", (NSInteger)list.count, @"1 user", @"%d users");
+		cell.detailTextLabel.text = TGStr_UserCount((NSInteger)list.count);
 	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
 	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
@@ -321,7 +317,7 @@ typedef enum {
 							   strongSelf.allowedUsers = previousAllowed;
 							   strongSelf.restrictedUsers = previousRestricted;
 							   [strongSelf.tableView reloadData];
-							   TGPrivacyComplain(TGL(@"Privacy.TheExceptionsCouldNotBeSaved", @"Those exceptions could not be saved."));
+							   TGPrivacyComplain(TGStr_Privacy_TheExceptionsCouldNotBeSaved());
 						   }];
 }
 
@@ -362,7 +358,7 @@ typedef enum {
 							   strongSelf.restrictBots = previousRestrictBots;
 							   strongSelf.allowPremiumUsers = previousPremium;
 							   [strongSelf.tableView reloadData];
-							   TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
 
@@ -370,8 +366,8 @@ typedef enum {
 	__weak typeof(self) weakSelf = self;
 	NSArray *current = allowed ? self.allowedUsers : self.restrictedUsers;
 	NSString *title = allowed
-		? TGL(@"PrivacyLastSeenSettings.AlwaysShareWith", @"Always Share With")
-		: TGL(@"PrivacyLastSeenSettings.NeverShareWith", @"Never Share With");
+		? TGStr_PrivacyLastSeenSettings_AlwaysShareWith()
+		: TGStr_PrivacyLastSeenSettings_NeverShareWith();
 	TGPrivacyContactPickerViewController *picker =
 		[[TGPrivacyContactPickerViewController alloc]
 			initWithTitle:title
@@ -433,7 +429,7 @@ typedef enum {
 								   return;
 							   strongSelf.value = previous;
 							   [strongSelf.tableView reloadData];
-							   TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
 

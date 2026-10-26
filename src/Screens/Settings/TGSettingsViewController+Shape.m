@@ -3,6 +3,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -46,9 +47,9 @@
 }
 
 + (NSArray *)networkTitles {
-	return @[ TGL(@"NetworkUsageSettings.Wifi", @"Wi-Fi"),
-		TGL(@"NetworkUsageSettings.Cellular", @"Cellular"),
-		TGL(@"Settings.Roaming", @"Roaming") ];
+	return @[ TGStr_NetworkUsageSettings_Wifi(),
+		TGStr_NetworkUsageSettings_Cellular(),
+		TGStr_Settings_Roaming() ];
 }
 
 + (NSArray *)presetNames {
@@ -66,9 +67,9 @@
 }
 
 + (NSArray *)autosaveTitles {
-	return @[ TGL(@"ChatSettings.PrivateChats", @"Private Chats"),
-		TGL(@"ChatSettings.Groups", @"Groups"),
-		TGL(@"AutoDownloadSettings.Channels", @"Channels") ];
+	return @[ TGStr_ChatSettings_PrivateChats(),
+		TGStr_ChatSettings_Groups(),
+		TGStr_AutoDownloadSettings_Channels() ];
 }
 
 - (NSString *)presetNameForNetwork:(NSString *)kind {
@@ -96,18 +97,18 @@
 
 - (NSString *)titleForPresetName:(NSString *)name {
 	if ([name isEqualToString:@"low"])
-		return TGL(@"AutoDownloadSettings.DataUsageLow", @"Low");
+		return TGStr_AutoDownloadSettings_DataUsageLow();
 	if ([name isEqualToString:@"high"])
-		return TGL(@"AutoDownloadSettings.DataUsageHigh", @"High");
-	return TGL(@"PhotoEditor.QualityMedium", @"Medium");
+		return TGStr_AutoDownloadSettings_DataUsageHigh();
+	return TGStr_PhotoEditor_QualityMedium();
 }
 
 - (NSString *)detailForNetwork:(NSString *)kind {
 	NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:kind];
 	if (!mirror)
-		return TGL(@"AutoDownloadSettings.NotSet", @"Not set");
+		return TGStr_AutoDownloadSettings_NotSet();
 	if (![mirror[@"enabled"] boolValue])
-		return TGL(@"PrivacySettings.PasscodeOff", @"Off");
+		return TGStr_PrivacySettings_PasscodeOff();
 
 	NSString *name = [self presetNameForNetwork:kind];
 	if (name)
@@ -115,13 +116,13 @@
 
 	NSMutableArray *on = [NSMutableArray array];
 	if ([mirror[@"maxPhotoSize"] longLongValue] > 0)
-		[on addObject:TGL(@"AutoDownloadSettings.Photos", @"Photos")];
+		[on addObject:TGStr_AutoDownloadSettings_Photos()];
 	if ([mirror[@"maxVideoSize"] longLongValue] > 0)
-		[on addObject:TGL(@"AutoDownloadSettings.Videos", @"Videos")];
+		[on addObject:TGStr_AutoDownloadSettings_Videos()];
 	if ([mirror[@"maxOtherSize"] longLongValue] > 0)
-		[on addObject:TGL(@"AutoDownloadSettings.Files", @"Files")];
+		[on addObject:TGStr_AutoDownloadSettings_Files()];
 	if (!on.count)
-		return TGL(@"AutoDownloadSettings.Nothing", @"Nothing");
+		return TGStr_AutoDownloadSettings_Nothing();
 	return [on componentsJoinedByString:@", "];
 }
 
@@ -288,66 +289,66 @@
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return section == 0
-			? TGL(@"AutoDownloadSettings.DownloadAutomaticallyOn", @"Download automatically on")
-			: TGL(@"Calls.TabTitle", @"Calls");
+			? TGStr_AutoDownloadSettings_DownloadAutomaticallyOn()
+			: TGStr_Calls_TabTitle();
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [self autoDownloadKindHeaderForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageAutosave) {
 		if (section == 3)
-			return TGL(@"Notifications.ExceptionsTitle", @"Exceptions");
+			return TGStr_Notifications_ExceptionsTitle();
 		if (section == 4)
 			return nil;
 		return [TGSettingsViewController autosaveTitles][section];
 	}
 	if ((NSInteger)self.page == TGSettingsPageDataUsage) {
 		if (section == TGSettingsUsageSectionTotal)
-			return TGL(@"Stats.Total", @"Total");
+			return TGStr_Stats_Total();
 		if (section == TGSettingsUsageSectionMedia)
-			return TGL(@"StorageManagement.TabMedia", @"Media");
+			return TGStr_StorageManagement_TabMedia();
 		if (section == TGSettingsUsageSectionCalls)
-			return TGL(@"Calls.TabTitle", @"Calls");
+			return TGStr_Calls_TabTitle();
 		return nil;
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		if (section == 1)
-			return TGL(@"Wallpaper.BuiltInSection", @"Built-in");
+			return TGStr_Wallpaper_BuiltInSection();
 		if (section == 2)
-			return TGL(@"Wallpaper.FromYourAccountSection", @"From your account");
+			return TGStr_Wallpaper_FromYourAccountSection();
 		return nil;
 	}
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			if (section == 1)
-				return TGL(@"Appearance.MessageSection", @"Message");
+				return TGStr_Appearance_MessageSection();
 			if (section == 2)
-				return TGL(@"DialogList.Title", @"Chats");
+				return TGStr_DialogList_Title();
 			return nil;
 		case TGSettingsPageNotifications:
 			if (section <= TGSettingsNotifSectionChannels)
 				return [TGSettingsViewController notificationScopeTitles][section];
 			if (section == TGSettingsNotifSectionReactions)
-				return TGL(@"Notifications.Reactions.Title", @"Reactions");
+				return TGStr_Notifications_Reactions_Title();
 			if (section == TGSettingsNotifSectionStories)
-				return TGL(@"Notifications.StoriesTitle", @"Stories");
+				return TGStr_Notifications_StoriesTitle();
 			if (section == TGSettingsNotifSectionContacts)
-				return TGL(@"Contacts.Title", @"Contacts");
+				return TGStr_Contacts_Title();
 			if (section == TGSettingsNotifSectionSounds)
-				return TGL(@"Notifications.SoundsSection", @"Sounds");
+				return TGStr_Notifications_SoundsSection();
 			if (section == TGSettingsNotifSectionBadge)
-				return TGL(@"Notifications.Badge", @"BADGE COUNTER");
+				return TGStr_Notifications_Badge();
 			if (section == TGSettingsNotifSectionInApp)
-				return TGL(@"Notifications.InAppNotifications", @"IN-APP NOTIFICATIONS");
+				return TGStr_Notifications_InAppNotifications();
 			return nil;
 		case TGSettingsPageData:
 			if (section == 1)
-				return TGL(@"ChatSettings.ContactsAndLinksSection", @"Contacts and links");
+				return TGStr_ChatSettings_ContactsAndLinksSection();
 			if (section == 2)
-				return TGL(@"ChatList.Archive", @"Archive");
+				return TGStr_ChatList_Archive();
 			return nil;
 		case TGSettingsPageLanguage:
 			return section == TGSettingsLanguageSectionTranslation
-				? TGL(@"Translate.Languages.Translation", @"Translation")
-				: TGL(@"Localization.InterfaceLanguage", @"Interface Language");
+				? TGStr_Translate_Languages_Translation()
+				: TGStr_Localization_InterfaceLanguage();
 		default:
 			break;
 	}
@@ -366,15 +367,9 @@
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return TGL(@"ChatSettings.ChatListLayoutFooter",
-			@"The chooser keeps the list as it is: the folder name sits in the "
-			@"title bar and tapping it raises the list of folders. The strip "
-			@"puts the folders under the title bar, where they are always "
-			@"visible and cost one row of chats.");
+		return TGStr_ChatSettings_ChatListLayoutFooter();
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return TGL(@"Appearance.TextSizeFooter",
-			@"The text size applies to messages and to the names and previews "
-			@"in the chat list.");
+		return TGStr_Appearance_TextSizeFooter();
 	if (self.page == TGSettingsPageRoot)
 		return [self rootFooterForSection:section];
 	if (self.page == TGSettingsPageAppearance)
@@ -383,55 +378,32 @@
 		return [self notificationsFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return self.savedSoundsLoaded && !self.savedSounds.count
-			? TGL(@"Notifications.SavedSoundsEmptyFooter",
-				  @"Nothing here yet. Sounds are uploaded from a desktop or "
-				  @"mobile Telegram and appear on every device signed into the "
-				  @"account.")
-			: TGL(@"Notifications.SavedSoundsHelpFooter", @"Hold or tap a sound to drop it from the account.");
+			? TGStr_Notifications_SavedSoundsEmptyFooter()
+			: TGStr_Notifications_SavedSoundsHelpFooter();
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return TGL(@"Notifications.ToneSectionFooter",
-			@"The eight tones shipped with Telegram in 2013. Tapping one "
-			@"plays it and keeps it for the alerts this device raises. "
-			@"Default hands the choice back to iOS.");
+		return TGStr_Notifications_ToneSectionFooter();
 	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
 		return [self exceptionsFooterForSection:section];
 	if (self.page == TGSettingsPageData && section == 0)
-		return TGL(@"Settings.DataSaverFooter",
-			@"Data Saver applies Telegram's low preset to Wi-Fi, mobile and "
-			@"roaming at once. Turning it off puts back whatever each network "
-			@"had before, and Auto-Download Media tunes them one by one.");
+		return TGStr_Settings_DataSaverFooter();
 	if (self.page == TGSettingsPageData && section == 1)
-		return TGL(@"ChatSettings.SyncContactsSectionFooter",
-			@"Sync Contacts lets this device hand your address book to "
-			@"Telegram; with it off, Contacts will not offer to. Frequent "
-			@"contacts are the faces the search page suggests, kept on the "
-			@"account. A link preview in a secret chat is fetched by "
-			@"Telegram's servers, which learn the address.");
+		return TGStr_ChatSettings_SyncContactsSectionFooter();
 	if (self.page == TGSettingsPageLanguage)
-		return TGL(@"Localization.InterfaceFooter",
-			@"This app's own text is English throughout. The language is "
-			@"what Telegram itself writes in, and it follows the account "
-			@"onto your other devices.");
+		return TGStr_Localization_InterfaceFooter();
 	return nil;
 }
 
 - (NSString *)autoDownloadFooterForSection:(NSInteger)section {
 	return section == 0
-		? TGL(@"AutoDownloadSettings.NetworkStateFooter",
-			  @"Telegram cannot report which settings are in force, so these "
-			  @"rows show what this device last applied.")
-		: TGL(@"AutoDownloadSettings.CallsNetworkFooter",
-			  @"Voice calls send less audio, which sounds worse and costs less "
-			  @"data. It is written onto every network type at once.");
+		? TGStr_AutoDownloadSettings_NetworkStateFooter()
+		: TGStr_AutoDownloadSettings_CallsNetworkFooter();
 }
 
 - (NSString *)autosaveFooterForSection:(NSInteger)section {
 	if (section == 3)
-		return TGL(@"Autosave.ExceptionsSectionFooter",
-			@"Chats with a setting of their own. Per-chat exceptions are set "
-			@"from the chat itself.");
+		return TGStr_Autosave_ExceptionsSectionFooter();
 	if (section == 4)
-		return TGL(@"Autosave.CameraRollSectionFooter", @"Media arriving in these chats is copied into the camera roll.");
+		return TGStr_Autosave_CameraRollSectionFooter();
 	return nil;
 }
 
@@ -439,38 +411,24 @@
 	if (section == TGSettingsUsageSectionReset) {
 		if (self.usageSince <= 0)
 			return nil;
-		return [NSString stringWithFormat:TGL(@"DataUsage.InfoTotalUsageSinceTime",
-									 @"Your data usage since %@"),
-			[TGDateUtils stringForFullDateAndTime:(int)self.usageSince]];
+		return TGStr_DataUsage_InfoTotalUsageSinceTime([TGDateUtils stringForFullDateAndTime:(int)self.usageSince]);
 	}
 	if (section == TGSettingsUsageSectionCalls)
-		return TGL(@"DataUsage.CallsSectionFooter",
-			@"Call traffic never reaches Telegram's own counters, so it is "
-			@"added here as each call ends.");
+		return TGStr_DataUsage_CallsSectionFooter();
 	return nil;
 }
 
 - (NSString *)wallpaperFooterForSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Wallpaper.BlurSectionFooter",
-			@"Blur softens a photographic wallpaper so message text stays "
-			@"readable over it.");
+		return TGStr_Wallpaper_BlurSectionFooter();
 	if (section == 1)
-		return TGL(@"Wallpaper.BuiltInSectionFooter",
-			@"The backgrounds Telegram shipped with. They live in the app, "
-			@"so they cost nothing to fetch.");
+		return TGStr_Wallpaper_BuiltInSectionFooter();
 	if (section == 3)
-		return TGL(@"Wallpaper.ManageListSectionFooter",
-			@"Hold a background in the list above to copy its link or drop it "
-			@"from the list. Clearing empties the whole list on your account.");
+		return TGStr_Wallpaper_ManageListSectionFooter();
 	if (section == 2)
 		return [TGCapabilities canShowWallpaper]
-			? TGL(@"Wallpaper.PhotoAllowedSectionFooter",
-				  @"Colours and gradients cost nothing to draw. A photograph "
-				  @"is held full-screen in memory, so pick a small one.")
-			: TGL(@"Settings.ThisDeviceHasTooLittleMemory",
-				  @"This device has too little memory to hold a photographic "
-				  @"wallpaper. Colours and gradients still work.");
+			? TGStr_Wallpaper_PhotoAllowedSectionFooter()
+			: TGStr_Settings_ThisDeviceHasTooLittleMemory();
 	return nil;
 }
 
@@ -480,60 +438,34 @@
 
 - (NSString *)appearanceFooterForSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"Appearance.TextSizeFooter",
-			@"The text size applies to messages and to the names and "
-			@"previews in the chat list.");
+		return TGStr_Appearance_TextSizeFooter();
 	if (section == 2)
-		return TGL(@"Appearance.ChatsSectionFooter",
-			@"Stories off hides the tray over the chat list and every story "
-			@"entry in the app. Saved Messages as List opens your saved "
-			@"messages as a list of chats instead of one long chat. Show "
-			@"Calls Tab puts the Calls tab in the main screen tab bar; with "
-			@"it off the tab bar keeps Contacts, Chats and Settings only.");
+		return TGStr_Appearance_ChatsSectionFooter();
 	return nil;
 }
 
 - (NSString *)notificationsFooterForSection:(NSInteger)section {
 	if (section == TGSettingsNotifSectionReactions)
-		return TGL(@"Notifications.ReactionsSectionFooter",
-			@"Who may raise a notification when they react to your "
-			@"messages or your stories, or answer one of your polls. "
-			@"Telegram cannot report these back, so the rows show what "
-			@"this device last wrote.");
+		return TGStr_Notifications_ReactionsSectionFooter();
 	if (section == TGSettingsNotifSectionSounds)
-		return TGL(@"Notifications.SoundsSectionFooter",
-			@"The tone is this device's own and is never written to the "
-			@"account. Saved sounds are the ones uploaded to your account; "
-			@"alerts raised while Telegram is closed use the sound the "
-			@"system gives them.");
+		return TGStr_Notifications_SoundsSectionFooter();
 	if (section == TGSettingsNotifSectionContacts)
-		return TGL(@"Notifications.ContactsSectionFooter",
-			@"Telegram announces a phone-book contact the first time "
-			@"they sign up. Turn this off to keep that quiet.");
+		return TGStr_Notifications_ContactsSectionFooter();
 	if (section == TGSettingsNotifSectionReset)
-		return TGL(@"Notifications.ResetSectionFooter",
-			@"Every scope and every chat goes back to the settings a "
-			@"fresh account has.");
+		return TGStr_Notifications_ResetSectionFooter();
 	if (section == TGSettingsNotifSectionBadge)
-		return TGL(@"Notifications.BadgeSectionFooter", @"Controls the number shown on the app icon.");
+		return TGStr_Notifications_BadgeSectionFooter();
 	if (section == TGSettingsNotifSectionInApp)
-		return TGL(@"Notifications.InAppSectionFooter",
-			@"These apply only while Telegram is open and in the "
-			@"foreground; a closed or backgrounded app always uses the "
-			@"scopes above.");
+		return TGStr_Notifications_InAppSectionFooter();
 	return nil;
 }
 
 - (NSString *)exceptionsFooterForSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"NotificationExceptions.ReturnToDefaultFooter", @"Every chat in the list above goes back to the scope default.");
+		return TGStr_NotificationExceptions_ReturnToDefaultFooter();
 	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
-		? TGL(@"NotificationExceptions.StoryOverrideFooter",
-			  @"These chats have a story setting of their own. Tap one to "
-			  @"hand it back to the default.")
-		: TGL(@"NotificationExceptions.ChatOverrideFooter",
-			  @"These chats have notification settings of their own. Tap one "
-			  @"to hand it back to the scope default.");
+		? TGStr_NotificationExceptions_StoryOverrideFooter()
+		: TGStr_NotificationExceptions_ChatOverrideFooter();
 }
 
 @end

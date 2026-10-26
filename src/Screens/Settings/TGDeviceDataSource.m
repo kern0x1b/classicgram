@@ -3,12 +3,13 @@
 #import "TGCapabilities.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTableRow.h"
 
 @implementation TGDeviceDataSource
 
 - (NSString *)modelName {
-	return [TGDevice modelName] ?: TGL(@"Device.UnknownModel", @"Unknown");
+	return [TGDevice modelName] ?: TGStr_Device_UnknownModel();
 }
 
 - (NSString *)machine {
@@ -60,8 +61,8 @@
 	for (TGCapability *capability in [TGCapabilities all] ?: @[]) {
 		NSString *identifier = [NSString stringWithFormat:@"capability.%ld", (long)index];
 		NSString *detail = capability.available
-			? TGL(@"Device.CapabilityOn", @"on")
-			: (capability.requirement ?: TGL(@"Device.CapabilityOff", @"off"));
+			? TGStr_Device_CapabilityOn()
+			: (capability.requirement ?: TGStr_Device_CapabilityOff());
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
 													   title:capability.name ?: @""
 													  detail:detail
@@ -75,10 +76,8 @@
 
 - (NSString *)featuresFooter {
 	if ([TGCapabilities all].count == 0)
-		return TGL(@"Device.NoFeaturesFooter", @"Nothing to report for this device.");
-	return TGL(@"Device.FeaturesFooter",
-		@"Features off here are not missing from the app - this device "
-		@"cannot run them.");
+		return TGStr_Device_NoFeaturesFooter();
+	return TGStr_Device_FeaturesFooter();
 }
 
 @end

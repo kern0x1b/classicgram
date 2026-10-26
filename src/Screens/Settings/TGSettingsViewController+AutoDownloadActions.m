@@ -2,6 +2,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -40,11 +41,11 @@
 
 - (void)confirmClearAutosaveExceptions {
 	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Autosave.DeleteAllExceptions", @"Delete All Exceptions")
-				  message:TGL(@"Notification.Exceptions.DeleteAllConfirmation", @"Are you sure you want to delete all exceptions?")
+			initWithTitle:TGStr_Autosave_DeleteAllExceptions()
+				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Notification.Exceptions.DeleteAll", @"Delete All"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
 	confirm.tag = 403;
 	[confirm show];
 }

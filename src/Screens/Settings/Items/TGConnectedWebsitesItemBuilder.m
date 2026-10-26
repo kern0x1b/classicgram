@@ -2,6 +2,7 @@
 #import "TGDateUtils.h"
 #import "TGConnectedWebsitesCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSString *TGConnectedWebsitesDateText(long long stamp) {
 	if (stamp <= 0)
@@ -16,7 +17,7 @@ static NSString *TGConnectedWebsitesDateText(long long stamp) {
 	id domain = site[@"domain"];
 	NSString *titleText = [botName isKindOfClass:[NSString class]] && [botName length]
 		? botName
-		: ([domain isKindOfClass:[NSString class]] ? domain : TGL(@"Privacy.Website", @"Website"));
+		: ([domain isKindOfClass:[NSString class]] ? domain : TGStr_Privacy_Website());
 
 	NSMutableArray *firstLine = [NSMutableArray array];
 	for (NSString *key in [NSArray arrayWithObjects:@"domain", @"browser", @"platform", nil]) {
@@ -33,11 +34,11 @@ static NSString *TGConnectedWebsitesDateText(long long stamp) {
 	NSString *loginDateText = TGConnectedWebsitesDateText([site[@"loginDate"] longLongValue]);
 	if (loginDateText.length)
 		[secondLine addObject:[NSString stringWithFormat:@"%@ %@",
-				TGL(@"AuthSessions.LoggedInAt", @"Logged in"), loginDateText]];
+				TGStr_AuthSessions_LoggedInAt(), loginDateText]];
 	NSString *lastActiveText = TGConnectedWebsitesDateText([site[@"lastActive"] longLongValue]);
 	if (lastActiveText.length)
 		[secondLine addObject:[NSString stringWithFormat:@"%@ %@",
-				TGL(@"AuthSessions.LastActiveAt", @"Last active"), lastActiveText]];
+				TGStr_AuthSessions_LastActiveAt(), lastActiveText]];
 	NSMutableArray *lines = [NSMutableArray array];
 	if (firstLine.count)
 		[lines addObject:[firstLine componentsJoinedByString:@", "]];

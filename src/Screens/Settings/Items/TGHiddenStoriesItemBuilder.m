@@ -1,12 +1,13 @@
 #import "TGHiddenStoriesItemBuilder.h"
 #import "TGHiddenStoriesCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGHiddenStoriesItemBuilder
 
 + (TGHiddenStoriesItem *)itemFromPoster:(NSDictionary *)poster {
 	id name = poster[@"name"];
-	NSString *titleText = [name isKindOfClass:[NSString class]] ? name : TGL(@"User.DeletedAccount", @"Deleted Account");
+	NSString *titleText = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
 
 	id posterId = poster[@"id"];
 	int64_t resolvedPosterId = [posterId isKindOfClass:[NSNumber class]] ? [posterId longLongValue] : 0;

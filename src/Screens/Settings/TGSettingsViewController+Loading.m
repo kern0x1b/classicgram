@@ -3,6 +3,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -337,12 +338,12 @@
 
 + (NSString *)usageNetworkTitle:(NSString *)name {
 	if ([name isEqualToString:@"wifi"])
-		return TGL(@"NetworkUsageSettings.Wifi", @"Wi-Fi");
+		return TGStr_NetworkUsageSettings_Wifi();
 	if ([name isEqualToString:@"mobile"])
-		return TGL(@"NetworkUsageSettings.Cellular", @"Cellular");
+		return TGStr_NetworkUsageSettings_Cellular();
 	if ([name isEqualToString:@"roaming"])
-		return TGL(@"NetworkUsageSettings.Roaming", @"Roaming");
-	return TGL(@"NetworkUsageSettings.Other", @"Other");
+		return TGStr_NetworkUsageSettings_Roaming();
+	return TGStr_NetworkUsageSettings_Other();
 }
 
 - (void)loadProxyStatus {
@@ -355,7 +356,7 @@
 			[defaults synchronize];
 		}
 		if (proxyId < 0) {
-			weakSelf.proxyDetail = TGL(@"VoiceOver.Common.Off", @"Off");
+			weakSelf.proxyDetail = TGStr_VoiceOver_Common_Off();
 			[weakSelf.tableView reloadData];
 			return;
 		}
@@ -367,7 +368,7 @@
 				? proxy[@"type"]
 				: nil;
 			if (!server.length) {
-				weakSelf.proxyDetail = TGL(@"VoiceOver.Common.On", @"On");
+				weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
 			} else if (type.length) {
 				weakSelf.proxyDetail = [NSString stringWithFormat:@"%@ (%@)",
 					server, type];
@@ -391,8 +392,8 @@
 			return;
 		weakSelf.suggestions = @[ @{
 			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",
-			@"title" : TGL(@"PrivacySettings.AutoArchive", @"Archive and mute new chats"),
-			@"subtitle" : TGL(@"PrivacySettings.AutoArchiveInfo", @"Chats from people you do not know go straight to the archive.")
+			@"title" : TGStr_PrivacySettings_AutoArchive(),
+			@"subtitle" : TGStr_PrivacySettings_AutoArchiveInfo()
 		} ];
 		[weakSelf.tableView reloadData];
 	}];

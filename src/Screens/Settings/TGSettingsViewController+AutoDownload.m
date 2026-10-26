@@ -4,6 +4,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -55,9 +56,9 @@
 }
 
 + (NSArray *)autoDownloadKindTitles {
-	return @[ TGL(@"AutoDownloadSettings.Photos", @"Photos"),
-		TGL(@"AutoDownloadSettings.Videos", @"Videos"),
-		TGL(@"AutoDownloadSettings.FilesAndGifs", @"Files and GIFs") ];
+	return @[ TGStr_AutoDownloadSettings_Photos(),
+		TGStr_AutoDownloadSettings_Videos(),
+		TGStr_AutoDownloadSettings_FilesAndGifs() ];
 }
 
 + (NSArray *)autoDownloadPreloadKeys {
@@ -68,9 +69,9 @@
 }
 
 + (NSArray *)autoDownloadPreloadTitles {
-	return @[ TGL(@"AutoDownloadSettings.PreloadVideo", @"Preload larger videos"),
-		TGL(@"Settings.PreloadStories", @"Preload stories"),
-		TGL(@"AutoDownloadSettings.PreloadNextAudioTitle", @"Preload Next Audio Track") ];
+	return @[ TGStr_AutoDownloadSettings_PreloadVideo(),
+		TGStr_Settings_PreloadStories(),
+		TGStr_AutoDownloadSettings_PreloadNextAudioTitle() ];
 }
 
 + (NSArray *)autoDownloadPhotoLimits {
@@ -95,13 +96,13 @@
 }
 
 + (NSString *)autoDownloadLimitTitle:(long long)bytes {
-	return bytes <= 0 ? TGL(@"PrivacySettings.PasscodeOff", @"Off") : TGSettingsBytes(bytes);
+	return bytes <= 0 ? TGStr_PrivacySettings_PasscodeOff() : TGSettingsBytes(bytes);
 }
 
 + (NSString *)titleForNetworkKind:(NSString *)kind {
 	NSInteger index = [[TGSettingsViewController networkKinds] indexOfObject:kind ?: @""];
 	if (index == NSNotFound)
-		return TGL(@"AutoDownloadSettings.Title", @"Auto-Download");
+		return TGStr_AutoDownloadSettings_Title();
 	return [TGSettingsViewController networkTitles][index];
 }
 
@@ -151,7 +152,7 @@
 		strongSelf.autoDownloadValues = [previousValues mutableCopy];
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeAutoDownloadSettings", @"Could not change auto-download settings")
+						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -169,25 +170,20 @@
 
 - (NSString *)autoDownloadKindHeaderForSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"AutoDownloadSettings.MediaTypes", @"TYPES OF MEDIA");
+		return TGStr_AutoDownloadSettings_MediaTypes();
 	if (section == 2)
-		return TGL(@"AutoDownloadSettings.WhileLoading", @"While loading");
+		return TGStr_AutoDownloadSettings_WhileLoading();
 	return nil;
 }
 
 - (NSString *)autoDownloadKindFooterForSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"AutoDownloadSettings.OffFooter", @"Off, nothing on this network arrives until you tap it.");
+		return TGStr_AutoDownloadSettings_OffFooter();
 	if (section == 1)
-		return TGL(@"AutoDownloadSettings.MediaTypesFooter",
-			@"A ceiling per kind: anything larger waits for a tap. GIFs "
-			@"travel as files, so they share that ceiling.");
+		return TGStr_AutoDownloadSettings_MediaTypesFooter();
 	if (section == 2)
-		return TGL(@"AutoDownloadSettings.WhileLoadingFooter",
-			@"Larger videos start loading before you open them, the next "
-			@"track queued after an audio file loads while you listen, and "
-			@"the first frames of stories are fetched in advance.");
-	return TGL(@"AutoDownloadSettings.PresetFooter", @"Telegram's own three presets, written onto this network only.");
+		return TGStr_AutoDownloadSettings_WhileLoadingFooter();
+	return TGStr_AutoDownloadSettings_PresetFooter();
 }
 
 - (UITableViewCell *)fillAutoDownloadKindCell:(UITableViewCell *)cell
@@ -198,7 +194,7 @@
 	BOOL on = [self autoDownloadFlagForKey:@"enabled"];
 
 	if (path.section == 0) {
-		cell.textLabel.text = TGL(@"ChatSettings.AutoDownloadEnabled", @"Auto-Download Media");
+		cell.textLabel.text = TGStr_ChatSettings_AutoDownloadEnabled();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = on;
@@ -233,7 +229,7 @@
 		return cell;
 	}
 
-	cell.textLabel.text = TGL(@"Settings.UseAPreset", @"Use a preset");
+	cell.textLabel.text = TGStr_Settings_UseAPreset();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	[self markDisclosure:cell];
 	return cell;
@@ -262,11 +258,11 @@
 					sheetWithTitle:[TGSettingsViewController
 									   titleForNetworkKind:self.autoDownloadKind]
 						  delegate:self
-					   otherTitles:@[ TGL(@"AutoDownloadSettings.DataUsageLow", @"Low"),
-						   TGL(@"PhotoEditor.QualityMedium", @"Medium"),
-						   TGL(@"AutoDownloadSettings.DataUsageHigh", @"High") ]
+					   otherTitles:@[ TGStr_AutoDownloadSettings_DataUsageLow(),
+						   TGStr_PhotoEditor_QualityMedium(),
+						   TGStr_AutoDownloadSettings_DataUsageHigh() ]
 				  destructiveIndex:-1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 179;
@@ -286,7 +282,7 @@
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 170 + (NSInteger)[[TGSettingsViewController autoDownloadKindKeys] indexOfObject:key];
@@ -342,7 +338,7 @@
 											[innerSelf rememberPreset:previousPresetName forNetwork:innerSelf.autoDownloadKind];
 											[innerSelf.tableView reloadData];
 											[TGSnackbar showInView:innerSelf.view
-															   text:TGL(@"Toast.CouldNotChangeAutoDownloadSettings", @"Could not change auto-download settings")
+															   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
 															seconds:2
 														   onCommit:nil];
 										}];
@@ -363,7 +359,7 @@
 	if (path.section == TGSettingsUsageSectionCalls)
 		return [self fillUsageCallsCell:cell at:path];
 
-	cell.textLabel.text = TGL(@"NetworkUsageSettings.ResetStats", @"Reset statistics");
+	cell.textLabel.text = TGStr_NetworkUsageSettings_ResetStats();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedDestructiveColour];
 	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
@@ -372,12 +368,12 @@
 
 - (UITableViewCell *)fillUsageTotalCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (path.row == 0) {
-		cell.textLabel.text = TGL(@"NetworkUsageSettings.BytesSent", @"Sent");
+		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesSent();
 		cell.detailTextLabel.text = TGSettingsBytes(self.usageSent);
 		return cell;
 	}
 	if (path.row == 1) {
-		cell.textLabel.text = TGL(@"NetworkUsageSettings.BytesReceived", @"Received");
+		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesReceived();
 		cell.detailTextLabel.text = TGSettingsBytes(self.usageReceived);
 		return cell;
 	}
@@ -394,7 +390,7 @@
 
 - (UITableViewCell *)fillUsageMediaCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (!self.usageMedia.count) {
-		cell.textLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		cell.textLabel.text = TGStr_Channel_NotificationLoading();
 		cell.textLabel.font = [UIFont systemFontOfSize:15];
 		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
 		return cell;
@@ -408,11 +404,11 @@
 
 - (UITableViewCell *)fillUsageCallsCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	if (path.row == 0) {
-		cell.textLabel.text = TGL(@"NetworkUsageSettings.BytesSent", @"Sent");
+		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesSent();
 		cell.detailTextLabel.text =
 			TGSettingsBytes([self.usageCalls[@"sent"] longLongValue]);
 	} else {
-		cell.textLabel.text = TGL(@"NetworkUsageSettings.BytesReceived", @"Received");
+		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesReceived();
 		cell.detailTextLabel.text =
 			TGSettingsBytes([self.usageCalls[@"received"] longLongValue]);
 	}
@@ -426,7 +422,7 @@
 		return [self fillAutosaveExceptionCell:cell at:path];
 
 	if (path.section == 4) {
-		cell.textLabel.text = TGL(@"Notifications.DeleteAllExceptions", @"Delete All Exceptions");
+		cell.textLabel.text = TGStr_Notifications_DeleteAllExceptions();
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 		cell.textLabel.textColor = [[TGTheme shared] groupedDestructiveColour];
 		return cell;
@@ -434,7 +430,7 @@
 
 	NSString *scope = [TGSettingsViewController autosaveScopes][path.section];
 	NSDictionary *settings = self.autosave[scope];
-	cell.textLabel.text = path.row == 0 ? TGL(@"Cache.Photos", @"Photos") : TGL(@"Cache.Videos", @"Videos");
+	cell.textLabel.text = path.row == 0 ? TGStr_Cache_Photos() : TGStr_Cache_Videos();
 	UISwitch *toggle = [[UISwitch alloc] init];
 	toggle.on = [settings[path.row == 0 ? @"photos" : @"videos"] boolValue];
 	toggle.tag = path.section * 10 + path.row;
@@ -448,8 +444,8 @@
 - (UITableViewCell *)fillAutosaveExceptionCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path {
 	if (!self.autosaveExceptions.count) {
-		NSString *loading = TGL(@"Channel.NotificationLoading", @"Loading…");
-		cell.textLabel.text = self.autosaveExceptionsLoaded ? TGL(@"Notifications.ExceptionsNone", @"No exceptions") : loading;
+		NSString *loading = TGStr_Channel_NotificationLoading();
+		cell.textLabel.text = self.autosaveExceptionsLoaded ? TGStr_Notifications_ExceptionsNone() : loading;
 		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		return cell;
@@ -459,16 +455,16 @@
 		return cell;
 	int64_t chatId = [entry[@"chatId"] longLongValue];
 	NSString *title = self.chatTitles[@(chatId)];
-	cell.textLabel.text = title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+	cell.textLabel.text = title.length ? title : TGStr_ChatList_UnnamedChat();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	NSMutableArray *parts = [NSMutableArray array];
 	if ([entry[@"photos"] boolValue])
-		[parts addObject:TGL(@"Cache.Photos", @"Photos")];
+		[parts addObject:TGStr_Cache_Photos()];
 	if ([entry[@"videos"] boolValue])
-		[parts addObject:TGL(@"Cache.Videos", @"Videos")];
+		[parts addObject:TGStr_Cache_Videos()];
 	cell.detailTextLabel.text = parts.count
 		? [parts componentsJoinedByString:@", "]
-		: TGL(@"Autosave.NothingSaved", @"Nothing saved");
+		: TGStr_Autosave_NothingSaved();
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	return cell;
@@ -554,11 +550,11 @@
 }
 
 + (NSArray *)builtinWallpaperNames {
-	return @[ TGL(@"WallpaperPreview.Pattern", @"Pattern"),
-		TGL(@"Wallpaper.BuiltinBoards", @"Boards"),
-		TGL(@"Wallpaper.BuiltinUmbrella", @"Umbrella"),
-		TGL(@"Wallpaper.BuiltinSkyline", @"Skyline"),
-		TGL(@"Wallpaper.BuiltinMountains", @"Mountains") ];
+	return @[ TGStr_WallpaperPreview_Pattern(),
+		TGStr_Wallpaper_BuiltinBoards(),
+		TGStr_Wallpaper_BuiltinUmbrella(),
+		TGStr_Wallpaper_BuiltinSkyline(),
+		TGStr_Wallpaper_BuiltinMountains() ];
 }
 
 + (NSString *)builtinWallpaperFileAtIndex:(NSInteger)index {
@@ -570,7 +566,7 @@
 
 	if (path.section == 3) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"Wallpaper.ResetWallpapers", @"Reset Chat Backgrounds")
+							  title:TGStr_Wallpaper_ResetWallpapers()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmClearBackgroundList)];
@@ -677,24 +673,24 @@
 - (UITableViewCell *)fillWallpaperChooserCell:(UITableViewCell *)cell
 										   at:(NSIndexPath *)path {
 	if (path.row == 0) {
-		cell.textLabel.text = TGL(@"Wallpaper.SetCustomBackground", @"Choose from library");
-		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGL(@"Wallpaper.Set", @"Set") : TGL(@"Stickers.SuggestNone", @"None");
+		cell.textLabel.text = TGStr_Wallpaper_SetCustomBackground();
+		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone();
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (path.row == 1) {
-		cell.textLabel.text = TGL(@"Wallpaper.SetColor", @"Set a Color");
+		cell.textLabel.text = TGStr_Wallpaper_SetColor();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (path.row == 2) {
-		cell.textLabel.text = TGL(@"Wallpaper.Gradient", @"Gradient");
+		cell.textLabel.text = TGStr_Wallpaper_Gradient();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (path.row == 3) {
-		cell.textLabel.text = TGL(@"Story.Editor.Blur.Title", @"Blur");
+		cell.textLabel.text = TGStr_Story_Editor_Blur_Title();
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = self.wallpaperBlurred;
 		[toggle addTarget:self action:@selector(wallpaperBlurToggled:)
@@ -704,7 +700,7 @@
 		return cell;
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Conversation.Theme.ResetWallpaper", @"Remove wallpaper")
+						  title:TGStr_Conversation_Theme_ResetWallpaper()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(removeChatWallpaperPressed)];
@@ -720,9 +716,9 @@
 }
 
 + (NSArray *)archiveTitles {
-	return @[ TGL(@"PrivacySettings.AutoArchive", @"Archive and mute new chats"),
-		TGL(@"ArchiveSettings.KeepUnmuted", @"Unmuted Chats"),
-		TGL(@"ArchiveSettings.KeepFolders", @"Chats from Folders") ];
+	return @[ TGStr_PrivacySettings_AutoArchive(),
+		TGStr_ArchiveSettings_KeepUnmuted(),
+		TGStr_ArchiveSettings_KeepFolders() ];
 }
 
 - (UITableViewCell *)fillDataCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
@@ -738,7 +734,7 @@
 		return [self fillArchiveCell:cell at:indexPath];
 
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Cache.ClearCache", @"Clear local database")
+						  title:TGStr_Cache_ClearCache()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmClearDatabase)];
@@ -748,36 +744,36 @@
 - (UITableViewCell *)fillDataMainCell:(UITableViewCell *)cell
 								   at:(NSIndexPath *)indexPath {
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"ChatSettings.Cache", @"Storage Usage");
+		cell.textLabel.text = TGStr_ChatSettings_Cache();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (indexPath.row == 1) {
-		cell.textLabel.text = TGL(@"DataUsage.Header", @"Data Usage");
+		cell.textLabel.text = TGStr_DataUsage_Header();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (indexPath.row == 2) {
-		cell.textLabel.text = TGL(@"ChatSettings.AutoDownloadEnabled", @"Auto-Download Media");
+		cell.textLabel.text = TGStr_ChatSettings_AutoDownloadEnabled();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (indexPath.row == 3) {
-		cell.textLabel.text = TGL(@"Preview.SaveToCameraRoll", @"Save to Camera Roll");
+		cell.textLabel.text = TGStr_Preview_SaveToCameraRoll();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (indexPath.row == 4) {
-		cell.textLabel.text = TGL(@"Settings.DeviceInformation", @"Device Information");
+		cell.textLabel.text = TGStr_Settings_DeviceInformation();
 		[self markDisclosure:cell];
 		return cell;
 	}
 	if (indexPath.row == 5) {
-		cell.textLabel.text = TGL(@"WebBrowser.Title", @"Web Browser");
+		cell.textLabel.text = TGStr_WebBrowser_Title();
 		[self markDisclosure:cell];
 		return cell;
 	}
-	cell.textLabel.text = TGL(@"Settings.DataSaver", @"Data Saver");
+	cell.textLabel.text = TGStr_Settings_DataSaver();
 	UISwitch *toggle = [[UISwitch alloc] init];
 	toggle.on = self.dataSaver;
 	[toggle addTarget:self action:@selector(dataSaverToggled:)
@@ -794,7 +790,7 @@
 
 	if (indexPath.row == 3) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"Privacy.ContactsReset", @"Delete Synced Contacts")
+							  title:TGStr_Privacy_ContactsReset()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmDeleteSyncedContacts)];
@@ -805,21 +801,21 @@
 	cell.accessoryView = toggle;
 
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"Privacy.ContactsSync", @"Sync Contacts");
+		cell.textLabel.text = TGStr_Privacy_ContactsSync();
 		toggle.on = [TGPreferenceFlags syncContactsEnabled];
 		[toggle addTarget:self action:@selector(syncContactsToggled:)
 			forControlEvents:UIControlEventValueChanged];
 		return cell;
 	}
 	if (indexPath.row == 1) {
-		cell.textLabel.text = TGL(@"Privacy.TopPeers", @"Suggest Frequent Contacts");
+		cell.textLabel.text = TGStr_Privacy_TopPeers();
 		toggle.on = !self.topChatsDisabled;
 		toggle.enabled = self.topChatsLoaded;
 		[toggle addTarget:self action:@selector(frequentContactsToggled:)
 			forControlEvents:UIControlEventValueChanged];
 		return cell;
 	}
-	cell.textLabel.text = TGL(@"Privacy.SecretChatsLinkPreviews", @"Secret Chat Link Previews");
+	cell.textLabel.text = TGStr_Privacy_SecretChatsLinkPreviews();
 	toggle.on = [TGPreferenceFlags secretChatLinkPreviewsEnabled];
 	[toggle addTarget:self action:@selector(secretLinkPreviewsToggled:)
 		forControlEvents:UIControlEventValueChanged];
@@ -866,7 +862,7 @@
 		if (!ok) {
 			[strongSelf.tableView reloadData];
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Toast.CouldNotChangeDataSaver", @"Could not change data saver")
+							  text:TGStr_Toast_CouldNotChangeDataSaver()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -886,7 +882,7 @@
 		if (!strongSelf)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeAutoDownloadSettings", @"Could not change auto-download settings")
+						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
 						seconds:2
 					   onCommit:nil];
 	};
@@ -1005,7 +1001,7 @@
 		[[NSUserDefaults standardUserDefaults] synchronize];
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeAutoDownloadSettings", @"Could not change auto-download settings")
+						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -1120,7 +1116,7 @@
 			[strongSelf.autosave removeObjectForKey:scope];
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeAutosave", @"Could not change autosave settings")
+						   text:TGStr_Toast_CouldNotChangeAutosave()
 						seconds:2
 					   onCommit:nil];
 	}];

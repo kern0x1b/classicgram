@@ -5,6 +5,7 @@
 #import "TGDateUtils.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -35,7 +36,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"PrivacySettings.TwoStepAuth", @"Two-Step Verification");
+	self.title = TGStr_PrivacySettings_TwoStepAuth();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -122,33 +123,24 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (!self.loaded)
-		return TGL(@"TwoStepAuth.FooterLoading", @"Loading...");
+		return TGStr_TwoStepAuth_FooterLoading();
 	if (![self hasPassword])
-		return TGL(@"TwoStepAuth.NoPasswordFooter", @"You can set a password that will be required when you log in on a new device, on top of the code you get by text message."
-			   "on a new device, on top of the code you get by text message.");
+		return TGStr_TwoStepAuth_NoPasswordFooter();
 	if (section == 0) {
 		NSString *pending = [self pendingEmailPattern];
 		if (pending)
-			return [NSString stringWithFormat:
-					TGL(@"TwoStepAuth.PendingEmailCodeFooterFormat", @"Please check your e-mail at %@ and enter the code we sent you."),
-				pending];
+			return TGStr_TwoStepAuth_PendingEmailCodeFooterFormat(pending);
 		if (![self hasRecoveryEmail])
-			return TGL(@"TwoStepAuth.NoRecoveryEmailFooter", @"Without a recovery e-mail address there is no way back into this account if you forget the password."
-				   "this account if you forget the password.");
+			return TGStr_TwoStepAuth_NoRecoveryEmailFooter();
 		return nil;
 	}
 	if (section == 2) {
 		NSInteger pending = [self pendingResetDate];
 		if (pending > 0)
-			return [NSString stringWithFormat:
-					TGL(@"TwoStepAuth.PendingResetFooterFormat", @"The password will be removed on %@ unless you call the reset off."),
-				[self describeDate:pending]];
+			return TGStr_TwoStepAuth_PendingResetFooterFormat([self describeDate:pending]);
 		if ([self showsResetRow])
-			return TGL(@"TwoStepAuth.RemovePasswordWithRecoveryFooter", @"Turning the password off leaves only the text message code protecting this account. Without a recovery e-mail address you can ask for the password to be reset after a waiting period."
-				   "protecting this account. Without a recovery e-mail address you "
-				   "can ask for the password to be reset after a waiting period.");
-		return TGL(@"TwoStepAuth.RemovePasswordFooter", @"Turning the password off leaves only the text message code protecting this account."
-			   "protecting this account.");
+			return TGStr_TwoStepAuth_RemovePasswordWithRecoveryFooter();
+		return TGStr_TwoStepAuth_RemovePasswordFooter();
 	}
 	return nil;
 }
@@ -183,7 +175,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 }
 
 - (void)configureSetPasswordCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGL(@"TwoStepAuth.SetPassword", @"Set Additional Password");
+	cell.textLabel.text = TGStr_TwoStepAuth_SetPassword();
 	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
@@ -191,27 +183,27 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)configureStatusCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-		cell.detailTextLabel.text = TGL(@"PrivacySettings.PasscodeOn", @"On");
+		cell.textLabel.text = TGStr_LoginPassword_PasswordPlaceholder();
+		cell.detailTextLabel.text = TGStr_PrivacySettings_PasscodeOn();
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		return;
 	}
-	cell.textLabel.text = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
+	cell.textLabel.text = TGStr_TwoStepAuth_HintPlaceholder();
 	cell.detailTextLabel.text = [self hint];
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 }
 
 - (void)configureActionCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"TwoStepAuth.ChangePassword", @"Change Password");
+		cell.textLabel.text = TGStr_TwoStepAuth_ChangePassword();
 	} else {
 		NSString *pending = [self pendingEmailPattern];
 		if (pending)
-			cell.textLabel.text = TGL(@"TwoStepAuth.EnterEmailCode", @"Enter E-Mail Code");
+			cell.textLabel.text = TGStr_TwoStepAuth_EnterEmailCode();
 		else
 			cell.textLabel.text = [self hasRecoveryEmail]
-				? TGL(@"TwoStepAuth.ChangeEmail", @"Change Recovery E-Mail")
-				: TGL(@"TwoStepAuth.SetupEmail", @"Set Recovery E-Mail");
+				? TGStr_TwoStepAuth_ChangeEmail()
+				: TGStr_TwoStepAuth_SetupEmail();
 	}
 	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
@@ -222,8 +214,8 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 	BOOL awaitingCancellableReset = [self pendingResetDate] > 0 && ![self resetPasswordReady];
 	[TGIcons actionButtonInCell:cell
 						  title:awaitingCancellableReset
-								  ? TGL(@"TwoStepAuth.CancelResetTitle", @"Cancel Password Reset")
-								  : TGL(@"TwoStepAuth.RecoveryUnavailableResetTitle", @"Reset Password")
+								  ? TGStr_TwoStepAuth_CancelResetTitle()
+								  : TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
 						   kind:awaitingCancellableReset ? TGActionButtonKindNeutral
 														 : TGActionButtonKindDestructive
 						 target:self
@@ -242,7 +234,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)configureTurnOffCell:(UITableViewCell *)cell {
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"TwoStepAuth.RemovePassword", @"Turn Password Off")
+						  title:TGStr_TwoStepAuth_RemovePassword()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(confirmDisablingPassword)];
@@ -301,14 +293,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)startSetPassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	NSString *title = TGStr_LoginPassword_PasswordPlaceholder();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *footer = TGL(@"TwoStepAuth.SetPasswordHelp", @"Enter a password you will be asked for whenever you log in on a new device.");
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_SetPasswordHelp();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterAPassword", @"Please enter a password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterAPassword()];
 			return;
 		}
 		[weakSelf askReenterOfPassword:text oldPassword:nil];
@@ -318,14 +310,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askReenterOfPassword:(NSString *)password oldPassword:(NSString *)oldPassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoFactorSetup.Password.PlaceholderConfirmPassword", @"Re-enter Password");
+	NSString *title = TGStr_TwoFactorSetup_Password_PlaceholderConfirmPassword();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *footer = TGL(@"TwoStepAuth.SetupPasswordConfirmPassword", @"Please re-enter your password:");
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_SetupPasswordConfirmPassword();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (![text isEqualToString:password]) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.SetupPasswordConfirmFailed", @"Passwords don't match. Please try again.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_SetupPasswordConfirmFailed()];
 			return;
 		}
 		[weakSelf askHintForPassword:password oldPassword:oldPassword];
@@ -335,17 +327,17 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askHintForPassword:(NSString *)password oldPassword:(NSString *)oldPassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
+	NSString *title = TGStr_TwoStepAuth_HintPlaceholder();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
-	NSString *footer = TGL(@"TwoStepAuth.AddHintDescription", @"A short reminder shown when the password is asked for. Anyone who sees your log-in screen sees the hint, so keep it vague.");
+	NSString *placeholder = TGStr_TwoStepAuth_HintPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_AddHintDescription();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.secure = NO;
-	step.skipTitle = TGL(@"TwoStepAuth.SkipThisStep", @"Skip This Step");
+	step.skipTitle = TGStr_TwoStepAuth_SkipThisStep();
 	BOOL isChangingPassword = oldPassword.length > 0;
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if ([text isEqualToString:password]) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.TheHintCannotBeThePasswordItself", @"The hint cannot be the password itself.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_TheHintCannotBeThePasswordItself()];
 			return;
 		}
 		if (isChangingPassword) {
@@ -372,17 +364,17 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 - (void)askEmailForPassword:(NSString *)password hint:(NSString *)hint
 				oldPassword:(NSString *)oldPassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoStepAuth.EmailTitle", @"Recovery");
+	NSString *title = TGStr_TwoStepAuth_EmailTitle();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"TwoStepAuth.Email", @"E-Mail");
-	NSString *footer = TGL(@"TwoStepAuth.EmailHelp", @"This is the only way back into the account if you forget the password. Telegram sends a code to this address to confirm it.");
+	NSString *placeholder = TGStr_TwoStepAuth_Email();
+	NSString *footer = TGStr_TwoStepAuth_EmailHelp();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.secure = NO;
 	step.email = YES;
-	step.skipTitle = TGL(@"TwoStepAuth.SkipThisStep", @"Skip This Step");
+	step.skipTitle = TGStr_TwoStepAuth_SkipThisStep();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if ([text rangeOfString:@"@"].location == NSNotFound || text.length < 5) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.EmailInvalid", @"Invalid e-mail address. Please try again.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_EmailInvalid()];
 			return;
 		}
 		[weakSelf commitPassword:password hint:hint email:text
@@ -401,12 +393,12 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 	self.newPassword = password;
 	self.pendingHint = hint;
 	self.pendingOldPassword = oldPassword;
-	NSString *message = TGL(@"TwoStepAuth.EmailSkipAlert", @"Without a recovery e-mail address you will lose the account if you forget the password. Continue anyway?");
+	NSString *message = TGStr_TwoStepAuth_EmailSkipAlert();
 	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
 													message:message
 												   delegate:self
-										  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-										  otherButtonTitles:TGL(@"Login.CancelPhoneVerificationContinue", @"Continue"), nil];
+										  cancelButtonTitle:TGStr_Common_Cancel()
+										  otherButtonTitles:TGStr_Login_CancelPhoneVerificationContinue(), nil];
 	alert.tag = (NSInteger)(hint.length ? 1 : 2);
 	[alert show];
 }
@@ -457,10 +449,10 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 								if (![state isKindOfClass:[NSDictionary class]]) {
 									if (step)
 										[step refuseWithMessage:oldPassword.length
-												? TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")
-												: TGL(@"TwoStepAuth.PasswordCouldNotBeSetMessage", @"The password could not be set.")];
+												? TGStr_TwoStepAuth_ThatPasswordIsWrong()
+												: TGStr_TwoStepAuth_PasswordCouldNotBeSetMessage()];
 									else
-										TGPrivacyComplain(TGL(@"TwoStepAuth.PasswordCouldNotBeSetMessage", @"The password could not be set."));
+										TGPrivacyComplain(TGStr_TwoStepAuth_PasswordCouldNotBeSetMessage());
 									return;
 								}
 								strongSelf.state = state;
@@ -479,23 +471,18 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 - (void)askRecoveryCodeForPattern:(NSString *)pattern
 					replacingStep:(TGSecurityStepViewController *)step {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"Login.Code", @"Code");
-	NSString *caption = [NSString stringWithFormat:
-			TGL(@"TwoStepAuth.ConfirmEmailDescription", @"Please enter the code we've just emailed at %1$@."),
-		pattern];
-	NSString *placeholder = TGL(@"Login.Code", @"Code");
-	NSString *footer = [NSString stringWithFormat:
-			TGL(@"TwoStepAuth.SwitchOnCodeFooterFormat", @"We have sent a code to %@. Enter it here to switch the password on."
-			"password on."),
-		pattern];
+	NSString *title = TGStr_Login_Code();
+	NSString *caption = TGStr_TwoStepAuth_ConfirmEmailDescription(pattern);
+	NSString *placeholder = TGStr_Login_Code();
+	NSString *footer = TGStr_TwoStepAuth_SwitchOnCodeFooterFormat(pattern);
 	TGSecurityStepViewController *code = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	code.secure = NO;
 	code.numeric = YES;
-	code.actionTitle = TGL(@"Common.Done", @"Done");
-	code.skipTitle = TGL(@"TwoStepAuth.ConfirmEmailResendCode", @"Resend Code");
+	code.actionTitle = TGStr_Common_Done();
+	code.skipTitle = TGStr_TwoStepAuth_ConfirmEmailResendCode();
 	code.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"PrivacySettings.PleaseEnterTheCode", @"Please enter the code.")];
+			[sender refuseWithMessage:TGStr_PrivacySettings_PleaseEnterTheCode()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -504,7 +491,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 			if (!strongSelf)
 				return;
 			if (!TGRecoveryEmailCodeWasConfirmed(state)) {
-				[sender refuseWithMessage:TGL(@"TwoStepAuth.ThatCodeIsWrongOrHasExpired", @"That code is wrong or has expired.")];
+				[sender refuseWithMessage:TGStr_TwoStepAuth_ThatCodeIsWrongOrHasExpired()];
 				return;
 			}
 			strongSelf.state = state;
@@ -521,8 +508,8 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 			__strong TGSecurityStepViewController *innerCode = weakCode;
 			if (innerCode)
 				[innerCode setBusy:NO];
-			TGPrivacyComplain(state ? TGL(@"TwoStepAuth.CodeSentAgainMessage", @"The code has been sent again.")
-									: TGL(@"TwoStepAuth.CodeNotSentAgainMessage", @"The code could not be sent again."));
+			TGPrivacyComplain(state ? TGStr_TwoStepAuth_CodeSentAgainMessage()
+									: TGStr_TwoStepAuth_CodeNotSentAgainMessage());
 		}];
 	};
 	[self.navigationController pushViewController:code animated:YES];
@@ -532,25 +519,25 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)startChangePassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *caption = TGL(@"TwoStepAuth.EnterPasswordPassword", @"Your current password");
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	NSString *title = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *caption = TGStr_TwoStepAuth_EnterPasswordPassword();
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
 	NSString *footer = [self hint].length
-		? [NSString stringWithFormat:TGL(@"TwoStepAuth.HintFooterFormat", @"Hint: %@"), [self hint]]
-		: TGL(@"TwoStepAuth.EnterCurrentPasswordFooter", @"Enter the password you are using now.");
+		? TGStr_TwoStepAuth_HintFooterFormat([self hint])
+		: TGStr_TwoStepAuth_EnterCurrentPasswordFooter();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
-	step.skipTitle = TGL(@"TwoStepAuth.EnterPasswordForgot", @"Forgot Password?");
+	step.skipTitle = TGStr_TwoStepAuth_EnterPasswordForgot();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterYourPassword", @"Please enter your password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterYourPassword()];
 			return;
 		}
 		[sender setBusy:YES];
 		[[TGClient shared] recoveryEmailWithPassword:text completion:^(NSString *email, NSString *errorMessage) {
 			if (!email) {
 				[sender refuseWithMessage:TGPasswordCheckOutcomeForError(errorMessage, NO) == TGPasswordCheckOutcomeWrongPassword
-						? TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")
-						: TGL(@"TwoStepAuth.PasswordNotChecked", @"The password could not be checked. Try again in a moment.")];
+						? TGStr_TwoStepAuth_ThatPasswordIsWrong()
+						: TGStr_TwoStepAuth_PasswordNotChecked()];
 				return;
 			}
 			[sender setBusy:NO];
@@ -565,14 +552,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askNewPasswordWithOldPassword:(NSString *)oldPassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoFactorSetup.PasswordRecovery.PlaceholderPassword", @"New password");
+	NSString *title = TGStr_TwoFactorSetup_PasswordRecovery_PlaceholderPassword();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *footer = TGL(@"TwoStepAuth.SetupPasswordEnterPasswordChange", @"Enter the new password.");
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_SetupPasswordEnterPasswordChange();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterAPassword", @"Please enter a password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterAPassword()];
 			return;
 		}
 		[weakSelf askReenterOfPassword:text oldPassword:oldPassword];
@@ -582,21 +569,21 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)startDisablePassword {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *caption = TGL(@"TwoStepAuth.EnterPasswordPassword", @"Your current password");
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	NSString *title = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *caption = TGStr_TwoStepAuth_EnterPasswordPassword();
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
 	NSString *footer = [self hint].length
-		? [NSString stringWithFormat:TGL(@"TwoStepAuth.HintFooterFormat", @"Hint: %@"), [self hint]]
-		: TGL(@"TwoStepAuth.ReEnterPasswordDescription", @"Enter your password to change the recovery e-mail address.");
+		? TGStr_TwoStepAuth_HintFooterFormat([self hint])
+		: TGStr_TwoStepAuth_ReEnterPasswordDescription();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
-	step.actionTitle = TGL(@"Common.Done", @"Done");
-	step.skipTitle = TGL(@"TwoStepAuth.EnterPasswordForgot", @"Forgot Password?");
+	step.actionTitle = TGStr_Common_Done();
+	step.skipTitle = TGStr_TwoStepAuth_EnterPasswordForgot();
 	step.onSkip = ^{
 		[weakSelf startPasswordRecovery];
 	};
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterYourPassword", @"Please enter your password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterYourPassword()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -605,7 +592,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[sender refuseWithMessage:TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")];
+				[sender refuseWithMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()];
 				return;
 			}
 			[strongSelf popToSelfAnimated:YES];
@@ -616,14 +603,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)startSetRecoveryEmail {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *caption = TGL(@"TwoStepAuth.EnterPasswordPassword", @"Your current password");
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *footer = TGL(@"TwoStepAuth.ReEnterPasswordDescription", @"Enter your password to change the recovery e-mail address.");
+	NSString *title = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *caption = TGStr_TwoStepAuth_EnterPasswordPassword();
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_ReEnterPasswordDescription();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterYourPassword", @"Please enter your password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterYourPassword()];
 			return;
 		}
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -636,8 +623,8 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 				return;
 			if (!email) {
 				[sender refuseWithMessage:TGPasswordCheckOutcomeForError(errorMessage, NO) == TGPasswordCheckOutcomeWrongPassword
-						? TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")
-						: TGL(@"TwoStepAuth.PasswordNotChecked", @"The password could not be checked. Try again in a moment.")];
+						? TGStr_TwoStepAuth_ThatPasswordIsWrong()
+						: TGStr_TwoStepAuth_PasswordNotChecked()];
 				return;
 			}
 			[sender setBusy:NO];
@@ -651,19 +638,17 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 - (void)askRecoveryEmailWithPassword:(NSString *)password current:(NSString *)current {
 	__weak typeof(self) weakSelf = self;
 	NSString *footer = current.length
-		? [NSString stringWithFormat:TGL(@"TwoStepAuth.RecoveryEmailCurrentFooterFormat", @"Recovery is going to %@ at the moment. Telegram sends a code to the new address to confirm it."
-									 "sends a code to the new address to confirm it."),
-			  current]
-		: TGL(@"TwoStepAuth.RecoveryEmailSendsCodeFooter", @"Telegram sends a code to this address to confirm it.");
-	NSString *title = TGL(@"TwoStepAuth.EmailTitle", @"Recovery");
-	NSString *caption = TGL(@"TwoStepAuth.EmailTitle", @"Recovery");
-	NSString *placeholder = TGL(@"TwoStepAuth.Email", @"E-Mail");
+		? TGStr_TwoStepAuth_RecoveryEmailCurrentFooterFormat(current)
+		: TGStr_TwoStepAuth_RecoveryEmailSendsCodeFooter();
+	NSString *title = TGStr_TwoStepAuth_EmailTitle();
+	NSString *caption = TGStr_TwoStepAuth_EmailTitle();
+	NSString *placeholder = TGStr_TwoStepAuth_Email();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.secure = NO;
 	step.email = YES;
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if ([text rangeOfString:@"@"].location == NSNotFound || text.length < 5) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.EmailInvalid", @"Invalid e-mail address. Please try again.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_EmailInvalid()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -673,7 +658,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 									 if (!strongSelf)
 										 return;
 									 if (![state isKindOfClass:[NSDictionary class]]) {
-										 [sender refuseWithMessage:TGL(@"TwoStepAuth.TheAddressCouldNotBeSaved", @"The address could not be saved.")];
+										 [sender refuseWithMessage:TGStr_TwoStepAuth_TheAddressCouldNotBeSaved()];
 										 return;
 									 }
 									 strongSelf.state = state;
@@ -723,8 +708,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 				if (!strongSelf)
 					return;
 				if (![emailPattern isKindOfClass:[NSString class]] || !emailPattern.length) {
-					TGPrivacyComplain(TGL(@"TwoStepAuth.RecoveryCodeCouldNotBeSentMessage", @"No code could be sent. Without a recovery e-mail address the password can only be reset after a waiting period."
-									  "the password can only be reset after a waiting period."));
+					TGPrivacyComplain(TGStr_TwoStepAuth_RecoveryCodeCouldNotBeSentMessage());
 					return;
 				}
 				[strongSelf askRecoveryCodeSentTo:emailPattern length:codeLength];
@@ -733,23 +717,23 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askRecoveryCodeSentTo:(NSString *)pattern length:(NSInteger)codeLength {
 	__weak typeof(self) weakSelf = self;
-	NSString *footer = [NSString stringWithFormat:TGL(@"Login.EnterCodeEmailText", @"Please enter the code we have sent to your email %@."), pattern];
-	NSString *title = TGL(@"Login.Code", @"Code");
-	NSString *caption = TGL(@"TwoStepAuth.RecoveryCode", @"Recovery code");
-	NSString *placeholder = TGL(@"Login.Code", @"Code");
+	NSString *footer = TGStr_Login_EnterCodeEmailText(pattern);
+	NSString *title = TGStr_Login_Code();
+	NSString *caption = TGStr_TwoStepAuth_RecoveryCode();
+	NSString *placeholder = TGStr_Login_Code();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.secure = NO;
 	step.numeric = YES;
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"PrivacySettings.PleaseEnterTheCode", @"Please enter the code.")];
+			[sender refuseWithMessage:TGStr_PrivacySettings_PleaseEnterTheCode()];
 			return;
 		}
 		[sender setBusy:YES];
 		[[TGClient shared] checkRecoveryCode:text completion:^(BOOL ok) {
 			[sender setBusy:NO];
 			if (!ok) {
-				[sender refuseWithMessage:TGL(@"TwoStepAuth.ThatCodeIsWrongOrHasExpired", @"That code is wrong or has expired.")];
+				[sender refuseWithMessage:TGStr_TwoStepAuth_ThatCodeIsWrongOrHasExpired()];
 				return;
 			}
 			[weakSelf askRecoveredPasswordForCode:text];
@@ -760,14 +744,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askRecoveredPasswordForCode:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoFactorSetup.PasswordRecovery.PlaceholderPassword", @"New password");
+	NSString *title = TGStr_TwoFactorSetup_PasswordRecovery_PlaceholderPassword();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	NSString *footer = TGL(@"TwoStepAuth.SetupPasswordEnterPasswordNew", @"Enter the password you want from now on.");
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_SetupPasswordEnterPasswordNew();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterAPassword", @"Please enter a password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterAPassword()];
 			return;
 		}
 		[weakSelf askRecoveredPasswordAgain:text code:code];
@@ -777,14 +761,14 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askRecoveredPasswordAgain:(NSString *)password code:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoFactorSetup.PasswordRecovery.PlaceholderConfirmPassword", @"Re-enter New Password");
+	NSString *title = TGStr_TwoFactorSetup_PasswordRecovery_PlaceholderConfirmPassword();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	NSString *placeholder = TGStr_LoginPassword_PasswordPlaceholder();
 	NSString *footer = nil;
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (![text isEqualToString:password]) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.SetupPasswordConfirmFailed", @"Passwords don't match. Please try again.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_SetupPasswordConfirmFailed()];
 			return;
 		}
 		[weakSelf askRecoveredHintForPassword:password code:code];
@@ -794,17 +778,17 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)askRecoveredHintForPassword:(NSString *)password code:(NSString *)code {
 	__weak typeof(self) weakSelf = self;
-	NSString *title = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
+	NSString *title = TGStr_TwoStepAuth_HintPlaceholder();
 	NSString *caption = nil;
-	NSString *placeholder = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
-	NSString *footer = TGL(@"TwoStepAuth.AddHintDescription", @"A short reminder shown when the password is asked for. Anyone who sees your log-in screen sees the hint, so keep it vague.");
+	NSString *placeholder = TGStr_TwoStepAuth_HintPlaceholder();
+	NSString *footer = TGStr_TwoStepAuth_AddHintDescription();
 	TGSecurityStepViewController *step = [self stepWithTitle:title caption:caption placeholder:placeholder footer:footer];
 	step.secure = NO;
-	step.actionTitle = TGL(@"Common.Done", @"Done");
-	step.skipTitle = TGL(@"TwoStepAuth.SkipThisStep", @"Skip This Step");
+	step.actionTitle = TGStr_Common_Done();
+	step.skipTitle = TGStr_TwoStepAuth_SkipThisStep();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if ([text isEqualToString:password]) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.TheHintCannotBeThePasswordItself", @"The hint cannot be the password itself.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_TheHintCannotBeThePasswordItself()];
 			return;
 		}
 		[weakSelf recoverPassword:password hint:text code:code fromStep:sender];
@@ -827,9 +811,9 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 											return;
 										if (!ok) {
 											if (step)
-												[step refuseWithMessage:TGL(@"TwoStepAuth.ThatCodeIsWrongOrHasExpired", @"That code is wrong or has expired.")];
+												[step refuseWithMessage:TGStr_TwoStepAuth_ThatCodeIsWrongOrHasExpired()];
 											else
-												TGPrivacyComplain(TGL(@"TwoStepAuth.ThatCodeIsWrongOrHasExpired", @"That code is wrong or has expired."));
+												TGPrivacyComplain(TGStr_TwoStepAuth_ThatCodeIsWrongOrHasExpired());
 											return;
 										}
 										[strongSelf popToSelfAnimated:YES];
@@ -847,58 +831,54 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 			return;
 		strongSelf.resettingPassword = NO;
 		if ([result isEqualToString:@"ok"]) {
-			TGPrivacyComplain(TGL(@"TwoStepAuth.PasswordHasBeenRemovedMessage", @"The password has been removed."));
+			TGPrivacyComplain(TGStr_TwoStepAuth_PasswordHasBeenRemovedMessage());
 			[strongSelf reload];
 			[strongSelf startSetPassword];
 			return;
 		}
 		if ([result isEqualToString:@"pending"]) {
-			TGPrivacyComplain([NSString stringWithFormat:
-					TGL(@"TwoStepAuth.PasswordWillBeRemovedOnFormat", @"The password will be removed on %@."),
-				[strongSelf describeDate:date]]);
+			TGPrivacyComplain(TGStr_TwoStepAuth_PasswordWillBeRemovedOnFormat([strongSelf describeDate:date]));
 			[strongSelf reload];
 			return;
 		}
 		if ([result isEqualToString:@"declined"]) {
-			TGPrivacyComplain([NSString stringWithFormat:
-					TGL(@"TwoStepAuth.ResetAskAgainOnFormat", @"A reset can be asked for again on %@."),
-				[strongSelf describeDate:date]]);
+			TGPrivacyComplain(TGStr_TwoStepAuth_ResetAskAgainOnFormat([strongSelf describeDate:date]));
 			[strongSelf reload];
 			return;
 		}
-		TGPrivacyComplain(TGL(@"TwoStepAuth.ResetCouldNotBeStartedMessage", @"The reset could not be started."));
+		TGPrivacyComplain(TGStr_TwoStepAuth_ResetCouldNotBeStartedMessage());
 	}];
 }
 
 - (void)confirmStartingPasswordReset {
-	NSString *message = TGL(@"TwoStepAuth.RecoveryUnavailableResetText", @"Since you didn't provide a recovery email when setting up your password, your remaining options are either to remember your password or wait 7 days until your password is reset.");
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:TGL(@"TwoStepAuth.RecoveryUnavailableResetTitle", @"Reset Password")
+	NSString *message = TGStr_TwoStepAuth_RecoveryUnavailableResetText();
+	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
 													 message:message
 													delegate:self
-										   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-										   otherButtonTitles:TGL(@"TwoStepAuth.RecoveryUnavailableResetAction", @"Reset"), nil];
+										   cancelButtonTitle:TGStr_Common_Cancel()
+										   otherButtonTitles:TGStr_TwoStepAuth_RecoveryUnavailableResetAction(), nil];
 	alert.tag = kStartPasswordResetAlertTag;
 	[alert show];
 }
 
 - (void)confirmDisablingPassword {
-	NSString *message = TGL(@"TwoStepAuth.RemovePasswordConfirmText", @"Are you sure you want to turn off your password? This will remove Two-Step Verification protection from your account.");
+	NSString *message = TGStr_TwoStepAuth_RemovePasswordConfirmText();
 	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
 													message:message
 												   delegate:self
-										  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-										  otherButtonTitles:TGL(@"TwoStepAuth.RemovePasswordConfirmTurnOff", @"Turn Off"), nil];
+										  cancelButtonTitle:TGStr_Common_Cancel()
+										  otherButtonTitles:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff(), nil];
 	alert.tag = kDisablePasswordAlertTag;
 	[alert show];
 }
 
 - (void)confirmCancellingReset {
-	NSString *message = TGL(@"TwoStepAuth.CancelResetText", @"Call off the password reset and keep the password as it is?");
+	NSString *message = TGStr_TwoStepAuth_CancelResetText();
 	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
 													message:message
 												   delegate:self
-										  cancelButtonTitle:TGL(@"Common.No", @"No")
-										  otherButtonTitles:TGL(@"TwoStepAuth.CancelResetTitle", @"Cancel Password Reset"), nil];
+										  cancelButtonTitle:TGStr_Common_No()
+										  otherButtonTitles:TGStr_TwoStepAuth_CancelResetTitle(), nil];
 	alert.tag = 77;
 	[alert show];
 }
@@ -907,7 +887,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] cancelPasswordResetWithCompletion:^(BOOL ok) {
 		if (!ok) {
-			TGPrivacyComplain(TGL(@"TwoStepAuth.ResetCouldNotBeCalledOffMessage", @"The reset could not be called off."));
+			TGPrivacyComplain(TGStr_TwoStepAuth_ResetCouldNotBeCalledOffMessage());
 			return;
 		}
 		[weakSelf reload];

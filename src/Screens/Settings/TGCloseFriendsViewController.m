@@ -3,6 +3,7 @@
 #import "TGCloseFriendsStatus.h"
 #import "TGCloseFriendsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGContactsService.h"
@@ -26,7 +27,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGL(@"Story.Privacy.CategoryCloseFriends", @"Close Friends");
+	self.title = TGStr_Story_Privacy_CategoryCloseFriends();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -34,7 +35,7 @@
 	self.tableView.rowHeight = 44;
 	self.chosen = [NSMutableSet set];
 
-	UIButton *save = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *save = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(commit)];
 	save.enabled = NO;
@@ -81,7 +82,7 @@
 	NSString *last = [user[@"last_name"] isKindOfClass:NSString.class] ? user[@"last_name"] : @"";
 	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-	return name.length ? name : TGL(@"User.DeletedAccount", @"Deleted Account");
+	return name.length ? name : TGStr_User_DeletedAccount();
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -143,7 +144,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGL(@"Toast.CouldNotSaveCloseFriends", @"Could not save your Close Friends list")
+							   text:TGStr_Toast_CouldNotSaveCloseFriends()
 							seconds:2
 						   onCommit:nil];
 			return;

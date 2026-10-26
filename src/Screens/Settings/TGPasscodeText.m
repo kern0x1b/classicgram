@@ -1,5 +1,6 @@
 #import "TGPasscodeText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSArray *TGPasscodeAutoLockOptions(void) {
 	return [NSArray arrayWithObjects:
@@ -12,18 +13,18 @@ NSArray *TGPasscodeAutoLockOptions(void) {
 
 NSString *TGPasscodeAutoLockTitle(NSInteger seconds) {
 	if (seconds <= 0)
-		return TGL(@"Passcode.AutoLockImmediately", @"Immediately");
+		return TGStr_Passcode_AutoLockImmediately();
 	if (seconds == 60)
-		return TGL(@"PasscodeSettings.AutoLock.IfAwayFor_1minute", @"If away for 1 min");
+		return TGStr_PasscodeSettings_AutoLock_IfAwayFor_1minute();
 	if (seconds == 5 * 60)
-		return TGL(@"PasscodeSettings.AutoLock.IfAwayFor_5minutes", @"If away for 5 min");
+		return TGStr_PasscodeSettings_AutoLock_IfAwayFor_5minutes();
 	if (seconds == 60 * 60)
-		return TGL(@"PasscodeSettings.AutoLock.IfAwayFor_1hour", @"If away for 1 hour");
+		return TGStr_PasscodeSettings_AutoLock_IfAwayFor_1hour();
 	if (seconds == 5 * 60 * 60)
-		return TGL(@"PasscodeSettings.AutoLock.IfAwayFor_5hours", @"If away for 5 hours");
+		return TGStr_PasscodeSettings_AutoLock_IfAwayFor_5hours();
 	if (seconds < 60 * 60)
-		return [NSString stringWithFormat:TGL(@"Passcode.AutoLockInMinutesFormat", @"in %d minutes"), (int)(seconds / 60)];
-	return [NSString stringWithFormat:TGL(@"Passcode.AutoLockInHoursFormat", @"in %d hours"), (int)(seconds / 3600)];
+		return TGStr_Passcode_AutoLockInMinutesFormat((int)(seconds / 60));
+	return TGStr_Passcode_AutoLockInHoursFormat((int)(seconds / 3600));
 }
 
 NSString *TGPasscodeAutoLockPickerTitle(NSInteger seconds, NSInteger current) {
@@ -40,8 +41,8 @@ BOOL TGPasscodeTextIsDigits(NSString *text) {
 
 NSString *TGPasscodeSetupRefusal(NSString *text, BOOL simple) {
 	if (simple && (text.length != 4 || !TGPasscodeTextIsDigits(text)))
-		return TGL(@"Passcode.ASimplePasscodeIsExactlyFourDigits", @"A simple passcode is exactly four digits.");
+		return TGStr_Passcode_ASimplePasscodeIsExactlyFourDigits();
 	if (!simple && text.length < 4)
-		return TGL(@"Passcode.PleaseEnterAtLeastFourCharacters", @"Please enter at least four characters.");
+		return TGStr_Passcode_PleaseEnterAtLeastFourCharacters();
 	return nil;
 }
