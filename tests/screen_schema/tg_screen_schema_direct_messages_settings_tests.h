@@ -5,6 +5,7 @@
 
 TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestShape(void);
 TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestDisabledAndNoTopics(void);
+TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestPricePrompt(void);
 TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestRouting(void);
 
 #endif

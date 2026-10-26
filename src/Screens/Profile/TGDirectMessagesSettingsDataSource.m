@@ -1,15 +1,13 @@
 #import "TGDirectMessagesSettingsDataSource.h"
-#import "TGAlertView.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Network.h"
 #import "TGDirectMessagesSettingsViewController.h"
 #import "TGLocalization.h"
 
-static const NSInteger kTGDMPricePromptTag = 501;
 static const NSInteger kTGDMDefaultCommissionPercent = 85;
 
-@interface TGDirectMessagesSettingsDataSource () <UIAlertViewDelegate>
+@interface TGDirectMessagesSettingsDataSource ()
 @property (nonatomic, assign) NSInteger commissionPercent;
 @end
 
@@ -81,50 +79,37 @@ static const NSInteger kTGDMDefaultCommissionPercent = 85;
 		: TGStr_Chat_PostSuggestion_PriceFree();
 }
 
-- (void)promptForPrice {
+- (NSString *)starCountText {
 	NSInteger starCount = self.controller.starCount;
-	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChannelMessages_PriceSectionTitle()
-				  message:[self priceFooterText]
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
-	alert.tag = kTGDMPricePromptTag;
-	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
-		[alert textFieldAtIndex:0].text = starCount > 0
-			? [NSString stringWithFormat:@"%ld", (long)starCount]
-			: @"0";
+	return starCount > 0
+		? [NSString stringWithFormat:@"%ld", (long)starCount]
+		: @"0";
+}
+
+- (void)setStarCount:(NSString *)value completion:(void (^)(BOOL success))completion {
+	TGDirectMessagesSettingsViewController *controller = self.controller;
+	NSInteger previous = controller.starCount;
+	NSInteger newStarCount = MAX(0, [value integerValue]);
+	controller.starCount = newStarCount;
+	[controller refreshScreen];
+	if (!controller.onChange) {
+		completion(YES);
+		return;
 	}
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	controller.onChange(controller.enabled, newStarCount, ^(BOOL ok) {
+		TGDirectMessagesSettingsDataSource *strongSelf = weakSelf;
+		if (strongSelf && !ok) {
+			strongSelf.controller.starCount = previous;
+			[strongSelf.controller refreshScreen];
+		}
+		completion(ok);
+	});
 }
 
 - (void)openTopics {
 	if (self.controller.onOpenTopics)
 		self.controller.onOpenTopics();
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != kTGDMPricePromptTag)
-		return;
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	NSInteger newStarCount = MAX(0, [[alertView textFieldAtIndex:0].text integerValue]);
-	TGDirectMessagesSettingsViewController *controller = self.controller;
-	NSInteger previous = controller.starCount;
-	controller.starCount = newStarCount;
-	[controller refreshScreen];
-	if (!controller.onChange)
-		return;
-	__weak typeof(self) weakSelf = self;
-	controller.onChange(controller.enabled, newStarCount, ^(BOOL ok) {
-		TGDirectMessagesSettingsDataSource *strongSelf = weakSelf;
-		if (!strongSelf || ok)
-			return;
-		strongSelf.controller.starCount = previous;
-		[strongSelf.controller refreshScreen];
-	});
 }
 
 @end

@@ -5,6 +5,8 @@
 #import "TGTableScreen.h"
 #import "TGTableSection.h"
 
+@class UIViewController;
+
 static NSString *const kTGScreenSchemaDMFooter = @"You will receive 85% of the selected fee for each incoming message.";
 
 @interface TGScreenSchemaStubDirectMessagesSource : NSObject <TGDirectMessagesSettingsScreenSource>
@@ -44,12 +46,43 @@ static NSString *const kTGScreenSchemaDMFooter = @"You will receive 85% of the s
 	return @"Free";
 }
 
-- (void)promptForPrice {
-	[self.calls addObject:@"price"];
+- (NSString *)starCountText {
+	return @"0";
+}
+
+- (void)setStarCount:(NSString *)value completion:(void (^)(BOOL success))completion {
+	[self.calls addObject:[@"price:" stringByAppendingString:value]];
+	completion(YES);
 }
 
 - (void)openTopics {
 	[self.calls addObject:@"topics"];
+}
+
+@end
+
+@interface TGScreenSchemaDMOwner : NSObject <TGTableScreenOwner>
+@property (nonatomic, strong) NSMutableArray *prompts;
+@end
+
+@implementation TGScreenSchemaDMOwner
+
+- (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
+}
+
+- (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
+}
+
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {
+	NSString *keyboardName = keyboard == TGTableKeyboardNumber ? @"number" : @"text";
+	[self.prompts addObject:[NSString stringWithFormat:@"%@|%@|%@|%@|%@", title, message, keyboardName, initial, button]];
+	perform(@"55");
+}
+
+- (void)screen:(TGTableScreen *)screen openURL:(NSString *)url {
+}
+
+- (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller {
 }
 
 @end
@@ -60,6 +93,12 @@ static TGScreenSchemaStubDirectMessagesSource *TGScreenSchemaDMSource(BOOL enabl
 	source.topics = topics;
 	source.calls = [NSMutableArray array];
 	return source;
+}
+
+static TGScreenSchemaDMOwner *TGScreenSchemaDMOwnerNew(void) {
+	TGScreenSchemaDMOwner *owner = [[TGScreenSchemaDMOwner alloc] init];
+	owner.prompts = [NSMutableArray array];
+	return owner;
 }
 
 TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestShape(void) {
@@ -102,19 +141,39 @@ TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestDisabledAndNoTopics(void) 
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestPricePrompt(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaStubDirectMessagesSource *source = TGScreenSchemaDMSource(YES, NO);
+	TGScreenSchemaDMOwner *owner = TGScreenSchemaDMOwnerNew();
+	TGTableScreen *screen = TGDirectMessagesSettingsScreenBuild(source);
+	screen.owner = owner;
+	TGTableRow *price = ((TGTableSection *)screen.sections[1]).rows[0];
+	price.action();
+	TGTestExpectTrue(&outcome, [[owner.prompts componentsJoinedByString:@";"]
+		isEqualToString:@"Direct Messages Price|You will receive 85% of the selected fee for each incoming message.|number|0|Save"],
+		"the price prompt asks for a number with the commission text and the current price");
+	TGTestExpectTrue(&outcome, [[source.calls componentsJoinedByString:@","] isEqualToString:@"price:55"],
+		"saving the price prompt sets the star count from the entered text");
+
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaDirectMessagesSettingsTestRouting(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGScreenSchemaStubDirectMessagesSource *source = TGScreenSchemaDMSource(YES, YES);
+	TGScreenSchemaDMOwner *owner = TGScreenSchemaDMOwnerNew();
 	TGTableScreen *screen = TGDirectMessagesSettingsScreenBuild(source);
+	screen.owner = owner;
 	TGTableRow *accept = ((TGTableSection *)screen.sections[0]).rows[0];
 	accept.switchChanged(NO);
 	TGTableRow *price = ((TGTableSection *)screen.sections[1]).rows[0];
 	price.action();
 	TGTableRow *topics = ((TGTableSection *)screen.sections[1]).rows[1];
 	topics.action();
-	TGTestExpectTrue(&outcome, [[source.calls componentsJoinedByString:@","] isEqualToString:@"disable,price,topics"],
-		"the accept switch, the price row and the topics row route to the data source in order");
+	TGTestExpectTrue(&outcome, [[source.calls componentsJoinedByString:@","] isEqualToString:@"disable,price:55,topics"],
+		"the accept switch, the price prompt and the topics row route to the data source in order");
 
 	return outcome;
 }

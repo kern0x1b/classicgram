@@ -16,8 +16,15 @@ function description()
                 visible = "hasDetailSection",
                 footer = {source = "priceFooterText"},
                 rows = {
-                    {component = "disclosure_row", id = "price", title = {key = "GroupInfo.Permissions.ChargeForMessages"},
-                        value = "priceRowDetailText", action = "promptForPrice"},
+                    {id = "price", kind = "disclosure", title = {key = "GroupInfo.Permissions.ChargeForMessages"},
+                        value = "priceRowDetailText",
+                        action = {request = "setStarCount:", on_success = {}, on_failure = {}, prompt = {
+                            title = {key = "ChannelMessages.PriceSectionTitle"},
+                            message = {source = "priceFooterText"},
+                            button = {key = "Conversation.LinkDialogSave"},
+                            keyboard = "number",
+                            initial = "starCountText",
+                        }}},
                     {component = "disclosure_row", id = "topics", title = {key = "DirectMessages.OpenDirectMessages"},
                         action = "openTopics", visible = "hasTopicsChat"},
                 },

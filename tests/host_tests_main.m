@@ -3334,6 +3334,8 @@ int main(void) {
 				TGScreenSchemaDirectMessagesSettingsTestShape},
 			{"screen_schema_direct_messages_settings_disabled_and_no_topics",
 				TGScreenSchemaDirectMessagesSettingsTestDisabledAndNoTopics},
+			{"screen_schema_direct_messages_settings_price_prompt",
+				TGScreenSchemaDirectMessagesSettingsTestPricePrompt},
 			{"screen_schema_direct_messages_settings_routing",
 				TGScreenSchemaDirectMessagesSettingsTestRouting},
 			{"screen_schema_age_verification_shape",
