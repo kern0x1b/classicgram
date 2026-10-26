@@ -1,0 +1,202 @@
+import("describe", {rootdir = os.scriptdir()})
+import("emit", {rootdir = os.scriptdir()})
+import("library", {rootdir = os.scriptdir()})
+
+local SAMPLE_TEXT = {key = "Common.Done"}
+local SAMPLE_GETTER = {value = "galleryValue", visible = "galleryFlag", enabled = "galleryFlag", on = "galleryFlag",
+    dynamic = "galleryRows"}
+local SAMPLE_TONES = {"accent", "info"}
+
+local function sorted_params(component)
+    local names = {}
+    for name in pairs(component.params) do
+        table.insert(names, name)
+    end
+    table.sort(names)
+    return names
+end
+
+local function optional_params(component)
+    local found = {}
+    local function walk(node)
+        if type(node) == "string" and node:sub(-1) == "?" then
+            found[node:sub(2, -2)] = true
+        elseif type(node) == "table" then
+            for _, value in pairs(node) do
+                walk(value)
+            end
+        end
+    end
+    walk(component.template)
+    return found
+end
+
+local function dimensions(component)
+    local optional = optional_params(component)
+    local result = {}
+    for _, name in ipairs(sorted_params(component)) do
+        local kind = component.params[name]
+        if optional[name] then
+            table.insert(result, {param = name, values = {false, true}})
+        elseif kind == "boolean" then
+            table.insert(result, {param = name, values = {false, true}})
+        elseif kind == "tone" then
+            table.insert(result, {param = name, values = SAMPLE_TONES})
+        end
+    end
+    return result
+end
+
+local function states(component)
+    local combined = {{}}
+    for _, dimension in ipairs(dimensions(component)) do
+        local next_states = {}
+        for _, state in ipairs(combined) do
+            for _, value in ipairs(dimension.values) do
+                local extended = {}
+                for key, chosen in pairs(state) do
+                    extended[key] = chosen
+                end
+                extended[dimension.param] = value
+                table.insert(next_states, extended)
+            end
+        end
+        combined = next_states
+    end
+    return combined
+end
+
+local function sample(component, name, kind, choice, serial)
+    if kind == "identifier" then
+        return "gallery_" .. name .. "_" .. serial
+    end
+    if kind == "localized" or kind == "text" then
+        return SAMPLE_TEXT
+    end
+    if kind == "getter" then
+        return SAMPLE_GETTER[name]
+    end
+    if kind == "setter" then
+        return "gallerySetFlag:"
+    end
+    if kind == "action" then
+        return "galleryAction"
+    end
+    if kind == "tone" or kind == "boolean" then
+        return choice[name]
+    end
+    return nil
+end
+
+local function invocation(name, component, choice, serial)
+    local node = {component = name}
+    local optional = optional_params(component)
+    for _, param in ipairs(sorted_params(component)) do
+        local kind = component.params[param]
+        if kind == "rows" then
+            node[param] = {{component = "value_row", id = "gallery_inner_" .. serial, title = SAMPLE_TEXT,
+                value = SAMPLE_GETTER.value, copy = false}}
+        elseif optional[param] then
+            if choice[param] then
+                node[param] = sample(component, param, kind, choice, serial)
+            end
+        else
+            node[param] = sample(component, param, kind, choice, serial)
+        end
+    end
+    return node
+end
+
+local function description(lib)
+    local sections, serial = {}, 0
+    local names = {}
+    for name in pairs(lib.components) do
+        table.insert(names, name)
+    end
+    table.sort(names)
+    for _, name in ipairs(names) do
+        local component = lib.components[name]
+        if component.kind == "section" then
+            for _, choice in ipairs(states(component)) do
+                serial = serial + 1
+                table.insert(sections, invocation(name, component, choice, serial))
+            end
+        else
+            local rows = {}
+            for _, choice in ipairs(states(component)) do
+                serial = serial + 1
+                table.insert(rows, invocation(name, component, choice, serial))
+            end
+            table.insert(sections, {id = "component_" .. name, header = SAMPLE_TEXT, rows = rows})
+        end
+    end
+    return {
+        style = "grouped",
+        fidelity = "settings_grouped",
+        title = SAMPLE_TEXT,
+        copied = SAMPLE_TEXT,
+        sections = sections,
+    }
+end
+
+local function stub_source(model)
+    local lines = {
+        '#import "TGGalleryScreenStub.h"',
+        "",
+        "@implementation TGGalleryScreenStub",
+        "",
+    }
+    for _, entry in ipairs(model.selectors) do
+        local declaration = entry.signature == "setter" and ("- (void)" .. entry.name .. "(BOOL)on {")
+            or entry.signature == "action" and ("- (void)" .. entry.name .. " {")
+            or entry.signature == "value" and ("- (NSString *)" .. entry.name .. " {")
+            or entry.signature == "bool" and ("- (BOOL)" .. entry.name .. " {")
+            or ("- (NSArray *)" .. entry.name .. " {")
+        local result = entry.signature == "value" and '\treturn @"Sample";'
+            or entry.signature == "bool" and "\treturn YES;"
+            or entry.signature == "array" and "\treturn @[];"
+            or nil
+        table.insert(lines, declaration)
+        if result then
+            table.insert(lines, result)
+        end
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    table.insert(lines, "@end")
+    table.insert(lines, "")
+    return table.concat(lines, "\n")
+end
+
+local function stub_header()
+    return table.concat({'#import "TGGalleryScreen.h"', "", "@interface TGGalleryScreenStub : NSObject <TGGalleryScreenSource>", "@end", ""}, "\n")
+end
+
+function outputs(root)
+    local lib = library.load_library(root)
+    local english = describe.english_table(io.readfile(path.join(root, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
+    local presets = describe.fidelity_presets(lib.tokens.fidelity)
+    local source = library.expand(description(lib), lib, "gallery")
+    local model = describe.screen("gallery", source, english, presets)
+    local files = {}
+    files["TGGalleryScreen.h"] = emit.header(model)
+    files["TGGalleryScreen.m"] = emit.implementation(model)
+    files["TGGalleryScreenStub.h"] = stub_header()
+    files["TGGalleryScreenStub.m"] = stub_source(model)
+    return files, #model.sections
+end
+
+function generate(root, out_dir)
+    local files, sections = outputs(root)
+    os.mkdir(out_dir)
+    for file, content in pairs(files) do
+        io.writefile(path.join(out_dir, file), content)
+    end
+    return sections
+end
+
+function main(out_dir)
+    local root = path.absolute(path.join(os.scriptdir(), "..", ".."))
+    local target = path.absolute(out_dir or path.join(root, "build", "generated", "gallery"))
+    print(string.format("generated the gallery with %d section(s) into %s", generate(root, target), target))
+end

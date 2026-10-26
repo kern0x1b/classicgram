@@ -156,6 +156,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_profile_permissions_tests.h"
 #import "screen_schema/tg_screen_schema_direct_messages_settings_tests.h"
 #import "screen_schema/tg_screen_schema_age_verification_tests.h"
+#import "screen_schema/tg_screen_schema_gallery_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_extra_line/tg_push_extra_line_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
@@ -3289,6 +3290,12 @@ int main(void) {
 				TGScreenSchemaAgeVerificationTestHiddenWithoutBot},
 			{"screen_schema_age_verification_verify_routing",
 				TGScreenSchemaAgeVerificationTestVerifyRouting},
+			{"screen_schema_gallery_shape",
+				TGScreenSchemaGalleryTestShape},
+			{"screen_schema_gallery_row_kinds",
+				TGScreenSchemaGalleryTestRowKinds},
+			{"screen_schema_gallery_unique_rows",
+				TGScreenSchemaGalleryTestUniqueRows},
 		};
 
 		size_t caseCount = sizeof(cases) / sizeof(cases[0]);

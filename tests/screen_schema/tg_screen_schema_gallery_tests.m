@@ -1,0 +1,59 @@
+#import "tg_screen_schema_gallery_tests.h"
+#import <Foundation/Foundation.h>
+#import "TGGalleryScreen.h"
+#import "TGGalleryScreenStub.h"
+#import "TGTableRow.h"
+#import "TGTableScreen.h"
+#import "TGTableSection.h"
+
+static TGGalleryScreenStub *TGScreenSchemaGallerySource(void) {
+	return [[TGGalleryScreenStub alloc] init];
+}
+
+TGTestOutcome TGScreenSchemaGalleryTestShape(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
+	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Done"], "the gallery screen is titled Done");
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 12, "the gallery lists every component state in twelve sections");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaGalleryTestRowKinds(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
+	NSMutableSet *kinds = [NSMutableSet set];
+	for (TGTableSection *section in screen.sections) {
+		for (TGTableRow *row in section.rows) {
+			[kinds addObject:@(row.kind)];
+		}
+	}
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindValue)], "the gallery shows a value row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindSwitch)], "the gallery shows a switch row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindDisclosure)], "the gallery shows a disclosure row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindLink)], "the gallery shows a link row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindAction)], "the gallery shows an action row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindDestructiveAction)], "the gallery shows a destructive row");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaGalleryTestUniqueRows(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
+	NSMutableSet *identifiers = [NSMutableSet set];
+	NSUInteger rows = 0;
+	for (TGTableSection *section in screen.sections) {
+		for (TGTableRow *row in section.rows) {
+			[identifiers addObject:row.identifier];
+			rows++;
+		}
+	}
+	TGTestExpectTrue(&outcome, rows > 0, "the gallery has rows to identify");
+	TGTestExpectEqualInteger(&outcome, identifiers.count, rows, "every gallery row has its own identifier");
+
+	return outcome;
+}
