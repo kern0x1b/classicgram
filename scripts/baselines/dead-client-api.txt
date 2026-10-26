@@ -1,8 +1,6 @@
-dropOriginalDetailsOfGift
 isGifSavedWithFileId
 lastMessageInChat
 paidReactorsFromMessage
-payCardPaymentForm
 propertiesOfPollOption
 recentlyOpenedChatsWithCompletion
 redeemGiftCode
@@ -18,5 +16,4 @@ setScope
 setStickerSet
 speechRecognitionFromMessage
 unwatchReactionsForMessage
-validateOrderInfo
 watchReactionsForMessage
