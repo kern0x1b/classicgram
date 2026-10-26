@@ -2,6 +2,7 @@
 #import "TGFrozenAccountDataSource.h"
 #import "TGFrozenAccountScreen.h"
 #import "TGClient.h"
+#import "TGClient+Account.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 
