@@ -15,6 +15,7 @@ local ENGLISH = describe.english_table([[
 "Device.Minimum" = "You must be at least %ld years old.";
 "Device.Model" = "Model";
 "Device.Name" = "Hello %@";
+"Device.Pair" = "%1$@ with %2$@";
 "Device.Tier" = "Tier";
 ]])
 local REAL_ENGLISH = describe.english_table(io.readfile(path.join(ROOT, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
@@ -368,6 +369,15 @@ refuses("an argument with an unknown field is refused", "device",
 refuses("a count argument that is a text getter elsewhere is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "modelName"}}}),
     {"selector 'modelName' is used as an integer getter and as a text getter"})
+local positional = accepts("a positional specifier is counted as a format", "device",
+    with_footer({key = "Device.Pair", args = {{format = "text", source = "userName"}, {format = "text", source = "modelName"}}}))
+if positional then
+    check(string.find(emit.implementation(positional), 'TGStr_Device_Pair([source userName], [source modelName])', 1, true) ~= nil,
+        "positional arguments are emitted in order into the localized format")
+end
+refuses("a positional specifier with one argument is refused", "device",
+    with_footer({key = "Device.Pair", args = {{format = "text", source = "userName"}}}),
+    {"has 2 format(s) and 1 argument(s)"})
 
 local function with_switch_request(request)
     return with_row({id = "notify", kind = "switch", title = {key = "Device.Tier"}, on = "isNotifying", action = request})

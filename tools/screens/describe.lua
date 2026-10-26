@@ -171,7 +171,7 @@ end
 
 local function specifiers(text)
     local found = {}
-    for spec in text:gsub("%%%%", ""):gmatch("%%[%-%+ #0]*%d*%.?%d*[hlLqjzt]*[%a@]") do
+    for spec in text:gsub("%%%%", ""):gsub("%%%d+%$", "%%"):gmatch("%%[%-%+ #0]*%d*%.?%d*[hlLqjzt]*[%a@]") do
         table.insert(found, spec)
     end
     return found
