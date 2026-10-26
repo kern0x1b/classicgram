@@ -241,23 +241,6 @@ static NSDictionary *TGWLLoginUrlInfo(NSDictionary *result) {
 				   completion:completion];
 }
 
-- (void)publicLinkForStickerSetName:(NSString *)name
-						 completion:(void (^)(NSString *))completion {
-	NSString *setName = TGWLString(name);
-	if (setName.length == 0) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self linkForInternalType:@{
-		@"@type" : @"internalLinkTypeStickerSet",
-		@"sticker_set_name" : setName,
-		@"expect_custom_emoji" : @NO,
-	}
-					   isHttp:YES
-				   completion:completion];
-}
-
 #pragma mark - external links
 
 - (void)externalLinkInfoForUrl:(NSString *)url
@@ -565,54 +548,6 @@ static NSDictionary *TGWLLoginUrlInfo(NSDictionary *result) {
 	return out;
 }
 
-+ (NSArray *)tappableEntitiesIn:(NSDictionary *)formattedText {
-	NSDictionary *formatted = TGWLDict(formattedText);
-	NSString *text = TGWLString(formatted[@"text"]);
-	NSArray *entities = TGWLArray(formatted[@"entities"]);
-	if (!entities.count)
-		return @[];
-
-	static NSSet *tappableKinds = nil;
-	if (!tappableKinds) {
-		tappableKinds = [[NSSet alloc] initWithObjects:
-				@"url", @"textUrl", @"emailAddress", @"phoneNumber", @"mention",
-			@"mentionName", @"hashtag", @"cashtag", @"bankCardNumber",
-			@"botCommand", nil];
-	}
-
-	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in entities) {
-		NSDictionary *entity = TGWLDict(raw);
-		if (!entity)
-			continue;
-		NSInteger offset = [TGWLNumber(entity[@"offset"]) integerValue];
-		NSInteger length = [TGWLNumber(entity[@"length"]) integerValue];
-		if (offset < 0 || length <= 0 ||
-			(NSUInteger)(offset + length) > text.length)
-			continue;
-		NSDictionary *type = TGWLDict(entity[@"type"]);
-		NSString *kind = TGWLKind(type[@"@type"], @"textEntityType");
-
-		NSMutableDictionary *flat = [NSMutableDictionary dictionary];
-		flat[@"offset"] = @(offset);
-		flat[@"length"] = @(length);
-		flat[@"kind"] = kind;
-		flat[@"tappable"] = @([tappableKinds containsObject:kind]);
-		flat[@"text"] = [text substringWithRange:NSMakeRange(offset, length)];
-		TGWLSetString(flat, @"url", type[@"url"]);
-		TGWLSetString(flat, @"language", type[@"language"]);
-		if (type[@"user_id"])
-			flat[@"userId"] = TGWLNumber(type[@"user_id"]);
-		if (type[@"custom_emoji_id"])
-			flat[@"customEmojiId"] = TGWLString(type[@"custom_emoji_id"]);
-		[out addObject:flat];
-	}
-	[out sortUsingComparator:^NSComparisonResult(id a, id b) {
-		return [((NSDictionary *)a)[@"offset"] compare:((NSDictionary *)b)[@"offset"]];
-	}];
-	return out;
-}
-
 - (void)linkPreviewForText:(NSString *)text
 			   withOptions:(NSDictionary *)options
 				completion:(void (^)(NSDictionary *))completion {
@@ -772,16 +707,6 @@ static NSDictionary *TGWLLoginUrlInfo(NSDictionary *result) {
 		}
 		completion(out);
 	}];
-}
-
-- (void)applicationDownloadLinkWithCompletion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : @"getApplicationDownloadLink"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSString *link = TGWLString(result[@"url"]);
-			completion((TGResultIsError(result) || !link.length) ? nil : link);
-		}];
 }
 
 @end

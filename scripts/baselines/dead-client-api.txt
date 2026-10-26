@@ -1,4 +1,3 @@
-applicationDownloadLinkWithCompletion
 boostsByUser
 chatAllowsMessageEditing
 convertChatToBroadcastGroup
@@ -9,7 +8,6 @@ paidReactorsFromMessage
 payCardPaymentForm
 propertiesOfPollOption
 publicForwardsOfMessage
-publicLinkForStickerSetName
 recentlyOpenedChatsWithCompletion
 redeemGiftCode
 removeNotification
@@ -25,7 +23,6 @@ setReactions
 setScope
 setStickerSet
 speechRecognitionFromMessage
-tappableEntitiesIn
 textForSecretChatNotification
 unwatchReactionsForMessage
 validateOrderInfo

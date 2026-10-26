@@ -16,9 +16,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)publicLinkForUsername:(NSString *)username
 				   completion:(void (^ _Nullable)(NSString *url))completion;
 
-- (void)publicLinkForStickerSetName:(NSString *)name
-						 completion:(void (^ _Nullable)(NSString *url))completion;
-
 #pragma mark - external links
 
 - (void)externalLinkInfoForUrl:(NSString *)url
@@ -73,8 +70,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSDictionary *)flattenedLinkPreview:(NSDictionary *)preview;
 
-+ (NSArray *)tappableEntitiesIn:(NSDictionary *)formattedText;
-
 #pragma mark - instant view
 
 - (void)instantViewForUrl:(NSString *)url
@@ -96,8 +91,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString * _Nullable)referrer
 								completion:(void (^ _Nullable)(NSArray *urls))completion;
-
-- (void)applicationDownloadLinkWithCompletion:(void (^ _Nullable)(NSString *url))completion;
 
 @end
 
