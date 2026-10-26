@@ -521,6 +521,7 @@ Chat.ServiceBot
 Chat.SimilarBotsCount_1
 Chat.SimilarBotsCount_any
 Chat.SimilarBotsLoadFailed
+Chat.SimilarBotsLoading
 Chat.StartBot
 Chat.TapToOpenInSafariGeneric
 Chat.TheNextPhotoOrVideoWillSelfDestruct

@@ -565,6 +565,7 @@ on your other device";
 "Chat.SimilarBotsCount_1" = "%ld similar bot";
 "Chat.SimilarBotsCount_any" = "%ld similar bots";
 "Chat.SimilarBotsLoadFailed" = "The list of similar bots could not be loaded.";
+"Chat.SimilarBotsLoading" = "Loading…";
 "Chat.Summarize" = "Summarize";
 "Chat.SuggestedPostApproved" = "Suggested post - approved";
 "Chat.SuggestedPostAwaitingApproval" = "Suggested post - awaiting approval";

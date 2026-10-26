@@ -3953,3 +3953,4 @@
 "Common.Off" = "Off";
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
+"Chat.SimilarBotsLoading" = "Loading…";

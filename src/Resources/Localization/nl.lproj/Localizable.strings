@@ -3955,3 +3955,4 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "Common.Off" = "Off";
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
+"Chat.SimilarBotsLoading" = "Loading…";

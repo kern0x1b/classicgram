@@ -3955,3 +3955,4 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Common.Off" = "Off";
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
+"Chat.SimilarBotsLoading" = "Loading…";

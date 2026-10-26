@@ -3955,3 +3955,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Common.Off" = "Off";
 "Common.On" = "On";
 "Error.UnreadableData" = "This information could not be read.";
+"Chat.SimilarBotsLoading" = "Loading…";
