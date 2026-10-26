@@ -1,8 +1,8 @@
 local PARAM_TYPES = {
     identifier = {pattern = "^[a-z][a-z0-9_]*$"},
     getter = {pattern = "^[a-z][A-Za-z0-9]*$"},
-    setter = {pattern = "^[a-z][A-Za-z0-9]*:$"},
-    action = {pattern = "^[a-z][A-Za-z0-9]*$"},
+    setter = {pattern = "^[a-z][A-Za-z0-9]*:$", request = true},
+    action = {pattern = "^[a-z][A-Za-z0-9]*$", request = true},
     tone = {one_of = {accent = true, info = true}},
     localized = {table = true},
     text = {table = true},
@@ -182,6 +182,8 @@ local function check_value(context, name, kind, value)
         if type(value) ~= "string" or not rule.one_of[value] then
             raise(context .. ": parameter '" .. name .. "' must be accent or info, got '" .. tostring(value) .. "'")
         end
+    elseif rule.request and type(value) == "table" then
+        return
     elseif type(value) ~= "string" or not value:match(rule.pattern) then
         raise(context .. ": parameter '" .. name .. "' must be of type " .. kind .. ", got '" .. tostring(value) .. "'")
     end

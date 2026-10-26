@@ -19,6 +19,10 @@ local ARG_FIELDS = {format = true, source = true}
 local ARG_HINTS = {count = "%ld", text = "%@"}
 local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
 local ARG_SIGNATURES = {count = "count", text = "value"}
+local REQUEST_FIELDS = {request = true, on_success = true, on_failure = true, error = true}
+local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
+local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
+    alert = "TGTableRequestPolicyAlert"}
 local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
 local UIKIT = "uikit"
 local SOURCE_FIELDS = {source = true}
@@ -39,6 +43,8 @@ local LOCALIZATION_KEY = "^[%w%._]+$"
 local SIGNATURE_NAMES = {
     value = "a text getter",
     count = "an integer getter",
+    request = "a request with a completion",
+    request_setter = "a setter with a completion",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -207,6 +213,85 @@ local function localized(context, value, english, registry)
     return result
 end
 
+local function has_entries(tbl)
+    for _ in pairs(tbl) do
+        return true
+    end
+    return false
+end
+
+local function policies(context, name, value, allowed)
+    if type(value) ~= "table" or (#value == 0 and has_entries(value)) then
+        raise(context .. ": " .. name .. " must be a list of policies, {} for none")
+    end
+    local names, seen = {}, {}
+    for _, policy in ipairs(value) do
+        if allowed[policy] == nil then
+            raise(context .. ": " .. name .. " takes " .. table.concat(sorted_keys(allowed), " or ") ..
+                ", got '" .. tostring(policy) .. "'")
+        end
+        if seen[policy] then
+            raise(context .. ": " .. name .. " repeats '" .. policy .. "'")
+        end
+        seen[policy] = true
+        table.insert(names, allowed[policy])
+    end
+    return names
+end
+
+local function request_action(context, value, state, english, switch)
+    check_fields(context .. " action", value, REQUEST_FIELDS)
+    local base
+    if switch then
+        base = selector(context .. " action", "request", value.request, SETTER,
+            "a setter taking one BOOL, ending in a colon like setSomething:")
+    else
+        base = selector(context .. " action", "request", value.request, ACTION,
+            "an action of the data source with no argument")
+    end
+    local success = policies(context .. " action", "on_success", value.on_success, SUCCESS_POLICIES)
+    local failure = policies(context .. " action", "on_failure", value.on_failure, FAILURE_POLICIES)
+    local alerts = false
+    for _, policy in ipairs(failure) do
+        alerts = alerts or policy == "TGTableRequestPolicyAlert"
+    end
+    if alerts and value.error == nil then
+        raise(context .. " action: on_failure has alert, so it needs an error text, {key = \"Section.Name\"}")
+    end
+    if value.error ~= nil and not alerts then
+        raise(context .. " action: an error text is shown only when on_failure has alert")
+    end
+    local error_text = nil
+    if value.error ~= nil then
+        error_text = localized(context .. " action error", value.error, english, state.registry)
+    end
+    local name
+    if switch then
+        name = register(state.registry, context, base, "request_setter")
+    else
+        name = register(state.registry, context, base .. "WithCompletion:", "request")
+    end
+    return {selector = name, success = success, failure = failure, error = error_text}
+end
+
+local function action_of(context, value, state, english, switch)
+    if type(value) == "table" then
+        return {request = request_action(context, value, state, english, switch)}
+    end
+    if switch then
+        return {action = register(state.registry, context, selector(context, "action", value, SETTER,
+            "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")}
+    end
+    return {action = register(state.registry, context, selector(context, "action", value, ACTION,
+        "an action of the data source with no argument"), "action")}
+end
+
+local function assign(model, fields)
+    for key, value in pairs(fields) do
+        model[key] = value
+    end
+end
+
 local function text_source(context, value, registry)
     if type(value) ~= "table" then
         raise(context .. ": a text must be a localized table or a source table")
@@ -345,8 +430,7 @@ local function validate_row(screen_name, row, english, state)
             model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
                 "a getter of the data source"), "value")
         end
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "switch" then
         if row.on == nil then
             raise(context .. ": a switch row needs an on selector")
@@ -356,21 +440,18 @@ local function validate_row(screen_name, row, english, state)
         end
         model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
             "a BOOL getter of the data source"), "bool")
-        model.action = register(state.registry, context, selector(context, "action", row.action, SETTER,
-            "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")
+        assign(model, action_of(context, row.action, state, english, true))
     elseif kind == "link" then
         if row.action == nil then
             raise(context .. ": a link row has no action selector")
         end
         model.tone = LINK_TONES[row.tone]
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
     else
         if row.action == nil then
             raise(context .. ": a " .. kind .. " row has no action selector")
         end
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
         if row.enabled ~= nil then
             model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
                 "a BOOL getter of the data source"), "bool")
@@ -488,10 +569,14 @@ function screen(name, source, english, presets)
         table.insert(model.selectors, state.registry[key])
     end
     model.blocks = false
+    model.requests = false
     for _, section in ipairs(model.sections) do
         for _, row in ipairs(section.rows or {}) do
-            if row.action then
+            if row.action or row.request then
                 model.blocks = true
+            end
+            if row.request then
+                model.requests = true
             end
         end
     end

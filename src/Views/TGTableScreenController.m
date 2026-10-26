@@ -3,12 +3,13 @@
 #import "TGIcons.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
+#import "TGPrivacyViewControllerInternal.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
 #import "TGTheme.h"
 
-@interface TGTableScreenController ()
+@interface TGTableScreenController () <TGTableScreenOwner>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, copy) NSString *copiedIdentifier;
@@ -31,7 +32,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.screen = self.buildScreen();
+	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
@@ -48,11 +49,26 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	if (TGTableScreenReloadsOnAppear(self.screen))
-		[self replaceScreen:self.buildScreen()];
+		[self replaceScreen:[self buildCurrentScreen]];
+}
+
+- (TGTableScreen *)buildCurrentScreen {
+	TGTableScreen *screen = self.buildScreen();
+	screen.owner = self;
+	return screen;
 }
 
 - (void)refreshScreen {
-	[self reloadWithScreen:self.buildScreen()];
+	[self reloadWithScreen:[self buildCurrentScreen]];
+}
+
+- (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
+	if (policy & TGTableRequestPolicyReload)
+		[self refreshScreen];
+	if (policy & TGTableRequestPolicyAlert)
+		TGPrivacyComplain(errorText);
+	if (policy & TGTableRequestPolicyPop)
+		[self.navigationController popViewControllerAnimated:YES];
 }
 
 - (void)replaceScreen:(TGTableScreen *)screen {

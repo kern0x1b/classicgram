@@ -6,7 +6,8 @@ function description()
         sections = {
             {component = "rows_section", id = "links", footer = {key = "WebBrowser.OpenLinksInfo"}, rows = {
                 {component = "switch_row", id = "external", title = {key = "WebBrowser.OpenLinksIn.Title"},
-                    on = "opensLinksExternally", action = "setOpensLinksExternally:"},
+                    on = "opensLinksExternally", action = {request = "setOpensLinksExternally:", on_success = {},
+                        on_failure = {"reload", "alert"}, error = {key = "Privacy.TheSettingCouldNotBeChanged"}}},
             }},
             {component = "dynamic_section", id = "in_app", header = {source = "inAppHeader"},
                 footer = {source = "inAppFooter"}, dynamic = "inAppRows"},

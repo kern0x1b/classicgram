@@ -4,6 +4,7 @@ local DECLARATIONS = {
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
+    request = "- (void)%s(void (^)(BOOL success))completion;",
 }
 
 local function objc_string(text)
@@ -57,10 +58,38 @@ local function declaration(entry)
     if entry.signature == "setter" then
         return "- (void)" .. entry.name .. "(BOOL)on;"
     end
+    if entry.signature == "request_setter" then
+        return "- (void)" .. entry.name .. "(BOOL)on completion:(void (^)(BOOL success))completion;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
+local function policy_expression(policies)
+    if #policies == 0 then
+        return "TGTableRequestPolicyNone"
+    end
+    local expression = table.concat(policies, " | ")
+    if #policies > 1 then
+        return "(" .. expression .. ")"
+    end
+    return expression
+end
+
+local function request_block(row)
+    local request = row.request
+    local outcome = string.format("[weakScreen finishRequestWithSuccess:success successPolicy:%s failurePolicy:%s errorText:%s]",
+        policy_expression(request.success), policy_expression(request.failure),
+        request.error and localized(request.error) or "nil")
+    if row.kind == "switch" then
+        return "^(BOOL on) { [weakSource " .. request.selector .. "on completion:^(BOOL success) { " .. outcome .. "; }]; }"
+    end
+    return "^{ [weakSource " .. request.selector .. "^(BOOL success) { " .. outcome .. "; }]; }"
+end
+
 local function block(row)
+    if row.request then
+        return request_block(row)
+    end
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. row.action .. "on]; }"
     end
@@ -130,6 +159,9 @@ function implementation(model)
     end
     add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s fidelity:%s];",
         text(model.title), text(model.copied), fidelity_expression(model.fidelity)))
+    if model.requests then
+        add(lines, "\t__weak TGTableScreen *weakScreen = screen;")
+    end
     if model.closes then
         add(lines, "\tscreen.closesWithDone = YES;")
     end

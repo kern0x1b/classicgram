@@ -3242,6 +3242,8 @@ int main(void) {
 				TGScreenSchemaWebBrowserTestShape},
 			{"screen_schema_web_browser_switch_row",
 				TGScreenSchemaWebBrowserTestSwitchRow},
+			{"screen_schema_web_browser_switch_failure_reloads_and_alerts",
+				TGScreenSchemaWebBrowserTestSwitchFailureReloadsAndAlerts},
 			{"screen_schema_web_browser_exception_rows_and_removal",
 				TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval},
 			{"screen_schema_web_browser_exceptions_section",

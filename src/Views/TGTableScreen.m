@@ -35,4 +35,9 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	[self.mutableSections addObject:section];
 }
 
+- (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
+	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText {
+	[self.owner screen:self requestFinishedWithPolicy:success ? successPolicy : failurePolicy errorText:errorText];
+}
+
 @end

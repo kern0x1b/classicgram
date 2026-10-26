@@ -368,6 +368,49 @@ refuses("an argument with an unknown field is refused", "device",
 refuses("a count argument that is a text getter elsewhere is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "modelName"}}}),
     {"selector 'modelName' is used as an integer getter and as a text getter"})
+
+local function with_switch_request(request)
+    return with_row({id = "notify", kind = "switch", title = {key = "Device.Tier"}, on = "isNotifying", action = request})
+end
+
+local switched = accepts("a switch with a request and policies is accepted", "device", with_switch_request({request = "setNotifying:",
+    on_success = {}, on_failure = {"reload", "alert"}, error = {key = "Device.Tier"}}))
+if switched then
+    check(string.find(emit.header(switched), "- (void)setNotifying:(BOOL)on completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a switch request is declared as a setter with a completion")
+    check(string.find(emit.implementation(switched),
+        '^(BOOL on) { [weakSource setNotifying:on completion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) errorText:TGL(@"Device.Tier", @"Tier")]; }]; }',
+        1, true) ~= nil, "a switch request sends the new state and reports the outcome with its policies")
+    check(string.find(emit.implementation(switched), "__weak TGTableScreen *weakScreen = screen;", 1, true) ~= nil,
+        "a screen with a request keeps a weak reference to itself for the completion")
+end
+
+local requested = accepts("a button with a request and a success policy is accepted", "device", with_row({id = "log", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "logIn", on_success = {"reload"}, on_failure = {}}, enabled = "canLogIn"}))
+if requested then
+    check(string.find(emit.header(requested), "- (void)logInWithCompletion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a button request is declared with a completion")
+    check(string.find(emit.implementation(requested),
+        '^{ [weakSource logInWithCompletion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyReload failurePolicy:TGTableRequestPolicyNone errorText:nil]; }]; }',
+        1, true) ~= nil, "a button request reloads on success and reports no error on failure")
+end
+
+refuses("a request without on_success is refused", "device", with_switch_request({request = "setNotifying:", on_failure = {}}),
+    {"row 'notify' action: on_success must be a list of policies, {} for none"})
+refuses("an alert without an error text is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"alert"}}), {"on_failure has alert, so it needs an error text"})
+refuses("an error text without an alert is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"reload"}, error = {key = "Device.Tier"}}), {"an error text is shown only when on_failure has alert"})
+refuses("an alert on success is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"alert"},
+    on_failure = {}}), {"on_success takes pop or reload, got 'alert'"})
+refuses("a repeated policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"reload", "reload"},
+    on_failure = {}}), {"on_success repeats 'reload'"})
+refuses("a switch request without a colon is refused", "device", with_switch_request({request = "setNotifying", on_success = {},
+    on_failure = {}}), {"request must name a setter taking one BOOL"})
+refuses("a button request with a colon is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn:", on_success = {}, on_failure = {}}}), {"request must name an action of the data source with no argument"})
+refuses("an unknown request field is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, retry = true}), {"unknown field 'retry'"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

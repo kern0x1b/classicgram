@@ -30,16 +30,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 	return [[[TGClient shared] cachedWebBrowserSettings][@"openExternalBrowser"] boolValue];
 }
 
-- (void)setOpensLinksExternally:(BOOL)requested {
+- (void)setOpensLinksExternally:(BOOL)requested completion:(void (^)(BOOL success))completion {
 	BOOL closeButton = [[[TGClient shared] cachedWebBrowserSettings][@"displayCloseButton"] boolValue];
 	[[TGClient shared] changeWebBrowserSettingsOpenExternal:requested
 										 displayCloseButton:closeButton
-												 completion:^(BOOL success) {
-		if (success)
-			return;
-		[self redraw];
-		TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
-	}];
+												 completion:completion];
 }
 
 - (NSString *)inAppHeader {
