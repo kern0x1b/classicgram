@@ -1,5 +1,6 @@
 #import "TGFlattenStory.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDStoryPrivacySettings.h"
 #import "TDCanPostStoryResult.h"
 #import "TDStoryAreaType.h"
@@ -73,19 +74,19 @@ NSString *TGStoryPrivacyName(NSDictionary *settings) {
 NSString *TGStoryLimitReason(NSString *type) {
 	switch (TDCanPostStoryResultKindForTypeName(type)) {
 		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
-			return TGL(@"Story.PostError.PremiumNeeded", @"Posting more stories requires Telegram Premium.");
+			return TGStr_Story_PostError_PremiumNeeded();
 		case TDCanPostStoryResultKindCanPostStoryResultBoostNeeded:
-			return TGL(@"Story.PostError.BoostNeeded", @"This channel needs more boosts before it can post stories.");
+			return TGStr_Story_PostError_BoostNeeded();
 		case TDCanPostStoryResultKindCanPostStoryResultActiveStoryLimitExceeded:
-			return TGL(@"Story.PostError.ActiveLimitExceeded", @"Too many active stories. Delete one first.");
+			return TGStr_Story_PostError_ActiveLimitExceeded();
 		case TDCanPostStoryResultKindCanPostStoryResultWeeklyLimitExceeded:
-			return TGL(@"Story.PostError.WeeklyLimitReached", @"The weekly story limit has been reached.");
+			return TGStr_Story_PostError_WeeklyLimitReached();
 		case TDCanPostStoryResultKindCanPostStoryResultMonthlyLimitExceeded:
-			return TGL(@"Story.PostError.MonthlyLimitReached", @"The monthly story limit has been reached.");
+			return TGStr_Story_PostError_MonthlyLimitReached();
 		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
-			return TGL(@"Story.PostError.LiveStoryActive", @"A live story is still running.");
+			return TGStr_Story_PostError_LiveStoryActive();
 		default:
-			return TGL(@"Story.PostError.CannotPostNow", @"Stories cannot be posted right now.");
+			return TGStr_Story_PostError_CannotPostNow();
 	}
 }
 
@@ -101,38 +102,37 @@ NSString *TGStoryErrorText(NSDictionary *error) {
 	NSDictionary *e = TGStoryDict(error);
 	NSString *message = TGStoryString(TGFlattenDictOf(e)[@"message"]);
 	if (!TGFlattenLength(message))
-		return TGL(@"Stories.TheStoryCouldNotBePosted", @"The story could not be posted.");
+		return TGStr_Stories_TheStoryCouldNotBePosted();
 
 	if ([message hasPrefix:@"FLOOD_WAIT_"]) {
 		NSInteger seconds = TGFlattenInteger([message substringFromIndex:11]);
-		return [NSString stringWithFormat:TGL(@"Story.PostError.TooManyAttemptsFormat", @"Too many attempts. Try again in %@."),
-			TGStoryFloodWaitDurationText(seconds)];
+		return TGStr_Story_PostError_TooManyAttemptsFormat(TGStoryFloodWaitDurationText(seconds));
 	}
 	if ([message hasPrefix:@"STORY_SEND_FLOOD_WEEKLY_"])
-		return TGL(@"Story.PostError.WeeklyLimitReached", @"The weekly story limit has been reached.");
+		return TGStr_Story_PostError_WeeklyLimitReached();
 	if ([message hasPrefix:@"STORY_SEND_FLOOD_MONTHLY_"])
-		return TGL(@"Story.PostError.MonthlyLimitReached", @"The monthly story limit has been reached.");
+		return TGStr_Story_PostError_MonthlyLimitReached();
 	if ([TGFlattenStringOf(message) isEqualToString:@"STORIES_TOO_MUCH"])
-		return TGL(@"Story.PostError.ActiveLimitExceeded", @"Too many active stories. Delete one first.");
+		return TGStr_Story_PostError_ActiveLimitExceeded();
 	if ([TGFlattenStringOf(message) isEqualToString:@"PREMIUM_ACCOUNT_REQUIRED"])
-		return TGL(@"Story.PostError.PremiumAccountRequired", @"This needs Telegram Premium.");
+		return TGStr_Story_PostError_PremiumAccountRequired();
 	if ([TGFlattenStringOf(message) isEqualToString:@"STORY_PERIOD_INVALID"])
-		return TGL(@"Story.PostError.PeriodInvalid", @"That expiry needs Telegram Premium. Post for 24 hours instead.");
+		return TGStr_Story_PostError_PeriodInvalid();
 	if ([TGFlattenStringOf(message) isEqualToString:@"BOOSTS_REQUIRED"])
-		return TGL(@"Story.PostError.BoostNeeded", @"This channel needs more boosts before it can post stories.");
+		return TGStr_Story_PostError_BoostNeeded();
 	if ([TGFlattenStringOf(message) isEqualToString:@"CHAT_ADMIN_REQUIRED"] ||
 		[TGFlattenStringOf(message) isEqualToString:@"CHAT_WRITE_FORBIDDEN"])
-		return TGL(@"Story.PostError.NotAllowed", @"You are not allowed to post stories here.");
+		return TGStr_Story_PostError_NotAllowed();
 	if ([TGFlattenStringOf(message) isEqualToString:@"MEDIA_EMPTY"] ||
 		[TGFlattenStringOf(message) isEqualToString:@"PHOTO_INVALID_DIMENSIONS"] ||
 		[TGFlattenStringOf(message) isEqualToString:@"PHOTO_EXT_INVALID"])
-		return TGL(@"Story.PostError.PhotoRejected", @"Telegram rejected that picture.");
+		return TGStr_Story_PostError_PhotoRejected();
 	if ([TGFlattenStringOf(message) isEqualToString:@"VIDEO_FILE_INVALID"] ||
 		[message hasPrefix:@"VIDEO_"])
-		return TGL(@"Story.PostError.VideoRejected", @"Telegram rejected that video. Stories need a short MP4.");
+		return TGStr_Story_PostError_VideoRejected();
 	if ([TGFlattenStringOf(message) isEqualToString:@"Request timeout"] ||
 		[TGFlattenStringOf(message) isEqualToString:@"Request aborted"])
-		return TGL(@"Story.PostError.ConnectionDropped", @"The connection dropped before the story went out.");
+		return TGStr_Story_PostError_ConnectionDropped();
 	return message;
 }
 

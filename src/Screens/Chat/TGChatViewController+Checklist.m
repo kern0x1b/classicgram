@@ -5,6 +5,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGChecklistTasks.h"
@@ -53,11 +54,11 @@
 
 	self.checklistAddMessageId = messageId;
 	UIAlertView *askAlloc = [TGAlertView alloc];
-	UIAlertView *ask = [askAlloc initWithTitle:TGL(@"Chat.Todo.ContextMenu.AddTask", @"Add a Task")
+	UIAlertView *ask = [askAlloc initWithTitle:TGStr_Chat_Todo_ContextMenu_AddTask()
 									   message:nil
 									  delegate:self
-							 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							 otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+							 cancelButtonTitle:TGStr_Common_Cancel()
+							 otherButtonTitles:TGStr_Common_Done(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	ask.tag = kChecklistAddAlertTag;
@@ -85,7 +86,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotUpdateChecklistTask", @"Could not update the task")
+							   text:TGStr_Toast_CouldNotUpdateChecklistTask()
 							seconds:3
 						   onCommit:nil];
 			return;
@@ -117,7 +118,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotAddChecklistTask", @"Could not add the task")
+							   text:TGStr_Toast_CouldNotAddChecklistTask()
 							seconds:3
 						   onCommit:nil];
 			return;
@@ -147,9 +148,9 @@
 											delegate:self
 								   cancelButtonTitle:nil
 							  destructiveButtonTitle:nil
-								   otherButtonTitles:TGL(@"Chat.Todo.ContextMenu.EditTask", @"Edit Task"),
-		TGL(@"Chat.Todo.ContextMenu.DeleteTask", @"Delete Task"), nil];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+								   otherButtonTitles:TGStr_Chat_Todo_ContextMenu_EditTask(),
+		TGStr_Chat_Todo_ContextMenu_DeleteTask(), nil];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kChecklistTaskMenuSheetTag;
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
@@ -166,11 +167,11 @@
 	if (!messageId || !chosen.length)
 		return;
 
-	if ([chosen isEqualToString:TGL(@"Chat.Todo.ContextMenu.EditTask", @"Edit Task")]) {
+	if ([chosen isEqualToString:TGStr_Chat_Todo_ContextMenu_EditTask()]) {
 		self.checklistEditMessageId = messageId;
 		self.checklistEditTaskId = taskId;
 		[self promptEditChecklistTaskWithText:text];
-	} else if ([chosen isEqualToString:TGL(@"Chat.Todo.ContextMenu.DeleteTask", @"Delete Task")]) {
+	} else if ([chosen isEqualToString:TGStr_Chat_Todo_ContextMenu_DeleteTask()]) {
 		self.checklistDeleteMessageId = messageId;
 		self.checklistDeleteTaskId = taskId;
 		[self promptDeleteChecklistTask];
@@ -179,11 +180,11 @@
 
 - (void)promptEditChecklistTaskWithText:(NSString *)text {
 	UIAlertView *askAlloc = [TGAlertView alloc];
-	UIAlertView *ask = [askAlloc initWithTitle:TGL(@"Chat.Todo.ContextMenu.EditTask", @"Edit Task")
+	UIAlertView *ask = [askAlloc initWithTitle:TGStr_Chat_Todo_ContextMenu_EditTask()
 										   message:nil
 										  delegate:self
-								 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-								 otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+								 cancelButtonTitle:TGStr_Common_Cancel()
+								 otherButtonTitles:TGStr_Common_Done(), nil];
 	if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 		ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 	if ([ask respondsToSelector:@selector(textFieldAtIndex:)])
@@ -196,8 +197,8 @@
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:nil
 											delegate:self
-								   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-							  destructiveButtonTitle:TGL(@"Common.Delete", @"Delete")
+								   cancelButtonTitle:TGStr_Common_Cancel()
+							  destructiveButtonTitle:TGStr_Common_Delete()
 								   otherButtonTitles:nil];
 	sheet.tag = kChecklistDeleteTaskSheetTag;
 	NSInteger row = [self rowForMessageId:self.checklistDeleteMessageId];
@@ -236,7 +237,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotEditChecklistTask", @"Could not edit the task")
+							   text:TGStr_Toast_CouldNotEditChecklistTask()
 							seconds:3
 						   onCommit:nil];
 			return;
@@ -272,7 +273,7 @@
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotDeleteChecklistTask", @"Could not delete the task")
+							   text:TGStr_Toast_CouldNotDeleteChecklistTask()
 							seconds:3
 						   onCommit:nil];
 			return;

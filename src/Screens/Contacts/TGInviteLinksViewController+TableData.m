@@ -2,6 +2,7 @@
 #import "TGStringTruncation.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 
@@ -126,17 +127,16 @@ static CGFloat TGInviteRetinaPixel(void) {
 									  kind:(NSInteger)kind
 								 indexPath:(NSIndexPath *)indexPath {
 	if (kind == kInviteSectionLinks)
-		return [self actionCellForTable:tableView title:TGL(@"InviteLink.Create", @"Create a New Link")
+		return [self actionCellForTable:tableView title:TGStr_InviteLink_Create()
 							destructive:NO];
 	if (kind == kInviteSectionRevoked)
-		return [self actionCellForTable:tableView title:TGL(@"InviteLink.DeleteAllRevokedLinks", @"Delete All Revoked Links")
+		return [self actionCellForTable:tableView title:TGStr_InviteLink_DeleteAllRevokedLinks()
 							destructive:YES];
 	NSInteger remaining = self.requestTotal - (NSInteger)self.requests.count;
 	return [self actionCellForTable:tableView
 							  title:self.loadingMoreRequests
-			? TGL(@"Channel.NotificationLoading", @"Loading…")
-			: TGLPlural(@"InviteLink.ShowMoreRequestsWithCount", remaining,
-				  @"Show More (%@ left)", @"Show More (%@ left)")
+			? TGStr_Channel_NotificationLoading()
+			: TGStr_InviteLink_ShowMoreRequestsWithCount(remaining)
 						destructive:NO];
 }
 
@@ -152,7 +152,7 @@ static CGFloat TGInviteRetinaPixel(void) {
 	NSDictionary *request = [self requestAtIndexPath:indexPath];
 	NSString *name = request[@"name"];
 	if (![name isKindOfClass:[NSString class]] || !name.length)
-		name = TGL(@"Contacts.UnknownName", @"Unknown");
+		name = TGStr_Contacts_UnknownName();
 	cell.textLabel.text = name;
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
@@ -250,8 +250,8 @@ static CGFloat TGInviteRetinaPixel(void) {
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
 	return [self kindOfSection:indexPath.section] == kInviteSectionRevoked
-		? TGL(@"InviteLink.ContextDelete", @"Delete")
-		: TGL(@"InviteLink.ContextRevoke", @"Revoke");
+		? TGStr_InviteLink_ContextDelete()
+		: TGStr_InviteLink_ContextRevoke();
 }
 
 - (void)tableView:(UITableView *)tableView

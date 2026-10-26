@@ -17,6 +17,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "UIButton+TGScopeButtonStyle.h"
@@ -83,7 +84,7 @@
 	self.scopeSenderButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.scopeSenderButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
 	self.scopeSenderButton.hidden = YES;
-	[self.scopeSenderButton setTitle:TGL(@"Search.SenderAnyoneButton", @"From: Anyone") forState:UIControlStateNormal];
+	[self.scopeSenderButton setTitle:TGStr_Search_SenderAnyoneButton() forState:UIControlStateNormal];
 	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
 	[self.scopeSenderButton addTarget:self action:@selector(showSenderSheet)
 					 forControlEvents:UIControlEventTouchDown];
@@ -319,7 +320,7 @@
 					  delegate:self
 				   otherTitles:options
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	[self.bar resignFirstResponder];
@@ -366,18 +367,18 @@
 - (void)presentSenderSheet {
 	if (!self.senderCandidates.count)
 		return;
-	NSMutableArray *options = [NSMutableArray arrayWithObject:TGL(@"Search.SenderAnyone", @"Anyone")];
+	NSMutableArray *options = [NSMutableArray arrayWithObject:TGStr_Search_SenderAnyone()];
 	for (NSDictionary *person in self.senderCandidates)
 		[options addObject:person[@"name"]];
-	[self sheetWithTitle:TGL(@"Search.SenderSheetTitle", @"From") options:options kind:kSheetSender];
+	[self sheetWithTitle:TGStr_Search_SenderSheetTitle() options:options kind:kSheetSender];
 }
 
 - (void)applySender:(int64_t)userId name:(NSString *)name {
 	_senderUserId = userId;
 	_senderName = userId ? name : nil;
 	[self.scopeSenderButton setTitle:(userId
-											 ? [TGL(@"Conversation.SearchByName.Prefix", @"From: ") stringByAppendingString:(name ?: @"")]
-											 : TGL(@"Search.SenderAnyoneButton", @"From: Anyone"))
+											 ? [TGStr_Conversation_SearchByName_Prefix() stringByAppendingString:(name ?: @"")]
+											 : TGStr_Search_SenderAnyoneButton())
 							forState:UIControlStateNormal];
 	[self.scopeSenderButton tg_styleAsScopeButtonSelected:(userId != 0)];
 	[self restartSearch];
@@ -394,7 +395,7 @@
 
 - (void)enterChatScope:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup {
 	_scopedChatId = chatId;
-	_scopedChatTitle = title.length ? title : TGL(@"ChatList.UnnamedChat", @"Chat");
+	_scopedChatTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 	_scopedIsGroup = isGroup;
 	_scope = 0;
 	for (UIButton *other in self.scopeButtons)
@@ -405,11 +406,11 @@
 	_senderUserId = 0;
 	_senderName = nil;
 	self.senderCandidates = @[];
-	[self.scopeSenderButton setTitle:TGL(@"Search.SenderAnyoneButton", @"From: Anyone") forState:UIControlStateNormal];
+	[self.scopeSenderButton setTitle:TGStr_Search_SenderAnyoneButton() forState:UIControlStateNormal];
 	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
-	[self.scopeChatButton setTitle:[TGL(@"Search.ScopeChatPrefix", @"In: ") stringByAppendingString:_scopedChatTitle]
+	[self.scopeChatButton setTitle:[TGStr_Search_ScopeChatPrefix() stringByAppendingString:_scopedChatTitle]
 						  forState:UIControlStateNormal];
-	[self updatePlaceholder:[TGL(@"Search.SearchInPrefix", @"Search in ") stringByAppendingString:_scopedChatTitle]];
+	[self updatePlaceholder:[TGStr_Search_SearchInPrefix() stringByAppendingString:_scopedChatTitle]];
 	[self loadSavedTagsIfNeeded];
 	[self loadLiveLocations];
 	[self layoutScopeBar];
@@ -431,7 +432,7 @@
 	self.savedTags = nil;
 	self.liveLocations = @[];
 	[self rebuildTagStrip];
-	[self updatePlaceholder:TGL(@"Common.Search", @"Search")];
+	[self updatePlaceholder:TGStr_Common_Search()];
 	[self layoutScopeBar];
 	[self restartSearch];
 }

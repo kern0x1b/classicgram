@@ -2,10 +2,10 @@
 
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGFolderLinksNoticeText(BOOL failed, NSUInteger knownLinkCount) {
 	if (!TGListShowsLoadFailureNotice(failed, knownLinkCount))
 		return @"";
-	return TGL(@"ChatListFilter.LinksLoadFailed",
-		@"The links for this folder could not be loaded.");
+	return TGStr_ChatListFilter_LinksLoadFailed();
 }

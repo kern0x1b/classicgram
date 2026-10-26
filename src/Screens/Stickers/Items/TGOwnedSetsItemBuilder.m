@@ -2,6 +2,7 @@
 #import "TGStringTruncation.h"
 #import "TGOwnedSetsCellCatalogue.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 
 static const CGFloat kOwnedSetsCoverSide = 40.0f;
@@ -13,7 +14,7 @@ static const CGFloat kOwnedSetsCoverSide = 40.0f;
 				initWithKind:TGOwnedSetsRowKindCreate
 			 reuseIdentifier:[TGOwnedSetsCellCatalogue reuseIdentifierForKind:TGOwnedSetsRowKindCreate]
 				   cellClass:[TGOwnedSetsCellCatalogue cellClassForKind:TGOwnedSetsRowKindCreate]
-				   titleText:TGL(@"ImportStickerPack.CreateNewStickerSet", @"Create a Sticker Set")
+				   titleText:TGStr_ImportStickerPack_CreateNewStickerSet()
 				   countText:nil
 				thumbnailKey:nil
 			 thumbnailFileId:0
@@ -23,7 +24,7 @@ static const CGFloat kOwnedSetsCoverSide = 40.0f;
 + (TGOwnedSetsItem *)itemFromSet:(NSDictionary *)set {
 	NSString *title = set[@"title"];
 	NSInteger count = [set[@"count"] integerValue];
-	NSString *countText = TGLPlural(@"StickerPack.StickerCount", count, @"1 sticker", @"%d stickers");
+	NSString *countText = TGStr_StickerPack_StickerCount(count);
 
 	NSString *initials = title.length ? [TGSafeFirstCharacter(title) uppercaseString] : @"?";
 	UIImage *placeholder = [TGIcons avatarWithInitials:initials size:kOwnedSetsCoverSide

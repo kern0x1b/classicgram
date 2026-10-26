@@ -16,6 +16,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 
@@ -32,15 +33,15 @@
 - (void)rebuildSections {
 	NSMutableArray *built = [NSMutableArray array];
 	if (_scopedChatId && ![self hasActiveQuery]) {
-		[built addObject:@{@"title" : (_scopedChatTitle ?: TGL(@"ChatList.UnnamedChat", @"Chat")),
-			@"rows" : @[ @{@"title" : TGL(@"Chat.JumpToDate", @"Jump to Date"),
-				@"subtitle" : TGL(@"SharedMedia.CalendarTooltip", @"Browse this chat day by day"),
+		[built addObject:@{@"title" : (_scopedChatTitle ?: TGStr_ChatList_UnnamedChat()),
+			@"rows" : @[ @{@"title" : TGStr_Chat_JumpToDate(),
+				@"subtitle" : TGStr_SharedMedia_CalendarTooltip(),
 				@"action" : @"calendar",
 				@"chatId" : @0,
 				@"isGroup" : @NO,
 				@"fileId" : [NSNull null]} ]}];
 		if (self.liveLocations.count)
-			[built addObject:@{@"title" : TGL(@"Search.LiveLocations", @"Live Locations"),
+			[built addObject:@{@"title" : TGStr_Search_LiveLocations(),
 				@"rows" : self.liveLocations,
 				@"messages" : @YES}];
 		self.sections = built;
@@ -51,7 +52,7 @@
 	}
 	if (![self hasActiveQuery]) {
 		if (self.topPeers.count)
-			[built addObject:@{@"title" : TGL(@"DialogList.RecentTitlePeople", @"People"), @"rows" : self.topPeers}];
+			[built addObject:@{@"title" : TGStr_DialogList_RecentTitlePeople(), @"rows" : self.topPeers}];
 
 		NSMutableArray *rows = [NSMutableArray array];
 		NSMutableSet *seen = [NSMutableSet set];
@@ -86,10 +87,10 @@
 								  ?: [NSNull null]))}];
 		}
 		if (rows.count)
-			[built addObject:@{@"title" : TGL(@"DialogList.SearchSectionRecent", @"Recent"), @"rows" : rows, @"recent" : @YES}];
+			[built addObject:@{@"title" : TGStr_DialogList_SearchSectionRecent(), @"rows" : rows, @"recent" : @YES}];
 
 		if (self.tmeLinks.count)
-			[built addObject:@{@"title" : TGL(@"Search.RecentLinks", @"Recent Links"), @"rows" : self.tmeLinks}];
+			[built addObject:@{@"title" : TGStr_Search_RecentLinks(), @"rows" : self.tmeLinks}];
 
 		NSMutableArray *tagRows = [NSMutableArray array];
 		for (id entry in self.recentTags) {
@@ -107,7 +108,7 @@
 				@"fileId" : [NSNull null]}];
 		}
 		if (tagRows.count)
-			[built addObject:@{@"title" : TGL(@"Search.RecentHashtags", @"Recent Hashtags"), @"rows" : tagRows, @"tags" : @YES}];
+			[built addObject:@{@"title" : TGStr_Search_RecentHashtags(), @"rows" : tagRows, @"tags" : @YES}];
 	} else {
 		NSMutableArray *localHits = [NSMutableArray array];
 		[localHits addObjectsFromArray:self.chatHits];
@@ -115,30 +116,28 @@
 		if (localHits.count)
 			[built addObject:@{@"title" : @"", @"rows" : localHits, @"noHeader" : @YES}];
 		if (self.recentMatches.count)
-			[built addObject:@{@"title" : TGL(@"DialogList.SearchSectionRecent", @"Recent"), @"rows" : self.recentMatches}];
+			[built addObject:@{@"title" : TGStr_DialogList_SearchSectionRecent(), @"rows" : self.recentMatches}];
 		if (self.globalHits.count)
-			[built addObject:@{@"title" : TGL(@"DialogList.SearchSectionGlobal", @"Global Search"), @"rows" : self.globalHits}];
+			[built addObject:@{@"title" : TGStr_DialogList_SearchSectionGlobal(), @"rows" : self.globalHits}];
 		if (self.hashtagHits.count)
-			[built addObject:@{@"title" : TGL(@"Search.Hashtags", @"Hashtags"), @"rows" : self.hashtagHits}];
+			[built addObject:@{@"title" : TGStr_Search_Hashtags(), @"rows" : self.hashtagHits}];
 		if (self.messageHits.count) {
-			NSString *title = TGL(@"DialogList.SearchSectionMessages", @"Messages");
+			NSString *title = TGStr_DialogList_SearchSectionMessages();
 			if (_scopedChatId) {
-				title = [NSString stringWithFormat:TGL(@"DialogList.SearchSectionMessagesIn", @"Messages in %@"),
-						(_scopedChatTitle ?: TGL(@"ChatList.UnnamedChat", @"Chat"))];
+				title = TGStr_DialogList_SearchSectionMessagesIn((_scopedChatTitle ?: TGStr_ChatList_UnnamedChat()));
 				if (_dateAnchored && _anchorLabel.length)
-					title = [NSString stringWithFormat:TGL(@"DialogList.SearchSectionFromSuffix", @"%@, from %@"), title, _anchorLabel];
+					title = TGStr_DialogList_SearchSectionFromSuffix(title, _anchorLabel);
 				if (_tagEmoji.length)
 					title = [NSString stringWithFormat:@"%@ %@", title, _tagEmoji];
 				if (_senderName.length)
-					title = [NSString stringWithFormat:TGL(@"DialogList.SearchSectionFromSuffix", @"%@, from %@"), title, _senderName];
+					title = TGStr_DialogList_SearchSectionFromSuffix(title, _senderName);
 			} else if ([[self class] isTagQuery:_query]) {
-				title = TGL(@"DialogList.SearchSectionPublicPosts", @"Public Posts");
+				title = TGStr_DialogList_SearchSectionPublicPosts();
 			} else {
 				if (_scope != 0)
 					title = [[self class] scopeTitles][_scope];
 				if (_chatTypeIndex != 0)
-					title = [NSString stringWithFormat:TGL(@"DialogList.SearchSectionInSuffix", @"%@ in %@"), title,
-						[[self class] chatTypeTitles][_chatTypeIndex]];
+					title = TGStr_DialogList_SearchSectionInSuffix(title, [[self class] chatTypeTitles][_chatTypeIndex]);
 			}
 			[built addObject:@{@"title" : title, @"rows" : self.messageHits, @"paged" : @YES, @"messages" : @YES}];
 		}
@@ -168,15 +167,15 @@
 	}
 	if (![self hasActiveQuery]) {
 		self.statusLabel.text = _scopedChatId
-			? [TGL(@"Search.SearchInPrefix", @"Search in ") stringByAppendingString:
-					  (_scopedChatTitle ?: TGL(@"HashtagSearch.ThisChat", @"this chat"))]
-			: TGL(@"DialogList.SearchLabel", @"Search for messages or users");
+			? [TGStr_Search_SearchInPrefix() stringByAppendingString:
+					  (_scopedChatTitle ?: TGStr_HashtagSearch_ThisChat())]
+			: TGStr_DialogList_SearchLabel();
 		self.statusLabel.hidden = NO;
 		return;
 	}
 	self.statusLabel.text = (_pending > 0 || _debouncing)
-		? TGL(@"Channel.Stickers.Searching", @"Searching...")
-		: TGL(@"Conversation.SearchNoResults", @"No results");
+		? TGStr_Channel_Stickers_Searching()
+		: TGStr_Conversation_SearchNoResults();
 	self.statusLabel.hidden = NO;
 }
 
@@ -261,7 +260,7 @@
 		clear.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
 		clear.titleLabel.font = [UIFont boldSystemFontOfSize:13];
 		clear.contentHorizontalAlignment = UIControlContentHorizontalAlignmentRight;
-		[clear setTitle:TGL(@"WebSearch.RecentSectionClear", @"Clear") forState:UIControlStateNormal];
+		[clear setTitle:TGStr_WebSearch_RecentSectionClear() forState:UIControlStateNormal];
 		[clear setTitleColor:actionColour forState:UIControlStateNormal];
 		UIColor *shadow = [UIColor colorWithRed:0x88 / 255.0f green:0x92 / 255.0f blue:0x9c / 255.0f alpha:1.0f];
 		[clear setTitleShadowColor:shadow forState:UIControlStateNormal];
@@ -556,11 +555,11 @@
 	_sheetIsTopPeer = [row[@"isTopPeer"] boolValue];
 
 	NSMutableArray *otherTitles = [NSMutableArray arrayWithArray:@[
-		TGL(@"SavedMessages.OpenChat", @"Open Chat"),
-		TGL(@"Conversation.SearchPlaceholder", @"Search in chat"),
-		TGL(@"Chat.JumpToDate", @"Jump to Date") ]];
+		TGStr_SavedMessages_OpenChat(),
+		TGStr_Conversation_SearchPlaceholder(),
+		TGStr_Chat_JumpToDate() ]];
 	if (_sheetIsTopPeer)
-		[otherTitles addObject:TGL(@"ChatList.Context.RemoveFromRecents", @"Clear from Recents")];
+		[otherTitles addObject:TGStr_ChatList_Context_RemoveFromRecents()];
 
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -568,7 +567,7 @@
 					  delegate:self
 				   otherTitles:otherTitles
 			  destructiveIndex:(_sheetIsTopPeer ? (NSInteger)otherTitles.count - 1 : -1)
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	[self.bar resignFirstResponder];
@@ -629,7 +628,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Appearance.RemoveTheme", @"Remove");
+	return TGStr_Appearance_RemoveTheme();
 }
 
 - (void)tableView:(UITableView *)tableView

@@ -1,6 +1,7 @@
 #import "TGGroupAddMembersViewController.h"
 #import "TGMemberPickerStatusText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Contacts.h"
@@ -34,7 +35,7 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Group.Members.AddMembers", @"Add Members");
+	self.title = TGStr_Group_Members_AddMembers();
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	self.tableView.rowHeight = 44;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -43,7 +44,7 @@
 	self.searchBar = [[UISearchBar alloc] initWithFrame:
 			CGRectMake(0, 0, self.view.bounds.size.width, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	self.tableView.tableHeaderView = self.searchBar;
 
 	UIView *background = [[UIView alloc] initWithFrame:self.tableView.bounds];
@@ -70,7 +71,7 @@
 	[background addSubview:self.spinner];
 	self.tableView.backgroundView = background;
 
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Contacts.AddContact", @"Add") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Contacts_AddContact() bold:NO
 									   target:self
 									   action:@selector(addPicked)];
 	[self updateDoneButton];
@@ -131,7 +132,7 @@
 		: first;
 	if (!name.length)
 		name = TGMembersString(user, @"username");
-	return name.length ? name : TGL(@"Contacts.UnknownName", @"Unknown");
+	return name.length ? name : TGStr_Contacts_UnknownName();
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -198,7 +199,7 @@
 		[strongSelf updateDoneButton];
 
 		if (errorMessage.length) {
-			[[[TGAlertView alloc] initWithTitle:nil message:errorMessage cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			[[[TGAlertView alloc] initWithTitle:nil message:errorMessage cancelButtonTitle:TGStr_Common_OK()
 										  okButtonTitle:nil
 									completionBlock:nil] show];
 			return;

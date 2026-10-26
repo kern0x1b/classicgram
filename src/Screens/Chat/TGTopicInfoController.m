@@ -4,6 +4,7 @@
 #import "TGIcons.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TGAlertView.h"
@@ -20,7 +21,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Topics.TopicInfo", @"Topic Info");
+	self.title = TGStr_Topics_TopicInfo();
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -107,30 +108,30 @@
 	NSDictionary *t = self.topic;
 	NSMutableArray *rows = [NSMutableArray array];
 
-	NSString *name = self.topicName.length ? self.topicName : TGL(@"Topics.Info.DefaultTopicName", @"Topic");
-	[rows addObject:@[ TGL(@"Checkout.Name", @"Name"), name ]];
+	NSString *name = self.topicName.length ? self.topicName : TGStr_Topics_Info_DefaultTopicName();
+	[rows addObject:@[ TGStr_Checkout_Name(), name ]];
 
 	if (t) {
-		[rows addObject:@[ TGL(@"SecretChat.Status", @"Status"),
-			TGTopicFlag(t, @"isClosed") ? TGL(@"Topics.Info.Closed", @"Closed") : TGL(@"Topics.Info.Open", @"Open") ]];
+		[rows addObject:@[ TGStr_SecretChat_Status(),
+			TGTopicFlag(t, @"isClosed") ? TGStr_Topics_Info_Closed() : TGStr_Topics_Info_Open() ]];
 		if (TGTopicFlag(t, @"isGeneral"))
-			[rows addObject:@[ TGL(@"Topics.Info.GeneralLabel", @"General"),
-				TGTopicFlag(t, @"isHidden") ? TGL(@"Topics.Hidden", @"Hidden") : TGL(@"Topics.Info.Shown", @"Shown") ]];
-		[rows addObject:@[ TGL(@"Topics.Info.PinnedLabel", @"Pinned"),
-			TGTopicFlag(t, @"isPinned") ? TGL(@"Common.Yes", @"Yes") : TGL(@"Common.No", @"No") ]];
-		[rows addObject:@[ TGL(@"Notifications.Title", @"Notifications"),
+			[rows addObject:@[ TGStr_Topics_Info_GeneralLabel(),
+				TGTopicFlag(t, @"isHidden") ? TGStr_Topics_Hidden() : TGStr_Topics_Info_Shown() ]];
+		[rows addObject:@[ TGStr_Topics_Info_PinnedLabel(),
+			TGTopicFlag(t, @"isPinned") ? TGStr_Common_Yes() : TGStr_Common_No() ]];
+		[rows addObject:@[ TGStr_Notifications_Title(),
 			TGTopicMuteText(TGTopicInteger(t, @"muteFor")) ]];
-		[rows addObject:@[ TGL(@"DialogList.Unread", @"Unread"),
+		[rows addObject:@[ TGStr_DialogList_Unread(),
 			[NSString stringWithFormat:@"%ld", (long)TGTopicInteger(t, @"unread")] ]];
 		NSInteger mentions = TGTopicInteger(t, @"unreadMentions");
 		NSInteger reactions = TGTopicInteger(t, @"unreadReactions");
 		if (mentions > 0)
-			[rows addObject:@[ TGL(@"Settings.Mentions", @"Mentions"), [NSString stringWithFormat:@"%ld", (long)mentions] ]];
+			[rows addObject:@[ TGStr_Settings_Mentions(), [NSString stringWithFormat:@"%ld", (long)mentions] ]];
 		if (reactions > 0)
-			[rows addObject:@[ TGL(@"PeerInfo.AllowedReactions.Title", @"Reactions"), [NSString stringWithFormat:@"%ld", (long)reactions] ]];
+			[rows addObject:@[ TGStr_PeerInfo_AllowedReactions_Title(), [NSString stringWithFormat:@"%ld", (long)reactions] ]];
 		double date = TGTopicDouble(t, @"date");
 		if (date > 0)
-			[rows addObject:@[ TGL(@"Topics.Info.LastMessageLabel", @"Last Message"), TGTopicDate(date) ]];
+			[rows addObject:@[ TGStr_Topics_Info_LastMessageLabel(), TGTopicDate(date) ]];
 	}
 
 	self.details = rows;
@@ -150,7 +151,7 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"Topics.Info.RecentMessagesHeader", @"RECENT MESSAGES");
+		return TGStr_Topics_Info_RecentMessagesHeader();
 	return nil;
 }
 
@@ -188,7 +189,7 @@
 	cell.detailTextLabel.textColor = [theme secondaryTextColour];
 
 	if (self.recent.count == 0) {
-		cell.textLabel.text = TGL(@"Conversation.EmptyPlaceholder", @"No messages here yet");
+		cell.textLabel.text = TGStr_Conversation_EmptyPlaceholder();
 		cell.textLabel.textColor = [theme secondaryTextColour];
 		cell.detailTextLabel.text = @"";
 		return cell;
@@ -196,10 +197,10 @@
 
 	NSDictionary *message = self.recent[self.recent.count - 1 - (NSUInteger)indexPath.row];
 	NSString *text = TGTopicString(message, @"text");
-	cell.textLabel.text = text.length ? text : TGL(@"Message.File", @"File");
+	cell.textLabel.text = text.length ? text : TGStr_Message_File();
 	NSString *when = TGTopicDate(TGTopicDouble(message, @"date"));
 	cell.detailTextLabel.text = TGTopicFlag(message, @"outgoing")
-		? [NSString stringWithFormat:TGL(@"Topics.Info.YouAtDateFormat", @"You · %@"), when]
+		? TGStr_Topics_Info_YouAtDateFormat(when)
 		: when;
 	return cell;
 }
@@ -212,7 +213,7 @@
 									  reuseIdentifier:reuse];
 	}
 	[TGIcons actionButtonInCell:cell
-						  title:TGL(@"Chat.PanelUnpinAllMessages", @"Unpin All Messages")
+						  title:TGStr_Chat_PanelUnpinAllMessages()
 						   kind:TGActionButtonKindDestructive
 						 target:self
 						 action:@selector(unpinAllPressed)];
@@ -255,7 +256,7 @@
 	int32_t topicId = self.topicId;
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.navigationController.view
-					   text:TGL(@"Topics.PinnedMessagesRemoved", @"Pinned messages removed.")
+					   text:TGStr_Topics_PinnedMessagesRemoved()
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
@@ -268,7 +269,7 @@
 														   return;
 													   if (!success) {
 														   [TGSnackbar showInView:strongSelf.navigationController.view
-																			 text:TGL(@"Chat.CouldNotUnpinAllMessages", @"Could not unpin the messages.")
+																			 text:TGStr_Chat_CouldNotUnpinAllMessages()
 																		  seconds:2
 																		 onCommit:nil];
 														   return;

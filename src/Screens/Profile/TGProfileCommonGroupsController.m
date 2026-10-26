@@ -4,6 +4,7 @@
 #import "TGListLoadFailure.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPopupMenu.h"
@@ -28,7 +29,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"UserInfo.GroupsInCommon", @"Groups in Common");
+	self.title = TGStr_UserInfo_GroupsInCommon();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (!self.chats.count)
@@ -58,12 +59,11 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (TGListShowsLoadFailureNotice(self.loadFailed, self.chats.count))
-		return TGL(@"UserInfo.GroupsInCommonLoadFailed",
-			@"The groups you have in common could not be loaded.");
+		return TGStr_UserInfo_GroupsInCommonLoadFailed();
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (!self.chats.count)
-		return TGL(@"UserInfo.GroupsInCommonEmpty", @"You have no groups in common.");
+		return TGStr_UserInfo_GroupsInCommonEmpty();
 	return nil;
 }
 

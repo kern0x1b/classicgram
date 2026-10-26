@@ -7,6 +7,7 @@
 #import "TGIcons.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenReactions.h"
 
 @implementation TGReactionPickerView (Loading)
@@ -17,7 +18,7 @@
 	if (_dismissed)
 		return;
 	if (self.chatId == 0 || self.messageId == 0) {
-		[self setEmoji:nil reason:TGL(@"ReactionPicker.NotAvailable", @"Reactions are not available here")];
+		[self setEmoji:nil reason:TGStr_ReactionPicker_NotAvailable()];
 		return;
 	}
 
@@ -32,7 +33,7 @@
 											 strongSelf->_loading = NO;
 
 											 if (![info isKindOfClass:[NSDictionary class]]) {
-												 [strongSelf setEmoji:nil reason:TGL(@"ReactionPicker.LoadFailed", @"Could not load reactions")];
+												 [strongSelf setEmoji:nil reason:TGStr_ReactionPicker_LoadFailed()];
 												 return;
 											 }
 
@@ -54,7 +55,7 @@
 												 return;
 											 }
 											 if (emoji.count == 0) {
-												 [strongSelf setEmoji:nil reason:TGL(@"ReactionPicker.NoneAllowed", @"No reactions are allowed here")];
+												 [strongSelf setEmoji:nil reason:TGStr_ReactionPicker_NoneAllowed()];
 												 return;
 											 }
 
@@ -79,8 +80,8 @@
 			}
 			if (permitted.count == 0) {
 				NSString *reason = hasAnyReactionsAllowed
-					? TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.")
-					: TGL(@"ReactionPicker.SwitchedOff", @"Reactions are switched off in this chat");
+					? TGStr_Chat_SendReactionRestricted()
+					: TGStr_ReactionPicker_SwitchedOff();
 				[strongSelf setEmoji:nil reason:reason];
 				return;
 			}
@@ -90,7 +91,7 @@
 					[filtered addObject:raw];
 			}
 			if (filtered.count == 0) {
-				[strongSelf setEmoji:nil reason:TGL(@"ReactionPicker.NoneAllowed", @"No reactions are allowed here")];
+				[strongSelf setEmoji:nil reason:TGStr_ReactionPicker_NoneAllowed()];
 				return;
 			}
 			allowed = filtered;
@@ -274,7 +275,7 @@ existingReactionTypes:(NSArray *)existingReactionTypes {
 			[usable addObject:raw];
 	}
 	if (usable.count == 0) {
-		[self buildNoticeWithText:TGL(@"ReactionPicker.NoneAllowed", @"No reactions are allowed here")];
+		[self buildNoticeWithText:TGStr_ReactionPicker_NoneAllowed()];
 		return;
 	}
 

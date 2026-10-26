@@ -6,6 +6,7 @@
 #import "TGChatTitleCredibility.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGTopicsViewController.h"
@@ -120,12 +121,12 @@
 
 - (void)configureHeaderCell:(TGChatCell *)cell kind:(NSString *)kind {
 	BOOL isArchive = [kind isEqualToString:@"archive"];
-	cell.titleLabel.text = isArchive ? TGL(@"ChatList.ArchivedChatsTitle", @"Archived Chats") : TGSavedMessagesTitle();
+	cell.titleLabel.text = isArchive ? TGStr_ChatList_ArchivedChatsTitle() : TGSavedMessagesTitle();
 	NSDictionary *topArchivedChat = isArchive ? TGReplyArray([TGClient shared].archivedChats).firstObject : nil;
 	if (topArchivedChat)
 		[self configurePreviewInCell:cell chat:topArchivedChat plain:YES];
 	else
-		cell.previewLabel.text = isArchive ? @"" : TGL(@"ChatList.SavedMessagesSubtitle", @"Your own notes and forwards");
+		cell.previewLabel.text = isArchive ? @"" : TGStr_ChatList_SavedMessagesSubtitle();
 	[cell setDateText:@"" suffix:nil bold:NO];
 	cell.badge.hidden = YES;
 	cell.badgeBackground.hidden = YES;
@@ -164,7 +165,7 @@
 		cell.previewLabel.text = TGSingleLinePreviewText(draft);
 	} else if (previewKind == TGChatPreviewKindAnnouncement) {
 		NSString *note = TGReplyString(detail[@"sourceText"]);
-		cell.authorLabel.text = note.length ? note : TGL(@"ChatList.PublicServiceAnnouncement", @"Public Service Announcement");
+		cell.authorLabel.text = note.length ? note : TGStr_ChatList_PublicServiceAnnouncement();
 		cell.authorLabel.hidden = NO;
 		cell.previewLabel.text = TGSingleLinePreviewText(TGReplyString(c[@"text"]) ?: @"");
 	} else {
@@ -376,16 +377,16 @@
 
 - (NSString *)swipeActionTitleForKind:(NSString *)kind chat:(NSDictionary *)chat {
 	if ([kind isEqualToString:@"unmute"])
-		return TGL(@"ChatList.Context.Unmute", @"Unmute");
+		return TGStr_ChatList_Context_Unmute();
 	if ([kind isEqualToString:@"mute"])
-		return TGL(@"ChatList.Context.Mute", @"Mute");
+		return TGStr_ChatList_Context_Mute();
 	if ([kind isEqualToString:@"unarchive"])
-		return TGL(@"ChatList.Context.Unarchive", @"Unarchive");
+		return TGStr_ChatList_Context_Unarchive();
 	if ([kind isEqualToString:@"archive"])
-		return TGL(@"ChatList.Context.Archive", @"Archive");
+		return TGStr_ChatList_Context_Archive();
 	return [chat[@"isGroup"] boolValue]
-		? TGL(@"PeerInfo.AlertLeaveAction", @"Leave")
-		: TGL(@"Common.Delete", @"Delete");
+		? TGStr_PeerInfo_AlertLeaveAction()
+		: TGStr_Common_Delete();
 }
 
 - (NSArray *)swipeActionsForChat:(NSDictionary *)chat {
@@ -440,7 +441,7 @@
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[strongSelf showNotificationsAlertWithMessage:TGL(@"ChatList.SettingCouldNotBeChangedMessage", @"Telegram would not change that setting.")];
+				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}
 			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
@@ -584,7 +585,7 @@
 			strongSelf.chats = previousChats;
 			[strongSelf reload];
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGL(@"ChatList.Context.PinFailed", @"Telegram could not update the chat.")
+							   text:TGStr_ChatList_Context_PinFailed()
 							seconds:2
 						   onCommit:nil];
 		}
@@ -623,8 +624,8 @@
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
 	if ([[self chatForRow:indexPath.row][@"isGroup"] boolValue])
-		return TGL(@"PeerInfo.AlertLeaveAction", @"Leave");
-	return TGL(@"Common.Delete", @"Delete");
+		return TGStr_PeerInfo_AlertLeaveAction();
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style

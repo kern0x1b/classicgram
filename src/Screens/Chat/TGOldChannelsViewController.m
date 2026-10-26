@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGOldChannelsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGClient+ChatManagement.h"
@@ -19,7 +20,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"OldChannels.Title", @"Limit Reached");
+	self.title = TGStr_OldChannels_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -35,7 +36,7 @@
 
 - (NSString *)leaveButtonTitle {
 	NSInteger count = (NSInteger)self.chosen.count;
-	return TGLPlural(@"OldChannels.LeaveCommunities", count, @"Leave %@ Community", @"Leave %@ Communities");
+	return TGStr_OldChannels_LeaveCommunities(count);
 }
 
 - (void)updateLeaveButton {
@@ -64,29 +65,29 @@
 
 	if (nowParts.year == thenParts.year && nowParts.month == thenParts.month) {
 		NSInteger weeks = (NSInteger)round((nowParts.day - thenParts.day) / 7.0f);
-		return TGLPlural(@"OldChannels.InactiveWeek", weeks, @"inactive %@ week", @"inactive %@ weeks");
+		return TGStr_OldChannels_InactiveWeek(weeks);
 	}
 	if (nowParts.year == thenParts.year) {
 		NSInteger months = nowParts.month - thenParts.month;
-		return TGLPlural(@"OldChannels.InactiveMonth", months, @"inactive %@ month", @"inactive %@ months");
+		return TGStr_OldChannels_InactiveMonth(months);
 	}
 	NSInteger years = nowParts.year - thenParts.year;
 	if (nowParts.month - thenParts.month > 6)
 		years += 1;
-	return TGLPlural(@"OldChannels.InactiveYear", years, @"inactive %@ year", @"inactive %@ years");
+	return TGStr_OldChannels_InactiveYear(years);
 }
 
 - (NSString *)subtitleForChat:(NSDictionary *)chat {
 	NSString *inactivity = [self inactivityTextForDate:
 			[chat[@"lastActivityDate"] doubleValue]];
 	if ([chat[@"isChannel"] boolValue])
-		return [TGL(@"OldChannels.ChannelFormat", @"channel, ") stringByAppendingString:inactivity];
+		return [TGStr_OldChannels_ChannelFormat() stringByAppendingString:inactivity];
 
 	NSInteger members = [chat[@"memberCount"] integerValue];
 	if (members <= 0)
-		return [TGL(@"OldChannels.GroupEmptyFormat", @"group, ") stringByAppendingString:inactivity];
+		return [TGStr_OldChannels_GroupEmptyFormat() stringByAppendingString:inactivity];
 
-	NSString *count = TGLPlural(@"OldChannels.GroupFormat", members, @"%@ member ", @"%@ members ");
+	NSString *count = TGStr_OldChannels_GroupFormat(members);
 	return [NSString stringWithFormat:@"%@, %@", count, inactivity];
 }
 
@@ -96,12 +97,12 @@
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
 	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			TGL(@"OldChannels.ChannelsHeader", @"MOST INACTIVE")];
+			TGStr_OldChannels_ChannelsHeader()];
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
 	return [[TGTheme shared] groupedHeaderViewWithTitle:
-					TGL(@"OldChannels.ChannelsHeader", @"MOST INACTIVE")
+					TGStr_OldChannels_ChannelsHeader()
 												  width:tableView.bounds.size.width];
 }
 
@@ -144,8 +145,8 @@
 	confirm = [confirm initWithTitle:[self leaveButtonTitle]
 							 message:nil
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"PeerInfo.AlertLeaveAction", @"Leave"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_PeerInfo_AlertLeaveAction(), nil];
 	confirm.tag = 501;
 	[confirm show];
 }
@@ -177,7 +178,7 @@
 										  strongSelf.leaving = NO;
 										  if (anyFailed) {
 											  [TGSnackbar showInView:strongSelf.navigationController.view
-																 text:TGL(@"Toast.CouldNotLeaveChats", @"Could not leave all of these chats")
+																 text:TGStr_Toast_CouldNotLeaveChats()
 															  seconds:2
 															 onCommit:nil];
 											  return;

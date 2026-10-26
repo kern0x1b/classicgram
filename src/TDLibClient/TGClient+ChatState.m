@@ -6,6 +6,7 @@
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
@@ -561,7 +562,7 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 
 	if ([last[@"is_outgoing"] boolValue])
 		return TGChatListPreviewWithAuthor(text, isGroup, YES, isChannelPost, nil,
-			TGL(@"DialogList.You", @"You"));
+			TGStr_DialogList_You());
 
 	NSDictionary *senderId = last[@"sender_id"];
 	int64_t senderUserId = [senderId[@"user_id"] longLongValue];

@@ -1,6 +1,7 @@
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Channels.h"
 #import "TGTheme.h"
@@ -21,7 +22,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Stats.StoryTitle", @"Story Statistics");
+	self.title = TGStr_Stats_StoryTitle();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	_charts = [NSMutableDictionary dictionary];
 
@@ -32,7 +33,7 @@
 	_emptyLabel.textAlignment = NSTextAlignmentCenter;
 	_emptyLabel.font = [UIFont systemFontOfSize:15];
 	_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_emptyLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+	_emptyLabel.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_emptyLabel];
 
 	[self load];
@@ -55,7 +56,7 @@
 								   strongSelf->_loaded = YES;
 								   strongSelf->_graphs = graphs ?: @[];
 								   if (!strongSelf->_graphs.count) {
-									   strongSelf->_emptyLabel.text = TGL(@"Stories.NoStatisticsYet", @"No statistics yet.");
+									   strongSelf->_emptyLabel.text = TGStr_Stories_NoStatisticsYet();
 									   return;
 								   }
 								   strongSelf->_emptyLabel.hidden = YES;

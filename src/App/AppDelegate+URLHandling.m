@@ -10,6 +10,7 @@
 #import "TGClient+Contacts.h"
 #import "TGSnackbar.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStickerCatalogService.h"
 #import "TGStickersViewController.h"
 #import "TGProxyViewController.h"
@@ -151,26 +152,26 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	self.pendingInviteLink = link;
 	NSString *chatTitle = info[@"title"];
 	if (!chatTitle.length)
-		chatTitle = TGL(@"InviteLink.InviteLink", @"Invite Link");
+		chatTitle = TGStr_InviteLink_InviteLink();
 	BOOL requiresApproval = [info[@"requiresApproval"] boolValue];
 	NSInteger memberCount = [info[@"memberCount"] integerValue];
 	NSString *membersLine = memberCount > 0
-		? TGLPlural(@"Conversation.StatusMembers", memberCount, @"1 member", @"%@ members")
+		? TGStr_Conversation_StatusMembers(memberCount)
 		: nil;
 	NSString *action = requiresApproval
-		? TGL(@"Chat.RequestToJoinPrompt", @"Do you want to request to join this chat?")
-		: TGL(@"Chat.JoinPrompt", @"Do you want to join this chat?");
+		? TGStr_Chat_RequestToJoinPrompt()
+		: TGStr_Chat_JoinPrompt();
 	NSString *message = membersLine.length
 		? [NSString stringWithFormat:@"%@\n%@", membersLine, action]
 		: action;
 	NSString *confirmTitle = requiresApproval
-		? TGL(@"MemberRequests.RequestToJoin", @"Request to Join")
-		: TGL(@"Channel.JoinChannel", @"Join");
+		? TGStr_MemberRequests_RequestToJoin()
+		: TGStr_Channel_JoinChannel();
 	UIAlertView *ask = [UIAlertView alloc];
 	ask = [ask initWithTitle:chatTitle
 					 message:message
 					delegate:self
-		   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+		   cancelButtonTitle:TGStr_Common_Cancel()
 		   otherButtonTitles:confirmTitle, nil];
 	ask.tag = kAppJoinLinkAlertTag;
 	[ask show];
@@ -190,7 +191,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 		alert = [alert initWithTitle:(title ?: @"")
 							 message:(message ?: @"")
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 	});
@@ -207,17 +208,17 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		}
 		if (requestSent) {
-			[strongSelf showJoinLinkAlertTitle:@"" message:TGL(@"Group.RequestToJoinSent", @"Your request to join has been sent.")];
+			[strongSelf showJoinLinkAlertTitle:@"" message:TGStr_Group_RequestToJoinSent()];
 			return;
 		}
 		if ([errorCode isEqualToString:@"GUARD_BOT_REQUIRED"]) {
-			[strongSelf showJoinLinkAlertTitle:TGL(@"Login.Fee.Verification.Title", @"Verification Required")
-										message:TGL(@"Chat.VerificationRequiredMessage", @"This chat is protected by a verification bot. Complete the verification in the Telegram app, then use the invite link again.")];
+			[strongSelf showJoinLinkAlertTitle:TGStr_Login_Fee_Verification_Title()
+										message:TGStr_Chat_VerificationRequiredMessage()];
 			return;
 		}
 		if ([errorCode isEqualToString:@"GUARD_BOT_DECLINED"]) {
-			[strongSelf showJoinLinkAlertTitle:TGL(@"Chat.VerificationDeclined", @"Verification Declined")
-										message:TGL(@"Chat.VerificationDeclinedMessage", @"The verification bot declined this join request.")];
+			[strongSelf showJoinLinkAlertTitle:TGStr_Chat_VerificationDeclined()
+										message:TGStr_Chat_VerificationDeclinedMessage()];
 			return;
 		}
 		[strongSelf showLinkCouldNotBeOpenedToast];
@@ -400,12 +401,10 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			innerSelf.pendingLanguagePackId = packId;
 			UIAlertView *ask = [UIAlertView alloc];
 			ask = [ask initWithTitle:name
-							 message:[NSString stringWithFormat:
-									 TGL(@"ApplyLanguage.ChangeLanguageOfficialText",
-											 @"You are about to apply a language pack %1$@.\n\nThis will translate the entire interface. You can suggest corrections in the translation panel.\n\nYou can change your language back at any time in Settings."), name]
+							 message:TGStr_ApplyLanguage_ChangeLanguageOfficialText(name)
 							delegate:innerSelf
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				   otherButtonTitles:TGL(@"Conversation.ApplyLocalization", @"Add"), nil];
+				   cancelButtonTitle:TGStr_Common_Cancel()
+				   otherButtonTitles:TGStr_Conversation_ApplyLocalization(), nil];
 			ask.tag = kAppLanguagePackAlertTag;
 			[ask show];
 		}];
@@ -424,15 +423,15 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		if (!success) {
 			NSString *message = packNotFound
-				? TGL(@"ApplyLanguage.LanguageNotSupportedError", @"This language pack does not exist.")
-				: TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+				? TGStr_ApplyLanguage_LanguageNotSupportedError()
+				: TGStr_Login_UnknownError();
 			dispatch_async(dispatch_get_main_queue(), ^{
 				[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
 			});
 			return;
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{
-			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:TGL(@"ApplyLanguage.ApplySuccess", @"Language changed") seconds:3 onCommit:nil];
+			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:TGStr_ApplyLanguage_ApplySuccess() seconds:3 onCommit:nil];
 		});
 	}];
 }
@@ -440,7 +439,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)showLinkCouldNotBeOpenedToast {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[TGSnackbar showInView:self.window.rootViewController.view
-						   text:TGL(@"Toast.CouldNotOpenLink", @"Could not open this link")
+						   text:TGStr_Toast_CouldNotOpenLink()
 						seconds:2
 					   onCommit:nil];
 	});
@@ -449,7 +448,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)showStickerSetNotFoundToast {
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[TGSnackbar showInView:self.window.rootViewController.view
-						   text:TGL(@"StickerPack.ErrorNotFound", @"This sticker set no longer exists.")
+						   text:TGStr_StickerPack_ErrorNotFound()
 						seconds:2
 					   onCommit:nil];
 	});

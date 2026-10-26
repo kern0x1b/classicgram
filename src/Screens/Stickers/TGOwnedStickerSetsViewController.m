@@ -8,6 +8,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGOwnedSetsPresenter.h"
 #import "TGOwnedSetsRowBridge.h"
 #import "TGOwnedSetPageMerge.h"
@@ -63,7 +64,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Stickers.MyStickerSets", @"My Sticker Sets");
+	self.title = TGStr_Stickers_MyStickerSets();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -187,10 +188,10 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	if (section != 1)
 		return nil;
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (self.sets.count == 0)
-		return TGL(@"Stickers.NoOwnedSets", @"Sticker sets you create show up here, ready to edit or delete.");
-	return TGL(@"Stickers.OwnedSetsFooter", @"Tap a set to add or remove stickers, rename it, or delete it.");
+		return TGStr_Stickers_NoOwnedSets();
+	return TGStr_Stickers_OwnedSetsFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -218,7 +219,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
 										  reuseIdentifier:@"create"];
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"ImportStickerPack.CreateNewStickerSet", @"Create a Sticker Set")
+							  title:TGStr_ImportStickerPack_CreateNewStickerSet()
 							   kind:TGActionButtonKindNeutral
 							 target:self
 							 action:@selector(createTapped)];
@@ -240,7 +241,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	NSDictionary *set = self.sets[indexPath.row];
 	cell.textLabel.text = set[@"title"];
 	NSInteger count = [set[@"count"] integerValue];
-	cell.detailTextLabel.text = TGLPlural(@"StickerPack.StickerCount", count, @"1 sticker", @"%d stickers");
+	cell.detailTextLabel.text = TGStr_StickerPack_StickerCount(count);
 
 	NSString *title = set[@"title"];
 	NSString *initials = title.length ? [TGSafeFirstCharacter(title) uppercaseString] : @"?";

@@ -4,6 +4,7 @@
 #import "TGSecurityStepViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 
@@ -17,7 +18,7 @@
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self) {
-		_actionTitle = TGL(@"Common.Next", @"Next");
+		_actionTitle = TGStr_Common_Next();
 		_secure = YES;
 	}
 	return self;

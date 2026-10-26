@@ -1,6 +1,7 @@
 #import "TGBusinessChatLinksViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGBusinessChatLinkEditViewController.h"
 #import "TGTheme.h"
@@ -26,7 +27,7 @@ static const NSInteger kLinkLimitFallback = 5;
 - (instancetype)init {
 	self = [super initWithStyle:UITableViewStylePlain];
 	if (self) {
-		self.title = TGL(@"Business.Links", @"Chat Links");
+		self.title = TGStr_Business_Links();
 		_links = @[];
 		_linkLimit = kLinkLimitFallback;
 	}
@@ -39,7 +40,7 @@ static const NSInteger kLinkLimitFallback = 5;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Add", @"Add") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Add() bold:NO
 									   target:self
 									   action:@selector(createLink)];
 
@@ -49,7 +50,7 @@ static const NSInteger kLinkLimitFallback = 5;
 	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
 	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGL(@"Business.LinksInfo", @"Create a link with a preset message. When someone opens it, that message is filled into their message field so they can start the conversation with one tap.");
+	self.emptyLabel.text = TGStr_Business_LinksInfo();
 	self.emptyLabel.hidden = YES;
 	[self.view addSubview:self.emptyLabel];
 
@@ -92,10 +93,8 @@ static const NSInteger kLinkLimitFallback = 5;
 		strongSelf.loaded = YES;
 		strongSelf.links = links ?: @[];
 		strongSelf.emptyLabel.text = links
-			? TGL(@"Business.LinksInfo", @"Create a link with a preset message. When someone opens it, that message is filled into their message field so they can start the conversation with one tap."
-										  "opens it, that message is filled into their message "
-										  "field so they can start the conversation with one tap.")
-			: TGL(@"Business.LinksLoadFailed", @"Your links could not be loaded.");
+			? TGStr_Business_LinksInfo()
+			: TGStr_Business_LinksLoadFailed();
 		strongSelf.tableView.hidden = strongSelf.links.count == 0;
 		strongSelf.emptyLabel.hidden = strongSelf.links.count != 0;
 		[strongSelf.tableView reloadData];
@@ -125,8 +124,8 @@ static const NSInteger kLinkLimitFallback = 5;
 	NSString *text = link[@"text"];
 	NSInteger views = [link[@"viewCount"] integerValue];
 	NSString *clicksText = views == 0
-		? TGL(@"Business.Links.ItemNoClicks", @"no clicks")
-		: TGLPlural(@"Business.Links.ItemClickCount", views, @"%@ click", @"%@ clicks");
+		? TGStr_Business_Links_ItemNoClicks()
+		: TGStr_Business_Links_ItemClickCount(views);
 	cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ · %@",
 		text.length ? text : link[@"link"], clicksText];
 	return cell;
@@ -146,7 +145,7 @@ static const NSInteger kLinkLimitFallback = 5;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
@@ -163,15 +162,15 @@ static const NSInteger kLinkLimitFallback = 5;
 		return;
 	NSDictionary *link = self.links[(NSUInteger)index];
 	NSMutableArray *actions = [NSMutableArray array];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.Gifts.Context.CopyLink", @"Copy Link") action:@"copy"]];
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Edit", @"Edit") action:@"edit"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_CopyLink() action:@"copy"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
 	TGActionSheetAction *remove = [TGActionSheetAction alloc];
-	remove = [remove initWithTitle:TGL(@"Common.Delete", @"Delete")
+	remove = [remove initWithTitle:TGStr_Common_Delete()
 							action:@"delete"
 							  type:TGActionSheetActionTypeDestructive];
 	[actions addObject:remove];
 	TGActionSheetAction *cancel = [TGActionSheetAction alloc];
-	cancel = [cancel initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	cancel = [cancel initWithTitle:TGStr_Common_Cancel()
 							action:@"cancel"
 							  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
@@ -186,7 +185,7 @@ static const NSInteger kLinkLimitFallback = 5;
 							 return;
 						 if ([action isEqualToString:@"copy"]) {
 							 [UIPasteboard generalPasteboard].string = link[@"link"];
-							 [TGSnackbar showInView:strongSelf.view text:TGL(@"Story.ToastLinkCopied", @"Link Copied") seconds:2 onCommit:nil];
+							 [TGSnackbar showInView:strongSelf.view text:TGStr_Story_ToastLinkCopied() seconds:2 onCommit:nil];
 						 } else if ([action isEqualToString:@"edit"]) {
 							 [strongSelf pushEditorForLink:link];
 						 } else if ([action isEqualToString:@"delete"]) {
@@ -203,7 +202,7 @@ static const NSInteger kLinkLimitFallback = 5;
 
 - (void)createLink {
 	if (self.links.count >= (NSUInteger)self.linkLimit) {
-		[self showAlert:TGL(@"Business.Links.ErrorTooManyLinks", @"You have reached the limit for chat links.")];
+		[self showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
 		return;
 	}
 	[self pushEditorForLink:nil];
@@ -233,7 +232,7 @@ static const NSInteger kLinkLimitFallback = 5;
 		strongSelf.deleting = NO;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotDeleteChatLink", @"Could not delete the chat link")
+							   text:TGStr_Toast_CouldNotDeleteChatLink()
 							seconds:2
 						   onCommit:nil];
 			return;
@@ -253,7 +252,7 @@ static const NSInteger kLinkLimitFallback = 5;
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:nil message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

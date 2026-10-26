@@ -5,6 +5,7 @@
 #import "TGMembersStatusText.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSString *TGGroupMembersReuseIdentifierForKind(TGGroupMembersRowKind kind) {
 	switch (kind) {
@@ -27,7 +28,7 @@ static Class TGGroupMembersCellClassForKind(TGGroupMembersRowKind kind) {
 + (TGGroupMembersItem *)itemFromMember:(NSDictionary *)member {
 	NSString *name = TGMembersString(member, @"name");
 	if (!name.length)
-		name = TGL(@"Contacts.UnknownName", @"Unknown");
+		name = TGStr_Contacts_UnknownName();
 	long long userId = TGMembersUserId(member);
 
 	UIImage *avatarPlaceholder =

@@ -181,33 +181,6 @@ static UIColor *TGHostThemeColour(NSString *name) {
 
 @end
 
-NSString *TGLocalizedString(NSString *key, NSString *fallback) {
-	return fallback ?: key;
-}
-
-NSTextAlignment TGLocalizedLeadingTextAlignment(void) {
-	return NSTextAlignmentLeft;
-}
-
-NSLocale *TGFormatterLocale(void) {
-	static NSLocale *locale = nil;
-	static dispatch_once_t onceToken;
-	dispatch_once(&onceToken, ^{
-		locale = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"];
-	});
-	return locale;
-}
-
-NSString *TGLocalizedPlural(NSString *key, NSInteger count, NSString *fallbackOne,
-	NSString *fallbackOther) {
-	NSString *safeOne = fallbackOne.length ? fallbackOne : fallbackOther;
-	NSString *safeOther = fallbackOther.length ? fallbackOther : fallbackOne;
-	NSString *englishForm = TGPluralFormName(count, @"en");
-	NSString *safeFallback = [englishForm isEqualToString:@"one"] ? safeOne : safeOther;
-	safeFallback = safeFallback.length ? safeFallback : (key ?: @"");
-	return TGPluralSubstituteCount(safeFallback, count);
-}
-
 @implementation TGReactionChipsView
 
 + (CGFloat)rowHeight {

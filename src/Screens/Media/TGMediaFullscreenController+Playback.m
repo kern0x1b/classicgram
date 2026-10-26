@@ -4,6 +4,7 @@
 #import "TGLazyFramework.h"
 #import "TGMediaViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGMediaFullscreenController (Playback)
 
@@ -40,7 +41,7 @@
 			strongSelf.busyPageIndex = NSNotFound;
 		[strongSelf updateLoadingChrome];
 		if (path.length == 0) {
-			[strongSelf showMessage:TGL(@"Media.CouldNotStartDownload", @"Could not start the download.")];
+			[strongSelf showMessage:TGStr_Media_CouldNotStartDownload()];
 			return;
 		}
 		if (strongSelf.currentIndex != requestedIndex)
@@ -123,11 +124,11 @@
 	if (playing) {
 		[_playButton setBackgroundImage:TGMediaPauseGlyph(_playButton.bounds.size)
 							   forState:UIControlStateNormal];
-		[_playButton setTitle:TGL(@"Conversation.StopVoiceMessagePauseAction", @"Pause") forState:UIControlStateNormal];
+		[_playButton setTitle:TGStr_Conversation_StopVoiceMessagePauseAction() forState:UIControlStateNormal];
 	} else {
 		UIImage *playImage = [UIImage imageNamed:@"VideoPanelPlay.png"];
 		[_playButton setBackgroundImage:playImage forState:UIControlStateNormal];
-		[_playButton setTitle:TGL(@"VoiceOver.Media.PlaybackPlay", @"Play") forState:UIControlStateNormal];
+		[_playButton setTitle:TGStr_VoiceOver_Media_PlaybackPlay() forState:UIControlStateNormal];
 	}
 }
 

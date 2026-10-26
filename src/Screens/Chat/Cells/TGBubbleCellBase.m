@@ -7,6 +7,7 @@
 #import "TGProfileViewController.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
 
@@ -392,9 +393,8 @@ static UIImage *TGBubbleFailedGlyph(void) {
 		self.commentsButton.frame = layout.bubble.comments;
 		[self.commentsButton setTitleColor:[theme secondaryTextColour] forState:UIControlStateNormal];
 		NSString *commentsLabel = item.commentCount > 0
-			? TGLPlural(@"Conversation.MessageViewComments", item.commentCount,
-				  @"1 Comment", @"%d Comments")
-			: TGL(@"Conversation.MessageLeaveComment", @"Leave a Comment");
+			? TGStr_Conversation_MessageViewComments(item.commentCount)
+			: TGStr_Conversation_MessageLeaveComment();
 		[self.commentsButton setTitle:[NSString stringWithFormat:@"%@  ›", commentsLabel]
 							 forState:UIControlStateNormal];
 		self.commentsSeparatorStorage.frame = CGRectMake(

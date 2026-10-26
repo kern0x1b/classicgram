@@ -1,6 +1,7 @@
 #import "TGSavedMessagesText.h"
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStringTruncation.h"
 
 NSString *TGSavedFilterForScope(NSInteger scope) {
@@ -21,30 +22,30 @@ NSString *TGSavedFilterForScope(NSInteger scope) {
 NSString *TGSavedEmptyTitleForScope(NSInteger scope) {
 	switch (scope) {
 		case 1:
-			return TGL(@"Chat.SavedMessages.NoMedia", @"No Media");
+			return TGStr_Chat_SavedMessages_NoMedia();
 		case 2:
-			return TGL(@"Chat.SavedMessages.NoFiles", @"No Files");
+			return TGStr_Chat_SavedMessages_NoFiles();
 		case 3:
-			return TGL(@"Chat.SavedMessages.NoMusic", @"No Music");
+			return TGStr_Chat_SavedMessages_NoMusic();
 		case 4:
-			return TGL(@"Chat.SavedMessages.NoLinks", @"No Links");
+			return TGStr_Chat_SavedMessages_NoLinks();
 		default:
-			return TGL(@"Chat.SavedMessages.NoSavedMessages", @"No Saved Messages");
+			return TGStr_Chat_SavedMessages_NoSavedMessages();
 	}
 }
 
 NSString *TGSavedEmptyTextForScope(NSInteger scope) {
 	switch (scope) {
 		case 1:
-			return TGL(@"Chat.SavedMessages.NoMediaText", @"Photos and videos you save end up here.");
+			return TGStr_Chat_SavedMessages_NoMediaText();
 		case 2:
-			return TGL(@"Chat.SavedMessages.NoFilesText", @"Documents you save end up here.");
+			return TGStr_Chat_SavedMessages_NoFilesText();
 		case 3:
-			return TGL(@"Chat.SavedMessages.NoMusicText", @"Music and audio files you save end up here.");
+			return TGStr_Chat_SavedMessages_NoMusicText();
 		case 4:
-			return TGL(@"Chat.SavedMessages.NoLinksText", @"Links you save end up here.");
+			return TGStr_Chat_SavedMessages_NoLinksText();
 		default:
-			return TGL(@"Chat.SavedMessages.NoSavedMessagesText", @"Forward messages here to keep them. They are grouped by who sent them.");
+			return TGStr_Chat_SavedMessages_NoSavedMessagesText();
 	}
 }
 
@@ -52,28 +53,28 @@ NSString *TGSavedKindLabel(NSString *kind) {
 	if (![kind isKindOfClass:NSString.class])
 		return @"";
 	if ([kind isEqualToString:@"messagePhoto"])
-		return TGL(@"Message.Photo", @"Photo");
+		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
-		return TGL(@"Message.Video", @"Video");
+		return TGStr_Message_Video();
 	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGL(@"Message.VideoMessage", @"Video Message");
+		return TGStr_Message_VideoMessage();
 	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Message.Audio", @"Voice message");
+		return TGStr_Message_Audio();
 	if ([kind isEqualToString:@"messageAudio"])
-		return TGL(@"SharedMedia.CategoryOther", @"Audio");
+		return TGStr_SharedMedia_CategoryOther();
 	if ([kind isEqualToString:@"messageDocument"])
-		return TGL(@"Message.File", @"File");
+		return TGStr_Message_File();
 	if ([kind isEqualToString:@"messageAnimation"])
-		return TGL(@"Message.Animation", @"GIF");
+		return TGStr_Message_Animation();
 	if ([kind isEqualToString:@"messageSticker"])
-		return TGL(@"Message.Sticker", @"Sticker");
+		return TGStr_Message_Sticker();
 	return TGMessageKindLabel(kind) ?: @"";
 }
 
 NSString *TGSavedShortText(NSDictionary *message, NSUInteger limit) {
 	NSString *text = message[@"text"];
 	if (![text isKindOfClass:NSString.class] || !text.length)
-		text = TGL(@"SharedMedia.CategoryMedia", @"Media");
+		text = TGStr_SharedMedia_CategoryMedia();
 	if (text.length > limit)
 		text = [TGSafeSubstringToIndex(text, limit) stringByAppendingString:@"…"];
 	return text;

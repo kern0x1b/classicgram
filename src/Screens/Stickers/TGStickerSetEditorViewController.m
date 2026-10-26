@@ -7,6 +7,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 
@@ -78,7 +79,7 @@ static const NSInteger kSheetStickerActions = 20;
 		[self buildActionsItem];
 		[self refreshFromServer];
 	} else {
-		self.title = TGL(@"MediaEditor.CreateNewPack", @"New Sticker Set");
+		self.title = TGStr_MediaEditor_CreateNewPack();
 		[self buildCreateItem];
 		[self updateCreateEnabled];
 	}
@@ -86,7 +87,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)buildCreateItem {
 	UIBarButtonItem *item = [UIBarButtonItem alloc];
-	self.createItem = [item initWithTitle:TGL(@"Common.Create", @"Create")
+	self.createItem = [item initWithTitle:TGStr_Common_Create()
 									style:UIBarButtonItemStyleDone
 								   target:self
 								   action:@selector(createTapped)];
@@ -95,7 +96,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)buildActionsItem {
 	UIBarButtonItem *item = [UIBarButtonItem alloc];
-	self.actionsItem = [item initWithTitle:TGL(@"Common.More", @"More")
+	self.actionsItem = [item initWithTitle:TGStr_Common_More()
 									 style:UIBarButtonItemStylePlain
 									target:self
 									action:@selector(actionsTapped)];
@@ -138,7 +139,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (UITableViewCell *)titleCellForTable:(UITableView *)tableView {
 	UITableViewCell *cell = [self fieldCellForTable:tableView identifier:@"title"
-											  label:TGL(@"Stickers.PackTitle", @"Title")];
+											  label:TGStr_Stickers_PackTitle()];
 	UILabel *value = [[UILabel alloc] initWithFrame:CGRectMake(90, 10, tableView.bounds.size.width - 105, 24)];
 	value.font = [UIFont systemFontOfSize:16];
 	value.textColor = [[TGTheme shared] cellDetailColour];
@@ -156,7 +157,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (UITableViewCell *)nameCellForTable:(UITableView *)tableView {
 	UITableViewCell *cell = [self fieldCellForTable:tableView identifier:@"name"
-											  label:TGL(@"Channel.Edit.LinkItem", @"Link")];
+											  label:TGStr_Channel_Edit_LinkItem()];
 	UILabel *value = [[UILabel alloc] initWithFrame:CGRectMake(90, 10, tableView.bounds.size.width - 105, 24)];
 	value.font = [UIFont systemFontOfSize:16];
 	value.textColor = [[TGTheme shared] cellDetailColour];
@@ -187,25 +188,25 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)promptChooseName {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"ImportStickerPack.ChooseName", @"Choose Name")
-				  message:TGL(@"ImportStickerPack.ChooseNameDescription", @"Please choose a name for your set.")
+			initWithTitle:TGStr_ImportStickerPack_ChooseName()
+				  message:TGStr_ImportStickerPack_ChooseNameDescription()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = self.pendingTitle ?: @"";
-	[alert textFieldAtIndex:0].placeholder = TGL(@"ImportStickerPack.NamePlaceholder", @"Name");
+	[alert textFieldAtIndex:0].placeholder = TGStr_ImportStickerPack_NamePlaceholder();
 	alert.tag = kAlertChooseName;
 	[alert show];
 }
 
 - (void)promptChooseLink {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"ImportStickerPack.ChooseLink", @"Choose Link")
-				  message:TGL(@"ImportStickerPack.ChooseLinkDescription", @"You can use a-z, 0-9 and underscores.")
+			initWithTitle:TGStr_ImportStickerPack_ChooseLink()
+				  message:TGStr_ImportStickerPack_ChooseLinkDescription()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = self.pendingName ?: @"";
 	alert.tag = kAlertChooseLink;
@@ -236,7 +237,7 @@ static const NSInteger kSheetStickerActions = 20;
 							 strongSelf.busy = NO;
 							 if (!set) {
 								 strongSelf.createItem.enabled = YES;
-								 NSString *failed = TGL(@"Stickers.CouldNotCreate", @"Couldn't Create the Sticker Set");
+								 NSString *failed = TGStr_Stickers_CouldNotCreate();
 								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
 								 return;
 							 }
@@ -267,15 +268,15 @@ static const NSInteger kSheetStickerActions = 20;
 
 	self.navReorderIndex = [self reorderEligibleCount] > 1 ? (NSInteger)titles.count : -1;
 	if (self.navReorderIndex >= 0)
-		[titles addObject:TGL(@"StickerPack.Reorder", @"Reorder Stickers")];
+		[titles addObject:TGStr_StickerPack_Reorder()];
 
 	self.navThumbnailIndex = (NSInteger)titles.count;
-	[titles addObject:TGL(@"Stickers.SetThumbnail", @"Set Pack Icon")];
+	[titles addObject:TGStr_Stickers_SetThumbnail()];
 
-	[titles addObject:TGL(@"PeerInfo.Gifts.RenameCollection", @"Rename")];
+	[titles addObject:TGStr_PeerInfo_Gifts_RenameCollection()];
 
 	self.navDeleteIndex = (NSInteger)titles.count;
-	[titles addObject:TGL(@"StickerPack.Delete.Title", @"Delete Sticker Set")];
+	[titles addObject:TGStr_StickerPack_Delete_Title()];
 
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
@@ -283,7 +284,7 @@ static const NSInteger kSheetStickerActions = 20;
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:self.navDeleteIndex
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = kSheetNavActions;
@@ -293,7 +294,7 @@ static const NSInteger kSheetStickerActions = 20;
 - (void)beginReordering {
 	self.table.editing = YES;
 	UIBarButtonItem *done = [UIBarButtonItem alloc];
-	done = [done initWithTitle:TGL(@"Common.Done", @"Done")
+	done = [done initWithTitle:TGStr_Common_Done()
 						 style:UIBarButtonItemStyleDone
 						target:self
 						action:@selector(finishReordering)];
@@ -307,11 +308,11 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)promptRename {
 	UIAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"PeerInfo.Gifts.RenameCollection", @"Rename")
+	alert = [alert initWithTitle:TGStr_PeerInfo_Gifts_RenameCollection()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = self.set[@"title"];
 	alert.tag = kAlertRename;
@@ -320,11 +321,11 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)promptDelete {
 	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:TGL(@"StickerPack.Delete.Title", @"Delete Sticker Set")
-				  message:TGL(@"StickerPack.Delete.Text", @"This removes the set completely for everyone using it. This can't be undone.")
+			initWithTitle:TGStr_StickerPack_Delete_Title()
+				  message:TGStr_StickerPack_Delete_Text()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = kAlertDeleteConfirm;
 	[alert show];
 }
@@ -374,7 +375,7 @@ static const NSInteger kSheetStickerActions = 20;
 			if (!strongSelf)
 				return;
 			if (!path) {
-				[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotPrepareImage", @"Couldn't Use That Photo")
+				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotPrepareImage()
 									   message:error.localizedDescription];
 				return;
 			}
@@ -403,7 +404,7 @@ static const NSInteger kSheetStickerActions = 20;
 									__strong typeof(weakSelf) strongSelf = weakSelf;
 									if (!strongSelf || ok)
 										return;
-									NSString *failed = TGL(@"Stickers.CouldNotSetThumbnail", @"Couldn't Set the Icon");
+									NSString *failed = TGStr_Stickers_CouldNotSetThumbnail();
 									[strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
 								}];
 }
@@ -416,11 +417,11 @@ static const NSInteger kSheetStickerActions = 20;
 	self.pendingStickerPath = path;
 	self.promptingNewStickerEmoji = YES;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Stickers.PickEmojiTitle", @"What Emoji Fits This Sticker?")
-				  message:TGL(@"Stickers.PickEmojiMessage", @"Type one emoji. It's how this sticker gets suggested while typing.")
+			initWithTitle:TGStr_Stickers_PickEmojiTitle()
+				  message:TGStr_Stickers_PickEmojiMessage()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = @"🙂";
 	alert.tag = kAlertEmoji;
@@ -450,7 +451,7 @@ static const NSInteger kSheetStickerActions = 20;
 					   strongSelf.busy = NO;
 					   [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 					   if (errorText) {
-						   NSString *failed = TGL(@"Stickers.CouldNotAddSticker", @"Couldn't Add That Sticker");
+						   NSString *failed = TGStr_Stickers_CouldNotAddSticker();
 						   [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
 						   return;
 					   }
@@ -466,16 +467,16 @@ static const NSInteger kSheetStickerActions = 20;
 	BOOL pending = [sticker[@"pending"] boolValue];
 
 	NSArray *titles = pending
-		? @[ TGL(@"Stickers.ChangeEmoji", @"Change Emoji"), TGL(@"PeerInfo.Gifts.RemoveCollectionAction", @"Remove") ]
-		: @[ TGL(@"Stickers.ChangeEmoji", @"Change Emoji"), TGL(@"Stickers.SetKeywords", @"Set Keywords"),
-			  TGL(@"PeerInfo.Gifts.RemoveCollectionAction", @"Remove") ];
+		? @[ TGStr_Stickers_ChangeEmoji(), TGStr_PeerInfo_Gifts_RemoveCollectionAction() ]
+		: @[ TGStr_Stickers_ChangeEmoji(), TGStr_Stickers_SetKeywords(),
+			  TGStr_PeerInfo_Gifts_RemoveCollectionAction() ];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:(NSInteger)titles.count - 1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = kSheetStickerActions;
@@ -488,11 +489,11 @@ static const NSInteger kSheetStickerActions = 20;
 	NSDictionary *sticker = self.stickers[indexPath.row];
 	self.promptingNewStickerEmoji = NO;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Stickers.ChangeEmoji", @"Change Emoji")
+			initWithTitle:TGStr_Stickers_ChangeEmoji()
 				  message:nil
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = sticker[@"emoji"];
 	alert.tag = kAlertEmoji;
@@ -501,11 +502,11 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)promptKeywordsAtIndexPath:(NSIndexPath *)indexPath {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Stickers.SetKeywords", @"Set Keywords")
-				  message:TGL(@"Stickers.SetKeywordsMessage", @"Separate words with commas.")
+			initWithTitle:TGStr_Stickers_SetKeywords()
+				  message:TGStr_Stickers_SetKeywordsMessage()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kAlertKeywords;
 	[alert show];
@@ -534,7 +535,7 @@ static const NSInteger kSheetStickerActions = 20;
 			return;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotRemoveSticker", @"Couldn't Remove the Sticker") message:nil];
+			[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotRemoveSticker() message:nil];
 			return;
 		}
 		if ((NSUInteger)indexPath.row < strongSelf.stickers.count)
@@ -584,7 +585,7 @@ static const NSInteger kSheetStickerActions = 20;
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotChangeEmoji", @"Couldn't Change the Emoji") message:nil];
+				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotChangeEmoji() message:nil];
 				return;
 			}
 			if ((NSUInteger)indexPath.row >= strongSelf.stickers.count)
@@ -631,8 +632,8 @@ static const NSInteger kSheetStickerActions = 20;
 				return;
 			}
 			NSString *reason = [status isEqualToString:@"occupied"]
-				? TGL(@"ImportStickerPack.LinkTaken", @"That link is already taken.")
-				: TGL(@"ImportStickerPack.ChooseLinkDescription", @"You can use a-z, 0-9 and underscores.");
+				? TGStr_ImportStickerPack_LinkTaken()
+				: TGStr_ImportStickerPack_ChooseLinkDescription();
 			[strongSelf showAlertWithTitle:reason message:nil];
 			[strongSelf promptChooseLink];
 		}];
@@ -668,7 +669,7 @@ static const NSInteger kSheetStickerActions = 20;
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotRenameSet", @"Couldn't Rename the Sticker Set") message:nil];
+				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotRenameSet() message:nil];
 				return;
 			}
 			NSMutableDictionary *updated = [strongSelf.set mutableCopy];
@@ -692,7 +693,7 @@ static const NSInteger kSheetStickerActions = 20;
 				return;
 			strongSelf.busy = NO;
 			if (!ok) {
-				[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotDeleteSet", @"Couldn't Delete the Sticker Set") message:nil];
+				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
 				return;
 			}
 			[strongSelf.navigationController popViewControllerAnimated:YES];
@@ -725,9 +726,9 @@ static const NSInteger kSheetStickerActions = 20;
 			return;
 		}
 		NSString *title = [actionSheet buttonTitleAtIndex:buttonIndex];
-		if ([title isEqualToString:TGL(@"Stickers.ChangeEmoji", @"Change Emoji")])
+		if ([title isEqualToString:TGStr_Stickers_ChangeEmoji()])
 			[self promptEmojiForExistingStickerAtIndexPath:indexPath];
-		else if ([title isEqualToString:TGL(@"Stickers.SetKeywords", @"Set Keywords")])
+		else if ([title isEqualToString:TGStr_Stickers_SetKeywords()])
 			[self promptKeywordsAtIndexPath:indexPath];
 	}
 }
@@ -742,7 +743,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message {
 	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
-										  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];
 }
@@ -806,7 +807,7 @@ static const NSInteger kSheetStickerActions = 20;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
-		[strongSelf showAlertWithTitle:TGL(@"Stickers.CouldNotReorder", @"Couldn't Reorder the Stickers") message:nil];
+		[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotReorder() message:nil];
 		[strongSelf refreshFromServer];
 	}];
 }
@@ -815,8 +816,8 @@ static const NSInteger kSheetStickerActions = 20;
 	if (section == 0)
 		return nil;
 	if (self.stickers.count == 0)
-		return TGL(@"Stickers.NoStickersYet", @"Add a photo below. It's cropped to a square and resized to fit a sticker.");
-	return TGL(@"Stickers.StickersFooter", @"Tap a sticker to change its emoji, set keywords, or remove it.");
+		return TGStr_Stickers_NoStickersYet();
+	return TGStr_Stickers_StickersFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -841,7 +842,7 @@ static const NSInteger kSheetStickerActions = 20;
 		if (!cell)
 			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"add"];
 		[[TGTheme shared] styleCell:cell];
-		cell.textLabel.text = TGL(@"StickerPack.AddSticker", @"Add a Sticker");
+		cell.textLabel.text = TGStr_StickerPack_AddSticker();
 		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 		cell.accessoryType = UITableViewCellAccessoryNone;
@@ -859,7 +860,7 @@ static const NSInteger kSheetStickerActions = 20;
 	cell.textLabel.text = sticker[@"emoji"];
 	cell.textLabel.font = [UIFont systemFontOfSize:24];
 	cell.detailTextLabel.text = pending
-		? TGL(@"Stickers.NotUploadedYet", @"Not added yet")
+		? TGStr_Stickers_NotUploadedYet()
 		: @"";
 	cell.imageView.contentMode = UIViewContentModeScaleAspectFit;
 

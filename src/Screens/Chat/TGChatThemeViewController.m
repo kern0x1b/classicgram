@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGChatThemeViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TGTheme.h"
@@ -11,7 +12,7 @@ static void TGCTComplain(NSString *message) {
 	UIAlertView *alert = [alertAlloc initWithTitle:nil
 										   message:message
 										  delegate:nil
-								 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								 cancelButtonTitle:TGStr_Common_OK()
 								 otherButtonTitles:nil];
 	[alert show];
 }
@@ -40,7 +41,7 @@ static void TGCTComplain(NSString *message) {
 	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 200, 36)];
 
 	UILabel *name = [[UILabel alloc] initWithFrame:CGRectMake(0, self.peerTitle.length ? 1 : 8, 200, 20)];
-	name.text = TGL(@"Conversation.Theme.Title", @"Select Theme");
+	name.text = TGStr_Conversation_Theme_Title();
 	name.font = [UIFont boldSystemFontOfSize:16];
 	name.textColor = [[TGTheme shared] barTitleColour];
 	name.backgroundColor = [UIColor clearColor];
@@ -57,7 +58,7 @@ static void TGCTComplain(NSString *message) {
 		subtitle.textAlignment = NSTextAlignmentCenter;
 		subtitle.adjustsFontSizeToFitWidth = YES;
 		subtitle.minimumScaleFactor = 0.7f;
-		subtitle.text = [NSString stringWithFormat:TGL(@"Conversation.Theme.Subtitle", @"Theme will be also applied for %@"), self.peerTitle];
+		subtitle.text = TGStr_Conversation_Theme_Subtitle(self.peerTitle);
 		[header addSubview:subtitle];
 	}
 
@@ -121,9 +122,7 @@ static void TGCTComplain(NSString *message) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGL(@"Conversation.Theme.Footer",
-		@"A chat theme also changes the wallpaper and colours for this one chat on every "
-		@"device where you use Telegram. It does not change the appearance of this app.");
+	return TGStr_Conversation_Theme_Footer();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -152,7 +151,7 @@ static void TGCTComplain(NSString *message) {
 	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
 
 	if (indexPath.row == 0) {
-		cell.textLabel.text = TGL(@"Conversation.Theme.NoTheme", @"No Theme");
+		cell.textLabel.text = TGStr_Conversation_Theme_NoTheme();
 		cell.textLabel.font = TGGroupedRowTitleFont();
 		[self mark:self.currentLoaded && !self.currentThemeName.length on:cell];
 		return cell;
@@ -186,7 +185,7 @@ static void TGCTComplain(NSString *message) {
 			return;
 		strongSelf.currentThemeName = previous;
 		[strongSelf.tableView reloadData];
-		TGCTComplain(TGL(@"Conversation.Theme.CouldNotBeSet", @"That theme could not be set."));
+		TGCTComplain(TGStr_Conversation_Theme_CouldNotBeSet());
 	}];
 }
 

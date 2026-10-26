@@ -6,6 +6,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGClient+Network.h"
@@ -24,7 +25,7 @@ void TGPrivacyComplain(NSString *message) {
 			initWithTitle:nil
 				  message:message
 				 delegate:nil
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+		cancelButtonTitle:TGStr_Common_OK()
 		otherButtonTitles:nil];
 	[alert show];
 }
@@ -58,7 +59,7 @@ void TGPrivacyComplain(NSString *message) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Settings.PrivacySettings", @"Privacy and Security");
+	self.title = TGStr_Settings_PrivacySettings();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -154,15 +155,15 @@ void TGPrivacyComplain(NSString *message) {
 
 - (NSString *)autoDeleteTitleForSeconds:(NSInteger)seconds {
 	if (seconds <= 0)
-		return TGL(@"Autoremove.OptionOff", @"Off");
+		return TGStr_Autoremove_OptionOff();
 	if (seconds >= 31 * 24 * 60 * 60)
-		return TGL(@"Privacy.AutoDelete.OneMonth", @"1 month");
+		return TGStr_Privacy_AutoDelete_OneMonth();
 	if (seconds >= 7 * 24 * 60 * 60)
-		return TGL(@"Privacy.AutoDelete.OneWeek", @"1 week");
+		return TGStr_Privacy_AutoDelete_OneWeek();
 	if (seconds >= 24 * 60 * 60)
-		return TGL(@"Privacy.AutoDelete.OneDay", @"1 day");
+		return TGStr_Privacy_AutoDelete_OneDay();
 	NSInteger hours = seconds / 3600;
-	return TGLPlural(@"Privacy.AutoDelete.HoursCount", hours, @"%d hour", @"%d hours");
+	return TGStr_Privacy_AutoDelete_HoursCount(hours);
 }
 
 - (void)showAutoDeletePicker {
@@ -175,11 +176,11 @@ void TGPrivacyComplain(NSString *message) {
 	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"PeerInfo.AutoremoveMessages", @"Auto-Delete Messages")
+				sheetWithTitle:TGStr_PeerInfo_AutoremoveMessages()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 91;
@@ -192,12 +193,12 @@ void TGPrivacyComplain(NSString *message) {
 	BOOL contacts = self.newChatsLoaded && !self.newChatsFromEverybody;
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Privacy.Messages.SectionTitle", @"Who can message me")
+				sheetWithTitle:TGStr_Privacy_Messages_SectionTitle()
 					  delegate:self
-				   otherTitles:@[ everybody ? [TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody") stringByAppendingString:@" ✓"] : TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody"),
-					   contacts ? [TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts") stringByAppendingString:@" ✓"] : TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts") ]
+				   otherTitles:@[ everybody ? [TGStr_PrivacySettings_LastSeenEverybody() stringByAppendingString:@" ✓"] : TGStr_PrivacySettings_LastSeenEverybody(),
+					   contacts ? [TGStr_PrivacySettings_LastSeenContacts() stringByAppendingString:@" ✓"] : TGStr_PrivacySettings_LastSeenContacts() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 92;
@@ -233,7 +234,7 @@ void TGPrivacyComplain(NSString *message) {
 		strongSelf.readDateShown = previous;
 		strongSelf.readDateLoaded = previouslyLoaded;
 		[strongSelf.tableView reloadData];
-		TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
 
@@ -247,11 +248,11 @@ void TGPrivacyComplain(NSString *message) {
 	}
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"PrivacySettings.DeleteAccountIfAwayFor", @"Delete my account if away for")
+				sheetWithTitle:TGStr_PrivacySettings_DeleteAccountIfAwayFor()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 93;
@@ -269,21 +270,21 @@ void TGPrivacyComplain(NSString *message) {
 
 - (NSString *)accountTtlTitleForDays:(NSInteger)days {
 	if (days >= 365)
-		return TGL(@"Privacy.AccountTtl.OneYear", @"1 year");
+		return TGStr_Privacy_AccountTtl_OneYear();
 	if (days >= 180)
-		return TGL(@"Privacy.AccountTtl.SixMonths", @"6 months");
+		return TGStr_Privacy_AccountTtl_SixMonths();
 	if (days >= 90)
-		return TGL(@"Privacy.AccountTtl.ThreeMonths", @"3 months");
-	return TGL(@"Privacy.AutoDelete.OneMonth", @"1 month");
+		return TGStr_Privacy_AccountTtl_ThreeMonths();
+	return TGStr_Privacy_AutoDelete_OneMonth();
 }
 
 - (void)confirmAccountDeletion {
 	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account")
-				  message:TGL(@"DeleteAccount.ConfirmationAlertText", @"All your chats, messages and contacts on Telegram will be lost. This cannot be undone.")
+			initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
+				  message:TGStr_DeleteAccount_ConfirmationAlertText()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = 500;
 	[alert show];
 }
@@ -303,7 +304,7 @@ void TGPrivacyComplain(NSString *message) {
 		if (!strongSelf)
 			return;
 		if (![state isKindOfClass:[NSDictionary class]]) {
-			TGPrivacyComplain(TGL(@"DeleteAccount.CouldNotBeDeletedMessage", @"The account could not be deleted. Please try again later."));
+			TGPrivacyComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 			return;
 		}
 		if ([state[@"hasPassword"] boolValue]) {
@@ -317,14 +318,14 @@ void TGPrivacyComplain(NSString *message) {
 - (void)askAccountDeletionPassword {
 	__weak typeof(self) weakSelf = self;
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
-	step.stepTitle = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	step.stepCaption = TGL(@"TwoStepAuth.EnterPasswordPassword", @"Your current password");
-	step.placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
-	step.footerText = TGL(@"DeleteAccount.EnterPasswordFooter", @"Enter your password to permanently delete your account.");
-	step.actionTitle = TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account");
+	step.stepTitle = TGStr_LoginPassword_PasswordPlaceholder();
+	step.stepCaption = TGStr_TwoStepAuth_EnterPasswordPassword();
+	step.placeholder = TGStr_LoginPassword_PasswordPlaceholder();
+	step.footerText = TGStr_DeleteAccount_EnterPasswordFooter();
+	step.actionTitle = TGStr_DeleteAccount_ConfirmationAlertDelete();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.PleaseEnterYourPassword", @"Please enter your password.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_PleaseEnterYourPassword()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -343,9 +344,9 @@ void TGPrivacyComplain(NSString *message) {
 		if (ok)
 			return;
 		if (step)
-			[step refuseWithMessage:TGL(@"TwoStepAuth.ThatPasswordIsWrong", @"That password is wrong.")];
+			[step refuseWithMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()];
 		else
-			TGPrivacyComplain(TGL(@"DeleteAccount.CouldNotBeDeletedMessage", @"The account could not be deleted. Please try again later."));
+			TGPrivacyComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 	}];
 }
 
@@ -367,7 +368,7 @@ void TGPrivacyComplain(NSString *message) {
 		strongSelf.newChatsFromEverybody = previous;
 		strongSelf.newChatsLoaded = previouslyLoaded;
 		[strongSelf.tableView reloadData];
-		TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
 
@@ -396,7 +397,7 @@ void TGPrivacyComplain(NSString *message) {
 			strongSelf.accountTtlDays = previousDays;
 			strongSelf.accountTtlLoaded = previouslyLoaded;
 			[strongSelf.tableView reloadData];
-			TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 		}];
 		return;
 	}
@@ -417,7 +418,7 @@ void TGPrivacyComplain(NSString *message) {
 			return;
 		strongSelf.autoDeleteSeconds = previous;
 		[strongSelf.tableView reloadData];
-		TGPrivacyComplain(TGL(@"Privacy.TheSettingCouldNotBeChanged", @"That setting could not be changed."));
+		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 }
 
@@ -429,10 +430,10 @@ void TGPrivacyComplain(NSString *message) {
 	if (!value.length)
 		return @"...";
 	if ([value isEqualToString:@"contacts"])
-		return TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts");
+		return TGStr_PrivacySettings_LastSeenContacts();
 	if ([value isEqualToString:@"nobody"])
-		return TGL(@"PrivacySettings.LastSeenNobody", @"Nobody");
-	return TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody");
+		return TGStr_PrivacySettings_LastSeenNobody();
+	return TGStr_PrivacySettings_LastSeenEverybody();
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -451,7 +452,7 @@ void TGPrivacyComplain(NSString *message) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 2)
-		return TGL(@"PrivacySettings.PrivacyTitle", @"PRIVACY");
+		return TGStr_PrivacySettings_PrivacyTitle();
 	return nil;
 }
 
@@ -470,16 +471,12 @@ void TGPrivacyComplain(NSString *message) {
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Privacy.SecuritySectionFooter",
-			@"Two-step verification asks for a password of your own when you log in on a new device. The passcode only guards this device."
-			 "in on a new device. The passcode only guards this phone.");
+		return TGStr_Privacy_SecuritySectionFooter();
 	if (section == 1)
-		return TGL(@"PrivacySettings.LoginEmailSetupInfo", @"Set up an email address to receive Telegram login codes.");
+		return TGStr_PrivacySettings_LoginEmailSetupInfo();
 	if (section == 2)
-		return TGL(@"Privacy.WhoMaySeeAndReachYou", @"These settings decide who may see what about you, and who may reach you."
-			 "reach you.");
-	return TGL(@"PrivacySettings.DeleteAccountHelp", @"If you do not log in at least once within this period, your account will be deleted along with all groups, messages and contacts."
-		 "account will be deleted along with all groups, messages and contacts.");
+		return TGStr_Privacy_WhoMaySeeAndReachYou();
+	return TGStr_PrivacySettings_DeleteAccountHelp();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -515,10 +512,10 @@ void TGPrivacyComplain(NSString *message) {
 		return cell;
 	}
 	if (indexPath.section == 1) {
-		cell.textLabel.text = TGL(@"PrivacySettings.LoginEmail", @"Login E-Mail");
+		cell.textLabel.text = TGStr_PrivacySettings_LoginEmail();
 		cell.detailTextLabel.text = !self.passwordLoaded
 			? @"..."
-			: (self.loginEmailPattern ?: TGL(@"PrivacySettings.PasscodeOff", @"Off"));
+			: (self.loginEmailPattern ?: TGStr_PrivacySettings_PasscodeOff());
 		return cell;
 	}
 	if (indexPath.section == 2) {
@@ -532,14 +529,14 @@ void TGPrivacyComplain(NSString *message) {
 - (void)configureDeleteAccountCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 1) {
 		[TGIcons actionButtonInCell:cell
-							  title:TGL(@"DeleteAccount.DeleteNowTitle", @"Delete My Account Now")
+							  title:TGStr_DeleteAccount_DeleteNowTitle()
 							   kind:TGActionButtonKindDestructive
 							 target:self
 							 action:@selector(confirmAccountDeletion)];
 		return;
 	}
 	[TGIcons removeActionButtonFromCell:cell];
-	cell.textLabel.text = TGL(@"PrivacySettings.DeleteAccountIfAwayFor", @"Delete my account if away for");
+	cell.textLabel.text = TGStr_PrivacySettings_DeleteAccountIfAwayFor();
 	cell.detailTextLabel.text = self.accountTtlLoaded
 		? [self accountTtlTitleForDays:self.accountTtlDays]
 		: @"...";
@@ -555,15 +552,15 @@ void TGPrivacyComplain(NSString *message) {
 	}
 	NSInteger extra = row - (NSInteger)settings.count;
 	if (extra == 0) {
-		cell.textLabel.text = TGL(@"Privacy.Messages.SectionTitle", @"Who can message me");
+		cell.textLabel.text = TGStr_Privacy_Messages_SectionTitle();
 		cell.detailTextLabel.text = self.newChatsLoaded
-			? (self.newChatsFromEverybody ? TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody")
-										  : TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"))
+			? (self.newChatsFromEverybody ? TGStr_PrivacySettings_LastSeenEverybody()
+										  : TGStr_PrivacySettings_LastSeenContacts())
 			: @"...";
 		return;
 	}
 	if (extra == 1) {
-		cell.textLabel.text = TGL(@"Settings.Privacy.ReadTime", @"Read Receipts");
+		cell.textLabel.text = TGStr_Settings_Privacy_ReadTime();
 		cell.detailTextLabel.text = @"";
 		cell.accessoryType = UITableViewCellAccessoryNone;
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -575,16 +572,16 @@ void TGPrivacyComplain(NSString *message) {
 		return;
 	}
 	if (extra == 2) {
-		cell.textLabel.text = TGL(@"Story.Privacy.CategoryCloseFriends", @"Close Friends");
+		cell.textLabel.text = TGStr_Story_Privacy_CategoryCloseFriends();
 		cell.detailTextLabel.text = @"";
 		return;
 	}
 	if (extra == 3) {
-		cell.textLabel.text = TGL(@"Story.Privacy.HideMyStoriesFrom", @"Hide My Stories From");
+		cell.textLabel.text = TGStr_Story_Privacy_HideMyStoriesFrom();
 		cell.detailTextLabel.text = @"";
 		return;
 	}
-	cell.textLabel.text = TGL(@"SensitiveContent.ShowInChats", @"Show Sensitive Content");
+	cell.textLabel.text = TGStr_SensitiveContent_ShowInChats();
 	cell.detailTextLabel.text = @"";
 	cell.accessoryType = UITableViewCellAccessoryNone;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -597,30 +594,30 @@ void TGPrivacyComplain(NSString *message) {
 
 - (void)configureSecurityCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"Settings.BlockedUsers", @"Blocked Users");
+		cell.textLabel.text = TGStr_Settings_BlockedUsers();
 		cell.detailTextLabel.text = @"";
 		return;
 	}
 	if (row == 1) {
-		cell.textLabel.text = TGL(@"AuthSessions.LoggedInWithTelegram", @"Connected Websites");
+		cell.textLabel.text = TGStr_AuthSessions_LoggedInWithTelegram();
 		cell.detailTextLabel.text = @"";
 		return;
 	}
 	if (row == 2) {
-		cell.textLabel.text = TGL(@"PrivacySettings.Passcode", @"Passcode Lock");
+		cell.textLabel.text = TGStr_PrivacySettings_Passcode();
 		cell.detailTextLabel.text = [[TGPasscodeLock shared] isSet]
-			? TGL(@"PrivacySettings.PasscodeOn", @"On")
-			: TGL(@"PrivacySettings.PasscodeOff", @"Off");
+			? TGStr_PrivacySettings_PasscodeOn()
+			: TGStr_PrivacySettings_PasscodeOff();
 		return;
 	}
 	if (row == 3) {
-		cell.textLabel.text = TGL(@"PrivacySettings.TwoStepAuth", @"Two-Step Verification");
+		cell.textLabel.text = TGStr_PrivacySettings_TwoStepAuth();
 		cell.detailTextLabel.text = self.passwordLoaded
-			? (self.passwordOn ? TGL(@"PrivacySettings.PasscodeOn", @"On") : TGL(@"PrivacySettings.PasscodeOff", @"Off"))
+			? (self.passwordOn ? TGStr_PrivacySettings_PasscodeOn() : TGStr_PrivacySettings_PasscodeOff())
 			: @"...";
 		return;
 	}
-	cell.textLabel.text = TGL(@"PeerInfo.AutoremoveMessages", @"Auto-Delete Messages");
+	cell.textLabel.text = TGStr_PeerInfo_AutoremoveMessages();
 	cell.detailTextLabel.text = TGSettingValueText(self.autoDeleteLoaded, self.autoDeleteFailed,
 			[self autoDeleteTitleForSeconds:self.autoDeleteSeconds]);
 }
@@ -705,24 +702,17 @@ void TGPrivacyComplain(NSString *message) {
 - (void)startLoginEmail {
 	__weak typeof(self) weakSelf = self;
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
-	step.stepTitle = TGL(@"PrivacySettings.LoginEmail", @"Login E-Mail");
-	step.stepCaption = TGL(@"PrivacySettings.LoginEmailCaption", @"Where log-in codes go");
-	step.placeholder = TGL(@"TwoStepAuth.Email", @"E-Mail");
+	step.stepTitle = TGStr_PrivacySettings_LoginEmail();
+	step.stepCaption = TGStr_PrivacySettings_LoginEmailCaption();
+	step.placeholder = TGStr_TwoStepAuth_Email();
 	step.secure = NO;
 	step.email = YES;
 	step.footerText = self.loginEmailPattern
-		? [NSString stringWithFormat:
-				  TGL(@"PrivacySettings.LoginEmailFooterPattern",
-					  @"Log-in codes are going to %@ at the moment. Enter a new address to move them."
-					   "move them."),
-			  self.loginEmailPattern]
-		: TGL(@"PrivacySettings.LoginEmailFooterEmpty",
-			  @"Telegram can send the code you need when logging in on a new device to an e-mail address instead of a text message."
-			   "e-mail address instead of a text message.");
+		? TGStr_PrivacySettings_LoginEmailFooterPattern(self.loginEmailPattern)
+		: TGStr_PrivacySettings_LoginEmailFooterEmpty();
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if ([text rangeOfString:@"@"].location == NSNotFound || text.length < 5) {
-			[sender refuseWithMessage:TGL(@"TwoStepAuth.EmailInvalid",
-										  @"Invalid e-mail address. Please try again.")];
+			[sender refuseWithMessage:TGStr_TwoStepAuth_EmailInvalid()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -732,7 +722,7 @@ void TGPrivacyComplain(NSString *message) {
 										 if (!strongSelf)
 											 return;
 										 if (![pattern isKindOfClass:[NSString class]] || !pattern.length) {
-											 [sender refuseWithMessage:TGL(@"Login.EmailNotAllowedError", @"Sorry, this email can't be used.")];
+											 [sender refuseWithMessage:TGStr_Login_EmailNotAllowedError()];
 											 return;
 										 }
 										 [sender setBusy:NO];
@@ -745,17 +735,17 @@ void TGPrivacyComplain(NSString *message) {
 - (void)askLoginEmailCodeSentTo:(NSString *)pattern length:(NSInteger)codeLength {
 	__weak typeof(self) weakSelf = self;
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
-	step.stepTitle = TGL(@"Login.Code", @"Code");
-	step.stepCaption = TGL(@"Login.EnterCodeEmailTitle", @"Check Your Email");
-	step.placeholder = TGL(@"Login.Code", @"Code");
+	step.stepTitle = TGStr_Login_Code();
+	step.stepCaption = TGStr_Login_EnterCodeEmailTitle();
+	step.placeholder = TGStr_Login_Code();
 	step.secure = NO;
 	step.numeric = YES;
-	step.actionTitle = TGL(@"Common.Done", @"Done");
-	step.skipTitle = TGL(@"TwoStepAuth.SetupResendEmailCode", @"Resend Code");
-	step.footerText = [NSString stringWithFormat:TGL(@"Login.EnterCodeEmailText", @"Please enter the code we have sent to your email %@."), pattern];
+	step.actionTitle = TGStr_Common_Done();
+	step.skipTitle = TGStr_TwoStepAuth_SetupResendEmailCode();
+	step.footerText = TGStr_Login_EnterCodeEmailText(pattern);
 	step.onSubmit = ^(TGSecurityStepViewController *sender, NSString *text) {
 		if (!text.length) {
-			[sender refuseWithMessage:TGL(@"PrivacySettings.PleaseEnterTheCode", @"Please enter the code.")];
+			[sender refuseWithMessage:TGStr_PrivacySettings_PleaseEnterTheCode()];
 			return;
 		}
 		[sender setBusy:YES];
@@ -764,7 +754,7 @@ void TGPrivacyComplain(NSString *message) {
 			if (!strongSelf)
 				return;
 			if (!ok) {
-				[sender refuseWithMessage:TGL(@"Login.WrongCodeError", @"Wrong code, please try again.")];
+				[sender refuseWithMessage:TGStr_Login_WrongCodeError()];
 				return;
 			}
 			[strongSelf.navigationController popToViewController:strongSelf animated:YES];
@@ -775,8 +765,8 @@ void TGPrivacyComplain(NSString *message) {
 		[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:
 				^(NSString *newPattern, NSInteger newLength) {
 					TGPrivacyComplain([newPattern isKindOfClass:[NSString class]] && [newPattern length]
-							? TGL(@"TwoStepAuth.SetupResendEmailCodeAlert", @"The code has been sent. Please check your e-mail. Be sure to check the spam folder as well.")
-							: TGL(@"PrivacySettings.CodeCouldNotBeSentAgain", @"The code could not be sent again."));
+							? TGStr_TwoStepAuth_SetupResendEmailCodeAlert()
+							: TGStr_PrivacySettings_CodeCouldNotBeSentAgain());
 				}];
 	};
 	[self.navigationController pushViewController:step animated:YES];

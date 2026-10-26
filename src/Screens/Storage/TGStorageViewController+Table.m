@@ -2,6 +2,7 @@
 #import "TGStorageInternal.h"
 #import "TGStorageChatViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStorageService.h"
 #import "TGTheme.h"
 #import "TGActionSheet.h"
@@ -80,17 +81,17 @@
 - (NSString *)titleForSection:(NSInteger)section {
 	switch (section) {
 		case TGStorageSectionSummary:
-			return TGL(@"Cache.Title", @"Storage");
+			return TGStr_Cache_Title();
 		case TGStorageSectionTypes:
-			return TGL(@"Cache.ByTypeHeader", @"By media type");
+			return TGStr_Cache_ByTypeHeader();
 		case TGStorageSectionChats:
-			return TGL(@"Cache.ByChatHeader", @"By chat");
+			return TGStr_Cache_ByChatHeader();
 		case TGStorageSectionPolicy:
-			return TGL(@"Cache.LimitsHeader", @"Cache limits");
+			return TGStr_Cache_LimitsHeader();
 		case TGStorageSectionDownloads:
-			return TGL(@"Cache.DownloadsHeader", @"Downloads");
+			return TGStr_Cache_DownloadsHeader();
 		case TGStorageSectionClear:
-			return TGL(@"Cache.ClearNone", @"Clear");
+			return TGStr_Cache_ClearNone();
 		default:
 			return @"";
 	}
@@ -123,8 +124,7 @@
 }
 
 - (NSString *)footerText {
-	return TGL(@"Cache.ClearedMediaFooter", @"Cleared media is downloaded again when you open the message. "
-		@"Nothing is deleted from Telegram.");
+	return TGStr_Cache_ClearedMediaFooter();
 }
 
 - (CGFloat)footerHeightForWidth:(CGFloat)width {
@@ -222,34 +222,32 @@
 	if (indexPath.section == TGStorageSectionSummary) {
 		BOOL busy = self.working || !self.loaded;
 		if (indexPath.row == (self.overview ? 3 : 2)) {
-			cell.textLabel.text = TGL(@"ClearCache.StorageFree", @"Free on device");
+			cell.textLabel.text = TGStr_ClearCache_StorageFree();
 			long long freeBytes = TGStorageDiskFreeBytes();
 			long long total = TGStorageDiskTotalBytes();
 			if (freeBytes > 0 && total > 0)
-				cell.detailTextLabel.text = [NSString stringWithFormat:
-						TGL(@"Storage.SizeProgress", @"%@ of %@"),
-					TGMediaFormatBytes(freeBytes), TGMediaFormatBytes(total)];
+				cell.detailTextLabel.text = TGStr_Storage_SizeProgress(TGMediaFormatBytes(freeBytes), TGMediaFormatBytes(total));
 			else if (freeBytes > 0)
 				cell.detailTextLabel.text = TGMediaFormatBytes(freeBytes);
 			return cell;
 		}
 		switch (indexPath.row) {
 			case 0:
-				cell.textLabel.text = TGL(@"Storage.SizeOnDisk", @"Size on disk");
+				cell.textLabel.text = TGStr_Storage_SizeOnDisk();
 				if (busy)
 					cell.accessoryView = [self spinner];
 				else
-					cell.detailTextLabel.text = [self cacheIsEmpty] ? TGL(@"Cache.ClearEmpty", @"Empty") : TGMediaFormatBytes(self.bytes);
+					cell.detailTextLabel.text = [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.bytes);
 				break;
 			case 1:
-				cell.textLabel.text = TGL(@"PeerInfo.PaneFiles", @"Files");
+				cell.textLabel.text = TGStr_PeerInfo_PaneFiles();
 				if (busy)
 					cell.accessoryView = [self spinner];
 				else
 					cell.detailTextLabel.text = [NSString stringWithFormat:@"%ld", (long)self.files];
 				break;
 			default:
-				cell.textLabel.text = TGL(@"Checkout.TotalAmount", @"Total");
+				cell.textLabel.text = TGStr_Checkout_TotalAmount();
 				cell.detailTextLabel.text = TGMediaFormatBytes(
 					[[self.overview objectForKey:@"total"] longLongValue]);
 				break;
@@ -259,13 +257,13 @@
 
 	if (indexPath.section == TGStorageSectionTypes) {
 		if (!self.detailLoaded) {
-			cell.textLabel.text = TGL(@"Cache.Indexing", @"Telegram is calculating current cache size.\nThis can take a few minutes.");
+			cell.textLabel.text = TGStr_Cache_Indexing();
 			cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 			cell.accessoryView = [self spinner];
 			return cell;
 		}
 		if (!self.typeRows.count) {
-			cell.textLabel.text = TGL(@"Storage.NoCachedMedia", @"No cached media");
+			cell.textLabel.text = TGStr_Storage_NoCachedMedia();
 			cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 			return cell;
 		}
@@ -279,7 +277,7 @@
 
 	if (indexPath.section == TGStorageSectionChats) {
 		if (!self.detailLoaded) {
-			cell.textLabel.text = TGL(@"Cache.Indexing", @"Telegram is calculating current cache size.\nThis can take a few minutes.");
+			cell.textLabel.text = TGStr_Cache_Indexing();
 			cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
 			cell.accessoryView = [self spinner];
 			return cell;
@@ -297,7 +295,7 @@
 	}
 
 	if (indexPath.section == TGStorageSectionDownloads) {
-		cell.textLabel.text = TGL(@"DownloadList.ClearAlertTitle", @"Downloaded Files");
+		cell.textLabel.text = TGStr_DownloadList_ClearAlertTitle();
 		cell.detailTextLabel.text = [self downloadsDetailText];
 		UIView *indicator = TGStorageDisclosureIndicator();
 		if (indicator)
@@ -310,10 +308,10 @@
 
 	if (indexPath.section == TGStorageSectionPolicy) {
 		if (indexPath.row == 0) {
-			cell.textLabel.text = TGL(@"Cache.KeepMedia", @"Keep Media");
+			cell.textLabel.text = TGStr_Cache_KeepMedia();
 			cell.detailTextLabel.text = TGStorageTTLName([self policyTTLSeconds]);
 		} else {
-			cell.textLabel.text = TGL(@"Cache.MaximumCacheSize", @"Maximum cache size");
+			cell.textLabel.text = TGStr_Cache_MaximumCacheSize();
 			cell.detailTextLabel.text = TGStorageSizeName([self policyMaxBytes]);
 		}
 		if (self.working) {
@@ -325,13 +323,10 @@
 		return cell;
 	}
 
-	NSArray *labels = @[ [NSString stringWithFormat:TGL(@"Storage.ClearKind", @"Clear %@"),
-			[TGL(@"Cache.Photos", @"Photos") lowercaseString]],
-		[NSString stringWithFormat:TGL(@"Storage.ClearKind", @"Clear %@"),
-			[TGL(@"Cache.Videos", @"Videos") lowercaseString]],
-		[NSString stringWithFormat:TGL(@"Storage.ClearKind", @"Clear %@"),
-			TGL(@"Cache.OtherFiles", @"other files")],
-		TGL(@"Privacy.DeleteDrafts", @"Clear All Drafts") ];
+	NSArray *labels = @[ TGStr_Storage_ClearKind([TGStr_Cache_Photos() lowercaseString]),
+		TGStr_Storage_ClearKind([TGStr_Cache_Videos() lowercaseString]),
+		TGStr_Storage_ClearKind(TGStr_Cache_OtherFiles()),
+		TGStr_Privacy_DeleteDrafts() ];
 	cell.textLabel.text = [labels objectAtIndex:indexPath.row];
 	cell.textLabel.textColor = [[TGTheme shared] groupedDestructiveColour];
 	if (indexPath.row == 3) {
@@ -382,7 +377,7 @@
 		button.exclusiveTouch = YES;
 		button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
 		button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		[button setTitle:TGL(@"StorageManagement.ClearAll", @"Clear everything") forState:UIControlStateNormal];
+		[button setTitle:TGStr_StorageManagement_ClearAll() forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
 		UIColor *shadow = [UIColor colorWithRed:0xa1 / 255.0f green:0x06 / 255.0f blue:0x03 / 255.0f alpha:0.5f];
@@ -423,7 +418,7 @@
 		return;
 	self.pendingAction = TGStorageActionEverything;
 	self.pendingKinds = nil;
-	[self presentConfirmationWithTitle:TGL(@"StorageManagement.ClearAll", @"Clear everything")];
+	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -453,7 +448,7 @@
 			return;
 		self.pendingAction = TGStorageActionClearDrafts;
 		self.pendingKinds = nil;
-		[self presentConfirmationWithTitle:TGL(@"Privacy.DeleteDrafts", @"Clear All Drafts")];
+		[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
 		return;
 	}
 
@@ -465,8 +460,7 @@
 			return;
 		NSDictionary *row = [self.typeRows objectAtIndex:indexPath.row];
 		[self confirmClearKinds:@[ [row objectForKey:@"kind"] ]
-						  title:[NSString stringWithFormat:TGL(@"Storage.ClearKind", @"Clear %@"),
-									[[row objectForKey:@"title"] lowercaseString]]];
+						  title:TGStr_Storage_ClearKind([[row objectForKey:@"title"] lowercaseString])];
 		return;
 	}
 
@@ -516,8 +510,8 @@
 }
 
 - (void)presentPolicySheetForRow:(NSInteger)row {
-	NSString *sheetTitle = row == 0 ? TGL(@"Cache.KeepMedia", @"Keep Media")
-									: TGL(@"Cache.MaximumCacheSize", @"Maximum cache size");
+	NSString *sheetTitle = row == 0 ? TGStr_Cache_KeepMedia()
+									: TGStr_Cache_MaximumCacheSize();
 	UIActionSheet *sheet = [[UIActionSheet alloc]
 				 initWithTitle:sheetTitle
 					  delegate:self
@@ -532,7 +526,7 @@
 		for (NSInteger i = 0; i < 4; i++)
 			[sheet addButtonWithTitle:TGStorageSizeName(TGStorageSizeValueAtIndex(i))];
 	}
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	if (self.tabBarController.tabBar)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
 	else {
@@ -558,7 +552,7 @@
 }
 
 - (void)presentConfirmationWithTitle:(NSString *)title {
-	self.pendingTitle = title.length ? title : TGL(@"WebSearch.RecentSectionClear", @"Clear");
+	self.pendingTitle = title.length ? title : TGStr_WebSearch_RecentSectionClear();
 
 	UIActionSheet *sheet = [[UIActionSheet alloc]
 				 initWithTitle:nil
@@ -569,7 +563,7 @@
 	sheet.tag = TGStorageSheetConfirm;
 	[sheet addButtonWithTitle:self.pendingTitle];
 	sheet.destructiveButtonIndex = 0;
-	[sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.cancelButtonIndex = 1;
 	if (self.tabBarController.tabBar)
 		[sheet showFromTabBar:self.tabBarController.tabBar];
@@ -627,12 +621,12 @@
 		[strongSelf.tableView reloadData];
 
 		UIAlertView *alert = [[UIAlertView alloc]
-				initWithTitle:TGL(@"Cache.Title", @"Storage")
+				initWithTitle:TGStr_Cache_Title()
 					  message:ok
-						  ? TGL(@"Privacy.DeleteDrafts.DraftsDeleted", @"All drafts cleared.")
-						  : TGL(@"Toast.CouldNotClearDrafts", @"Could not clear drafts.")
+						  ? TGStr_Privacy_DeleteDrafts_DraftsDeleted()
+						  : TGStr_Toast_CouldNotClearDrafts()
 					 delegate:nil
-			cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];
 		[alert show];
 	}];
@@ -657,14 +651,13 @@
 	[self.tableView reloadData];
 
 	NSString *message = freed > 0
-		? [NSString stringWithFormat:TGL(@"ClearCache.Success", @"%@ freed on your %@!"),
-			TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device"]
-		: TGL(@"Storage.NothingToClear", @"There was nothing to clear.");
+		? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
+		: TGStr_Storage_NothingToClear();
 	UIAlertView *alert = [[UIAlertView alloc]
-			initWithTitle:TGL(@"Cache.Title", @"Storage")
+			initWithTitle:TGStr_Cache_Title()
 				  message:message
 				 delegate:nil
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+		cancelButtonTitle:TGStr_Common_OK()
 		otherButtonTitles:nil];
 	[alert show];
 }

@@ -2,6 +2,7 @@
 #import "TGFoldersViewController.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -48,7 +49,7 @@
 
 	switch (self.page) {
 		case TGFoldersPageEditor:
-			self.title = self.folderId ? TGL(@"ChatListFolder.TitleEdit", @"Edit Folder") : TGL(@"ChatListFolder.TitleCreate", @"New Folder");
+			self.title = self.folderId ? TGStr_ChatListFolder_TitleEdit() : TGStr_ChatListFolder_TitleCreate();
 			[self buildEditorButtons];
 			[self loadDraft];
 			[self loadChosenChatLimit];
@@ -59,7 +60,7 @@
 			break;
 		case TGFoldersPageChatPicker:
 			if (!self.title.length)
-				self.title = TGL(@"GlobalAutodeleteSettings.ApplyChatsTitle", @"Select Chats");
+				self.title = TGStr_GlobalAutodeleteSettings_ApplyChatsTitle();
 			[self buildPickerButtons];
 			if (self.pickerFixedChats)
 				[self adoptFixedPickerChats];
@@ -67,11 +68,11 @@
 				[self loadPickerChats];
 			break;
 		case TGFoldersPageIconPicker:
-			self.title = TGL(@"Folders.Icon", @"Icon");
+			self.title = TGStr_Folders_Icon();
 			self.iconNames = [[TGClient shared] folderIconNames];
 			break;
 		default:
-			self.title = TGL(@"ChatListFolderSettings.Title", @"Folders");
+			self.title = TGStr_ChatListFolderSettings_Title();
 			[self buildListButtons];
 			[self observeFolderChanges];
 			[self loadFolderLimit];
@@ -171,7 +172,7 @@
 #pragma mark - chrome
 
 - (void)buildListButtons {
-	UIButton *edit = [TGIcons headerButtonWithTitle:TGL(@"Common.Edit", @"Edit") bold:NO
+	UIButton *edit = [TGIcons headerButtonWithTitle:TGStr_Common_Edit() bold:NO
 											 target:self
 											 action:@selector(toggleEditing)];
 	self.navigationItem.rightBarButtonItem =
@@ -179,7 +180,7 @@
 }
 
 - (void)buildEditorButtons {
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(saveDraft)];
 	self.navigationItem.rightBarButtonItem =
@@ -187,7 +188,7 @@
 }
 
 - (void)buildPickerButtons {
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(finishPicking)];
 	self.navigationItem.rightBarButtonItem =
@@ -197,7 +198,7 @@
 - (void)toggleEditing {
 	BOOL editing = !self.tableView.isEditing;
 	[self.tableView setEditing:editing animated:YES];
-	UIButton *button = [TGIcons headerButtonWithTitle:(editing ? TGL(@"Common.Done", @"Done") : TGL(@"Common.Edit", @"Edit"))
+	UIButton *button = [TGIcons headerButtonWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
 												 bold:editing
 											   target:self
 											   action:@selector(toggleEditing)];

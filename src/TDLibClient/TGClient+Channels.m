@@ -3,6 +3,7 @@
 #import "TGClient+Channels.h"
 #import "TGFlattenChannels.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSNumber *TGChNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? value : @(0);
@@ -240,7 +241,7 @@ static NSDictionary *TGChDict(id value) {
 			NSString *type = TGChString(result[@"@type"]);
 			BOOL isChannel = [type isEqualToString:@"chatStatisticsChannel"];
 			if (!isChannel && ![type isEqualToString:@"chatStatisticsSupergroup"]) {
-				completion(nil, TGL(@"Stats.LoadFailed", @"Could not load statistics"));
+				completion(nil, TGStr_Stats_LoadFailed());
 				return;
 			}
 			NSMutableDictionary *out = [NSMutableDictionary dictionary];
@@ -255,34 +256,34 @@ static NSDictionary *TGChDict(id value) {
 			NSMutableArray *graphs = [NSMutableArray array];
 			if (isChannel) {
 				TGChAddValues(values, result, @[
-					@"member_count", TGL(@"Stats.Followers", @"Followers"),
-					@"mean_message_view_count", TGL(@"Stats.MeanViews", @"Mean Views"),
-					@"mean_message_share_count", TGL(@"Stats.MeanShares", @"Mean Shares"),
-					@"mean_message_reaction_count", TGL(@"Stats.MeanReactions", @"Mean Reactions"),
-					@"mean_story_view_count", TGL(@"Stats.MeanStoryViews", @"Mean Story Views"),
-					@"mean_story_share_count", TGL(@"Stats.MeanStoryShares", @"Mean Story Shares"),
-					@"mean_story_reaction_count", TGL(@"Stats.MeanStoryReactions", @"Mean Story Reactions")
+					@"member_count", TGStr_Stats_Followers(),
+					@"mean_message_view_count", TGStr_Stats_MeanViews(),
+					@"mean_message_share_count", TGStr_Stats_MeanShares(),
+					@"mean_message_reaction_count", TGStr_Stats_MeanReactions(),
+					@"mean_story_view_count", TGStr_Stats_MeanStoryViews(),
+					@"mean_story_share_count", TGStr_Stats_MeanStoryShares(),
+					@"mean_story_reaction_count", TGStr_Stats_MeanStoryReactions()
 				]);
 				[values addObject:@{
 					@"key" : @"enabled_notifications_percentage",
-					@"title" : TGL(@"Stats.Notifications", @"Notifications"),
+					@"title" : TGStr_Stats_Notifications(),
 					@"value" : TGChNumber(result[@"enabled_notifications_percentage"]),
 					@"previous" : @(0),
 					@"growth" : @(0)
 				}];
 				TGChAddGraphs(graphs, result, @[
-					@"member_count_graph", TGL(@"Stats.Growth", @"Growth"),
-					@"join_graph", TGL(@"Stats.Followers", @"Followers"),
-					@"mute_graph", TGL(@"Stats.Notifications", @"Notifications"),
-					@"view_count_by_hour_graph", TGL(@"Stats.ViewsByHour", @"Views By Hour"),
-					@"view_count_by_source_graph", TGL(@"Stats.ViewsBySource", @"Views By Source"),
-					@"join_by_source_graph", TGL(@"Stats.NewFollowersBySource", @"New Followers By Source"),
-					@"language_graph", TGL(@"Stats.Languages", @"Languages"),
-					@"message_interaction_graph", TGL(@"Stats.Interactions", @"Interactions"),
-					@"message_reaction_graph", TGL(@"Stats.Reactions", @"Reactions"),
-					@"story_interaction_graph", TGL(@"Stats.StoryInteractions", @"Story Interactions"),
-					@"story_reaction_graph", TGL(@"Stats.StoryReactions", @"Story Reactions"),
-					@"instant_view_interaction_graph", TGL(@"Stats.InstantViewInteractions", @"Instant View Interactions")
+					@"member_count_graph", TGStr_Stats_Growth(),
+					@"join_graph", TGStr_Stats_Followers(),
+					@"mute_graph", TGStr_Stats_Notifications(),
+					@"view_count_by_hour_graph", TGStr_Stats_ViewsByHour(),
+					@"view_count_by_source_graph", TGStr_Stats_ViewsBySource(),
+					@"join_by_source_graph", TGStr_Stats_NewFollowersBySource(),
+					@"language_graph", TGStr_Stats_Languages(),
+					@"message_interaction_graph", TGStr_Stats_Interactions(),
+					@"message_reaction_graph", TGStr_Stats_Reactions(),
+					@"story_interaction_graph", TGStr_Stats_StoryInteractions(),
+					@"story_reaction_graph", TGStr_Stats_StoryReactions(),
+					@"instant_view_interaction_graph", TGStr_Stats_InstantViewInteractions()
 				]);
 
 				NSMutableArray *recent = [NSMutableArray array];
@@ -302,20 +303,20 @@ static NSDictionary *TGChDict(id value) {
 				out[@"recent_interactions"] = recent;
 			} else {
 				TGChAddValues(values, result, @[
-					@"member_count", TGL(@"Stats.Members", @"Members"),
-					@"message_count", TGL(@"Stats.Messages", @"Messages"),
-					@"viewer_count", TGL(@"Stats.ViewingMembers", @"Viewing Members"),
-					@"sender_count", TGL(@"Stats.PostingMembers", @"Posting Members")
+					@"member_count", TGStr_Stats_Members(),
+					@"message_count", TGStr_Stats_Messages(),
+					@"viewer_count", TGStr_Stats_ViewingMembers(),
+					@"sender_count", TGStr_Stats_PostingMembers()
 				]);
 				TGChAddGraphs(graphs, result, @[
-					@"member_count_graph", TGL(@"Stats.Growth", @"Growth"),
-					@"join_graph", TGL(@"Stats.NewMembers", @"New Members"),
-					@"join_by_source_graph", TGL(@"Stats.NewMembersBySource", @"New Members By Source"),
-					@"language_graph", TGL(@"Stats.Languages", @"Languages"),
-					@"message_content_graph", TGL(@"Stats.Messages", @"Messages"),
-					@"action_graph", TGL(@"Stats.Actions", @"Actions"),
-					@"day_graph", TGL(@"Stats.TimeOfDay", @"Time Of Day"),
-					@"week_graph", TGL(@"Stats.DayOfWeek", @"Day Of Week")
+					@"member_count_graph", TGStr_Stats_Growth(),
+					@"join_graph", TGStr_Stats_NewMembers(),
+					@"join_by_source_graph", TGStr_Stats_NewMembersBySource(),
+					@"language_graph", TGStr_Stats_Languages(),
+					@"message_content_graph", TGStr_Stats_Messages(),
+					@"action_graph", TGStr_Stats_Actions(),
+					@"day_graph", TGStr_Stats_TimeOfDay(),
+					@"week_graph", TGStr_Stats_DayOfWeek()
 				]);
 
 				NSMutableArray *senders = [NSMutableArray array];
@@ -410,8 +411,8 @@ static NSDictionary *TGChDict(id value) {
 			}
 			NSMutableArray *graphs = [NSMutableArray array];
 			TGChAddGraphs(graphs, result, @[
-				@"message_interaction_graph", TGL(@"Stats.Interactions", @"Interactions"),
-				@"message_reaction_graph", TGL(@"Stats.Reactions", @"Reactions")
+				@"message_interaction_graph", TGStr_Stats_Interactions(),
+				@"message_reaction_graph", TGStr_Stats_Reactions()
 			]);
 			completion(graphs);
 		}];
@@ -432,7 +433,7 @@ static NSDictionary *TGChDict(id value) {
 				completion(nil);
 				return;
 			}
-			NSDictionary *graph = TGChGraph(@"vote_graph", TGL(@"Stats.VotesOverTime", @"Votes Over Time"), result[@"vote_graph"]);
+			NSDictionary *graph = TGChGraph(@"vote_graph", TGStr_Stats_VotesOverTime(), result[@"vote_graph"]);
 			completion(graph[@"json"] ? graph : nil);
 		}];
 }

@@ -1,5 +1,6 @@
 #import "TGClient+Contacts.h"
 #import "TGGroupInviteLinkOffer.h"
+#import "TGStrings.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
@@ -8,18 +9,11 @@
 static NSString *TGRestrictedUsersOfferMessage(NSArray *userIds, NSDictionary *namesByUserId, BOOL available) {
 	if (userIds.count == 1) {
 		NSString *name = [namesByUserId objectForKey:[userIds objectAtIndex:0]] ?: @"";
-		NSString *format = available
-			? TGL(@"SendInviteLink.TextAvailableSingleUser", @"%@ restricts adding them to groups.\nYou can send them an invite link as message instead.")
-			: TGL(@"SendInviteLink.TextUnavailableSingleUser", @"%@ can only be invited via an invite link.\nHowever the admin of this group restricts you from sharing invite links.");
-		return [NSString stringWithFormat:format, name];
+		return available ? TGStr_SendInviteLink_TextAvailableSingleUser(name) : TGStr_SendInviteLink_TextUnavailableSingleUser(name);
 	}
 	return available
-		? TGLPlural(@"SendInviteLink.TextAvailableMultipleUsers", (NSInteger)userIds.count,
-			@"%d user restricts adding them to groups.\nYou can send them an invite link as message instead.",
-			@"%d users restrict adding them to groups.\nYou can send them an invite link as message instead.")
-		: TGLPlural(@"SendInviteLink.TextUnavailableMultipleUsers", (NSInteger)userIds.count,
-			@"%d user can only be invited via an invite link.\nHowever the admin of this group restricts you from sharing invite links.",
-			@"%d users can only be invited via an invite link.\nHowever the admin of this group restricts you from sharing invite links.");
+		? TGStr_SendInviteLink_TextAvailableMultipleUsers((NSInteger)userIds.count)
+		: TGStr_SendInviteLink_TextUnavailableMultipleUsers((NSInteger)userIds.count);
 }
 
 static void TGSendInviteLinkToUsers(NSString *link, NSArray *userIds) {
@@ -46,20 +40,20 @@ void TGOfferInviteLinkToRestrictedUsers(UIViewController *presenter,
 		BOOL available = url.length > 0;
 		NSString *message = TGRestrictedUsersOfferMessage(userIds, namesByUserId, available);
 		if (!available) {
-			[[[UIAlertView alloc] initWithTitle:TGL(@"SendInviteLink.LinkUnavailableTitle", @"You can't create a link")
+			[[[UIAlertView alloc] initWithTitle:TGStr_SendInviteLink_LinkUnavailableTitle()
 										message:message
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"SendInviteLink.ActionClose", @"Close")
+							  cancelButtonTitle:TGStr_SendInviteLink_ActionClose()
 							  otherButtonTitles:nil] show];
 			if (completion)
 				completion();
 			return;
 		}
 		TGAlertView *offer = [[TGAlertView alloc]
-				initWithTitle:TGL(@"SendInviteLink.InviteTitle", @"Invite via Link")
+				initWithTitle:TGStr_SendInviteLink_InviteTitle()
 					  message:message
-			cancelButtonTitle:TGL(@"SendInviteLink.ActionSkip", @"Skip")
-				okButtonTitle:TGL(@"SendInviteLink.ActionInvite", @"Send Invite Link")
+			cancelButtonTitle:TGStr_SendInviteLink_ActionSkip()
+				okButtonTitle:TGStr_SendInviteLink_ActionInvite()
 			  completionBlock:^(bool okPressed) {
 				  if (okPressed)
 					  TGSendInviteLinkToUsers(url, userIds);

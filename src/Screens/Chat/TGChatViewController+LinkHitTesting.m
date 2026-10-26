@@ -2,6 +2,7 @@
 #import "TGStringTruncation.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
@@ -141,11 +142,11 @@
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
 			   otherButtonTitles:nil];
-	[sheet addButtonWithTitle:TGL(@"Conversation.LinkDialogOpen", @"Open")];
-	[sheet addButtonWithTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link")];
+	[sheet addButtonWithTitle:TGStr_Conversation_LinkDialogOpen()];
+	[sheet addButtonWithTitle:TGStr_GroupInfo_InviteLink_CopyLink()];
 	if ([self readingListClass])
-		[sheet addButtonWithTitle:TGL(@"Conversation.AddToReadingList", @"Add to Reading List")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		[sheet addButtonWithTitle:TGStr_Conversation_AddToReadingList()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kHeldLinkSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
@@ -159,15 +160,15 @@
 	self.heldLinkURL = nil;
 	if (!url.length)
 		return;
-	if ([chosen isEqualToString:TGL(@"Conversation.LinkDialogOpen", @"Open")]) {
+	if ([chosen isEqualToString:TGStr_Conversation_LinkDialogOpen()]) {
 		[self openLink:url];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link")]) {
+	if ([chosen isEqualToString:TGStr_GroupInfo_InviteLink_CopyLink()]) {
 		[UIPasteboard generalPasteboard].string = url;
 		return;
 	}
-	if (![chosen isEqualToString:TGL(@"Conversation.AddToReadingList", @"Add to Reading List")])
+	if (![chosen isEqualToString:TGStr_Conversation_AddToReadingList()])
 		return;
 	Class readingList = [self readingListClass];
 	NSURL *target = [NSURL URLWithString:url];
@@ -206,8 +207,8 @@
 			 otherButtonTitles:nil];
 	for (NSDictionary *action in actions)
 		[sheet addButtonWithTitle:action[@"text"]];
-	[sheet addButtonWithTitle:TGL(@"Chat.Context.Card.Copy", @"Copy Card Number")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[sheet addButtonWithTitle:TGStr_Chat_Context_Card_Copy()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kBankCardSheetTag;
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
@@ -225,7 +226,7 @@
 	}
 	if (number.length) {
 		[UIPasteboard generalPasteboard].string = number;
-		[TGSnackbar showInView:self.view text:TGL(@"Conversation.CardNumberCopied", @"Card number copied")
+		[TGSnackbar showInView:self.view text:TGStr_Conversation_CardNumberCopied()
 					   seconds:2
 					  onCommit:nil];
 	}

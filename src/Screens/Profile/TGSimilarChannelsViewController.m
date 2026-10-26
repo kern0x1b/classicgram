@@ -4,6 +4,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
 #import "TGContactRowMetrics.h"
@@ -29,7 +30,7 @@
 	[super viewDidLoad];
 	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
 	NSInteger count = MAX(self.total, (NSInteger)self.chats.count);
-	self.title = [NSString stringWithFormat:TGL(@"PeerInfo.PaneRecommended", @"Similar Channels (%ld)"), (long)count];
+	self.title = TGStr_PeerInfo_PaneRecommended((long)count);
 	self.tableView.rowHeight = kContactRowHeight;
 	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
@@ -105,7 +106,7 @@
 	[[TGTheme shared] styleCell:cell];
 
 	NSDictionary *chat = [self chatAtIndexPath:indexPath];
-	NSString *title = TGProfileText(chat[@"title"]) ?: TGL(@"Channel.Setup.Title", @"Channel");
+	NSString *title = TGProfileText(chat[@"title"]) ?: TGStr_Channel_Setup_Title();
 	cell.textLabel.text = title;
 	cell.imageView.image = [self avatarForChat:chat title:title];
 

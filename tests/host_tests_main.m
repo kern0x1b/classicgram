@@ -41,6 +41,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_null_fields/tg_flatten_null_fields_tests.h"
 #import "mosaic_layout/tg_mosaic_layout_tests.h"
 #import "utilities/tg_byte_format_tests.h"
+#import "strings/tg_strings_tests.h"
 #import "utilities/tg_contact_name_tests.h"
 #import "utilities/tg_mention_trigger_tests.h"
 #import "utilities/tg_text_selection_word_range_tests.h"
@@ -446,6 +447,30 @@ int main(void) {
 				TGByteFormatTestLargeGigabyteValue},
 			{"byte_format_rounding_crosses_into_next_unit",
 				TGByteFormatTestRoundingCrossesIntoNextUnit},
+			{"strings_english_table_resolves_every_key",
+				TGStringsTestEnglishTableResolvesEveryKey},
+			{"strings_bundle_text_when_pack_lacks_key",
+				TGStringsTestBundleTextWhenPackLacksKey},
+			{"strings_pack_text_when_present",
+				TGStringsTestPackTextWhenPresent},
+			{"strings_plural_accessor_uses_english_forms",
+				TGStringsTestPluralAccessorUsesEnglishForms},
+			{"strings_plural_pack_forms_replace_bundle",
+				TGStringsTestPluralPackFormsReplaceBundle},
+			{"strings_incomplete_pack_plural_is_not_installed",
+				TGStringsTestIncompletePackPluralIsNotInstalled},
+			{"strings_format_accessor_formats_arguments",
+				TGStringsTestFormatAccessorFormatsArguments},
+			{"strings_percent_only_accessor_renders_percent",
+				TGStringsTestPercentOnlyAccessorRendersPercent},
+			{"strings_raw_format_accessor_returns_format",
+				TGStringsTestRawFormatAccessorReturnsFormat},
+			{"strings_pack_format_with_same_specifiers_is_installed",
+				TGStringsTestPackFormatWithSameSpecifiersIsInstalled},
+			{"strings_pack_format_with_foreign_specifiers_is_refused",
+				TGStringsTestPackFormatWithForeignSpecifiersIsRefused},
+			{"strings_pack_plural_form_that_is_not_count_only_is_refused",
+				TGStringsTestPackPluralFormThatIsNotCountOnlyIsRefused},
 			{"string_truncation_to_index_below_length_is_unchanged",
 				TGStringTruncationTestToIndexBelowLengthIsUnchanged},
 			{"string_truncation_to_index_at_exact_sequence_boundary_is_unchanged",

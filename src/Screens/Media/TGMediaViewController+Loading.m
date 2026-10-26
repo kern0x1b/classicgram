@@ -3,6 +3,7 @@
 #import "TGClient+Files.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStorageDownloadsViewController.h"
 
 @implementation TGMediaViewController (Loading)
@@ -28,7 +29,7 @@
 	self.bannerTitle.textColor = [UIColor colorWithRed:0x36 / 255.0f green:0x3a / 255.0f
 											  blue:0x40 / 255.0f
 											 alpha:1.0f];
-	self.bannerTitle.text = TGL(@"ChatList.Search.FilterDownloads", @"Downloads");
+	self.bannerTitle.text = TGStr_ChatList_Search_FilterDownloads();
 	[self.banner addSubview:self.bannerTitle];
 
 	self.bannerDetail = [[UILabel alloc] initWithFrame:
@@ -271,14 +272,11 @@
 
 										 NSMutableArray *parts = [NSMutableArray array];
 										 if (active > 0)
-											 [parts addObject:TGLPlural(@"Media.DownloadsActiveCount", active,
-												 @"1 downloading", @"%ld downloading")];
+											 [parts addObject:TGStr_Media_DownloadsActiveCount(active)];
 										 if (paused > 0)
-											 [parts addObject:TGLPlural(@"Media.DownloadsPausedCount", paused,
-												 @"1 paused", @"%ld paused")];
+											 [parts addObject:TGStr_Media_DownloadsPausedCount(paused)];
 										 if (completed > 0)
-											 [parts addObject:TGLPlural(@"Media.DownloadsReadyCount", completed,
-												 @"1 ready", @"%ld ready")];
+											 [parts addObject:TGStr_Media_DownloadsReadyCount(completed)];
 
 										 strongSelf.bannerDetail.text = [parts componentsJoinedByString:@", "];
 										 strongSelf.bannerVisible = YES;

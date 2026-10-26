@@ -7,6 +7,7 @@
 #import "TGClient+Forums.h"
 #import "TGClient+SavedMessages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGPopupMenu.h"
@@ -17,7 +18,7 @@
 @implementation TGChatViewController (Pinned)
 
 static NSString *TGPinnedBannerLoadingText(void) {
-	return TGL(@"Chat.PinnedListPreview.Loading", @"Loading...");
+	return TGStr_Chat_PinnedListPreview_Loading();
 }
 
 static NSString *TGFirstLineOfText(NSString *text) {
@@ -37,7 +38,7 @@ static NSString *TGFirstLineOfText(NSString *text) {
 static NSString *TGPhraseFromContentType(NSString *ctype) {
 	NSString *rest = [ctype hasPrefix:@"message"] ? [ctype substringFromIndex:7] : ctype;
 	if (!rest.length)
-		return TGL(@"Conversation.InputTextPlaceholder", @"Message");
+		return TGStr_Conversation_InputTextPlaceholder();
 	NSMutableString *out = [NSMutableString stringWithCapacity:rest.length + 8];
 	for (NSInteger i = 0; i < rest.length; i++) {
 		unichar c = [rest characterAtIndex:i];
@@ -135,7 +136,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	if ([kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"])
-		return text.length ? [NSString stringWithFormat:TGL(@"Message.StickerText", @"Sticker %@"), text] : TGL(@"Message.Sticker", @"Sticker");
+		return text.length ? TGStr_Message_StickerText(text) : TGStr_Message_Sticker();
 
 	if (text.length)
 		return text;
@@ -183,8 +184,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (NSString *)pinnedBannerCaption {
 	NSInteger total = (NSInteger)self.pinnedMessages.count;
 	if (total < 2)
-		return TGL(@"Conversation.PinnedMessage", @"Pinned message");
-	return [NSString stringWithFormat:@"%@ #%ld", TGL(@"Conversation.PinnedMessage", @"Pinned message"),
+		return TGStr_Conversation_PinnedMessage();
+	return [NSString stringWithFormat:@"%@ #%ld", TGStr_Conversation_PinnedMessage(),
 		(long)(self.pinnedIndex + 1)];
 }
 
@@ -203,7 +204,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 }
 
 - (void)showPinnedBanner:(NSString *)text {
-	[self showPinnedBanner:text caption:TGL(@"Conversation.PinnedMessage", @"Pinned message")];
+	[self showPinnedBanner:text caption:TGStr_Conversation_PinnedMessage()];
 }
 
 - (void)paintBannerGround:(UIView *)view {
@@ -243,7 +244,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	const CGFloat textRight = closeWidth + 4;
 	UILabel *caption = [[TGEmojiLabel alloc] initWithFrame:
 			CGRectMake(textLeft, 3, b.size.width - textLeft - textRight, 16)];
-	caption.text = captionText.length ? captionText : TGL(@"Conversation.PinnedMessage", @"Pinned message");
+	caption.text = captionText.length ? captionText : TGStr_Conversation_PinnedMessage();
 	caption.font = [UIFont boldSystemFontOfSize:13];
 	caption.textColor = [UIColor colorWithRed:0.302f green:0.408f blue:0.549f alpha:1.0f];
 	caption.backgroundColor = [UIColor clearColor];
@@ -265,7 +266,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
 	close.frame = CGRectMake(b.size.width - closeWidth, 0, closeWidth, height - 1);
 	close.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	[close setTitle:TGL(@"Chat.ComposeBannerClose", @"×") forState:UIControlStateNormal];
+	[close setTitle:TGStr_Chat_ComposeBannerClose() forState:UIControlStateNormal];
 	[close setTitleColor:[UIColor colorWithWhite:0.533f alpha:1.0f]
 				 forState:UIControlStateNormal];
 	[close setTitleColor:[[TGTheme shared] accentColour]
@@ -337,7 +338,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					   text:TGL(@"Chat.MessageUnpinned", @"Message unpinned")
+					   text:TGStr_Chat_MessageUnpinned()
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
@@ -347,7 +348,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 												 if (!strongSelf || ok)
 													 return;
 												 [TGSnackbar showInView:strongSelf.view
-																   text:TGL(@"Toast.CouldNotUnpinMessage", @"Could not unpin the message")
+																   text:TGStr_Toast_CouldNotUnpinMessage()
 																seconds:2
 															   onCommit:nil];
 											 }];
@@ -380,7 +381,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 									   if (notFound)
 										   notFound();
 								   } else {
-									   [strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotJumpToMessage", @"Could not jump to that message. Try again.")];
+									   [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotJumpToMessage()];
 								   }
 								   return;
 							   }
@@ -412,7 +413,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		self.rightItemBeforePinnedList = self.navigationItem.rightBarButtonItem;
 		self.titleViewBeforePinnedList = self.navigationItem.titleView;
 		self.navigationItem.titleView = nil;
-		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(leavePinnedList)];
 	}
@@ -426,7 +427,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 - (void)setPinnedListTitle {
 	NSInteger total = (NSInteger)self.pinnedMessages.count;
-	self.navigationItem.title = TGLPlural(@"Conversation.PinnedMessagesCount", total, @"Pinned Message", @"%@ Pinned Messages");
+	self.navigationItem.title = TGStr_Conversation_PinnedMessagesCount(total);
 }
 
 - (void)leavePinnedList {
@@ -617,16 +618,16 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 - (void)presentPinnedBannerMenuCanUnpinAll:(BOOL)canUnpinAll {
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = canUnpinAll
-		? [sheetAlloc initWithTitle:TGL(@"Channel.AdminLogFilter.EventsPinned", @"Pinned messages")
+		? [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			  destructiveButtonTitle:TGL(@"Chat.PanelUnpinAllMessages", @"Unpin All Messages")
-				   otherButtonTitles:TGL(@"Chat.PinnedListPreview.ShowAllMessages", @"Show All Messages"), nil]
-		: [sheetAlloc initWithTitle:TGL(@"Channel.AdminLogFilter.EventsPinned", @"Pinned messages")
+				   cancelButtonTitle:TGStr_Common_Cancel()
+			  destructiveButtonTitle:TGStr_Chat_PanelUnpinAllMessages()
+				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil]
+		: [sheetAlloc initWithTitle:TGStr_Channel_AdminLogFilter_EventsPinned()
 							delegate:self
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelButtonTitle:TGStr_Common_Cancel()
 			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGL(@"Chat.PinnedListPreview.ShowAllMessages", @"Show All Messages"), nil];
+				   otherButtonTitles:TGStr_Chat_PinnedListPreview_ShowAllMessages(), nil];
 	sheet.tag = kPinnedSheetTag;
 	[sheet tg_showFromRect:self.pinnedBanner.bounds inView:self.pinnedBanner];
 }
@@ -644,7 +645,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	__weak typeof(self) weakSelf = self;
 	[TGSnackbar showInView:self.view
-					   text:TGL(@"Topics.PinnedMessagesRemoved", @"Pinned messages removed.")
+					   text:TGStr_Topics_PinnedMessagesRemoved()
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
@@ -653,7 +654,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 						   if (!strongSelf || ok)
 							   return;
 						   [TGSnackbar showInView:strongSelf.view
-											 text:TGL(@"Chat.CouldNotUnpinAllMessages", @"Could not unpin the messages.")
+											 text:TGStr_Chat_CouldNotUnpinAllMessages()
 										  seconds:2
 										 onCommit:nil];
 					   };

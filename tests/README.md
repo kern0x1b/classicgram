@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1517 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1529 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1517 test case(s), 9442 check(s), 0 failure(s)
+PASSED: 1529 test case(s), 9460 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -171,9 +171,10 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
   (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
 - `tests/flatten_translation/` (18 cases) extracts six functions from `TGClient+Translation.m`,
-  including one (`TGTrTranscript`) that calls the app's `TGL(...)` localization macro — already
-  host-linkable for free, since `tests/support/host_stubs.m` already stubs `TGLocalizedString` and
-  `TGLocalization.h`'s only iOS dependency (`UIKit.h`) already resolves through the existing host
+  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
+  (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
+  `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
+  (`UIKit.h`) already resolves through the existing host
   shim, so no new source file needed adding to `pure_app_sources` for this group.
 
 Three independent hand-rolled base64 decoders now exist, on purpose left alone rather than silently

@@ -1,5 +1,6 @@
 #import "TGWallpaperRowText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGWallpaperKindOfBackground(NSDictionary *background) {
 	NSString *kind = [background isKindOfClass:[NSDictionary class]] && [background[@"kind"] isKindOfClass:[NSString class]]
@@ -26,13 +27,13 @@ NSString *TGWallpaperTitleForBackground(NSDictionary *background, NSInteger inde
 		NSNumber *top = background[@"topColor"];
 		NSNumber *bottom = background[@"bottomColor"];
 		BOOL gradient = [top isKindOfClass:[NSNumber class]] && [bottom isKindOfClass:[NSNumber class]] && [top unsignedIntValue] != [bottom unsignedIntValue];
-		return gradient ? TGL(@"Wallpaper.Gradient", @"Gradient") : TGL(@"Wallpaper.SolidColourLowercase", @"Solid colour");
+		return gradient ? TGStr_Wallpaper_Gradient() : TGStr_Wallpaper_SolidColourLowercase();
 	}
 	if ([kind isEqualToString:@"theme"])
-		return TGL(@"Wallpaper.ChatTheme", @"Chat theme");
+		return TGStr_Wallpaper_ChatTheme();
 	if ([kind isEqualToString:@"pattern"])
-		return [NSString stringWithFormat:TGL(@"Wallpaper.PatternNumbered", @"Pattern %ld"), (long)(index + 1)];
-	return [NSString stringWithFormat:TGL(@"Wallpaper.PhotographNumbered", @"Photograph %ld"), (long)(index + 1)];
+		return TGStr_Wallpaper_PatternNumbered((long)(index + 1));
+	return TGStr_Wallpaper_PhotographNumbered((long)(index + 1));
 }
 
 NSString *TGWallpaperDetailForBackground(NSDictionary *background) {
@@ -40,14 +41,14 @@ NSString *TGWallpaperDetailForBackground(NSDictionary *background) {
 	NSMutableArray *parts = [NSMutableArray array];
 	NSString *colours = TGWallpaperColourWord(background);
 	if ([kind isEqualToString:@"wallpaper"])
-		[parts addObject:TGL(@"Wallpaper.DetailPhoto", @"photo")];
+		[parts addObject:TGStr_Wallpaper_DetailPhoto()];
 	if (colours.length)
 		[parts addObject:colours];
 	if ([background[@"isBlurred"] boolValue])
-		[parts addObject:TGL(@"Wallpaper.DetailBlurred", @"blurred")];
+		[parts addObject:TGStr_Wallpaper_DetailBlurred()];
 	if ([background[@"isMoving"] boolValue])
-		[parts addObject:TGL(@"Wallpaper.DetailMoving", @"moving")];
+		[parts addObject:TGStr_Wallpaper_DetailMoving()];
 	if ([background[@"isDefault"] boolValue])
-		[parts addObject:TGL(@"Wallpaper.DetailBuiltIn", @"built in")];
+		[parts addObject:TGStr_Wallpaper_DetailBuiltIn()];
 	return [parts componentsJoinedByString:@", "];
 }

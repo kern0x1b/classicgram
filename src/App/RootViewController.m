@@ -1,6 +1,7 @@
 #import "RootViewController.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGCallsViewController.h"
 #import "TGChatListViewController.h"
 #import "TGContactsViewController.h"
@@ -50,7 +51,7 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 	label.textAlignment = NSTextAlignmentCenter;
 	label.numberOfLines = 0;
 	label.font = [UIFont systemFontOfSize:22];
-	label.text = TGL(@"ChatList.StartMessaging", @"No Conversation Selected");
+	label.text = TGStr_ChatList_StartMessaging();
 	[self.view addSubview:label];
 	self.emptyLabel = label;
 
@@ -460,7 +461,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		[items addObject:self.masterBarButtonItem];
 	if ([self detailRootNeedsCloseButton:controller]) {
 		if (!self.detailCloseBarButtonItem) {
-			NSString *closeTitle = TGL(@"Common.Close", @"Close");
+			NSString *closeTitle = TGStr_Common_Close();
 			UIBarButtonItem *closeItem =
 				[TGIcons headerBarButtonItemWithTitle:closeTitle
 												 bold:NO
@@ -541,7 +542,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	 willHideViewController:(UIViewController *)aViewController
 		  withBarButtonItem:(UIBarButtonItem *)barButtonItem
 	   forPopoverController:(UIPopoverController *)pc {
-	barButtonItem.title = TGL(@"DialogList.Title", @"Chats");
+	barButtonItem.title = TGStr_DialogList_Title();
 	self.masterBarButtonItem = barButtonItem;
 	self.masterPopover = pc;
 	pc.delegate = self;
@@ -741,12 +742,12 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return;
 	BOOL needsLogOut = [alert[TGServiceNotificationNeedsLogOutKey] boolValue];
 	UIAlertView *notice = [UIAlertView alloc];
-	notice = [notice initWithTitle:TGL(@"Notification.ServiceNoticeTitle", @"Telegram")
+	notice = [notice initWithTitle:TGStr_Notification_ServiceNoticeTitle()
 						   message:text
 						  delegate:needsLogOut ? self : nil
-				 cancelButtonTitle:needsLogOut ? TGL(@"Common.Cancel", @"Cancel")
-											   : TGL(@"Common.OK", @"OK")
-				 otherButtonTitles:needsLogOut ? TGL(@"Settings.Logout", @"Log Out") : nil, nil];
+				 cancelButtonTitle:needsLogOut ? TGStr_Common_Cancel()
+											   : TGStr_Common_OK()
+				 otherButtonTitles:needsLogOut ? TGStr_Settings_Logout() : nil, nil];
 	notice.tag = kRootServiceNotificationAlertTag;
 	[notice show];
 }

@@ -3,6 +3,7 @@
 #import "TGProxyViewController.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Network.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -13,10 +14,10 @@
 
 static NSString *TGProxyTypeTitle(NSString *type) {
 	if ([type isEqualToString:@"mtproto"])
-		return TGL(@"SocksProxySetup.ProxyTelegram", @"MTProto");
+		return TGStr_SocksProxySetup_ProxyTelegram();
 	if ([type isEqualToString:@"http"])
-		return TGL(@"SocksProxySetup.ProxyHTTP", @"HTTP");
-	return TGL(@"ChatSettings.ConnectionType.UseSocks5", @"SOCKS5");
+		return TGStr_SocksProxySetup_ProxyHTTP();
+	return TGStr_ChatSettings_ConnectionType_UseSocks5();
 }
 
 static NSString *TGProxyPasteboardLink(void) {
@@ -40,7 +41,7 @@ static NSString *TGProxyServerLine(NSDictionary *proxy) {
 		: @"";
 	NSInteger port = [proxy[@"port"] integerValue];
 	if (!server.length)
-		return TGL(@"SocksProxySetup.UnnamedProxy", @"proxy");
+		return TGStr_SocksProxySetup_UnnamedProxy();
 	if (port <= 0)
 		return server;
 	return [NSString stringWithFormat:@"%@:%d", server, (int)port];
@@ -85,19 +86,19 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.existing ? TGL(@"SocksProxySetup.AddProxyTitle", @"Edit Proxy") : TGL(@"SocksProxySetup.AddProxy", @"Add Proxy");
+	self.title = self.existing ? TGStr_SocksProxySetup_AddProxyTitle() : TGStr_SocksProxySetup_AddProxy();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(save)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:done];
 
-	self.serverField = [self fieldWithPlaceholder:TGL(@"SocksProxySetup.Hostname", @"Server") text:self.existing[@"server"]];
+	self.serverField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Hostname() text:self.existing[@"server"]];
 	self.serverField.keyboardType = UIKeyboardTypeURL;
 	self.serverField.autocapitalizationType = UITextAutocapitalizationTypeNone;
 	self.serverField.autocorrectionType = UITextAutocorrectionTypeNo;
@@ -105,19 +106,19 @@ static UIView *TGProxyCheckAccessory(void) {
 	NSString *port = nil;
 	if ([self.existing[@"port"] respondsToSelector:@selector(integerValue)] && [self.existing[@"port"] integerValue] > 0)
 		port = [NSString stringWithFormat:@"%d", (int)[self.existing[@"port"] integerValue]];
-	self.portField = [self fieldWithPlaceholder:TGL(@"SocksProxySetup.Port", @"Port") text:port];
+	self.portField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Port() text:port];
 	self.portField.keyboardType = UIKeyboardTypeNumberPad;
 
-	self.secretField = [self fieldWithPlaceholder:TGL(@"SocksProxySetup.Secret", @"Secret") text:self.existing[@"secret"]];
+	self.secretField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Secret() text:self.existing[@"secret"]];
 	self.secretField.autocapitalizationType = UITextAutocapitalizationTypeNone;
 	self.secretField.autocorrectionType = UITextAutocorrectionTypeNo;
 
-	self.usernameField = [self fieldWithPlaceholder:TGL(@"SocksProxySetup.UsernamePlaceholder", @"Username")
+	self.usernameField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_UsernamePlaceholder()
 											   text:self.existing[@"username"]];
 	self.usernameField.autocapitalizationType = UITextAutocapitalizationTypeNone;
 	self.usernameField.autocorrectionType = UITextAutocorrectionTypeNo;
 
-	self.passwordField = [self fieldWithPlaceholder:TGL(@"SocksProxySetup.PasswordPlaceholder", @"Password")
+	self.passwordField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_PasswordPlaceholder()
 											   text:self.existing[@"password"]];
 	self.passwordField.secureTextEntry = YES;
 
@@ -246,22 +247,20 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"SocksProxySetup.ProxyType", @"TYPE");
+		return TGStr_SocksProxySetup_ProxyType();
 	if (section == 1)
-		return TGL(@"SocksProxySetup.Connection", @"CONNECTION");
+		return TGStr_SocksProxySetup_Connection();
 	return nil;
 }
 
 - (NSString *)footerTitleForSection:(NSInteger)section {
 	if (section == 2)
-		return TGL(@"SocksProxySetup.PasteLinkFooter", @"A copied tg://proxy or t.me/proxy link fills this form in for you.");
+		return TGStr_SocksProxySetup_PasteLinkFooter();
 	if (section != 1)
 		return nil;
 	if ([self isMtproto])
-		return TGL(@"SocksProxySetup.MTProtoFormFooter",
-			@"An MTProto proxy needs the secret handed out with it. "
-			@"Paste the server, port and secret exactly as you received them.");
-	return TGL(@"SocksProxySetup.Socks5FormFooter", @"Leave the username and password empty if the SOCKS5 proxy does not ask for them.");
+		return TGStr_SocksProxySetup_MTProtoFormFooter();
+	return TGStr_SocksProxySetup_Socks5FormFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -319,7 +318,7 @@ static UIView *TGProxyCheckAccessory(void) {
 										  reuseIdentifier:@"type"];
 		[[TGTheme shared] styleCell:cell];
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.text = indexPath.row == 0 ? TGL(@"SocksProxySetup.ProxyTelegram", @"MTProto") : TGL(@"ChatSettings.ConnectionType.UseSocks5", @"SOCKS5");
+		cell.textLabel.text = indexPath.row == 0 ? TGStr_SocksProxySetup_ProxyTelegram() : TGStr_ChatSettings_ConnectionType_UseSocks5();
 		BOOL chosen = (indexPath.row == 0) == [self isMtproto];
 		cell.textLabel.textColor = chosen ? [[TGTheme shared] groupedInfoColour]
 										  : [[TGTheme shared] groupedTitleColour];
@@ -343,7 +342,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-		cell.textLabel.text = TGL(@"SocksProxySetup.PasteFromClipboard", @"Paste Proxy Link");
+		cell.textLabel.text = TGStr_SocksProxySetup_PasteFromClipboard();
 		return cell;
 	}
 
@@ -384,9 +383,9 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (void)complain:(NSString *)message field:(UITextField *)field {
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"SocksProxySetup.Title", @"Proxy") message:message
+	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title() message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 	[field becomeFirstResponder];
@@ -395,12 +394,12 @@ static UIView *TGProxyCheckAccessory(void) {
 - (NSDictionary *)proxyFromForm {
 	NSString *server = [self trimmed:self.serverField];
 	if (!server.length) {
-		[self complain:TGL(@"SocksProxySetup.ErrorNoServer", @"Please enter the proxy server.") field:self.serverField];
+		[self complain:TGStr_SocksProxySetup_ErrorNoServer() field:self.serverField];
 		return nil;
 	}
 	NSInteger port = [[self trimmed:self.portField] integerValue];
 	if (port <= 0 || port > 65535) {
-		[self complain:TGL(@"SocksProxySetup.ErrorInvalidPort", @"Please enter a port between 1 and 65535.") field:self.portField];
+		[self complain:TGStr_SocksProxySetup_ErrorInvalidPort() field:self.portField];
 		return nil;
 	}
 
@@ -412,7 +411,7 @@ static UIView *TGProxyCheckAccessory(void) {
 	if ([self isMtproto]) {
 		NSString *secret = [self trimmed:self.secretField];
 		if (!secret.length) {
-			[self complain:TGL(@"SocksProxySetup.ErrorNoSecret", @"An MTProto proxy needs a secret.") field:self.secretField];
+			[self complain:TGStr_SocksProxySetup_ErrorNoSecret() field:self.secretField];
 			return nil;
 		}
 		proxy[@"secret"] = secret;
@@ -451,12 +450,11 @@ static UIView *TGProxyCheckAccessory(void) {
 		strongSelf.navigationItem.rightBarButtonItem.customView.userInteractionEnabled = YES;
 		if (!stored) {
 			UIAlertView *alert = [UIAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"SocksProxySetup.Title", @"Proxy")
+			alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
 								  message:TGFriendlyErrorText(errorMessage,
-											  TGL(@"Login.UnknownError",
-												  @"An error occurred, please try again later."))
+											  TGStr_Login_UnknownError())
 								 delegate:nil
-						cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						cancelButtonTitle:TGStr_Common_OK()
 						otherButtonTitles:nil];
 			[alert show];
 			return;
@@ -511,7 +509,7 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"SocksProxySetup.Title", @"Proxy");
+	self.title = TGStr_SocksProxySetup_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -666,25 +664,24 @@ static UIView *TGProxyCheckAccessory(void) {
 	if (![seconds isKindOfClass:[NSNumber class]])
 		seconds = nil;
 	if (!seconds)
-		return self.pinging ? TGL(@"SocksProxySetup.ProxyStatusChecking", @"checking...") : nil;
+		return self.pinging ? TGStr_SocksProxySetup_ProxyStatusChecking() : nil;
 	double value = [seconds doubleValue];
 	if (value < 0)
-		return TGL(@"SocksProxySetup.ProxyStatusUnavailable", @"unavailable");
-	return [NSString stringWithFormat:TGL(@"SocksProxySetup.ProxyStatusPing", @"%@ ms ping"),
-		@((int)(value * 1000.0 + 0.5))];
+		return TGStr_SocksProxySetup_ProxyStatusUnavailable();
+	return TGStr_SocksProxySetup_ProxyStatusPing([@((int)(value * 1000.0 + 0.5)) stringValue]);
 }
 
 - (NSString *)statusText {
 	NSString *title = [[TGClient shared] connectionStateTitle];
 	if (title.length)
 		return title;
-	return TGL(@"SocksProxySetup.ProxyStatusConnected", @"Connected");
+	return TGStr_SocksProxySetup_ProxyStatusConnected();
 }
 
 - (NSString *)statusDetail {
 	NSDictionary *enabled = [self enabledProxy];
 	if (!enabled)
-		return TGL(@"SocksProxySetup.DirectConnection", @"Direct");
+		return TGStr_SocksProxySetup_DirectConnection();
 	return [NSString stringWithFormat:@"%@ - %@",
 		TGProxyTypeTitle(enabled[@"type"]), TGProxyServerLine(enabled)];
 }
@@ -703,9 +700,9 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"SocksProxySetup.Connection", @"CONNECTION");
+		return TGStr_SocksProxySetup_Connection();
 	if (section == 1)
-		return TGL(@"SocksProxySetup.SavedProxies", @"SAVED PROXIES");
+		return TGStr_SocksProxySetup_SavedProxies();
 	return nil;
 }
 
@@ -713,14 +710,10 @@ static UIView *TGProxyCheckAccessory(void) {
 	if (section != 1)
 		return nil;
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (!self.proxies.count)
-		return TGL(@"SocksProxySetup.NoProxiesFooter",
-			@"You have no proxies set up. Add one to reach Telegram from a "
-			@"network that blocks it.");
-	return TGL(@"SocksProxySetup.ProxiesListFooter",
-		@"Tap a proxy to connect through it. Touch and hold one to edit, share "
-		@"or delete it.");
+		return TGStr_SocksProxySetup_NoProxiesFooter();
+	return TGStr_SocksProxySetup_ProxiesListFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -767,10 +760,10 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (NSArray *)actionTitles {
 	NSMutableArray *titles = [NSMutableArray array];
-	[titles addObject:TGL(@"SocksProxySetup.AddProxy", @"Add Proxy")];
-	[titles addObject:TGL(@"SocksProxySetup.ScanProxyQRCode", @"Scan Proxy QR Code")];
+	[titles addObject:TGStr_SocksProxySetup_AddProxy()];
+	[titles addObject:TGStr_SocksProxySetup_ScanProxyQRCode()];
 	if (self.pasteboardLink.length)
-		[titles addObject:TGL(@"SocksProxySetup.AddProxyFromLink", @"Add Proxy from Link")];
+		[titles addObject:TGStr_SocksProxySetup_AddProxyFromLink()];
 	return titles;
 }
 
@@ -850,7 +843,7 @@ static UIView *TGProxyCheckAccessory(void) {
 
 	NSDictionary *proxy = [self proxyAtRow:indexPath.row];
 	if (!proxy) {
-		cell.textLabel.text = TGL(@"SocksProxySetup.TypeNone", @"Without Proxy");
+		cell.textLabel.text = TGStr_SocksProxySetup_TypeNone();
 		cell.detailTextLabel.text = [self pingTextForProxy:nil];
 		[self mark:[self enabledProxy] == nil on:cell];
 		return cell;
@@ -894,7 +887,7 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -973,10 +966,10 @@ static UIView *TGProxyCheckAccessory(void) {
 			return;
 		[UIPasteboard generalPasteboard].string = link;
 		UIAlertView *alert = [UIAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Story.ToastLinkCopied", @"Link Copied")
+		alert = [alert initWithTitle:TGStr_Story_ToastLinkCopied()
 							 message:link
 							delegate:nil
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 				   otherButtonTitles:nil];
 		[alert show];
 	}];
@@ -1094,19 +1087,19 @@ static UIView *TGProxyCheckAccessory(void) {
 	NSMutableArray *actions = [NSMutableArray array];
 	if (![proxy[@"isEnabled"] boolValue]) {
 		TGActionSheetAction *useAction = [TGActionSheetAction alloc];
-		[actions addObject:[useAction initWithTitle:TGL(@"SocksProxySetup.UseProxy", @"Use This Proxy")
+		[actions addObject:[useAction initWithTitle:TGStr_SocksProxySetup_UseProxy()
 											 action:@"use"]];
 	}
-	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Edit", @"Edit") action:@"edit"]];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
 	TGActionSheetAction *linkAction = [TGActionSheetAction alloc];
-	[actions addObject:[linkAction initWithTitle:TGL(@"GroupInfo.InviteLink.CopyLink", @"Copy Link")
+	[actions addObject:[linkAction initWithTitle:TGStr_GroupInfo_InviteLink_CopyLink()
 										  action:@"link"]];
 	TGActionSheetAction *delAction = [TGActionSheetAction alloc];
-	[actions addObject:[delAction initWithTitle:TGL(@"Common.Delete", @"Delete")
+	[actions addObject:[delAction initWithTitle:TGStr_Common_Delete()
 										 action:@"delete"
 										   type:TGActionSheetActionTypeDestructive]];
 	TGActionSheetAction *cancelAction = [TGActionSheetAction alloc];
-	[actions addObject:[cancelAction initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	[actions addObject:[cancelAction initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]];
 

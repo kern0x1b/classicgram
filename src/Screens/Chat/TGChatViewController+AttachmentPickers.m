@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGRichText.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
@@ -64,8 +65,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		AVAuthorizationStatus status =
 			[TGAVClass(AVCaptureDevice) authorizationStatusForMediaType:TGAVString(AVMediaTypeVideo)];
 		if (status == AVAuthorizationStatusDenied || status == AVAuthorizationStatusRestricted) {
-			[self showAlertTitle:@"" message:TGL(@"AccessDenied.Camera",
-				@"Telegram needs access to your camera. Please go to Settings > Privacy > Camera and set Telegram to ON.")];
+			[self showAlertTitle:@"" message:TGStr_AccessDenied_Camera()];
 			return;
 		}
 		if (status == AVAuthorizationStatusNotDetermined) {
@@ -80,8 +80,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 					if (granted)
 						[strongSelf takePhoto];
 					else
-						[strongSelf showAlertTitle:@"" message:TGL(@"AccessDenied.Camera",
-							@"Telegram needs access to your camera. Please go to Settings > Privacy > Camera and set Telegram to ON.")];
+						[strongSelf showAlertTitle:@"" message:TGStr_AccessDenied_Camera()];
 				});
 			}];
 			return;
@@ -127,7 +126,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		return;
 	if (self.composeMode == TGComposeModeEdit) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Toast.CantAttachWhileEditing", @"Finish or cancel your edit before attaching media")
+						   text:TGStr_Toast_CantAttachWhileEditing()
 						seconds:3
 					   onCommit:nil];
 		return;
@@ -172,7 +171,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 	MPMediaItem *item = [collection.items firstObject];
 	NSURL *asset = [item valueForProperty:TGMPString(MPMediaItemPropertyAssetURL)];
 	if (!asset) {
-		[self showAlertTitle:@"" message:TGL(@"Chat.ThisTrackCannotBeSent", @"This track cannot be sent.")];
+		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 		return;
 	}
 
@@ -185,7 +184,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 		initWithAsset:source
 		   presetName:TGAVString(AVAssetExportPresetAppleM4A)];
 	if (!export) {
-		[self showAlertTitle:@"" message:TGL(@"Chat.ThisTrackCannotBeSent", @"This track cannot be sent.")];
+		[self showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 		return;
 	}
 
@@ -203,7 +202,7 @@ static NSString *TGStageOriginalAssetAsDocument(ALAsset *asset) {
 			if (!strongSelf)
 				return;
 			if (status != AVAssetExportSessionStatusCompleted) {
-				[strongSelf showAlertTitle:@"" message:TGL(@"Chat.ThisTrackCannotBeSent", @"This track cannot be sent.")];
+				[strongSelf showAlertTitle:@"" message:TGStr_Chat_ThisTrackCannotBeSent()];
 				return;
 			}
 			[[TGClient shared] sendAudioAtPath:path
@@ -344,7 +343,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (!self.locationManager) {
 		Class managerClass = TGFrameworkClass(@"CoreLocation", @"CLLocationManager");
 		if (!managerClass) {
-			[self showAlertTitle:@"" message:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")];
+			[self showAlertTitle:@"" message:TGStr_Chat_LocationIsNotAvailable()];
 			return;
 		}
 		self.locationManager = [[managerClass alloc] init];
@@ -361,7 +360,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		: kCLAuthorizationStatusAuthorizedAlways;
 	if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted) {
 		self.locationMode = nil;
-		[self showAlertTitle:@"" message:TGL(@"AccessDenied.Location", @"Telegram needs access to your location. Please go to Settings > Privacy > Location and set Telegram to ON.")];
+		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
 		return NO;
 	}
 	if (status == kCLAuthorizationStatusNotDetermined) {
@@ -398,7 +397,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	self.locationMode = nil;
 	self.venuePrefetchedLocation = nil;
 	self.venueGeocodedAddress = nil;
-	[self showAlertTitle:@"" message:TGL(@"Chat.LocationIsNotAvailable", @"Location is not available.")];
+	[self showAlertTitle:@"" message:TGStr_Chat_LocationIsNotAvailable()];
 }
 
 - (void)prefetchVenueLocation {
@@ -465,7 +464,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 									strongSelf.locationMode = nil;
 									[strongSelf stopLiveLocationTrackingCleanup];
 									[strongSelf refreshLiveLocationTimerState];
-									[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotUpdateLiveLocation", @"Live location sharing stopped due to an error")];
+									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUpdateLiveLocation()];
 								   }];
 		}
 		return;
@@ -533,7 +532,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		[self stopExpiredLiveLocationTracking];
 	else if (self.locationMode.length)
 		self.locationMode = nil;
-	[self showAlertTitle:@"" message:TGL(@"AccessDenied.Location", @"Telegram needs access to your location. Please go to Settings > Privacy > Location and set Telegram to ON.")];
+	[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
 }
 
 - (void)locationManager:(CLLocationManager *)manager didChangeAuthorizationStatus:(CLAuthorizationStatus)status {
@@ -547,7 +546,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 			[self stopExpiredLiveLocationTracking];
 		else
 			self.locationMode = nil;
-		[self showAlertTitle:@"" message:TGL(@"AccessDenied.Location", @"Telegram needs access to your location. Please go to Settings > Privacy > Location and set Telegram to ON.")];
+		[self showAlertTitle:@"" message:TGStr_AccessDenied_Location()];
 		return;
 	}
 	if ([self.locationMode isEqualToString:@"tracking"]) {
@@ -807,7 +806,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 
 	if ([mode isEqualToString:@"animation"]) {
 		if (!moviePath.length) {
-			[self showAlertTitle:@"" message:TGL(@"Chat.AGIFIsMadeFromA", @"A GIF is made from a video.")];
+			[self showAlertTitle:@"" message:TGStr_Chat_AGIFIsMadeFromA()];
 			return;
 		}
 		AVURLAsset *animationSource = [TGAVClass(AVURLAsset)
@@ -855,7 +854,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return;
 	if (![TGAssetPicker available]) {
 		[self showAlertTitle:@""
-					 message:TGL(@"AccessDenied.PhotosAndVideos", @"Telegram needs access to your photo library to send photos and videos.\n\nPlease go to Settings > Privacy > Photos and set Telegram to ON.")];
+					 message:TGStr_AccessDenied_PhotosAndVideos()];
 		return;
 	}
 
@@ -886,7 +885,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	}
 	if (self.composeMode == TGComposeModeEdit) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Toast.CantAttachWhileEditing", @"Finish or cancel your edit before attaching media")
+						   text:TGStr_Toast_CantAttachWhileEditing()
 						seconds:3
 					   onCommit:nil];
 		return;
@@ -957,7 +956,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 									  if (!sent) {
 										  [[TGClient shared] sendChatAction:@"cancel" toChat:strongSelf.chatId thread:strongSelf.threadId];
 										  [TGSnackbar showInView:strongSelf.view
-															text:TGL(@"Toast.CouldNotSendPhotos", @"Could not send the photos")
+															text:TGStr_Toast_CouldNotSendPhotos()
 														 seconds:3
 														onCommit:nil];
 										  [strongSelf reload];
@@ -980,15 +979,15 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 									 heading:(NSInteger)heading
 									accuracy:(double)accuracy {
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Map.LiveLocationFor15Minutes", @"for 15 minutes") action:@"900"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Map.LiveLocationFor1Hour", @"for 1 hour") action:@"3600"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Map.LiveLocationFor8Hours", @"for 8 hours") action:@"28800"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_LiveLocationFor15Minutes() action:@"900"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_LiveLocationFor1Hour() action:@"3600"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Map_LiveLocationFor8Hours() action:@"28800"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel],
 	];
 
 	__weak typeof(self) weakSelf = self;
 	TGActionSheet *sheet = [[TGActionSheet alloc]
-		initWithTitle:TGL(@"Map.ShareLiveLocation", @"Share My Live Location for...")
+		initWithTitle:TGStr_Map_ShareLiveLocation()
 			  actions:actions
 		  actionBlock:^(__unused id target, NSString *action) {
 			  TGChatViewController *strongSelf = weakSelf;
@@ -1012,16 +1011,16 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	NSString *durationText;
 	switch (period) {
 		case 900:
-			durationText = TGL(@"Map.LiveLocationFor15Minutes", @"for 15 minutes");
+			durationText = TGStr_Map_LiveLocationFor15Minutes();
 			break;
 		case 28800:
-			durationText = TGL(@"Map.LiveLocationFor8Hours", @"for 8 hours");
+			durationText = TGStr_Map_LiveLocationFor8Hours();
 			break;
 		default:
-			durationText = TGL(@"Map.LiveLocationFor1Hour", @"for 1 hour");
+			durationText = TGStr_Map_LiveLocationFor1Hour();
 			break;
 	}
-	NSString *sharingText = [NSString stringWithFormat:TGL(@"Chat.SharingYourLocationFormat", @"Sharing your location %@"), durationText];
+	NSString *sharingText = TGStr_Chat_SharingYourLocationFormat(durationText);
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] sendLiveLocationWithLatitude:latitude
@@ -1037,7 +1036,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 												  return;
 											  if (!messageId) {
 												  [TGSnackbar showInView:strongSelf.view
-																	 text:TGL(@"Toast.CouldNotShareLiveLocation", @"Could not share your live location")
+																	 text:TGStr_Toast_CouldNotShareLiveLocation()
 																  seconds:3
 																 onCommit:nil];
 												  return;

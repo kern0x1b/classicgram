@@ -1,5 +1,6 @@
 #import "TGAlertView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 
 static NSInteger TGAlertViewSystemVersionComponent(NSUInteger index) {
@@ -257,7 +258,7 @@ static void TGAlertPanelAddRoundedRect(CGContextRef context, CGRect rect, CGFloa
 		}
 
 		if (self.numberOfButtons == 0)
-			[self addButtonWithTitle:TGL(@"Common.OK", @"OK")];
+			[self addButtonWithTitle:TGStr_Common_OK()];
 
 		_completionBlock = [completionBlock copy];
 	}

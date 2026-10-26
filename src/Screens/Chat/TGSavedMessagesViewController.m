@@ -13,6 +13,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPopupMenu.h"
 #import "UIView+SafeTint.h"
 #import "TGPreferenceFlags.h"
@@ -44,11 +45,11 @@ const NSInteger kSavedScopeChats = 0;
 
 NSArray *TGSavedScopeTitles(void) {
 	return @[
-		TGL(@"DialogList.TabTitle", @"Chats"),
-		TGL(@"SharedMedia.CategoryMedia", @"Media"),
-		TGL(@"SharedMedia.CategoryDocs", @"Docs"),
-		TGL(@"SharedMedia.CategoryOther", @"Audio"),
-		TGL(@"SharedMedia.CategoryLinks", @"Links"),
+		TGStr_DialogList_TabTitle(),
+		TGStr_SharedMedia_CategoryMedia(),
+		TGStr_SharedMedia_CategoryDocs(),
+		TGStr_SharedMedia_CategoryOther(),
+		TGStr_SharedMedia_CategoryLinks(),
 	];
 }
 
@@ -65,13 +66,13 @@ NSString *TGSavedTopicTitle(NSDictionary *topic) {
 
 	NSString *kind = TGSavedTopicKind(topic);
 	if ([kind isEqualToString:@"myNotes"])
-		return TGL(@"DialogList.MyNotes", @"My Notes");
+		return TGStr_DialogList_MyNotes();
 	if ([kind isEqualToString:@"authorHidden"])
-		return TGL(@"ChatList.AuthorHidden", @"Author Hidden");
+		return TGStr_ChatList_AuthorHidden();
 
 	int64_t chatId = [topic[@"chatId"] longLongValue];
 	NSString *name = chatId ? [[TGClient shared] titleForChatId:chatId] : nil;
-	return name.length ? name : TGL(@"Settings.SavedMessages", @"Saved Messages");
+	return name.length ? name : TGStr_Settings_SavedMessages();
 }
 
 @implementation TGSavedMessagesViewController
@@ -84,7 +85,7 @@ NSString *TGSavedTopicTitle(NSDictionary *topic) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Settings.SavedMessages", @"Saved Messages");
+	self.title = TGStr_Settings_SavedMessages();
 	self.topics = @[];
 	self.topicHits = @[];
 	self.messageHits = @[];

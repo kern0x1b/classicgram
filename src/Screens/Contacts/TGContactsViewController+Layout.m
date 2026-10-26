@@ -9,6 +9,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "TGProfileViewController.h"
@@ -109,10 +110,10 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 }
 
 - (void)phonebookDeniedBannerPressed {
-	[[[UIAlertView alloc] initWithTitle:TGL(@"AccessDenied.Title", @"Access Denied")
-								message:TGL(@"AccessDenied.Contacts", @"Telegram needs access to your contacts. Please go to Settings > Privacy > Contacts and turn it on.")
+	[[[UIAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+								message:TGStr_AccessDenied_Contacts()
 							   delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
@@ -159,8 +160,8 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 - (UILabel *)buildPhonebookAccessSubtitleLabelAskingForAccess:(BOOL)askingForAccess {
 	CGFloat bodySize = ([UIScreen mainScreen].scale > 1.5f) ? 14.5f : 15.0f;
 	NSString *body = askingForAccess
-		? TGL(@"Contacts.PermissionsText", @"Please allow Telegram access to your phonebook to seamlessly find all your friends.")
-		: TGL(@"Contacts.AccessDeniedText", @"Please go to your iPhone Settings — Privacy — Contacts. Then select ON for Telegram.");
+		? TGStr_Contacts_PermissionsText()
+		: TGStr_Contacts_AccessDeniedText();
 	UILabel *subtitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
 	subtitleLabel.tag = 400;
 	subtitleLabel.backgroundColor = [UIColor clearColor];
@@ -214,8 +215,8 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 	titleLabel.numberOfLines = 0;
 	titleLabel.textAlignment = NSTextAlignmentCenter;
 	titleLabel.text = askingForAccess
-		? TGL(@"Contacts.PermissionsTitle", @"Access to Contacts")
-		: TGL(@"Contacts.AccessDeniedError", @"Telegram does not have access to your contacts");
+		? TGStr_Contacts_PermissionsTitle()
+		: TGStr_Contacts_AccessDeniedError();
 	[container addSubview:titleLabel];
 
 	[container addSubview:[self buildPhonebookAccessSubtitleLabelAskingForAccess:askingForAccess]];
@@ -223,7 +224,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 	if (askingForAccess) {
 		UIButton *allow = [UIButton buttonWithType:UIButtonTypeCustom];
 		allow.tag = 500;
-		[allow setTitle:TGL(@"Contacts.PermissionsAllow", @"Allow Access") forState:UIControlStateNormal];
+		[allow setTitle:TGStr_Contacts_PermissionsAllow() forState:UIControlStateNormal];
 		[allow setTitleColor:TGColourFromHex(0x2f99c9) forState:UIControlStateNormal];
 		allow.titleLabel.font = [UIFont boldSystemFontOfSize:16];
 		[allow addTarget:self action:@selector(requestPhonebookAccess) forControlEvents:UIControlEventTouchUpInside];
@@ -321,7 +322,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	if (!self.title.length)
-		self.title = TGL(@"Contacts.Title", @"Contacts");
+		self.title = TGStr_Contacts_Title();
 	[self updateContactSortOrder];
 	[self loadContactSortMode];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -436,7 +437,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 			CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	UIImage *searchBackground = [UIImage imageNamed:@"SearchBarBackground"];
 	if (searchBackground && [self.searchBar respondsToSelector:@selector(setBackgroundImage:)])
 		[self.searchBar setBackgroundImage:searchBackground];
@@ -457,7 +458,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 	self.phonebookDeniedBanner.titleLabel.textAlignment = NSTextAlignmentCenter;
 	self.phonebookDeniedBanner.contentEdgeInsets = UIEdgeInsetsMake(4, 14, 4, 14);
 	[self.phonebookDeniedBanner setTitleColor:TGColourFromHex(0x697487) forState:UIControlStateNormal];
-	[self.phonebookDeniedBanner setTitle:TGL(@"Contacts.AccessDeniedError", @"Telegram does not have access to your contacts")
+	[self.phonebookDeniedBanner setTitle:TGStr_Contacts_AccessDeniedError()
 								 forState:UIControlStateNormal];
 	[self.phonebookDeniedBanner addTarget:self action:@selector(phonebookDeniedBannerPressed)
 						  forControlEvents:UIControlEventTouchUpInside];
@@ -541,11 +542,11 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 	CGFloat width = self.emptyPlaceholder.bounds.size.width;
 	CGFloat helpWidth = MIN(260.0f, MAX(160.0f, width - 40.0f));
 
-	self.emptyTitleLabel.text = TGL(@"ChatList.Search.NoResults", @"No Results");
+	self.emptyTitleLabel.text = TGStr_ChatList_Search_NoResults();
 	CGSize titleSize = [self.emptyTitleLabel.text sizeWithFont:self.emptyTitleLabel.font];
 	self.emptyTitleLabel.frame = CGRectMake(0, 0, width, titleSize.height);
 
-	self.emptyHelpLabel.text = TGL(@"Contacts.Search.NoResults", @"No contact or Telegram user matches that name.");
+	self.emptyHelpLabel.text = TGStr_Contacts_Search_NoResults();
 	CGSize helpSize = [self.emptyHelpLabel.text sizeWithFont:self.emptyHelpLabel.font
 										   constrainedToSize:CGSizeMake(helpWidth, 1000)
 											   lineBreakMode:NSLineBreakByWordWrapping];
@@ -589,13 +590,13 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 }
 
 - (void)buildSortButton {
-	UIButton *sort = [TGIcons headerButtonWithTitle:TGL(@"Contacts.Sort", @"Sort") bold:NO
+	UIButton *sort = [TGIcons headerButtonWithTitle:TGStr_Contacts_Sort() bold:NO
 											 target:self
 											 action:@selector(sortTapped)];
 	if (!sort) {
 		sort = [UIButton buttonWithType:UIButtonTypeCustom];
 		[TGIcons styleHeaderButton:sort];
-		[sort setTitle:TGL(@"Contacts.Sort", @"Sort") forState:UIControlStateNormal];
+		[sort setTitle:TGStr_Contacts_Sort() forState:UIControlStateNormal];
 		sort.titleLabel.font = [UIFont boldSystemFontOfSize:13];
 		[sort addTarget:self action:@selector(sortTapped)
 			forControlEvents:UIControlEventTouchUpInside];
@@ -623,16 +624,16 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 }
 
 - (void)sortTapped {
-	NSString *nameTitle = TGL(@"Contacts.SortByName", @"Name");
-	NSString *lastSeenTitle = TGL(@"Contacts.SortByPresence", @"Last Seen");
+	NSString *nameTitle = TGStr_Contacts_SortByName();
+	NSString *lastSeenTitle = TGStr_Contacts_SortByPresence();
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Contacts.SortBy", @"Sort Contacts By")
+				sheetWithTitle:TGStr_Contacts_SortBy()
 					  delegate:self
 				   otherTitles:@[ self.sortByLastSeen ? nameTitle : [@"✓ " stringByAppendingString:nameTitle],
 					   self.sortByLastSeen ? [@"✓ " stringByAppendingString:lastSeenTitle] : lastSeenTitle ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 5;
@@ -664,11 +665,10 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 - (void)addContactTapped {
 	ABAuthorizationStatus status = ABAddressBookGetAuthorizationStatus();
 	if (status == kABAuthorizationStatusDenied || status == kABAuthorizationStatusRestricted) {
-		[[[UIAlertView alloc] initWithTitle:TGL(@"AccessDenied.Title", @"Access Denied")
-									message:TGL(@"AccessDenied.Contacts",
-												@"Telegram needs access to your contacts. Please go to Settings > Privacy > Contacts and turn it on.")
+		[[[UIAlertView alloc] initWithTitle:TGStr_AccessDenied_Title()
+									message:TGStr_AccessDenied_Contacts()
 								   delegate:nil
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  cancelButtonTitle:TGStr_Common_OK()
 						  otherButtonTitles:nil] show];
 		return;
 	}
@@ -720,7 +720,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 		[strongSelf reloadContacts];
 		if (!saved) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotSaveContact", @"Could not save the contact")
+							   text:TGStr_Toast_CouldNotSaveContact()
 							seconds:2
 						   onCommit:nil];
 			return;
@@ -730,7 +730,7 @@ static void TGContactsAddressBookExternalChangeCallback(ABAddressBookRef address
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.ContactAdded", @"Added to contacts")
+						   text:TGStr_Toast_ContactAdded()
 						seconds:2
 					   onCommit:nil];
 	};

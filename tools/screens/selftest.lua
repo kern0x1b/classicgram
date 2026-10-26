@@ -149,7 +149,7 @@ if model then
         check(string.find(header, declaration, 1, true) ~= nil, "the protocol declares " .. declaration)
     end
     for _, fragment in ipairs({"changed:^(BOOL on) { [weakSource setNotifying:on]; }",
-        'destructiveRowWithIdentifier:@"delete" title:TGL(@"Device.Forget", @"Forget \\"this\\" device") enabled:YES action:^{ [weakSource forget]; }]',
+        'destructiveRowWithIdentifier:@"delete" title:TGStr_Device_Forget() enabled:YES action:^{ [weakSource forget]; }]',
         "enabled:[source canLogIn]", "footer:[source featuresFooter]", "[featuresSection addRows:[source capabilityRows]]",
         "__weak id<TGDeviceScreenSource> weakSource = source;"}) do
         check(string.find(implementation, fragment, 1, true) ~= nil, "the implementation contains " .. fragment)
@@ -162,8 +162,8 @@ if plain then
         "snake case file names become Pascal class names and camel stems")
     check(string.find(emit.implementation(plain), "weakSource", 1, true) == nil,
         "no weakSource is declared when no row carries an action")
-    check(string.find(emit.implementation(plain), 'TGL(@"Device.Model", @"Model")', 1, true) ~= nil,
-        "localized titles are emitted through TGL with the English text read from the strings file")
+    check(string.find(emit.implementation(plain), 'TGStr_Device_Model()', 1, true) ~= nil,
+        "localized titles are emitted through their generated accessors")
 end
 
 check(describe.english_table('"A.B" = "say \\"hi\\"";\n')["A.B"] == 'say "hi"', "English strings unescape quotes")
@@ -309,7 +309,7 @@ local link = accepts("a link row takes an accent tone and an action", "device", 
 if link then
     check(link.sections[1].rows[1].tone == "Accent", "the accent tone is recorded as the enum name")
     check(string.find(emit.implementation(link),
-        '[TGTableRow linkRowWithIdentifier:@"open" title:TGL(@"Device.Tier", @"Tier") tone:TGTableRowToneAccent action:^{ [weakSource openTier]; }]',
+        '[TGTableRow linkRowWithIdentifier:@"open" title:TGStr_Device_Tier() tone:TGTableRowToneAccent action:^{ [weakSource openTier]; }]',
         1, true) ~= nil, "a link row is emitted as a link row with its tone and block")
     check(string.find(emit.header(link), "- (void)openTier;", 1, true) ~= nil, "a link action is declared as a plain void selector")
 end
@@ -333,7 +333,7 @@ if counted then
     check(string.find(emit.header(counted), "- (NSInteger)minimumAge;", 1, true) ~= nil,
         "a count argument is declared as an integer getter")
     check(string.find(emit.implementation(counted),
-        'footer:[NSString stringWithFormat:TGL(@"Device.Minimum", @"You must be at least %ld years old."), (long)[source minimumAge]]',
+        'footer:[NSString stringWithFormat:TGStr_Device_Minimum(), (long)[source minimumAge]]',
         1, true) ~= nil, "a count argument is emitted as a long cast into the localized format")
 end
 
@@ -342,7 +342,7 @@ local named = accepts("a footer with a text argument is accepted", "device",
 if named then
     check(string.find(emit.header(named), "- (NSString *)userName;", 1, true) ~= nil,
         "a text argument is declared as a text getter")
-    check(string.find(emit.implementation(named), '[NSString stringWithFormat:TGL(@"Device.Name", @"Hello %@"), [source userName]]',
+    check(string.find(emit.implementation(named), '[NSString stringWithFormat:TGStr_Device_Name(), [source userName]]',
         1, true) ~= nil, "a text argument is emitted as the object into the localized format")
 end
 
@@ -379,7 +379,7 @@ if switched then
     check(string.find(emit.header(switched), "- (void)setNotifying:(BOOL)on completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
         "a switch request is declared as a setter with a completion")
     check(string.find(emit.implementation(switched),
-        '^(BOOL on) { [weakSource setNotifying:on completion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) errorText:TGL(@"Device.Tier", @"Tier")]; }]; }',
+        '^(BOOL on) { [weakSource setNotifying:on completion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) errorText:TGStr_Device_Tier()]; }]; }',
         1, true) ~= nil, "a switch request sends the new state and reports the outcome with its policies")
     check(string.find(emit.implementation(switched), "__weak TGTableScreen *weakScreen = screen;", 1, true) ~= nil,
         "a screen with a request keeps a weak reference to itself for the completion")

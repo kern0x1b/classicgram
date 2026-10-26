@@ -4,6 +4,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGFlattenChatList.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSArray *TGNumberArray(id value) {
 	if (![value isKindOfClass:NSArray.class])
@@ -176,9 +177,9 @@ static NSCache *TGChatTitleCache(void) {
 
 - (NSString *)tgcl_titleForList:(TGChatListId)list {
 	if (list == TGChatListMain)
-		return TGL(@"ChatList.Tabs.AllChats", @"All Chats");
+		return TGStr_ChatList_Tabs_AllChats();
 	if (list == TGChatListArchive)
-		return TGL(@"ChatListFolder.CategoryArchived", @"Archived");
+		return TGStr_ChatListFolder_CategoryArchived();
 	for (NSDictionary *folder in self.folders) {
 		if (![folder isKindOfClass:NSDictionary.class])
 			continue;

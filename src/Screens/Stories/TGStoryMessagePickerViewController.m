@@ -8,6 +8,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Notifications.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGSnackbar.h"
@@ -35,7 +36,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel()
 												  bold:NO
 												target:self
 												action:@selector(cancelPressed)];
@@ -86,25 +87,25 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
 	if ([kind isEqualToString:@"messagePhoto"])
-		return TGL(@"Message.Photo", @"Photo");
+		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
-		return TGL(@"Message.Video", @"Video");
+		return TGStr_Message_Video();
 	if ([kind isEqualToString:@"messageAnimation"])
-		return TGL(@"Message.Animation", @"GIF");
+		return TGStr_Message_Animation();
 	if ([kind isEqualToString:@"messageVideoNote"])
-		return TGL(@"Message.VideoMessage", @"Video Message");
+		return TGStr_Message_VideoMessage();
 	if ([kind isEqualToString:@"messageVoiceNote"])
-		return TGL(@"Message.Audio", @"Voice message");
+		return TGStr_Message_Audio();
 	if ([kind isEqualToString:@"messageAudio"])
-		return TGL(@"SharedMedia.CategoryOther", @"Audio");
+		return TGStr_SharedMedia_CategoryOther();
 	if ([kind isEqualToString:@"messageDocument"])
-		return TGL(@"Message.File", @"File");
+		return TGStr_Message_File();
 	if ([kind isEqualToString:@"messageLocation"])
-		return TGL(@"Map.Location", @"Location");
+		return TGStr_Map_Location();
 	if ([kind isEqualToString:@"messageContact"])
-		return TGL(@"Attachment.Contact", @"Contact");
+		return TGStr_Attachment_Contact();
 	if ([kind isEqualToString:@"messagePoll"])
-		return TGL(@"AttachmentMenu.Poll", @"Poll");
+		return TGStr_AttachmentMenu_Poll();
 	return TGMessageKindLabel(kind) ?: @"";
 }
 
@@ -125,9 +126,9 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (!self.loaded)
-		return TGL(@"Story.Areas.LoadingMessages", @"Loading…");
+		return TGStr_Story_Areas_LoadingMessages();
 	if (!self.messages.count)
-		return TGL(@"Story.Areas.NoMessage", @"This chat has no messages yet.");
+		return TGStr_Story_Areas_NoMessage();
 	return nil;
 }
 
@@ -182,8 +183,7 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 										   [tableView deselectRowAtIndexPath:indexPath animated:YES];
 										   if (!canShare) {
 											   [TGSnackbar showInView:strongSelf.view
-																  text:TGL(@"Story.Areas.MessageNotShareable",
-																		   @"This message can't be added to your story.")
+																  text:TGStr_Story_Areas_MessageNotShareable()
 															   seconds:3
 															  onCommit:nil];
 											   return;

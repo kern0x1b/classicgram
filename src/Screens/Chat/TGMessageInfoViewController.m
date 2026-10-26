@@ -5,6 +5,7 @@
 #import "TGSeenByStatusText.h"
 #import "TGSeenByViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Channels.h"
 #import "TGClient+MessageContent.h"
@@ -29,17 +30,17 @@ static const NSInteger kInfoStopPollActionSheetTag = 217;
 
 static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if ([key isEqualToString:@"Details"])
-		return TGL(@"Chat.Details", @"Details");
+		return TGStr_Chat_Details();
 	if ([key isEqualToString:@"Voice"])
-		return TGL(@"PeerInfo.PaneVoiceAndVideo", @"Voice");
+		return TGStr_PeerInfo_PaneVoiceAndVideo();
 	if ([key isEqualToString:@"Poll"])
-		return TGL(@"AttachmentMenu.Poll", @"Poll");
+		return TGStr_AttachmentMenu_Poll();
 	if ([key isEqualToString:@"Story"])
-		return TGL(@"Notification.Story", @"Story");
+		return TGStr_Notification_Story();
 	if ([key isEqualToString:@"Actions"])
-		return TGL(@"Stats.GroupTopAdmin.Actions", @"Actions");
+		return TGStr_Stats_GroupTopAdmin_Actions();
 	if ([key isEqualToString:@"Seen By"])
-		return TGL(@"Chat.SeenBy", @"Seen By");
+		return TGStr_Chat_SeenBy();
 	return key;
 }
 
@@ -57,7 +58,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Chat.MessageInfo", @"Message Info");
+	self.title = TGStr_Chat_MessageInfo();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
@@ -143,7 +144,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			return;
 		if (!outgoing)
 			return;
-		[strongSelf addRow:TGL(@"Conversation.EditingCaptionPanelTitle", @"Edit Caption") detail:nil action:@"editCaption" to:@"Actions"];
+		[strongSelf addRow:TGStr_Conversation_EditingCaptionPanelTitle() detail:nil action:@"editCaption" to:@"Actions"];
 	}];
 
 	if (outgoing && !self.group) {
@@ -151,18 +152,18 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *detail = TGL(@"Chat.NotReadYet", @"Not read yet");
+			NSString *detail = TGStr_Chat_NotReadYet();
 			if ([status isEqualToString:@"read"] && when > 0)
 				detail = [NSDateFormatter
 					localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:when]
 								  dateStyle:NSDateFormatterShortStyle
 								  timeStyle:NSDateFormatterShortStyle];
 			else if ([status isEqualToString:@"tooOld"])
-				detail = TGL(@"Chat.TooOldToTell", @"Too old to tell");
+				detail = TGStr_Chat_TooOldToTell();
 			else if ([status isEqualToString:@"theirPrivacy"] ||
 				[status isEqualToString:@"myPrivacy"])
-				detail = TGL(@"Chat.HiddenByPrivacy", @"Hidden by privacy");
-			[strongSelf addRow:TGL(@"DialogList.Read", @"Read") detail:detail action:nil to:@"Details"];
+				detail = TGStr_Chat_HiddenByPrivacy();
+			[strongSelf addRow:TGStr_DialogList_Read() detail:detail action:nil to:@"Details"];
 		}];
 	}
 
@@ -177,8 +178,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 							  ? (NSInteger)viewers.count
 							  : 0;
 						  if (count > 0) {
-							  [strongSelf addRow:TGLPlural(@"Story.Footer.Views", count,
-													 @"%d view", @"%d views")
+							  [strongSelf addRow:TGStr_Story_Footer_Views(count)
 										  detail:nil
 										  action:@"seenBy"
 											  to:@"Seen By"];
@@ -198,12 +198,12 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		strongSelf.threadChatId = [thread[@"chatId"] longLongValue];
 		NSInteger replies = [thread[@"replies"] integerValue];
 		NSInteger unread = [thread[@"unread"] integerValue];
-		NSString *repliesText = TGLPlural(@"Conversation.MessageViewComments", replies, @"1 Comment", @"%d Comments");
+		NSString *repliesText = TGStr_Conversation_MessageViewComments(replies);
 		NSString *comments = unread > 0
-			? [NSString stringWithFormat:TGL(@"Chat.MessageInfoCommentsUnreadFormat", @"%@, %d unread"), repliesText, (int)unread]
+			? TGStr_Chat_MessageInfoCommentsUnreadFormat(repliesText, (int)unread)
 			: repliesText;
 		NSString *open = strongSelf.threadChatId ? @"openThread" : nil;
-		[strongSelf addRow:TGL(@"Conversation.TitleNoComments", @"Comments") detail:comments action:open to:@"Details"];
+		[strongSelf addRow:TGStr_Conversation_TitleNoComments() detail:comments action:open to:@"Details"];
 	}];
 
 	if ([kind isEqualToString:@"messageVoiceNote"] ||
@@ -220,7 +220,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		NSString *label = [text isKindOfClass:NSDictionary.class]
 			? [self stringOf:text[@"text"]]
 			: [self stringOf:text];
-		[self addRow:(label ?: TGL(@"CreatePoll.OptionPlaceholder", @"Option"))
+		[self addRow:(label ?: TGStr_CreatePoll_OptionPlaceholder())
 			  detail:[NSString stringWithFormat:@"%ld%%",
 						 (long)[option[@"vote_percentage"] integerValue]]
 			  action:(pollCanGetVoters ? [NSString stringWithFormat:@"voters:%lu", (unsigned long)i] : nil)
@@ -234,11 +234,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 										if (!strongSelf)
 											return;
 										if (!pollClosed && [properties[@"canEdit"] boolValue])
-											[strongSelf addRow:TGL(@"Conversation.StopPoll", @"Stop Poll") detail:nil
+											[strongSelf addRow:TGStr_Conversation_StopPoll() detail:nil
 												action:@"stopPoll"
 													to:@"Poll"];
 										if ([properties[@"canGetPollVoteStatistics"] boolValue])
-											[strongSelf addRow:TGL(@"PollStats.Title", @"Poll Stats") detail:nil
+											[strongSelf addRow:TGStr_PollStats_Title() detail:nil
 												action:@"pollStats"
 													to:@"Poll"];
 									}];
@@ -249,25 +249,25 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			if (!strongSelf)
 				return;
 			if (![story isKindOfClass:NSDictionary.class]) {
-				[strongSelf addRow:TGL(@"Notification.Story", @"Story") detail:TGL(@"Story.TooltipExpired", @"This story is no longer available") action:nil to:@"Story"];
+				[strongSelf addRow:TGStr_Notification_Story() detail:TGStr_Story_TooltipExpired() action:nil to:@"Story"];
 				return;
 			}
 			NSString *caption = [strongSelf stringOf:story[@"caption"]];
 			if (caption.length)
-				[strongSelf addRow:TGL(@"Conversation.InputTextCaptionPlaceholder", @"Caption") detail:caption action:nil to:@"Story"];
+				[strongSelf addRow:TGStr_Conversation_InputTextCaptionPlaceholder() detail:caption action:nil to:@"Story"];
 		}];
 	}
 
 	if (self.canResend)
-		[self addRow:TGL(@"Conversation.MessageDialogRetry", @"Resend") detail:nil action:@"resend" to:@"Actions"];
+		[self addRow:TGStr_Conversation_MessageDialogRetry() detail:nil action:@"resend" to:@"Actions"];
 	if (!self.group) {
-		[self addRow:TGL(@"MessageCalendar.ClearHistoryForThisDay", @"Clear History For This Day") detail:nil action:@"deleteDay" to:@"Actions"];
+		[self addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 	} else {
 		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
 			if (!strongSelf || [info[@"isSupergroup"] boolValue])
 				return;
-			[strongSelf addRow:TGL(@"MessageCalendar.ClearHistoryForThisDay", @"Clear History For This Day") detail:nil action:@"deleteDay" to:@"Actions"];
+			[strongSelf addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 		}];
 	}
 }
@@ -282,24 +282,24 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		[strongSelf clearSection:@"Voice"];
 		NSString *voice = @"Voice";
 		if (![transcript isKindOfClass:NSDictionary.class]) {
-			[strongSelf addRow:TGL(@"Chat.Transcript", @"Transcript") detail:TGL(@"Chat.NoneYet", @"None yet") action:nil to:voice];
+			[strongSelf addRow:TGStr_Chat_Transcript() detail:TGStr_Chat_NoneYet() action:nil to:voice];
 			return;
 		}
 		NSString *state = [strongSelf stringOf:transcript[@"state"]] ?: @"";
 		NSString *text = [strongSelf stringOf:transcript[@"text"]] ?: @"";
 		if ([state isEqualToString:@"error"]) {
-			NSString *why = [strongSelf stringOf:transcript[@"error"]] ?: TGL(@"Chat.Failed", @"Failed");
-			[strongSelf addRow:TGL(@"Chat.Transcript", @"Transcript") detail:why action:nil to:voice];
+			NSString *why = [strongSelf stringOf:transcript[@"error"]] ?: TGStr_Chat_Failed();
+			[strongSelf addRow:TGStr_Chat_Transcript() detail:why action:nil to:voice];
 			return;
 		}
 		if ([state isEqualToString:@"pending"]) {
-			[strongSelf addRow:TGL(@"Chat.Transcript", @"Transcript") detail:TGL(@"Chat.InProgress", @"In progress") action:@"reloadTranscript" to:voice];
+			[strongSelf addRow:TGStr_Chat_Transcript() detail:TGStr_Chat_InProgress() action:@"reloadTranscript" to:voice];
 			return;
 		}
-		[strongSelf addRow:(text.length ? text : TGL(@"Cache.ClearEmpty", @"Empty")) detail:nil action:nil to:voice];
+		[strongSelf addRow:(text.length ? text : TGStr_Cache_ClearEmpty()) detail:nil action:nil to:voice];
 		if (!text.length)
 			return;
-		[strongSelf addRow:TGL(@"Chat.AudioTranscriptionRateAction", @"Rate Transcription") detail:nil action:@"rateChoice" to:voice];
+		[strongSelf addRow:TGStr_Chat_AudioTranscriptionRateAction() detail:nil action:@"rateChoice" to:voice];
 	}];
 }
 
@@ -419,10 +419,10 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 	if ([action isEqualToString:@"stopPoll"]) {
 		UIActionSheet *sheet = [[UIActionSheet alloc]
-					 initWithTitle:TGL(@"Conversation.StopPollAlertText", @"Are you sure you want to stop this poll? This action cannot be undone.")
+					 initWithTitle:TGStr_Conversation_StopPollAlertText()
 						  delegate:self
-				 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			destructiveButtonTitle:TGL(@"Conversation.StopPoll", @"Stop Poll")
+				 cancelButtonTitle:TGStr_Common_Cancel()
+			destructiveButtonTitle:TGStr_Conversation_StopPoll()
 				 otherButtonTitles:nil];
 		sheet.tag = kInfoStopPollActionSheetTag;
 		[sheet tg_showFromRect:[tableView rectForRowAtIndexPath:indexPath] inView:tableView];
@@ -437,11 +437,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 	if ([action isEqualToString:@"editCaption"]) {
 		UIAlertView *ask = [[TGAlertView alloc]
-				initWithTitle:TGL(@"Conversation.InputTextCaptionPlaceholder", @"Caption")
+				initWithTitle:TGStr_Conversation_InputTextCaptionPlaceholder()
 					  message:nil
 					 delegate:self
-			cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			cancelButtonTitle:TGStr_Common_Cancel()
+			otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 			ask.alertViewStyle = UIAlertViewStylePlainTextInput;
 		ask.tag = kInfoCaptionAlertTag;
@@ -451,11 +451,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if ([action isEqualToString:@"resend"]) {
 		if ([self.message[@"needAnotherReplyQuote"] boolValue]) {
 			UIAlertView *ask = [[TGAlertView alloc]
-					initWithTitle:TGL(@"Conversation.QuoteOutdatedTitle", @"Quote Outdated")
-							message:TGL(@"Conversation.QuoteOutdatedText", @"The quoted text has changed and can no longer be used. You can retry sending this message without the quote.")
+					initWithTitle:TGStr_Conversation_QuoteOutdatedTitle()
+							message:TGStr_Conversation_QuoteOutdatedText()
 						   delegate:self
-				  cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-				  otherButtonTitles:TGL(@"Conversation.RetryWithoutQuote", @"Retry Without Quote"), nil];
+				  cancelButtonTitle:TGStr_Common_Cancel()
+				  otherButtonTitles:TGStr_Conversation_RetryWithoutQuote(), nil];
 			ask.tag = kInfoQuoteOutdatedAlertTag;
 			[ask show];
 			return;
@@ -477,12 +477,10 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 	if ([action isEqualToString:@"deleteDay"]) {
 		UIActionSheet *sheet = [[UIActionSheet alloc]
-					 initWithTitle:TGLPlural(@"MessageCalendar.DeleteAlertText", 1,
-										 @"Are you sure you want to delete all messages for the selected day?",
-										 @"Are you sure you want to delete all messages for the selected %@ days?")
+					 initWithTitle:TGStr_MessageCalendar_DeleteAlertText(1)
 						  delegate:self
-				 cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			destructiveButtonTitle:TGL(@"Common.Delete", @"Delete")
+				 cancelButtonTitle:TGStr_Common_Cancel()
+			destructiveButtonTitle:TGStr_Common_Delete()
 				 otherButtonTitles:nil];
 		[sheet tg_showFromRect:[tableView rectForRowAtIndexPath:indexPath] inView:tableView];
 	}
@@ -508,7 +506,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 - (void)rateTranscript:(BOOL)good {
 	TGClient *client = [TGClient shared];
 	[client rateSpeechRecognitionForMessage:self.messageId inChat:self.chatId good:good];
-	[self say:@"" message:TGL(@"Chat.AudioTranscriptionFeedbackTip", @"Thank you for your feedback.")];
+	[self say:@"" message:TGStr_Chat_AudioTranscriptionFeedbackTip()];
 	NSMutableArray *list = _rows[@"Voice"];
 	for (NSInteger i = (NSInteger)list.count - 1; i >= 0; i--)
 		if ([list[i][@"action"] isEqualToString:@"rateChoice"])
@@ -550,7 +548,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 							  if (!strongSelf)
 								  return;
 							  if (!ok) {
-								  [strongSelf say:@"" message:TGL(@"Toast.CouldNotStopPoll", @"Could not stop this poll")];
+								  [strongSelf say:@"" message:TGStr_Toast_CouldNotStopPoll()];
 								  return;
 							  }
 							  NSMutableArray *list = strongSelf->_rows[@"Poll"];
@@ -563,7 +561,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}
 	NSTimeInterval date = [self messageDate];
 	if (date <= 0) {
-		[self say:@"" message:TGL(@"Chat.ThisMessageHasNoDateTo", @"This message has no date to work from.")];
+		[self say:@"" message:TGStr_Chat_ThisMessageHasNoDateTo()];
 		return;
 	}
 	NSCalendar *calendar = [NSCalendar currentCalendar];
@@ -581,7 +579,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 									 if (!strongSelf)
 										 return;
 									 if (!ok) {
-										 [strongSelf say:@"" message:TGL(@"Toast.CouldNotDeleteMessages", @"Could not delete these messages")];
+										 [strongSelf say:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 										 return;
 									 }
 									 [strongSelf.navigationController popViewControllerAnimated:YES];
@@ -592,7 +590,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	[[[UIAlertView alloc] initWithTitle:(title ?: @"")
 								message:message
 							   delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
@@ -606,7 +604,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"PollStats.Title", @"Poll Stats");
+	self.title = TGStr_PollStats_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -678,7 +676,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 	if (points.count < 2) {
 		_emptyLabel = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 24)];
-		_emptyLabel.text = TGL(@"Chat.NotEnoughVotesYet", @"Not enough votes yet for a chart.");
+		_emptyLabel.text = TGStr_Chat_NotEnoughVotesYet();
 		_emptyLabel.textAlignment = NSTextAlignmentCenter;
 		_emptyLabel.numberOfLines = 0;
 		_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
@@ -723,7 +721,7 @@ static const CGFloat kPollVoterRowHeight = 54.0f;
 	[super viewDidLoad];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = self.optionTitle.length ? self.optionTitle : TGL(@"AttachmentMenu.Poll", @"Poll");
+	self.title = self.optionTitle.length ? self.optionTitle : TGStr_AttachmentMenu_Poll();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	self.tableView.rowHeight = kPollVoterRowHeight;
 	_voters = [NSMutableArray array];
@@ -785,7 +783,7 @@ static const CGFloat kPollVoterRowHeight = 54.0f;
 									 if (!ok) {
 										 strongSelf->_exhausted = YES;
 										 [strongSelf showStatusLabelWithText:
-											 TGL(@"Chat.CouldNotLoadVoters", @"Couldn't load voters. Tap to retry.")
+											 TGStr_Chat_CouldNotLoadVoters()
 																	 tappable:YES];
 										 [strongSelf.tableView reloadData];
 										 return;
@@ -796,7 +794,7 @@ static const CGFloat kPollVoterRowHeight = 54.0f;
 									 strongSelf->_exhausted = !voters.count ||
 										 (total > 0 && (NSInteger)strongSelf->_voters.count >= total);
 									 if (!strongSelf->_voters.count)
-										 [strongSelf showStatusLabelWithText:TGL(@"Chat.NoneYet", @"None yet")
+										 [strongSelf showStatusLabelWithText:TGStr_Chat_NoneYet()
 																	 tappable:NO];
 									 [strongSelf.tableView reloadData];
 								 }];

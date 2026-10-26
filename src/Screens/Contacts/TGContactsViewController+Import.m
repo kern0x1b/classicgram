@@ -9,6 +9,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -149,8 +150,7 @@
 	}
 	if (!link)
 		link = @"https://telegram.org";
-	return [NSString stringWithFormat:
-			TGL(@"Contacts.InviteMessageText", @"Hey, I'm using Telegram to chat. You can join me here: %@"), link];
+	return TGStr_Contacts_InviteMessageText(link);
 }
 
 - (NSArray *)dedupedInviteEntries:(NSArray *)entries {

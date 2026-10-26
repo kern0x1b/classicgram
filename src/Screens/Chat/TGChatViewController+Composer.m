@@ -3,6 +3,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGChatInputTextView.h"
 #import "TGVideoCaptureViewController.h"
 #import "TGCustomEmojiCache.h"
@@ -104,7 +105,7 @@ static CGFloat TGComposerChrome(void) {
 	}
 	[attach addTarget:self action:@selector(attachTapped)
 		forControlEvents:UIControlEventTouchUpInside];
-	attach.accessibilityLabel = TGL(@"VoiceOver.Composer.Attach", @"Attach");
+	attach.accessibilityLabel = TGStr_VoiceOver_Composer_Attach();
 	[self.inputBar addSubview:attach];
 }
 
@@ -112,7 +113,7 @@ static CGFloat TGComposerChrome(void) {
 	self.inputPlaceholder = [[UILabel alloc] initWithFrame:
 			CGRectMake(49, 4 - retinaPixel, b.size.width - 158,
 				kComposerBaseTextHeight)];
-	self.inputPlaceholder.text = TGL(@"Conversation.InputTextPlaceholder", @"Message");
+	self.inputPlaceholder.text = TGStr_Conversation_InputTextPlaceholder();
 	self.inputPlaceholder.font = [UIFont systemFontOfSize:16];
 	self.inputPlaceholder.textColor = TGChatInputPlaceholderColour();
 	self.inputPlaceholder.backgroundColor = [UIColor clearColor];
@@ -179,7 +180,7 @@ static CGFloat TGComposerChrome(void) {
 		self.sendButton.backgroundColor = [[TGTheme shared] accentColour];
 		self.sendButton.layer.cornerRadius = 4;
 	}
-	[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	[self.sendButton setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
 	UIColor *titleShadowInk = [UIColor colorWithRed:0.047f green:0.722f blue:0.890f alpha:0.3f];
 	[self.sendButton setTitleShadowColor:titleShadowInk forState:UIControlStateNormal];
@@ -263,7 +264,7 @@ static UIImage *TGChatStickerGlyph(UIColor *colour) {
 						forState:UIControlStateNormal];
 	[self.stickerButton setImage:TGChatStickerGlyph([[TGTheme shared] accentColour])
 						forState:UIControlStateHighlighted];
-	self.stickerButton.accessibilityLabel = TGL(@"VoiceOver.Composer.Stickers", @"Stickers");
+	self.stickerButton.accessibilityLabel = TGStr_VoiceOver_Composer_Stickers();
 	self.stickerButton.adjustsImageWhenHighlighted = NO;
 	self.stickerButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
 		UIViewAutoresizingFlexibleTopMargin;
@@ -336,8 +337,8 @@ static UIImage *TGChatVideoNoteGlyph(UIColor *colour, CGFloat side) {
 		: [TGIcons microphoneOfSide:22 colour:ink];
 	[self.micButton setImage:glyph forState:UIControlStateNormal];
 	self.micButton.accessibilityLabel = self.videoNoteMode
-		? TGL(@"VoiceOver.Chat.RecordModeVideoMessage", @"Video message")
-		: TGL(@"VoiceOver.Composer.RecordVoiceMessage", @"Record voice message");
+		? TGStr_VoiceOver_Chat_RecordModeVideoMessage()
+		: TGStr_VoiceOver_Composer_RecordVoiceMessage();
 }
 
 - (void)micTapped {
@@ -812,7 +813,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			strongSelf.input.text = text;
 			[strongSelf inputChanged];
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"Toast.CouldNotSaveEditedMessage", @"Could not save the edited message")
+							  text:TGStr_Toast_CouldNotSaveEditedMessage()
 						   seconds:3
 						  onCommit:nil];
 		};
@@ -822,7 +823,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		if (self.editingIsCaption) {
 			if (self.markdownComposing && combinedEntities.count > 0)
 				[TGSnackbar showInView:self.view
-								  text:TGL(@"Chat.SentAsPlainTextFormattingNeeds", @"Sent as plain text: formatting needs a plain send")
+								  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 							   seconds:3
 							  onCommit:nil];
 			[[TGClient shared] editCaptionOfMessage:self.editingId inChat:self.chatId
@@ -839,7 +840,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 			} else {
 				if (self.markdownComposing)
 					[TGSnackbar showInView:self.view
-									  text:TGL(@"Chat.SentAsPlainTextFormattingNeeds", @"Sent as plain text: formatting needs a plain send")
+									  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 								   seconds:3
 								  onCommit:nil];
 				[[TGClient shared] editMessage:self.editingId inChat:self.chatId text:text
@@ -860,7 +861,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotSendScheduledMessage", @"Could not send the scheduled message")];
+		[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSendScheduledMessage()];
 	};
 
 	if (self.directMessagesTopicId != 0) {
@@ -879,7 +880,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 
 		if (self.markdownComposing)
 			[TGSnackbar showInView:self.view
-							  text:TGL(@"Chat.SentAsPlainTextFormattingNeeds", @"Sent as plain text: formatting needs a plain send")
+							  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 						   seconds:3
 						  onCommit:nil];
 
@@ -906,7 +907,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 
 		if (self.markdownComposing)
 			[TGSnackbar showInView:self.view
-							  text:TGL(@"Chat.SentAsPlainTextFormattingNeeds", @"Sent as plain text: formatting needs a plain send")
+							  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 						   seconds:3
 						  onCommit:nil];
 
@@ -938,7 +939,7 @@ static NSArray *TGCombinedComposerEntities(NSArray *customEmojiEntities, NSArray
 									replyTo:self.replyToId];
 		} else if (self.markdownComposing && options) {
 			[TGSnackbar showInView:self.view
-							  text:TGL(@"Chat.SentAsPlainTextFormattingNeeds", @"Sent as plain text: formatting needs a plain send")
+							  text:TGStr_Chat_SentAsPlainTextFormattingNeeds()
 						   seconds:3
 						  onCommit:nil];
 			[[TGClient shared] sendText:text toChat:self.chatId

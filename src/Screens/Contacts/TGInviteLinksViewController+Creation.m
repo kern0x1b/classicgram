@@ -1,6 +1,7 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGAlertView.h"
@@ -15,15 +16,15 @@
 
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"InviteLink.Create.Title", @"New Invite Link")
+				sheetWithTitle:TGStr_InviteLink_Create_Title()
 					  delegate:self
-				   otherTitles:@[ TGL(@"InviteLink.PermanentLink", @"Permanent Link"),
-					   TGL(@"InviteLink.Create.TimeLimitExpiryDate", @"Expiry Date"),
-					   TGL(@"InviteLink.Create.UsersLimitNumberOfUsers", @"Number of Uses"),
-					   TGL(@"InviteLink.Create.RequestApproval", @"Request Admin Approval"),
-					   TGL(@"InviteLink.Create.Fee", @"Paid Subscription") ]
+				   otherTitles:@[ TGStr_InviteLink_PermanentLink(),
+					   TGStr_InviteLink_Create_TimeLimitExpiryDate(),
+					   TGStr_InviteLink_Create_UsersLimitNumberOfUsers(),
+					   TGStr_InviteLink_Create_RequestApproval(),
+					   TGStr_InviteLink_Create_Fee() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	self.createSheet = sheet;
@@ -64,16 +65,16 @@
 
 - (void)askSubscriptionPrice {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"InviteLink.Create.Fee", @"Paid Subscription")
-				  message:TGL(@"InviteLink.Create.FeeInfo", @"Charge a subscription fee from people joining your channel via this link. [Learn More >]()")
+			initWithTitle:TGStr_InviteLink_Create_Fee()
+				  message:TGStr_InviteLink_Create_FeeInfo()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Create", @"Create"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Create(), nil];
 	alert.tag = kInviteSubscriptionPriceAlertTag;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumberPad;
-		[alert textFieldAtIndex:0].placeholder = TGL(@"InviteLink.Create.Subscription.Placeholder", @"Stars per month");
+		[alert textFieldAtIndex:0].placeholder = TGStr_InviteLink_Create_Subscription_Placeholder();
 	}
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[alert show];
@@ -84,7 +85,7 @@
 	if (self.busy)
 		return;
 	if (starCount <= 0) {
-		[self failedWithMessage:TGL(@"InviteLink.Create.Subscription.InvalidAmount", @"Enter a number of Stars greater than zero.")];
+		[self failedWithMessage:TGStr_InviteLink_Create_Subscription_InvalidAmount()];
 		return;
 	}
 	self.busy = YES;
@@ -93,7 +94,7 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (!link) {
-			[strongSelf failedWithMessage:TGL(@"InviteLink.SubscriptionCouldNotBeCreated", @"The subscription link could not be created.")];
+			[strongSelf failedWithMessage:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
 			return;
 		}
 		[strongSelf reload];
@@ -118,7 +119,7 @@
 										  __strong typeof(weakSelf) strongSelf = weakSelf;
 										  strongSelf.busy = NO;
 										  if (!link) {
-											  [strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeCreated", @"The link could not be created.")];
+											  [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeCreated()];
 											  return;
 										  }
 										  [strongSelf reload];

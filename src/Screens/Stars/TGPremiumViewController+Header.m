@@ -1,6 +1,7 @@
 #import "TGPremiumViewController.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -26,7 +27,7 @@ static const CGFloat kPremiumHeaderHeight = 86.0f;
 
 	UILabel *title = [[UILabel alloc] initWithFrame:
 			CGRectMake(94, 24, width - 94 - 9, 24)];
-	title.text = TGL(@"Settings.Premium", @"Telegram Premium");
+	title.text = TGStr_Settings_Premium();
 	title.font = [UIFont boldSystemFontOfSize:19];
 	title.backgroundColor = [UIColor clearColor];
 	title.textColor = TGColourFromHex(0x222932);
@@ -40,7 +41,7 @@ static const CGFloat kPremiumHeaderHeight = 86.0f;
 
 	UILabel *status = [[UILabel alloc] initWithFrame:
 			CGRectMake(94, 52, width - 94 - 9, 24)];
-	status.text = TGL(@"Premium.StatusChecking", @"checking...");
+	status.text = TGStr_Premium_StatusChecking();
 	status.font = [UIFont systemFontOfSize:14];
 	status.backgroundColor = [UIColor clearColor];
 	status.textColor = TGColourFromHex(0x6d7d90);
@@ -67,11 +68,11 @@ static const CGFloat kPremiumHeaderHeight = 86.0f;
 		if ([expires isKindOfClass:[NSString class]] && expires.length)
 			line = expires;
 	} else if (!self.subscriptionLoaded) {
-		line = TGL(@"Premium.StatusChecking", @"checking...");
+		line = TGStr_Premium_StatusChecking();
 	}
 
 	if (!line.length)
-		line = active ? TGL(@"Premium.ActiveOnThisAccount", @"Active on this account") : TGL(@"Premium.NotActiveOnThisAccount", @"Not active on this account");
+		line = active ? TGStr_Premium_ActiveOnThisAccount() : TGStr_Premium_NotActiveOnThisAccount();
 	self.headerStatusLabel.text = line;
 	if (!self.stickerShown) {
 		int64_t colourId = active ? 2 : 6;

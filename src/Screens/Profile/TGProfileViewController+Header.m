@@ -10,6 +10,7 @@
 #import "TGProfileCommonGroupsController.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProfileService.h"
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
@@ -61,10 +62,10 @@
 
 - (NSString *)profileTitle {
 	if (self.chatId && [TGContactsService isSecretChat:self.chatId])
-		return [NSString stringWithFormat:@"   %@", TGL(@"SecretChat.Title", @"Secret Chat")];
+		return [NSString stringWithFormat:@"   %@", TGStr_SecretChat_Title()];
 	if (!self.userId && self.chatId)
-		return TGL(@"GroupInfo.Title", @"Group Info");
-	return TGL(@"UserInfo.Title", @"Info");
+		return TGStr_GroupInfo_Title();
+	return TGStr_UserInfo_Title();
 }
 
 - (BOOL)isGroupProfile {
@@ -102,10 +103,10 @@
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:nil
 					  delegate:self
-				   otherTitles:@[ TGL(@"Common.TakePhoto", @"Take Photo"),
-					   TGL(@"Common.ChoosePhoto", @"Choose Photo") ]
+				   otherTitles:@[ TGStr_Common_TakePhoto(),
+					   TGStr_Common_ChoosePhoto() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 77;
@@ -117,8 +118,8 @@
 		? UIImagePickerControllerSourceTypeCamera
 		: UIImagePickerControllerSourceTypePhotoLibrary;
 	if (![UIImagePickerController isSourceTypeAvailable:source]) {
-		[self showToast:(camera ? TGL(@"Toast.NoCamera", @"No camera")
-							   : TGL(@"Toast.NoPhotoLibrary", @"No photo library"))];
+		[self showToast:(camera ? TGStr_Toast_NoCamera()
+							   : TGStr_Toast_NoPhotoLibrary())];
 		return;
 	}
 	UIImagePickerController *picker = [[UIImagePickerController alloc] init];
@@ -132,13 +133,13 @@
 - (void)askStoryPrivacy {
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Story.Context.Privacy", @"Who Can See")
+				sheetWithTitle:TGStr_Story_Context_Privacy()
 					  delegate:self
-				   otherTitles:@[ TGL(@"Group.Setup.WhoCanSendMessages.Everyone", @"Everyone"),
-					   TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-					   TGL(@"PrivacySettings.LastSeenCloseFriends", @"Close Friends") ]
+				   otherTitles:@[ TGStr_Group_Setup_WhoCanSendMessages_Everyone(),
+					   TGStr_PrivacySettings_LastSeenContacts(),
+					   TGStr_PrivacySettings_LastSeenCloseFriends() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 78;
@@ -148,10 +149,10 @@
 - (void)askStoryCaption {
 	UIAlertView *caption = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"Conversation.InputTextCaptionPlaceholder", @"Caption")
+				  message:TGStr_Conversation_InputTextCaptionPlaceholder()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Stars.Transaction.Reaction.Post", @"Post"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Stars_Transaction_Reaction_Post(), nil];
 	caption.tag = 79;
 	if ([caption respondsToSelector:@selector(setAlertViewStyle:)])
 		caption.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -163,7 +164,7 @@
 	if (!path.length || !self.storyChatId)
 		return;
 	self.storyPath = nil;
-	[self showToast:TGL(@"Story.Editor.Uploading", @"Uploading...")];
+	[self showToast:TGStr_Story_Editor_Uploading()];
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService
 		postPhotoStoryAtPath:path
@@ -175,8 +176,8 @@
 				  completion:^(NSDictionary *story) {
 					  BOOL posted = [story isKindOfClass:[NSDictionary class]];
 					  [weakSelf showToast:(posted
-							  ? TGL(@"Story.PostedToast", @"Story posted")
-							  : TGL(@"Story.PostFailedToast", @"Could not post story"))];
+							  ? TGStr_Story_PostedToast()
+							  : TGStr_Story_PostFailedToast())];
 				  }];
 }
 
@@ -208,9 +209,7 @@
 		: 0;
 	NSString *text = gift;
 	if (expires > [[NSDate date] timeIntervalSince1970]) {
-		NSString *until = [NSString stringWithFormat:
-				  TGL(@"Channel.AdminLog.MessageRestrictedUntil", @"until %@"),
-			[TGDateUtils stringForUntil:(int)expires]];
+		NSString *until = TGStr_Channel_AdminLog_MessageRestrictedUntil([TGDateUtils stringForUntil:(int)expires]);
 		text = text.length ? [NSString stringWithFormat:@"%@, %@", text, until] : until;
 	}
 	if (!text.length)
@@ -320,8 +319,8 @@
 	NSString *botName = TGProfileText(badge[@"botName"]);
 	NSString *description = TGProfileText(badge[@"verificationDescription"]);
 	NSString *value = botName.length
-		? [NSString stringWithFormat:TGL(@"Profile.VerifiedByBot", @"Verified by %@"), botName]
-		: TGL(@"Profile.VerifiedByABot", @"Verified by a bot");
+		? TGStr_Profile_VerifiedByBot(botName)
+		: TGStr_Profile_VerifiedByABot();
 	if (description.length)
 		value = [NSString stringWithFormat:@"%@ - %@", value, description];
 	self.botVerificationDetail = value;
@@ -400,7 +399,7 @@
 			initWithContentsOfURL:[NSURL fileURLWithPath:path]
 							error:&error];
 		if (!player || error) {
-			[strongSelf showToast:TGL(@"Toast.ProfileSongUnplayable", @"This profile song could not be played")];
+			[strongSelf showToast:TGStr_Toast_ProfileSongUnplayable()];
 			return;
 		}
 		player.delegate = strongSelf;
@@ -493,7 +492,7 @@
 									NSString *value = (title.length && performer.length)
 										? [NSString stringWithFormat:@"%@ - %@", performer, title]
 										: (title.length ? title : (performer.length ? performer
-												: TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track")));
+												: TGStr_MediaPlayer_UnknownTrack()));
 									[strongSelf setDetail:value forLabel:@"song"];
 								}];
 
@@ -512,11 +511,11 @@
 									if (!chatId)
 										return;
 									weakSelf.personalChatId = chatId;
-									weakSelf.personalChatTitle = TGL(@"Settings.PersonalChannelItem", @"Channel");
+									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
 									[weakSelf rebuildSections];
 									[weakSelf.tableView reloadData];
 									[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
-										weakSelf.personalChatTitle = TGProfileText(title) ?: TGL(@"Settings.PersonalChannelItem", @"Channel");
+										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
 										[weakSelf.tableView reloadData];
 									}];
 								}];
@@ -619,8 +618,8 @@
 - (void)applyLiveOnlineMemberCount:(NSInteger)online {
 	if (self.memberCount <= 0)
 		return;
-	NSString *membersText = TGLPlural(@"Conversation.StatusMembers", self.memberCount, @"1 member", @"%@ members");
-	NSString *onlineText = TGLPlural(@"Conversation.StatusOnline", online, @"1 online", @"%d online");
+	NSString *membersText = TGStr_Conversation_StatusMembers(self.memberCount);
+	NSString *onlineText = TGStr_Conversation_StatusOnline(online);
 	self.statusLabel.text = online > 0
 		? [NSString stringWithFormat:@"%@, %@", membersText, onlineText]
 		: membersText;
@@ -661,10 +660,10 @@
 	NSString *mark = nil;
 	UIColor *colour = nil;
 	if (TGProfileBool(badges[@"isScam"])) {
-		mark = TGL(@"Message.ScamAccount", @"Scam").uppercaseString;
+		mark = TGStr_Message_ScamAccount().uppercaseString;
 		colour = TGColourFromHex(0xc23c2e);
 	} else if (TGProfileBool(badges[@"isFake"])) {
-		mark = TGL(@"Message.FakeAccount", @"Fake").uppercaseString;
+		mark = TGStr_Message_FakeAccount().uppercaseString;
 		colour = TGColourFromHex(0xc23c2e);
 	} else if (TGProfileBool(badges[@"isVerified"])) {
 		mark = @"✓";
@@ -928,7 +927,7 @@
 		}
 		[TGProfileService memberCountForChat:weakSelf.chatId completion:^(NSInteger count) {
 			if (count > 0)
-				weakSelf.statusLabel.text = TGLPlural(@"Conversation.StatusMembers", count, @"1 member", @"%@ members");
+				weakSelf.statusLabel.text = TGStr_Conversation_StatusMembers(count);
 		}];
 	}];
 }
@@ -938,31 +937,31 @@
 	if (!hint.length)
 		return;
 	[[[UIAlertView alloc] initWithTitle:nil message:hint delegate:nil
-					  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					  cancelButtonTitle:TGStr_Common_OK()
 					  otherButtonTitles:nil] show];
 }
 
 - (NSArray *)actionItems {
 	NSMutableArray *items = [NSMutableArray array];
 	if (self.userId) {
-		[items addObject:@{@"title" : TGL(@"UserInfo.SendMessage", @"Send Message"), @"action" : @"message"}];
+		[items addObject:@{@"title" : TGStr_UserInfo_SendMessage(), @"action" : @"message"}];
 		if (self.contact)
-			[items addObject:@{@"title" : TGL(@"UserInfo.ShareContact", @"Share Contact"), @"action" : @"share"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_ShareContact(), @"action" : @"share"}];
 		else
-			[items addObject:@{@"title" : TGL(@"UserInfo.AddContact", @"Add Contact"), @"action" : @"add"}];
+			[items addObject:@{@"title" : TGStr_UserInfo_AddContact(), @"action" : @"add"}];
 		if (!self.isBot && self.canCall) {
-			[items addObject:@{@"title" : TGL(@"PeerInfo.ButtonCall", @"Call"), @"action" : @"call", @"disabled" : @(self.blocked)}];
+			[items addObject:@{@"title" : TGStr_PeerInfo_ButtonCall(), @"action" : @"call", @"disabled" : @(self.blocked)}];
 			if (self.canVideoCall)
-				[items addObject:@{@"title" : TGL(@"ContactList.Context.VideoCall", @"Video Call"), @"action" : @"video", @"disabled" : @(self.blocked)}];
+				[items addObject:@{@"title" : TGStr_ContactList_Context_VideoCall(), @"action" : @"video", @"disabled" : @(self.blocked)}];
 		}
 	} else if (self.chatId) {
 		if (self.canListMembers)
-			[items addObject:@{@"title" : TGL(@"GroupInfo.AddParticipant", @"Add Member"), @"action" : @"addmember"}];
-		[items addObject:@{@"title" : TGL(@"Group.LeaveGroup", @"Leave Group"), @"action" : @"leave"}];
+			[items addObject:@{@"title" : TGStr_GroupInfo_AddParticipant(), @"action" : @"addmember"}];
+		[items addObject:@{@"title" : TGStr_Group_LeaveGroup(), @"action" : @"leave"}];
 	}
 	if (self.onSearchTapped && self.chatId)
-		[items addObject:@{@"title" : TGL(@"Conversation.ContextMenuSearchMessages", @"Search Messages"), @"action" : @"search"}];
-	[items addObject:@{@"title" : TGL(@"PeerInfo.ButtonMore", @"More"), @"action" : @"more"}];
+		[items addObject:@{@"title" : TGStr_Conversation_ContextMenuSearchMessages(), @"action" : @"search"}];
+	[items addObject:@{@"title" : TGStr_PeerInfo_ButtonMore(), @"action" : @"more"}];
 	self.actionNames = items;
 	return items;
 }
@@ -1036,7 +1035,7 @@
 		if (!self.userId)
 			return;
 		if (self.blocked) {
-			[self showToast:TGL(@"Toast.CannotCallBlockedUser", @"You can't call a blocked user.")];
+			[self showToast:TGStr_Toast_CannotCallBlockedUser()];
 			return;
 		}
 		[TGCallViewController presentForUserId:self.userId
@@ -1100,31 +1099,27 @@
 		if (!strongSelf)
 			return;
 		if (!canSend && ![blockReason isEqualToString:@"deleted"]) {
-			NSString *restrictedName = name.length ? name : TGL(@"Attachment.Contact", @"Contact");
-			NSString *message = [NSString stringWithFormat:
-					TGL(@"Chat.ToastMessagingRestrictedToPremium.Text", @"%@ only accepts messages from contacts and Premium users."),
-				restrictedName];
+			NSString *restrictedName = name.length ? name : TGStr_Attachment_Contact();
+			NSString *message = TGStr_Chat_ToastMessagingRestrictedToPremium_Text(restrictedName);
 			UIAlertView *refused = [[UIAlertView alloc]
 					initWithTitle:nil
 						  message:message
 						 delegate:nil
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				cancelButtonTitle:TGStr_Common_OK()
 				otherButtonTitles:nil];
 			[refused show];
 			return;
 		}
 		if (isPaid && starCount > 0) {
-			NSString *contactName = strongSelf.name.length ? strongSelf.name : TGL(@"Attachment.Contact", @"Contact");
-			NSString *starsText = TGLPlural(@"Chat.PaidMessage.Confirm.Text.Stars", starCount, @"%@ Star", @"%@ Stars");
-			NSString *messagesText = TGLPlural(@"Chat.PaidMessage.Confirm.Text.Messages", 1, @"%@ message", @"%@ messages");
-			NSString *message = [NSString stringWithFormat:
-					TGL(@"Chat.PaidMessage.Confirm.Single.Text", @"%1$@ charges %2$@ per incoming message. Would you like to pay %3$@ to send %4$@?"),
-				contactName, starsText, starsText, messagesText];
-			NSString *payTitle = TGLPlural(@"Chat.PaidMessage.Confirm.PayForMessage", 1, @"Pay for %@ Message", @"Pay for %@ Messages");
+			NSString *contactName = strongSelf.name.length ? strongSelf.name : TGStr_Attachment_Contact();
+			NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(starCount);
+			NSString *messagesText = TGStr_Chat_PaidMessage_Confirm_Text_Messages(1);
+			NSString *message = TGStr_Chat_PaidMessage_Confirm_Single_Text(contactName, starsText, starsText, messagesText);
+			NSString *payTitle = TGStr_Chat_PaidMessage_Confirm_PayForMessage(1);
 			TGAlertView *confirm = [[TGAlertView alloc]
-					initWithTitle:TGL(@"Chat.PaidMessage.Confirm.Title", @"Confirm Payment")
+					initWithTitle:TGStr_Chat_PaidMessage_Confirm_Title()
 						  message:message
-				cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+				cancelButtonTitle:TGStr_Common_Cancel()
 					okButtonTitle:payTitle
 				  completionBlock:^(bool okButtonPressed) {
 					  if (okButtonPressed)
@@ -1399,20 +1394,20 @@
 
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"PeerInfo.ReportProfilePhoto", @"Report Photo")
+				sheetWithTitle:TGStr_PeerInfo_ReportProfilePhoto()
 					  delegate:self
-				   otherTitles:@[ TGL(@"ReportPeer.ReasonSpam", @"Spam"),
-					   TGL(@"ReportPeer.ReasonViolence", @"Violence"),
-					   TGL(@"ReportPeer.ReasonPornography", @"Pornography"),
-					   TGL(@"ReportPeer.ReasonChildAbuse", @"Child Abuse"),
-					   TGL(@"ReportPeer.ReasonCopyright", @"Copyright"),
-					   TGL(@"ReportPeer.ReasonUnrelatedLocation", @"Unrelated Location"),
-					   TGL(@"ReportPeer.ReasonFake", @"Fake Account"),
-					   TGL(@"ReportPeer.ReasonIllegalDrugs", @"Illegal Drugs"),
-					   TGL(@"Passport.Identity.TypePersonalDetails", @"Personal Details"),
-					   TGL(@"ReportPeer.ReasonOther", @"Other") ]
+				   otherTitles:@[ TGStr_ReportPeer_ReasonSpam(),
+					   TGStr_ReportPeer_ReasonViolence(),
+					   TGStr_ReportPeer_ReasonPornography(),
+					   TGStr_ReportPeer_ReasonChildAbuse(),
+					   TGStr_ReportPeer_ReasonCopyright(),
+					   TGStr_ReportPeer_ReasonUnrelatedLocation(),
+					   TGStr_ReportPeer_ReasonFake(),
+					   TGStr_ReportPeer_ReasonIllegalDrugs(),
+					   TGStr_Passport_Identity_TypePersonalDetails(),
+					   TGStr_ReportPeer_ReasonOther() ]
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 100;
@@ -1430,10 +1425,10 @@
 	self.reportPhotoReason = reasons[index];
 	UIAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:nil
-				  message:TGL(@"Report.AdditionalDetailsText", @"Add any details for the moderators, or send with just the reason.")
+				  message:TGStr_Report_AdditionalDetailsText()
 				 delegate:self
 		cancelButtonTitle:nil
-		otherButtonTitles:TGL(@"PhotoEditor.Skip", @"Skip"), TGL(@"MediaPicker.Send", @"Send"), nil];
+		otherButtonTitles:TGStr_PhotoEditor_Skip(), TGStr_MediaPicker_Send(), nil];
 	alert.tag = 97;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -1455,14 +1450,14 @@
 	__weak typeof(self) weakSelf = self;
 	void (^send)(int64_t) = ^(int64_t targetChatId) {
 		if (!targetChatId) {
-			[weakSelf showToast:TGL(@"Toast.CouldNotSendReport", @"Could not send the report")];
+			[weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 			return;
 		}
 		[TGProfileService reportChatPhoto:targetChatId fileId:fileId reason:reason text:text
 							   completion:^(BOOL ok) {
 								   [weakSelf showToast:(ok
-										   ? TGL(@"Report.Succeed", @"Telegram moderators will study your report. Thank you!")
-										   : TGL(@"Toast.CouldNotSendReport", @"Could not send the report"))];
+										   ? TGStr_Report_Succeed()
+										   : TGStr_Toast_CouldNotSendReport())];
 							   }];
 	};
 	if (self.chatId) {
@@ -1470,7 +1465,7 @@
 		return;
 	}
 	if (!self.userId) {
-		[self showToast:TGL(@"Toast.CouldNotSendReport", @"Could not send the report")];
+		[self showToast:TGStr_Toast_CouldNotSendReport()];
 		return;
 	}
 	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId) {

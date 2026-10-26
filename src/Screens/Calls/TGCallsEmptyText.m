@@ -2,17 +2,18 @@
 
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGCallsEmptyText(BOOL loaded, BOOL failed, BOOL onlyMissed, NSUInteger rowCount) {
 	switch (TGListStatusOfList(loaded, failed, rowCount)) {
 		case TGListStatusLoading:
 			return @"";
 		case TGListStatusFailed:
-			return TGL(@"Calls.HistoryLoadFailed", @"Your call history could not be loaded.");
+			return TGStr_Calls_HistoryLoadFailed();
 		case TGListStatusEmpty:
 			return onlyMissed
-				? TGL(@"Calls.NoMissedCallsPlacehoder", @"No missed calls")
-				: TGL(@"Calls.NoCallsPlaceholder", @"No recent calls");
+				? TGStr_Calls_NoMissedCallsPlacehoder()
+				: TGStr_Calls_NoCallsPlaceholder();
 		case TGListStatusRows:
 			break;
 	}

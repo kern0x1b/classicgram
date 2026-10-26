@@ -3,6 +3,7 @@
 #import "TGFriendlyError.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGDateUtils.h"
 #import "TGClient+Premium.h"
 #import "TGClient+ChatList.h"
@@ -44,7 +45,7 @@ enum {
 		_chatId = chatId;
 		_rows = [[NSMutableArray alloc] init];
 		_nextOffset = @"";
-		_statusText = TGL(@"Channel.NotificationLoading", @"Loading…");
+		_statusText = TGStr_Channel_NotificationLoading();
 		self.title = title;
 	}
 	return self;
@@ -119,25 +120,25 @@ enum {
 			long long stars = [entry[@"stars"] longLongValue];
 			NSMutableString *detail = [NSMutableString string];
 			if (stars > 0)
-				[detail appendString:TGLPlural(@"PeerInfo.Bot.Balance.Stars", (NSInteger)stars, @"%@ Star", @"%@ Stars")];
+				[detail appendString:TGStr_PeerInfo_Bot_Balance_Stars((NSInteger)stars)];
 			else if ([entry[@"months"] integerValue] > 0)
-				[detail appendString:TGLPlural(@"Premium.Gift.Months", [entry[@"months"] integerValue], @"%@ Month", @"%@ Months")];
+				[detail appendString:TGStr_Premium_Gift_Months([entry[@"months"] integerValue])];
 			else if ([entry[@"days"] integerValue] > 0)
-				[detail appendString:TGLPlural(@"Premium.Gift.Days", [entry[@"days"] integerValue], @"%@ Day", @"%@ Days")];
+				[detail appendString:TGStr_Premium_Gift_Days([entry[@"days"] integerValue])];
 			if ([entry[@"unclaimed"] boolValue]) {
-				NSString *unclaimed = TGL(@"Stats.Boosts.Unclaimed", @"Unclaimed");
+				NSString *unclaimed = TGStr_Stats_Boosts_Unclaimed();
 				[detail appendString:detail.length ? [NSString stringWithFormat:@" · %@", unclaimed] : unclaimed];
 			}
 			NSString *date = TGPremiumDateText(entry[@"date"]);
 			if (date.length)
 				[detail appendString:detail.length ? [NSString stringWithFormat:@" · %@", date] : date];
-			NSString *title = code.length ? code : TGL(@"Premium.StarPrize", @"Star prize");
+			NSString *title = code.length ? code : TGStr_Premium_StarPrize();
 			[weakSelf addRowWithTitle:title
 							   detail:detail
 								 kind:code.length ? TGPremiumRowTappable : TGPremiumRowPlain
 							  payload:entry];
 		}
-		[weakSelf finishedWithEmptyText:TGL(@"Premium.NoGiftCodesHaveBeenSentToThis", @"No gift codes have been sent to this account.")];
+		[weakSelf finishedWithEmptyText:TGStr_Premium_NoGiftCodesHaveBeenSentToThis()];
 	}];
 }
 
@@ -151,19 +152,19 @@ enum {
 			if (![raw isKindOfClass:[NSDictionary class]])
 				continue;
 			NSDictionary *entry = raw;
-			NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGL(@"Channel.Setup.Title", @"Channel");
+			NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGStr_Channel_Setup_Title();
 			NSString *status = [entry[@"statusText"] isKindOfClass:[NSString class]]
 				? entry[@"statusText"]
 				: @"";
 			if (!status.length)
-				status = [entry[@"ongoing"] boolValue] ? TGL(@"Premium.Ongoing", @"Ongoing") : TGL(@"BackgroundTasks.MediaFinished", @"Finished");
+				status = [entry[@"ongoing"] boolValue] ? TGStr_Premium_Ongoing() : TGStr_BackgroundTasks_MediaFinished();
 			[weakSelf addRowWithTitle:title
 							   detail:status
 								 kind:TGPremiumRowTappable
 							  payload:entry];
 		}
 		[weakSelf finishedWithEmptyText:
-				TGL(@"Premium.ThisAccountHasNotEnteredAnyGiveaway", @"This account has not entered any giveaway in a channel it boosts.")];
+				TGStr_Premium_ThisAccountHasNotEnteredAnyGiveaway()];
 	}];
 }
 
@@ -173,7 +174,7 @@ enum {
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
-		[weakSelf addRowWithTitle:TGL(@"Premium.BoostSlots", @"Boost slots")
+		[weakSelf addRowWithTitle:TGStr_Premium_BoostSlots()
 							detail:@""
 							  kind:TGPremiumRowLevel
 						   payload:nil];
@@ -182,25 +183,23 @@ enum {
 				continue;
 			NSDictionary *slot = raw;
 			int64_t slotChat = [slot[@"chatId"] longLongValue];
-			NSString *title = [NSString stringWithFormat:TGL(@"Premium.SlotNumbered", @"Slot %d"),
-				(int)[slot[@"slotId"] integerValue]];
+			NSString *title = TGStr_Premium_SlotNumbered((int)[slot[@"slotId"] integerValue]);
 			if (slotChat == 0 || [slot[@"free"] boolValue]) {
-				[weakSelf addRowWithTitle:title detail:TGL(@"Tour.Title6", @"Free")
+				[weakSelf addRowWithTitle:title detail:TGStr_Tour_Title6()
 									 kind:TGPremiumRowPlain
 								  payload:slot];
 				continue;
 			}
 			NSString *detail;
 			if ([slot[@"reassignable"] boolValue]) {
-				detail = TGL(@"Premium.InUseCanBeMoved", @"In use · can be moved");
+				detail = TGStr_Premium_InUseCanBeMoved();
 			} else {
 				NSTimeInterval cooldown = [slot[@"cooldownUntil"] doubleValue];
 				detail = cooldown > [[NSDate date] timeIntervalSince1970]
 					? [NSString stringWithFormat:@"%@ · %@",
-						TGL(@"Premium.InUse", @"In use"),
-						[NSString stringWithFormat:TGL(@"Channel.AdminLog.MessageRestrictedUntil", @"until %@"),
-							[TGDateUtils stringForUntil:(int)cooldown]]]
-					: TGL(@"Premium.InUse", @"In use");
+						TGStr_Premium_InUse(),
+						TGStr_Channel_AdminLog_MessageRestrictedUntil([TGDateUtils stringForUntil:(int)cooldown])]
+					: TGStr_Premium_InUse();
 			}
 			[weakSelf addRowWithTitle:title detail:detail
 								 kind:TGPremiumRowTappable
@@ -223,7 +222,7 @@ enum {
 	[[TGClient shared] boostFeaturesForChannel:YES completion:^(NSArray *levels) {
 		if (!weakSelf)
 			return;
-		[weakSelf addRowWithTitle:TGL(@"Premium.WhatBoostsUnlock", @"What Boosts Unlock")
+		[weakSelf addRowWithTitle:TGStr_Premium_WhatBoostsUnlock()
 							detail:@""
 							  kind:TGPremiumRowLevel
 						   payload:nil];
@@ -231,8 +230,7 @@ enum {
 			if (![raw isKindOfClass:[NSDictionary class]])
 				continue;
 			NSDictionary *level = raw;
-			[weakSelf addRowWithTitle:[NSString stringWithFormat:TGL(@"ChannelBoost.Level", @"Level %@"),
-										  [@((int)[level[@"level"] integerValue]) stringValue]]
+			[weakSelf addRowWithTitle:TGStr_ChannelBoost_Level([@((int)[level[@"level"] integerValue]) stringValue])
 							   detail:@""
 								 kind:TGPremiumRowLevel
 							  payload:nil];
@@ -246,7 +244,7 @@ enum {
 									  payload:nil];
 			}
 		}
-		[weakSelf finishedWithEmptyText:TGL(@"Premium.TheBoostLevelTableIsUnavailable", @"The boost level table is unavailable.")];
+		[weakSelf finishedWithEmptyText:TGStr_Premium_TheBoostLevelTableIsUnavailable()];
 	}];
 }
 
@@ -257,7 +255,7 @@ enum {
 		if (!weakSelf)
 			return;
 		if (![page isKindOfClass:[NSDictionary class]]) {
-			[weakSelf finishedWithEmptyText:TGL(@"Premium.TheBoosterListIsUnavailable", @"The booster list is unavailable.")];
+			[weakSelf finishedWithEmptyText:TGStr_Premium_TheBoosterListIsUnavailable()];
 			return;
 		}
 		if (weakSelf.rows.count && [weakSelf.rows.lastObject[@"kind"] integerValue] == TGPremiumRowLoadMore)
@@ -269,12 +267,12 @@ enum {
 			NSDictionary *boost = raw;
 			NSString *name = [boost[@"name"] isKindOfClass:[NSString class]] ? boost[@"name"] : @"";
 			if (!name.length)
-				name = [boost[@"unclaimed"] boolValue] ? TGL(@"Notification.PremiumPrize.Unclaimed", @"Unclaimed Prize") : TGL(@"Premium.Booster", @"Booster");
+				name = [boost[@"unclaimed"] boolValue] ? TGStr_Notification_PremiumPrize_Unclaimed() : TGStr_Premium_Booster();
 			NSString *source = [boost[@"source"] isKindOfClass:[NSString class]] ? boost[@"source"] : @"";
 			NSInteger count = [boost[@"count"] integerValue];
 			NSMutableString *detail = [NSMutableString string];
 			if (count > 1)
-				[detail appendString:TGLPlural(@"Stats.Boosts.TabBoosts", count, @"%@ Boost", @"%@ Boosts")];
+				[detail appendString:TGStr_Stats_Boosts_TabBoosts(count)];
 			if (source.length)
 				[detail appendString:detail.length ? [NSString stringWithFormat:@" · %@", source] : source];
 			[weakSelf addRowWithTitle:name detail:detail kind:TGPremiumRowPlain payload:boost];
@@ -282,13 +280,13 @@ enum {
 		NSString *next = [page[@"nextOffset"] isKindOfClass:[NSString class]] ? page[@"nextOffset"] : @"";
 		weakSelf.nextOffset = next;
 		if (next.length && weakSelf.rows.count) {
-			NSString *showMore = TGL(@"ChatList.Search.ShowMore", @"Show More");
+			NSString *showMore = TGStr_ChatList_Search_ShowMore();
 			[weakSelf addRowWithTitle:showMore detail:@"" kind:TGPremiumRowLoadMore payload:nil];
 		}
 		NSInteger total = [page[@"totalCount"] integerValue];
 		if (total > 0)
-			weakSelf.title = TGLPlural(@"Stats.Boosts.Boosters", total, @"%@ BOOSTER", @"%@ BOOSTERS");
-		[weakSelf finishedWithEmptyText:TGL(@"Stats.Boosts.NoBoostersYet", @"Nobody has boosted this channel yet.")];
+			weakSelf.title = TGStr_Stats_Boosts_Boosters(total);
+		[weakSelf finishedWithEmptyText:TGStr_Stats_Boosts_NoBoostersYet()];
 	};
 	[[TGClient shared] boostersInChat:self.chatId onlyGiftCodes:NO offset:offset limit:20 completion:received];
 }
@@ -312,7 +310,7 @@ enum {
 								 kind:subtitle.length ? TGPremiumRowTappable : TGPremiumRowPlain
 							  payload:feature];
 		}
-		[weakSelf finishedWithEmptyText:TGL(@"Premium.TheBusinessFeatureListIsUnavailable", @"The Business feature list is unavailable.")];
+		[weakSelf finishedWithEmptyText:TGStr_Premium_TheBusinessFeatureListIsUnavailable()];
 	}];
 }
 
@@ -350,7 +348,7 @@ enum {
 		cell.textLabel.textAlignment = NSTextAlignmentCenter;
 		cell.textLabel.font = [UIFont systemFontOfSize:15];
 		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.textLabel.text = self.loading ? TGL(@"Channel.NotificationLoading", @"Loading…") : self.statusText;
+		cell.textLabel.text = self.loading ? TGStr_Channel_NotificationLoading() : self.statusText;
 		return cell;
 	}
 
@@ -464,7 +462,7 @@ enum {
 			TGAlertView *alert = [TGAlertView alloc];
 			alert = [alert initWithTitle:row[@"title"]
 								 message:row[@"detail"]
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					   cancelButtonTitle:TGStr_Common_OK()
 						   okButtonTitle:nil
 						 completionBlock:nil];
 			[alert show];
@@ -483,9 +481,9 @@ enum {
 	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info) {
 		if (![info isKindOfClass:[NSDictionary class]]) {
 			TGAlertView *fail = [TGAlertView alloc];
-			fail = [fail initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
-							   message:TGL(@"Login.UnknownError", @"An error occurred, please try again later.")
-					 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			fail = [fail initWithTitle:TGStr_GiftLink_Title()
+							   message:TGStr_Login_UnknownError()
+					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil
 					   completionBlock:nil];
 			[fail show];
@@ -495,38 +493,38 @@ enum {
 		NSInteger months = [info[@"months"] integerValue];
 		NSInteger days = [info[@"days"] integerValue];
 		if (months > 0)
-			[message appendFormat:@"\n%@", TGLPlural(@"Premium.MonthsOfPremium", months, @"%@ month of Premium", @"%@ months of Premium")];
+			[message appendFormat:@"\n%@", TGStr_Premium_MonthsOfPremium(months)];
 		else if (days > 0)
-			[message appendFormat:@"\n%@", TGLPlural(@"Premium.DaysOfPremium", days, @"%@ day of Premium", @"%@ days of Premium")];
+			[message appendFormat:@"\n%@", TGStr_Premium_DaysOfPremium(days)];
 		if ([info[@"fromGiveaway"] boolValue])
-			[message appendFormat:@"\n%@", TGL(@"Premium.FromAGiveaway", @"From a giveaway")];
+			[message appendFormat:@"\n%@", TGStr_Premium_FromAGiveaway()];
 		NSString *created = TGPremiumDateText(info[@"creationDate"]);
 		if (created.length)
-			[message appendFormat:@"\n%@", [NSString stringWithFormat:TGL(@"Premium.CreatedDate", @"Created %@"), created]];
+			[message appendFormat:@"\n%@", TGStr_Premium_CreatedDate(created)];
 		BOOL used = [info[@"used"] boolValue];
 		if (used) {
 			NSString *usedDate = TGPremiumDateText(info[@"useDate"]);
 			[message appendFormat:@"\n%@", usedDate.length
-				? [NSString stringWithFormat:TGL(@"GiftLink.UsedFooter", @"This link was used on %@."), usedDate]
-				: TGL(@"Premium.AlreadyUsed", @"Already used")];
+				? TGStr_GiftLink_UsedFooter(usedDate)
+				: TGStr_Premium_AlreadyUsed()];
 			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
+			alert = [alert initWithTitle:TGStr_GiftLink_Title()
 								 message:message
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					   cancelButtonTitle:TGStr_Common_OK()
 						   okButtonTitle:nil
 						 completionBlock:nil];
 			[alert show];
 			return;
 		}
-		[message appendFormat:@"\n%@", TGL(@"GiftLink.NotUsedFooter", @"This link hasn't been used yet.")];
+		[message appendFormat:@"\n%@", TGStr_GiftLink_NotUsedFooter()];
 		void (^applied)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
-			NSString *failure = TGFriendlyErrorText(error, TGL(@"Premium.TheCodeCouldNotBeRedeemed", @"The code could not be redeemed."));
-			NSString *resultTitle = TGL(@"GiftLink.Title", @"Gift Code");
-			NSString *resultText = ok ? TGL(@"Premium.TheCodeWasAppliedToThis", @"The code was applied to this account.") : failure;
+			NSString *failure = TGFriendlyErrorText(error, TGStr_Premium_TheCodeCouldNotBeRedeemed());
+			NSString *resultTitle = TGStr_GiftLink_Title();
+			NSString *resultText = ok ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
 			TGAlertView *result = [TGAlertView alloc];
 			result = [result initWithTitle:resultTitle
 								   message:resultText
-						 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						 cancelButtonTitle:TGStr_Common_OK()
 							 okButtonTitle:nil
 						   completionBlock:nil];
 			[result show];
@@ -539,10 +537,10 @@ enum {
 			[[TGClient shared] applyGiftCode:code completion:applied];
 		};
 		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"GiftLink.Title", @"Gift Code")
+		alert = [alert initWithTitle:TGStr_GiftLink_Title()
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.Close", @"Close")
-					   okButtonTitle:TGL(@"GiftLink.UseLink", @"Use Link")
+				   cancelButtonTitle:TGStr_Common_Close()
+					   okButtonTitle:TGStr_GiftLink_UseLink()
 					 completionBlock:redeem];
 		[alert show];
 	}];
@@ -551,13 +549,13 @@ enum {
 - (void)showGiveaway:(NSDictionary *)entry {
 	int64_t messageId = [entry[@"messageId"] longLongValue];
 	int64_t chatId = [entry[@"chatId"] longLongValue];
-	NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGL(@"Message.Giveaway", @"Giveaway");
+	NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGStr_Message_Giveaway();
 	if (messageId == 0 || chatId == 0)
 		return;
 	void (^received)(NSDictionary *) = ^(NSDictionary *info) {
 		NSString *message = nil;
 		if (![info isKindOfClass:[NSDictionary class]]) {
-			message = TGL(@"Premium.ThisGiveawayCouldNotBeLoaded", @"This giveaway could not be loaded.");
+			message = TGStr_Premium_ThisGiveawayCouldNotBeLoaded();
 		} else {
 			NSMutableString *text = [NSMutableString string];
 			NSString *status = [info[@"statusText"] isKindOfClass:[NSString class]] ? info[@"statusText"] : @"";
@@ -568,22 +566,22 @@ enum {
 				NSString *winners = TGPremiumDateText(info[@"winnersDate"]);
 				if (winners.length)
 					[text appendFormat:@"%@%@", text.length ? @"\n" : @"",
-						[NSString stringWithFormat:TGL(@"Premium.WinnersPickedDate", @"Winners picked %@"), winners]];
+						TGStr_Premium_WinnersPickedDate(winners)];
 				NSInteger winnerCount = [info[@"winnerCount"] integerValue];
 				if (winnerCount > 0)
-					[text appendFormat:@"\n%@", TGLPlural(@"Notification.GiveawayWinnersCount", winnerCount, @"%ld winner", @"%ld winners")];
+					[text appendFormat:@"\n%@", TGStr_Notification_GiveawayWinnersCount(winnerCount)];
 			} else {
 				NSString *created = TGPremiumDateText(info[@"creationDate"]);
 				if (created.length)
 					[text appendFormat:@"%@%@", text.length ? @"\n" : @"",
-						[NSString stringWithFormat:TGL(@"Premium.StartedDate", @"Started %@"), created]];
+						TGStr_Premium_StartedDate(created)];
 			}
-			message = text.length ? text : TGL(@"Premium.NoDetailsForThisGiveaway", @"No details for this giveaway.");
+			message = text.length ? text : TGStr_Premium_NoDetailsForThisGiveaway();
 		}
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:title
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];
@@ -598,10 +596,10 @@ enum {
 	self.sheetChatId = slotChat;
 
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stats.Boosts", @"Boosts") action:@"status"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Premium.WhoBoosted", @"Who Boosted") action:@"boosters"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"ChannelBoost.CopyLink", @"Copy Boost Link") action:@"link"],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel"
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stats_Boosts() action:@"status"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Premium_WhoBoosted() action:@"boosters"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_ChannelBoost_CopyLink() action:@"link"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 											  type:TGActionSheetActionTypeCancel]
 	];
 
@@ -630,7 +628,7 @@ enum {
 	TGPremiumListViewController *list = [[TGPremiumListViewController alloc]
 		initWithMode:TGPremiumListBoosters
 			  chatId:chatId
-			   title:TGL(@"Stats.Boosts", @"Boosts")];
+			   title:TGStr_Stats_Boosts()];
 	[self.navigationController pushViewController:list animated:YES];
 }
 
@@ -640,17 +638,17 @@ enum {
 		NSString *message = nil;
 		if (url.length) {
 			[[UIPasteboard generalPasteboard] setString:url];
-			NSString *note = isPublic ? @"" : TGL(@"Premium.ThisChatIsPrivateSoTheLinkOnlyWorks", @" This chat is private, so the link only works for people who can already see it.");
-			title = TGL(@"ChannelBoost.BoostLinkCopied", @"Boost link copied.");
+			NSString *note = isPublic ? @"" : TGStr_Premium_ThisChatIsPrivateSoTheLinkOnlyWorks();
+			title = TGStr_ChannelBoost_BoostLinkCopied();
 			message = [NSString stringWithFormat:@"%@%@", url, note];
 		} else {
-			title = TGL(@"ChannelBoost.CopyLink", @"Copy Boost Link");
-			message = TGL(@"Premium.TheBoostLinkCouldNotBeFetched", @"The boost link could not be fetched.");
+			title = TGStr_ChannelBoost_CopyLink();
+			message = TGStr_Premium_TheBoostLinkCouldNotBeFetched();
 		}
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:title
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];
@@ -664,29 +662,29 @@ enum {
 		NSString *message = nil;
 		NSArray *prepaidGiveaways = nil;
 		if (![status isKindOfClass:[NSDictionary class]]) {
-			message = TGL(@"Premium.TheBoostStatusCouldNotBeFetched", @"The boost status could not be fetched.");
+			message = TGStr_Premium_TheBoostStatusCouldNotBeFetched();
 		} else {
 			NSMutableString *text = [NSMutableString string];
-			[text appendString:[NSString stringWithFormat:TGL(@"ChannelBoost.Level", @"Level %@"), [@([status[@"level"] integerValue]) stringValue]]];
-			[text appendFormat:@"\n%@", TGLPlural(@"Stats.Boosts.TabBoosts", [status[@"boostCount"] integerValue], @"%@ Boost", @"%@ Boosts")];
+			[text appendString:TGStr_ChannelBoost_Level([@([status[@"level"] integerValue]) stringValue])];
+			[text appendFormat:@"\n%@", TGStr_Stats_Boosts_TabBoosts([status[@"boostCount"] integerValue])];
 			NSInteger next = [status[@"nextLevelBoostCount"] integerValue];
 			NSInteger current = [status[@"boostCount"] integerValue];
 			if (next > current)
-				[text appendFormat:@"\n%d %@", (int)(next - current), TGL(@"Stats.Boosts.BoostsToLevelUp", @"Boosts to Level Up")];
+				[text appendFormat:@"\n%d %@", (int)(next - current), TGStr_Stats_Boosts_BoostsToLevelUp()];
 			NSInteger gifted = [status[@"giftCodeBoostCount"] integerValue];
 			if (gifted > 0)
-				[text appendFormat:@"\n%@", TGLPlural(@"Stats.Boosts.TabGifts", gifted, @"%@ Gift", @"%@ Gifts")];
+				[text appendFormat:@"\n%@", TGStr_Stats_Boosts_TabGifts(gifted)];
 			NSInteger premiumMembers = [status[@"premiumMemberCount"] integerValue];
 			if (premiumMembers > 0) {
 				double percentage = [status[@"premiumMemberPercentage"] doubleValue];
-				[text appendFormat:@"\n%d %@ (%.1f%%)", (int)premiumMembers, TGL(@"Stats.Boosts.PremiumMembers", @"Premium Members"), percentage];
+				[text appendFormat:@"\n%d %@ (%.1f%%)", (int)premiumMembers, TGStr_Stats_Boosts_PremiumMembers(), percentage];
 			}
 			if ([status[@"boosted"] boolValue])
-				[text appendFormat:@"\n%@", TGL(@"ChannelBoost.YouBoostedOtherChannelText", @"You boosted this channel")];
+				[text appendFormat:@"\n%@", TGStr_ChannelBoost_YouBoostedOtherChannelText()];
 			id prepaid = status[@"prepaidGiveaways"];
 			if ([prepaid isKindOfClass:[NSArray class]] && [prepaid count]) {
 				prepaidGiveaways = prepaid;
-				[text appendFormat:@"\n%d %@", (int)[prepaid count], TGL(@"Stats.Boosts.PrepaidGiveawaysTitle", @"Prepaid Giveaways")];
+				[text appendFormat:@"\n%d %@", (int)[prepaid count], TGStr_Stats_Boosts_PrepaidGiveawaysTitle()];
 			}
 			message = text;
 		}
@@ -701,18 +699,18 @@ enum {
 				[innerSelf pushPrepaidGiveawaysForChat:chatId list:prepaidGiveaways];
 			};
 			TGAlertView *alert = [TGAlertView alloc];
-			alert = [alert initWithTitle:TGL(@"Stats.Boosts", @"Boosts")
+			alert = [alert initWithTitle:TGStr_Stats_Boosts()
 								 message:message
-					   cancelButtonTitle:TGL(@"Common.OK", @"OK")
-						   okButtonTitle:TGL(@"BoostGift.StartGiveaway", @"Launch a Giveaway")
+					   cancelButtonTitle:TGStr_Common_OK()
+						   okButtonTitle:TGStr_BoostGift_StartGiveaway()
 						 completionBlock:launched];
 			[alert show];
 			return;
 		}
 		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Stats.Boosts", @"Boosts")
+		alert = [alert initWithTitle:TGStr_Stats_Boosts()
 							 message:message
-				   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+				   cancelButtonTitle:TGStr_Common_OK()
 					   okButtonTitle:nil
 					 completionBlock:nil];
 		[alert show];

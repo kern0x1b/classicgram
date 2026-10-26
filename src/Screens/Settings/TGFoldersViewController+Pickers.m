@@ -2,6 +2,7 @@
 #import "TGStringTruncation.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -54,7 +55,7 @@
 	self.pickerArchiveLimit = 100;
 	self.pickerMainExhausted = NO;
 	self.pickerArchiveExhausted = NO;
-	[self showStatus:TGL(@"Channel.NotificationLoading", @"Loading…")];
+	[self showStatus:TGStr_Channel_NotificationLoading()];
 	[self refreshPickerChats];
 }
 
@@ -142,7 +143,7 @@
 	self.pickerLoaded = YES;
 	self.pickerLoadingMore = NO;
 	if (self.pickerChats.count == 0)
-		[self showStatus:TGL(@"FoldersPicker.NoChatsToChooseFrom", @"No chats to choose from.")];
+		[self showStatus:TGStr_FoldersPicker_NoChatsToChooseFrom()];
 	else
 		[self showStatus:nil];
 	[self.tableView reloadData];
@@ -179,7 +180,7 @@
 			}
 		}
 	}
-	return TGL(@"ChatList.UnnamedChat", @"Chat");
+	return TGStr_ChatList_UnnamedChat();
 }
 
 - (NSString *)initialsForTitle:(NSString *)title {

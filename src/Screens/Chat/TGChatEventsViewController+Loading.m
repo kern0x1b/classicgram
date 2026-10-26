@@ -1,5 +1,6 @@
 #import "TGChatEventsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
@@ -115,22 +116,20 @@ static const NSInteger kEventsPageSize = 50;
 	self.tableView.hidden = YES;
 	self.messageView.hidden = NO;
 	if (self.failed) {
-		self.messageView.titleLabel.text = TGL(@"Channel.AdminLog.LoadErrorTitle", @"Couldn't Load");
-		self.messageView.bodyLabel.text = TGL(@"Channel.AdminLog.LoadErrorText", @"Check your connection and try again.");
-		[self.messageView.actionButton setTitle:TGL(@"Common.Retry", @"Retry") forState:UIControlStateNormal];
+		self.messageView.titleLabel.text = TGStr_Channel_AdminLog_LoadErrorTitle();
+		self.messageView.bodyLabel.text = TGStr_Channel_AdminLog_LoadErrorText();
+		[self.messageView.actionButton setTitle:TGStr_Common_Retry() forState:UIControlStateNormal];
 	} else if (self.searchQuery.length) {
-		self.messageView.titleLabel.text = TGL(@"Channel.AdminLog.EmptyFilterTitle", @"No actions");
-		self.messageView.bodyLabel.text = [NSString stringWithFormat:
-				TGL(@"Channel.AdminLog.EmptyFilterQueryText", @"No recent actions that contain '%@' have been found."),
-			self.searchQuery];
+		self.messageView.titleLabel.text = TGStr_Channel_AdminLog_EmptyFilterTitle();
+		self.messageView.bodyLabel.text = TGStr_Channel_AdminLog_EmptyFilterQueryText(self.searchQuery);
 		[self.messageView.actionButton setTitle:nil forState:UIControlStateNormal];
 	} else if (self.filters.count || self.userIds.count) {
-		self.messageView.titleLabel.text = TGL(@"Channel.AdminLog.EmptyFilterTitle", @"No actions");
-		self.messageView.bodyLabel.text = TGL(@"Channel.AdminLog.EmptyFilterText", @"No recent action matches the filter. Admin actions are kept for 48 hours.");
+		self.messageView.titleLabel.text = TGStr_Channel_AdminLog_EmptyFilterTitle();
+		self.messageView.bodyLabel.text = TGStr_Channel_AdminLog_EmptyFilterText();
 		[self.messageView.actionButton setTitle:nil forState:UIControlStateNormal];
 	} else {
-		self.messageView.titleLabel.text = TGL(@"Channel.AdminLog.EmptyTitle", @"No actions yet");
-		self.messageView.bodyLabel.text = TGL(@"Channel.AdminLog.InfoPanelChannelAlertText", @"Actions taken by the admins of this chat over the last 48 hours are listed here.");
+		self.messageView.titleLabel.text = TGStr_Channel_AdminLog_EmptyTitle();
+		self.messageView.bodyLabel.text = TGStr_Channel_AdminLog_InfoPanelChannelAlertText();
 		[self.messageView.actionButton setTitle:nil forState:UIControlStateNormal];
 	}
 	[self layoutOverlays];

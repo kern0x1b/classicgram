@@ -1,6 +1,7 @@
 #import "TGGifPickerViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import <AVFoundation/AVFoundation.h>
 
@@ -48,7 +49,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		_badge.textColor = [UIColor whiteColor];
 		_badge.font = [UIFont boldSystemFontOfSize:9];
 		_badge.textAlignment = NSTextAlignmentCenter;
-		_badge.text = TGL(@"Message.Animation", @"GIF");
+		_badge.text = TGStr_Message_Animation();
 		_badge.layer.cornerRadius = 2.0f;
 		_badge.clipsToBounds = YES;
 		_badge.userInteractionEnabled = NO;
@@ -110,7 +111,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		_savedFileIds = [[NSMutableSet alloc] init];
 		_query = @"";
 		_nextOffset = @"";
-		self.title = TGL(@"WebSearch.GIFs", @"GIFs");
+		self.title = TGStr_WebSearch_GIFs();
 	}
 	return self;
 }
@@ -135,7 +136,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
 	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.searchBar.placeholder = TGL(@"Gif.Search", @"Search GIFs");
+	self.searchBar.placeholder = TGStr_Gif_Search();
 	self.searchBar.delegate = self;
 	[self.view addSubview:self.searchBar];
 
@@ -148,8 +149,8 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 	self.scopeControl = [[UISegmentedControl alloc] initWithItems:
 			[NSArray arrayWithObjects:
-				TGL(@"PeerInfo.SavedMessagesTabTitle", @"Saved"),
-				TGL(@"Stickers.Trending", @"Trending"), nil]];
+				TGStr_PeerInfo_SavedMessagesTabTitle(),
+				TGStr_Stickers_Trending(), nil]];
 	self.scopeControl.segmentedControlStyle = UISegmentedControlStyleBar;
 	self.scopeControl.selectedSegmentIndex = 0;
 	[self.scopeControl addTarget:self action:@selector(scopeChanged)
@@ -178,10 +179,10 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	self.statusLabel.hidden = YES;
 	[self.view addSubview:self.statusLabel];
 
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
 									   target:self
 									   action:@selector(cancel)];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Message.Video", @"Video") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Message_Video() bold:NO
 									   target:self
 									   action:@selector(pickFromLibrary)];
 
@@ -355,7 +356,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		for (NSDictionary *gif in gifs)
 			[strongSelf.savedFileIds addObject:gif[@"fileId"]];
 		[strongSelf finishLoadWithGifs:gifs nextOffset:@"" generation:generation
-						 empty:TGL(@"GifPicker.NoSavedGifsYet", @"No saved GIFs.\nHold one under Trending to save it.")];
+						 empty:TGStr_GifPicker_NoSavedGifsYet()];
 	}];
 }
 
@@ -368,7 +369,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 		if (!strongSelf)
 			return;
 		[strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
-						 empty:TGL(@"GifPicker.TrendingGifsNotAvailable", @"Trending GIFs are not available.")];
+						 empty:TGStr_GifPicker_TrendingGifsNotAvailable()];
 	}];
 }
 
@@ -387,7 +388,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 						   if (!strongSelf)
 							   return;
 						   [strongSelf finishLoadWithGifs:gifs nextOffset:nextOffset generation:generation
-											empty:TGL(@"Gif.NoGifsFound", @"No GIFs Found")];
+											empty:TGStr_Gif_NoGifsFound()];
 					   }];
 }
 
@@ -674,12 +675,12 @@ static NSCache *TGGifVideoStillMemory(void) {
 
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:(saved ? TGL(@"Conversation.ContextMenuDelete", @"Delete") : TGL(@"Preview.SaveGif", @"Save GIF"))
+						   initWithTitle:(saved ? TGStr_Conversation_ContextMenuDelete() : TGStr_Preview_SaveGif())
 								  action:(saved ? @"unsave" : @"save")
 						   type:(saved ? TGActionSheetActionTypeDestructive
 									   : TGActionSheetActionTypeGeneric)]];
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 
@@ -734,9 +735,9 @@ static NSCache *TGGifVideoStillMemory(void) {
 
 - (void)sayCouldNotSave {
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"WebSearch.GIFs", @"GIFs")
-				  message:TGL(@"GifPicker.ThisGIFIsHostedOutsideTelegram", @"This GIF is hosted outside Telegram and cannot be saved.")
-		cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			initWithTitle:TGStr_WebSearch_GIFs()
+				  message:TGStr_GifPicker_ThisGIFIsHostedOutsideTelegram()
+		cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];

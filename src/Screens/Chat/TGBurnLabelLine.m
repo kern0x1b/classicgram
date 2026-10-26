@@ -1,19 +1,19 @@
 #import "TGBurnLabelLine.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGBurnLabelLineForKind(NSString *kind, BOOL outgoing, NSInteger destructTimer) {
-	NSString *noun = TGL(@"Message.Photo", @"Photo");
+	NSString *noun = TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
-		noun = TGL(@"Message.Video", @"Video");
+		noun = TGStr_Message_Video();
 	else if ([kind isEqualToString:@"messageVideoNote"])
-		noun = TGL(@"Message.VideoMessage", @"Video Message");
+		noun = TGStr_Message_VideoMessage();
 	else if ([kind isEqualToString:@"messageVoiceNote"])
-		noun = TGL(@"Message.VoiceMessage", @"Voice Message");
+		noun = TGStr_Message_VoiceMessage();
 
 	if (destructTimer > 0)
-		return [NSString stringWithFormat:TGL(@"Chat.BurnsOnOpeningTimerFormat", @"%@, %lds after opening"),
-			noun, (long)destructTimer];
+		return TGStr_Chat_BurnsOnOpeningTimerFormat(noun, (long)destructTimer);
 	if (outgoing)
-		return [NSString stringWithFormat:TGL(@"Chat.BurnsOnOpeningOnceFormat", @"%@, can be opened once"), noun];
-	return [NSString stringWithFormat:TGL(@"Chat.BurnsOnOpeningTapFormat", @"%@, tap to open once"), noun];
+		return TGStr_Chat_BurnsOnOpeningOnceFormat(noun);
+	return TGStr_Chat_BurnsOnOpeningTapFormat(noun);
 }

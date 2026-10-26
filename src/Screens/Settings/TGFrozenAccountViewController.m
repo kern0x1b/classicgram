@@ -5,6 +5,7 @@
 #import "TGClient+Account.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @interface TGFrozenAccountViewController ()
 @property (nonatomic, strong) TGFrozenAccountDataSource *source;
@@ -25,7 +26,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(doneTapped)];
 

@@ -1,6 +1,7 @@
 #import "TGGroupMembersViewController.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
@@ -34,7 +35,7 @@ const NSInteger kMemberDurationMonth = 2592000;
 
 NSString *TGMembersDurationText(NSInteger untilDate) {
 	if (untilDate <= 0)
-		return TGL(@"MessageTimer.Forever", @"Forever");
+		return TGStr_MessageTimer_Forever();
 	return [TGDateUtils stringForDateAndTime:(int)untilDate];
 }
 
@@ -59,10 +60,10 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 #pragma mark - modes
 
 - (NSArray *)modeTitles {
-	return [NSArray arrayWithObjects:TGL(@"Compose.ChannelMembers", @"Members"),
-		TGL(@"Channel.Management.Title", @"Admins"),
-		TGL(@"GroupMembers.ModeBanned", @"Banned"),
-		TGL(@"GroupMembers.ModeRestricted", @"Restricted"), nil];
+	return [NSArray arrayWithObjects:TGStr_Compose_ChannelMembers(),
+		TGStr_Channel_Management_Title(),
+		TGStr_GroupMembers_ModeBanned(),
+		TGStr_GroupMembers_ModeRestricted(), nil];
 }
 
 - (NSString *)listFilterForMode:(NSInteger)mode {
@@ -94,26 +95,26 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 - (NSString *)emptyTextForMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return TGL(@"GroupMembers.EmptyAdmins", @"No administrators");
+			return TGStr_GroupMembers_EmptyAdmins();
 		case 2:
-			return TGL(@"GroupMembers.EmptyBanned", @"No removed users");
+			return TGStr_GroupMembers_EmptyBanned();
 		case 3:
-			return TGL(@"GroupMembers.EmptyRestricted", @"No restricted users");
+			return TGStr_GroupMembers_EmptyRestricted();
 		default:
-			return TGL(@"GroupMembers.EmptyMembers", @"No members");
+			return TGStr_GroupMembers_EmptyMembers();
 	}
 }
 
 - (NSString *)emptyHelpForMode:(NSInteger)mode {
 	switch (mode) {
 		case 1:
-			return TGL(@"GroupMembers.EmptyHelpAdmins", @"Nobody here has been promoted yet. Hold a member to give them admin rights.");
+			return TGStr_GroupMembers_EmptyHelpAdmins();
 		case 2:
-			return TGL(@"GroupMembers.EmptyHelpBanned", @"Nobody has been removed from this group.");
+			return TGStr_GroupMembers_EmptyHelpBanned();
 		case 3:
-			return TGL(@"GroupMembers.EmptyHelpRestricted", @"Nobody here is restricted. Hold a member to limit what they may do.");
+			return TGStr_GroupMembers_EmptyHelpRestricted();
 		default:
-			return TGL(@"GroupMembers.EmptyHelpMembers", @"Nobody else is in this group yet.");
+			return TGStr_GroupMembers_EmptyHelpMembers();
 	}
 }
 
@@ -124,16 +125,16 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 
 - (NSString *)sectionCaptionForMode:(NSInteger)mode {
 	if ([self hasSearchQuery])
-		return TGL(@"GroupMembers.SectionSearchResults", @"SEARCH RESULTS");
+		return TGStr_GroupMembers_SectionSearchResults();
 	switch (mode) {
 		case 1:
-			return TGL(@"GroupMembers.SectionAdministrators", @"ADMINISTRATORS");
+			return TGStr_GroupMembers_SectionAdministrators();
 		case 2:
-			return TGL(@"GroupRemoved.UsersSectionTitle", @"REMOVED USERS");
+			return TGStr_GroupRemoved_UsersSectionTitle();
 		case 3:
-			return TGL(@"GroupMembers.SectionRestrictedUsers", @"RESTRICTED USERS");
+			return TGStr_GroupMembers_SectionRestrictedUsers();
 		default:
-			return TGL(@"GroupMembers.SectionMembers", @"MEMBERS");
+			return TGStr_GroupMembers_SectionMembers();
 	}
 }
 
@@ -145,7 +146,7 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Compose.ChannelMembers", @"Members");
+	self.title = TGStr_Compose_ChannelMembers();
 	NSInteger modeCount = (NSInteger)[self modeTitles].count;
 	self.mode = (self.initialMode >= 0 && self.initialMode < modeCount)
 		? self.initialMode
@@ -193,7 +194,7 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 	self.searchBar = [[UISearchBar alloc] initWithFrame:
 			CGRectMake(0, 0, bounds.size.width, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"Common.Search", @"Search");
+	self.searchBar.placeholder = TGStr_Common_Search();
 	if ([self.searchBar respondsToSelector:@selector(setBarTintColor:)])
 		self.searchBar.barTintColor = [[TGTheme shared] listBackgroundColour];
 	else
@@ -246,7 +247,7 @@ UIImage *TGMembersStretch(NSString *name, int leftCap) {
 
 	[background addSubview:self.emptyPlaceholder];
 
-	self.retryButton = [TGIcons headerButtonWithTitle:TGL(@"Conversation.MessageDialogRetry", @"Resend") bold:NO
+	self.retryButton = [TGIcons headerButtonWithTitle:TGStr_Conversation_MessageDialogRetry() bold:NO
 											   target:self
 											   action:@selector(reload)];
 	self.retryButton.center = CGPointMake(background.bounds.size.width / 2, 150);

@@ -1,5 +1,6 @@
 #import "TGGroupedCaption.h"
 #import "TGTextFieldStyle.h"
+#import "TGStrings.h"
 #import "TGListBackground.h"
 #import "TGGiftPremiumViewController.h"
 #import "TGIcons.h"
@@ -31,7 +32,7 @@
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self) {
 		_userId = userId;
-		_name = name.length ? name : TGL(@"Stars.GiftCatalogue.ThisContactLowercase", @"this contact");
+		_name = name.length ? name : TGStr_Stars_GiftCatalogue_ThisContactLowercase();
 		_options = [NSArray array];
 		_selectedIndex = -1;
 		_messageText = @"";
@@ -44,8 +45,8 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.title = TGL(@"Premium.Gift.ContactSelection.Title", @"Gift Premium");
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"MediaPicker.Send", @"Send") bold:YES
+	self.title = TGStr_Premium_Gift_ContactSelection_Title();
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_MediaPicker_Send() bold:YES
 									   target:self
 									   action:@selector(send)];
 
@@ -55,7 +56,7 @@
 	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
 	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGL(@"Premium.GiftOptionsUnavailable", @"Gift options are unavailable right now.");
+	self.emptyLabel.text = TGStr_Premium_GiftOptionsUnavailable();
 	self.emptyLabel.hidden = YES;
 	[self.view addSubview:self.emptyLabel];
 
@@ -103,8 +104,8 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 0)
-		return [NSString stringWithFormat:TGL(@"Premium.GiftDurationFor", @"Duration, for %@"), self.name];
-	return TGL(@"Gift.Send.Customize.MessagePlaceholder", @"Message (optional)");
+		return TGStr_Premium_GiftDurationFor(self.name);
+	return TGStr_Gift_Send_Customize_MessagePlaceholder();
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -128,8 +129,8 @@
 		long long stars = [option[@"stars"] longLongValue];
 		cell.textLabel.font = TGGroupedRowTitleFont();
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-		cell.textLabel.text = TGLPlural(@"Premium.Gift.Months", months, @"%@ Month", @"%@ Months");
-		cell.detailTextLabel.text = TGLPlural(@"Premium.Gift.Stars", (NSInteger)stars, @"%@ Star", @"%@ Stars");
+		cell.textLabel.text = TGStr_Premium_Gift_Months(months);
+		cell.detailTextLabel.text = TGStr_Premium_Gift_Stars((NSInteger)stars);
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 		cell.accessoryType = indexPath.row == self.selectedIndex
 			? UITableViewCellAccessoryCheckmark
@@ -145,7 +146,7 @@
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	if (!self.messageField) {
 		self.messageField = [[UITextField alloc] initWithFrame:CGRectMake(15, 12, cell.bounds.size.width - 30, 22)];
-		self.messageField.placeholder = TGL(@"Gift.Send.Customize.MessageFieldPlaceholder", @"Say something nice");
+		self.messageField.placeholder = TGStr_Gift_Send_Customize_MessageFieldPlaceholder();
 		self.messageField.font = TGTextFieldFont();
 		self.messageField.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		self.messageField.delegate = self;
@@ -186,9 +187,8 @@
 	NSDictionary *option = self.options[(NSUInteger)self.selectedIndex];
 	NSInteger months = [option[@"months"] integerValue];
 	long long stars = [option[@"stars"] longLongValue];
-	NSString *priceText = TGLPlural(@"Premium.Gift.Stars", (NSInteger)stars, @"%@ Star", @"%@ Stars");
-	NSString *message = TGL(@"Gift.Send.Premium.Confirmation.Text", @"Are you sure you want to gift Telegram Premium to %1$@ for %2$@?");
-	NSString *text = [NSString stringWithFormat:message, self.name, priceText];
+	NSString *priceText = TGStr_Premium_Gift_Stars((NSInteger)stars);
+	NSString *text = TGStr_Gift_Send_Premium_Confirmation_Text(self.name, priceText);
 
 	self.sending = YES;
 	self.navigationItem.rightBarButtonItem.enabled = NO;
@@ -216,10 +216,10 @@
 			[innerSelf commitGiftWithMonths:months stars:stars];
 		};
 		TGAlertView *alert = [TGAlertView alloc];
-		alert = [alert initWithTitle:TGL(@"Premium.Gift.ContactSelection.Title", @"Gift Premium")
+		alert = [alert initWithTitle:TGStr_Premium_Gift_ContactSelection_Title()
 							 message:text
-				   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-					   okButtonTitle:TGL(@"MediaPicker.Send", @"Send")
+				   cancelButtonTitle:TGStr_Common_Cancel()
+					   okButtonTitle:TGStr_MediaPicker_Send()
 					 completionBlock:confirmed];
 		[alert show];
 	}];
@@ -234,17 +234,17 @@
 		if (!ok) {
 			strongSelf.sending = NO;
 			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
-			NSString *failText = TGFriendlyErrorText(error, TGL(@"Premium.GiftCouldNotBeSent", @"This gift could not be sent."));
+			NSString *failText = TGFriendlyErrorText(error, TGStr_Premium_GiftCouldNotBeSent());
 			TGAlertView *fail = [TGAlertView alloc];
 			fail = [fail initWithTitle:nil
 							   message:failText
-					 cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil
 					   completionBlock:nil];
 			[fail show];
 			return;
 		}
-		NSString *sentText = TGL(@"Gift.View.Resale.Success.Title", @"Gift sent");
+		NSString *sentText = TGStr_Gift_View_Resale_Success_Title();
 		[TGSnackbar showInView:strongSelf.navigationController.view text:sentText seconds:2 onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	};

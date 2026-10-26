@@ -1,5 +1,6 @@
 #import "TGCapabilities.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <UIKit/UIKit.h>
 
 @implementation TGCapability
@@ -53,18 +54,18 @@ static BOOL (^sVideoEncoderProbe)(void) = nil;
 }
 
 + (NSArray *)all {
-	NSString *everyDevice = TGL(@"Device.RequirementEveryDevice", @"every device");
-	NSString *legacy512 = TGL(@"Device.RequirementLegacy512", @"Legacy - 512MB or more");
+	NSString *everyDevice = TGStr_Device_RequirementEveryDevice();
+	NSString *legacy512 = TGStr_Device_RequirementLegacy512();
 	NSArray *rows = @[
-		@[ TGL(@"Device.CapabilityMessages", @"Messages, media, groups"), @YES, everyDevice ],
-		@[ TGL(@"Device.CapabilityStickers", @"WebP stickers"), @YES, everyDevice ],
-		@[ TGL(@"Device.CapabilityVoiceNotes", @"Voice notes"), @YES, everyDevice ],
-		@[ TGL(@"Device.CapabilityWallpaper", @"Chat wallpaper"), @([self canShowWallpaper]), legacy512 ],
-		@[ TGL(@"Device.CapabilityAnimatedStickers", @"Animated stickers"), @([self canPlayAnimatedStickers]), legacy512 ],
-		@[ TGL(@"Device.CapabilityCustomEmoji", @"Custom emoji"), @([self canAnimateInline]), TGL(@"Device.RequirementModern64", @"Modern - a 64-bit chip") ],
-		@[ TGL(@"Device.CapabilityMiniApps", @"Mini apps"), @([self canRunWebApps]), TGL(@"Device.RequirementIOS9", @"iOS 9 or later") ],
-		@[ TGL(@"Device.CapabilityMultipleAccounts", @"Multiple accounts"), @([self canHoldMultipleAccounts]), TGL(@"Device.RequirementFull2GB", @"Full - 2GB or more") ],
-		@[ TGL(@"Device.CapabilityVideoCalls", @"Video calls"), @([self canEncodeVideoCall]), TGL(@"Device.RequirementVideoCalls", @"every device - software VP8, hardware H.264 where available") ],
+		@[ TGStr_Device_CapabilityMessages(), @YES, everyDevice ],
+		@[ TGStr_Device_CapabilityStickers(), @YES, everyDevice ],
+		@[ TGStr_Device_CapabilityVoiceNotes(), @YES, everyDevice ],
+		@[ TGStr_Device_CapabilityWallpaper(), @([self canShowWallpaper]), legacy512 ],
+		@[ TGStr_Device_CapabilityAnimatedStickers(), @([self canPlayAnimatedStickers]), legacy512 ],
+		@[ TGStr_Device_CapabilityCustomEmoji(), @([self canAnimateInline]), TGStr_Device_RequirementModern64() ],
+		@[ TGStr_Device_CapabilityMiniApps(), @([self canRunWebApps]), TGStr_Device_RequirementIOS9() ],
+		@[ TGStr_Device_CapabilityMultipleAccounts(), @([self canHoldMultipleAccounts]), TGStr_Device_RequirementFull2GB() ],
+		@[ TGStr_Device_CapabilityVideoCalls(), @([self canEncodeVideoCall]), TGStr_Device_RequirementVideoCalls() ],
 	];
 
 	NSMutableArray *out = [NSMutableArray array];

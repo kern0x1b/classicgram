@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
 #import "TGActionSheet.h"
@@ -120,8 +121,8 @@
 	NSString *title = set[@"title"];
 	if (title.length == 0)
 		title = (kind == kStickerSectionEmojiSet)
-				? TGL(@"EmojiInput.PanelTitleEmoji", @"Emoji")
-				: TGL(@"EmojiInput.TabStickers", @"Stickers");
+				? TGStr_EmojiInput_PanelTitleEmoji()
+				: TGStr_EmojiInput_TabStickers();
 
 	NSMutableDictionary *section = [[NSMutableDictionary alloc] initWithObjectsAndKeys:
 			@(kind), @"kind",
@@ -171,8 +172,8 @@
 	if (recent.count > 0){
 		[self.allSections addObject:[[NSMutableDictionary alloc] initWithObjectsAndKeys:
 				@(kStickerSectionRecent), @"kind",
-				TGL(@"Stickers.Recent", @"Recent"), @"title",
-				TGL(@"Stickers.RecentTab", @"Recent"), @"tabTitle",
+				TGStr_Stickers_Recent(), @"title",
+				TGStr_Stickers_RecentTab(), @"tabTitle",
 				[recent mutableCopy], @"stickers",
 				@(recent.count), @"loadedCount",
 				@YES, @"complete",
@@ -181,8 +182,8 @@
 	if (favourites.count > 0){
 		[self.allSections addObject:[[NSMutableDictionary alloc] initWithObjectsAndKeys:
 				@(kStickerSectionFavourite), @"kind",
-				TGL(@"Stickers.Favourites", @"Favourites"), @"title",
-				TGL(@"Stickers.FavouritesTab", @"Fav"), @"tabTitle",
+				TGStr_Stickers_Favourites(), @"title",
+				TGStr_Stickers_FavouritesTab(), @"tabTitle",
 				[favourites mutableCopy], @"stickers",
 				@(favourites.count), @"loadedCount",
 				@YES, @"complete",

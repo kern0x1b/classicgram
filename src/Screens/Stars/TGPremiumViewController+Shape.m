@@ -1,6 +1,7 @@
 #import "TGPremiumViewController.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 static const CGFloat kPremiumSectionHeaderHeight = 46.0f;
@@ -10,15 +11,15 @@ static const CGFloat kPremiumSectionHeaderHeight = 46.0f;
 - (NSString *)titleForSection:(NSInteger)section {
 	switch (section) {
 		case TGPremiumSectionAccount:
-			return TGL(@"Premium.SectionThisAccount", @"This account");
+			return TGStr_Premium_SectionThisAccount();
 		case TGPremiumSectionLimits:
-			return TGL(@"Premium.SectionLimits", @"Limits — now / with Premium");
+			return TGStr_Premium_SectionLimits();
 		case TGPremiumSectionFeatures:
-			return TGL(@"Premium.SectionFeatures", @"What Premium gives you");
+			return TGStr_Premium_SectionFeatures();
 		case TGPremiumSectionBoosts:
-			return TGL(@"Premium.SectionBoosts", @"Channel boosts");
+			return TGStr_Premium_SectionBoosts();
 		default:
-			return TGL(@"Premium.SectionGiftCode", @"Gift codes");
+			return TGStr_Premium_SectionGiftCode();
 	}
 }
 
@@ -29,12 +30,11 @@ static const CGFloat kPremiumSectionHeaderHeight = 46.0f;
 			return terms;
 	}
 	if (section == TGPremiumSectionFeatures && self.features.count)
-		return TGL(@"Premium.DimmedRowsAreFeaturesThisClientCannotShow", @"Dimmed rows are features this client cannot show.");
+		return TGStr_Premium_DimmedRowsAreFeaturesThisClientCannotShow();
 	if (section == TGPremiumSectionGiftCode)
-		return TGL(@"Premium.PremiumCannotBeBoughtHere", @"Premium cannot be bought here. A gift code from a giveaway or a friend can still be redeemed on this account."
-				"friend can still be redeemed on this account.");
+		return TGStr_Premium_PremiumCannotBeBoughtHere();
 	if (section == TGPremiumSectionBoosts && self.slotsLoaded && !self.slots.count)
-		return TGL(@"Premium.BoostSlotsComeWithAPremiumSubscription", @"Boost slots come with a Premium subscription.");
+		return TGStr_Premium_BoostSlotsComeWithAPremiumSubscription();
 	return nil;
 }
 

@@ -7,6 +7,7 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
 #import "TGClient+ChatList.h"
@@ -80,7 +81,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Stars.Intro.Title", @"Telegram Stars");
+	self.title = TGStr_Stars_Intro_Title();
 	self.transactions = [NSMutableArray array];
 	self.gifts = [NSMutableArray array];
 	self.subscriptions = [NSMutableArray array];
@@ -94,7 +95,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	if (self.navigationController.navigationBar)
 		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
-	UIButton *reload = [TGIcons headerButtonWithTitle:TGL(@"WebBrowser.Reload", @"Reload") bold:NO
+	UIButton *reload = [TGIcons headerButtonWithTitle:TGStr_WebBrowser_Reload() bold:NO
 											   target:self
 											   action:@selector(reloadTapped)];
 	self.navigationItem.rightBarButtonItem =
@@ -127,18 +128,18 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)generateSectionHeaders {
 	CGFloat width = self.tableView.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
 	NSString *giftsTitle = self.giftTotal > 0
-		? [NSString stringWithFormat:TGL(@"Stars.Sections.GiftsReceivedCount", @"Gifts Received (%d)"), (int)self.giftTotal]
-		: TGL(@"Stars.Sections.GiftsReceived", @"Gifts Received");
+		? TGStr_Stars_Sections_GiftsReceivedCount((int)self.giftTotal)
+		: TGStr_Stars_Sections_GiftsReceived();
 	id subscriptionsHeader = self.subscriptions.count
-		? TGStarsSectionHeaderWithTitle(TGL(@"Stars.Intro.Subscriptions.Title", @"Subscriptions"), width)
+		? TGStarsSectionHeaderWithTitle(TGStr_Stars_Intro_Subscriptions_Title(), width)
 		: (id)[NSNull null];
 	self.sectionHeaderViews = [NSArray arrayWithObjects:
 			[NSNull null],
-		TGStarsSectionHeaderWithTitle(TGL(@"Stars.Sections.Transactions", @"Transactions"), width),
+		TGStarsSectionHeaderWithTitle(TGStr_Stars_Sections_Transactions(), width),
 		subscriptionsHeader,
 		TGStarsSectionHeaderWithTitle(giftsTitle, width),
-		TGStarsSectionHeaderWithTitle(TGL(@"Privacy.Gifts", @"Gifts"), width),
-		TGStarsSectionHeaderWithTitle(TGL(@"Common.More", @"More"), width), nil];
+		TGStarsSectionHeaderWithTitle(TGStr_Privacy_Gifts(), width),
+		TGStarsSectionHeaderWithTitle(TGStr_Common_More(), width), nil];
 }
 
 - (void)reloadTapped {
@@ -340,7 +341,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	NSString *type = transaction[@"type"];
 	if ([type isKindOfClass:[NSString class]] && type.length)
 		return type;
-	return TGL(@"Stars.Transaction.CounterpartyTelegram", @"Telegram");
+	return TGStr_Stars_Transaction_CounterpartyTelegram();
 }
 
 - (BOOL)transactionIsRefund:(NSDictionary *)transaction {
@@ -350,7 +351,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (NSString *)subtitleForTransaction:(NSDictionary *)transaction {
 	NSString *date = [self dateTextFromValue:transaction[@"date"]];
 	if ([self transactionIsRefund:transaction]) {
-		NSString *refund = TGL(@"Stars.Transaction.Refund", @"Refund");
+		NSString *refund = TGStr_Stars_Transaction_Refund();
 		if (date.length)
 			return [NSString stringWithFormat:@"%@ · %@", refund, date];
 		return refund;
@@ -417,28 +418,28 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)commentForSection:(NSInteger)section {
 	if (section == TGStarsSectionBalance)
-		return TGL(@"Stars.Sections.BalanceFooter", @"Stars are earned and spent inside Telegram. They cannot be bought here.");
+		return TGStr_Stars_Sections_BalanceFooter();
 	if (section == TGStarsSectionTransactions) {
 		if (self.transactionsFailed)
-			return TGL(@"Stars.Sections.TransactionsFailedFooter", @"The history could not be loaded. Tap Reload to try again.");
+			return TGStr_Stars_Sections_TransactionsFailedFooter();
 		if (self.transactionsLoaded && !self.transactions.count)
-			return TGL(@"Stars.Sections.TransactionsEmptyFooter", @"Everything this account earns or spends will be listed here.");
+			return TGStr_Stars_Sections_TransactionsEmptyFooter();
 		return nil;
 	}
 	if (section == TGStarsSectionSubscriptions) {
 		if (self.subscriptions.count)
-			return TGL(@"Stars.Sections.SubscriptionsFooter", @"Canceled subscriptions stay active until the paid period ends.");
+			return TGStr_Stars_Sections_SubscriptionsFooter();
 		return nil;
 	}
 	if (section == TGStarsSectionGifts) {
 		if (self.giftsLoaded && !self.gifts.count)
-			return TGL(@"Stars.Sections.GiftsEmptyFooter", @"Gifts friends send you appear here.");
+			return TGStr_Stars_Sections_GiftsEmptyFooter();
 		return nil;
 	}
 	if (section == TGStarsSectionGiftTools)
-		return TGL(@"Stars.Sections.GiftToolsFooter", @"Sending a gift spends stars from the balance above.");
+		return TGStr_Stars_Sections_GiftToolsFooter();
 	if (section == TGStarsSectionMore)
-		return TGL(@"Stars.Sections.MoreFooter", @"Star packs are listed for reference. Stars are bought outside this client.");
+		return TGStr_Stars_Sections_MoreFooter();
 	return nil;
 }
 
@@ -494,7 +495,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	UITableViewCell *cell = [self plainCellInTable:tableView
 											 style:UITableViewCellStyleValue1
 										   reuseId:@"TGStarsBalance"];
-	cell.textLabel.text = TGL(@"Stars.Intro.Balance", @"Balance");
+	cell.textLabel.text = TGStr_Stars_Intro_Balance();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -503,10 +504,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		cell.detailTextLabel.text = [self starsText:self.balance nanos:self.balanceNanos signed:NO];
 		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
 	} else if (self.transactionsFailed) {
-		cell.detailTextLabel.text = TGL(@"SocksProxySetup.ProxyStatusUnavailable", @"unavailable");
+		cell.detailTextLabel.text = TGStr_SocksProxySetup_ProxyStatusUnavailable();
 		cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	} else {
-		cell.detailTextLabel.text = TGL(@"SocksProxySetup.ProxyStatusChecking", @"checking...");
+		cell.detailTextLabel.text = TGStr_SocksProxySetup_ProxyStatusChecking();
 		cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	}
 	return cell;
@@ -530,7 +531,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	UITableViewCell *cell = [self plainCellInTable:tableView
 											 style:UITableViewCellStyleDefault
 										   reuseId:@"TGStarsMore"];
-	cell.textLabel.text = loading ? TGL(@"Channel.NotificationLoading", @"Loading…") : TGL(@"Chat.RichText.ShowMore", @"Show more");
+	cell.textLabel.text = loading ? TGStr_Channel_NotificationLoading() : TGStr_Chat_RichText_ShowMore();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	cell.textLabel.textColor = loading ? [[TGTheme shared] secondaryTextColour]
 									   : [[TGTheme shared] groupedActionColour];
@@ -601,17 +602,17 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 										   reuseId:@"TGStarsGift"];
 	NSString *title = gift[@"title"];
 	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGL(@"Gift.View.Title", @"Gift");
+		title = TGStr_Gift_View_Title();
 	cell.textLabel.text = title;
 	cell.textLabel.font = [UIFont systemFontOfSize:16];
 
 	NSString *sender = TGTextWithoutInvisibleEmojiModifiers([self senderNameForGift:gift]);
 	if (!sender.length)
-		sender = TGL(@"SendStarReactions.UserLabelAnonymous", @"Anonymous");
+		sender = TGStr_SendStarReactions_UserLabelAnonymous();
 	NSString *date = [self dayTextFromValue:gift[@"date"]];
 	cell.detailTextLabel.text = date.length
-		? [NSString stringWithFormat:TGL(@"Stars.From", @"from %@ · %@"), sender, date]
-		: [NSString stringWithFormat:TGL(@"Stars.ChannelGifts.FromSender", @"from %@"), sender];
+		? TGStr_Stars_From(sender, date)
+		: TGStr_Stars_ChannelGifts_FromSender(sender);
 
 	UIImage *avatar = [TGIcons avatarWithInitials:@"★"
 											 size:40
@@ -635,14 +636,14 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)periodTextForSeconds:(long long)seconds {
 	if (seconds >= 31000000)
-		return TGL(@"Stars.Subscription.PeriodYear", @"year");
+		return TGStr_Stars_Subscription_PeriodYear();
 	if (seconds >= 2500000)
-		return TGL(@"Stars.Subscription.PeriodMonth", @"month");
+		return TGStr_Stars_Subscription_PeriodMonth();
 	if (seconds >= 600000)
-		return TGL(@"Stars.Subscription.PeriodWeek", @"week");
+		return TGStr_Stars_Subscription_PeriodWeek();
 	if (seconds >= 86400)
-		return TGLPlural(@"Stars.Subscription.PeriodDays", (NSInteger)(seconds / 86400), @"%@ day", @"%@ days");
-	return TGL(@"Stars.Subscription.PeriodGeneric", @"period");
+		return TGStr_Stars_Subscription_PeriodDays((NSInteger)(seconds / 86400));
+	return TGStr_Stars_Subscription_PeriodGeneric();
 }
 
 - (NSString *)titleForSubscription:(NSDictionary *)subscription {
@@ -655,19 +656,19 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		if (chatTitle.length)
 			return chatTitle;
 	}
-	return TGL(@"Stars.Transaction.Subscription", @"Subscription");
+	return TGStr_Stars_Transaction_Subscription();
 }
 
 - (NSString *)subtitleForSubscription:(NSDictionary *)subscription {
 	NSString *date = [self dateTextFromValue:subscription[@"expirationDate"]];
 	if ([subscription[@"isCanceled"] boolValue])
-		return date.length ? [NSString stringWithFormat:TGL(@"Stars.Intro.Subscriptions.Expires", @"expires on %@"), date]
-							: TGL(@"Stars.Intro.Subscriptions.Cancelled", @"cancelled");
+		return date.length ? TGStr_Stars_Intro_Subscriptions_Expires(date)
+							: TGStr_Stars_Intro_Subscriptions_Cancelled();
 	if ([subscription[@"isExpiring"] boolValue])
-		return date.length ? [NSString stringWithFormat:TGL(@"Stars.Intro.Subscriptions.Expires", @"expires on %@"), date]
-							: TGL(@"Stars.Subscription.Expiring", @"Expiring");
-	return date.length ? [NSString stringWithFormat:TGL(@"Stars.Intro.Subscriptions.Renews", @"renews on %@"), date]
-						: TGL(@"Stars.Subscription.Active", @"Active");
+		return date.length ? TGStr_Stars_Intro_Subscriptions_Expires(date)
+							: TGStr_Stars_Subscription_Expiring();
+	return date.length ? TGStr_Stars_Intro_Subscriptions_Renews(date)
+						: TGStr_Stars_Subscription_Active();
 }
 
 - (UITableViewCell *)subscriptionCellInTable:(UITableView *)tableView row:(NSInteger)row {
@@ -709,28 +710,28 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	if (indexPath.section == TGStarsSectionGiftTools) {
 		switch (indexPath.row) {
 			case TGStarsGiftToolCatalogue:
-				return TGL(@"Gift.Options.Gift.Title", @"Gift Catalogue");
+				return TGStr_Gift_Options_Gift_Title();
 			case TGStarsGiftToolCollections:
-				return TGL(@"Stars.MyCollections", @"My Collections");
+				return TGStr_Stars_MyCollections();
 			case TGStarsGiftToolSettings:
-				return TGL(@"Stars.WhoCanGiftMe", @"Who Can Gift Me");
+				return TGStr_Stars_WhoCanGiftMe();
 			default:
-				return TGL(@"Stars.GiftsOnAChannel", @"Gifts on a Channel");
+				return TGStr_Stars_GiftsOnAChannel();
 		}
 	}
 	switch (indexPath.row) {
 		case TGStarsMoreStarPacks:
-			return TGL(@"Stars.MenuStarPacks", @"Star Packs");
+			return TGStr_Stars_MenuStarPacks();
 		case TGStarsMoreIncoming:
-			return TGL(@"Stars.Intro.Incoming", @"Incoming Payments");
+			return TGStr_Stars_Intro_Incoming();
 		case TGStarsMoreOutgoing:
-			return TGL(@"Stars.Intro.Outgoing", @"Outgoing Payments");
+			return TGStr_Stars_Intro_Outgoing();
 		case TGStarsMorePaidMessages:
-			return TGL(@"GroupInfo.Permissions.ChargeForMessages", @"Charge for Messages");
+			return TGStr_GroupInfo_Permissions_ChargeForMessages();
 		case TGStarsMoreAffiliatePrograms:
-			return TGL(@"AffiliateSetup.TitleJoin", @"Affiliate Programs");
+			return TGStr_AffiliateSetup_TitleJoin();
 		default:
-			return TGL(@"Privacy.PaymentsClearInfo", @"Clear Saved Payment Info");
+			return TGStr_Privacy_PaymentsClearInfo();
 	}
 }
 
@@ -767,10 +768,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	if (indexPath.section == TGStarsSectionTransactions) {
 		if (!self.transactions.count) {
 			if (!self.transactionsLoaded)
-				return [self statusCellInTable:tableView text:TGL(@"Stars.LoadingTransactions", @"Loading transactions...")];
+				return [self statusCellInTable:tableView text:TGStr_Stars_LoadingTransactions()];
 			if (self.transactionsFailed)
-				return [self statusCellInTable:tableView text:TGL(@"Stars.HistoryUnavailable", @"History Unavailable")];
-			return [self statusCellInTable:tableView text:TGL(@"Stars.NoTransactionsYet", @"No Transactions Yet")];
+				return [self statusCellInTable:tableView text:TGStr_Stars_HistoryUnavailable()];
+			return [self statusCellInTable:tableView text:TGStr_Stars_NoTransactionsYet()];
 		}
 		if (indexPath.row >= (NSInteger)self.transactions.count)
 			return [self moreCellInTable:tableView loading:self.transactionsLoading];
@@ -783,8 +784,8 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 	if (!self.gifts.count) {
 		if (!self.giftsLoaded)
-			return [self statusCellInTable:tableView text:TGL(@"Stars.LoadingGifts", @"Loading gifts...")];
-		return [self statusCellInTable:tableView text:TGL(@"Stars.NoGiftsYet", @"No Gifts Yet")];
+			return [self statusCellInTable:tableView text:TGStr_Stars_LoadingGifts()];
+		return [self statusCellInTable:tableView text:TGStr_Stars_NoGiftsYet()];
 	}
 	if (indexPath.row >= (NSInteger)self.gifts.count)
 		return [self moreCellInTable:tableView loading:self.giftsLoading];

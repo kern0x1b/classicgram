@@ -1,6 +1,7 @@
 #import "TGNewContactViewControllerInternal.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <AddressBook/AddressBook.h>
 
 @implementation TGNewContactViewController (PhoneEntries)
@@ -68,7 +69,7 @@
 }
 
 - (NSMutableDictionary *)makePhoneEntry {
-	UITextField *field = [self makeFieldWithPlaceholder:TGL(@"UserInfo.PhonePlaceholder", @"Phone") font:[UIFont boldSystemFontOfSize:15]];
+	UITextField *field = [self makeFieldWithPlaceholder:TGStr_UserInfo_PhonePlaceholder() font:[UIFont boldSystemFontOfSize:15]];
 	field.keyboardType = UIKeyboardTypePhonePad;
 	NSMutableDictionary *entry = [[NSMutableDictionary alloc] init];
 	[entry setObject:[self nextUnusedLabel] forKey:@"label"];

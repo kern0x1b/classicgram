@@ -3,6 +3,7 @@
 #import "TGIcons.h"
 #import "TGStoryViewersViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Stories.h"
 #import "TGTheme.h"
 #import "TGStoryViewersFooter.h"
@@ -33,7 +34,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Story.ViewList.TitleViewers", @"Viewers");
+	self.title = TGStr_Story_ViewList_TitleViewers();
 	_sortMode = [self isChannelInteractions] ? TGStoryViewerSortRecent : TGStoryViewerSortReactions;
 	_rows = [[NSMutableArray alloc] init];
 	_presenter = [[TGStoryViewersPresenter alloc] init];
@@ -47,7 +48,7 @@
 	_tableView.separatorColor = [[TGTheme shared] separatorColour];
 	_tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[self.view addSubview:_tableView];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Contacts.Sort", @"Sort") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Contacts_Sort() bold:NO
 									   target:self
 									   action:@selector(sortPressed)];
 	[self loadMore];
@@ -56,13 +57,13 @@
 - (void)sortPressed {
 	BOOL channel = [self isChannelInteractions];
 	NSString *primaryTitle = channel
-		? TGL(@"Story.ViewList.ContextSortReposts", @"Reposts First")
-		: TGL(@"Story.ViewList.ContextSortReactions", @"Reactions First");
+		? TGStr_Story_ViewList_ContextSortReposts()
+		: TGStr_Story_ViewList_ContextSortReactions();
 	TGStoryViewerSortMode primaryMode = channel ? TGStoryViewerSortReposts : TGStoryViewerSortReactions;
-	NSString *recentTitle = TGL(@"Story.ViewList.ContextSortRecent", @"Recent First");
+	NSString *recentTitle = TGStr_Story_ViewList_ContextSortRecent();
 	NSString *infoTitle = channel
-		? TGL(@"Story.ViewList.ContextSortChannelInfo", @"Choose the order for the list of reactions.")
-		: TGL(@"Story.ViewList.ContextSortInfo", @"Choose the order for the list of viewers.");
+		? TGStr_Story_ViewList_ContextSortChannelInfo()
+		: TGStr_Story_ViewList_ContextSortInfo();
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	[actions addObject:[[TGActionSheetAction alloc]

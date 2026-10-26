@@ -8,6 +8,7 @@
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGImageDecode.h"
 #import "TGNewContactViewController.h"
 #import "RootViewController.h"
@@ -91,8 +92,8 @@
 	if (left <= 0)
 		return display;
 	if (left < 60)
-		return [NSString stringWithFormat:TGL(@"Contacts.MyLinkSecondsLeftFormat", @"%@ · %ds left"), display, (int)left];
-	return [NSString stringWithFormat:TGL(@"Contacts.MyLinkMinutesLeftFormat", @"%@ · %d min left"), display, (int)(left / 60)];
+		return TGStr_Contacts_MyLinkSecondsLeftFormat(display, (int)left);
+	return TGStr_Contacts_MyLinkMinutesLeftFormat(display, (int)(left / 60));
 }
 
 - (void)reloadContactLink {
@@ -142,7 +143,7 @@
 		NSInteger remaining = self.contactLink.length ? [self contactLinkSecondsRemaining] : 0;
 		TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
 			initWithLink:link
-				 caption:TGL(@"Settings.AnyoneCanScanThisCodeTo", @"Anyone can scan this code to open your profile.")
+				 caption:TGStr_Settings_AnyoneCanScanThisCodeTo()
 			   expiresIn:remaining
 			 refreshLink:remaining > 0 ? refresh : nil];
 		[self.navigationController pushViewController:code animated:YES];
@@ -156,7 +157,7 @@
 		NSInteger remaining = freshLink.length ? freshExpiresIn : 0;
 		TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
 			initWithLink:finalLink
-				 caption:TGL(@"Settings.AnyoneCanScanThisCodeTo", @"Anyone can scan this code to open your profile.")
+				 caption:TGStr_Settings_AnyoneCanScanThisCodeTo()
 			   expiresIn:remaining
 			 refreshLink:remaining > 0 ? refresh : nil];
 		[innerSelf.navigationController pushViewController:code animated:YES];

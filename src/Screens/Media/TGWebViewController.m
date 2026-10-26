@@ -1,6 +1,7 @@
 #import "TGWebViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGClient+AppSettings.h"
 
@@ -44,7 +45,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 		[viewController.navigationController pushViewController:browser animated:YES];
 	else {
 		UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:browser];
-		browser.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		browser.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:browser
 									   action:@selector(closeTapped)];
 		[viewController presentModalViewController:nav animated:YES];
@@ -69,7 +70,7 @@ static BOOL TGWVIsWebScheme(NSString *scheme) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Web.OpenExternal", @"Open in Safari") bold:NO
+	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Web_OpenExternal() bold:NO
 									   target:self
 									   action:@selector(openInSafari)];
 

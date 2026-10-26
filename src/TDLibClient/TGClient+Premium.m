@@ -6,6 +6,7 @@
 #import "TGFlattenPremium.h"
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDGiveawayInfo.h"
 #import "TDGiveawayPrize.h"
 #import "TDMessageSender.h"
@@ -21,11 +22,11 @@ NSString *const TGSpeechRecognitionTrialDidChangeNotification = @"TGSpeechRecogn
 
 static NSString *TGPremiumErrorText(NSDictionary *result) {
 	if (![result isKindOfClass:[NSDictionary class]])
-		return TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+		return TGStr_Login_UnknownError();
 	NSString *message = result[@"message"];
 	if ([message isKindOfClass:[NSString class]] && message.length)
 		return message;
-	return TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+	return TGStr_Login_UnknownError();
 }
 
 static NSArray *TGPremiumArray(id value) {
@@ -116,7 +117,7 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 		NSDictionary *text = TGPremiumDict(state[@"state"]);
 		[out setObject:TGPremiumString(text[@"text"]) forKey:@"text"];
 
-		[out setObject:(active ? TGL(@"Stars.Subscription.Active", @"Active") : @"") forKey:@"expiresText"];
+		[out setObject:(active ? TGStr_Stars_Subscription_Active() : @"") forKey:@"expiresText"];
 
 		NSMutableArray *options = [NSMutableArray array];
 		NSArray *raw = TGPremiumArray(state[@"payment_options"]);
@@ -370,7 +371,7 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 		   completion:(void (^)(BOOL, NSString *))completion {
 	if (![code isKindOfClass:[NSString class]] || !code.length) {
 		if (completion)
-			completion(NO, TGL(@"PrivacySettings.PleaseEnterTheCode", @"Please enter the code."));
+			completion(NO, TGStr_PrivacySettings_PleaseEnterTheCode());
 		return;
 	}
 	[self request:@{@"@type" : @"applyPremiumGiftCode", @"code" : code}
@@ -432,13 +433,13 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 			return;
 		if (!form) {
 			if (completion)
-				completion(NO, TGL(@"Login.UnknownError", @"An error occurred, please try again later."));
+				completion(NO, TGStr_Login_UnknownError());
 			return;
 		}
 		[strongSelf payStarsPaymentForm:form completion:^(BOOL ok) {
 			if (!completion)
 				return;
-			completion(ok, ok ? nil : TGL(@"Premium.GiftCouldNotBeSent", @"This gift could not be sent."));
+			completion(ok, ok ? nil : TGStr_Premium_GiftCouldNotBeSent());
 		}];
 	}];
 }
@@ -472,32 +473,19 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 				if ([tag isEqualToString:@"alreadyWasMember"]) {
 					NSString *joinedDate = TGPremiumShortDate(
 						[TGPremiumNumber(status[@"joined_chat_date"]) doubleValue]);
-					statusText = [NSString stringWithFormat:
-						TGL(@"Chat.Giveaway.Info.NotAllowedJoinedEarly",
-							@"You are not eligible to participate in this giveaway, because you joined this channel on %@, which is before the contest started."
-							 "because you joined this channel on %@, which is before the "
-							 "contest started."), joinedDate];
+					statusText = TGStr_Chat_Giveaway_Info_NotAllowedJoinedEarly(joinedDate);
 				} else if ([tag isEqualToString:@"administrator"]) {
 					long long adminChatId = [TGPremiumNumber(status[@"chat_id"]) longLongValue];
 					NSString *adminChatTitle = adminChatId ? [self titleForChatId:adminChatId] : channelTitle;
-					statusText = [NSString stringWithFormat:
-						TGL(@"Chat.Giveaway.Info.NotAllowedAdmin",
-							@"You are not eligible to participate in this giveaway, because you are an admin of participating channel (%@)."
-							 "because you are an admin of participating channel (%@)."),
-						adminChatTitle ?: @""];
+					statusText = TGStr_Chat_Giveaway_Info_NotAllowedAdmin(adminChatTitle ?: @"");
 				} else if ([tag isEqualToString:@"disallowedCountry"]) {
-					statusText = TGL(@"Chat.Giveaway.Info.NotAllowedCountry",
-						@"You are not eligible to participate in this giveaway, because your country is not included in the terms of the giveaway."
-						 "because your country is not included in the terms of the giveaway.");
+					statusText = TGStr_Chat_Giveaway_Info_NotAllowedCountry();
 				} else {
-					statusText = [NSString stringWithFormat:
-						TGL(@"Chat.Giveaway.Info.Participating",
-							@"You are participating in this giveaway, because you have joined the channel %@."
-							 "joined the channel %@."), channelTitle ?: @""];
+					statusText = TGStr_Chat_Giveaway_Info_Participating(channelTitle ?: @"");
 				}
 				if (ended)
 					statusText = [statusText stringByAppendingFormat:@" %@",
-						TGL(@"Chat.Giveaway.Info.AlmostOver", @"The giveaway is almost over.")];
+						TGStr_Chat_Giveaway_Info_AlmostOver()];
 				[out setObject:[NSNumber numberWithBool:ended] forKey:@"ended"];
 				[out setObject:tag forKey:@"status"];
 				[out setObject:statusText forKey:@"statusText"];
@@ -512,24 +500,16 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 			BOOL refunded = [info[@"was_refunded"] boolValue];
 			NSString *giftCode = TGPremiumString(info[@"gift_code"]);
 			long long wonStars = [TGPremiumNumber(info[@"won_star_count"]) longLongValue];
-			NSString *statusText = TGL(@"Chat.Giveaway.Info.DidntWin",
-				@"You didn't win a prize in this giveaway.");
+			NSString *statusText = TGStr_Chat_Giveaway_Info_DidntWin();
 			if (refunded) {
-				statusText = TGL(@"Chat.Giveaway.Info.Refunded",
-					@"The channel cancelled the prizes by reversing the payment for them.");
+				statusText = TGStr_Chat_Giveaway_Info_Refunded();
 			} else if (winner && giftCode.length) {
-				statusText = [NSString stringWithFormat:
-					TGL(@"Chat.Giveaway.Info.Won", @"You won a prize in this giveaway. %@"),
-					TGL(@"Chat.Giveaway.Info.ViewPrize", @"View My Prize")];
+				statusText = TGStr_Chat_Giveaway_Info_Won(TGStr_Chat_Giveaway_Info_ViewPrize());
 			} else if (winner && wonStars > 0) {
-				NSString *starsWord = TGLPlural(@"Chat.Giveaway.Info.Stars.Stars",
-					(NSInteger)wonStars, @"%lld Star", @"%lld Stars");
-				statusText = [NSString stringWithFormat:
-					TGL(@"Chat.Giveaway.Info.Won", @"You won a prize in this giveaway. %@"),
-					starsWord];
+				NSString *starsWord = TGStr_Chat_Giveaway_Info_Stars_Stars((NSInteger)wonStars);
+				statusText = TGStr_Chat_Giveaway_Info_Won(starsWord);
 			} else if (winner) {
-				statusText = [[NSString stringWithFormat:
-					TGL(@"Chat.Giveaway.Info.Won", @"You won a prize in this giveaway. %@"), @""]
+				statusText = [TGStr_Chat_Giveaway_Info_Won(@"")
 					stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 			}
 			[out setObject:@"" forKey:@"status"];
@@ -981,34 +961,29 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 				NSMutableArray *lines = [NSMutableArray array];
 				NSInteger stories = [TGPremiumNumber(level[@"story_per_day_count"]) integerValue];
 				if (stories > 0)
-					[lines addObject:TGLPlural(@"ChannelBoost.Table.StoriesPerDay", stories,
-						@"%@ Story Per Day", @"%@ Stories Per Day")];
+					[lines addObject:TGStr_ChannelBoost_Table_StoriesPerDay(stories)];
 				NSInteger reactions = [TGPremiumNumber(level[@"custom_emoji_reaction_count"]) integerValue];
 				if (reactions > 0)
-					[lines addObject:TGLPlural(@"ChannelBoost.Table.CustomReactions", reactions,
-						@"%@ Custom Reaction", @"%@ Custom Reactions")];
+					[lines addObject:TGStr_ChannelBoost_Table_CustomReactions(reactions)];
 				NSInteger titleColors = [TGPremiumNumber(level[@"title_color_count"]) integerValue];
 				if (titleColors > 0)
-					[lines addObject:TGLPlural(@"ChannelBoost.Table.NameColor", titleColors,
-						@"%@ Channel Name Color", @"%@ Channel Name Colors")];
+					[lines addObject:TGStr_ChannelBoost_Table_NameColor(titleColors)];
 				NSInteger accents = [TGPremiumNumber(level[@"accent_color_count"]) integerValue];
 				if (accents > 0)
-					[lines addObject:TGLPlural(@"ChannelBoost.Table.ProfileColor", accents,
-						@"%@ Color for Channel Cover", @"%@ Colors for Channel Cover")];
+					[lines addObject:TGStr_ChannelBoost_Table_ProfileColor(accents)];
 				NSInteger backgrounds = [TGPremiumNumber(level[@"chat_theme_background_count"]) integerValue];
 				if (backgrounds > 0)
-					[lines addObject:TGLPlural(@"ChannelBoost.Table.Wallpaper", backgrounds,
-						@"%@ Channel Background", @"%@ Channel Backgrounds")];
+					[lines addObject:TGStr_ChannelBoost_Table_Wallpaper(backgrounds)];
 				if ([level[@"can_set_custom_background"] boolValue])
-					[lines addObject:TGL(@"ChannelBoost.Table.CustomWallpaper", @"Custom Channel Background")];
+					[lines addObject:TGStr_ChannelBoost_Table_CustomWallpaper()];
 				if ([level[@"can_set_emoji_status"] boolValue])
-					[lines addObject:TGL(@"ChannelBoost.Table.EmojiStatus", @"1000+ Emoji Statuses")];
+					[lines addObject:TGStr_ChannelBoost_Table_EmojiStatus()];
 				if ([level[@"can_set_custom_emoji_sticker_set"] boolValue])
-					[lines addObject:TGL(@"GroupBoost.Table.Group.EmojiPack", @"Custom Emojipack")];
+					[lines addObject:TGStr_GroupBoost_Table_Group_EmojiPack()];
 				if ([level[@"can_recognize_speech"] boolValue])
-					[lines addObject:TGL(@"GroupBoost.Table.Group.VoiceToText", @"Voice-to-Text Conversion")];
+					[lines addObject:TGStr_GroupBoost_Table_Group_VoiceToText()];
 				if ([level[@"can_enable_automatic_translation"] boolValue])
-					[lines addObject:TGL(@"ChannelBoost.Table.AutoTranslate", @"Autotranslation of Messages")];
+					[lines addObject:TGStr_ChannelBoost_Table_AutoTranslate()];
 				[out addObject:@{
 					@"level" : TGPremiumNumber(level[@"level"]),
 					@"features" : lines

@@ -1,5 +1,6 @@
 #import "TGMusicPlayerBar.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMusicPlayer.h"
 #import "TGTheme.h"
 #import "TGDateUtils.h"
@@ -185,13 +186,13 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	_gradient = [CAGradientLayer layer];
 	[self.layer insertSublayer:_gradient atIndex:0];
 
-	_previous = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Previous", @"Previous")
+	_previous = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Previous()
 											 action:@selector(previousTapped)];
-	_toggle = [self buttonWithAccessibilityLabel:TGL(@"Conversation.StopVoiceMessagePauseAction", @"Pause")
+	_toggle = [self buttonWithAccessibilityLabel:TGStr_Conversation_StopVoiceMessagePauseAction()
 										   action:@selector(toggleTapped)];
-	_next = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Next", @"Next")
+	_next = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Next()
 										 action:@selector(nextTapped)];
-	_close = [self buttonWithAccessibilityLabel:TGL(@"VoiceOver.MusicPlayer.Close", @"Close")
+	_close = [self buttonWithAccessibilityLabel:TGStr_VoiceOver_MusicPlayer_Close()
 										  action:@selector(closeTapped)];
 
 	_rate = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -416,8 +417,8 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	[_toggle setImage:TGMusicGlyph(playing ? @"pause" : @"play", ink)
 			 forState:UIControlStateNormal];
 	_toggle.accessibilityLabel = playing
-		? TGL(@"Conversation.StopVoiceMessagePauseAction", @"Pause")
-		: TGL(@"VoiceOver.Media.PlaybackPlay", @"Play");
+		? TGStr_Conversation_StopVoiceMessagePauseAction()
+		: TGStr_VoiceOver_Media_PlaybackPlay();
 }
 
 - (void)layoutSubviews {
@@ -566,9 +567,9 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 	_voice = [track[TGMusicTrackIsVoice] boolValue];
 	if (_voice) {
 		NSString *sender = track[TGMusicTrackSender];
-		_title.text = sender.length ? sender : TGL(@"VoiceOver.Chat.RecordModeVoiceMessage", @"Voice message");
+		_title.text = sender.length ? sender : TGStr_VoiceOver_Chat_RecordModeVoiceMessage();
 		_performer.text = player.loading
-			? TGL(@"Channel.NotificationLoading", @"Loading…")
+			? TGStr_Channel_NotificationLoading()
 			: [TGDateUtils stringForLastSeen:[track[TGMusicTrackDate] intValue]];
 		_rate.hidden = NO;
 		[self syncRateTitle];
@@ -581,10 +582,10 @@ static void TGCollectCoveredScrollViews(UIView *host, UIView *view, CGRect area,
 		NSString *performer = track[TGMusicTrackPerformer];
 		if (!performer.length)
 			performer = tags.performer;
-		_title.text = title.length ? title : TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track");
+		_title.text = title.length ? title : TGStr_MediaPlayer_UnknownTrack();
 		_performer.text = player.loading
-			? TGL(@"Channel.NotificationLoading", @"Loading…")
-			: (performer.length ? performer : TGL(@"MediaPlayer.UnknownArtist", @"Unknown Artist"));
+			? TGStr_Channel_NotificationLoading()
+			: (performer.length ? performer : TGStr_MediaPlayer_UnknownArtist());
 		_rate.hidden = YES;
 	}
 

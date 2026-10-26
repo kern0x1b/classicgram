@@ -1,5 +1,6 @@
 #import "TGDirectMessagesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+Notifications.h"
@@ -63,8 +64,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
 	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGL(@"ChatList.MonoforumEmptyText",
-		@"Nobody has messaged this channel directly yet.");
+	self.emptyLabel.text = TGStr_ChatList_MonoforumEmptyText();
 	self.emptyLabel.hidden = YES;
 	[self.view addSubview:self.emptyLabel];
 
@@ -73,7 +73,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	[self.view addSubview:self.spinner];
 
 	self.title = self.chatTitle.length ? self.chatTitle
-									   : TGL(@"Chat.Monoforum.Subtitle", @"Direct Messages");
+									   : TGStr_Chat_Monoforum_Subtitle();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
@@ -157,7 +157,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	NSDictionary *topic = self.topics[(NSUInteger)indexPath.row];
 	NSString *name = TGDMTopicPartnerName(topic);
 	if (!name.length)
-		name = TGL(@"Community.Request.UnknownRequester", @"Someone");
+		name = TGStr_Community_Request_UnknownRequester();
 
 	NSInteger unread = [topic[@"unread"] integerValue];
 	BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue];
@@ -192,7 +192,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = self.chatId;
 	vc.directMessagesTopicId = topicId;
-	vc.chatTitle = name.length ? name : TGL(@"Community.Request.UnknownRequester", @"Someone");
+	vc.chatTitle = name.length ? name : TGStr_Community_Request_UnknownRequester();
 	vc.group = NO;
 	[self.navigationController pushViewController:vc animated:YES];
 
@@ -212,11 +212,11 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 		[topic[@"unread"] integerValue] > 0;
 
 	NSString *readTitle = markedUnread
-		? TGL(@"ChatList.Context.MarkAsRead", @"Mark as Read")
-		: TGL(@"ChatList.Context.MarkAsUnread", @"Mark as Unread");
+		? TGStr_ChatList_Context_MarkAsRead()
+		: TGStr_ChatList_Context_MarkAsUnread();
 	NSString *unpaidTitle = canSendUnpaid
-		? TGL(@"Chat.ReinstatePaidMessages", @"Charge Message Fee")
-		: TGL(@"Chat.PaidMessageFee.RemoveFee", @"Remove Fee");
+		? TGStr_Chat_ReinstatePaidMessages()
+		: TGStr_Chat_PaidMessageFee_RemoveFee();
 
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:[[TGActionSheetAction alloc]
@@ -226,7 +226,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 						   initWithTitle:unpaidTitle
 								  action:@"toggleUnpaid"]];
 	[actions addObject:[[TGActionSheetAction alloc]
-						   initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+						   initWithTitle:TGStr_Common_Cancel()
 								  action:@"cancel"
 									type:TGActionSheetActionTypeCancel]];
 

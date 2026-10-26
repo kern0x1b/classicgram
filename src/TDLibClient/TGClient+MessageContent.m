@@ -8,6 +8,7 @@
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGStringTruncation.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
@@ -349,17 +350,15 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
 	switch (contentKind) {
 		case TDMessageContentKindMessageExpiredPhoto:
-			return TGL(@"Message.ImageExpired", @"Photo has expired");
+			return TGStr_Message_ImageExpired();
 		case TDMessageContentKindMessageExpiredVideo:
-			return TGL(@"Message.VideoExpired", @"Video has expired");
+			return TGStr_Message_VideoExpired();
 		case TDMessageContentKindMessageExpiredVoiceNote:
-			return TGL(@"Message.VoiceMessageExpired", @"Expired voice message");
+			return TGStr_Message_VoiceMessageExpired();
 		case TDMessageContentKindMessageExpiredVideoNote:
-			return TGL(@"Message.VideoMessageExpired", @"Expired video message");
+			return TGStr_Message_VideoMessageExpired();
 		case TDMessageContentKindMessageUnsupported:
-			return TGL(@"Conversation.UnsupportedMediaPlaceholder",
-				@"This message is not supported on your version of Telegram. Please update to the latest version."
-				 "Please update to the latest version.");
+			return TGStr_Conversation_UnsupportedMediaPlaceholder();
 		default:
 			break;
 	}
@@ -901,7 +900,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				? [strongSelf titleForChatId:senderId]
 				: [strongSelf nameForUserId:senderId];
 			if (!name.length)
-				name = TGL(@"Chat.UnknownVoter", @"Unknown");
+				name = TGStr_Chat_UnknownVoter();
 			[out addObject:@{@"id" : @(senderId), @"name" : name}];
 		}
 		completion(YES, out, [TGMCNumber(result[@"total_count"]) integerValue]);

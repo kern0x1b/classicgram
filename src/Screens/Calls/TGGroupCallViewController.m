@@ -4,13 +4,14 @@
 #import "TGStringTruncation.h"
 #import "TGEmoji.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGCallService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGClient.h"
 
 static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
-	return TGLPlural(@"VoiceChat.ParticipantsCount", participantCount, @"%@ participant", @"%@ participants");
+	return TGStr_VoiceChat_ParticipantsCount(participantCount);
 }
 
 @interface TGGroupCallSummaryView : UIView
@@ -80,13 +81,13 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		return nil;
 	_chatId = chatId;
 	_groupCallId = groupCallId;
-	_fallbackTitle = title.length ? title : TGL(@"VoiceChat.Title", @"Video Chat");
+	_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"VoiceChat.Title", @"Video Chat");
+	self.title = TGStr_VoiceChat_Title();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[self loadCallInfo];
@@ -157,8 +158,8 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	self.summaryView.liveDot.hidden = !active;
 	NSInteger count = [self.callInfo[@"participantCount"] integerValue];
 	self.summaryView.statusLabel.text = self.loaded
-		? (active ? TGGroupCallParticipantCountText(count) : TGL(@"Call.StatusEnded", @"Call Ended"))
-		: TGL(@"Channel.NotificationLoading", @"Loading…");
+		? (active ? TGGroupCallParticipantCountText(count) : TGStr_Call_StatusEnded())
+		: TGStr_Channel_NotificationLoading();
 
 	return self.summaryView;
 }
@@ -167,8 +168,8 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	if (!self.loaded)
 		return nil;
 	if (![self recentSpeakers].count)
-		return TGL(@"VoiceChat.NoParticipantsFooter", @"This build can show that a video chat is live, but it cannot join one — there is no participant list to show until you join.");
-	return TGL(@"VoiceChat.RecentSpeakersFooter", @"Only the most recently speaking participants are shown here without joining. This build cannot join a video chat.");
+		return TGStr_VoiceChat_NoParticipantsFooter();
+	return TGStr_VoiceChat_RecentSpeakersFooter();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -195,13 +196,13 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 	NSString *name = speaker[@"name"];
 	if (![name isKindOfClass:[NSString class]] || !name.length)
-		name = TGL(@"Contacts.UnknownName", @"Unknown");
+		name = TGStr_Contacts_UnknownName();
 	cell.textLabel.text = name;
 	cell.textLabel.font = [UIFont systemFontOfSize:17];
 	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
 
 	BOOL speaking = [speaker[@"isSpeaking"] boolValue];
-	cell.detailTextLabel.text = speaking ? TGL(@"VoiceChat.StatusSpeaking", @"Speaking") : @"";
+	cell.detailTextLabel.text = speaking ? TGStr_VoiceChat_StatusSpeaking() : @"";
 	cell.detailTextLabel.textColor = [[TGTheme shared] onlineColour];
 
 	NSString *initial = name.length ? TGSafeFirstCharacter(name).uppercaseString : @"?";

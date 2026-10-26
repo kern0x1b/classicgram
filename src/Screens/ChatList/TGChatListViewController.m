@@ -3,6 +3,7 @@
 #import "TGClient+ChatState.h"
 #import "TGChatListViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "RootViewController.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
@@ -74,7 +75,7 @@
 		searchWidth = [UIScreen mainScreen].applicationFrame.size.width;
 	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, searchWidth, 44)];
 	self.searchBar.delegate = self;
-	self.searchBar.placeholder = TGL(@"DialogList.SearchLabelCompact", @"Search");
+	self.searchBar.placeholder = TGStr_DialogList_SearchLabelCompact();
 	[self styleSearchBar];
 	[self rebuildTableHeader];
 }
@@ -137,7 +138,7 @@
 	UIButton *compose = [UIButton buttonWithType:UIButtonTypeCustom];
 	[TGIcons styleHeaderButton:compose];
 	[compose setImage:[UIImage imageNamed:@"ComposeMessageIcon"] forState:UIControlStateNormal];
-	compose.accessibilityLabel = TGL(@"VoiceOver.Navigation.Compose", @"Compose");
+	compose.accessibilityLabel = TGStr_VoiceOver_Navigation_Compose();
 	compose.frame = CGRectMake(0, 0, 30, 30);
 	[compose addTarget:self action:@selector(composeTapped) forControlEvents:UIControlEventTouchUpInside];
 	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:compose];
@@ -356,7 +357,7 @@
 	if (self.multiSelecting)
 		return;
 	BOOL editing = self.tableView.editing;
-	UIButton *button = [TGIcons headerButtonWithTitle:(editing ? TGL(@"Common.Done", @"Done") : TGL(@"Common.Edit", @"Edit"))
+	UIButton *button = [TGIcons headerButtonWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
 												 bold:editing
 											   target:self
 											   action:@selector(editTapped)];
@@ -385,7 +386,7 @@
 }
 
 - (NSString *)backTitle {
-	return TGL(@"DialogList.Title", @"Chats");
+	return TGStr_DialogList_Title();
 }
 
 - (void)backTapped {
@@ -483,15 +484,15 @@
 
 - (NSString *)defaultTitle {
 	if (self.showsArchive)
-		return TGL(@"ChatListFolder.CategoryArchived", @"Archived");
+		return TGStr_ChatListFolder_CategoryArchived();
 	if (self.folderId != 0) {
 		for (id entry in [self folderList]) {
 			NSDictionary *f = TGReplyDictionary(entry);
 			if ([f[@"id"] integerValue] == self.folderId)
-				return TGReplyString(f[@"title"]) ?: TGL(@"DialogList.SearchSectionMessages", @"Messages");
+				return TGReplyString(f[@"title"]) ?: TGStr_DialogList_SearchSectionMessages();
 		}
 	}
-	return TGL(@"DialogList.SearchSectionMessages", @"Messages");
+	return TGStr_DialogList_SearchSectionMessages();
 }
 
 - (NSArray *)folderList {
@@ -855,38 +856,33 @@
 - (NSDictionary *)emptyStateWording {
 	if (self.searchResults) {
 		return @{
-			@"title" : TGL(@"ChatList.Search.NoResults", @"No Results"),
-			@"text" : TGL(@"ChatList.Search.NoResultsDescription",
-				@"There were no results.\nTry a new search."),
+			@"title" : TGStr_ChatList_Search_NoResults(),
+			@"text" : TGStr_ChatList_Search_NoResultsDescription(),
 		};
 	}
 	if (self.showsArchive) {
 		return @{
-			@"title" : TGL(@"ArchiveInfo.Title", @"This is Your Archive"),
-			@"text" : TGL(@"ArchiveInfo.ChatsText",
-				@"Move any chat into your Archive and back by swiping on it."),
+			@"title" : TGStr_ArchiveInfo_Title(),
+			@"text" : TGStr_ArchiveInfo_ChatsText(),
 		};
 	}
 	if (self.folderId != 0) {
 		return @{
-			@"title" : TGL(@"ChatList.EmptyChatListFilterTitle", @"Folder is empty."),
-			@"text" : TGL(@"ChatList.EmptyChatListFilterText",
-				@"No chats currently match this folder."),
-			@"button" : TGL(@"ChatList.EmptyChatListEditFilter", @"Edit Folder"),
+			@"title" : TGStr_ChatList_EmptyChatListFilterTitle(),
+			@"text" : TGStr_ChatList_EmptyChatListFilterText(),
+			@"button" : TGStr_ChatList_EmptyChatListEditFilter(),
 		};
 	}
 	if ([TGClient shared].connectionState != TGConnectionStateReady) {
 		return @{
-			@"title" : TGL(@"Channel.NotificationLoading", @"Loading…"),
+			@"title" : TGStr_Channel_NotificationLoading(),
 			@"text" : @"",
 		};
 	}
 	return @{
-		@"title" : TGL(@"DialogList.NoMessagesTitle", @"You have no conversations yet"),
-		@"text" : TGL(@"DialogList.NoMessagesText",
-			@"Start messaging by pressing the pencil button in the top right corner or go to the Contacts section."
-			 "top right corner or go to the Contacts section."),
-		@"button" : TGL(@"ChatList.EmptyChatListNewMessage", @"New Message"),
+		@"title" : TGStr_DialogList_NoMessagesTitle(),
+		@"text" : TGStr_DialogList_NoMessagesText(),
+		@"button" : TGStr_ChatList_EmptyChatListNewMessage(),
 	};
 }
 
@@ -1097,7 +1093,7 @@
 	row = [row initWithStyle:UITableViewCellStyleDefault
 			 reuseIdentifier:nil];
 	row.frame = CGRectMake(0, top, width, kRowHeight);
-	row.titleLabel.text = TGL(@"ChatList.ArchivedChatsTitle", @"Archived Chats");
+	row.titleLabel.text = TGStr_ChatList_ArchivedChatsTitle();
 	row.titleLabel.textColor = [[TGTheme shared] primaryTextColour];
 	row.previewLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	NSDictionary *topArchivedChat = TGReplyArray([TGClient shared].archivedChats).firstObject;
@@ -1165,7 +1161,7 @@
 									   blue:0x0A / 255.0f
 									  alpha:1.0f];
 	title.lineBreakMode = NSLineBreakByTruncatingTail;
-	title.text = TGL(@"ChatList.SessionReview.PanelTitle", @"Someone just got access to your messages!");
+	title.text = TGStr_ChatList_SessionReview_PanelTitle();
 	[banner addSubview:title];
 
 	UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(10, 25, width - 20, 15)];
@@ -1175,18 +1171,17 @@
 										  blue:0x35 / 255.0f
 										 alpha:1.0f];
 	subtitle.lineBreakMode = NSLineBreakByTruncatingTail;
-	subtitle.text = [NSString stringWithFormat:TGL(@"ChatList.SessionReview.PanelText", @"We detected a new login to your account from %1$@, %2$@. Is it you?"),
-		device, location];
+	subtitle.text = TGStr_ChatList_SessionReview_PanelText(device, location);
 	[banner addSubview:subtitle];
 
 	CGFloat buttonWidth = (int)((width - 30) / 2);
-	UIButton *mine = [self bannerButtonWithTitle:TGL(@"ChatList.SessionReview.PanelConfirm", @"It's Me")
+	UIButton *mine = [self bannerButtonWithTitle:TGStr_ChatList_SessionReview_PanelConfirm()
 										   frame:CGRectMake(10, 44, buttonWidth, 26)
 										  action:@selector(confirmNewLogin)
 									 destructive:NO];
 	[banner addSubview:mine];
 	CGRect notFrame = CGRectMake(width - 10 - buttonWidth, 44, buttonWidth, 26);
-	UIButton *not= [self bannerButtonWithTitle:TGL(@"ChatList.SessionReview.PanelReject", @"Not Me")
+	UIButton *not= [self bannerButtonWithTitle:TGStr_ChatList_SessionReview_PanelReject()
 										 frame:notFrame
 										action:@selector(terminateNewLogin)
 								   destructive:YES];
@@ -1285,7 +1280,7 @@
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"Toast.CouldNotConfirmSession", @"Could not confirm this session")
+						  text:TGStr_Toast_CouldNotConfirmSession()
 					   seconds:2
 					  onCommit:nil];
 	}];
@@ -1306,7 +1301,7 @@
 		strongSelf.unconfirmedSession = previousSession;
 		[strongSelf rebuildTableHeader];
 		[TGSnackbar showInView:strongSelf.navigationController.view
-						  text:TGL(@"AuthSessions.TerminateSessionFailed", @"That session could not be terminated.")
+						  text:TGStr_AuthSessions_TerminateSessionFailed()
 					   seconds:2
 					  onCommit:nil];
 	}];
@@ -1361,18 +1356,17 @@
 									   blue:0x4B / 255.0f
 									  alpha:1.0f];
 	title.lineBreakMode = NSLineBreakByTruncatingTail;
-	title.text = TGLPlural(@"ChatList.PanelNewChatsAvailable", (NSInteger)count,
-		@"1 New Chat Available", @"%lu New Chats Available");
+	title.text = TGStr_ChatList_PanelNewChatsAvailable((NSInteger)count);
 	[banner addSubview:title];
 
 	CGFloat buttonWidth = (int)((width - 30) / 2);
-	UIButton *add = [self bannerButtonWithTitle:TGL(@"ChatList.AddChatsToFolder", @"Add Chats")
+	UIButton *add = [self bannerButtonWithTitle:TGStr_ChatList_AddChatsToFolder()
 										  frame:CGRectMake(10, 28, buttonWidth, 26)
 										 action:@selector(addNewFolderChats)
 									destructive:NO];
 	[banner addSubview:add];
 	CGRect skipFrame = CGRectMake(width - 10 - buttonWidth, 28, buttonWidth, 26);
-	UIButton *skip = [self bannerButtonWithTitle:TGL(@"MemberRequests.Dismiss", @"Dismiss")
+	UIButton *skip = [self bannerButtonWithTitle:TGStr_MemberRequests_Dismiss()
 										   frame:skipFrame
 										  action:@selector(dismissNewFolderChats)
 									 destructive:NO];
@@ -1407,9 +1401,9 @@
 		return;
 
 	TGChatIdPickerViewController *picker = [[TGChatIdPickerViewController alloc] init];
-	picker.title = TGL(@"BusinessMessageSetup.Recipients.CategoryNewChats", @"New Chats");
-	picker.prompt = TGL(@"ChatListFolder.NewChatsPrompt", @"Chats the folder's owner has added");
-	picker.confirmTitle = TGL(@"Channel.JoinChannel", @"Join");
+	picker.title = TGStr_BusinessMessageSetup_Recipients_CategoryNewChats();
+	picker.prompt = TGStr_ChatListFolder_NewChatsPrompt();
+	picker.confirmTitle = TGStr_Channel_JoinChannel();
 	picker.chatIds = ids;
 	picker.titles = titles;
 	__weak typeof(self) weakSelf = self;
@@ -1425,8 +1419,7 @@
 			if (!success) {
 				[TGSnackbar showInView:innerSelf.navigationController.view
 								  text:TGFriendlyErrorText(errorMessage,
-										   TGL(@"Login.UnknownError",
-											   @"An error occurred, please try again later."))
+										   TGStr_Login_UnknownError())
 							   seconds:2
 							  onCommit:nil];
 				return;
@@ -1505,17 +1498,15 @@
 	if (single) {
 		int64_t userId = [[users.firstObject objectForKey:@"userId"] longLongValue];
 		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
-		title.text = [NSString stringWithFormat:
-			TGL(@"ChatList.BirthdaySingleTitle", @"It's %@'s birthday today! 🎂"), name];
+		title.text = TGStr_ChatList_BirthdaySingleTitle(name);
 	} else {
-		title.text = TGLPlural(@"ChatList.BirthdayMultipleTitle", (NSInteger)count,
-			@"%d contact has a birthday today! 🎂", @"%d contacts have birthdays today! 🎂");
+		title.text = TGStr_ChatList_BirthdayMultipleTitle((NSInteger)count);
 	}
 	[banner addSubview:title];
 
 	CGFloat buttonWidth = (int)((width - 30) / 2);
 	if (single) {
-		UIButton *open = [self bannerButtonWithTitle:TGL(@"Conversation.LinkDialogOpen", @"Open")
+		UIButton *open = [self bannerButtonWithTitle:TGStr_Conversation_LinkDialogOpen()
 											   frame:CGRectMake(10, 32, buttonWidth, 26)
 											  action:@selector(openBirthdayChat)
 										 destructive:NO];
@@ -1524,7 +1515,7 @@
 	CGRect dismissFrame = single
 		? CGRectMake(width - 10 - buttonWidth, 32, buttonWidth, 26)
 		: CGRectMake(10, 32, width - 20, 26);
-	UIButton *dismiss = [self bannerButtonWithTitle:TGL(@"MemberRequests.Dismiss", @"Dismiss")
+	UIButton *dismiss = [self bannerButtonWithTitle:TGStr_MemberRequests_Dismiss()
 											  frame:dismissFrame
 											 action:@selector(dismissBirthdayBanner)
 										destructive:NO];
@@ -1558,7 +1549,7 @@
 		TGChatViewController *vc = [[TGChatViewController alloc] init];
 		vc.chatId = chatId;
 		vc.chatTitle = [[TGClient shared] nameForUserId:userId]
-			?: TGL(@"ChatList.UnnamedChat", @"Chat");
+			?: TGStr_ChatList_UnnamedChat();
 		vc.group = NO;
 		[strongSelf presentChatController:vc];
 	}];

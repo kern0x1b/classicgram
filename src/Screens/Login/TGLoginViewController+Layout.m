@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -78,7 +79,7 @@ static CGFloat TGLoginEstimatedKeyboardHeight(CGSize screenSize) {
 	CGSize viewSize = CGSizeMake(screenSize.width,
 		screenSize.height - kLoginStatusBarHeight - kLoginNavigationBarHeight - keyboard);
 
-	[self setNextButtonTitle:self.currentStep == TGLoginStepRegistration ? TGL(@"Common.Done", @"Done") : TGL(@"Common.Next", @"Next")];
+	[self setNextButtonTitle:self.currentStep == TGLoginStepRegistration ? TGStr_Common_Done() : TGStr_Common_Next()];
 	[self restylePlaceholders];
 
 	self.noticeLabel.hidden = self.currentStep == TGLoginStepRegistration;

@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -127,7 +128,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	NSString *nationalDigits = [self digitsOnly:self.inputField.text];
 	NSString *dialDigits = [self digitsOnly:self.countryCodeField.text];
 	if (nationalDigits.length == 0 || dialDigits.length == 0) {
-		self.title = TGL(@"Login.PhoneTitle", @"Your Phone");
+		self.title = TGStr_Login_PhoneTitle();
 		return;
 	}
 	self.title = [NSString stringWithFormat:@"+%@ %@", dialDigits, tgFormatNationalNumber(dialDigits, nationalDigits)];
@@ -143,7 +144,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.title = TGL(@"Login.PhoneTitle", @"Your Phone");
+	self.title = TGStr_Login_PhoneTitle();
 
 	[self setupNavigationBar];
 	[self setupUI];
@@ -255,7 +256,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	}
 
 	self.nextButton = [self
-		loginToolbarButtonWithTitle:TGL(@"Common.Next", @"Next")
+		loginToolbarButtonWithTitle:TGStr_Common_Next()
 							  plate:@"HeaderButton_Login_Blue.png"
 							pressed:@"HeaderButton_Login_Blue_Pressed.png"
 						leftCapHalf:YES
@@ -303,7 +304,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 		return;
 	}
 	if (self.cancelButton == nil) {
-		self.cancelButton = [self neutralLoginButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		self.cancelButton = [self neutralLoginButtonWithTitle:TGStr_Common_Cancel()];
 		[self.cancelButton addTarget:self action:@selector(cancelTapped) forControlEvents:UIControlEventTouchUpInside];
 	}
 	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:self.cancelButton];
@@ -392,7 +393,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	self.noticeLabel.textAlignment = NSTextAlignmentCenter;
 	self.noticeLabel.contentMode = UIViewContentModeCenter;
 	self.noticeLabel.numberOfLines = 0;
-	self.noticeLabel.text = TGL(@"Login.PhoneAndCountryHelp", @"Please confirm your country code and enter your phone number.");
+	self.noticeLabel.text = TGStr_Login_PhoneAndCountryHelp();
 	[self.view addSubview:self.noticeLabel];
 }
 
@@ -478,7 +479,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	self.inputField = phoneField;
 	self.inputField.font = [UIFont boldSystemFontOfSize:18];
 	self.inputField.backgroundColor = TGColourFromHex(0xf5f5f5);
-	self.inputField.placeholder = TGL(@"Login.PhonePlaceholder", @"Your phone number");
+	self.inputField.placeholder = TGStr_Login_PhonePlaceholder();
 	self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 	self.inputField.delegate = self;
 	self.inputField.returnKeyType = UIReturnKeyDone;
@@ -500,7 +501,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	self.lastNameField = [[UITextField alloc] initWithFrame:CGRectZero];
 	self.lastNameField.font = [UIFont boldSystemFontOfSize:15.0f];
 	self.lastNameField.backgroundColor = TGColourFromHex(0xf5f5f5);
-	self.lastNameField.placeholder = TGL(@"Login.InfoLastNamePlaceholder", @"Last name");
+	self.lastNameField.placeholder = TGStr_Login_InfoLastNamePlaceholder();
 	self.lastNameField.keyboardType = UIKeyboardTypeDefault;
 	self.lastNameField.autocorrectionType = UITextAutocorrectionTypeNo;
 	self.lastNameField.autocapitalizationType = UITextAutocapitalizationTypeWords;
@@ -525,16 +526,16 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	self.timeoutLabel.hidden = YES;
 	[self.view addSubview:self.timeoutLabel];
 
-	self.requestingCallLabel = [self countdownStateLabelWithText:TGL(@"Login.CallRequestState2", @"Requesting a call from Telegram...")];
+	self.requestingCallLabel = [self countdownStateLabelWithText:TGStr_Login_CallRequestState2()];
 	[self.view addSubview:self.requestingCallLabel];
 
-	self.callSentLabel = [self countdownStateLabelWithText:TGL(@"Login.CallRequestState3", @"Telegram dialed your number")];
+	self.callSentLabel = [self countdownStateLabelWithText:TGStr_Login_CallRequestState3()];
 	[self.view addSubview:self.callSentLabel];
 }
 
 - (void)buildResendAndExtraButtons {
 	self.resendButton = [self
-		loginToolbarButtonWithTitle:TGL(@"Login.SendCodeViaSms", @"Send the code as an SMS")
+		loginToolbarButtonWithTitle:TGStr_Login_SendCodeViaSms()
 							  plate:@"HeaderButton_Login.png"
 							pressed:@"HeaderButton_Login_Pressed.png"
 						leftCapHalf:NO
@@ -548,7 +549,7 @@ static inline NSString *tgFormatNationalNumber(NSString *dialDigits, NSString *n
 	self.resendButton.hidden = YES;
 	[self.view addSubview:self.resendButton];
 
-	self.extraButton = [self neutralLoginButtonWithTitle:TGL(@"Login.HaveNotReceivedCodeInternal", @"Didn't get the code?")];
+	self.extraButton = [self neutralLoginButtonWithTitle:TGStr_Login_HaveNotReceivedCodeInternal()];
 	[self.extraButton addTarget:self action:@selector(extraTapped) forControlEvents:UIControlEventTouchUpInside];
 	self.extraButton.hidden = YES;
 	[self.view addSubview:self.extraButton];

@@ -1,6 +1,7 @@
 #import "TGPreferenceFlags.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *const TGPreferenceChatListLayoutChangedNotification =
 	@"TGPreferenceChatListLayoutChanged";
@@ -93,8 +94,8 @@ static void TGPreferenceWriteFlag(NSString *key, BOOL value) {
 + (NSArray *)chatListLayoutTitles {
 	static NSArray *titles = nil;
 	if (!titles)
-		titles = @[ TGL(@"ChatList.LayoutChooserInTitle", @"Chooser in the Title"),
-			TGL(@"ChatList.LayoutStripUnderTitle", @"Strip Under the Title") ];
+		titles = @[ TGStr_ChatList_LayoutChooserInTitle(),
+			TGStr_ChatList_LayoutStripUnderTitle() ];
 	return titles;
 }
 

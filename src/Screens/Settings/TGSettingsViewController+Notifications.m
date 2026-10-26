@@ -2,6 +2,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -37,9 +38,9 @@
 }
 
 + (NSArray *)notificationScopeTitles {
-	return @[ TGL(@"Notifications.MessageNotifications", @"MESSAGE NOTIFICATIONS"),
-		TGL(@"Notifications.GroupNotifications", @"GROUP NOTIFICATIONS"),
-		TGL(@"Notifications.ChannelNotifications", @"CHANNEL NOTIFICATIONS") ];
+	return @[ TGStr_Notifications_MessageNotifications(),
+		TGStr_Notifications_GroupNotifications(),
+		TGStr_Notifications_ChannelNotifications() ];
 }
 
 + (NSArray *)reactionSources {
@@ -50,9 +51,9 @@
 }
 
 + (NSArray *)reactionSourceTitles {
-	return @[ TGL(@"PrivacySettings.LastSeenEverybody", @"Everybody"),
-		TGL(@"PrivacySettings.LastSeenContacts", @"My Contacts"),
-		TGL(@"PrivacySettings.LastSeenNobody", @"Nobody") ];
+	return @[ TGStr_PrivacySettings_LastSeenEverybody(),
+		TGStr_PrivacySettings_LastSeenContacts(),
+		TGStr_PrivacySettings_LastSeenNobody() ];
 }
 
 + (NSString *)reactionSource {
@@ -116,7 +117,7 @@
 		[[NSUserDefaults standardUserDefaults] synchronize];
 		[strongSelf.tableView reloadData];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotChangeReactionNotifications", @"Could not change reaction notification settings")
+						   text:TGStr_Toast_CouldNotChangeReactionNotifications()
 						seconds:2
 					   onCommit:nil];
 	}];

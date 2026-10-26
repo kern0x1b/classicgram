@@ -8,6 +8,7 @@
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Network.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
@@ -56,7 +57,7 @@ NSString *TGSavedMessagesChatIdKey(void) {
 	return [TGAccountManager defaultsKey:@"TGSavedMessagesChatId"];
 }
 NSString *TGSavedMessagesTitle(void) {
-	return TGL(@"Settings.SavedMessages", @"Saved Messages");
+	return TGStr_Settings_SavedMessages();
 }
 
 NSString *TGActiveUsername(NSDictionary *user) {
@@ -108,7 +109,7 @@ NSString *TGResultErrorMessage(NSDictionary *result) {
 	if (!TGResultIsError(result))
 		return nil;
 	id message = [result isKindOfClass:NSDictionary.class] ? result[@"message"] : nil;
-	return [message isKindOfClass:NSString.class] ? message : TGL(@"TDLib.RequestFailed", @"request failed");
+	return [message isKindOfClass:NSString.class] ? message : TGStr_TDLib_RequestFailed();
 }
 
 NSInteger TGResultFloodWaitSeconds(NSDictionary *result) {
@@ -768,7 +769,7 @@ NSDictionary *TGUserStatusInfo(NSDictionary *status) {
 	NSString *type = status[@"@type"];
 	if ([type isEqualToString:@"userStatusOnline"])
 		return @{@"isOnline" : @YES,
-			@"text" : TGL(@"Presence.online", @"online"),
+			@"text" : TGStr_Presence_online(),
 			@"rank" : @(4000000000LL),
 			@"expires" : @([status[@"expires"] doubleValue])};
 	if ([type isEqualToString:@"userStatusOffline"]) {
@@ -821,19 +822,13 @@ NSDictionary *TGUserStatusInfo(NSDictionary *status) {
 
 		NSString *lastSeenText;
 		if (dayDelta == 0) {
-			lastSeenText = [NSString stringWithFormat:
-				TGL(@"LastSeen.TodayAt", @"last seen today at %@"), time];
+			lastSeenText = TGStr_LastSeen_TodayAt(time);
 		} else if (dayDelta == 1) {
-			lastSeenText = [NSString stringWithFormat:
-				TGL(@"LastSeen.YesterdayAt", @"last seen yesterday at %@"), time];
+			lastSeenText = TGStr_LastSeen_YesterdayAt(time);
 		} else if (dayDelta > 1 && dayDelta < 7) {
-			lastSeenText = [NSString stringWithFormat:
-				TGL(@"Presence.LastSeenOnWeekdayAt", @"last seen on %@ at %@"),
-				[dayFmt stringFromDate:date], time];
+			lastSeenText = TGStr_Presence_LastSeenOnWeekdayAt([dayFmt stringFromDate:date], time);
 		} else {
-			lastSeenText = [NSString stringWithFormat:
-				TGL(@"Presence.LastSeenOnDateAt", @"last seen %@ at %@"),
-				[dateFmt stringFromDate:date], time];
+			lastSeenText = TGStr_Presence_LastSeenOnDateAt([dateFmt stringFromDate:date], time);
 		}
 		NSDictionary *info = @{@"isOnline" : @NO,
 			@"text" : lastSeenText,
@@ -843,18 +838,18 @@ NSDictionary *TGUserStatusInfo(NSDictionary *status) {
 	}
 	if ([type isEqualToString:@"userStatusRecently"])
 		return @{@"isOnline" : @NO,
-			@"text" : TGL(@"LastSeen.Lately", @"last seen recently"),
+			@"text" : TGStr_LastSeen_Lately(),
 			@"rank" : @(3)};
 	if ([type isEqualToString:@"userStatusLastWeek"])
 		return @{@"isOnline" : @NO,
-			@"text" : TGL(@"LastSeen.WithinAWeek", @"last seen within a week"),
+			@"text" : TGStr_LastSeen_WithinAWeek(),
 			@"rank" : @(2)};
 	if ([type isEqualToString:@"userStatusLastMonth"])
 		return @{@"isOnline" : @NO,
-			@"text" : TGL(@"LastSeen.WithinAMonth", @"last seen within a month"),
+			@"text" : TGStr_LastSeen_WithinAMonth(),
 			@"rank" : @(1)};
 	return @{@"isOnline" : @NO,
-		@"text" : TGL(@"LastSeen.ALongTimeAgo", @"last seen a long time ago"),
+		@"text" : TGStr_LastSeen_ALongTimeAgo(),
 		@"rank" : @(0)};
 }
 
@@ -870,9 +865,6 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 		};
 		context.secretServiceText = ^NSString *(NSDictionary *message) {
 			return [[TGClient shared] secretServiceTextForMessage:message];
-		};
-		context.localizedFallback = ^NSString *(NSString *key, NSString *fallback) {
-			return TGL(key, fallback);
 		};
 		context.rememberFileState = ^(NSDictionary *file) {
 			[[TGClient shared] rememberStateOfFileObject:file notify:NO];

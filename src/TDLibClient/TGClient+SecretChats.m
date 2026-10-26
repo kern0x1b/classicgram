@@ -3,6 +3,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGFlattenSecretChats.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDChatType.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
@@ -278,16 +279,15 @@ static NSNumber *TGScNumber(id value) {
 			return;
 		}
 		if ([state isEqualToString:@"closed"]) {
-			completion(TGL(@"DialogList.EncryptionRejected", @"Secret chat cancelled"));
+			completion(TGStr_DialogList_EncryptionRejected());
 			return;
 		}
 		NSString *name = [info[@"name"] length] ? info[@"name"]
-			: TGL(@"Notification.UnknownUserListLowercase", @"someone");
+			: TGStr_Notification_UnknownUserListLowercase();
 		if ([info[@"isOutbound"] boolValue])
-			completion([NSString stringWithFormat:
-				TGL(@"DialogList.AwaitingEncryption", @"Waiting for %@ to get online..."), name]);
+			completion(TGStr_DialogList_AwaitingEncryption(name));
 		else
-			completion(TGL(@"DialogList.EncryptionProcessing", @"Exchanging encryption keys..."));
+			completion(TGStr_DialogList_EncryptionProcessing());
 	}];
 }
 
@@ -366,24 +366,24 @@ static NSNumber *TGScNumber(id value) {
 
 + (NSString *)autoDeleteTitleForSeconds:(NSInteger)seconds {
 	if (seconds <= 0)
-		return TGL(@"Profile.MessageLifetimeForever", @"Off");
+		return TGStr_Profile_MessageLifetimeForever();
 	if (seconds < 60) {
-		return TGLPlural(@"MessageTimer.Seconds", seconds, @"%ld second", @"%ld seconds");
+		return TGStr_MessageTimer_Seconds(seconds);
 	}
 	if (seconds < 3600) {
 		NSInteger minutes = seconds / 60;
-		return TGLPlural(@"MessageTimer.Minutes", minutes, @"%ld minute", @"%ld minutes");
+		return TGStr_MessageTimer_Minutes(minutes);
 	}
 	if (seconds < 86400) {
 		NSInteger hours = seconds / 3600;
-		return TGLPlural(@"MessageTimer.Hours", hours, @"%ld hour", @"%ld hours");
+		return TGStr_MessageTimer_Hours(hours);
 	}
 	if (seconds < 604800) {
 		NSInteger days = seconds / 86400;
-		return TGLPlural(@"MessageTimer.Days", days, @"%ld day", @"%ld days");
+		return TGStr_MessageTimer_Days(days);
 	}
 	NSInteger weeks = seconds / 604800;
-	return TGLPlural(@"MessageTimer.Weeks", weeks, @"%ld week", @"%ld weeks");
+	return TGStr_MessageTimer_Weeks(weeks);
 }
 
 - (void)defaultAutoDeleteTimeWithCompletion:(void (^)(NSInteger, BOOL))completion {
@@ -438,10 +438,8 @@ static NSNumber *TGScNumber(id value) {
 	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageScreenshotTaken) {
 		NSString *who = [self nameForUserId:senderId];
 		if ([msg[@"is_outgoing"] boolValue])
-			return TGL(@"Notification.SecretChatMessageScreenshotSelf", @"You took a screenshot!");
-		return [NSString stringWithFormat:
-			TGL(@"Notification.SecretChatMessageScreenshot", @"%@ took a screenshot!"),
-			who.length ? who : TGL(@"Premium.GiftedTitle.Someone", @"Someone")];
+			return TGStr_Notification_SecretChatMessageScreenshotSelf();
+		return TGStr_Notification_SecretChatMessageScreenshot(who.length ? who : TGStr_Premium_GiftedTitle_Someone());
 	}
 
 	if (TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageChatSetMessageAutoDeleteTime) {
@@ -450,22 +448,15 @@ static NSNumber *TGScNumber(id value) {
 		NSString *duration = [[self class] autoDeleteTitleForSeconds:seconds];
 		if ([msg[@"is_outgoing"] boolValue]) {
 			if (seconds <= 0)
-				return TGL(@"Notification.MessageLifetimeRemovedOutgoing",
-					@"You disabled the self-destruct timer");
-			return [NSString stringWithFormat:
-				TGL(@"Notification.MessageLifetimeChangedOutgoing",
-					@"You set the self-destruct timer to %1$@"), duration];
+				return TGStr_Notification_MessageLifetimeRemovedOutgoing();
+			return TGStr_Notification_MessageLifetimeChangedOutgoing(duration);
 		}
 		NSString *who = [self nameForUserId:fromUser ?: senderId];
 		if (!who.length)
-			who = TGL(@"Premium.GiftedTitle.Someone", @"Someone");
+			who = TGStr_Premium_GiftedTitle_Someone();
 		if (seconds <= 0)
-			return [NSString stringWithFormat:
-				TGL(@"Notification.MessageLifetimeRemoved", @"%1$@ disabled the self-destruct timer"),
-				who];
-		return [NSString stringWithFormat:
-			TGL(@"Notification.MessageLifetimeChanged", @"%1$@ set the self-destruct timer to %2$@"),
-			who, duration];
+			return TGStr_Notification_MessageLifetimeRemoved(who);
+		return TGStr_Notification_MessageLifetimeChanged(who, duration);
 	}
 
 	return nil;

@@ -1,12 +1,11 @@
 #import "TGLanguageListText.h"
 #import "TGListStateText.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGLanguageListText(BOOL loaded, BOOL failed) {
 	return TGListStateText(loaded, failed,
-		TGL(@"Channel.NotificationLoading", @"Loading…"),
-		TGL(@"Localization.ListLoadFailed",
-				@"The list of languages could not be loaded. The app keeps the language it is "
-				@"already using."),
-		TGL(@"Localization.NoLanguagesAvailable", @"No languages available"));
+		TGStr_Channel_NotificationLoading(),
+		TGStr_Localization_ListLoadFailed(),
+		TGStr_Localization_NoLanguagesAvailable());
 }

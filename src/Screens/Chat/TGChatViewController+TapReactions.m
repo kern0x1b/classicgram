@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGBubbleCellBase.h"
 #import "TGEmoji.h"
 #import "TGRichText.h"
@@ -46,7 +47,7 @@
 		NSString *summary = self.aiSummaries[m[@"id"]];
 		if ([summary isKindOfClass:NSString.class] && summary.length)
 			return [NSString stringWithFormat:@"%@\n%@",
-				TGL(@"Conversation.Summary.Title", @"AI summary (machine-generated)"), summary];
+				TGStr_Conversation_Summary_Title(), summary];
 		NSString *translated = self.translations[m[@"id"]];
 		if ([translated isKindOfClass:NSString.class] && translated.length)
 			return translated;
@@ -306,7 +307,7 @@
 			UIView *host = strongSelf.navigationController.view ?: strongSelf.view;
 			if (host)
 				[TGSnackbar showInView:host
-								   text:TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.")
+								   text:TGStr_Chat_SendReactionRestricted()
 								seconds:2
 							   onCommit:nil];
 			return;
@@ -324,7 +325,7 @@
 			if (!innerSelf)
 				return;
 			if (!succeeded) {
-				[innerSelf showAlertTitle:@"" message:TGL(@"Toast.CouldNotUpdateReaction", @"Could not update the reaction")];
+				[innerSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUpdateReaction()];
 				return;
 			}
 			[innerSelf.reactionChipsRequested removeObject:@(messageId)];

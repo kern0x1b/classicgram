@@ -1,5 +1,6 @@
 #import "TGClient+Contacts.h"
 #import "TGFriendlyError.h"
+#import "TGStrings.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -88,18 +89,18 @@
 		if (!strongSelf)
 			return;
 		UIActionSheet *sheet = [UIActionSheet alloc];
-		sheet = [sheet initWithTitle:TGL(@"Attachment.Bot", @"Bot")
+		sheet = [sheet initWithTitle:TGStr_Attachment_Bot()
 							delegate:strongSelf
 				   cancelButtonTitle:nil
 			  destructiveButtonTitle:nil
-				   otherButtonTitles:TGL(@"Chat.Commands", @"Commands"),
-			TGL(@"Bot.DescriptionTitle", @"What can this bot do?"),
-			TGL(@"Chat.BotMenuButton", @"Menu Button"),
-			TGL(@"Chat.StartBot", @"Start Bot"),
-			TGL(@"PeerInfo.PaneRecommendedBots", @"Similar Bots"), nil];
+				   otherButtonTitles:TGStr_Chat_Commands(),
+			TGStr_Bot_DescriptionTitle(),
+			TGStr_Chat_BotMenuButton(),
+			TGStr_Chat_StartBot(),
+			TGStr_PeerInfo_PaneRecommendedBots(), nil];
 		if (!allowed)
-			[sheet addButtonWithTitle:TGL(@"Chat.AllowMessagesFromThisBot", @"Allow Messages From This Bot")];
-		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+			[sheet addButtonWithTitle:TGStr_Chat_AllowMessagesFromThisBot()];
+		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kBotMenuSheetTag;
 		[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:strongSelf.inputBar];
 	}];
@@ -111,7 +112,7 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 
-	if ([chosen isEqualToString:TGL(@"Chat.Commands", @"Commands")]) {
+	if ([chosen isEqualToString:TGStr_Chat_Commands()]) {
 		NSString *typed = [self composerText];
 		void (^show)(NSArray *) = ^(NSArray *commands) {
 			TGChatViewController *strongSelf = weakSelf;
@@ -127,7 +128,7 @@
 		return;
 	}
 
-	if ([chosen isEqualToString:TGL(@"Bot.DescriptionTitle", @"What can this bot do?")]) {
+	if ([chosen isEqualToString:TGStr_Bot_DescriptionTitle()]) {
 		[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -139,22 +140,22 @@
 				description = info[@"shortDescription"];
 			NSInteger commandCount = [info[@"commands"] count];
 			NSMutableString *body = [NSMutableString string];
-			[body appendString:(description.length ? description : TGL(@"Chat.NoBotDescription", @"No description."))];
+			[body appendString:(description.length ? description : TGStr_Chat_NoBotDescription())];
 			if (commandCount)
-				[body appendFormat:TGL(@"Chat.BotCommandCountSuffix", @"\n\n%ld commands"), (long)commandCount];
-			[strongSelf showAlertTitle:(strongSelf.chatTitle ?: TGL(@"Attachment.Bot", @"Bot")) message:body];
+				[body appendString:TGStr_Chat_BotCommandCountSuffix((long)commandCount)];
+			[strongSelf showAlertTitle:(strongSelf.chatTitle ?: TGStr_Attachment_Bot()) message:body];
 		}];
 		return;
 	}
 
-	if ([chosen isEqualToString:TGL(@"Chat.BotMenuButton", @"Menu Button")]) {
+	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
 		[[TGClient shared] menuButtonForBot:botId completion:^(NSDictionary *button) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			NSString *url = button[@"url"];
 			if (!url.length) {
-				[strongSelf runBotMenu:TGL(@"Chat.Commands", @"Commands")];
+				[strongSelf runBotMenu:TGStr_Chat_Commands()];
 				return;
 			}
 			[strongSelf openLink:url];
@@ -162,14 +163,14 @@
 		return;
 	}
 
-	if ([chosen isEqualToString:TGL(@"Chat.StartBot", @"Start Bot")]) {
+	if ([chosen isEqualToString:TGStr_Chat_StartBot()]) {
 		[[TGClient shared] startBot:botId inChat:self.chatId parameter:nil
 			completion:^(BOOL ok, NSString *errorMessage) {
 				TGChatViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
 				if (!ok) {
-					[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+					[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
 					return;
 				}
 				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
@@ -178,7 +179,7 @@
 		return;
 	}
 
-	if ([chosen isEqualToString:TGL(@"PeerInfo.PaneRecommendedBots", @"Similar Bots")]) {
+	if ([chosen isEqualToString:TGStr_PeerInfo_PaneRecommendedBots()]) {
 		TGSimilarBotsViewController *list = [[TGSimilarBotsViewController alloc] init];
 		list.botUserId = botId;
 		list.onPick = ^(NSDictionary *entry) {
@@ -188,16 +189,14 @@
 		return;
 	}
 
-	if ([chosen isEqualToString:TGL(@"Chat.AllowMessagesFromThisBot", @"Allow Messages From This Bot")]) {
-		NSString *botTitle = self.chatTitle ?: TGL(@"Attachment.Bot", @"Bot");
+	if ([chosen isEqualToString:TGStr_Chat_AllowMessagesFromThisBot()]) {
+		NSString *botTitle = self.chatTitle ?: TGStr_Attachment_Bot();
 		UIAlertView *ask = [UIAlertView alloc];
 		ask = [ask initWithTitle:botTitle
-						 message:[NSString stringWithFormat:
-								   TGL(@"WebApp.AllowWriteConfirmation", @"This will allow the bot %@ to message you on Telegram."),
-							   botTitle]
+						 message:TGStr_WebApp_AllowWriteConfirmation(botTitle)
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"WebApp.EmojiPermission.Allow", @"Allow"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_WebApp_EmojiPermission_Allow(), nil];
 		ask.tag = kAllowBotAlertTag;
 		[ask show];
 	}
@@ -210,14 +209,14 @@
 	int64_t sourceBotId = [self botChatUserId];
 	if (sourceBotId)
 		[[TGClient shared] openSimilarBot:userId fromBot:sourceBotId];
-	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGL(@"Attachment.Bot", @"Bot"));
+	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGStr_Attachment_Bot());
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!openedChatId) {
-			[strongSelf showAlertTitle:@"" message:TGL(@"Resolve.ErrorNotFound", @"Sorry, this user doesn't seem to exist.")];
+			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
 		[strongSelf openChatId:openedChatId title:name isGroup:NO];
@@ -250,14 +249,14 @@
 		return;
 	}
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
-	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGL(@"Chat.Commands", @"Commands")
+	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Chat_Commands()
 											 delegate:self
 									cancelButtonTitle:nil
 							   destructiveButtonTitle:nil
 									otherButtonTitles:nil];
 	for (NSDictionary *bot in bots)
-		[sheet addButtonWithTitle:(bot[@"name"] ?: TGL(@"Attachment.Bot", @"Bot"))];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+		[sheet addButtonWithTitle:(bot[@"name"] ?: TGStr_Attachment_Bot())];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kGroupBotCommandsPickSheetTag;
 	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
 }
@@ -296,10 +295,9 @@
 	if (!messageId)
 		return NO;
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
-	[self.sendButton setTitle:TGL(@"MediaPicker.Send", @"Send") forState:UIControlStateNormal];
+	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:[NSString stringWithFormat:TGL(@"Chat.ReplyPanel.ReplyTo", @"Reply to: %@"),
-								bodyText.length ? bodyText : (m[@"kind"] ?: @"message")]];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
 	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:m][@"placeholder"];
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;
@@ -322,7 +320,7 @@
 	self.botButtonsRow = row;
 
 	UIActionSheet *sheet = [UIActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"Chat.BotButtons", @"Bot Buttons")
+	sheet = [sheet initWithTitle:TGStr_Chat_BotButtons()
 						delegate:self
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
@@ -330,10 +328,10 @@
 	NSInteger shown = MIN((NSUInteger)8, buttons.count);
 	for (NSInteger i = 0; i < shown; i++) {
 		NSString *text = buttons[i][@"text"];
-		[sheet addButtonWithTitle:(text.length ? text : TGL(@"Chat.Button", @"Button"))];
+		[sheet addButtonWithTitle:(text.length ? text : TGStr_Chat_Button())];
 	}
-	[sheet addButtonWithTitle:TGL(@"Chat.MessageActions", @"Message Actions")];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[sheet addButtonWithTitle:TGStr_Chat_MessageActions()];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kBotButtonsSheetTag;
 	NSIndexPath *path = [NSIndexPath indexPathForRow:row inSection:0];
 	UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
@@ -380,7 +378,7 @@
 		if (!text.length)
 			return;
 		[UIPasteboard generalPasteboard].string = text;
-		[TGSnackbar showInView:self.view text:TGL(@"Conversation.TextCopied", @"Text copied to clipboard") seconds:3 onCommit:nil];
+		[TGSnackbar showInView:self.view text:TGStr_Conversation_TextCopied() seconds:3 onCommit:nil];
 		return;
 	}
 
@@ -412,11 +410,11 @@
 	if ([kind isEqualToString:@"callbackWithPassword"]) {
 		self.pendingCallbackButton = button;
 		UIAlertView *ask = [TGAlertView alloc];
-		ask = [ask initWithTitle:(button[@"text"] ?: TGL(@"LoginPassword.PasswordPlaceholder", @"Password"))
-						 message:TGL(@"OwnershipTransfer.EnterPasswordText", @"Please enter your 2-Step Verification password to confirm the action.")
+		ask = [ask initWithTitle:(button[@"text"] ?: TGStr_LoginPassword_PasswordPlaceholder())
+						 message:TGStr_OwnershipTransfer_EnterPasswordText()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"MediaPicker.Send", @"Send"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_MediaPicker_Send(), nil];
 		if ([ask respondsToSelector:@selector(setAlertViewStyle:)])
 			ask.alertViewStyle = UIAlertViewStyleSecureTextInput;
 		ask.tag = kBotPasswordAlertTag;
@@ -425,7 +423,7 @@
 	}
 
 	if ([kind isEqualToString:@"callbackGame"]) {
-		[TGSnackbar showInView:self.view text:TGL(@"Chat.GameButtonUnsupported", @"Games aren't supported in this app.") seconds:3 onCommit:nil];
+		[TGSnackbar showInView:self.view text:TGStr_Chat_GameButtonUnsupported() seconds:3 onCommit:nil];
 		return;
 	}
 
@@ -438,7 +436,7 @@
 										if (!strongSelf)
 											return;
 										if (!answer) {
-											[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+											[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
 											return;
 										}
 										[strongSelf showCallbackAnswer:answer];
@@ -490,20 +488,18 @@
 				 fallbackUrl:(NSString *)fallbackUrl {
 	NSString *domain = [info[@"domain"] length] ? info[@"domain"] : fallbackUrl;
 	int64_t botUserId = [info[@"botUserId"] longLongValue];
-	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGL(@"Attachment.Bot", @"Bot");
+	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
 	BOOL allowWrite = [info[@"requestWriteAccess"] boolValue];
-	NSMutableString *message = [NSMutableString stringWithFormat:
-		TGL(@"Conversation.OpenBotLinkLogin", @"Log in to %@ as %@?"), domain, botName];
+	NSMutableString *message = [NSMutableString stringWithString:TGStr_Conversation_OpenBotLinkLogin(domain, botName)];
 	if (allowWrite)
-		[message appendFormat:@"\n\n%@", [NSString stringWithFormat:
-			TGL(@"WebApp.AllowWriteConfirmation", @"This will allow the bot %@ to message you on Telegram."), botName]];
+		[message appendFormat:@"\n\n%@", TGStr_WebApp_AllowWriteConfirmation(botName)];
 
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"AuthConfirmation.LogIn", @"Log in")
+			initWithTitle:TGStr_AuthConfirmation_LogIn()
 				  message:message
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			okButtonTitle:TGL(@"AuthConfirmation.LogIn", @"Log in")
+		cancelButtonTitle:TGStr_Common_Cancel()
+			okButtonTitle:TGStr_AuthConfirmation_LogIn()
 		  completionBlock:^(bool okButtonPressed) {
 			  TGChatViewController *strongSelf = weakSelf;
 			  if (!strongSelf || !okButtonPressed)
@@ -540,7 +536,7 @@
 		}
 		NSString *title = [chat[@"title"] isKindOfClass:NSString.class]
 			? chat[@"title"]
-			: TGL(@"ChatList.UnnamedChat", @"Chat");
+			: TGStr_ChatList_UnnamedChat();
 		BOOL isGroup = [chat[@"isGroup"] boolValue];
 		[strongSelf openChatId:pickedChatId
 						  title:title
@@ -565,7 +561,7 @@
 	}
 	NSString *text = answer[@"text"];
 	if (!text.length) {
-		[TGSnackbar showInView:self.view text:TGL(@"Common.Done", @"Done") seconds:2 onCommit:nil];
+		[TGSnackbar showInView:self.view text:TGStr_Common_Done() seconds:2 onCommit:nil];
 		return;
 	}
 	if ([answer[@"showAlert"] boolValue])
@@ -589,11 +585,11 @@
 
 	if ([kind isEqualToString:@"requestLocation"]) {
 		UIAlertView *ask = [UIAlertView alloc];
-		ask = [ask initWithTitle:TGL(@"Conversation.ShareBotLocationConfirmationTitle", @"Share Your Location?")
-						 message:TGL(@"Conversation.ShareBotLocationConfirmation", @"This will send your current location to the bot.")
+		ask = [ask initWithTitle:TGStr_Conversation_ShareBotLocationConfirmationTitle()
+						 message:TGStr_Conversation_ShareBotLocationConfirmation()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.OK", @"OK"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_OK(), nil];
 		ask.tag = kBotRequestLocationAlertTag;
 		[ask show];
 		return;
@@ -601,11 +597,11 @@
 
 	if ([kind isEqualToString:@"requestPhoneNumber"]) {
 		UIAlertView *ask = [UIAlertView alloc];
-		ask = [ask initWithTitle:TGL(@"Conversation.ShareBotContactConfirmationTitle", @"Share Your Phone Number?")
-						 message:TGL(@"Conversation.ShareBotContactConfirmation", @"The bot will know your phone number. This can be useful for integration with other services.")
+		ask = [ask initWithTitle:TGStr_Conversation_ShareBotContactConfirmationTitle()
+						 message:TGStr_Conversation_ShareBotContactConfirmation()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.ShareMyPhoneNumber", @"Share My Phone Number"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_ShareMyPhoneNumber(), nil];
 		ask.tag = kBotRequestPhoneAlertTag;
 		[ask show];
 		return;
@@ -651,7 +647,7 @@
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGL(@"Login.UnknownError", @"An error occurred, please try again later."))];
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
 			return;
 		}
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),

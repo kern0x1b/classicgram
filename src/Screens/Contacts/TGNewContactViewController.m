@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGNewContactViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 
@@ -78,28 +79,28 @@ UIImage *TGNewContactStretchedImage(NSString *name) {
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	self.title = self.editingExistingContact ? TGL(@"NewContact.EditTitle", @"Edit Contact") : TGL(@"NewContact.Title", @"New Contact");
+	self.title = self.editingExistingContact ? TGStr_NewContact_EditTitle() : TGStr_NewContact_Title();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.rowHeight = 44.0f;
 	self.tableView.sectionFooterHeight = 0.0f;
 	self.tableView.allowsSelectionDuringEditing = YES;
 
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGL(@"Common.Cancel", @"Cancel") bold:NO
+	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
 											   target:self
 											   action:@selector(cancelTapped)];
 	TGNewContactApplyMinimumWidth(cancel, 59.0f);
 	self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancel];
 
-	self.doneButton = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	self.doneButton = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											  target:self
 											  action:@selector(doneTapped)];
 	TGNewContactApplyMinimumWidth(self.doneButton, 51.0f);
 	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:self.doneButton];
 
-	self.firstNameField = [self makeFieldWithPlaceholder:TGL(@"UserInfo.FirstNamePlaceholder", @"First") font:[UIFont boldSystemFontOfSize:16]];
+	self.firstNameField = [self makeFieldWithPlaceholder:TGStr_UserInfo_FirstNamePlaceholder() font:[UIFont boldSystemFontOfSize:16]];
 	self.firstNameField.returnKeyType = UIReturnKeyNext;
 	self.firstNameField.text = self.prefillFirstName ?: @"";
-	self.lastNameField = [self makeFieldWithPlaceholder:TGL(@"UserInfo.LastNamePlaceholder", @"Last") font:[UIFont boldSystemFontOfSize:16]];
+	self.lastNameField = [self makeFieldWithPlaceholder:TGStr_UserInfo_LastNamePlaceholder() font:[UIFont boldSystemFontOfSize:16]];
 	self.lastNameField.returnKeyType = UIReturnKeyDefault;
 	self.lastNameField.text = self.prefillLastName ?: @"";
 

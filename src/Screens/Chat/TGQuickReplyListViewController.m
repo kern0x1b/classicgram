@@ -1,6 +1,7 @@
 #import "TGQuickReplyListViewController.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
@@ -60,7 +61,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 							 action:@selector(addMessageTapped)];
 	if (self.chatId != 0) {
 		UIBarButtonItem *sendItem = [[UIBarButtonItem alloc]
-			initWithTitle:TGL(@"MediaPicker.Send", @"Send")
+			initWithTitle:TGStr_MediaPicker_Send()
 					style:UIBarButtonItemStyleDone
 				   target:self
 				   action:@selector(sendTapped)];
@@ -74,7 +75,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	_statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	_statusLabel.textAlignment = NSTextAlignmentCenter;
 	_statusLabel.numberOfLines = 0;
-	_statusLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+	_statusLabel.text = TGStr_Channel_NotificationLoading();
 	[self.view addSubview:_statusLabel];
 
 	self.layoutHost = [[TGQuickReplyPreviewLayoutHost alloc] init];
@@ -158,7 +159,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)loadTimedOut {
 	if (_loaded)
 		return;
-	_statusLabel.text = TGL(@"Chat.CouldNotLoadAPreviewOfThis", @"Could not load a preview of this shortcut.");
+	_statusLabel.text = TGStr_Chat_CouldNotLoadAPreviewOfThis();
 	[self.view setNeedsLayout];
 }
 
@@ -187,10 +188,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)refreshStatus {
 	if (!_loaded) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGL(@"Channel.NotificationLoading", @"Loading…");
+		_statusLabel.text = TGStr_Channel_NotificationLoading();
 	} else if (_messages.count == 0) {
 		_statusLabel.hidden = NO;
-		_statusLabel.text = TGL(@"Conversation.EmptyPlaceholder", @"No messages here yet");
+		_statusLabel.text = TGStr_Conversation_EmptyPlaceholder();
 	} else {
 		_statusLabel.hidden = YES;
 	}
@@ -212,7 +213,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 									   if (!ok) {
 										   strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 										   [TGSnackbar showInView:strongSelf.view
-															  text:TGL(@"Toast.CouldNotSendQuickReply", @"Could not send the quick reply.")
+															  text:TGStr_Toast_CouldNotSendQuickReply()
 														   seconds:2
 														  onCommit:nil];
 										   return;
@@ -252,7 +253,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 										  if (!strongSelf || ok)
 											  return;
 										  [TGSnackbar showInView:strongSelf.view
-															 text:TGL(@"Toast.CouldNotRetryQuickReply", @"Could not resend this quick reply message.")
+															 text:TGStr_Toast_CouldNotRetryQuickReply()
 														  seconds:2
 														 onCommit:nil];
 									  }];
@@ -275,11 +276,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 	self.editingMessageId = [message[@"id"] longLongValue];
 	NSString *text = [message[@"text"] isKindOfClass:NSString.class] ? message[@"text"] : @"";
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Conversation.EditCurrentMessage", @"Edit Message")
+	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = text;
@@ -289,11 +290,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)addMessageTapped {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"QuickReply.CreateShortcutTitle", @"New Quick Reply")
-						 message:TGL(@"QuickReply.CreateShortcutTextPrompt", @"Add the text for this quick reply.")
+	alert = [alert initWithTitle:TGStr_QuickReply_CreateShortcutTitle()
+						 message:TGStr_QuickReply_CreateShortcutTextPrompt()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kAddMessageAlertTag;
@@ -306,14 +307,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Chat.AQuickReplyNeedsText", @"A quick reply needs some text.")
+						   text:TGStr_Chat_AQuickReplyNeedsText()
 						seconds:2
 					   onCommit:nil];
 		return;
 	}
 	if (![self shortcutStillExists]) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Toast.CouldNotSaveQuickReply", @"Could not save the quick reply.")
+						   text:TGStr_Toast_CouldNotSaveQuickReply()
 						seconds:2
 					   onCommit:nil];
 		return;
@@ -333,7 +334,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 												if (!innerSelf || ok)
 													return;
 												[TGSnackbar showInView:innerSelf.view
-																   text:TGL(@"Toast.CouldNotSaveQuickReply", @"Could not save the quick reply.")
+																   text:TGStr_Toast_CouldNotSaveQuickReply()
 																seconds:2
 															   onCommit:nil];
 											}];
@@ -370,7 +371,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 										  if (!innerSelf || ok)
 											  return;
 										  [TGSnackbar showInView:innerSelf.view
-															 text:TGL(@"Toast.CouldNotEditQuickReply", @"Could not edit the quick reply.")
+															 text:TGStr_Toast_CouldNotEditQuickReply()
 														  seconds:2
 														 onCommit:nil];
 									  }];
@@ -383,7 +384,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -408,7 +409,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 									   if (!strongSelf || ok)
 										   return;
 									   [TGSnackbar showInView:strongSelf.view
-														  text:TGL(@"Toast.CouldNotDeleteQuickReplyMessage", @"Could not delete this message.")
+														  text:TGStr_Toast_CouldNotDeleteQuickReplyMessage()
 													   seconds:2
 													  onCommit:nil];
 								   }];
@@ -470,17 +471,17 @@ static const NSInteger kAddMessageAlertTag = 5;
 	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
 	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGL(@"QuickReplies.EmptyState.Text", @"Saved replies you create with a message's ‘Save as Quick Reply’ action show up here.\nTap one to send it to this chat.");
+	self.emptyLabel.text = TGStr_QuickReplies_EmptyState_Text();
 	self.emptyLabel.hidden = YES;
 	[self.view addSubview:self.emptyLabel];
 
-	self.title = TGL(@"Premium.Business.Replies.Title", @"Quick Replies");
+	self.title = TGStr_Premium_Business_Replies_Title();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	self.tableView.allowsSelectionDuringEditing = YES;
 	self.navigationItem.rightBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Edit", @"Edit") bold:NO
+		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Edit() bold:NO
 									   target:self
 									   action:@selector(toggleEditing)];
 
@@ -524,11 +525,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)presentCreateShortcutAlert {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"QuickReply.CreateShortcutTitle", @"New Quick Reply")
-						 message:TGL(@"QuickReply.CreateShortcutText", @"Add a shortcut for your quick reply.")
+	alert = [alert initWithTitle:TGStr_QuickReply_CreateShortcutTitle()
+						 message:TGStr_QuickReply_CreateShortcutText()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateAlertTag;
@@ -537,11 +538,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)presentCreateShortcutTextAlert {
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"QuickReply.CreateShortcutTitle", @"New Quick Reply")
-						 message:TGL(@"QuickReply.CreateShortcutTextPrompt", @"Add the text for this quick reply.")
+	alert = [alert initWithTitle:TGStr_QuickReply_CreateShortcutTitle()
+						 message:TGStr_QuickReply_CreateShortcutTextPrompt()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)])
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kCreateTextAlertTag;
@@ -582,8 +583,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)setEditingWithButton:(BOOL)editing {
 	[self.tableView setEditing:editing animated:YES];
 	self.navigationItem.rightBarButtonItem.title = editing
-		? TGL(@"Common.Done", @"Done")
-		: TGL(@"Common.Edit", @"Edit");
+		? TGStr_Common_Done()
+		: TGStr_Common_Edit();
 }
 
 #pragma mark - table
@@ -612,7 +613,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 	cell.detailTextLabel.numberOfLines = 1;
 	if (count > 1) {
-		NSString *countText = TGLPlural(@"ChatList.Search.Messages", count, @"%@ message", @"%@ messages");
+		NSString *countText = TGStr_ChatList_Search_Messages(count);
 		cell.detailTextLabel.text = preview.length
 			? [NSString stringWithFormat:@"%@ · %@", preview, countText]
 			: countText;
@@ -657,7 +658,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 									   strongSelf.sendingShortcut = NO;
 									   if (!ok) {
 										   [TGSnackbar showInView:strongSelf.view
-															  text:TGL(@"Toast.CouldNotSendQuickReply", @"Could not send the quick reply.")
+															  text:TGStr_Toast_CouldNotSendQuickReply()
 														   seconds:2
 														  onCommit:nil];
 										   return;
@@ -686,11 +687,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)renameShortcutId:(NSInteger)shortcutId currentName:(NSString *)name {
 	self.renamingShortcutId = shortcutId;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"QuickReply.ShortcutPlaceholder", @"Shortcut Name")
+	alert = [alert initWithTitle:TGStr_QuickReply_ShortcutPlaceholder()
 						 message:nil
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].text = name ?: @"";
 	alert.tag = kRenameAlertTag;
@@ -732,7 +733,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}
 	if (duplicate) {
 		[TGSnackbar showInView:self.view
-						  text:TGL(@"QuickReply.ShortcutExistsInlineError", @"A quick reply with this name already exists.")
+						  text:TGStr_QuickReply_ShortcutExistsInlineError()
 					   seconds:2
 					  onCommit:nil];
 		return;
@@ -745,7 +746,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		if (!valid) {
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"QuickReply.ShortcutInvalidInlineError", @"This isn't a valid name for a quick reply.")
+							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -755,7 +756,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			if (!innerSelf || ok)
 				return;
 			[TGSnackbar showInView:innerSelf.view
-							  text:TGL(@"Toast.CouldNotRename", @"Could not rename")
+							  text:TGStr_Toast_CouldNotRename()
 						   seconds:2
 						  onCommit:nil];
 		}];
@@ -771,7 +772,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSString *name = [alertView textFieldAtIndex:0].text;
 	if (!name.length) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Chat.AQuickReplyNeedsAName", @"A quick reply needs a name and some text.")
+						   text:TGStr_Chat_AQuickReplyNeedsAName()
 						seconds:2
 					   onCommit:nil];
 		return;
@@ -784,7 +785,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		if (!valid) {
 			[TGSnackbar showInView:strongSelf.view
-							  text:TGL(@"QuickReply.ShortcutInvalidInlineError", @"This isn't a valid name for a quick reply.")
+							  text:TGStr_QuickReply_ShortcutInvalidInlineError()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -807,7 +808,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 	NSString *text = [alertView textFieldAtIndex:0].text;
 	if (!text.length) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Chat.AQuickReplyNeedsText", @"A quick reply needs some text.")
+						   text:TGStr_Chat_AQuickReplyNeedsText()
 						seconds:2
 					   onCommit:nil];
 		return;
@@ -835,13 +836,13 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		if (!ok) {
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGL(@"Toast.CouldNotSaveQuickReply", @"Could not save the quick reply.")
+							   text:TGStr_Toast_CouldNotSaveQuickReply()
 							seconds:2
 						   onCommit:nil];
 			return;
 		}
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Chat.SavedAsAQuickReply", @"Saved as a quick reply.")
+						   text:TGStr_Chat_SavedAsAQuickReply()
 						seconds:2
 					   onCommit:nil];
 		[[TGClient shared] loadQuickReplyShortcuts];
@@ -878,7 +879,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 			return;
 		[strongSelf reload];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotReorderQuickReplies", @"Could not save the new order.")
+						   text:TGStr_Toast_CouldNotReorderQuickReplies()
 						seconds:2
 					   onCommit:nil];
 	}];
@@ -886,7 +887,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -905,7 +906,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		if (!strongSelf || ok)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGL(@"Toast.CouldNotDeleteQuickReply", @"Could not delete the quick reply.")
+						   text:TGStr_Toast_CouldNotDeleteQuickReply()
 						seconds:2
 					   onCommit:nil];
 	}];

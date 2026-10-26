@@ -1,6 +1,7 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGInviteLinkSubscriptionGuard.h"
 #import "TGActionSheet.h"
@@ -30,24 +31,24 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	BOOL requiresApproval = [link[@"requiresApproval"] boolValue];
 	BOOL isSubscription = TGInviteLinkIsSubscriptionLink(link);
 	NSMutableArray *actions = [NSMutableArray array];
-	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"VoiceChat.ChangeName", @"Change Name") action:@"name"];
+	TGActionSheetAction *sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_VoiceChat_ChangeName() action:@"name"];
 	[actions addObject:sheetAction];
 	if (!isSubscription) {
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.Create.TimeLimitExpiryDate", @"Expiry Date") action:@"expiry"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_Create_TimeLimitExpiryDate() action:@"expiry"];
 		[actions addObject:sheetAction];
-		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.Create.TimeLimitExpiryDateNever", @"Never") action:@"never"];
+		sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_Create_TimeLimitExpiryDateNever() action:@"never"];
 		[actions addObject:sheetAction];
 		if (!requiresApproval) {
-			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.Create.UsersLimitNumberOfUsers", @"Number of Uses") action:@"uses"];
+			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_Create_UsersLimitNumberOfUsers() action:@"uses"];
 			[actions addObject:sheetAction];
-			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"InviteLink.Create.UsersLimitNoLimit", @"No Limit") action:@"nolimit"];
+			sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_Create_UsersLimitNoLimit() action:@"nolimit"];
 			[actions addObject:sheetAction];
 		}
-		NSString *approvalTitle = requiresApproval ? TGL(@"InviteLink.RequireAdminApprovalToJoin", @"Require Admin Approval to Join") : TGL(@"InviteLink.Create.RequestApproval", @"Request Admin Approval");
+		NSString *approvalTitle = requiresApproval ? TGStr_InviteLink_RequireAdminApprovalToJoin() : TGStr_InviteLink_Create_RequestApproval();
 		sheetAction = [[TGActionSheetAction alloc] initWithTitle:approvalTitle action:@"toggleapproval"];
 		[actions addObject:sheetAction];
 	}
-	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel];
+	sheetAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:sheetAction];
 	return actions;
 }
@@ -122,17 +123,17 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	self.editingLink = link;
 	NSInteger limit = [link[@"memberLimit"] integerValue];
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"InviteLink.Create.UsersLimit", @"Limit By Number Of Users")
-				  message:TGL(@"InviteLink.Create.UsersLimitInfo", @"You can make the link expire after it has been used for a certain number of times.")
+			initWithTitle:TGStr_InviteLink_Create_UsersLimit()
+				  message:TGStr_InviteLink_Create_UsersLimitInfo()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteUsesAlertTag;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		UITextField *field = [alert textFieldAtIndex:0];
 		field.keyboardType = UIKeyboardTypeNumberPad;
-		field.placeholder = TGL(@"InviteLink.Create.UsersLimitNumberOfUsers", @"Number of Uses");
+		field.placeholder = TGStr_InviteLink_Create_UsersLimitNumberOfUsers();
 		if (limit > 0)
 			field.text = [NSString stringWithFormat:@"%d", (int)limit];
 	}
@@ -237,11 +238,11 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 - (void)askNameForLink:(NSDictionary *)link {
 	self.editingLink = link;
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"InviteLink.Create.LinkNameTitle", @"Link Name")
-				  message:TGL(@"InviteLink.Create.LinkNameInfo", @"Name this link.")
+			initWithTitle:TGStr_InviteLink_Create_LinkNameTitle()
+				  message:TGStr_InviteLink_Create_LinkNameInfo()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Conversation.LinkDialogSave", @"Save"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.tag = kInviteRenameAlertTag;
 	if ([alert respondsToSelector:@selector(setAlertViewStyle:)]) {
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
@@ -323,7 +324,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
 											 if (!updated) {
-												 [strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeChanged", @"The link could not be changed.")];
+												 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
 												 return;
 											 }
 											 [strongSelf reload];
@@ -356,7 +357,7 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 								 __strong typeof(weakSelf) strongSelf = weakSelf;
 								 strongSelf.busy = NO;
 								 if (!updated) {
-									 [strongSelf failedWithMessage:TGL(@"InviteLink.CouldNotBeChanged", @"The link could not be changed.")];
+									 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
 									 return;
 								 }
 								 [strongSelf reload];

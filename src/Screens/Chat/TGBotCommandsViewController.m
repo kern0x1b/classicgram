@@ -1,6 +1,7 @@
 #import "TGListBackground.h"
 #import "TGBotCommandsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 @implementation TGBotCommandsViewController {
@@ -14,7 +15,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Chat.Commands", @"Commands");
+	self.title = TGStr_Chat_Commands();
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];

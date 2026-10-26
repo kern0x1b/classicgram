@@ -2,15 +2,16 @@
 
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 NSString *TGStoryViewersFooterText(BOOL loaded, BOOL failed, NSUInteger rowCount) {
 	switch (TGListStatusOfList(loaded, failed, rowCount)) {
 		case TGListStatusLoading:
-			return TGL(@"Channel.NotificationLoading", @"Loading…");
+			return TGStr_Channel_NotificationLoading();
 		case TGListStatusFailed:
-			return TGL(@"Story.Viewers.LoadFailed", @"The list of viewers could not be loaded.");
+			return TGStr_Story_Viewers_LoadFailed();
 		case TGListStatusEmpty:
-			return TGL(@"Story.Viewers.Empty", @"Nobody has seen this story yet.");
+			return TGStr_Story_Viewers_Empty();
 		case TGListStatusRows:
 			break;
 	}

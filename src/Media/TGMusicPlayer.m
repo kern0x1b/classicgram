@@ -1,5 +1,6 @@
 #import "TGMusicPlayer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMusicPlayerBar.h"
 #import "TGClient.h"
 #import "TGClient+Search.h"
@@ -145,7 +146,7 @@ static NSString *TGMusicPathWithExtension(NSString *path, NSString *fileName) {
 
 static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	if (outgoing)
-		return TGL(@"DialogList.You", @"You");
+		return TGStr_DialogList_You();
 	NSString *name = senderId ? [TGUserDisplayNameStore nameForUserId:senderId] : nil;
 	return name.length ? name : @"";
 }
@@ -168,10 +169,10 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 			[title isEqualToString:fileName.lastPathComponent]))
 		title = [fileName.lastPathComponent stringByDeletingPathExtension];
 	if (!title.length)
-		title = voice ? TGL(@"Message.Audio", @"Voice message")
+		title = voice ? TGStr_Message_Audio()
 					  : (fileName.length
 								? [fileName.lastPathComponent stringByDeletingPathExtension]
-								: TGL(@"Attachment.Audio", @"Audio"));
+								: TGStr_Attachment_Audio());
 
 	return @{
 		TGMusicTrackMessageId : message[@"id"],
@@ -193,7 +194,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 
 static NSString *TGMusicRawMessageSenderName(NSDictionary *sender, BOOL outgoing, NSString *chatTitle) {
 	if (outgoing)
-		return TGL(@"DialogList.You", @"You");
+		return TGStr_DialogList_You();
 	if (TDMessageSenderKindForTypeName(TGTDLibTypeOf(sender)) == TDMessageSenderKindMessageSenderChat)
 		return chatTitle.length ? chatTitle : @"";
 	return TGMusicSenderName([sender[@"user_id"] longLongValue], NO);
@@ -219,10 +220,10 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 	NSString *fileName = TGMusicString(media[@"file_name"]);
 	NSString *title = TGMusicString(media[@"title"]);
 	if (!title.length)
-		title = voice ? TGL(@"Message.Audio", @"Voice message")
+		title = voice ? TGStr_Message_Audio()
 					  : (fileName.length
 								? [fileName.lastPathComponent stringByDeletingPathExtension]
-								: TGL(@"Attachment.Audio", @"Audio"));
+								: TGStr_Attachment_Audio());
 
 	NSDictionary *sender = [m[@"sender_id"] isKindOfClass:NSDictionary.class]
 		? m[@"sender_id"]
@@ -383,7 +384,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		TGMusicTrackMessageId : @(messageId),
 		TGMusicTrackChatId : @(chatId),
 		TGMusicTrackFileId : @(fileId),
-		TGMusicTrackTitle : TGL(@"Message.Audio", @"Voice message"),
+		TGMusicTrackTitle : TGStr_Message_Audio(),
 		TGMusicTrackPerformer : @"",
 		TGMusicTrackFileName : @"",
 		TGMusicTrackDuration : @(duration),
@@ -507,7 +508,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 		if (!strongSelf || token != strongSelf->_token)
 			return;
 		if (!path.length) {
-			[strongSelf failedWithMessage:TGL(@"Music.DownloadFailed", @"This track could not be downloaded")];
+			[strongSelf failedWithMessage:TGStr_Music_DownloadFailed()];
 			return;
 		}
 		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -517,7 +518,7 @@ static NSDictionary *TGMusicTrackFromRawMessage(NSDictionary *m, NSString *chatT
 				if (!innerSelf || token != innerSelf->_token)
 					return;
 				if (!ready) {
-					[innerSelf failedWithMessage:TGL(@"Music.PlaybackFailed", @"This track cannot be played")];
+					[innerSelf failedWithMessage:TGStr_Music_PlaybackFailed()];
 					return;
 				}
 				[innerSelf beginPlaybackWith:ready];
@@ -569,7 +570,7 @@ static AVAudioPlayer *TGMusicOpenPlayer(NSString *path, NSString *fileName, BOOL
 	alert = [alert initWithTitle:@""
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }

@@ -15,6 +15,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "TGStringTruncation.h"
@@ -429,11 +430,11 @@
 		NSString *sender = [m[@"senderName"] isKindOfClass:NSString.class] ? m[@"senderName"] : @"";
 		NSString *text = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
 		NSString *title = inChat
-			? (sender.length ? sender : (chatTitle.length ? chatTitle : TGL(@"Watch.MessageView.Title", @"Message")))
-			: (chatTitle.length ? chatTitle : (sender.length ? sender : TGL(@"ChatList.UnnamedChat", @"Chat")));
+			? (sender.length ? sender : (chatTitle.length ? chatTitle : TGStr_Watch_MessageView_Title()))
+			: (chatTitle.length ? chatTitle : (sender.length ? sender : TGStr_ChatList_UnnamedChat()));
 		BOOL outgoing = [m[@"outgoing"] boolValue];
 		NSString *author = TGSearchResultShowsAuthorLine(chatTitle, sender, outgoing, inChat)
-			? (outgoing ? TGL(@"DialogList.You", @"You") : sender)
+			? (outgoing ? TGStr_DialogList_You() : sender)
 			: @"";
 		[rows addObject:@{@"title" : title,
 			@"subtitle" : text,
@@ -741,10 +742,8 @@
 									if (members > 0) {
 										BOOL isChannel = [chat[@"isChannel"] boolValue];
 										NSString *count = isChannel
-											? TGLPlural(@"Conversation.StatusSubscribers", members,
-													@"1 subscriber", @"%d subscribers")
-											: TGLPlural(@"Conversation.StatusMembers", members,
-													@"1 member", @"%@ members");
+											? TGStr_Conversation_StatusSubscribers(members)
+											: TGStr_Conversation_StatusMembers(members);
 										subtitle = subtitle.length
 											? [NSString stringWithFormat:@"%@, %@", subtitle, count]
 											: count;

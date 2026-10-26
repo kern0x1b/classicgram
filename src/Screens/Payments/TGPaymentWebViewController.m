@@ -1,5 +1,6 @@
 #import "TGPaymentWebViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 @interface TGPaymentWebViewController ()
@@ -22,7 +23,7 @@
 	[super viewDidLoad];
 	TGTheme *theme = [TGTheme shared];
 	[theme styleNavigationBar:self.navigationController.navigationBar];
-	self.title = TGL(@"Checkout.WebConfirmation.Title", @"Payment");
+	self.title = TGStr_Checkout_WebConfirmation_Title();
 	self.view.backgroundColor = [theme listBackgroundColour];
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;

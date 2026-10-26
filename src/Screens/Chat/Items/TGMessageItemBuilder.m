@@ -1,5 +1,6 @@
 #import "TGMessageItemBuilder.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGBubbleCellCatalogue.h"
@@ -267,7 +268,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 											 isDone:[task[@"done"] boolValue]]];
 			}
 			TGChecklistContent *checklistContent = [TGChecklistContent alloc];
-			return [checklistContent initWithTitle:flat[@"checklistTitle"] ?: TGL(@"Attachment.Todo", @"Checklist")
+			return [checklistContent initWithTitle:flat[@"checklistTitle"] ?: TGStr_Attachment_Todo()
 											 tasks:tasks
 									   canAddTasks:[flat[@"checklistCanAdd"] boolValue]
 								canMarkTasksAsDone:[flat[@"checklistCanMark"] boolValue]

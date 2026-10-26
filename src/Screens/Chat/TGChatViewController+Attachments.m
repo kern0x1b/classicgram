@@ -8,6 +8,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGAssetPicker.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
@@ -103,7 +104,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 - (void)attachTapped {
 	if (self.composeMode == TGComposeModeEdit) {
 		[TGSnackbar showInView:self.view
-						   text:TGL(@"Toast.CantAttachWhileEditing", @"Finish or cancel your edit before attaching media")
+						   text:TGStr_Toast_CantAttachWhileEditing()
 						seconds:3
 					   onCommit:nil];
 		return;
@@ -119,26 +120,26 @@ const NSInteger kModerationConfirmSheetTag = 131;
 
 	NSMutableArray *titles = [NSMutableArray array];
 	if ([self cameraAvailable] && canSendPhotos)
-		[titles addObject:TGL(@"Common.TakePhoto", @"Take Photo")];
+		[titles addObject:TGStr_Common_TakePhoto()];
 	if (canSendPhotos || canSendVideos)
-		[titles addObject:TGL(@"AttachmentMenu.PhotoOrVideo", @"Photo or Video")];
+		[titles addObject:TGStr_AttachmentMenu_PhotoOrVideo()];
 	if ([TGAssetPicker available] && (canSendPhotos || canSendVideos))
-		[titles addObject:TGL(@"Attachment.PhotoAlbum", @"Photo Album")];
+		[titles addObject:TGStr_Attachment_PhotoAlbum()];
 	if ([self videoCaptureClass]) {
 		if (canSendVideos)
-			[titles addObject:TGL(@"Message.Video", @"Video")];
+			[titles addObject:TGStr_Message_Video()];
 		if (canSendVideoNotes)
-			[titles addObject:TGL(@"Message.VideoMessage", @"Video Message")];
+			[titles addObject:TGStr_Message_VideoMessage()];
 	}
 	if ([self pasteboardHoldsImage] && canSendPhotos)
-		[titles addObject:TGL(@"Attachment.Pasteboard", @"Paste Photo")];
+		[titles addObject:TGStr_Attachment_Pasteboard()];
 	if (canSendAudios)
-		[titles addObject:TGL(@"Cache.Music", @"Music")];
-	[titles addObject:TGL(@"Attachment.Location", @"Location")];
-	[titles addObject:TGL(@"Attachment.Contact", @"Contact")];
+		[titles addObject:TGStr_Cache_Music()];
+	[titles addObject:TGStr_Attachment_Location()];
+	[titles addObject:TGStr_Attachment_Contact()];
 	if (self.chatCanReceiveGift)
-		[titles addObject:TGL(@"Attachment.Gift", @"Gift")];
-	[titles addObject:TGL(@"Common.More", @"More")];
+		[titles addObject:TGStr_Attachment_Gift()];
+	[titles addObject:TGStr_Common_More()];
 
 	UIActionSheet *bareSheet = [UIActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
@@ -148,7 +149,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 								  otherButtonTitles:nil];
 	for (NSString *title in titles)
 		[sheet addButtonWithTitle:title];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachSheetTag;
 	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
 	if (startedAt > 0)
@@ -366,7 +367,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 	if (sheet.tag == kPinnedSheetTag) {
 		if (index != sheet.cancelButtonIndex) {
 			NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
-			if ([chosen isEqualToString:TGL(@"Chat.PinnedListPreview.ShowAllMessages", @"Show All Messages")])
+			if ([chosen isEqualToString:TGStr_Chat_PinnedListPreview_ShowAllMessages()])
 				[self showAllPinnedMessages];
 			else
 				[self unpinEverything];
@@ -403,35 +404,35 @@ const NSInteger kModerationConfirmSheetTag = 131;
 		if (index == sheet.cancelButtonIndex)
 			return;
 		NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
-		[self deleteSelectedForEveryone:[chosen isEqualToString:TGL(@"Stickers.Delete.ForEveryone", @"Delete for Everyone")]];
+		[self deleteSelectedForEveryone:[chosen isEqualToString:TGStr_Stickers_Delete_ForEveryone()]];
 		return;
 	}
 	if (sheet.tag != kAttachSheetTag)
 		return;
 
 	NSString *chosen = [sheet buttonTitleAtIndex:index] ?: @"";
-	if ([chosen isEqualToString:TGL(@"Common.TakePhoto", @"Take Photo")])
+	if ([chosen isEqualToString:TGStr_Common_TakePhoto()])
 		[self takePhoto];
-	else if ([chosen isEqualToString:TGL(@"Attachment.Pasteboard", @"Paste Photo")])
+	else if ([chosen isEqualToString:TGStr_Attachment_Pasteboard()])
 		[self pastePhoto];
-	else if ([chosen isEqualToString:TGL(@"Cache.Music", @"Music")])
+	else if ([chosen isEqualToString:TGStr_Cache_Music()])
 		[self pickMusic];
-	else if ([chosen isEqualToString:TGL(@"AttachmentMenu.PhotoOrVideo", @"Photo or Video")])
+	else if ([chosen isEqualToString:TGStr_AttachmentMenu_PhotoOrVideo()])
 		[self pickMedia];
-	else if ([chosen isEqualToString:TGL(@"Attachment.PhotoAlbum", @"Photo Album")])
+	else if ([chosen isEqualToString:TGStr_Attachment_PhotoAlbum()])
 		[self pickPhotoAlbum];
-	else if ([chosen isEqualToString:TGL(@"Message.Video", @"Video")])
+	else if ([chosen isEqualToString:TGStr_Message_Video()])
 		[self captureVideoRound:NO];
-	else if ([chosen isEqualToString:TGL(@"Message.VideoMessage", @"Video Message")]) {
+	else if ([chosen isEqualToString:TGStr_Message_VideoMessage()]) {
 		[self captureVideoRound:YES];
 		[self.videoNoteShooter beginLockedRecording];
-	} else if ([chosen isEqualToString:TGL(@"Attachment.Location", @"Location")])
+	} else if ([chosen isEqualToString:TGStr_Attachment_Location()])
 		[self showLocationOptions];
-	else if ([chosen isEqualToString:TGL(@"Attachment.Contact", @"Contact")])
+	else if ([chosen isEqualToString:TGStr_Attachment_Contact()])
 		[self pickContact];
-	else if ([chosen isEqualToString:TGL(@"Attachment.Gift", @"Gift")])
+	else if ([chosen isEqualToString:TGStr_Attachment_Gift()])
 		[self attachGiftTapped];
-	else if ([chosen isEqualToString:TGL(@"Common.More", @"More")])
+	else if ([chosen isEqualToString:TGStr_Common_More()])
 		[self showAttachMore];
 }
 
@@ -460,20 +461,20 @@ const NSInteger kModerationConfirmSheetTag = 131;
 
 	NSMutableArray *titles = [NSMutableArray array];
 	if (canSendDocuments)
-		[titles addObject:TGL(@"AttachmentMenu.SendAsFiles", @"Send as File")];
+		[titles addObject:TGStr_AttachmentMenu_SendAsFiles()];
 	if (canSendOtherMessages)
-		[titles addObject:TGL(@"Message.Animation", @"GIF")];
+		[titles addObject:TGStr_Message_Animation()];
 	if (canSendPolls)
-		[titles addObject:TGL(@"AttachmentMenu.Poll", @"Poll")];
+		[titles addObject:TGStr_AttachmentMenu_Poll()];
 	BOOL canUseQuickReplies = [[TGClient shared] isPremiumAccount]
 		&& !self.group
 		&& !self.chatIsWithBot
 		&& ![self isRemindersChat]
 		&& ![[TGClient shared] isSecretChat:self.chatId];
 	if (canUseQuickReplies)
-		[titles addObject:TGL(@"Premium.Business.Replies.Title", @"Quick Replies")];
+		[titles addObject:TGStr_Premium_Business_Replies_Title()];
 	if (self.chatIsWithBot || self.groupBotCommandGroups.count)
-		[titles addObject:TGL(@"Attachment.Bot", @"Bot")];
+		[titles addObject:TGStr_Attachment_Bot()];
 
 	UIActionSheet *bareSheet = [UIActionSheet alloc];
 	UIActionSheet *sheet = [bareSheet initWithTitle:nil
@@ -483,7 +484,7 @@ const NSInteger kModerationConfirmSheetTag = 131;
 								  otherButtonTitles:nil];
 	for (NSString *title in titles)
 		[sheet addButtonWithTitle:title];
-	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = kAttachMoreSheetTag;
 	[sheet tg_showFromRect:CGRectMake(0, 0, 41, kInputHeight) inView:self.inputBar];
 }
@@ -491,27 +492,27 @@ const NSInteger kModerationConfirmSheetTag = 131;
 - (void)runAttachMore:(NSString *)chosen {
 	if (self.postingBlocked)
 		return;
-	if ([chosen isEqualToString:TGL(@"Attachment.Bot", @"Bot")]) {
+	if ([chosen isEqualToString:TGStr_Attachment_Bot()]) {
 		if (self.group)
 			[self showGroupBotCommandsMenu];
 		else
 			[self showBotMenu];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"AttachmentMenu.SendAsFiles", @"Send as File")]) {
+	if ([chosen isEqualToString:TGStr_AttachmentMenu_SendAsFiles()]) {
 		self.attachMode = @"document";
 		[self pickMedia];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Message.Animation", @"GIF")]) {
+	if ([chosen isEqualToString:TGStr_Message_Animation()]) {
 		[self showGifPicker];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"Premium.Business.Replies.Title", @"Quick Replies")]) {
+	if ([chosen isEqualToString:TGStr_Premium_Business_Replies_Title()]) {
 		[self showQuickReplies];
 		return;
 	}
-	if ([chosen isEqualToString:TGL(@"AttachmentMenu.Poll", @"Poll")]) {
+	if ([chosen isEqualToString:TGStr_AttachmentMenu_Poll()]) {
 		[self showPollComposer];
 		return;
 	}

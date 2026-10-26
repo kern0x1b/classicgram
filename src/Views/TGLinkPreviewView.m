@@ -1,5 +1,6 @@
 #import "TGLinkPreviewView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
 
@@ -58,7 +59,7 @@ static const CGFloat kMediaRadius = 6.0f;
 	[_instant setTitleShadowColor:[UIColor colorWithWhite:1.0f alpha:0.7f]
 						 forState:UIControlStateNormal];
 	_instant.titleLabel.shadowOffset = CGSizeMake(0, 1);
-	[_instant setTitle:TGL(@"Conversation.InstantPagePreview", @"INSTANT VIEW") forState:UIControlStateNormal];
+	[_instant setTitle:TGStr_Conversation_InstantPagePreview() forState:UIControlStateNormal];
 	[_instant addTarget:self action:@selector(instantTapped)
 		forControlEvents:UIControlEventTouchUpInside];
 	_instant.hidden = YES;
@@ -205,7 +206,7 @@ static const CGFloat kMediaRadius = 6.0f;
 	if (!_instant.hidden) {
 		[_instant setTitle:(self.buttonTitleOverride.length
 								   ? self.buttonTitleOverride
-								   : TGL(@"Conversation.InstantPagePreview", @"INSTANT VIEW"))
+								   : TGStr_Conversation_InstantPagePreview())
 				  forState:UIControlStateNormal];
 		UIImage *plate = [UIImage imageNamed:@"GroupedActionButton.png"];
 		UIImage *pressed = [UIImage imageNamed:@"GroupedActionButton_Highlighted.png"];

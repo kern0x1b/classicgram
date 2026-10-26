@@ -1,5 +1,6 @@
 #import "TGLoginViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
@@ -39,18 +40,17 @@
 	self.codeIsPhrase = NO;
 	self.expectedCodeLength = 5;
 	[self enterStep:TGLoginStepCode
-			  title:phoneNumber.length > 0 ? phoneNumber : (self.savedPhoneNumber.length > 0 ? self.savedPhoneNumber : TGL(@"Login.EnterCodeSMSTitle", @"Confirmation Code"))
-			 notice:[NSString stringWithFormat:TGL(@"Login.EnterCodeSMSText", @"We've sent an SMS with an activation code to your phone %@."),
-				phoneNumber.length > 0 ? phoneNumber : self.savedPhoneNumber]];
+			  title:phoneNumber.length > 0 ? phoneNumber : (self.savedPhoneNumber.length > 0 ? self.savedPhoneNumber : TGStr_Login_EnterCodeSMSTitle())
+			 notice:TGStr_Login_EnterCodeSMSText(phoneNumber.length > 0 ? phoneNumber : self.savedPhoneNumber)];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
-	self.inputField.placeholder = TGL(@"Login.Code", @"Code");
+	self.inputField.placeholder = TGStr_Login_Code();
 	self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 	self.inputField.autocapitalizationType = UITextAutocapitalizationTypeNone;
 
-	[self setLoginButton:self.resendButton title:TGL(@"Login.SendCodeViaSms", @"Send the code as an SMS")];
-	[self setLoginButton:self.extraButton title:TGL(@"Login.HaveNotReceivedCodeInternal", @"Didn't get the code?")];
+	[self setLoginButton:self.resendButton title:TGStr_Login_SendCodeViaSms()];
+	[self setLoginButton:self.extraButton title:TGStr_Login_HaveNotReceivedCodeInternal()];
 	self.nextCodeTypeTitle = nil;
 	self.nextCodeType = nil;
 
@@ -74,14 +74,11 @@
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 	self.inputField.autocorrectionType = UITextAutocorrectionTypeNo;
 	self.inputField.autocapitalizationType = UITextAutocapitalizationTypeNone;
-	self.inputField.placeholder = isPhrase ? TGL(@"Login.EnterPhrasePlaceholder", @"Phrase") : TGL(@"Login.EnterWordPlaceholder", @"Word");
+	self.inputField.placeholder = isPhrase ? TGStr_Login_EnterPhrasePlaceholder() : TGStr_Login_EnterWordPlaceholder();
 	if ([self.inputField isFirstResponder])
 		[self.inputField reloadInputViews];
 
-	NSString *format = isPhrase
-		? TGL(@"Login.EnterPhraseText", @"We've sent you an SMS with a secret phrase to your phone %@.")
-		: TGL(@"Login.EnterWordText", @"We've sent you an SMS with a secret word to your phone %@.");
-	self.noticeLabel.text = [NSString stringWithFormat:format, self.savedPhoneNumber ?: @""];
+	self.noticeLabel.text = isPhrase ? TGStr_Login_EnterPhraseText(self.savedPhoneNumber ?: @"") : TGStr_Login_EnterWordText(self.savedPhoneNumber ?: @"");
 }
 
 - (void)applyCodeInfo:(NSDictionary *)info {
@@ -94,7 +91,7 @@
 	} else if (self.codeIsText) {
 		self.codeIsText = NO;
 		self.codeIsPhrase = NO;
-		self.inputField.placeholder = TGL(@"Login.Code", @"Code");
+		self.inputField.placeholder = TGStr_Login_Code();
 		self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 		if ([self.inputField isFirstResponder])
 			[self.inputField reloadInputViews];
@@ -135,13 +132,13 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	[self enterStep:TGLoginStepRegistration
-			  title:TGL(@"Login.InfoTitle", @"Your Info")
-			 notice:TGL(@"Login.InfoHelp", @"Enter your name and add a profile photo.")];
+			  title:TGStr_Login_InfoTitle()
+			 notice:TGStr_Login_InfoHelp()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
 	self.inputField.font = [UIFont boldSystemFontOfSize:15.0f];
-	self.inputField.placeholder = TGL(@"Login.InfoFirstNamePlaceholder", @"First name");
+	self.inputField.placeholder = TGStr_Login_InfoFirstNamePlaceholder();
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 	self.inputField.autocapitalizationType = UITextAutocapitalizationTypeWords;
 	self.inputField.returnKeyType = UIReturnKeyNext;
@@ -178,18 +175,18 @@
 	if (self.termsMinUserAge > 0) {
 		if (message.length > 0)
 			[message appendString:@"\n\n"];
-		[message appendFormat:TGL(@"Login.TermsOfServiceMinAgeFormat", @"You must be at least %d years old to use Telegram."), (int)self.termsMinUserAge];
+		[message appendString:TGStr_Login_TermsOfServiceMinAgeFormat((int)self.termsMinUserAge)];
 	}
 	if (message.length == 0)
 		return;
 
 	[self.inputField resignFirstResponder];
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"Login.TermsOfServiceHeader", @"Terms of Service")
+	alert = [alert initWithTitle:TGStr_Login_TermsOfServiceHeader()
 						 message:message
 						delegate:self
-			   cancelButtonTitle:TGL(@"Call.Decline", @"Decline")
-			   otherButtonTitles:TGL(@"Call.Accept", @"Accept"), nil];
+			   cancelButtonTitle:TGStr_Call_Decline()
+			   otherButtonTitles:TGStr_Call_Accept(), nil];
 	alert.tag = kLoginAlertTerms;
 	[alert show];
 }
@@ -203,16 +200,16 @@
 	[self setBusy:NO];
 	self.passwordHint = hint;
 	self.recoveryEmailPattern = recoveryEmailPattern;
-	NSString *notice = TGL(@"LoginPassword.PasswordHelp", @"Two-Step verification enabled. Your account is protected with an additional password.");
+	NSString *notice = TGStr_LoginPassword_PasswordHelp();
 	if (hint.length > 0)
-		notice = [notice stringByAppendingFormat:@"\n\n%@ %@", TGL(@"LoginPassword.PasswordHint", @"Hint"), hint];
+		notice = [notice stringByAppendingFormat:@"\n\n%@ %@", TGStr_LoginPassword_PasswordHint(), hint];
 	[self enterStep:TGLoginStepPassword
-			  title:TGL(@"TwoStepAuth.EnterPasswordTitle", @"Password")
+			  title:TGStr_TwoStepAuth_EnterPasswordTitle()
 			 notice:notice];
-	[self setLoginButton:self.extraButton title:TGL(@"LoginPassword.ForgotPassword", @"Forgot password?")];
+	[self setLoginButton:self.extraButton title:TGStr_LoginPassword_ForgotPassword()];
 
 	self.inputField.text = @"";
-	self.inputField.placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	self.inputField.placeholder = TGStr_LoginPassword_PasswordPlaceholder();
 	self.inputField.secureTextEntry = YES;
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 	self.inputField.returnKeyType = UIReturnKeyDone;
@@ -227,13 +224,13 @@
 	(void)self.view;
 	[self setBusy:NO];
 	[self enterStep:TGLoginStepPhone
-			  title:TGL(@"Login.PhoneTitle", @"Your Phone")
-			 notice:TGL(@"Login.PhoneAndCountryHelp", @"Please confirm your country code and enter your phone number.")];
+			  title:TGStr_Login_PhoneTitle()
+			 notice:TGStr_Login_PhoneAndCountryHelp()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
 	self.inputField.font = [UIFont boldSystemFontOfSize:18];
-	self.inputField.placeholder = TGL(@"Login.PhonePlaceholder", @"Your phone number");
+	self.inputField.placeholder = TGStr_Login_PhonePlaceholder();
 	self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 	self.inputField.returnKeyType = UIReturnKeyDone;
 	self.inputField.autocapitalizationType = UITextAutocapitalizationTypeNone;
@@ -264,12 +261,12 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	[self enterStep:TGLoginStepEmail
-			  title:TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email")
-			 notice:TGL(@"Login.AddEmailText", @"Please enter your valid email address to protect your account.")];
+			  title:TGStr_CheckoutInfo_ReceiverInfoEmail()
+			 notice:TGStr_Login_AddEmailText()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
-	self.inputField.placeholder = TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email");
+	self.inputField.placeholder = TGStr_CheckoutInfo_ReceiverInfoEmail();
 	self.inputField.keyboardType = UIKeyboardTypeEmailAddress;
 
 	[self installBackButton];
@@ -282,18 +279,15 @@
 	self.suppressResendButton = NO;
 	self.emailPattern = pattern;
 	[self enterStep:TGLoginStepEmailCode
-			  title:TGL(@"Login.EnterCodeEmailTitle", @"Check Your Email")
-			 notice:[NSString stringWithFormat:
-						TGL(@"Login.EnterCodeEmailText",
-							@"Please enter the code we have sent to your email %@."),
-					pattern]];
+			  title:TGStr_Login_EnterCodeEmailTitle()
+			 notice:TGStr_Login_EnterCodeEmailText(pattern)];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
-	self.inputField.placeholder = TGL(@"Login.Code", @"Code");
+	self.inputField.placeholder = TGStr_Login_Code();
 	self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 
-	[self setLoginButton:self.resendButton title:TGL(@"Login.Email.ResetTitle", @"Reset email address")];
+	[self setLoginButton:self.resendButton title:TGStr_Login_Email_ResetTitle()];
 	[self installBackButton];
 	[self finishStepTransitionFocusingInput];
 
@@ -333,18 +327,15 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	NSString *notice = self.recoveryEmailPattern.length > 0
-		? [NSString stringWithFormat:
-			TGL(@"Login.RecoveryCodeNoticeWithEmail",
-				@"We have sent a recovery code to %@."),
-			self.recoveryEmailPattern]
-		: TGL(@"Login.RecoveryCodeNotice", @"We have sent a recovery code to the email address you provided when setting up your password.");
+		? TGStr_Login_RecoveryCodeNoticeWithEmail(self.recoveryEmailPattern)
+		: TGStr_Login_RecoveryCodeNotice();
 	[self enterStep:TGLoginStepRecoveryCode
-			  title:TGL(@"TwoStepAuth.RecoveryTitle", @"E-Mail Code")
+			  title:TGStr_TwoStepAuth_RecoveryTitle()
 			 notice:notice];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
-	self.inputField.placeholder = TGL(@"Login.Code", @"Code");
+	self.inputField.placeholder = TGStr_Login_Code();
 	self.inputField.keyboardType = UIKeyboardTypeNumberPad;
 
 	[self installBackButton];
@@ -356,12 +347,12 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	[self enterStep:TGLoginStepNewPassword
-			  title:TGL(@"TwoFactorSetup.PasswordRecovery.Title", @"New Password")
-			 notice:TGL(@"TwoFactorSetup.PasswordRecovery.Text", @"You can now set a new password that will be used to log into your account.")];
+			  title:TGStr_TwoFactorSetup_PasswordRecovery_Title()
+			 notice:TGStr_TwoFactorSetup_PasswordRecovery_Text()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = YES;
-	self.inputField.placeholder = TGL(@"TwoFactorSetup.PasswordRecovery.PlaceholderPassword", @"New password");
+	self.inputField.placeholder = TGStr_TwoFactorSetup_PasswordRecovery_PlaceholderPassword();
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 
 	[self installBackButton];
@@ -373,12 +364,12 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	[self enterStep:TGLoginStepNewPasswordConfirm
-			  title:TGL(@"TwoFactorSetup.Password.PlaceholderConfirmPassword", @"Re-enter Password")
-			 notice:TGL(@"TwoStepAuth.SetupPasswordConfirmPassword", @"Please re-enter your password:")];
+			  title:TGStr_TwoFactorSetup_Password_PlaceholderConfirmPassword()
+			 notice:TGStr_TwoStepAuth_SetupPasswordConfirmPassword()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = YES;
-	self.inputField.placeholder = TGL(@"LoginPassword.PasswordPlaceholder", @"Password");
+	self.inputField.placeholder = TGStr_LoginPassword_PasswordPlaceholder();
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 
 	[self installBackButton];
@@ -390,15 +381,15 @@
 	[self setBusy:NO];
 	[self stopResendCountdown];
 	[self enterStep:TGLoginStepNewPasswordHint
-			  title:TGL(@"TwoStepAuth.HintPlaceholder", @"Hint")
-			 notice:TGL(@"TwoStepAuth.AddHintDescription", @"A short reminder shown when the password is asked for. Anyone who sees your log-in screen sees the hint, so keep it vague.")];
+			  title:TGStr_TwoStepAuth_HintPlaceholder()
+			 notice:TGStr_TwoStepAuth_AddHintDescription()];
 
 	self.inputField.text = @"";
 	self.inputField.secureTextEntry = NO;
-	self.inputField.placeholder = TGL(@"TwoStepAuth.HintPlaceholder", @"Hint");
+	self.inputField.placeholder = TGStr_TwoStepAuth_HintPlaceholder();
 	self.inputField.keyboardType = UIKeyboardTypeDefault;
 
-	[self setLoginButton:self.extraButton title:TGL(@"TwoStepAuth.SkipThisStep", @"Skip This Step")];
+	[self setLoginButton:self.extraButton title:TGStr_TwoStepAuth_SkipThisStep()];
 	[self installBackButton];
 	[self finishStepTransitionFocusingInput];
 }
@@ -414,8 +405,8 @@
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
-			[strongSelf showLoginAlert:ok ? TGL(@"Login.CodeMissingReportedMessage", @"Telegram has been told the code did not arrive. Please wait a little longer.")
-								  : TGL(@"Login.CodeMissingReportFailedMessage", @"Could not report the missing code.")];
+			[strongSelf showLoginAlert:ok ? TGStr_Login_CodeMissingReportedMessage()
+								  : TGStr_Login_CodeMissingReportFailedMessage()];
 		}];
 		return;
 	}
@@ -445,12 +436,12 @@
 - (void)showPasswordResetOptions {
 	[self.inputField resignFirstResponder];
 
-	NSArray *actions = @[ [[TGActionSheetAction alloc] initWithTitle:TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account") action:@"delete" type:TGActionSheetActionTypeDestructive],
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel") action:@"cancel" type:TGActionSheetActionTypeCancel] ];
+	NSArray *actions = @[ [[TGActionSheetAction alloc] initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete() action:@"delete" type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel] ];
 
 	__weak TGLoginViewController *weakSelf = self;
 	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"LoginPassword.NoRecoveryEmailOptions", @"Since you didn't provide a recovery email when setting up your password, your remaining options are to remember your password or delete your account.")
+	sheet = [sheet initWithTitle:TGStr_LoginPassword_NoRecoveryEmailOptions()
 						 actions:actions
 					 actionBlock:^(__unused id target, NSString *action) {
 						 TGLoginViewController *strongSelf = weakSelf;
@@ -468,11 +459,11 @@
 
 - (void)confirmAccountDeletion {
 	UIAlertView *alert = [UIAlertView alloc];
-	alert = [alert initWithTitle:TGL(@"DeleteAccount.ConfirmationAlertDelete", @"Delete Account")
-						 message:TGL(@"DeleteAccount.ConfirmationAlertText", @"All your chats, messages and contacts on Telegram will be lost. This cannot be undone.")
+	alert = [alert initWithTitle:TGStr_DeleteAccount_ConfirmationAlertDelete()
+						 message:TGStr_DeleteAccount_ConfirmationAlertText()
 						delegate:self
-			   cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			   otherButtonTitles:TGL(@"Common.Delete", @"Delete"), nil];
+			   cancelButtonTitle:TGStr_Common_Cancel()
+			   otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = kLoginAlertDeleteAccount;
 	[alert show];
 }
@@ -488,7 +479,7 @@
 		if (ok)
 			[strongSelf showPhoneStep];
 		else
-			[strongSelf showLoginAlert:TGL(@"DeleteAccount.CouldNotBeDeletedMessage", @"The account could not be deleted. Please try again later.")];
+			[strongSelf showLoginAlert:TGStr_DeleteAccount_CouldNotBeDeletedMessage()];
 	}];
 }
 

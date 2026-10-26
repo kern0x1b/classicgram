@@ -13,6 +13,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 @implementation TGSavedMessagesViewController (DataLoading)
 
@@ -141,8 +142,7 @@
 
 - (void)updateReminderBanner {
 	if (self.reminders.count) {
-		NSString *title = TGLPlural(@"ScheduledMessages.RemindersCount", (NSInteger)self.reminders.count,
-			@"%ld Reminder", @"%ld Reminders");
+		NSString *title = TGStr_ScheduledMessages_RemindersCount((NSInteger)self.reminders.count);
 		[self.reminderBanner setTitle:title forState:UIControlStateNormal];
 		self.reminderBanner.backgroundColor = [[TGTheme shared] listBackgroundColour];
 		[self.reminderBanner setTitleColor:[[TGTheme shared] accentColour]
@@ -167,7 +167,7 @@
 		return;
 
 	UIActionSheet *sheet = [UIActionSheet alloc];
-	sheet = [sheet initWithTitle:TGL(@"ScheduledMessages.RemindersTitle", @"Reminders")
+	sheet = [sheet initWithTitle:TGStr_ScheduledMessages_RemindersTitle()
 						delegate:self
 			   cancelButtonTitle:nil
 		  destructiveButtonTitle:nil
@@ -176,7 +176,7 @@
 	for (NSInteger i = 0; i < shown; i++)
 		[sheet addButtonWithTitle:[self titleForReminder:self.reminders[i]]];
 
-	[sheet addButtonWithTitle:TGL(@"Common.Cancel", @"Cancel")];
+	[sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.cancelButtonIndex = shown;
 	sheet.tag = kSavedReminderSheetTag;
 	[sheet tg_showFromRect:self.reminderBanner.bounds inView:self.reminderBanner];
@@ -364,10 +364,10 @@
 }
 
 - (void)restyleEmptyContainerSearching:(BOOL)searching {
-	NSString *title = searching ? TGL(@"SharedMedia.SearchNoResults", @"No Results")
+	NSString *title = searching ? TGStr_SharedMedia_SearchNoResults()
 								: TGSavedEmptyTitleForScope(self.scope);
 	NSString *text = searching
-		? [NSString stringWithFormat:TGL(@"SharedMedia.SearchNoResultsDescription", @"There were no results for \"%@\".\nTry a new search."), self.query]
+		? TGStr_SharedMedia_SearchNoResultsDescription(self.query)
 		: TGSavedEmptyTextForScope(self.scope);
 
 	if ([self.emptyContainer.titleLabel.text isEqualToString:title] &&

@@ -3,6 +3,7 @@
 #import "TGFoldersViewController.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Premium.h"
 #import "TGTheme.h"
@@ -29,9 +30,9 @@
 		self.mainListPosition = self.folders.count;
 
 	if (![TGClient shared].available && self.folders.count == 0)
-		[self showStatus:TGL(@"Folders.NotConnected", @"Not connected.\nFolders will appear once the app is online.")];
+		[self showStatus:TGStr_Folders_NotConnected()];
 	else if (self.folders.count == 0)
-		[self showStatus:TGL(@"Folders.NoFoldersYet", @"No folders yet.\nCreate one to group your chats.")];
+		[self showStatus:TGStr_Folders_NoFoldersYet()];
 	else
 		[self showStatus:nil];
 
@@ -136,9 +137,9 @@
 				return;
 			}
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGL(@"Folders.FolderNotSaved", @"Folder Not Saved")
-						  message:TGFriendlyErrorText(errorMessage, TGL(@"Folders.TelegramRefusedThisFolderItMay", @"Telegram refused this folder. It may be full, or the name may be taken."))
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					initWithTitle:TGStr_Folders_FolderNotSaved()
+						  message:TGFriendlyErrorText(errorMessage, TGStr_Folders_TelegramRefusedThisFolderItMay())
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -187,18 +188,16 @@
 		if (!strongSelf)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						  text:TGL(@"Toast.CouldNotChangeFolderTags", @"Could not change folder tags")
+						  text:TGStr_Toast_CouldNotChangeFolderTags()
 					   seconds:2
 					  onCommit:nil];
 	}];
 }
 
 - (void)showFolderLimitAlert {
-	NSString *message = [NSString stringWithFormat:
-			TGL(@"ChatListFolder.LimitAlertMessageFormat", @"This account can keep %d folders. Delete one to make room for another."),
-		(int)self.folderLimit];
-	NSString *title = TGL(@"Premium.Limits.Folders", @"Folder Limit");
-	NSString *okTitle = TGL(@"Common.OK", @"OK");
+	NSString *message = TGStr_ChatListFolder_LimitAlertMessageFormat((int)self.folderLimit);
+	NSString *title = TGStr_Premium_Limits_Folders();
+	NSString *okTitle = TGStr_Common_OK();
 	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message
 										  cancelButtonTitle:okTitle
 											  okButtonTitle:nil
@@ -258,8 +257,7 @@
 		if (strongSelf.view.window) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGFriendlyErrorText(errorMessage,
-									   TGL(@"ChatList.Context.PinFailed",
-										   @"Telegram could not update the chat."))
+									   TGStr_ChatList_Context_PinFailed())
 						   seconds:2
 						  onCommit:nil];
 		}
@@ -325,30 +323,27 @@
 - (NSString *)captionForSection:(NSInteger)section {
 	if (self.page == TGFoldersPageList) {
 		if (section == 1) {
-			NSString *base = TGL(@"ChatListFolder.ListSectionInfo", @"Folders let you group chats and switch between them from the chat list. Drag All Chats to change which tab opens first."
-							  "from the chat list. Drag All Chats to change which tab opens first.");
+			NSString *base = TGStr_ChatListFolder_ListSectionInfo();
 			if (self.folderLimit > 0)
-				return [NSString stringWithFormat:TGL(@"ChatListFolder.ListSectionInfoWithCountFormat", @"%@\n\nYou have created %d of %d folders."),
-					base, (int)self.folders.count, (int)self.folderLimit];
+				return TGStr_ChatListFolder_ListSectionInfoWithCountFormat(base, (int)self.folders.count, (int)self.folderLimit);
 			return base;
 		}
 		return nil;
 	}
 	if (self.page == TGFoldersPageEditor) {
 		if (section == 1)
-			return TGL(@"ChatListFolder.IncludeSectionInfo", @"Choose chats and types of chats that will appear in this folder.");
+			return TGStr_ChatListFolder_IncludeSectionInfo();
 		if (section == 2)
-			return TGL(@"ChatListFolder.ExcludeSectionInfo", @"Choose chats and types of chats that will never appear in this folder.");
+			return TGStr_ChatListFolder_ExcludeSectionInfo();
 		if (section == 3)
-			return TGL(@"ChatListFolder.InviteLinksSectionInfo", @"Invite links let other people join the groups and channels of this folder in one step."
-					"of this folder in one step.");
+			return TGStr_ChatListFolder_InviteLinksSectionInfo();
 	}
 	return nil;
 }
 
 - (NSString *)headerTitleForSection:(NSInteger)section {
 	if (self.page == TGFoldersPageList && section == 2 && self.recommended.count)
-		return TGL(@"ChatListFolder.RecommendedSectionTitle", @"Recommended Folders");
+		return TGStr_ChatListFolder_RecommendedSectionTitle();
 	return nil;
 }
 
@@ -412,11 +407,9 @@
 		NSNumber *identifier = self.pickerChats[indexPath.row][@"id"];
 		if (![self.pickerSelection containsObject:identifier] && self.pickerLimit > 0 && (NSInteger)self.pickerSelection.count >= self.pickerLimit) {
 			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGL(@"Premium.Limits.ChatsPerFolder", @"Chat Limit")
-						  message:[NSString stringWithFormat:
-										  TGL(@"Premium.MaxChatsInFolderFinalText", @"Sorry, you can't add more than %@ chats to a folder."),
-									  @(self.pickerLimit)]
-				cancelButtonTitle:TGL(@"Common.OK", @"OK")
+					initWithTitle:TGStr_Premium_Limits_ChatsPerFolder()
+						  message:TGStr_Premium_MaxChatsInFolderFinalText([@(self.pickerLimit) stringValue])
+				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
 			[alert show];
@@ -470,8 +463,8 @@
 				return;
 			}
 			[self pushPickerForKey:(included ? @"includedChatIds" : @"excludedChatIds")
-							 title:(included ? TGL(@"ChatList.AddChatsToFolder", @"Add Chats")
-											 : TGL(@"ChatListFolder.ExcludeChatsTitle", @"Exclude Chats"))];
+							 title:(included ? TGStr_ChatList_AddChatsToFolder()
+											 : TGStr_ChatListFolder_ExcludeChatsTitle())];
 		}
 	}
 }

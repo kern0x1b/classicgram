@@ -3,6 +3,7 @@
 #import "TGBotService.h"
 #import "TGChatIdPickerViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 
 @implementation TGBotAddToChat
@@ -74,9 +75,9 @@
 	picker.titles = [titles copy];
 	picker.singleSelection = YES;
 	picker.title = TGBotAdminRightsRequested(rights)
-		? TGL(@"Bot.AddAsAdmin", @"Add as Admin")
-		: TGL(@"Bot.AddToChat", @"Add Bot");
-	picker.prompt = TGL(@"Bot.AddToChatPrompt", @"Choose where to add this bot");
+		? TGStr_Bot_AddAsAdmin()
+		: TGStr_Bot_AddToChat();
+	picker.prompt = TGStr_Bot_AddToChatPrompt();
 	picker.onConfirm = ^(NSArray *picked) {
 		NSNumber *chosen = picked.firstObject;
 		if (![chosen isKindOfClass:NSNumber.class]) {

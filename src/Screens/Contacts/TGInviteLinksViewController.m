@@ -2,6 +2,7 @@
 #import "TGInviteLinksViewController.h"
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -26,7 +27,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"GroupInfo.InviteLinks", @"Invite Links");
+	self.title = TGStr_GroupInfo_InviteLinks();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -84,7 +85,7 @@
 	}
 	if (self.navigationItem.rightBarButtonItem)
 		return;
-	UIButton *button = [TGIcons headerButtonWithTitle:TGL(@"ChatList.ContextMenuBadgeNew", @"New") bold:NO
+	UIButton *button = [TGIcons headerButtonWithTitle:TGStr_ChatList_ContextMenuBadgeNew() bold:NO
 											   target:self
 											   action:@selector(createLink)];
 	if (button)

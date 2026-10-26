@@ -3,6 +3,7 @@
 #import "TGPremiumViewControllerInternal.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Files.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Network.h"
@@ -116,22 +117,20 @@
 
 - (NSString *)transcriptionTrialText {
 	if ([[TGClient shared] isPremiumAccount] || [self.options[@"isPremium"] boolValue])
-		return TGL(@"PeerInfo.Gifts.Unlimited", @"Unlimited");
+		return TGStr_PeerInfo_Gifts_Unlimited();
 
 	NSInteger left = self.trialRemaining < 0 ? 0 : self.trialRemaining;
 	if (left > 0) {
 		if (self.trialWeekly > 0)
-			return [NSString stringWithFormat:TGL(@"Premium.LeftOfWeeklyLimit", @"%@ of %@ left"),
-				@(left), @(self.trialWeekly)];
-		return TGLPlural(@"Premium.TrialUsesLeft", left, @"%@ left", @"%@ left");
+			return TGStr_Premium_LeftOfWeeklyLimit([@(left) stringValue], [@(self.trialWeekly) stringValue]);
+		return TGStr_Premium_TrialUsesLeft(left);
 	}
 
 	NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 	if (self.trialCooldownUntil > now) {
-		return [NSString stringWithFormat:TGL(@"Premium.ResetsAt", @"Resets %@"),
-			[TGDateUtils stringForDateAndTime:(int)self.trialCooldownUntil]];
+		return TGStr_Premium_ResetsAt([TGDateUtils stringForDateAndTime:(int)self.trialCooldownUntil]);
 	}
-	return TGL(@"Premium.NoneLeft", @"None left");
+	return TGStr_Premium_NoneLeft();
 }
 
 @end

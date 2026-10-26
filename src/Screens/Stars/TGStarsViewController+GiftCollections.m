@@ -2,6 +2,7 @@
 #import "TGFriendlyError.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -60,7 +61,7 @@
 		holder.loading = YES;
 		holder.emptyText = (tab.collectionId == 0)
 			? self.emptyText
-			: TGL(@"PeerInfo.Gifts.EmptyCollection.Title", @"Organize Your Gifts");
+			: TGStr_PeerInfo_Gifts_EmptyCollection_Title();
 		tab.holder = holder;
 	}
 
@@ -91,12 +92,12 @@
 
 - (void)pushGiftsOfCollection:(int32_t)collectionId name:(NSString *)name all:(NSArray *)allCollections {
 	int64_t userId = [[TGClient shared].me[@"id"] longLongValue];
-	NSString *resolvedName = name.length ? name : TGL(@"Stars.Collection", @"Collection");
+	NSString *resolvedName = name.length ? name : TGStr_Stars_Collection();
 
 	NSMutableArray *tabs = [NSMutableArray array];
 	TGStarsGiftCollectionTab *allTab = [[TGStarsGiftCollectionTab alloc] init];
 	allTab.collectionId = 0;
-	allTab.title = TGL(@"ChatList.Tabs.All", @"All");
+	allTab.title = TGStr_ChatList_Tabs_All();
 	[tabs addObject:allTab];
 
 	NSInteger initialIndex = 0;
@@ -106,7 +107,7 @@
 		int32_t otherId = (int32_t)[collection[@"id"] intValue];
 		NSString *otherName = collection[@"name"];
 		if (![otherName isKindOfClass:[NSString class]] || !otherName.length)
-			otherName = TGL(@"Stars.Collection", @"Collection");
+			otherName = TGStr_Stars_Collection();
 		TGStarsGiftCollectionTab *tab = [[TGStarsGiftCollectionTab alloc] init];
 		tab.collectionId = otherId;
 		tab.title = otherName;
@@ -122,7 +123,7 @@
 	host.tabTitles = tabTitles;
 	host.selectedTabIndex = initialIndex;
 	host.loading = YES;
-	host.emptyText = TGL(@"Stars.NoGiftsYet", @"No Gifts Yet");
+	host.emptyText = TGStr_Stars_NoGiftsYet();
 
 	TGStarsGiftCollectionTabsController *tabsController = [[TGStarsGiftCollectionTabsController alloc] init];
 	tabsController.owner = self;
@@ -130,9 +131,9 @@
 	tabsController.tabs = tabs;
 	tabsController.activeIndex = -1;
 	tabsController.userId = userId;
-	tabsController.emptyText = TGL(@"Stars.NoGiftsYet", @"No Gifts Yet");
-	tabsController.ownCollectionComment = TGL(@"Stars.GiftCollections.TapAGiftToOpenItOrTakeItOut", @"Tap a gift to open it or take it out of this collection.");
-	tabsController.allGiftsComment = TGL(@"Stars.GiftCollections.TapAGiftToOpenIt", @"Tap a gift to open it.");
+	tabsController.emptyText = TGStr_Stars_NoGiftsYet();
+	tabsController.ownCollectionComment = TGStr_Stars_GiftCollections_TapAGiftToOpenItOrTakeItOut();
+	tabsController.allGiftsComment = TGStr_Stars_GiftCollections_TapAGiftToOpenIt();
 
 	host.onTabSelected = ^(NSInteger index) {
 		[tabsController selectTabAtIndex:index];
@@ -176,7 +177,7 @@
 												 continue;
 											 NSString *title = gift[@"title"];
 											 if (![title isKindOfClass:[NSString class]] || !title.length)
-												 title = TGL(@"Gift.View.Title", @"Gift");
+												 title = TGStr_Gift_View_Title();
 											 NSString *detail = nil;
 											 if ([gift[@"isUnique"] boolValue]) {
 												 NSString *currency = gift[@"valueCurrency"];
@@ -226,20 +227,20 @@
 	NSString *title = gift[@"title"];
 	BOOL canMoveToTop = allGiftIds.count > 1 && ![allGiftIds.firstObject isEqual:giftId];
 	TGActionSheetAction *detailsAction =
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Stars.GiftDetails", @"Gift Details") action:@"details"];
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stars_GiftDetails() action:@"details"];
 	NSMutableArray *actions = [NSMutableArray arrayWithObject:detailsAction];
 	if (canMoveToTop) {
 		TGActionSheetAction *moveToTopAction =
-			[[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.Gifts.Context.Pin", @"Pin") action:@"moveToTop"];
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_Pin() action:@"moveToTop"];
 		[actions addObject:moveToTopAction];
 	}
 	TGActionSheetAction *removeAction =
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"PeerInfo.Gifts.Context.RemoveFromCollection", @"Remove From Collection")
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_RemoveFromCollection()
 											action:@"remove"
 											  type:TGActionSheetActionTypeDestructive];
 	[actions addObject:removeAction];
 	TGActionSheetAction *cancelAction =
-		[[TGActionSheetAction alloc] initWithTitle:TGL(@"Common.Cancel", @"Cancel")
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancelAction];
@@ -269,7 +270,7 @@
 								typeof(self) innerSelf = weakSelf;
 								if (innerSelf)
 									[innerSelf finishSimpleAction:[collection isKindOfClass:[NSDictionary class]]
-														 failure:TGL(@"Stars.TheGiftsCouldNotBeReordered", @"The gifts could not be reordered.")];
+														 failure:TGStr_Stars_TheGiftsCouldNotBeReordered()];
 							}];
 				  return;
 			  }
@@ -282,7 +283,7 @@
 							 typeof(self) innerSelf = weakSelf;
 							 if (innerSelf)
 								 [innerSelf finishSimpleAction:[collection isKindOfClass:[NSDictionary class]]
-													  failure:TGL(@"Stars.TheGiftCouldNotBeRemoved", @"The gift could not be removed.")];
+													  failure:TGStr_Stars_TheGiftCouldNotBeRemoved()];
 						 }];
 		  }
 			   target:self];
@@ -293,10 +294,10 @@
 
 - (void)pushGiftPickerForCollection:(int32_t)collectionId {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"PeerInfo.Gifts.AddGifts", @"Add a Gift")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_PeerInfo_Gifts_AddGifts()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.GiftCollections.NoGifts", @"No Gifts");
-	list.comment = TGL(@"Stars.GiftCollections.TapAGiftToAddIt", @"Tap a gift to add it to this collection.");
+	list.emptyText = TGStr_Stars_GiftCollections_NoGifts();
+	list.comment = TGStr_Stars_GiftCollections_TapAGiftToAddIt();
 	[self.navigationController pushViewController:list animated:YES];
 	[self loadGiftPickerPage:@"" collectionId:collectionId list:list];
 }
@@ -326,7 +327,7 @@
 												 continue;
 											 NSString *title = gift[@"title"];
 											 if (![title isKindOfClass:[NSString class]] || !title.length)
-												 title = TGL(@"Gift.View.Title", @"Gift");
+												 title = TGStr_Gift_View_Title();
 											 NSDictionary *row = TGStarsRow(title, nil, nil, ^{
 												 typeof(self) innerSelf = weakSelf;
 												 if (!innerSelf)
@@ -338,7 +339,7 @@
 															 typeof(self) doneSelf = weakSelf;
 															 if (doneSelf)
 																 [doneSelf finishSimpleAction:[collection isKindOfClass:[NSDictionary class]]
-																					  failure:TGL(@"Stars.TheGiftCouldNotBeAdded", @"The gift could not be added.")];
+																					  failure:TGStr_Stars_TheGiftCouldNotBeAdded()];
 														 }];
 											 });
 											 [strongList appendRow:row];
@@ -359,7 +360,7 @@
 
 - (NSDictionary *)collectionOpenActionForId:(int32_t)collectionId name:(NSString *)name all:(NSArray *)allCollections {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Stars.GiftCollections.OpenCollection", @"Gifts in Collection"), nil, NO, ^{
+	return TGStarsAction(TGStr_Stars_GiftCollections_OpenCollection(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushGiftsOfCollection:collectionId name:name all:allCollections];
@@ -368,7 +369,7 @@
 
 - (NSDictionary *)collectionAddGiftActionForId:(int32_t)collectionId {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"PeerInfo.Gifts.AddGifts", @"Add a Gift"), nil, NO, ^{
+	return TGStarsAction(TGStr_PeerInfo_Gifts_AddGifts(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf)
 			[strongSelf pushGiftPickerForCollection:collectionId];
@@ -379,16 +380,16 @@
 								   controller:(TGStarsDetailViewController *)controller {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsDetailViewController *weakController = controller;
-	return TGStarsAction(TGL(@"PeerInfo.Gifts.RenameCollection", @"Rename"), nil, NO, ^{
+	return TGStarsAction(TGStr_PeerInfo_Gifts_RenameCollection(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf promptWithTitle:TGL(@"PeerInfo.Gifts.RenameCollection", @"Rename")
-							message:TGL(@"Stories.EditAlbum.Text", @"Choose a new name.")
-						placeholder:TGL(@"Contacts.SortByName", @"Name")
+		[strongSelf promptWithTitle:TGStr_PeerInfo_Gifts_RenameCollection()
+							message:TGStr_Stories_EditAlbum_Text()
+						placeholder:TGStr_Contacts_SortByName()
 							numeric:NO
 						  maxLength:kStarsGiftCollectionNameMaxLength
-						actionTitle:TGL(@"Conversation.LinkDialogSave", @"Save")
+						actionTitle:TGStr_Conversation_LinkDialogSave()
 							handler:^(NSString *text) {
 								typeof(self) innerSelf = weakSelf;
 								TGStarsDetailViewController *strongController = weakController;
@@ -404,7 +405,7 @@
 													  if (doneSelf)
 														  [doneSelf finishAction:strongController
 																		 success:[renamed isKindOfClass:[NSDictionary class]]
-																		 failure:TGL(@"Stars.TheCollectionCouldNotBeRenamed", @"The collection could not be renamed.")];
+																		 failure:TGStr_Stars_TheCollectionCouldNotBeRenamed()];
 												  }];
 							}];
 	});
@@ -413,7 +414,7 @@
 - (NSDictionary *)collectionMoveToTopActionForId:(int32_t)collectionId
 											 all:(NSArray *)allCollections {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"Stars.GiftCollections.MoveToTop", @"Move to Top"), nil, NO, ^{
+	return TGStarsAction(TGStr_Stars_GiftCollections_MoveToTop(), nil, NO, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -428,20 +429,20 @@
 			if (!innerSelf)
 				return;
 			[innerSelf finishSimpleAction:ok
-								   failure:TGFriendlyErrorText(error, TGL(@"Stars.GiftCollections.ReorderFailed", @"The collection could not be moved."))];
+								   failure:TGFriendlyErrorText(error, TGStr_Stars_GiftCollections_ReorderFailed())];
 		}];
 	});
 }
 
 - (NSDictionary *)collectionDeleteActionForId:(int32_t)collectionId {
 	__weak typeof(self) weakSelf = self;
-	return TGStarsAction(TGL(@"PeerInfo.Gifts.DeleteCollection", @"Delete Collection"), nil, YES, ^{
+	return TGStarsAction(TGStr_PeerInfo_Gifts_DeleteCollection(), nil, YES, ^{
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf confirmWithTitle:TGL(@"PeerInfo.Gifts.DeleteCollection", @"Delete Collection")
-							 message:TGL(@"PeerInfo.Gifts.RemoveCollectionConfirmation", @"The collection is removed. The gifts in it are kept.")
-							  action:TGL(@"PeerInfo.Gifts.RemoveCollectionAction", @"Remove")
+		[strongSelf confirmWithTitle:TGStr_PeerInfo_Gifts_DeleteCollection()
+							 message:TGStr_PeerInfo_Gifts_RemoveCollectionConfirmation()
+							  action:TGStr_PeerInfo_Gifts_RemoveCollectionAction()
 							   block:^{
 								   typeof(self) innerSelf = weakSelf;
 								   if (!innerSelf)
@@ -451,7 +452,7 @@
 									   if (!doneSelf)
 										   return;
 									   [doneSelf finishSimpleAction:ok
-															 failure:TGFriendlyErrorText(error, TGL(@"Stars.GiftCollections.DeleteFailed", @"The collection could not be removed."))];
+															 failure:TGFriendlyErrorText(error, TGStr_Stars_GiftCollections_DeleteFailed())];
 								   }];
 							   }];
 	});
@@ -461,10 +462,10 @@
 	int32_t collectionId = (int32_t)[collection[@"id"] intValue];
 	NSString *name = collection[@"name"];
 	if (![name isKindOfClass:[NSString class]] || !name.length)
-		name = TGL(@"Stars.Collection", @"Collection");
+		name = TGStr_Stars_Collection();
 	NSInteger count = [collection[@"giftCount"] integerValue];
 
-	NSArray *pairs = @[ @[ TGL(@"PeerInfo.PaneGifts", @"Gifts"), [NSString stringWithFormat:@"%d", (int)count] ] ];
+	NSArray *pairs = @[ @[ TGStr_PeerInfo_PaneGifts(), [NSString stringWithFormat:@"%d", (int)count] ] ];
 	TGStarsDetailViewController *controller =
 		[[TGStarsDetailViewController alloc] initWithTitle:name pairs:pairs comment:nil];
 	NSMutableArray *actions = [NSMutableArray array];
@@ -487,9 +488,9 @@
 
 - (void)showCollectionLimitReachedAlert {
 	TGAlertView *alert = [[TGAlertView alloc]
-		initWithTitle:TGL(@"PeerInfo.Gifts.CollectionLimitReached.Title", @"Limit Reached")
-			  message:TGL(@"PeerInfo.Gifts.CollectionLimitReached.Text", @"Please remove one of the existing collections to add a new one.")
-	  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+		initWithTitle:TGStr_PeerInfo_Gifts_CollectionLimitReached_Title()
+			  message:TGStr_PeerInfo_Gifts_CollectionLimitReached_Text()
+	  cancelButtonTitle:TGStr_Common_OK()
 			okButtonTitle:nil
 		  completionBlock:nil];
 	[alert show];
@@ -498,7 +499,7 @@
 - (NSDictionary *)newCollectionRowForList:(TGStarsListViewController *)list count:(NSInteger)count {
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	return TGStarsRow(TGL(@"PeerInfo.Gifts.Context.NewCollection", @"New Collection"), nil, nil, ^{
+	return TGStarsRow(TGStr_PeerInfo_Gifts_Context_NewCollection(), nil, nil, ^{
 		typeof(self) strongSelf = weakSelf;
 		TGStarsListViewController *innerList = weakList;
 		if (!strongSelf || !innerList)
@@ -512,12 +513,12 @@
 				[limitSelf showCollectionLimitReachedAlert];
 				return;
 			}
-			[limitSelf promptWithTitle:TGL(@"PeerInfo.Gifts.Context.NewCollection", @"New Collection")
-							   message:TGL(@"PeerInfo.Gifts.CreateCollection.Text", @"Name this collection.")
-						   placeholder:TGL(@"Contacts.SortByName", @"Name")
+			[limitSelf promptWithTitle:TGStr_PeerInfo_Gifts_Context_NewCollection()
+							   message:TGStr_PeerInfo_Gifts_CreateCollection_Text()
+						   placeholder:TGStr_Contacts_SortByName()
 							   numeric:NO
 							 maxLength:kStarsGiftCollectionNameMaxLength
-						   actionTitle:TGL(@"Common.Create", @"Create")
+						   actionTitle:TGStr_Common_Create()
 							   handler:^(NSString *text) {
 								   typeof(self) innerSelf = weakSelf;
 								   TGStarsListViewController *createList = weakList;
@@ -535,7 +536,7 @@
 																  return;
 															  if (![created isKindOfClass:[NSDictionary class]]) {
 																  [doneList finishLoadingWithMore:NO];
-																  [doneSelf showMessage:TGL(@"Stars.TheCollectionCouldNotBeCreated", @"The collection could not be created.")];
+																  [doneSelf showMessage:TGStr_Stars_TheCollectionCouldNotBeCreated()];
 																  return;
 															  }
 															  [doneSelf fillCollectionsList:doneList];
@@ -560,7 +561,7 @@
 				continue;
 			NSString *name = collection[@"name"];
 			if (![name isKindOfClass:[NSString class]] || !name.length)
-				name = TGL(@"Stars.Collection", @"Collection");
+				name = TGStr_Stars_Collection();
 			NSString *giftCount = [NSString stringWithFormat:@"%d", (int)[collection[@"giftCount"] integerValue]];
 			NSDictionary *row = TGStarsRow(name, nil, giftCount, ^{
 				typeof(self) innerSelf = weakSelf;
@@ -576,19 +577,19 @@
 
 - (void)pushGiftCollections {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"Stars.MyCollections", @"My Collections")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_Stars_MyCollections()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.GiftCollections.NoCollections", @"No Collections");
-	list.comment = TGL(@"Stars.GiftCollections.CollectionsGroupTheGiftsShownOnYourProfile", @"Collections group the gifts shown on your profile.");
+	list.emptyText = TGStr_Stars_GiftCollections_NoCollections();
+	list.comment = TGStr_Stars_GiftCollections_CollectionsGroupTheGiftsShownOnYourProfile();
 	[self.navigationController pushViewController:list animated:YES];
 	[self fillCollectionsList:list];
 }
 
 - (void)pushCollectionPickerForGift:(NSString *)giftId {
 	TGStarsListViewController *list =
-		[[TGStarsListViewController alloc] initWithTitle:TGL(@"PeerInfo.Gifts.Context.AddToCollection", @"Add to Collection")];
+		[[TGStarsListViewController alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_AddToCollection()];
 	list.loading = YES;
-	list.emptyText = TGL(@"Stars.GiftCollections.NoCollections", @"No Collections");
+	list.emptyText = TGStr_Stars_GiftCollections_NoCollections();
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
 	[self.navigationController pushViewController:list animated:YES];
@@ -604,7 +605,7 @@
 				int32_t collectionId = (int32_t)[collection[@"id"] intValue];
 				NSString *name = collection[@"name"];
 				if (![name isKindOfClass:[NSString class]] || !name.length)
-					name = TGL(@"Stars.Collection", @"Collection");
+					name = TGStr_Stars_Collection();
 				[strongList appendRow:TGStarsRow(name, nil, nil, ^{
 					typeof(self) innerSelf = weakSelf;
 					if (!innerSelf)
@@ -616,7 +617,7 @@
 								typeof(self) doneSelf = weakSelf;
 								if (doneSelf)
 									[doneSelf finishSimpleAction:[updated isKindOfClass:[NSDictionary class]]
-														 failure:TGL(@"Stars.TheGiftCouldNotBeAdded", @"The gift could not be added.")];
+														 failure:TGStr_Stars_TheGiftCouldNotBeAdded()];
 							}];
 				})];
 			}

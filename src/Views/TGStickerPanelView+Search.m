@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
 #import "TGActionSheet.h"
@@ -135,8 +136,8 @@
 
 	NSMutableDictionary *section = [[NSMutableDictionary alloc] initWithObjectsAndKeys:
 			@(kStickerSectionSearch), @"kind",
-		TGL(@"Stickers.SearchResults", @"Search Results"), @"title",
-		TGL(@"Stickers.SearchResultsTab", @"Found"), @"tabTitle",
+		TGStr_Stickers_SearchResults(), @"title",
+		TGStr_Stickers_SearchResultsTab(), @"tabTitle",
 		[stickers mutableCopy], @"stickers",
 		@(stickers.count), @"loadedCount",
 		@YES, @"complete",

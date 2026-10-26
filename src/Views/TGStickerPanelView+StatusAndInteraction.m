@@ -1,6 +1,7 @@
 #import "TGStickerPanelView.h"
 #import "TGStickerPanelViewInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import "TGStickerCatalogService.h"
 #import "TGActionSheet.h"
@@ -28,10 +29,10 @@
 		return;
 
 	if (self.searchQuery.length > 0)
-		self.statusLabel.text = TGL(@"Stickers.NoStickersFound", @"No sticker sets found.");
+		self.statusLabel.text = TGStr_Stickers_NoStickersFound();
 	else
-		self.statusLabel.text = self.failed ? TGL(@"StickerPanel.StickersCouldNotBeLoaded", @"Stickers could not be loaded.")
-											: TGL(@"StickerPanel.NoStickerSetsInstalledYet", @"No sticker sets installed yet.");
+		self.statusLabel.text = self.failed ? TGStr_StickerPanel_StickersCouldNotBeLoaded()
+											: TGStr_StickerPanel_NoStickerSetsInstalledYet();
 }
 
 #pragma mark - interaction

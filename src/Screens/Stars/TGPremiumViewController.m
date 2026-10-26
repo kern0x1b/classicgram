@@ -3,6 +3,7 @@
 #import "TGDateUtils.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 
@@ -23,7 +24,7 @@ NSString *TGPremiumDateText(id value) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.title = TGL(@"Settings.Premium", @"Telegram Premium");
+	self.title = TGStr_Settings_Premium();
 	self.limits = @[];
 	self.features = @[];
 	self.slots = @[];
@@ -35,7 +36,7 @@ NSString *TGPremiumDateText(id value) {
 	if (self.navigationController.navigationBar)
 		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
-	UIButton *reload = [TGIcons headerButtonWithTitle:TGL(@"WebBrowser.Reload", @"Reload") bold:NO
+	UIButton *reload = [TGIcons headerButtonWithTitle:TGStr_WebBrowser_Reload() bold:NO
 											   target:self
 											   action:@selector(reloadTapped)];
 	self.navigationItem.rightBarButtonItem =

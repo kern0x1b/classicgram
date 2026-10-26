@@ -3,6 +3,7 @@
 #import "TGClient+Stickers.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGSnackbar.h"
 #import "TGStickersViewControllerInternal.h"
 
@@ -24,8 +25,8 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.category ? (self.category[@"name"] ?: TGL(@"EmojiInput.PanelTitleEmoji", @"Emoji"))
-							   : TGL(@"Stickers.EmojiKeywords", @"Emoji Keywords");
+	self.title = self.category ? (self.category[@"name"] ?: TGStr_EmojiInput_PanelTitleEmoji())
+							   : TGStr_Stickers_EmojiKeywords();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
@@ -45,7 +46,7 @@
 				CGRectMake(0, 0, self.view.bounds.size.width, kStickersSearchBarHeight)];
 		self.searchBar.delegate = self;
 		self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.searchBar.placeholder = TGL(@"EmojiSearch.SearchEmojiPlaceholder", @"Search Emoji");
+		self.searchBar.placeholder = TGStr_EmojiSearch_SearchEmojiPlaceholder();
 		self.table.tableHeaderView = self.searchBar;
 	}
 
@@ -189,26 +190,26 @@
 	if (self.category || !self.searching)
 		return nil;
 	if (section == 0)
-		return self.exactEmojis.count ? TGL(@"Stickers.ExactKeyword", @"Exact Keyword") : nil;
-	return self.suggestions.count ? TGL(@"Stickers.Suggestions", @"Suggestions") : nil;
+		return self.exactEmojis.count ? TGStr_Stickers_ExactKeyword() : nil;
+	return self.suggestions.count ? TGStr_Stickers_Suggestions() : nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (self.category)
-		return [self categoryEmojis].count ? TGL(@"Stickers.TapEmojiToCopy", @"Tap an emoji to copy it.")
-										   : TGL(@"Stickers.CategoryEmpty", @"This category is empty.");
+		return [self categoryEmojis].count ? TGStr_Stickers_TapEmojiToCopy()
+										   : TGStr_Stickers_CategoryEmpty();
 	if (self.searching) {
 		if (section != 1)
 			return nil;
 		if (self.exactEmojis.count == 0 && self.suggestions.count == 0)
-			return TGL(@"EmojiSearch.SearchEmojiEmptyResult", @"No emoji found");
-		return TGL(@"Stickers.TapEmojiToCopy", @"Tap an emoji to copy it.");
+			return TGStr_EmojiSearch_SearchEmojiEmptyResult();
+		return TGStr_Stickers_TapEmojiToCopy();
 	}
 	if (!self.loaded)
-		return TGL(@"Channel.NotificationLoading", @"Loading…");
+		return TGStr_Channel_NotificationLoading();
 	if (self.failed || self.categories.count == 0)
-		return TGL(@"Stickers.EmojiListLoadFailed", @"The emoji list could not be loaded. Check the connection and try again.");
-	return TGL(@"Stickers.TypeWordForEmoji", @"Type a word to look up the emoji it stands for.");
+		return TGStr_Stickers_EmojiListLoadFailed();
+	return TGStr_Stickers_TypeWordForEmoji();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
@@ -292,7 +293,7 @@
 	if (emoji.length == 0)
 		return;
 	[UIPasteboard generalPasteboard].string = emoji;
-	[TGSnackbar showInView:self.view text:TGL(@"Conversation.EmojiCopied", @"Emoji copied to clipboard") seconds:2 onCommit:nil];
+	[TGSnackbar showInView:self.view text:TGStr_Conversation_EmojiCopied() seconds:2 onCommit:nil];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

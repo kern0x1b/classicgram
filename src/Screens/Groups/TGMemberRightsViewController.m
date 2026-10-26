@@ -4,6 +4,7 @@
 #import "TGMemberRightsViewController.h"
 #import "TGStringTruncation.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGClient+Groups.h"
 #import "TGFlattenGroups.h"
@@ -29,7 +30,7 @@
 	_chatId = chatId;
 	_userId = userId;
 	_restricting = restricting;
-	self.memberName = name.length ? name : TGL(@"GroupMembers.FallbackName", @"this user");
+	self.memberName = name.length ? name : TGStr_GroupMembers_FallbackName();
 	self.values = [NSMutableDictionary dictionary];
 	self.keys = [NSArray array];
 	return self;
@@ -58,11 +59,11 @@
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
 	if (_defaults)
-		self.title = TGL(@"GroupInfo.Permissions", @"Permissions");
+		self.title = TGStr_GroupInfo_Permissions();
 	else if (_banning)
-		self.title = TGL(@"Channel.BanUser.Title", @"Ban User");
+		self.title = TGStr_Channel_BanUser_Title();
 	else
-		self.title = _restricting ? TGL(@"Channel.BanUser.PermissionsHeader", @"Restrictions") : TGL(@"Bot.AddToChat.Add.AdminRights", @"Admin Rights");
+		self.title = _restricting ? TGStr_Channel_BanUser_PermissionsHeader() : TGStr_Bot_AddToChat_Add_AdminRights();
 	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
@@ -188,7 +189,7 @@
 - (void)showLoadFailure {
 	[self.spinner stopAnimating];
 	self.tableView.hidden = YES;
-	self.statusLabel.text = TGL(@"Login.UnknownError", @"An error occurred, please try again later.");
+	self.statusLabel.text = TGStr_Login_UnknownError();
 	self.statusLabel.hidden = NO;
 }
 
@@ -199,7 +200,7 @@
 	self.tableView.hidden = NO;
 	[self.tableView reloadData];
 	if (self.editable) {
-		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 									   target:self
 									   action:@selector(save)];
 	}
@@ -246,17 +247,17 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == [self titleSectionIndex])
-		return TGL(@"Group.EditAdmin.RankTitle", @"CUSTOM TITLE");
+		return TGStr_Group_EditAdmin_RankTitle();
 	if (section == [self extraSectionIndex])
-		return (_restricting || _banning) ? TGL(@"GroupPermission.Duration", @"Duration") : nil;
+		return (_restricting || _banning) ? TGStr_GroupPermission_Duration() : nil;
 	if (_banning)
 		return nil;
 	if (_defaults)
-		return TGL(@"GroupInfo.Permissions.SectionTitle", @"WHAT CAN MEMBERS OF THIS GROUP DO?");
+		return TGStr_GroupInfo_Permissions_SectionTitle();
 	if (self.basicGroupAdmin)
 		return nil;
-	return _restricting ? TGL(@"GroupPermission.SectionTitle", @"WHAT CAN THIS MEMBER DO?")
-						 : TGL(@"Channel.EditAdmin.PermissionsHeader", @"WHAT CAN THIS ADMIN DO?");
+	return _restricting ? TGStr_GroupPermission_SectionTitle()
+						 : TGStr_Channel_EditAdmin_PermissionsHeader();
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
@@ -271,32 +272,27 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == [self titleSectionIndex])
-		return [NSString stringWithFormat:TGL(@"Group.EditAdmin.RankInfo", @"A title that will be shown instead of '%@'."),
-			TGL(@"Group.EditAdmin.RankAdminPlaceholder", @"admin")];
+		return TGStr_Group_EditAdmin_RankInfo(TGStr_Group_EditAdmin_RankAdminPlaceholder());
 	if (section == [self extraSectionIndex]) {
 		if (_restricting || _banning)
 			return self.untilDate > 0
-				? TGL(@"MemberRights.RestrictionsLiftAutomatically", @"The restrictions are lifted automatically when the time is up.")
-				: TGL(@"MemberRights.RestrictionsStayUntilLifted", @"The restrictions stay until you lift them.");
-		return [NSString stringWithFormat:TGL(@"MemberRights.OwnerTransferFooter", @"%@ becomes the owner and you keep only admin rights."),
-			self.memberName];
+				? TGStr_MemberRights_RestrictionsLiftAutomatically()
+				: TGStr_MemberRights_RestrictionsStayUntilLifted();
+		return TGStr_MemberRights_OwnerTransferFooter(self.memberName);
 	}
 	if (_banning)
-		return [NSString stringWithFormat:TGL(@"MemberRights.BannedFooter", @"%@ is removed from the group and cannot rejoin until the ban is lifted."),
-			self.memberName];
+		return TGStr_MemberRights_BannedFooter(self.memberName);
 	if (_defaults)
-		return TGL(@"MemberRights.DefaultsFooter", @"Anything turned off here is denied to every member who is not an administrator.");
+		return TGStr_MemberRights_DefaultsFooter();
 	if (self.basicGroupAdmin)
-		return TGL(@"MemberRights.BasicGroupAdminFooter", @"In basic groups, administrators have all applicable rights. Upgrade to a supergroup to choose them individually.");
+		return TGStr_MemberRights_BasicGroupAdminFooter();
 	if (!self.editable)
 		return _restricting
-			? TGL(@"GroupPermission.EditingDisabled", @"You cannot edit restrictions of this user.")
-			: TGL(@"Channel.EditAdmin.CannotEdit", @"You cannot edit the rights of this admin.");
+			? TGStr_GroupPermission_EditingDisabled()
+			: TGStr_Channel_EditAdmin_CannotEdit();
 	if (_restricting)
-		return [NSString stringWithFormat:TGL(@"MemberRights.RestrictingFooter", @"Anything turned off here is denied to %@."),
-			self.memberName];
-	return [NSString stringWithFormat:TGL(@"MemberRights.AdminRightsFooter", @"%@ keeps only the rights left on here."),
-		self.memberName];
+		return TGStr_MemberRights_RestrictingFooter(self.memberName);
+	return TGStr_MemberRights_AdminRightsFooter(self.memberName);
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -320,7 +316,7 @@
 					CGRectMake(15, 11, cell.contentView.bounds.size.width - 30, 22)];
 			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 			field.font = TGTextFieldFont();
-			field.placeholder = TGL(@"Stickers.SuggestNone", @"None");
+			field.placeholder = TGStr_Stickers_SuggestNone();
 			field.delegate = self;
 			field.returnKeyType = UIReturnKeyDone;
 			field.clearButtonMode = UITextFieldViewModeWhileEditing;
@@ -348,13 +344,13 @@
 		if (_restricting || _banning) {
 			[TGIcons removeActionButtonFromCell:extra];
 			extra.textLabel.font = TGGroupedRowTitleFont();
-			extra.textLabel.text = TGL(@"GroupPermission.Duration", @"Duration");
+			extra.textLabel.text = TGStr_GroupPermission_Duration();
 			extra.textLabel.textColor = [[TGTheme shared] primaryTextColour];
 			extra.detailTextLabel.text = TGMembersDurationText(self.untilDate);
 			extra.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
 		} else {
 			[TGIcons actionButtonInCell:extra
-								  title:TGL(@"Group.EditAdmin.TransferOwnership", @"Transfer Ownership")
+								  title:TGStr_Group_EditAdmin_TransferOwnership()
 								   kind:TGActionButtonKindDestructive
 								 target:self
 								 action:@selector(transferOwnershipPressed)];
@@ -407,12 +403,12 @@
 	if (_restricting || _banning) {
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"Channel.BanUser.BlockFor", @"Restrict for")
+					sheetWithTitle:TGStr_Channel_BanUser_BlockFor()
 						  delegate:self
-					   otherTitles:@[ TGLPlural(@"MessageTimer.Days", 1, @"%d day", @"%d days"), TGLPlural(@"MessageTimer.Weeks", 1, @"%d week", @"%d weeks"),
-						   TGLPlural(@"MessageTimer.Months", 1, @"%d month", @"%d months"), TGL(@"MessageTimer.Forever", @"Forever") ]
+					   otherTitles:@[ TGStr_MessageTimer_Days(1), TGStr_MessageTimer_Weeks(1),
+						   TGStr_MessageTimer_Months(1), TGStr_MessageTimer_Forever() ]
 				  destructiveIndex:-1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
@@ -491,9 +487,9 @@
 		strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 		if (!ok) {
 			[[[UIAlertView alloc] initWithTitle:nil
-										message:TGL(@"GroupMembers.CouldNotSaveChanges", @"Could not save the changes.")
+										message:TGStr_GroupMembers_CouldNotSaveChanges()
 									   delegate:nil
-							  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							  cancelButtonTitle:TGStr_Common_OK()
 							  otherButtonTitles:nil] show];
 			return;
 		}
@@ -536,17 +532,17 @@
 							  strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 							  if (!statusOk) {
 								  [[[UIAlertView alloc] initWithTitle:nil
-															  message:TGL(@"GroupMembers.CouldNotSaveChanges", @"Could not save the changes.")
+															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil
-													cancelButtonTitle:TGL(@"Common.OK", @"OK")
+													cancelButtonTitle:TGStr_Common_OK()
 													otherButtonTitles:nil] show];
 								  return;
 							  }
 							  if (!tagOk) {
 								  [[[UIAlertView alloc] initWithTitle:nil
-															  message:TGL(@"GroupMembers.CouldNotSaveCustomTitle", @"The admin rights were saved, but the custom title could not be set.")
+															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil
-													cancelButtonTitle:TGL(@"Common.OK", @"OK")
+													cancelButtonTitle:TGStr_Common_OK()
 													otherButtonTitles:nil] show];
 							  }
 							  if (strongSelf.onSaved)

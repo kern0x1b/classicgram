@@ -8,6 +8,7 @@
 #import "TGImageDecode.h"
 #import "TGAlertView.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGHexColour.h"
 
 @implementation TGChatViewController (Wallpaper)
@@ -173,12 +174,11 @@
 	if (![self wallpaperRevertTargetFor:m])
 		return;
 	UIAlertView *ask = [TGAlertView alloc];
-	ask = [ask initWithTitle:TGL(@"Chat.WallpaperChangedAlertTitle", @"New Wallpaper")
-					  message:TGL(@"Chat.WallpaperChangedAlertMessage",
-						@"Keep the new wallpaper for this chat, or revert to the one you had before?")
+	ask = [ask initWithTitle:TGStr_Chat_WallpaperChangedAlertTitle()
+					  message:TGStr_Chat_WallpaperChangedAlertMessage()
 					 delegate:self
-			cancelButtonTitle:TGL(@"Chat.WallpaperChangedKeep", @"Keep")
-			otherButtonTitles:TGL(@"Chat.WallpaperChangedRevert", @"Revert"), nil];
+			cancelButtonTitle:TGStr_Chat_WallpaperChangedKeep()
+			otherButtonTitles:TGStr_Chat_WallpaperChangedRevert(), nil];
 	ask.tag = kWallpaperRevertAlertTag;
 	[ask show];
 }
@@ -197,9 +197,9 @@
 											 if (!success) {
 												 UIAlertView *complaint = [UIAlertView alloc];
 												 complaint = [complaint initWithTitle:nil
-																			  message:TGL(@"Chat.WallpaperCouldNotBeReverted", @"That wallpaper could not be reverted.")
+																			  message:TGStr_Chat_WallpaperCouldNotBeReverted()
 																			 delegate:nil
-																	cancelButtonTitle:TGL(@"Common.OK", @"OK")
+																	cancelButtonTitle:TGStr_Common_OK()
 																	otherButtonTitles:nil];
 												 [complaint show];
 												 return;

@@ -1,5 +1,6 @@
 #import "TGNewContactViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGContactsService.h"
 #import "TGQRViewController.h"
 #import "TGActionSheet.h"
@@ -167,18 +168,18 @@
 	NSMutableArray *actions = [NSMutableArray array];
 	NSMutableArray *titles = [NSMutableArray array];
 	if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypeCamera]) {
-		[titles addObject:TGL(@"Common.TakePhoto", @"Take Photo")];
+		[titles addObject:TGStr_Common_TakePhoto()];
 		[actions addObject:@"camera"];
 	}
 	if ([UIImagePickerController isSourceTypeAvailable:UIImagePickerControllerSourceTypePhotoLibrary]) {
-		[titles addObject:TGL(@"Media.ChooseFromGallery", @"Choose from Library")];
+		[titles addObject:TGStr_Media_ChooseFromGallery()];
 		[actions addObject:@"library"];
 	}
 	if (!actions.count) {
-		[[[UIAlertView alloc] initWithTitle:TGL(@"NewContact.Title", @"New Contact")
-									message:TGL(@"Settings.ThereIsNoCameraAndNo", @"There is no camera and no photo library on this device.")
+		[[[UIAlertView alloc] initWithTitle:TGStr_NewContact_Title()
+									message:TGStr_Settings_ThereIsNoCameraAndNo()
 								   delegate:nil
-						  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+						  cancelButtonTitle:TGStr_Common_OK()
 						  otherButtonTitles:nil] show];
 		return;
 	}
@@ -188,7 +189,7 @@
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 240;
@@ -247,12 +248,12 @@
 				return;
 			if (!userId) {
 				NSString *codeMessage = recognizedCode
-					? TGL(@"AuthSessions.AddDevice.InvalidQRCode", @"That QR code could not be used. It may have expired.")
-					: TGL(@"Contacts.QrCode.NoCodeFound", @"No valid QR code found in the image. Please try again.");
-				[[[UIAlertView alloc] initWithTitle:TGL(@"PeerInfo.QRCode.Title", @"QR Code")
+					? TGStr_AuthSessions_AddDevice_InvalidQRCode()
+					: TGStr_Contacts_QrCode_NoCodeFound();
+				[[[UIAlertView alloc] initWithTitle:TGStr_PeerInfo_QRCode_Title()
 											message:codeMessage
 										   delegate:nil
-								  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+								  cancelButtonTitle:TGStr_Common_OK()
 								  otherButtonTitles:nil] show];
 				TGQRViewController *stillScanning = weakScanner;
 				[stillScanning resumeScanning];

@@ -1,5 +1,6 @@
 #include "TGDateUtils.h"
 #include "TGDateDayDifference.h"
+#import "TGStrings.h"
 #include "TGLocalization.h"
 #include <time.h>
 
@@ -7,38 +8,24 @@ static bool value_dateHas12hFormat = false;
 static __strong NSString *value_amSymbol = @"AM";
 static __strong NSString *value_pmSymbol = @"PM";
 
-static NSString *monthNameGenShortKeys[] = {
-	@"Month.ShortJanuary", @"Month.ShortFebruary", @"Month.ShortMarch", @"Month.ShortApril",
-	@"Month.ShortMay", @"Month.ShortJune", @"Month.ShortJuly", @"Month.ShortAugust",
-	@"Month.ShortSeptember", @"Month.ShortOctober", @"Month.ShortNovember", @"Month.ShortDecember"
+static NSString *(*const monthNameGenShortAccessors[])(void) = {
+	TGStr_Month_ShortJanuary, TGStr_Month_ShortFebruary, TGStr_Month_ShortMarch, TGStr_Month_ShortApril,
+	TGStr_Month_ShortMay, TGStr_Month_ShortJune, TGStr_Month_ShortJuly, TGStr_Month_ShortAugust,
+	TGStr_Month_ShortSeptember, TGStr_Month_ShortOctober, TGStr_Month_ShortNovember, TGStr_Month_ShortDecember
 };
-static NSString *monthNameGenShortFallbacks[] = {
-	@"Jan", @"Feb", @"Mar", @"Apr", @"May", @"Jun",
-	@"Jul", @"Aug", @"Sep", @"Oct", @"Nov", @"Dec"
+static NSString *(*const monthNameAccessors[])(void) = {
+	TGStr_Month_January, TGStr_Month_February, TGStr_Month_March, TGStr_Month_April,
+	TGStr_Month_May, TGStr_Month_June, TGStr_Month_July, TGStr_Month_August,
+	TGStr_Month_September, TGStr_Month_October, TGStr_Month_November, TGStr_Month_December
 };
-static NSString *monthNameKeys[] = {
-	@"Month.January", @"Month.February", @"Month.March", @"Month.April",
-	@"Month.May", @"Month.June", @"Month.July", @"Month.August",
-	@"Month.September", @"Month.October", @"Month.November", @"Month.December"
+static NSString *(*const weekdayNameAccessors[])(void) = {
+	TGStr_Weekday_Monday, TGStr_Weekday_Tuesday, TGStr_Weekday_Wednesday, TGStr_Weekday_Thursday,
+	TGStr_Weekday_Friday, TGStr_Weekday_Saturday, TGStr_Weekday_Sunday
 };
-static NSString *monthNameFallbacks[] = {
-	@"January", @"February", @"March", @"April", @"May", @"June",
-	@"July", @"August", @"September", @"October", @"November", @"December"
-};
-static NSString *weekdayNameKeys[] = {
-	@"Weekday.Monday", @"Weekday.Tuesday", @"Weekday.Wednesday", @"Weekday.Thursday",
-	@"Weekday.Friday", @"Weekday.Saturday", @"Weekday.Sunday"
-};
-static NSString *weekdayNameFallbacks[] = {
-	@"Monday", @"Tuesday", @"Wednesday", @"Thursday", @"Friday", @"Saturday", @"Sunday"
-};
-static NSString *weekdayNameShortKeys[] = {
-	@"Weekday.ShortMonday", @"Weekday.ShortTuesday", @"Weekday.ShortWednesday",
-	@"Weekday.ShortThursday", @"Weekday.ShortFriday", @"Weekday.ShortSaturday",
-	@"Weekday.ShortSunday"
-};
-static NSString *weekdayNameShortFallbacks[] = {
-	@"Mon", @"Tue", @"Wed", @"Thu", @"Fri", @"Sat", @"Sun"
+static NSString *(*const weekdayNameShortAccessors[])(void) = {
+	TGStr_Weekday_ShortMonday, TGStr_Weekday_ShortTuesday, TGStr_Weekday_ShortWednesday,
+	TGStr_Weekday_ShortThursday, TGStr_Weekday_ShortFriday, TGStr_Weekday_ShortSaturday,
+	TGStr_Weekday_ShortSunday
 };
 
 static char value_date_separator = '.';
@@ -90,7 +77,7 @@ static inline NSString *weekdayNameShort(int number) {
 	if (number < 0) number = 0;
 	if (number > 6) number = 6;
 	number = (number == 0) ? 6 : number - 1;
-	return TGL(weekdayNameShortKeys[number], weekdayNameShortFallbacks[number]);
+	return weekdayNameShortAccessors[number]();
 }
 
 static inline NSString *weekdayNameFull(int number) {
@@ -99,7 +86,7 @@ static inline NSString *weekdayNameFull(int number) {
 		number = 6;
 	if (number > 6)
 		number = 6;
-	return TGL(weekdayNameKeys[number], weekdayNameFallbacks[number]);
+	return weekdayNameAccessors[number]();
 }
 
 static inline NSString *monthNameFull(int number) {
@@ -107,7 +94,7 @@ static inline NSString *monthNameFull(int number) {
 		number = 0;
 	if (number > 11)
 		number = 11;
-	return TGL(monthNameKeys[number], monthNameFallbacks[number]);
+	return monthNameAccessors[number]();
 }
 
 static inline NSString *monthNameGenShort(int number) {
@@ -115,7 +102,7 @@ static inline NSString *monthNameGenShort(int number) {
 		initializeTGDateUtils();
 	if (number < 0) number = 0;
 	if (number > 11) number = 11;
-	return TGL(monthNameGenShortKeys[number], monthNameGenShortFallbacks[number]);
+	return monthNameGenShortAccessors[number]();
 }
 
 static NSString *clockText(struct tm timeinfo) {
@@ -195,10 +182,7 @@ static NSString *shortAbsoluteDate(struct tm timeinfo) {
 
 	int dayDiff = TGDateDayDifference(timeinfo, timeinfo_now);
 	if (dayDiff == 0 || dayDiff == -1) {
-		NSString *format = dayDiff == 0
-			? TGL(@"Time.TodayAt", @"today at %@")
-			: TGL(@"Time.YesterdayAt", @"yesterday at %@");
-		return [[NSString alloc] initWithFormat:format, clockText(timeinfo)];
+		return dayDiff == 0 ? TGStr_Time_TodayAt(clockText(timeinfo)) : TGStr_Time_YesterdayAt(clockText(timeinfo));
 	}
 	return shortAbsoluteDate(timeinfo);
 }
@@ -225,10 +209,10 @@ static NSString *shortAbsoluteDate(struct tm timeinfo) {
 
 	if (dayDiff == 0 && hoursDiff <= 23) {
 		if (minutesDiff < 1)
-			return TGL(@"Time.JustNow", @"just now");
+			return TGStr_Time_JustNow();
 		if (minutesDiff < 60)
-			return TGLPlural(@"Time.MinutesAgo", minutesDiff, @"%@ minute ago", @"%@ minutes ago");
-		return TGLPlural(@"Time.HoursAgo", hoursDiff, @"%@ hour ago", @"%@ hours ago");
+			return TGStr_Time_MinutesAgo(minutesDiff);
+		return TGStr_Time_HoursAgo(hoursDiff);
 	}
 	if (dayDiff == 0 || dayDiff == -1)
 		return [self stringForLastSeen:date];
@@ -342,7 +326,7 @@ static NSString *shortAbsoluteDate(struct tm timeinfo) {
 	localtime_r(&now, &nowParts);
 
 	if (parts.tm_year == nowParts.tm_year && parts.tm_yday == nowParts.tm_yday)
-		return TGL(@"Weekday.Today", @"Today");
+		return TGStr_Weekday_Today();
 
 	if (!TGDateUtilsInitialized)
 		initializeTGDateUtils();
@@ -369,10 +353,7 @@ static NSString *shortAbsoluteDate(struct tm timeinfo) {
 
 	int dayDiff = TGDateDayDifference(timeinfo, timeinfo_now);
 	if (dayDiff == 0 || dayDiff == 1) {
-		NSString *format = dayDiff == 0
-			? TGL(@"Time.TodayAt", @"today at %@")
-			: TGL(@"Time.TomorrowAt", @"tomorrow at %@");
-		return [[NSString alloc] initWithFormat:format, clockText(timeinfo)];
+		return dayDiff == 0 ? TGStr_Time_TodayAt(clockText(timeinfo)) : TGStr_Time_TomorrowAt(clockText(timeinfo));
 	}
 	return shortAbsoluteDate(timeinfo);
 }

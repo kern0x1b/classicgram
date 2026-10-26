@@ -3,6 +3,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -69,31 +70,28 @@ CGFloat TGSettingsGroupedInset(CGFloat width) {
 }
 NSString *TGSettingsBytes(long long bytes) {
 	if (bytes <= 0)
-		return [NSString stringWithFormat:TGL(@"FileSize.KB", @"%@ KB"), @"0"];
+		return TGStr_FileSize_KB(@"0");
 	if (bytes < 1024)
-		return [NSString stringWithFormat:TGL(@"FileSize.KB", @"%@ KB"), @"1"];
+		return TGStr_FileSize_KB(@"1");
 	if (bytes < 1024 * 1024)
-		return [NSString stringWithFormat:TGL(@"FileSize.KB", @"%@ KB"),
-			[NSString stringWithFormat:@"%lld", bytes / 1024]];
+		return TGStr_FileSize_KB([NSString stringWithFormat:@"%lld", bytes / 1024]);
 	if (bytes < 1024LL * 1024LL * 1024LL)
-		return [NSString stringWithFormat:TGL(@"FileSize.MB", @"%@ MB"),
-			[NSString stringWithFormat:@"%.1f", bytes / (1024.0 * 1024.0)]];
-	return [NSString stringWithFormat:TGL(@"FileSize.GB", @"%@ GB"),
-		[NSString stringWithFormat:@"%.2f", bytes / (1024.0 * 1024.0 * 1024.0)]];
+		return TGStr_FileSize_MB([NSString stringWithFormat:@"%.1f", bytes / (1024.0 * 1024.0)]);
+	return TGStr_FileSize_GB([NSString stringWithFormat:@"%.2f", bytes / (1024.0 * 1024.0 * 1024.0)]);
 }
 NSString *TGSettingsDuration(double seconds) {
 	long long total = (long long)seconds;
 	if (total <= 0)
-		return TGL(@"Settings.DurationNone", @"none");
+		return TGStr_Settings_DurationNone();
 	if (total < 60)
-		return [NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeSeconds", @"%lds"), (long)total];
+		return TGStr_GroupInfo_SlowmodeSeconds((long)total);
 	if (total < 3600)
 		return [NSString stringWithFormat:@"%@ %@",
-			[NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeMinutes", @"%ldm"), (long)(total / 60)],
-			[NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeSeconds", @"%lds"), (long)(total % 60)]];
+			TGStr_GroupInfo_SlowmodeMinutes((long)(total / 60)),
+			TGStr_GroupInfo_SlowmodeSeconds((long)(total % 60))];
 	return [NSString stringWithFormat:@"%@ %@",
-		[NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeHours", @"%ldh"), (long)(total / 3600)],
-		[NSString stringWithFormat:TGL(@"GroupInfo.SlowmodeMinutes", @"%ldm"), (long)((total % 3600) / 60)]];
+		TGStr_GroupInfo_SlowmodeHours((long)(total / 3600)),
+		TGStr_GroupInfo_SlowmodeMinutes((long)((total % 3600) / 60))];
 }
 
 @implementation TGSettingsViewController
@@ -175,9 +173,9 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf.tableView reloadData];
 						[[[UIAlertView alloc]
 								initWithTitle:nil
-									  message:TGL(@"Settings.SignOutFailedMessage", @"Could not sign out of that account. Please check your connection and try again.")
+									  message:TGStr_Settings_SignOutFailedMessage()
 									 delegate:nil
-							cancelButtonTitle:TGL(@"Common.OK", @"OK")
+							cancelButtonTitle:TGStr_Common_OK()
 							otherButtonTitles:nil] show];
 					}];
 
@@ -241,44 +239,44 @@ NSString *TGSettingsDuration(double seconds) {
 
 - (NSString *)titleForCurrentPage {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return TGL(@"ChatSettings.AutoDownloadEnabled", @"Auto-Download Media");
+		return TGStr_ChatSettings_AutoDownloadEnabled();
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [TGSettingsViewController titleForNetworkKind:self.autoDownloadKind];
 	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return TGL(@"Preview.SaveToCameraRoll", @"Save to Camera Roll");
+		return TGStr_Preview_SaveToCameraRoll();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return TGL(@"Wallpaper.Title", @"Chat Wallpaper");
+		return TGStr_Wallpaper_Title();
 	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return TGL(@"Settings.ChatList", @"Chat List");
+		return TGStr_Settings_ChatList();
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return TGL(@"ChatSettings.TextSize", @"Text Size");
+		return TGStr_ChatSettings_TextSize();
 	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return TGL(@"DataUsage.Header", @"Data Usage");
+		return TGStr_DataUsage_Header();
 	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
 		return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
-			? TGL(@"Settings.StoryExceptionsTitle", @"Story Exceptions")
-			: TGL(@"Notifications.MessageNotificationsExceptions", @"Exceptions");
+			? TGStr_Settings_StoryExceptionsTitle()
+			: TGStr_Notifications_MessageNotificationsExceptions();
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return TGL(@"Notifications.AlertTones", @"Notification Sounds");
+		return TGStr_Notifications_AlertTones();
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return TGL(@"Notifications.TextTone", @"Notification Tone");
+		return TGStr_Notifications_TextTone();
 	switch (self.page) {
 		case TGSettingsPageAppearance:
-			return TGL(@"Settings.Appearance", @"Appearance");
+			return TGStr_Settings_Appearance();
 		case TGSettingsPageData:
-			return TGL(@"Settings.ChatSettings", @"Data and Storage");
+			return TGStr_Settings_ChatSettings();
 		case TGSettingsPageNotifications:
-			return TGL(@"Notifications.Title", @"Notifications");
+			return TGStr_Notifications_Title();
 		case TGSettingsPageLanguage:
-			return TGL(@"Settings.AppLanguage", @"Language");
+			return TGStr_Settings_AppLanguage();
 		default:
-			return TGL(@"Settings.Title", @"Settings");
+			return TGStr_Settings_Title();
 	}
 }
 
 - (void)updateEditButton {
 	BOOL editing = self.tableView.isEditing;
-	UIButton *edit = [TGIcons headerButtonWithTitle:(editing ? TGL(@"Common.Done", @"Done") : TGL(@"Common.Edit", @"Edit"))
+	UIButton *edit = [TGIcons headerButtonWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
 											   bold:editing
 											 target:self
 											 action:@selector(editTapped)];

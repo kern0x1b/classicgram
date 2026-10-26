@@ -5,6 +5,7 @@
 #import "TGEmojiStatusPickerViewController.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
 #import "TGTheme.h"
@@ -18,7 +19,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 	alert = [alert initWithTitle:nil
 						 message:message
 						delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -57,7 +58,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Premium.EmojiStatus", @"Emoji Status");
+	self.title = TGStr_Premium_EmojiStatus();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
@@ -178,10 +179,8 @@ static void TGEmojiStatusComplain(NSString *message) {
 	if (section != 1)
 		return nil;
 	if (self.chatId)
-		return TGL(@"EmojiStatusPicker.ChatFooterBoost",
-			@"An emoji status shows beside the chat's name. Setting one needs a high enough boost level.");
-	return TGL(@"EmojiStatusPicker.MyFooterPremium",
-		@"An emoji status shows beside your name instead of Telegram Premium's usual badge. Setting one needs Telegram Premium.");
+		return TGStr_EmojiStatusPicker_ChatFooterBoost();
+	return TGStr_EmojiStatusPicker_MyFooterPremium();
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
@@ -211,7 +210,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 	cell.imageView.image = nil;
 
 	if (indexPath.section == 0) {
-		cell.textLabel.text = TGL(@"EmojiStatusPicker.NoStatus", @"No Status");
+		cell.textLabel.text = TGStr_EmojiStatusPicker_NoStatus();
 		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 		[self mark:self.currentCustomEmojiId == 0 on:cell];
 		return cell;
@@ -271,11 +270,11 @@ static void TGEmojiStatusComplain(NSString *message) {
 
 - (void)askExpirationForEmojiId:(int64_t)emojiId {
 	NSArray *items = @[
-		@{@"title" : TGL(@"MessageTimer.Forever", @"Forever")},
-		@{@"title" : TGLPlural(@"MessageTimer.Hours", 1, @"%@ hour", @"%@ hours")},
-		@{@"title" : TGLPlural(@"MessageTimer.Hours", 2, @"%@ hour", @"%@ hours")},
-		@{@"title" : TGLPlural(@"MessageTimer.Hours", 8, @"%@ hour", @"%@ hours")},
-		@{@"title" : TGLPlural(@"MessageTimer.Days", 2, @"%@ day", @"%@ days")},
+		@{@"title" : TGStr_MessageTimer_Forever()},
+		@{@"title" : TGStr_MessageTimer_Hours(1)},
+		@{@"title" : TGStr_MessageTimer_Hours(2)},
+		@{@"title" : TGStr_MessageTimer_Hours(8)},
+		@{@"title" : TGStr_MessageTimer_Days(2)},
 	];
 	NSArray *seconds = @[ @0, @(3600), @(2 * 3600), @(8 * 3600), @(2 * 24 * 3600) ];
 
@@ -312,10 +311,8 @@ static void TGEmojiStatusComplain(NSString *message) {
 		strongSelf.currentCustomEmojiId = previous;
 		[strongSelf.tableView reloadData];
 		NSString *fallback = strongSelf.chatId
-			? TGL(@"EmojiStatusPicker.ChatRejectedBoost",
-				@"Telegram would not take that status. The chat needs a higher boost level.")
-			: TGL(@"EmojiStatusPicker.MyRejectedPremium",
-				@"Telegram would not take that status. Setting one needs Telegram Premium.");
+			? TGStr_EmojiStatusPicker_ChatRejectedBoost()
+			: TGStr_EmojiStatusPicker_MyRejectedPremium();
 		TGEmojiStatusComplain(TGFriendlyErrorText(error, fallback));
 	};
 	TGClient *client = [TGClient shared];

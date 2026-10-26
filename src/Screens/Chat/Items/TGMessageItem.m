@@ -1,5 +1,6 @@
 #import "TGMessageItem.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import <UIKit/UIKit.h>
 
 static uint32_t TGMessageItemAlbumFNV1a(NSArray<TGMessage *> *members) {
@@ -187,8 +188,8 @@ static uint32_t TGMessageItemAlbumFNV1a(NSArray<TGMessage *> *members) {
 
 - (NSString *)forwardLinePrefix {
 	if (_forwardDisplayName.length)
-		return TGL(@"Chat.MessageForwardInfo.MessageHeader", @"Forwarded from ");
-	return TGL(@"Conversation.MessageViaUserPrefix", @"via ");
+		return TGStr_Chat_MessageForwardInfo_MessageHeader();
+	return TGStr_Conversation_MessageViaUserPrefix();
 }
 
 - (NSString *)forwardLineText {

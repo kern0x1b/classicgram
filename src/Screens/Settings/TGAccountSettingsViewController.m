@@ -8,6 +8,7 @@
 #import "TGAccountUsernamesViewController.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGNotificationManager.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -47,7 +48,7 @@
 - (id)init {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self)
-		self.title = TGL(@"Settings.MyAccount", @"Account");
+		self.title = TGStr_Settings_MyAccount();
 	return self;
 }
 
@@ -101,13 +102,13 @@
 		NSInteger safeColorId = colorId < 0 ? 0 : colorId % 7;
 		NSString *colourName = nil;
 		switch (safeColorId) {
-			case 0: colourName = TGL(@"Misc.ColourNameRed", @"Red"); break;
-			case 1: colourName = TGL(@"Misc.ColourNameOrange", @"Orange"); break;
-			case 2: colourName = TGL(@"Misc.ColourNameViolet", @"Violet"); break;
-			case 3: colourName = TGL(@"Misc.ColourNameGreen", @"Green"); break;
-			case 4: colourName = TGL(@"Misc.ColourNameCyan", @"Cyan"); break;
-			case 5: colourName = TGL(@"Misc.ColourNameBlue", @"Blue"); break;
-			default: colourName = TGL(@"Misc.ColourNamePink", @"Pink"); break;
+			case 0: colourName = TGStr_Misc_ColourNameRed(); break;
+			case 1: colourName = TGStr_Misc_ColourNameOrange(); break;
+			case 2: colourName = TGStr_Misc_ColourNameViolet(); break;
+			case 3: colourName = TGStr_Misc_ColourNameGreen(); break;
+			case 4: colourName = TGStr_Misc_ColourNameCyan(); break;
+			case 5: colourName = TGStr_Misc_ColourNameBlue(); break;
+			default: colourName = TGStr_Misc_ColourNamePink(); break;
 		}
 		strongSelf.colourDetail = colourName;
 		[strongSelf.tableView reloadData];
@@ -128,7 +129,7 @@
 			NSString *glyph = [status[@"emoji"] isKindOfClass:[NSString class]]
 				? status[@"emoji"]
 				: nil;
-			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGL(@"Stickers.SuggestNone", @"None");
+			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGStr_Stickers_SuggestNone();
 			[innerSelf.tableView reloadData];
 		}];
 	}];
@@ -248,9 +249,9 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"Settings.ProfileHeader", @"Profile");
+		return TGStr_Settings_ProfileHeader();
 	if (section == 2)
-		return TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email");
+		return TGStr_CheckoutInfo_ReceiverInfoEmail();
 	return nil;
 }
 
@@ -267,13 +268,9 @@
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if (section == 0)
-		return TGL(@"Settings.PublicLinkFooter",
-				   @"The link is how people reach you without knowing your number. "
-				   @"Tap it to put it on the clipboard.");
+		return TGStr_Settings_PublicLinkFooter();
 	if (section == 2)
-		return TGL(@"Settings.LoginEmailFooter",
-				   @"The login email is asked for when signing in on a new device. "
-				   @"The second row only proves that an address is yours.");
+		return TGStr_Settings_LoginEmailFooter();
 	return nil;
 }
 
@@ -295,7 +292,7 @@
 		? self.usernames[@"active"]
 		: @[];
 	if (!editable.length && !active.count)
-		return TGL(@"Stickers.SuggestNone", @"None");
+		return TGStr_Stickers_SuggestNone();
 	NSString *head = editable.length ? [NSString stringWithFormat:@"@%@", editable]
 									 : [NSString stringWithFormat:@"@%@", active[0]];
 	if (active.count > 1)
@@ -329,31 +326,30 @@
 		return cell;
 	}
 
-	cell.textLabel.text = indexPath.row == 0 ? TGL(@"PrivacySettings.LoginEmail", @"Login E-Mail")
-											 : TGL(@"LoginEmail.Title", @"Add Email");
+	cell.textLabel.text = indexPath.row == 0 ? TGStr_PrivacySettings_LoginEmail()
+											 : TGStr_LoginEmail_Title();
 	return cell;
 }
 
 - (void)fillIdentityCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"Contacts.SortByName", @"Name");
+		cell.textLabel.text = TGStr_Contacts_SortByName();
 		NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
 			? self.account[@"name"]
 			: nil;
 		cell.detailTextLabel.text = name.length ? name : @"...";
 	} else if (row == 1) {
-		cell.textLabel.text = TGL(@"Contacts.PhoneNumber", @"Phone Number");
+		cell.textLabel.text = TGStr_Contacts_PhoneNumber();
 		cell.detailTextLabel.text = self.phoneDetail.length ? self.phoneDetail : @"...";
 	} else if (row == 2) {
-		cell.textLabel.text = TGL(@"Username.Title", @"Username");
+		cell.textLabel.text = TGStr_Username_Title();
 		cell.detailTextLabel.text = [self usernameDetail];
 	} else {
-		cell.textLabel.text = TGL(@"GroupInfo.PublicLink", @"Public Link");
+		cell.textLabel.text = TGStr_GroupInfo_PublicLink();
 		if (!self.publicLink.length)
 			cell.detailTextLabel.text = @"...";
 		else if (self.publicLinkExpiry > 0)
-			cell.detailTextLabel.text = [NSString stringWithFormat:TGL(@"InviteLink.ExpiresIn", @"expires in %@"),
-				[NSString stringWithFormat:@"%ld min", (long)(self.publicLinkExpiry / 60)]];
+			cell.detailTextLabel.text = TGStr_InviteLink_ExpiresIn([NSString stringWithFormat:@"%ld min", (long)(self.publicLinkExpiry / 60)]);
 		else
 			cell.detailTextLabel.text = self.publicLink;
 	}
@@ -376,29 +372,29 @@
 
 - (void)fillProfileCell:(UITableViewCell *)cell atRow:(NSInteger)row {
 	if (row == 0) {
-		cell.textLabel.text = TGL(@"Settings.ProfilePhotos", @"Profile Photos");
+		cell.textLabel.text = TGStr_Settings_ProfilePhotos();
 		cell.detailTextLabel.text = TGSettingValueText(self.photosLoaded, self.photosFailed,
 				[NSString stringWithFormat:@"%lu", (unsigned long)self.photos.count]);
 	} else if (row == 1) {
-		cell.textLabel.text = TGL(@"Settings.Birthday", @"Birthday");
+		cell.textLabel.text = TGStr_Settings_Birthday();
 		cell.detailTextLabel.text = self.birthdayText.length
 			? self.birthdayText
-			: TGL(@"AutoDownloadSettings.NotSet", @"Not set");
+			: TGStr_AutoDownloadSettings_NotSet();
 	} else if (row == 2) {
-		cell.textLabel.text = TGL(@"Settings.PersonalChannelItem", @"Channel");
+		cell.textLabel.text = TGStr_Settings_PersonalChannelItem();
 		cell.detailTextLabel.text = self.personalChatTitle.length
 			? self.personalChatTitle
-			: TGL(@"Stickers.SuggestNone", @"None");
+			: TGStr_Stickers_SuggestNone();
 	} else if (row == 3) {
-		cell.textLabel.text = TGL(@"NameColor.Title.Account", @"Your Name Color");
+		cell.textLabel.text = TGStr_NameColor_Title_Account();
 		cell.detailTextLabel.text = self.colourDetail.length ? self.colourDetail : @"...";
 		[self markDisclosure:cell];
 	} else if (row == 4) {
-		cell.textLabel.text = TGL(@"Premium.EmojiStatus", @"Emoji Status");
+		cell.textLabel.text = TGStr_Premium_EmojiStatus();
 		cell.detailTextLabel.text = self.emojiStatusDetail.length ? self.emojiStatusDetail : @"...";
 		[self markDisclosure:cell];
 	} else {
-		cell.textLabel.text = TGL(@"Attachment.ProfileMusic", @"Profile Music");
+		cell.textLabel.text = TGStr_Attachment_ProfileMusic();
 		[self markDisclosure:cell];
 	}
 }
@@ -419,11 +415,11 @@
 	if (indexPath.section == 2) {
 		UIAlertView *alert = [[TGAlertView alloc]
 				initWithTitle:
-					(indexPath.row == 0 ? TGL(@"PrivacySettings.LoginEmail", @"Login E-Mail") : TGL(@"LoginEmail.Title", @"Add Email"))
-					  message:TGL(@"LoginEmail.Description", @"Please add your email address to keep access to your account.")
+					(indexPath.row == 0 ? TGStr_PrivacySettings_LoginEmail() : TGStr_LoginEmail_Title())
+					  message:TGStr_LoginEmail_Description()
 					 delegate:self
-			cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+			cancelButtonTitle:TGStr_Common_Cancel()
+			otherButtonTitles:TGStr_Common_Next(), nil];
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeEmailAddress;
 		alert.tag = indexPath.row == 0 ? 4 : 6;
@@ -434,11 +430,11 @@
 - (void)tapIdentityRow:(NSInteger)row {
 	if (row == 0) {
 		UIAlertView *alert = [[TGAlertView alloc]
-				initWithTitle:TGL(@"EditProfile.Title", @"Edit Profile")
+				initWithTitle:TGStr_EditProfile_Title()
 					  message:nil
 					 delegate:self
-			cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-			otherButtonTitles:TGL(@"Common.Done", @"Done"), nil];
+			cancelButtonTitle:TGStr_Common_Cancel()
+			otherButtonTitles:TGStr_Common_Done(), nil];
 		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 		NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
 			? self.account[@"name"]
@@ -471,13 +467,13 @@
 	if (row == 0) {
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"Privacy.ProfilePhoto", @"Profile Photo")
+					sheetWithTitle:TGStr_Privacy_ProfilePhoto()
 						  delegate:self
-					   otherTitles:@[ TGL(@"Media.ChooseFromGallery", @"Choose from Library"),
-						   TGL(@"Privacy.ProfilePhoto.SetPublicPhoto", @"Set Public Photo"),
-						   TGL(@"Login.InfoDeletePhoto", @"Remove Photo") ]
+					   otherTitles:@[ TGStr_Media_ChooseFromGallery(),
+						   TGStr_Privacy_ProfilePhoto_SetPublicPhoto(),
+						   TGStr_Login_InfoDeletePhoto() ]
 				  destructiveIndex:2
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 11;
@@ -487,12 +483,12 @@
 	if (row == 1) {
 		NSInteger cancelIndex;
 		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGL(@"Settings.Birthday", @"Birthday")
+					sheetWithTitle:TGStr_Settings_Birthday()
 						  delegate:self
-					   otherTitles:@[ TGL(@"Settings.Birthday.Add", @"Set My Birthday"),
-						   TGL(@"Settings.Birthday.Remove", @"Remove My Birthday") ]
+					   otherTitles:@[ TGStr_Settings_Birthday_Add(),
+						   TGStr_Settings_Birthday_Remove() ]
 				  destructiveIndex:1
-					   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+					   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
 		sheet.tag = 12;
@@ -560,7 +556,7 @@
 			return;
 		if (failed) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGL(@"Toast.CouldNotLoadPersonalChats", @"The chats you could show on your profile could not be read")
+							  text:TGStr_Toast_CouldNotLoadPersonalChats()
 						   seconds:2
 						  onCommit:nil];
 			return;
@@ -584,17 +580,17 @@
 	for (NSDictionary *chat in picks) {
 		NSString *title = [chat[@"title"] isKindOfClass:[NSString class]]
 			? chat[@"title"]
-			: TGL(@"ChatList.UnnamedChat", @"Chat");
+			: TGStr_ChatList_UnnamedChat();
 		[titles addObject:title];
 	}
-	[titles addObject:TGL(@"Stickers.SuggestNone", @"None")];
+	[titles addObject:TGStr_Stickers_SuggestNone()];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGL(@"Settings.PersonalChannelItem", @"Channel")
+				sheetWithTitle:TGStr_Settings_PersonalChannelItem()
 					  delegate:self
 				   otherTitles:titles
 			  destructiveIndex:-1
-				   cancelTitle:TGL(@"Common.Cancel", @"Cancel")
+				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 13;
@@ -629,11 +625,11 @@
 
 - (void)askForNewNumberPrefilled:(NSString *)prefill {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"ChangePhoneNumberNumber.Title", @"Change Number")
-				  message:TGL(@"ChangePhoneNumberNumber.Help", @"We will send an SMS with a confirmation code to your new number.")
+			initWithTitle:TGStr_ChangePhoneNumberNumber_Title()
+				  message:TGStr_ChangePhoneNumberNumber_Help()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
-		otherButtonTitles:TGL(@"Common.Next", @"Next"), nil];
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Next(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypePhonePad;
 	[alert textFieldAtIndex:0].text = prefill;
@@ -646,23 +642,23 @@
 }
 
 - (NSString *)numberCodeResendButtonTitle {
-	return self.numberCodeNextTitle.length ? self.numberCodeNextTitle : TGL(@"Conversation.MessageDialogRetry", @"Resend");
+	return self.numberCodeNextTitle.length ? self.numberCodeNextTitle : TGStr_Conversation_MessageDialogRetry();
 }
 
 - (void)askForCodeWithTag:(NSInteger)tag description:(NSString *)description allowResend:(BOOL)allowResend {
 	UIAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGL(@"Login.EnterCodeSMSTitle", @"Confirmation Code")
-				  message:description.length ? description : TGL(@"ChangePhoneNumberCode.Help", @"We have sent you an SMS with the code")
+			initWithTitle:TGStr_Login_EnterCodeSMSTitle()
+				  message:description.length ? description : TGStr_ChangePhoneNumberCode_Help()
 				 delegate:self
-		cancelButtonTitle:TGL(@"Common.Cancel", @"Cancel")
+		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeNumbersAndPunctuation;
-	[alert addButtonWithTitle:TGL(@"SensitiveContent.Enable.Confirm", @"Confirm")];
+	[alert addButtonWithTitle:TGStr_SensitiveContent_Enable_Confirm()];
 	if (allowResend)
-		[alert addButtonWithTitle:tag == 3 ? [self numberCodeResendButtonTitle] : TGL(@"Conversation.MessageDialogRetry", @"Resend")];
+		[alert addButtonWithTitle:tag == 3 ? [self numberCodeResendButtonTitle] : TGStr_Conversation_MessageDialogRetry()];
 	if (tag == 3)
-		[alert addButtonWithTitle:TGL(@"Login.HaveNotReceivedCodeInternal", @"Didn't get the code?")];
+		[alert addButtonWithTitle:TGStr_Login_HaveNotReceivedCodeInternal()];
 	alert.tag = tag;
 	[alert show];
 }
@@ -697,7 +693,7 @@
 	UIAlertView *alert = [UIAlertView alloc];
 	alert = [alert initWithTitle:title
 						 message:(ok ? success : failure)delegate:nil
-			   cancelButtonTitle:TGL(@"Common.OK", @"OK")
+			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
 }
@@ -760,8 +756,8 @@
 		if (ok)
 			[weakSelf reload];
 		else
-			[weakSelf reportResult:NO title:TGL(@"EditProfile.Title", @"Edit Profile") success:nil
-						   failure:TGL(@"Settings.TelegramWouldNotTakeThatName", @"Telegram would not take that name.")];
+			[weakSelf reportResult:NO title:TGStr_EditProfile_Title() success:nil
+						   failure:TGStr_Settings_TelegramWouldNotTakeThatName()];
 	}];
 }
 
@@ -772,12 +768,12 @@
 	TGClient *client = [TGClient shared];
 	[client sendChangePhoneNumberCode:typed completion:^(NSDictionary *info, NSString *errorMessage) {
 		if (![info isKindOfClass:[NSDictionary class]]) {
-			NSString *failure = TGFriendlyErrorText(errorMessage, TGL(@"Settings.ThatNumberWasRefused", @"That number was refused."));
+			NSString *failure = TGFriendlyErrorText(errorMessage, TGStr_Settings_ThatNumberWasRefused());
 			if ([errorMessage isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
-				failure = TGL(@"Settings.PhoneNumberOccupied", @"Sorry, this phone number is already being used for a different account.");
+				failure = TGStr_Settings_PhoneNumberOccupied();
 			else if ([errorMessage isEqualToString:@"PHONE_NUMBER_INVALID"])
-				failure = TGL(@"Settings.PhoneNumberInvalid", @"Invalid phone number. Please check the number and try again.");
-			[weakSelf reportResult:NO title:TGL(@"Settings.PhoneNumber", @"Change Number") success:nil
+				failure = TGStr_Settings_PhoneNumberInvalid();
+			[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
 						   failure:failure];
 			return;
 		}
@@ -806,8 +802,8 @@
 		[[TGClient shared] resendChangePhoneNumberCodeWithCompletion:
 				^(NSDictionary *info) {
 					if (![info isKindOfClass:[NSDictionary class]]) {
-						[weakSelf reportResult:NO title:TGL(@"Settings.PhoneNumber", @"Change Number") success:nil
-									   failure:TGL(@"PrivacySettings.CodeCouldNotBeSentAgain", @"The code could not be sent again.")];
+						[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
+									   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
 						return;
 					}
 					NSString *text = [info[@"description"] isKindOfClass:[NSString class]]
@@ -822,12 +818,12 @@
 				}];
 		return;
 	}
-	if ([title isEqualToString:TGL(@"Login.HaveNotReceivedCodeInternal", @"Didn't get the code?")]) {
+	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
 		TGClient *client = [TGClient shared];
 		[client reportChangePhoneNumberCodeMissing:nil completion:^(BOOL ok, NSString *errorMessage) {
-			[weakSelf reportResult:ok title:TGL(@"Settings.PhoneNumber", @"Change Number")
-						   success:TGL(@"Settings.TelegramWasToldTheCodeNeverArrived", @"Telegram was told the code never arrived.")
-						   failure:TGFriendlyErrorText(errorMessage, TGL(@"Settings.TelegramWouldNotTakeThatReport", @"Telegram would not take that report."))];
+			[weakSelf reportResult:ok title:TGStr_Settings_PhoneNumber()
+						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
+						   failure:TGFriendlyErrorText(errorMessage, TGStr_Settings_TelegramWouldNotTakeThatReport())];
 		}];
 		return;
 	}
@@ -837,13 +833,13 @@
 		if (ok) {
 			[weakSelf stopNumberCodeCountdown];
 			[weakSelf reload];
-			[weakSelf reportResult:YES title:TGL(@"Settings.PhoneNumber", @"Change Number")
-						   success:TGL(@"Settings.TheAccountIsOnTheNewNumber", @"The account is on the new number.")
+			[weakSelf reportResult:YES title:TGStr_Settings_PhoneNumber()
+						   success:TGStr_Settings_TheAccountIsOnTheNewNumber()
 						   failure:nil];
 			return;
 		}
-		[weakSelf reportResult:NO title:TGL(@"Settings.PhoneNumber", @"Change Number") success:nil
-					   failure:TGFriendlyErrorText(errorMessage, TGL(@"Settings.ThatCodeWasNotAccepted", @"That code was not accepted."))];
+		[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
+					   failure:TGFriendlyErrorText(errorMessage, TGStr_Settings_ThatCodeWasNotAccepted())];
 	}];
 }
 
@@ -853,14 +849,12 @@
 	__weak typeof(self) weakSelf = self;
 	void (^sent)(NSString *, NSInteger) = ^(NSString *pattern, NSInteger length) {
 		if (!pattern.length) {
-			[weakSelf reportResult:NO title:TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email") success:nil
-						   failure:TGL(@"Settings.ThatAddressWasRefused", @"That address was refused.")];
+			[weakSelf reportResult:NO title:TGStr_CheckoutInfo_ReceiverInfoEmail() success:nil
+						   failure:TGStr_Settings_ThatAddressWasRefused()];
 			return;
 		}
 		[weakSelf askForCodeWithTag:(login ? 5 : 7)
-						description:[NSString stringWithFormat:
-											TGL(@"Settings.CodeCharacterCountSentTo", @"A %ld-character code went to %@."),
-										(long)length, pattern]];
+						description:TGStr_Settings_CodeCharacterCountSentTo((long)length, pattern)];
 	};
 	if (login)
 		[[TGClient shared] setLoginEmailAddress:typed completion:sent];
@@ -876,16 +870,14 @@
 	NSString *title = [alertView buttonTitleAtIndex:buttonIndex];
 	void (^sent)(NSString *, NSInteger) = ^(NSString *pattern, NSInteger length) {
 		if (!pattern.length) {
-			[weakSelf reportResult:NO title:TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email") success:nil
-						   failure:TGL(@"PrivacySettings.CodeCouldNotBeSentAgain", @"The code could not be sent again.")];
+			[weakSelf reportResult:NO title:TGStr_CheckoutInfo_ReceiverInfoEmail() success:nil
+						   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
 			return;
 		}
 		[weakSelf askForCodeWithTag:(login ? 5 : 7)
-						description:[NSString stringWithFormat:
-											TGL(@"Settings.CodeCharacterCountSentTo", @"A %ld-character code went to %@."),
-										(long)length, pattern]];
+						description:TGStr_Settings_CodeCharacterCountSentTo((long)length, pattern)];
 	};
-	if ([title isEqualToString:TGL(@"Conversation.MessageDialogRetry", @"Resend")]) {
+	if ([title isEqualToString:TGStr_Conversation_MessageDialogRetry()]) {
 		if (login)
 			[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:sent];
 		else
@@ -895,9 +887,9 @@
 	if (!typed.length)
 		return;
 	void (^checked)(BOOL) = ^(BOOL ok) {
-		[weakSelf reportResult:ok title:TGL(@"CheckoutInfo.ReceiverInfoEmail", @"Email")
-					   success:TGL(@"Settings.TheAddressIsConfirmed", @"The address is confirmed.")
-					   failure:TGL(@"Settings.ThatCodeWasNotAccepted", @"That code was not accepted.")];
+		[weakSelf reportResult:ok title:TGStr_CheckoutInfo_ReceiverInfoEmail()
+					   success:TGStr_Settings_TheAddressIsConfirmed()
+					   failure:TGStr_Settings_ThatCodeWasNotAccepted()];
 	};
 	TGClient *client = [TGClient shared];
 	if (login)
@@ -940,7 +932,7 @@
 							 target:nil
 							 action:nil];
 	UIBarButtonItem *done = [[UIBarButtonItem alloc]
-		initWithTitle:TGL(@"Conversation.LinkDialogSave", @"Save")
+		initWithTitle:TGStr_Conversation_LinkDialogSave()
 				style:UIBarButtonItemStyleDone
 			   target:self
 			   action:@selector(submitBirthdayFromPicker)];
@@ -960,7 +952,7 @@
 	hideYearLabel.backgroundColor = [UIColor clearColor];
 	hideYearLabel.textColor = [UIColor whiteColor];
 	hideYearLabel.font = [UIFont systemFontOfSize:15];
-	hideYearLabel.text = TGL(@"SuggestBirthdate.Accept.HideYear", @"Hide the Year");
+	hideYearLabel.text = TGStr_SuggestBirthdate_Accept_HideYear();
 	[sheet addSubview:hideYearLabel];
 
 	NSDateComponents *comps = [[NSDateComponents alloc] init];
@@ -1010,8 +1002,8 @@
 					 if (ok)
 						 [weakSelf reload];
 					 else
-						 [weakSelf reportResult:NO title:TGL(@"Settings.Birthday", @"Birthday") success:nil
-										failure:TGL(@"Settings.TelegramWouldNotTakeThatDate", @"Telegram would not take that date.")];
+						 [weakSelf reportResult:NO title:TGStr_Settings_Birthday() success:nil
+										failure:TGStr_Settings_TelegramWouldNotTakeThatDate()];
 				 }];
 }
 
@@ -1054,9 +1046,9 @@
 			return;
 		}
 		NSString *failure = (errorMessage.length && [errorMessage rangeOfString:@"USERNAMES_ACTIVE_TOO_MUCH"].location != NSNotFound)
-			? TGL(@"Username.TooManyActiveLinks", @"Sorry, you can't have that many active links. Turn off another link first.")
-			: TGL(@"Settings.TheOrderCouldNotBeSaved", @"The order could not be saved.");
-		[weakSelf reportResult:NO title:TGL(@"Settings.Usernames", @"Usernames") success:nil failure:failure];
+			? TGStr_Username_TooManyActiveLinks()
+			: TGStr_Settings_TheOrderCouldNotBeSaved();
+		[weakSelf reportResult:NO title:TGStr_Settings_Usernames() success:nil failure:failure];
 	}];
 }
 
@@ -1065,8 +1057,8 @@
 	if (index == 0 || index == 1) {
 		if (![UIImagePickerController isSourceTypeAvailable:
 					UIImagePickerControllerSourceTypePhotoLibrary]) {
-			[self reportResult:NO title:TGL(@"Privacy.ProfilePhoto", @"Profile Photo") success:nil
-					   failure:TGL(@"Chat.ThereIsNoPhotoLibraryOn", @"There is no photo library on this device.")];
+			[self reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+					   failure:TGStr_Chat_ThereIsNoPhotoLibraryOn()];
 			return;
 		}
 		self.pickingPublicPhoto = (index == 1);
@@ -1078,8 +1070,8 @@
 		return;
 	}
 	if (!self.photos.count) {
-		[self reportResult:NO title:TGL(@"Privacy.ProfilePhoto", @"Profile Photo") success:nil
-				   failure:TGL(@"Settings.ThereIsNoProfilePhotoToRemove", @"There is no profile photo to remove.")];
+		[self reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+				   failure:TGStr_Settings_ThereIsNoProfilePhotoToRemove()];
 		return;
 	}
 	long long currentPhotoId = [self.photos.firstObject[@"id"] longLongValue];
@@ -1087,8 +1079,8 @@
 		if (ok)
 			[weakSelf reload];
 		else
-			[weakSelf reportResult:NO title:TGL(@"Privacy.ProfilePhoto", @"Profile Photo") success:nil
-						   failure:TGL(@"Settings.ThePhotoCouldNotBeRemoved", @"The photo could not be removed.")];
+			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+						   failure:TGStr_Settings_ThePhotoCouldNotBeRemoved()];
 	}];
 }
 
@@ -1102,8 +1094,8 @@
 		if (ok)
 			[weakSelf reload];
 		else
-			[weakSelf reportResult:NO title:TGL(@"Settings.Birthday", @"Birthday") success:nil
-						   failure:TGL(@"Settings.TheBirthdayCouldNotBeCleared", @"The birthday could not be cleared.")];
+			[weakSelf reportResult:NO title:TGStr_Settings_Birthday() success:nil
+						   failure:TGStr_Settings_TheBirthdayCouldNotBeCleared()];
 	}];
 }
 
@@ -1118,8 +1110,8 @@
 		if (ok)
 			[weakSelf reload];
 		else
-			[weakSelf reportResult:NO title:TGL(@"Settings.PersonalChannelItem", @"Channel") success:nil
-						   failure:TGL(@"Settings.TelegramWouldNotFeatureThatChat", @"Telegram would not feature that chat.")];
+			[weakSelf reportResult:NO title:TGStr_Settings_PersonalChannelItem() success:nil
+						   failure:TGStr_Settings_TelegramWouldNotFeatureThatChat()];
 	}];
 }
 
@@ -1190,8 +1182,8 @@
 	NSString *path = [NSTemporaryDirectory()
 		stringByAppendingPathComponent:@"tg-profile-photo.jpg"];
 	if (!jpeg || ![jpeg writeToFile:path atomically:YES]) {
-		[self reportResult:NO title:TGL(@"Privacy.ProfilePhoto", @"Profile Photo") success:nil
-				   failure:TGL(@"Settings.ThePictureCouldNotBePrepared", @"The picture could not be prepared.")];
+		[self reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+				   failure:TGStr_Settings_ThePictureCouldNotBePrepared()];
 		return;
 	}
 
@@ -1201,14 +1193,14 @@
 	[[TGClient shared] setProfilePhotoAtPath:path public:asPublic completion:^(BOOL ok) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 		if (!ok) {
-			[weakSelf reportResult:NO title:TGL(@"Privacy.ProfilePhoto", @"Profile Photo") success:nil
-						   failure:TGL(@"Settings.TelegramWouldNotTakeThatPicture", @"Telegram would not take that picture.")];
+			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
+						   failure:TGStr_Settings_TelegramWouldNotTakeThatPicture()];
 			return;
 		}
 		[weakSelf reload];
 		if (asPublic)
-			[weakSelf reportResult:YES title:TGL(@"UserInfo.PublicPhoto", @"Public Photo")
-						   success:TGL(@"Privacy.ProfilePhoto.PublicPhotoInfo", @"You can upload a public photo for those who are restricted from viewing your real profile photo.")
+			[weakSelf reportResult:YES title:TGStr_UserInfo_PublicPhoto()
+						   success:TGStr_Privacy_ProfilePhoto_PublicPhotoInfo()
 						   failure:nil];
 	}];
 }

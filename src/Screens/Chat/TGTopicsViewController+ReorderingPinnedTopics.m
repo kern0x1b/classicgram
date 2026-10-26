@@ -1,5 +1,6 @@
 #import "TGTopicsViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGEmoji.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
@@ -29,7 +30,7 @@
 	self.orderDirty = NO;
 	[self.tableView setEditing:YES animated:YES];
 
-	UIButton *done = [TGIcons headerButtonWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(finishReordering)];
 	self.navigationItem.rightBarButtonItem =
@@ -87,7 +88,7 @@
 	[[TGClient shared] setPinnedForumTopicsInChat:self.chatId topicIds:ids
 									   completion:^(BOOL success) {
 										   if (!success)
-											   [weakSelf showError:TGL(@"Topics.CouldNotReorder", @"Could not save the order of the pinned topics.")];
+											   [weakSelf showError:TGStr_Topics_CouldNotReorder()];
 										   [weakSelf reloadTopics];
 									   }];
 }

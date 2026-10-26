@@ -2,6 +2,7 @@
 #import "TGListBackground.h"
 #import "TGEditProfileViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+Contacts.h"
 #import "TGTheme.h"
@@ -33,14 +34,14 @@ static inline
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGL(@"Settings.MyProfile", @"My Profile");
+	self.title = TGStr_Settings_MyProfile();
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	self.tableView.rowHeight = 44;
 
-	self.saveButton = [TGIcons headerButtonWithTitle:TGL(@"Conversation.LinkDialogSave", @"Save") bold:YES
+	self.saveButton = [TGIcons headerButtonWithTitle:TGStr_Conversation_LinkDialogSave() bold:YES
 											  target:self
 											  action:@selector(save)];
 	self.navigationItem.rightBarButtonItem =
@@ -50,9 +51,9 @@ static inline
 	if (![me isKindOfClass:NSDictionary.class])
 		me = @{};
 
-	self.firstField = [self fieldWithPlaceholder:TGL(@"Login.InfoFirstNamePlaceholder", @"First name") text:me[@"first_name"]];
+	self.firstField = [self fieldWithPlaceholder:TGStr_Login_InfoFirstNamePlaceholder() text:me[@"first_name"]];
 	self.firstField.returnKeyType = UIReturnKeyNext;
-	self.lastField = [self fieldWithPlaceholder:TGL(@"Login.InfoLastNamePlaceholder", @"Last name") text:me[@"last_name"]];
+	self.lastField = [self fieldWithPlaceholder:TGStr_Login_InfoLastNamePlaceholder() text:me[@"last_name"]];
 	self.lastField.returnKeyType = UIReturnKeyNext;
 	self.usernameField = [self fieldWithPlaceholder:@"username" text:me[@"username"]];
 	self.usernameField.autocapitalizationType = UITextAutocapitalizationTypeNone;
@@ -70,7 +71,7 @@ static inline
 	self.usernameHint.numberOfLines = 1;
 	self.usernameHint.text = @"";
 
-	self.bioField = [self fieldWithPlaceholder:TGL(@"Settings.About.PrivacyHelpEmpty", @"A few words about you") text:nil];
+	self.bioField = [self fieldWithPlaceholder:TGStr_Settings_About_PrivacyHelpEmpty() text:nil];
 	self.loadedBio = @"";
 	self.bioLengthMax = 70;
 
@@ -143,7 +144,7 @@ static inline
 		return;
 	}
 	self.checkingUsername = YES;
-	[self showUsernameHint:TGL(@"EditProfile.UsernameHintChecking", @"Checking...") available:NO];
+	[self showUsernameHint:TGStr_EditProfile_UsernameHintChecking() available:NO];
 	[self performSelector:@selector(checkTypedUsername) withObject:nil
 			   afterDelay:kUsernameCheckDelay];
 }
@@ -179,49 +180,49 @@ static inline
 - (void)applyUsernameStatus:(NSString *)status forUsername:(NSString *)username {
 	self.checkingUsername = NO;
 	if ([status isEqualToString:@"ok"]) {
-		[self showUsernameHint:[NSString stringWithFormat:TGL(@"EditProfile.UsernameHintAvailableFormat", @"%@ is available."), username]
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintAvailableFormat(username)
 					 available:YES];
 		return;
 	}
 	if ([status isEqualToString:@"occupied"]) {
-		[self showUsernameHint:[NSString stringWithFormat:TGL(@"EditProfile.UsernameHintTakenFormat", @"%@ is already taken."), username]
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintTakenFormat(username)
 					 available:NO];
 		return;
 	}
 	if ([status isEqualToString:@"purchasable"]) {
-		[self showUsernameHint:TGL(@"EditProfile.UsernameHintPurchasable", @"That username is only available for purchase.")
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintPurchasable()
 					 available:NO];
 		return;
 	}
 	if ([status isEqualToString:@"too_many"]) {
-		[self showUsernameHint:TGL(@"EditProfile.UsernameHintTooManyLinks", @"This account has too many public links.")
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintTooManyLinks()
 					 available:NO];
 		return;
 	}
 	if ([status isEqualToString:@"invalid"]) {
-		[self showUsernameHint:TGL(@"EditProfile.UsernameHintInvalid", @"That username is not valid.") available:NO];
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintInvalid() available:NO];
 		return;
 	}
 	if ([status isEqualToString:@"unavailable"]) {
-		[self showUsernameHint:TGL(@"EditProfile.UsernameHintUnavailable", @"That username cannot be used.") available:NO];
+		[self showUsernameHint:TGStr_EditProfile_UsernameHintUnavailable() available:NO];
 		return;
 	}
-	[self showUsernameHint:TGL(@"EditProfile.UsernameHintCheckFailed", @"The username could not be checked.") available:NO];
+	[self showUsernameHint:TGStr_EditProfile_UsernameHintCheckFailed() available:NO];
 }
 
 - (NSString *)shortProblemWithUsername:(NSString *)username {
 	if (username.length < 5)
-		return TGL(@"EditProfile.UsernameShortAtLeast5", @"At least 5 characters.");
+		return TGStr_EditProfile_UsernameShortAtLeast5();
 	if (username.length > 32)
-		return TGL(@"EditProfile.UsernameShortAtMost32", @"At most 32 characters.");
+		return TGStr_EditProfile_UsernameShortAtMost32();
 	unichar first = [username characterAtIndex:0];
 	if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z')))
-		return TGL(@"EditProfile.UsernameShortMustBeginWithLetter", @"Must begin with a letter.");
+		return TGStr_EditProfile_UsernameShortMustBeginWithLetter();
 	for (NSInteger i = 0; i < username.length; i++) {
 		unichar c = [username characterAtIndex:i];
 		BOOL ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 		if (!ok)
-			return TGL(@"EditProfile.UsernameShortLettersDigitsOnly", @"Letters, digits and _ only.");
+			return TGStr_EditProfile_UsernameShortLettersDigitsOnly();
 	}
 	return nil;
 }
@@ -238,24 +239,24 @@ static inline
 
 - (NSString *)problemWithUsername:(NSString *)username {
 	if (username.length < 5)
-		return TGL(@"EditProfile.UsernameProblemTooShort", @"A username must be at least 5 characters long.");
+		return TGStr_EditProfile_UsernameProblemTooShort();
 	if (username.length > 32)
-		return TGL(@"EditProfile.UsernameProblemTooLong", @"A username must be at most 32 characters long.");
+		return TGStr_EditProfile_UsernameProblemTooLong();
 	unichar first = [username characterAtIndex:0];
 	if (!((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z')))
-		return TGL(@"EditProfile.UsernameProblemMustBeginWithLetter", @"A username must begin with a letter.");
+		return TGStr_EditProfile_UsernameProblemMustBeginWithLetter();
 	for (NSInteger i = 0; i < username.length; i++) {
 		unichar c = [username characterAtIndex:i];
 		BOOL ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 		if (!ok)
-			return TGL(@"EditProfile.UsernameProblemInvalidCharacters", @"A username may only contain letters, digits and underscores.");
+			return TGStr_EditProfile_UsernameProblemInvalidCharacters();
 	}
 	return nil;
 }
 
 - (void)showMessage:(NSString *)message title:(NSString *)title {
 	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:title message:message delegate:nil
-										  cancelButtonTitle:TGL(@"Common.OK", @"OK")
+										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];
 }
@@ -287,7 +288,7 @@ static inline
 	NSString *first = [self trimmed:self.firstField.text];
 	NSString *last = [self trimmed:self.lastField.text];
 	if (first.length == 0) {
-		[self showMessage:TGL(@"EditProfile.FirstNameRequiredMessage", @"Please enter your first name.") title:TGL(@"EditProfile.NameAlertTitle", @"Name")];
+		[self showMessage:TGStr_EditProfile_FirstNameRequiredMessage() title:TGStr_EditProfile_NameAlertTitle()];
 		[self.firstField becomeFirstResponder];
 		return;
 	}
@@ -308,7 +309,7 @@ static inline
 	if (usernameChanged && username.length > 0) {
 		NSString *problem = [self problemWithUsername:username];
 		if (problem) {
-			[self showMessage:problem title:TGL(@"EditProfile.UsernameAlertTitle", @"Username")];
+			[self showMessage:problem title:TGStr_EditProfile_UsernameAlertTitle()];
 			[self.usernameField becomeFirstResponder];
 			return;
 		}
@@ -336,11 +337,11 @@ static inline
 			strongSelf.saving = NO;
 			[strongSelf updateSaveEnabled];
 			if (!nameOk)
-				[strongSelf showMessage:TGL(@"Settings.TelegramWouldNotTakeThatName", @"Telegram would not take that name.")
-								  title:TGL(@"EditProfile.NameAlertTitle", @"Name")];
+				[strongSelf showMessage:TGStr_Settings_TelegramWouldNotTakeThatName()
+								  title:TGStr_EditProfile_NameAlertTitle()];
 			else
-				[strongSelf showMessage:TGL(@"EditProfile.TelegramWouldNotTakeThatBio", @"Telegram would not take that bio.")
-								  title:TGL(@"EditProfile.BioAlertTitle", @"Bio")];
+				[strongSelf showMessage:TGStr_EditProfile_TelegramWouldNotTakeThatBio()
+								  title:TGStr_EditProfile_BioAlertTitle()];
 			return;
 		}
 		if (bioChanged)
@@ -362,8 +363,8 @@ static inline
 			if (ok) {
 				[innerSelf.navigationController popViewControllerAnimated:YES];
 			} else {
-				[innerSelf showMessage:TGL(@"EditProfile.UsernameNotAvailableMessage", @"That username is not available.")
-								  title:TGL(@"EditProfile.UsernameAlertTitle", @"Username")];
+				[innerSelf showMessage:TGStr_EditProfile_UsernameNotAvailableMessage()
+								  title:TGStr_EditProfile_UsernameAlertTitle()];
 				[innerSelf.usernameField becomeFirstResponder];
 			}
 		}];
@@ -461,12 +462,9 @@ static inline
 
 - (NSString *)footerTextForSection:(NSInteger)section {
 	if (section == 1)
-		return TGL(@"EditProfile.UsernameFooter", @"You can choose a username on Telegram. Other people will be able to find you by this username and contact you without knowing your phone number.\n\nYou can use a-z, 0-9 and underscores. Minimum length is 5 characters."
-				"find you by this username and contact you without knowing your phone "
-				"number.\n\nYou can use a-z, 0-9 and underscores. Minimum length is 5 "
-				"characters.");
+		return TGStr_EditProfile_UsernameFooter();
 	if (section == 2)
-		return TGL(@"EditProfile.BioFooter", @"Any details such as age, occupation or city.");
+		return TGStr_EditProfile_BioFooter();
 	return nil;
 }
 

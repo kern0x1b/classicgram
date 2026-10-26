@@ -3,6 +3,7 @@
 #import "TGIcons.h"
 #import "TGListBackground.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
@@ -40,7 +41,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (self.screen.closesWithDone)
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGL(@"Common.Done", @"Done") bold:YES
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 			target:self
 			action:@selector(doneTapped)];
 }
@@ -239,7 +240,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGL(@"Common.Delete", @"Delete");
+	return TGStr_Common_Delete();
 }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle

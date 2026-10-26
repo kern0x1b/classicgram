@@ -1,5 +1,6 @@
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGLazyFramework.h"
 
 #import <AVFoundation/AVFoundation.h>
@@ -179,7 +180,7 @@
 		[_topPanel addSubview:corners];
 	}
 
-	_closeButton = [self platedButtonWithTitle:TGL(@"Common.Close", @"Close")
+	_closeButton = [self platedButtonWithTitle:TGStr_Common_Close()
 									  minWidth:55.0f
 										action:@selector(closeTapped)];
 	_closeButton.frame = CGRectMake(kStoryPlateLeft, kStoryPlateTop,
@@ -221,7 +222,7 @@
 	[_bottomPanel addSubview:_dateLabel];
 
 	_actionButton = [self panelButtonWithImageNamed:@"GalleryActionIcon.png"
-										   fallback:TGL(@"Common.More", @"More")
+										   fallback:TGStr_Common_More()
 											 action:@selector(morePressed)];
 	_actionButton.frame = CGRectMake(kStoryPanelButtonInset, kStoryPanelButtonTop,
 		kStoryPanelButtonSize, kStoryPanelButtonSize);
@@ -229,7 +230,7 @@
 	[_bottomPanel addSubview:_actionButton];
 
 	_deleteButton = [self panelButtonWithImageNamed:@"GalleryTrashIcon.png"
-										   fallback:TGL(@"Common.Delete", @"Delete")
+										   fallback:TGStr_Common_Delete()
 											 action:@selector(deleteTapped)];
 	_deleteButton.frame = CGRectMake(bounds.size.width - kStoryPanelButtonSize - kStoryPanelButtonInset,
 		kStoryPanelButtonTop,
@@ -270,7 +271,7 @@
 	_footerView.backgroundColor = [UIColor clearColor];
 	[self.view addSubview:_footerView];
 
-	_replyButton = [self footerButtonWithTitle:TGL(@"Notification.Reply", @"Reply") action:@selector(replyPressed)];
+	_replyButton = [self footerButtonWithTitle:TGStr_Notification_Reply() action:@selector(replyPressed)];
 	_middleButton = [self footerButtonWithTitle:@"" action:@selector(middlePressed)];
 	[_middleButton removeTarget:self
 						 action:@selector(middlePressed)
@@ -283,7 +284,7 @@
 				action:@selector(middleHeld:)];
 	reactionHold.minimumPressDuration = 0.4;
 	[_middleButton addGestureRecognizer:reactionHold];
-	_shareButton = [self footerButtonWithTitle:TGL(@"Share.Title", @"Share") action:@selector(sharePressed)];
+	_shareButton = [self footerButtonWithTitle:TGStr_Share_Title() action:@selector(sharePressed)];
 
 	UIImage *left = TGStoryStretch(@"ButtonGroupLeft.png", 8);
 	UIImage *leftPressed = TGStoryStretch(@"ButtonGroupLeft_Highlighted.png", 8);

@@ -2,6 +2,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGProfilePermissionsController.h"
 #import "TGTableRow.h"
 
@@ -9,22 +10,22 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 	static NSDictionary *titles = nil;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		titles = @{@"sendMessages" : TGL(@"Channel.AdminLog.BanSendMessages", @"Send Messages"),
-			@"sendAudios" : TGL(@"Channel.BanUser.PermissionSendMusic", @"Send Music"),
-			@"sendDocuments" : TGL(@"Channel.BanUser.PermissionSendFile", @"Send Files"),
-			@"sendPhotos" : TGL(@"Channel.BanUser.PermissionSendPhoto", @"Send Photos"),
-			@"sendVideos" : TGL(@"Channel.BanUser.PermissionSendVideo", @"Send Videos"),
-			@"sendVideoNotes" : TGL(@"Channel.BanUser.PermissionSendVideoMessage", @"Send Video Messages"),
-			@"sendVoiceNotes" : TGL(@"Channel.BanUser.PermissionSendVoiceMessage", @"Send Audio Messages"),
-			@"sendPolls" : TGL(@"Channel.BanUser.PermissionSendPolls", @"Send Polls"),
-			@"sendOther" : TGL(@"Channel.AdminLog.BanSendStickersAndGifs", @"Send Stickers & GIFs"),
-			@"addLinkPreviews" : TGL(@"Channel.AdminLog.BanEmbedLinks", @"Embed Links"),
-			@"reactToMessages" : TGL(@"Channel.BanUser.PermissionSendReactions", @"Send Reactions"),
-			@"editTag" : TGL(@"GroupPermission.EditTag", @"Change Own Tag"),
-			@"changeInfo" : TGL(@"Group.EditAdmin.PermissionChangeInfo", @"Change Group Info"),
-			@"inviteUsers" : TGL(@"Channel.AdminLog.CanInviteUsers", @"Add Users"),
-			@"pinMessages" : TGL(@"Channel.EditAdmin.PermissionPinMessages", @"Pin Messages"),
-			@"createTopics" : TGL(@"Channel.EditAdmin.PermissionCreateTopics", @"Create Topics")};
+		titles = @{@"sendMessages" : TGStr_Channel_AdminLog_BanSendMessages(),
+			@"sendAudios" : TGStr_Channel_BanUser_PermissionSendMusic(),
+			@"sendDocuments" : TGStr_Channel_BanUser_PermissionSendFile(),
+			@"sendPhotos" : TGStr_Channel_BanUser_PermissionSendPhoto(),
+			@"sendVideos" : TGStr_Channel_BanUser_PermissionSendVideo(),
+			@"sendVideoNotes" : TGStr_Channel_BanUser_PermissionSendVideoMessage(),
+			@"sendVoiceNotes" : TGStr_Channel_BanUser_PermissionSendVoiceMessage(),
+			@"sendPolls" : TGStr_Channel_BanUser_PermissionSendPolls(),
+			@"sendOther" : TGStr_Channel_AdminLog_BanSendStickersAndGifs(),
+			@"addLinkPreviews" : TGStr_Channel_AdminLog_BanEmbedLinks(),
+			@"reactToMessages" : TGStr_Channel_BanUser_PermissionSendReactions(),
+			@"editTag" : TGStr_GroupPermission_EditTag(),
+			@"changeInfo" : TGStr_Group_EditAdmin_PermissionChangeInfo(),
+			@"inviteUsers" : TGStr_Channel_AdminLog_CanInviteUsers(),
+			@"pinMessages" : TGStr_Channel_EditAdmin_PermissionPinMessages(),
+			@"createTopics" : TGStr_Channel_EditAdmin_PermissionCreateTopics()};
 	});
 	return titles[key];
 }

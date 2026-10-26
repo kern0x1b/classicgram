@@ -13,7 +13,7 @@ local function objc_string(text)
 end
 
 local function localized(value)
-    return "TGL(" .. objc_string(value.key) .. ", " .. objc_string(value.english) .. ")"
+    return "TGStr_" .. (value.key:gsub("%.", "_")) .. "()"
 end
 
 local function getter(name)
@@ -147,7 +147,7 @@ end
 function implementation(model)
     local lines = {
         '#import "' .. model.class .. '.h"',
-        '#import "TGLocalization.h"',
+        '#import "TGStrings.h"',
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',
         '#import "TGTableSection.h"',

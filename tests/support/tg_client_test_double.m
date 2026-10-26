@@ -1,6 +1,7 @@
 #import "tg_client_test_double.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDObject.h"
 #import "TGResultIsError.h"
 
@@ -71,17 +72,15 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
 	if ([kind isEqualToString:@"messageExpiredPhoto"])
-		return TGL(@"Message.ImageExpired", @"Photo has expired");
+		return TGStr_Message_ImageExpired();
 	if ([kind isEqualToString:@"messageExpiredVideo"])
-		return TGL(@"Message.VideoExpired", @"Video has expired");
+		return TGStr_Message_VideoExpired();
 	if ([kind isEqualToString:@"messageExpiredVoiceNote"])
-		return TGL(@"Message.VoiceMessageExpired", @"Expired voice message");
+		return TGStr_Message_VoiceMessageExpired();
 	if ([kind isEqualToString:@"messageExpiredVideoNote"])
-		return TGL(@"Message.VideoMessageExpired", @"Expired video message");
+		return TGStr_Message_VideoMessageExpired();
 	if ([kind isEqualToString:@"messageUnsupported"])
-		return TGL(@"Conversation.UnsupportedMediaPlaceholder",
-			@"This message is not supported on your version of Telegram. "
-			 "Please update to the latest version.");
+		return TGStr_Conversation_UnsupportedMediaPlaceholder();
 	return nil;
 }
 

@@ -7,6 +7,7 @@
 #import "TGFlattenFiles.h"
 #import "TGByteFormat.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 const CGFloat kMediaRowHeight = 79.0f;
 const CGFloat kMediaBannerHeight = 45.0f;
@@ -184,9 +185,9 @@ NSArray *TGMediaScopeTitles(void) {
 	static NSArray *titles = nil;
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		titles = @[ TGL(@"PeerInfo.PaneMedia", @"Media"), TGL(@"PeerInfo.PaneFiles", @"Files"),
-			TGL(@"PeerInfo.PaneLinks", @"Links"), TGL(@"Cache.Music", @"Music"),
-			TGL(@"PeerInfo.PaneGifs", @"GIFs"), TGL(@"PeerInfo.PaneVoiceAndVideo", @"Voice") ];
+		titles = @[ TGStr_PeerInfo_PaneMedia(), TGStr_PeerInfo_PaneFiles(),
+			TGStr_PeerInfo_PaneLinks(), TGStr_Cache_Music(),
+			TGStr_PeerInfo_PaneGifs(), TGStr_PeerInfo_PaneVoiceAndVideo() ];
 	});
 	return titles;
 }
@@ -219,17 +220,17 @@ BOOL TGMediaScopeIsGrid(NSInteger scope) {
 NSString *TGMediaEmptyTextForScope(NSInteger scope) {
 	switch (scope) {
 		case TGMediaScopeFiles:
-			return TGL(@"Media.NoSharedFiles", @"No shared files");
+			return TGStr_Media_NoSharedFiles();
 		case TGMediaScopeLinks:
-			return TGL(@"Media.NoSharedLinks", @"No shared links");
+			return TGStr_Media_NoSharedLinks();
 		case TGMediaScopeMusic:
-			return TGL(@"Media.NoSharedMusic", @"No shared music");
+			return TGStr_Media_NoSharedMusic();
 		case TGMediaScopeGifs:
-			return TGL(@"Media.NoSharedGifs", @"No shared GIFs");
+			return TGStr_Media_NoSharedGifs();
 		case TGMediaScopeVoice:
-			return TGL(@"Media.NoSharedVoiceMessages", @"No shared voice messages");
+			return TGStr_Media_NoSharedVoiceMessages();
 		default:
-			return TGL(@"Media.NoPhotosInThisConversation", @"No Photos in this Conversation");
+			return TGStr_Media_NoPhotosInThisConversation();
 	}
 }
 
@@ -274,7 +275,7 @@ NSMutableDictionary *TGMediaDocumentFields(NSDictionary *content) {
 		size = [file[@"expected_size"] longLongValue];
 
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = [name isKindOfClass:NSString.class] && name.length ? name : TGL(@"Message.File", @"File");
+	fields[@"title"] = [name isKindOfClass:NSString.class] && name.length ? name : TGStr_Message_File();
 	id fileId = file[@"id"];
 	if (fileId)
 		fields[@"fileId"] = fileId;
@@ -299,7 +300,7 @@ NSMutableDictionary *TGMediaAudioFields(NSDictionary *content) {
 		size = [file[@"expected_size"] longLongValue];
 
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = [name isKindOfClass:NSString.class] && name.length ? name : TGL(@"MediaPlayer.UnknownTrack", @"Unknown Track");
+	fields[@"title"] = [name isKindOfClass:NSString.class] && name.length ? name : TGStr_MediaPlayer_UnknownTrack();
 	id fileId = file[@"id"];
 	if (fileId)
 		fields[@"fileId"] = fileId;
@@ -349,7 +350,7 @@ NSMutableDictionary *TGMediaVoiceFields(NSDictionary *content) {
 
 	NSInteger duration = [media[@"duration"] integerValue];
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
-	fields[@"title"] = isVideoNote ? TGL(@"Message.VideoMessage", @"Video Message") : TGL(@"Message.Audio", @"Voice message");
+	fields[@"title"] = isVideoNote ? TGStr_Message_VideoMessage() : TGStr_Message_Audio();
 	fields[@"fileId"] = fileId;
 	fields[@"fileType"] = TGFileTypeDocument;
 	fields[@"duration"] = @(duration);
