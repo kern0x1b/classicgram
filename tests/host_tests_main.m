@@ -171,6 +171,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_refresh_tests.h"
 #import "screen_schema/tg_screen_schema_diff_tests.h"
 #import "screen_schema/tg_screen_schema_connected_websites_tests.h"
+#import "screen_schema/tg_screen_schema_hidden_stories_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -1322,8 +1323,6 @@ int main(void) {
 				TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsite},
 			{"item_builders_connected_websites_detail_joins_only_the_parts_that_apply",
 				TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatApply},
-			{"item_builders_hidden_stories_names_a_deleted_account",
-				TGItemBuildersTestHiddenStoriesNamesADeletedAccount},
 			{"item_builders_privacy_contact_picker_composes_a_name",
 				TGItemBuildersTestPrivacyContactPickerComposesAName},
 			{"item_builders_privacy_contact_picker_marks_only_the_chosen_ids",
@@ -3388,6 +3387,10 @@ int main(void) {
 				TGScreenSchemaConnectedWebsitesTestRows},
 			{"screen_schema_connected_websites_hooks",
 				TGScreenSchemaConnectedWebsitesTestHooks},
+			{"screen_schema_hidden_stories_screen",
+				TGScreenSchemaHiddenStoriesTestScreen},
+			{"screen_schema_hidden_stories_names",
+				TGScreenSchemaHiddenStoriesTestNames},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

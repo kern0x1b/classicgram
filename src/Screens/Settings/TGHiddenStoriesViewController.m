@@ -1,52 +1,35 @@
-#import "TGGroupedCaption.h"
-#import "TGPrivacyViewController.h"
-#import "TGListLoadFailure.h"
-#import "TGPrivacyViewControllerInternal.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGClient+Stories.h"
-#import "TGAlertView.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGSessionsViewController.h"
-#import "TGPasscodeLock.h"
-#import "TGSecurityStepViewController.h"
 #import "TGHiddenStoriesViewController.h"
-#import "TGHiddenStoriesPresenter.h"
-#import "TGHiddenStoriesRowBridge.h"
+#import "TGHiddenStoriesDataSource.h"
+#import "TGHiddenStoriesScreen.h"
+#import "TGClient.h"
+#import "TGClient+Stories.h"
+#import "TGStrings.h"
+#import "TGAlertView.h"
 
 @interface TGHiddenStoriesViewController ()
-@property (nonatomic, strong) NSMutableArray *posters;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, strong) TGHiddenStoriesDataSource *source;
 @property (nonatomic, assign) NSUInteger loadGeneration;
-@property (nonatomic, strong) TGHiddenStoriesPresenter *rowPresenter;
-@property (nonatomic, strong) TGHiddenStoriesRowBridge *rowBridge;
 @end
 
 @implementation TGHiddenStoriesViewController
 
 - (instancetype)init {
-	return [super initWithStyle:UITableViewStylePlain];
+	TGHiddenStoriesDataSource *source = [[TGHiddenStoriesDataSource alloc] init];
+	source.posters = [NSMutableArray array];
+	self = [super initWithBuilder:^{ return TGHiddenStoriesScreenBuild(source); } style:TGHiddenStoriesScreenStyle()];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onUnhideFailed = ^{
+			[weakSelf unhideFailed];
+		};
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGStr_Story_Privacy_HideMyStoriesFrom();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.rowHeight = 44;
-	self.posters = [NSMutableArray array];
-	self.rowPresenter = [[TGHiddenStoriesPresenter alloc] init];
-	self.rowBridge = [[TGHiddenStoriesRowBridge alloc] initWithPresenter:self.rowPresenter];
 	[self reload];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)reload {
@@ -54,112 +37,25 @@
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
+		TGHiddenStoriesViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;
-		strongSelf.loaded = YES;
-		strongSelf.loadFailed = ![users isKindOfClass:[NSArray class]];
-		[strongSelf.posters removeAllObjects];
+		strongSelf.source.loaded = YES;
+		strongSelf.source.loadFailed = ![users isKindOfClass:[NSArray class]];
+		strongSelf.source.posters = [NSMutableArray array];
 		if ([users isKindOfClass:[NSArray class]])
-			[strongSelf.posters addObjectsFromArray:users];
-		[strongSelf.rowPresenter updateWithPosters:strongSelf.posters];
-		[strongSelf.tableView reloadData];
+			[strongSelf.source.posters addObjectsFromArray:users];
+		[strongSelf refreshScreen];
 	}];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.posters.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	switch (TGListStatusOfList(self.loaded, self.loadFailed, self.posters.count)) {
-		case TGListStatusLoading:
-			return TGStr_Channel_NotificationLoading();
-		case TGListStatusFailed:
-			return TGStr_HiddenStories_LoadFailed();
-		case TGListStatusEmpty:
-			return TGStr_HiddenStories_EmptyFooter();
-		case TGListStatusRows:
-			break;
-	}
-	return TGStr_HiddenStories_SwipeToUnhideFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([self.rowBridge ownsRowAtIndex:indexPath.row])
-		return [self.rowBridge cellForRow:indexPath.row inTable:tableView];
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"poster"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"poster"];
-	[[TGTheme shared] styleCell:cell];
-	id name = self.posters[indexPath.row][@"name"];
-	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_ChatList_ThreadUnhideAction();
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)style
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (style != UITableViewCellEditingStyleDelete)
-		return;
-	if ((NSUInteger)indexPath.row >= self.posters.count)
-		return;
-	NSDictionary *poster = self.posters[indexPath.row];
-	id posterId = poster[@"id"];
-	if (![posterId isKindOfClass:[NSNumber class]])
-		return;
-	BOOL posterIsChat = [poster[@"isChat"] boolValue];
-	NSUInteger row = indexPath.row;
-	[self.posters removeObjectAtIndex:row];
-	[self.rowPresenter updateWithPosters:self.posters];
-	[tableView deleteRowsAtIndexPaths:[NSArray arrayWithObject:indexPath]
-					 withRowAnimation:UITableViewRowAnimationLeft];
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setStorySender:[posterId longLongValue]
-							   isChat:posterIsChat
-						storiesHidden:NO
-						   completion:^(BOOL ok) {
-		if (ok)
-			return;
-		TGHiddenStoriesViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		NSUInteger insertAt = MIN(row, strongSelf.posters.count);
-		[strongSelf.posters insertObject:poster atIndex:insertAt];
-		[strongSelf.rowPresenter updateWithPosters:strongSelf.posters];
-		[strongSelf.tableView reloadData];
-		[[[TGAlertView alloc] initWithTitle:nil
-									message:TGStr_Toast_CouldNotUnhideStories()
-						  cancelButtonTitle:TGStr_Common_OK()
-							  okButtonTitle:nil
-							completionBlock:nil] show];
-	}];
+- (void)unhideFailed {
+	[self refreshScreen];
+	[[[TGAlertView alloc] initWithTitle:nil
+								message:TGStr_Toast_CouldNotUnhideStories()
+					  cancelButtonTitle:TGStr_Common_OK()
+						  okButtonTitle:nil
+						completionBlock:nil] show];
 }
 
 @end

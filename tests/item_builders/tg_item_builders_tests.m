@@ -3,7 +3,6 @@
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
-#import "../../src/Screens/Settings/Items/TGHiddenStoriesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.h"
 #import "../../src/Screens/Stars/Items/TGStarsListItemBuilder.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItemBuilder.h"
@@ -264,29 +263,6 @@ TGTestOutcome TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatAppl
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestHiddenStoriesNamesADeletedAccount(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGHiddenStoriesItem *named = [TGHiddenStoriesItemBuilder
-			itemFromPoster:@{@"name" : @"Alice", @"id" : @55, @"isChat" : @YES}];
-	TGTestExpectTrue(&outcome, [named.titleText isEqualToString:@"Alice"], "a named poster keeps its name");
-	TGTestExpectTrue(&outcome, named.posterId == 55 && named.posterIsChat,
-			"the poster's id and whether it is a chat are carried for the avatar");
-
-	TGHiddenStoriesItem *nameless = [TGHiddenStoriesItemBuilder itemFromPoster:@{@"id" : @55}];
-	TGTestExpectTrue(&outcome, [nameless.titleText isEqualToString:@"Deleted Account"],
-			"a poster with no name reads as a deleted account, not as a blank row");
-	TGTestExpectTrue(&outcome, !nameless.posterIsChat, "an absent isChat is not a chat");
-
-	TGHiddenStoriesItem *wrongTypes = [TGHiddenStoriesItemBuilder
-			itemFromPoster:@{@"name" : @55, @"id" : @"55"}];
-	TGTestExpectTrue(&outcome, [wrongTypes.titleText isEqualToString:@"Deleted Account"] &&
-					wrongTypes.posterId == 0,
-			"values of the wrong type off the wire are treated as absent");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestPrivacyContactPickerComposesAName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -482,7 +458,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGHiddenStoriesItemBuilder itemFromPoster:@{@"name" : @"Ada"}],
 		[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @1} chosen:nil],
 		[TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @1} titleText:@"Ada" selected:nil],
 		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],

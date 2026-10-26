@@ -1,4 +1,4 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGHiddenStoriesViewController : UITableViewController
+@interface TGHiddenStoriesViewController : TGTableScreenController
 @end

@@ -240,8 +240,7 @@ local host_sources = {
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
-    "../src/Screens/Settings/Items/TGHiddenStoriesItem.m",
-    "../src/Screens/Settings/Items/TGHiddenStoriesItemBuilder.m",
+    "../src/Screens/Settings/TGHiddenStoriesDataSource.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItem.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.m",
     "../src/Screens/Stars/Items/TGStarsListItem.m",
@@ -525,6 +524,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_refresh_tests.m",
     "screen_schema/tg_screen_schema_diff_tests.m",
     "screen_schema/tg_screen_schema_connected_websites_tests.m",
+    "screen_schema/tg_screen_schema_hidden_stories_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
 }
