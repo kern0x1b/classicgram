@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGBusinessChatLinksViewController : UITableViewController
+@interface TGBusinessChatLinksViewController : TGTableScreenController
 
 @end

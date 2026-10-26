@@ -1,5 +1,6 @@
 #import "TGBusinessChatLinksViewController.h"
-#import "TGIcons.h"
+#import "TGChatLinksDataSource.h"
+#import "TGChatLinksScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -9,58 +10,47 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 
-static const NSInteger kLinkLimitFallback = 5;
+static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 @interface TGBusinessChatLinksViewController ()
-
-@property (nonatomic, strong) NSArray *links;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL loading;
-@property (nonatomic, assign) BOOL deleting;
-@property (nonatomic, assign) NSInteger linkLimit;
-@property (nonatomic, strong) UILabel *emptyLabel;
-
+@property (nonatomic, strong) TGChatLinksDataSource *source;
 @end
 
 @implementation TGBusinessChatLinksViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStylePlain];
+	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
+	source.links = @[];
+	source.linkLimit = kBusinessChatLinkDefaultLimit;
+	self = [super initWithBuilder:^{ return TGChatLinksScreenBuild(source); } style:TGChatLinksScreenStyle()];
 	if (self) {
-		self.title = TGStr_Business_Links();
-		_links = @[];
-		_linkLimit = kLinkLimitFallback;
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onCreate = ^{
+			[weakSelf pushEditorForLink:nil];
+		};
+		source.onLimitReached = ^{
+			[weakSelf showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
+		};
+		source.onLinkTapped = ^(NSInteger index) {
+			[weakSelf showActionsForLinkAtIndex:index];
+		};
+		source.onDelete = ^(NSDictionary *link) {
+			[weakSelf deleteLink:link[@"link"]];
+		};
 	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Add() bold:NO
-									   target:self
-									   action:@selector(createLink)];
-
-	self.emptyLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyLabel.backgroundColor = [UIColor clearColor];
-	self.emptyLabel.font = [UIFont systemFontOfSize:15];
-	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGStr_Business_LinksInfo();
-	self.emptyLabel.hidden = YES;
-	[self.view addSubview:self.emptyLabel];
-
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessChatLinkCountMaxWithCompletion:^(NSInteger maxCount) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (strongSelf && maxCount > 0)
-			strongSelf.linkLimit = maxCount;
+			strongSelf.source.linkLimit = maxCount;
 	}];
 }
 
@@ -69,98 +59,23 @@ static const NSInteger kLinkLimitFallback = 5;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (void)viewDidLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewDidLayoutSubviews)])
-		[super viewDidLayoutSubviews];
-	if (!self.emptyLabel.hidden) {
-		CGSize size = [self.emptyLabel.text sizeWithFont:self.emptyLabel.font
-									   constrainedToSize:CGSizeMake(self.view.bounds.size.width - 48, 1000)
-										   lineBreakMode:NSLineBreakByWordWrapping];
-		self.emptyLabel.frame = CGRectMake(24,
-			floor((self.view.bounds.size.height - size.height) / 2),
-			self.view.bounds.size.width - 48, ceil(size.height));
-	}
-}
-
 - (void)reload {
-	self.loading = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService businessChatLinksWithCompletion:^(NSArray *links) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.loading = NO;
-		strongSelf.loaded = YES;
-		strongSelf.links = links ?: @[];
-		strongSelf.emptyLabel.text = links
-			? TGStr_Business_LinksInfo()
-			: TGStr_Business_LinksLoadFailed();
-		strongSelf.tableView.hidden = strongSelf.links.count == 0;
-		strongSelf.emptyLabel.hidden = strongSelf.links.count != 0;
-		[strongSelf.tableView reloadData];
-		[strongSelf.view setNeedsLayout];
+		strongSelf.source.loaded = YES;
+		strongSelf.source.loadFailed = links == nil;
+		strongSelf.source.links = links ?: @[];
+		[strongSelf refreshScreen];
 	}];
 }
 
-#pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.links.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"link"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"link"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryDetailDisclosureButton;
-
-	NSDictionary *link = self.links[(NSUInteger)indexPath.row];
-	NSString *title = link[@"title"];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	cell.textLabel.text = title.length ? title : link[@"link"];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	NSString *text = link[@"text"];
-	NSInteger views = [link[@"viewCount"] integerValue];
-	NSString *clicksText = views == 0
-		? TGStr_Business_Links_ItemNoClicks()
-		: TGStr_Business_Links_ItemClickCount(views);
-	cell.detailTextLabel.text = [NSString stringWithFormat:@"%@ · %@",
-		text.length ? text : link[@"link"], clicksText];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	[self showActionsForLinkAtIndex:indexPath.row];
-}
-
-- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
-	[self showActionsForLinkAtIndex:indexPath.row];
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_Common_Delete();
-}
-
-- (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (editingStyle != UITableViewCellEditingStyleDelete)
-		return;
-	[self deleteLinkAtIndex:indexPath.row];
-}
-
-#pragma mark - actions
-
 - (void)showActionsForLinkAtIndex:(NSInteger)index {
-	if (index < 0 || index >= (NSInteger)self.links.count)
+	if (index < 0 || index >= (NSInteger)self.source.links.count)
 		return;
-	NSDictionary *link = self.links[(NSUInteger)index];
+	NSDictionary *link = self.source.links[(NSUInteger)index];
 	NSMutableArray *actions = [NSMutableArray array];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_PeerInfo_Gifts_Context_CopyLink() action:@"copy"]];
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Edit() action:@"edit"]];
@@ -200,14 +115,6 @@ static const NSInteger kLinkLimitFallback = 5;
 	[sheet tg_showFromRect:anchorRect inView:self.tableView];
 }
 
-- (void)createLink {
-	if (self.links.count >= (NSUInteger)self.linkLimit) {
-		[self showAlert:TGStr_Business_Links_ErrorTooManyLinks()];
-		return;
-	}
-	[self pushEditorForLink:nil];
-}
-
 - (void)pushEditorForLink:(NSDictionary *)link {
 	TGBusinessChatLinkEditViewController *editor = [[TGBusinessChatLinkEditViewController alloc] initWithLink:link];
 	__weak typeof(self) weakSelf = self;
@@ -221,31 +128,18 @@ static const NSInteger kLinkLimitFallback = 5;
 }
 
 - (void)deleteLink:(NSString *)link {
-	if (self.deleting)
-		return;
-	self.deleting = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGBusinessService deleteBusinessChatLink:link completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.deleting = NO;
-		if (!ok) {
+		if (!ok)
 			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Toast_CouldNotDeleteChatLink()
-							seconds:2
-						   onCommit:nil];
-			return;
-		}
+							  text:TGStr_Toast_CouldNotDeleteChatLink()
+						   seconds:2
+						  onCommit:nil];
 		[strongSelf reload];
 	}];
-}
-
-- (void)deleteLinkAtIndex:(NSInteger)index {
-	if (index < 0 || index >= (NSInteger)self.links.count)
-		return;
-	NSDictionary *link = self.links[(NSUInteger)index];
-	[self deleteLink:link[@"link"]];
 }
 
 - (void)showAlert:(NSString *)message {

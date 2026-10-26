@@ -1,6 +1,5 @@
 2 src/Media/TGAudioMetadata.m
 2 src/Model/TGChatComposerState.m
-2 src/Screens/Business/TGBusinessChatLinksViewController.m
 1 src/Screens/Calls/TGCallEndText.h
 3 src/Screens/Calls/TGCallEndText.m
 2 src/Screens/Calls/TGCallViewController.m

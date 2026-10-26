@@ -635,7 +635,7 @@
 	if (!self.primaryInviteLink.length || !self.navigationController)
 		return;
 	TGProfileLinkJoinsController *joins =
-		[[TGProfileLinkJoinsController alloc] initWithStyle:UITableViewStylePlain];
+		[[TGProfileLinkJoinsController alloc] init];
 	joins.chatId = self.chatId;
 	joins.link = self.primaryInviteLink;
 	[self.navigationController pushViewController:joins animated:YES];

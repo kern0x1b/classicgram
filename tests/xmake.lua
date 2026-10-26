@@ -242,6 +242,11 @@ local host_sources = {
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
     "../src/Screens/Settings/TGHiddenStoriesDataSource.m",
     "../src/Screens/Settings/TGBlockedUsersDataSource.m",
+    "../src/Screens/Business/TGChatLinksDataSource.m",
+    "../src/Views/TGSeenByDataSource.m",
+    "../src/Views/TGSeenByStatusText.m",
+    "../src/Screens/Profile/TGLinkJoinsDataSource.m",
+    "../src/Screens/Business/TGBotSearchDataSource.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItem.m",
     "../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.m",
     "../src/Screens/Stars/Items/TGStarsListItem.m",
@@ -527,6 +532,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_connected_websites_tests.m",
     "screen_schema/tg_screen_schema_hidden_stories_tests.m",
     "screen_schema/tg_screen_schema_blocked_users_tests.m",
+    "screen_schema/tg_screen_schema_migrated_screens_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
 }
@@ -576,6 +582,7 @@ local host_includes = {
     "../src/Screens/Stories/Cells",
     "../src/Screens/Media",
     "../src/Screens/Settings",
+    "../src/Screens/Business",
     "../src/Screens/Storage",
     "../src/Wire/TD"
 }
