@@ -54,7 +54,6 @@
 		[self dismissViewControllerAnimated:YES completion:nil];
 		return;
 	}
-	[self.source refreshAppealFooterText];
 	[self refreshScreen];
 }
 

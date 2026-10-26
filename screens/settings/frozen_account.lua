@@ -11,7 +11,9 @@ function description()
             {
                 id = "appeal",
                 header = {key = "FrozenAccount.Appeal.Title"},
-                footer = {source = "appealFooterText"},
+                footer = {key = "FrozenAccount.Appeal.Text", args = {
+                    {format = "date", source = "deletionDate", missing = {key = "Error.UnreadableData"}},
+                }},
                 rows = {
                     {component = "action_row", id = "submit", title = {key = "FrozenAccount.SubmitAppeal"},
                         action = "appealPressed", visible = "hasAppealLink"},

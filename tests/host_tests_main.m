@@ -3312,6 +3312,8 @@ int main(void) {
 				TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink},
 			{"screen_schema_frozen_account_appeal_routing",
 				TGScreenSchemaFrozenAccountTestAppealRouting},
+			{"screen_schema_frozen_account_missing_deletion_date",
+				TGScreenSchemaFrozenAccountTestMissingDeletionDate},
 			{"screen_schema_collectible_info_shape",
 				TGScreenSchemaCollectibleInfoTestShape},
 			{"screen_schema_collectible_info_row_hidden_without_link",
