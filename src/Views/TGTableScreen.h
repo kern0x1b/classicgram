@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "TGTableSection.h"
 
+@class UIImage;
 @class UIViewController;
 
 typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {

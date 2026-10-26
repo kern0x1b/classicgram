@@ -94,6 +94,18 @@
 	return row;
 }
 
++ (instancetype)imageRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+							  subtitle:(NSString *)subtitle
+								 image:(UIImage *)image
+								action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindImage title:title];
+	row.detail = subtitle;
+	row.image = image;
+	row.action = action;
+	return row;
+}
+
 + (instancetype)avatarRowWithIdentifier:(NSString *)identifier
 								  title:(NSString *)title
 							   subtitle:(NSString *)subtitle

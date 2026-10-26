@@ -509,6 +509,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_subtitle_tests.m",
     "screen_schema/tg_screen_schema_bot_commands_tests.m",
     "screen_schema/tg_screen_schema_avatar_tests.m",
+    "screen_schema/tg_screen_schema_image_tests.m",
     "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
 }

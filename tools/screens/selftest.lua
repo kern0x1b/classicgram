@@ -623,6 +623,28 @@ refuses("an avatar source takes only source", "device", with_row({id = "bot", ki
     avatar = {source = "userId", key = "Device.Model"}}), {"unknown field 'key'"})
 refuses("an avatar row takes no value", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
     avatar = {source = "userId"}, value = "joined"}), {"unknown field 'value'"})
+local shown_image = accepts("an image row shows an image from a getter", "device", with_row({id = "logo", kind = "image",
+    title = {key = "Device.Tier"}, image = {source = "logoImage"}}))
+if shown_image then
+    check(string.find(emit.header(shown_image), "- (UIImage *)logoImage;", 1, true) ~= nil,
+        "an image is declared as an image getter")
+    check(string.find(emit.implementation(shown_image),
+        '[TGTableRow imageRowWithIdentifier:@"logo" title:TGStr_Device_Tier() subtitle:nil image:[source logoImage] action:nil]',
+        1, true) ~= nil, "an image row without a subtitle or action is emitted with its image getter")
+end
+local tapped_image = accepts("an image row runs an action when tapped", "device", with_row({id = "logo", kind = "image",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}, image = {source = "logoImage"}, action = "openTier"}))
+if tapped_image then
+    check(string.find(emit.implementation(tapped_image),
+        '[TGTableRow imageRowWithIdentifier:@"logo" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() image:[source logoImage] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "an image row with a subtitle and an action is emitted with both")
+end
+refuses("an image row needs an image", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"}}),
+    {"an image row needs image = {source"})
+refuses("an image is a source table", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"},
+    image = "logoImage"}), {"an image row needs image = {source"})
+refuses("an image row takes no avatar", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"},
+    image = {source = "logoImage"}, avatar = {source = "userId"}}), {"unknown field 'avatar'"})
 local function with_navigation(action)
     return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
 end

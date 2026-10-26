@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class UIImage;
+
 typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindValue,
 	TGTableRowKindDisclosure,
@@ -9,7 +11,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindLink,
 	TGTableRowKindChoice,
 	TGTableRowKindSubtitle,
-	TGTableRowKindAvatar
+	TGTableRowKindAvatar,
+	TGTableRowKindImage
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -38,6 +41,7 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 @property (nonatomic, assign) NSInteger choiceCurrent;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
 @property (nonatomic, assign) int64_t avatarUserId;
+@property (nonatomic, strong) UIImage *image;
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -80,6 +84,12 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 							   subtitle:(NSString *)subtitle
 								 userId:(int64_t)userId
 								 action:(dispatch_block_t)action;
+
++ (instancetype)imageRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+							  subtitle:(NSString *)subtitle
+								 image:(UIImage *)image
+								action:(dispatch_block_t)action;
 
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title

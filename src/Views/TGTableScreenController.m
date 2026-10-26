@@ -282,6 +282,7 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		: UITableViewCellSelectionStyleBlue;
 	cell.accessoryType = TGTableRowHasDisclosure(row.kind) ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
+	cell.imageView.image = row.kind == TGTableRowKindImage ? row.image : nil;
 	if (avatared) {
 		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
 		cell.imageView.clipsToBounds = YES;

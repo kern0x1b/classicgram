@@ -4,6 +4,7 @@ local DECLARATIONS = {
     bytes = "- (long long)%s;",
     timestamp = "- (long long)%s;",
     user_id = "- (int64_t)%s;",
+    image = "- (UIImage *)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -190,6 +191,11 @@ local function row_expression(row)
         local action = (row.action or row.request or row.navigation) and block(row) or "nil"
         return string.format("[TGTableRow subtitleRowWithIdentifier:%s title:%s subtitle:%s action:%s]",
             id, title, text(row.subtitle), action)
+    end
+    if row.kind == "image" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        return string.format("[TGTableRow imageRowWithIdentifier:%s title:%s subtitle:%s image:[source %s] action:%s]",
+            id, title, text(row.subtitle), row.image, action)
     end
     if row.kind == "avatar" then
         local action = (row.action or row.request or row.navigation) and block(row) or "nil"

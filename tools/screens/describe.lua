@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -10,6 +10,7 @@ local KIND_FIELDS = {
     choice = {choice = true},
     subtitle = {subtitle = true, action = true},
     avatar = {avatar = true, subtitle = true, action = true},
+    image = {image = true, subtitle = true, action = true},
 }
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
@@ -64,6 +65,7 @@ local SIGNATURE_NAMES = {
     bytes = "a byte count getter",
     timestamp = "a timestamp getter, seconds since 1970",
     user_id = "a user id getter",
+    image = "an image getter",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -542,7 +544,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -637,6 +639,17 @@ local function validate_row(screen_name, row, english, state)
         check_fields(context .. " avatar", row.avatar, SOURCE_FIELDS)
         model.avatar = register(state.registry, context, selector(context, "avatar", row.avatar.source, GETTER,
             "a method of the data source"), "user_id")
+        model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
+        if row.action ~= nil then
+            assign(model, action_of(context, row.action, state, english, false))
+        end
+    elseif kind == "image" then
+        if type(row.image) ~= "table" or row.image.source == nil then
+            raise(context .. ": an image row needs image = {source = \"getter\"} naming the image")
+        end
+        check_fields(context .. " image", row.image, SOURCE_FIELDS)
+        model.image = register(state.registry, context, selector(context, "image", row.image.source, GETTER,
+            "a method of the data source"), "image")
         model.subtitle = optional_text(context .. " subtitle", row.subtitle, english, state.registry)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
