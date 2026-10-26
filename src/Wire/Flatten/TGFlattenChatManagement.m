@@ -1,4 +1,6 @@
 #import "TGFlattenChatManagement.h"
+#import "TGFlattenValues.h"
+#import "TDChatMemberStatus.h"
 #import <math.h>
 
 static NSNumber *TGFCMNumber(id value) {
@@ -31,9 +33,9 @@ static NSDictionary *TGFCMRightFields(void) {
 }
 
 NSString *TGCMStatusName(NSString *type) {
-	if ([type isEqualToString:@"chatMemberStatusCreator"])
+	if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusCreator)
 		return @"creator";
-	if ([type isEqualToString:@"chatMemberStatusAdministrator"])
+	if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusAdministrator)
 		return @"administrator";
 	return @"member";
 }
@@ -41,13 +43,13 @@ NSString *TGCMStatusName(NSString *type) {
 NSDictionary *TGCMFlatRights(NSDictionary *rights, BOOL isOwner,
 	BOOL isAdministrator, NSString *customTitle) {
 	NSDictionary *fields = TGFCMRightFields();
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:fields.count + 4];
-	for (NSString *key in fields) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:[TGFlattenCollectionOf(fields) count] + 4];
+	for (NSString *key in TGFlattenCollectionOf(fields)) {
 		BOOL value = isOwner;
 		if (!isOwner && [rights isKindOfClass:NSDictionary.class])
-			value = [TGFCMNumber(rights[fields[key]]) boolValue];
-		if (isOwner && [key isEqualToString:@"isAnonymous"])
-			value = [TGFCMNumber(rights[fields[key]]) boolValue];
+			value = TGFlattenBool(TGFCMNumber(rights[fields[key]]));
+		if (isOwner && [TGFlattenStringOf(key) isEqualToString:@"isAnonymous"])
+			value = TGFlattenBool(TGFCMNumber(rights[fields[key]]));
 		out[key] = [NSNumber numberWithBool:value];
 	}
 	out[@"isOwner"] = [NSNumber numberWithBool:isOwner];
@@ -76,11 +78,11 @@ static NSDictionary *TGFCMComposerFields(void) {
 NSDictionary *TGCMFlatComposerPermissions(NSDictionary *memberPermissions,
 	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining) {
 	NSDictionary *fields = TGFCMComposerFields();
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:fields.count + 3];
-	for (NSString *key in fields) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:[TGFlattenCollectionOf(fields) count] + 3];
+	for (NSString *key in TGFlattenCollectionOf(fields)) {
 		BOOL value = isAdminOrOwner;
 		if (!isAdminOrOwner && [memberPermissions isKindOfClass:NSDictionary.class])
-			value = [TGFCMNumber(memberPermissions[fields[key]]) boolValue];
+			value = TGFlattenBool(TGFCMNumber(memberPermissions[fields[key]]));
 		out[key] = [NSNumber numberWithBool:value];
 	}
 	NSInteger delay = isAdminOrOwner ? 0 : MAX((NSInteger)0, slowModeDelay);

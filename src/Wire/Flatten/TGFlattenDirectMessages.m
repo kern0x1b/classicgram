@@ -6,6 +6,7 @@
 #import "TGLocalization.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
+#import "TGFlattenValues.h"
 
 static NSDictionary *TGDMDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -27,24 +28,24 @@ static NSNumber *TGDMInt64Number(id value) {
 	if ([value isKindOfClass:NSNumber.class])
 		return value;
 	if ([value isKindOfClass:NSString.class])
-		return [NSNumber numberWithLongLong:[(NSString *)value longLongValue]];
+		return [NSNumber numberWithLongLong:TGFlattenLongLong((NSString *)value)];
 	return [NSNumber numberWithLongLong:0];
 }
 
 NSString *TGDMPreview(NSDictionary *message) {
-	NSDictionary *content = TGDMDict(message[@"content"]);
-	NSString *type = TGDMString(content[@"@type"]);
+	NSDictionary *content = TGDMDict(TGFlattenDictOf(message)[@"content"]);
+	NSString *type = TGDMString(TGFlattenDictOf(content)[@"@type"]);
 	if (TGMessageDisappears(message)) {
 		NSString *disappearing = TGDisappearingMediaLabel(type);
 		if (disappearing)
 			return disappearing;
 	}
-	NSDictionary *text = TGDMDict(content[@"text"]);
-	if (text && [text[@"text"] isKindOfClass:NSString.class] && [text[@"text"] length])
-		return text[@"text"];
-	NSDictionary *caption = TGDMDict(content[@"caption"]);
-	if (caption && [caption[@"text"] isKindOfClass:NSString.class] && [caption[@"text"] length])
-		return caption[@"text"];
+	NSDictionary *text = TGDMDict(TGFlattenDictOf(content)[@"text"]);
+	if (text && [TGFlattenDictOf(text)[@"text"] isKindOfClass:NSString.class] && [TGFlattenDictOf(text)[@"text"] length])
+		return TGFlattenDictOf(text)[@"text"];
+	NSDictionary *caption = TGDMDict(TGFlattenDictOf(content)[@"caption"]);
+	if (caption && [TGFlattenDictOf(caption)[@"text"] isKindOfClass:NSString.class] && [TGFlattenDictOf(caption)[@"text"] length])
+		return TGFlattenDictOf(caption)[@"text"];
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
@@ -172,28 +173,28 @@ NSString *TGDMPreview(NSDictionary *message) {
 NSDictionary *TGDMFlattenTopic(NSDictionary *topic) {
 	if (![topic isKindOfClass:NSDictionary.class])
 		return nil;
-	NSDictionary *sender = TGDMDict(topic[@"sender_id"]);
-	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGDMString(sender[@"@type"])) == TDMessageSenderKindMessageSenderChat;
-	int64_t senderUserId = senderIsChat ? 0 : TGDMInt64(sender[@"user_id"]);
-	int64_t senderChatId = senderIsChat ? TGDMInt64(sender[@"chat_id"]) : 0;
-	NSDictionary *last = TGDMDict(topic[@"last_message"]);
-	NSDictionary *draft = TGDMDict(topic[@"draft_message"]);
+	NSDictionary *sender = TGDMDict(TGFlattenDictOf(topic)[@"sender_id"]);
+	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGDMString(TGFlattenDictOf(sender)[@"@type"])) == TDMessageSenderKindMessageSenderChat;
+	int64_t senderUserId = senderIsChat ? 0 : TGDMInt64(TGFlattenDictOf(sender)[@"user_id"]);
+	int64_t senderChatId = senderIsChat ? TGDMInt64(TGFlattenDictOf(sender)[@"chat_id"]) : 0;
+	NSDictionary *last = TGDMDict(TGFlattenDictOf(topic)[@"last_message"]);
+	NSDictionary *draft = TGDMDict(TGFlattenDictOf(topic)[@"draft_message"]);
 
 	return @{
-		@"topicId" : TGDMNumber(topic[@"id"]),
-		@"chatId" : TGDMNumber(topic[@"chat_id"]),
+		@"topicId" : TGDMNumber(TGFlattenDictOf(topic)[@"id"]),
+		@"chatId" : TGDMNumber(TGFlattenDictOf(topic)[@"chat_id"]),
 		@"senderUserId" : @(senderUserId),
 		@"senderChatId" : @(senderChatId),
-		@"order" : TGDMInt64Number(topic[@"order"]),
-		@"canSendUnpaidMessages" : @([TGDMNumber(topic[@"can_send_unpaid_messages"]) boolValue]),
-		@"isMarkedAsUnread" : @([TGDMNumber(topic[@"is_marked_as_unread"]) boolValue]),
-		@"unread" : TGDMNumber(topic[@"unread_count"]),
-		@"lastReadInboxMessageId" : TGDMInt64Number(topic[@"last_read_inbox_message_id"]),
-		@"lastReadOutboxMessageId" : TGDMInt64Number(topic[@"last_read_outbox_message_id"]),
-		@"unreadReactions" : TGDMNumber(topic[@"unread_reaction_count"]),
+		@"order" : TGDMInt64Number(TGFlattenDictOf(topic)[@"order"]),
+		@"canSendUnpaidMessages" : @(TGFlattenBool(TGDMNumber(TGFlattenDictOf(topic)[@"can_send_unpaid_messages"]))),
+		@"isMarkedAsUnread" : @(TGFlattenBool(TGDMNumber(TGFlattenDictOf(topic)[@"is_marked_as_unread"]))),
+		@"unread" : TGDMNumber(TGFlattenDictOf(topic)[@"unread_count"]),
+		@"lastReadInboxMessageId" : TGDMInt64Number(TGFlattenDictOf(topic)[@"last_read_inbox_message_id"]),
+		@"lastReadOutboxMessageId" : TGDMInt64Number(TGFlattenDictOf(topic)[@"last_read_outbox_message_id"]),
+		@"unreadReactions" : TGDMNumber(TGFlattenDictOf(topic)[@"unread_reaction_count"]),
 		@"text" : TGDMPreview(last) ?: @"",
-		@"date" : TGDMNumber(last[@"date"]),
-		@"outgoing" : @([TGDMNumber(last[@"is_outgoing"]) boolValue]),
+		@"date" : TGDMNumber(TGFlattenDictOf(last)[@"date"]),
+		@"outgoing" : @(TGFlattenBool(TGDMNumber(TGFlattenDictOf(last)[@"is_outgoing"]))),
 		@"draftMessage" : draft ?: (id)[NSNull null],
 	};
 }

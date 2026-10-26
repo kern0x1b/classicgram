@@ -1,4 +1,5 @@
 #import "TGServiceNotificationAlert.h"
+#import "TGFlattenValues.h"
 
 NSString *const TGServiceNotificationTextKey = @"text";
 NSString *const TGServiceNotificationNeedsLogOutKey = @"needsLogOut";
@@ -6,23 +7,23 @@ NSString *const TGServiceNotificationNeedsLogOutKey = @"needsLogOut";
 static NSString *TGServiceNotificationText(NSDictionary *content) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return nil;
-	id formatted = content[@"text"] ?: content[@"caption"];
+	id formatted = TGFlattenDictOf(content)[@"text"] ?: TGFlattenDictOf(content)[@"caption"];
 	if ([formatted isKindOfClass:NSDictionary.class])
-		formatted = ((NSDictionary *) formatted)[@"text"];
+		formatted = TGFlattenDictOf(((NSDictionary *) formatted))[@"text"];
 	if (![formatted isKindOfClass:NSString.class])
 		return nil;
 	NSString *text = [formatted stringByTrimmingCharactersInSet:
 		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	return text.length ? text : nil;
+	return TGFlattenLength(text) ? text : nil;
 }
 
 NSDictionary *TGServiceNotificationAlert(NSDictionary *update) {
 	if (![update isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *text = TGServiceNotificationText(update[@"content"]);
+	NSString *text = TGServiceNotificationText(TGFlattenDictOf(update)[@"content"]);
 	if (!text)
 		return nil;
-	id type = update[@"type"];
+	id type = TGFlattenDictOf(update)[@"type"];
 	BOOL needsLogOut = [type isKindOfClass:NSString.class] &&
 		[(NSString *) type hasPrefix:@"AUTH_KEY_DROP_"];
 	return @{

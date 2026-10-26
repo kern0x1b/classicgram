@@ -1,5 +1,6 @@
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
+#import "TGFlattenValues.h"
 #import <math.h>
 
 static NSDictionary *TGFPDict(id value) {
@@ -44,35 +45,35 @@ NSString *TGPayDecimalAmount(long long minorUnitsAmount, NSString *currencyCode)
 long long TGPayStars(id starAmount) {
 	NSDictionary *amount = TGFPDict(starAmount);
 	if (amount)
-		return [amount[@"star_count"] longLongValue];
-	return [starAmount isKindOfClass:NSNumber.class] ? [starAmount longLongValue] : 0;
+		return TGFlattenLongLong(TGFlattenDictOf(amount)[@"star_count"]);
+	return [starAmount isKindOfClass:NSNumber.class] ? TGFlattenLongLong(starAmount) : 0;
 }
 
 long long TGPayStarsNanos(id starAmount) {
 	NSDictionary *amount = TGFPDict(starAmount);
 	if (amount)
-		return [amount[@"nanostar_count"] longLongValue];
+		return TGFlattenLongLong(TGFlattenDictOf(amount)[@"nanostar_count"]);
 	return 0;
 }
 
 NSNumber *TGPayPhotoFileId(id photo) {
-	NSArray *sizes = TGFPArray(TGFPDict(photo)[@"sizes"]);
+	NSArray *sizes = TGFPArray(TGFlattenDictOf(TGFPDict(photo))[@"sizes"]);
 	NSDictionary *best = nil;
-	for (id entry in sizes) {
+	for (id entry in TGFlattenCollectionOf(sizes)) {
 		NSDictionary *size = TGFPDict(entry);
 		if (!size)
 			continue;
-		if (!best || [size[@"width"] intValue] > [best[@"width"] intValue])
+		if (!best || TGFlattenIntValue(TGFlattenDictOf(size)[@"width"]) > TGFlattenIntValue(TGFlattenDictOf(best)[@"width"]))
 			best = size;
 	}
-	NSNumber *fileId = TGFPDict(best[@"photo"])[@"id"];
+	NSNumber *fileId = TGFlattenDictOf(TGFPDict(TGFlattenDictOf(best)[@"photo"]))[@"id"];
 	return [fileId isKindOfClass:NSNumber.class] ? fileId : nil;
 }
 
 NSString *TGPayShortType(NSString *type, NSString *prefix) {
 	if (![type isKindOfClass:NSString.class] || ![type hasPrefix:prefix])
 		return TGFPString(type);
-	return [type substringFromIndex:prefix.length];
+	return [type substringFromIndex:TGFlattenLength(prefix)];
 }
 
 NSString *TGPayHumanType(NSString *shortType) {

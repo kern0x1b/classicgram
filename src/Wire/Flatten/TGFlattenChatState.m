@@ -1,17 +1,19 @@
 #import "TGFlattenChatState.h"
+#import "TGFlattenValues.h"
+#import "TDNotificationSettingsScope.h"
 
 NSString *TGScopeType(NSString *scope) {
-	if ([scope isEqualToString:@"groups"])
+	if ([TGFlattenStringOf(scope) isEqualToString:@"groups"])
 		return @"notificationSettingsScopeGroupChats";
-	if ([scope isEqualToString:@"channels"])
+	if ([TGFlattenStringOf(scope) isEqualToString:@"channels"])
 		return @"notificationSettingsScopeChannelChats";
 	return @"notificationSettingsScopePrivateChats";
 }
 
 NSString *TGScopeName(NSString *scopeType) {
-	if ([scopeType isEqualToString:@"notificationSettingsScopeGroupChats"])
+	if (TDNotificationSettingsScopeKindForTypeName(scopeType) == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats)
 		return @"groups";
-	if ([scopeType isEqualToString:@"notificationSettingsScopeChannelChats"])
+	if (TDNotificationSettingsScopeKindForTypeName(scopeType) == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats)
 		return @"channels";
 	return @"private";
 }
@@ -33,19 +35,19 @@ BOOL TGEffectiveChatMuted(BOOL useDefaultMuteFor, long long chatMuteFor, long lo
 NSDictionary *TGFlattenFileObjectState(NSDictionary *file) {
 	if (![file isKindOfClass:NSDictionary.class])
 		return nil;
-	NSDictionary *local = [file[@"local"] isKindOfClass:NSDictionary.class]
-		? file[@"local"]
+	NSDictionary *local = [TGFlattenDictOf(file)[@"local"] isKindOfClass:NSDictionary.class]
+		? TGFlattenDictOf(file)[@"local"]
 		: @{};
-	long long size = [file[@"size"] longLongValue];
+	long long size = TGFlattenLongLong(TGFlattenDictOf(file)[@"size"]);
 	if (size <= 0)
-		size = [file[@"expected_size"] longLongValue];
-	NSString *path = [local[@"path"] isKindOfClass:NSString.class] ? local[@"path"] : @"";
+		size = TGFlattenLongLong(TGFlattenDictOf(file)[@"expected_size"]);
+	NSString *path = [TGFlattenDictOf(local)[@"path"] isKindOfClass:NSString.class] ? TGFlattenDictOf(local)[@"path"] : @"";
 	return @{
-		@"fileId" : file[@"id"] ?: @0,
+		@"fileId" : TGFlattenDictOf(file)[@"id"] ?: @0,
 		@"size" : @(size),
-		@"downloaded" : local[@"downloaded_size"] ?: @0,
-		@"complete" : @([local[@"is_downloading_completed"] boolValue]),
-		@"active" : @([local[@"is_downloading_active"] boolValue]),
+		@"downloaded" : TGFlattenDictOf(local)[@"downloaded_size"] ?: @0,
+		@"complete" : @(TGFlattenBool(TGFlattenDictOf(local)[@"is_downloading_completed"])),
+		@"active" : @(TGFlattenBool(TGFlattenDictOf(local)[@"is_downloading_active"])),
 		@"path" : path,
 	};
 }

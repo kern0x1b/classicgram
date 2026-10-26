@@ -14,15 +14,17 @@ xmake run host-tests
 
 ## Expect
 
-1438 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1466 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1438 test case(s), 9026 check(s), 0 failure(s)
+PASSED: 1466 test case(s), 9180 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
 inspects its output to decide pass/fail, only its exit code. `PASSED`/`FAILED` and the counts on
-that last line are for a human reading the log.
+that last line are for a human reading the log. The check count of `date_utils_last_seen_yesterday_contains_yesterday_label`
+depends on the clock: it runs two checks only when the day before today is in the same year, and one otherwise,
+so the total can differ by one between runs on different days.
 
 ## Flatten output must match the base commit
 
@@ -36,7 +38,20 @@ and constructor with that constructor forced into every position of its type, pl
 mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
 commit's copies of the changed `src/` files, the new one linked from the objects in the host object
 directory. Each input gets 41 probes (`tests/flatten_equivalence/`), one per exported function the
-Flatten helpers changed or reach, and the run fails on any line that differs.
+Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
+marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
+Every other probe must match exactly. The run fails when the new build raises in any probe, when a
+probe differs where the old build did not raise, or when the line counts differ.
+
+The inputs also include a copy of every input with each `@type` string replaced by the number 7, and
+another with each `@type` replaced by a JSON null, so the type-name readers are checked with values
+that are not strings. Two probes that call helpers directly pass the `@type` through the same string
+reader the flattener uses, because the helpers take an `NSString`. Probes that call a helper with an
+`NSString` parameter therefore never see a non-string type name; the flattening probes still do.
+
+Host cases for inputs that used to raise, such as a JSON null where an object was expected or a numeric
+`@type`, are in `tests/flatten_null_fields/` (10 cases). Each one flattens the input and the same
+message with the field absent, and requires the same result.
 
 ```
 xmake lua tools/flatten/equivalence.lua <base-commit> build/scratch/host/obj build/scratch/host/flags.txt build/scratch/equiv

@@ -1,4 +1,6 @@
 #import "TGFlattenChatList.h"
+#import "TGFlattenValues.h"
+#import "TDChatList.h"
 
 NSDictionary *TGChatListObject(TGChatListId list) {
 	if (list == TGChatListArchive)
@@ -12,11 +14,11 @@ NSDictionary *TGChatListObject(TGChatListId list) {
 TGChatListId TGChatListIdFromObject(id object) {
 	if (![object isKindOfClass:NSDictionary.class])
 		return TGChatListMain;
-	NSString *type = object[@"@type"];
-	if ([type isEqualToString:@"chatListArchive"])
+	NSString *type = TGFlattenStringOf(TGFlattenDictOf(object)[@"@type"]);
+	if (TDChatListKindForTypeName(type) == TDChatListKindChatListArchive)
 		return TGChatListArchive;
-	if ([type isEqualToString:@"chatListFolder"])
-		return (TGChatListId)[object[@"chat_folder_id"] integerValue];
+	if (TDChatListKindForTypeName(type) == TDChatListKindChatListFolder)
+		return (TGChatListId)TGFlattenInteger(TGFlattenDictOf(object)[@"chat_folder_id"]);
 	return TGChatListMain;
 }
 
@@ -24,7 +26,7 @@ NSString *TGPlainText(id formatted) {
 	if ([formatted isKindOfClass:NSString.class])
 		return formatted;
 	if ([formatted isKindOfClass:NSDictionary.class]) {
-		id text = formatted[@"text"];
+		id text = TGFlattenDictOf(formatted)[@"text"];
 		if ([text isKindOfClass:NSString.class])
 			return text;
 		if ([text isKindOfClass:NSDictionary.class])
@@ -36,7 +38,7 @@ NSString *TGPlainText(id formatted) {
 NSDictionary *TGChatFolderNamePayload(NSDictionary *wireName, NSString *title) {
 	NSString *text = [title isKindOfClass:NSString.class] ? title : @"";
 	if ([wireName isKindOfClass:NSDictionary.class] &&
-		[TGPlainText(wireName) isEqualToString:text])
+		[TGFlattenStringOf(TGPlainText(wireName)) isEqualToString:text])
 		return wireName;
 	return @{@"@type" : @"chatFolderName",
 		@"text" : @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]},
@@ -46,10 +48,10 @@ NSDictionary *TGChatFolderNamePayload(NSDictionary *wireName, NSString *title) {
 NSInteger TGUnreadContributionForChatRow(NSDictionary *chat) {
 	if (![chat isKindOfClass:NSDictionary.class])
 		return 0;
-	NSInteger unread = [chat[@"unread"] integerValue];
+	NSInteger unread = TGFlattenInteger(TGFlattenDictOf(chat)[@"unread"]);
 	if (unread > 0)
 		return unread;
-	return [chat[@"markedUnread"] boolValue] ? 1 : 0;
+	return TGFlattenBool(TGFlattenDictOf(chat)[@"markedUnread"]) ? 1 : 0;
 }
 
 NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) {
@@ -59,10 +61,10 @@ NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) 
 	NSString *withMark = includesMuted ? @"marked_as_unread_count"
 									   : @"marked_as_unread_unmuted_count";
 	NSInteger unread = [update[withUnread] isKindOfClass:NSNumber.class]
-		? [update[withUnread] integerValue]
+		? TGFlattenInteger(update[withUnread])
 		: 0;
 	NSInteger marked = [update[withMark] isKindOfClass:NSNumber.class]
-		? [update[withMark] integerValue]
+		? TGFlattenInteger(update[withMark])
 		: 0;
 	return MAX((NSInteger)0, unread) + MAX((NSInteger)0, marked);
 }
@@ -71,11 +73,11 @@ NSInteger TGUnreadBadgeCountInChatRows(NSArray *chats, BOOL countsChats, BOOL in
 	if (![chats isKindOfClass:NSArray.class])
 		return 0;
 	NSInteger total = 0;
-	for (id entry in chats) {
+	for (id entry in TGFlattenCollectionOf(chats)) {
 		if (![entry isKindOfClass:NSDictionary.class])
 			continue;
 		NSDictionary *chat = (NSDictionary *)entry;
-		if ([chat[@"isMuted"] boolValue] && !includesMuted)
+		if (TGFlattenBool(TGFlattenDictOf(chat)[@"isMuted"]) && !includesMuted)
 			continue;
 		NSInteger contribution = TGUnreadContributionForChatRow(chat);
 		if (countsChats)
@@ -90,17 +92,17 @@ BOOL TGChatFolderExclusionAllowsChat(NSDictionary *folder, NSDictionary *chat) {
 	if (![folder isKindOfClass:NSDictionary.class] || ![chat isKindOfClass:NSDictionary.class])
 		return YES;
 
-	BOOL hasUnreadMention = [chat[@"unreadMentionCount"] integerValue] > 0;
+	BOOL hasUnreadMention = TGFlattenInteger(TGFlattenDictOf(chat)[@"unreadMentionCount"]) > 0;
 	if (!hasUnreadMention) {
-		if ([folder[@"excludeMuted"] boolValue] && [chat[@"isMuted"] boolValue])
+		if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeMuted"]) && TGFlattenBool(TGFlattenDictOf(chat)[@"isMuted"]))
 			return NO;
-		if ([folder[@"excludeRead"] boolValue]) {
-			BOOL unread = [chat[@"unread"] integerValue] > 0 || [chat[@"markedUnread"] boolValue];
+		if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeRead"])) {
+			BOOL unread = TGFlattenInteger(TGFlattenDictOf(chat)[@"unread"]) > 0 || TGFlattenBool(TGFlattenDictOf(chat)[@"markedUnread"]);
 			if (!unread)
 				return NO;
 		}
 	}
-	if ([folder[@"excludeArchived"] boolValue] && [chat[@"archiveOrder"] longLongValue] > 0)
+	if (TGFlattenBool(TGFlattenDictOf(folder)[@"excludeArchived"]) && TGFlattenLongLong(TGFlattenDictOf(chat)[@"archiveOrder"]) > 0)
 		return NO;
 	return YES;
 }

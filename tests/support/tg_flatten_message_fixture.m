@@ -1,4 +1,5 @@
 #import "tg_flatten_message_fixture.h"
+#import "TGFlattenValues.h"
 
 TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	TGFlattenContext *context = [TGFlattenContext new];
@@ -18,7 +19,7 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 		return nil;
 	};
 	context.secretServiceText = ^NSString *(NSDictionary *message){
-		NSString *kind = message[@"content"][@"@type"];
+		NSString *kind = TGFlattenDictOf(TGFlattenDictOf(message)[@"content"])[@"@type"];
 		if ([kind isEqualToString:@"messageScreenshotTaken"])
 			return @"Secret wording: screenshot taken";
 		if ([kind isEqualToString:@"messageChatSetMessageAutoDeleteTime"])
@@ -33,30 +34,30 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	context.fileState = ^NSDictionary *(NSDictionary *file){
 		if (![file isKindOfClass:NSDictionary.class])
 			return nil;
-		NSDictionary *local = [file[@"local"] isKindOfClass:NSDictionary.class]
-				? file[@"local"] : @{};
-		long long size = [file[@"size"] longLongValue];
+		NSDictionary *local = [TGFlattenDictOf(file)[@"local"] isKindOfClass:NSDictionary.class]
+				? TGFlattenDictOf(file)[@"local"] : @{};
+		long long size = [TGFlattenDictOf(file)[@"size"] longLongValue];
 		if (size <= 0)
-			size = [file[@"expected_size"] longLongValue];
+			size = [TGFlattenDictOf(file)[@"expected_size"] longLongValue];
 		return @{
-			@"fileId"     : file[@"id"] ?: @0,
+			@"fileId"     : TGFlattenDictOf(file)[@"id"] ?: @0,
 			@"size"       : @(size),
-			@"downloaded" : local[@"downloaded_size"] ?: @0,
-			@"complete"   : @([local[@"is_downloading_completed"] boolValue]),
-			@"active"     : @([local[@"is_downloading_active"] boolValue]),
-			@"path"       : [local[@"path"] isKindOfClass:NSString.class] ? local[@"path"] : @"",
+			@"downloaded" : TGFlattenDictOf(local)[@"downloaded_size"] ?: @0,
+			@"complete"   : @([TGFlattenDictOf(local)[@"is_downloading_completed"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(local)[@"is_downloading_completed"] boolValue]),
+			@"active"     : @([TGFlattenDictOf(local)[@"is_downloading_active"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(local)[@"is_downloading_active"] boolValue]),
+			@"path"       : [TGFlattenDictOf(local)[@"path"] isKindOfClass:NSString.class] ? TGFlattenDictOf(local)[@"path"] : @"",
 		};
 	};
 	context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t __unused chatId){
-		NSArray *reactions = interactionInfo[@"reactions"][@"reactions"];
+		NSArray *reactions = TGFlattenDictOf(TGFlattenDictOf(interactionInfo)[@"reactions"])[@"reactions"];
 		if (![reactions isKindOfClass:NSArray.class])
 			return @[];
 		NSMutableArray *chips = [NSMutableArray array];
 		for (NSDictionary *r in reactions){
 			[chips addObject:@{
-				@"emoji"  : r[@"type"][@"emoji"] ?: @"",
-				@"count"  : r[@"total_count"] ?: @0,
-				@"chosen" : @([r[@"is_chosen"] boolValue]),
+				@"emoji"  : TGFlattenDictOf(TGFlattenDictOf(r)[@"type"])[@"emoji"] ?: @"",
+				@"count"  : TGFlattenDictOf(r)[@"total_count"] ?: @0,
+				@"chosen" : @([TGFlattenDictOf(r)[@"is_chosen"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(r)[@"is_chosen"] boolValue]),
 			}];
 		}
 		return chips;
@@ -65,7 +66,7 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 		NSMutableArray *parts = [NSMutableArray array];
 		for (NSDictionary *chip in chips)
 			[parts addObject:[NSString stringWithFormat:@"%@ %ld",
-					chip[@"emoji"], (long)[chip[@"count"] integerValue]]];
+					TGFlattenDictOf(chip)[@"emoji"], (long)[TGFlattenDictOf(chip)[@"count"] integerValue]]];
 		return [parts componentsJoinedByString:@"  "];
 	};
 	context.flattenedPageBlocks = ^NSArray *(NSArray *rawBlocks){

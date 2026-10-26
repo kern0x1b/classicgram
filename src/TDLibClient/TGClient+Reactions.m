@@ -407,14 +407,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	if (![reactions isKindOfClass:NSArray.class])
 		return @[];
 
-	BOOL canGetAddedReactions = [box[@"can_get_added_reactions"] boolValue];
+	BOOL canGetAddedReactions = [box[@"can_get_added_reactions"] respondsToSelector:@selector(boolValue)] && [box[@"can_get_added_reactions"] boolValue];
 	BOOL useSavedTagLabels = TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]);
 
 	NSMutableArray *out = [NSMutableArray array];
 	for (NSDictionary *r in reactions) {
 		if (![r isKindOfClass:NSDictionary.class])
 			continue;
-		NSDictionary *type = r[@"type"];
+		NSDictionary *type = [r[@"type"] isKindOfClass:NSDictionary.class] ? r[@"type"] : nil;
 		NSNumber *count = [r[@"total_count"] isKindOfClass:NSNumber.class]
 			? r[@"total_count"]
 			: @(0);
@@ -424,7 +424,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		NSMutableDictionary *chip = [NSMutableDictionary dictionaryWithDictionary:@{
 			@"emoji" : TGReactionEmoji(type),
 			@"count" : count,
-			@"chosen" : @([r[@"is_chosen"] boolValue]),
+			@"chosen" : @([r[@"is_chosen"] respondsToSelector:@selector(boolValue)] && [r[@"is_chosen"] boolValue]),
 			@"custom" : @(TGReactionIsCustom(type)),
 			@"paid" : @(TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypePaid),
 			@"customEmojiId" : customId ?: @"",

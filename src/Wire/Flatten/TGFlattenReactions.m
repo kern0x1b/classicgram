@@ -2,11 +2,12 @@
 #import "TGLocalization.h"
 #import "TDReactionUnavailabilityReason.h"
 #import "TDMessageSender.h"
+#import "TGFlattenValues.h"
 
 NSString *TGReactionUnavailability(NSDictionary *reason) {
 	if (![reason isKindOfClass:NSDictionary.class])
 		return @"";
-	switch (TDReactionUnavailabilityReasonKindForTypeName(reason[@"@type"])) {
+	switch (TDReactionUnavailabilityReasonKindForTypeName(TGFlattenDictOf(reason)[@"@type"])) {
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonAnonymousAdministrator:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
@@ -21,15 +22,15 @@ NSString *TGReactionChipSignature(NSArray *chips) {
 	if (![chips isKindOfClass:NSArray.class])
 		return @"";
 	NSMutableString *sig = [NSMutableString string];
-	for (NSDictionary *chip in chips) {
+	for (NSDictionary *chip in TGFlattenCollectionOf(chips)) {
 		if (![chip isKindOfClass:NSDictionary.class])
 			continue;
-		NSString *emoji = chip[@"emoji"];
+		NSString *emoji = TGFlattenDictOf(chip)[@"emoji"];
 		if (![emoji isKindOfClass:NSString.class])
 			emoji = @"";
 		[sig appendFormat:@"%@|%d|%d;", emoji,
-			(int)[chip[@"count"] integerValue],
-			[chip[@"chosen"] boolValue] ? 1 : 0];
+			(int)TGFlattenInteger(TGFlattenDictOf(chip)[@"count"]),
+			TGFlattenBool(TGFlattenDictOf(chip)[@"chosen"]) ? 1 : 0];
 	}
 	return sig;
 }
@@ -37,9 +38,9 @@ NSString *TGReactionChipSignature(NSArray *chips) {
 int64_t TGReactionSenderId(NSDictionary *sender) {
 	if (![sender isKindOfClass:NSDictionary.class])
 		return 0;
-	if (TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat)
-		return [sender[@"chat_id"] longLongValue];
-	return [sender[@"user_id"] longLongValue];
+	if (TDMessageSenderKindForTypeName(TGFlattenDictOf(sender)[@"@type"]) == TDMessageSenderKindMessageSenderChat)
+		return TGFlattenLongLong(TGFlattenDictOf(sender)[@"chat_id"]);
+	return TGFlattenLongLong(TGFlattenDictOf(sender)[@"user_id"]);
 }
 
 NSInteger TGReactionUserQuota(BOOL isPremium) {
@@ -57,12 +58,12 @@ BOOL TGReactionHasRoomForMore(NSInteger chosenByCurrentUser,
 }
 
 BOOL TGReactionTypeExistsOnMessage(NSString *emoji, NSArray *existingReactionTypes) {
-	if (![emoji isKindOfClass:NSString.class] || emoji.length == 0)
+	if (![emoji isKindOfClass:NSString.class] || TGFlattenLength(emoji) == 0)
 		return NO;
 	if (![existingReactionTypes isKindOfClass:NSArray.class])
 		return NO;
-	for (id candidate in existingReactionTypes) {
-		if ([candidate isKindOfClass:NSString.class] && [candidate isEqualToString:emoji])
+	for (id candidate in TGFlattenCollectionOf(existingReactionTypes)) {
+		if ([candidate isKindOfClass:NSString.class] && [TGFlattenStringOf(candidate) isEqualToString:emoji])
 			return YES;
 	}
 	return NO;
@@ -73,7 +74,7 @@ BOOL TGChatIsSavedMessages(int64_t chatId, int64_t savedMessagesChatId) {
 }
 
 NSString *TGSavedMessagesTagLookupKey(NSString *emoji, int64_t customEmojiId) {
-	if (emoji.length)
+	if (TGFlattenLength(emoji))
 		return emoji;
 	if (customEmojiId)
 		return [NSString stringWithFormat:@"custom:%lld", customEmojiId];

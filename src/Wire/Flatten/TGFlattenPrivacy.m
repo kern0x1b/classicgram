@@ -1,5 +1,7 @@
 #import "TGFlattenPrivacy.h"
 #import "TGStringTruncation.h"
+#import "TGFlattenValues.h"
+#import "TDUserPrivacySettingRule.h"
 
 static NSString *TGFPString(id value) {
 	if (![value isKindOfClass:[NSString class]])
@@ -26,13 +28,13 @@ BOOL TGPrivacyRuleIsModelled(NSString *type) {
 }
 
 NSArray *TGPrivacyExceptionListRemoving(NSArray *list, NSArray *idsToExclude) {
-	if (![list isKindOfClass:[NSArray class]] || !list.count)
+	if (![list isKindOfClass:[NSArray class]] || ![TGFlattenCollectionOf(list) count])
 		return list ?: [NSArray array];
-	if (![idsToExclude isKindOfClass:[NSArray class]] || !idsToExclude.count)
+	if (![idsToExclude isKindOfClass:[NSArray class]] || ![TGFlattenCollectionOf(idsToExclude) count])
 		return list;
 	NSSet *excludeSet = [NSSet setWithArray:idsToExclude];
-	NSMutableArray *result = [NSMutableArray arrayWithCapacity:list.count];
-	for (id value in list) {
+	NSMutableArray *result = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(list) count]];
+	for (id value in TGFlattenCollectionOf(list)) {
 		if (![excludeSet containsObject:value])
 			[result addObject:value];
 	}
@@ -59,27 +61,27 @@ NSDictionary *TGPrivacyRuleDictForType(NSString *type,
 	BOOL allowBots,
 	BOOL restrictBots,
 	BOOL allowPremiumUsers) {
-	if ([type isEqualToString:@"userPrivacySettingRuleRestrictUsers"])
-		return ([restrictedUserIds isKindOfClass:[NSArray class]] && restrictedUserIds.count)
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictUsers)
+		return ([restrictedUserIds isKindOfClass:[NSArray class]] && [TGFlattenCollectionOf(restrictedUserIds) count])
 			? @{@"@type" : type, @"user_ids" : restrictedUserIds}
 			: nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleRestrictChatMembers"])
-		return ([restrictedChatIds isKindOfClass:[NSArray class]] && restrictedChatIds.count)
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictChatMembers)
+		return ([restrictedChatIds isKindOfClass:[NSArray class]] && [TGFlattenCollectionOf(restrictedChatIds) count])
 			? @{@"@type" : type, @"chat_ids" : restrictedChatIds}
 			: nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleRestrictBots"])
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictBots)
 		return restrictBots ? @{@"@type" : type} : nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleAllowUsers"])
-		return ([allowedUserIds isKindOfClass:[NSArray class]] && allowedUserIds.count)
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowUsers)
+		return ([allowedUserIds isKindOfClass:[NSArray class]] && [TGFlattenCollectionOf(allowedUserIds) count])
 			? @{@"@type" : type, @"user_ids" : allowedUserIds}
 			: nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleAllowChatMembers"])
-		return ([allowedChatIds isKindOfClass:[NSArray class]] && allowedChatIds.count)
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowChatMembers)
+		return ([allowedChatIds isKindOfClass:[NSArray class]] && [TGFlattenCollectionOf(allowedChatIds) count])
 			? @{@"@type" : type, @"chat_ids" : allowedChatIds}
 			: nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleAllowBots"])
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowBots)
 		return allowBots ? @{@"@type" : type} : nil;
-	if ([type isEqualToString:@"userPrivacySettingRuleAllowPremiumUsers"])
+	if (TDUserPrivacySettingRuleKindForTypeName(type) == TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowPremiumUsers)
 		return allowPremiumUsers ? @{@"@type" : type} : nil;
 	return nil;
 }
@@ -97,11 +99,11 @@ NSArray *TGPrivacyRebuiltRules(NSArray *currentRules,
 	NSMutableSet *emitted = [NSMutableSet set];
 	NSMutableArray *rules = [NSMutableArray array];
 
-	for (id entry in [currentRules isKindOfClass:[NSArray class]] ? currentRules : @[]) {
+	for (id entry in TGFlattenCollectionOf([currentRules isKindOfClass:[NSArray class]] ? currentRules : @[])) {
 		if (![entry isKindOfClass:[NSDictionary class]])
 			continue;
 		NSDictionary *rule = entry;
-		NSString *type = [rule[@"@type"] isKindOfClass:[NSString class]] ? rule[@"@type"] : @"";
+		NSString *type = [TGFlattenDictOf(rule)[@"@type"] isKindOfClass:[NSString class]] ? TGFlattenDictOf(rule)[@"@type"] : @"";
 		if (![exceptionKinds containsObject:type]) {
 			if (!TGPrivacyRuleIsModelled(type))
 				[rules addObject:rule];
@@ -116,7 +118,7 @@ NSArray *TGPrivacyRebuiltRules(NSArray *currentRules,
 			[rules addObject:rebuilt];
 	}
 
-	for (NSString *type in exceptionKinds) {
+	for (NSString *type in TGFlattenCollectionOf(exceptionKinds)) {
 		if ([emitted containsObject:type])
 			continue;
 		NSDictionary *rebuilt = TGPrivacyRuleDictForType(type, allowedUserIds, restrictedUserIds,
@@ -125,12 +127,12 @@ NSArray *TGPrivacyRebuiltRules(NSArray *currentRules,
 			[rules addObject:rebuilt];
 	}
 
-	[rules addObject:@{@"@type" : baseType.length ? baseType : @"userPrivacySettingRuleRestrictAll"}];
+	[rules addObject:@{@"@type" : TGFlattenLength(baseType) ? baseType : @"userPrivacySettingRuleRestrictAll"}];
 	return rules;
 }
 
 BOOL TGPrivacySettingSupportsExceptions(NSString *setting) {
-	return ![setting isEqualToString:@"AllowFindingByPhoneNumber"];
+	return ![TGFlattenStringOf(setting) isEqualToString:@"AllowFindingByPhoneNumber"];
 }
 
 NSString *TGPrivacyReportReasonType(NSString *reason) {
