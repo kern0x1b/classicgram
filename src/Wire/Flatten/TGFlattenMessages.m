@@ -30,19 +30,14 @@ NSString *TGMsgNotificationSoundPathFromRaw(NSDictionary *message) {
 	NSDictionary *media = nil;
 	NSString *fileKey = nil;
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
-		case TDMessageContentKindMessageAudio: {
-			media = TGMsgDictOf(TGFlattenDictOf(content)[@"audio"]);
-			fileKey = @"audio";
-			break;
-		}
-		case TDMessageContentKindMessageDocument: {
-			media = TGMsgDictOf(TGFlattenDictOf(content)[@"document"]);
-			fileKey = @"document";
-			break;
-		}
-		default:
-			return nil;
+	if (contentKind == TDMessageContentKindMessageAudio) {
+		media = TGMsgDictOf(TGFlattenDictOf(content)[@"audio"]);
+		fileKey = @"audio";
+	} else if (contentKind == TDMessageContentKindMessageDocument) {
+		media = TGMsgDictOf(TGFlattenDictOf(content)[@"document"]);
+		fileKey = @"document";
+	} else {
+		return nil;
 	}
 	if (!media)
 		return nil;

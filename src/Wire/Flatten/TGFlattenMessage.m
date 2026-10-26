@@ -589,7 +589,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			photo = chatPhoto;
 			break;
 		}
-		case TDMessageContentKindMessageChatDeletePhoto: {
+		case TDMessageContentKindMessageChatDeletePhoto:
 			if (isChannel)
 				line = TGL(@"Channel.MessagePhotoRemoved", @"Channel photo removed");
 			else if (named)
@@ -599,7 +599,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			else
 				line = TGL(@"Group.MessagePhotoRemoved", @"Group photo removed");
 			break;
-		}
 		case TDMessageContentKindMessageChatAddMembers: {
 			NSArray *added = TGFlattenDictOf(content)[@"member_user_ids"];
 			int64_t actorId = TGServiceSenderId(TGFlattenDictOf(m)[@"sender_id"]);
@@ -643,7 +642,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 					  actor];
 			break;
 		}
-		case TDMessageContentKindMessageChatJoinByRequest: {
+		case TDMessageContentKindMessageChatJoinByRequest:
 			if (mine)
 				line = isChannel
 					? TGL(@"Notification.JoinedChannelByRequestYou",
@@ -655,7 +654,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 											@"%@ was accepted to the group chat"),
 					  actor];
 			break;
-		}
 		case TDMessageContentKindMessageChatUpgradeTo:
 		case TDMessageContentKindMessageChatUpgradeFrom: {
 			line = nil;
@@ -724,7 +722,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			}
 			break;
 		}
-		case TDMessageContentKindMessageChatRemovedFromCommunity: {
+		case TDMessageContentKindMessageChatRemovedFromCommunity:
 			if (isChannel)
 				line = TGL(@"Notification.CommunityRemovedChannel",
 					@"The channel was removed from a community");
@@ -736,7 +734,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 												@"%1$@ removed this group from a community"),
 						  actor];
 			break;
-		}
 		case TDMessageContentKindMessagePinMessage: {
 			line = [NSString stringWithFormat:TGL(@"Message.PinnedGenericMessage",
 										@"%@ pinned a message"),
@@ -746,7 +743,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 				pinnedId = target;
 			break;
 		}
-		case TDMessageContentKindMessageScreenshotTaken: {
+		case TDMessageContentKindMessageScreenshotTaken:
 			if (isSecretChat && context.secretServiceText)
 				line = context.secretServiceText(m);
 			if (!TGFlattenLength(line))
@@ -757,7 +754,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 												@"%@ took a screenshot!"),
 						  actor];
 			break;
-		}
 		case TDMessageContentKindMessageChatSetTheme: {
 			NSString *theme = TGFlattenDictOf(content)[@"theme_name"];
 			if (!TGFlattenLength(theme))
@@ -977,7 +973,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 					  actor, TGServiceStars(price)];
 			break;
 		}
-		case TDMessageContentKindMessageDirectMessagePriceChanged: {
+		case TDMessageContentKindMessageDirectMessagePriceChanged:
 			if (!TGFlattenBool(TGFlattenDictOf(content)[@"is_enabled"]))
 				line = [NSString stringWithFormat:TGL(@"Notification.ChannelMessageDisabled",
 											@"%@ no longer accepts private messages"),
@@ -997,7 +993,6 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 						  actor];
 			}
 			break;
-		}
 		case TDMessageContentKindMessageGiveawayCreated: {
 			long long stars = TGFlattenLongLong(TGFlattenDictOf(content)[@"star_count"]);
 			if (stars > 0)
