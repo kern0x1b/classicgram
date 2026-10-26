@@ -80,6 +80,10 @@ local function declaration(entry)
     if entry.signature == "text_setter" then
         return "- (void)" .. entry.name .. "(NSString *)text;"
     end
+    if entry.signature == "move" then
+        local first, second = entry.name:match("^(%w+):(%w+):$")
+        return "- (void)" .. first .. ":(NSInteger)from " .. second .. ":(NSInteger)to;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
@@ -165,6 +169,11 @@ local function options_expression(options)
         table.insert(values, string.format("[TGTableOption optionWithTitle:%s value:%d]", sentence(option.title), option.value))
     end
     return "@[" .. table.concat(values, ", ") .. "]"
+end
+
+local function move_call(name)
+    local first, second = name:match("^(%w+):(%w+):$")
+    return first .. ":from " .. second .. ":to"
 end
 
 local function factory_expression(row)
@@ -270,6 +279,9 @@ function implementation(model)
     if model.closes then
         add(lines, "\tscreen.closesWithDone = YES;")
     end
+    if model.editable then
+        add(lines, "\tscreen.editable = YES;")
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
@@ -281,6 +293,13 @@ function implementation(model)
         end
         if section.dynamic then
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
+            if section.reorder then
+                add(lines, "\t" .. section.variable .. ".reorderAction = ^(NSInteger from, NSInteger to) { [weakSource " .. move_call(section.reorder) .. "]; };")
+            end
+            if section.remove then
+                add(lines, "\t" .. section.variable .. ".removeAction = ^(NSInteger value) { [weakSource " .. section.remove .. "value]; };")
+                add(lines, "\t" .. section.variable .. ".removeTitle = " .. text(section.remove_title) .. ";")
+            end
         else
             for _, row in ipairs(section.rows) do
                 add(lines, "\t" .. guard(row.visible, "[" .. section.variable .. " addRow:" .. row_expression(row) .. "];"))

@@ -153,13 +153,21 @@ local function description(lib)
                 title = SAMPLE_TEXT, message = {source = "galleryValue"}, placeholder = SAMPLE_TEXT,
                 button = SAMPLE_TEXT, keyboard = "number", initial = "galleryValue"}}},
     }})
+    table.insert(sections, {id = "editing", header = SAMPLE_TEXT, dynamic = SAMPLE_GETTER.dynamic,
+        reorder = "galleryMoveRowFrom:to:", remove = {setter = "galleryRemoveRowAt:", title = SAMPLE_TEXT}})
     return {
         style = "grouped",
         fidelity = "settings_grouped",
         title = SAMPLE_TEXT,
         copied = SAMPLE_TEXT,
+        editable = true,
         sections = sections,
     }
+end
+
+local function move_stub(name)
+    local first, second = name:match("^(%w+):(%w+):$")
+    return "- (void)" .. first .. ":(NSInteger)from " .. second .. ":(NSInteger)to {"
 end
 
 local function stub_source(model)
@@ -180,6 +188,8 @@ local function stub_source(model)
             or entry.signature == "image" and ("- (UIImage *)" .. entry.name .. " {")
             or entry.signature == "request_text" and ("- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion {")
             or entry.signature == "text_setter" and ("- (void)" .. entry.name .. "(NSString *)text {")
+            or entry.signature == "integer_setter" and ("- (void)" .. entry.name .. "(NSInteger)value {")
+            or entry.signature == "move" and move_stub(entry.name)
             or ("- (NSArray *)" .. entry.name .. " {")
         local result = entry.signature == "value" and '\treturn @"Sample";'
             or entry.signature == "count" and "\treturn 1;"

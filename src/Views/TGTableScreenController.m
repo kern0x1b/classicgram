@@ -76,6 +76,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 			target:self
 			action:@selector(doneTapped)];
+	if (self.screen.editable)
+		self.navigationItem.rightBarButtonItem = self.editButtonItem;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -420,20 +422,45 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return [self rowAtIndexPath:indexPath].removeAction != nil;
+	return [self rowAtIndexPath:indexPath].removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSString *title = [self rowAtIndexPath:indexPath].removeTitle;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	NSString *title = row.removeAction ? row.removeTitle : [self sectionAtIndex:indexPath.section].removeTitle;
 	NSCAssert(title.length, @"a row that can be removed names its swipe button");
 	return title;
 }
 
 - (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
 	 forRowAtIndexPath:(NSIndexPath *)indexPath {
+	if (editingStyle != UITableViewCellEditingStyleDelete)
+		return;
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
-	if (editingStyle == UITableViewCellEditingStyleDelete && row.removeAction)
+	if (row.removeAction) {
 		row.removeAction();
+		return;
+	}
+	TGTableSection *section = [self sectionAtIndex:indexPath.section];
+	section.removeAction((NSInteger)indexPath.row);
+	[section removeRowAtIndex:(NSInteger)indexPath.row];
+	[tableView deleteRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationAutomatic];
+}
+
+- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
+	return [self sectionAtIndex:indexPath.section].reorderAction != nil;
+}
+
+- (NSIndexPath *)tableView:(UITableView *)tableView targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)sourceIndexPath
+	toProposedIndexPath:(NSIndexPath *)proposedDestinationIndexPath {
+	return sourceIndexPath.section == proposedDestinationIndexPath.section ? proposedDestinationIndexPath : sourceIndexPath;
+}
+
+- (void)tableView:(UITableView *)tableView moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
+	toIndexPath:(NSIndexPath *)destinationIndexPath {
+	TGTableSection *section = [self sectionAtIndex:sourceIndexPath.section];
+	section.reorderAction((NSInteger)sourceIndexPath.row, (NSInteger)destinationIndexPath.row);
+	[section moveRowFromIndex:(NSInteger)sourceIndexPath.row toIndex:(NSInteger)destinationIndexPath.row];
 }
 
 - (void)plateTapped:(UIButton *)sender {

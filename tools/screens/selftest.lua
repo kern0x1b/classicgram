@@ -783,6 +783,50 @@ refuses("a text row secure flag is true or false", "device", with_row({id = "mod
     {"row 'model'", "secure must be true or false"})
 refuses("a text row takes no action", "device", with_row({id = "model", kind = "text", title = {key = "Device.Model"},
     value = "modelName", changed = "setModelName:", action = "forget"}), {"row 'model'", "unknown field 'action'"})
+local function with_dynamic(section)
+    local source = base()
+    source.copied = nil
+    source.sections[1] = section
+    return source
+end
+local editing_list = accepts("a dynamic section moves and removes its rows and the screen takes an edit button", "device",
+    (function ()
+        local source = with_dynamic({id = "tiers", dynamic = "capabilityRows", reorder = "moveRowFrom:to:",
+            remove = {setter = "removeRowAt:", title = {key = "Device.Model"}}})
+        source.editable = true
+        return source
+    end)())
+if editing_list then
+    check(string.find(emit.implementation(editing_list), "tiersSection.reorderAction = ^(NSInteger from, NSInteger to) { [weakSource moveRowFrom:from to:to]; };", 1, true) ~= nil,
+        "a reorder is emitted as a block moving the row from one index to the other")
+    check(string.find(emit.implementation(editing_list), "tiersSection.removeAction = ^(NSInteger value) { [weakSource removeRowAt:value]; };", 1, true) ~= nil,
+        "a remove is emitted as a block removing the row at the index")
+    check(string.find(emit.implementation(editing_list), "tiersSection.removeTitle = TGStr_Device_Model();", 1, true) ~= nil,
+        "a removable section names its swipe button")
+    check(string.find(emit.implementation(editing_list), "screen.editable = YES;", 1, true) ~= nil,
+        "an editable screen is emitted with its edit button")
+    check(string.find(emit.header(editing_list), "- (void)moveRowFrom:(NSInteger)from to:(NSInteger)to;", 1, true) ~= nil,
+        "a reorder is declared on the data source with two integer indexes")
+    check(string.find(emit.header(editing_list), "- (void)removeRowAt:(NSInteger)value;", 1, true) ~= nil,
+        "a remove is declared on the data source with one integer index")
+end
+refuses("reorder and remove need a dynamic section", "device", (function ()
+    local source = base()
+    source.sections[1].reorder = "moveRowFrom:to:"
+    return source
+end)(), {"section 'hardware'", "act on the rows of a dynamic section"})
+refuses("a reorder names two keywords", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    reorder = "moveRowFrom"}), {"section 'tiers'", "reorder must name a method of the data source with two keywords"})
+refuses("a remove names a setter taking the index", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    remove = {setter = "removeRowAt", title = {key = "Device.Model"}}}),
+    {"section 'tiers' remove", "setter must name a setter of the data source taking one row index"})
+refuses("a remove names its swipe title", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    remove = {setter = "removeRowAt:"}}), {"section 'tiers'", "needs a title for the swipe button"})
+refuses("editable is true or false", "device", (function ()
+    local source = base()
+    source.editable = "yes"
+    return source
+end)(), {"editable must be true or false, got 'yes'"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

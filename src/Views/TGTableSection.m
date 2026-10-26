@@ -34,6 +34,16 @@
 	[self.mutableRows addObjectsFromArray:rows ?: @[]];
 }
 
+- (void)removeRowAtIndex:(NSInteger)index {
+	[self.mutableRows removeObjectAtIndex:(NSUInteger)index];
+}
+
+- (void)moveRowFromIndex:(NSInteger)from toIndex:(NSInteger)to {
+	TGTableRow *row = self.mutableRows[(NSUInteger)from];
+	[self.mutableRows removeObjectAtIndex:(NSUInteger)from];
+	[self.mutableRows insertObject:row atIndex:(NSUInteger)to];
+}
+
 - (void)overrideUntitledHeaderHeight:(CGFloat)height {
 	self.untitledHeaderHeight = @(height);
 }

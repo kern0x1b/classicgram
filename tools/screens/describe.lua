@@ -21,8 +21,10 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
-    untitled_header = true, untitled_footer = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
+    untitled_header = true, untitled_footer = true, reorder = true, remove = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true}
+local REMOVE_FIELDS = {setter = true, title = true}
+local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
 local ARG_FIELDS = {format = true, source = true, missing = true}
 local ARG_HINTS = {count = "%ld", text = "%@", date = "%@", relative = "%@"}
@@ -76,6 +78,7 @@ local SIGNATURE_NAMES = {
     action = "an action",
     setter = "a BOOL setter",
     integer_setter = "an integer setter",
+    move = "a method moving a row from one index to another",
     controller = "a view controller getter",
 }
 
@@ -780,7 +783,23 @@ local function validate_section(screen_name, section, english, state)
     if section.dynamic ~= nil then
         model.dynamic = register(state.registry, context, selector(context, "dynamic", section.dynamic, GETTER,
             "a getter of the data source returning the rows"), "array")
+        if section.reorder ~= nil then
+            model.reorder = register(state.registry, context, selector(context, "reorder", section.reorder, MOVE,
+                "a method of the data source with two keywords taking two row indexes, like moveRowFrom:to:"), "move")
+        end
+        if section.remove ~= nil then
+            check_fields(context .. " remove", section.remove, REMOVE_FIELDS)
+            model.remove = register(state.registry, context, selector(context .. " remove", "setter", section.remove.setter, SETTER,
+                "a setter of the data source taking one row index, ending in a colon like removeRowAt:"), "integer_setter")
+            model.remove_title = optional_text(context .. " remove title", section.remove.title, english, state.registry)
+            if model.remove_title == nil then
+                raise(context .. " remove: a removable section needs a title for the swipe button")
+            end
+        end
         return model
+    end
+    if section.reorder ~= nil or section.remove ~= nil then
+        raise(context .. ": reorder and remove act on the rows of a dynamic section, give dynamic = \"getter\"")
     end
     if not is_list(section.rows) then
         raise(context .. ": a section has no rows; give rows or dynamic")
@@ -820,6 +839,9 @@ function screen(name, source, english, presets)
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
     end
+    if source.editable ~= nil and type(source.editable) ~= "boolean" then
+        raise(context .. ": editable must be true or false, got '" .. tostring(source.editable) .. "'")
+    end
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
@@ -839,6 +861,7 @@ function screen(name, source, english, presets)
         copied = copied,
         fidelity = fidelity,
         closes = source.done == true,
+        editable = source.editable == true,
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
         style_function = class .. "Style",
         sections = {},
@@ -865,6 +888,9 @@ function screen(name, source, english, presets)
     model.blocks = false
     model.requests = false
     for _, section in ipairs(model.sections) do
+        if section.reorder or section.remove then
+            model.blocks = true
+        end
         for _, row in ipairs(section.rows or {}) do
             if row.action or row.request or row.choice or row.navigation then
                 model.blocks = true

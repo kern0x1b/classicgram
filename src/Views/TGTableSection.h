@@ -14,8 +14,14 @@
 							   header:(NSString *)header
 							   footer:(NSString *)footer;
 
+@property (nonatomic, copy) void (^reorderAction)(NSInteger from, NSInteger to);
+@property (nonatomic, copy) void (^removeAction)(NSInteger index);
+@property (nonatomic, copy) NSString *removeTitle;
+
 - (void)addRow:(TGTableRow *)row;
 - (void)addRows:(NSArray *)rows;
+- (void)removeRowAtIndex:(NSInteger)index;
+- (void)moveRowFromIndex:(NSInteger)from toIndex:(NSInteger)to;
 - (void)overrideUntitledHeaderHeight:(CGFloat)height;
 - (void)overrideUntitledFooterHeight:(CGFloat)height;
 
