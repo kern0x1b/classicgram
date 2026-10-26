@@ -7,7 +7,6 @@
 #import "TGStarsListCellCatalogue.h"
 #import "TGStorageDownloadsCellCatalogue.h"
 #import "TGStoryViewersCellCatalogue.h"
-#import "TGSupergroupUsernamesCellCatalogue.h"
 
 static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 	return [NSString stringWithFormat:@"%@.%ld", screen, (long)kind];
@@ -116,18 +115,6 @@ static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 }
 
 + (Class)cellClassForKind:(TGStoryViewersRowKind)kind {
-	return [NSObject class];
-}
-
-@end
-
-@implementation TGSupergroupUsernamesCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGSupergroupUsernamesRowKind)kind {
-	return TGHostCatalogueIdentifier(@"SupergroupUsernames", kind);
-}
-
-+ (Class)cellClassForKind:(TGSupergroupUsernamesRowKind)kind {
 	return [NSObject class];
 }
 

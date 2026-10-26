@@ -151,6 +151,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
 #import "screen_schema/tg_screen_schema_account_usernames_tests.h"
+#import "screen_schema/tg_screen_schema_supergroup_usernames_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -1310,8 +1311,6 @@ int main(void) {
 				TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds},
 			{"item_builders_new_group_members_marks_only_the_selected_ids",
 				TGItemBuildersTestNewGroupMembersMarksOnlyTheSelectedIds},
-			{"item_builders_username_rows_prefix_the_handle",
-				TGItemBuildersTestUsernameRowsPrefixTheHandle},
 			{"item_builders_owned_sets_counts_stickers_and_picks_a_cover",
 				TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover},
 			{"item_builders_story_viewers_joins_the_reaction_emoji",
@@ -3294,6 +3293,12 @@ int main(void) {
 				TGScreenSchemaAccountUsernamesTestDisabledSection},
 			{"screen_schema_account_usernames_rows_run",
 				TGScreenSchemaAccountUsernamesTestRowsRun},
+			{"screen_schema_supergroup_usernames_active_shape",
+				TGScreenSchemaSupergroupUsernamesTestActiveShape},
+			{"screen_schema_supergroup_usernames_disabled_section",
+				TGScreenSchemaSupergroupUsernamesTestDisabledSection},
+			{"screen_schema_supergroup_usernames_rows_run",
+				TGScreenSchemaSupergroupUsernamesTestRowsRun},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

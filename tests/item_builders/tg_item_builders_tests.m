@@ -2,7 +2,6 @@
 #import "../../src/Screens/Groups/Items/TGNewGroupMembersItemBuilder.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
-#import "../../src/Screens/Groups/Items/TGSupergroupUsernamesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGHiddenStoriesItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.h"
@@ -357,23 +356,6 @@ TGTestOutcome TGItemBuildersTestNewGroupMembersMarksOnlyTheSelectedIds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestUsernameRowsPrefixTheHandle(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGSupergroupUsernamesItem *group = [TGSupergroupUsernamesItemBuilder itemFromUsername:@"club"
-																			   badgeText:@"active"];
-	TGTestExpectTrue(&outcome, [group.displayText isEqualToString:@"@club"] &&
-					[group.username isEqualToString:@"club"],
-			"a group username row is shaped the same way");
-	TGTestExpectTrue(&outcome, [group.badgeText isEqualToString:@"active"],
-			"the badge text is the caller's, not invented by the builder");
-	TGTestExpectTrue(&outcome,
-			[TGSupergroupUsernamesItemBuilder itemFromUsername:@"club" badgeText:nil].badgeText == nil,
-			"a row with no badge keeps none");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -506,7 +488,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @1} titleText:@"Ada" selected:nil],
 		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],
 		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
-		[TGSupergroupUsernamesItemBuilder itemFromUsername:@"club" badgeText:nil],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
 		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],
 		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]
