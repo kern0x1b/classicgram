@@ -19,8 +19,9 @@ local ARG_FIELDS = {format = true, source = true}
 local ARG_HINTS = {count = "%ld", text = "%@"}
 local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
 local ARG_SIGNATURES = {count = "count", text = "value"}
-local REQUEST_FIELDS = {request = true, confirm = true, on_success = true, on_failure = true, error = true}
+local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, error = true}
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
+local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
 local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
 local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
     alert = "TGTableRequestPolicyAlert"}
@@ -46,6 +47,7 @@ local SIGNATURE_NAMES = {
     count = "an integer getter",
     request = "a request with a completion",
     request_setter = "a setter with a completion",
+    request_text = "a text setter with a completion",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -246,6 +248,9 @@ local function request_action(context, value, state, english, switch)
     if switch then
         base = selector(context .. " action", "request", value.request, SETTER,
             "a setter taking one BOOL, ending in a colon like setSomething:")
+    elseif value.prompt ~= nil then
+        base = selector(context .. " action", "request", value.request, SETTER,
+            "a setter taking one text, ending in a colon like setSomething:")
     else
         base = selector(context .. " action", "request", value.request, ACTION,
             "an action of the data source with no argument")
@@ -283,13 +288,38 @@ local function request_action(context, value, state, english, switch)
             confirm.title = localized(context .. " confirm title", value.confirm.title, english, state.registry)
         end
     end
+    local prompt = nil
+    if value.prompt ~= nil then
+        if switch then
+            raise(context .. " action: a switch cannot prompt, a prompt asks for text before a press")
+        end
+        if confirm ~= nil then
+            raise(context .. " action: a request confirms or prompts, not both")
+        end
+        check_fields(context .. " prompt", value.prompt, PROMPT_FIELDS)
+        if value.prompt.message == nil or value.prompt.button == nil then
+            raise(context .. " prompt: needs a message and a button, both localized texts")
+        end
+        prompt = {
+            message = localized(context .. " prompt message", value.prompt.message, english, state.registry),
+            button = localized(context .. " prompt button", value.prompt.button, english, state.registry),
+        }
+        if value.prompt.title ~= nil then
+            prompt.title = localized(context .. " prompt title", value.prompt.title, english, state.registry)
+        end
+        if value.prompt.placeholder ~= nil then
+            prompt.placeholder = localized(context .. " prompt placeholder", value.prompt.placeholder, english, state.registry)
+        end
+    end
     local name
     if switch then
         name = register(state.registry, context, base, "request_setter")
+    elseif prompt ~= nil then
+        name = register(state.registry, context, base, "request_text")
     else
         name = register(state.registry, context, base .. "WithCompletion:", "request")
     end
-    return {selector = name, success = success, failure = failure, error = error_text, confirm = confirm}
+    return {selector = name, success = success, failure = failure, error = error_text, confirm = confirm, prompt = prompt}
 end
 
 local function action_of(context, value, state, english, switch)

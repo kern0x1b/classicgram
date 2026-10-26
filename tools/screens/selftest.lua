@@ -427,6 +427,27 @@ refuses("a confirmation without a button is refused", "device", with_row({id = "
 refuses("an unknown confirmation field is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"},
     button = {key = "Device.Model"}, destructive = true}}}), {"unknown field 'destructive'"})
+local prompted = accepts("a button request that prompts for text is accepted", "device", with_row({id = "name", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "setNotifying:", on_success = {}, on_failure = {},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}, placeholder = {key = "Device.Copied"}}}}))
+if prompted then
+    check(string.find(emit.header(prompted), "- (void)setNotifying:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a text request is declared as a text setter with a completion")
+    check(string.find(emit.implementation(prompted),
+        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
+        1, true) ~= nil, "a prompt asks for text and sends the entered value to the setter only when the button is pressed")
+end
+refuses("a prompt on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot prompt"})
+refuses("a prompt without a button is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "setNotifying:", on_success = {}, on_failure = {}, prompt = {message = {key = "Device.Tier"}}}}),
+    {"needs a message and a button"})
+refuses("a prompt that is also a confirmation is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "setNotifying:", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}), {"confirms or prompts, not both"})
+refuses("a prompt request that is not a setter is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}),
+    {"request must name a setter taking one text"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

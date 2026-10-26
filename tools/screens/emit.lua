@@ -61,6 +61,9 @@ local function declaration(entry)
     if entry.signature == "request_setter" then
         return "- (void)" .. entry.name .. "(BOOL)on completion:(void (^)(BOOL success))completion;"
     end
+    if entry.signature == "request_text" then
+        return "- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
@@ -82,6 +85,15 @@ local function request_block(row)
         request.error and sentence(request.error) or "nil")
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. request.selector .. "on completion:^(BOOL success) { " .. outcome .. "; }]; }"
+    end
+    if request.prompt ~= nil then
+        local prompt = request.prompt
+        return "^{ [weakScreen promptWithTitle:" .. (prompt.title and sentence(prompt.title) or "nil")
+            .. " message:" .. sentence(prompt.message)
+            .. " placeholder:" .. (prompt.placeholder and sentence(prompt.placeholder) or "nil")
+            .. " button:" .. sentence(prompt.button)
+            .. " perform:^(NSString *value) { [weakSource " .. request.selector .. "value completion:^(BOOL success) { "
+            .. outcome .. "; }]; }]; }"
     end
     local call = "[weakSource " .. request.selector .. "^(BOOL success) { " .. outcome .. "; }]"
     if request.confirm == nil then

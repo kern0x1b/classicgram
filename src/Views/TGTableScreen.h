@@ -50,6 +50,7 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText;
 - (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
 
 @end
 
@@ -68,5 +69,6 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 - (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
 	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
+- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
 
 @end
