@@ -167,6 +167,7 @@ local host_sources = {
     "../src/Utilities/TGContactName.m",
     "../src/Utilities/TGDateUtils.mm",
     "../src/Utilities/TGPluralRules.m",
+    "../src/Utilities/TGLocalization.m",
     "../src/Utilities/TGMentionTrigger.m",
     "../src/Utilities/TGTextSelectionWordRange.m",
     "../src/Utilities/TGStringTruncation.m",
@@ -261,6 +262,7 @@ local host_tests = {
     "sticker_tab_title/tg_sticker_tab_title_tests.m",
     "clock_marker/tg_clock_marker_tests.m",
     "poll_update_merge/tg_poll_update_merge_tests.m",
+    "strings/tg_strings_tests.m",
     "downloads_update/tg_downloads_update_tests.m",
     "story_viewers_footer/tg_story_viewers_footer_tests.m",
     "calls_empty_text/tg_calls_empty_text_tests.m",
@@ -591,6 +593,11 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        local strings = path.join(os.projectdir(), "build", "generated", "strings")
+        import("tools.strings.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), strings)
+        target:add("includedirs", strings)
+        local localization = path.join(os.projectdir(), "src", "Resources", "Localization")
+        os.cp(path.join(localization, "*.lproj"), target:targetdir())
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)

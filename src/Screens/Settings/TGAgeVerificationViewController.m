@@ -40,7 +40,7 @@
 		@"To view sensitive content, you must confirm you are at least %ld years old.");
 	if (country.length) {
 		NSString *countryKey = [NSString stringWithFormat:@"AgeVerification.Text.%@", country];
-		NSString *countryFormat = TGLocalizedString(countryKey, @"");
+		NSString *countryFormat = TGLocalizedString(countryKey);
 		if (countryFormat.length)
 			format = countryFormat;
 	}

@@ -7,15 +7,16 @@ extern NSString *const TGLocalizationDidChangeNotification;
 extern "C" {
 #endif
 
-NSString *TGLocalizedString(NSString *key, NSString *fallback);
-NSString *TGLocalizedPlural(NSString *key, NSInteger count, NSString *fallbackOne, NSString *fallbackOther);
+NSString *TGLocalizedString(NSString *key);
+NSString *TGLocalizedLiteralPercent(NSString *text);
+NSString *TGLocalizedPlural(NSString *key, NSInteger count);
 
 #ifdef __cplusplus
 }
 #endif
 
-#define TGL(key, fallback) TGLocalizedString(key, fallback)
-#define TGLPlural(key, count, one, other) TGLocalizedPlural(key, count, one, other)
+#define TGL(key, fallback) TGLocalizedString(key)
+#define TGLPlural(key, count, one, other) TGLocalizedPlural(key, count)
 
 NSLocale *TGFormatterLocale(void);
 
@@ -60,6 +61,6 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
 - (BOOL)installedPackIsRTL;
 
-- (NSString *)overrideForKey:(NSString *)key;
+- (NSDictionary *)mergedTable;
 
 @end
