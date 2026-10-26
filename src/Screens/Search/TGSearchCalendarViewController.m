@@ -1,37 +1,34 @@
 #import "TGSearchCalendarViewController.h"
+#import "TGSearchCalendarScreen.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
+#import "TGTableRow.h"
 #import "TGClient+Search.h"
+
+@interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
+@end
 
 @implementation TGSearchCalendarViewController {
 	NSArray *_days;
 	NSMutableDictionary *_positions;
 	NSInteger _sparseTotal;
-	UILabel *_status;
 	BOOL _calendarLoaded;
+}
+
+- (instancetype)init {
+	__block __weak TGSearchCalendarViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGSearchCalendarScreenBuild(source); } style:TGSearchCalendarScreenStyle()];
+	if (self) {
+		source = self;
+		_days = @[];
+		_positions = [NSMutableDictionary dictionary];
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_Chat_JumpToDate();
-	_days = @[];
-	_positions = [NSMutableDictionary dictionary];
-	self.tableView.rowHeight = 44;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.tableFooterView = [[UIView alloc] init];
-
-	_status = [[UILabel alloc] initWithFrame:
-			CGRectMake(0, 90, self.view.bounds.size.width, 40)];
-	_status.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_status.backgroundColor = [UIColor clearColor];
-	_status.textAlignment = NSTextAlignmentCenter;
-	_status.font = [UIFont systemFontOfSize:15];
-	_status.textColor = [[TGTheme shared] secondaryTextColour];
-	_status.text = TGStr_Channel_NotificationLoading();
-	[self.view addSubview:_status];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageCalendarForChat:_chatId
@@ -61,7 +58,7 @@
 									   }
 									   strongSelf->_days = clean;
 									   strongSelf->_calendarLoaded = YES;
-									   [strongSelf refresh];
+									   [strongSelf refreshScreen];
 								   }];
 
 	TGClient *client = [TGClient shared];
@@ -87,58 +84,52 @@
 										  continue;
 									  strongSelf->_positions[messageId] = position;
 								  }
-								  [strongSelf refresh];
+								  [strongSelf refreshScreen];
 							  }];
 }
 
-- (void)refresh {
-	if (_calendarLoaded && !_days.count) {
-		_status.text = TGStr_Conversation_EmptyPlaceholder();
-		_status.hidden = NO;
-	} else {
-		_status.hidden = _days.count != 0;
-	}
+- (void)refreshScreen {
+	[super refreshScreen];
 	self.navigationItem.prompt = _sparseTotal > 0
 		? TGStr_Chat_JumpToDate_MessagesInChatFormat(TGStr_ChatList_Search_Messages(_sparseTotal), (_chatTitle.length ? _chatTitle : TGStr_HashtagSearch_ThisChat()))
 		: nil;
-	[self.tableView reloadData];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)_days.count;
+- (BOOL)isLoading {
+	return !_calendarLoaded;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGSearchCalendarDay";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:reuse];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-		cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
+- (NSArray *)dayRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)_days.count; index++) {
+		NSDictionary *day = _days[(NSUInteger)index];
+		NSString *title = [TGDateUtils stringForFullDate:(int)[day[@"date"] doubleValue]];
+
+		NSInteger count = [day[@"count"] integerValue];
+		NSString *detail = [NSString stringWithFormat:@"%d", (int)count];
+		NSNumber *position = [day[@"messageId"] isKindOfClass:NSNumber.class]
+			? _positions[day[@"messageId"]]
+			: nil;
+		if (position)
+			detail = [NSString stringWithFormat:@"%@  #%d", detail, (int)[position integerValue] + 1];
+
+		NSString *identifier = [NSString stringWithFormat:@"day_%ld", (long)index];
+		TGTableRow *row = [[TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO]
+			styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		__weak typeof(self) weakSelf = self;
+		row.action = ^{
+			TGSearchCalendarViewController *strongSelf = weakSelf;
+			[strongSelf pickDayAtIndex:index];
+		};
+		[rows addObject:row];
 	}
-
-	NSDictionary *day = _days[indexPath.row];
-	cell.textLabel.text = [TGDateUtils stringForFullDate:(int)[day[@"date"] doubleValue]];
-
-	NSInteger count = [day[@"count"] integerValue];
-	NSString *detail = [NSString stringWithFormat:@"%d", (int)count];
-	NSNumber *position = [day[@"messageId"] isKindOfClass:NSNumber.class]
-		? _positions[day[@"messageId"]]
-		: nil;
-	if (position)
-		detail = [NSString stringWithFormat:@"%@  #%d", detail, (int)[position integerValue] + 1];
-	cell.detailTextLabel.text = detail;
-	return cell;
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.row >= (NSInteger)_days.count)
+- (void)pickDayAtIndex:(NSInteger)index {
+	if (index >= (NSInteger)_days.count)
 		return;
-	NSInteger date = [((NSDictionary *)_days[indexPath.row])[@"date"] integerValue];
+	NSInteger date = [((NSDictionary *)_days[(NSUInteger)index])[@"date"] integerValue];
 	if (self.onPickDate)
 		self.onPickDate(date);
 }
