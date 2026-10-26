@@ -1637,9 +1637,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				NSString *shownTitle = TGFlattenLength(audioTitle)
 					? audioTitle
 					: (TGFlattenLength(docName) ? docName.lastPathComponent
-									  : (context.localizedFallback
-												? context.localizedFallback(@"SharedMedia.CategoryOther", @"Audio")
-												: @"Audio"));
+									  : TGStr_SharedMedia_CategoryOther());
 				NSInteger seconds = TGFlattenInteger(duration);
 				NSMutableString *lines = [NSMutableString stringWithString:shownTitle];
 				if (TGFlattenLength(audioPerformer))
@@ -1853,7 +1851,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				richCoverH = [TGFlattenDictOf(summary)[@"coverH"] isKindOfClass:NSNumber.class]
 					? TGFlattenDictOf(summary)[@"coverH"]
 					: nil;
-				extra = TGFlattenLength(richTitle) ? richTitle : (context.localizedFallback ? context.localizedFallback(@"Attachment.Article", @"Article") : @"Article");
+				extra = TGFlattenLength(richTitle) ? richTitle : TGStr_Attachment_Article();
 				break;
 			}
 			case TDMessageContentKindMessageChecklist: {
