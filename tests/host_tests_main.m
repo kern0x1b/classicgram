@@ -172,6 +172,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_diff_tests.h"
 #import "screen_schema/tg_screen_schema_connected_websites_tests.h"
 #import "screen_schema/tg_screen_schema_hidden_stories_tests.h"
+#import "screen_schema/tg_screen_schema_blocked_users_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
 #import "screen_schema/tg_screen_schema_fidelity_tests.h"
 #import "screen_schema/tg_screen_schema_frozen_account_tests.h"
@@ -3391,6 +3392,12 @@ int main(void) {
 				TGScreenSchemaHiddenStoriesTestScreen},
 			{"screen_schema_hidden_stories_names",
 				TGScreenSchemaHiddenStoriesTestNames},
+			{"screen_schema_blocked_users_screen",
+				TGScreenSchemaBlockedUsersTestScreen},
+			{"screen_schema_blocked_users_names",
+				TGScreenSchemaBlockedUsersTestNames},
+			{"screen_schema_blocked_users_unblock",
+				TGScreenSchemaBlockedUsersTestUnblock},
 			{"screen_schema_web_browser_fidelity",
 				TGScreenSchemaWebBrowserTestFidelity},
 			{"screen_schema_frozen_account_shape",

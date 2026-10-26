@@ -4,7 +4,7 @@
 @interface TGPrivacyViewController : TGTableScreenController
 @end
 
-@interface TGBlockedUsersViewController : UITableViewController
+@interface TGBlockedUsersViewController : TGTableScreenController
 @end
 
 @interface TGPrivacyRuleViewController : UITableViewController
