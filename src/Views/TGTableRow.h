@@ -56,6 +56,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, strong) UIImage *image;
 @property (nonatomic, assign) TGTableTextStyle titleStyle;
 @property (nonatomic, assign) TGTableTextStyle detailStyle;
+@property (nonatomic, assign) NSInteger titleLines;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
 @property (nonatomic, assign) BOOL checked;
@@ -133,6 +134,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							  changed:(void (^)(NSString *text))changed;
 
 - (instancetype)checkedWhen:(BOOL)checked;
+
+- (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

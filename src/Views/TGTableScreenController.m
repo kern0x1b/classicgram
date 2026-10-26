@@ -438,6 +438,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	cell.textLabel.text = row.title;
 	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
+	cell.textLabel.numberOfLines = row.titleLines;
 	cell.detailTextLabel.text = [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;

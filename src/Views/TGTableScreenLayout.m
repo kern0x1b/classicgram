@@ -21,6 +21,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.copyable == second.copyable
 		&& first.titleStyle == second.titleStyle
 		&& first.detailStyle == second.detailStyle
+		&& first.titleLines == second.titleLines
 		&& first.detailLines == second.detailLines
 		&& first.disclosed == second.disclosed
 		&& first.checked == second.checked

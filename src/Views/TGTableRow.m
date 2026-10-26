@@ -15,6 +15,7 @@
 	row.kind = kind;
 	row.title = title;
 	row.enabled = YES;
+	row.titleLines = 1;
 	row.detailLines = 1;
 	return row;
 }
@@ -134,6 +135,11 @@
 
 - (instancetype)checkedWhen:(BOOL)checked {
 	self.checked = checked;
+	return self;
+}
+
+- (instancetype)wrappingTitleToLines:(NSInteger)titleLines {
+	self.titleLines = titleLines;
 	return self;
 }
 
