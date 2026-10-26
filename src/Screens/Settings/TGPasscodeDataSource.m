@@ -1,14 +1,10 @@
 #import "TGPasscodeDataSource.h"
-#import "TGActionSheet.h"
-#import "TGActionSheetIndexBuilder.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPasscodeLock.h"
 #import "TGPasscodeText.h"
 #import "TGSecurityStepViewController.h"
 #import "TGTableScreenController.h"
-
-static const NSInteger kTGPasscodeAutoLockSheetTag = 90;
 
 static TGSecurityStepViewController *TGPasscodeStep(NSString *title, NSString *caption, NSString *footer, BOOL simple) {
 	TGSecurityStepViewController *step = [[TGSecurityStepViewController alloc] init];
@@ -34,9 +30,6 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 	return YES;
 }
 
-@interface TGPasscodeDataSource () <UIActionSheetDelegate>
-@end
-
 @implementation TGPasscodeDataSource
 
 - (BOOL)isPasscodeSet {
@@ -47,8 +40,12 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 	return [[TGPasscodeLock shared] isSimple];
 }
 
-- (NSString *)autoLockTitle {
-	return TGPasscodeAutoLockTitle([[TGPasscodeLock shared] autoLockSeconds]);
+- (NSInteger)autoLockSeconds {
+	return [[TGPasscodeLock shared] autoLockSeconds];
+}
+
+- (void)setAutoLockSeconds:(NSInteger)seconds {
+	[[TGPasscodeLock shared] setAutoLockSeconds:seconds];
 }
 
 - (void)setPasscodeLockOn:(BOOL)on {
@@ -76,35 +73,6 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 	[self startVerifyThenChange:^{
 		[weakSelf startSetPasscodeSimple:simple];
 	}];
-}
-
-- (void)chooseAutoLock {
-	NSInteger current = [[TGPasscodeLock shared] autoLockSeconds];
-	NSMutableArray *titles = [NSMutableArray array];
-	for (NSNumber *option in TGPasscodeAutoLockOptions())
-		[titles addObject:TGPasscodeAutoLockPickerTitle([option integerValue], current)];
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_PasscodeSettings_AutoLock()
-					  delegate:self
-				   otherTitles:titles
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = kTGPasscodeAutoLockSheetTag;
-	UIView *view = self.controller.navigationController.view;
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(view.bounds), CGRectGetMidY(view.bounds), 1, 1) inView:view];
-}
-
-- (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
-	if (sheet.tag != kTGPasscodeAutoLockSheetTag || index == sheet.cancelButtonIndex)
-		return;
-	NSArray *options = TGPasscodeAutoLockOptions();
-	if (index < 0 || index >= (NSInteger)options.count)
-		return;
-	[[TGPasscodeLock shared] setAutoLockSeconds:[[options objectAtIndex:index] integerValue]];
-	[self redraw];
 }
 
 - (void)redraw {
