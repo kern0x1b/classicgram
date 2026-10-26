@@ -26,9 +26,6 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 			return @"Secret wording: self-destruct timer changed";
 		return nil;
 	};
-	context.localizedFallback = ^NSString *(NSString *key, NSString *fallback){
-		return fallback;
-	};
 	context.rememberFileState = ^(NSDictionary *file){
 	};
 	context.fileState = ^NSDictionary *(NSDictionary *file){
