@@ -788,8 +788,8 @@ function screen(name, source, english, presets)
         raise(context .. ": description() must return a table")
     end
     check_fields(context, source, SCREEN_FIELDS)
-    if source.style ~= "grouped" then
-        raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
+    if source.style ~= "grouped" and source.style ~= "plain" then
+        raise(context .. ": style must be \"grouped\" or \"plain\", got '" .. tostring(source.style) .. "'")
     end
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
@@ -813,6 +813,8 @@ function screen(name, source, english, presets)
         copied = copied,
         fidelity = fidelity,
         closes = source.done == true,
+        table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
+        style_function = class .. "Style",
         sections = {},
     }
     for _, section in ipairs(source.sections) do

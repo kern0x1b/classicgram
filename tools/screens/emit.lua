@@ -228,6 +228,7 @@ function header(model)
     end
     add(lines, "@end")
     add(lines, "")
+    add(lines, "TGTableStyle " .. model.style_function .. "(void);")
     add(lines, "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source);")
     add(lines, "")
     return table.concat(lines, "\n")
@@ -243,6 +244,10 @@ function implementation(model)
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',
         '#import "TGTableSection.h"',
+        "",
+        "TGTableStyle " .. model.style_function .. "(void) {",
+        "\treturn " .. model.table_style .. ";",
+        "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
     }

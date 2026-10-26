@@ -19,7 +19,7 @@
 
 - (instancetype)init {
 	TGTopicInfoDataSource *source = [[TGTopicInfoDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGTopicInfoScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGTopicInfoScreenBuild(source); } style:TGTopicInfoScreenStyle()];
 	if (self) {
 		self.source = source;
 		__weak typeof(self) weakSelf = self;

@@ -254,11 +254,22 @@ refuses("a selector used as a getter and an action is refused", "device", (funct
     return source
 end)(), {"selector 'modelName'", "is used as a text getter and as an action"})
 
-refuses("a plain table style is refused", "device", (function ()
+local plain_screen = accepts("a plain table style is accepted", "device", (function ()
     local source = base()
     source.style = "plain"
     return source
-end)(), {"style must be \"grouped\""})
+end)())
+if plain_screen then
+    check(string.find(emit.implementation(plain_screen), "TGTableStyle TGDeviceScreenStyle(void) {\n\treturn TGTableStylePlain;\n}", 1, true) ~= nil,
+        "a plain screen names the plain table style in its implementation")
+    check(string.find(emit.header(plain_screen), "TGTableStyle TGDeviceScreenStyle(void);", 1, true) ~= nil,
+        "every screen declares its table style")
+end
+refuses("an unknown table style is refused", "device", (function ()
+    local source = base()
+    source.style = "wide"
+    return source
+end)(), {"style must be \"grouped\" or \"plain\", got 'wide'"})
 
 refuses("an unknown screen field is refused", "device", (function ()
     local source = base()

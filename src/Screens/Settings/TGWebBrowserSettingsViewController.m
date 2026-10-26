@@ -12,7 +12,7 @@
 
 - (instancetype)init {
 	TGWebBrowserSettingsDataSource *source = [[TGWebBrowserSettingsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGWebBrowserSettingsScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGWebBrowserSettingsScreenBuild(source); } style:TGWebBrowserSettingsScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

@@ -11,7 +11,7 @@
 			  pairs:(NSArray *)pairs
 			comment:(NSString *)comment {
 	__block __weak TGStarsDetailViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStarsDetailScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGStarsDetailScreenBuild(source); } style:TGStarsDetailScreenStyle()];
 	if (self) {
 		source = self;
 		self.title = title;

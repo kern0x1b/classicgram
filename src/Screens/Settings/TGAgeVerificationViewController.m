@@ -10,7 +10,7 @@
 
 - (instancetype)init {
 	TGAgeVerificationDataSource *source = [[TGAgeVerificationDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGAgeVerificationScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGAgeVerificationScreenBuild(source); } style:TGAgeVerificationScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

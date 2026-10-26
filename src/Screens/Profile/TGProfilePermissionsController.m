@@ -16,7 +16,7 @@
 
 - (instancetype)init {
 	TGProfilePermissionsDataSource *source = [[TGProfilePermissionsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGProfilePermissionsScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGProfilePermissionsScreenBuild(source); } style:TGProfilePermissionsScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

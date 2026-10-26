@@ -11,7 +11,7 @@
 - (instancetype)initWithCommands:(NSArray *)commands onPick:(void (^)(NSString *command))onPick {
 	TGBotCommandsDataSource *source = [[TGBotCommandsDataSource alloc] init];
 	source.commands = commands;
-	self = [super initWithBuilder:^{ return TGBotCommandsScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGBotCommandsScreenBuild(source); } style:TGBotCommandsScreenStyle()];
 	if (self) {
 		self.source = source;
 		__weak TGBotCommandsViewController *weakSelf = self;

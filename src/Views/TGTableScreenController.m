@@ -19,6 +19,7 @@
 @interface TGTableScreenController () <TGTableScreenOwner>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
+@property (nonatomic, assign) TGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *copiedIdentifier;
 @property (nonatomic, strong) TGActionSheet *choiceSheet;
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
@@ -44,10 +45,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 @implementation TGTableScreenController
 
-- (instancetype)initWithBuilder:(TGTableScreenBuilder)builder {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
+- (instancetype)initWithBuilder:(TGTableScreenBuilder)builder style:(TGTableStyle)style {
+	self = [super initWithStyle:style == TGTableStylePlain ? UITableViewStylePlain : UITableViewStyleGrouped];
+	if (self) {
 		self.buildScreen = builder;
+		self.tableStyle = style;
+	}
 	return self;
 }
 
@@ -62,8 +65,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	if (TGTableScreenUsesGroupedSeparator(self.screen))
+	self.tableView.backgroundColor = self.tableStyle == TGTableStylePlain ? [[TGTheme shared] listBackgroundColour] : TGGroupedListBackground();
+	if (self.tableStyle == TGTableStylePlain)
+		self.tableView.separatorColor = [[TGTheme shared] separatorColour];
+	else if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (self.screen.closesWithDone)
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
@@ -228,12 +233,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return own ? own.doubleValue : self.screen.fidelity.untitledHeaderHeight;
 }
 
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+	return [self sectionAtIndex:section].header;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	CGFloat height = TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
+	if (self.tableStyle == TGTableStylePlain)
+		return [self sectionAtIndex:section].header.length ? tableView.sectionHeaderHeight : 0;
+	CGFloat height =TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
 	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+	if (self.tableStyle == TGTableStylePlain)
+		return nil;
 	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
 	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
@@ -245,14 +258,22 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return own ? own.doubleValue : self.screen.fidelity.untitledFooterHeight;
 }
 
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+	return [self sectionAtIndex:section].footer;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
 	NSString *footer = [self sectionAtIndex:section].footer;
+	if (self.tableStyle == TGTableStylePlain)
+		return footer.length ? tableView.sectionFooterHeight : 0;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
 	CGFloat height = TGTableScreenFooterHeight(footer, measured, [self untitledFooterHeightForSection:section]);
 	return height == TGTableFidelityUIKit ? tableView.sectionFooterHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	if (self.tableStyle == TGTableStylePlain)
+		return nil;
 	if (![self sectionAtIndex:section].footer.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
 	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer

@@ -23,7 +23,7 @@ static const NSInteger kItemSheetTag = 71;
 
 - (instancetype)init {
 	TGScheduledMessagesDataSource *source = [[TGScheduledMessagesDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGScheduledMessagesScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGScheduledMessagesScreenBuild(source); } style:TGScheduledMessagesScreenStyle()];
 	if (self) {
 		self.source = source;
 		__weak typeof(self) weakSelf = self;

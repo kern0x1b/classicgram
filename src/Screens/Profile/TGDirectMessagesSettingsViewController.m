@@ -10,7 +10,7 @@
 
 - (instancetype)init {
 	TGDirectMessagesSettingsDataSource *source = [[TGDirectMessagesSettingsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGDirectMessagesSettingsScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGDirectMessagesSettingsScreenBuild(source); } style:TGDirectMessagesSettingsScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

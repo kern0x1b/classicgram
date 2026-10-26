@@ -19,6 +19,11 @@ typedef NS_ENUM(NSInteger, TGTableLinkHighlightStyle) {
 	TGTableLinkHighlightWhite
 };
 
+typedef NS_ENUM(NSInteger, TGTableStyle) {
+	TGTableStyleGrouped,
+	TGTableStylePlain
+};
+
 typedef NS_ENUM(NSInteger, TGTableAppearStyle) {
 	TGTableAppearKeep,
 	TGTableAppearReload

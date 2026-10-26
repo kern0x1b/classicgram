@@ -14,7 +14,7 @@
 
 - (instancetype)init {
 	TGConnectedWebsitesDataSource *source = [[TGConnectedWebsitesDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGConnectedWebsitesScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGConnectedWebsitesScreenBuild(source); } style:TGConnectedWebsitesScreenStyle()];
 	if (self) {
 		self.source = source;
 		__weak TGConnectedWebsitesViewController *weakSelf = self;

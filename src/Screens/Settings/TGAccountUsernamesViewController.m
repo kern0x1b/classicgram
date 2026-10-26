@@ -18,7 +18,7 @@
 			disabledUsernames:(NSArray *)disabled
 			 editableUsername:(NSString *)editableUsername {
 	__block __weak TGAccountUsernamesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAccountUsernamesScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGAccountUsernamesScreenBuild(source); } style:TGAccountUsernamesScreenStyle()];
 	if (!self)
 		return nil;
 	source = self;
