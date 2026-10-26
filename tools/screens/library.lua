@@ -99,6 +99,14 @@ function parse_description(name, file)
     return source
 end
 
+function parse_registry(name, file)
+    local list = lint_file(name, file, "registry", false)()
+    if type(list) ~= "table" then
+        raise(name .. ": registry() must return a list")
+    end
+    return list
+end
+
 function parse_component(name, file)
     local component = lint_file(name, file, "component", true)()
     if type(component) ~= "table" then

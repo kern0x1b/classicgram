@@ -1,6 +1,7 @@
 import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("library", {rootdir = os.scriptdir()})
+import("registry", {rootdir = os.scriptdir()})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
@@ -923,6 +924,43 @@ lint_refuses("a file without description() is refused",
 accepts_run("a description with only literals is accepted", function ()
     return library.parse_description("screens/lint", scratch('function description() return {style = "grouped", x = true, y = false, z = nil} end'))
 end)
+
+local REGISTRY_HEADERS = {
+    TGPrivacyRuleViewController = {"TGPrivacyViewController.h"},
+    TGSplit = {"TGSplitA.h", "TGSplitB.h"},
+    TGStorageViewController = {"TGStorageViewController.h"},
+}
+
+local function registration(list)
+    return function ()
+        return registry.check(list, REGISTRY_HEADERS)
+    end
+end
+
+local registered = accepts_run("a custom registration of a declared class is accepted", registration({
+    {class = "TGPrivacyRuleViewController", kind = "custom"},
+}))
+if registered then
+    check(registered[1].header == "TGPrivacyViewController.h", "a registration names the header that declares its class")
+    local implementation = registry.implementation(registered)
+    check(string.find(implementation, '#import "TGPrivacyViewController.h"', 1, true) ~= nil,
+        "the registry imports the header that declares each class")
+    check(string.find(implementation, "\t\t[TGPrivacyRuleViewController class],", 1, true) ~= nil,
+        "the registry lists each class as a Class value")
+end
+refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom"}}),
+    {"no header in src declares @interface TGMissing"})
+refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "custom"}}),
+    {"TGSplit is declared in more than one header: TGSplitA.h, TGSplitB.h"})
+refuses_run("a kind other than custom is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
+    {"kind must be custom, got 'generated'"})
+refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h"}}),
+    {"unknown field 'header'"})
+refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom"}}),
+    {"class must be a TG class name, got 'Storage'"})
+refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom"},
+    {class = "TGStorageViewController", kind = "custom"}}), {"repeats class 'TGStorageViewController'"})
+refuses_run("an empty registry is refused", registration({}), {"lists no screens"})
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))
