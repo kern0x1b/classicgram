@@ -3,6 +3,7 @@
 #import "TGCall.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 
 #import <UIKit/UIKit.h>
 #import <notify.h>
@@ -105,8 +106,8 @@ static const char *const TGSystemCallDeclineName = "com.kern0x1b.telegram.call.d
 
 	NSDictionary *payload = @{
 		@"name" : name,
-		@"subtitle" : call.video ? TGL(@"Call.StatusIncomingVideo", @"Telegram Video...")
-								 : TGL(@"Call.StatusIncoming", @"Telegram Audio..."),
+		@"subtitle" : call.video ? TGStr_Call_StatusIncomingVideo()
+								 : TGStr_Call_StatusIncoming(),
 		@"callId" : @(call.callId),
 		@"userId" : @(call.peerUserId),
 		@"posted" : @(CFAbsoluteTimeGetCurrent()),
