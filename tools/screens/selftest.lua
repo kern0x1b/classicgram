@@ -333,7 +333,7 @@ if counted then
     check(string.find(emit.header(counted), "- (NSInteger)minimumAge;", 1, true) ~= nil,
         "a count argument is declared as an integer getter")
     check(string.find(emit.implementation(counted),
-        'footer:[NSString stringWithFormat:TGStr_Device_Minimum(), (long)[source minimumAge]]',
+        'footer:TGStr_Device_Minimum((long)[source minimumAge])',
         1, true) ~= nil, "a count argument is emitted as a long cast into the localized format")
 end
 
@@ -342,7 +342,7 @@ local named = accepts("a footer with a text argument is accepted", "device",
 if named then
     check(string.find(emit.header(named), "- (NSString *)userName;", 1, true) ~= nil,
         "a text argument is declared as a text getter")
-    check(string.find(emit.implementation(named), '[NSString stringWithFormat:TGStr_Device_Name(), [source userName]]',
+    check(string.find(emit.implementation(named), 'TGStr_Device_Name([source userName])',
         1, true) ~= nil, "a text argument is emitted as the object into the localized format")
 end
 

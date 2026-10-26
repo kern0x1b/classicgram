@@ -12,8 +12,8 @@ local function objc_string(text)
     return '@"' .. escaped .. '"'
 end
 
-local function localized(value)
-    return "TGStr_" .. (value.key:gsub("%.", "_")) .. "()"
+local function accessor(value)
+    return "TGStr_" .. (value.key:gsub("%.", "_"))
 end
 
 local function getter(name)
@@ -29,13 +29,13 @@ end
 
 local function sentence(value)
     if value.args == nil then
-        return localized(value)
+        return accessor(value) .. "()"
     end
     local values = {}
     for _, arg in ipairs(value.args) do
         table.insert(values, argument(arg))
     end
-    return "[NSString stringWithFormat:" .. localized(value) .. ", " .. table.concat(values, ", ") .. "]"
+    return accessor(value) .. "(" .. table.concat(values, ", ") .. ")"
 end
 
 local function text(value)
@@ -79,7 +79,7 @@ local function request_block(row)
     local request = row.request
     local outcome = string.format("[weakScreen finishRequestWithSuccess:success successPolicy:%s failurePolicy:%s errorText:%s]",
         policy_expression(request.success), policy_expression(request.failure),
-        request.error and localized(request.error) or "nil")
+        request.error and sentence(request.error) or "nil")
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. request.selector .. "on completion:^(BOOL success) { " .. outcome .. "; }]; }"
     end
