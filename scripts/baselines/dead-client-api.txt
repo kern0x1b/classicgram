@@ -4,12 +4,7 @@ redeemGiftCode
 removeNotification
 savedMessagesSparsePositionsForTopic
 savedMessagesTopic
-setAvailableReactionsInChat
 setCustomEmojiStickerSet
-setReactionWatchInterval
-setReactions
 setScope
 setStickerSet
 speechRecognitionFromMessage
-unwatchReactionsForMessage
-watchReactionsForMessage
