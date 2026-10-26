@@ -1,5 +1,6 @@
 #import "TGStoryPage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGImageDecode.h"
 #import "TGLazyFramework.h"
@@ -11,17 +12,17 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 	NSString *title = TGStoryString(area, @"title");
 
 	if ([kind isEqualToString:@"location"])
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGL(@"Map.Location", @"Location")];
+		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Map_Location()];
 	if ([kind isEqualToString:@"venue"])
-		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGL(@"Story.Areas.Venue", @"Venue")];
+		return [NSString stringWithFormat:@"\U0001F4CD %@", title.length > 0 ? title : TGStr_Story_Areas_Venue()];
 	if ([kind isEqualToString:@"weather"])
 		return [NSString stringWithFormat:@"%@ %@", TGStoryString(area, @"emoji"), title];
 	if ([kind isEqualToString:@"gift"])
-		return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGL(@"Attachment.Gift", @"Gift")];
+		return [NSString stringWithFormat:@"\U0001F381 %@", title.length > 0 ? title : TGStr_Attachment_Gift()];
 	if ([kind isEqualToString:@"link"])
-		return [NSString stringWithFormat:@"\U0001F517 %@", TGL(@"Channel.Edit.LinkItem", @"Link")];
+		return [NSString stringWithFormat:@"\U0001F517 %@", TGStr_Channel_Edit_LinkItem()];
 	if ([kind isEqualToString:@"message"])
-		return [NSString stringWithFormat:@"\U0001F4AC %@", TGL(@"Call.Message", @"Message")];
+		return [NSString stringWithFormat:@"\U0001F4AC %@", TGStr_Call_Message()];
 	if ([kind isEqualToString:@"reaction"]) {
 		NSString *emoji = TGStoryString(area, @"emoji");
 		return emoji.length > 0 ? emoji : @"❤";
@@ -85,7 +86,7 @@ static NSString *TGStoryAreaChipText(NSDictionary *area) {
 		_statusLabel.numberOfLines = 2;
 		_statusLabel.shadowColor = [UIColor colorWithWhite:0.0f alpha:0.5f];
 		_statusLabel.shadowOffset = CGSizeMake(0, -1);
-		_statusLabel.text = TGL(@"Stories.PhotoUnavailableTapToReload", @"Photo unavailable\nTap to reload");
+		_statusLabel.text = TGStr_Stories_PhotoUnavailableTapToReload();
 		_statusLabel.hidden = YES;
 		_statusLabel.userInteractionEnabled = NO;
 		[self addSubview:_statusLabel];
