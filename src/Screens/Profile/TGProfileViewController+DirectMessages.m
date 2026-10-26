@@ -1036,8 +1036,7 @@
 - (void)openCommonGroups {
 	if (!self.userId || !self.navigationController)
 		return;
-	TGProfileCommonGroupsController *list =
-		[[TGProfileCommonGroupsController alloc] initWithStyle:UITableViewStylePlain];
+	TGProfileCommonGroupsController *list = [[TGProfileCommonGroupsController alloc] init];
 	list.userId = self.userId;
 	list.chats = self.commonGroups;
 	[self.navigationController pushViewController:list animated:YES];
