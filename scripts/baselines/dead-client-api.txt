@@ -1,5 +1,4 @@
 addContactWithPhone
-addLocalTextMessage
 applicationDownloadLinkWithCompletion
 boostsByUser
 chatAllowsMessageEditing
@@ -16,8 +15,6 @@ publicLinkForStickerSetName
 recentlyOpenedChatsWithCompletion
 redeemGiftCode
 removeNotification
-replacePhotoInMessage
-replaceVideoInMessage
 savedMessagesSparsePositionsForTopic
 savedMessagesTopic
 searchChatList

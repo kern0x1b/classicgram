@@ -43,12 +43,6 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 		  fromChat:(int64_t)sourceChatId
 		completion:(void (^ _Nullable)(NSDictionary *message))completion;
 
-- (void)addLocalTextMessage:(NSString *)text
-					 toChat:(int64_t)chatId
-			   senderUserId:(int64_t)senderUserId
-					replyTo:(int64_t)replyToId
-				 completion:(void (^ _Nullable)(NSDictionary *message))completion;
-
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 			completion:(void (^ _Nullable)(NSArray *messages))completion;
@@ -69,20 +63,6 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 				   completion:(void (^ _Nullable)(NSString *state, BOOL canRetry))completion;
 
 #pragma mark - editing
-
-- (void)replacePhotoInMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-						 path:(NSString *)path
-					  caption:(NSString *)caption
-					  spoiler:(BOOL)spoiler
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)replaceVideoInMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-						 path:(NSString *)path
-					  caption:(NSString *)caption
-					  spoiler:(BOOL)spoiler
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
 
 - (void)propertiesOfMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId
