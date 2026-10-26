@@ -63,17 +63,11 @@ NSDictionary *TGNetProxyDict(NSDictionary *proxy, NSDictionary *added) {
 	NSDictionary *type = TGFNDict(TGFlattenDictOf(inner)[@"type"]);
 	NSString *typeName = TGFNString(TGFlattenDictOf(type)[@"@type"]);
 	NSString *kind = @"socks5";
-	switch (TDProxyTypeKindForTypeName(typeName)) {
-		case TDProxyTypeKindProxyTypeHttp:
-			kind = @"http";
-			break;
-		case TDProxyTypeKindProxyTypeMtproto:
-			kind = @"mtproto";
-			break;
-		case TDProxyTypeKindUnknown:
-		case TDProxyTypeKindProxyTypeSocks5:
-			break;
-	}
+	TDProxyTypeKind proxyKind = TDProxyTypeKindForTypeName(typeName);
+	if (proxyKind == TDProxyTypeKindProxyTypeHttp)
+		kind = @"http";
+	else if (proxyKind == TDProxyTypeKindProxyTypeMtproto)
+		kind = @"mtproto";
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	[out setObject:TGFNString(TGFlattenDictOf(inner)[@"server"]) forKey:@"server"];

@@ -12,10 +12,9 @@ NSString *TGReactionUnavailability(NSDictionary *reason) {
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
 		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
 			return TGL(@"Chat.SendReactionRestricted", @"You cannot send reactions in this chat.");
-		case TDReactionUnavailabilityReasonKindUnknown:
+		default:
 			return @"";
 	}
-	return @"";
 }
 
 NSString *TGReactionChipSignature(NSArray *chips) {

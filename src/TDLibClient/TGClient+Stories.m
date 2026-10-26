@@ -492,8 +492,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			case TDStoryInteractionTypeKindStoryInteractionTypeRepost:
 				kind = @"repost";
 				break;
-			case TDStoryInteractionTypeKindUnknown:
-			case TDStoryInteractionTypeKindStoryInteractionTypeView:
+			default:
 				break;
 		}
 		BOOL blocked = [TGStoryDict(one[@"block_list"])[@"@type"] length] > 0;

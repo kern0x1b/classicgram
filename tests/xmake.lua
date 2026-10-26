@@ -5,6 +5,17 @@ local host_sources = {
     "../src/Wire/Flatten/TGUserDisplayName.m",
     "../src/Wire/Flatten/TGPushExtraLine.m",
     "../src/Wire/Flatten/TGServiceNotificationAlert.m",
+    "../src/Wire/Flatten/TGFlattenMessage.m",
+    "../src/Wire/Flatten/TGDisappearingMedia.m",
+    "../src/Wire/Flatten/TGFlattenDirectMessages.m",
+    "../src/Wire/Flatten/TGFlattenFiles.m",
+    "../src/Wire/Flatten/TGFlattenForums.m",
+    "../src/Wire/Flatten/TGFlattenMessageContent.m",
+    "../src/Wire/Flatten/TGFlattenMessages.m",
+    "../src/Wire/Flatten/TGFlattenSavedMessages.m",
+    "../src/Wire/Flatten/TGFlattenSearch.m",
+    "../src/Wire/Flatten/TGMediaPreviewName.m",
+    "../src/Wire/Flatten/TGServiceSharedLine.m",
     "../src/App/TGLaunchScreenChoice.m",
     "../src/Screens/Chat/TGChatHistoryMerge.m",
     "../src/Screens/Profile/TGBoosterPageMerge.m",
@@ -409,6 +420,7 @@ local host_tests = {
     "flatten_weblinks/tg_flatten_weblinks_tests.m",
     "flatten_chat_management/tg_flatten_chat_management_tests.m",
     "flatten_account/tg_flatten_account_tests.m",
+    "flatten_variant_coverage/tg_flatten_variant_coverage_tests.m",
     "flatten_calls/tg_flatten_calls_tests.m",
     "topic_mute_text/tg_topic_mute_text_tests.m",
     "ownership_transfer_wait_text/tg_ownership_transfer_wait_text_tests.m",
@@ -544,24 +556,7 @@ local host_includes = {
 
 local switch_sources = {
     "../src/TDLibClient/TGUpdateRoute.m",
-    "../src/Wire/Flatten/TGDisappearingMedia.m",
-    "../src/Wire/Flatten/TGFlattenAppSettings.m",
-    "../src/Wire/Flatten/TGFlattenBusiness.m",
-    "../src/Wire/Flatten/TGFlattenDirectMessages.m",
-    "../src/Wire/Flatten/TGFlattenFiles.m",
-    "../src/Wire/Flatten/TGFlattenForums.m",
-    "../src/Wire/Flatten/TGFlattenGroups.m",
-    "../src/Wire/Flatten/TGFlattenMessage.m",
-    "../src/Wire/Flatten/TGFlattenMessageContent.m",
-    "../src/Wire/Flatten/TGFlattenMessages.m",
-    "../src/Wire/Flatten/TGFlattenNetwork.m",
-    "../src/Wire/Flatten/TGFlattenReactions.m",
-    "../src/Wire/Flatten/TGFlattenSavedMessages.m",
-    "../src/Wire/Flatten/TGFlattenSearch.m",
-    "../src/Wire/Flatten/TGFlattenStory.m",
     "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
-    "../src/Wire/Flatten/TGMediaPreviewName.m",
-    "../src/Wire/Flatten/TGServiceSharedLine.m",
 }
 
 target("host-tests")
@@ -591,6 +586,8 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        import("tools.tdlib.variants", {rootdir = os.projectdir()}).generate(os.projectdir())
+        target:add("includedirs", path.join(os.projectdir(), "build", "generated", "coverage"))
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)

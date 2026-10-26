@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1513 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1517 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1513 test case(s), 9438 check(s), 0 failure(s)
+PASSED: 1517 test case(s), 9442 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -272,6 +272,16 @@ found crash reproduces with `build/host-tests/fuzz-flatten-message tests/fuzz/cr
 `tests/support/tg_flatten_message_fixture.m` holds the shared `TGFlattenContext` stub both the
 hand-built tests and the fuzzer inject — it's the same context either way, only the message
 dictionary itself is adversarial.
+
+## TDLib variants that no flatten source names
+
+The flatten switches over TDLib `kind` enums end in `default`, so a variant that no source names is handled
+by the default branch without a warning. `tools/tdlib/variants.lua` runs in the host target's setup and writes
+`build/generated/coverage/TGVariantCoverage.inc` (the counts and the variants added since the pin) and
+`unmentioned.txt` (every variant no file under `src/Wire/Flatten` names). The case
+`flatten_variant_coverage_added_variants_are_named` fails for each variant added to `tdlib/td_api.tl` since the
+pin recorded on line 1 of `tdlib/KNOWN`, and only for those. Name the variant in `src/Wire/Flatten`, or once it
+is handled elsewhere run `xmake lua tools/tdlib/variants.lua known` to record it in `tdlib/KNOWN`.
 
 ## Extending this for Stage 2
 
