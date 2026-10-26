@@ -832,7 +832,7 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
-check(#realScreens == 12, "the twelve migrated screens are found under screens/ in their area folders")
+check(#realScreens == 13, "the thirteen migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

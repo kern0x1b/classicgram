@@ -14,5 +14,5 @@
 @interface TGPasscodeViewController : TGTableScreenController
 @end
 
-@interface TGTwoStepViewController : UITableViewController
+@interface TGTwoStepViewController : TGTableScreenController
 @end
