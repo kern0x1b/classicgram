@@ -83,7 +83,14 @@ local function request_block(row)
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. request.selector .. "on completion:^(BOOL success) { " .. outcome .. "; }]; }"
     end
-    return "^{ [weakSource " .. request.selector .. "^(BOOL success) { " .. outcome .. "; }]; }"
+    local call = "[weakSource " .. request.selector .. "^(BOOL success) { " .. outcome .. "; }]"
+    if request.confirm == nil then
+        return "^{ " .. call .. "; }"
+    end
+    local confirm = request.confirm
+    return "^{ [weakScreen confirmWithTitle:" .. (confirm.title and sentence(confirm.title) or "nil")
+        .. " message:" .. sentence(confirm.message) .. " button:" .. sentence(confirm.button)
+        .. " perform:^{ " .. call .. "; }]; }"
 end
 
 local function block(row)

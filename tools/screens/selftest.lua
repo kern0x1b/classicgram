@@ -411,6 +411,22 @@ refuses("a button request with a colon is refused", "device", with_row({id = "lo
     action = {request = "logIn:", on_success = {}, on_failure = {}}}), {"request must name an action of the data source with no argument"})
 refuses("an unknown request field is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
     on_failure = {}, retry = true}), {"unknown field 'retry'"})
+local confirmed = accepts("a button request that confirms first is accepted", "device", with_row({id = "log", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "logIn", on_success = {}, on_failure = {},
+    confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}))
+if confirmed then
+    check(string.find(emit.implementation(confirmed),
+        "^{ [weakScreen confirmWithTitle:nil message:TGStr_Device_Tier() button:TGStr_Device_Model() perform:^{ [weakSource logInWithCompletion:^(BOOL success)",
+        1, true) ~= nil, "a confirmation asks with its message and button and performs the request only when confirmed")
+end
+refuses("a confirmation on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot confirm"})
+refuses("a confirmation without a button is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}}}}),
+    {"needs a message and a button"})
+refuses("an unknown confirmation field is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"},
+    button = {key = "Device.Model"}, destructive = true}}}), {"unknown field 'destructive'"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

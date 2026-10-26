@@ -49,6 +49,7 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 @protocol TGTableScreenOwner <NSObject>
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText;
+- (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 
 @end
 
@@ -66,5 +67,6 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 - (void)addSection:(TGTableSection *)section;
 - (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
 	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
+- (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 
 @end

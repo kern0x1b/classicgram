@@ -4,6 +4,7 @@
 #import "TGListBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGAlertView.h"
 #import "TGComplaintAlert.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
@@ -70,6 +71,14 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		TGPrivacyComplain(errorText);
 	if (policy & TGTableRequestPolicyPop)
 		[self.navigationController popViewControllerAnimated:YES];
+}
+
+- (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
+		if (okButtonPressed)
+			perform();
+	}];
+	[alert show];
 }
 
 - (void)replaceScreen:(TGTableScreen *)screen {

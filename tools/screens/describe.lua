@@ -19,7 +19,8 @@ local ARG_FIELDS = {format = true, source = true}
 local ARG_HINTS = {count = "%ld", text = "%@"}
 local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
 local ARG_SIGNATURES = {count = "count", text = "value"}
-local REQUEST_FIELDS = {request = true, on_success = true, on_failure = true, error = true}
+local REQUEST_FIELDS = {request = true, confirm = true, on_success = true, on_failure = true, error = true}
+local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
 local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
     alert = "TGTableRequestPolicyAlert"}
@@ -265,13 +266,30 @@ local function request_action(context, value, state, english, switch)
     if value.error ~= nil then
         error_text = localized(context .. " action error", value.error, english, state.registry)
     end
+    local confirm = nil
+    if value.confirm ~= nil then
+        if switch then
+            raise(context .. " action: a switch cannot confirm, a confirmation is asked before a press")
+        end
+        check_fields(context .. " confirm", value.confirm, CONFIRM_FIELDS)
+        if value.confirm.message == nil or value.confirm.button == nil then
+            raise(context .. " confirm: needs a message and a button, both localized texts")
+        end
+        confirm = {
+            message = localized(context .. " confirm message", value.confirm.message, english, state.registry),
+            button = localized(context .. " confirm button", value.confirm.button, english, state.registry),
+        }
+        if value.confirm.title ~= nil then
+            confirm.title = localized(context .. " confirm title", value.confirm.title, english, state.registry)
+        end
+    end
     local name
     if switch then
         name = register(state.registry, context, base, "request_setter")
     else
         name = register(state.registry, context, base .. "WithCompletion:", "request")
     end
-    return {selector = name, success = success, failure = failure, error = error_text}
+    return {selector = name, success = success, failure = failure, error = error_text, confirm = confirm}
 end
 
 local function action_of(context, value, state, english, switch)
