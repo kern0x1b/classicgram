@@ -2,9 +2,6 @@ local host_sources = {
     "../src/Model/TGChatComposerState.m",
     "../src/Layout/TGChatMessageLayout.m",
     "../src/Layout/TGMessageLayout.m",
-    "../src/Wire/Flatten/TGFlattenMessage.m",
-    "../src/Wire/Flatten/TGServiceSharedLine.m",
-    "../src/Wire/Flatten/TGDisappearingMedia.m",
     "../src/Wire/Flatten/TGUserDisplayName.m",
     "../src/Wire/Flatten/TGPushExtraLine.m",
     "../src/Wire/Flatten/TGServiceNotificationAlert.m",
@@ -18,7 +15,6 @@ local host_sources = {
     "../src/TDLibClient/TGInternalLinkUsername.m",
     "../src/TDLibClient/TGBase64.m",
     "../src/TDLibClient/TGResultIsError.m",
-    "../src/TDLibClient/TGUpdateRoute.m",
     "../src/TDLibClient/TGAuthorizationRoute.m",
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
@@ -191,12 +187,10 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenNetwork.m",
     "../src/Wire/Flatten/TGFlattenStickers.m",
     "../src/Wire/Flatten/TGFlattenPremium.m",
-    "../src/Wire/Flatten/TGFlattenMessages.m",
     "../src/Wire/Flatten/TGFlattenUserStatus.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/Wire/Flatten/TGFlattenPayments.m",
     "../src/Wire/Flatten/TGFlattenStorage.m",
-    "../src/Wire/Flatten/TGFlattenSearch.m",
     "../src/Wire/Flatten/TGFlattenChannels.m",
     "../src/Wire/Flatten/TGFlattenPrivacy.m",
     "../src/Wire/Flatten/TGFlattenChatList.m",
@@ -207,15 +201,9 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenBots.m",
     "../src/Utilities/TGPhoneFormat.m",
     "../src/Wire/Flatten/TGFlattenNotifications.m",
-    "../src/Wire/Flatten/TGFlattenMessageContent.m",
-    "../src/Wire/Flatten/TGFlattenForums.m",
-    "../src/Wire/Flatten/TGFlattenSavedMessages.m",
-    "../src/Wire/Flatten/TGFlattenDirectMessages.m",
     "../src/Wire/Flatten/TGFlattenChatState.m",
-    "../src/Wire/Flatten/TGFlattenFiles.m",
     "../src/Wire/Flatten/TGFlattenGroups.m",
     "../src/Wire/Flatten/TGFlattenTranslation.m",
-    "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",
     "../src/Wire/Flatten/TGCallRtcServers.m",
@@ -357,7 +345,6 @@ local host_tests = {
     "friendly_error/tg_friendly_error_tests.m",
     "duration_text/tg_duration_text_tests.m",
     "list_status/tg_list_status_tests.m",
-    "../src/Wire/Flatten/TGMediaPreviewName.m",
     "../src/TDLibClient/TGRequestExpiry.m",
     "../src/Utilities/TGListLoadFailure.m",
     "../src/Screens/Calls/TGCallsReloadPolicy.m",
@@ -549,6 +536,22 @@ local host_includes = {
     "../src/Wire/TD"
 }
 
+local switch_sources = {
+    "../src/TDLibClient/TGUpdateRoute.m",
+    "../src/Wire/Flatten/TGDisappearingMedia.m",
+    "../src/Wire/Flatten/TGFlattenDirectMessages.m",
+    "../src/Wire/Flatten/TGFlattenFiles.m",
+    "../src/Wire/Flatten/TGFlattenForums.m",
+    "../src/Wire/Flatten/TGFlattenMessage.m",
+    "../src/Wire/Flatten/TGFlattenMessageContent.m",
+    "../src/Wire/Flatten/TGFlattenMessages.m",
+    "../src/Wire/Flatten/TGFlattenSavedMessages.m",
+    "../src/Wire/Flatten/TGFlattenSearch.m",
+    "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
+    "../src/Wire/Flatten/TGMediaPreviewName.m",
+    "../src/Wire/Flatten/TGServiceSharedLine.m",
+}
+
 target("host-tests")
     set_plat("macosx")
     set_arch(os.arch())
@@ -558,6 +561,9 @@ target("host-tests")
     set_targetdir("$(builddir)/host-tests")
     add_files(table.unpack(host_sources))
     add_files(table.unpack(host_tests))
+    for _, source in ipairs(switch_sources) do
+        add_files(source, {mflags = {"-Werror=switch"}})
+    end
     add_includedirs(table.unpack(host_includes))
     add_mflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
     add_mxxflags("-fobjc-arc", "-Wall", "-Wno-unused-parameter")
