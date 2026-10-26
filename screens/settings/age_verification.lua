@@ -2,15 +2,14 @@ function description()
     return {
         style = "grouped",
         done = true,
-        fidelity = {separator = "system", alignment = "system", link_highlight = "system", appear = "keep"},
-        title = {key = "AgeVerification.Title", fallback = "Age Verification"},
+        fidelity = "settings_grouped",
+        title = {key = "AgeVerification.Title"},
         sections = {
             {
                 id = "verify",
                 footer = {source = "bodyText"},
                 rows = {
-                    {id = "verify", kind = "action",
-                        title = {key = "AgeVerification.Verify", fallback = "Verify My Age"},
+                    {component = "action_row", id = "verify", title = {key = "AgeVerification.Verify"},
                         action = "verifyPressed", visible = "hasBotUsername"},
                 },
             },

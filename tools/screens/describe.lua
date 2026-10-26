@@ -14,10 +14,11 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
-local TEXT_FIELDS = {key = true, fallback = true}
+local TEXT_FIELDS = {key = true}
+local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
+local UIKIT = "uikit"
 local SOURCE_FIELDS = {source = true}
 
-local FIDELITY_SETTINGS = {"separator", "alignment", "link_highlight", "appear"}
 local FIDELITY_VALUES = {
     separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
     alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
@@ -83,24 +84,61 @@ end
 
 local function localized(context, value, english)
     if type(value) ~= "table" then
-        raise(context .. ": a localized text must be a table with key and fallback")
+        raise(context .. ": a localized text must be a table with a key, {key = \"Section.Name\"}")
     end
     check_fields(context, value, TEXT_FIELDS)
     if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
         raise(context .. ": a localized text needs a key such as Section.Name")
     end
-    if type(value.fallback) ~= "string" or value.fallback == "" then
-        raise(context .. ": localized text '" .. value.key .. "' has no fallback")
-    end
-    local expected = english[value.key]
-    if expected == nil then
+    local text = english[value.key]
+    if text == nil then
         raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
     end
-    if expected ~= value.fallback then
-        raise(context .. ": fallback '" .. value.fallback .. "' of key '" .. value.key ..
-            "' is not the English text '" .. expected .. "'")
+    return {key = value.key, english = text}
+end
+
+local function metric(context, setting, value)
+    if value == UIKIT then
+        return "TGTableFidelityUIKit"
     end
-    return {key = value.key, fallback = value.fallback}
+    if type(value) ~= "number" or value < 0 then
+        raise(context .. ": " .. setting .. " must be a height in points or uikit, got '" .. tostring(value) .. "'")
+    end
+    return string.format("%g", value)
+end
+
+function fidelity_presets(tokens)
+    if type(tokens) ~= "table" then
+        raise("tokens/fidelity.lua must return the fidelity presets")
+    end
+    local presets = {}
+    for _, name in ipairs(sorted_keys(tokens)) do
+        local preset = tokens[name]
+        local context = "fidelity preset '" .. name .. "'"
+        if type(preset) ~= "table" then
+            raise(context .. " must be a table of settings")
+        end
+        check_fields(context, preset, {separator = true, alignment = true, link_highlight = true, appear = true,
+            untitled_header = true, untitled_footer = true, row_height = true})
+        local model = {}
+        for _, setting in ipairs(PRESET_FIELDS) do
+            if preset[setting] == nil then
+                raise(context .. ": " .. setting .. " must be stated")
+            end
+        end
+        for _, setting in ipairs({"separator", "alignment", "link_highlight", "appear"}) do
+            if FIDELITY_VALUES[setting][preset[setting]] == nil then
+                raise(context .. ": " .. setting .. " must be " ..
+                    table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(preset[setting]) .. "'")
+            end
+            model[setting] = FIDELITY_VALUES[setting][preset[setting]]
+        end
+        model.untitled_header = metric(context, "untitled_header", preset.untitled_header)
+        model.untitled_footer = metric(context, "untitled_footer", preset.untitled_footer)
+        model.row_height = metric(context, "row_height", preset.row_height)
+        presets[name] = model
+    end
+    return presets
 end
 
 local function selector(context, field, value, pattern, what)
@@ -152,27 +190,22 @@ local function screen_title(context, value, english, registry)
     return localized(context, value, english)
 end
 
-local function fidelity_of(context, value)
+local function fidelity_of(context, value, presets)
     if value == nil then
-        raise(context .. ": a screen must state its fidelity, how each setting matches the original")
+        raise(context .. ": a screen must name its fidelity preset from tokens/fidelity.lua, how it matches the original")
     end
-    if type(value) ~= "table" then
-        raise(context .. ": fidelity must be a table of separator, alignment, link_highlight and appear")
+    if type(value) == "table" then
+        raise(context .. ": fidelity is a preset name from tokens/fidelity.lua, a table of settings is not allowed")
     end
-    check_fields(context .. " fidelity", value, {separator = true, alignment = true, link_highlight = true, appear = true})
-    local model = {}
-    for _, setting in ipairs(FIDELITY_SETTINGS) do
-        local given = value[setting]
-        if given == nil then
-            raise(context .. " fidelity: " .. setting .. " must be stated")
-        end
-        if FIDELITY_VALUES[setting][given] == nil then
-            raise(context .. " fidelity: " .. setting .. " must be " ..
-                table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(given) .. "'")
-        end
-        model[setting] = FIDELITY_VALUES[setting][given]
+    if type(value) ~= "string" then
+        raise(context .. ": fidelity must be a preset name, got '" .. tostring(value) .. "'")
     end
-    return model
+    local preset = presets[value]
+    if preset == nil then
+        raise(context .. ": fidelity preset '" .. value .. "' is not in tokens/fidelity.lua, the presets are " ..
+            table.concat(sorted_keys(presets), ", "))
+    end
+    return preset
 end
 
 local function has_link_row(sections)
@@ -350,7 +383,7 @@ local function camel(name)
     return pascal_name:sub(1, 1):lower() .. pascal_name:sub(2)
 end
 
-function screen(name, source, english)
+function screen(name, source, english, presets)
     if not name:match(IDENTIFIER) then
         raise(string.format("screens/%s.lua: the file name must be lower snake case", name))
     end
@@ -365,7 +398,7 @@ function screen(name, source, english)
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
     end
-    local fidelity = fidelity_of(context, source.fidelity)
+    local fidelity = fidelity_of(context, source.fidelity, presets)
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")

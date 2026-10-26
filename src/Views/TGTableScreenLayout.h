@@ -12,9 +12,9 @@ typedef NS_ENUM(NSInteger, TGTableScreenSelection) {
 BOOL TGTableRowIsPlate(TGTableRowKind kind);
 BOOL TGTableRowHasDisclosure(TGTableRowKind kind);
 BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind);
-CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight);
-CGFloat TGTableScreenHeaderHeight(NSString *header);
-CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight);
+CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat rowHeight);
+CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight);
+CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight, CGFloat untitledHeight);
 NSIndexPath *TGTableScreenIndexPathForIdentifier(TGTableScreen *screen, NSString *identifier);
 TGTableRow *TGTableScreenRowAtIndexPath(TGTableScreen *screen, NSIndexPath *indexPath);
 TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row);

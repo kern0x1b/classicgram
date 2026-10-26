@@ -11,7 +11,7 @@ local function objc_string(text)
 end
 
 local function localized(value)
-    return "TGL(" .. objc_string(value.key) .. ", " .. objc_string(value.fallback) .. ")"
+    return "TGL(" .. objc_string(value.key) .. ", " .. objc_string(value.english) .. ")"
 end
 
 local function text(value)
@@ -29,8 +29,9 @@ local function getter(name)
 end
 
 local function fidelity_expression(fidelity)
-    return string.format("TGTableFidelityMake(%s, %s, %s, %s)",
-        fidelity.separator, fidelity.alignment, fidelity.link_highlight, fidelity.appear)
+    return string.format("TGTableFidelityMake(%s, %s, %s, %s, %s, %s, %s)",
+        fidelity.separator, fidelity.alignment, fidelity.link_highlight, fidelity.appear,
+        fidelity.untitled_header, fidelity.untitled_footer, fidelity.row_height)
 end
 
 local function declaration(entry)

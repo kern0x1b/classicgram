@@ -124,10 +124,13 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return TGTableScreenHeaderHeight([self sectionAtIndex:section].header);
+	CGFloat height = TGTableScreenHeaderHeight([self sectionAtIndex:section].header, self.screen.fidelity.untitledHeaderHeight);
+	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+	if (![self sectionAtIndex:section].header.length && self.screen.fidelity.untitledHeaderHeight == TGTableFidelityUIKit)
+		return nil;
 	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
 												  width:tableView.bounds.size.width];
 }
@@ -135,16 +138,20 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
 	NSString *footer = [self sectionAtIndex:section].footer;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
-	return TGTableScreenFooterHeight(footer, measured);
+	CGFloat height = TGTableScreenFooterHeight(footer, measured, self.screen.fidelity.untitledFooterHeight);
+	return height == TGTableFidelityUIKit ? tableView.sectionFooterHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	if (![self sectionAtIndex:section].footer.length && self.screen.fidelity.untitledFooterHeight == TGTableFidelityUIKit)
+		return nil;
 	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer
 												  width:tableView.bounds.size.width];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight());
+	CGFloat height = TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
+	return height == TGTableFidelityUIKit ? tableView.rowHeight : height;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {

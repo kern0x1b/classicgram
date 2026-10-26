@@ -1,8 +1,11 @@
 #import "TGTableScreen.h"
 
+const CGFloat TGTableFidelityUIKit = -1.0f;
+
 TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlignmentStyle alignment,
-	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear) {
-	TGTableFidelity fidelity = {separator, alignment, linkHighlight, appear};
+	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear,
+	CGFloat untitledHeaderHeight, CGFloat untitledFooterHeight, CGFloat rowHeight) {
+	TGTableFidelity fidelity = {separator, alignment, linkHighlight, appear, untitledHeaderHeight, untitledFooterHeight, rowHeight};
 	return fidelity;
 }
 

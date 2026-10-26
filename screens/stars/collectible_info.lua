@@ -1,15 +1,14 @@
 function description()
     return {
         style = "grouped",
-        fidelity = {separator = "system", alignment = "system", link_highlight = "system", appear = "keep"},
+        fidelity = "settings_grouped",
         title = {source = "screenTitle"},
         sections = {
             {
                 id = "info",
                 footer = {source = "infoSentence"},
                 rows = {
-                    {id = "learn_more", kind = "action",
-                        title = {key = "CollectibleItemInfo.ButtonOpenInfo", fallback = "Learn More"},
+                    {component = "action_row", id = "learn_more", title = {key = "CollectibleItemInfo.ButtonOpenInfo"},
                         action = "learnMore", visible = "hasFragmentUrl"},
                 },
             },

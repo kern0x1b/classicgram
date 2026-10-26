@@ -135,7 +135,7 @@ TGTestOutcome TGScreenSchemaPasscodeTestUnlockedShape(void) {
 	TGTestExpectTrue(&outcome, change.tone == TGTableRowToneAccent, "the link row is drawn in the action colour");
 	TGTestExpectTrue(&outcome, !TGTableRowIsPlate(change.kind), "Change Passcode is text, not a plate");
 	TGTestExpectTrue(&outcome, change.detail == nil && !change.copyable, "the link row carries no value and copies nothing");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(change.kind, 45), 44, 0.0001, "the link row is 44 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(change.kind, 45, 44), 44, 0.0001, "the link row is 44 points");
 	TGTestExpectTrue(&outcome, TGTableScreenSelectionForRow(change) == TGTableScreenSelectionRun, "the link row runs on selection");
 	TGTestExpectTrue(&outcome, change.enabled, "the link row is enabled");
 

@@ -1,5 +1,6 @@
 import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
+import("library", {rootdir = os.scriptdir()})
 
 local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
 
@@ -13,21 +14,24 @@ end
 
 local function build_outputs(root)
     local english = describe.english_table(io.readfile(path.join(root, ENGLISH)))
-    local screens_dir = path.join(root, "screens")
-    local files = os.files(path.join(screens_dir, "*.lua"))
-    table.sort(files)
-    local outputs = {}
-    for _, file in ipairs(files) do
-        local name = path.basename(file)
-        local module = import(name, {rootdir = screens_dir})
-        if module.description == nil then
-            raise("screens/" .. name .. ".lua must define description()")
-        end
-        local model = describe.screen(name, module.description(), english)
+    local lib = library.load_library(root)
+    if lib.tokens.fidelity == nil then
+        raise("tokens/fidelity.lua is missing, the screens name their fidelity presets there")
+    end
+    local presets = describe.fidelity_presets(lib.tokens.fidelity)
+    local outputs, count = {}, 0
+    for _, entry in ipairs(library.screens(root)) do
+        local context = "screens/" .. entry.area .. ".lua"
+        local source = library.expand(entry.description, lib, context)
+        local model = describe.screen(entry.name, source, english, presets)
         outputs[model.class .. ".h"] = emit.header(model)
         outputs[model.class .. ".m"] = emit.implementation(model)
+        count = count + 1
     end
-    return outputs, #files
+    for _, name in ipairs(library.unused(lib)) do
+        raise("components/" .. name .. ".lua is used by no screen, remove it or use it")
+    end
+    return outputs, count
 end
 
 function generate(root, out_dir)

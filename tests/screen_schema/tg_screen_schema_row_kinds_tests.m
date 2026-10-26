@@ -17,7 +17,7 @@ TGTestOutcome TGScreenSchemaTestLinkRows(void) {
 	TGTestExpectTrue(&outcome, accent.enabled && accent.action != nil, "a link row is enabled and keeps its action");
 	TGTestExpectTrue(&outcome, !TGTableRowIsPlate(TGTableRowKindLink), "a link row is text, not a plate");
 	TGTestExpectTrue(&outcome, !TGTableRowHasDisclosure(TGTableRowKindLink), "a link row shows no chevron");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindLink, 45), 44, 0.0001, "a link row is 44 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindLink, 45, 44), 44, 0.0001, "a link row is 44 points");
 	TGTestExpectTrue(&outcome, TGTableScreenSelectionForRow(accent) == TGTableScreenSelectionRun, "a link row runs its action on selection");
 
 	accent.enabled = NO;
@@ -46,13 +46,13 @@ TGTestOutcome TGScreenSchemaTestRemoveActionAndAlwaysRedrawnSwitches(void) {
 		&& !TGTableRowIsAlwaysRedrawn(TGTableRowKindLink),
 		"every other row kind is drawn again only when its content changes");
 
-	TGTableScreen *before = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
+	TGTableScreen *before = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *beforeSection = [TGTableSection sectionWithIdentifier:@"s" header:nil footer:nil];
 	[beforeSection addRow:[TGTableRow switchRowWithIdentifier:@"t" title:@"T" on:YES changed:^(BOOL __unused on) {}]];
 	[beforeSection addRow:[TGTableRow valueRowWithIdentifier:@"u" title:@"U" detail:@"1" copyable:NO]];
 	[before addSection:beforeSection];
 
-	TGTableScreen *after = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
+	TGTableScreen *after = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *afterSection = [TGTableSection sectionWithIdentifier:@"s" header:nil footer:nil];
 	[afterSection addRow:[TGTableRow switchRowWithIdentifier:@"t" title:@"T" on:YES changed:^(BOOL __unused on) {}]];
 	[afterSection addRow:[TGTableRow valueRowWithIdentifier:@"u" title:@"U" detail:@"1" copyable:NO]];

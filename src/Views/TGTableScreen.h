@@ -26,10 +26,16 @@ typedef struct {
 	TGTableAlignmentStyle alignment;
 	TGTableLinkHighlightStyle linkHighlight;
 	TGTableAppearStyle appear;
+	CGFloat untitledHeaderHeight;
+	CGFloat untitledFooterHeight;
+	CGFloat rowHeight;
 } TGTableFidelity;
 
+extern const CGFloat TGTableFidelityUIKit;
+
 TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlignmentStyle alignment,
-	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear);
+	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear,
+	CGFloat untitledHeaderHeight, CGFloat untitledFooterHeight, CGFloat rowHeight);
 
 @interface TGTableScreen : NSObject
 

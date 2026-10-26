@@ -6,7 +6,7 @@
 
 static TGTableScreen *TGScreenSchemaFidelityScreen(TGTableSeparatorStyle separator, TGTableAlignmentStyle alignment,
 	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear) {
-	return [TGTableScreen screenWithTitle:@"F" copiedText:nil fidelity:TGTableFidelityMake(separator, alignment, linkHighlight, appear)];
+	return [TGTableScreen screenWithTitle:@"F" copiedText:nil fidelity:TGTableFidelityMake(separator, alignment, linkHighlight, appear, 8, 1, 44)];
 }
 
 TGTestOutcome TGScreenSchemaFidelityTestSeparatorSetting(void) {
