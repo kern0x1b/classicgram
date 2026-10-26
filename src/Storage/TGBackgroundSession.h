@@ -8,8 +8,6 @@ NS_ASSUME_NONNULL_BEGIN
 + (instancetype)shared;
 
 @property (nonatomic, readonly) BOOL launchedIntoBackground;
-@property (nonatomic, readonly) BOOL voipSocketMarked;
-@property (nonatomic, readonly) int primarySocketDescriptor;
 
 - (void)attachToTDLibHandle:(void *)handle;
 - (void)releasePrimarySocket;

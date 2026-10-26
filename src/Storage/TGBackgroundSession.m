@@ -177,14 +177,6 @@ static void TGVoipMarkPrimarySocket(int fd) {
 	NSLog(@"BGSESSION primary socket hook installed");
 }
 
-- (BOOL)voipSocketMarked {
-	return TGVoipMarked != 0;
-}
-
-- (int)primarySocketDescriptor {
-	return TGVoipSocket;
-}
-
 #pragma mark - liveness bookkeeping
 
 - (time_t)lastReceive {
