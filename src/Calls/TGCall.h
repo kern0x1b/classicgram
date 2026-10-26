@@ -33,7 +33,6 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 @property (nonatomic, readonly) BOOL localVideoActive;
 @property (nonatomic, readonly) BOOL remoteVideoActive;
 @property (nonatomic, readonly) BOOL canSwitchCamera;
-@property (nonatomic, readonly) BOOL frontCamera;
 
 @property (nonatomic, readonly) NSString *endReason;
 @property (nonatomic, readonly, copy) NSArray *verificationEmojis;
