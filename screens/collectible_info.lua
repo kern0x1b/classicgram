@@ -9,7 +9,7 @@ function description()
                 footer = {source = "infoSentence"},
                 rows = {
                     {id = "learn_more", kind = "action",
-                        title = {key = "CollectibleItemInfo.ButtonOpenInfo", fallback = "Learn More"},
+                        title = {key = "CollectibleItemInfo.ButtonOpenInfo"},
                         action = "learnMore", visible = "hasFragmentUrl"},
                 },
             },

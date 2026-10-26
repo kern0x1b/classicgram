@@ -8,7 +8,7 @@ function description()
                 id = "enable",
                 rows = {
                     {id = "accept", kind = "switch",
-                        title = {key = "DirectMessages.Accept", fallback = "Accept Direct Messages"},
+                        title = {key = "DirectMessages.Accept"},
                         on = "isEnabled", action = "setEnabled:"},
                 },
             },
@@ -18,10 +18,10 @@ function description()
                 footer = {source = "priceFooterText"},
                 rows = {
                     {id = "price", kind = "disclosure",
-                        title = {key = "GroupInfo.Permissions.ChargeForMessages", fallback = "Charge for Messages"},
+                        title = {key = "GroupInfo.Permissions.ChargeForMessages"},
                         value = "priceRowDetailText", action = "promptForPrice"},
                     {id = "topics", kind = "disclosure", visible = "hasTopicsChat",
-                        title = {key = "DirectMessages.OpenDirectMessages", fallback = "Open Direct Messages"},
+                        title = {key = "DirectMessages.OpenDirectMessages"},
                         action = "openTopics"},
                 },
             },

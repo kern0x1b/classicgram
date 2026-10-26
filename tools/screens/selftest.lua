@@ -54,15 +54,15 @@ end
 local function base()
     return {
         style = "grouped",
-        title = {key = "Device.Model", fallback = "Model"},
-        copied = {key = "Device.Copied", fallback = "copied"},
+        title = {key = "Device.Model"},
+        copied = {key = "Device.Copied"},
         fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "hardware",
-                header = {key = "Device.Hardware", fallback = "Hardware"},
+                header = {key = "Device.Hardware"},
                 rows = {
-                    {id = "model", kind = "value", title = {key = "Device.Model", fallback = "Model"},
+                    {id = "model", kind = "value", title = {key = "Device.Model"},
                         value = "modelName", copy = true},
                 },
             },
@@ -77,24 +77,24 @@ end
 local function full()
     return {
         style = "grouped",
-        title = {key = "Device.Model", fallback = "Model"},
-        copied = {key = "Device.Copied", fallback = "copied"},
+        title = {key = "Device.Model"},
+        copied = {key = "Device.Copied"},
         fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "general",
-                header = {key = "Device.Hardware", fallback = "Hardware"},
+                header = {key = "Device.Hardware"},
                 footer = {source = "featuresFooter"},
                 rows = {
-                    {id = "model", kind = "value", title = {key = "Device.Model", fallback = "Model"},
+                    {id = "model", kind = "value", title = {key = "Device.Model"},
                         value = "modelName", copy = true},
-                    {id = "notify", kind = "switch", title = {key = "Device.Tier", fallback = "Tier"},
+                    {id = "notify", kind = "switch", title = {key = "Device.Tier"},
                         on = "isNotifying", action = "setNotifying:"},
-                    {id = "open", kind = "disclosure", title = {key = "Device.Tier", fallback = "Tier"},
+                    {id = "open", kind = "disclosure", title = {key = "Device.Tier"},
                         value = "detailText", action = "openDetails"},
-                    {id = "log", kind = "action", title = {key = "Device.Tier", fallback = "Tier"},
+                    {id = "log", kind = "action", title = {key = "Device.Tier"},
                         action = "logIn", enabled = "canLogIn"},
-                    {id = "delete", kind = "destructive", title = {key = "Device.Forget", fallback = "Forget \"this\" device"},
+                    {id = "delete", kind = "destructive", title = {key = "Device.Forget"},
                         action = "forget"},
                 },
             },
@@ -120,7 +120,7 @@ if model then
         check(string.find(header, declaration, 1, true) ~= nil, "the protocol declares " .. declaration)
     end
     for _, fragment in ipairs({"changed:^(BOOL on) { [weakSource setNotifying:on]; }",
-        'destructiveRowWithIdentifier:@"delete" title:TGL(@"Device.Forget", @"Forget \\"this\\" device") enabled:YES action:^{ [weakSource forget]; }]',
+        'destructiveRowWithIdentifier:@"delete" title:TGStr_Device_Forget() enabled:YES action:^{ [weakSource forget]; }]',
         "enabled:[source canLogIn]", "footer:[source featuresFooter]", "[featuresSection addRows:[source capabilityRows]]",
         "__weak id<TGDeviceScreenSource> weakSource = source;"}) do
         check(string.find(implementation, fragment, 1, true) ~= nil, "the implementation contains " .. fragment)
@@ -133,27 +133,15 @@ if plain then
         "snake case file names become Pascal class names and camel stems")
     check(string.find(emit.implementation(plain), "weakSource", 1, true) == nil,
         "no weakSource is declared when no row carries an action")
-    check(string.find(emit.implementation(plain), 'TGL(@"Device.Model", @"Model")', 1, true) ~= nil,
-        "localized titles are emitted through TGL with their fallback")
+    check(string.find(emit.implementation(plain), 'TGStr_Device_Model()', 1, true) ~= nil,
+        "localized titles are emitted through their generated accessors")
 end
 
 check(describe.english_table('"A.B" = "say \\"hi\\"";\n')["A.B"] == 'say "hi"', "English strings unescape quotes")
 
-refuses("a title with no fallback is refused", "device", (function ()
-    local source = base()
-    first_row(source).title = {key = "Device.Model"}
-    return source
-end)(), {"screen 'device', row 'model' title", "has no fallback"})
-
-refuses("a fallback that differs from English is refused", "device", (function ()
-    local source = base()
-    first_row(source).title = {key = "Device.Model", fallback = "Modle"}
-    return source
-end)(), {"screen 'device', row 'model' title", "is not the English text 'Model'"})
-
 refuses("a key missing from Localizable.strings is refused", "device", (function ()
     local source = base()
-    first_row(source).title = {key = "Device.Nope", fallback = "Nope"}
+    first_row(source).title = {key = "Device.Nope"}
     return source
 end)(), {"row 'model'", "is not in Localizable.strings"})
 
@@ -258,7 +246,7 @@ end)(), {"section 'hardware'", "either rows or dynamic"})
 refuses("a repeated section id is refused", "device", (function ()
     local source = base()
     table.insert(source.sections, {id = "hardware", rows = {{id = "tier", kind = "value",
-        title = {key = "Device.Tier", fallback = "Tier"}, value = "tierName"}}})
+        title = {key = "Device.Tier"}, value = "tierName"}}})
     return source
 end)(), {"section 'hardware'", "used twice"})
 
@@ -273,14 +261,14 @@ local function with_row(row)
 end
 
 local function with_link(tone, action)
-    return with_row({id = "open", kind = "link", title = {key = "Device.Tier", fallback = "Tier"}, tone = tone, action = action})
+    return with_row({id = "open", kind = "link", title = {key = "Device.Tier"}, tone = tone, action = action})
 end
 
 local link = accepts("a link row takes an accent tone and an action", "device", with_link("accent", "openTier"))
 if link then
     check(link.sections[1].rows[1].tone == "Accent", "the accent tone is recorded as the enum name")
     check(string.find(emit.implementation(link),
-        '[TGTableRow linkRowWithIdentifier:@"open" title:TGL(@"Device.Tier", @"Tier") tone:TGTableRowToneAccent action:^{ [weakSource openTier]; }]',
+        '[TGTableRow linkRowWithIdentifier:@"open" title:TGStr_Device_Tier() tone:TGTableRowToneAccent action:^{ [weakSource openTier]; }]',
         1, true) ~= nil, "a link row is emitted as a link row with its tone and block")
     check(string.find(emit.header(link), "- (void)openTier;", 1, true) ~= nil, "a link action is declared as a plain void selector")
 end
@@ -298,16 +286,16 @@ refuses("a link row with an unknown tone is refused", "device", with_link("red",
 refuses("a link row without an action is refused", "device", with_link("accent", nil), {"row 'open'", "has no action selector"})
 refuses("a link action may not take an argument", "device", with_link("accent", "openTier:"), {"row 'open'", "no argument"})
 refuses("a destructive row styled as a normal one is refused", "device", with_row({id = "delete", kind = "destructive",
-    title = {key = "Device.Forget", fallback = "Forget \"this\" device"}, action = "forget", tone = "accent"}),
+    title = {key = "Device.Forget"}, action = "forget", tone = "accent"}),
     {"row 'delete'", "cannot take a tone", "cannot be styled as a normal row"})
 refuses("a plate action row styled destructive is refused", "device", with_row({id = "go", kind = "action",
-    title = {key = "Device.Tier", fallback = "Tier"}, action = "go", tone = "destructive"}),
+    title = {key = "Device.Tier"}, action = "go", tone = "destructive"}),
     {"row 'go'", "only a link row takes a tone"})
 refuses("a switch row without a change selector is refused", "device", with_row({id = "notify", kind = "switch",
-    title = {key = "Device.Tier", fallback = "Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
+    title = {key = "Device.Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
 
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
-    title = {key = "Device.Model", fallback = "Model"}, value = "modelName", visible = "showModel"}))
+    title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then
     check(string.find(emit.implementation(hidden), "if ([source showModel]) [hardwareSection addRow:", 1, true) ~= nil,
         "a hidden row is added only when its getter says so")
@@ -325,11 +313,11 @@ if hiddenSection then
 end
 
 refuses("a visibility selector that is not a getter is refused", "device", with_row({id = "model", kind = "value",
-    title = {key = "Device.Model", fallback = "Model"}, value = "modelName", visible = "setShown:"}),
+    title = {key = "Device.Model"}, value = "modelName", visible = "setShown:"}),
     {"row 'model'", "visible must name a BOOL getter"})
 refuses("a visibility getter used as a text getter elsewhere is refused", "device", (function ()
     local source = base()
-    table.insert(source.sections[1].rows, {id = "tier", kind = "value", title = {key = "Device.Tier", fallback = "Tier"},
+    table.insert(source.sections[1].rows, {id = "tier", kind = "value", title = {key = "Device.Tier"},
         value = "tierName", visible = "modelName"})
     return source
 end)(), {"selector 'modelName' is used as a text getter and as a BOOL getter"})
@@ -383,7 +371,7 @@ end)(), {"screen 'device': a white link highlight needs a link row, the highligh
 local whiteLink = accepts("a white link highlight with a link row is accepted", "device", (function ()
     local source = full()
     source.fidelity.link_highlight = "white"
-    table.insert(source.sections[1].rows, {id = "link", kind = "link", title = {key = "Device.Tier", fallback = "Tier"},
+    table.insert(source.sections[1].rows, {id = "link", kind = "link", title = {key = "Device.Tier"},
         tone = "accent", action = "openTier"})
     return source
 end)())
