@@ -77,6 +77,9 @@ local function declaration(entry)
     if entry.signature == "integer_setter" then
         return "- (void)" .. entry.name .. "(NSInteger)value;"
     end
+    if entry.signature == "text_setter" then
+        return "- (void)" .. entry.name .. "(NSString *)text;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
@@ -186,6 +189,11 @@ local function factory_expression(row)
     if row.kind == "switch" then
         return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
             id, title, getter(row.on), block(row))
+    end
+    if row.kind == "text" then
+        return string.format("[TGTableRow textRowWithIdentifier:%s title:%s text:%s placeholder:%s numeric:%s secure:%s changed:^(NSString *text) { [weakSource %stext]; }]",
+            id, title, getter(row.value), row.placeholder and text(row.placeholder) or "nil",
+            row.numeric and "YES" or "NO", row.secure and "YES" or "NO", row.changed)
     end
     if row.kind == "subtitle" then
         local action = (row.action or row.request or row.navigation) and block(row) or "nil"

@@ -142,6 +142,8 @@ local function description(lib)
             title_style = "bold17", detail_style = "system", detail_lines = 2, disclosure = true, action = "galleryPickSubtitle"},
         {id = "gallery_subtitle_small", kind = "subtitle", title = SAMPLE_TEXT, subtitle = SAMPLE_TEXT,
             title_style = "regular15", detail_style = "regular12"},
+        {id = "gallery_text", kind = "text", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
+            changed = "gallerySetText:", placeholder = SAMPLE_TEXT},
         {id = "gallery_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
             avatar = {source = "galleryUserId"}, action = "galleryPickSubtitle"},
         {id = "gallery_image", kind = "image", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
@@ -177,6 +179,7 @@ local function stub_source(model)
             or entry.signature == "user_id" and ("- (int64_t)" .. entry.name .. " {")
             or entry.signature == "image" and ("- (UIImage *)" .. entry.name .. " {")
             or entry.signature == "request_text" and ("- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion {")
+            or entry.signature == "text_setter" and ("- (void)" .. entry.name .. "(NSString *)text {")
             or ("- (NSArray *)" .. entry.name .. " {")
         local result = entry.signature == "value" and '\treturn @"Sample";'
             or entry.signature == "count" and "\treturn 1;"

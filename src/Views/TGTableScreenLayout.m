@@ -28,6 +28,11 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
 		&& (first.choose != nil) == (second.choose != nil)
+		&& (first.textChanged != nil) == (second.textChanged != nil)
+		&& first.numericText == second.numericText
+		&& first.secureText == second.secureText
+		&& TGTableScreenTextEqual(first.textValue, second.textValue)
+		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)
 		&& TGTableScreenTextEqual(first.detail, second.detail);
 }

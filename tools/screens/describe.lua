@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -11,6 +11,7 @@ local KIND_FIELDS = {
     subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
     avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
     image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true},
+    text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true},
 }
 
 local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
@@ -69,6 +70,7 @@ local SIGNATURE_NAMES = {
     timestamp = "a timestamp getter, seconds since 1970",
     user_id = "a user id getter",
     image = "an image getter",
+    text_setter = "a text setter",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -580,7 +582,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image, text")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -700,6 +702,30 @@ local function validate_row(screen_name, row, english, state)
         model.styled = styled_of(context, row)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
+        end
+    elseif kind == "text" then
+        if row.value == nil then
+            raise(context .. ": a text row needs a value selector, a getter returning the text")
+        end
+        if row.changed == nil then
+            raise(context .. ": a text row needs a changed selector, the setter that receives each edit")
+        end
+        model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
+            "a text getter of the data source"), "value")
+        model.changed = register(state.registry, context, selector(context, "changed", row.changed, SETTER,
+            "a setter taking one text, ending in a colon like setSomething:"), "text_setter")
+        model.placeholder = optional_text(context .. " placeholder", row.placeholder, english, state.registry)
+        if row.keyboard ~= nil then
+            if KEYBOARDS[row.keyboard] == nil then
+                raise(context .. ": keyboard must be text or number, got '" .. tostring(row.keyboard) .. "'")
+            end
+            model.numeric = row.keyboard == "number"
+        end
+        if row.secure ~= nil then
+            if type(row.secure) ~= "boolean" then
+                raise(context .. ": secure must be true or false")
+            end
+            model.secure = row.secure
         end
     else
         if row.action == nil then

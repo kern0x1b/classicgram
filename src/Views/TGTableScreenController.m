@@ -25,6 +25,8 @@
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @end
 
+static const CGFloat kTGTableScreenTextFieldWidth = 180;
+
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
 		view = view.superview;
@@ -343,6 +345,18 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = toggle;
 	}
+	if (row.kind == TGTableRowKindText) {
+		UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, kTGTableScreenTextFieldWidth, 31)];
+		field.text = row.textValue;
+		field.placeholder = row.placeholder;
+		field.secureTextEntry = row.secureText;
+		field.keyboardType = row.numericText ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
+		field.textAlignment = NSTextAlignmentRight;
+		field.font = [UIFont systemFontOfSize:17];
+		field.textColor = [self titleColourForTone:row.tone];
+		[field addTarget:self action:@selector(textFieldChanged:) forControlEvents:UIControlEventEditingChanged];
+		cell.accessoryView = field;
+	}
 	return cell;
 }
 
@@ -432,6 +446,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(toggle)]];
 	if (row.switchChanged)
 		row.switchChanged(toggle.on);
+}
+
+- (void)textFieldChanged:(UITextField *)field {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(field)]];
+	if (row.textChanged)
+		row.textChanged(field.text);
 }
 
 @end

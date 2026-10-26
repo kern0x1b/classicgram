@@ -130,6 +130,22 @@
 	return self;
 }
 
++ (instancetype)textRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 text:(NSString *)text
+						  placeholder:(NSString *)placeholder
+							  numeric:(BOOL)numeric
+							   secure:(BOOL)secure
+							  changed:(void (^)(NSString *text))changed {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindText title:title];
+	row.textValue = text;
+	row.placeholder = placeholder;
+	row.numericText = numeric;
+	row.secureText = secure;
+	row.textChanged = changed;
+	return row;
+}
+
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled

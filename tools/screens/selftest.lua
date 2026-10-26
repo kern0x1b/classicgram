@@ -753,6 +753,36 @@ refuses("a plate action row styled destructive is refused", "device", with_row({
 refuses("a switch row without a change selector is refused", "device", with_row({id = "notify", kind = "switch",
     title = {key = "Device.Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
 
+local text_row = accepts("a text row reads a getter and reports each edit to a setter", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", placeholder = {key = "Device.Model"}}))
+if text_row then
+    check(string.find(emit.implementation(text_row),
+        '[TGTableRow textRowWithIdentifier:@"model" title:TGStr_Device_Model() text:[source modelName] placeholder:TGStr_Device_Model() numeric:NO secure:NO changed:^(NSString *text) { [weakSource setModelName:text]; }]',
+        1, true) ~= nil, "a text row is emitted with its getter, placeholder, keyboard, secure flag and change block")
+    check(string.find(emit.header(text_row), "- (void)setModelName:(NSString *)text;", 1, true) ~= nil,
+        "a text row's change setter is declared on the data source taking the text")
+end
+local secret_text = accepts("a secure number text row takes a number pad", "device", with_row({id = "pin", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "number", secure = true}))
+if secret_text then
+    check(string.find(emit.implementation(secret_text), "numeric:YES secure:YES", 1, true) ~= nil,
+        "a number keyboard and a secure flag are emitted on the text row")
+end
+refuses("a text row without a getter is refused", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, changed = "setModelName:"}), {"row 'model'", "needs a value selector"})
+refuses("a text row without a change selector is refused", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName"}), {"row 'model'", "needs a changed selector"})
+refuses("a text row's change selector ends in a colon", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName"}),
+    {"row 'model'", "changed must name a setter taking one text, ending in a colon like setSomething:, got 'setModelName'"})
+refuses("a text row keyboard is text or number", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "email"}),
+    {"row 'model'", "keyboard must be text or number, got 'email'"})
+refuses("a text row secure flag is true or false", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", secure = "yes"}),
+    {"row 'model'", "secure must be true or false"})
+refuses("a text row takes no action", "device", with_row({id = "model", kind = "text", title = {key = "Device.Model"},
+    value = "modelName", changed = "setModelName:", action = "forget"}), {"row 'model'", "unknown field 'action'"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

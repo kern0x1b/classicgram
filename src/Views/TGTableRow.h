@@ -12,7 +12,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindChoice,
 	TGTableRowKindSubtitle,
 	TGTableRowKindAvatar,
-	TGTableRowKindImage
+	TGTableRowKindImage,
+	TGTableRowKindText
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -55,6 +56,11 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) TGTableTextStyle detailStyle;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
+@property (nonatomic, copy) NSString *textValue;
+@property (nonatomic, copy) NSString *placeholder;
+@property (nonatomic, assign) BOOL numericText;
+@property (nonatomic, assign) BOOL secureText;
+@property (nonatomic, copy) void (^textChanged)(NSString *text);
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -108,6 +114,14 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled
 									  action:(dispatch_block_t)action;
+
++ (instancetype)textRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 text:(NSString *)text
+						  placeholder:(NSString *)placeholder
+							  numeric:(BOOL)numeric
+							   secure:(BOOL)secure
+							  changed:(void (^)(NSString *text))changed;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
