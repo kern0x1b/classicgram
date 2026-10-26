@@ -85,6 +85,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGChatListPreviewAuthor.m",
     "../src/Views/TGProfileSectionMetrics.m",
     "../src/Theme/TGGroupedMetrics.m",
+    "../src/Views/TGTableOption.m",
     "../src/Views/TGTableRow.m",
     "../src/Views/TGTableSection.m",
     "../src/Views/TGTableScreen.m",
