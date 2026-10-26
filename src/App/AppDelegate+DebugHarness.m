@@ -18,6 +18,7 @@
 #import "TGSnackbar.h"
 #import "TGDeviceViewController.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "AppDelegate+I18nDump.h"
 #import "TGPasscodeLock.h"
 #import "TGVisibleAlerts.h"
@@ -727,7 +728,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"snackbar"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[TGSnackbar showInView:self.window.rootViewController.view
-							  text:TGL(@"Undo.ChatDeleted", @"Chat deleted")
+							  text:TGStr_Undo_ChatDeleted()
 						   seconds:5
 						  onCommit:^{ NSLog(@"snackbar: committed (test, no-op)"); }];
 		});
