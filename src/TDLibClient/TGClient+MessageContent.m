@@ -1008,34 +1008,6 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	}];
 }
 
-- (void)propertiesOfPollOption:(NSString *)optionId
-					 ofMessage:(int64_t)messageId
-						inChat:(int64_t)chatId
-					completion:(void (^)(BOOL, BOOL, BOOL, BOOL))completion {
-	if (!optionId.length) {
-		if (completion)
-			completion(NO, NO, NO, NO);
-		return;
-	}
-	[self request:@{
-		@"@type" : @"getPollOptionProperties",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"poll_option_id" : optionId,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, NO, NO, NO);
-			return;
-		}
-		completion(YES,
-			[result[@"can_be_replied"] boolValue],
-			[result[@"can_be_replied_in_another_chat"] boolValue],
-			[result[@"can_get_link"] boolValue]);
-	}];
-}
-
 #pragma mark - links
 
 - (void)linkForMessage:(int64_t)messageId

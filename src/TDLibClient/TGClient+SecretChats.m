@@ -341,53 +341,6 @@ static NSNumber *TGScNumber(id value) {
 
 #pragma mark - capability gating
 
-- (void)secretChat:(int64_t)chatId
-	supportsFeature:(NSString *)feature
-		 completion:(void (^)(BOOL))completion {
-	[self secretChatInfoForChat:chatId completion:^(NSDictionary *info) {
-		if (!completion)
-			return;
-		if (!info) {
-			completion(NO);
-			return;
-		}
-		NSInteger layer = [info[@"layer"] integerValue];
-		NSInteger needed = 46;
-		if ([feature isEqualToString:@"video_note"])
-			needed = 66;
-		else if ([feature isEqualToString:@"delete_for_both"])
-			needed = 17;
-		else if ([feature isEqualToString:@"sticker"])
-			needed = 45;
-		completion(layer >= needed && [info[@"state"] isEqualToString:@"ready"]);
-	}];
-}
-
-- (BOOL)secretChat:(int64_t)chatId allowsInputMessage:(NSString *)kind {
-	if (![self isSecretChat:chatId])
-		return YES;
-	if (![kind isKindOfClass:NSString.class])
-		return YES;
-
-	static NSSet *forbidden = nil;
-	if (!forbidden) {
-		forbidden = [[NSSet alloc] initWithObjects:
-				@"inputMessagePoll",
-			@"inputMessageChecklist",
-			@"inputMessageForwarded",
-			@"inputMessageStory",
-			@"inputMessageReplyToExternalMessage",
-			@"inputMessageInvoice",
-			@"inputMessageGame",
-			nil];
-	}
-	return ![forbidden containsObject:kind];
-}
-
-- (BOOL)chatAllowsMessageEditing:(int64_t)chatId {
-	return ![self isSecretChat:chatId];
-}
-
 #pragma mark - self-destruct timer
 
 - (void)autoDeleteTimeForChat:(int64_t)chatId
@@ -516,14 +469,6 @@ static NSNumber *TGScNumber(id value) {
 	}
 
 	return nil;
-}
-
-- (NSString *)textForSecretChatNotification:(NSDictionary *)notification {
-	NSDictionary *note = TGScDict(notification);
-	NSDictionary *type = TGScDict(note[@"type"]);
-	if (TDNotificationTypeKindForTypeName(TGScString(type[@"@type"])) != TDNotificationTypeKindNotificationTypeNewSecretChat)
-		return nil;
-	return [NSString stringWithFormat:TGL(@"PUSH_ENCRYPTION_REQUEST", @"New encryption request%1$@"), @""];
 }
 
 #pragma mark - account switch

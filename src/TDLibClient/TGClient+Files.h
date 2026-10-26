@@ -6,17 +6,10 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const TGFileTypePhoto;
 extern NSString *const TGFileTypeVideo;
 extern NSString *const TGFileTypeDocument;
-extern NSString *const TGFileTypeSticker;
 extern NSString *const TGFileTypeAudio;
-extern NSString *const TGFileTypeVoiceNote;
 extern NSString *const TGFileTypeAnimation;
-extern NSString *const TGFileTypeThumbnail;
 
-extern NSString *const TGNetworkTypeWiFi;
-extern NSString *const TGNetworkTypeMobile;
-extern NSString *const TGNetworkTypeMobileRoaming;
 extern NSString *const TGNetworkTypeOther;
-extern NSString *const TGNetworkTypeNone;
 
 @interface TGClient (Files)
 
@@ -42,12 +35,6 @@ extern NSString *const TGNetworkTypeNone;
 					  completion:(void (^ _Nullable)(NSString *name))completion;
 
 #pragma mark - downloads list
-
-- (void)addFileToDownloads:(long long)fileId
-					inChat:(int64_t)chatId
-				 messageId:(int64_t)messageId
-				  priority:(NSInteger)priority
-				completion:(void (^ _Nullable)(NSDictionary *file))completion;
 
 - (void)searchDownloadsWithQuery:(NSString *)query
 					  onlyActive:(BOOL)onlyActive
@@ -87,13 +74,6 @@ extern NSString *const TGNetworkTypeNone;
 - (NSData *)minithumbnailData:(NSDictionary *)minithumbnail;
 
 #pragma mark - uploading
-
-- (void)uploadFileAtPath:(NSString *)path
-					type:(NSString *)type
-				priority:(NSInteger)priority
-			  completion:(void (^ _Nullable)(NSDictionary *file))completion;
-
-- (void)cancelUploadOfFile:(long long)fileId;
 
 #pragma mark - auto-download settings
 

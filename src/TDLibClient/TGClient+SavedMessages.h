@@ -24,15 +24,6 @@ extern NSString *const TGSavedMessagesTagsTopicIdKey;
 
 #pragma mark - topic history
 
-- (void)savedMessagesTopic:(int64_t)topicId
-			 messageAtDate:(NSInteger)date
-				completion:(void (^ _Nullable)(NSDictionary *message))completion;
-
-- (void)savedMessagesSparsePositionsForTopic:(int64_t)topicId
-								 fromMessage:(int64_t)fromMessageId
-									   limit:(NSInteger)limit
-								  completion:(void (^ _Nullable)(NSArray *positions, NSInteger totalCount))completion;
-
 #pragma mark - pinning topics
 
 - (void)setSavedMessagesTopic:(int64_t)topicId

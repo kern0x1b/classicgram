@@ -309,35 +309,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	}];
 }
 
-- (void)addLocalTextMessage:(NSString *)text
-					 toChat:(int64_t)chatId
-			   senderUserId:(int64_t)senderUserId
-					replyTo:(int64_t)replyToId
-				 completion:(void (^)(NSDictionary *))completion {
-	int64_t sender = senderUserId;
-	if (sender == 0)
-		sender = [self.me[@"id"] longLongValue];
-
-	NSMutableDictionary *request = [@{
-		@"@type" : @"addLocalMessage",
-		@"chat_id" : @(chatId),
-		@"sender_id" : @{@"@type" : @"messageSenderUser",
-			@"user_id" : @(sender)},
-		@"disable_notification" : @YES,
-		@"input_message_content" : TGMsgTextContent(text, NO),
-	} mutableCopy];
-
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGMsgBrief(result));
-	}];
-}
-
 - (void)resendMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 			completion:(void (^)(NSArray *))completion {
@@ -415,66 +386,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 #pragma mark - editing
-
-- (void)replaceMediaInMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-					  content:(NSDictionary *)content
-				   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"editMessageMedia",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"input_message_content" : content,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
-- (void)replacePhotoInMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-						 path:(NSString *)path
-					  caption:(NSString *)caption
-					  spoiler:(BOOL)spoiler
-				   completion:(void (^)(BOOL))completion {
-	if (!path.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self replaceMediaInMessage:messageId inChat:chatId content:@{
-		@"@type" : @"inputMessagePhoto",
-		@"photo" : @{@"@type" : @"inputPhoto",
-			@"photo" : @{@"@type" : @"inputFileLocal", @"path" : path}},
-		@"caption" : TGMsgFormattedText(caption),
-		@"has_spoiler" : @(spoiler),
-	}
-					 completion:completion];
-}
-
-- (void)replaceVideoInMessage:(int64_t)messageId
-					   inChat:(int64_t)chatId
-						 path:(NSString *)path
-					  caption:(NSString *)caption
-					  spoiler:(BOOL)spoiler
-				   completion:(void (^)(BOOL))completion {
-	if (!path.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-
-	[self replaceMediaInMessage:messageId inChat:chatId content:@{
-		@"@type" : @"inputMessageVideo",
-		@"video" : @{@"@type" : @"inputVideo",
-			@"video" : @{@"@type" : @"inputFileLocal", @"path" : path},
-			@"supports_streaming" : @NO},
-		@"caption" : TGMsgFormattedText(caption),
-		@"has_spoiler" : @(spoiler),
-	}
-					 completion:completion];
-}
 
 - (void)propertiesOfMessage:(int64_t)messageId
 					 inChat:(int64_t)chatId

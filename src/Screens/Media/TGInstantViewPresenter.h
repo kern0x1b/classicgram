@@ -5,8 +5,6 @@
 
 @interface TGInstantViewPresenter : NSObject
 
-@property (nonatomic, readonly) NSInteger numberOfItems;
-
 - (TGInstantViewItem *)itemAtRow:(NSInteger)row;
 - (void)updateWithBlocks:(NSArray *)blocks width:(CGFloat)width;
 

@@ -6,17 +6,10 @@
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
 NSString *const TGFileTypeDocument = @"fileTypeDocument";
-NSString *const TGFileTypeSticker = @"fileTypeSticker";
 NSString *const TGFileTypeAudio = @"fileTypeAudio";
-NSString *const TGFileTypeVoiceNote = @"fileTypeVoiceNote";
 NSString *const TGFileTypeAnimation = @"fileTypeAnimation";
-NSString *const TGFileTypeThumbnail = @"fileTypeThumbnail";
 
-NSString *const TGNetworkTypeWiFi = @"networkTypeWiFi";
-NSString *const TGNetworkTypeMobile = @"networkTypeMobile";
-NSString *const TGNetworkTypeMobileRoaming = @"networkTypeMobileRoaming";
 NSString *const TGNetworkTypeOther = @"networkTypeOther";
-NSString *const TGNetworkTypeNone = @"networkTypeNone";
 
 static NSArray *TGFilesArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;
@@ -145,33 +138,6 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 }
 
 #pragma mark - downloads list
-
-- (void)addFileToDownloads:(long long)fileId
-					inChat:(int64_t)chatId
-				 messageId:(int64_t)messageId
-				  priority:(NSInteger)priority
-				completion:(void (^)(NSDictionary *))completion {
-	if (fileId <= 0 || messageId == 0) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	if (priority < 1)
-		priority = 1;
-	if (priority > 32)
-		priority = 32;
-	[self request:@{
-		@"@type" : @"addFileToDownloads",
-		@"file_id" : @(fileId),
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"priority" : @(priority),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFileInfo(result));
-	}];
-}
 
 - (void)searchDownloadsWithQuery:(NSString *)query
 					  onlyActive:(BOOL)onlyActive
@@ -370,37 +336,6 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 }
 
 #pragma mark - uploading
-
-- (void)uploadFileAtPath:(NSString *)path
-					type:(NSString *)type
-				priority:(NSInteger)priority
-			  completion:(void (^)(NSDictionary *))completion {
-	if (!path.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	if (priority < 1)
-		priority = 1;
-	if (priority > 32)
-		priority = 32;
-	[self request:@{
-		@"@type" : @"preliminaryUploadFile",
-		@"file" : @{@"@type" : @"inputFileLocal", @"path" : path},
-		@"file_type" : @{@"@type" : type.length ? type : TGFileTypeDocument},
-		@"priority" : @(priority),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFileInfo(result));
-	}];
-}
-
-- (void)cancelUploadOfFile:(long long)fileId {
-	if (fileId <= 0)
-		return;
-	[self send:@{@"@type" : @"cancelPreliminaryUploadFile", @"file_id" : @(fileId)}];
-}
 
 #pragma mark - auto-download settings
 

@@ -205,12 +205,6 @@ NSDictionary *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t us
 					  limit:(NSInteger)limit
 				 completion:(void (^ _Nullable)(BOOL ok, NSArray *voters, NSInteger total))completion;
 
-- (void)propertiesOfPollOption:(NSString *)optionId
-					 ofMessage:(int64_t)messageId
-						inChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL found, BOOL canReply,
-								   BOOL canReplyInAnotherChat, BOOL canGetLink))completion;
-
 #pragma mark - links
 
 - (void)linkForMessage:(int64_t)messageId

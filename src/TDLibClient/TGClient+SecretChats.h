@@ -47,14 +47,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 
 #pragma mark - capability gating
 
-- (void)secretChat:(int64_t)chatId
-	supportsFeature:(NSString *)feature
-		 completion:(void (^ _Nullable)(BOOL supported))completion;
-
-- (BOOL)secretChat:(int64_t)chatId allowsInputMessage:(NSString *)kind;
-
-- (BOOL)chatAllowsMessageEditing:(int64_t)chatId;
-
 #pragma mark - self-destruct timer
 
 - (void)autoDeleteTimeForChat:(int64_t)chatId
@@ -75,8 +67,6 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 #pragma mark - service messages
 
 - (NSString *)secretServiceTextForMessage:(NSDictionary *)message;
-
-- (NSString *)textForSecretChatNotification:(NSDictionary *)notification;
 
 #pragma mark - account switch
 

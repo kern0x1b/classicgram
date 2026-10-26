@@ -189,7 +189,6 @@
 @property (nonatomic) NSMutableArray *trunkPrefixes;
 @property (nonatomic) NSMutableArray *intlPrefixes;
 @property (nonatomic) NSMutableArray *ruleSets;
-@property (nonatomic) NSMutableArray *formatStrings;
 
 - (NSString *)matchingAccessCode:(NSString *)str;
 - (NSString *)format:(NSString *)str;
@@ -203,7 +202,6 @@
 @synthesize trunkPrefixes = _trunkPrefixes;
 @synthesize intlPrefixes = _intlPrefixes;
 @synthesize ruleSets = _ruleSets;
-@synthesize formatStrings = _formatStrings;
 
 - (NSString *)matchingAccessCode:(NSString *)str {
 	for (NSString *code in self.intlPrefixes) {
@@ -423,14 +421,6 @@ static NSMutableDictionary *flagRules = nil;
 - (int)value16:(NSUInteger)offset {
 	if (offset + 2 <= [_data length]) {
 		return OSReadLittleInt16([_data bytes], offset);
-	} else {
-		return 0;
-	}
-}
-
-- (int)value16BE:(NSUInteger)offset {
-	if (offset + 2 <= [_data length]) {
-		return OSReadBigInt16([_data bytes], offset);
 	} else {
 		return 0;
 	}

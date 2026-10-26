@@ -102,7 +102,6 @@
 	[TGPopupMenu dismiss];
 	[TGDayCalendarView dismiss];
 	[TGReactionPickerView dismiss];
-	[[TGClient shared] unwatchAllReactions];
 	[self.actionsSheet dismiss];
 	self.actionsSheet = nil;
 	BOOL reallyLeaving = !self.navigationController || self.isMovingFromParentViewController;

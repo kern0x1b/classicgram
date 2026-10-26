@@ -70,7 +70,6 @@ extern NSString *const TGSettingsTopChatsOption;
 
 enum {
 	TGSettingsLanguageSectionTranslation = 0,
-	TGSettingsLanguageSectionList = 1
 };
 
 BOOL TGSettingsTabletLayout(void);

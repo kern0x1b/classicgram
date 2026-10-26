@@ -60,20 +60,6 @@ NS_ASSUME_NONNULL_BEGIN
 						  inChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)validateOrderInfo:(NSDictionary *)orderInfo
-		   forPaymentForm:(NSDictionary *)form
-					 save:(BOOL)save
-			   completion:(void (^ _Nullable)(NSString *orderInfoId, NSArray *shippingOptions))completion;
-
-- (void)payCardPaymentForm:(NSDictionary *)form
-		savedCredentialsId:(NSString *)savedCredentialsId
-		newCredentialsData:(NSString *)newCredentialsData
-			 allowSaveCard:(BOOL)allowSave
-			   orderInfoId:(NSString *)orderInfoId
-		  shippingOptionId:(NSString *)shippingOptionId
-				 tipAmount:(long long)tipAmount
-				completion:(void (^ _Nullable)(BOOL ok, NSString *verificationUrl))completion;
-
 - (void)paymentReceiptForMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
 					  completion:(void (^ _Nullable)(NSDictionary *receipt))completion;
@@ -151,10 +137,6 @@ NS_ASSUME_NONNULL_BEGIN
 					  toUser:(int64_t)userId
 				   starCount:(long long)starCount
 				  completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
-
-- (void)dropOriginalDetailsOfGift:(NSString *)giftId
-						starCount:(long long)starCount
-					   completion:(void (^ _Nullable)(BOOL ok, NSString *error))completion;
 
 #pragma mark - resale
 

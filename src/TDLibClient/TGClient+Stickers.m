@@ -456,32 +456,6 @@ static NSDictionary *TGInputFileWithId(long long fileId) {
 		}];
 }
 
-- (void)setStickerSet:(int64_t)setId
-		forSupergroup:(int64_t)supergroupId
-		   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setSupergroupStickerSet",
-		@"supergroup_id" : @(supergroupId),
-		@"sticker_set_id" : [NSString stringWithFormat:@"%lld", setId],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
-- (void)setCustomEmojiStickerSet:(int64_t)setId
-				   forSupergroup:(int64_t)supergroupId
-					  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setSupergroupCustomEmojiStickerSet",
-		@"supergroup_id" : @(supergroupId),
-		@"custom_emoji_sticker_set_id" : [NSString stringWithFormat:@"%lld", setId],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
 - (void)stickerOutlineForFileId:(long long)fileId
 					 completion:(void (^)(NSArray *))completion {
 	[self request:@{

@@ -26,14 +26,6 @@
 	_disabledItems = disabledItems;
 }
 
-- (NSInteger)numberOfActiveItems {
-	return (NSInteger)_activeItems.count;
-}
-
-- (NSInteger)numberOfDisabledItems {
-	return (NSInteger)_disabledItems.count;
-}
-
 - (TGAccountUsernamesItem *)activeItemAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)_activeItems.count)
 		return nil;

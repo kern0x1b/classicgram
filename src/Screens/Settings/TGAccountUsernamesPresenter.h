@@ -4,9 +4,6 @@
 
 @interface TGAccountUsernamesPresenter : NSObject
 
-@property (nonatomic, readonly) NSInteger numberOfActiveItems;
-@property (nonatomic, readonly) NSInteger numberOfDisabledItems;
-
 - (TGAccountUsernamesItem *)activeItemAtRow:(NSInteger)row;
 - (TGAccountUsernamesItem *)disabledItemAtRow:(NSInteger)row;
 

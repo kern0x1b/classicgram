@@ -12,8 +12,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)unsaveGifWithFileId:(long long)fileId completion:(void (^ _Nullable)(BOOL ok))completion;
 
-- (void)isGifSavedWithFileId:(long long)fileId completion:(void (^ _Nullable)(BOOL saved))completion;
-
 #pragma mark - trending and search
 
 - (void)resetGifSearchBotCacheForAccountSwitch;

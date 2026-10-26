@@ -27,11 +27,6 @@ NS_ASSUME_NONNULL_BEGIN
 							   inChat:(int64_t)chatId
 								emoji:(NSString *)emoji;
 
-- (void)setReactions:(NSArray *)emojis
-		   onMessage:(int64_t)messageId
-			  inChat:(int64_t)chatId
-				 big:(BOOL)big;
-
 - (NSString *)quickReactionEmoji;
 
 - (void)setQuickReactionEmoji:(NSString *)emoji;
@@ -96,16 +91,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 
 #pragma mark - live chip updates
 
-- (void)watchReactionsForMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-						onChange:(void (^)(NSArray *chips))onChange;
-
-- (void)unwatchReactionsForMessage:(int64_t)messageId inChat:(int64_t)chatId;
-
-- (void)unwatchAllReactions;
-
-- (void)setReactionWatchInterval:(NSTimeInterval)seconds;
-
 - (void)resetReactionCachesForAccountSwitch;
 
 #pragma mark - unread reactions
@@ -166,10 +151,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 									 BOOL allowsAll,
 									 NSInteger maxCount,
 									 BOOL hasAnyReactionsAllowed))completion;
-
-- (void)setAvailableReactionsInChat:(int64_t)chatId
-							 emojis:(NSArray *)emojis
-						   maxCount:(NSInteger)maxCount;
 
 #pragma mark - message effects
 

@@ -13,11 +13,6 @@
 #import "TDMessageEffectType.h"
 #import "TDReactionType.h"
 
-@interface TGClient (ReactionsWatchInternal)
-- (void)tgStartReactionWatchTimer;
-- (void)tgReactionWatchTick:(NSTimer *)timer;
-@end
-
 static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
@@ -168,13 +163,6 @@ static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableS
 }
 
 static NSMutableDictionary *TGReactionIconPaths = nil;
-static NSMutableDictionary *TGReactionWatches = nil;
-static NSTimer *TGReactionWatchTimer = nil;
-static NSTimeInterval TGReactionWatchInterval = 5.0;
-
-static NSString *TGReactionWatchKey(int64_t chatId, int64_t messageId) {
-	return [NSString stringWithFormat:@"%lld:%lld", chatId, messageId];
-}
 
 static NSMutableSet *TGReactionsInFlight = nil;
 static NSTimeInterval TGReactionInFlightTimeout = 5.0;
@@ -317,24 +305,6 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 						   }
 						   [strongSelf addReaction:emoji toMessage:messageId inChat:chatId big:big completion:afterToggle];
 					   }];
-}
-
-- (void)setReactions:(NSArray *)emojis
-		   onMessage:(int64_t)messageId
-			  inChat:(int64_t)chatId
-				 big:(BOOL)big {
-	NSMutableArray *types = [NSMutableArray array];
-	for (NSString *emoji in emojis) {
-		if ([emoji isKindOfClass:NSString.class] && emoji.length)
-			[types addObject:TGReactionTypeEmoji(emoji)];
-	}
-	[self send:@{
-		@"@type" : @"setMessageReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"reaction_types" : types,
-		@"is_big" : @(big),
-	}];
 }
 
 - (NSString *)quickReactionEmoji {
@@ -788,87 +758,9 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 
 #pragma mark - live chip updates
 
-- (void)watchReactionsForMessage:(int64_t)messageId
-						  inChat:(int64_t)chatId
-						onChange:(void (^)(NSArray *chips))onChange {
-	if (!onChange)
-		return;
-	if (!TGReactionWatches)
-		TGReactionWatches = [[NSMutableDictionary alloc] init];
-
-	NSString *key = TGReactionWatchKey(chatId, messageId);
-	NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithObjectsAndKeys:
-			@(chatId), @"chatId",
-		@(messageId), @"messageId",
-		[onChange copy], @"block",
-		@"", @"signature", nil];
-	[TGReactionWatches setObject:entry forKey:key];
-
-	[self reactionChipsForMessage:messageId inChat:chatId completion:^(NSArray *chips) {
-		NSMutableDictionary *live = [TGReactionWatches objectForKey:key];
-		if ([live isKindOfClass:NSDictionary.class])
-			[live setObject:TGReactionChipSignature(chips) forKey:@"signature"];
-	}];
-
-	[self tgStartReactionWatchTimer];
-}
-
-- (void)unwatchReactionsForMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	if (!TGReactionWatches)
-		return;
-	[TGReactionWatches removeObjectForKey:TGReactionWatchKey(chatId, messageId)];
-	if (TGReactionWatches.count == 0)
-		[self unwatchAllReactions];
-}
-
-- (void)unwatchAllReactions {
-	[TGReactionWatches removeAllObjects];
-	[TGReactionWatchTimer invalidate];
-	TGReactionWatchTimer = nil;
-}
-
 - (void)resetReactionCachesForAccountSwitch {
 	TGQuickReaction = nil;
 	[TGReactionsInFlight removeAllObjects];
-	[self unwatchAllReactions];
-}
-
-- (void)setReactionWatchInterval:(NSTimeInterval)seconds {
-	TGReactionWatchInterval = seconds < 2.0 ? 2.0 : seconds;
-}
-
-- (void)tgStartReactionWatchTimer {
-	if (TGReactionWatchTimer)
-		return;
-	TGReactionWatchTimer = [NSTimer scheduledTimerWithTimeInterval:TGReactionWatchInterval target:self selector:@selector(tgReactionWatchTick:) userInfo:nil repeats:YES];
-}
-
-- (void)tgReactionWatchTick:(NSTimer *)timer {
-	if (TGReactionWatches.count == 0) {
-		[self unwatchAllReactions];
-		return;
-	}
-	for (NSString *key in [TGReactionWatches allKeys]) {
-		NSMutableDictionary *entry = [TGReactionWatches objectForKey:key];
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t chatId = [entry[@"chatId"] longLongValue];
-		int64_t messageId = [entry[@"messageId"] longLongValue];
-		[self reactionChipsForMessage:messageId inChat:chatId completion:^(NSArray *chips) {
-			NSMutableDictionary *live = [TGReactionWatches objectForKey:key];
-			if (![live isKindOfClass:NSDictionary.class])
-				return;
-			NSString *signature = TGReactionChipSignature(chips);
-			NSString *previous = live[@"signature"];
-			if ([previous isKindOfClass:NSString.class] &&
-				[previous isEqualToString:signature])
-				return;
-			[live setObject:signature forKey:@"signature"];
-			void (^block)(NSArray *) = live[@"block"];
-			if (block)
-				block(chips);
-		}];
-	}
 }
 
 #pragma mark - unread reactions
@@ -1086,36 +978,6 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			}
 			completion(emojis, NO, maxCount, hasAnyReactionsAllowed);
 		}];
-}
-
-- (void)setAvailableReactionsInChat:(int64_t)chatId
-							 emojis:(NSArray *)emojis
-						   maxCount:(NSInteger)maxCount {
-	if (maxCount < 1)
-		maxCount = 1;
-	NSDictionary *available = nil;
-	if (!emojis) {
-		available = @{
-			@"@type" : @"chatAvailableReactionsAll",
-			@"max_reaction_count" : @(maxCount),
-		};
-	} else {
-		NSMutableArray *types = [NSMutableArray array];
-		for (NSString *emoji in emojis) {
-			if ([emoji isKindOfClass:NSString.class] && emoji.length)
-				[types addObject:TGReactionTypeEmoji(emoji)];
-		}
-		available = @{
-			@"@type" : @"chatAvailableReactionsSome",
-			@"reactions" : types,
-			@"max_reaction_count" : @(maxCount),
-		};
-	}
-	[self send:@{
-		@"@type" : @"setChatAvailableReactions",
-		@"chat_id" : @(chatId),
-		@"available_reactions" : available,
-	}];
 }
 
 #pragma mark - message effects

@@ -122,10 +122,6 @@ NS_ASSUME_NONNULL_BEGIN
 		closestToDate:(NSInteger)date
 		   completion:(void (^ _Nullable)(int64_t messageId))completion;
 
-- (void)lastMessageInChat:(int64_t)chatId
-			  noLaterThan:(NSInteger)date
-			   completion:(void (^ _Nullable)(int64_t messageId, NSInteger messageDate))completion;
-
 - (void)messageCalendarForChat:(int64_t)chatId
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId

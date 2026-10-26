@@ -4,9 +4,6 @@
 
 @interface TGSupergroupUsernamesPresenter : NSObject
 
-@property (nonatomic, readonly) NSInteger numberOfActiveItems;
-@property (nonatomic, readonly) NSInteger numberOfDisabledItems;
-
 - (TGSupergroupUsernamesItem *)activeItemAtRow:(NSInteger)row;
 - (TGSupergroupUsernamesItem *)disabledItemAtRow:(NSInteger)row;
 

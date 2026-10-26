@@ -28,10 +28,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)isAllHistoryAvailableForChat:(int64_t)chatId
 						  completion:(void (^ _Nullable)(BOOL available))completion;
 
-- (void)setAllHistoryAvailable:(BOOL)available
-					   forChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - Statistics
 
 - (void)canGetStatisticsForChat:(int64_t)chatId
@@ -55,12 +51,6 @@ NS_ASSUME_NONNULL_BEGIN
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark
 						  completion:(void (^ _Nullable)(NSDictionary *graph))completion;
-
-- (void)publicForwardsOfMessage:(int64_t)messageId
-						 inChat:(int64_t)chatId
-						 offset:(NSString *)offset
-						  limit:(NSInteger)limit
-					 completion:(void (^ _Nullable)(NSArray *forwards, NSString *nextOffset, NSInteger totalCount))completion;
 
 #pragma mark - Boosts
 
@@ -86,10 +76,6 @@ NS_ASSUME_NONNULL_BEGIN
 			   offset:(NSString *)offset
 				limit:(NSInteger)limit
 		   completion:(void (^ _Nullable)(NSArray *boosts, NSString *nextOffset, NSInteger totalCount))completion;
-
-- (void)boostsByUser:(int64_t)userId
-			  inChat:(int64_t)chatId
-		  completion:(void (^ _Nullable)(NSArray *boosts))completion;
 
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level

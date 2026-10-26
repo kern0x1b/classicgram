@@ -523,85 +523,6 @@ static long long TGPayCachedStarBalance = 0;
 	}];
 }
 
-- (void)validateOrderInfo:(NSDictionary *)orderInfo
-		   forPaymentForm:(NSDictionary *)form
-					 save:(BOOL)save
-			   completion:(void (^)(NSString *, NSArray *))completion {
-	NSDictionary *inputInvoice = TGPayDict(form[@"invoice"]);
-	if (!inputInvoice) {
-		if (completion)
-			completion(nil, [NSArray array]);
-		return;
-	}
-	NSDictionary *info = @{
-		@"@type" : @"orderInfo",
-		@"name" : TGPayString(orderInfo[@"name"]),
-		@"phone_number" : TGPayString(orderInfo[@"phone"]),
-		@"email_address" : TGPayString(orderInfo[@"email"]),
-		@"shipping_address" : @{
-			@"@type" : @"address",
-			@"country_code" : TGPayString(orderInfo[@"countryCode"]),
-			@"state" : TGPayString(orderInfo[@"state"]),
-			@"city" : TGPayString(orderInfo[@"city"]),
-			@"street_line1" : TGPayString(orderInfo[@"street1"]),
-			@"street_line2" : TGPayString(orderInfo[@"street2"]),
-			@"postal_code" : TGPayString(orderInfo[@"postalCode"]),
-		},
-	};
-	[self request:@{
-		@"@type" : @"validateOrderInfo",
-		@"input_invoice" : inputInvoice,
-		@"order_info" : info,
-		@"allow_save" : @(save),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, [NSArray array]);
-			return;
-		}
-		NSMutableArray *options = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"shipping_options"])) {
-			NSDictionary *option = TGPayDict(entry);
-			if (!option)
-				continue;
-			long long amount = 0;
-			for (NSDictionary *part in [self tg_priceParts:option[@"price_parts"]])
-				amount += [part[@"amount"] longLongValue];
-			[options addObject:@{
-				@"id" : TGPayString(option[@"id"]),
-				@"title" : TGPayString(option[@"title"]),
-				@"amount" : @(amount),
-			}];
-		}
-		completion(TGPayString(result[@"order_info_id"]), options);
-	}];
-}
-
-- (void)payCardPaymentForm:(NSDictionary *)form
-		savedCredentialsId:(NSString *)savedCredentialsId
-		newCredentialsData:(NSString *)newCredentialsData
-			 allowSaveCard:(BOOL)allowSave
-			   orderInfoId:(NSString *)orderInfoId
-		  shippingOptionId:(NSString *)shippingOptionId
-				 tipAmount:(long long)tipAmount
-				completion:(void (^)(BOOL, NSString *))completion {
-	NSDictionary *credentials = savedCredentialsId.length
-		? [NSDictionary dictionaryWithObjectsAndKeys:
-				  @"inputCredentialsSaved", @"@type",
-			  savedCredentialsId, @"saved_credentials_id", nil]
-		: [NSDictionary dictionaryWithObjectsAndKeys:
-				  @"inputCredentialsNew", @"@type",
-			  newCredentialsData ?: @"", @"data",
-			  @(allowSave), @"allow_save", nil];
-	[self tg_sendPaymentForm:form
-				 credentials:credentials
-				 orderInfoId:orderInfoId
-			shippingOptionId:shippingOptionId
-				   tipAmount:tipAmount
-				  completion:completion];
-}
-
 - (void)paymentReceiptForMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
 					  completion:(void (^)(NSDictionary *))completion {
@@ -1155,24 +1076,6 @@ static long long TGPayCachedStarBalance = 0;
 		@"business_connection_id" : @"",
 		@"received_gift_id" : giftId ?: @"",
 		@"new_owner_id" : [self tg_senderForUser:userId],
-		@"star_count" : @(starCount),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
-}
-
-- (void)dropOriginalDetailsOfGift:(NSString *)giftId
-						starCount:(long long)starCount
-					   completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"dropGiftOriginalDetails",
-		@"received_gift_id" : giftId ?: @"",
 		@"star_count" : @(starCount),
 	} completion:^(NSDictionary *result) {
 		if (!completion)

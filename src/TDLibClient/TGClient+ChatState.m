@@ -36,12 +36,6 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 
 #pragma mark - account settings
 
-- (void)setScope:(NSString *)scope muted:(BOOL)muted {
-	[self updateScope:scope
-			   values:@{@"muteFor" : @(muted ? kNotificationMuteForever : 0)}
-		   completion:nil];
-}
-
 #pragma mark - effective mute state
 
 - (NSString *)notificationScopeForChatInfo:(NSDictionary *)info {

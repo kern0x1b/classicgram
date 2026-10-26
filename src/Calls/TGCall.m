@@ -496,10 +496,6 @@ static Class TGCallsEngineClass(void) {
 	return [self.videoCapture canSwitchCamera];
 }
 
-- (BOOL)frontCamera {
-	return self.videoCapture.isFrontFacing;
-}
-
 - (void)switchCamera {
 	[self.videoCapture switchCamera];
 }

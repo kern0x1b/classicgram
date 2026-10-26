@@ -19,12 +19,6 @@
 	_emptyText = [emptyText copy];
 }
 
-- (NSInteger)numberOfItems {
-	if (!_rows.count)
-		return 1;
-	return (NSInteger)_rows.count + (_moreAvailable ? 1 : 0);
-}
-
 - (TGStarsListItem *)itemAtRow:(NSInteger)row {
 	if (row < 0)
 		return nil;

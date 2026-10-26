@@ -6,7 +6,6 @@ extern NSString *const TGChatProtectedContentDidChangeNotification;
 
 @interface TGClient (ChatState)
 
-- (void)setScope:(NSString *)scope muted:(BOOL)muted;
 - (void)accountTtlWithCompletion:(void (^ _Nullable)(BOOL ok, NSInteger days))completion;
 - (void)setLanguage:(NSString *)packId;
 - (void)chatWithUsername:(NSString *)username

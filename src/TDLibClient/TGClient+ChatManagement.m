@@ -576,14 +576,6 @@ static NSDictionary *TGCMEventFilterFields(void) {
 	}];
 }
 
-- (void)convertChatToBroadcastGroup:(int64_t)chatId
-						 completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupIsBroadcastGroup"
-						 chat:chatId
-					   fields:@{}
-				   completion:completion];
-}
-
 #pragma mark - invite links
 
 static NSDictionary *TGCMFlatInviteLink(id value) {
