@@ -233,18 +233,13 @@ static long long TGPayCachedStarBalance = 0;
 	NSDictionary *withdrawalState = TGPayDict(type[@"withdrawal_state"]);
 	NSString *withdrawalStateType = TGPayString(withdrawalState[@"@type"]);
 	if (withdrawalStateType.length) {
-		switch (TDRevenueWithdrawalStateKindForTypeName(withdrawalStateType)) {
-			case TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded:
-				[out setObject:@"succeeded" forKey:@"withdrawalState"];
-				break;
-			case TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed:
-				[out setObject:@"failed" forKey:@"withdrawalState"];
-				break;
-			case TDRevenueWithdrawalStateKindUnknown:
-			case TDRevenueWithdrawalStateKindRevenueWithdrawalStatePending:
-				[out setObject:@"pending" forKey:@"withdrawalState"];
-				break;
-		}
+		TDRevenueWithdrawalStateKind withdrawalKind = TDRevenueWithdrawalStateKindForTypeName(withdrawalStateType);
+		if (withdrawalKind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded)
+			[out setObject:@"succeeded" forKey:@"withdrawalState"];
+		else if (withdrawalKind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed)
+			[out setObject:@"failed" forKey:@"withdrawalState"];
+		else
+			[out setObject:@"pending" forKey:@"withdrawalState"];
 	}
 
 	NSNumber *userId = type[@"user_id"];
@@ -1443,8 +1438,7 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 		case TDPaidReactionTypeKindPaidReactionTypeRegular:
 			[self setDefaultPaidReactionAnonymous:NO];
 			break;
-		case TDPaidReactionTypeKindUnknown:
-		case TDPaidReactionTypeKindPaidReactionTypeChat:
+		default:
 			break;
 	}
 }

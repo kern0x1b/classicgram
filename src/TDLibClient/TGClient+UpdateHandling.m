@@ -1069,7 +1069,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			state = TGConnectionStateReady;
 			break;
 		}
-		case TDConnectionStateKindUnknown:
+		default:
 			break;
 	}
 
@@ -1399,9 +1399,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	TGAuthState s = TGAuthStateUnknown;
 
 	switch (TDAuthorizationStateKindForTypeName(type)) {
-		case TDAuthorizationStateKindUnknown:
-		case TDAuthorizationStateKindAuthorizationStateClosing:
-		case TDAuthorizationStateKindAuthorizationStateWaitOtherDeviceConfirmation:
+		default:
 			return;
 		case TDAuthorizationStateKindAuthorizationStateWaitTdlibParameters:
 			[self sendTdlibParameters];
