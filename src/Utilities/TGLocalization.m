@@ -4,8 +4,6 @@
 
 NSString *const TGLocalizationDidChangeNotification = @"TGLocalizationDidChangeNotification";
 
-static NSString *const TGLocalizationPackIdDefaultsKey = @"TGLocalization.packId";
-
 static NSString *TGLocalizationPackFilePath(void) {
 	NSArray *paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
 	NSString *base = paths.firstObject;
