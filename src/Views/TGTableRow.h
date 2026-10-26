@@ -15,7 +15,8 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowTonePrimary,
 	TGTableRowToneMuted,
 	TGTableRowToneAccent,
-	TGTableRowToneInfo
+	TGTableRowToneInfo,
+	TGTableRowToneDestructive
 };
 
 @interface TGTableRow : NSObject

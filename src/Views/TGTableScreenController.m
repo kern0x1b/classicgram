@@ -159,6 +159,8 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		return [[TGTheme shared] groupedActionColour];
 	if (tone == TGTableRowToneInfo)
 		return [[TGTheme shared] groupedInfoColour];
+	if (tone == TGTableRowToneDestructive)
+		return [[TGTheme shared] groupedDestructiveColour];
 	return [[TGTheme shared] groupedTitleColour];
 }
 

@@ -1,7 +1,7 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 #import "TGStarsViewController.h"
 
-@interface TGStarsDetailViewController : UITableViewController
+@interface TGStarsDetailViewController : TGTableScreenController
 
 - (id)initWithTitle:(NSString *)title
 			  pairs:(NSArray *)pairs
