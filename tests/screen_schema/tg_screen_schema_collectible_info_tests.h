@@ -4,7 +4,10 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGScreenSchemaCollectibleInfoTestShape(void);
+TGTestOutcome TGScreenSchemaCollectibleInfoTestPhoneSection(void);
 TGTestOutcome TGScreenSchemaCollectibleInfoTestRowHiddenWithoutLink(void);
 TGTestOutcome TGScreenSchemaCollectibleInfoTestLearnMoreRouting(void);
+TGTestOutcome TGScreenSchemaCollectibleInfoTestMissingPurchaseDate(void);
+TGTestOutcome TGScreenSchemaCollectibleInfoTestNotLoadedHasNoSection(void);
 
 #endif
