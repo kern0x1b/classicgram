@@ -13,7 +13,18 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindSubtitle,
 	TGTableRowKindAvatar,
 	TGTableRowKindImage,
-	TGTableRowKindText
+	TGTableRowKindText,
+	TGTableRowKindComponent
+};
+
+typedef NS_ENUM(NSInteger, TGTableComponent) {
+	TGTableComponentNone,
+	TGTableComponentLocationMap
+};
+
+typedef NS_ENUM(NSInteger, TGTableTextSanitizer) {
+	TGTableTextSanitizerNone,
+	TGTableTextSanitizerUsername
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -71,6 +82,16 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
+@property (nonatomic, copy) NSString *textPrefix;
+@property (nonatomic, assign) BOOL textDisabled;
+@property (nonatomic, assign) BOOL exactText;
+@property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
+@property (nonatomic, assign) NSTimeInterval debounceDelay;
+@property (nonatomic, copy) dispatch_block_t debounceAction;
+@property (nonatomic, assign) TGTableComponent component;
+@property (nonatomic, assign) NSInteger componentHeight;
+@property (nonatomic, assign) double componentLatitude;
+@property (nonatomic, assign) double componentLongitude;
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -139,11 +160,31 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							   secure:(BOOL)secure
 							  changed:(void (^)(NSString *text))changed;
 
++ (instancetype)componentRowWithIdentifier:(NSString *)identifier
+								 component:(TGTableComponent)component
+									height:(NSInteger)height
+								  latitude:(double)latitude
+								 longitude:(double)longitude;
+
++ (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer;
+
 - (instancetype)checkedWhen:(BOOL)checked;
 
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 
-- (instancetype)emailKeyboard;
+- (instancetype)emailKeyboardWhen:(BOOL)email;
+
+- (instancetype)disabledWhen:(BOOL)disabled;
+
+- (instancetype)prefixedWith:(NSString *)prefix;
+
+- (instancetype)withoutCorrection;
+
+- (instancetype)tappedWith:(dispatch_block_t)tap;
+
+- (instancetype)sanitizedWith:(TGTableTextSanitizer)sanitizer;
+
+- (instancetype)debouncedWithDelay:(NSTimeInterval)delay action:(dispatch_block_t)action;
 
 - (instancetype)limitedToLength:(NSInteger)length;
 

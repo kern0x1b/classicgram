@@ -143,8 +143,39 @@
 	return self;
 }
 
-- (instancetype)emailKeyboard {
-	self.emailText = YES;
+- (instancetype)emailKeyboardWhen:(BOOL)email {
+	self.emailText = email;
+	return self;
+}
+
+- (instancetype)disabledWhen:(BOOL)disabled {
+	self.textDisabled = disabled;
+	return self;
+}
+
+- (instancetype)prefixedWith:(NSString *)prefix {
+	self.textPrefix = prefix;
+	return self;
+}
+
+- (instancetype)withoutCorrection {
+	self.exactText = YES;
+	return self;
+}
+
+- (instancetype)tappedWith:(dispatch_block_t)tap {
+	self.action = tap;
+	return self;
+}
+
+- (instancetype)sanitizedWith:(TGTableTextSanitizer)sanitizer {
+	self.textSanitizer = sanitizer;
+	return self;
+}
+
+- (instancetype)debouncedWithDelay:(NSTimeInterval)delay action:(dispatch_block_t)action {
+	self.debounceDelay = delay;
+	self.debounceAction = action;
 	return self;
 }
 
@@ -198,6 +229,27 @@
 	row.secureText = secure;
 	row.textChanged = changed;
 	return row;
+}
+
++ (instancetype)componentRowWithIdentifier:(NSString *)identifier
+								 component:(TGTableComponent)component
+									height:(NSInteger)height
+								  latitude:(double)latitude
+								 longitude:(double)longitude {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindComponent title:nil];
+	row.component = component;
+	row.componentHeight = height;
+	row.componentLatitude = latitude;
+	row.componentLongitude = longitude;
+	return row;
+}
+
++ (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer {
+	if (sanitizer == TGTableTextSanitizerUsername) {
+		NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"];
+		return [[text componentsSeparatedByCharactersInSet:[allowed invertedSet]] componentsJoinedByString:@""];
+	}
+	return text;
 }
 
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier

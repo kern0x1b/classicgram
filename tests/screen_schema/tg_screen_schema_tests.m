@@ -232,8 +232,11 @@ TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfDifferentShape(void) {
 	TGTableScreen *base = TGScreenSchemaSampleScreen(@"1", @"Footer");
 
 	TGTableScreen *footerChanged = TGScreenSchemaSampleScreen(@"1", @"Other footer");
-	TGTestExpectTrue(&outcome, TGTableScreenChangedIndexPaths(base, footerChanged) == nil,
-		"a changed footer needs the whole table drawn again");
+	NSArray *footerRows = TGTableScreenChangedIndexPaths(base, footerChanged);
+	TGTestExpectTrue(&outcome, footerRows != nil && footerRows.count == 0,
+		"a changed footer text changes no row, so its label is updated in place");
+	TGTestExpectTrue(&outcome, [TGTableScreenFooterChanges(base, footerChanged) containsIndex:1],
+		"the changed footer is reported for an in-place update");
 
 	TGTableScreen *extraSection = TGScreenSchemaSampleScreen(@"1", @"Footer");
 	[extraSection addSection:[TGTableSection sectionWithIdentifier:@"third" header:nil footer:nil]];

@@ -4,6 +4,7 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGScreenSchemaStatusTestEffectiveFooter(void);
-TGTestOutcome TGScreenSchemaStatusTestFooterChangeReloads(void);
+TGTestOutcome TGScreenSchemaStatusTestFooterChangeIsDiffed(void);
+TGTestOutcome TGScreenSchemaStatusTestFooterAppearsReloads(void);
 
 #endif

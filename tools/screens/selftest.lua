@@ -778,11 +778,132 @@ refuses("a text row's change selector ends in a colon", "device", with_row({id =
 refuses("a text row keyboard is text, number or email", "device", with_row({id = "model", kind = "text",
     title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "phone"}),
     {"row 'model'", "keyboard must be text, number or email, got 'phone'"})
-refuses("a text row secure flag is true or false", "device", with_row({id = "model", kind = "text",
-    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", secure = "yes"}),
-    {"row 'model'", "secure must be true or false"})
+refuses("a text row secure flag is true, false or a getter", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", secure = "Yes"}),
+    {"row 'model'", "secure must name a BOOL getter of the data source"})
 refuses("a text row takes no action", "device", with_row({id = "model", kind = "text", title = {key = "Device.Model"},
     value = "modelName", changed = "setModelName:", action = "forget"}), {"row 'model'", "unknown field 'action'"})
+do
+    local flags = accepts("a text row reads its secure, numeric, email and disabled flags from getters", "device",
+        with_row({id = "code", kind = "text", title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:",
+            secure = "hidesText", numeric = "wantsDigits", disabled = "isBusy"}))
+    if flags then
+        check(string.find(emit.implementation(flags), "numeric:[source wantsDigits] secure:[source hidesText]", 1, true) ~= nil,
+            "the numeric and secure getters are read when the screen is built")
+        check(string.find(emit.implementation(flags), "disabledWhen:[source isBusy]", 1, true) ~= nil,
+            "the disabled getter is read when the screen is built")
+        check(string.find(emit.header(flags), "- (BOOL)wantsDigits;", 1, true) ~= nil
+            and string.find(emit.header(flags), "- (BOOL)isBusy;", 1, true) ~= nil,
+            "the flag getters are declared on the data source as BOOL")
+    end
+    local mail = accepts("a text row takes its email keyboard from a getter", "device", with_row({id = "mail", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", email = "usesEmail"}))
+    if mail then
+        check(string.find(emit.implementation(mail), "emailKeyboardWhen:[source usesEmail]", 1, true) ~= nil,
+            "the email getter is read when the screen is built")
+    end
+    local both = accepts("a text row may read both keyboard getters, and the number keyboard wins", "device", with_row({id = "code",
+        kind = "text", title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", numeric = "wantsDigits", email = "wantsMail"}))
+    if both then
+        check(string.find(emit.implementation(both), "numeric:[source wantsDigits]", 1, true) ~= nil
+            and string.find(emit.implementation(both), "emailKeyboardWhen:[source wantsMail]", 1, true) ~= nil,
+            "both keyboard getters are read when the screen is built")
+    end
+    refuses("a fixed keyboard and a keyboard getter are not both given", "device", with_row({id = "mail", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "number", numeric = "wantsDigits"}),
+        {"row 'mail'", "keyboard is a fixed keyboard"})
+    local prefixed = accepts("a text row with a prefix fills its row", "device", with_row({id = "public", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", prefix = "t.me/", fill = true}))
+    if prefixed then
+        check(string.find(emit.implementation(prefixed), 'prefixedWith:@"t.me/"', 1, true) ~= nil,
+            "a prefix is emitted as the text before the field")
+    end
+    refuses("a prefix needs a full-width row", "device", with_row({id = "public", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", prefix = "t.me/"}),
+        {"row 'public'", "a prefix sits in a full-width row, so it needs fill = true"})
+    refuses("a prefix may not hold a quote", "device", with_row({id = "public", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", prefix = 'a"b', fill = true}),
+        {"row 'public'", "prefix must be a short plain string"})
+    local username = accepts("a text row sanitizes its text to a username", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", sanitize = "username"}))
+    if username then
+        check(string.find(emit.implementation(username), "sanitizedWith:TGTableTextSanitizerUsername", 1, true) ~= nil,
+            "the username sanitizer is emitted from the closed list")
+    end
+    refuses("a sanitizer is taken from the closed list", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", sanitize = "phone"}),
+        {"row 'handle'", "sanitize must be username, got 'phone'"})
+    local debounced = accepts("a text row debounces a request action", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", debounce = {action = "checkName", delay = 0.4}}))
+    if debounced then
+        check(string.find(emit.implementation(debounced), "debouncedWithDelay:0.4 action:^{ [weakSource checkName]; }", 1, true) ~= nil,
+            "the debounced action is emitted with its delay in seconds")
+        check(string.find(emit.implementation(debounced), "[weakSource checkName]", 1, true) ~= nil
+            and string.find(emit.implementation(debounced), "__weak id<", 1, true) ~= nil,
+            "a debounced action takes the weak source")
+    end
+    refuses("a debounce delay above the limit is refused", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", debounce = {action = "checkName", delay = 9}}),
+        {"row 'handle' debounce: delay must be a number of seconds above zero and at most 5"})
+    refuses("a debounce takes only an action and a delay", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", debounce = {action = "checkName", delay = 1, wait = 2}}),
+        {"unknown field 'wait'"})
+    refuses("a debounced action takes no argument", "device", with_row({id = "handle", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", debounce = {action = "checkName:", delay = 1}}),
+        {"debounce: action must name an action of the data source with no argument"})
+    refuses("a debounce is only for text rows", "device", with_row({id = "run", kind = "action", title = {key = "Device.Model"},
+        action = "run", debounce = {action = "checkName", delay = 1}}), {"row 'run'", "unknown field 'debounce'"})
+    local hint = accepts("a text row with no correction is emitted without autocorrection", "device", with_row({id = "hint",
+        kind = "text", title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", exact = true}))
+    if hint then
+        check(string.find(emit.implementation(hint), "withoutCorrection]", 1, true) ~= nil,
+            "a text row with exact set is emitted without autocorrection")
+    end
+    refuses("a text row's exact flag is true", "device", with_row({id = "hint", kind = "text",
+        title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", exact = "yes"}),
+        {"row 'hint'", "exact must be true when it is given"})
+    local map = accepts("a location map component row takes its coordinates from getters", "device", with_row({id = "map",
+        kind = "component", slot = "location_map", height = 160, latitude = "pinLatitude", longitude = "pinLongitude",
+        action = "openPin"}))
+    if map then
+        check(string.find(emit.implementation(map), "[TGTableRow componentRowWithIdentifier:@\"map\" component:TGTableComponentLocationMap height:160 latitude:[source pinLatitude] longitude:[source pinLongitude]] tappedWith:^{ [weakSource openPin]; }", 1, true) ~= nil,
+            "a component row is emitted with its typed component, height, coordinates and tap action")
+        check(string.find(emit.header(map), "- (double)pinLatitude;", 1, true) ~= nil
+            and string.find(emit.header(map), "- (double)pinLongitude;", 1, true) ~= nil,
+            "the coordinate getters are declared on the data source as doubles")
+    end
+    refuses("a component tap is an action with no argument", "device", with_row({id = "map", kind = "component",
+        slot = "location_map", height = 160, latitude = "a", longitude = "b", action = "openPin:"}),
+        {"row 'map'", "action must name an action of the data source with no argument"})
+    refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
+        slot = "chart", height = 160, latitude = "a", longitude = "b"}),
+        {"row 'map'", "slot must be one of location_map, got 'chart'"})
+    refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
+        slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
+        {"row 'map'", "height must be a whole number of points, at least 44"})
+    refuses("a location map needs both coordinates", "device", with_row({id = "map", kind = "component",
+        slot = "location_map", height = 160, latitude = "a"}),
+        {"row 'map'", "a location_map slot needs longitude = \"getter\""})
+    refuses("a component row has no title", "device", with_row({id = "map", kind = "component", title = {key = "Device.Model"},
+        slot = "location_map", height = 160, latitude = "a", longitude = "b"}),
+        {"row 'map'", "a component row has no title"})
+    local positive = (function ()
+        local source = base()
+        source.sections[1].footer = {source = "footerText"}
+        source.sections[1].footer_positive = "isAvailable"
+        return accepts("a section footer can be coloured positive by a getter", "device", source)
+    end)()
+    if positive then
+        check(string.find(emit.implementation(positive), "Section.footerPositive = [source isAvailable];", 1, true) ~= nil,
+            "the footer colour flag is read when the screen is built")
+    end
+    refuses("a positive footer needs a footer source", "device", (function ()
+        local source = base()
+        source.sections[1].footer = {key = "Device.Model"}
+        source.sections[1].footer_positive = "isAvailable"
+        return source
+    end)(), {"footer_positive needs a footer that is a source"})
+end
 local function with_dynamic(section)
     local source = base()
     source.copied = nil

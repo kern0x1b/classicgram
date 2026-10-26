@@ -1,4 +1,5 @@
 #import "TGTableScreenController.h"
+#import <MapKit/MapKit.h>
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -26,10 +27,15 @@
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, assign) BOOL revealedChecked;
+@property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
+static const CGFloat kTGTableScreenRowInset = 15;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
+static const NSInteger kTGTableScreenPrefixTag = 0x7450;
+static const NSInteger kTGTableScreenMapTag = 0x7451;
+static NSString *const kTGTableScreenMapCellIdentifier = @"TGTableScreenMapCell";
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -286,6 +292,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
 	BOOL diffed = self.isViewLoaded && TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+	NSIndexSet *footers = diffed ? TGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
 	self.copiedIdentifier = nil;
@@ -303,6 +310,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[self.tableView beginUpdates];
 	[self.tableView deleteRowsAtIndexPaths:removed withRowAnimation:UITableViewRowAnimationAutomatic];
 	[self.tableView insertRowsAtIndexPaths:inserted withRowAnimation:UITableViewRowAnimationAutomatic];
+	[footers enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
+		[self updateFooterAtSection:(NSInteger)index];
+	}];
 	[self.tableView endUpdates];
 	NSMutableArray *paths = [changed mutableCopy];
 	NSIndexPath *copied = copiedIdentifier ? TGTableScreenIndexPathForIdentifier(self.screen, copiedIdentifier) : nil;
@@ -310,6 +320,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[paths addObject:copied];
 	if (paths.count)
 		[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (void)updateFooterAtSection:(NSInteger)section {
+	UIView *footer = [self.tableView footerViewForSection:section];
+	if (!footer)
+		return;
+	TGTableSection *own = [self sectionAtIndex:section];
+	[[TGTheme shared] setGroupedCommentText:own.effectiveFooter positive:own.footerPositive inView:footer];
 }
 
 - (void)avatarLoaded:(int64_t)userId {
@@ -423,20 +441,56 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return nil;
 	if (![self sectionAtIndex:section].effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].effectiveFooter
-												  width:tableView.bounds.size.width];
+	TGTableSection *own = [self sectionAtIndex:section];
+	return [[TGTheme shared] groupedCommentViewWithText:own.effectiveFooter
+												  width:tableView.bounds.size.width
+											   positive:own.footerPositive];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.kind == TGTableRowKindComponent)
+		return row.componentHeight;
 	if (row.kind == TGTableRowKindAvatar)
 		return TGTableScreenDetailRowHeight(kContactRowHeight, row.detailLines);
 	CGFloat height = TGTableScreenRowHeight(row.kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
 	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
 }
 
+- (UITableViewCell *)locationMapCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:kTGTableScreenMapCellIdentifier];
+	if (!cell) {
+		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kTGTableScreenMapCellIdentifier];
+		MKMapView *map = [[MKMapView alloc] init];
+		map.tag = kTGTableScreenMapTag;
+		map.userInteractionEnabled = NO;
+		map.layer.cornerRadius = [[TGTheme shared] mediaCornerRadius];
+		map.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		[cell.contentView addSubview:map];
+	}
+	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
+	MKMapView *map = (MKMapView *)[cell.contentView viewWithTag:kTGTableScreenMapTag];
+	map.frame =CGRectMake(kTGTableScreenRowInset, 0, tableView.bounds.size.width - kTGTableScreenRowInset * 2, row.componentHeight);
+	CLLocationCoordinate2D coordinate = CLLocationCoordinate2DMake(row.componentLatitude, row.componentLongitude);
+	[map removeAnnotations:map.annotations];
+	MKPointAnnotation *pin = [[MKPointAnnotation alloc] init];
+	pin.coordinate = coordinate;
+	[map addAnnotation:pin];
+	[map setRegion:MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.01, 0.01)) animated:NO];
+	return cell;
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.kind == TGTableRowKindComponent) {
+		switch (row.component) {
+			case TGTableComponentLocationMap:
+				return [self locationMapCellForRow:row tableView:tableView];
+			case TGTableComponentNone:
+				break;
+		}
+		@throw [NSException exceptionWithName:NSInvalidArgumentException reason:@"a component row names no component" userInfo:nil];
+	}
 	BOOL avatared = row.kind == TGTableRowKindAvatar;
 	BOOL subtitled = row.kind == TGTableRowKindSubtitle || row.kind == TGTableRowKindImage || avatared;
 	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
@@ -455,7 +509,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	}
 	[TGIcons removeActionButtonFromCell:cell];
 	for (UIView *view in [cell.contentView.subviews copy]) {
-		if ([view isKindOfClass:[UITextField class]])
+		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag)
 			[view removeFromSuperview];
 	}
 	if ([cell.accessoryView isKindOfClass:[UITextField class]])
@@ -512,14 +566,29 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		field.font = [UIFont systemFontOfSize:17];
 		field.textColor = [self titleColourForTone:row.tone];
 		field.delegate = self;
-		if (row.emailText || row.secureText) {
+		field.enabled = !row.textDisabled;
+		if (row.emailText || row.secureText || row.exactText || row.textSanitizer != TGTableTextSanitizerNone) {
 			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
 			field.autocorrectionType = UITextAutocorrectionTypeNo;
 		}
 		[field addTarget:self action:@selector(textFieldChanged:) forControlEvents:UIControlEventEditingChanged];
 		if (row.fillsRow) {
 			CGFloat rowHeight = [self tableView:tableView heightForRowAtIndexPath:indexPath];
-			field.frame = CGRectMake(15, floor((rowHeight - 22) / 2), tableView.bounds.size.width - 30, 22);
+			CGFloat fieldX = kTGTableScreenRowInset;
+			if (row.textPrefix.length) {
+				UILabel *prefix = [[UILabel alloc] init];
+				prefix.tag = kTGTableScreenPrefixTag;
+				prefix.text = row.textPrefix;
+				prefix.font = field.font;
+				prefix.textColor = [[TGTheme shared] secondaryTextColour];
+				prefix.backgroundColor = [UIColor clearColor];
+				[prefix sizeToFit];
+				prefix.frame = CGRectMake(kTGTableScreenRowInset, floor((rowHeight - prefix.frame.size.height) / 2),
+										  prefix.frame.size.width, prefix.frame.size.height);
+				[cell.contentView addSubview:prefix];
+				fieldX = CGRectGetMaxX(prefix.frame);
+			}
+			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - kTGTableScreenRowInset, 22);
 			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 			field.clearButtonMode = UITextFieldViewModeWhileEditing;
 			[cell.contentView addSubview:field];
@@ -715,8 +784,28 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)textFieldChanged:(UITextField *)field {
 	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(field)]];
+	if (row.textSanitizer != TGTableTextSanitizerNone) {
+		NSString *clean = [TGTableRow sanitizedText:field.text ?: @"" sanitizer:row.textSanitizer];
+		if (![clean isEqualToString:field.text])
+			field.text = clean;
+	}
 	if (row.textChanged)
 		row.textChanged(field.text);
+	if (row.debounceAction)
+		[self scheduleDebounceForRow:row];
+}
+
+- (void)scheduleDebounceForRow:(TGTableRow *)row {
+	if (!self.debounceGenerations)
+		self.debounceGenerations = [NSMutableDictionary dictionary];
+	NSUInteger generation = [self.debounceGenerations[row.identifier] unsignedIntegerValue] + 1;
+	self.debounceGenerations[row.identifier] = @(generation);
+	__weak TGTableScreenController *weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(row.debounceDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		TGTableScreenController *controller = weakSelf;
+		if (controller && [controller.debounceGenerations[row.identifier] unsignedIntegerValue] == generation && row.debounceAction)
+			row.debounceAction();
+	});
 }
 
 @end
