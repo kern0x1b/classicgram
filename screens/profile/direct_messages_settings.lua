@@ -1,14 +1,13 @@
 function description()
     return {
         style = "grouped",
-        fidelity = {separator = "grouped", alignment = "leading", link_highlight = "system", appear = "keep"},
+        fidelity = "settings_leading_lines",
         title = {source = "screenTitle"},
         sections = {
             {
                 id = "enable",
                 rows = {
-                    {id = "accept", kind = "switch",
-                        title = {key = "DirectMessages.Accept"},
+                    {component = "switch_row", id = "accept", title = {key = "DirectMessages.Accept"},
                         on = "isEnabled", action = "setEnabled:"},
                 },
             },
@@ -17,12 +16,10 @@ function description()
                 visible = "hasDetailSection",
                 footer = {source = "priceFooterText"},
                 rows = {
-                    {id = "price", kind = "disclosure",
-                        title = {key = "GroupInfo.Permissions.ChargeForMessages"},
+                    {component = "disclosure_row", id = "price", title = {key = "GroupInfo.Permissions.ChargeForMessages"},
                         value = "priceRowDetailText", action = "promptForPrice"},
-                    {id = "topics", kind = "disclosure", visible = "hasTopicsChat",
-                        title = {key = "DirectMessages.OpenDirectMessages"},
-                        action = "openTopics"},
+                    {component = "disclosure_row", id = "topics", title = {key = "DirectMessages.OpenDirectMessages"},
+                        action = "openTopics", visible = "hasTopicsChat"},
                 },
             },
         },

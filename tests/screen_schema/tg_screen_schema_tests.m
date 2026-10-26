@@ -65,7 +65,7 @@ static TGTableScreen *TGScreenSchemaDeviceScreen(NSString *model, NSInteger capa
 }
 
 static TGTableScreen *TGScreenSchemaSampleScreen(NSString *firstDetail, NSString *footer) {
-	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *first = [TGTableSection sectionWithIdentifier:@"first" header:@"One" footer:nil];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"a" title:@"A" detail:firstDetail copyable:YES]];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"b" title:@"B" detail:@"2" copyable:NO]];
@@ -98,11 +98,11 @@ TGTestOutcome TGScreenSchemaTestRowKindsAndHeights(void) {
 	TGTestExpectTrue(&outcome, !TGTableRowHasDisclosure(TGTableRowKindValue), "a value row shows no chevron");
 	TGTestExpectTrue(&outcome, !TGTableRowHasDisclosure(TGTableRowKindDestructiveAction), "a destructive action shows no chevron");
 
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindValue, 45), 44, 0.0001, "a value row is 44 points");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindDisclosure, 45), 44, 0.0001, "a disclosure row is 44 points");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindSwitch, 45), 44, 0.0001, "a switch row is 44 points");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindAction, 45), 45, 0.0001, "an action plate takes the plate height");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindDestructiveAction, 52), 52, 0.0001, "a destructive plate takes the plate height it is given");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindValue, 45, 44), 44, 0.0001, "a value row is 44 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindDisclosure, 45, 44), 44, 0.0001, "a disclosure row is 44 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindSwitch, 45, 44), 44, 0.0001, "a switch row is 44 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindAction, 45, 44), 45, 0.0001, "an action plate takes the plate height");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindDestructiveAction, 52, 44), 52, 0.0001, "a destructive plate takes the plate height it is given");
 
 	return outcome;
 }
@@ -110,13 +110,13 @@ TGTestOutcome TGScreenSchemaTestRowKindsAndHeights(void) {
 TGTestOutcome TGScreenSchemaTestHeaderAndFooterHeights(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(@"Hardware"), 46, 0.0001, "a titled section header is 46 points");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(nil), 8, 0.0001, "an untitled section header is the 8 point gap");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(@""), 8, 0.0001, "an empty section header is the 8 point gap");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(@"Hardware", 8), 46, 0.0001, "a titled section header is 46 points");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(nil, 8), 8, 0.0001, "an untitled section header is the 8 point gap");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenHeaderHeight(@"", 8), 8, 0.0001, "an empty section header is the 8 point gap");
 
-	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(nil, 0), 1, 0.0001, "a missing footer is a one point hairline");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(@"Text", 0), 1, 0.0001, "a footer that measured nothing falls back to the hairline");
-	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(@"Text", 58), 58, 0.0001, "a footer takes its measured height");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(nil, 0, 1), 1, 0.0001, "a missing footer is a one point hairline");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(@"Text", 0, 1), 1, 0.0001, "a footer that measured nothing is the one point hairline");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenFooterHeight(@"Text", 58, 1), 58, 0.0001, "a footer takes its measured height");
 
 	return outcome;
 }
@@ -199,10 +199,10 @@ TGTestOutcome TGScreenSchemaTestCopyLine(void) {
 
 	TGTestExpectTrue(&outcome, [TGTableScreenCopyLine(@"Model", @"iPhone3,1") isEqualToString:@"Model: iPhone3,1"],
 		"the copied line is the title, a colon and the value");
-	TGTestExpectTrue(&outcome, [TGTableScreenCopyLine(@"Model", nil) isEqualToString:@"Model: "],
-		"a missing value copies the title with an empty value");
-	TGTestExpectTrue(&outcome, [TGTableScreenCopyLine(nil, @"x") isEqualToString:@": x"],
-		"a missing title copies an empty title");
+	TGTestExpectTrue(&outcome, [TGTableScreenCopyLine(@"Model", @"") isEqualToString:@"Model: "],
+		"an empty value copies the title, a colon and nothing after it");
+	TGTestExpectTrue(&outcome, [TGTableScreenCopyLine(@"", @"x") isEqualToString:@": x"],
+		"an empty title copies a colon and the value");
 
 	return outcome;
 }
@@ -245,14 +245,14 @@ TGTestOutcome TGScreenSchemaTestChangedIndexPathsOfDifferentShape(void) {
 	TGTestExpectTrue(&outcome, TGTableScreenChangedIndexPaths(base, extraRow) == nil,
 		"a different number of rows needs the whole table drawn again");
 
-	TGTableScreen *renamedSection = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
+	TGTableScreen *renamedSection = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	[renamedSection addSection:[TGTableSection sectionWithIdentifier:@"other" header:@"One" footer:nil]];
 	[renamedSection addSection:[TGTableSection sectionWithIdentifier:@"second" header:nil footer:@"Footer"]];
 	TGTestExpectTrue(&outcome, TGTableScreenChangedIndexPaths(base, renamedSection) == nil,
 		"a renamed section needs the whole table drawn again");
 
 	TGTableScreen *sample = TGScreenSchemaSampleScreen(@"1", @"Footer");
-	TGTableScreen *otherRowId = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep)];
+	TGTableScreen *otherRowId = [TGTableScreen screenWithTitle:@"Sample" copiedText:@"copied" fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
 	TGTableSection *first = [TGTableSection sectionWithIdentifier:@"first" header:@"One" footer:nil];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"a" title:@"A" detail:@"1" copyable:YES]];
 	[first addRow:[TGTableRow valueRowWithIdentifier:@"renamed" title:@"B" detail:@"2" copyable:NO]];

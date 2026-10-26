@@ -3952,3 +3952,5 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "State.ConnectingToProxy" = "Connecting via proxy...";
 "State.Updating" = "Updating...";
 "State.WaitingForNetwork" = "Waiting for network";
+"Common.Off" = "Off";
+"Common.On" = "On";

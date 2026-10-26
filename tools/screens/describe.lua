@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -7,17 +7,34 @@ local KIND_FIELDS = {
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true},
+    choice = {choice = true},
 }
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true}
-local TEXT_FIELDS = {key = true}
+local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
+    untitled_header = true, untitled_footer = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true}
+local TEXT_FIELDS = {key = true, args = true}
+local ARG_FIELDS = {format = true, source = true}
+local ARG_HINTS = {count = "%ld", text = "%@"}
+local ARG_PATTERNS = {count = "^%%l[du]$", text = "^%%@$"}
+local ARG_SIGNATURES = {count = "count", text = "value"}
+local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_success = true, on_failure = true, alert = true}
+local CONFIRM_FIELDS = {title = true, message = true, button = true}
+local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
+local CHOICE_FIELDS = {current = true, options = true, choose = true}
+local NAVIGATION_FIELDS = {url = true, screen = true}
+local OPTION_FIELDS = {title = true, value = true}
+local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
+    alert = "TGTableRequestPolicyAlert"}
+local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
+    alert = "TGTableRequestPolicyAlert"}
+local PRESET_FIELDS = {"separator", "alignment", "link_highlight", "appear", "untitled_header", "untitled_footer", "row_height"}
+local UIKIT = "uikit"
 local SOURCE_FIELDS = {source = true}
 
-local FIDELITY_SETTINGS = {"separator", "alignment", "link_highlight", "appear"}
 local FIDELITY_VALUES = {
     separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
     alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
@@ -33,10 +50,17 @@ local LOCALIZATION_KEY = "^[%w%._]+$"
 
 local SIGNATURE_NAMES = {
     value = "a text getter",
+    count = "an integer getter",
+    request = "a request with a completion",
+    request_setter = "a setter with a completion",
+    request_text = "a text setter with a completion",
+    bytes = "a byte count getter",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
     setter = "a BOOL setter",
+    integer_setter = "an integer setter",
+    controller = "a view controller getter",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -81,22 +105,49 @@ function english_table(text)
     return strings
 end
 
-local function localized(context, value, english)
-    if type(value) ~= "table" then
-        raise(context .. ": a localized text must be a table with a key")
+
+local function metric(context, setting, value)
+    if value == UIKIT then
+        return "TGTableFidelityUIKit"
     end
-    check_fields(context, value, TEXT_FIELDS)
-    if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
-        raise(context .. ": a localized text needs a key such as Section.Name")
+    if type(value) ~= "number" or value < 0 then
+        raise(context .. ": " .. setting .. " must be a height in points or uikit, got '" .. tostring(value) .. "'")
     end
-    local expected = english[value.key]
-    if expected == nil then
-        raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
+    return string.format("%g", value)
+end
+
+function fidelity_presets(tokens)
+    if type(tokens) ~= "table" then
+        raise("tokens/fidelity.lua must return the fidelity presets")
     end
-    if expected:find("%", 1, true) then
-        raise(context .. ": key '" .. value.key .. "' is a format; a screen title takes a plain key")
+    local presets = {}
+    for _, name in ipairs(sorted_keys(tokens)) do
+        local preset = tokens[name]
+        local context = "fidelity preset '" .. name .. "'"
+        if type(preset) ~= "table" then
+            raise(context .. " must be a table of settings")
+        end
+        check_fields(context, preset, {separator = true, alignment = true, link_highlight = true, appear = true,
+            untitled_header = true, untitled_footer = true, row_height = true})
+        local model = {}
+        for _, setting in ipairs(PRESET_FIELDS) do
+            if preset[setting] == nil then
+                raise(context .. ": " .. setting .. " must be stated")
+            end
+        end
+        for _, setting in ipairs({"separator", "alignment", "link_highlight", "appear"}) do
+            if FIDELITY_VALUES[setting][preset[setting]] == nil then
+                raise(context .. ": " .. setting .. " must be " ..
+                    table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(preset[setting]) .. "'")
+            end
+            model[setting] = FIDELITY_VALUES[setting][preset[setting]]
+        end
+        model.untitled_header = metric(context, "untitled_header", preset.untitled_header)
+        model.untitled_footer = metric(context, "untitled_footer", preset.untitled_footer)
+        model.row_height = metric(context, "row_height", preset.row_height)
+        presets[name] = model
     end
-    return {key = value.key}
+    return presets
 end
 
 local function selector(context, field, value, pattern, what)
@@ -114,6 +165,90 @@ local function register(registry, context, name, signature)
     end
     registry[name] = {name = name, signature = signature}
     return name
+end
+
+local function specifiers(text)
+    local found = {}
+    for spec in text:gsub("%%%%", ""):gmatch("%%[%-%+ #0]*%d*%.?%d*[hlLqjzt]*[%a@]") do
+        table.insert(found, spec)
+    end
+    return found
+end
+
+local function sentence_arguments(context, key, text, args, registry)
+    local given = args or {}
+    if type(given) ~= "table" then
+        raise(context .. ": args must be a list of {format = ..., source = ...}")
+    end
+    local specs = specifiers(text)
+    if #specs ~= #given then
+        raise(string.format("%s: key '%s' has %d format(s) and %d argument(s), they must match",
+            context, key, #specs, #given))
+    end
+    local result = {}
+    for index, arg in ipairs(given) do
+        local argument = string.format("%s, argument %d of key '%s'", context, index, key)
+        if type(arg) ~= "table" then
+            raise(argument .. " must be a table {format = ..., source = ...}")
+        end
+        check_fields(argument, arg, ARG_FIELDS)
+        if ARG_PATTERNS[arg.format] == nil then
+            raise(argument .. ": format must be count or text, got '" .. tostring(arg.format) .. "'")
+        end
+        if not specs[index]:match(ARG_PATTERNS[arg.format]) then
+            raise(string.format("%s: is %s and needs %s, the text has %s",
+                argument, arg.format, ARG_HINTS[arg.format], specs[index]))
+        end
+        local source = selector(argument, "source", arg.source, GETTER, "a getter of the data source")
+        table.insert(result, {format = arg.format, source = register(registry, argument, source, ARG_SIGNATURES[arg.format])})
+    end
+    return result
+end
+
+local function localized(context, value, english, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a localized text must be a table with a key, {key = \"Section.Name\"}")
+    end
+    check_fields(context, value, TEXT_FIELDS)
+    if type(value.key) ~= "string" or not value.key:match(LOCALIZATION_KEY) then
+        raise(context .. ": a localized text needs a key such as Section.Name")
+    end
+    local text = english[value.key]
+    if text == nil then
+        raise(context .. ": key '" .. value.key .. "' is not in Localizable.strings")
+    end
+    local result = {key = value.key, english = text}
+    local args = sentence_arguments(context, value.key, text, value.args, registry)
+    if #args > 0 then
+        result.args = args
+    end
+    return result
+end
+
+local function has_entries(tbl)
+    for _ in pairs(tbl) do
+        return true
+    end
+    return false
+end
+
+local function policies(context, name, value, allowed)
+    if type(value) ~= "table" or (#value == 0 and has_entries(value)) then
+        raise(context .. ": " .. name .. " must be a list of policies, {} for none")
+    end
+    local names, seen = {}, {}
+    for _, policy in ipairs(value) do
+        if allowed[policy] == nil then
+            raise(context .. ": " .. name .. " takes " .. table.concat(sorted_keys(allowed), " or ") ..
+                ", got '" .. tostring(policy) .. "'")
+        end
+        if seen[policy] then
+            raise(context .. ": " .. name .. " repeats '" .. policy .. "'")
+        end
+        seen[policy] = true
+        table.insert(names, allowed[policy])
+    end
+    return names
 end
 
 local function text_source(context, value, registry)
@@ -136,7 +271,126 @@ local function optional_text(context, value, english, registry)
     if source then
         return source
     end
-    return localized(context, value, english)
+    return localized(context, value, english, registry)
+end
+
+local function request_action(context, value, state, english, switch)
+    check_fields(context .. " action", value, REQUEST_FIELDS)
+    local base
+    if switch then
+        base = selector(context .. " action", "request", value.request, SETTER,
+            "a setter taking one BOOL, ending in a colon like setSomething:")
+    elseif value.prompt ~= nil then
+        base = selector(context .. " action", "request", value.request, SETTER,
+            "a setter taking one text, ending in a colon like setSomething:")
+    else
+        base = selector(context .. " action", "request", value.request, ACTION,
+            "an action of the data source with no argument")
+    end
+    local success = policies(context .. " action", "on_success", value.on_success, SUCCESS_POLICIES)
+    local failure = policies(context .. " action", "on_failure", value.on_failure, FAILURE_POLICIES)
+    local alerts = false
+    for _, policy in ipairs(success) do
+        alerts = alerts or policy == "TGTableRequestPolicyAlert"
+    end
+    for _, policy in ipairs(failure) do
+        alerts = alerts or policy == "TGTableRequestPolicyAlert"
+    end
+    if alerts and value.alert == nil then
+        raise(context .. " action: an alert policy needs an alert text, {key = \"Section.Name\"} or {source = \"getter\"}")
+    end
+    if value.alert ~= nil and not alerts then
+        raise(context .. " action: an alert text is given but no policy shows an alert")
+    end
+    local alert_text = optional_text(context .. " action alert", value.alert, english, state.registry)
+    local confirm = nil
+    if value.confirm ~= nil then
+        if switch then
+            raise(context .. " action: a switch cannot confirm, a confirmation is asked before a press")
+        end
+        check_fields(context .. " confirm", value.confirm, CONFIRM_FIELDS)
+        if value.confirm.message == nil or value.confirm.button == nil then
+            raise(context .. " confirm: needs a message and a button, both localized texts")
+        end
+        confirm = {
+            message = localized(context .. " confirm message", value.confirm.message, english, state.registry),
+            button = localized(context .. " confirm button", value.confirm.button, english, state.registry),
+        }
+        if value.confirm.title ~= nil then
+            confirm.title = localized(context .. " confirm title", value.confirm.title, english, state.registry)
+        end
+    end
+    local prompt = nil
+    if value.prompt ~= nil then
+        if switch then
+            raise(context .. " action: a switch cannot prompt, a prompt asks for text before a press")
+        end
+        if confirm ~= nil then
+            raise(context .. " action: a request confirms or prompts, not both")
+        end
+        check_fields(context .. " prompt", value.prompt, PROMPT_FIELDS)
+        if value.prompt.message == nil or value.prompt.button == nil then
+            raise(context .. " prompt: needs a message and a button, both localized texts")
+        end
+        prompt = {
+            message = localized(context .. " prompt message", value.prompt.message, english, state.registry),
+            button = localized(context .. " prompt button", value.prompt.button, english, state.registry),
+        }
+        if value.prompt.title ~= nil then
+            prompt.title = localized(context .. " prompt title", value.prompt.title, english, state.registry)
+        end
+        if value.prompt.placeholder ~= nil then
+            prompt.placeholder = localized(context .. " prompt placeholder", value.prompt.placeholder, english, state.registry)
+        end
+    end
+    local name
+    if switch then
+        name = register(state.registry, context, base, "request_setter")
+    elseif prompt ~= nil then
+        name = register(state.registry, context, base, "request_text")
+    else
+        name = register(state.registry, context, base .. "WithCompletion:", "request")
+    end
+    return {selector = name, success = success, failure = failure, alert = alert_text, confirm = confirm, prompt = prompt}
+end
+
+local function navigation_action(context, value, state, switch)
+    check_fields(context .. " action", value, NAVIGATION_FIELDS)
+    if (value.url ~= nil) == (value.screen ~= nil) then
+        raise(context .. " action: a navigation names one of url or screen")
+    end
+    if switch then
+        raise(context .. " action: a switch cannot open a URL or push a screen")
+    end
+    if value.url ~= nil then
+        return {navigation = {kind = "url", selector = register(state.registry, context,
+            selector(context .. " action", "url", value.url, GETTER, "a text getter of the data source returning the URL"),
+            "value")}}
+    end
+    return {navigation = {kind = "screen", selector = register(state.registry, context,
+        selector(context .. " action", "screen", value.screen, GETTER, "a getter of the data source returning a view controller"),
+        "controller")}}
+end
+
+local function action_of(context, value, state, english, switch)
+    if type(value) == "table" then
+        if value.url ~= nil or value.screen ~= nil then
+            return navigation_action(context, value, state, switch)
+        end
+        return {request = request_action(context, value, state, english, switch)}
+    end
+    if switch then
+        return {action = register(state.registry, context, selector(context, "action", value, SETTER,
+            "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")}
+    end
+    return {action = register(state.registry, context, selector(context, "action", value, ACTION,
+        "an action of the data source with no argument"), "action")}
+end
+
+local function assign(model, fields)
+    for key, value in pairs(fields) do
+        model[key] = value
+    end
 end
 
 local function screen_title(context, value, english, registry)
@@ -145,30 +399,25 @@ local function screen_title(context, value, english, registry)
         return {source = register(registry, context, selector(context, "source", value.source, GETTER,
             "a method of the data source"), "value")}
     end
-    return localized(context, value, english)
+    return localized(context, value, english, registry)
 end
 
-local function fidelity_of(context, value)
+local function fidelity_of(context, value, presets)
     if value == nil then
-        raise(context .. ": a screen must state its fidelity, how each setting matches the original")
+        raise(context .. ": a screen must name its fidelity preset from tokens/fidelity.lua, how it matches the original")
     end
-    if type(value) ~= "table" then
-        raise(context .. ": fidelity must be a table of separator, alignment, link_highlight and appear")
+    if type(value) == "table" then
+        raise(context .. ": fidelity is a preset name from tokens/fidelity.lua, a table of settings is not allowed")
     end
-    check_fields(context .. " fidelity", value, {separator = true, alignment = true, link_highlight = true, appear = true})
-    local model = {}
-    for _, setting in ipairs(FIDELITY_SETTINGS) do
-        local given = value[setting]
-        if given == nil then
-            raise(context .. " fidelity: " .. setting .. " must be stated")
-        end
-        if FIDELITY_VALUES[setting][given] == nil then
-            raise(context .. " fidelity: " .. setting .. " must be " ..
-                table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(given) .. "'")
-        end
-        model[setting] = FIDELITY_VALUES[setting][given]
+    if type(value) ~= "string" then
+        raise(context .. ": fidelity must be a preset name, got '" .. tostring(value) .. "'")
     end
-    return model
+    local preset = presets[value]
+    if preset == nil then
+        raise(context .. ": fidelity preset '" .. value .. "' is not in tokens/fidelity.lua, the presets are " ..
+            table.concat(sorted_keys(presets), ", "))
+    end
+    return preset
 end
 
 local function has_link_row(sections)
@@ -180,6 +429,66 @@ local function has_link_row(sections)
         end
     end
     return false
+end
+
+local FORMAT_FIELDS = {source = true, format = true}
+local FORMAT_SIGNATURES = {bytes = "bytes", on_off = "bool"}
+
+local function value_source(context, value)
+    if type(value) == "string" then
+        return value, nil
+    end
+    if type(value) ~= "table" then
+        raise(context .. ": a value is a getter name or {source = \"getter\", format = \"bytes\" or \"on_off\"}")
+    end
+    check_fields(context .. " value", value, FORMAT_FIELDS)
+    if value.source == nil or value.format == nil then
+        raise(context .. " value: needs a source getter and a format")
+    end
+    if FORMAT_SIGNATURES[value.format] == nil then
+        raise(context .. " value: format must be bytes or on_off, got '" .. tostring(value.format) .. "'")
+    end
+    return value.source, value.format
+end
+
+local function choice_of(context, value, english, registry)
+    if type(value) ~= "table" then
+        raise(context .. ": a choice row needs a choice table with current, options and choose")
+    end
+    check_fields(context .. " choice", value, CHOICE_FIELDS)
+    if value.current == nil or value.options == nil or value.choose == nil then
+        raise(context .. " choice: needs current, options and choose")
+    end
+    if not is_list(value.options) then
+        raise(context .. " choice: options must be a list of {title = ..., value = ...}")
+    end
+    local choice = {
+        current = register(registry, context, selector(context .. " choice", "current", value.current, GETTER,
+            "an integer getter of the data source"), "count"),
+        choose = register(registry, context, selector(context .. " choice", "choose", value.choose, SETTER,
+            "an integer setter taking one integer, ending in a colon like setSomething:"), "integer_setter"),
+        options = {},
+    }
+    local values = {}
+    for index, option in ipairs(value.options) do
+        local option_context = string.format("%s choice, option %d", context, index)
+        if type(option) ~= "table" then
+            raise(option_context .. " must be a table {title = ..., value = ...}")
+        end
+        check_fields(option_context, option, OPTION_FIELDS)
+        if type(option.value) ~= "number" or option.value ~= math.floor(option.value) then
+            raise(option_context .. ": value must be a whole number, got '" .. tostring(option.value) .. "'")
+        end
+        if values[option.value] then
+            raise(string.format("%s: value %d is used twice", option_context, option.value))
+        end
+        values[option.value] = true
+        table.insert(choice.options, {
+            title = localized(option_context .. " title", option.title, english, registry),
+            value = option.value,
+        })
+    end
+    return choice
 end
 
 local function validate_row(screen_name, row, english, state)
@@ -196,7 +505,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -233,7 +542,7 @@ local function validate_row(screen_name, row, english, state)
         raise(context .. ": the row id is used twice in this screen")
     end
     state.ids[row.id] = true
-    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english)}
+    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english, state.registry)}
     if row.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -242,8 +551,10 @@ local function validate_row(screen_name, row, english, state)
         if row.value == nil then
             raise(context .. ": a value row needs a value selector")
         end
-        model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
-            "a getter of the data source"), "value")
+        local source, format = value_source(context, row.value)
+        model.format = format
+        model.value = register(state.registry, context, selector(context, "value", source, GETTER,
+            "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         if row.copy ~= nil then
             if type(row.copy) ~= "boolean" then
                 raise(context .. ": copy must be true or false")
@@ -256,11 +567,12 @@ local function validate_row(screen_name, row, english, state)
         end
     elseif kind == "disclosure" then
         if row.value ~= nil then
-            model.value = register(state.registry, context, selector(context, "value", row.value, GETTER,
-                "a getter of the data source"), "value")
+            local source, format = value_source(context, row.value)
+            model.format = format
+            model.value = register(state.registry, context, selector(context, "value", source, GETTER,
+                "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         end
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "switch" then
         if row.on == nil then
             raise(context .. ": a switch row needs an on selector")
@@ -270,21 +582,20 @@ local function validate_row(screen_name, row, english, state)
         end
         model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
             "a BOOL getter of the data source"), "bool")
-        model.action = register(state.registry, context, selector(context, "action", row.action, SETTER,
-            "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")
+        assign(model, action_of(context, row.action, state, english, true))
+    elseif kind == "choice" then
+        model.choice = choice_of(context, row.choice, english, state.registry)
     elseif kind == "link" then
         if row.action == nil then
             raise(context .. ": a link row has no action selector")
         end
         model.tone = LINK_TONES[row.tone]
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
     else
         if row.action == nil then
             raise(context .. ": a " .. kind .. " row has no action selector")
         end
-        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
-            "an action of the data source with no argument"), "action")
+        assign(model, action_of(context, row.action, state, english, false))
         if row.enabled ~= nil then
             model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
                 "a BOOL getter of the data source"), "bool")
@@ -314,6 +625,18 @@ local function validate_section(screen_name, section, english, state)
     if section.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", section.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
+    end
+    if section.untitled_header ~= nil then
+        if model.header ~= nil then
+            raise(context .. ": a section with a header text takes no untitled header height")
+        end
+        model.untitled_header = metric(context, "untitled_header", section.untitled_header)
+    end
+    if section.untitled_footer ~= nil then
+        if model.footer ~= nil then
+            raise(context .. ": a section with a footer text takes no untitled footer height")
+        end
+        model.untitled_footer = metric(context, "untitled_footer", section.untitled_footer)
     end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")
@@ -346,7 +669,7 @@ local function camel(name)
     return pascal_name:sub(1, 1):lower() .. pascal_name:sub(2)
 end
 
-function screen(name, source, english)
+function screen(name, source, english, presets)
     if not name:match(IDENTIFIER) then
         raise(string.format("screens/%s.lua: the file name must be lower snake case", name))
     end
@@ -358,12 +681,16 @@ function screen(name, source, english)
     if source.style ~= "grouped" then
         raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
     end
-    local fidelity = fidelity_of(context, source.fidelity)
-    local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
+    if source.done ~= nil and type(source.done) ~= "boolean" then
+        raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
+    end
+    local fidelity = fidelity_of(context, source.fidelity, presets)
+    local registry = {}
+    local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")
     end
-    local state = {ids = {}, section_ids = {}, registry = {}, copied = copied ~= nil, copies = 0}
+    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0}
     local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
@@ -375,6 +702,7 @@ function screen(name, source, english)
         title = title,
         copied = copied,
         fidelity = fidelity,
+        closes = source.done == true,
         sections = {},
     }
     for _, section in ipairs(source.sections) do
@@ -397,10 +725,14 @@ function screen(name, source, english)
         table.insert(model.selectors, state.registry[key])
     end
     model.blocks = false
+    model.requests = false
     for _, section in ipairs(model.sections) do
         for _, row in ipairs(section.rows or {}) do
-            if row.action then
+            if row.action or row.request or row.choice or row.navigation then
                 model.blocks = true
+            end
+            if row.request or row.navigation then
+                model.requests = true
             end
         end
     end

@@ -1,0 +1,45 @@
+#import "TGAgeVerificationDataSource.h"
+#import "TGChatViewController.h"
+#import "TGClient.h"
+#import "TGClient+ChatState.h"
+#import "TGTableScreenController.h"
+
+@interface TGAgeVerificationDataSource ()
+@property (nonatomic, assign) BOOL requestingChat;
+@end
+
+@implementation TGAgeVerificationDataSource
+
+- (NSString *)botUsername {
+	return [[TGClient shared] ageVerificationBotUsername];
+}
+
+- (NSInteger)minAge {
+	return [[TGClient shared] ageVerificationMinAge];
+}
+
+- (BOOL)hasBotUsername {
+	return self.botUsername.length > 0;
+}
+
+- (void)verifyPressed {
+	if (!self.hasBotUsername || !self.controller.navigationController || self.requestingChat)
+		return;
+	self.requestingChat = YES;
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] chatWithUsername:self.botUsername
+							 completion:^(int64_t chatId, NSString *title) {
+								 TGAgeVerificationDataSource *strongSelf = weakSelf;
+								 if (!strongSelf)
+									 return;
+								 strongSelf.requestingChat = NO;
+								 if (!chatId)
+									 return;
+								 TGChatViewController *chat = [[TGChatViewController alloc] init];
+								 chat.chatId = chatId;
+								 chat.chatTitle = title;
+								 [strongSelf.controller.navigationController pushViewController:chat animated:YES];
+							 }];
+}
+
+@end

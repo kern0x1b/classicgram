@@ -20,27 +20,22 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 @implementation TGWebBrowserSettingsDataSource
 
 - (NSArray *)inAppExceptions {
-	return [[TGClient shared] cachedWebBrowserSettings][@"inAppExceptions"] ?: @[];
+	return [[TGClient shared] cachedWebBrowserSettings][@"inAppExceptions"];
 }
 
 - (NSArray *)externalExceptions {
-	return [[TGClient shared] cachedWebBrowserSettings][@"externalExceptions"] ?: @[];
+	return [[TGClient shared] cachedWebBrowserSettings][@"externalExceptions"];
 }
 
 - (BOOL)opensLinksExternally {
 	return [[[TGClient shared] cachedWebBrowserSettings][@"openExternalBrowser"] boolValue];
 }
 
-- (void)setOpensLinksExternally:(BOOL)requested {
+- (void)setOpensLinksExternally:(BOOL)requested completion:(void (^)(BOOL success))completion {
 	BOOL closeButton = [[[TGClient shared] cachedWebBrowserSettings][@"displayCloseButton"] boolValue];
 	[[TGClient shared] changeWebBrowserSettingsOpenExternal:requested
 										 displayCloseButton:closeButton
-												 completion:^(BOOL success) {
-		if (success)
-			return;
-		[self redraw];
-		TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
-	}];
+												 completion:completion];
 }
 
 - (NSString *)inAppHeader {

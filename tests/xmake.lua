@@ -85,6 +85,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGChatListPreviewAuthor.m",
     "../src/Views/TGProfileSectionMetrics.m",
     "../src/Theme/TGGroupedMetrics.m",
+    "../src/Views/TGTableOption.m",
     "../src/Views/TGTableRow.m",
     "../src/Views/TGTableSection.m",
     "../src/Views/TGTableScreen.m",
@@ -503,6 +504,8 @@ local host_tests = {
     "screen_schema/tg_screen_schema_collectible_info_tests.m",
     "screen_schema/tg_screen_schema_profile_permissions_tests.m",
     "screen_schema/tg_screen_schema_direct_messages_settings_tests.m",
+    "screen_schema/tg_screen_schema_age_verification_tests.m",
+    "screen_schema/tg_screen_schema_gallery_tests.m",
     "host_tests_main.m"
 }
 
@@ -587,6 +590,10 @@ target("host-tests")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
         target:add("includedirs", screens)
+        local gallery = path.join(os.projectdir(), "build", "generated", "gallery")
+        import("tools.screens.gallery", {rootdir = os.projectdir()}).generate(os.projectdir(), gallery)
+        target:add("files", path.join(gallery, "*.m"))
+        target:add("includedirs", gallery)
         import("tools.tdlib.variants", {rootdir = os.projectdir()}).generate(os.projectdir())
         target:add("includedirs", path.join(os.projectdir(), "build", "generated", "coverage"))
         local strings = path.join(os.projectdir(), "build", "generated", "strings")

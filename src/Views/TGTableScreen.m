@@ -1,8 +1,11 @@
 #import "TGTableScreen.h"
 
+const CGFloat TGTableFidelityUIKit = -1.0f;
+
 TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlignmentStyle alignment,
-	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear) {
-	TGTableFidelity fidelity = {separator, alignment, linkHighlight, appear};
+	TGTableLinkHighlightStyle linkHighlight, TGTableAppearStyle appear,
+	CGFloat untitledHeaderHeight, CGFloat untitledFooterHeight, CGFloat rowHeight) {
+	TGTableFidelity fidelity = {separator, alignment, linkHighlight, appear, untitledHeaderHeight, untitledFooterHeight, rowHeight};
 	return fidelity;
 }
 
@@ -30,6 +33,27 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 
 - (void)addSection:(TGTableSection *)section {
 	[self.mutableSections addObject:section];
+}
+
+- (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
+	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText {
+	[self.owner screen:self requestFinishedWithPolicy:success ? successPolicy : failurePolicy errorText:errorText];
+}
+
+- (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
+	[self.owner screen:self confirmWithTitle:title message:message button:button perform:perform];
+}
+
+- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform {
+	[self.owner screen:self promptWithTitle:title message:message placeholder:placeholder button:button perform:perform];
+}
+
+- (void)openURL:(NSString *)url {
+	[self.owner screen:self openURL:url];
+}
+
+- (void)pushController:(UIViewController *)controller {
+	[self.owner screen:self pushController:controller];
 }
 
 @end

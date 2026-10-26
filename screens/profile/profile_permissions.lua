@@ -1,7 +1,7 @@
 function description()
     return {
         style = "grouped",
-        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "keep"},
+        fidelity = "settings_grouped_lines",
         title = {key = "GroupInfo.Permissions"},
         sections = {
             {

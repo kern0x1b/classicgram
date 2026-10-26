@@ -1,7 +1,6 @@
 #import "TGTableScreenLayout.h"
 #import "TGGroupedMetrics.h"
 
-static const CGFloat kTGTableScreenValueRowHeight = 44.0f;
 static const NSTimeInterval kTGTableScreenCopiedInterval = 1.2;
 
 static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
@@ -21,6 +20,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.copyable == second.copyable
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
+		&& (first.choose != nil) == (second.choose != nil)
 		&& TGTableScreenTextEqual(first.title, second.title)
 		&& TGTableScreenTextEqual(first.detail, second.detail);
 }
@@ -30,23 +30,23 @@ BOOL TGTableRowIsPlate(TGTableRowKind kind) {
 }
 
 BOOL TGTableRowHasDisclosure(TGTableRowKind kind) {
-	return kind == TGTableRowKindDisclosure;
+	return kind == TGTableRowKindDisclosure || kind == TGTableRowKindChoice;
 }
 
 BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind) {
 	return kind == TGTableRowKindSwitch;
 }
 
-CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight) {
-	return TGTableRowIsPlate(kind) ? plateHeight : kTGTableScreenValueRowHeight;
+CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat rowHeight) {
+	return TGTableRowIsPlate(kind) ? plateHeight : rowHeight;
 }
 
-CGFloat TGTableScreenHeaderHeight(NSString *header) {
-	return TGGroupedHeaderHeight(header);
+CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight) {
+	return header.length ? TGGroupedHeaderHeight(header) : untitledHeight;
 }
 
-CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight) {
-	return TGGroupedFooterHeight(footer, measuredHeight);
+CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight, CGFloat untitledHeight) {
+	return footer.length ? TGGroupedFooterHeight(footer, measuredHeight) : untitledHeight;
 }
 
 NSIndexPath *TGTableScreenIndexPathForIdentifier(TGTableScreen *screen, NSString *identifier) {
@@ -77,6 +77,8 @@ TGTableRow *TGTableScreenRowAtIndexPath(TGTableScreen *screen, NSIndexPath *inde
 }
 
 TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row) {
+	if (row.kind == TGTableRowKindChoice)
+		return TGTableScreenSelectionChoose;
 	if (row.copyable && row.enabled)
 		return TGTableScreenSelectionCopy;
 	if (row.action && row.enabled)
@@ -85,7 +87,8 @@ TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row) {
 }
 
 NSString *TGTableScreenCopyLine(NSString *title, NSString *value) {
-	return [NSString stringWithFormat:@"%@: %@", title ?: @"", value ?: @""];
+	NSCAssert(title && value, @"a copyable row has a title and a value");
+	return [NSString stringWithFormat:@"%@: %@", title, value];
 }
 
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {

@@ -27,7 +27,7 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 			@"pinMessages" : TGStr_Channel_EditAdmin_PermissionPinMessages(),
 			@"createTopics" : TGStr_Channel_EditAdmin_PermissionCreateTopics()};
 	});
-	return titles[key] ?: key;
+	return titles[key];
 }
 
 @interface TGProfilePermissionsDataSource ()

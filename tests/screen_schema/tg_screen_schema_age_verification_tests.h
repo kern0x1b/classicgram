@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_AGE_VERIFICATION_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_AGE_VERIFICATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaAgeVerificationTestShape(void);
+TGTestOutcome TGScreenSchemaAgeVerificationTestMinimumAge(void);
+TGTestOutcome TGScreenSchemaAgeVerificationTestHiddenWithoutBot(void);
+TGTestOutcome TGScreenSchemaAgeVerificationTestVerifyRouting(void);
+
+#endif

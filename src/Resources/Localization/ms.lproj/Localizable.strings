@@ -3952,3 +3952,5 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "State.ConnectingToProxy" = "Connecting via proxy...";
 "State.Updating" = "Updating...";
 "State.WaitingForNetwork" = "Waiting for network";
+"Common.Off" = "Off";
+"Common.On" = "On";

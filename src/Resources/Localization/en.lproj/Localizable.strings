@@ -2118,6 +2118,8 @@ Tap on a sticker to view and add the whole set.";
 "Common.More" = "More";
 "Common.Next" = "Next";
 "Common.No" = "No";
+"Common.Off" = "Off";
+"Common.On" = "On";
 "Common.NotNow" = "Not Now";
 "Common.OK" = "OK";
 "FloodWait.Seconds_1" = "Too many attempts. Try again in %ld second.";

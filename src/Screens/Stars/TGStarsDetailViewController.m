@@ -1,137 +1,102 @@
-#import "TGListBackground.h"
 #import "TGStarsDetailViewController.h"
-#import "TGStarsViewControllerInternal.h"
-#import "TGLocalization.h"
-#import "TGTheme.h"
-#import "TGHexColour.h"
+#import "TGStarsDetailScreen.h"
+#import "TGTableRow.h"
+
+@interface TGStarsDetailViewController () <TGStarsDetailScreenSource>
+@end
 
 @implementation TGStarsDetailViewController
 
 - (id)initWithTitle:(NSString *)title
 			  pairs:(NSArray *)pairs
 			comment:(NSString *)comment {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGStarsDetailViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGStarsDetailScreenBuild(source); }];
 	if (self) {
+		source = self;
 		self.title = title;
-		self.pairs = pairs;
-		self.comment = comment;
+		_pairs = pairs;
+		_comment = comment;
 	}
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	if (self.navigationController.navigationBar)
-		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (void)setPairs:(NSArray *)pairs {
+	_pairs = pairs;
+	[self refreshScreen];
+}
+
+- (void)setComment:(NSString *)comment {
+	_comment = comment;
+	[self refreshScreen];
+}
+
+- (void)setActions:(NSArray *)actions {
+	_actions = actions;
+	[self refreshScreen];
+}
+
+- (void)setActionsComment:(NSString *)actionsComment {
+	_actionsComment = actionsComment;
+	[self refreshScreen];
+}
+
+- (void)setBusy:(BOOL)busy {
+	_busy = busy;
+	[self refreshScreen];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	if (self.busy) {
+	if (self.busy)
 		self.busy = NO;
-		[self.tableView reloadData];
-	}
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return self.actions.count ? 2 : 1;
+- (NSString *)screenTitle {
+	return self.title;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return (NSInteger)self.pairs.count;
-	return (NSInteger)self.actions.count;
+- (NSString *)commentText {
+	return self.comment;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return 44;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return 8;
-}
-
-- (NSString *)commentForSection:(NSInteger)section {
-	if (section == 0)
-		return self.comment;
+- (NSString *)actionsCommentText {
 	return self.actionsComment;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *comment = [self commentForSection:section];
-	if (!comment.length)
-		return (section == 0 && self.actions.count) ? 1 : 8;
-	return TGStarsCommentHeight(comment, self.tableView.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width);
+- (BOOL)hasActions {
+	return self.actions.count > 0;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGStarsCommentViewWithText([self commentForSection:section],
-		self.tableView.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width);
-}
-
-- (UITableViewCell *)actionCellInTable:(UITableView *)tableView row:(NSInteger)row {
-	static NSString *reuseId = @"TGStarsDetailAction";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuseId];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:reuseId];
-	NSDictionary *action = self.actions[row];
-	cell.textLabel.text = action[@"title"];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textAlignment = NSTextAlignmentLeft;
-	cell.detailTextLabel.text = action[@"value"];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	[[TGTheme shared] styleCell:cell];
-	if (self.busy) {
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	} else {
-		cell.textLabel.textColor = [action[@"destructive"] boolValue]
-			? [[TGTheme shared] groupedDestructiveColour]
-			: [[TGTheme shared] groupedActionColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
+- (NSArray *)pairRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSArray *pair in self.pairs) {
+		NSString *identifier = [NSString stringWithFormat:@"pair_%ld", (long)index];
+		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:pair[0] detail:pair[1] copyable:NO]];
+		index++;
 	}
-	return cell;
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section != 1 || self.busy)
-		return;
-	if (indexPath.row >= (NSInteger)self.actions.count)
-		return;
-	void (^block)(void) = self.actions[indexPath.row][@"block"];
-	if (block)
-		block();
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 1)
-		return [self actionCellInTable:tableView row:indexPath.row];
-
-	static NSString *reuseId = @"TGStarsDetailPair";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuseId];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:reuseId];
-	NSArray *pair = self.pairs[indexPath.row];
-	cell.textLabel.text = pair[0];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.text = pair[1];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	[[TGTheme shared] styleCell:cell];
-	return cell;
+- (NSArray *)actionRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *action in self.actions) {
+		TGTableRowTone tone = TGTableRowToneAccent;
+		if (self.busy)
+			tone = TGTableRowToneMuted;
+		else if ([action[@"destructive"] boolValue])
+			tone = TGTableRowToneDestructive;
+		void (^block)(void) = action[@"block"];
+		NSString *identifier = [NSString stringWithFormat:@"action_%ld", (long)index];
+		TGTableRow *row = [TGTableRow linkRowWithIdentifier:identifier title:action[@"title"] tone:tone action:block];
+		row.detail = action[@"value"];
+		row.enabled = !self.busy;
+		[rows addObject:row];
+		index++;
+	}
+	return rows;
 }
 
 @end

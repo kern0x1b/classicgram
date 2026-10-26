@@ -6,7 +6,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindSwitch,
 	TGTableRowKindAction,
 	TGTableRowKindDestructiveAction,
-	TGTableRowKindLink
+	TGTableRowKindLink,
+	TGTableRowKindChoice
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -14,7 +15,8 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowTonePrimary,
 	TGTableRowToneMuted,
 	TGTableRowToneAccent,
-	TGTableRowToneInfo
+	TGTableRowToneInfo,
+	TGTableRowToneDestructive
 };
 
 @interface TGTableRow : NSObject
@@ -30,6 +32,9 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 @property (nonatomic, copy) dispatch_block_t action;
 @property (nonatomic, copy) dispatch_block_t removeAction;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
+@property (nonatomic, copy) NSArray *choiceOptions;
+@property (nonatomic, assign) NSInteger choiceCurrent;
+@property (nonatomic, copy) void (^choose)(NSInteger value);
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -45,6 +50,12 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 								  title:(NSString *)title
 									 on:(BOOL)on
 								changed:(void (^)(BOOL on))changed;
+
++ (instancetype)choiceRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+								current:(NSInteger)current
+								options:(NSArray *)options
+								 choose:(void (^)(NSInteger value))choose;
 
 + (instancetype)linkRowWithIdentifier:(NSString *)identifier
 								title:(NSString *)title

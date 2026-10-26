@@ -1,14 +1,34 @@
 import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
+import("library", {rootdir = os.scriptdir()})
 
+local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
+local LIBRARY = library.load_library(ROOT)
+local PRESETS = describe.fidelity_presets(LIBRARY.tokens.fidelity)
 local ENGLISH = describe.english_table([[
+"AuthSessions.View.Device" = "Device";
+"Common.Done" = "Done";
 "Device.Copied" = "copied";
 "Device.Features" = "Features";
 "Device.Forget" = "Forget \"this\" device";
 "Device.Hardware" = "Hardware";
+"Device.Minimum" = "You must be at least %ld years old.";
 "Device.Model" = "Model";
+"Device.Name" = "Hello %@";
 "Device.Tier" = "Tier";
 ]])
+local REAL_ENGLISH = describe.english_table(io.readfile(path.join(ROOT, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
+
+local SCRATCH = path.join(ROOT, "build", "scratch", "screens_selftest")
+local scratch_count = 0
+
+local function scratch(text)
+    scratch_count = scratch_count + 1
+    os.mkdir(SCRATCH)
+    local file = path.join(SCRATCH, "case_" .. scratch_count .. ".lua")
+    io.writefile(file, text)
+    return file
+end
 
 local checks = 0
 local failures = 0
@@ -21,11 +41,11 @@ local function check(condition, label)
     end
 end
 
-local function attempt(name, source)
-    local model, message = nil, nil
+local function attempt(run)
+    local value, message = nil, nil
     try {
         function ()
-            model = describe.screen(name, source, ENGLISH)
+            value = run()
         end,
         catch {
             function (errors)
@@ -33,22 +53,36 @@ local function attempt(name, source)
             end
         }
     }
-    return model, message
+    return value, message
 end
 
-local function refuses(label, name, source, fragments)
-    local model, message = attempt(name, source)
-    local ok = model == nil and message ~= nil
+local function refuses_run(label, run, fragments)
+    local value, message = attempt(run)
+    local ok = value == nil and message ~= nil
     for _, fragment in ipairs(fragments) do
         ok = ok and message ~= nil and string.find(message, fragment, 1, true) ~= nil
     end
-    check(ok, label .. " -> " .. tostring(message) .. " / " .. tostring(model ~= nil))
+    check(ok, label .. " -> " .. tostring(message) .. " / " .. tostring(value ~= nil))
+end
+
+local function accepts_run(label, run)
+    local value, message = attempt(run)
+    check(value ~= nil, label .. " -> " .. tostring(message))
+    return value
+end
+
+local function screen_run(name, source)
+    return function ()
+        return describe.screen(name, source, ENGLISH, PRESETS)
+    end
+end
+
+local function refuses(label, name, source, fragments)
+    refuses_run(label, screen_run(name, source), fragments)
 end
 
 local function accepts(label, name, source)
-    local model, message = attempt(name, source)
-    check(model ~= nil, label .. " -> " .. tostring(message))
-    return model
+    return accepts_run(label, screen_run(name, source))
 end
 
 local function base()
@@ -56,22 +90,17 @@ local function base()
         style = "grouped",
         title = {key = "Device.Model"},
         copied = {key = "Device.Copied"},
-        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
+        fidelity = "device_info",
         sections = {
             {
                 id = "hardware",
                 header = {key = "Device.Hardware"},
                 rows = {
-                    {id = "model", kind = "value", title = {key = "Device.Model"},
-                        value = "modelName", copy = true},
+                    {id = "model", kind = "value", title = {key = "Device.Model"}, value = "modelName", copy = true},
                 },
             },
         },
     }
-end
-
-local function first_row(source)
-    return source.sections[1].rows[1]
 end
 
 local function full()
@@ -79,32 +108,32 @@ local function full()
         style = "grouped",
         title = {key = "Device.Model"},
         copied = {key = "Device.Copied"},
-        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
+        fidelity = "device_info",
         sections = {
             {
                 id = "general",
                 header = {key = "Device.Hardware"},
                 footer = {source = "featuresFooter"},
                 rows = {
-                    {id = "model", kind = "value", title = {key = "Device.Model"},
-                        value = "modelName", copy = true},
-                    {id = "notify", kind = "switch", title = {key = "Device.Tier"},
-                        on = "isNotifying", action = "setNotifying:"},
-                    {id = "open", kind = "disclosure", title = {key = "Device.Tier"},
-                        value = "detailText", action = "openDetails"},
-                    {id = "log", kind = "action", title = {key = "Device.Tier"},
-                        action = "logIn", enabled = "canLogIn"},
-                    {id = "delete", kind = "destructive", title = {key = "Device.Forget"},
-                        action = "forget"},
+                    {id = "model", kind = "value", title = {key = "Device.Model"}, value = "modelName", copy = true},
+                    {id = "notify", kind = "switch", title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:"},
+                    {id = "open", kind = "disclosure", title = {key = "Device.Tier"}, value = "detailText", action = "openDetails"},
+                    {id = "log", kind = "action", title = {key = "Device.Tier"}, action = "logIn", enabled = "canLogIn"},
+                    {id = "delete", kind = "destructive", title = {key = "Device.Forget"}, action = "forget"},
                 },
             },
             {
                 id = "features",
+                header = {key = "Device.Features"},
                 footer = {source = "featuresFooter"},
                 dynamic = "capabilityRows",
             },
         },
     }
+end
+
+local function first_row(source)
+    return source.sections[1].rows[1]
 end
 
 local model = accepts("a screen with every row kind is accepted", "device", full())
@@ -139,11 +168,23 @@ end
 
 check(describe.english_table('"A.B" = "say \\"hi\\"";\n')["A.B"] == 'say "hi"', "English strings unescape quotes")
 
-refuses("a key missing from Localizable.strings is refused", "device", (function ()
+refuses("a text with a fallback is refused", "device", (function ()
+    local source = base()
+    first_row(source).title = {key = "Device.Model", fallback = "Model"}
+    return source
+end)(), {"screen 'device', row 'model' title", "unknown field 'fallback'"})
+
+refuses("a key missing from Localizable.strings names the screen, row and key", "device", (function ()
     local source = base()
     first_row(source).title = {key = "Device.Nope"}
     return source
-end)(), {"row 'model'", "is not in Localizable.strings"})
+end)(), {"screen 'device', row 'model' title", "key 'Device.Nope' is not in Localizable.strings"})
+
+refuses("a text that is a bare string is refused", "device", (function ()
+    local source = base()
+    first_row(source).title = "Model"
+    return source
+end)(), {"row 'model' title", "a localized text must be a table"})
 
 refuses("a destructive row that shows a value is refused", "device", (function ()
     local source = full()
@@ -250,7 +291,7 @@ refuses("a repeated section id is refused", "device", (function ()
     return source
 end)(), {"section 'hardware'", "used twice"})
 
-check(string.find(emit.header(describe.screen("device", full(), ENGLISH)), "- (void)forget;", 1, true) ~= nil,
+check(string.find(emit.header(describe.screen("device", full(), ENGLISH, PRESETS)), "- (void)forget;", 1, true) ~= nil,
     "the destructive action is declared as a plain void selector")
 
 local function with_row(row)
@@ -279,6 +320,243 @@ if info then
 end
 
 refuses("a link row without a tone is refused", "device", with_link(nil, "openTier"), {"row 'open'", "needs a tone"})
+
+local function with_footer(footer)
+    local source = base()
+    source.sections[1].footer = footer
+    return source
+end
+
+local counted = accepts("a footer with a count argument is accepted", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge"}}}))
+if counted then
+    check(string.find(emit.header(counted), "- (NSInteger)minimumAge;", 1, true) ~= nil,
+        "a count argument is declared as an integer getter")
+    check(string.find(emit.implementation(counted),
+        'footer:TGStr_Device_Minimum((long)[source minimumAge])',
+        1, true) ~= nil, "a count argument is emitted as a long cast into the localized format")
+end
+
+local named = accepts("a footer with a text argument is accepted", "device",
+    with_footer({key = "Device.Name", args = {{format = "text", source = "userName"}}}))
+if named then
+    check(string.find(emit.header(named), "- (NSString *)userName;", 1, true) ~= nil,
+        "a text argument is declared as a text getter")
+    check(string.find(emit.implementation(named), 'TGStr_Device_Name([source userName])',
+        1, true) ~= nil, "a text argument is emitted as the object into the localized format")
+end
+
+refuses("a format without an argument is refused", "device", with_footer({key = "Device.Minimum"}),
+    {"screen 'device', section 'hardware' footer", "has 1 format(s) and 0 argument(s)"})
+refuses("an argument for a text without a format is refused", "device",
+    with_footer({key = "Device.Model", args = {{format = "text", source = "userName"}}}), {"has 0 format(s) and 1 argument(s)"})
+refuses("more arguments than formats are refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "a"}, {format = "count", source = "b"}}}),
+    {"has 1 format(s) and 2 argument(s)"})
+refuses("a count argument on a text format is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "count", source = "minimumAge"}}}),
+    {"argument 1 of key 'Device.Name': is count and needs %ld, the text has %@"})
+refuses("a text argument on a number format is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "text", source = "userName"}}}),
+    {"argument 1 of key 'Device.Minimum': is text and needs %@, the text has %ld"})
+refuses("an unknown argument format is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "date", source = "when"}}}),
+    {"format must be count or text, got 'date'"})
+refuses("an argument with an unknown field is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", scale = 2}}}),
+    {"unknown field 'scale'"})
+refuses("a count argument that is a text getter elsewhere is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "modelName"}}}),
+    {"selector 'modelName' is used as an integer getter and as a text getter"})
+
+local function with_switch_request(request)
+    return with_row({id = "notify", kind = "switch", title = {key = "Device.Tier"}, on = "isNotifying", action = request})
+end
+
+local switched = accepts("a switch with a request and policies is accepted", "device", with_switch_request({request = "setNotifying:",
+    on_success = {}, on_failure = {"reload", "alert"}, alert = {key = "Device.Tier"}}))
+if switched then
+    check(string.find(emit.header(switched), "- (void)setNotifying:(BOOL)on completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a switch request is declared as a setter with a completion")
+    check(string.find(emit.implementation(switched),
+        '^(BOOL on) { [weakSource setNotifying:on completion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyNone failurePolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) errorText:TGStr_Device_Tier()]; }]; }',
+        1, true) ~= nil, "a switch request sends the new state and reports the outcome with its policies")
+    check(string.find(emit.implementation(switched), "__weak TGTableScreen *weakScreen = screen;", 1, true) ~= nil,
+        "a screen with a request keeps a weak reference to itself for the completion")
+end
+
+local requested = accepts("a button with a request and a success policy is accepted", "device", with_row({id = "log", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "logIn", on_success = {"reload"}, on_failure = {}}, enabled = "canLogIn"}))
+if requested then
+    check(string.find(emit.header(requested), "- (void)logInWithCompletion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a button request is declared with a completion")
+    check(string.find(emit.implementation(requested),
+        '^{ [weakSource logInWithCompletion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:TGTableRequestPolicyReload failurePolicy:TGTableRequestPolicyNone errorText:nil]; }]; }',
+        1, true) ~= nil, "a button request reloads on success and reports no error on failure")
+end
+
+refuses("a request without on_success is refused", "device", with_switch_request({request = "setNotifying:", on_failure = {}}),
+    {"row 'notify' action: on_success must be a list of policies, {} for none"})
+refuses("an alert without an alert text is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"alert"}}), {"an alert policy needs an alert text"})
+refuses("an alert text without an alert policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {"reload"}, alert = {key = "Device.Tier"}}), {"an alert text is given but no policy shows an alert"})
+refuses("an unknown success policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"copy"},
+    on_failure = {}}), {"on_success takes alert or pop or reload, got 'copy'"})
+local alerted = accepts("a success alert takes its text from the source", "device", with_row({id = "clear", kind = "destructive",
+    title = {key = "Device.Tier"}, enabled = "canLogIn", action = {request = "clearCache", on_success = {"reload", "alert"},
+    on_failure = {}, alert = {source = "clearResultText"}}}))
+if alerted then
+    check(string.find(emit.header(alerted), "- (NSString *)clearResultText;", 1, true) ~= nil, "an alert text from the source is a text getter")
+    check(string.find(emit.implementation(alerted),
+        '^{ [weakSource clearCacheWithCompletion:^(BOOL success) { [weakScreen finishRequestWithSuccess:success successPolicy:(TGTableRequestPolicyReload | TGTableRequestPolicyAlert) failurePolicy:TGTableRequestPolicyNone errorText:[source clearResultText]]; }]; }',
+        1, true) ~= nil, "a success alert shows the source's text when the request succeeds")
+end
+refuses("a repeated policy is refused", "device", with_switch_request({request = "setNotifying:", on_success = {"reload", "reload"},
+    on_failure = {}}), {"on_success repeats 'reload'"})
+refuses("a switch request without a colon is refused", "device", with_switch_request({request = "setNotifying", on_success = {},
+    on_failure = {}}), {"request must name a setter taking one BOOL"})
+refuses("a button request with a colon is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn:", on_success = {}, on_failure = {}}}), {"request must name an action of the data source with no argument"})
+refuses("an unknown request field is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, retry = true}), {"unknown field 'retry'"})
+local confirmed = accepts("a button request that confirms first is accepted", "device", with_row({id = "log", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "logIn", on_success = {}, on_failure = {},
+    confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}))
+if confirmed then
+    check(string.find(emit.implementation(confirmed),
+        "^{ [weakScreen confirmWithTitle:nil message:TGStr_Device_Tier() button:TGStr_Device_Model() perform:^{ [weakSource logInWithCompletion:^(BOOL success)",
+        1, true) ~= nil, "a confirmation asks with its message and button and performs the request only when confirmed")
+end
+refuses("a confirmation on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot confirm"})
+refuses("a confirmation without a button is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}}}}),
+    {"needs a message and a button"})
+refuses("an unknown confirmation field is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"},
+    button = {key = "Device.Model"}, destructive = true}}}), {"unknown field 'destructive'"})
+local prompted = accepts("a button request that prompts for text is accepted", "device", with_row({id = "name", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "setNotifying:", on_success = {}, on_failure = {},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}, placeholder = {key = "Device.Copied"}}}}))
+if prompted then
+    check(string.find(emit.header(prompted), "- (void)setNotifying:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a text request is declared as a text setter with a completion")
+    check(string.find(emit.implementation(prompted),
+        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
+        1, true) ~= nil, "a prompt asks for text and sends the entered value to the setter only when the button is pressed")
+end
+refuses("a prompt on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
+    on_failure = {}, prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot prompt"})
+refuses("a prompt without a button is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "setNotifying:", on_success = {}, on_failure = {}, prompt = {message = {key = "Device.Tier"}}}}),
+    {"needs a message and a button"})
+refuses("a prompt that is also a confirmation is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "setNotifying:", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}), {"confirms or prompts, not both"})
+refuses("a prompt request that is not a setter is refused", "device", with_row({id = "name", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}}),
+    {"request must name a setter taking one text"})
+local sized = accepts("a value row formatted as bytes is accepted", "device", with_row({id = "size", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "size", format = "bytes"}}))
+if sized then
+    check(string.find(emit.header(sized), "- (long long)size;", 1, true) ~= nil, "a bytes value is declared as a long long getter")
+    check(string.find(emit.implementation(sized), "detail:TGMediaFormatBytes([source size])", 1, true) ~= nil,
+        "a bytes value is formatted by the byte formatter")
+end
+local toggled = accepts("a value row showing on or off is accepted", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "on_off"}}))
+if toggled then
+    check(string.find(emit.header(toggled), "- (BOOL)enabled;", 1, true) ~= nil, "an on or off value is declared as a BOOL getter")
+    check(string.find(emit.implementation(toggled), "detail:([source enabled] ? TGStr_Common_On() : TGStr_Common_Off())", 1, true) ~= nil,
+        "an on or off value shows the localized on or off text")
+end
+refuses("a value format other than bytes or on_off is refused", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "date"}}), {"format must be bytes or on_off, got 'date'"})
+local function with_choice(choice)
+    return with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"}, choice = choice})
+end
+local function two_options()
+    return {{title = {key = "Device.Model"}, value = 0}, {title = {key = "Device.Tier"}, value = 86400}}
+end
+local picked = accepts("a choice row picks one of fixed integer options", "device", with_choice({current = "tierCount",
+    choose = "setTierCount:", options = two_options()}))
+if picked then
+    check(picked.sections[1].rows[1].kind == "choice", "a choice row keeps its kind")
+    check(string.find(emit.header(picked), "- (NSInteger)tierCount;", 1, true) ~= nil, "a choice's current value is declared as an integer getter")
+    check(string.find(emit.header(picked), "- (void)setTierCount:(NSInteger)value;", 1, true) ~= nil, "a choice's setter takes one integer")
+    check(string.find(emit.implementation(picked),
+        '[TGTableRow choiceRowWithIdentifier:@"auto_delete" title:TGStr_Device_Tier() current:[source tierCount] options:@[[TGTableOption optionWithTitle:TGStr_Device_Model() value:0], [TGTableOption optionWithTitle:TGStr_Device_Tier() value:86400]] choose:^(NSInteger value) { [weakSource setTierCount:value]; }]',
+        1, true) ~= nil, "a choice row is emitted with its options, current value and setter")
+end
+refuses("a choice needs current, options and choose", "device", with_choice({current = "tierCount", choose = "setTierCount:"}),
+    {"row 'auto_delete'", "needs current, options and choose"})
+refuses("a choice options is a list", "device", with_choice({current = "tierCount", choose = "setTierCount:", options = {}}),
+    {"options must be a list"})
+refuses("a choice option takes only title and value", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 0, enabled = true}}}), {"unknown field 'enabled'"})
+refuses("a choice value is a whole number", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 1.5}}}), {"value must be a whole number, got '1.5'"})
+refuses("a choice value is used once", "device", with_choice({current = "tierCount", choose = "setTierCount:",
+    options = {{title = {key = "Device.Model"}, value = 0}, {title = {key = "Device.Tier"}, value = 0}}}), {"value 0 is used twice"})
+refuses("a choice has no action", "device", with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"},
+    action = "openTier", choice = {current = "tierCount", choose = "setTierCount:", options = two_options()}}), {"unknown field 'action'"})
+refuses("a choice current value is an integer getter", "device", with_choice({current = "", choose = "setTierCount:",
+    options = two_options()}), {"current must name an integer getter"})
+refuses("a choice setter names a setter", "device", with_choice({current = "tierCount", choose = "setTierCount",
+    options = two_options()}), {"choose must name an integer setter"})
+local function with_navigation(action)
+    return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
+end
+local pushed = accepts("a disclosure row pushes a screen from a getter", "device", with_navigation({screen = "rulesController"}))
+if pushed then
+    check(string.find(emit.header(pushed), "- (UIViewController *)rulesController;", 1, true) ~= nil, "a pushed screen is declared as a view controller getter")
+    check(string.find(emit.implementation(pushed), 'action:^{ [weakScreen pushController:[weakSource rulesController]]; }]', 1, true) ~= nil,
+        "a pushed screen is pushed on the table controller when tapped")
+end
+local linked = accepts("a disclosure row opens a URL from a getter", "device", with_navigation({url = "tierURL"}))
+if linked then
+    check(string.find(emit.header(linked), "- (NSString *)tierURL;", 1, true) ~= nil, "a URL is declared as a text getter")
+    check(string.find(emit.implementation(linked), 'action:^{ [weakScreen openURL:[weakSource tierURL]]; }]', 1, true) ~= nil,
+        "a URL is opened on the table controller when tapped")
+end
+refuses("a navigation names one target", "device", with_navigation({url = "tierURL", screen = "rulesController"}),
+    {"a navigation names one of url or screen"})
+refuses("a navigation takes no request fields", "device", with_navigation({url = "tierURL", request = "logIn"}),
+    {"unknown field 'request'"})
+refuses("a switch cannot open or push", "device", with_row({id = "state", kind = "switch", title = {key = "Device.Tier"},
+    on = "enabled", action = {screen = "rulesController"}}), {"a switch cannot open a URL or push a screen"})
+local function with_untitled_footer(value)
+    local source = base()
+    source.sections[1].untitled_footer = value
+    return source
+end
+local footed = accepts("a section without footer text states its untitled footer height", "device", with_untitled_footer(8))
+if footed then
+    check(string.find(emit.implementation(footed), "[hardwareSection overrideUntitledFooterHeight:8];", 1, true) ~= nil,
+        "an untitled footer height is set on the section it belongs to")
+end
+accepts("a section can take the UIKit untitled footer height", "device", with_untitled_footer("uikit"))
+refuses("a section with footer text takes no untitled footer height", "device", (function ()
+    local source = with_untitled_footer(8)
+    source.sections[1].footer = {key = "Device.Model"}
+    return source
+end)(), {"takes no untitled footer height"})
+refuses("an untitled footer height is points or uikit", "device", with_untitled_footer(-3),
+    {"untitled_footer must be a height in points or uikit, got '-3'"})
+local headless = with_untitled_footer(nil)
+headless.sections[1].header = nil
+headless.sections[1].untitled_header = 14
+local headed = accepts("a section without header text states its untitled header height", "device", headless)
+if headed then
+    check(string.find(emit.implementation(headed), "[hardwareSection overrideUntitledHeaderHeight:14];", 1, true) ~= nil,
+        "an untitled header height is set on the section it belongs to")
+end
+refuses("a section with header text takes no untitled header height", "device", (function ()
+    local source = with_untitled_footer(nil)
+    source.sections[1].untitled_header = 14
+    return source
+end)(), {"takes no untitled header height"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),
@@ -322,13 +600,15 @@ refuses("a visibility getter used as a text getter elsewhere is refused", "devic
     return source
 end)(), {"selector 'modelName' is used as a text getter and as a BOOL getter"})
 
-local fidelity_model = accepts("a screen states each fidelity setting by name", "device", full())
+local fidelity_model = accepts("a screen names its fidelity preset", "device", full())
 if fidelity_model then
     check(fidelity_model.fidelity.separator == "TGTableSeparatorGrouped" and fidelity_model.fidelity.alignment == "TGTableAlignmentSystem"
-        and fidelity_model.fidelity.link_highlight == "TGTableLinkHighlightSystem" and fidelity_model.fidelity.appear == "TGTableAppearReload",
-        "the four fidelity settings are recorded as the generated enum names")
+        and fidelity_model.fidelity.link_highlight == "TGTableLinkHighlightSystem" and fidelity_model.fidelity.appear == "TGTableAppearReload"
+        and fidelity_model.fidelity.untitled_header == "8" and fidelity_model.fidelity.untitled_footer == "1"
+        and fidelity_model.fidelity.row_height == "44",
+        "the preset's settings and metrics are recorded as generated expressions")
     check(string.find(emit.implementation(fidelity_model),
-        "fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload)];",
+        "fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload, 8, 1, 44)];",
         1, true) ~= nil, "the screen is built with its fidelity expression")
 end
 
@@ -336,48 +616,65 @@ refuses("a screen without fidelity is refused", "device", (function ()
     local source = base()
     source.fidelity = nil
     return source
-end)(), {"screen 'device'", "must state its fidelity, how each setting matches the original"})
+end)(), {"screen 'device'", "must name its fidelity preset"})
 
-refuses("a fidelity that is not a table is refused", "device", (function ()
+refuses("a fidelity table is refused, a preset name is required", "device", (function ()
+    local source = base()
+    source.fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"}
+    return source
+end)(), {"screen 'device': fidelity is a preset name from tokens/fidelity.lua, a table of settings is not allowed"})
+
+refuses("an unknown fidelity preset is refused", "device", (function ()
     local source = base()
     source.fidelity = "grouped"
     return source
-end)(), {"screen 'device': fidelity must be a table of separator, alignment, link_highlight and appear"})
-
-refuses("an unknown fidelity setting is refused", "device", (function ()
-    local source = base()
-    source.fidelity.colour = "red"
-    return source
-end)(), {"screen 'device' fidelity: unknown field 'colour'"})
-
-refuses("a fidelity setting that is not stated is refused", "device", (function ()
-    local source = base()
-    source.fidelity.appear = nil
-    return source
-end)(), {"screen 'device' fidelity: appear must be stated"})
-
-refuses("a fidelity value outside its choices is refused", "device", (function ()
-    local source = base()
-    source.fidelity.separator = "red"
-    return source
-end)(), {"screen 'device' fidelity: separator must be grouped or system, got 'red'"})
+end)(), {"screen 'device': fidelity preset 'grouped' is not in tokens/fidelity.lua"})
 
 refuses("a white link highlight needs a link row", "device", (function ()
     local source = base()
-    source.fidelity.link_highlight = "white"
+    source.fidelity = "passcode_lock"
     return source
 end)(), {"screen 'device': a white link highlight needs a link row, the highlight of the original"})
 
 local whiteLink = accepts("a white link highlight with a link row is accepted", "device", (function ()
     local source = full()
-    source.fidelity.link_highlight = "white"
+    source.fidelity = "passcode_lock"
     table.insert(source.sections[1].rows, {id = "link", kind = "link", title = {key = "Device.Tier"},
         tone = "accent", action = "openTier"})
     return source
 end)())
 if whiteLink then
-    check(string.find(emit.implementation(whiteLink), "TGTableLinkHighlightWhite, TGTableAppearReload)];", 1, true) ~= nil,
+    check(string.find(emit.implementation(whiteLink), "TGTableLinkHighlightWhite, TGTableAppearReload, 8, 1, 44)];", 1, true) ~= nil,
         "a white link highlight is emitted as the white setting")
+end
+
+refuses_run("a preset with a setting that is not stated is refused", function ()
+    return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",
+        appear = "keep", untitled_header = 8, untitled_footer = 1}})
+end, {"fidelity preset 'x': row_height must be stated"})
+
+refuses_run("a preset with a value outside its choices is refused", function ()
+    return describe.fidelity_presets({x = {separator = "red", alignment = "system", link_highlight = "system",
+        appear = "keep", untitled_header = 8, untitled_footer = 1, row_height = 44}})
+end, {"fidelity preset 'x': separator must be grouped or system, got 'red'"})
+
+refuses_run("a preset with an unknown setting is refused", function ()
+    return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",
+        appear = "keep", untitled_header = 8, untitled_footer = 1, row_height = 44, colour = "red"}})
+end, {"fidelity preset 'x': unknown field 'colour'"})
+
+refuses_run("a negative height in a preset is refused", function ()
+    return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",
+        appear = "keep", untitled_header = -2, untitled_footer = 1, row_height = 44}})
+end, {"fidelity preset 'x': untitled_header must be a height in points or uikit, got '-2'"})
+
+local uikit = accepts_run("a preset may leave a height to UIKit", function ()
+    return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",
+        appear = "keep", untitled_header = "uikit", untitled_footer = 1, row_height = "uikit"}}).x
+end)
+if uikit then
+    check(uikit.untitled_header == "TGTableFidelityUIKit" and uikit.row_height == "TGTableFidelityUIKit" and uikit.untitled_footer == "1",
+        "uikit is recorded as the runtime sentinel and points stay points")
 end
 
 local sourcedTitle = accepts("a screen title may come from the data source", "device", (function ()
@@ -403,6 +700,178 @@ refuses("a title source with a localization key is refused", "device", (function
     source.title = {source = "screenTitle", key = "Device.Model"}
     return source
 end)(), {"screen 'device' title: unknown field 'key'"})
+
+local closing = accepts("a screen may close with a Done button", "device", (function ()
+    local source = base()
+    source.done = true
+    return source
+end)())
+if closing then
+    check(closing.closes == true, "a Done screen records its flag")
+    check(string.find(emit.implementation(closing), "\tscreen.closesWithDone = YES;\n", 1, true) ~= nil,
+        "a Done screen is built with closesWithDone set")
+end
+
+local staying = accepts("a screen may state done false", "device", (function ()
+    local source = base()
+    source.done = false
+    return source
+end)())
+if staying then
+    check(string.find(emit.implementation(staying), "closesWithDone", 1, true) == nil,
+        "a screen that does not close with Done sets no flag")
+end
+
+check(string.find(emit.implementation(plain), "closesWithDone", 1, true) == nil,
+    "a screen that does not state done sets no flag")
+
+refuses("done must be true or false", "device", (function ()
+    local source = base()
+    source.done = "yes"
+    return source
+end)(), {"screen 'device': done must be true or false, got 'yes'"})
+
+local function component_screen(row)
+    return {
+        style = "grouped",
+        title = {key = "Device.Model"},
+        copied = {key = "Device.Copied"},
+        fidelity = "device_info",
+        sections = {
+            {id = "hardware", header = {key = "Device.Hardware"}, rows = {row}},
+        },
+    }
+end
+
+local function expanded(source)
+    return library.expand(source, LIBRARY, "screen 'device'")
+end
+
+local valueRow = accepts_run("a value_row component expands into the value row it describes", function ()
+    return describe.screen("device", expanded(component_screen({component = "value_row", id = "model",
+        title = {key = "Device.Model"}, value = "modelName", copy = true})), ENGLISH, PRESETS)
+end)
+if valueRow then
+    check(valueRow.sections[1].rows[1].kind == "value" and valueRow.sections[1].rows[1].copy == true
+        and valueRow.sections[1].rows[1].id == "model", "the expanded row keeps its kind, id and copy flag")
+end
+
+accepts_run("a row component may leave its optional visibility out", function ()
+    local source = component_screen({component = "action_row", id = "go", title = {key = "Device.Tier"}, action = "go"})
+    source.copied = nil
+    return describe.screen("device", expanded(source), ENGLISH, PRESETS)
+end)
+
+refuses_run("an unknown component is refused", function ()
+    return expanded(component_screen({component = "nope", id = "model"}))
+end, {"screen 'device': unknown component 'nope'"})
+
+refuses_run("a parameter the component does not take is refused", function ()
+    return expanded(component_screen({component = "value_row", id = "model", title = {key = "Device.Model"},
+        value = "modelName", copy = true, colour = "red"}))
+end, {"component 'value_row'", "has no parameter 'colour'"})
+
+refuses_run("a missing parameter is refused", function ()
+    return expanded(component_screen({component = "value_row", id = "model", title = {key = "Device.Model"}, copy = true}))
+end, {"component 'value_row'", "needs parameter 'value'"})
+
+refuses_run("a parameter of the wrong type is refused", function ()
+    return expanded(component_screen({component = "value_row", id = "model", title = {key = "Device.Model"},
+        value = "modelName", copy = "yes"}))
+end, {"parameter 'copy' must be true or false"})
+
+refuses_run("an identifier parameter that is not snake case is refused", function ()
+    return expanded(component_screen({component = "value_row", id = "Model", title = {key = "Device.Model"},
+        value = "modelName", copy = true}))
+end, {"parameter 'id' must be of type identifier, got 'Model'"})
+
+refuses_run("a localized parameter given as text is refused", function ()
+    return expanded(component_screen({component = "value_row", id = "model", title = "Device.Model",
+        value = "modelName", copy = true}))
+end, {"parameter 'title' must be a localized text"})
+
+refuses_run("a placeholder outside a component is refused", function ()
+    return library.expand({title = "$x"}, LIBRARY, "screen 'device'")
+end, {"the placeholder $x is only valid inside a component"})
+
+refuses_run("a section component cannot be used as a row", function ()
+    return expanded(component_screen({component = "rows_section", id = "x", footer = {key = "Device.Model"}, rows = {}}))
+end, {"component 'rows_section' is a section and cannot be used as a row"})
+
+refuses_run("a row component cannot be used as a section", function ()
+    local source = component_screen({component = "value_row", id = "model", title = {key = "Device.Model"},
+        value = "modelName", copy = true})
+    source.sections[1] = {component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = true}
+    return expanded(source)
+end, {"component 'value_row' is a row and cannot be used as a section"})
+
+local lone = library.new({}, {value_row = LIBRARY.components.value_row, action_row = LIBRARY.components.action_row})
+library.expand({rows = {{component = "value_row", id = "model", title = {key = "Device.Model"}, value = "modelName", copy = false}}},
+    lone, "screen 'device'")
+local unusedNames = library.unused(lone)
+check(#unusedNames == 1 and unusedNames[1] == "action_row", "a component no screen invokes is reported as unused")
+
+refuses_run("a component with an unknown parameter type is refused", function ()
+    return library.parse_component("c", scratch('function component() return {kind = "row", params = {a = "colour"}, template = {id = "$a"}} end'))
+end, {"component 'c' parameter 'a' has unknown type 'colour'"})
+
+refuses_run("a component template may not use an undeclared parameter", function ()
+    return library.parse_component("c", scratch('function component() return {kind = "row", params = {a = "identifier"}, template = {id = "$a", title = "$b"}} end'))
+end, {"component 'c' template uses undeclared parameter 'b'"})
+
+refuses_run("a declared component parameter that its template does not use is refused", function ()
+    return library.parse_component("c", scratch('function component() return {kind = "row", params = {a = "identifier", b = "getter"}, template = {id = "$a"}} end'))
+end, {"component 'c' parameter 'b' is not used by its template"})
+
+refuses_run("a component must declare its kind", function ()
+    return library.parse_component("c", scratch('function component() return {kind = "widget", params = {a = "identifier"}, template = {id = "$a"}} end'))
+end, {"component 'c' must declare kind row or section"})
+
+refuses_run("a component with a call in it is refused", function ()
+    return library.parse_component("c", scratch('function component() return {kind = "row", params = {}, template = {}, extra = os.time()} end'))
+end, {"expressions, calls, indexing and method calls are not allowed"})
+
+local realScreens = library.screens(ROOT)
+check(#realScreens == 13, "the thirteen migrated screens are found under screens/ in their area folders")
+for _, entry in ipairs(realScreens) do
+    accepts_run("the migrated screen " .. entry.name .. " generates", function ()
+        local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
+        return describe.screen(entry.name, source, REAL_ENGLISH, PRESETS)
+    end)
+end
+check(#library.unused(LIBRARY) == 0, "every component is used by a migrated screen")
+
+local function lint_refuses(label, text, fragment)
+    refuses_run(label, function ()
+        return library.parse_description("screens/lint", scratch(text))
+    end, {fragment})
+end
+
+lint_refuses("a description with string concatenation is refused",
+    'function description() return {title = {key = "A.B"} .. "x"} end', "string concatenation is not allowed")
+lint_refuses("a description with a conditional is refused",
+    'function description() if true then return {} end return {} end', "'if' is not allowed")
+lint_refuses("a description with a loop is refused",
+    'function description() for i = 1, 2 do end return {} end', "'for' is not allowed")
+lint_refuses("a description with a call is refused",
+    'function description() return {title = tostring(1)} end', "expressions, calls, indexing and method calls")
+lint_refuses("a description with arithmetic is refused",
+    'function description() return {row_height = 44 + 1} end', "expressions, calls, indexing and method calls")
+lint_refuses("a description with a bare name is refused",
+    'function description() return {title = Device} end', "'Device' is a bare name")
+lint_refuses("a description with a comment is refused",
+    'function description() return {} end -- note', "comments and long strings are not allowed")
+lint_refuses("a description with a comparison is refused",
+    'function description() return {a = 1 == 1} end', "comparisons are not allowed")
+lint_refuses("a description with a local is refused",
+    'local x = 1 function description() return {} end', "'local' is not allowed")
+lint_refuses("a description with a $ placeholder is refused",
+    'function description() return {title = "$x"} end', "a $ placeholder is only valid inside a component")
+lint_refuses("a file without description() is refused",
+    'return {}', "description() must be defined")
+accepts_run("a description with only literals is accepted", function ()
+    return library.parse_description("screens/lint", scratch('function description() return {style = "grouped", x = true, y = false, z = nil} end'))
+end)
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

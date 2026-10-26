@@ -676,7 +676,9 @@ local function check(name, script, files, opt)
     opt = opt or {}
     target("check-" .. name)
         add_rules("@addon/revenant/check")
-        if path.extension(script[1]) == ".py" then
+        if script[1] == "xmake" then
+            set_values("check.command", table.unpack(script))
+        elseif path.extension(script[1]) == ".py" then
             set_values("check.command", "python3", table.unpack(script))
         else
             set_values("check.script", table.unpack(script))

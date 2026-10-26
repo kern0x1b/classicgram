@@ -4,15 +4,20 @@
 #import "TGListBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGActionSheet.h"
+#import "TGAlertView.h"
+#import "TGComplaintAlert.h"
+#import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
 #import "TGTheme.h"
 
-@interface TGTableScreenController ()
+@interface TGTableScreenController () <TGTableScreenOwner>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, copy) NSString *copiedIdentifier;
+@property (nonatomic, strong) TGActionSheet *choiceSheet;
 @end
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
@@ -32,24 +37,73 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.screen = self.buildScreen();
+	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
 	if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	if (self.screen.closesWithDone)
+		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
+			target:self
+			action:@selector(doneTapped)];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	if (TGTableScreenReloadsOnAppear(self.screen))
-		[self replaceScreen:self.buildScreen()];
+		[self replaceScreen:[self buildCurrentScreen]];
+}
+
+- (TGTableScreen *)buildCurrentScreen {
+	TGTableScreen *screen = self.buildScreen();
+	screen.owner = self;
+	return screen;
 }
 
 - (void)refreshScreen {
-	[self reloadWithScreen:self.buildScreen()];
+	[self reloadWithScreen:[self buildCurrentScreen]];
+}
+
+- (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
+	if (policy & TGTableRequestPolicyReload)
+		[self refreshScreen];
+	if (policy & TGTableRequestPolicyAlert)
+		TGPrivacyComplain(errorText);
+	if (policy & TGTableRequestPolicyPop)
+		[self.navigationController popViewControllerAnimated:YES];
+}
+
+- (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
+		if (okButtonPressed)
+			perform();
+	}];
+	[alert show];
+}
+
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform {
+	__weak TGAlertView *weakAlert = nil;
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title message:message cancelButtonTitle:TGStr_Common_Cancel() okButtonTitle:button completionBlock:^(bool okButtonPressed) {
+		if (okButtonPressed)
+			perform([weakAlert textFieldAtIndex:0].text);
+	}];
+	weakAlert = alert;
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].placeholder = placeholder;
+	[alert show];
+}
+
+- (void)screen:(TGTableScreen *)screen openURL:(NSString *)url {
+	NSURL *target = [NSURL URLWithString:url];
+	NSCAssert(target, @"a row opens a URL that parses, got '%@'", url);
+	[[UIApplication sharedApplication] openURL:target];
+}
+
+- (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller {
+	[self.navigationController pushViewController:controller animated:YES];
 }
 
 - (void)replaceScreen:(TGTableScreen *)screen {
@@ -58,6 +112,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	self.title = screen.title;
 	if (self.isViewLoaded)
 		[self.tableView reloadData];
+}
+
+- (void)doneTapped {
+	[self dismissViewControllerAnimated:YES completion:nil];
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {
@@ -101,6 +159,8 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		return [[TGTheme shared] groupedActionColour];
 	if (tone == TGTableRowToneInfo)
 		return [[TGTheme shared] groupedInfoColour];
+	if (tone == TGTableRowToneDestructive)
+		return [[TGTheme shared] groupedDestructiveColour];
 	return [[TGTheme shared] groupedTitleColour];
 }
 
@@ -116,28 +176,45 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	return (NSInteger)[self sectionAtIndex:section].rows.count;
 }
 
+- (CGFloat)untitledHeaderHeightForSection:(NSInteger)section {
+	NSNumber *own = [self sectionAtIndex:section].untitledHeaderHeight;
+	return own ? own.doubleValue : self.screen.fidelity.untitledHeaderHeight;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return TGTableScreenHeaderHeight([self sectionAtIndex:section].header);
+	CGFloat height = TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
+	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
+		return nil;
 	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
 												  width:tableView.bounds.size.width];
+}
+
+- (CGFloat)untitledFooterHeightForSection:(NSInteger)section {
+	NSNumber *own = [self sectionAtIndex:section].untitledFooterHeight;
+	return own ? own.doubleValue : self.screen.fidelity.untitledFooterHeight;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
 	NSString *footer = [self sectionAtIndex:section].footer;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
-	return TGTableScreenFooterHeight(footer, measured);
+	CGFloat height = TGTableScreenFooterHeight(footer, measured, [self untitledFooterHeightForSection:section]);
+	return height == TGTableFidelityUIKit ? tableView.sectionFooterHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	if (![self sectionAtIndex:section].footer.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
+		return nil;
 	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer
 												  width:tableView.bounds.size.width];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight());
+	CGFloat height = TGTableScreenRowHeight([self rowAtIndexPath:indexPath].kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
+	return height == TGTableFidelityUIKit ? tableView.rowHeight : height;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -184,6 +261,37 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		[self copyRow:row atIndexPath:indexPath];
 	else if (selection == TGTableScreenSelectionRun)
 		row.action();
+	else if (selection == TGTableScreenSelectionChoose)
+		[self chooseRow:row atIndexPath:indexPath];
+}
+
+- (void)chooseRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {
+	NSMutableArray *actions = [NSMutableArray array];
+	NSArray *options = row.choiceOptions;
+	for (NSUInteger index = 0; index < options.count; index++) {
+		TGTableOption *option = options[index];
+		NSString *title = option.value == row.choiceCurrent ? [option.title stringByAppendingString:@" ✓"] : option.title;
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title
+															   action:[NSString stringWithFormat:@"%lu", (unsigned long)index]]];
+	}
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+														   action:@"cancel"
+															 type:TGActionSheetActionTypeCancel]];
+	__weak typeof(self) weakSelf = self;
+	self.choiceSheet = [[TGActionSheet alloc] initWithTitle:row.title
+													actions:actions
+												actionBlock:^(__unused id target, NSString *action) {
+		TGTableScreenController *strongSelf = weakSelf;
+		if (strongSelf)
+			strongSelf.choiceSheet = nil;
+		if (!strongSelf || [action isEqualToString:@"cancel"])
+			return;
+		TGTableOption *option = options[(NSUInteger)[action integerValue]];
+		row.choose(option.value);
+		[strongSelf refreshScreen];
+	}
+													 target:self];
+	[self.choiceSheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
 }
 
 - (void)copyRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {

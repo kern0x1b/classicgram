@@ -18,6 +18,7 @@ static NSString *const kTGScreenSchemaWebBrowserLinksFooter = @"Links you tap in
 @property (nonatomic, copy) NSArray *inAppEntries;
 @property (nonatomic, copy) NSArray *externalEntries;
 @property (nonatomic, strong) NSMutableArray *calls;
+@property (nonatomic, copy) void (^lastCompletion)(BOOL success);
 @end
 
 @implementation TGScreenSchemaStubWebBrowserSource
@@ -64,8 +65,9 @@ static NSString *const kTGScreenSchemaWebBrowserLinksFooter = @"Links you tap in
 	return self.opensExternally;
 }
 
-- (void)setOpensLinksExternally:(BOOL)on {
+- (void)setOpensLinksExternally:(BOOL)on completion:(void (^)(BOOL success))completion {
 	[self.calls addObject:on ? @"setOpensLinksExternally:1" : @"setOpensLinksExternally:0"];
+	self.lastCompletion = completion;
 }
 
 @end
@@ -145,6 +147,50 @@ TGTestOutcome TGScreenSchemaWebBrowserTestShape(void) {
 		"the in-app heading is the text the source gives");
 	TGTestExpectTrue(&outcome, [((TGTableSection *)withEntries.sections[1]).footer isEqualToString:@"These sites will still be opened in-app."],
 		"the in-app footer is the text the source gives when there are entries");
+	return outcome;
+}
+
+@interface TGScreenSchemaRequestOwner : NSObject <TGTableScreenOwner>
+@property (nonatomic, assign) NSUInteger policy;
+@property (nonatomic, copy) NSString *errorText;
+@property (nonatomic, assign) NSInteger finished;
+@end
+
+@implementation TGScreenSchemaRequestOwner
+
+- (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
+	self.policy = policy;
+	self.errorText = errorText;
+	self.finished++;
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaWebBrowserTestSwitchFailureReloadsAndAlerts(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaStubWebBrowserSource *source = TGScreenSchemaWebBrowserSource(YES, NO);
+	TGTableScreen *screen = TGWebBrowserSettingsScreenBuild(source);
+	TGScreenSchemaRequestOwner *owner = [[TGScreenSchemaRequestOwner alloc] init];
+	screen.owner = owner;
+	TGTableRow *toggle = ((TGTableSection *)screen.sections[0]).rows[0];
+
+	toggle.switchChanged(NO);
+	TGTestExpectEqualInteger(&outcome, owner.finished, 0, "a change waits until the save completes");
+	source.lastCompletion(NO);
+	TGTestExpectEqualInteger(&outcome, owner.finished, 1, "a failed save finishes the request once");
+	TGTestExpectTrue(&outcome, owner.policy == (TGTableRequestPolicyReload | TGTableRequestPolicyAlert),
+		"a failed save reloads the screen and alerts");
+	TGTestExpectTrue(&outcome, [owner.errorText isEqualToString:@"That setting could not be changed."],
+		"the alert says the setting could not be changed");
+
+	TGScreenSchemaRequestOwner *saved = [[TGScreenSchemaRequestOwner alloc] init];
+	screen.owner = saved;
+	toggle.switchChanged(YES);
+	source.lastCompletion(YES);
+	TGTestExpectEqualInteger(&outcome, saved.finished, 1, "a saved change finishes the request once");
+	TGTestExpectTrue(&outcome, saved.policy == TGTableRequestPolicyNone, "a saved change neither reloads nor alerts");
+
 	return outcome;
 }
 

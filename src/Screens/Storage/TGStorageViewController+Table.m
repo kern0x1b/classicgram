@@ -494,18 +494,18 @@
 }
 
 - (void)openChatDetail:(NSDictionary *)row {
-	TGStorageChatViewController *controller = [[TGStorageChatViewController alloc] init];
-	controller.chatId = (int64_t)[[row objectForKey:@"chatId"] longLongValue];
-	controller.chatTitle = [row objectForKey:@"title"];
-	controller.bytes = [[row objectForKey:@"size"] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	controller.didChange = ^{
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf refresh];
-		[strongSelf refreshDetail];
-	};
+	TGStorageChatViewController *controller = [[TGStorageChatViewController alloc]
+		initWithChatId:(int64_t)[[row objectForKey:@"chatId"] longLongValue]
+			 chatTitle:[row objectForKey:@"title"]
+				 bytes:[[row objectForKey:@"size"] longLongValue]
+			 didChange:^{
+				 typeof(self) strongSelf = weakSelf;
+				 if (!strongSelf)
+					 return;
+				 [strongSelf refresh];
+				 [strongSelf refreshDetail];
+			 }];
 	[self.navigationController pushViewController:controller animated:YES];
 }
 

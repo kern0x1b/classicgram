@@ -1,52 +1,33 @@
 #import "TGPasswordCheckOutcome.h"
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
+#import "TGAlertView.h"
+#import "TGComplaintAlert.h"
 #import "TGPrivacyViewController.h"
 #import "TGDateUtils.h"
-#import "TGPrivacyViewControllerInternal.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGSessionsViewController.h"
-#import "TGPasscodeLock.h"
+#import "TGTableRow.h"
+#import "TGTwoStepScreen.h"
 #import "TGSecurityStepViewController.h"
 #import "TGRecoveryEmailCodeConfirmation.h"
 
-static const NSInteger kDisablePasswordAlertTag = 78;
-static const NSInteger kStartPasswordResetAlertTag = 79;
-
-#pragma mark - two-step verification
-
-@interface TGTwoStepViewController () <UIAlertViewDelegate>
+@interface TGTwoStepViewController () <TGTwoStepScreenSource>
 @property (nonatomic, strong) NSDictionary *state;
 @property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, strong, getter=pendingPassword) NSString *newPassword;
-@property (nonatomic, strong) NSString *pendingHint;
-@property (nonatomic, strong) NSString *pendingOldPassword;
 @property (nonatomic, assign) BOOL resettingPassword;
 @end
 
 @implementation TGTwoStepViewController
 
 - (instancetype)init {
-	return [super initWithStyle:UITableViewStyleGrouped];
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_PrivacySettings_TwoStepAuth();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
-	[self reload];
+	__block __weak TGTwoStepViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGTwoStepScreenBuild(source); }];
+	if (self)
+		source = self;
+	return self;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self reload];
 }
 
@@ -59,8 +40,16 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 		strongSelf.loaded = YES;
 		if ([state isKindOfClass:[NSDictionary class]])
 			strongSelf.state = state;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
+}
+
+- (BOOL)isLoading {
+	return !self.loaded;
+}
+
+- (BOOL)isUnset {
+	return self.loaded && ![self hasPassword];
 }
 
 - (BOOL)hasPassword {
@@ -103,123 +92,103 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 	return [TGDateUtils stringForFullDateAndTime:(int)date];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if (!self.loaded)
-		return 1;
-	return [self hasPassword] ? 3 : 1;
+- (NSArray *)loadingRows {
+	return @[];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (!self.loaded)
-		return 0;
-	if (![self hasPassword])
-		return 1;
-	if (section == 0)
-		return [self hint].length ? 2 : 1;
-	if (section == 1)
-		return 2;
-	return [self showsResetRow] ? 2 : 1;
+- (NSArray *)setPasswordRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow linkRowWithIdentifier:@"set_password"
+										  title:TGStr_TwoStepAuth_SetPassword()
+										   tone:TGTableRowToneAccent
+										 action:^{
+											 [weakSelf startSetPassword];
+										 }] ];
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (!self.loaded)
-		return TGStr_TwoStepAuth_FooterLoading();
-	if (![self hasPassword])
-		return TGStr_TwoStepAuth_NoPasswordFooter();
-	if (section == 0) {
-		NSString *pending = [self pendingEmailPattern];
-		if (pending)
-			return TGStr_TwoStepAuth_PendingEmailCodeFooterFormat(pending);
-		if (![self hasRecoveryEmail])
-			return TGStr_TwoStepAuth_NoRecoveryEmailFooter();
-		return nil;
+- (NSArray *)statusRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow valueRowWithIdentifier:@"password"
+												 title:TGStr_LoginPassword_PasswordPlaceholder()
+												detail:TGStr_PrivacySettings_PasscodeOn()
+											  copyable:NO]];
+	if ([self hint].length)
+		[rows addObject:[TGTableRow valueRowWithIdentifier:@"hint"
+													 title:TGStr_TwoStepAuth_HintPlaceholder()
+													detail:[self hint]
+												  copyable:NO]];
+	return rows;
+}
+
+- (NSArray *)changeRows {
+	__weak typeof(self) weakSelf = self;
+	NSString *emailTitle = [self pendingEmailPattern]
+		? TGStr_TwoStepAuth_EnterEmailCode()
+		: ([self hasRecoveryEmail] ? TGStr_TwoStepAuth_ChangeEmail() : TGStr_TwoStepAuth_SetupEmail());
+	return @[
+		[TGTableRow linkRowWithIdentifier:@"change_password"
+									title:TGStr_TwoStepAuth_ChangePassword()
+									 tone:TGTableRowToneAccent
+								   action:^{
+									   [weakSelf startChangePassword];
+								   }],
+		[TGTableRow linkRowWithIdentifier:@"recovery_email"
+									title:emailTitle
+									 tone:TGTableRowToneAccent
+								   action:^{
+									   [weakSelf recoveryEmailPressed];
+								   }]
+	];
+}
+
+- (NSArray *)removalRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow destructiveRowWithIdentifier:@"remove_password"
+													   title:TGStr_TwoStepAuth_RemovePassword()
+													 enabled:YES
+													  action:^{
+														  [weakSelf confirmDisablingPassword];
+													  }]];
+	if ([self showsResetRow]) {
+		BOOL awaitingCancellableReset = [self pendingResetDate] > 0 && ![self resetPasswordReady];
+		NSString *title = awaitingCancellableReset
+			? TGStr_TwoStepAuth_CancelResetTitle()
+			: TGStr_TwoStepAuth_RecoveryUnavailableResetTitle();
+		[rows addObject:[TGTableRow linkRowWithIdentifier:@"reset_password"
+													title:title
+													 tone:awaitingCancellableReset ? TGTableRowToneAccent : TGTableRowToneDestructive
+												   action:^{
+													   [weakSelf resetRowPressed];
+												   }]];
 	}
-	if (section == 2) {
-		NSInteger pending = [self pendingResetDate];
-		if (pending > 0)
-			return TGStr_TwoStepAuth_PendingResetFooterFormat([self describeDate:pending]);
-		if ([self showsResetRow])
-			return TGStr_TwoStepAuth_RemovePasswordWithRecoveryFooter();
-		return TGStr_TwoStepAuth_RemovePasswordFooter();
-	}
+	return rows;
+}
+
+- (NSString *)statusFooter {
+	NSString *pending = [self pendingEmailPattern];
+	if (pending)
+		return TGStr_TwoStepAuth_PendingEmailCodeFooterFormat(pending);
+	if (![self hasRecoveryEmail])
+		return TGStr_TwoStepAuth_NoRecoveryEmailFooter();
 	return nil;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSString *)removalFooter {
+	NSInteger pending = [self pendingResetDate];
+	if (pending > 0)
+		return TGStr_TwoStepAuth_PendingResetFooterFormat([self describeDate:pending]);
+	if ([self showsResetRow])
+		return TGStr_TwoStepAuth_RemovePasswordWithRecoveryFooter();
+	return TGStr_TwoStepAuth_RemovePasswordFooter();
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)plainCellFor:(UITableView *)tableView identifier:(NSString *)identifier {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:identifier];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
-	cell.detailTextLabel.text = @"";
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (void)configureSetPasswordCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_TwoStepAuth_SetPassword();
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
-}
-
-- (void)configureStatusCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	if (row == 0) {
-		cell.textLabel.text = TGStr_LoginPassword_PasswordPlaceholder();
-		cell.detailTextLabel.text = TGStr_PrivacySettings_PasscodeOn();
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return;
-	}
-	cell.textLabel.text = TGStr_TwoStepAuth_HintPlaceholder();
-	cell.detailTextLabel.text = [self hint];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-}
-
-- (void)configureActionCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	if (row == 0) {
-		cell.textLabel.text = TGStr_TwoStepAuth_ChangePassword();
-	} else {
-		NSString *pending = [self pendingEmailPattern];
-		if (pending)
-			cell.textLabel.text = TGStr_TwoStepAuth_EnterEmailCode();
-		else
-			cell.textLabel.text = [self hasRecoveryEmail]
-				? TGStr_TwoStepAuth_ChangeEmail()
-				: TGStr_TwoStepAuth_SetupEmail();
-	}
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
-}
-
-- (void)configureResetCell:(UITableViewCell *)cell {
-	BOOL awaitingCancellableReset = [self pendingResetDate] > 0 && ![self resetPasswordReady];
-	[TGIcons actionButtonInCell:cell
-						  title:awaitingCancellableReset
-								  ? TGStr_TwoStepAuth_CancelResetTitle()
-								  : TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
-						   kind:awaitingCancellableReset ? TGActionButtonKindNeutral
-														 : TGActionButtonKindDestructive
-						 target:self
-						 action:@selector(resetRowPressed)];
+- (void)recoveryEmailPressed {
+	NSString *pending = [self pendingEmailPattern];
+	if (pending)
+		[self askRecoveryCodeForPattern:pending replacingStep:nil];
+	else
+		[self startSetRecoveryEmail];
 }
 
 - (void)resetRowPressed {
@@ -230,46 +199,6 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 		[self startPasswordReset];
 	else
 		[self confirmStartingPasswordReset];
-}
-
-- (void)configureTurnOffCell:(UITableViewCell *)cell {
-	[TGIcons actionButtonInCell:cell
-						  title:TGStr_TwoStepAuth_RemovePassword()
-						   kind:TGActionButtonKindDestructive
-						 target:self
-						 action:@selector(confirmDisablingPassword)];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([self hasPassword] && indexPath.section == 2)
-		return TGActionRowHeight();
-	return 44;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"row"];
-	if (indexPath.section != 2 || ![self hasPassword])
-		[TGIcons removeActionButtonFromCell:cell];
-
-	if (![self hasPassword]) {
-		[self configureSetPasswordCell:cell];
-		return cell;
-	}
-	if (indexPath.section == 0) {
-		[self configureStatusCell:cell atRow:indexPath.row];
-		return cell;
-	}
-	if (indexPath.section == 1) {
-		[self configureActionCell:cell atRow:indexPath.row];
-		return cell;
-	}
-	if (indexPath.row == 1) {
-		[self configureResetCell:cell];
-		return cell;
-	}
-	[self configureTurnOffCell:cell];
-	return cell;
 }
 
 - (TGSecurityStepViewController *)stepWithTitle:(NSString *)title
@@ -287,6 +216,22 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 - (void)popToSelfAnimated:(BOOL)animated {
 	[self.navigationController popToViewController:self animated:animated];
 	[self reload];
+}
+
+- (void)confirmWithTitle:(NSString *)title
+				 message:(NSString *)message
+			 cancelTitle:(NSString *)cancelTitle
+				 okTitle:(NSString *)okTitle
+				 perform:(void (^)(void))perform {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:title
+													message:message
+										  cancelButtonTitle:cancelTitle
+											  okButtonTitle:okTitle
+											completionBlock:^(bool okButtonPressed) {
+												if (okButtonPressed)
+													perform();
+											}];
+	[alert show];
 }
 
 #pragma mark - setting a password
@@ -390,46 +335,16 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 
 - (void)confirmSkippingRecoveryForPassword:(NSString *)password hint:(NSString *)hint
 							   oldPassword:(NSString *)oldPassword {
-	self.newPassword = password;
-	self.pendingHint = hint;
-	self.pendingOldPassword = oldPassword;
-	NSString *message = TGStr_TwoStepAuth_EmailSkipAlert();
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
-													message:message
-												   delegate:self
-										  cancelButtonTitle:TGStr_Common_Cancel()
-										  otherButtonTitles:TGStr_Login_CancelPhoneVerificationContinue(), nil];
-	alert.tag = (NSInteger)(hint.length ? 1 : 2);
-	[alert show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex) {
-		if (alertView.tag != 77 && alertView.tag != kDisablePasswordAlertTag && alertView.tag != kStartPasswordResetAlertTag) {
-			self.newPassword = nil;
-			self.pendingHint = nil;
-			self.pendingOldPassword = nil;
-		}
-		return;
-	}
-	if (alertView.tag == 77) {
-		[self cancelPasswordReset];
-		return;
-	}
-	if (alertView.tag == kDisablePasswordAlertTag) {
-		[self startDisablePassword];
-		return;
-	}
-	if (alertView.tag == kStartPasswordResetAlertTag) {
-		[self startPasswordReset];
-		return;
-	}
-	[self commitPassword:self.newPassword hint:self.pendingHint email:nil
-			 oldPassword:self.pendingOldPassword
-				fromStep:nil];
-	self.newPassword = nil;
-	self.pendingHint = nil;
-	self.pendingOldPassword = nil;
+	__weak typeof(self) weakSelf = self;
+	[self confirmWithTitle:nil
+				   message:TGStr_TwoStepAuth_EmailSkipAlert()
+			   cancelTitle:TGStr_Common_Cancel()
+				   okTitle:TGStr_Login_CancelPhoneVerificationContinue()
+				   perform:^{
+					   [weakSelf commitPassword:password hint:hint email:nil
+								  oldPassword:oldPassword
+									 fromStep:nil];
+				   }];
 }
 
 - (void)commitPassword:(NSString *)password hint:(NSString *)hint email:(NSString *)email
@@ -459,7 +374,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 								strongSelf.loaded = YES;
 								id pattern = state[@"recoveryEmailPattern"];
 								if ([pattern isKindOfClass:[NSString class]] && [pattern length]) {
-									[strongSelf.tableView reloadData];
+									[strongSelf refreshScreen];
 									[step setBusy:NO];
 									[strongSelf askRecoveryCodeForPattern:pattern replacingStep:step];
 									return;
@@ -629,7 +544,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 			}
 			[sender setBusy:NO];
 			[innerSelf askRecoveryEmailWithPassword:text
-										current:email.length ? email : nil];
+										  current:email.length ? email : nil];
 		}];
 	};
 	[self.navigationController pushViewController:step animated:YES];
@@ -664,7 +579,7 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 									 strongSelf.state = state;
 									 id pattern = state[@"recoveryEmailPattern"];
 									 if ([pattern isKindOfClass:[NSString class]] && [pattern length]) {
-										 [strongSelf.tableView reloadData];
+										 [strongSelf refreshScreen];
 										 [sender setBusy:NO];
 										 [strongSelf askRecoveryCodeForPattern:pattern replacingStep:sender];
 										 return;
@@ -673,29 +588,6 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 								 }];
 	};
 	[self.navigationController pushViewController:step animated:YES];
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (!self.loaded)
-		return;
-
-	if (![self hasPassword]) {
-		[self startSetPassword];
-		return;
-	}
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			[self startChangePassword];
-			return;
-		}
-		NSString *pending = [self pendingEmailPattern];
-		if (pending)
-			[self askRecoveryCodeForPattern:pending replacingStep:nil];
-		else
-			[self startSetRecoveryEmail];
-		return;
-	}
 }
 
 #pragma mark - forgotten password
@@ -851,36 +743,38 @@ static const NSInteger kStartPasswordResetAlertTag = 79;
 }
 
 - (void)confirmStartingPasswordReset {
-	NSString *message = TGStr_TwoStepAuth_RecoveryUnavailableResetText();
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
-													 message:message
-													delegate:self
-										   cancelButtonTitle:TGStr_Common_Cancel()
-										   otherButtonTitles:TGStr_TwoStepAuth_RecoveryUnavailableResetAction(), nil];
-	alert.tag = kStartPasswordResetAlertTag;
+	__weak typeof(self) weakSelf = self;
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetTitle()
+													message:TGStr_TwoStepAuth_RecoveryUnavailableResetText()
+										  cancelButtonTitle:TGStr_Common_Cancel()
+											  okButtonTitle:TGStr_TwoStepAuth_RecoveryUnavailableResetAction()
+											completionBlock:^(bool okButtonPressed) {
+												if (okButtonPressed)
+													[weakSelf startPasswordReset];
+											}];
 	[alert show];
 }
 
 - (void)confirmDisablingPassword {
-	NSString *message = TGStr_TwoStepAuth_RemovePasswordConfirmText();
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
-													message:message
-												   delegate:self
-										  cancelButtonTitle:TGStr_Common_Cancel()
-										  otherButtonTitles:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff(), nil];
-	alert.tag = kDisablePasswordAlertTag;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[self confirmWithTitle:nil
+				   message:TGStr_TwoStepAuth_RemovePasswordConfirmText()
+			   cancelTitle:TGStr_Common_Cancel()
+				   okTitle:TGStr_TwoStepAuth_RemovePasswordConfirmTurnOff()
+				   perform:^{
+					   [weakSelf startDisablePassword];
+				   }];
 }
 
 - (void)confirmCancellingReset {
-	NSString *message = TGStr_TwoStepAuth_CancelResetText();
-	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:nil
-													message:message
-												   delegate:self
-										  cancelButtonTitle:TGStr_Common_No()
-										  otherButtonTitles:TGStr_TwoStepAuth_CancelResetTitle(), nil];
-	alert.tag = 77;
-	[alert show];
+	__weak typeof(self) weakSelf = self;
+	[self confirmWithTitle:nil
+				   message:TGStr_TwoStepAuth_CancelResetText()
+			   cancelTitle:TGStr_Common_No()
+				   okTitle:TGStr_TwoStepAuth_CancelResetTitle()
+				   perform:^{
+					   [weakSelf cancelPasswordReset];
+				   }];
 }
 
 - (void)cancelPasswordReset {
