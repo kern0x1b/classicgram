@@ -121,3 +121,48 @@ TGTestOutcome TGStringsTestRawFormatAccessorReturnsFormat(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGStringsTestPackFormatWithSameSpecifiersIsInstalled(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$@%% der Gebuehr."}];
+	TGTestExpectTrue(&outcome,
+			[TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:@"Sie erhalten %1$@%% der Gebuehr."],
+			"a pack format with the same specifiers as the bundled text replaces it");
+	TGStringsResetPack();
+
+	return outcome;
+}
+
+TGTestOutcome TGStringsTestPackFormatWithForeignSpecifiersIsRefused(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *bundled = TGStringsBundleTable(@"de")[@"ChannelMessages.PriceSectionFooterValue"];
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$@%% %s der Gebuehr."}];
+	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:bundled],
+			"a pack format with a conversion the bundled text does not have is not installed");
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$@%%%n der Gebuehr."}];
+	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:bundled],
+			"a pack format with %n is not installed");
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$d%% der Gebuehr."}];
+	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:bundled],
+			"a pack format that gives its argument another type is not installed");
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$@%% der %@ Gebuehr."}];
+	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:bundled],
+			"a pack format with an extra argument is not installed");
+	TGStringsResetPack();
+
+	return outcome;
+}
+
+TGTestOutcome TGStringsTestPackPluralFormThatIsNotCountOnlyIsRefused(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *bundled = TGStringsBundleTable(@"de")[@"MessageTimer.Days_any"];
+	[[TGLocalization shared] installPackId:@"de" strings:@{@"MessageTimer.Days": @{@"one": @"%d Tag!", @"other": @"%d Tage %s!"}}];
+	TGTestExpectTrue(&outcome, [TGStr_MessageTimer_Days(5) isEqualToString:TGPluralSubstituteCount(bundled, 5)],
+			"a pack plural family with a form that is not count-only is not installed");
+	TGStringsResetPack();
+
+	return outcome;
+}

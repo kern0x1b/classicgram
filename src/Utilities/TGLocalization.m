@@ -38,6 +38,75 @@ static NSDictionary *TGLocalizationBundleTable(NSString *packId) {
 	return [NSDictionary dictionaryWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.strings"]];
 }
 
+static NSRegularExpression *TGLocalizationSpecifierExpression(void) {
+	static NSRegularExpression *expression = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		expression = [NSRegularExpression regularExpressionWithPattern:@"%%|%(?:([0-9]+)\\$)?([-+ #0]*)([0-9]*)(\\.[0-9]*)?(hh|ll|[hlqLzjt])?(.)" options:0 error:nil];
+	});
+	return expression;
+}
+
+static NSRegularExpression *TGLocalizationCountExpression(void) {
+	static NSRegularExpression *expression = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		expression = [NSRegularExpression regularExpressionWithPattern:@"^(@|(h|hh|l|ll|q)?[diu])$" options:0 error:nil];
+	});
+	return expression;
+}
+
+static NSString *const TGLocalizationConversions = @"@diuoxXfeEgG";
+
+static NSArray *TGLocalizationSignature(NSString *text, BOOL countsOnly) {
+	NSArray *matches = [TGLocalizationSpecifierExpression() matchesInString:text options:0 range:NSMakeRange(0, text.length)];
+	NSMutableArray *signature = [NSMutableArray array];
+	NSUInteger covered = 0;
+	NSUInteger sequential = 0;
+	BOOL numbered = NO;
+	BOOL plain = NO;
+	for (NSTextCheckingResult *match in matches) {
+		if ([[text substringWithRange:match.range] isEqualToString:@"%%"]) {
+			covered += 2;
+			continue;
+		}
+		covered += 1;
+		NSString *conversion = [text substringWithRange:[match rangeAtIndex:6]];
+		if ([TGLocalizationConversions rangeOfString:conversion options:NSLiteralSearch].location == NSNotFound)
+			return nil;
+		NSMutableString *shape = [NSMutableString string];
+		for (NSUInteger group = 2; group <= 6; group++) {
+			NSRange range = [match rangeAtIndex:group];
+			if (range.location != NSNotFound)
+				[shape appendString:[text substringWithRange:range]];
+		}
+		NSRange positionRange = [match rangeAtIndex:1];
+		NSInteger position;
+		if (positionRange.location == NSNotFound) {
+			position = ++sequential;
+			plain = YES;
+		} else {
+			position = [[text substringWithRange:positionRange] integerValue];
+			numbered = YES;
+			if (position < 1 || countsOnly)
+				return nil;
+		}
+		if (countsOnly && ![TGLocalizationCountExpression() numberOfMatchesInString:shape options:0 range:NSMakeRange(0, shape.length)])
+			return nil;
+		[signature addObject:[NSString stringWithFormat:@"%ld %@", (long)position, shape]];
+	}
+	if (numbered && plain)
+		return nil;
+	if (covered != [[text componentsSeparatedByString:@"%"] count] - 1)
+		return nil;
+	return [signature sortedArrayUsingSelector:@selector(compare:)];
+}
+
+static BOOL TGLocalizationOverlayMatches(NSString *bundleText, NSString *overlayText) {
+	NSArray *expected = TGLocalizationSignature(bundleText, NO);
+	return expected && [expected isEqualToArray:TGLocalizationSignature(overlayText, NO)];
+}
+
 static BOOL TGLocalizationFormsComplete(NSDictionary *forms, NSString *pluralCode) {
 	for (NSInteger count = 0; count <= 1000; count++) {
 		if (![forms[TGPluralFormName(count, pluralCode)] isKindOfClass:[NSString class]])
@@ -46,20 +115,38 @@ static BOOL TGLocalizationFormsComplete(NSDictionary *forms, NSString *pluralCod
 	return YES;
 }
 
+static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralCode) {
+	for (id form in forms.allValues) {
+		if (![form isKindOfClass:[NSString class]] || !TGLocalizationSignature(form, YES))
+			return NO;
+	}
+	return TGLocalizationFormsComplete(forms, pluralCode);
+}
+
 static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionary *overlay, NSString *pluralCode) {
 	NSMutableDictionary *table = [bundle mutableCopy];
 	NSMutableDictionary *families = [NSMutableDictionary dictionary];
+	NSMutableSet *members = [NSMutableSet set];
 	for (NSString *key in bundle) {
 		if (![key hasSuffix:@"_any"])
 			continue;
 		NSString *base = [key substringToIndex:key.length - 4];
-		if (bundle[[base stringByAppendingString:@"_1"]])
-			families[base] = @YES;
+		if (!bundle[[base stringByAppendingString:@"_1"]])
+			continue;
+		families[base] = @YES;
+		[members addObject:key];
+		[members addObject:[base stringByAppendingString:@"_1"]];
 	}
 
 	for (NSString *key in overlay) {
 		id value = overlay[key];
-		if ([value isKindOfClass:[NSString class]] && bundle[key])
+		NSString *bundleText = bundle[key];
+		if (![value isKindOfClass:[NSString class]] || ![bundleText isKindOfClass:[NSString class]])
+			continue;
+		BOOL accepted = [members containsObject:key]
+			? TGLocalizationSignature(value, YES) != nil
+			: TGLocalizationOverlayMatches(bundleText, value);
+		if (accepted)
 			table[key] = value;
 	}
 
@@ -77,11 +164,13 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 		if (!families[key])
 			continue;
 		if ([value isKindOfClass:[NSString class]]) {
+			if (!TGLocalizationSignature(value, YES))
+				continue;
 			NSMutableDictionary *forms = [NSMutableDictionary dictionary];
 			for (NSString *category in TGLocalizationPluralCategories())
 				forms[category] = value;
 			table[key] = forms;
-		} else if ([value isKindOfClass:[NSDictionary class]] && TGLocalizationFormsComplete(value, pluralCode)) {
+		} else if ([value isKindOfClass:[NSDictionary class]] && TGLocalizationFormsAcceptable(value, pluralCode)) {
 			table[key] = value;
 		}
 	}

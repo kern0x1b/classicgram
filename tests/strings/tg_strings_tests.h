@@ -12,5 +12,8 @@ TGTestOutcome TGStringsTestIncompletePackPluralIsNotInstalled(void);
 TGTestOutcome TGStringsTestFormatAccessorFormatsArguments(void);
 TGTestOutcome TGStringsTestPercentOnlyAccessorRendersPercent(void);
 TGTestOutcome TGStringsTestRawFormatAccessorReturnsFormat(void);
+TGTestOutcome TGStringsTestPackFormatWithSameSpecifiersIsInstalled(void);
+TGTestOutcome TGStringsTestPackFormatWithForeignSpecifiersIsRefused(void);
+TGTestOutcome TGStringsTestPackPluralFormThatIsNotCountOnlyIsRefused(void);
 
 #endif
