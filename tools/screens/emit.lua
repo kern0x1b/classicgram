@@ -6,6 +6,7 @@ local DECLARATIONS = {
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
+    controller = "- (UIViewController *)%s;",
 }
 
 local function objc_string(text)
@@ -112,6 +113,12 @@ end
 local function block(row)
     if row.request then
         return request_block(row)
+    end
+    if row.navigation then
+        if row.navigation.kind == "url" then
+            return "^{ [weakScreen openURL:[weakSource " .. row.navigation.selector .. "]]; }"
+        end
+        return "^{ [weakScreen pushController:[weakSource " .. row.navigation.selector .. "]]; }"
     end
     if row.kind == "switch" then
         return "^(BOOL on) { [weakSource " .. row.action .. "on]; }"

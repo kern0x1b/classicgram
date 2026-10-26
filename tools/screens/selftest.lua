@@ -496,6 +496,27 @@ refuses("a choice current value is an integer getter", "device", with_choice({cu
     options = two_options()}), {"current must name an integer getter"})
 refuses("a choice setter names a setter", "device", with_choice({current = "tierCount", choose = "setTierCount",
     options = two_options()}), {"choose must name an integer setter"})
+local function with_navigation(action)
+    return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
+end
+local pushed = accepts("a disclosure row pushes a screen from a getter", "device", with_navigation({screen = "rulesController"}))
+if pushed then
+    check(string.find(emit.header(pushed), "- (UIViewController *)rulesController;", 1, true) ~= nil, "a pushed screen is declared as a view controller getter")
+    check(string.find(emit.implementation(pushed), 'action:^{ [weakScreen pushController:[weakSource rulesController]]; }]', 1, true) ~= nil,
+        "a pushed screen is pushed on the table controller when tapped")
+end
+local linked = accepts("a disclosure row opens a URL from a getter", "device", with_navigation({url = "tierURL"}))
+if linked then
+    check(string.find(emit.header(linked), "- (NSString *)tierURL;", 1, true) ~= nil, "a URL is declared as a text getter")
+    check(string.find(emit.implementation(linked), 'action:^{ [weakScreen openURL:[weakSource tierURL]]; }]', 1, true) ~= nil,
+        "a URL is opened on the table controller when tapped")
+end
+refuses("a navigation names one target", "device", with_navigation({url = "tierURL", screen = "rulesController"}),
+    {"a navigation names one of url or screen"})
+refuses("a navigation takes no request fields", "device", with_navigation({url = "tierURL", request = "logIn"}),
+    {"unknown field 'request'"})
+refuses("a switch cannot open or push", "device", with_row({id = "state", kind = "switch", title = {key = "Device.Tier"},
+    on = "enabled", action = {screen = "rulesController"}}), {"a switch cannot open a URL or push a screen"})
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),

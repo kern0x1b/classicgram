@@ -96,6 +96,16 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	[alert show];
 }
 
+- (void)screen:(TGTableScreen *)screen openURL:(NSString *)url {
+	NSURL *target = [NSURL URLWithString:url];
+	NSCAssert(target, @"a row opens a URL that parses, got '%@'", url);
+	[[UIApplication sharedApplication] openURL:target];
+}
+
+- (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller {
+	[self.navigationController pushViewController:controller animated:YES];
+}
+
 - (void)replaceScreen:(TGTableScreen *)screen {
 	self.screen = screen;
 	self.copiedIdentifier = nil;

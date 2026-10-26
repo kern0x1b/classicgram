@@ -48,4 +48,12 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	[self.owner screen:self promptWithTitle:title message:message placeholder:placeholder button:button perform:perform];
 }
 
+- (void)openURL:(NSString *)url {
+	[self.owner screen:self openURL:url];
+}
+
+- (void)pushController:(UIViewController *)controller {
+	[self.owner screen:self pushController:controller];
+}
+
 @end

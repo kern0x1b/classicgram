@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import "TGTableSection.h"
 
+@class UIViewController;
+
 typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
 	TGTableSeparatorSystem,
 	TGTableSeparatorGrouped
@@ -51,6 +53,8 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText;
 - (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)screen:(TGTableScreen *)screen openURL:(NSString *)url;
+- (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller;
 
 @end
 
@@ -70,5 +74,7 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
 - (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)openURL:(NSString *)url;
+- (void)pushController:(UIViewController *)controller;
 
 @end

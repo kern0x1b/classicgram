@@ -24,6 +24,7 @@ local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_succes
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true}
 local CHOICE_FIELDS = {current = true, options = true, choose = true}
+local NAVIGATION_FIELDS = {url = true, screen = true}
 local OPTION_FIELDS = {title = true, value = true}
 local SUCCESS_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop"}
 local FAILURE_POLICIES = {reload = "TGTableRequestPolicyReload", pop = "TGTableRequestPolicyPop",
@@ -57,6 +58,7 @@ local SIGNATURE_NAMES = {
     action = "an action",
     setter = "a BOOL setter",
     integer_setter = "an integer setter",
+    controller = "a view controller getter",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -327,8 +329,29 @@ local function request_action(context, value, state, english, switch)
     return {selector = name, success = success, failure = failure, error = error_text, confirm = confirm, prompt = prompt}
 end
 
+local function navigation_action(context, value, state, switch)
+    check_fields(context .. " action", value, NAVIGATION_FIELDS)
+    if (value.url ~= nil) == (value.screen ~= nil) then
+        raise(context .. " action: a navigation names one of url or screen")
+    end
+    if switch then
+        raise(context .. " action: a switch cannot open a URL or push a screen")
+    end
+    if value.url ~= nil then
+        return {navigation = {kind = "url", selector = register(state.registry, context,
+            selector(context .. " action", "url", value.url, GETTER, "a text getter of the data source returning the URL"),
+            "value")}}
+    end
+    return {navigation = {kind = "screen", selector = register(state.registry, context,
+        selector(context .. " action", "screen", value.screen, GETTER, "a getter of the data source returning a view controller"),
+        "controller")}}
+end
+
 local function action_of(context, value, state, english, switch)
     if type(value) == "table" then
+        if value.url ~= nil or value.screen ~= nil then
+            return navigation_action(context, value, state, switch)
+        end
         return {request = request_action(context, value, state, english, switch)}
     end
     if switch then
@@ -691,10 +714,10 @@ function screen(name, source, english, presets)
     model.requests = false
     for _, section in ipairs(model.sections) do
         for _, row in ipairs(section.rows or {}) do
-            if row.action or row.request or row.choice then
+            if row.action or row.request or row.choice or row.navigation then
                 model.blocks = true
             end
-            if row.request then
+            if row.request or row.navigation then
                 model.requests = true
             end
         end
