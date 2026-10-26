@@ -1,5 +1,5 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGBusinessStartPageViewController : UITableViewController
+@interface TGBusinessStartPageViewController : TGTableScreenController
 
 @end
