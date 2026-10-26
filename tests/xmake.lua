@@ -555,12 +555,6 @@ local host_includes = {
 
 local switch_sources = {
     "../src/TDLibClient/TGUpdateRoute.m",
-    "../src/Wire/Flatten/TGFlattenAppSettings.m",
-    "../src/Wire/Flatten/TGFlattenBusiness.m",
-    "../src/Wire/Flatten/TGFlattenGroups.m",
-    "../src/Wire/Flatten/TGFlattenNetwork.m",
-    "../src/Wire/Flatten/TGFlattenReactions.m",
-    "../src/Wire/Flatten/TGFlattenStory.m",
     "../src/Wire/Flatten/TGFlattenTranslationAnswer.m",
 }
 

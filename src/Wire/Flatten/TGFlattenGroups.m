@@ -86,11 +86,9 @@ NSString *TGStatusName(NSString *type) {
 			return @"restricted";
 		case TDChatMemberStatusKindChatMemberStatusBanned:
 			return @"banned";
-		case TDChatMemberStatusKindUnknown:
-		case TDChatMemberStatusKindChatMemberStatusLeft:
-			break;
+		default:
+			return @"left";
 	}
-	return @"left";
 }
 
 NSDictionary *TGFlattenMemberRestriction(id status) {
@@ -110,11 +108,7 @@ NSDictionary *TGFlattenMemberRestriction(id status) {
 				@"untilDate" : @(TGFlattenInteger(TGFlattenDictOf(TGDict(status))[@"banned_until_date"])),
 				@"permissions" : @{},
 			};
-		case TDChatMemberStatusKindUnknown:
-		case TDChatMemberStatusKindChatMemberStatusCreator:
-		case TDChatMemberStatusKindChatMemberStatusAdministrator:
-		case TDChatMemberStatusKindChatMemberStatusMember:
-		case TDChatMemberStatusKindChatMemberStatusLeft:
+		default:
 			break;
 	}
 	return @{

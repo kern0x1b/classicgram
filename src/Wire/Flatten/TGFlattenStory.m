@@ -65,10 +65,9 @@ NSString *TGStoryPrivacyName(NSDictionary *settings) {
 			return @"contacts";
 		case TDStoryPrivacySettingsKindStoryPrivacySettingsEveryone:
 			return @"everyone";
-		case TDStoryPrivacySettingsKindUnknown:
-			break;
+		default:
+			return @"";
 	}
-	return @"";
 }
 
 NSString *TGStoryLimitReason(NSString *type) {
@@ -85,11 +84,9 @@ NSString *TGStoryLimitReason(NSString *type) {
 			return TGL(@"Story.PostError.MonthlyLimitReached", @"The monthly story limit has been reached.");
 		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
 			return TGL(@"Story.PostError.LiveStoryActive", @"A live story is still running.");
-		case TDCanPostStoryResultKindCanPostStoryResultOk:
-		case TDCanPostStoryResultKindUnknown:
-			break;
+		default:
+			return TGL(@"Story.PostError.CannotPostNow", @"Stories cannot be posted right now.");
 	}
-	return TGL(@"Story.PostError.CannotPostNow", @"Stories cannot be posted right now.");
 }
 
 static NSString *TGStoryFloodWaitDurationText(NSInteger seconds) {
@@ -279,8 +276,7 @@ NSDictionary *TGStoryFlattened(NSDictionary *raw) {
 		case TDStoryContentKindStoryContentLive:
 			kind = @"live";
 			break;
-		case TDStoryContentKindUnknown:
-		case TDStoryContentKindStoryContentUnsupported:
+		default:
 			break;
 	}
 
