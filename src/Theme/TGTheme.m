@@ -689,3 +689,14 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 }
 
 @end
+
+CGFloat TGGroupedTableFooterHeight(UITableView *tableView, NSString *caption) {
+	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:caption width:tableView.bounds.size.width];
+	return TGGroupedFooterHeight(caption, measured);
+}
+
+UIView *TGGroupedTableFooterView(UITableView *tableView, NSString *caption) {
+	if (!caption.length)
+		return nil;
+	return [[TGTheme shared] groupedCommentViewWithText:caption width:tableView.bounds.size.width];
+}
