@@ -1,0 +1,16 @@
+#ifndef TG_HOST_TESTS_TYPED_ANSWER_TESTS_H
+#define TG_HOST_TESTS_TYPED_ANSWER_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGTypedAnswerTestDecodesTheRequestsResultClass(void);
+TGTestOutcome TGTypedAnswerTestErrorAnswerIsATDErrorWithNoResult(void);
+TGTestOutcome TGTypedAnswerTestMismatchedTypeIsADefinedError(void);
+TGTestOutcome TGTypedAnswerTestUnknownVariantIsADefinedError(void);
+TGTestOutcome TGTypedAnswerTestNonDictionaryIsADefinedError(void);
+TGTestOutcome TGTypedAnswerTestDecodeRunsOffTheMainThread(void);
+TGTestOutcome TGTypedAnswerTestDeliversOnTheMainQueueInArrivalOrder(void);
+TGTestOutcome TGTypedAnswerTestTypedSendDecodesThroughTheRawSend(void);
+TGTestOutcome TGTypedAnswerTestNilCompletionOnlySends(void);
+
+#endif

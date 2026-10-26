@@ -28,6 +28,11 @@ local function getter(name)
     return "[source " .. name .. "]"
 end
 
+local function fidelity_expression(fidelity)
+    return string.format("TGTableFidelityMake(%s, %s, %s, %s)",
+        fidelity.separator, fidelity.alignment, fidelity.link_highlight, fidelity.appear)
+end
+
 local function declaration(entry)
     if entry.signature == "setter" then
         return "- (void)" .. entry.name .. "(BOOL)on;"
@@ -42,9 +47,20 @@ local function block(row)
     return "^{ [weakSource " .. row.action .. "]; }"
 end
 
+local function guard(condition, statement)
+    if condition then
+        return "if (" .. getter(condition) .. ") " .. statement
+    end
+    return statement
+end
+
 local function row_expression(row)
     local id = objc_string(row.id)
     local title = localized(row.title)
+    if row.kind == "link" then
+        return string.format("[TGTableRow linkRowWithIdentifier:%s title:%s tone:TGTableRowTone%s action:%s]",
+            id, title, row.tone, block(row))
+    end
     if row.kind == "value" then
         return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
             id, title, getter(row.value), row.copy and "YES" or "NO")
@@ -92,8 +108,8 @@ function implementation(model)
     if model.blocks then
         add(lines, "\t__weak id<" .. model.source .. "> weakSource = source;")
     end
-    add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s];",
-        localized(model.title), text(model.copied)))
+    add(lines, string.format("\tTGTableScreen *screen = [TGTableScreen screenWithTitle:%s copiedText:%s fidelity:%s];",
+        text(model.title), text(model.copied), fidelity_expression(model.fidelity)))
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
@@ -101,10 +117,10 @@ function implementation(model)
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
         else
             for _, row in ipairs(section.rows) do
-                add(lines, "\t[" .. section.variable .. " addRow:" .. row_expression(row) .. "];")
+                add(lines, "\t" .. guard(row.visible, "[" .. section.variable .. " addRow:" .. row_expression(row) .. "];"))
             end
         end
-        add(lines, "\t[screen addSection:" .. section.variable .. "];")
+        add(lines, "\t" .. guard(section.visible, "[screen addSection:" .. section.variable .. "];"))
     end
     add(lines, "\treturn screen;")
     add(lines, "}")

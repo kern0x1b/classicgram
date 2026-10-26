@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_FIDELITY_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_FIDELITY_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaFidelityTestSeparatorSetting(void);
+TGTestOutcome TGScreenSchemaFidelityTestLeadingTextSparesPlates(void);
+TGTestOutcome TGScreenSchemaFidelityTestWhiteLinkOnlyOnLinks(void);
+TGTestOutcome TGScreenSchemaFidelityTestAppearOnlyWhenStated(void);
+
+#endif

@@ -235,7 +235,7 @@
 
 - (void)pushPermissionsInto:(UINavigationController *)navigation {
 	TGProfilePermissionsController *permissions =
-		[[TGProfilePermissionsController alloc] initWithStyle:UITableViewStyleGrouped];
+		[[TGProfilePermissionsController alloc] init];
 	permissions.chatId = self.chatId;
 	[navigation pushViewController:permissions animated:YES];
 }

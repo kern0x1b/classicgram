@@ -2,6 +2,7 @@
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
+#import "TGLocalization.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
@@ -9,6 +10,7 @@
 
 @interface TGTableScreenController ()
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
+@property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, copy) NSString *copiedIdentifier;
 @end
 
@@ -20,25 +22,41 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 
 @implementation TGTableScreenController
 
-- (instancetype)initWithScreen:(TGTableScreen *)screen {
+- (instancetype)initWithBuilder:(TGTableScreenBuilder)builder {
 	self = [super initWithStyle:UITableViewStyleGrouped];
 	if (self)
-		self.screen = screen;
+		self.buildScreen = builder;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	self.screen = self.buildScreen();
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	if (TGTableScreenUsesGroupedSeparator(self.screen))
+		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+	if (TGTableScreenReloadsOnAppear(self.screen))
+		[self replaceScreen:self.buildScreen()];
+}
+
+- (void)refreshScreen {
+	[self reloadWithScreen:self.buildScreen()];
+}
+
+- (void)replaceScreen:(TGTableScreen *)screen {
+	self.screen = screen;
+	self.copiedIdentifier = nil;
+	self.title = screen.title;
+	if (self.isViewLoaded)
+		[self.tableView reloadData];
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {
@@ -78,6 +96,10 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 		return [[TGTheme shared] primaryTextColour];
 	if (tone == TGTableRowToneMuted)
 		return [[TGTheme shared] secondaryTextColour];
+	if (tone == TGTableRowToneAccent)
+		return [[TGTheme shared] groupedActionColour];
+	if (tone == TGTableRowToneInfo)
+		return [[TGTheme shared] groupedInfoColour];
 	return [[TGTheme shared] groupedTitleColour];
 }
 
@@ -132,9 +154,13 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	}
 
 	cell.textLabel.text = row.title;
+	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
+		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.detailTextLabel.text = [self detailForRow:row];
 	cell.textLabel.textColor = [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = [self detailColourForTone:row.tone];
+	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
+		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
 		? UITableViewCellSelectionStyleNone
 		: UITableViewCellSelectionStyleBlue;
@@ -175,6 +201,21 @@ static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 			if (current)
 				[strongSelf.tableView reloadRowsAtIndexPaths:@[ current ] withRowAnimation:UITableViewRowAnimationNone];
 		});
+}
+
+- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
+	return [self rowAtIndexPath:indexPath].removeAction != nil;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
+	return TGL(@"Common.Delete", @"Delete");
+}
+
+- (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
+	 forRowAtIndexPath:(NSIndexPath *)indexPath {
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (editingStyle == UITableViewCellEditingStyleDelete && row.removeAction)
+		row.removeAction();
 }
 
 - (void)plateTapped:(UIButton *)sender {

@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_FROZEN_ACCOUNT_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_FROZEN_ACCOUNT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaFrozenAccountTestShape(void);
+TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink(void);
+TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRouting(void);
+
+#endif

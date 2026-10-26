@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGDirectMessagesSettingsViewController : UITableViewController <UIAlertViewDelegate>
+@interface TGDirectMessagesSettingsViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t topicsChatId;
 @property (nonatomic, copy) NSString *chatTitle;

@@ -56,6 +56,7 @@ local function base()
         style = "grouped",
         title = {key = "Device.Model", fallback = "Model"},
         copied = {key = "Device.Copied", fallback = "copied"},
+        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "hardware",
@@ -78,6 +79,7 @@ local function full()
         style = "grouped",
         title = {key = "Device.Model", fallback = "Model"},
         copied = {key = "Device.Copied", fallback = "copied"},
+        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         sections = {
             {
                 id = "general",
@@ -262,6 +264,157 @@ end)(), {"section 'hardware'", "used twice"})
 
 check(string.find(emit.header(describe.screen("device", full(), ENGLISH)), "- (void)forget;", 1, true) ~= nil,
     "the destructive action is declared as a plain void selector")
+
+local function with_row(row)
+    local source = base()
+    source.copied = nil
+    source.sections[1].rows[1] = row
+    return source
+end
+
+local function with_link(tone, action)
+    return with_row({id = "open", kind = "link", title = {key = "Device.Tier", fallback = "Tier"}, tone = tone, action = action})
+end
+
+local link = accepts("a link row takes an accent tone and an action", "device", with_link("accent", "openTier"))
+if link then
+    check(link.sections[1].rows[1].tone == "Accent", "the accent tone is recorded as the enum name")
+    check(string.find(emit.implementation(link),
+        '[TGTableRow linkRowWithIdentifier:@"open" title:TGL(@"Device.Tier", @"Tier") tone:TGTableRowToneAccent action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "a link row is emitted as a link row with its tone and block")
+    check(string.find(emit.header(link), "- (void)openTier;", 1, true) ~= nil, "a link action is declared as a plain void selector")
+end
+
+local info = accepts("a link row takes an info tone", "device", with_link("info", "openTier"))
+if info then
+    check(info.sections[1].rows[1].tone == "Info", "the info tone is recorded as the enum name")
+end
+
+refuses("a link row without a tone is refused", "device", with_link(nil, "openTier"), {"row 'open'", "needs a tone"})
+refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
+    {"row 'open'", "a destructive action is the red plate, not a text link"})
+refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),
+    {"row 'open'", "tone must be accent or info, got 'red'"})
+refuses("a link row without an action is refused", "device", with_link("accent", nil), {"row 'open'", "has no action selector"})
+refuses("a link action may not take an argument", "device", with_link("accent", "openTier:"), {"row 'open'", "no argument"})
+refuses("a destructive row styled as a normal one is refused", "device", with_row({id = "delete", kind = "destructive",
+    title = {key = "Device.Forget", fallback = "Forget \"this\" device"}, action = "forget", tone = "accent"}),
+    {"row 'delete'", "cannot take a tone", "cannot be styled as a normal row"})
+refuses("a plate action row styled destructive is refused", "device", with_row({id = "go", kind = "action",
+    title = {key = "Device.Tier", fallback = "Tier"}, action = "go", tone = "destructive"}),
+    {"row 'go'", "only a link row takes a tone"})
+refuses("a switch row without a change selector is refused", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier", fallback = "Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
+
+local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model", fallback = "Model"}, value = "modelName", visible = "showModel"}))
+if hidden then
+    check(string.find(emit.implementation(hidden), "if ([source showModel]) [hardwareSection addRow:", 1, true) ~= nil,
+        "a hidden row is added only when its getter says so")
+    check(string.find(emit.header(hidden), "- (BOOL)showModel;", 1, true) ~= nil, "a visibility getter is declared as a BOOL getter")
+end
+
+local hiddenSection = accepts("a section may be shown by a BOOL getter", "device", (function ()
+    local source = base()
+    source.sections[1].visible = "showHardware"
+    return source
+end)())
+if hiddenSection then
+    check(string.find(emit.implementation(hiddenSection), "if ([source showHardware]) [screen addSection:hardwareSection];", 1, true) ~= nil,
+        "a hidden section is added only when its getter says so")
+end
+
+refuses("a visibility selector that is not a getter is refused", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model", fallback = "Model"}, value = "modelName", visible = "setShown:"}),
+    {"row 'model'", "visible must name a BOOL getter"})
+refuses("a visibility getter used as a text getter elsewhere is refused", "device", (function ()
+    local source = base()
+    table.insert(source.sections[1].rows, {id = "tier", kind = "value", title = {key = "Device.Tier", fallback = "Tier"},
+        value = "tierName", visible = "modelName"})
+    return source
+end)(), {"selector 'modelName' is used as a text getter and as a BOOL getter"})
+
+local fidelity_model = accepts("a screen states each fidelity setting by name", "device", full())
+if fidelity_model then
+    check(fidelity_model.fidelity.separator == "TGTableSeparatorGrouped" and fidelity_model.fidelity.alignment == "TGTableAlignmentSystem"
+        and fidelity_model.fidelity.link_highlight == "TGTableLinkHighlightSystem" and fidelity_model.fidelity.appear == "TGTableAppearReload",
+        "the four fidelity settings are recorded as the generated enum names")
+    check(string.find(emit.implementation(fidelity_model),
+        "fidelity:TGTableFidelityMake(TGTableSeparatorGrouped, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearReload)];",
+        1, true) ~= nil, "the screen is built with its fidelity expression")
+end
+
+refuses("a screen without fidelity is refused", "device", (function ()
+    local source = base()
+    source.fidelity = nil
+    return source
+end)(), {"screen 'device'", "must state its fidelity, how each setting matches the original"})
+
+refuses("a fidelity that is not a table is refused", "device", (function ()
+    local source = base()
+    source.fidelity = "grouped"
+    return source
+end)(), {"screen 'device': fidelity must be a table of separator, alignment, link_highlight and appear"})
+
+refuses("an unknown fidelity setting is refused", "device", (function ()
+    local source = base()
+    source.fidelity.colour = "red"
+    return source
+end)(), {"screen 'device' fidelity: unknown field 'colour'"})
+
+refuses("a fidelity setting that is not stated is refused", "device", (function ()
+    local source = base()
+    source.fidelity.appear = nil
+    return source
+end)(), {"screen 'device' fidelity: appear must be stated"})
+
+refuses("a fidelity value outside its choices is refused", "device", (function ()
+    local source = base()
+    source.fidelity.separator = "red"
+    return source
+end)(), {"screen 'device' fidelity: separator must be grouped or system, got 'red'"})
+
+refuses("a white link highlight needs a link row", "device", (function ()
+    local source = base()
+    source.fidelity.link_highlight = "white"
+    return source
+end)(), {"screen 'device': a white link highlight needs a link row, the highlight of the original"})
+
+local whiteLink = accepts("a white link highlight with a link row is accepted", "device", (function ()
+    local source = full()
+    source.fidelity.link_highlight = "white"
+    table.insert(source.sections[1].rows, {id = "link", kind = "link", title = {key = "Device.Tier", fallback = "Tier"},
+        tone = "accent", action = "openTier"})
+    return source
+end)())
+if whiteLink then
+    check(string.find(emit.implementation(whiteLink), "TGTableLinkHighlightWhite, TGTableAppearReload)];", 1, true) ~= nil,
+        "a white link highlight is emitted as the white setting")
+end
+
+local sourcedTitle = accepts("a screen title may come from the data source", "device", (function ()
+    local source = base()
+    source.title = {source = "screenTitle"}
+    return source
+end)())
+if sourcedTitle then
+    check(string.find(emit.implementation(sourcedTitle), "screenWithTitle:[source screenTitle]", 1, true) ~= nil,
+        "a sourced title is emitted as the data source's text")
+    check(string.find(emit.header(sourcedTitle), "- (NSString *)screenTitle;", 1, true) ~= nil,
+        "a sourced title is declared as a text getter")
+end
+
+refuses("a title source that is not a getter is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "setShown:"}
+    return source
+end)(), {"screen 'device' title: source must name a method of the data source, got 'setShown:'"})
+
+refuses("a title source with a localization key is refused", "device", (function ()
+    local source = base()
+    source.title = {source = "screenTitle", key = "Device.Model"}
+    return source
+end)(), {"screen 'device' title: unknown field 'key'"})
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

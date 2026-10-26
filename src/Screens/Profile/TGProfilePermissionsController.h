@@ -1,6 +1,5 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGProfilePermissionsController : UITableViewController
+@interface TGProfilePermissionsController : TGTableScreenController
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) NSMutableDictionary *permissions;
 @end

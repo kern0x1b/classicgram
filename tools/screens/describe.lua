@@ -1,4 +1,4 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true},
@@ -6,13 +6,24 @@ local KIND_FIELDS = {
     switch = {on = true, action = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
+    link = {action = true, tone = true},
 }
 
-local ROW_FIELDS = {id = true, kind = true, title = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true}
+local LINK_TONES = {accent = "Accent", info = "Info"}
+
+local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
+local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true}
 local TEXT_FIELDS = {key = true, fallback = true}
 local SOURCE_FIELDS = {source = true}
+
+local FIDELITY_SETTINGS = {"separator", "alignment", "link_highlight", "appear"}
+local FIDELITY_VALUES = {
+    separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
+    alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
+    link_highlight = {white = "TGTableLinkHighlightWhite", system = "TGTableLinkHighlightSystem"},
+    appear = {reload = "TGTableAppearReload", keep = "TGTableAppearKeep"},
+}
 
 local IDENTIFIER = "^[a-z][a-z0-9_]*$"
 local GETTER = "^[a-z][A-Za-z0-9]*$"
@@ -132,6 +143,49 @@ local function optional_text(context, value, english, registry)
     return localized(context, value, english)
 end
 
+local function screen_title(context, value, english, registry)
+    if type(value) == "table" and value.source ~= nil then
+        check_fields(context, value, SOURCE_FIELDS)
+        return {source = register(registry, context, selector(context, "source", value.source, GETTER,
+            "a method of the data source"), "value")}
+    end
+    return localized(context, value, english)
+end
+
+local function fidelity_of(context, value)
+    if value == nil then
+        raise(context .. ": a screen must state its fidelity, how each setting matches the original")
+    end
+    if type(value) ~= "table" then
+        raise(context .. ": fidelity must be a table of separator, alignment, link_highlight and appear")
+    end
+    check_fields(context .. " fidelity", value, {separator = true, alignment = true, link_highlight = true, appear = true})
+    local model = {}
+    for _, setting in ipairs(FIDELITY_SETTINGS) do
+        local given = value[setting]
+        if given == nil then
+            raise(context .. " fidelity: " .. setting .. " must be stated")
+        end
+        if FIDELITY_VALUES[setting][given] == nil then
+            raise(context .. " fidelity: " .. setting .. " must be " ..
+                table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(given) .. "'")
+        end
+        model[setting] = FIDELITY_VALUES[setting][given]
+    end
+    return model
+end
+
+local function has_link_row(sections)
+    for _, section in ipairs(sections) do
+        for _, row in ipairs(section.rows or {}) do
+            if row.kind == "link" then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -146,7 +200,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -158,6 +212,23 @@ local function validate_row(screen_name, row, english, state)
     if kind == "destructive" and (row.value ~= nil or row.copy ~= nil or row.on ~= nil) then
         raise(context .. ": a destructive action is the red plate and shows no value, so it takes no value, copy or on")
     end
+    if row.tone ~= nil and kind == "destructive" then
+        raise(context .. ": a destructive action is the red plate and cannot take a tone, so it cannot be styled as a normal row")
+    end
+    if row.tone ~= nil and kind ~= "link" then
+        raise(context .. ": only a link row takes a tone, a " .. kind .. " row is styled by its kind")
+    end
+    if kind == "link" then
+        if row.tone == nil then
+            raise(context .. ": a link row needs a tone, accent or info")
+        end
+        if row.tone == "destructive" then
+            raise(context .. ": a destructive action is the red plate, not a text link")
+        end
+        if not LINK_TONES[row.tone] then
+            raise(context .. ": tone must be accent or info, got '" .. tostring(row.tone) .. "'")
+        end
+    end
     check_fields(context, row, allowed)
     if type(row.id) ~= "string" or not row.id:match(IDENTIFIER) then
         raise(string.format("screen '%s': a row id must be lower snake case, got '%s'", screen_name, tostring(row.id)))
@@ -167,6 +238,10 @@ local function validate_row(screen_name, row, english, state)
     end
     state.ids[row.id] = true
     local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english)}
+    if row.visible ~= nil then
+        model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
     if kind == "value" then
         if row.value == nil then
             raise(context .. ": a value row needs a value selector")
@@ -201,6 +276,13 @@ local function validate_row(screen_name, row, english, state)
             "a BOOL getter of the data source"), "bool")
         model.action = register(state.registry, context, selector(context, "action", row.action, SETTER,
             "a setter taking one BOOL, ending in a colon like setSomething:"), "setter")
+    elseif kind == "link" then
+        if row.action == nil then
+            raise(context .. ": a link row has no action selector")
+        end
+        model.tone = LINK_TONES[row.tone]
+        model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
+            "an action of the data source with no argument"), "action")
     else
         if row.action == nil then
             raise(context .. ": a " .. kind .. " row has no action selector")
@@ -233,6 +315,10 @@ local function validate_section(screen_name, section, english, state)
         header = optional_text(context .. " header", section.header, english, state.registry),
         footer = optional_text(context .. " footer", section.footer, english, state.registry),
     }
+    if section.visible ~= nil then
+        model.visible = register(state.registry, context, selector(context, "visible", section.visible, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")
     end
@@ -276,12 +362,13 @@ function screen(name, source, english)
     if source.style ~= "grouped" then
         raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
     end
-    local title = localized(context .. " title", source.title, english)
+    local fidelity = fidelity_of(context, source.fidelity)
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")
     end
     local state = {ids = {}, section_ids = {}, registry = {}, copied = copied ~= nil, copies = 0}
+    local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
         name = name,
@@ -291,10 +378,14 @@ function screen(name, source, english)
         stem = camel(name),
         title = title,
         copied = copied,
+        fidelity = fidelity,
         sections = {},
     }
     for _, section in ipairs(source.sections) do
         table.insert(model.sections, validate_section(name, section, english, state))
+    end
+    if fidelity.link_highlight == "TGTableLinkHighlightWhite" and not has_link_row(model.sections) then
+        raise(context .. ": a white link highlight needs a link row, the highlight of the original")
     end
     for _, section in ipairs(model.sections) do
         section.variable = camel(section.id) .. "Section"

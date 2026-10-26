@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_COLLECTIBLE_INFO_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_COLLECTIBLE_INFO_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaCollectibleInfoTestShape(void);
+TGTestOutcome TGScreenSchemaCollectibleInfoTestRowHiddenWithoutLink(void);
+TGTestOutcome TGScreenSchemaCollectibleInfoTestLearnMoreRouting(void);
+
+#endif

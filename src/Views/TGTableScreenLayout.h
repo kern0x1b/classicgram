@@ -11,6 +11,7 @@ typedef NS_ENUM(NSInteger, TGTableScreenSelection) {
 
 BOOL TGTableRowIsPlate(TGTableRowKind kind);
 BOOL TGTableRowHasDisclosure(TGTableRowKind kind);
+BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind);
 CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight);
 CGFloat TGTableScreenHeaderHeight(NSString *header);
 CGFloat TGTableScreenFooterHeight(NSString *footer, CGFloat measuredHeight);
@@ -20,3 +21,7 @@ TGTableScreenSelection TGTableScreenSelectionForRow(TGTableRow *row);
 NSString *TGTableScreenCopyLine(NSString *title, NSString *value);
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to);
 NSTimeInterval TGTableScreenCopiedIndicatorInterval(void);
+BOOL TGTableScreenUsesGroupedSeparator(TGTableScreen *screen);
+BOOL TGTableScreenAlignsTextLeading(TGTableScreen *screen, TGTableRowKind kind);
+BOOL TGTableScreenHighlightsLinkWhite(TGTableScreen *screen, TGTableRowKind kind);
+BOOL TGTableScreenReloadsOnAppear(TGTableScreen *screen);

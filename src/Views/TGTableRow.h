@@ -5,13 +5,16 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindDisclosure,
 	TGTableRowKindSwitch,
 	TGTableRowKindAction,
-	TGTableRowKindDestructiveAction
+	TGTableRowKindDestructiveAction,
+	TGTableRowKindLink
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowToneNormal,
 	TGTableRowTonePrimary,
-	TGTableRowToneMuted
+	TGTableRowToneMuted,
+	TGTableRowToneAccent,
+	TGTableRowToneInfo
 };
 
 @interface TGTableRow : NSObject
@@ -25,6 +28,7 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 @property (nonatomic, assign) BOOL copyable;
 @property (nonatomic, assign) TGTableRowTone tone;
 @property (nonatomic, copy) dispatch_block_t action;
+@property (nonatomic, copy) dispatch_block_t removeAction;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
@@ -41,6 +45,11 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 								  title:(NSString *)title
 									 on:(BOOL)on
 								changed:(void (^)(BOOL on))changed;
+
++ (instancetype)linkRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 tone:(TGTableRowTone)tone
+							   action:(dispatch_block_t)action;
 
 + (instancetype)actionRowWithIdentifier:(NSString *)identifier
 								  title:(NSString *)title

@@ -1,6 +1,7 @@
 function description()
     return {
         style = "grouped",
+        fidelity = {separator = "grouped", alignment = "system", link_highlight = "system", appear = "reload"},
         title = {key = "AuthSessions.View.Device", fallback = "Device"},
         copied = {key = "Device.Copied", fallback = "copied"},
         sections = {
