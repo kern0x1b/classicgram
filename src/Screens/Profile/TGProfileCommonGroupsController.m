@@ -1,44 +1,40 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGProfileCommonGroupsController.h"
-#import "TGListLoadFailure.h"
-#import "TGProfileViewControllerInternal.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGPopupMenu.h"
-#import "TGActionSheet.h"
-#import "TGForwardPicker.h"
-#import "UIView+SafeTint.h"
-#import "TGImageDecode.h"
+#import "TGCommonGroupsDataSource.h"
+#import "TGCommonGroupsScreen.h"
 #import "TGClient+Contacts.h"
 #import "TGChatViewController.h"
-#import "TGLazyFramework.h"
-#import <AVFoundation/AVFoundation.h>
-#import <AddressBook/AddressBook.h>
-#import <ImageIO/ImageIO.h>
-#import <QuartzCore/QuartzCore.h>
-#import <CoreText/CoreText.h>
-#import "TGEmoji.h"
-#import "TGDateLabel.h"
-#import "TGDateUtils.h"
-#import "TGAlertView.h"
+#import "TGProfileStyle.h"
+
+@interface TGProfileCommonGroupsController ()
+@property (nonatomic, strong) TGCommonGroupsDataSource *source;
+@end
 
 @implementation TGProfileCommonGroupsController
 
+- (instancetype)init {
+	TGCommonGroupsDataSource *source = [[TGCommonGroupsDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGCommonGroupsScreenBuild(source); } style:TGCommonGroupsScreenStyle()];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onPick = ^(NSDictionary *chat) {
+			[weakSelf openChat:chat];
+		};
+	}
+	return self;
+}
+
 - (void)viewDidLoad {
+	[self syncSource];
 	[super viewDidLoad];
-	self.title = TGStr_UserInfo_GroupsInCommon();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (!self.chats.count)
 		[self reload];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (void)syncSource {
+	self.source.chats = self.chats;
+	self.source.loaded = self.loaded;
+	self.source.loadFailed = self.loadFailed;
 }
 
 - (void)reload {
@@ -46,71 +42,24 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] groupsInCommonWithUser:self.userId completion:^(NSArray *chats) {
-		weakSelf.loadFailed = ![chats isKindOfClass:[NSArray class]];
-		weakSelf.loaded = YES;
-		weakSelf.chats = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		[weakSelf.tableView reloadData];
+		TGProfileCommonGroupsController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.loadFailed = ![chats isKindOfClass:[NSArray class]];
+		strongSelf.loaded = YES;
+		strongSelf.chats = [chats isKindOfClass:[NSArray class]] ? chats : @[];
+		[strongSelf syncSource];
+		[strongSelf refreshScreen];
 	}];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return self.chats.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (TGListShowsLoadFailureNotice(self.loadFailed, self.chats.count))
-		return TGStr_UserInfo_GroupsInCommonLoadFailed();
-	if (!self.loaded)
-		return TGStr_Channel_NotificationLoading();
-	if (!self.chats.count)
-		return TGStr_UserInfo_GroupsInCommonEmpty();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return kMemberRowHeight;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"common"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"common"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	id raw = indexPath.row < (NSInteger)self.chats.count ? self.chats[indexPath.row] : nil;
-	NSDictionary *chat = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	NSString *title = TGProfileText(chat[@"title"]) ?: @"";
-	cell.textLabel.text = title;
-	UIImage *avatar = [TGIcons avatarWithInitials:TGProfileInitial(title)
-											 size:kMemberAvatarSide
-										 colourId:TGProfileInt64(chat[@"id"])];
-	cell.imageView.image = avatar;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	id raw = indexPath.row < (NSInteger)self.chats.count ? self.chats[indexPath.row] : nil;
-	if (![raw isKindOfClass:[NSDictionary class]])
-		return;
-	int64_t chatId = TGProfileInt64([raw objectForKey:@"id"]);
+- (void)openChat:(NSDictionary *)raw {
+	int64_t chatId = TGProfileInt64(raw[@"id"]);
 	if (!chatId)
 		return;
 	TGChatViewController *chat = [[TGChatViewController alloc] init];
 	chat.chatId = chatId;
-	chat.chatTitle = TGProfileText([raw objectForKey:@"title"]) ?: @"";
+	chat.chatTitle = TGProfileText(raw[@"title"]) ?: @"";
 	[self.navigationController pushViewController:chat animated:YES];
 }
 

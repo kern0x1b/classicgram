@@ -24,6 +24,8 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	screen.copiedText = copiedText;
 	screen.fidelity = fidelity;
 	screen.mutableSections = [NSMutableArray array];
+	screen.leftBarEnabled = YES;
+	screen.rightBarEnabled = YES;
 	return screen;
 }
 
@@ -44,8 +46,8 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	[self.owner screen:self confirmWithTitle:title message:message button:button perform:perform];
 }
 
-- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform {
-	[self.owner screen:self promptWithTitle:title message:message placeholder:placeholder button:button perform:perform];
+- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform {
+	[self.owner screen:self promptWithTitle:title message:message placeholder:placeholder keyboard:keyboard initial:initial button:button perform:perform];
 }
 
 - (void)openURL:(NSString *)url {

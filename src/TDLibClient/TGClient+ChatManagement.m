@@ -1201,8 +1201,16 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 			return TGStr_ChatEvents_ChangedThePermissionsCount(who, (long)changed);
 		return TGStr_ChatEvents_ChangedThePermissions(who);
 	}
-	if ([action isEqualToString:@"SlowModeDelayChanged"])
-		return TGStr_ChatEvents_ChangedSlowModeToS(who, [TGCMNumber(body[@"new_slow_mode_delay"]) stringValue]);
+	if ([action isEqualToString:@"SlowModeDelayChanged"]) {
+		NSNumber *delay = body[@"new_slow_mode_delay"];
+		if ([delay isKindOfClass:NSNumber.class])
+			return TGStr_ChatEvents_ChangedSlowModeToS(who, [delay stringValue]);
+		static dispatch_once_t loggedMissingDelay;
+		dispatch_once(&loggedMissingDelay, ^{
+			NSLog(@"SlowModeDelayChanged update without new_slow_mode_delay");
+		});
+		return TGStr_ChatEvents_UnknownAction();
+	}
 	if ([action isEqualToString:@"InvitesToggled"])
 		return TGStr_ChatEvents_ChangedWhoMayInvite(who);
 	if ([action isEqualToString:@"SignMessagesToggled"])

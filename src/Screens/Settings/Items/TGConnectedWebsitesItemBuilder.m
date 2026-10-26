@@ -1,6 +1,5 @@
 #import "TGConnectedWebsitesItemBuilder.h"
 #import "TGDateUtils.h"
-#import "TGConnectedWebsitesCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -49,16 +48,9 @@ static NSString *TGConnectedWebsitesDateText(long long stamp) {
 	id siteId = site[@"id"];
 	int64_t resolvedSiteId = [siteId isKindOfClass:[NSNumber class]] ? [siteId longLongValue] : 0;
 
-	NSString *reuseIdentifier = [TGConnectedWebsitesCellCatalogue reuseIdentifierForKind:TGConnectedWebsitesRowKindSite];
-	Class cellClass = [TGConnectedWebsitesCellCatalogue cellClassForKind:TGConnectedWebsitesRowKindSite];
-	TGConnectedWebsitesItem *item = [TGConnectedWebsitesItem alloc];
-	item = [item initWithKind:TGConnectedWebsitesRowKindSite
-			  reuseIdentifier:reuseIdentifier
-					cellClass:cellClass
-					   siteId:resolvedSiteId
-					titleText:titleText
-				   detailText:detailText];
-	return item;
+	return [[TGConnectedWebsitesItem alloc] initWithSiteId:resolvedSiteId
+												 titleText:titleText
+												detailText:detailText];
 }
 
 @end

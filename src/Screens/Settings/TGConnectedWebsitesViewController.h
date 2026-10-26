@@ -1,4 +1,4 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGConnectedWebsitesViewController : UITableViewController
+@interface TGConnectedWebsitesViewController : TGTableScreenController
 @end

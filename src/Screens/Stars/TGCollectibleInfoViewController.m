@@ -15,7 +15,7 @@
 
 - (instancetype)initWithCollectibleType:(NSDictionary *)type title:(NSString *)title {
 	TGCollectibleInfoDataSource *source = [[TGCollectibleInfoDataSource alloc] initWithCollectibleType:type title:title];
-	self = [super initWithBuilder:^{ return TGCollectibleInfoScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGCollectibleInfoScreenBuild(source); } style:TGCollectibleInfoScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

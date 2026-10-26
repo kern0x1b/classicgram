@@ -1,71 +1,37 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGBusinessBotSearchViewController.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
+#import "TGBotSearchDataSource.h"
+#import "TGBotSearchScreen.h"
 #import "TGContactsService.h"
 #import "TGUserDisplayNameStore.h"
-#import "TGTheme.h"
-
-typedef NS_ENUM(NSInteger, TGBBSState) {
-	TGBBSStateIdle = 0,
-	TGBBSStateSearching,
-	TGBBSStateNotFound,
-	TGBBSStateLookupFailed,
-	TGBBSStateNotBot,
-	TGBBSStateNotEligible,
-	TGBBSStateFound,
-};
 
 @interface TGBusinessBotSearchViewController ()
-
-@property (nonatomic, strong) UISearchBar *searchBar;
-@property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, assign) TGBBSState state;
-@property (nonatomic, copy) NSString *resultUsername;
-@property (nonatomic, assign) int64_t resultUserId;
-@property (nonatomic, copy) NSString *resultName;
-
+@property (nonatomic, strong) TGBotSearchDataSource *source;
+@property (nonatomic, copy) NSString *currentQuery;
 @end
 
 @implementation TGBusinessBotSearchViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	TGBotSearchDataSource *source = [[TGBotSearchDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGBotSearchScreenBuild(source); } style:TGBotSearchScreenStyle()];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onQueryChanged = ^(NSString *text) {
+			[weakSelf queryChanged:text];
+		};
+		source.onPick = ^(int64_t userId, NSString *name) {
+			[weakSelf pickUserId:userId name:name];
+		};
+	}
 	return self;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_Business_Bot();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
-	self.searchBar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 44)];
-	self.searchBar.delegate = self;
-	self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.searchBar.placeholder = TGStr_ChatbotSetup_BotSearchPlaceholder();
-	self.searchBar.text = self.initialUsername;
-	self.tableView.tableHeaderView = self.searchBar;
-
-	self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-	self.spinner.hidesWhenStopped = YES;
-	[self.view addSubview:self.spinner];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
-	if (!self.initialUsername.length)
-		[self.searchBar becomeFirstResponder];
-}
-
-- (void)viewDidLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewDidLayoutSubviews)])
-		[super viewDidLayoutSubviews];
-	self.spinner.center = CGPointMake(floor(self.view.bounds.size.width / 2), 90);
+	UIView *header = self.tableView.tableHeaderView;
+	if ([header isKindOfClass:[UISearchBar class]])
+		[(UISearchBar *)header becomeFirstResponder];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -75,145 +41,67 @@ typedef NS_ENUM(NSInteger, TGBBSState) {
 											   object:nil];
 }
 
-- (NSString *)trimmedQuery {
-	return [self.searchBar.text stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-}
-
-- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)text {
+- (void)queryChanged:(NSString *)text {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runBotSearch)
 											   object:nil];
-	if ([self trimmedQuery].length == 0) {
-		self.state = TGBBSStateIdle;
-		[self.spinner stopAnimating];
-		[self.tableView reloadData];
+	self.currentQuery = [(text ?: @"") stringByTrimmingCharactersInSet:
+		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (self.currentQuery.length == 0) {
+		self.source.state = TGBotSearchStateIdle;
+		[self refreshScreen];
 		return;
 	}
 	[self performSelector:@selector(runBotSearch) withObject:nil afterDelay:0.4];
 }
 
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
-	[searchBar setShowsCancelButton:YES animated:YES];
-	return YES;
-}
-
-- (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar {
-	[searchBar setShowsCancelButton:NO animated:YES];
-}
-
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
-	[searchBar resignFirstResponder];
-}
-
-- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
-	searchBar.text = @"";
-	[searchBar resignFirstResponder];
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runBotSearch)
-											   object:nil];
-	self.state = TGBBSStateIdle;
-	[self.spinner stopAnimating];
-	[self.tableView reloadData];
-}
-
 - (void)runBotSearch {
-	NSString *query = [self trimmedQuery];
+	NSString *query = self.currentQuery;
 	if (query.length == 0)
 		return;
-	self.state = TGBBSStateSearching;
-	[self.spinner startAnimating];
-	[self.tableView reloadData];
+	self.source.state = TGBotSearchStateSearching;
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService userIdForUsername:query completion:^(int64_t userId, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![[strongSelf trimmedQuery] isEqualToString:query])
+		if (![strongSelf.currentQuery isEqualToString:query])
 			return;
 		if (failed || !userId) {
-			[strongSelf.spinner stopAnimating];
-			strongSelf.state = failed ? TGBBSStateLookupFailed : TGBBSStateNotFound;
-			[strongSelf.tableView reloadData];
+			strongSelf.source.state = failed ? TGBotSearchStateLookupFailed : TGBotSearchStateNotFound;
+			[strongSelf refreshScreen];
 			return;
 		}
 		[TGContactsService businessBotEligibilityForUserId:userId
-												  completion:^(BOOL isBot, BOOL canConnectToBusiness) {
+												completion:^(BOOL isBot, BOOL canConnectToBusiness) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (![[innerSelf trimmedQuery] isEqualToString:query])
+			if (![innerSelf.currentQuery isEqualToString:query])
 				return;
-			[innerSelf.spinner stopAnimating];
 			if (!isBot) {
-				innerSelf.state = TGBBSStateNotBot;
-				[innerSelf.tableView reloadData];
+				innerSelf.source.state = TGBotSearchStateNotBot;
+				[innerSelf refreshScreen];
 				return;
 			}
 			if (!canConnectToBusiness) {
-				innerSelf.state = TGBBSStateNotEligible;
-				[innerSelf.tableView reloadData];
+				innerSelf.source.state = TGBotSearchStateNotEligible;
+				[innerSelf refreshScreen];
 				return;
 			}
-			innerSelf.state = TGBBSStateFound;
-			innerSelf.resultUsername = query;
-			innerSelf.resultUserId = userId;
-			innerSelf.resultName = [TGUserDisplayNameStore nameForUserId:userId];
-			[innerSelf.tableView reloadData];
+			innerSelf.source.state = TGBotSearchStateFound;
+			innerSelf.source.resultUsername = query;
+			innerSelf.source.resultUserId = userId;
+			innerSelf.source.resultName = [TGUserDisplayNameStore nameForUserId:userId];
+			[innerSelf refreshScreen];
 		}];
 	}];
 }
 
-#pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return self.state == TGBBSStateFound ? 1 : 0;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	switch (self.state) {
-		case TGBBSStateNotFound:
-			return TGStr_ChatbotSetup_BotNotFoundStatus();
-		case TGBBSStateLookupFailed:
-			return TGStr_ChatbotSetup_BotLookupFailed();
-		case TGBBSStateNotBot:
-			return TGStr_ChatbotSetup_UsernameIsNotBot();
-		case TGBBSStateNotEligible:
-			return TGStr_ChatbotSetup_BotCannotConnect();
-		default:
-			return nil;
-	}
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"result"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"result"];
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.font = [UIFont systemFontOfSize:17];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.textLabel.text = self.resultName.length ? self.resultName : self.resultUsername;
-	cell.detailTextLabel.text = [NSString stringWithFormat:@"@%@", self.resultUsername];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (self.state != TGBBSStateFound)
-		return;
+- (void)pickUserId:(int64_t)userId name:(NSString *)name {
 	void (^pick)(int64_t, NSString *) = self.onPick;
-	int64_t userId = self.resultUserId;
-	NSString *name = self.resultName;
 	[self.navigationController popViewControllerAnimated:YES];
 	if (pick)
 		pick(userId, name);

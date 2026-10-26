@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_ACCOUNT_USERNAMES_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_ACCOUNT_USERNAMES_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaAccountUsernamesTestActiveShape(void);
+TGTestOutcome TGScreenSchemaAccountUsernamesTestDisabledSection(void);
+TGTestOutcome TGScreenSchemaAccountUsernamesTestRowsRun(void);
+
+#endif

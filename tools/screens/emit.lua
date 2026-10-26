@@ -2,6 +2,10 @@ local DECLARATIONS = {
     value = "- (NSString *)%s;",
     count = "- (NSInteger)%s;",
     bytes = "- (long long)%s;",
+    timestamp = "- (long long)%s;",
+    user_id = "- (int64_t)%s;",
+    chat_id = "- (int64_t)%s;",
+    image = "- (UIImage *)%s;",
     bool = "- (BOOL)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
@@ -22,9 +26,14 @@ local function getter(name)
     return "[source " .. name .. "]"
 end
 
+local FORMAT_FUNCTIONS = {date = "TGTableFormatDate", relative = "TGTableFormatRelative"}
+
 local function argument(arg)
     if arg.format == "count" then
         return "(long)" .. getter(arg.source)
+    end
+    if FORMAT_FUNCTIONS[arg.format] then
+        return FORMAT_FUNCTIONS[arg.format] .. "(" .. getter(arg.source) .. ", " .. accessor(arg.missing) .. "())"
     end
     return getter(arg.source)
 end
@@ -69,6 +78,13 @@ local function declaration(entry)
     if entry.signature == "integer_setter" then
         return "- (void)" .. entry.name .. "(NSInteger)value;"
     end
+    if entry.signature == "text_setter" then
+        return "- (void)" .. entry.name .. "(NSString *)text;"
+    end
+    if entry.signature == "move" then
+        local first, second = entry.name:match("^(%w+):(%w+):$")
+        return "- (void)" .. first .. ":(NSInteger)from " .. second .. ":(NSInteger)to;"
+    end
     return string.format(DECLARATIONS[entry.signature], entry.name)
 end
 
@@ -94,8 +110,10 @@ local function request_block(row)
     if request.prompt ~= nil then
         local prompt = request.prompt
         return "^{ [weakScreen promptWithTitle:" .. (prompt.title and sentence(prompt.title) or "nil")
-            .. " message:" .. sentence(prompt.message)
+            .. " message:" .. text(prompt.message)
             .. " placeholder:" .. (prompt.placeholder and sentence(prompt.placeholder) or "nil")
+            .. " keyboard:TGTableKeyboard" .. prompt.keyboard
+            .. " initial:" .. (prompt.initial and getter(prompt.initial) or "nil")
             .. " button:" .. sentence(prompt.button)
             .. " perform:^(NSString *value) { [weakSource " .. request.selector .. "value completion:^(BOOL success) { "
             .. outcome .. "; }]; }]; }"
@@ -106,7 +124,7 @@ local function request_block(row)
     end
     local confirm = request.confirm
     return "^{ [weakScreen confirmWithTitle:" .. (confirm.title and sentence(confirm.title) or "nil")
-        .. " message:" .. sentence(confirm.message) .. " button:" .. sentence(confirm.button)
+        .. " message:" .. (confirm.message and sentence(confirm.message) or "nil") .. " button:" .. sentence(confirm.button)
         .. " perform:^{ " .. call .. "; }]; }"
 end
 
@@ -137,6 +155,9 @@ local function value_expression(row)
     if row.format == "bytes" then
         return "TGMediaFormatBytes(" .. getter(row.value) .. ")"
     end
+    if FORMAT_FUNCTIONS[row.format] then
+        return FORMAT_FUNCTIONS[row.format] .. "(" .. getter(row.value) .. ", " .. accessor(row.missing) .. "())"
+    end
     if row.format == "on_off" then
         return "(" .. getter(row.value) .. " ? TGStr_Common_On() : TGStr_Common_Off())"
     end
@@ -151,7 +172,12 @@ local function options_expression(options)
     return "@[" .. table.concat(values, ", ") .. "]"
 end
 
-local function row_expression(row)
+local function move_call(name)
+    local first, second = name:match("^(%w+):(%w+):$")
+    return first .. ":from " .. second .. ":to"
+end
+
+local function factory_expression(row)
     local id = objc_string(row.id)
     local title = sentence(row.title)
     if row.kind == "choice" then
@@ -174,10 +200,46 @@ local function row_expression(row)
         return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
             id, title, getter(row.on), block(row))
     end
+    if row.kind == "text" then
+        return string.format("[TGTableRow textRowWithIdentifier:%s title:%s text:%s placeholder:%s numeric:%s secure:%s changed:^(NSString *text) { [weakSource %stext]; }]",
+            id, title, getter(row.value), row.placeholder and text(row.placeholder) or "nil",
+            row.numeric and "YES" or "NO", row.secure and "YES" or "NO", row.changed)
+    end
+    if row.kind == "subtitle" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        return string.format("[TGTableRow subtitleRowWithIdentifier:%s title:%s subtitle:%s action:%s]",
+            id, title, text(row.subtitle), action)
+    end
+    if row.kind == "image" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        return string.format("[TGTableRow imageRowWithIdentifier:%s title:%s subtitle:%s image:[source %s] action:%s]",
+            id, title, text(row.subtitle), row.image, action)
+    end
+    if row.kind == "avatar" then
+        local action = (row.action or row.request or row.navigation) and block(row) or "nil"
+        if row.avatar_chat then
+            return string.format("[TGTableRow chatAvatarRowWithIdentifier:%s title:%s subtitle:%s chatId:[source %s] action:%s]",
+                id, title, text(row.subtitle), row.avatar, action)
+        end
+        return string.format("[TGTableRow avatarRowWithIdentifier:%s title:%s subtitle:%s userId:[source %s] action:%s]",
+            id, title, text(row.subtitle), row.avatar, action)
+    end
     local enabled = row.enabled and getter(row.enabled) or "YES"
     local factory = row.kind == "destructive" and "destructiveRowWithIdentifier" or "actionRowWithIdentifier"
     return string.format("[TGTableRow %s:%s title:%s enabled:%s action:%s]",
         factory, id, title, enabled, block(row))
+end
+
+local function row_expression(row)
+    local expression = factory_expression(row)
+    if row.styled ~= nil then
+        expression = string.format("[%s styledWithTitleStyle:TGTableTextStyle%s detailStyle:TGTableTextStyle%s detailLines:%d disclosed:%s]",
+            expression, row.styled.title, row.styled.detail, row.styled.lines, row.styled.disclosed and "YES" or "NO")
+    end
+    if row.checked ~= nil then
+        expression = string.format("[%s checkedWhen:%s]", expression, getter(row.checked))
+    end
+    return expression
 end
 
 local function add(lines, line)
@@ -191,6 +253,7 @@ function header(model)
     end
     add(lines, "@end")
     add(lines, "")
+    add(lines, "TGTableStyle " .. model.style_function .. "(void);")
     add(lines, "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source);")
     add(lines, "")
     return table.concat(lines, "\n")
@@ -201,10 +264,15 @@ function implementation(model)
         '#import "' .. model.class .. '.h"',
         '#import "TGByteFormat.h"',
         '#import "TGStrings.h"',
+        '#import "TGTableFormat.h"',
         '#import "TGTableOption.h"',
         '#import "TGTableRow.h"',
         '#import "TGTableScreen.h"',
         '#import "TGTableSection.h"',
+        "",
+        "TGTableStyle " .. model.style_function .. "(void) {",
+        "\treturn " .. model.table_style .. ";",
+        "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
     }
@@ -219,6 +287,38 @@ function implementation(model)
     if model.closes then
         add(lines, "\tscreen.closesWithDone = YES;")
     end
+    if model.editable then
+        add(lines, "\tscreen.editable = YES;")
+    end
+    if model.bar_left then
+        add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
+        add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
+        if model.bar_left.enabled then
+            add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
+        end
+    end
+    if model.bar_right then
+        add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
+        add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
+        if model.bar_right.enabled then
+            add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
+        end
+    end
+    if model.reveals_checked then
+        add(lines, "\tscreen.revealsChecked = YES;")
+    end
+    if model.refresh_action then
+        add(lines, "\tscreen.refreshAction = ^{ [weakSource " .. model.refresh_action .. "]; };")
+    end
+    if model.intro then
+        add(lines, "\tscreen.intro = " .. text(model.intro) .. ";")
+    end
+    if model.search_changed then
+        if model.search_placeholder then
+            add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
+        end
+        add(lines, "\tscreen.searchChanged = ^(NSString *text) { [weakSource " .. model.search_changed .. "text]; };")
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
@@ -228,8 +328,30 @@ function implementation(model)
         if section.untitled_footer then
             add(lines, "\t[" .. section.variable .. " overrideUntitledFooterHeight:" .. section.untitled_footer .. "];")
         end
+        if section.status_loading then
+            add(lines, "\t" .. section.variable .. ".loading = " .. getter(section.status_loading) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadingFooter = " .. text(section.loading_text) .. ";")
+        end
+        if section.status_failed then
+            add(lines, "\t" .. section.variable .. ".loadFailed = " .. getter(section.status_failed) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadFailedFooter = " .. text(section.failed_text) .. ";")
+        end
+        if section.empty_text then
+            add(lines, "\t" .. section.variable .. ".emptyFooter = " .. text(section.empty_text) .. ";")
+        end
+        if section.more_available then
+            add(lines, "\t" .. section.variable .. ".hasMore = " .. getter(section.more_available) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadMoreAction = ^{ [weakSource " .. section.more_action .. "]; };")
+        end
         if section.dynamic then
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
+            if section.reorder then
+                add(lines, "\t" .. section.variable .. ".reorderAction = ^(NSInteger from, NSInteger to) { [weakSource " .. move_call(section.reorder) .. "]; };")
+            end
+            if section.remove then
+                add(lines, "\t" .. section.variable .. ".removeAction = ^(NSInteger value) { [weakSource " .. section.remove .. "value]; };")
+                add(lines, "\t" .. section.variable .. ".removeTitle = " .. text(section.remove_title) .. ";")
+            end
         else
             for _, row in ipairs(section.rows) do
                 add(lines, "\t" .. guard(row.visible, "[" .. section.variable .. " addRow:" .. row_expression(row) .. "];"))

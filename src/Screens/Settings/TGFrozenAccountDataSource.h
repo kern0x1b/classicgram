@@ -6,8 +6,5 @@
 @interface TGFrozenAccountDataSource : NSObject <TGFrozenAccountScreenSource>
 
 @property (nonatomic, weak) TGTableScreenController *controller;
-@property (nonatomic, copy, readonly) NSString *appealFooterText;
-
-- (void)refreshAppealFooterText;
 
 @end

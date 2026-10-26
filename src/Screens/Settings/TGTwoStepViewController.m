@@ -20,7 +20,7 @@
 
 - (instancetype)init {
 	__block __weak TGTwoStepViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTwoStepScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGTwoStepScreenBuild(source); } style:TGTwoStepScreenStyle()];
 	if (self)
 		source = self;
 	return self;

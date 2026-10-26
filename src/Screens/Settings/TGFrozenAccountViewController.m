@@ -15,7 +15,7 @@
 
 - (instancetype)init {
 	TGFrozenAccountDataSource *source = [[TGFrozenAccountDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGFrozenAccountScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGFrozenAccountScreenBuild(source); } style:TGFrozenAccountScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;
@@ -54,7 +54,6 @@
 		[self dismissViewControllerAnimated:YES completion:nil];
 		return;
 	}
-	[self.source refreshAppealFooterText];
 	[self refreshScreen];
 }
 

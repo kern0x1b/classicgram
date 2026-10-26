@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGScheduledMessagesViewController : UITableViewController
+@interface TGScheduledMessagesViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) BOOL remindersStyle;

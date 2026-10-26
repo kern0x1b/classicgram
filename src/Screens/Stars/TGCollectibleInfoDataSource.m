@@ -8,7 +8,10 @@
 
 @interface TGCollectibleInfoDataSource ()
 @property (nonatomic, copy) NSDictionary *collectibleType;
-@property (nonatomic, copy, readwrite) NSString *infoSentence;
+@property (nonatomic, assign) BOOL infoLoaded;
+@property (nonatomic, assign) long long purchaseTimestamp;
+@property (nonatomic, copy) NSString *cryptoText;
+@property (nonatomic, copy) NSString *fiatText;
 @property (nonatomic, copy) NSString *fragmentUrl;
 @end
 
@@ -27,15 +30,6 @@
 	if (!currency.length)
 		return nil;
 	return [NSString stringWithFormat:@"%@ %@", TGPayDecimalAmount(amount, currency), currency];
-}
-
-- (NSString *)formattedDate:(long long)timestamp {
-	if (timestamp <= 0)
-		return nil;
-	return [NSDateFormatter localizedStringFromDate:
-			[NSDate dateWithTimeIntervalSince1970:(NSTimeInterval)timestamp]
-										  dateStyle:NSDateFormatterMediumStyle
-										  timeStyle:NSDateFormatterNoStyle];
 }
 
 - (void)load {
@@ -60,29 +54,44 @@
 
 - (void)applyInfo:(NSDictionary *)info {
 	self.fragmentUrl = nil;
-	self.infoSentence = nil;
+	self.infoLoaded = info != nil;
 
 	if (!info)
 		return;
 
-	NSString *subject = self.screenTitle ?: @"";
-	NSString *storeName = TGStr_CollectibleItemInfo_StoreName();
-	NSString *dateText = [self formattedDate:[info[@"purchaseDate"] longLongValue]] ?: @"";
+	self.purchaseTimestamp = [info[@"purchaseDate"] longLongValue];
 
 	NSString *cryptoCurrency = info[@"cryptocurrency"];
 	long long cryptoAmount = [info[@"cryptocurrencyAmount"] longLongValue];
-	NSString *cryptoText = (cryptoCurrency.length && cryptoAmount > 0)
+	self.cryptoText = (cryptoCurrency.length && cryptoAmount > 0)
 		? [NSString stringWithFormat:@"~%.4f %@", cryptoAmount / 1000000000.0, cryptoCurrency]
 		: @"";
 
-	NSString *fiatText = [self formattedAmount:[info[@"amount"] longLongValue]
-									  currency:info[@"currency"]] ?: @"";
-
-	BOOL isPhone = [self.collectibleType[@"phone_number"] length] > 0;
-	self.infoSentence = isPhone ? TGStr_CollectibleItemInfo_PhoneText(subject, storeName, dateText, cryptoText, fiatText) : TGStr_CollectibleItemInfo_UsernameText(subject, storeName, dateText, cryptoText, fiatText);
+	self.fiatText = [self formattedAmount:[info[@"amount"] longLongValue]
+								 currency:info[@"currency"]] ?: @"";
 
 	NSString *url = info[@"url"];
 	self.fragmentUrl = url.length ? url : nil;
+}
+
+- (BOOL)collectibleIsPhone {
+	return [self.collectibleType[@"phone_number"] length] > 0;
+}
+
+- (BOOL)hasPhoneInfo {
+	return self.infoLoaded && [self collectibleIsPhone];
+}
+
+- (BOOL)hasUsernameInfo {
+	return self.infoLoaded && ![self collectibleIsPhone];
+}
+
+- (long long)purchaseDate {
+	return self.purchaseTimestamp;
+}
+
+- (NSString *)storeName {
+	return TGStr_CollectibleItemInfo_StoreName();
 }
 
 - (BOOL)hasFragmentUrl {

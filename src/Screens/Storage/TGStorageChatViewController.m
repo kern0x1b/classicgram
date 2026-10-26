@@ -14,7 +14,7 @@
 	source.chatTitle = chatTitle;
 	source.bytes = bytes;
 	source.didChange = didChange;
-	self = [super initWithBuilder:^{ return TGStorageChatScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGStorageChatScreenBuild(source); } style:TGStorageChatScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

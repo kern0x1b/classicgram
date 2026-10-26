@@ -15,7 +15,7 @@ TGTestOutcome TGScreenSchemaGalleryTestShape(void) {
 
 	TGTableScreen *screen = TGGalleryScreenBuild(TGScreenSchemaGallerySource());
 	TGTestExpectTrue(&outcome, [screen.title isEqualToString:@"Done"], "the gallery screen is titled Done");
-	TGTestExpectEqualInteger(&outcome, screen.sections.count, 12, "the gallery lists every component state in twelve sections");
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 14, "the gallery lists every component state in twelve sections, the formats in one more and the editable list in the last");
 
 	return outcome;
 }
@@ -36,6 +36,10 @@ TGTestOutcome TGScreenSchemaGalleryTestRowKinds(void) {
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindLink)], "the gallery shows a link row");
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindAction)], "the gallery shows an action row");
 	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindDestructiveAction)], "the gallery shows a destructive row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindSubtitle)], "the gallery shows a subtitle row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindAvatar)], "the gallery shows an avatar row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindImage)], "the gallery shows an image row");
+	TGTestExpectTrue(&outcome, [kinds containsObject:@(TGTableRowKindText)], "the gallery shows a text row");
 
 	return outcome;
 }

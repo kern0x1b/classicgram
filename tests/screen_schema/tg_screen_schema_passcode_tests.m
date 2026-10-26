@@ -13,22 +13,22 @@ static NSString *const kTGScreenSchemaPasscodeSecurityFooter = @"Auto-Lock is ho
 @interface TGScreenSchemaStubPasscodeSource : NSObject <TGPasscodeScreenSource>
 @property (nonatomic, assign) BOOL passcodeSet;
 @property (nonatomic, assign) BOOL simple;
-@property (nonatomic, copy) NSString *autoLockText;
+@property (nonatomic, assign) NSInteger autoLock;
 @property (nonatomic, strong) NSMutableArray *calls;
 @end
 
 @implementation TGScreenSchemaStubPasscodeSource
 
-- (NSString *)autoLockTitle {
-	return self.autoLockText;
+- (NSInteger)autoLockSeconds {
+	return self.autoLock;
+}
+
+- (void)setAutoLockSeconds:(NSInteger)seconds {
+	[self.calls addObject:[NSString stringWithFormat:@"setAutoLockSeconds:%ld", (long)seconds]];
 }
 
 - (void)changePasscode {
 	[self.calls addObject:@"changePasscode"];
-}
-
-- (void)chooseAutoLock {
-	[self.calls addObject:@"chooseAutoLock"];
 }
 
 - (BOOL)isPasscodeSet {
@@ -54,7 +54,7 @@ static TGScreenSchemaStubPasscodeSource *TGScreenSchemaPasscodeSource(BOOL passc
 	source.calls = [NSMutableArray array];
 	source.passcodeSet = passcodeSet;
 	source.simple = simple;
-	source.autoLockText = @"If away for 1 min";
+	source.autoLock = 60;
 	return source;
 }
 
@@ -113,13 +113,15 @@ TGTestOutcome TGScreenSchemaPasscodeTestUnlockedShape(void) {
 	TGTestExpectEqualInteger(&outcome, security.rows.count, 3, "the security section has Auto-Lock, Simple Passcode and Change Passcode");
 
 	TGTableRow *autoLock = TGScreenSchemaPasscodeRow(screen, 1, 0);
-	TGTestExpectTrue(&outcome, autoLock.kind == TGTableRowKindDisclosure && [autoLock.identifier isEqualToString:@"auto_lock"],
-		"Auto-Lock is a disclosure row");
-	TGTestExpectTrue(&outcome, [autoLock.title isEqualToString:@"Auto-Lock"], "the disclosure row is titled Auto-Lock");
-	TGTestExpectTrue(&outcome, [autoLock.detail isEqualToString:@"If away for 1 min"], "the disclosure row shows the auto-lock title of the source");
-	TGTestExpectTrue(&outcome, TGTableRowHasDisclosure(autoLock.kind), "the disclosure row shows the chevron");
-	TGTestExpectTrue(&outcome, TGTableScreenSelectionForRow(autoLock) == TGTableScreenSelectionRun, "the disclosure row runs on selection");
-	TGTestExpectTrue(&outcome, autoLock.enabled, "the disclosure row is enabled");
+	TGTestExpectTrue(&outcome, autoLock.kind == TGTableRowKindChoice && [autoLock.identifier isEqualToString:@"auto_lock"],
+		"Auto-Lock is a choice row");
+	TGTestExpectTrue(&outcome, [autoLock.title isEqualToString:@"Auto-Lock"], "the choice row is titled Auto-Lock");
+	TGTestExpectTrue(&outcome, [autoLock.detail isEqualToString:@"If away for 1 min"], "the choice row shows the title of the current interval");
+	TGTestExpectEqualInteger(&outcome, autoLock.choiceCurrent, 60, "the choice row marks the current interval");
+	TGTestExpectEqualInteger(&outcome, autoLock.choiceOptions.count, 5, "the choice row offers the five intervals");
+	TGTestExpectTrue(&outcome, TGTableRowHasDisclosure(autoLock.kind), "the choice row shows the chevron");
+	TGTestExpectTrue(&outcome, TGTableScreenSelectionForRow(autoLock) == TGTableScreenSelectionChoose, "the choice row chooses on selection");
+	TGTestExpectTrue(&outcome, autoLock.enabled, "the choice row is enabled");
 
 	TGTableRow *simple = TGScreenSchemaPasscodeRow(screen, 1, 1);
 	TGTestExpectTrue(&outcome, simple.kind == TGTableRowKindSwitch && [simple.identifier isEqualToString:@"simple"],
@@ -149,17 +151,17 @@ TGTestOutcome TGScreenSchemaPasscodeTestRowRouting(void) {
 	TGTableScreen *screen = TGPasscodeScreenBuild(source);
 	TGTestExpectTrue(&outcome, !TGScreenSchemaPasscodeRow(screen, 1, 1).on, "a four-character passcode leaves the simple switch off");
 
-	TGScreenSchemaPasscodeRow(screen, 1, 0).action();
-	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"chooseAutoLock"],
-		"selecting Auto-Lock calls chooseAutoLock and nothing else");
+	TGScreenSchemaPasscodeRow(screen, 1, 0).choose(300);
+	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"setAutoLockSeconds:300"],
+		"choosing an Auto-Lock interval hands its value to setAutoLockSeconds: and nothing else");
 
 	TGScreenSchemaPasscodeRow(screen, 1, 2).action();
-	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"chooseAutoLock,changePasscode"],
+	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"setAutoLockSeconds:300,changePasscode"],
 		"selecting Change Passcode calls changePasscode");
 
 	TGScreenSchemaPasscodeRow(screen, 1, 1).switchChanged(YES);
 	TGScreenSchemaPasscodeRow(screen, 1, 1).switchChanged(NO);
-	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"chooseAutoLock,changePasscode,setSimplePasscodeOn:1,setSimplePasscodeOn:0"],
+	TGTestExpectTrue(&outcome, [TGScreenSchemaPasscodeCalls(source) isEqualToString:@"setAutoLockSeconds:300,changePasscode,setSimplePasscodeOn:1,setSimplePasscodeOn:0"],
 		"toggling Simple Passcode hands the new state to setSimplePasscodeOn:");
 
 	TGScreenSchemaPasscodeRow(screen, 0, 0).switchChanged(NO);
@@ -204,11 +206,6 @@ TGTestOutcome TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles(void) {
 	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(120) isEqualToString:@"in 2 minutes"], "an interval under an hour is counted in minutes");
 	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(1800) isEqualToString:@"in 30 minutes"], "half an hour is 30 minutes");
 	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(7200) isEqualToString:@"in 2 hours"], "an interval over an hour is counted in hours");
-
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockPickerTitle(60, 60) isEqualToString:@"If away for 1 min ✓"],
-		"the current interval is marked with a check");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockPickerTitle(300, 60) isEqualToString:@"If away for 5 min"],
-		"an interval that is not current is not marked");
 	return outcome;
 }
 

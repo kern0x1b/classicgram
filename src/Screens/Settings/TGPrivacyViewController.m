@@ -35,7 +35,7 @@
 
 - (instancetype)init {
 	__block __weak TGPrivacyViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrivacyScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGPrivacyScreenBuild(source); } style:TGPrivacyScreenStyle()];
 	if (self) {
 		source = self;
 		_ruleValues = [NSMutableDictionary dictionary];

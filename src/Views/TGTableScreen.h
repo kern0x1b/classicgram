@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 #import "TGTableSection.h"
 
+@class UIImage;
 @class UIViewController;
 
 typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
@@ -16,6 +17,11 @@ typedef NS_ENUM(NSInteger, TGTableAlignmentStyle) {
 typedef NS_ENUM(NSInteger, TGTableLinkHighlightStyle) {
 	TGTableLinkHighlightSystem,
 	TGTableLinkHighlightWhite
+};
+
+typedef NS_ENUM(NSInteger, TGTableStyle) {
+	TGTableStyleGrouped,
+	TGTableStylePlain
 };
 
 typedef NS_ENUM(NSInteger, TGTableAppearStyle) {
@@ -46,13 +52,18 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 	TGTableRequestPolicyAlert = 1 << 2
 };
 
+typedef NS_ENUM(NSInteger, TGTableKeyboard) {
+	TGTableKeyboardText,
+	TGTableKeyboardNumber
+};
+
 @class TGTableScreen;
 
 @protocol TGTableScreenOwner <NSObject>
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText;
 - (void)screen:(TGTableScreen *)screen confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
-- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)screen:(TGTableScreen *)screen promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)screen:(TGTableScreen *)screen openURL:(NSString *)url;
 - (void)screen:(TGTableScreen *)screen pushController:(UIViewController *)controller;
 
@@ -65,6 +76,18 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 @property (nonatomic, assign, readonly) TGTableFidelity fidelity;
 @property (nonatomic, strong, readonly) NSArray *sections;
 @property (nonatomic, assign) BOOL closesWithDone;
+@property (nonatomic, assign) BOOL editable;
+@property (nonatomic, copy) NSString *leftBarTitle;
+@property (nonatomic, copy) dispatch_block_t leftBarAction;
+@property (nonatomic, assign) BOOL leftBarEnabled;
+@property (nonatomic, copy) NSString *rightBarTitle;
+@property (nonatomic, copy) dispatch_block_t rightBarAction;
+@property (nonatomic, assign) BOOL rightBarEnabled;
+@property (nonatomic, copy) NSString *searchPlaceholder;
+@property (nonatomic, copy) void (^searchChanged)(NSString *text);
+@property (nonatomic, assign) BOOL revealsChecked;
+@property (nonatomic, copy) NSString *intro;
+@property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 
 + (instancetype)screenWithTitle:(NSString *)title copiedText:(NSString *)copiedText fidelity:(TGTableFidelity)fidelity;
@@ -73,7 +96,7 @@ typedef NS_OPTIONS(NSUInteger, TGTableRequestPolicy) {
 - (void)finishRequestWithSuccess:(BOOL)success successPolicy:(TGTableRequestPolicy)successPolicy
 	failurePolicy:(TGTableRequestPolicy)failurePolicy errorText:(NSString *)errorText;
 - (void)confirmWithTitle:(NSString *)title message:(NSString *)message button:(NSString *)button perform:(void (^)(void))perform;
-- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder button:(NSString *)button perform:(void (^)(NSString *value))perform;
+- (void)promptWithTitle:(NSString *)title message:(NSString *)message placeholder:(NSString *)placeholder keyboard:(TGTableKeyboard)keyboard initial:(NSString *)initial button:(NSString *)button perform:(void (^)(NSString *value))perform;
 - (void)openURL:(NSString *)url;
 - (void)pushController:(UIViewController *)controller;
 

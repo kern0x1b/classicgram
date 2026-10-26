@@ -1,41 +1,15 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
-#import "TGActionSheet.h"
-#import "TGSectionHeaderTitle.h"
-#import "TGFriendlyError.h"
 #import "TGAccountUsernamesViewController.h"
-#import "TGImageDecode.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGNotificationManager.h"
-#import "TGSettingsViewController.h"
-#import "TGEmoji.h"
-#import "RootViewController.h"
-#import "TGTheme.h"
-#import "TGSessionsViewController.h"
-#import "TGDeviceViewController.h"
-#import "TGWebBrowserSettingsViewController.h"
-#import "TGDevice.h"
-#import "TGFoldersViewController.h"
-#import "TGProxyViewController.h"
-#import "TGPrivacyViewController.h"
-#import "TGPrivacyViewController.h"
-#import "TGTabBar.h"
-#import "TGClient+Account.h"
-#import "TGCapabilities.h"
-#import "TGAccountManager.h"
-#import "TGPhoneFormat.h"
-#import "TGIcons.h"
-#import <QuartzCore/QuartzCore.h>
-#import "UIView+SafeTint.h"
+#import "TGAccountUsernamesScreen.h"
+#import "TGActionSheet.h"
 #import "TGAlertView.h"
-#import "TGActionSheetIndexBuilder.h"
-#import "TGAccountUsernamesPresenter.h"
-#import "TGAccountUsernamesRowBridge.h"
+#import "TGClient+Account.h"
+#import "TGFriendlyError.h"
+#import "TGSectionHeaderTitle.h"
+#import "TGStrings.h"
+#import "TGTableRow.h"
 
-@interface TGAccountUsernamesViewController ()
-@property (nonatomic, strong) TGAccountUsernamesPresenter *rowPresenter;
-@property (nonatomic, strong) TGAccountUsernamesRowBridge *rowBridge;
+@interface TGAccountUsernamesViewController () <TGAccountUsernamesScreenSource>
+@property (nonatomic, strong) TGActionSheet *usernameSheet;
 @end
 
 @implementation TGAccountUsernamesViewController
@@ -43,170 +17,90 @@
 - (id)initWithActiveUsernames:(NSArray *)active
 			disabledUsernames:(NSArray *)disabled
 			 editableUsername:(NSString *)editableUsername {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGAccountUsernamesViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGAccountUsernamesScreenBuild(source); } style:TGAccountUsernamesScreenStyle()];
 	if (!self)
 		return nil;
-	self.active = [NSMutableArray arrayWithArray:
-			[active isKindOfClass:[NSArray class]] ? active : @[]];
-	self.disabled = [NSMutableArray arrayWithArray:
-			[disabled isKindOfClass:[NSArray class]] ? disabled : @[]];
+	source = self;
+	self.active = [NSMutableArray arrayWithArray:active];
+	self.disabled = [NSMutableArray arrayWithArray:disabled];
 	self.editableUsername = editableUsername.length ? editableUsername : nil;
-	self.rowPresenter = [[TGAccountUsernamesPresenter alloc] init];
-	self.rowBridge = [[TGAccountUsernamesRowBridge alloc] initWithPresenter:self.rowPresenter];
-	[self.rowPresenter updateWithActive:self.active
-							   disabled:self.disabled
-					   editableUsername:self.editableUsername];
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_Username_Title();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+- (NSString *)activeHeader {
+	return TGSectionHeaderTitle(TGStr_Username_SectionActive(), (NSInteger)self.active.count);
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (NSString *)disabledHeader {
+	return TGSectionHeaderTitle(TGStr_Username_SectionDisabled(), (NSInteger)self.disabled.count);
 }
 
-- (NSInteger)disabledSection {
-	return self.disabled.count ? 1 : -1;
+- (BOOL)hasDisabled {
+	return self.disabled.count > 0;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return self.disabled.count ? 2 : 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return (NSInteger)self.active.count;
-	return (NSInteger)self.disabled.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 0)
-		return TGSectionHeaderTitle(TGStr_Username_SectionActive(),
-			(NSInteger)self.active.count);
-	return TGSectionHeaderTitle(TGStr_Username_SectionDisabled(),
-		(NSInteger)self.disabled.count);
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_Username_SectionActiveFooter();
-	return TGStr_Username_SectionDisabledFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [theme groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	TGAccountUsernamesRowSection bridgeSection = indexPath.section == 0
-		? TGAccountUsernamesRowSectionActive
-		: TGAccountUsernamesRowSectionDisabled;
-	if ([self.rowBridge ownsRowAtIndex:indexPath.row inSection:bridgeSection])
-		return [self.rowBridge cellForRow:indexPath.row inSection:bridgeSection inTable:tableView];
-
-	NSArray *list = indexPath.section == 0 ? self.active : self.disabled;
-	static NSString *reuse = @"TGAccountUsernameCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.font = TGGroupedRowTitleFont();
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-
-	NSString *username = indexPath.row < (NSInteger)list.count ? list[indexPath.row] : @"";
-	cell.textLabel.text = [NSString stringWithFormat:@"@%@", username];
-	cell.detailTextLabel.text = nil;
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (self.busy)
-		return;
-
-	if (indexPath.section == 0) {
-		if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.active.count)
-			return;
-		[self showActionsForActiveUsername:self.active[indexPath.row] atRow:indexPath.row];
-		return;
+- (NSArray *)activeRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSString *username in self.active) {
+		NSString *name = username;
+		NSInteger row = index;
+		[rows addObject:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"active_%ld", (long)index]
+													title:[NSString stringWithFormat:@"@%@", name]
+													 tone:TGTableRowToneNormal
+												   action:^{
+													   [weakSelf showActionsForActiveUsername:name atRow:row];
+												   }]];
+		index++;
 	}
+	return rows;
+}
 
-	if (indexPath.section == [self disabledSection]) {
-		if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.disabled.count)
-			return;
-		[self enableUsername:self.disabled[indexPath.row]];
+- (NSArray *)disabledRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSString *username in self.disabled) {
+		NSString *name = username;
+		[rows addObject:[TGTableRow linkRowWithIdentifier:[NSString stringWithFormat:@"disabled_%ld", (long)index]
+													title:[NSString stringWithFormat:@"@%@", name]
+													 tone:TGTableRowToneNormal
+												   action:^{
+													   [weakSelf enableUsername:name];
+												   }]];
+		index++;
 	}
+	return rows;
 }
 
 - (void)showActionsForActiveUsername:(NSString *)username atRow:(NSInteger)row {
+	if (self.busy)
+		return;
 	BOOL isEditable = self.editableUsername.length && [username isEqualToString:self.editableUsername];
-	NSMutableArray *titles = [NSMutableArray array];
+	NSMutableArray *actions = [NSMutableArray array];
 	if (row > 0)
-		[titles addObject:TGStr_Username_MoveToTopAction()];
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Username_MoveToTopAction() action:@"top"]];
 	if (!isEditable)
-		[titles addObject:TGStr_Username_DisableAction()];
-	if (!titles.count)
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Username_DisableAction() action:@"disable"]];
+	if (!actions.count)
 		return;
-
-	self.pendingUsername = username;
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:[NSString stringWithFormat:@"@%@", username]
-					  delegate:self
-				   otherTitles:titles
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 502;
-	self.pendingActionTitles = titles;
-	NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:0];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
-	[sheet tg_showFromRect:cell.frame inView:self.tableView];
-}
-
-- (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (actionSheet.tag != 502 || buttonIndex == actionSheet.cancelButtonIndex) {
-		self.pendingUsername = nil;
-		self.pendingActionTitles = nil;
-		return;
-	}
-	NSArray *titles = self.pendingActionTitles;
-	NSString *username = self.pendingUsername;
-	self.pendingUsername = nil;
-	self.pendingActionTitles = nil;
-	if (!username.length || buttonIndex < 0 || buttonIndex >= (NSInteger)titles.count)
-		return;
-	NSString *action = titles[buttonIndex];
-	if ([action isEqualToString:TGStr_Username_MoveToTopAction()])
-		[self promoteUsername:username];
-	else if ([action isEqualToString:TGStr_Username_DisableAction()])
-		[self disableUsername:username];
+	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
+														   action:@"cancel"
+															 type:TGActionSheetActionTypeCancel]];
+	__weak typeof(self) weakSelf = self;
+	self.usernameSheet = [[TGActionSheet alloc] initWithTitle:[NSString stringWithFormat:@"@%@", username]
+													  actions:actions
+												  actionBlock:^(id target, NSString *action) {
+													  if ([action isEqualToString:@"top"])
+														  [weakSelf promoteUsername:username];
+													  else if ([action isEqualToString:@"disable"])
+														  [weakSelf disableUsername:username];
+												  }
+													   target:self];
+	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:0]];
+	[self.usernameSheet tg_showFromRect:cell.frame inView:self.tableView];
 }
 
 - (void)promoteUsername:(NSString *)username {
@@ -227,8 +121,7 @@
 			return;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-														TGStr_Username_DisableFailed())];
+			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_DisableFailed())];
 			return;
 		}
 		[strongSelf.active removeObject:username];
@@ -239,6 +132,8 @@
 }
 
 - (void)enableUsername:(NSString *)username {
+	if (self.busy)
+		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setUsername:username active:YES completion:^(BOOL ok, NSString *errorMessage) {
@@ -247,8 +142,7 @@
 			return;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-														TGStr_Username_EnableFailed())];
+			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_EnableFailed())];
 			return;
 		}
 		[strongSelf.disabled removeObject:username];
@@ -267,8 +161,7 @@
 			return;
 		strongSelf.busy = NO;
 		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage,
-														TGStr_Username_ReorderFailed())];
+			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_ReorderFailed())];
 			return;
 		}
 		strongSelf.active = [NSMutableArray arrayWithArray:order];
@@ -277,10 +170,7 @@
 }
 
 - (void)reloadAndNotify {
-	[self.rowPresenter updateWithActive:self.active
-							   disabled:self.disabled
-					   editableUsername:self.editableUsername];
-	[self.tableView reloadData];
+	[self refreshScreen];
 	if (self.onChanged)
 		self.onChanged([self.active copy], [self.disabled copy]);
 }

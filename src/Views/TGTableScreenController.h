@@ -7,7 +7,7 @@ typedef TGTableScreen *(^TGTableScreenBuilder)(void);
 
 @property (nonatomic, strong, readonly) TGTableScreen *screen;
 
-- (instancetype)initWithBuilder:(TGTableScreenBuilder)builder;
+- (instancetype)initWithBuilder:(TGTableScreenBuilder)builder style:(TGTableStyle)style;
 - (void)refreshScreen;
 
 @end

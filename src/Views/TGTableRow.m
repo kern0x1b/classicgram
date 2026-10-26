@@ -15,6 +15,7 @@
 	row.kind = kind;
 	row.title = title;
 	row.enabled = YES;
+	row.detailLines = 1;
 	return row;
 }
 
@@ -81,6 +82,85 @@
 	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAction title:title];
 	row.enabled = enabled;
 	row.action = action;
+	return row;
+}
+
++ (instancetype)subtitleRowWithIdentifier:(NSString *)identifier
+									title:(NSString *)title
+								 subtitle:(NSString *)subtitle
+								   action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindSubtitle title:title];
+	row.detail = subtitle;
+	row.action = action;
+	return row;
+}
+
++ (instancetype)imageRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+							  subtitle:(NSString *)subtitle
+								 image:(UIImage *)image
+								action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindImage title:title];
+	row.detail = subtitle;
+	row.image = image;
+	row.action = action;
+	return row;
+}
+
++ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+							   subtitle:(NSString *)subtitle
+								 userId:(int64_t)userId
+								 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAvatar title:title];
+	row.detail = subtitle;
+	row.avatarUserId = userId;
+	row.action = action;
+	return row;
+}
+
++ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+								   subtitle:(NSString *)subtitle
+									 chatId:(int64_t)chatId
+									 action:(dispatch_block_t)action {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindAvatar title:title];
+	row.detail = subtitle;
+	row.avatarIsChat = YES;
+	row.avatarChatId = chatId;
+	row.action = action;
+	return row;
+}
+
+- (instancetype)checkedWhen:(BOOL)checked {
+	self.checked = checked;
+	return self;
+}
+
+- (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
+						 detailStyle:(TGTableTextStyle)detailStyle
+						 detailLines:(NSInteger)detailLines
+						   disclosed:(BOOL)disclosed {
+	self.titleStyle = titleStyle;
+	self.detailStyle = detailStyle;
+	self.detailLines = detailLines;
+	self.disclosed = disclosed;
+	return self;
+}
+
++ (instancetype)textRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 text:(NSString *)text
+						  placeholder:(NSString *)placeholder
+							  numeric:(BOOL)numeric
+							   secure:(BOOL)secure
+							  changed:(void (^)(NSString *text))changed {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindText title:title];
+	row.textValue = text;
+	row.placeholder = placeholder;
+	row.numericText = numeric;
+	row.secureText = secure;
+	row.textChanged = changed;
 	return row;
 }
 

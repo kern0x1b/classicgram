@@ -1,6 +1,7 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGBotCommandsViewController : UITableViewController
-@property (nonatomic, strong) NSArray *commands;
-@property (nonatomic, copy) void (^onPick)(NSString *command);
+@interface TGBotCommandsViewController : TGTableScreenController
+
+- (instancetype)initWithCommands:(NSArray *)commands onPick:(void (^)(NSString *command))onPick;
+
 @end

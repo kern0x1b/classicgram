@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class UIImage;
+
 typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindValue,
 	TGTableRowKindDisclosure,
@@ -7,7 +9,11 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindAction,
 	TGTableRowKindDestructiveAction,
 	TGTableRowKindLink,
-	TGTableRowKindChoice
+	TGTableRowKindChoice,
+	TGTableRowKindSubtitle,
+	TGTableRowKindAvatar,
+	TGTableRowKindImage,
+	TGTableRowKindText
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -17,6 +23,14 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowToneAccent,
 	TGTableRowToneInfo,
 	TGTableRowToneDestructive
+};
+
+typedef NS_ENUM(NSInteger, TGTableTextStyle) {
+	TGTableTextStyleDefault,
+	TGTableTextStyleSystem,
+	TGTableTextStyleBold17,
+	TGTableTextStyleRegular15,
+	TGTableTextStyleRegular12
 };
 
 @interface TGTableRow : NSObject
@@ -31,10 +45,25 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 @property (nonatomic, assign) TGTableRowTone tone;
 @property (nonatomic, copy) dispatch_block_t action;
 @property (nonatomic, copy) dispatch_block_t removeAction;
+@property (nonatomic, copy) NSString *removeTitle;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
 @property (nonatomic, copy) NSArray *choiceOptions;
 @property (nonatomic, assign) NSInteger choiceCurrent;
 @property (nonatomic, copy) void (^choose)(NSInteger value);
+@property (nonatomic, assign) int64_t avatarUserId;
+@property (nonatomic, assign) int64_t avatarChatId;
+@property (nonatomic, assign) BOOL avatarIsChat;
+@property (nonatomic, strong) UIImage *image;
+@property (nonatomic, assign) TGTableTextStyle titleStyle;
+@property (nonatomic, assign) TGTableTextStyle detailStyle;
+@property (nonatomic, assign) NSInteger detailLines;
+@property (nonatomic, assign) BOOL disclosed;
+@property (nonatomic, assign) BOOL checked;
+@property (nonatomic, copy) NSString *textValue;
+@property (nonatomic, copy) NSString *placeholder;
+@property (nonatomic, assign) BOOL numericText;
+@property (nonatomic, assign) BOOL secureText;
+@property (nonatomic, copy) void (^textChanged)(NSString *text);
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -67,9 +96,47 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 								enabled:(BOOL)enabled
 								 action:(dispatch_block_t)action;
 
++ (instancetype)subtitleRowWithIdentifier:(NSString *)identifier
+									title:(NSString *)title
+								 subtitle:(NSString *)subtitle
+								   action:(dispatch_block_t)action;
+
++ (instancetype)avatarRowWithIdentifier:(NSString *)identifier
+								  title:(NSString *)title
+							   subtitle:(NSString *)subtitle
+								 userId:(int64_t)userId
+								 action:(dispatch_block_t)action;
+
++ (instancetype)chatAvatarRowWithIdentifier:(NSString *)identifier
+									  title:(NSString *)title
+								   subtitle:(NSString *)subtitle
+									 chatId:(int64_t)chatId
+									 action:(dispatch_block_t)action;
+
++ (instancetype)imageRowWithIdentifier:(NSString *)identifier
+								 title:(NSString *)title
+							  subtitle:(NSString *)subtitle
+								 image:(UIImage *)image
+								action:(dispatch_block_t)action;
+
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier
 									   title:(NSString *)title
 									 enabled:(BOOL)enabled
 									  action:(dispatch_block_t)action;
+
++ (instancetype)textRowWithIdentifier:(NSString *)identifier
+								title:(NSString *)title
+								 text:(NSString *)text
+						  placeholder:(NSString *)placeholder
+							  numeric:(BOOL)numeric
+							   secure:(BOOL)secure
+							  changed:(void (^)(NSString *text))changed;
+
+- (instancetype)checkedWhen:(BOOL)checked;
+
+- (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
+						 detailStyle:(TGTableTextStyle)detailStyle
+						 detailLines:(NSInteger)detailLines
+						   disclosed:(BOOL)disclosed;
 
 @end

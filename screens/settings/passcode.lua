@@ -10,8 +10,14 @@ function description()
             }},
             {component = "rows_section", id = "security", visible = "isPasscodeSet",
                 footer = {key = "Passcode.AutoLockAndSimpleFooter"}, rows = {
-                {component = "disclosure_row", id = "auto_lock", title = {key = "PasscodeSettings.AutoLock"},
-                    value = "autoLockTitle", action = "chooseAutoLock"},
+                {id = "auto_lock", kind = "choice", title = {key = "PasscodeSettings.AutoLock"},
+                    choice = {current = "autoLockSeconds", choose = "setAutoLockSeconds:", options = {
+                        {title = {key = "Passcode.AutoLockImmediately"}, value = 0},
+                        {title = {key = "PasscodeSettings.AutoLock.IfAwayFor_1minute"}, value = 60},
+                        {title = {key = "PasscodeSettings.AutoLock.IfAwayFor_5minutes"}, value = 300},
+                        {title = {key = "PasscodeSettings.AutoLock.IfAwayFor_1hour"}, value = 3600},
+                        {title = {key = "PasscodeSettings.AutoLock.IfAwayFor_5hours"}, value = 18000},
+                    }}},
                 {component = "switch_row", id = "simple", title = {key = "PasscodeSettings.SimplePasscode"},
                     on = "isSimplePasscode", action = "setSimplePasscodeOn:"},
                 {component = "link_row", id = "change", title = {key = "PasscodeSettings.ChangePasscode"},

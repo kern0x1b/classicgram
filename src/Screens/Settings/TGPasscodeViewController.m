@@ -10,7 +10,7 @@
 
 - (instancetype)init {
 	TGPasscodeDataSource *source = [[TGPasscodeDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGPasscodeScreenBuild(source); }];
+	self = [super initWithBuilder:^{ return TGPasscodeScreenBuild(source); } style:TGPasscodeScreenStyle()];
 	if (self) {
 		self.source = source;
 		source.controller = self;

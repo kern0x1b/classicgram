@@ -227,16 +227,14 @@
 	if (!commands.count)
 		return;
 	__weak typeof(self) weakSelf = self;
-	TGBotCommandsViewController *list = [[TGBotCommandsViewController alloc] init];
-	list.commands = commands;
-	list.onPick = ^(NSString *command) {
+	TGBotCommandsViewController *list = [[TGBotCommandsViewController alloc] initWithCommands:commands onPick:^(NSString *command) {
 		TGChatViewController *innerSelf = weakSelf;
 		if (!innerSelf || !command.length)
 			return;
 		innerSelf.input.text = [NSString stringWithFormat:@"/%@", command];
 		[innerSelf inputChanged];
 		[innerSelf sendTapped];
-	};
+	}];
 	[self.navigationController pushViewController:list animated:YES];
 }
 

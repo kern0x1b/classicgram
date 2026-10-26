@@ -2,6 +2,7 @@
 #import "TGGroupedMetrics.h"
 
 static const NSTimeInterval kTGTableScreenCopiedInterval = 1.2;
+static const CGFloat kTGTableScreenExtraDetailLineHeight = 12;
 
 static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
@@ -18,11 +19,51 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.enabled == second.enabled
 		&& first.on == second.on
 		&& first.copyable == second.copyable
+		&& first.titleStyle == second.titleStyle
+		&& first.detailStyle == second.detailStyle
+		&& first.detailLines == second.detailLines
+		&& first.disclosed == second.disclosed
+		&& first.checked == second.checked
+		&& first.avatarUserId == second.avatarUserId
+		&& first.avatarChatId == second.avatarChatId
+		&& first.avatarIsChat == second.avatarIsChat
+		&& (first.image == second.image)
 		&& (first.action != nil) == (second.action != nil)
 		&& (first.switchChanged != nil) == (second.switchChanged != nil)
 		&& (first.choose != nil) == (second.choose != nil)
+		&& (first.textChanged != nil) == (second.textChanged != nil)
+		&& first.numericText == second.numericText
+		&& first.secureText == second.secureText
+		&& TGTableScreenTextEqual(first.textValue, second.textValue)
+		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)
 		&& TGTableScreenTextEqual(first.detail, second.detail);
+}
+
+static NSDictionary *TGTableSectionRowIndexes(TGTableSection *section) {
+	NSMutableDictionary *indexes = [NSMutableDictionary dictionary];
+	for (NSUInteger rowIndex = 0; rowIndex < section.rows.count; rowIndex++) {
+		NSString *identifier = ((TGTableRow *)section.rows[rowIndex]).identifier;
+		if (!identifier || indexes[identifier])
+			return nil;
+		indexes[identifier] = @(rowIndex);
+	}
+	return indexes;
+}
+
+static BOOL TGTableSectionSurvivorsKeepOrder(TGTableSection *before, TGTableSection *after,
+	NSDictionary *previous, NSDictionary *current) {
+	NSMutableArray *kept = [NSMutableArray array];
+	for (TGTableRow *row in before.rows) {
+		if (current[row.identifier])
+			[kept addObject:row.identifier];
+	}
+	NSMutableArray *survivors = [NSMutableArray array];
+	for (TGTableRow *row in after.rows) {
+		if (previous[row.identifier])
+			[survivors addObject:row.identifier];
+	}
+	return [kept isEqualToArray:survivors];
 }
 
 BOOL TGTableRowIsPlate(TGTableRowKind kind) {
@@ -39,6 +80,10 @@ BOOL TGTableRowIsAlwaysRedrawn(TGTableRowKind kind) {
 
 CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat rowHeight) {
 	return TGTableRowIsPlate(kind) ? plateHeight : rowHeight;
+}
+
+CGFloat TGTableScreenDetailRowHeight(CGFloat rowHeight, NSInteger detailLines) {
+	return detailLines > 1 ? rowHeight + kTGTableScreenExtraDetailLineHeight * (detailLines - 1) : rowHeight;
 }
 
 CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight) {
@@ -91,27 +136,52 @@ NSString *TGTableScreenCopyLine(NSString *title, NSString *value) {
 	return [NSString stringWithFormat:@"%@: %@", title, value];
 }
 
-NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {
+BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **removed, NSArray **inserted, NSArray **changed) {
 	if (!from || !to || from.sections.count != to.sections.count)
-		return nil;
-	NSMutableArray *changed = [NSMutableArray array];
+		return NO;
+	NSMutableArray *removedPaths = [NSMutableArray array];
+	NSMutableArray *insertedPaths = [NSMutableArray array];
+	NSMutableArray *changedPaths = [NSMutableArray array];
 	for (NSUInteger sectionIndex = 0; sectionIndex < to.sections.count; sectionIndex++) {
 		TGTableSection *before = from.sections[sectionIndex];
 		TGTableSection *after = to.sections[sectionIndex];
 		if (!TGTableScreenTextEqual(before.identifier, after.identifier)
 			|| !TGTableScreenTextEqual(before.header, after.header)
-			|| !TGTableScreenTextEqual(before.footer, after.footer)
-			|| before.rows.count != after.rows.count)
-			return nil;
+			|| !TGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter))
+			return NO;
+		NSDictionary *previous = TGTableSectionRowIndexes(before);
+		NSDictionary *current = TGTableSectionRowIndexes(after);
+		if (!previous || !current || !TGTableSectionSurvivorsKeepOrder(before, after, previous, current))
+			return NO;
+		for (NSUInteger rowIndex = 0; rowIndex < before.rows.count; rowIndex++) {
+			TGTableRow *row = before.rows[rowIndex];
+			if (!current[row.identifier])
+				[removedPaths addObject:TGTableScreenPath(sectionIndex, rowIndex)];
+		}
 		for (NSUInteger rowIndex = 0; rowIndex < after.rows.count; rowIndex++) {
-			TGTableRow *previous = before.rows[rowIndex];
-			TGTableRow *current = after.rows[rowIndex];
-			if (!TGTableScreenTextEqual(previous.identifier, current.identifier))
-				return nil;
-			if (TGTableRowIsAlwaysRedrawn(current.kind) || !TGTableRowContentEqual(previous, current))
-				[changed addObject:TGTableScreenPath(sectionIndex, rowIndex)];
+			TGTableRow *row = after.rows[rowIndex];
+			NSNumber *previousIndex = previous[row.identifier];
+			if (!previousIndex) {
+				[insertedPaths addObject:TGTableScreenPath(sectionIndex, rowIndex)];
+				continue;
+			}
+			TGTableRow *previousRow = before.rows[previousIndex.unsignedIntegerValue];
+			if (TGTableRowIsAlwaysRedrawn(row.kind) || !TGTableRowContentEqual(previousRow, row))
+				[changedPaths addObject:TGTableScreenPath(sectionIndex, rowIndex)];
 		}
 	}
+	*removed = removedPaths;
+	*inserted = insertedPaths;
+	*changed = changedPaths;
+	return YES;
+}
+
+NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {
+	NSArray *removed = nil;
+	NSArray *inserted = nil;
+	NSArray *changed = nil;
+	if (!TGTableScreenRowChanges(from, to, &removed, &inserted, &changed) || removed.count || inserted.count)
+		return nil;
 	return changed;
 }
 

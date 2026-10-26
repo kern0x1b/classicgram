@@ -3954,3 +3954,5 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "State.WaitingForNetwork" = "Waiting for network";
 "Common.Off" = "Off";
 "Common.On" = "On";
+"Error.UnreadableData" = "This information could not be read.";
+"Chat.SimilarBotsLoading" = "Loading…";

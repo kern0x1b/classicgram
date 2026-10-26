@@ -130,13 +130,54 @@ local function description(lib)
             table.insert(sections, {id = "component_" .. name, header = SAMPLE_TEXT, rows = rows})
         end
     end
+    table.insert(sections, {id = "formats", header = SAMPLE_TEXT, rows = {
+        {id = "gallery_date", kind = "value", title = SAMPLE_TEXT,
+            value = {source = "galleryDate", format = "date", missing = SAMPLE_TEXT}},
+        {id = "gallery_relative", kind = "value", title = SAMPLE_TEXT,
+            value = {source = "galleryDate", format = "relative", missing = SAMPLE_TEXT}},
+        {id = "gallery_subtitle", kind = "subtitle", title = SAMPLE_TEXT, subtitle = SAMPLE_TEXT},
+        {id = "gallery_subtitle_action", kind = "subtitle", title = SAMPLE_TEXT,
+            subtitle = {source = "galleryValue"}, action = "galleryPickSubtitle"},
+        {id = "gallery_subtitle_styled", kind = "subtitle", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            title_style = "bold17", detail_style = "system", detail_lines = 2, disclosure = true, action = "galleryPickSubtitle"},
+        {id = "gallery_subtitle_small", kind = "subtitle", title = SAMPLE_TEXT, subtitle = SAMPLE_TEXT,
+            title_style = "regular15", detail_style = "regular12"},
+        {id = "gallery_text", kind = "text", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
+            changed = "gallerySetText:", placeholder = SAMPLE_TEXT},
+        {id = "gallery_checked", kind = "value", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value, checked = SAMPLE_GETTER.on},
+        {id = "gallery_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            avatar = {source = "galleryUserId"}, action = "galleryPickSubtitle"},
+        {id = "gallery_chat_avatar", kind = "avatar", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            avatar = {source = "galleryChatId", chat = true}},
+        {id = "gallery_image", kind = "image", title = SAMPLE_TEXT, subtitle = {source = "galleryValue"},
+            image = {source = "galleryImage"}},
+        {id = "gallery_number", kind = "disclosure", title = SAMPLE_TEXT, value = SAMPLE_GETTER.value,
+            action = {request = "gallerySetNumber:", on_success = {}, on_failure = {}, prompt = {
+                title = SAMPLE_TEXT, message = {source = "galleryValue"}, placeholder = SAMPLE_TEXT,
+                button = SAMPLE_TEXT, keyboard = "number", initial = "galleryValue"}}},
+    }})
+    table.insert(sections, {id = "editing", header = SAMPLE_TEXT, dynamic = SAMPLE_GETTER.dynamic,
+        reorder = "galleryMoveRowFrom:to:", remove = {setter = "galleryRemoveRowAt:", title = SAMPLE_TEXT},
+        more = {available = SAMPLE_GETTER.on, action = "galleryLoadMore"},
+        status = {loading = SAMPLE_GETTER.on, loading_text = SAMPLE_TEXT, failed = SAMPLE_GETTER.on,
+            failed_text = SAMPLE_TEXT, empty_text = SAMPLE_TEXT}})
     return {
         style = "grouped",
         fidelity = "settings_grouped",
         title = SAMPLE_TEXT,
         copied = SAMPLE_TEXT,
+        editable = true,
+        left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped", enabled = SAMPLE_GETTER.enabled},
+        intro = SAMPLE_TEXT,
+        refresh = {action = "galleryRefresh"},
+        reveal_checked = true,
         sections = sections,
     }
+end
+
+local function move_stub(name)
+    local first, second = name:match("^(%w+):(%w+):$")
+    return "- (void)" .. first .. ":(NSInteger)from " .. second .. ":(NSInteger)to {"
 end
 
 local function stub_source(model)
@@ -152,11 +193,24 @@ local function stub_source(model)
             or entry.signature == "value" and ("- (NSString *)" .. entry.name .. " {")
             or entry.signature == "count" and ("- (NSInteger)" .. entry.name .. " {")
             or entry.signature == "bool" and ("- (BOOL)" .. entry.name .. " {")
+            or entry.signature == "timestamp" and ("- (long long)" .. entry.name .. " {")
+            or entry.signature == "user_id" and ("- (int64_t)" .. entry.name .. " {")
+            or entry.signature == "chat_id" and ("- (int64_t)" .. entry.name .. " {")
+            or entry.signature == "image" and ("- (UIImage *)" .. entry.name .. " {")
+            or entry.signature == "request_text" and ("- (void)" .. entry.name .. "(NSString *)value completion:(void (^)(BOOL success))completion {")
+            or entry.signature == "text_setter" and ("- (void)" .. entry.name .. "(NSString *)text {")
+            or entry.signature == "integer_setter" and ("- (void)" .. entry.name .. "(NSInteger)value {")
+            or entry.signature == "move" and move_stub(entry.name)
             or ("- (NSArray *)" .. entry.name .. " {")
         local result = entry.signature == "value" and '\treturn @"Sample";'
             or entry.signature == "count" and "\treturn 1;"
             or entry.signature == "bool" and "\treturn YES;"
             or entry.signature == "array" and "\treturn @[];"
+            or entry.signature == "timestamp" and "\treturn 0;"
+            or entry.signature == "user_id" and "\treturn 0;"
+            or entry.signature == "chat_id" and "\treturn 0;"
+            or entry.signature == "image" and "\treturn nil;"
+            or entry.signature == "request_text" and "\tcompletion(YES);"
             or nil
         table.insert(lines, declaration)
         if result then

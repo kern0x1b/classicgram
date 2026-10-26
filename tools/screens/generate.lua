@@ -1,6 +1,7 @@
 import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("library", {rootdir = os.scriptdir()})
+import("registry", {rootdir = os.scriptdir()})
 
 local ENGLISH = path.join("src", "Resources", "Localization", "en.lproj", "Localizable.strings")
 
@@ -31,11 +32,15 @@ local function build_outputs(root)
     for _, name in ipairs(library.unused(lib)) do
         raise("components/" .. name .. ".lua is used by no screen, remove it or use it")
     end
+    for _, entry in ipairs(registry.entries(root)) do
+        if outputs[entry.class .. ".h"] then
+            raise("registry/custom.lua lists " .. entry.class .. ", which is also a generated screen")
+        end
+    end
     return outputs, count
 end
 
-function generate(root, out_dir)
-    local outputs, count = build_outputs(root)
+local function write_outputs(out_dir, outputs)
     os.mkdir(out_dir)
     local written, removed = 0, 0
     for file, content in pairs(outputs) do
@@ -49,7 +54,19 @@ function generate(root, out_dir)
             removed = removed + 1
         end
     end
+    return written, removed
+end
+
+function generate(root, out_dir)
+    local outputs, count = build_outputs(root)
+    local written, removed = write_outputs(out_dir, outputs)
     return {screens = count, written = written, removed = removed}
+end
+
+function generate_registry(root, out_dir)
+    local list = registry.entries(root)
+    local written, removed = write_outputs(out_dir, registry.outputs(list))
+    return {classes = #list, written = written, removed = removed}
 end
 
 function main(out_dir)
@@ -58,4 +75,8 @@ function main(out_dir)
     local result = generate(root, target)
     print(string.format("generated %d screen(s) into %s (%d written, %d removed)",
         result.screens, target, result.written, result.removed))
+    local registry_target = path.join(path.directory(target), "registry")
+    local listed = generate_registry(root, registry_target)
+    print(string.format("registered %d custom screen(s) into %s (%d written, %d removed)",
+        listed.classes, registry_target, listed.written, listed.removed))
 end

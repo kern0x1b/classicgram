@@ -27,13 +27,6 @@ NSString *TGPasscodeAutoLockTitle(NSInteger seconds) {
 	return TGStr_Passcode_AutoLockInHoursFormat((int)(seconds / 3600));
 }
 
-NSString *TGPasscodeAutoLockPickerTitle(NSInteger seconds, NSInteger current) {
-	NSString *title = TGPasscodeAutoLockTitle(seconds);
-	if (seconds == current)
-		title = [title stringByAppendingString:@" ✓"];
-	return title;
-}
-
 BOOL TGPasscodeTextIsDigits(NSString *text) {
 	NSCharacterSet *notDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
 	return [text rangeOfCharacterFromSet:notDigits].location == NSNotFound;

@@ -1,0 +1,10 @@
+#ifndef TG_HOST_TESTS_SCREEN_SCHEMA_SUPERGROUP_USERNAMES_TESTS_H
+#define TG_HOST_TESTS_SCREEN_SCHEMA_SUPERGROUP_USERNAMES_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScreenSchemaSupergroupUsernamesTestActiveShape(void);
+TGTestOutcome TGScreenSchemaSupergroupUsernamesTestDisabledSection(void);
+TGTestOutcome TGScreenSchemaSupergroupUsernamesTestRowsRun(void);
+
+#endif

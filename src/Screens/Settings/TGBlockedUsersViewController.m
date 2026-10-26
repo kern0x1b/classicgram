@@ -1,26 +1,17 @@
-#import "TGGroupedCaption.h"
 #import "TGPrivacyViewController.h"
-#import "TGListLoadFailure.h"
 #import "TGPrivacyViewControllerInternal.h"
+#import "TGBlockedUsersDataSource.h"
+#import "TGBlockedUsersScreen.h"
+#import "TGClient+Privacy.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGClient+Privacy.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGSessionsViewController.h"
-#import "TGPasscodeLock.h"
-#import "TGSecurityStepViewController.h"
-
-#import "TGPrivacyContactPickerViewController.h"
 #import "TGBlockedListPaging.h"
-#pragma mark - blocked users
+#import "TGPrivacyContactPickerViewController.h"
 
 static const NSInteger kBlockedUsersPageSize = 100;
 
 @interface TGBlockedUsersViewController ()
-@property (nonatomic, strong) NSMutableArray *senders;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL failed;
+@property (nonatomic, strong) TGBlockedUsersDataSource *source;
 @property (nonatomic, assign) NSInteger loadedOffset;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL exhausted;
@@ -31,19 +22,27 @@ static const NSInteger kBlockedUsersPageSize = 100;
 @implementation TGBlockedUsersViewController
 
 - (instancetype)init {
-	return [super initWithStyle:UITableViewStylePlain];
+	TGBlockedUsersDataSource *source = [[TGBlockedUsersDataSource alloc] init];
+	source.senders = [NSMutableArray array];
+	self = [super initWithBuilder:^{ return TGBlockedUsersScreenBuild(source); } style:TGBlockedUsersScreenStyle()];
+	if (self) {
+		self.source = source;
+		__weak typeof(self) weakSelf = self;
+		source.onAdd = ^{
+			[weakSelf addTapped];
+		};
+		source.onLoadMore = ^{
+			[weakSelf loadMoreBlockedSenders];
+		};
+		source.onUnblock = ^(NSDictionary *sender) {
+			[weakSelf unblockSender:sender];
+		};
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGStr_Settings_BlockedUsers();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.rowHeight = 44;
-	self.senders = [NSMutableArray array];
-	[self buildAddButton];
 	[self reload];
 	__weak typeof(self) weakSelf = self;
 	self.userBlockedStateObserverToken = [[NSNotificationCenter defaultCenter]
@@ -61,30 +60,6 @@ static const NSInteger kBlockedUsersPageSize = 100;
 - (void)dealloc {
 	if (_userBlockedStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_userBlockedStateObserverToken];
-}
-
-- (void)buildAddButton {
-	UIButton *add = [UIButton buttonWithType:UIButtonTypeCustom];
-	[TGIcons styleHeaderButton:add];
-	[add addTarget:self action:@selector(addTapped)
-		forControlEvents:UIControlEventTouchUpInside];
-	add.frame = CGRectMake(0, 0, 30, 30);
-	UILabel *plus = [[UILabel alloc] initWithFrame:CGRectOffset(add.bounds, 0, -2)];
-	plus.text = @"+";
-	plus.textColor = [UIColor whiteColor];
-	plus.textAlignment = NSTextAlignmentCenter;
-	plus.backgroundColor = [UIColor clearColor];
-	plus.font = [UIFont boldSystemFontOfSize:18];
-	plus.userInteractionEnabled = NO;
-	UIImage *addIcon = [UIImage imageNamed:@"AddIcon"];
-	if (addIcon) {
-		plus.hidden = YES;
-		[add setImage:addIcon forState:UIControlStateNormal];
-		add.frame = CGRectMake(0, 0, MAX(35.0f, addIcon.size.width + 12), 30);
-	}
-	[add addSubview:plus];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:add];
 }
 
 - (void)addTapped {
@@ -123,15 +98,10 @@ static const NSInteger kBlockedUsersPageSize = 100;
 		[self reload];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
 - (void)reload {
 	self.loadingMore = NO;
 	self.exhausted = NO;
-	self.failed = NO;
+	self.source.loadFailed = NO;
 	self.loadedOffset = 0;
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
@@ -142,24 +112,25 @@ static const NSInteger kBlockedUsersPageSize = 100;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
 										 if (![senders isKindOfClass:[NSArray class]]) {
-											 strongSelf.failed = YES;
-											 [strongSelf.tableView reloadData];
+											 strongSelf.source.loadFailed = YES;
+											 [strongSelf refreshScreen];
 											 return;
 										 }
-										 strongSelf.loaded = YES;
-										 strongSelf.failed = NO;
-										 [strongSelf.senders removeAllObjects];
-										 [strongSelf.senders addObjectsFromArray:senders];
+										 strongSelf.source.loaded = YES;
+										 strongSelf.source.loadFailed = NO;
+										 [strongSelf.source.senders removeAllObjects];
+										 [strongSelf.source.senders addObjectsFromArray:senders];
 										 NSInteger fetchedCount = (NSInteger)senders.count;
 										 strongSelf.loadedOffset = fetchedCount;
 										 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
 											 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
-										 [strongSelf.tableView reloadData];
+										 strongSelf.source.canLoadMore = !strongSelf.exhausted && strongSelf.source.senders.count > 0;
+										 [strongSelf refreshScreen];
 									 }];
 }
 
 - (void)loadMoreBlockedSenders {
-	if (self.loadingMore || self.exhausted || self.senders.count == 0)
+	if (self.loadingMore || self.exhausted || self.source.senders.count == 0)
 		return;
 	self.loadingMore = YES;
 	NSUInteger generation = self.loadGeneration;
@@ -170,98 +141,22 @@ static const NSInteger kBlockedUsersPageSize = 100;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
 										 strongSelf.loadingMore = NO;
-										 if (![senders isKindOfClass:[NSArray class]])
-											 return;
-										 NSInteger fetchedCount = (NSInteger)senders.count;
-										 if (fetchedCount) {
-											 [strongSelf.senders addObjectsFromArray:senders];
-											 [strongSelf.tableView reloadData];
+										 if ([senders isKindOfClass:[NSArray class]]) {
+											 NSInteger fetchedCount = (NSInteger)senders.count;
+											 strongSelf.loadedOffset += fetchedCount;
+											 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
+												 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
+											 strongSelf.source.canLoadMore = !strongSelf.exhausted;
+											 [strongSelf.source.senders addObjectsFromArray:senders];
 										 }
-										 strongSelf.loadedOffset += fetchedCount;
-										 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
-											 kBlockedUsersPageSize, strongSelf.loadedOffset, total);
+										 [strongSelf refreshScreen];
 									 }];
 }
 
-- (void)tableView:(UITableView *)tableView
-	  willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row < (NSInteger)self.senders.count - 3)
-		return;
-	[self loadMoreBlockedSenders];
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.senders.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (TGListShowsLoadFailureNotice(self.failed, self.senders.count))
-		return TGStr_BlockedUsers_LoadFailed();
-	if (!self.loaded)
-		return TGStr_Channel_NotificationLoading();
-	if (!self.senders.count)
-		return TGStr_BlockedUsers_EmptyFooter();
-	return TGStr_BlockedUsers_SwipeToUnblockFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"blocked"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"blocked"];
-	[[TGTheme shared] styleCell:cell];
-	NSDictionary *sender = self.senders[indexPath.row];
-	id name = sender[@"name"];
-	cell.textLabel.text = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	NSString *username = [sender[@"username"] isKindOfClass:[NSString class]] ? sender[@"username"] : @"";
-	cell.detailTextLabel.text = [sender[@"isChat"] boolValue]
-		? TGStr_Conversation_InfoGroup()
-		: (username.length ? [@"@" stringByAppendingString:username] : @"");
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_BlockedUsers_Unblock();
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)style
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (style != UITableViewCellEditingStyleDelete)
-		return;
-	if ((NSUInteger)indexPath.row >= self.senders.count)
-		return;
-	NSDictionary *sender = self.senders[indexPath.row];
-	id senderId = sender[@"id"];
-	if (![senderId isKindOfClass:[NSNumber class]])
-		return;
-	BOOL isChat = [sender[@"isChat"] boolValue];
-	[self.senders removeObjectAtIndex:indexPath.row];
+- (void)unblockSender:(NSDictionary *)sender {
 	self.loadedOffset = MAX(0, self.loadedOffset - 1);
-	[tableView deleteRowsAtIndexPaths:[NSArray arrayWithObject:indexPath]
-					 withRowAnimation:UITableViewRowAnimationLeft];
+	id senderId = sender[@"id"];
+	BOOL isChat = [sender[@"isChat"] boolValue];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setSender:[senderId longLongValue] isChat:isChat blocked:NO completion:^(BOOL ok) {
 		if (ok)

@@ -170,6 +170,12 @@
 }
 
 - (void)pushUsernamesInto:(UINavigationController *)navigation {
+	if (![self.activeUsernames isKindOfClass:[NSArray class]] || ![self.disabledUsernames isKindOfClass:[NSArray class]]
+		|| (self.editableUsername && ![self.editableUsername isKindOfClass:[NSString class]])) {
+		[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Error_UnreadableData() cancelButtonTitle:TGStr_Common_OK()
+							  okButtonTitle:nil completionBlock:nil] show];
+		return;
+	}
 	TGSupergroupUsernamesViewController *screen = [[TGSupergroupUsernamesViewController alloc]
 		   initWithChatId:self.chatId
 		  activeUsernames:self.activeUsernames
@@ -1030,8 +1036,7 @@
 - (void)openCommonGroups {
 	if (!self.userId || !self.navigationController)
 		return;
-	TGProfileCommonGroupsController *list =
-		[[TGProfileCommonGroupsController alloc] initWithStyle:UITableViewStylePlain];
+	TGProfileCommonGroupsController *list = [[TGProfileCommonGroupsController alloc] init];
 	list.userId = self.userId;
 	list.chats = self.commonGroups;
 	[self.navigationController pushViewController:list animated:YES];

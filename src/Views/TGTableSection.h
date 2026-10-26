@@ -14,8 +14,22 @@
 							   header:(NSString *)header
 							   footer:(NSString *)footer;
 
+@property (nonatomic, copy) void (^reorderAction)(NSInteger from, NSInteger to);
+@property (nonatomic, copy) void (^removeAction)(NSInteger index);
+@property (nonatomic, copy) NSString *removeTitle;
+@property (nonatomic, assign) BOOL loading;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, copy) NSString *loadingFooter;
+@property (nonatomic, copy) NSString *loadFailedFooter;
+@property (nonatomic, copy) NSString *emptyFooter;
+@property (nonatomic, assign) BOOL hasMore;
+@property (nonatomic, copy) dispatch_block_t loadMoreAction;
+
+- (NSString *)effectiveFooter;
 - (void)addRow:(TGTableRow *)row;
 - (void)addRows:(NSArray *)rows;
+- (void)removeRowAtIndex:(NSInteger)index;
+- (void)moveRowFromIndex:(NSInteger)from toIndex:(NSInteger)to;
 - (void)overrideUntitledHeaderHeight:(CGFloat)height;
 - (void)overrideUntitledFooterHeight:(CGFloat)height;
 

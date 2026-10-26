@@ -1,6 +1,7 @@
 import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("library", {rootdir = os.scriptdir()})
+import("registry", {rootdir = os.scriptdir()})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
@@ -15,6 +16,7 @@ local ENGLISH = describe.english_table([[
 "Device.Minimum" = "You must be at least %ld years old.";
 "Device.Model" = "Model";
 "Device.Name" = "Hello %@";
+"Device.Pair" = "%1$@ with %2$@";
 "Device.Tier" = "Tier";
 ]])
 local REAL_ENGLISH = describe.english_table(io.readfile(path.join(ROOT, "src", "Resources", "Localization", "en.lproj", "Localizable.strings")))
@@ -252,11 +254,22 @@ refuses("a selector used as a getter and an action is refused", "device", (funct
     return source
 end)(), {"selector 'modelName'", "is used as a text getter and as an action"})
 
-refuses("a plain table style is refused", "device", (function ()
+local plain_screen = accepts("a plain table style is accepted", "device", (function ()
     local source = base()
     source.style = "plain"
     return source
-end)(), {"style must be \"grouped\""})
+end)())
+if plain_screen then
+    check(string.find(emit.implementation(plain_screen), "TGTableStyle TGDeviceScreenStyle(void) {\n\treturn TGTableStylePlain;\n}", 1, true) ~= nil,
+        "a plain screen names the plain table style in its implementation")
+    check(string.find(emit.header(plain_screen), "TGTableStyle TGDeviceScreenStyle(void);", 1, true) ~= nil,
+        "every screen declares its table style")
+end
+refuses("an unknown table style is refused", "device", (function ()
+    local source = base()
+    source.style = "wide"
+    return source
+end)(), {"style must be \"grouped\" or \"plain\", got 'wide'"})
 
 refuses("an unknown screen field is refused", "device", (function ()
     local source = base()
@@ -360,14 +373,23 @@ refuses("a text argument on a number format is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "text", source = "userName"}}}),
     {"argument 1 of key 'Device.Minimum': is text and needs %@, the text has %ld"})
 refuses("an unknown argument format is refused", "device",
-    with_footer({key = "Device.Minimum", args = {{format = "date", source = "when"}}}),
-    {"format must be count or text, got 'date'"})
+    with_footer({key = "Device.Minimum", args = {{format = "elapsed", source = "when"}}}),
+    {"format must be count, text, date or relative, got 'elapsed'"})
 refuses("an argument with an unknown field is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", scale = 2}}}),
     {"unknown field 'scale'"})
 refuses("a count argument that is a text getter elsewhere is refused", "device",
     with_footer({key = "Device.Minimum", args = {{format = "count", source = "modelName"}}}),
     {"selector 'modelName' is used as an integer getter and as a text getter"})
+local positional = accepts("a positional specifier is counted as a format", "device",
+    with_footer({key = "Device.Pair", args = {{format = "text", source = "userName"}, {format = "text", source = "modelName"}}}))
+if positional then
+    check(string.find(emit.implementation(positional), 'TGStr_Device_Pair([source userName], [source modelName])', 1, true) ~= nil,
+        "positional arguments are emitted in order into the localized format")
+end
+refuses("a positional specifier with one argument is refused", "device",
+    with_footer({key = "Device.Pair", args = {{format = "text", source = "userName"}}}),
+    {"has 2 format(s) and 1 argument(s)"})
 
 local function with_switch_request(request)
     return with_row({id = "notify", kind = "switch", title = {key = "Device.Tier"}, on = "isNotifying", action = request})
@@ -432,7 +454,13 @@ refuses("a confirmation on a switch is refused", "device", with_switch_request({
     on_failure = {}, confirm = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}}}), {"a switch cannot confirm"})
 refuses("a confirmation without a button is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"}}}}),
-    {"needs a message and a button"})
+    {"needs a button, a localized text"})
+local bare_confirm = accepts("a confirmation may omit its message", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
+    action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {button = {key = "Device.Model"}}}}))
+if bare_confirm then
+    check(string.find(emit.implementation(bare_confirm), "confirmWithTitle:nil message:nil button:TGStr_Device_Model() perform:",
+        1, true) ~= nil, "a confirmation without a message asks with its button alone")
+end
 refuses("an unknown confirmation field is refused", "device", with_row({id = "log", kind = "action", title = {key = "Device.Tier"},
     action = {request = "logIn", on_success = {}, on_failure = {}, confirm = {message = {key = "Device.Tier"},
     button = {key = "Device.Model"}, destructive = true}}}), {"unknown field 'destructive'"})
@@ -443,7 +471,7 @@ if prompted then
     check(string.find(emit.header(prompted), "- (void)setNotifying:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
         "a text request is declared as a text setter with a completion")
     check(string.find(emit.implementation(prompted),
-        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
+        "promptWithTitle:nil message:TGStr_Device_Tier() placeholder:TGStr_Device_Copied() keyboard:TGTableKeyboardText initial:nil button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setNotifying:value completion:^(BOOL success)",
         1, true) ~= nil, "a prompt asks for text and sends the entered value to the setter only when the button is pressed")
 end
 refuses("a prompt on a switch is refused", "device", with_switch_request({request = "setNotifying:", on_success = {},
@@ -471,8 +499,69 @@ if toggled then
     check(string.find(emit.implementation(toggled), "detail:([source enabled] ? TGStr_Common_On() : TGStr_Common_Off())", 1, true) ~= nil,
         "an on or off value shows the localized on or off text")
 end
-refuses("a value format other than bytes or on_off is refused", "device", with_row({id = "state", kind = "value",
-    title = {key = "Device.Model"}, value = {source = "enabled", format = "date"}}), {"format must be bytes or on_off, got 'date'"})
+refuses("a value format other than bytes, on_off, date or relative is refused", "device", with_row({id = "state", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "enabled", format = "elapsed"}}), {"format must be bytes, on_off, date or relative, got 'elapsed'"})
+local dated = accepts("a value row formatted as a date is accepted", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "date", missing = {key = "Device.Copied"}}}))
+if dated then
+    check(string.find(emit.header(dated), "- (long long)joined;", 1, true) ~= nil, "a date value is declared as a timestamp getter")
+    check(string.find(emit.implementation(dated), "detail:TGTableFormatDate([source joined], TGStr_Device_Copied())", 1, true) ~= nil,
+        "a date value is formatted by the date formatter with its missing text")
+end
+refuses("a date value without a missing text is refused", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "date"}}),
+    {"a date needs the text to show when the date is missing"})
+refuses("a missing text on a value that is not a date is refused", "device", with_row({id = "size", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "size", format = "bytes", missing = {key = "Device.Copied"}}}),
+    {"only a date or a relative time takes a missing text"})
+local relative_value = accepts("a value row formatted as a relative time is accepted", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "relative", missing = {key = "Device.Copied"}}}))
+if relative_value then
+    check(string.find(emit.implementation(relative_value), "detail:TGTableFormatRelative([source joined], TGStr_Device_Copied())", 1, true) ~= nil,
+        "a relative value is formatted by the relative formatter with its missing text")
+end
+refuses("a relative value without a missing text is refused", "device", with_row({id = "since", kind = "value",
+    title = {key = "Device.Model"}, value = {source = "joined", format = "relative"}}),
+    {"a relative time needs the text to show when the time is missing"})
+local relative_footer = accepts("a relative argument in a footer is accepted", "device", with_footer({key = "Device.Name",
+    args = {{format = "relative", source = "joined", missing = {key = "Device.Copied"}}}}))
+if relative_footer then
+    check(string.find(emit.header(relative_footer), "- (long long)joined;", 1, true) ~= nil, "a relative argument is declared as a timestamp getter")
+    check(string.find(emit.implementation(relative_footer),
+        "TGStr_Device_Name(TGTableFormatRelative([source joined], TGStr_Device_Copied()))", 1, true) ~= nil,
+        "a relative argument is formatted by the relative formatter with its missing text")
+end
+refuses("a relative argument without a missing text is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "relative", source = "joined"}}}),
+    {"a relative time needs the text to show when the time is missing"})
+local dated_footer = accepts("a date argument in a footer is accepted", "device", with_footer({key = "Device.Name",
+    args = {{format = "date", source = "deletionDate", missing = {key = "Device.Copied"}}}}))
+if dated_footer then
+    check(string.find(emit.header(dated_footer), "- (long long)deletionDate;", 1, true) ~= nil, "a date argument is declared as a timestamp getter")
+    check(string.find(emit.implementation(dated_footer),
+        "TGStr_Device_Name(TGTableFormatDate([source deletionDate], TGStr_Device_Copied()))", 1, true) ~= nil,
+        "a date argument is formatted by the date formatter with its missing text")
+end
+refuses("a date argument without a missing text is refused", "device",
+    with_footer({key = "Device.Name", args = {{format = "date", source = "deletionDate"}}}),
+    {"a date needs the text to show when the date is missing"})
+refuses("a missing text on a count argument is refused", "device",
+    with_footer({key = "Device.Minimum", args = {{format = "count", source = "minimumAge", missing = {key = "Device.Copied"}}}}),
+    {"only a date or a relative time takes a missing text"})
+local prompt_formats = accepts("a prompt with a number pad, an initial text and a dynamic message is accepted", "device", with_row({id = "price",
+    kind = "disclosure", title = {key = "Device.Tier"}, value = "priceText", action = {request = "setPrice:", on_success = {}, on_failure = {},
+    prompt = {message = {source = "priceFooter"}, button = {key = "Device.Model"}, keyboard = "number", initial = "priceText"}}}))
+if prompt_formats then
+    check(string.find(emit.header(prompt_formats), "- (void)setPrice:(NSString *)value completion:(void (^)(BOOL success))completion;", 1, true) ~= nil,
+        "a number prompt is declared as a text setter with a completion")
+    check(string.find(emit.implementation(prompt_formats),
+        "promptWithTitle:nil message:[source priceFooter] placeholder:nil keyboard:TGTableKeyboardNumber initial:[source priceText] button:TGStr_Device_Model() perform:^(NSString *value) { [weakSource setPrice:value completion:^(BOOL success)",
+        1, true) ~= nil, "a number prompt shows the dynamic message, the initial text and the number pad")
+end
+refuses("a prompt keyboard other than text or number is refused", "device", with_row({id = "price", kind = "action",
+    title = {key = "Device.Tier"}, action = {request = "setPrice:", on_success = {}, on_failure = {},
+    prompt = {message = {key = "Device.Tier"}, button = {key = "Device.Model"}, keyboard = "email"}}}),
+    {"keyboard must be text or number, got 'email'"})
 local function with_choice(choice)
     return with_row({id = "auto_delete", kind = "choice", title = {key = "Device.Tier"}, choice = choice})
 end
@@ -505,6 +594,98 @@ refuses("a choice current value is an integer getter", "device", with_choice({cu
     options = two_options()}), {"current must name an integer getter"})
 refuses("a choice setter names a setter", "device", with_choice({current = "tierCount", choose = "setTierCount",
     options = two_options()}), {"choose must name an integer setter"})
+local static_subtitle = accepts("a subtitle row shows a fixed subtitle", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}}))
+if static_subtitle then
+    check(static_subtitle.sections[1].rows[1].kind == "subtitle", "a subtitle row keeps its kind")
+    check(string.find(emit.implementation(static_subtitle),
+        '[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() action:nil]',
+        1, true) ~= nil, "a static subtitle row is emitted without an action")
+end
+local live_subtitle = accepts("a subtitle row reads a getter and runs an action", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, action = "openTier"}))
+if live_subtitle then
+    check(string.find(emit.implementation(live_subtitle),
+        '[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:[source joined] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "a subtitle row reads its subtitle from a getter and runs its action when tapped")
+end
+refuses("a subtitle row needs a subtitle", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"}}),
+    {"a subtitle row needs a subtitle"})
+refuses("a subtitle row takes no value", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, value = "joined"}), {"unknown field 'value'"})
+refuses("a subtitle row takes no choice", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, choice = {}}), {"unknown field 'choice'"})
+local plain_avatar = accepts("an avatar row shows a user's photo from a getter", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, avatar = {source = "userId"}}))
+if plain_avatar then
+    check(plain_avatar.sections[1].rows[1].kind == "avatar", "an avatar row keeps its kind")
+    check(string.find(emit.header(plain_avatar), "- (int64_t)userId;", 1, true) ~= nil,
+        "an avatar's user id is declared as an integer getter")
+    check(string.find(emit.implementation(plain_avatar),
+        '[TGTableRow avatarRowWithIdentifier:@"bot" title:TGStr_Device_Tier() subtitle:nil userId:[source userId] action:nil]',
+        1, true) ~= nil, "an avatar row without a subtitle or action is emitted with its user id")
+end
+local live_avatar = accepts("an avatar row takes a subtitle and runs an action", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "userId"}, action = "openTier"}))
+if live_avatar then
+    check(string.find(emit.implementation(live_avatar),
+        '[TGTableRow avatarRowWithIdentifier:@"bot" title:TGStr_Device_Tier() subtitle:[source joined] userId:[source userId] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "an avatar row with a subtitle and an action is emitted with both")
+end
+refuses("an avatar row needs an avatar", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"}}),
+    {"an avatar row needs avatar = {source"})
+refuses("an avatar is a source table", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = "userId"}), {"an avatar row needs avatar = {source"})
+refuses("an avatar source takes only source", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "userId", key = "Device.Model"}}), {"unknown field 'key'"})
+refuses("an avatar row takes no value", "device", with_row({id = "bot", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "userId"}, value = "joined"}), {"unknown field 'value'"})
+local shown_image = accepts("an image row shows an image from a getter", "device", with_row({id = "logo", kind = "image",
+    title = {key = "Device.Tier"}, image = {source = "logoImage"}}))
+if shown_image then
+    check(string.find(emit.header(shown_image), "- (UIImage *)logoImage;", 1, true) ~= nil,
+        "an image is declared as an image getter")
+    check(string.find(emit.implementation(shown_image),
+        '[TGTableRow imageRowWithIdentifier:@"logo" title:TGStr_Device_Tier() subtitle:nil image:[source logoImage] action:nil]',
+        1, true) ~= nil, "an image row without a subtitle or action is emitted with its image getter")
+end
+local tapped_image = accepts("an image row runs an action when tapped", "device", with_row({id = "logo", kind = "image",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}, image = {source = "logoImage"}, action = "openTier"}))
+if tapped_image then
+    check(string.find(emit.implementation(tapped_image),
+        '[TGTableRow imageRowWithIdentifier:@"logo" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() image:[source logoImage] action:^{ [weakSource openTier]; }]',
+        1, true) ~= nil, "an image row with a subtitle and an action is emitted with both")
+end
+refuses("an image row needs an image", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"}}),
+    {"an image row needs image = {source"})
+refuses("an image is a source table", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"},
+    image = "logoImage"}), {"an image row needs image = {source"})
+refuses("an image row takes no avatar", "device", with_row({id = "logo", kind = "image", title = {key = "Device.Tier"},
+    image = {source = "logoImage"}, avatar = {source = "userId"}}), {"unknown field 'avatar'"})
+local styled_subtitle = accepts("a subtitle row sets its text styles, detail lines and disclosure", "device", with_row({id = "tier", kind = "subtitle",
+    title = {key = "Device.Tier"}, subtitle = {key = "Device.Model"}, title_style = "bold17", detail_style = "system",
+    detail_lines = 2, disclosure = true}))
+if styled_subtitle then
+    check(string.find(emit.implementation(styled_subtitle),
+        '[[TGTableRow subtitleRowWithIdentifier:@"tier" title:TGStr_Device_Tier() subtitle:TGStr_Device_Model() action:nil] styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleSystem detailLines:2 disclosed:YES]',
+        1, true) ~= nil, "a styled subtitle row is emitted with its title style, detail style, detail lines and disclosure")
+end
+local styled_avatar = accepts("an avatar row takes text styles", "device", with_row({id = "bot", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "userId"}, title_style = "regular15",
+    detail_style = "regular12"}))
+if styled_avatar then
+    check(string.find(emit.implementation(styled_avatar),
+        "styledWithTitleStyle:TGTableTextStyleRegular15 detailStyle:TGTableTextStyleRegular12 detailLines:1 disclosed:NO]",
+        1, true) ~= nil, "a styled avatar row is emitted with its styles and the default single detail line")
+end
+refuses("a title style is one of the named tokens", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15 or regular12, got 'huge'"})
+refuses("detail lines are a whole number from one to three", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, detail_lines = 4}), {"detail_lines must be a whole number from 1 to 3, got '4'"})
+refuses("disclosure is true or false", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
+    subtitle = {key = "Device.Model"}, disclosure = "yes"}), {"disclosure must be true or false"})
+refuses("an action row takes no disclosure", "device", with_row({id = "tier", kind = "action", title = {key = "Device.Tier"},
+    action = "openTier", disclosure = true}), {"unknown field 'disclosure'"})
 local function with_navigation(action)
     return with_row({id = "open", kind = "disclosure", title = {key = "Device.Tier"}, action = action})
 end
@@ -572,6 +753,313 @@ refuses("a plate action row styled destructive is refused", "device", with_row({
 refuses("a switch row without a change selector is refused", "device", with_row({id = "notify", kind = "switch",
     title = {key = "Device.Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
 
+local text_row = accepts("a text row reads a getter and reports each edit to a setter", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", placeholder = {key = "Device.Model"}}))
+if text_row then
+    check(string.find(emit.implementation(text_row),
+        '[TGTableRow textRowWithIdentifier:@"model" title:TGStr_Device_Model() text:[source modelName] placeholder:TGStr_Device_Model() numeric:NO secure:NO changed:^(NSString *text) { [weakSource setModelName:text]; }]',
+        1, true) ~= nil, "a text row is emitted with its getter, placeholder, keyboard, secure flag and change block")
+    check(string.find(emit.header(text_row), "- (void)setModelName:(NSString *)text;", 1, true) ~= nil,
+        "a text row's change setter is declared on the data source taking the text")
+end
+local secret_text = accepts("a secure number text row takes a number pad", "device", with_row({id = "pin", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "number", secure = true}))
+if secret_text then
+    check(string.find(emit.implementation(secret_text), "numeric:YES secure:YES", 1, true) ~= nil,
+        "a number keyboard and a secure flag are emitted on the text row")
+end
+refuses("a text row without a getter is refused", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, changed = "setModelName:"}), {"row 'model'", "needs a value selector"})
+refuses("a text row without a change selector is refused", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName"}), {"row 'model'", "needs a changed selector"})
+refuses("a text row's change selector ends in a colon", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName"}),
+    {"row 'model'", "changed must name a setter taking one text, ending in a colon like setSomething:, got 'setModelName'"})
+refuses("a text row keyboard is text or number", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", keyboard = "email"}),
+    {"row 'model'", "keyboard must be text or number, got 'email'"})
+refuses("a text row secure flag is true or false", "device", with_row({id = "model", kind = "text",
+    title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", secure = "yes"}),
+    {"row 'model'", "secure must be true or false"})
+refuses("a text row takes no action", "device", with_row({id = "model", kind = "text", title = {key = "Device.Model"},
+    value = "modelName", changed = "setModelName:", action = "forget"}), {"row 'model'", "unknown field 'action'"})
+local function with_dynamic(section)
+    local source = base()
+    source.copied = nil
+    source.sections[1] = section
+    return source
+end
+local editing_list = accepts("a dynamic section moves and removes its rows and the screen takes an edit button", "device",
+    (function ()
+        local source = with_dynamic({id = "tiers", dynamic = "capabilityRows", reorder = "moveRowFrom:to:",
+            remove = {setter = "removeRowAt:", title = {key = "Device.Model"}}})
+        source.editable = true
+        return source
+    end)())
+if editing_list then
+    check(string.find(emit.implementation(editing_list), "tiersSection.reorderAction = ^(NSInteger from, NSInteger to) { [weakSource moveRowFrom:from to:to]; };", 1, true) ~= nil,
+        "a reorder is emitted as a block moving the row from one index to the other")
+    check(string.find(emit.implementation(editing_list), "tiersSection.removeAction = ^(NSInteger value) { [weakSource removeRowAt:value]; };", 1, true) ~= nil,
+        "a remove is emitted as a block removing the row at the index")
+    check(string.find(emit.implementation(editing_list), "tiersSection.removeTitle = TGStr_Device_Model();", 1, true) ~= nil,
+        "a removable section names its swipe button")
+    check(string.find(emit.implementation(editing_list), "screen.editable = YES;", 1, true) ~= nil,
+        "an editable screen is emitted with its edit button")
+    check(string.find(emit.header(editing_list), "- (void)moveRowFrom:(NSInteger)from to:(NSInteger)to;", 1, true) ~= nil,
+        "a reorder is declared on the data source with two integer indexes")
+    check(string.find(emit.header(editing_list), "- (void)removeRowAt:(NSInteger)value;", 1, true) ~= nil,
+        "a remove is declared on the data source with one integer index")
+end
+refuses("reorder and remove need a dynamic section", "device", (function ()
+    local source = base()
+    source.sections[1].reorder = "moveRowFrom:to:"
+    return source
+end)(), {"section 'hardware'", "act on the rows of a dynamic section"})
+refuses("a reorder names two keywords", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    reorder = "moveRowFrom"}), {"section 'tiers'", "reorder must name a method of the data source with two keywords"})
+refuses("a remove names a setter taking the index", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    remove = {setter = "removeRowAt", title = {key = "Device.Model"}}}),
+    {"section 'tiers' remove", "setter must name a setter of the data source taking one row index"})
+refuses("a remove names its swipe title", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    remove = {setter = "removeRowAt:"}}), {"section 'tiers'", "needs a title for the swipe button"})
+refuses("editable is true or false", "device", (function ()
+    local source = base()
+    source.editable = "yes"
+    return source
+end)(), {"editable must be true or false, got 'yes'"})
+local checked_row = accepts("a value row shows a checkmark when its getter says so", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying"}))
+if checked_row then
+    check(string.find(emit.implementation(checked_row),
+        '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] checkedWhen:[source isNotifying]]',
+        1, true) ~= nil, "a checked row is marked from its getter when the screen is built")
+end
+refuses("a switch row takes no checkmark", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", checked = "isNotifying"}),
+    {"row 'notify'", "unknown field 'checked'"})
+refuses("a checkmark names a BOOL getter", "device", with_row({id = "model", kind = "value",
+    title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying:"}),
+    {"row 'model'", "checked must name a BOOL getter of the data source"})
+local status_list = accepts("a section names its loading, failed and empty footers", "device", with_dynamic({id = "tiers",
+    dynamic = "capabilityRows", status = {loading = "isNotifying", loading_text = {key = "Device.Model"},
+    failed = "loadFailed", failed_text = {key = "Device.Tier"}, empty_text = {key = "Device.Model"}}}))
+if status_list then
+    local implementation = emit.implementation(status_list)
+    check(string.find(implementation, "tiersSection.loading = [source isNotifying];", 1, true) ~= nil,
+        "a loading getter sets the section's loading state when the screen is built")
+    check(string.find(implementation, "tiersSection.loadingFooter = TGStr_Device_Model();", 1, true) ~= nil,
+        "a loading section shows its loading footer")
+    check(string.find(implementation, "tiersSection.loadFailed = [source loadFailed];", 1, true) ~= nil,
+        "a failed getter sets the section's failed state when the screen is built")
+    check(string.find(implementation, "tiersSection.loadFailedFooter = TGStr_Device_Tier();", 1, true) ~= nil,
+        "a failed section shows its error footer")
+    check(string.find(implementation, "tiersSection.emptyFooter = TGStr_Device_Model();", 1, true) ~= nil,
+        "a section with no rows shows its empty footer")
+    check(string.find(emit.header(status_list), "- (BOOL)loadFailed;", 1, true) ~= nil,
+        "a failed getter is declared on the data source as a BOOL")
+end
+refuses("a loading getter names its footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {loading = "isNotifying"}}), {"section 'tiers' status", "needs loading_text"})
+refuses("a failed getter names its footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {failed = "loadFailed"}}), {"section 'tiers' status", "needs failed_text"})
+refuses("a status names a footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows", status = {}}),
+    {"section 'tiers' status", "names a loading, failed or empty footer"})
+refuses("a status takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {spinner = true, empty_text = {key = "Device.Model"}}}), {"unknown field 'spinner'"})
+refuses("a failed getter is a BOOL getter", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {failed = "loadFailed:", failed_text = {key = "Device.Tier"}}}),
+    {"section 'tiers' status", "failed must name a BOOL getter of the data source"})
+local chat_avatar = accepts("an avatar row names a chat id with chat = true", "device", with_row({id = "chat", kind = "avatar",
+    title = {key = "Device.Tier"}, subtitle = {source = "joined"}, avatar = {source = "chatId", chat = true}}))
+if chat_avatar then
+    check(string.find(emit.implementation(chat_avatar), "chatAvatarRowWithIdentifier:@\"chat\" title:TGStr_Device_Tier() subtitle:", 1, true) ~= nil
+        and string.find(emit.implementation(chat_avatar), "chatId:[source chatId] action:nil]", 1, true) ~= nil,
+        "a chat avatar row is emitted with the chat id from its getter")
+    check(string.find(emit.header(chat_avatar), "- (int64_t)chatId;", 1, true) ~= nil,
+        "a chat avatar getter is declared on the data source as an integer")
+end
+refuses("a chat avatar takes chat = true only", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "chatId", chat = "yes"}}), {"row 'chat' avatar: chat must be true when it is given"})
+refuses("an avatar takes its own fields", "device", with_row({id = "chat", kind = "avatar", title = {key = "Device.Tier"},
+    avatar = {source = "chatId", photo = true}}), {"unknown field 'photo'"})
+local paged_list = accepts("a dynamic section loads its next page when more pages remain", "device", with_dynamic({id = "tiers",
+    dynamic = "capabilityRows", more = {available = "isNotifying", action = "loadMoreTiers"}}))
+if paged_list then
+    check(string.find(emit.implementation(paged_list), "tiersSection.hasMore = [source isNotifying];", 1, true) ~= nil,
+        "a load-more section takes whether more pages remain when the screen is built")
+    check(string.find(emit.implementation(paged_list), "tiersSection.loadMoreAction = ^{ [weakSource loadMoreTiers]; };", 1, true) ~= nil,
+        "a load-more section loads the next page through its action")
+    check(string.find(emit.header(paged_list), "- (void)loadMoreTiers;", 1, true) ~= nil,
+        "a load-more action is declared on the data source with no argument")
+end
+refuses("a load-more section needs an available getter", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {action = "loadMoreTiers"}}), {"section 'tiers' more", "needs an available getter"})
+refuses("a load-more section needs an action", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {available = "isNotifying"}}), {"section 'tiers' more", "needs an action selector"})
+refuses("a load-more section takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    more = {available = "isNotifying", action = "loadMoreTiers", count = 20}}), {"unknown field 'count'"})
+local picker = accepts("a picker scrolls to its checked row when it appears", "device", (function ()
+    local source = base()
+    source.sections[1].rows[1].checked = "isNotifying"
+    source.reveal_checked = true
+    return source
+end)())
+if picker then
+    check(string.find(emit.implementation(picker), "screen.revealsChecked = YES;", 1, true) ~= nil,
+        "a picker that reveals its checked row is emitted with the flag")
+end
+refuses("a picker without a checked row is refused", "device", (function ()
+    local source = base()
+    source.reveal_checked = true
+    return source
+end)(), {"reveal_checked needs a checked row to scroll to"})
+refuses("reveal_checked is true or false", "device", (function ()
+    local source = base()
+    source.reveal_checked = "yes"
+    return source
+end)(), {"reveal_checked must be true or false, got 'yes'"})
+local searched = accepts("a screen takes a search bar that reports each query", "device", (function ()
+    local source = base()
+    source.search = {placeholder = {key = "Device.Model"}, changed = "setQuery:"}
+    return source
+end)())
+if searched then
+    check(string.find(emit.implementation(searched), "screen.searchPlaceholder = TGStr_Device_Model();", 1, true) ~= nil,
+        "a search bar takes its localized placeholder")
+    check(string.find(emit.implementation(searched), "screen.searchChanged = ^(NSString *text) { [weakSource setQuery:text]; };", 1, true) ~= nil,
+        "each query is reported to the data source's setter")
+    check(string.find(emit.header(searched), "- (void)setQuery:(NSString *)text;", 1, true) ~= nil,
+        "the query setter is declared on the data source taking the text")
+end
+refuses("a search needs a changed selector", "device", (function ()
+    local source = base()
+    source.search = {placeholder = {key = "Device.Model"}}
+    return source
+end)(), {"a search needs a changed selector"})
+refuses("a search takes its own fields", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", count = 3}
+    return source
+end)(), {"unknown field 'count'"})
+refuses("a search names a setter taking the text", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery"}
+    return source
+end)(), {"changed must name a setter taking one text"})
+local introduced = accepts("a screen shows an intro above its sections", "device", (function ()
+    local source = base()
+    source.intro = {key = "Device.Model"}
+    return source
+end)())
+if introduced then
+    check(string.find(emit.implementation(introduced), "screen.intro = TGStr_Device_Model();", 1, true) ~= nil,
+        "an intro takes its localized text")
+end
+refuses("an intro and a search both take the table header", "device", (function ()
+    local source = base()
+    source.intro = {key = "Device.Model"}
+    source.search = {changed = "setQuery:"}
+    return source
+end)(), {"an intro and a search both take the table header"})
+refuses("an intro is a localized text", "device", (function ()
+    local source = base()
+    source.intro = "Model"
+    return source
+end)(), {"intro: a localized text must be a table with a key"})
+local refreshed = accepts("a screen refreshes when it is pulled down", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList"}
+    return source
+end)())
+if refreshed then
+    check(string.find(emit.implementation(refreshed), "screen.refreshAction = ^{ [weakSource refreshList]; };", 1, true) ~= nil,
+        "a refresh runs its action on the data source")
+    check(string.find(emit.header(refreshed), "- (void)refreshList;", 1, true) ~= nil,
+        "the refresh action is declared on the data source with no argument")
+end
+refuses("a refresh needs an action", "device", (function ()
+    local source = base()
+    source.refresh = {}
+    return source
+end)(), {"a refresh needs an action selector"})
+refuses("a refresh action takes no argument", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList:"}
+    return source
+end)(), {"no argument"})
+refuses("a refresh is a table", "device", (function ()
+    local source = base()
+    source.refresh = "refreshList"
+    return source
+end)(), {"refresh must be a table with an action"})
+refuses("a refresh takes its own fields", "device", (function ()
+    local source = base()
+    source.refresh = {action = "refreshList", title = {key = "Common.Done"}}
+    return source
+end)(), {"unknown field 'title'"})
+local bar_items = accepts("a screen sets its left and right bar items", "device", (function ()
+    local source = base()
+    source.left = {title = {key = "Device.Model"}, action = "forget"}
+    source.right = {title = {key = "Device.Tier"}, action = "reset"}
+    return source
+end)())
+if bar_items then
+    local implementation = emit.implementation(bar_items)
+    check(string.find(implementation, "screen.leftBarTitle = TGStr_Device_Model();", 1, true) ~= nil,
+        "a left bar item is titled from its localized text")
+    check(string.find(implementation, "screen.leftBarAction = ^{ [weakSource forget]; };", 1, true) ~= nil,
+        "a left bar item runs its action on the data source")
+    check(string.find(implementation, "screen.rightBarTitle = TGStr_Device_Tier();", 1, true) ~= nil,
+        "a right bar item is titled from its localized text")
+    check(string.find(implementation, "screen.rightBarAction = ^{ [weakSource reset]; };", 1, true) ~= nil,
+        "a right bar item runs its action on the data source")
+    check(string.find(emit.header(bar_items), "- (void)reset;", 1, true) ~= nil,
+        "a bar action is declared on the data source with no argument")
+end
+local enabled_bar = accepts("a bar item is enabled from a getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "resetAllowed"}
+    return source
+end)())
+if enabled_bar then
+    local implementation = emit.implementation(enabled_bar)
+    check(string.find(implementation, "screen.rightBarEnabled = [weakSource resetAllowed];", 1, true) ~= nil,
+        "a bar item's enabled state is read from its getter when the screen is built")
+    check(string.find(emit.header(enabled_bar), "- (BOOL)resetAllowed;", 1, true) ~= nil,
+        "a bar item's enabled getter is declared on the data source as a BOOL")
+end
+refuses("a bar item's enabled state must name a BOOL getter", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "Reset Allowed"}
+    return source
+end)(), {"must name a BOOL getter of the data source"})
+refuses("a left bar item replaces the done button", "device", (function ()
+    local source = base()
+    source.done = true
+    source.left = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)(), {"a left bar item replaces the done button"})
+refuses("a right bar item replaces the edit button", "device", (function ()
+    local source = base()
+    source.editable = true
+    source.right = {title = {key = "Device.Model"}, action = "forget"}
+    return source
+end)(), {"a right bar item replaces the edit button"})
+refuses("a bar item needs a title", "device", (function ()
+    local source = base()
+    source.right = {action = "forget"}
+    return source
+end)(), {"needs a title, a localized text"})
+refuses("a bar item needs an action", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Model"}}
+    return source
+end)(), {"needs an action selector"})
+refuses("a bar item takes its own fields", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Model"}, action = "forget", icon = "gear"}
+    return source
+end)(), {"unknown field 'icon'"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then
@@ -832,7 +1320,7 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
-check(#realScreens == 13, "the thirteen migrated screens are found under screens/ in their area folders")
+check(#realScreens == 30, "the thirty migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
@@ -872,6 +1360,43 @@ lint_refuses("a file without description() is refused",
 accepts_run("a description with only literals is accepted", function ()
     return library.parse_description("screens/lint", scratch('function description() return {style = "grouped", x = true, y = false, z = nil} end'))
 end)
+
+local REGISTRY_HEADERS = {
+    TGPrivacyRuleViewController = {"TGPrivacyViewController.h"},
+    TGSplit = {"TGSplitA.h", "TGSplitB.h"},
+    TGStorageViewController = {"TGStorageViewController.h"},
+}
+
+local function registration(list)
+    return function ()
+        return registry.check(list, REGISTRY_HEADERS)
+    end
+end
+
+local registered = accepts_run("a custom registration of a declared class is accepted", registration({
+    {class = "TGPrivacyRuleViewController", kind = "custom"},
+}))
+if registered then
+    check(registered[1].header == "TGPrivacyViewController.h", "a registration names the header that declares its class")
+    local implementation = registry.implementation(registered)
+    check(string.find(implementation, '#import "TGPrivacyViewController.h"', 1, true) ~= nil,
+        "the registry imports the header that declares each class")
+    check(string.find(implementation, "\t\t[TGPrivacyRuleViewController class],", 1, true) ~= nil,
+        "the registry lists each class as a Class value")
+end
+refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom"}}),
+    {"no header in src declares @interface TGMissing"})
+refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "custom"}}),
+    {"TGSplit is declared in more than one header: TGSplitA.h, TGSplitB.h"})
+refuses_run("a kind other than custom is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
+    {"kind must be custom, got 'generated'"})
+refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h"}}),
+    {"unknown field 'header'"})
+refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom"}}),
+    {"class must be a TG class name, got 'Storage'"})
+refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom"},
+    {class = "TGStorageViewController", kind = "custom"}}), {"repeats class 'TGStorageViewController'"})
+refuses_run("an empty registry is refused", registration({}), {"lists no screens"})
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

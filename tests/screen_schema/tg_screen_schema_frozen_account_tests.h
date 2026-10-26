@@ -6,5 +6,6 @@
 TGTestOutcome TGScreenSchemaFrozenAccountTestShape(void);
 TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRowHiddenWithoutLink(void);
 TGTestOutcome TGScreenSchemaFrozenAccountTestAppealRouting(void);
+TGTestOutcome TGScreenSchemaFrozenAccountTestMissingDeletionDate(void);
 
 #endif
