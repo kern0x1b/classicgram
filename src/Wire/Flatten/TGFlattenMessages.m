@@ -3,6 +3,7 @@
 #import "TGFlattenSavedMessages.h"
 #import "TGResultIsError.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
 #import "TDMessageSendingState.h"
@@ -295,29 +296,29 @@ NSString *TGQuickReplyContentLabel(NSString *kind) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
-			return TGL(@"Message.Photo", @"Photo");
+			return TGStr_Message_Photo();
 		case TDMessageContentKindMessageVideo:
-			return TGL(@"Message.Video", @"Video");
+			return TGStr_Message_Video();
 		case TDMessageContentKindMessageAnimation:
-			return TGL(@"Message.Animation", @"GIF");
+			return TGStr_Message_Animation();
 		case TDMessageContentKindMessageSticker:
-			return TGL(@"Message.Sticker", @"Sticker");
+			return TGStr_Message_Sticker();
 		case TDMessageContentKindMessageVoiceNote:
-			return TGL(@"Message.Audio", @"Voice message");
+			return TGStr_Message_Audio();
 		case TDMessageContentKindMessageVideoNote:
-			return TGL(@"Message.VideoMessage", @"Video Message");
+			return TGStr_Message_VideoMessage();
 		case TDMessageContentKindMessageDocument:
-			return TGL(@"Message.File", @"File");
+			return TGStr_Message_File();
 		case TDMessageContentKindMessageAudio:
-			return TGL(@"SharedMedia.CategoryOther", @"Audio");
+			return TGStr_SharedMedia_CategoryOther();
 		case TDMessageContentKindMessageContact:
-			return TGL(@"Message.Contact", @"Contact");
+			return TGStr_Message_Contact();
 		case TDMessageContentKindMessagePoll:
-			return TGL(@"Watch.Message.Poll", @"Poll");
+			return TGStr_Watch_Message_Poll();
 		case TDMessageContentKindMessageLocation:
-			return TGL(@"Message.Location", @"Location");
+			return TGStr_Message_Location();
 		case TDMessageContentKindMessageRichMessage:
-			return TGL(@"Attachment.Article", @"Article");
+			return TGStr_Attachment_Article();
 		case TDMessageContentKindUnknown:
 		case TDMessageContentKindMessageAnimatedEmoji:
 		case TDMessageContentKindMessageBasicGroupChatCreate:
@@ -414,7 +415,7 @@ NSString *TGQuickReplyContentLabel(NSString *kind) {
 		case TDMessageContentKindMessageWebAppDataSent:
 			break;
 	}
-	return TGFlattenLength(kind) ? TGL(@"Watch.Message.Unsupported", @"Unsupported Message") : @"";
+	return TGFlattenLength(kind) ? TGStr_Watch_Message_Unsupported() : @"";
 }
 
 NSDictionary *TGQuickReplyShortcutFromUpdate(NSDictionary *shortcut) {
@@ -492,13 +493,13 @@ static NSString *const kTGSlowModeWaitPrefix = @"SLOWMODE_WAIT_";
 static NSString *TGSendFailureDurationText(NSInteger seconds) {
 	seconds = MAX(seconds, (NSInteger)1);
 	if (seconds < 60)
-		return TGLPlural(@"MessageTimer.Seconds", seconds, @"%ld second", @"%ld seconds");
+		return TGStr_MessageTimer_Seconds(seconds);
 	if (seconds < 3600) {
 		NSInteger minutes = (seconds + 59) / 60;
-		return TGLPlural(@"MessageTimer.Minutes", minutes, @"%ld minute", @"%ld minutes");
+		return TGStr_MessageTimer_Minutes(minutes);
 	}
 	NSInteger hours = (seconds + 3599) / 3600;
-	return TGLPlural(@"MessageTimer.Hours", hours, @"%ld hour", @"%ld hours");
+	return TGStr_MessageTimer_Hours(hours);
 }
 
 NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveForChat) {
@@ -514,26 +515,21 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 		NSInteger seconds = TGFlattenInteger([errorMessage substringFromIndex:TGFlattenLength(kTGSlowModeWaitPrefix)]);
 		if (seconds <= 0 && retryAfter > 0)
 			seconds = (NSInteger)ceil(retryAfter);
-		return [NSString stringWithFormat:TGL(@"Toast.SlowModeWaitFormat", @"Slow mode is active. Try again in %@"),
-			TGSendFailureDurationText(seconds)];
+		return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
 	}
 
 	NSInteger requiredPaidMessageStarCount = TGFlattenInteger(TGFlattenDictOf(state)[@"required_paid_message_star_count"]);
 	if (requiredPaidMessageStarCount > 0) {
-		NSString *starsText = TGLPlural(@"Chat.PaidMessage.Confirm.Text.Stars", requiredPaidMessageStarCount,
-			@"%@ Star", @"%@ Stars");
-		return [NSString stringWithFormat:TGL(@"Chat.PaidMessage.RequiredAmount", @"This message requires %@ to send"),
-			starsText];
+		NSString *starsText = TGStr_Chat_PaidMessage_Confirm_Text_Stars(requiredPaidMessageStarCount);
+		return TGStr_Chat_PaidMessage_RequiredAmount(starsText);
 	}
 
 	if (retryAfter > 0) {
 		NSInteger seconds = (NSInteger)ceil(retryAfter);
 		if (slowModeActiveForChat) {
-			return [NSString stringWithFormat:TGL(@"Toast.SlowModeWaitFormat", @"Slow mode is active. Try again in %@"),
-				TGSendFailureDurationText(seconds)];
+			return TGStr_Toast_SlowModeWaitFormat(TGSendFailureDurationText(seconds));
 		}
-		return [NSString stringWithFormat:TGL(@"Toast.PleaseWaitBeforeSendingFormat", @"Please wait %@ before sending again"),
-			TGSendFailureDurationText(seconds)];
+		return TGStr_Toast_PleaseWaitBeforeSendingFormat(TGSendFailureDurationText(seconds));
 	}
 
 	return TGFlattenLength(errorMessage) ? errorMessage : nil;

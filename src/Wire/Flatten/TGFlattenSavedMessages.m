@@ -2,6 +2,7 @@
 #import "TGFlattenMessage.h"
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDMessageContent.h"
 #import "TGMediaPreviewName.h"
 #import "TGFlattenValues.h"
@@ -37,63 +38,63 @@ NSString *TGSavedPreview(NSDictionary *message) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
-			return TGL(@"Message.Photo", @"Photo");
+			return TGStr_Message_Photo();
 		case TDMessageContentKindMessageVideo:
-			return TGL(@"Message.Video", @"Video");
+			return TGStr_Message_Video();
 		case TDMessageContentKindMessageVideoNote:
-			return TGL(@"Message.VideoMessage", @"Video Message");
+			return TGStr_Message_VideoMessage();
 		case TDMessageContentKindMessageVoiceNote:
-			return TGL(@"Message.Audio", @"Voice message");
+			return TGStr_Message_Audio();
 		case TDMessageContentKindMessageAudio:
-			return TGMediaPreviewName(content) ?: TGL(@"SharedMedia.CategoryOther", @"Audio");
+			return TGMediaPreviewName(content) ?: TGStr_SharedMedia_CategoryOther();
 		case TDMessageContentKindMessageDocument:
-			return TGMediaPreviewName(content) ?: TGL(@"Message.File", @"File");
+			return TGMediaPreviewName(content) ?: TGStr_Message_File();
 		case TDMessageContentKindMessageSticker:
-			return TGL(@"Message.Sticker", @"Sticker");
+			return TGStr_Message_Sticker();
 		case TDMessageContentKindMessageAnimation:
-			return TGL(@"Message.Animation", @"GIF");
+			return TGStr_Message_Animation();
 		case TDMessageContentKindMessageAnimatedEmoji:
-			return TGFlattenDictOf(content)[@"emoji"] ?: TGL(@"Message.Emoji", @"Emoji");
+			return TGFlattenDictOf(content)[@"emoji"] ?: TGStr_Message_Emoji();
 		case TDMessageContentKindMessageLocation:
-			return TGL(@"Message.Location", @"Location");
+			return TGStr_Message_Location();
 		case TDMessageContentKindMessageLiveLocation:
-			return TGL(@"Message.LiveLocation", @"Live location");
+			return TGStr_Message_LiveLocation();
 		case TDMessageContentKindMessageVenue:
-			return TGL(@"Message.Location", @"Location");
+			return TGStr_Message_Location();
 		case TDMessageContentKindMessageContact:
-			return TGL(@"Message.Contact", @"Contact");
+			return TGStr_Message_Contact();
 		case TDMessageContentKindMessagePoll:
-			return TGL(@"Watch.Message.Poll", @"Poll");
+			return TGStr_Watch_Message_Poll();
 		case TDMessageContentKindMessageDice: {
 			NSString *emoji = TGFlattenDictOf(content)[@"emoji"];
 			return [emoji isKindOfClass:NSString.class] && TGFlattenLength(emoji)
 				? emoji
-				: TGL(@"Message.Dice", @"Dice");
+				: TGStr_Message_Dice();
 		}
 		case TDMessageContentKindMessageGame: {
 			NSString *gameTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"game"])[@"title"];
 			return [gameTitle isKindOfClass:NSString.class] && TGFlattenLength(gameTitle)
 				? gameTitle
-				: TGL(@"Message.Game", @"Game");
+				: TGStr_Message_Game();
 		}
 		case TDMessageContentKindMessageInvoice: {
 			id productTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"product_info"])[@"title"] ?: TGFlattenDictOf(content)[@"title"];
 			return [productTitle isKindOfClass:NSString.class] && [productTitle length]
 				? productTitle
-				: TGL(@"Watch.Message.Invoice", @"Invoice");
+				: TGStr_Watch_Message_Invoice();
 		}
 		case TDMessageContentKindMessageStory:
-			return TGL(@"Message.Story", @"Story");
+			return TGStr_Message_Story();
 		case TDMessageContentKindMessagePaidMedia:
-			return TGL(@"Message.PaidMedia", @"Paid media");
+			return TGStr_Message_PaidMedia();
 		case TDMessageContentKindMessageChecklist: {
 			NSString *checklistTitle = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"list"])[@"title"])[@"text"];
 			return [checklistTitle isKindOfClass:NSString.class] && TGFlattenLength(checklistTitle)
 				? checklistTitle
-				: TGL(@"Attachment.Todo", @"Checklist");
+				: TGStr_Attachment_Todo();
 		}
 		case TDMessageContentKindMessageRichMessage:
-			return TGL(@"Attachment.Article", @"Article");
+			return TGStr_Attachment_Article();
 		case TDMessageContentKindUnknown:
 		case TDMessageContentKindMessageBasicGroupChatCreate:
 		case TDMessageContentKindMessageBotWriteAccessAllowed:
@@ -248,12 +249,12 @@ NSDictionary *TGSavedFlattenTopic(NSDictionary *topic,
 	switch (TDSavedMessagesTopicTypeKindForTypeName(typeName)) {
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeMyNotes: {
 			kind = @"myNotes";
-			title = TGL(@"DialogList.MyNotes", @"My Notes");
+			title = TGStr_DialogList_MyNotes();
 			break;
 		}
 		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden: {
 			kind = @"authorHidden";
-			title = TGL(@"ChatList.AuthorHidden", @"Author Hidden");
+			title = TGStr_ChatList_AuthorHidden();
 			break;
 		}
 		case TDSavedMessagesTopicTypeKindUnknown:

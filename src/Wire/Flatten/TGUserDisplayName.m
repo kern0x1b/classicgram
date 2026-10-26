@@ -1,6 +1,7 @@
 #import "TGUserDisplayName.h"
 
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 
 static NSString *TGUserDisplayNameString(id value) {
@@ -27,5 +28,5 @@ NSString *TGUserDisplayName(NSDictionary *user) {
 	NSString *username = TGUserDisplayNameUsername(user);
 	if (TGFlattenLength(username))
 		return username;
-	return TGL(@"User.DeletedAccount", @"Deleted Account");
+	return TGStr_User_DeletedAccount();
 }

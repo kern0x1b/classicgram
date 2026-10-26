@@ -2,6 +2,7 @@
 #import "TGDisappearingMedia.h"
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDMessageContent.h"
 #import "TGFlattenValues.h"
 
@@ -26,40 +27,40 @@ NSString *TGSearchTextForContent(NSDictionary *content) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
-			return TGL(@"Message.Photo", @"Photo");
+			return TGStr_Message_Photo();
 		case TDMessageContentKindMessageVideo:
-			return TGL(@"Message.Video", @"Video");
+			return TGStr_Message_Video();
 		case TDMessageContentKindMessageVideoNote:
-			return TGL(@"Message.VideoMessage", @"Video Message");
+			return TGStr_Message_VideoMessage();
 		case TDMessageContentKindMessageVoiceNote:
-			return TGL(@"Message.Audio", @"Voice message");
+			return TGStr_Message_Audio();
 		case TDMessageContentKindMessageAnimation:
-			return TGL(@"Message.Animation", @"GIF");
+			return TGStr_Message_Animation();
 		case TDMessageContentKindMessageSticker:
-			return TGL(@"Message.Sticker", @"Sticker");
+			return TGStr_Message_Sticker();
 		case TDMessageContentKindMessageLocation:
-			return TGL(@"Message.Location", @"Location");
+			return TGStr_Message_Location();
 		case TDMessageContentKindMessageLiveLocation:
-			return TGL(@"Message.LiveLocation", @"Live location");
+			return TGStr_Message_LiveLocation();
 		case TDMessageContentKindMessageContact:
-			return TGL(@"Message.Contact", @"Contact");
+			return TGStr_Message_Contact();
 		case TDMessageContentKindMessagePoll:
-			return TGL(@"Watch.Message.Poll", @"Poll");
+			return TGStr_Watch_Message_Poll();
 		case TDMessageContentKindMessageCall:
-			return TGL(@"Conversation.Call", @"Call");
+			return TGStr_Conversation_Call();
 		case TDMessageContentKindMessageDocument: {
 			NSDictionary *doc = TGFlattenDictOf(content)[@"document"];
 			NSString *name = [doc isKindOfClass:NSDictionary.class] ? TGFlattenDictOf(doc)[@"file_name"] : nil;
 			return [name isKindOfClass:NSString.class] && TGFlattenLength(name)
 				? name
-				: TGL(@"Message.File", @"File");
+				: TGStr_Message_File();
 		}
 		case TDMessageContentKindMessageAudio: {
 			NSDictionary *audio = TGFlattenDictOf(content)[@"audio"];
 			NSString *title = [audio isKindOfClass:NSDictionary.class] ? TGFlattenDictOf(audio)[@"title"] : nil;
 			return [title isKindOfClass:NSString.class] && TGFlattenLength(title)
 				? title
-				: TGL(@"SharedMedia.CategoryOther", @"Audio");
+				: TGStr_SharedMedia_CategoryOther();
 		}
 		case TDMessageContentKindUnknown:
 		case TDMessageContentKindMessageAnimatedEmoji:

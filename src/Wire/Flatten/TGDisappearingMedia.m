@@ -2,6 +2,7 @@
 
 #import "TDMessageContent.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 
 BOOL TGMediaContentDisappears(NSDictionary *content) {
@@ -26,13 +27,13 @@ NSString *TGDisappearingMediaLabel(NSString *contentType) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(contentType);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
-			return TGL(@"SecretImage.Title", @"Disappearing Photo");
+			return TGStr_SecretImage_Title();
 		case TDMessageContentKindMessageVideo:
-			return TGL(@"SecretVideo.Title", @"Disappearing Video");
+			return TGStr_SecretVideo_Title();
 		case TDMessageContentKindMessageVoiceNote:
-			return TGL(@"SecretVoice.Title", @"Disappearing Voice Message");
+			return TGStr_SecretVoice_Title();
 		case TDMessageContentKindMessageVideoNote:
-			return TGL(@"SecretVideoMessage.Title", @"Disappearing Video Message");
+			return TGStr_SecretVideoMessage_Title();
 		case TDMessageContentKindUnknown:
 		case TDMessageContentKindMessageAnimatedEmoji:
 		case TDMessageContentKindMessageAnimation:

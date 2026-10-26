@@ -2,6 +2,7 @@
 #import "TGFlattenMessage.h"
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
 #import "TDNotificationType.h"
@@ -37,37 +38,35 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
-			return TGL(@"Message.Photo", @"Photo");
+			return TGStr_Message_Photo();
 		case TDMessageContentKindMessageVideo:
-			return TGL(@"Message.Video", @"Video");
+			return TGStr_Message_Video();
 		case TDMessageContentKindMessageVideoNote:
-			return TGL(@"Message.VideoMessage", @"Video Message");
+			return TGStr_Message_VideoMessage();
 		case TDMessageContentKindMessageVoiceNote:
-			return TGL(@"Message.Audio", @"Voice message");
+			return TGStr_Message_Audio();
 		case TDMessageContentKindMessageAudio:
-			return TGL(@"SharedMedia.CategoryOther", @"Audio");
+			return TGStr_SharedMedia_CategoryOther();
 		case TDMessageContentKindMessageDocument:
-			return TGL(@"Message.File", @"File");
+			return TGStr_Message_File();
 		case TDMessageContentKindMessageSticker:
-			return TGL(@"Message.Sticker", @"Sticker");
+			return TGStr_Message_Sticker();
 		case TDMessageContentKindMessageAnimation:
-			return TGL(@"Message.Animation", @"GIF");
+			return TGStr_Message_Animation();
 		case TDMessageContentKindMessageLocation:
-			return TGL(@"Message.Location", @"Location");
+			return TGStr_Message_Location();
 		case TDMessageContentKindMessageContact:
-			return TGL(@"Message.Contact", @"Contact");
+			return TGStr_Message_Contact();
 		case TDMessageContentKindMessagePoll:
-			return TGL(@"Watch.Message.Poll", @"Poll");
+			return TGStr_Watch_Message_Poll();
 		case TDMessageContentKindMessageForumTopicCreated:
-			return TGL(@"Notification.ForumTopicCreated", @"Topic created");
+			return TGStr_Notification_ForumTopicCreated();
 		case TDMessageContentKindMessageForumTopicEdited: {
 			NSString *name = TGFlattenDictOf(content)[@"name"];
 			if ([name isKindOfClass:NSString.class] && TGFlattenLength(name))
-				return [NSString stringWithFormat:
-						TGL(@"Notification.ForumTopicRenamed", @"Topic renamed to \"%@\""),
-					name];
+				return TGStr_Notification_ForumTopicRenamed(name);
 			if (TGFlattenBool(TGFlattenDictOf(content)[@"edit_icon_custom_emoji_id"]))
-				return TGL(@"Notification.ForumTopicIconOnlyChanged", @"Topic icon changed");
+				return TGStr_Notification_ForumTopicIconOnlyChanged();
 			return @"";
 		}
 		case TDMessageContentKindUnknown:

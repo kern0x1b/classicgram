@@ -1,5 +1,6 @@
 #import "TGFlattenTranslationAnswer.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDError.h"
 #import "TDLanguagePackInfo.h"
 #import "TDLocalizationTargetInfo.h"
@@ -161,7 +162,7 @@ NSDictionary *TGFlattenTranslationTranscript(TDMessage *message) {
 			NSString *failure = ((TDSpeechRecognitionResultError *)result).error.message;
 			return @{@"state" : @"error",
 				@"text" : @"",
-				@"error" : failure.length ? failure : TGL(@"Message.AudioTranscription.ErrorEmpty", @"No speech was recognised.")};
+				@"error" : failure.length ? failure : TGStr_Message_AudioTranscription_ErrorEmpty()};
 		}
 	}
 	return nil;
@@ -169,5 +170,5 @@ NSDictionary *TGFlattenTranslationTranscript(TDMessage *message) {
 
 NSString *TGFlattenTranslationErrorMessage(TDError *error) {
 	NSString *message = error.message;
-	return message.length ? message : TGL(@"TDLib.RequestFailed", @"request failed");
+	return message.length ? message : TGStr_TDLib_RequestFailed();
 }

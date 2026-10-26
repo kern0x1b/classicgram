@@ -1,5 +1,6 @@
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TGFlattenValues.h"
 #import <math.h>
 
@@ -80,23 +81,23 @@ NSString *TGPayHumanType(NSString *shortType) {
 	static NSDictionary *titles;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		NSString *mediaPurchase = TGL(@"Stars.Transaction.MediaPurchase", @"Media Purchase");
-		NSString *subscription = TGL(@"Stars.Transaction.Subscription", @"Subscription");
-		NSString *giftPurchase = TGL(@"Stars.Transaction.GiftPurchase", @"Gift Purchase");
-		NSString *giftSale = TGL(@"Stars.Transaction.GiftSale", @"Gift Sale");
-		NSString *giftUpgrade = TGL(@"Stars.Transaction.GiftUpgrade", @"Gift Upgrade");
-		NSString *starReaction = TGL(@"Stars.Transaction.Reaction.Title", @"Star reaction");
-		NSString *paid = TGL(@"Stars.Transaction.Paid", @"Paid");
-		NSString *unsupported = TGL(@"Stars.Transaction.Unsupported.Title", @"Unsupported");
+		NSString *mediaPurchase = TGStr_Stars_Transaction_MediaPurchase();
+		NSString *subscription = TGStr_Stars_Transaction_Subscription();
+		NSString *giftPurchase = TGStr_Stars_Transaction_GiftPurchase();
+		NSString *giftSale = TGStr_Stars_Transaction_GiftSale();
+		NSString *giftUpgrade = TGStr_Stars_Transaction_GiftUpgrade();
+		NSString *starReaction = TGStr_Stars_Transaction_Reaction_Title();
+		NSString *paid = TGStr_Stars_Transaction_Paid();
+		NSString *unsupported = TGStr_Stars_Transaction_Unsupported_Title();
 		titles = @{
-			@"PremiumBotDeposit" : TGL(@"Stars.Transaction.PremiumBotTopUp.Title", @"Stars Top-Up"),
-			@"AppStoreDeposit" : TGL(@"Stars.Transaction.AppleTopUp.Title", @"Stars Top-Up"),
-			@"GooglePlayDeposit" : TGL(@"Stars.Transaction.GoogleTopUp.Title", @"Stars Top-Up"),
-			@"FragmentDeposit" : TGL(@"Stars.Transaction.FragmentTopUp.Title", @"Stars Top-Up"),
-			@"UserDeposit" : TGL(@"Stars.Transaction.Gift.Title", @"Gift"),
-			@"GiveawayDeposit" : TGL(@"Stars.Transaction.Giveaway.Giveaway", @"Giveaway"),
-			@"FragmentWithdrawal" : TGL(@"Stars.Transaction.FragmentWithdrawal.Title", @"Stars Withdrawal"),
-			@"TelegramAdsWithdrawal" : TGL(@"Stars.Transaction.TelegramAds.Title", @"Stars Withdrawal"),
+			@"PremiumBotDeposit" : TGStr_Stars_Transaction_PremiumBotTopUp_Title(),
+			@"AppStoreDeposit" : TGStr_Stars_Transaction_AppleTopUp_Title(),
+			@"GooglePlayDeposit" : TGStr_Stars_Transaction_GoogleTopUp_Title(),
+			@"FragmentDeposit" : TGStr_Stars_Transaction_FragmentTopUp_Title(),
+			@"UserDeposit" : TGStr_Stars_Transaction_Gift_Title(),
+			@"GiveawayDeposit" : TGStr_Stars_Transaction_Giveaway_Giveaway(),
+			@"FragmentWithdrawal" : TGStr_Stars_Transaction_FragmentWithdrawal_Title(),
+			@"TelegramAdsWithdrawal" : TGStr_Stars_Transaction_TelegramAds_Title(),
 			@"TelegramApiUsage" : unsupported,
 			@"BotPaidMediaPurchase" : mediaPurchase,
 			@"BotPaidMediaSale" : mediaPurchase,
@@ -108,12 +109,11 @@ NSString *TGPayHumanType(NSString *shortType) {
 			@"BotSubscriptionSale" : subscription,
 			@"ChannelSubscriptionPurchase" : subscription,
 			@"ChannelSubscriptionSale" : subscription,
-			@"GiftAuctionBid" : TGL(@"Stars.Transaction.GiftAuctionBid", @"Gift Auction Bid"),
+			@"GiftAuctionBid" : TGStr_Stars_Transaction_GiftAuctionBid(),
 			@"GiftPurchase" : giftPurchase,
 			@"GiftPurchaseOffer" : giftPurchase,
-			@"GiftTransfer" : TGL(@"Stars.Transaction.GiftTransfer", @"Gift Transfer"),
-			@"GiftOriginalDetailsDrop" : TGL(@"Stars.Intro.Transaction.GiftDropOriginalDetails",
-											 @"Gift Description Removal"),
+			@"GiftTransfer" : TGStr_Stars_Transaction_GiftTransfer(),
+			@"GiftOriginalDetailsDrop" : TGStr_Stars_Intro_Transaction_GiftDropOriginalDetails(),
 			@"GiftSale" : giftSale,
 			@"GiftUpgrade" : giftUpgrade,
 			@"GiftUpgradePurchase" : giftUpgrade,
@@ -121,23 +121,21 @@ NSString *TGPayHumanType(NSString *shortType) {
 			@"UpgradedGiftSale" : giftSale,
 			@"ChannelPaidReactionSend" : starReaction,
 			@"ChannelPaidReactionReceive" : starReaction,
-			@"AffiliateProgramCommission" : TGL(@"StarsTransaction.Commission", @"Commission"),
+			@"AffiliateProgramCommission" : TGStr_StarsTransaction_Commission(),
 			@"PaidMessageSend" : paid,
 			@"PaidMessageReceive" : paid,
 			@"PaidGroupCallMessageSend" : paid,
 			@"PaidGroupCallMessageReceive" : paid,
-			@"PaidGroupCallReactionSend" : TGL(@"Stars.Transaction.LiveStreamReaction",
-											   @"Live Stream Reaction"),
-			@"PaidGroupCallReactionReceive" : TGL(@"Stars.Transaction.LiveStreamReaction",
-												  @"Live Stream Reaction"),
+			@"PaidGroupCallReactionSend" : TGStr_Stars_Transaction_LiveStreamReaction(),
+			@"PaidGroupCallReactionReceive" : TGStr_Stars_Transaction_LiveStreamReaction(),
 			@"SuggestedPostPaymentSend" : unsupported,
 			@"SuggestedPostPaymentReceive" : unsupported,
-			@"PremiumPurchase" : TGL(@"Notification.PremiumGift.Title", @"Telegram Premium"),
+			@"PremiumPurchase" : TGStr_Notification_PremiumGift_Title(),
 			@"BusinessBotTransferSend" : unsupported,
 			@"BusinessBotTransferReceive" : unsupported,
-			@"PublicPostSearch" : TGL(@"Stars.Transaction.SearchFee.Title", @"Extra Search Fee"),
+			@"PublicPostSearch" : TGStr_Stars_Transaction_SearchFee_Title(),
 			@"Unsupported" : unsupported,
 		};
 	});
-	return titles[shortType] ?: TGL(@"Stars.Transaction.Unsupported.Title", @"Unsupported");
+	return titles[shortType] ?: TGStr_Stars_Transaction_Unsupported_Title();
 }

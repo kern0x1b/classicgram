@@ -1,5 +1,6 @@
 #import "TGFlattenGroups.h"
 #import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDChatMemberStatus.h"
 #import "TDMessageSender.h"
 #import "TGFlattenValues.h"
@@ -178,23 +179,23 @@ NSString *TGTitleForAdministratorRightKey(NSString *key) {
 	static NSDictionary *titles = nil;
 	if (!titles)
 		titles = @{
-			@"can_manage_chat" : TGL(@"GroupRights.ManageGroup", @"Manage Group"),
-			@"can_change_info" : TGL(@"GroupRights.ChangeInfo", @"Change Info"),
-			@"can_post_messages" : TGL(@"GroupRights.PostMessages", @"Post Messages"),
-			@"can_edit_messages" : TGL(@"GroupRights.EditMessages", @"Edit Messages"),
-			@"can_delete_messages" : TGL(@"GroupRights.DeleteMessages", @"Delete Messages"),
-			@"can_invite_users" : TGL(@"GroupRights.AddUsers", @"Add Users"),
-			@"can_restrict_members" : TGL(@"GroupRights.BanUsers", @"Ban Users"),
-			@"can_pin_messages" : TGL(@"GroupRights.PinMessages", @"Pin Messages"),
-			@"can_manage_topics" : TGL(@"GroupRights.ManageTopics", @"Manage Topics"),
-			@"can_promote_members" : TGL(@"GroupRights.AddNewAdmins", @"Add New Admins"),
-			@"can_manage_video_chats" : TGL(@"GroupRights.ManageVoiceChats", @"Manage Voice Chats"),
-			@"can_post_stories" : TGL(@"GroupRights.PostStories", @"Post Stories"),
-			@"can_edit_stories" : TGL(@"GroupRights.EditStories", @"Edit Stories"),
-			@"can_delete_stories" : TGL(@"GroupRights.DeleteStories", @"Delete Stories"),
-			@"can_manage_direct_messages" : TGL(@"GroupRights.ManageDirectMessages", @"Manage Direct Messages"),
-			@"can_manage_tags" : TGL(@"GroupRights.ManageTags", @"Manage Tags"),
-			@"is_anonymous" : TGL(@"GroupRights.RemainAnonymous", @"Remain Anonymous"),
+			@"can_manage_chat" : TGStr_GroupRights_ManageGroup(),
+			@"can_change_info" : TGStr_GroupRights_ChangeInfo(),
+			@"can_post_messages" : TGStr_GroupRights_PostMessages(),
+			@"can_edit_messages" : TGStr_GroupRights_EditMessages(),
+			@"can_delete_messages" : TGStr_GroupRights_DeleteMessages(),
+			@"can_invite_users" : TGStr_GroupRights_AddUsers(),
+			@"can_restrict_members" : TGStr_GroupRights_BanUsers(),
+			@"can_pin_messages" : TGStr_GroupRights_PinMessages(),
+			@"can_manage_topics" : TGStr_GroupRights_ManageTopics(),
+			@"can_promote_members" : TGStr_GroupRights_AddNewAdmins(),
+			@"can_manage_video_chats" : TGStr_GroupRights_ManageVoiceChats(),
+			@"can_post_stories" : TGStr_GroupRights_PostStories(),
+			@"can_edit_stories" : TGStr_GroupRights_EditStories(),
+			@"can_delete_stories" : TGStr_GroupRights_DeleteStories(),
+			@"can_manage_direct_messages" : TGStr_GroupRights_ManageDirectMessages(),
+			@"can_manage_tags" : TGStr_GroupRights_ManageTags(),
+			@"is_anonymous" : TGStr_GroupRights_RemainAnonymous(),
 		};
 	NSString *title = TGFlattenLength(TGString(key)) ? titles[key] : nil;
 	return title ?: (TGFlattenLength(TGString(key)) ? key : @"");
@@ -204,22 +205,22 @@ NSString *TGTitleForMemberPermissionKey(NSString *key) {
 	static NSDictionary *titles = nil;
 	if (!titles)
 		titles = @{
-			@"can_send_basic_messages" : TGL(@"GroupRights.SendMessages", @"Send Messages"),
-			@"can_send_audios" : TGL(@"GroupRights.SendMusic", @"Send Music"),
-			@"can_send_documents" : TGL(@"GroupRights.SendFiles", @"Send Files"),
-			@"can_send_photos" : TGL(@"GroupRights.SendPhotos", @"Send Photos"),
-			@"can_send_videos" : TGL(@"GroupRights.SendVideos", @"Send Videos"),
-			@"can_send_video_notes" : TGL(@"GroupRights.SendVideoMessages", @"Send Video Messages"),
-			@"can_send_voice_notes" : TGL(@"GroupRights.SendVoiceMessages", @"Send Voice Messages"),
-			@"can_send_polls" : TGL(@"GroupRights.SendPolls", @"Send Polls"),
-			@"can_send_other_messages" : TGL(@"GroupRights.SendStickersAndGifs", @"Send Stickers & GIFs"),
-			@"can_add_link_previews" : TGL(@"GroupRights.EmbedLinks", @"Embed Links"),
-			@"can_react_to_messages" : TGL(@"GroupRights.AddReactions", @"Add Reactions"),
-			@"can_edit_tag" : TGL(@"GroupRights.EditTags", @"Edit Tags"),
-			@"can_change_info" : TGL(@"GroupRights.ChangeInfo", @"Change Info"),
-			@"can_invite_users" : TGL(@"GroupRights.AddUsers", @"Add Users"),
-			@"can_pin_messages" : TGL(@"GroupRights.PinMessages", @"Pin Messages"),
-			@"can_create_topics" : TGL(@"GroupRights.CreateTopics", @"Create Topics"),
+			@"can_send_basic_messages" : TGStr_GroupRights_SendMessages(),
+			@"can_send_audios" : TGStr_GroupRights_SendMusic(),
+			@"can_send_documents" : TGStr_GroupRights_SendFiles(),
+			@"can_send_photos" : TGStr_GroupRights_SendPhotos(),
+			@"can_send_videos" : TGStr_GroupRights_SendVideos(),
+			@"can_send_video_notes" : TGStr_GroupRights_SendVideoMessages(),
+			@"can_send_voice_notes" : TGStr_GroupRights_SendVoiceMessages(),
+			@"can_send_polls" : TGStr_GroupRights_SendPolls(),
+			@"can_send_other_messages" : TGStr_GroupRights_SendStickersAndGifs(),
+			@"can_add_link_previews" : TGStr_GroupRights_EmbedLinks(),
+			@"can_react_to_messages" : TGStr_GroupRights_AddReactions(),
+			@"can_edit_tag" : TGStr_GroupRights_EditTags(),
+			@"can_change_info" : TGStr_GroupRights_ChangeInfo(),
+			@"can_invite_users" : TGStr_GroupRights_AddUsers(),
+			@"can_pin_messages" : TGStr_GroupRights_PinMessages(),
+			@"can_create_topics" : TGStr_GroupRights_CreateTopics(),
 		};
 	NSString *title = TGFlattenLength(TGString(key)) ? titles[key] : nil;
 	return title ?: (TGFlattenLength(TGString(key)) ? key : @"");
