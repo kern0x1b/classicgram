@@ -90,6 +90,21 @@ static TGTableRow *TGScreenSchemaWebBrowserRow(TGTableScreen *screen, NSUInteger
 	return ((TGTableSection *)screen.sections[section]).rows[row];
 }
 
+TGTestOutcome TGScreenSchemaWebBrowserTestFidelity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGWebBrowserSettingsScreenBuild(TGScreenSchemaWebBrowserSource(YES, YES));
+	TGTestExpectTrue(&outcome, screen.fidelity.separator == TGTableSeparatorSystem && screen.fidelity.alignment == TGTableAlignmentLeading
+		&& screen.fidelity.linkHighlight == TGTableLinkHighlightSystem && screen.fidelity.appear == TGTableAppearKeep,
+		"the web browser screen states its original fidelity: plain separator, leading text, system highlight, kept on appear");
+	TGTestExpectTrue(&outcome, !TGTableScreenReloadsOnAppear(screen),
+		"the web browser screen is not rebuilt on appear, as the original did not redraw");
+	TGTestExpectTrue(&outcome, !TGTableScreenHighlightsLinkWhite(screen, TGTableRowKindLink),
+		"the add exception link keeps the system highlight");
+
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaWebBrowserTestShape(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

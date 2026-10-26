@@ -10,17 +10,12 @@
 
 - (instancetype)init {
 	TGPasscodeDataSource *source = [[TGPasscodeDataSource alloc] init];
-	self = [super initWithScreen:TGPasscodeScreenBuild(source)];
+	self = [super initWithBuilder:^{ return TGPasscodeScreenBuild(source); }];
 	if (self) {
 		self.source = source;
 		source.controller = self;
 	}
 	return self;
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[self reloadWithScreen:TGPasscodeScreenBuild(self.source)];
 }
 
 @end

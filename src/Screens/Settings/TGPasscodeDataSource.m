@@ -109,7 +109,7 @@ static BOOL TGPasscodeVerifyCurrentSubmit(TGSecurityStepViewController *sender, 
 }
 
 - (void)redraw {
-	[self.controller reloadWithScreen:TGPasscodeScreenBuild(self)];
+	[self.controller refreshScreen];
 }
 
 - (void)startVerifyThen:(dispatch_block_t)done {

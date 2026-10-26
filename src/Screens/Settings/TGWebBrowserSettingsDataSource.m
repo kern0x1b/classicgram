@@ -166,7 +166,7 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 }
 
 - (void)redraw {
-	[self.controller reloadWithScreen:TGWebBrowserSettingsScreenBuild(self)];
+	[self.controller refreshScreen];
 }
 
 @end

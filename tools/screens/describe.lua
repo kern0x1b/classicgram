@@ -13,9 +13,17 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true}
+local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true}
 local TEXT_FIELDS = {key = true, fallback = true}
 local SOURCE_FIELDS = {source = true}
+
+local FIDELITY_SETTINGS = {"separator", "alignment", "link_highlight", "appear"}
+local FIDELITY_VALUES = {
+    separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
+    alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
+    link_highlight = {white = "TGTableLinkHighlightWhite", system = "TGTableLinkHighlightSystem"},
+    appear = {reload = "TGTableAppearReload", keep = "TGTableAppearKeep"},
+}
 
 local IDENTIFIER = "^[a-z][a-z0-9_]*$"
 local GETTER = "^[a-z][A-Za-z0-9]*$"
@@ -133,6 +141,49 @@ local function optional_text(context, value, english, registry)
         return source
     end
     return localized(context, value, english)
+end
+
+local function screen_title(context, value, english, registry)
+    if type(value) == "table" and value.source ~= nil then
+        check_fields(context, value, SOURCE_FIELDS)
+        return {source = register(registry, context, selector(context, "source", value.source, GETTER,
+            "a method of the data source"), "value")}
+    end
+    return localized(context, value, english)
+end
+
+local function fidelity_of(context, value)
+    if value == nil then
+        raise(context .. ": a screen must state its fidelity, how each setting matches the original")
+    end
+    if type(value) ~= "table" then
+        raise(context .. ": fidelity must be a table of separator, alignment, link_highlight and appear")
+    end
+    check_fields(context .. " fidelity", value, {separator = true, alignment = true, link_highlight = true, appear = true})
+    local model = {}
+    for _, setting in ipairs(FIDELITY_SETTINGS) do
+        local given = value[setting]
+        if given == nil then
+            raise(context .. " fidelity: " .. setting .. " must be stated")
+        end
+        if FIDELITY_VALUES[setting][given] == nil then
+            raise(context .. " fidelity: " .. setting .. " must be " ..
+                table.concat(sorted_keys(FIDELITY_VALUES[setting]), " or ") .. ", got '" .. tostring(given) .. "'")
+        end
+        model[setting] = FIDELITY_VALUES[setting][given]
+    end
+    return model
+end
+
+local function has_link_row(sections)
+    for _, section in ipairs(sections) do
+        for _, row in ipairs(section.rows or {}) do
+            if row.kind == "link" then
+                return true
+            end
+        end
+    end
+    return false
 end
 
 local function validate_row(screen_name, row, english, state)
@@ -311,12 +362,13 @@ function screen(name, source, english)
     if source.style ~= "grouped" then
         raise(context .. ": style must be \"grouped\", the only table style settled for a described screen")
     end
-    local title = localized(context .. " title", source.title, english)
+    local fidelity = fidelity_of(context, source.fidelity)
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english) or nil
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")
     end
     local state = {ids = {}, section_ids = {}, registry = {}, copied = copied ~= nil, copies = 0}
+    local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
         name = name,
@@ -326,10 +378,14 @@ function screen(name, source, english)
         stem = camel(name),
         title = title,
         copied = copied,
+        fidelity = fidelity,
         sections = {},
     }
     for _, section in ipairs(source.sections) do
         table.insert(model.sections, validate_section(name, section, english, state))
+    end
+    if fidelity.link_highlight == "TGTableLinkHighlightWhite" and not has_link_row(model.sections) then
+        raise(context .. ": a white link highlight needs a link row, the highlight of the original")
     end
     for _, section in ipairs(model.sections) do
         section.variable = camel(section.id) .. "Section"

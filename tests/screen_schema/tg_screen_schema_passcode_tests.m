@@ -212,6 +212,21 @@ TGTestOutcome TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaPasscodeTestFidelity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGPasscodeScreenBuild(TGScreenSchemaPasscodeSource(YES, YES));
+	TGTestExpectTrue(&outcome, screen.fidelity.separator == TGTableSeparatorSystem && screen.fidelity.alignment == TGTableAlignmentLeading
+		&& screen.fidelity.linkHighlight == TGTableLinkHighlightWhite && screen.fidelity.appear == TGTableAppearReload,
+		"the passcode screen states its original fidelity: plain separator, leading text, white change link, reloaded on appear");
+	TGTestExpectTrue(&outcome, TGTableScreenAlignsTextLeading(screen, TGTableRowKindSwitch) && !TGTableScreenAlignsTextLeading(screen, TGTableRowKindDestructiveAction),
+		"the passcode switches are aligned leading and its plates are not");
+	TGTestExpectTrue(&outcome, TGTableScreenHighlightsLinkWhite(screen, TGTableRowKindLink),
+		"the passcode change link highlights white");
+
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaPasscodeTestSetupRefusals(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
