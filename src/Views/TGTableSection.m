@@ -34,6 +34,16 @@
 	[self.mutableRows addObjectsFromArray:rows ?: @[]];
 }
 
+- (NSString *)effectiveFooter {
+	if (self.loading && self.loadingFooter)
+		return self.loadingFooter;
+	if (self.loadFailed && self.loadFailedFooter)
+		return self.loadFailedFooter;
+	if (!self.mutableRows.count && self.emptyFooter)
+		return self.emptyFooter;
+	return self.footer;
+}
+
 - (void)removeRowAtIndex:(NSInteger)index {
 	[self.mutableRows removeObjectAtIndex:(NSUInteger)index];
 }

@@ -161,6 +161,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_text_tests.h"
 #import "screen_schema/tg_screen_schema_edit_tests.h"
 #import "screen_schema/tg_screen_schema_checked_tests.h"
+#import "screen_schema/tg_screen_schema_status_tests.h"
 #import "screen_schema/tg_screen_schema_diff_tests.h"
 #import "screen_schema/tg_screen_schema_connected_websites_tests.h"
 #import "screen_schema/tg_screen_schema_web_browser_tests.h"
@@ -3348,6 +3349,10 @@ int main(void) {
 				TGScreenSchemaCheckedTestRow},
 			{"screen_schema_checked_changes_when_checked_changes",
 				TGScreenSchemaCheckedTestChangesWhenCheckedChanges},
+			{"screen_schema_status_effective_footer",
+				TGScreenSchemaStatusTestEffectiveFooter},
+			{"screen_schema_status_footer_change_reloads",
+				TGScreenSchemaStatusTestFooterChangeReloads},
 			{"screen_schema_diff_inserts_and_deletes",
 				TGScreenSchemaDiffTestInsertsAndDeletes},
 			{"screen_schema_diff_changes_keep_rows",

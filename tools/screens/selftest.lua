@@ -840,6 +840,35 @@ refuses("a switch row takes no checkmark", "device", with_row({id = "notify", ki
 refuses("a checkmark names a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying:"}),
     {"row 'model'", "checked must name a BOOL getter of the data source"})
+local status_list = accepts("a section names its loading, failed and empty footers", "device", with_dynamic({id = "tiers",
+    dynamic = "capabilityRows", status = {loading = "isNotifying", loading_text = {key = "Device.Model"},
+    failed = "loadFailed", failed_text = {key = "Device.Tier"}, empty_text = {key = "Device.Model"}}}))
+if status_list then
+    local implementation = emit.implementation(status_list)
+    check(string.find(implementation, "tiersSection.loading = [source isNotifying];", 1, true) ~= nil,
+        "a loading getter sets the section's loading state when the screen is built")
+    check(string.find(implementation, "tiersSection.loadingFooter = TGStr_Device_Model();", 1, true) ~= nil,
+        "a loading section shows its loading footer")
+    check(string.find(implementation, "tiersSection.loadFailed = [source loadFailed];", 1, true) ~= nil,
+        "a failed getter sets the section's failed state when the screen is built")
+    check(string.find(implementation, "tiersSection.loadFailedFooter = TGStr_Device_Tier();", 1, true) ~= nil,
+        "a failed section shows its error footer")
+    check(string.find(implementation, "tiersSection.emptyFooter = TGStr_Device_Model();", 1, true) ~= nil,
+        "a section with no rows shows its empty footer")
+    check(string.find(emit.header(status_list), "- (BOOL)loadFailed;", 1, true) ~= nil,
+        "a failed getter is declared on the data source as a BOOL")
+end
+refuses("a loading getter names its footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {loading = "isNotifying"}}), {"section 'tiers' status", "needs loading_text"})
+refuses("a failed getter names its footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {failed = "loadFailed"}}), {"section 'tiers' status", "needs failed_text"})
+refuses("a status names a footer", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows", status = {}}),
+    {"section 'tiers' status", "names a loading, failed or empty footer"})
+refuses("a status takes its own fields", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {spinner = true, empty_text = {key = "Device.Model"}}}), {"unknown field 'spinner'"})
+refuses("a failed getter is a BOOL getter", "device", with_dynamic({id = "tiers", dynamic = "capabilityRows",
+    status = {failed = "loadFailed:", failed_text = {key = "Device.Tier"}}}),
+    {"section 'tiers' status", "failed must name a BOOL getter of the data source"})
 local hidden = accepts("a row may be shown by a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", visible = "showModel"}))
 if hidden then

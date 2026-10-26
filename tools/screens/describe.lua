@@ -21,7 +21,8 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
-    untitled_header = true, untitled_footer = true, reorder = true, remove = true}
+    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true}
+local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
@@ -780,6 +781,35 @@ local function validate_section(screen_name, section, english, state)
             raise(context .. ": a section with a footer text takes no untitled footer height")
         end
         model.untitled_footer = metric(context, "untitled_footer", section.untitled_footer)
+    end
+    if section.status ~= nil then
+        if type(section.status) ~= "table" then
+            raise(context .. ": status must be a table with loading, failed or empty_text")
+        end
+        check_fields(context .. " status", section.status, STATUS_FIELDS)
+        local status = section.status
+        if status.loading ~= nil then
+            if status.loading_text == nil then
+                raise(context .. " status: a loading getter needs loading_text, the footer shown while loading")
+            end
+            model.status_loading = register(state.registry, context, selector(context .. " status", "loading", status.loading, GETTER,
+                "a BOOL getter of the data source"), "bool")
+            model.loading_text = optional_text(context .. " status loading", status.loading_text, english, state.registry)
+        end
+        if status.failed ~= nil then
+            if status.failed_text == nil then
+                raise(context .. " status: a failed getter needs failed_text, the footer shown when loading failed")
+            end
+            model.status_failed = register(state.registry, context, selector(context .. " status", "failed", status.failed, GETTER,
+                "a BOOL getter of the data source"), "bool")
+            model.failed_text = optional_text(context .. " status failed", status.failed_text, english, state.registry)
+        end
+        if status.empty_text ~= nil then
+            model.empty_text = optional_text(context .. " status empty", status.empty_text, english, state.registry)
+        end
+        if model.status_loading == nil and model.status_failed == nil and model.empty_text == nil then
+            raise(context .. " status: a status names a loading, failed or empty footer")
+        end
     end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")

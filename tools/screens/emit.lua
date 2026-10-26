@@ -294,6 +294,17 @@ function implementation(model)
         if section.untitled_footer then
             add(lines, "\t[" .. section.variable .. " overrideUntitledFooterHeight:" .. section.untitled_footer .. "];")
         end
+        if section.status_loading then
+            add(lines, "\t" .. section.variable .. ".loading = " .. getter(section.status_loading) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadingFooter = " .. text(section.loading_text) .. ";")
+        end
+        if section.status_failed then
+            add(lines, "\t" .. section.variable .. ".loadFailed = " .. getter(section.status_failed) .. ";")
+            add(lines, "\t" .. section.variable .. ".loadFailedFooter = " .. text(section.failed_text) .. ";")
+        end
+        if section.empty_text then
+            add(lines, "\t" .. section.variable .. ".emptyFooter = " .. text(section.empty_text) .. ";")
+        end
         if section.dynamic then
             add(lines, "\t[" .. section.variable .. " addRows:" .. getter(section.dynamic) .. "];")
             if section.reorder then

@@ -155,7 +155,9 @@ local function description(lib)
                 button = SAMPLE_TEXT, keyboard = "number", initial = "galleryValue"}}},
     }})
     table.insert(sections, {id = "editing", header = SAMPLE_TEXT, dynamic = SAMPLE_GETTER.dynamic,
-        reorder = "galleryMoveRowFrom:to:", remove = {setter = "galleryRemoveRowAt:", title = SAMPLE_TEXT}})
+        reorder = "galleryMoveRowFrom:to:", remove = {setter = "galleryRemoveRowAt:", title = SAMPLE_TEXT},
+        status = {loading = SAMPLE_GETTER.on, loading_text = SAMPLE_TEXT, failed = SAMPLE_GETTER.on,
+            failed_text = SAMPLE_TEXT, empty_text = SAMPLE_TEXT}})
     return {
         style = "grouped",
         fidelity = "settings_grouped",

@@ -17,7 +17,13 @@
 @property (nonatomic, copy) void (^reorderAction)(NSInteger from, NSInteger to);
 @property (nonatomic, copy) void (^removeAction)(NSInteger index);
 @property (nonatomic, copy) NSString *removeTitle;
+@property (nonatomic, assign) BOOL loading;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, copy) NSString *loadingFooter;
+@property (nonatomic, copy) NSString *loadFailedFooter;
+@property (nonatomic, copy) NSString *emptyFooter;
 
+- (NSString *)effectiveFooter;
 - (void)addRow:(TGTableRow *)row;
 - (void)addRows:(NSArray *)rows;
 - (void)removeRowAtIndex:(NSInteger)index;

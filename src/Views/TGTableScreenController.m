@@ -263,11 +263,11 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return [self sectionAtIndex:section].footer;
+	return [self sectionAtIndex:section].effectiveFooter;
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *footer = [self sectionAtIndex:section].footer;
+	NSString *footer = [self sectionAtIndex:section].effectiveFooter;
 	if (self.tableStyle == TGTableStylePlain)
 		return footer.length ? tableView.sectionFooterHeight : 0;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
@@ -278,9 +278,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
 	if (self.tableStyle == TGTableStylePlain)
 		return nil;
-	if (![self sectionAtIndex:section].footer.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
+	if (![self sectionAtIndex:section].effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].footer
+	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].effectiveFooter
 												  width:tableView.bounds.size.width];
 }
 

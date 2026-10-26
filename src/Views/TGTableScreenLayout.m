@@ -145,7 +145,7 @@ BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **r
 		TGTableSection *after = to.sections[sectionIndex];
 		if (!TGTableScreenTextEqual(before.identifier, after.identifier)
 			|| !TGTableScreenTextEqual(before.header, after.header)
-			|| !TGTableScreenTextEqual(before.footer, after.footer))
+			|| !TGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter))
 			return NO;
 		NSDictionary *previous = TGTableSectionRowIndexes(before);
 		NSDictionary *current = TGTableSectionRowIndexes(after);
