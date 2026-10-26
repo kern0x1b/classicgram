@@ -93,7 +93,7 @@ static NSArray *TGEquivArray(id value) {
 
 static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *content = [m[@"content"] isKindOfClass:NSDictionary.class] ? m[@"content"] : nil;
-	id ctype = content[@"@type"];
+	NSString *ctype = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : nil;
 	NSMutableString *out = [NSMutableString string];
 	@try {
 		switch (probe) {

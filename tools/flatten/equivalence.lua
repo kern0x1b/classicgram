@@ -200,6 +200,19 @@ local function generator(constructors, results)
     return build_message, build_object
 end
 
+local function retype(value, replacement)
+    if type(value) ~= "table" or value == NULL then
+        return
+    end
+    for key, child in pairs(value) do
+        if key == "@type" and type(child) == "string" then
+            value[key] = replacement
+        elseif type(child) == "table" then
+            retype(child, replacement)
+        end
+    end
+end
+
 local function pick_site(root)
     local sites = {}
     local function walk(container)
@@ -217,6 +230,7 @@ end
 
 local function mutate(root, names, allTypes)
     local site = pick_site(root)
+    if not site then return end
     local container, key = site[1], site[2]
     local value = container[key]
     local choice = math.random(7)
@@ -335,6 +349,17 @@ local function generate_inputs(root, schemaText)
             mutate(mutant, names, allTypes)
         end
         table.insert(inputs, mutant)
+    end
+    local retyped = {}
+    for _, input in ipairs(inputs) do
+        for _, replacement in ipairs({7, NULL}) do
+            local copy = clone(input)
+            retype(copy, replacement)
+            table.insert(retyped, copy)
+        end
+    end
+    for _, copy in ipairs(retyped) do
+        table.insert(inputs, copy)
     end
     local lines = {}
     for _, input in ipairs(inputs) do
@@ -486,19 +511,40 @@ function main(base, objdir, flagsFile, scratch)
     for line in newOutput:gmatch("[^\n]+") do
         table.insert(newLines, line)
     end
-    local mismatches, exceptions = 0, 0
+    local mismatches, newThrows, oldThrows, allowed = 0, 0, 0, 0
+    local inputsThrowing = 0
     for index = 1, #oldLines do
-        if oldLines[index] ~= newLines[index] then
-            mismatches = mismatches + 1
-            if mismatches <= 5 then
-                print("differs at input " .. (index - 1))
-                print("  old " .. oldLines[index]:sub(1, 400))
-                print("  new " .. tostring(newLines[index]):sub(1, 400))
+        local oldFields, newFields = {}, {}
+        for field in (oldLines[index] .. "\t"):gmatch("([^\t]*)\t") do table.insert(oldFields, field) end
+        for field in ((newLines[index] or "") .. "\t"):gmatch("([^\t]*)\t") do table.insert(newFields, field) end
+        local threwHere = false
+        for probe = 2, #oldFields do
+            local old, new = oldFields[probe], newFields[probe] or ""
+            if old:find("!", 1, true) then
+                oldThrows = oldThrows + 1
+                threwHere = true
+            end
+            if new:find("!", 1, true) then
+                newThrows = newThrows + 1
+                if newThrows <= 5 then
+                    print("new build throws at input " .. (index - 1) .. " probe " .. (probe - 2))
+                    print("  new " .. new:sub(1, 200))
+                end
+            end
+            if old ~= new then
+                if old:find("!", 1, true) then
+                    allowed = allowed + 1
+                else
+                    mismatches = mismatches + 1
+                    if mismatches <= 5 then
+                        print("differs at input " .. (index - 1) .. " probe " .. (probe - 2))
+                        print("  old " .. old:sub(1, 400))
+                        print("  new " .. new:sub(1, 400))
+                    end
+                end
             end
         end
-        if oldLines[index]:find("!", 1, true) then
-            exceptions = exceptions + 1
-        end
+        if threwHere then inputsThrowing = inputsThrowing + 1 end
     end
     print(string.format("equivalence: %d inputs (%d content names x %d variants, %d typed objects of %d kinds, %d roots, %d forced messages, %d mutants)",
         counts.total, counts.content, VARIANTS, counts.typed, counts.types, counts.roots, counts.forced, MUTANTS))
@@ -507,9 +553,11 @@ function main(base, objdir, flagsFile, scratch)
     for _, relative in ipairs(changed) do
         print("  " .. relative)
     end
-    print(string.format("equivalence: inputs with an exception in an probe (old): %d", exceptions))
-    print(string.format("equivalence: mismatches: %d", mismatches + math.abs(#oldLines - #newLines)))
-    if mismatches > 0 or #oldLines ~= #newLines then
+    print(string.format("equivalence: inputs where the old build threw in a probe: %d (%d probes)", inputsThrowing, oldThrows))
+    print(string.format("equivalence: probes the old build threw in and the new build differs in: %d (allowed)", allowed))
+    print(string.format("equivalence: probes the new build threw in: %d (required 0)", newThrows))
+    print(string.format("equivalence: mismatches where the old build did not throw: %d (required 0)", mismatches))
+    if mismatches > 0 or newThrows > 0 or #oldLines ~= #newLines then
         raise("equivalence failed")
     end
 end
