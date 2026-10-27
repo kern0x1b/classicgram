@@ -8,7 +8,6 @@ function registry()
         {class = "TGInstantViewController", kind = "custom", reason = "instant view article: rich text and media blocks laid out to read, not a table of rows"},
         {class = "TGMediaViewController", kind = "custom", reason = "media viewer: full-screen paged photo and video, not a table of rows"},
         {class = "TGNewContactViewController", kind = "pending"},
-        {class = "TGProfileStatisticsController", kind = "pending"},
         {class = "TGProfileViewController", kind = "pending"},
         {class = "TGSavedMessagesViewController", kind = "pending"},
         {class = "TGSessionsViewController", kind = "pending"},
