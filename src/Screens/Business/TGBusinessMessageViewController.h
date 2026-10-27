@@ -1,11 +1,11 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
 typedef NS_ENUM(NSInteger, TGBusinessMessageKind) {
 	TGBusinessMessageGreeting = 0,
 	TGBusinessMessageAway = 1,
 };
 
-@interface TGBusinessMessageViewController : UITableViewController
+@interface TGBusinessMessageViewController : TGTableScreenController
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind;
 

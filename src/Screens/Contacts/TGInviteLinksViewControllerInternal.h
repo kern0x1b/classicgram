@@ -2,11 +2,6 @@
 #import "TGInviteLinksViewController.h"
 #import "TGActionSheet.h"
 
-static const NSInteger kInviteSectionPrimary = 0;
-static const NSInteger kInviteSectionRequests = 1;
-static const NSInteger kInviteSectionLinks = 2;
-static const NSInteger kInviteSectionRevoked = 3;
-
 static const NSInteger kInviteSubscriptionPriceAlertTag = 7813;
 
 extern const NSInteger kInviteRequestPageLimit;
@@ -18,7 +13,6 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, strong) NSArray *revokedLinks;
 @property (nonatomic, strong) NSArray *requests;
 @property (nonatomic, assign) NSInteger requestTotal;
-@property (nonatomic, strong) NSArray *sections;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) NSDictionary *pendingLink;
 @property (nonatomic, strong) NSDictionary *pendingRequest;
@@ -35,21 +29,9 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) BOOL busy;
 
-- (instancetype)init;
-- (instancetype)initWithStyle:(UITableViewStyle)style;
-- (void)viewDidLoad;
-- (void)viewWillAppear:(BOOL)animated;
-- (void)viewWillDisappear:(BOOL)animated;
-- (void)updateNewButton;
 - (void)stepFinishedWithFailure:(BOOL)failure;
 - (NSArray *)secondaryLinksFrom:(NSArray *)links;
-@end
-
-@interface TGInviteLinksViewController (Internal)
-
-- (UITableViewCell *)actionCellForTable:(UITableView *)tableView
-								   title:(NSString *)title
-							 destructive:(BOOL)destructive;
+- (UIView *)sheetHostView;
 @end
 
 @interface TGInviteLinksViewController (Loading)
@@ -57,44 +39,6 @@ extern const NSInteger kInviteRequestPageLimit;
 - (void)reload;
 - (BOOL)canLoadMoreRequests;
 - (void)loadMoreRequests;
-- (void)rebuildSections;
-
-@end
-
-@interface TGInviteLinksViewController (TableData)
-
-- (NSInteger)kindOfSection:(NSInteger)section;
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section;
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section;
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section;
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section;
-- (NSDictionary *)linkAtIndexPath:(NSIndexPath *)indexPath;
-- (NSDictionary *)requestAtIndexPath:(NSIndexPath *)indexPath;
-- (BOOL)isActionRowAtIndexPath:(NSIndexPath *)indexPath;
-- (UITableViewCell *)actionRowCellForTable:(UITableView *)tableView
-									   kind:(NSInteger)kind
-								  indexPath:(NSIndexPath *)indexPath;
-- (void)configurePrimaryCell:(UITableViewCell *)cell;
-- (void)configureRequestCell:(UITableViewCell *)cell
-				  atIndexPath:(NSIndexPath *)indexPath;
-- (void)configureLinkCell:(UITableViewCell *)cell
-			   atIndexPath:(NSIndexPath *)indexPath
-				   revoked:(BOOL)revoked;
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (NSString *)initialsForName:(NSString *)name;
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath;
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (UIView *)sheetHostView;
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 
 @end
 
@@ -102,13 +46,8 @@ extern const NSInteger kInviteRequestPageLimit;
 
 - (NSString *)shortLink:(NSString *)link;
 - (NSString *)titleForLink:(NSDictionary *)link;
-- (NSString *)dateText:(long long)stamp;
 - (NSString *)subtitleForLink:(NSDictionary *)link revoked:(BOOL)revoked;
 - (NSString *)subtitleForRequest:(NSDictionary *)request;
-- (UIColor *)captionColour;
-- (UILabel *)captionLabel;
-- (NSString *)headerTitleForSection:(NSInteger)section;
-- (NSString *)footerTitleForSection:(NSInteger)section;
 
 @end
 

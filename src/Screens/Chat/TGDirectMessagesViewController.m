@@ -1,16 +1,14 @@
 #import "TGDirectMessagesViewController.h"
+#import "TGDirectMessagesScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+Notifications.h"
 #import "TGUserDisplayNameStore.h"
-#import "TGTheme.h"
+#import "TGTableRow.h"
 #import "TGActionSheet.h"
-#import "TGSnackbar.h"
 #import "TGDateUtils.h"
-
-static const CGFloat kDMTopicRowHeight = 60.0f;
 
 static NSString *TGDMTopicDate(NSTimeInterval unix) {
 	if (unix <= 0)
@@ -26,28 +24,26 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	return [TGUserDisplayNameStore nameForUserId:senderUserId];
 }
 
-@interface TGDirectMessagesViewController ()
+@interface TGDirectMessagesViewController () <TGDirectMessagesScreenSource>
 @property (nonatomic, strong) NSArray *topics;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, strong) NSDictionary *actionTopic;
 @property (nonatomic, strong) id topicsChangedObserverToken;
 @end
 
 @implementation TGDirectMessagesViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStylePlain];
-	if (self)
-		_topics = @[];
+	__block __weak TGDirectMessagesViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGDirectMessagesScreenBuild(source); } style:TGDirectMessagesScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_topics = @[];
 	return self;
 }
 
 - (void)dealloc {
-	self.tableView.delegate = nil;
-	self.tableView.dataSource = nil;
-	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (self.topicsChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.topicsChangedObserverToken];
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(loadTimedOut) object:nil];
@@ -55,34 +51,12 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.tableView.rowHeight = kDMTopicRowHeight;
-
-	self.emptyLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyLabel.backgroundColor = [UIColor clearColor];
-	self.emptyLabel.font = [UIFont systemFontOfSize:15];
-	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGStr_ChatList_MonoforumEmptyText();
-	self.emptyLabel.hidden = YES;
-	[self.view addSubview:self.emptyLabel];
-
-	self.spinner = [[UIActivityIndicatorView alloc]
-		initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-	[self.view addSubview:self.spinner];
-
-	self.title = self.chatTitle.length ? self.chatTitle
-									   : TGStr_Chat_Monoforum_Subtitle();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
 	self.topicsChangedObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGDirectMessagesChatTopicsUpdatedNotification
 					object:nil
-					 queue:nil
+					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
@@ -91,35 +65,15 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 				}];
 
 	NSArray *cached = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
-	if (!cached.count)
-		[self.spinner startAnimating];
+	self.loaded = cached.count > 0;
 	[self reloadFromCache];
 	[self performSelector:@selector(loadTimedOut) withObject:nil afterDelay:6.0];
 	[[TGClient shared] directMessagesTopicsForChat:self.chatId completion:nil];
 }
 
 - (void)loadTimedOut {
-	[self.spinner stopAnimating];
+	self.loaded = YES;
 	[self reloadFromCache];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
-- (void)viewDidLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewDidLayoutSubviews)])
-		[super viewDidLayoutSubviews];
-	self.spinner.center = CGPointMake(self.view.bounds.size.width / 2, 60);
-	if (!self.emptyLabel.hidden) {
-		CGSize size = [self.emptyLabel.text sizeWithFont:self.emptyLabel.font
-									   constrainedToSize:CGSizeMake(self.view.bounds.size.width - 48, 1000)
-										   lineBreakMode:NSLineBreakByWordWrapping];
-		self.emptyLabel.frame = CGRectMake(24,
-			floor((self.view.bounds.size.height - size.height) / 2),
-			self.view.bounds.size.width - 48, ceil(size.height));
-	}
 }
 
 - (void)topicsChanged:(NSNotification *)note {
@@ -127,63 +81,60 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 		[note.object longLongValue] != self.chatId)
 		return;
 	[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(loadTimedOut) object:nil];
-	[self.spinner stopAnimating];
+	self.loaded = YES;
 	[self reloadFromCache];
 }
 
 - (void)reloadFromCache {
 	self.topics = [[TGClient shared] cachedDirectMessagesTopicsForChat:self.chatId];
-	BOOL empty = self.topics.count == 0 && !self.spinner.isAnimating;
-	self.tableView.hidden = self.topics.count == 0;
-	self.emptyLabel.hidden = !empty;
-	[self.tableView reloadData];
-	[self.view setNeedsLayout];
+	[self refreshScreen];
 }
 
-#pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.topics.count;
+- (NSString *)screenTitle {
+	return self.chatTitle.length ? self.chatTitle : TGStr_Chat_Monoforum_Subtitle();
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dmTopic"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"dmTopic"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryDetailDisclosureButton;
-
-	NSDictionary *topic = self.topics[(NSUInteger)indexPath.row];
-	NSString *name = TGDMTopicPartnerName(topic);
-	if (!name.length)
-		name = TGStr_Community_Request_UnknownRequester();
-
-	NSInteger unread = [topic[@"unread"] integerValue];
-	BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	cell.textLabel.text = (unread > 0 || markedUnread)
-		? [NSString stringWithFormat:@"%@ (%ld)", name, (long)MAX(unread, 1)]
-		: name;
-
-	NSString *preview = topic[@"text"];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.numberOfLines = 1;
-	NSString *date = TGDMTopicDate([topic[@"date"] doubleValue]);
-	cell.detailTextLabel.text = preview.length && date.length
-		? [NSString stringWithFormat:@"%@ · %@", preview, date]
-		: (preview.length ? preview : date);
-
-	return cell;
+- (BOOL)isLoading {
+	return !self.loaded;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.topics.count)
-		return;
+- (NSArray *)topicRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.topics enumerateObjectsUsingBlock:^(NSDictionary *topic, NSUInteger index, BOOL *stop) {
+		NSString *name = TGDMTopicPartnerName(topic);
+		if (!name.length)
+			name = TGStr_Community_Request_UnknownRequester();
 
-	NSDictionary *topic = self.topics[(NSUInteger)indexPath.row];
+		NSInteger unread = [topic[@"unread"] integerValue];
+		BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue];
+		NSString *title = (unread > 0 || markedUnread)
+			? [NSString stringWithFormat:@"%@ (%ld)", name, (long)MAX(unread, 1)]
+			: name;
+
+		NSString *preview = topic[@"text"];
+		NSString *date = TGDMTopicDate([topic[@"date"] doubleValue]);
+		NSString *subtitle = preview.length && date.length
+			? [NSString stringWithFormat:@"%@ · %@", preview, date]
+			: (preview.length ? preview : date);
+
+		NSString *identifier = [NSString stringWithFormat:@"topic.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
+														  title:title
+													   subtitle:subtitle
+														 action:^{ [weakSelf openTopic:topic]; }];
+		row.titleStyle = TGTableTextStyleBold17;
+		row.detailStyle = TGTableTextStyleRegular12;
+		row.detailLines = 1;
+		row.accessoryAction = ^(NSIndexPath *indexPath) {
+			[weakSelf presentMenuForTopic:topic atIndexPath:indexPath];
+		};
+		[rows addObject:row];
+	}];
+	return rows;
+}
+
+- (void)openTopic:(NSDictionary *)topic {
 	int64_t topicId = [topic[@"topicId"] longLongValue];
 	if (topicId == 0)
 		return;
@@ -202,11 +153,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 											 completion:nil];
 }
 
-- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.topics.count)
-		return;
-	NSDictionary *topic = self.topics[(NSUInteger)indexPath.row];
-	self.actionTopic = topic;
+- (void)presentMenuForTopic:(NSDictionary *)topic atIndexPath:(NSIndexPath *)indexPath {
 	BOOL canSendUnpaid = [topic[@"canSendUnpaidMessages"] boolValue];
 	BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue] ||
 		[topic[@"unread"] integerValue] > 0;
@@ -239,22 +186,20 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 			  strongSelf.currentActionSheet = nil;
 			  if (!strongSelf)
 				  return;
-			  NSDictionary *acting = strongSelf.actionTopic;
-			  strongSelf.actionTopic = nil;
-			  int64_t topicId = [acting[@"topicId"] longLongValue];
+			  int64_t topicId = [topic[@"topicId"] longLongValue];
 			  if (!topicId || [action isEqualToString:@"cancel"])
 				  return;
 
 			  TGClient *client = [TGClient shared];
 			  if ([action isEqualToString:@"toggleRead"]) {
-				  BOOL nowUnread = ![acting[@"isMarkedAsUnread"] boolValue] &&
-					  [acting[@"unread"] integerValue] == 0;
+				  BOOL nowUnread = ![topic[@"isMarkedAsUnread"] boolValue] &&
+					  [topic[@"unread"] integerValue] == 0;
 				  [client setDirectMessagesTopicInChat:strongSelf.chatId
 												 topic:topicId
 										markedAsUnread:nowUnread
 											completion:nil];
 			  } else if ([action isEqualToString:@"toggleUnpaid"]) {
-				  BOOL nowCanSendUnpaid = ![acting[@"canSendUnpaidMessages"] boolValue];
+				  BOOL nowCanSendUnpaid = ![topic[@"canSendUnpaidMessages"] boolValue];
 				  [client
 					  toggleDirectMessagesTopicInChat:strongSelf.chatId
 												topic:topicId
@@ -265,7 +210,7 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 		  }
 			   target:self];
 
-	[self.currentActionSheet tg_showFromRect:[tableView rectForRowAtIndexPath:indexPath] inView:tableView];
+	[self.currentActionSheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
 }
 
 @end

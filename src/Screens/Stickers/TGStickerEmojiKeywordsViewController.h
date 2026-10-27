@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGStickerEmojiKeywordsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
+@interface TGStickerEmojiKeywordsViewController : TGTableScreenController
 
 @property (nonatomic, strong) NSDictionary *category;
 

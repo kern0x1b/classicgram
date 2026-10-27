@@ -724,6 +724,7 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
 	[self watchAccountSwitching];
+	TGMarkLaunchStage(@"accounts and watchers ready");
 
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
 
@@ -746,6 +747,7 @@ static void TGWatchForIncomingCalls(void) {
 					[strongSelf openPendingNotificationChat];
 				}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
+	TGMarkLaunchStage(@"passcode lock checked");
 
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{

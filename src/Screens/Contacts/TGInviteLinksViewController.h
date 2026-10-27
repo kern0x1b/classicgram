@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGInviteLinksViewController : UITableViewController
+@interface TGInviteLinksViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t chatId;
 

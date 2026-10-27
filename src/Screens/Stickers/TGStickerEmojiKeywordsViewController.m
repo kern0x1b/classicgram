@@ -1,21 +1,21 @@
-#import "TGGroupedCaption.h"
 #import "TGStickerEmojiKeywordsViewController.h"
+#import "TGEmojiKeywordsScreen.h"
 #import "TGClient+Stickers.h"
-#import "TGTheme.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSnackbar.h"
-#import "TGStickersViewControllerInternal.h"
 
-@interface TGStickerEmojiKeywordsViewController ()
+static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
-@property (nonatomic, strong) UITableView *table;
-@property (nonatomic, strong) UISearchBar *searchBar;
-@property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@interface TGStickerEmojiKeywordsViewController () <TGEmojiKeywordsScreenSource>
+
 @property (nonatomic, strong) NSArray *categories;
 @property (nonatomic, strong) NSArray *suggestions;
 @property (nonatomic, strong) NSArray *exactEmojis;
+@property (nonatomic, copy) NSString *query;
 @property (nonatomic, assign) BOOL searching;
+@property (nonatomic, assign) BOOL searchPending;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL failed;
 
@@ -23,51 +23,23 @@
 
 @implementation TGStickerEmojiKeywordsViewController
 
+- (instancetype)init {
+	__block __weak TGStickerEmojiKeywordsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGEmojiKeywordsScreenBuild(source); } style:TGEmojiKeywordsScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	return self;
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.category ? (self.category[@"name"] ?: TGStr_EmojiInput_PanelTitleEmoji())
-							   : TGStr_Stickers_EmojiKeywords();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	self.table = [[UITableView alloc] initWithFrame:self.view.bounds
-											  style:UITableViewStyleGrouped];
-	self.table.autoresizingMask = UIViewAutoresizingFlexibleWidth |
-		UIViewAutoresizingFlexibleHeight;
-	self.table.dataSource = self;
-	self.table.delegate = self;
-	self.table.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	self.table.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	[self.view addSubview:self.table];
-
-	if (!self.category) {
-		self.searchBar = [[UISearchBar alloc] initWithFrame:
-				CGRectMake(0, 0, self.view.bounds.size.width, kStickersSearchBarHeight)];
-		self.searchBar.delegate = self;
-		self.searchBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.searchBar.placeholder = TGStr_EmojiSearch_SearchEmojiPlaceholder();
-		self.table.tableHeaderView = self.searchBar;
-	}
-
-	self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:
-			UIActivityIndicatorViewStyleGray];
-	self.spinner.hidesWhenStopped = YES;
-	[self.view addSubview:self.spinner];
-
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
 	if (self.category) {
 		self.loaded = YES;
+		[self refreshScreen];
 		return;
 	}
 	[self loadCategories];
-}
-
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	self.spinner.center = CGPointMake(floor(self.view.bounds.size.width / 2),
-		floor(self.view.bounds.size.height / 2));
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -78,91 +50,83 @@
 }
 
 - (void)loadCategories {
-	[self.spinner startAnimating];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] emojiCategoriesForStickers:NO completion:^(NSArray *categories) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf.spinner stopAnimating];
 		strongSelf.loaded = YES;
 		strongSelf.failed = (categories.count == 0);
 		strongSelf.categories = categories ?: @[];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
-- (NSString *)trimmedQuery {
-	return [self.searchBar.text stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+- (NSString *)screenTitle {
+	return self.category ? (self.category[@"name"] ?: TGStr_EmojiInput_PanelTitleEmoji())
+						 : TGStr_Stickers_EmojiKeywords();
 }
 
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
-	[searchBar setShowsCancelButton:YES animated:YES];
-	return YES;
+- (BOOL)searchVisible {
+	return self.category == nil;
 }
 
-- (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar {
-	[searchBar setShowsCancelButton:NO animated:YES];
+- (BOOL)showsCategories {
+	return self.category == nil && !self.searching;
 }
 
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
-	[searchBar resignFirstResponder];
+- (BOOL)showsEmojis {
+	return self.category != nil;
 }
 
-- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
-	searchBar.text = @"";
-	[searchBar resignFirstResponder];
+- (BOOL)isSearching {
+	return self.searching;
+}
+
+- (BOOL)isLoading {
+	return !self.loaded;
+}
+
+- (void)searchChanged:(NSString *)text {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runEmojiSearch)
 											   object:nil];
-	self.searching = NO;
-	self.suggestions = nil;
-	self.exactEmojis = nil;
-	[self.table reloadData];
-}
-
-- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)text {
-	[NSObject cancelPreviousPerformRequestsWithTarget:self
-											 selector:@selector(runEmojiSearch)
-											   object:nil];
-	if ([self trimmedQuery].length == 0) {
+	self.query = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	if (self.query.length == 0) {
 		self.searching = NO;
+		self.searchPending = NO;
 		self.suggestions = nil;
 		self.exactEmojis = nil;
-		[self.table reloadData];
+		[self refreshScreen];
 		return;
 	}
-	[self performSelector:@selector(runEmojiSearch) withObject:nil afterDelay:0.3];
+	[self performSelector:@selector(runEmojiSearch) withObject:nil afterDelay:kEmojiSearchDelay];
 }
 
 - (void)runEmojiSearch {
-	NSString *query = [self trimmedQuery];
+	NSString *query = self.query;
 	if (query.length == 0)
 		return;
 	self.searching = YES;
-	[self.spinner startAnimating];
+	self.searchPending = YES;
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] emojiSuggestionsForText:query completion:^(NSArray *suggestions) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || !strongSelf.searching)
+		if (!strongSelf || !strongSelf.searching || ![strongSelf.query isEqualToString:query])
 			return;
-		if (![[strongSelf trimmedQuery] isEqualToString:query])
-			return;
-		[strongSelf.spinner stopAnimating];
+		strongSelf.searchPending = NO;
 		strongSelf.suggestions = suggestions ?: @[];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 
 	[[TGClient shared] keywordEmojisForText:query completion:^(NSArray *emojis) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || !strongSelf.searching)
-			return;
-		if (![[strongSelf trimmedQuery] isEqualToString:query])
+		if (!strongSelf || !strongSelf.searching || ![strongSelf.query isEqualToString:query])
 			return;
 		strongSelf.exactEmojis = emojis ?: @[];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -171,122 +135,94 @@
 	return [emojis isKindOfClass:[NSArray class]] ? emojis : @[];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if (self.category)
-		return 1;
-	return self.searching ? 2 : 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (self.category)
-		return (NSInteger)[self categoryEmojis].count;
-	if (!self.searching)
-		return (NSInteger)self.categories.count;
-	return section == 0 ? (NSInteger)self.exactEmojis.count
-						: (NSInteger)self.suggestions.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (self.category || !self.searching)
-		return nil;
-	if (section == 0)
-		return self.exactEmojis.count ? TGStr_Stickers_ExactKeyword() : nil;
-	return self.suggestions.count ? TGStr_Stickers_Suggestions() : nil;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (self.category)
-		return [self categoryEmojis].count ? TGStr_Stickers_TapEmojiToCopy()
-										   : TGStr_Stickers_CategoryEmpty();
-	if (self.searching) {
-		if (section != 1)
-			return nil;
-		if (self.exactEmojis.count == 0 && self.suggestions.count == 0)
-			return TGStr_EmojiSearch_SearchEmojiEmptyResult();
-		return TGStr_Stickers_TapEmojiToCopy();
-	}
-	if (!self.loaded)
-		return TGStr_Channel_NotificationLoading();
+- (NSString *)categoriesFooter {
 	if (self.failed || self.categories.count == 0)
 		return TGStr_Stickers_EmojiListLoadFailed();
 	return TGStr_Stickers_TypeWordForEmoji();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
+- (NSString *)emojisFooter {
+	return [self categoryEmojis].count ? TGStr_Stickers_TapEmojiToCopy() : TGStr_Stickers_CategoryEmpty();
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedHeaderViewWithTitle:
-			[self tableView:tableView titleForHeaderInSection:section]
-									   width:tableView.bounds.size.width];
+- (NSString *)exactHeader {
+	return self.exactEmojis.count ? TGStr_Stickers_ExactKeyword() : nil;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	CGFloat measured = [theme groupedCommentHeightForText:caption
-													width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(caption, measured);
+- (NSString *)suggestionsHeader {
+	return self.suggestions.count ? TGStr_Stickers_Suggestions() : nil;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:
-			[self tableView:tableView titleForFooterInSection:section]
-									   width:tableView.bounds.size.width];
+- (NSString *)suggestionsFooter {
+	if (self.exactEmojis.count == 0 && self.suggestions.count == 0)
+		return TGStr_EmojiSearch_SearchEmojiEmptyResult();
+	return TGStr_Stickers_TapEmojiToCopy();
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"emoji"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"emoji"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-
-	if (self.category) {
-		NSArray *emojis = [self categoryEmojis];
-		if (indexPath.row >= (NSInteger)emojis.count)
-			return cell;
-		cell.textLabel.font = [UIFont systemFontOfSize:24];
-		cell.textLabel.text = emojis[indexPath.row];
-		cell.detailTextLabel.text = @"";
-		return cell;
-	}
-
-	if (!self.searching) {
-		if (indexPath.row >= (NSInteger)self.categories.count)
-			return cell;
-		NSDictionary *category = self.categories[indexPath.row];
+- (NSArray *)categoryRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.categories enumerateObjectsUsingBlock:^(NSDictionary *category, NSUInteger index, BOOL *stop) {
 		NSInteger count = (NSInteger)[category[@"emojis"] count];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.text = category[@"name"];
-		cell.detailTextLabel.text = count ? [NSString stringWithFormat:@"%d", (int)count] : @"";
-		TGStickersApplyDisclosure(cell);
-		return cell;
-	}
+		NSString *identifier = [NSString stringWithFormat:@"category.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:identifier
+															title:category[@"name"] ?: @""
+														   detail:count ? [NSString stringWithFormat:@"%ld", (long)count] : @""
+														   action:^{ [weakSelf openCategory:category]; }];
+		row.titleStyle = TGTableTextStyleBold17;
+		[rows addObject:row];
+	}];
+	return rows;
+}
 
-	cell.textLabel.font = [UIFont systemFontOfSize:24];
-	if (indexPath.section == 0) {
-		if (indexPath.row >= (NSInteger)self.exactEmojis.count)
-			return cell;
-		cell.textLabel.text = self.exactEmojis[indexPath.row];
-		cell.detailTextLabel.text = @"";
-		return cell;
-	}
-	if (indexPath.row >= (NSInteger)self.suggestions.count)
-		return cell;
-	NSDictionary *suggestion = self.suggestions[indexPath.row];
-	cell.textLabel.text = suggestion[@"emoji"];
-	cell.detailTextLabel.text = suggestion[@"keyword"];
-	return cell;
+- (NSArray *)emojiRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	[[self categoryEmojis] enumerateObjectsUsingBlock:^(NSString *emoji, NSUInteger index, BOOL *stop) {
+		[rows addObject:[self emojiRowWithIdentifier:[NSString stringWithFormat:@"emoji.%lu", (unsigned long)index]
+												emoji:emoji]];
+	}];
+	return rows;
+}
+
+- (NSArray *)exactRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.exactEmojis enumerateObjectsUsingBlock:^(NSString *emoji, NSUInteger index, BOOL *stop) {
+		[rows addObject:[self emojiRowWithIdentifier:[NSString stringWithFormat:@"exact.%lu", (unsigned long)index]
+												emoji:emoji]];
+	}];
+	return rows;
+}
+
+- (NSArray *)suggestionRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.suggestions enumerateObjectsUsingBlock:^(NSDictionary *suggestion, NSUInteger index, BOOL *stop) {
+		NSString *emoji = suggestion[@"emoji"] ?: @"";
+		NSString *identifier = [NSString stringWithFormat:@"suggestion.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
+													   title:emoji
+													  detail:suggestion[@"keyword"] ?: @""
+													copyable:NO];
+		row.titleStyle = TGTableTextStyleRegular24;
+		row.detailStyle = TGTableTextStyleRegular16;
+		row.action = ^{ [weakSelf copyEmoji:emoji]; };
+		[rows addObject:row];
+	}];
+	return rows;
+}
+
+- (TGTableRow *)emojiRowWithIdentifier:(NSString *)identifier emoji:(NSString *)emoji {
+	__weak typeof(self) weakSelf = self;
+	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:emoji ?: @"" detail:@"" copyable:NO];
+	row.titleStyle = TGTableTextStyleRegular24;
+	row.action = ^{ [weakSelf copyEmoji:emoji]; };
+	return row;
+}
+
+- (void)openCategory:(NSDictionary *)category {
+	TGStickerEmojiKeywordsViewController *next = [[TGStickerEmojiKeywordsViewController alloc] init];
+	next.category = category;
+	[self.navigationController pushViewController:next animated:YES];
 }
 
 - (void)copyEmoji:(NSString *)emoji {
@@ -294,35 +230,6 @@
 		return;
 	[UIPasteboard generalPasteboard].string = emoji;
 	[TGSnackbar showInView:self.view text:TGStr_Conversation_EmojiCopied() seconds:2 onCommit:nil];
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (self.category) {
-		NSArray *emojis = [self categoryEmojis];
-		if (indexPath.row < (NSInteger)emojis.count)
-			[self copyEmoji:emojis[indexPath.row]];
-		return;
-	}
-
-	if (!self.searching) {
-		if (indexPath.row >= (NSInteger)self.categories.count)
-			return;
-		TGStickerEmojiKeywordsViewController *next =
-			[[TGStickerEmojiKeywordsViewController alloc] init];
-		next.category = self.categories[indexPath.row];
-		[self.navigationController pushViewController:next animated:YES];
-		return;
-	}
-
-	if (indexPath.section == 0) {
-		if (indexPath.row < (NSInteger)self.exactEmojis.count)
-			[self copyEmoji:self.exactEmojis[indexPath.row]];
-		return;
-	}
-	if (indexPath.row < (NSInteger)self.suggestions.count)
-		[self copyEmoji:self.suggestions[indexPath.row][@"emoji"]];
 }
 
 @end

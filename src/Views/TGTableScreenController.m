@@ -783,6 +783,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		: UITableViewCellSelectionStyleBlue;
 	if (row.checked)
 		cell.accessoryType = UITableViewCellAccessoryCheckmark;
+	else if (row.accessoryAction)
+		cell.accessoryType = UITableViewCellAccessoryDetailDisclosureButton;
 	else
 		cell.accessoryType = TGTableRowHasDisclosure(row.kind) || row.disclosed ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
@@ -923,6 +925,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return;
 	self.tableRequestingMore = YES;
 	section.loadMoreAction();
+}
+
+- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.accessoryAction)
+		row.accessoryAction(indexPath);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
