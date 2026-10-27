@@ -17,7 +17,7 @@ local KIND_FIELDS = {
     component = {slot = true, height = true, action = true},
 }
 
-local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
+local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16"}
 local MAX_DETAIL_LINES = 3
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
@@ -599,7 +599,7 @@ local function text_style_of(context, field, value)
         return "Default"
     end
     if type(value) ~= "string" or TEXT_STYLES[value] == nil then
-        raise(string.format("%s: %s must be default, system, bold17, regular15 or regular12, got '%s'", context, field, tostring(value)))
+        raise(string.format("%s: %s must be default, system, bold17, regular15, regular12 or regular16, got '%s'", context, field, tostring(value)))
     end
     return TEXT_STYLES[value]
 end

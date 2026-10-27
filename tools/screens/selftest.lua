@@ -679,7 +679,9 @@ if styled_avatar then
         1, true) ~= nil, "a styled avatar row is emitted with its styles and the default single detail line")
 end
 refuses("a title style is one of the named tokens", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
-    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15 or regular12, got 'huge'"})
+    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15, regular12 or regular16, got 'huge'"})
+accepts("a disclosure row takes the 16 point detail style", "device", with_row({id = "model", kind = "disclosure",
+    title = {key = "Device.Model"}, value = "modelName", action = "openTier", title_style = "bold17", detail_style = "regular16"}))
 refuses("detail lines are a whole number from one to three", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
     subtitle = {key = "Device.Model"}, detail_lines = 4}), {"detail_lines must be a whole number from 1 to 3, got '4'"})
 refuses("disclosure is true or false", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
