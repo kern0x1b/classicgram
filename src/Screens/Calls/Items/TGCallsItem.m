@@ -1,35 +1,49 @@
 #import "TGCallsItem.h"
+#import "TGCallListCell.h"
+
+static BOOL TGCallsItemValuesEqual(id first, id second) {
+	return first == second || [first isEqual:second];
+}
 
 @implementation TGCallsItem
 
-- (instancetype)initWithKind:(TGCallsRowKind)kind
-			 reuseIdentifier:(NSString *)reuseIdentifier
-				   cellClass:(Class)cellClass
-					nameText:(NSString *)nameText
-				  nameColour:(UIColor *)nameColour
-				   countText:(NSString *)countText
-					dateText:(NSString *)dateText
-				subtitleText:(NSString *)subtitleText
-				  arrowImage:(UIImage *)arrowImage
-				   avatarKey:(NSNumber *)avatarKey
-		   avatarPlaceholder:(UIImage *)avatarPlaceholder {
+- (instancetype)initWithNameText:(NSString *)nameText
+					  nameColour:(UIColor *)nameColour
+					   countText:(NSString *)countText
+						dateText:(NSString *)dateText
+					subtitleText:(NSString *)subtitleText
+					  arrowImage:(UIImage *)arrowImage
+					 avatarImage:(UIImage *)avatarImage {
 	self = [super init];
 	if (!self)
 		return nil;
 
-	_kind = kind;
-	_reuseIdentifier = [reuseIdentifier copy];
-	_cellClass = cellClass;
 	_nameText = [nameText copy];
 	_nameColour = nameColour;
 	_countText = [countText copy];
 	_dateText = [dateText copy];
 	_subtitleText = [subtitleText copy];
 	_arrowImage = arrowImage;
-	_avatarKey = [avatarKey copy];
-	_avatarPlaceholder = avatarPlaceholder;
+	_avatarImage = avatarImage;
 
 	return self;
+}
+
+- (Class)slotCellClass {
+	return [TGCallListCell class];
+}
+
+- (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {
+	if (![data isKindOfClass:TGCallsItem.class])
+		return NO;
+	TGCallsItem *other = (TGCallsItem *)data;
+	return TGCallsItemValuesEqual(self.nameText, other.nameText)
+		&& TGCallsItemValuesEqual(self.nameColour, other.nameColour)
+		&& TGCallsItemValuesEqual(self.countText, other.countText)
+		&& TGCallsItemValuesEqual(self.dateText, other.dateText)
+		&& TGCallsItemValuesEqual(self.subtitleText, other.subtitleText)
+		&& TGCallsItemValuesEqual(self.arrowImage, other.arrowImage)
+		&& TGCallsItemValuesEqual(self.avatarImage, other.avatarImage);
 }
 
 @end

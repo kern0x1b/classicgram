@@ -3,6 +3,6 @@
 
 @interface TGCallsItemBuilder : NSObject
 
-+ (TGCallsItem *)itemFromGroup:(NSDictionary *)group;
++ (TGCallsItem *)itemFromGroup:(NSDictionary *)group photo:(UIImage *)photo;
 
 @end

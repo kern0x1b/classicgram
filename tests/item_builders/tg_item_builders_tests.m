@@ -370,27 +370,25 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 		@"outgoing" : @YES,
 		@"calls" : @[ @{ @"id" : @1, @"outgoing" : @YES, @"duration" : @21 } ],
 	};
-	TGCallsItem *singleItem = [TGCallsItemBuilder itemFromGroup:single];
+	TGCallsItem *singleItem = [TGCallsItemBuilder itemFromGroup:single photo:nil];
 
 	TGTestExpectTrue(&outcome, singleItem.countText == nil,
 			"a group holding one call shows no count in brackets");
 	TGTestExpectTrue(&outcome, singleItem.dateText.length > 0,
 			"the row carries a list date");
-	TGTestExpectTrue(&outcome, [singleItem.avatarKey isEqualToNumber:@7],
-			"the avatar is keyed by the other party's user id");
-	TGTestExpectTrue(&outcome, singleItem.avatarPlaceholder != nil,
+	TGTestExpectTrue(&outcome, singleItem.avatarImage != nil,
 			"an initials placeholder is always built, so a row never draws empty");
 
 	NSMutableDictionary *grouped = [single mutableCopy];
 	grouped[@"calls"] = @[ @{ @"id" : @1 }, @{ @"id" : @2 }, @{ @"id" : @3 } ];
-	TGCallsItem *groupedItem = [TGCallsItemBuilder itemFromGroup:grouped];
+	TGCallsItem *groupedItem = [TGCallsItemBuilder itemFromGroup:grouped photo:nil];
 	TGTestExpectTrue(&outcome, [groupedItem.countText isEqualToString:@"(3)"],
 			"three calls to the same person collapse into one row counted as (3)");
 
 	NSMutableDictionary *missed = [single mutableCopy];
 	missed[@"outgoing"] = @NO;
 	missed[@"calls"] = @[ @{ @"id" : @1, @"outgoing" : @NO, @"isMissed" : @YES } ];
-	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed];
+	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed photo:nil];
 	TGTestExpectTrue(&outcome, missedItem.nameColour != nil,
 			"a missed call still resolves a name colour rather than leaving it nil");
 
@@ -429,7 +427,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],
 		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
 		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],

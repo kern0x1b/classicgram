@@ -1,15 +1,13 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
 extern const CGFloat kCallAvatarSide;
 
-@class TGCallsItem;
-
-@interface TGCallListCell : UITableViewCell
+@interface TGCallListCell : UITableViewCell <TGTableSlotCell>
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UILabel *nameLabel;
 @property (nonatomic, strong) UILabel *countLabel;
 @property (nonatomic, strong) UILabel *dateLabel;
 @property (nonatomic, strong) UILabel *subtitleLabel;
 @property (nonatomic, strong) UIImageView *arrowView;
-- (void)applyItem:(TGCallsItem *)item avatar:(UIImage *)avatar;
 @end

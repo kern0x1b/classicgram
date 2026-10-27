@@ -1,7 +1,6 @@
 function registry()
     return {
         {class = "TGBusinessOpeningHoursViewController", kind = "pending"},
-        {class = "TGCallsViewController", kind = "pending"},
         {class = "TGChatEventsViewController", kind = "pending"},
         {class = "TGChatListViewController", kind = "pending"},
         {class = "TGForwardPicker", kind = "pending"},
