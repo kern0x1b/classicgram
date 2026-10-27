@@ -1,4 +1,5 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGStorageViewController : UITableViewController
+@interface TGStorageViewController : TGTableScreenController
+
 @end
