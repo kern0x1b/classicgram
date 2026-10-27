@@ -259,6 +259,16 @@
 	return self;
 }
 
+- (instancetype)withUnreadBadge:(NSInteger)count {
+	self.unreadBadge = count;
+	return self;
+}
+
+- (instancetype)dismissedWith:(dispatch_block_t)dismiss {
+	self.dismissAction = dismiss;
+	return self;
+}
+
 - (instancetype)longPressedWith:(dispatch_block_t)longPress {
 	self.longPressAction = longPress;
 	return self;

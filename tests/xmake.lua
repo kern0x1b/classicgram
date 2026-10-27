@@ -507,6 +507,7 @@ local host_tests = {
     "screen_schema/tg_screen_schema_direct_messages_settings_tests.m",
     "screen_schema/tg_screen_schema_age_verification_tests.m",
     "screen_schema/tg_screen_schema_subtitle_tests.m",
+    "screen_schema/tg_screen_schema_row_accessory_tests.m",
     "screen_schema/tg_screen_schema_bot_commands_tests.m",
     "screen_schema/tg_screen_schema_avatar_tests.m",
     "screen_schema/tg_screen_schema_image_tests.m",

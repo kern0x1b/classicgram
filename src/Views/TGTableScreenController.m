@@ -17,6 +17,7 @@
 #import "TGContactRowMetrics.h"
 #import "TGTableAvatarLoader.h"
 #import "TGTableSection.h"
+#import "TGTableUnreadBadge.h"
 #import "TGTheme.h"
 
 @interface TGTableScreenController () <TGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
@@ -880,6 +881,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		trailing.text = row.trailingText;
 		[trailing sizeToFit];
 		cell.accessoryView = trailing;
+	} else if (row.dismissAction) {
+		cell.accessoryView = [self dismissAccessoryButton];
+	} else if (row.unreadBadge > 0 && !row.checked) {
+		cell.accessoryView = TGTableUnreadBadge(row.unreadBadge);
 	}
 	if (row.busy) {
 		UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
@@ -1240,6 +1245,32 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.removeAction)
 		row.removeAction();
+}
+
+- (UIButton *)dismissAccessoryButton {
+	UIButton *close = [UIButton buttonWithType:UIButtonTypeCustom];
+	close.frame = CGRectMake(0, 0, 34, 34);
+	UIImage *clear = [UIImage imageNamed:@"ClearInput.png"];
+	if (clear) {
+		[close setImage:clear forState:UIControlStateNormal];
+		[close setImage:([UIImage imageNamed:@"ClearInput_Pressed.png"] ?: clear) forState:UIControlStateHighlighted];
+	} else {
+		close.titleLabel.font = [UIFont boldSystemFontOfSize:17];
+		[close setTitle:@"x" forState:UIControlStateNormal];
+		[close setTitleColor:[[TGTheme shared] secondaryTextColour] forState:UIControlStateNormal];
+	}
+	close.accessibilityLabel = TGStr_Common_Close();
+	[close addTarget:self action:@selector(dismissRowTapped:) forControlEvents:UIControlEventTouchUpInside];
+	return close;
+}
+
+- (void)dismissRowTapped:(UIButton *)sender {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(sender)];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.dismissAction)
+		row.dismissAction();
 }
 
 - (void)adoptEditedTextInScreen:(TGTableScreen *)screen {
