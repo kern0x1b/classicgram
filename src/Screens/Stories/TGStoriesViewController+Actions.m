@@ -1,4 +1,5 @@
 #import "TGStoriesViewController.h"
+#import "TGStoryMenuViewController.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -741,10 +742,9 @@
 	NSDictionary *me = [[TGClient shared] me];
 	if (me == nil)
 		return;
-	[TGStoryListViewController pushMode:TGStoryListMenu
-								 chatId:TGStoryChatId(me, @"id")
-								  title:TGStr_StoryList_TitleSaved()
-								   from:self];
+	[TGStoryMenuViewController pushMenuForChatId:TGStoryChatId(me, @"id")
+										   title:TGStr_StoryList_TitleSaved()
+											from:self];
 }
 
 - (NSArray *)unreadStoryIds {

@@ -15,10 +15,7 @@
 #import "RootViewController.h"
 #import "TGStoryContactPicker.h"
 #import "TGStoryHelpers.h"
-#import "TGBusinessLocationPickerViewController.h"
 #import "TGAccountManager.h"
-
-#import <CoreLocation/CoreLocation.h>
 
 @implementation TGStoryListViewController {
 	UITableView *_tableView;
@@ -30,9 +27,6 @@
 	BOOL _loadFailed;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
-	NSInteger _archiveTotal;
-	NSInteger _profileTotal;
-	NSInteger _albumCount;
 	NSInteger _closeFriendsCount;
 	NSInteger _hiddenCount;
 	NSInteger _exceptionCount;
@@ -54,7 +48,7 @@
 }
 
 - (BOOL)isGrouped {
-	return self.mode == TGStoryListMenu || self.mode == TGStoryListSettings;
+	return self.mode == TGStoryListSettings;
 }
 
 - (BOOL)isStoryList {
@@ -122,43 +116,6 @@
 
 #pragma mark - loading
 
-- (void)loadMenuCounts {
-	__weak TGStoryListViewController *weakSelf = self;
-	_exhausted = YES;
-	_loading = NO;
-	int64_t chatId = self.chatId;
-	[[TGClient shared] archivedStoriesInChat:chatId
-								 fromStoryId:0
-									   limit:1
-								  completion:^(NSArray *stories, NSInteger total) {
-									  (void)stories;
-									  TGStoryListViewController *strongSelf = weakSelf;
-									  if (strongSelf == nil)
-										  return;
-									  strongSelf->_archiveTotal = total;
-									  [strongSelf->_tableView reloadData];
-								  }];
-	[[TGClient shared] profileStoriesInChat:chatId
-								fromStoryId:0
-									  limit:1
-								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total) {
-									 (void)stories;
-									 (void)pinnedIds;
-									 TGStoryListViewController *strongSelf = weakSelf;
-									 if (strongSelf == nil)
-										 return;
-									 strongSelf->_profileTotal = total;
-									 [strongSelf->_tableView reloadData];
-								 }];
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || failed)
-			return;
-		strongSelf->_albumCount = (NSInteger)albums.count;
-		[strongSelf->_tableView reloadData];
-	}];
-}
-
 - (void)loadSettingsCounts {
 	__weak TGStoryListViewController *weakSelf = self;
 	_exhausted = YES;
@@ -212,11 +169,6 @@
 	if (_loading || _exhausted)
 		return;
 	_loading = YES;
-
-	if (self.mode == TGStoryListMenu) {
-		[self loadMenuCounts];
-		return;
-	}
 
 	if (self.mode == TGStoryListSettings) {
 		[self loadSettingsCounts];
@@ -444,8 +396,6 @@
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
 	(void)tableView;
-	if (self.mode == TGStoryListMenu)
-		return 2;
 	if (self.mode == TGStoryListSettings)
 		return 3;
 	return 1;
@@ -453,8 +403,6 @@
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	(void)tableView;
-	if (self.mode == TGStoryListMenu)
-		return section == 0 ? 4 : 1;
 	if (self.mode == TGStoryListSettings)
 		return 2;
 	return (NSInteger)_rows.count;
@@ -536,37 +484,6 @@
 	return TGStr_Message_Photo();
 }
 
-- (UITableViewCell *)menuCellIn:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"menu"];
-	if (cell == nil)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"menu"];
-	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	cell.accessoryView = nil;
-	cell.detailTextLabel.text = @"";
-
-	if (indexPath.section == 1) {
-		cell.textLabel.text = TGStr_Stories_StorySettings();
-		[[TGTheme shared] styleCell:cell];
-		return cell;
-	}
-
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_ChatList_Context_Archive();
-		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_archiveTotal];
-	} else if (indexPath.row == 1) {
-		cell.textLabel.text = TGStr_StoryList_TitleSaved();
-		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_profileTotal];
-	} else if (indexPath.row == 2) {
-		cell.textLabel.text = TGStr_SearchImages_Title();
-		cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_albumCount];
-	} else {
-		cell.textLabel.text = TGStr_Stories_SearchByLocation();
-	}
-	[[TGTheme shared] styleCell:cell];
-	return cell;
-}
-
 - (UITableViewCell *)settingsCellIn:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"setting"];
 	if (cell == nil)
@@ -613,8 +530,6 @@
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.mode == TGStoryListMenu)
-		return [self menuCellIn:tableView indexPath:indexPath];
 	if (self.mode == TGStoryListSettings)
 		return [self settingsCellIn:tableView indexPath:indexPath];
 
@@ -661,73 +576,6 @@
 
 #pragma mark - selection
 
-- (void)selectMenuRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 1) {
-		[TGStoryListViewController pushMode:TGStoryListSettings
-									 chatId:self.chatId
-									  title:TGStr_Stories_StorySettings()
-									   from:self];
-		return;
-	}
-	if (indexPath.row == 0)
-		[TGStoryListViewController pushMode:TGStoryListArchive
-									 chatId:self.chatId
-									  title:TGStr_ChatList_Context_Archive()
-									   from:self];
-	else if (indexPath.row == 1)
-		[TGStoryListViewController pushMode:TGStoryListProfile
-									 chatId:self.chatId
-									  title:TGStr_StoryList_TitleSaved()
-									   from:self];
-	else if (indexPath.row == 2)
-		[TGStoryListViewController pushMode:TGStoryListAlbums
-									 chatId:self.chatId
-									  title:TGStr_SearchImages_Title()
-									   from:self];
-	else
-		[self promptSearchByLocation];
-}
-
-- (void)promptSearchByLocation {
-	TGBusinessLocationPickerViewController *picker =
-		[[TGBusinessLocationPickerViewController alloc] initWithHasPoint:NO latitude:0 longitude:0];
-	__weak TGStoryListViewController *weakSelf = self;
-	picker.onPicked = ^(double latitude, double longitude) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf resolveLocationSearchAtLatitude:latitude longitude:longitude];
-	};
-	[self.navigationController pushViewController:picker animated:YES];
-}
-
-- (void)resolveLocationSearchAtLatitude:(double)latitude longitude:(double)longitude {
-	CLGeocoder *geocoder = [[CLGeocoder alloc] init];
-	CLLocation *location = [[CLLocation alloc] initWithLatitude:latitude longitude:longitude];
-	__weak TGStoryListViewController *weakSelf = self;
-	[geocoder reverseGeocodeLocation:location completionHandler:^(NSArray *placemarks, NSError *error) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.navigationController == nil)
-			return;
-		CLPlacemark *placemark = placemarks.count ? [placemarks objectAtIndex:0] : nil;
-		if (error != nil || placemark == nil || !placemark.locality.length) {
-			[TGSnackbar showInView:strongSelf.view
-							   text:TGStr_Chat_LocationIsNotAvailable()
-							seconds:3
-						   onCommit:nil];
-			return;
-		}
-		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
-		list.mode = TGStoryListLocation;
-		list.locationCountryCode = placemark.ISOcountryCode;
-		list.locationState = placemark.administrativeArea;
-		list.locationCity = placemark.locality;
-		list.locationStreet = placemark.thoroughfare;
-		list.title = placemark.locality;
-		[strongSelf.navigationController pushViewController:list animated:YES];
-	}];
-}
-
 - (void)selectSettingsRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (indexPath.section == 0 && indexPath.row == 0) {
 		[self askReactionSource];
@@ -754,11 +602,6 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (self.mode == TGStoryListMenu) {
-		[self selectMenuRowAtIndexPath:indexPath];
-		return;
-	}
 
 	if (self.mode == TGStoryListSettings) {
 		[self selectSettingsRowAtIndexPath:indexPath];

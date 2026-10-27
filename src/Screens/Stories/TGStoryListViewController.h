@@ -1,8 +1,7 @@
 #import <UIKit/UIKit.h>
 
 typedef enum {
-	TGStoryListMenu = 0,
-	TGStoryListArchive,
+	TGStoryListArchive = 0,
 	TGStoryListProfile,
 	TGStoryListAlbums,
 	TGStoryListAlbum,

@@ -21,6 +21,7 @@
 #import "TGStoryContactPicker.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryListViewController.h"
+#import "TGStoryMenuViewController.h"
 
 #import "TGStoryPage.h"
 #import "TGStoryPostOptions.h"
@@ -65,11 +66,10 @@
 	NSDictionary *me = [[TGClient shared] me];
 	if (me == nil)
 		return nil;
-	TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
-	list.mode = TGStoryListMenu;
-	list.chatId = TGStoryChatId(me, @"id");
-	list.title = TGStr_Settings_MyStories();
-	return list;
+	TGStoryMenuViewController *menu = [[TGStoryMenuViewController alloc] init];
+	menu.chatId = TGStoryChatId(me, @"id");
+	menu.title = TGStr_Settings_MyStories();
+	return menu;
 }
 
 + (void)pushStoriesOfChat:(int64_t)chatId
