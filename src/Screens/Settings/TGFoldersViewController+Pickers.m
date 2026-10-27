@@ -1,4 +1,5 @@
 #import "TGFoldersViewController.h"
+#import "TGFolderChatPickerViewController.h"
 #import "TGStringTruncation.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
@@ -12,39 +13,33 @@
 #pragma mark - chat picker
 
 - (void)pushPickerForKey:(NSString *)key title:(NSString *)title {
-	TGFoldersViewController *picker = [[TGFoldersViewController alloc] init];
-	picker.page = TGFoldersPageChatPicker;
-	picker.title = title;
-	NSMutableSet *selection = [NSMutableSet set];
-	for (NSNumber *identifier in self.draft[key])
-		[selection addObject:identifier];
-	picker.pickerSelection = selection;
-	picker.pickerLimit = self.chosenChatLimit;
 	__weak typeof(self) weakSelf = self;
-	picker.pickerCompletion = ^(NSArray *chatIds) {
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.draft[key] = [chatIds mutableCopy];
-		[strongSelf.tableView reloadData];
-		[strongSelf refreshDefaultIcon];
-	};
+	TGFolderChatPickerViewController *picker = [[TGFolderChatPickerViewController alloc]
+			initWithTitle:title
+				selection:self.draft[key]
+					limit:self.chosenChatLimit
+			   fixedChats:nil
+			   completion:^(NSArray *chatIds) {
+				   TGFoldersViewController *strongSelf = weakSelf;
+				   if (!strongSelf)
+					   return;
+				   strongSelf.draft[key] = [chatIds mutableCopy];
+				   [strongSelf.tableView reloadData];
+				   [strongSelf refreshDefaultIcon];
+			   }];
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
 - (void)pushChatPickerWithFixedChats:(NSArray *)chats
-							 selected:(NSArray *)selectedChatIds
-								title:(NSString *)title
-						   completion:(void (^)(NSArray *chatIds))completion {
-	TGFoldersViewController *picker = [[TGFoldersViewController alloc] init];
-	picker.page = TGFoldersPageChatPicker;
-	picker.title = title;
-	picker.pickerFixedChats = chats;
-	NSMutableSet *selection = [NSMutableSet set];
-	for (NSNumber *identifier in selectedChatIds)
-		[selection addObject:identifier];
-	picker.pickerSelection = selection;
-	picker.pickerCompletion = completion;
+							selected:(NSArray *)selectedChatIds
+							   title:(NSString *)title
+						  completion:(void (^)(NSArray *chatIds))completion {
+	TGFolderChatPickerViewController *picker = [[TGFolderChatPickerViewController alloc]
+			initWithTitle:title
+				selection:selectedChatIds
+					limit:0
+			   fixedChats:chats
+			   completion:completion];
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
