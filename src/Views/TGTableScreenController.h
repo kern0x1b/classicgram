@@ -10,5 +10,6 @@ typedef TGTableScreen *(^TGTableScreenBuilder)(void);
 - (instancetype)initWithBuilder:(TGTableScreenBuilder)builder style:(TGTableStyle)style;
 - (void)refreshScreen;
 - (void)focusRequestedField;
+- (CGRect)rectForRowWithIdentifier:(NSString *)identifier;
 
 @end

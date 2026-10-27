@@ -374,6 +374,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return screen;
 }
 
+- (CGRect)rectForRowWithIdentifier:(NSString *)identifier {
+	NSInteger section = 0;
+	for (TGTableSection *candidate in self.screen.sections) {
+		NSInteger row = 0;
+		for (TGTableRow *item in candidate.rows) {
+			if ([item.identifier isEqualToString:identifier])
+				return [self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section]];
+			row++;
+		}
+		section++;
+	}
+	return CGRectZero;
+}
+
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
 }
