@@ -1,12 +1,10 @@
-#import "TGFormSaveState.h"
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGBusinessMessageViewController.h"
-#import "TGIcons.h"
+#import "TGBusinessMessageScreen.h"
+#import "TGFormSaveState.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
-#import "TGTheme.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
@@ -25,10 +23,11 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	return TGStr_CallSettings_Always();
 }
 
-@interface TGBusinessMessageViewController () <UIActionSheetDelegate>
+@interface TGBusinessMessageViewController () <TGBusinessMessageScreenSource, UIActionSheetDelegate>
 
 @property (nonatomic, assign) TGBusinessMessageKind kind;
 @property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL enabled;
 @property (nonatomic, assign) NSInteger shortcutId;
 @property (nonatomic, copy) NSString *shortcutName;
@@ -56,15 +55,14 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 @implementation TGBusinessMessageViewController
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_kind = kind;
-		_inactivityDays = 7;
-		_schedule = @"always";
-		self.title = kind == TGBusinessMessageGreeting
-			? TGStr_QuickReply_TitleGreetingMessage()
-			: TGStr_QuickReply_TitleAwayMessage();
-	}
+	__block __weak TGBusinessMessageViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGBusinessMessageScreenBuild(source); } style:TGBusinessMessageScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_kind = kind;
+	_inactivityDays = 7;
+	_schedule = @"always";
 	return self;
 }
 
@@ -75,18 +73,11 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Save() bold:YES
-									   target:self
-									   action:@selector(save)];
-	self.navigationItem.rightBarButtonItem.enabled = NO;
 	__weak typeof(self) weakSelf = self;
 	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
 					object:nil
-					 queue:nil
+					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
@@ -97,9 +88,14 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	[self reload];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (NSString *)screenTitle {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_QuickReply_TitleGreetingMessage()
+		: TGStr_QuickReply_TitleAwayMessage();
+}
+
+- (BOOL)canSave {
+	return TGFormCanSave(self.loaded, self.loadFailed, NO);
 }
 
 - (void)reload {
@@ -109,7 +105,8 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		if (!strongSelf)
 			return;
 		if (failed) {
-			strongSelf.navigationItem.rightBarButtonItem.enabled = TGFormCanSave(YES, YES, NO);
+			strongSelf.loadFailed = YES;
+			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
@@ -121,6 +118,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 			: settings[@"away"];
 		if (![entry isKindOfClass:NSDictionary.class])
 			entry = @{};
+		strongSelf.loadFailed = NO;
 		strongSelf.enabled = [entry[@"enabled"] boolValue];
 		strongSelf.shortcutId = [entry[@"shortcutId"] integerValue];
 		NSDictionary *recipients = entry[@"recipients"];
@@ -143,7 +141,6 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 			strongSelf.offlineOnly = [entry[@"offlineOnly"] boolValue];
 		}
 		[TGBusinessService loadQuickReplyShortcuts];
-		strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 		[strongSelf resolveShortcutName];
 	}];
 }
@@ -162,7 +159,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	self.shortcutName = name;
 	self.shortcutPreview = preview.length ? preview : nil;
 	self.loaded = YES;
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 #pragma mark - save
@@ -244,190 +241,105 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	[alert show];
 }
 
-#pragma mark - table
+#pragma mark - rows
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 4;
+- (NSString *)enabledFooter {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_TextGreetingMessage()
+		: TGStr_BusinessMessageSetup_TextAwayMessage();
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	switch (section) {
-		case 0:
-			return 1;
-		case 1:
-			return self.shortcutPreview.length ? 2 : 1;
-		case 2:
-			return 4;
-		case 3:
-			return [self awayRowCount];
-	}
-	return 0;
+- (NSString *)messageHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
+		: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
 }
 
-- (NSInteger)awayRowCount {
-	if (self.kind == TGBusinessMessageGreeting)
-		return 1;
-	return [self.schedule isEqualToString:@"custom"] ? 4 : 2;
+- (NSString *)scheduleHeader {
+	return self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_InactivitySectionHeader()
+		: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	switch (section) {
-		case 1:
-			return self.kind == TGBusinessMessageGreeting
-				? TGStr_BusinessMessageSetup_GreetingMessageSectionHeader()
-				: TGStr_BusinessMessageSetup_AwayMessageSectionHeader();
-		case 2:
-			return TGStr_BusinessMessageSetup_RecipientsSectionHeader();
-		case 3:
-			return self.kind == TGBusinessMessageGreeting
-				? TGStr_BusinessMessageSetup_InactivitySectionHeader()
-				: TGStr_BusinessMessageSetup_ScheduleSectionHeader();
-	}
-	return nil;
+- (NSArray *)enabledRows {
+	__weak typeof(self) weakSelf = self;
+	NSString *title = self.kind == TGBusinessMessageGreeting
+		? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
+		: TGStr_BusinessMessageSetup_ToggleAwayMessage();
+	return @[ [TGTableRow switchRowWithIdentifier:@"enabled"
+											title:title
+											   on:self.enabled
+										  changed:^(BOOL on) { weakSelf.enabled = on; }] ];
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
+- (NSArray *)messageRows {
+	__weak typeof(self) weakSelf = self;
+	NSString *detail = self.shortcutName.length
+		? [NSString stringWithFormat:@"/%@", self.shortcutName]
+		: TGStr_GroupInfo_SharedMediaNone();
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"message"
+													  title:TGStr_Conversation_InputTextPlaceholder()
+													 detail:detail
+													 action:^{ [weakSelf openMessagePicker]; }]];
+	if (self.shortcutPreview.length)
+		[rows addObject:[TGTableRow valueRowWithIdentifier:@"message.preview"
+													 title:self.shortcutPreview
+													detail:@""
+												  copyable:NO]];
+	return rows;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
+- (NSArray *)recipientRows {
+	__weak typeof(self) weakSelf = self;
+	return @[
+		[TGTableRow switchRowWithIdentifier:@"recipients.existing"
+									  title:TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats()
+										 on:self.recipientExistingChats
+									changed:^(BOOL on) { weakSelf.recipientExistingChats = on; }],
+		[TGTableRow switchRowWithIdentifier:@"recipients.new"
+									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNewChats()
+										 on:self.recipientNewChats
+									changed:^(BOOL on) { weakSelf.recipientNewChats = on; }],
+		[TGTableRow switchRowWithIdentifier:@"recipients.contacts"
+									  title:TGStr_BusinessMessageSetup_Recipients_CategoryContacts()
+										 on:self.recipientContacts
+									changed:^(BOOL on) { weakSelf.recipientContacts = on; }],
+		[TGTableRow switchRowWithIdentifier:@"recipients.non_contacts"
+									  title:TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts()
+										 on:self.recipientNonContacts
+									changed:^(BOOL on) { weakSelf.recipientNonContacts = on; }],
+	];
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0)
-		return self.kind == TGBusinessMessageGreeting
-			? TGStr_BusinessMessageSetup_TextGreetingMessage()
-			: TGStr_BusinessMessageSetup_TextAwayMessage();
-	if (section == 2)
-		return TGStr_BusinessMessageSetup_Recipients_AwayMessageFooter();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)cellWithIdentifier:(NSString *)identifier style:(UITableViewCellStyle)style {
-	UITableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:identifier];
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (UISwitch *)switchWithTag:(NSInteger)tag on:(BOOL)on {
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.tag = tag;
-	toggle.on = on;
-	[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
-	return toggle;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"enabled" style:UITableViewCellStyleDefault];
-		cell.textLabel.text = self.kind == TGBusinessMessageGreeting
-			? TGStr_BusinessMessageSetup_ToggleGreetingMessage()
-			: TGStr_BusinessMessageSetup_ToggleAwayMessage();
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		cell.accessoryView = [self switchWithTag:0 on:self.enabled];
-		return cell;
-	}
-
-	if (indexPath.section == 1 && indexPath.row == 0) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"message" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_Conversation_InputTextPlaceholder();
-		cell.detailTextLabel.text = self.shortcutName.length
-			? [NSString stringWithFormat:@"/%@", self.shortcutName]
-			: TGStr_GroupInfo_SharedMediaNone();
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
-	}
-
-	if (indexPath.section == 1 && indexPath.row == 1) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"messagePreview" style:UITableViewCellStyleDefault];
-		cell.textLabel.text = self.shortcutPreview;
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.numberOfLines = 1;
-		return cell;
-	}
-
-	if (indexPath.section == 2) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"recipient" style:UITableViewCellStyleDefault];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		switch (indexPath.row) {
-			case 0:
-				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryExistingChats();
-				cell.accessoryView = [self switchWithTag:10 on:self.recipientExistingChats];
-				break;
-			case 1:
-				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNewChats();
-				cell.accessoryView = [self switchWithTag:11 on:self.recipientNewChats];
-				break;
-			case 2:
-				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryContacts();
-				cell.accessoryView = [self switchWithTag:12 on:self.recipientContacts];
-				break;
-			default:
-				cell.textLabel.text = TGStr_BusinessMessageSetup_Recipients_CategoryNonContacts();
-				cell.accessoryView = [self switchWithTag:13 on:self.recipientNonContacts];
-				break;
-		}
-		return cell;
-	}
-
+- (NSArray *)scheduleRows {
+	__weak typeof(self) weakSelf = self;
 	if (self.kind == TGBusinessMessageGreeting) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"inactivity" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_Business_InactiveFor();
-		cell.detailTextLabel.text = TGBMDayText(self.inactivityDays);
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
+		return @[ [TGTableRow disclosureRowWithIdentifier:@"inactivity"
+													title:TGStr_Business_InactiveFor()
+												   detail:TGBMDayText(self.inactivityDays)
+												   action:^{ [weakSelf openInactivityPicker]; }] ];
 	}
-
-	BOOL custom = [self.schedule isEqualToString:@"custom"];
-	if (indexPath.row == 0) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"schedule" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_BusinessMessageSetup_ScheduleSectionHeader();
-		cell.detailTextLabel.text = TGBMScheduleText(self.schedule);
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"schedule"
+													  title:TGStr_BusinessMessageSetup_ScheduleSectionHeader()
+													 detail:TGBMScheduleText(self.schedule)
+													 action:^{ [weakSelf openSchedulePicker]; }]];
+	if ([self.schedule isEqualToString:@"custom"]) {
+		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"start"
+														  title:TGStr_BusinessMessageSetup_ScheduleStartTime()
+														 detail:[self dateText:self.startDate]
+														 action:^{ [weakSelf openDatePickerForField:0 current:weakSelf.startDate]; }]];
+		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"end"
+														  title:TGStr_BoostGift_DateEnds()
+														 detail:[self dateText:self.endDate]
+														 action:^{ [weakSelf openDatePickerForField:1 current:weakSelf.endDate]; }]];
 	}
-	if (custom && indexPath.row == 1) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"start" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_BusinessMessageSetup_ScheduleStartTime();
-		cell.detailTextLabel.text = [self dateText:self.startDate];
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
-	}
-	if (custom && indexPath.row == 2) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"end" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_BoostGift_DateEnds();
-		cell.detailTextLabel.text = [self dateText:self.endDate];
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
-	}
-	UITableViewCell *cell = [self cellWithIdentifier:@"offline" style:UITableViewCellStyleDefault];
-	cell.textLabel.text = TGStr_BusinessMessageSetup_SendWhenOffline();
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.accessoryView = [self switchWithTag:20 on:self.offlineOnly];
-	return cell;
+	[rows addObject:[TGTableRow switchRowWithIdentifier:@"offline"
+												  title:TGStr_BusinessMessageSetup_SendWhenOffline()
+													 on:self.offlineOnly
+												changed:^(BOOL on) { weakSelf.offlineOnly = on; }]];
+	return rows;
 }
 
 - (NSString *)dateText:(NSTimeInterval)stamp {
@@ -439,49 +351,11 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 										  timeStyle:NSDateFormatterShortStyle];
 }
 
-- (void)switchChanged:(UISwitch *)toggle {
-	switch (toggle.tag) {
-		case 0:
-			self.enabled = toggle.on;
-			break;
-		case 10:
-			self.recipientExistingChats = toggle.on;
-			break;
-		case 11:
-			self.recipientNewChats = toggle.on;
-			break;
-		case 12:
-			self.recipientContacts = toggle.on;
-			break;
-		case 13:
-			self.recipientNonContacts = toggle.on;
-			break;
-		case 20:
-			self.offlineOnly = toggle.on;
-			break;
-	}
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 1) {
-		[self openMessagePicker];
-		return;
-	}
-	if (indexPath.section != 3)
-		return;
-	if (self.kind == TGBusinessMessageGreeting) {
-		[self openInactivityPickerFromRowAtIndexPath:indexPath];
-		return;
-	}
-	BOOL custom = [self.schedule isEqualToString:@"custom"];
-	if (indexPath.row == 0) {
-		[self openSchedulePickerFromRowAtIndexPath:indexPath];
-	} else if (custom && indexPath.row == 1) {
-		[self openDatePickerForField:0 current:self.startDate];
-	} else if (custom && indexPath.row == 2) {
-		[self openDatePickerForField:1 current:self.endDate];
-	}
+- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
+	CGRect rect = [self rectForRowWithIdentifier:identifier];
+	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
+		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
+	return rect;
 }
 
 - (void)openMessagePicker {
@@ -500,7 +374,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	[self.navigationController pushViewController:list animated:YES];
 }
 
-- (void)openInactivityPickerFromRowAtIndexPath:(NSIndexPath *)indexPath {
+- (void)openInactivityPicker {
 	NSArray *options = @[ @7, @14, @21, @28 ];
 	NSMutableArray *actions = [NSMutableArray array];
 	for (NSNumber *days in options) {
@@ -521,16 +395,13 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 						 if (!strongSelf || [action isEqualToString:@"cancel"])
 							 return;
 						 strongSelf.inactivityDays = [action integerValue];
-						 [strongSelf.tableView reloadData];
+						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	UITableViewCell *rowCell = [self.tableView cellForRowAtIndexPath:indexPath];
-	CGRect anchorRect = rowCell ? rowCell.frame
-		: CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:anchorRect inView:self.tableView];
+	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"inactivity"] inView:self.tableView];
 }
 
-- (void)openSchedulePickerFromRowAtIndexPath:(NSIndexPath *)indexPath {
+- (void)openSchedulePicker {
 	NSArray *actions = @[
 		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"always") action:@"always"],
 		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"outsideHours") action:@"outsideHours"],
@@ -547,13 +418,10 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 						 if (!strongSelf || [action isEqualToString:@"cancel"])
 							 return;
 						 strongSelf.schedule = action;
-						 [strongSelf.tableView reloadData];
+						 [strongSelf refreshScreen];
 					 }
 						  target:self];
-	UITableViewCell *rowCell = [self.tableView cellForRowAtIndexPath:indexPath];
-	CGRect anchorRect = rowCell ? rowCell.frame
-		: CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:anchorRect inView:self.tableView];
+	[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:@"schedule"] inView:self.tableView];
 }
 
 - (void)openDatePickerForField:(NSInteger)field current:(NSTimeInterval)current {
@@ -626,7 +494,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		self.startDate = [when timeIntervalSince1970];
 	else
 		self.endDate = [when timeIntervalSince1970];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 @end
