@@ -41,7 +41,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 	TGTableTextStyleSystem,
 	TGTableTextStyleBold17,
 	TGTableTextStyleRegular15,
-	TGTableTextStyleRegular12
+	TGTableTextStyleRegular12,
+	TGTableTextStyleRegular24
 };
 
 @interface TGTableRow : NSObject
