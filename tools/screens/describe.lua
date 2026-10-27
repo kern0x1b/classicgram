@@ -77,6 +77,11 @@ local SLOTS = {
         {name = "status", signature = "value"},
         {name = "avatar", signature = "image"},
     }},
+    call_summary = {data = "TGTableCallSummaryData", minimum_height = 60, fields = {
+        {name = "title", signature = "value"},
+        {name = "status", signature = "value"},
+        {name = "live", signature = "bool"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}

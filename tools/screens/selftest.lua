@@ -926,7 +926,7 @@ do
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
         slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of chart, disk_usage, location_map, profile, got 'calendar'"})
+        {"row 'map'", "slot must be one of call_summary, chart, disk_usage, location_map, profile, got 'calendar'"})
     local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
         kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
     if chart then
@@ -995,7 +995,7 @@ do
         local source = base()
         source.sections[1].header_slot = {slot = "calendar", height = 18}
         return source
-    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, profile, got 'calendar'"})
+    end)(), {"section 'hardware' header_slot", "slot must be one of call_summary, chart, disk_usage, location_map, profile, got 'calendar'"})
     refuses("a header slot is as tall as its minimum", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
@@ -1027,6 +1027,27 @@ do
         source.sections[1].header_slot = {slot = "profile", height = 86, name = "a", status = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a profile slot needs avatar"})
+    local summarised = accepts("a section header takes a call summary slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "callTitle", status = "callStatus", live = "callIsLive"}
+        return source
+    end)())
+    if summarised then
+        local implementation = emit.implementation(summarised)
+        check(string.find(implementation, "headerSlotData = [TGTableCallSummaryData dataWithTitle:", 1, true) ~= nil
+            and string.find(implementation, " live:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 76;", 1, true) ~= nil,
+            "a call summary header slot is emitted with its title, status and live flag")
+        check(string.find(implementation, '#import "TGTableCallSummaryData.h"', 1, true) ~= nil,
+            "a screen with a call summary slot imports its slot data class")
+        check(string.find(emit.header(summarised), "- (BOOL)callIsLive;", 1, true) ~= nil,
+            "the call summary live getter is declared on the data source as a BOOL")
+    end
+    refuses("a call summary slot needs its live flag", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "a", status = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a call_summary slot needs live"})
     local bolded = accepts("a switch row takes a title style", "device", (function ()
         local source = base()
         source.copied = nil
