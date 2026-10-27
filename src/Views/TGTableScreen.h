@@ -80,10 +80,12 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) NSString *leftBarTitle;
 @property (nonatomic, copy) dispatch_block_t leftBarAction;
 @property (nonatomic, assign) BOOL leftBarEnabled;
+@property (nonatomic, assign) BOOL leftBarHidden;
 @property (nonatomic, assign) BOOL leftBarBusy;
 @property (nonatomic, copy) NSString *rightBarTitle;
 @property (nonatomic, copy) dispatch_block_t rightBarAction;
 @property (nonatomic, assign) BOOL rightBarEnabled;
+@property (nonatomic, assign) BOOL rightBarHidden;
 @property (nonatomic, assign) BOOL rightBarBusy;
 @property (nonatomic, copy) NSString *searchPlaceholder;
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);

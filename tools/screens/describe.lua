@@ -29,7 +29,7 @@ local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
-local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true}
+local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -898,11 +898,18 @@ local function bar_item_of(context, value, english, registry)
     if (value.title == nil) ~= (value.action == nil) then
         raise(context .. ": a bar item with a title needs an action, and an action needs a title")
     end
+    if value.visible ~= nil and value.title == nil then
+        raise(context .. ": visible hides a bar item with a title and an action, so the item needs a title")
+    end
     local item = {}
     if value.title ~= nil then
         item.title = optional_text(context .. " title", value.title, english, registry)
         item.action = register(registry, context, selector(context, "action", value.action, ACTION,
             "an action of the data source with no argument"), "action")
+    end
+    if value.visible ~= nil then
+        item.hidden = register(registry, context, selector(context, "visible", value.visible, GETTER,
+            "a BOOL getter of the data source, true while the item is shown"), "bool")
     end
     if value.busy ~= nil then
         item.busy = register(registry, context, selector(context, "busy", value.busy, GETTER,

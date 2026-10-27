@@ -105,7 +105,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[self updateTableHeader];
 	if (self.screen.leftBarBusy)
 		self.navigationItem.leftBarButtonItem = [self busyBarItem];
-	else if (self.screen.leftBarAction) {
+	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
 		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
 			target:self
 			action:@selector(leftBarTapped)];
@@ -116,7 +116,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.navigationItem.leftBarButtonItem = nil;
 	if (self.screen.rightBarBusy)
 		self.navigationItem.rightBarButtonItem = [self busyBarItem];
-	else if (self.screen.rightBarAction) {
+	else if (self.screen.rightBarAction && !self.screen.rightBarHidden) {
 		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
 			target:self
 			action:@selector(rightBarTapped)];

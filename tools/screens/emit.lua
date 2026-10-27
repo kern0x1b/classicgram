@@ -360,6 +360,9 @@ function implementation(model)
         if model.bar_left.enabled then
             add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
         end
+        if model.bar_left.hidden then
+            add(lines, "\tscreen.leftBarHidden = ![weakSource " .. model.bar_left.hidden .. "];")
+        end
         if model.bar_left.busy then
             add(lines, "\tscreen.leftBarBusy = [weakSource " .. model.bar_left.busy .. "];")
         end
@@ -371,6 +374,9 @@ function implementation(model)
         end
         if model.bar_right.enabled then
             add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
+        end
+        if model.bar_right.hidden then
+            add(lines, "\tscreen.rightBarHidden = ![weakSource " .. model.bar_right.hidden .. "];")
         end
         if model.bar_right.busy then
             add(lines, "\tscreen.rightBarBusy = [weakSource " .. model.bar_right.busy .. "];")
