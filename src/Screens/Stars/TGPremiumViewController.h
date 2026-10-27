@@ -1,9 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGPremiumViewController : UITableViewController
-@end
-
-@interface TGPremiumViewController (Taps)
+@interface TGPremiumViewController : TGTableScreenController
 
 - (void)checkCode:(NSString *)code;
 
