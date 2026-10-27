@@ -21,24 +21,24 @@
 
 @interface TGTableScreenController () <TGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
-@property (nonatomic, copy) TGTableScreenBuilder buildScreen;
+@property (nonatomic, copy) TGTableScreenBuilder tableBuildScreen;
 @property (nonatomic, assign) TGTableStyle tableStyle;
-@property (nonatomic, copy) NSString *copiedIdentifier;
-@property (nonatomic, strong) TGActionSheet *choiceSheet;
+@property (nonatomic, copy) NSString *rowCopiedIdentifier;
+@property (nonatomic, strong) TGActionSheet *tableChoiceSheet;
 @property (nonatomic, strong) TGTableAvatarLoader *rowAvatarLoader;
-@property (nonatomic, assign) BOOL requestingMore;
-@property (nonatomic, strong) UISearchBar *searchBar;
-@property (nonatomic, strong) UIView *searchHeader;
-@property (nonatomic, strong) UILabel *searchStatusLabel;
+@property (nonatomic, assign) BOOL tableRequestingMore;
+@property (nonatomic, strong) UISearchBar *tableSearchBar;
+@property (nonatomic, strong) UIView *tableSearchHeader;
+@property (nonatomic, strong) UILabel *tableSearchStatusLabel;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
-@property (nonatomic, strong) UISegmentedControl *segmentedControl;
-@property (nonatomic, strong) UIView *headerContainer;
-@property (nonatomic, strong) UIView *bottomBar;
-@property (nonatomic, strong) UIView *bottomBarLine;
-@property (nonatomic, strong) UIButton *bottomButton;
-@property (nonatomic, assign) TGActionButtonKind bottomButtonKind;
-@property (nonatomic, assign) BOOL revealedChecked;
-@property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
+@property (nonatomic, strong) UISegmentedControl *tableSegmentedControl;
+@property (nonatomic, strong) UIView *tableHeaderContainer;
+@property (nonatomic, strong) UIView *tableBottomBar;
+@property (nonatomic, strong) UIView *tableBottomBarLine;
+@property (nonatomic, strong) UIButton *tableBottomButton;
+@property (nonatomic, assign) TGActionButtonKind tableBottomButtonKind;
+@property (nonatomic, assign) BOOL rowRevealedChecked;
+@property (nonatomic, strong) NSMutableDictionary *tableDebounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
@@ -91,7 +91,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (instancetype)initWithBuilder:(TGTableScreenBuilder)builder style:(TGTableStyle)style {
 	self = [super initWithStyle:style == TGTableStylePlain ? UITableViewStylePlain : UITableViewStyleGrouped];
 	if (self) {
-		self.buildScreen = builder;
+		self.tableBuildScreen = builder;
 		self.tableStyle = style;
 	}
 	return self;
@@ -184,42 +184,42 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (UIView *)searchHeaderWithWidth:(CGFloat)width {
-	if (!self.searchHeader) {
-		self.searchHeader = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
-		self.searchHeader.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	if (!self.tableSearchHeader) {
+		self.tableSearchHeader = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
+		self.tableSearchHeader.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
 		bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
 		bar.autocorrectionType = UITextAutocorrectionTypeNo;
 		bar.delegate = self;
-		self.searchBar = bar;
-		[self.searchHeader addSubview:bar];
-		self.searchStatusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-		self.searchStatusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.searchStatusLabel.backgroundColor = [UIColor clearColor];
-		self.searchStatusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		self.searchStatusLabel.font = [UIFont systemFontOfSize:13];
-		self.searchStatusLabel.textAlignment = NSTextAlignmentCenter;
-		self.searchStatusLabel.numberOfLines = 2;
-		[self.searchHeader addSubview:self.searchStatusLabel];
+		self.tableSearchBar = bar;
+		[self.tableSearchHeader addSubview:bar];
+		self.tableSearchStatusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		self.tableSearchStatusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.tableSearchStatusLabel.backgroundColor = [UIColor clearColor];
+		self.tableSearchStatusLabel.textColor = [[TGTheme shared] secondaryTextColour];
+		self.tableSearchStatusLabel.font = [UIFont systemFontOfSize:13];
+		self.tableSearchStatusLabel.textAlignment = NSTextAlignmentCenter;
+		self.tableSearchStatusLabel.numberOfLines = 2;
+		[self.tableSearchHeader addSubview:self.tableSearchStatusLabel];
 	}
 	NSString *status = self.screen.searchStatus;
 	CGFloat statusHeight = status.length ? 32.0f : 0.0f;
-	self.searchBar.placeholder = self.screen.searchPlaceholder;
-	self.searchBar.frame = CGRectMake(0, 0, width, 44);
-	self.searchStatusLabel.text = status;
-	self.searchStatusLabel.frame = CGRectMake(8, 44, width - 16, statusHeight);
-	self.searchHeader.frame = CGRectMake(0, 0, width, 44 + statusHeight);
-	return self.searchHeader;
+	self.tableSearchBar.placeholder = self.screen.searchPlaceholder;
+	self.tableSearchBar.frame = CGRectMake(0, 0, width, 44);
+	self.tableSearchStatusLabel.text = status;
+	self.tableSearchStatusLabel.frame = CGRectMake(8, 44, width - 16, statusHeight);
+	self.tableSearchHeader.frame = CGRectMake(0, 0, width, 44 + statusHeight);
+	return self.tableSearchHeader;
 }
 
 - (void)updateTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
 	UIView *lower = nil;
 	if (!self.screen.searchChanged || self.screen.searchHidden) {
-		self.searchBar = nil;
-		self.searchHeader = nil;
-		self.searchStatusLabel = nil;
+		self.tableSearchBar = nil;
+		self.tableSearchHeader = nil;
+		self.tableSearchStatusLabel = nil;
 		lower = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro width:width];
 	} else {
 		lower = [self searchHeaderWithWidth:width];
@@ -227,16 +227,16 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 	[self updateSegmentedControl];
 	UIView *header = lower;
-	if (self.segmentedControl && !self.screen.segmentedInTop) {
-		if (!self.headerContainer)
-			self.headerContainer = [[UIView alloc] init];
-		UIView *container = self.headerContainer;
+	if (self.tableSegmentedControl && !self.screen.segmentedInTop) {
+		if (!self.tableHeaderContainer)
+			self.tableHeaderContainer = [[UIView alloc] init];
+		UIView *container = self.tableHeaderContainer;
 		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		self.segmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
-		self.segmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.tableSegmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
+		self.tableSegmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		lower.frame = CGRectMake(0, 44, width, lower.frame.size.height);
 		lower.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[container addSubview:self.segmentedControl];
+		[container addSubview:self.tableSegmentedControl];
 		[container addSubview:lower];
 		container.frame = CGRectMake(0, 0, width, 44 + lower.frame.size.height);
 		header = container;
@@ -254,23 +254,23 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)updateSegmentedControl {
 	NSArray *titles = self.screen.segmentedTitles;
 	if (!titles.count) {
-		[self.segmentedControl removeFromSuperview];
-		self.segmentedControl = nil;
+		[self.tableSegmentedControl removeFromSuperview];
+		self.tableSegmentedControl = nil;
 		if (self.screen.segmentedInTop)
 			self.navigationItem.titleView = nil;
 		return;
 	}
-	if (!self.segmentedControl) {
-		self.segmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
-		[self.segmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
+	if (!self.tableSegmentedControl) {
+		self.tableSegmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
+		[self.tableSegmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
-	[self.segmentedControl removeAllSegments];
+	[self.tableSegmentedControl removeAllSegments];
 	for (NSUInteger index = 0; index < titles.count; index++)
-		[self.segmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
-	self.segmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
+		[self.tableSegmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
+	self.tableSegmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
 	if (self.screen.segmentedInTop) {
-		self.segmentedControl.frame = CGRectMake(0, 0, 260, 30);
-		self.navigationItem.titleView = self.segmentedControl;
+		self.tableSegmentedControl.frame = CGRectMake(0, 0, 260, 30);
+		self.navigationItem.titleView = self.tableSegmentedControl;
 	}
 }
 
@@ -281,31 +281,31 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)updateBottomBar {
 	if (!self.screen.bottomButtonAction || self.screen.bottomButtonHidden) {
-		[self.bottomBar removeFromSuperview];
-		self.bottomBar = nil;
-		self.bottomBarLine = nil;
-		self.bottomButton = nil;
+		[self.tableBottomBar removeFromSuperview];
+		self.tableBottomBar = nil;
+		self.tableBottomBarLine = nil;
+		self.tableBottomButton = nil;
 	} else {
 		TGActionButtonKind kind = self.screen.bottomButtonDestructive ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
-		if (self.bottomButton && self.bottomButtonKind != kind) {
-			[self.bottomButton removeFromSuperview];
-			self.bottomButton = nil;
+		if (self.tableBottomButton && self.tableBottomButtonKind != kind) {
+			[self.tableBottomButton removeFromSuperview];
+			self.tableBottomButton = nil;
 		}
-		if (!self.bottomBar) {
-			self.bottomBar = [[UIView alloc] initWithFrame:CGRectZero];
-			self.bottomBar.backgroundColor = self.tableView.backgroundColor;
-			self.bottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
-			self.bottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
-			[self.bottomBar addSubview:self.bottomBarLine];
+		if (!self.tableBottomBar) {
+			self.tableBottomBar = [[UIView alloc] initWithFrame:CGRectZero];
+			self.tableBottomBar.backgroundColor = self.tableView.backgroundColor;
+			self.tableBottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
+			self.tableBottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
+			[self.tableBottomBar addSubview:self.tableBottomBarLine];
 		}
-		if (!self.bottomButton) {
-			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:kind
+		if (!self.tableBottomButton) {
+			self.tableBottomButton = [TGIcons actionButtonWithTitle:@"" kind:kind
 				target:self action:@selector(bottomButtonTapped)];
-			self.bottomButtonKind = kind;
-			[self.bottomBar addSubview:self.bottomButton];
+			self.tableBottomButtonKind = kind;
+			[self.tableBottomBar addSubview:self.tableBottomButton];
 		}
-		[self.bottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
-		[TGIcons setActionButton:self.bottomButton enabled:self.screen.bottomButtonEnabled];
+		[self.tableBottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
+		[TGIcons setActionButton:self.tableBottomButton enabled:self.screen.bottomButtonEnabled];
 	}
 	[self layoutBottomBar];
 }
@@ -315,15 +315,15 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (!host)
 		return;
 	CGFloat inset = 0;
-	if (self.bottomBar) {
-		if (self.bottomBar.superview != host)
-			[host addSubview:self.bottomBar];
+	if (self.tableBottomBar) {
+		if (self.tableBottomBar.superview != host)
+			[host addSubview:self.tableBottomBar];
 		CGRect table = self.tableView.frame;
 		CGFloat width = CGRectGetWidth(table);
 		inset = kTGTableScreenBottomBarHeight;
-		self.bottomBar.frame = CGRectMake(CGRectGetMinX(table), CGRectGetMaxY(table) - inset, width, inset);
-		self.bottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
-		self.bottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
+		self.tableBottomBar.frame = CGRectMake(CGRectGetMinX(table), CGRectGetMaxY(table) - inset, width, inset);
+		self.tableBottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
+		self.tableBottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
 	}
 	inset = MAX(inset, self.bottomOverlayHeight);
 	if (self.tableView.contentInset.bottom != inset) {
@@ -383,9 +383,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
 	[self focusRequestedField];
-	if (!self.screen.revealsChecked || self.revealedChecked)
+	if (!self.screen.revealsChecked || self.rowRevealedChecked)
 		return;
-	self.revealedChecked = YES;
+	self.rowRevealedChecked = YES;
 	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
 		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
 		for (NSUInteger index = 0; index < rows.count; index++) {
@@ -399,7 +399,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (TGTableScreen *)buildCurrentScreen {
-	TGTableScreen *screen = self.buildScreen();
+	TGTableScreen *screen = self.tableBuildScreen();
 	screen.owner = self;
 	return screen;
 }
@@ -423,7 +423,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)setSearchText:(NSString *)text {
-	self.searchBar.text = text;
+	self.tableSearchBar.text = text;
 }
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
@@ -470,8 +470,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)replaceScreen:(TGTableScreen *)screen {
 	self.screen = screen;
-	self.copiedIdentifier = nil;
-	self.requestingMore = NO;
+	self.rowCopiedIdentifier = nil;
+	self.tableRequestingMore = NO;
 	self.title = screen.title;
 	[self updateBarItems];
 	[self updateRefreshControl];
@@ -493,10 +493,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	BOOL diffed = self.isViewLoaded && !TGTableScreenRichFootersChanged(self.screen, screen)
 		&& TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
 	NSIndexSet *footers = diffed ? TGTableScreenFooterChanges(self.screen, screen) : nil;
-	NSString *copiedIdentifier = self.copiedIdentifier;
+	NSString *copiedIdentifier = self.rowCopiedIdentifier;
 	self.screen = screen;
-	self.copiedIdentifier = nil;
-	self.requestingMore = NO;
+	self.rowCopiedIdentifier = nil;
+	self.tableRequestingMore = NO;
 	self.title = screen.title;
 	if (!self.isViewLoaded)
 		return;
@@ -573,7 +573,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (NSString *)detailForRow:(TGTableRow *)row {
-	if (row.copyable && [row.identifier isEqualToString:self.copiedIdentifier])
+	if (row.copyable && [row.identifier isEqualToString:self.rowCopiedIdentifier])
 		return self.screen.copiedText;
 	return row.detail;
 }
@@ -917,11 +917,11 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableSection *section = [self sectionAtIndex:indexPath.section];
-	if (!section.hasMore || !section.loadMoreAction || self.requestingMore)
+	if (!section.hasMore || !section.loadMoreAction || self.tableRequestingMore)
 		return;
 	if (indexPath.row < (NSInteger)section.rows.count - kTGTableScreenLoadMoreThreshold)
 		return;
-	self.requestingMore = YES;
+	self.tableRequestingMore = YES;
 	section.loadMoreAction();
 }
 
@@ -950,12 +950,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 														   action:@"cancel"
 															 type:TGActionSheetActionTypeCancel]];
 	__weak typeof(self) weakSelf = self;
-	self.choiceSheet = [[TGActionSheet alloc] initWithTitle:row.title
+	self.tableChoiceSheet = [[TGActionSheet alloc] initWithTitle:row.title
 													actions:actions
 												actionBlock:^(__unused id target, NSString *action) {
 		TGTableScreenController *strongSelf = weakSelf;
 		if (strongSelf)
-			strongSelf.choiceSheet = nil;
+			strongSelf.tableChoiceSheet = nil;
 		if (!strongSelf || [action isEqualToString:@"cancel"])
 			return;
 		TGTableOption *option = options[(NSUInteger)[action integerValue]];
@@ -963,21 +963,21 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[strongSelf refreshScreen];
 	}
 													 target:self];
-	[self.choiceSheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
+	[self.tableChoiceSheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
 }
 
 - (void)copyRow:(TGTableRow *)row atIndexPath:(NSIndexPath *)indexPath {
 	[[UIPasteboard generalPasteboard] setString:TGTableScreenCopyLine(row.title, row.detail)];
 	NSString *identifier = row.identifier;
-	self.copiedIdentifier = identifier;
+	self.rowCopiedIdentifier = identifier;
 	[self.tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(TGTableScreenCopiedIndicatorInterval() * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			TGTableScreenController *strongSelf = weakSelf;
-			if (!strongSelf || ![strongSelf.copiedIdentifier isEqualToString:identifier])
+			if (!strongSelf || ![strongSelf.rowCopiedIdentifier isEqualToString:identifier])
 				return;
-			strongSelf.copiedIdentifier = nil;
+			strongSelf.rowCopiedIdentifier = nil;
 			NSIndexPath *current = TGTableScreenIndexPathForIdentifier(strongSelf.screen, identifier);
 			if (current)
 				[strongSelf.tableView reloadRowsAtIndexPaths:@[ current ] withRowAnimation:UITableViewRowAnimationNone];
@@ -1158,14 +1158,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)scheduleDebounceForRow:(TGTableRow *)row {
-	if (!self.debounceGenerations)
-		self.debounceGenerations = [NSMutableDictionary dictionary];
-	NSUInteger generation = [self.debounceGenerations[row.identifier] unsignedIntegerValue] + 1;
-	self.debounceGenerations[row.identifier] = @(generation);
+	if (!self.tableDebounceGenerations)
+		self.tableDebounceGenerations = [NSMutableDictionary dictionary];
+	NSUInteger generation = [self.tableDebounceGenerations[row.identifier] unsignedIntegerValue] + 1;
+	self.tableDebounceGenerations[row.identifier] = @(generation);
 	__weak TGTableScreenController *weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(row.debounceDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
 		TGTableScreenController *controller = weakSelf;
-		if (controller && [controller.debounceGenerations[row.identifier] unsignedIntegerValue] == generation && row.debounceAction)
+		if (controller && [controller.tableDebounceGenerations[row.identifier] unsignedIntegerValue] == generation && row.debounceAction)
 			row.debounceAction();
 	});
 }
