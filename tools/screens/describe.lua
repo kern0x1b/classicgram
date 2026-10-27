@@ -29,9 +29,10 @@ local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
-    section_index = true, segmented = true}
+    section_index = true, segmented = true, bottom_button = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
@@ -1223,12 +1224,33 @@ function screen(name, source, english, presets)
             top = placement == "top",
         }
     end
+    if source.bottom_button ~= nil then
+        if type(source.bottom_button) ~= "table" then
+            raise(context .. ": bottom_button must be a table with title, action and an optional enabled")
+        end
+        check_fields(context .. " bottom_button", source.bottom_button, BOTTOM_BUTTON_FIELDS)
+        local bottom = source.bottom_button
+        if bottom.title == nil or bottom.action == nil then
+            raise(context .. " bottom_button: a bottom button needs a title getter and an action")
+        end
+        model.bottom_button = {
+            title = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "title", bottom.title, GETTER,
+                "a text getter of the data source returning the title of the button"), "value"),
+            action = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "action", bottom.action, ACTION,
+                "an action of the data source with no argument"), "action"),
+        }
+        if bottom.enabled ~= nil then
+            model.bottom_button.enabled = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "enabled",
+                bottom.enabled, GETTER, "a BOOL getter of the data source, true while the button is enabled"), "bool")
+        end
+    end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
     model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
+        or model.bottom_button ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

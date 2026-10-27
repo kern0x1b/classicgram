@@ -1562,6 +1562,44 @@ refuses("a segmented bar is placed in the header or the top bar", "device",
 refuses("a segmented select must name a setter", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab"}), {"select must name a setter"})
 
+local function bottom_source(bottom)
+    local source = base()
+    source.bottom_button = bottom
+    return source
+end
+
+local bottom = accepts("a screen can take a bottom button with an enabled getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", enabled = "canJoin"}))
+local bottom_implementation = emit.implementation(bottom)
+check(string.find(bottom_implementation, "screen.bottomButtonTitle = [source joinTitle];", 1, true) ~= nil,
+    "the bottom button title is read from the source")
+check(string.find(bottom_implementation, "screen.bottomButtonAction = ^{ [weakSource joinPressed]; };", 1, true) ~= nil,
+    "a tapped bottom button calls the action")
+check(string.find(bottom_implementation, "screen.bottomButtonEnabled = [source canJoin];", 1, true) ~= nil,
+    "the bottom button enabled state is read from the source")
+check(string.find(emit.header(bottom), "- (NSString *)joinTitle;", 1, true) ~= nil,
+    "the source declares the title getter returning a text")
+check(string.find(emit.header(bottom), "- (BOOL)canJoin;", 1, true) ~= nil,
+    "the source declares the enabled getter returning a BOOL")
+check(string.find(emit.header(bottom), "- (void)joinPressed;", 1, true) ~= nil,
+    "the source declares the bottom button action")
+local plain_bottom = accepts("a bottom button without an enabled getter keeps the screen default", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed"}))
+check(string.find(emit.implementation(plain_bottom), "bottomButtonEnabled", 1, true) == nil,
+    "a bottom button without an enabled getter leaves the enabled state to the screen")
+refuses("a bottom button needs a title getter", "device",
+    bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
+refuses("a bottom button needs an action", "device",
+    bottom_source({title = "joinTitle"}), {"a bottom button needs a title getter and an action"})
+refuses("a bottom button title must name a getter", "device",
+    bottom_source({title = "Join", action = "joinPressed"}), {"title must name a text getter"})
+refuses("a bottom button action must name an action", "device",
+    bottom_source({title = "joinTitle", action = "Join:"}), {"action must name an action"})
+refuses("a bottom button takes only its fields", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", hidden = "hiddenNow"}), {"unknown field 'hidden'"})
+refuses("a bottom button must be a table", "device",
+    bottom_source("joinPressed"), {"bottom_button must be a table"})
+
 check(#realScreens == 62, "the sixty-two migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()

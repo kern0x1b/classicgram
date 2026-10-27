@@ -415,6 +415,13 @@ function implementation(model)
             add(lines, "\tscreen.segmentedInTop = YES;")
         end
     end
+    if model.bottom_button then
+        add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")
+        add(lines, "\tscreen.bottomButtonAction = ^{ [weakSource " .. model.bottom_button.action .. "]; };")
+        if model.bottom_button.enabled then
+            add(lines, "\tscreen.bottomButtonEnabled = " .. getter(model.bottom_button.enabled) .. ";")
+        end
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))

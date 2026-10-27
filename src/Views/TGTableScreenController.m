@@ -28,12 +28,16 @@
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UISegmentedControl *segmentedControl;
 @property (nonatomic, strong) UIView *headerContainer;
+@property (nonatomic, strong) UIView *bottomBar;
+@property (nonatomic, strong) UIView *bottomBarLine;
+@property (nonatomic, strong) UIButton *bottomButton;
 @property (nonatomic, assign) BOOL revealedChecked;
 @property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
 static const CGFloat kTGTableScreenRowInset = 15;
+static const CGFloat kTGTableScreenBottomBarHeight = 60;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
 
@@ -107,6 +111,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
+	[self updateBottomBar];
 	if (self.screen.leftBarBusy)
 		self.navigationItem.leftBarButtonItem = [self busyBarItem];
 	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
@@ -225,6 +230,64 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)segmentedChanged:(UISegmentedControl *)control {
 	if (self.screen.segmentedAction)
 		self.screen.segmentedAction(control.selectedSegmentIndex);
+}
+
+- (void)updateBottomBar {
+	if (!self.screen.bottomButtonAction) {
+		[self.bottomBar removeFromSuperview];
+		self.bottomBar = nil;
+		self.bottomBarLine = nil;
+		self.bottomButton = nil;
+	} else {
+		if (!self.bottomBar) {
+			self.bottomBar = [[UIView alloc] initWithFrame:CGRectZero];
+			self.bottomBar.backgroundColor = self.tableView.backgroundColor;
+			self.bottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
+			self.bottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
+			[self.bottomBar addSubview:self.bottomBarLine];
+			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:TGActionButtonKindNeutral
+				target:self action:@selector(bottomButtonTapped)];
+			[self.bottomBar addSubview:self.bottomButton];
+		}
+		[self.bottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
+		[TGIcons setActionButton:self.bottomButton enabled:self.screen.bottomButtonEnabled];
+	}
+	[self layoutBottomBar];
+}
+
+- (void)layoutBottomBar {
+	UIView *host = self.tableView.superview;
+	if (!host)
+		return;
+	CGFloat inset = 0;
+	if (self.bottomBar) {
+		if (self.bottomBar.superview != host)
+			[host addSubview:self.bottomBar];
+		CGRect table = self.tableView.frame;
+		CGFloat width = CGRectGetWidth(table);
+		inset = kTGTableScreenBottomBarHeight;
+		self.bottomBar.frame = CGRectMake(CGRectGetMinX(table), CGRectGetMaxY(table) - inset, width, inset);
+		self.bottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
+		self.bottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
+	}
+	if (self.tableView.contentInset.bottom != inset) {
+		UIEdgeInsets insets = self.tableView.contentInset;
+		insets.bottom = inset;
+		self.tableView.contentInset = insets;
+		UIEdgeInsets indicator = self.tableView.scrollIndicatorInsets;
+		indicator.bottom = inset;
+		self.tableView.scrollIndicatorInsets = indicator;
+	}
+}
+
+- (void)viewDidLayoutSubviews {
+	[super viewDidLayoutSubviews];
+	[self layoutBottomBar];
+}
+
+- (void)bottomButtonTapped {
+	if (self.screen.bottomButtonAction)
+		self.screen.bottomButtonAction();
 }
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {

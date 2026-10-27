@@ -127,3 +127,38 @@ TGTestOutcome TGScreenSchemaGalleryTestSegmentedBar(void) {
 
 	return outcome;
 }
+
+@interface TGScreenSchemaBottomGallerySource : TGGalleryScreenStub
+
+@property (nonatomic, assign) NSInteger pressed;
+
+@end
+
+@implementation TGScreenSchemaBottomGallerySource
+
+- (NSString *)galleryBottomTitle {
+	return @"Join";
+}
+
+- (BOOL)galleryFlag {
+	return NO;
+}
+
+- (void)galleryBottomPressed {
+	self.pressed++;
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaGalleryTestBottomButton(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaBottomGallerySource *source = [[TGScreenSchemaBottomGallerySource alloc] init];
+	TGTableScreen *screen = TGGalleryScreenBuild(source);
+	TGTestExpectTrue(&outcome, [screen.bottomButtonTitle isEqualToString:@"Join"], "the gallery takes the bottom button title from the source");
+	TGTestExpectTrue(&outcome, !screen.bottomButtonEnabled, "the gallery takes the bottom button enabled state from the source");
+	screen.bottomButtonAction();
+	TGTestExpectEqualInteger(&outcome, source.pressed, 1, "a tapped bottom button runs the action of the source");
+
+	return outcome;
+}
