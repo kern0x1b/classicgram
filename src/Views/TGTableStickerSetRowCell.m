@@ -62,6 +62,9 @@ static const CGFloat kTGTableStickerButtonWidth = 70.0f;
 	self.countLabel.text = row.countText;
 	self.countLabel.textColor = [[TGTheme shared] secondaryTextColour];
 
+	BOOL hasButton = row.buttonTitle.length > 0;
+	self.button.hidden = !hasButton;
+	self.accessoryType = hasButton ? UITableViewCellAccessoryNone : UITableViewCellAccessoryDisclosureIndicator;
 	self.buttonAction = row.buttonAction;
 	self.button.enabled = row.buttonEnabled;
 	[self.button setTitle:row.buttonTitle forState:UIControlStateNormal];
@@ -103,7 +106,8 @@ static const CGFloat kTGTableStickerButtonWidth = 70.0f;
 		buttonWidth, kTGTableStickerButtonHeight);
 
 	CGFloat textX = kTGTableStickerInset + kTGTableStickerCoverSide + kTGTableStickerTextGap;
-	CGFloat textWidth = MAX(0, buttonX - kTGTableStickerTextGap - textX);
+	CGFloat textRight = self.button.hidden ? width - kTGTableStickerInset : buttonX;
+	CGFloat textWidth = MAX(0, textRight - kTGTableStickerTextGap - textX);
 	self.titleLabel.frame = CGRectMake(textX, 7, textWidth, 22);
 	self.countLabel.frame = CGRectMake(textX, 28, textWidth, 16);
 }
