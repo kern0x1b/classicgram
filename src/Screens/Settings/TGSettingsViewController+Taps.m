@@ -8,6 +8,7 @@
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
+#import "TGChatListLayoutViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -294,13 +295,6 @@
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout) {
-		NSArray *layouts = [TGPreferenceFlags chatListLayouts];
-		if ((NSUInteger)indexPath.row < layouts.count)
-			[TGPreferenceFlags setChatListLayout:layouts[indexPath.row]];
-		[tableView reloadData];
 		return;
 	}
 	if ((NSInteger)self.page == TGSettingsPageTextSize) {
@@ -677,8 +671,10 @@
 		return;
 	}
 
-	if (indexPath.row == 0)
-		[self openPage:(TGSettingsPage)TGSettingsPageChatListLayout];
+	if (indexPath.row == 0) {
+		TGChatListLayoutViewController *next = [[TGChatListLayoutViewController alloc] init];
+		[self openViewController:next];
+	}
 }
 
 @end

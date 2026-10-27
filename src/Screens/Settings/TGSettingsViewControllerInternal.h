@@ -9,7 +9,6 @@ enum {
 	TGSettingsPageAutoDownload = 100,
 	TGSettingsPageAutosave = 101,
 	TGSettingsPageWallpaper = 102,
-	TGSettingsPageChatListLayout = 103,
 	TGSettingsPageDataUsage = 104,
 	TGSettingsPageAutoDownloadKind = 105,
 	TGSettingsPageTextSize = 106
@@ -410,8 +409,6 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path;
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillChatListLayoutCell:(UITableViewCell *)cell
-										 at:(NSIndexPath *)path;
 - (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
 								   at:(NSIndexPath *)path;

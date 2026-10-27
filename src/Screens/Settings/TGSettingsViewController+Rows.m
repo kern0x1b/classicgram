@@ -95,8 +95,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillUsageCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return [self fillChatListLayoutCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return [self fillTextSizeCell:cell at:indexPath];
 	switch (self.page) {
@@ -630,19 +628,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		forControlEvents:UIControlEventValueChanged];
 	cell.accessoryView = toggle;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillChatListLayoutCell:(UITableViewCell *)cell
-										 at:(NSIndexPath *)path {
-	NSArray *layouts = [TGPreferenceFlags chatListLayouts];
-	if ((NSUInteger)path.row >= layouts.count)
-		return cell;
-	cell.textLabel.text = [TGPreferenceFlags chatListLayoutTitles][path.row];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	[self markChecked:[layouts[path.row] isEqualToString:
-							  [TGPreferenceFlags chatListLayout]]
-				   on:cell];
 	return cell;
 }
 

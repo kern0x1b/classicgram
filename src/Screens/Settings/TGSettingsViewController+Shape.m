@@ -136,8 +136,6 @@
 		return TGSettingsUsageSectionCount;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return 1;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return 1;
 	if (self.page == TGSettingsPageRoot)
@@ -167,8 +165,6 @@
 		return [self usageRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return (NSInteger)[TGPreferenceFlags chatListLayouts].count;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return (NSInteger)[TGTheme messageFontSizes].count;
 	switch (self.page) {
@@ -351,8 +347,6 @@
 		return [self usageFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return TGStr_ChatSettings_ChatListLayoutFooter();
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return TGStr_Appearance_TextSizeFooter();
 	if (self.page == TGSettingsPageRoot)
