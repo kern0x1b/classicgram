@@ -49,6 +49,8 @@ static const CGFloat kTGTableStickerTileTop = 3.0f;
 	TGTableStickerTilesRowData *row = (TGTableStickerTilesRowData *)data;
 	[[TGTheme shared] styleCell:self];
 	self.backgroundColor = [UIColor whiteColor];
+	if ([self respondsToSelector:@selector(setSeparatorInset:)])
+		self.separatorInset = UIEdgeInsetsMake(0, CGRectGetWidth(self.bounds), 0, 0);
 
 	[self.tileActions removeAllObjects];
 	NSInteger placed = 0;
