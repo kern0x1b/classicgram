@@ -233,7 +233,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)updateBottomBar {
-	if (!self.screen.bottomButtonAction) {
+	if (!self.screen.bottomButtonAction || self.screen.bottomButtonHidden) {
 		[self.bottomBar removeFromSuperview];
 		self.bottomBar = nil;
 		self.bottomBarLine = nil;

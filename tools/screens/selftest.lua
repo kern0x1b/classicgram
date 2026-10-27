@@ -1599,6 +1599,14 @@ refuses("a bottom button takes only its fields", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", hidden = "hiddenNow"}), {"unknown field 'hidden'"})
 refuses("a bottom button must be a table", "device",
     bottom_source("joinPressed"), {"bottom_button must be a table"})
+local hidden_bottom = accepts("a screen can hide its bottom button with a getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", visible = "needsJoin"}))
+check(string.find(emit.implementation(hidden_bottom), "screen.bottomButtonHidden = ![source needsJoin];", 1, true) ~= nil,
+    "the bottom button is hidden while its visible getter is false")
+check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= nil,
+    "the source declares the visible getter returning a BOOL")
+refuses("a bottom button visible getter must name a getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
 check(#realScreens == 62, "the sixty-two migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do

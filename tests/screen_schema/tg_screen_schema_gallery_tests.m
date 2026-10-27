@@ -157,6 +157,7 @@ TGTestOutcome TGScreenSchemaGalleryTestBottomButton(void) {
 	TGTableScreen *screen = TGGalleryScreenBuild(source);
 	TGTestExpectTrue(&outcome, [screen.bottomButtonTitle isEqualToString:@"Join"], "the gallery takes the bottom button title from the source");
 	TGTestExpectTrue(&outcome, !screen.bottomButtonEnabled, "the gallery takes the bottom button enabled state from the source");
+	TGTestExpectTrue(&outcome, screen.bottomButtonHidden, "the gallery hides the bottom button while its visible getter is false");
 	screen.bottomButtonAction();
 	TGTestExpectEqualInteger(&outcome, source.pressed, 1, "a tapped bottom button runs the action of the source");
 
