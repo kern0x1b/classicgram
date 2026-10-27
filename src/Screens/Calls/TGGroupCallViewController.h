@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGGroupCallViewController : UITableViewController
+@interface TGGroupCallViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int32_t groupCallId;
