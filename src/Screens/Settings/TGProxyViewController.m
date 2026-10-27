@@ -1,14 +1,12 @@
-#import "TGTextFieldStyle.h"
-#import "TGListBackground.h"
 #import "TGProxyViewController.h"
 #import "TGProxyScreen.h"
+#import "TGProxyEditScreen.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Network.h"
 #import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGQRViewController.h"
@@ -51,107 +49,203 @@ static NSString *TGProxyServerLine(NSDictionary *proxy) {
 
 #pragma mark - the add / edit form
 
-@interface TGProxyEditViewController : UITableViewController <UITextFieldDelegate>
+@interface TGProxyEditViewController : TGTableScreenController
 @property (nonatomic, strong) NSDictionary *existing;
 @property (nonatomic, copy) void (^onSaved)(void);
-@property (nonatomic, strong) NSString *type;
-@property (nonatomic, strong) UITextField *serverField;
-@property (nonatomic, strong) UITextField *portField;
-@property (nonatomic, strong) UITextField *secretField;
-@property (nonatomic, strong) UITextField *usernameField;
-@property (nonatomic, strong) UITextField *passwordField;
-@property (nonatomic, assign) BOOL saving;
-@property (nonatomic, strong) NSString *pasteboardLink;
 @property (nonatomic, strong) NSString *initialLink;
-@property (nonatomic, assign) BOOL parsingLink;
 @end
 
-static UIView *TGProxyCheckAccessory(void) {
-	UIImage *art = [UIImage imageNamed:@"ListCheck.png"];
-	if (!art)
-		return nil;
-	UIImageView *view = [[UIImageView alloc] initWithImage:art
-										  highlightedImage:
-											  [UIImage imageNamed:@"ListCheck_Highlighted.png"]];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	return view;
-}
+@interface TGProxyEditViewController () <TGProxyEditScreenSource>
+@property (nonatomic, strong) NSString *type;
+@property (nonatomic, strong) NSString *server;
+@property (nonatomic, strong) NSString *port;
+@property (nonatomic, strong) NSString *secret;
+@property (nonatomic, strong) NSString *username;
+@property (nonatomic, strong) NSString *password;
+@property (nonatomic, strong) NSString *pasteboardLink;
+@property (nonatomic, strong) NSString *focusIdentifier;
+@property (nonatomic, assign) BOOL saving;
+@property (nonatomic, assign) BOOL parsingLink;
+@end
 
 @implementation TGProxyEditViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
-		self.type = @"mtproto";
+	__block __weak TGProxyEditViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGProxyEditScreenBuild(source); } style:TGProxyEditScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	self.type = @"mtproto";
 	return self;
 }
 
 - (void)viewDidLoad {
+	[self applyProxyValues:self.existing];
 	[super viewDidLoad];
-	self.title = self.existing ? TGStr_SocksProxySetup_AddProxyTitle() : TGStr_SocksProxySetup_AddProxy();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-
-	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(save)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:done];
-
-	self.serverField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Hostname() text:self.existing[@"server"]];
-	self.serverField.keyboardType = UIKeyboardTypeURL;
-	self.serverField.autocapitalizationType = UITextAutocapitalizationTypeNone;
-	self.serverField.autocorrectionType = UITextAutocorrectionTypeNo;
-
-	NSString *port = nil;
-	if ([self.existing[@"port"] respondsToSelector:@selector(integerValue)] && [self.existing[@"port"] integerValue] > 0)
-		port = [NSString stringWithFormat:@"%d", (int)[self.existing[@"port"] integerValue]];
-	self.portField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Port() text:port];
-	self.portField.keyboardType = UIKeyboardTypeNumberPad;
-
-	self.secretField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_Secret() text:self.existing[@"secret"]];
-	self.secretField.autocapitalizationType = UITextAutocapitalizationTypeNone;
-	self.secretField.autocorrectionType = UITextAutocorrectionTypeNo;
-
-	self.usernameField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_UsernamePlaceholder()
-											   text:self.existing[@"username"]];
-	self.usernameField.autocapitalizationType = UITextAutocapitalizationTypeNone;
-	self.usernameField.autocorrectionType = UITextAutocorrectionTypeNo;
-
-	self.passwordField = [self fieldWithPlaceholder:TGStr_SocksProxySetup_PasswordPlaceholder()
-											   text:self.existing[@"password"]];
-	self.passwordField.secureTextEntry = YES;
-
-	NSString *existingType = self.existing[@"type"];
-	if ([existingType isKindOfClass:[NSString class]] && existingType.length)
-		self.type = existingType;
-
 	if (self.initialLink.length)
 		[self applyLink:self.initialLink announce:NO];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	if (!self.existing) {
-		NSString *link = TGProxyPasteboardLink();
-		if (![link isEqualToString:self.pasteboardLink]) {
-			self.pasteboardLink = link;
-			[self.tableView reloadData];
-		}
+	if (self.existing)
+		return;
+	NSString *link = TGProxyPasteboardLink();
+	if (![link isEqualToString:self.pasteboardLink]) {
+		self.pasteboardLink = link;
+		[self refreshScreen];
 	}
 }
 
-- (void)viewDidAppear:(BOOL)animated {
-	[super viewDidAppear:animated];
-	if (!self.existing && !self.serverField.text.length)
-		[self.serverField becomeFirstResponder];
+#pragma mark - screen source
+
+- (NSString *)screenTitle {
+	return self.existing ? TGStr_SocksProxySetup_AddProxyTitle() : TGStr_SocksProxySetup_AddProxy();
+}
+
+- (BOOL)canSave {
+	return !self.saving;
 }
 
 - (BOOL)showsPasteRow {
 	return !self.existing && self.pasteboardLink.length > 0;
+}
+
+- (NSString *)fieldsFooter {
+	if ([self isMtproto])
+		return TGStr_SocksProxySetup_MTProtoFormFooter();
+	return TGStr_SocksProxySetup_Socks5FormFooter();
+}
+
+- (BOOL)isMtproto {
+	return [self.type isEqualToString:@"mtproto"];
+}
+
+- (NSArray *)typeRows {
+	__weak typeof(self) weakSelf = self;
+
+	TGTableRow *mtproto = [TGTableRow valueRowWithIdentifier:@"type_mtproto"
+													   title:TGStr_SocksProxySetup_ProxyTelegram()
+													  detail:@""
+													copyable:NO];
+	mtproto.checked = [self isMtproto];
+	mtproto.action = ^{
+		[weakSelf chooseType:@"mtproto"];
+	};
+
+	TGTableRow *socks = [TGTableRow valueRowWithIdentifier:@"type_socks5"
+													 title:TGStr_ChatSettings_ConnectionType_UseSocks5()
+													detail:@""
+												  copyable:NO];
+	socks.checked = ![self isMtproto];
+	socks.action = ^{
+		[weakSelf chooseType:@"socks5"];
+	};
+
+	return @[mtproto, socks];
+}
+
+- (TGTableRow *)fieldRowWithIdentifier:(NSString *)identifier
+						   placeholder:(NSString *)placeholder
+								  text:(NSString *)text
+							   numeric:(BOOL)numeric
+								secure:(BOOL)secure
+							   changed:(void (^)(NSString *text))changed {
+	TGTableRow *row = [TGTableRow textRowWithIdentifier:identifier
+												  title:@""
+												   text:text
+											placeholder:placeholder
+												numeric:numeric
+												 secure:secure
+												changed:changed];
+	row.exactText = YES;
+	row.focusesOnShow = [self.focusIdentifier isEqualToString:identifier];
+	return row;
+}
+
+- (NSArray *)fieldRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+
+	TGTableRow *server = [self fieldRowWithIdentifier:@"server"
+										  placeholder:TGStr_SocksProxySetup_Hostname()
+												 text:self.server
+											  numeric:NO
+											   secure:NO
+											  changed:^(NSString *text) {
+												  weakSelf.server = text;
+											  }];
+	if (!self.existing && !self.server.length)
+		server.focusesOnShow = YES;
+	[rows addObject:server];
+
+	[rows addObject:[self fieldRowWithIdentifier:@"port"
+									 placeholder:TGStr_SocksProxySetup_Port()
+											text:self.port
+										 numeric:YES
+										  secure:NO
+										 changed:^(NSString *text) {
+											 weakSelf.port = text;
+										 }]];
+
+	if ([self isMtproto]) {
+		[rows addObject:[self fieldRowWithIdentifier:@"secret"
+										 placeholder:TGStr_SocksProxySetup_Secret()
+												text:self.secret
+											 numeric:NO
+											  secure:NO
+											 changed:^(NSString *text) {
+												 weakSelf.secret = text;
+											 }]];
+	} else {
+		[rows addObject:[self fieldRowWithIdentifier:@"username"
+										 placeholder:TGStr_SocksProxySetup_UsernamePlaceholder()
+												text:self.username
+											 numeric:NO
+											  secure:NO
+											 changed:^(NSString *text) {
+												 weakSelf.username = text;
+											 }]];
+		[rows addObject:[self fieldRowWithIdentifier:@"password"
+										 placeholder:TGStr_SocksProxySetup_PasswordPlaceholder()
+												text:self.password
+											 numeric:NO
+											  secure:YES
+											 changed:^(NSString *text) {
+												 weakSelf.password = text;
+											 }]];
+	}
+	return rows;
+}
+
+#pragma mark - filling and linking
+
+- (void)applyProxyValues:(NSDictionary *)proxy {
+	NSString *type = proxy[@"type"];
+	if ([type isKindOfClass:[NSString class]] && type.length)
+		self.type = type;
+
+	self.server = [proxy[@"server"] isKindOfClass:[NSString class]]
+		? proxy[@"server"]
+		: @"";
+
+	NSInteger port = [proxy[@"port"] respondsToSelector:@selector(integerValue)]
+		? [proxy[@"port"] integerValue]
+		: 0;
+	self.port = port > 0
+		? [NSString stringWithFormat:@"%d", (int)port]
+		: @"";
+
+	self.secret = [proxy[@"secret"] isKindOfClass:[NSString class]]
+		? proxy[@"secret"]
+		: @"";
+	self.username = [proxy[@"username"] isKindOfClass:[NSString class]]
+		? proxy[@"username"]
+		: @"";
+	self.password = [proxy[@"password"] isKindOfClass:[NSString class]]
+		? proxy[@"password"]
+		: @"";
 }
 
 - (void)applyLink:(NSString *)link announce:(BOOL)announce {
@@ -172,35 +266,9 @@ static UIView *TGProxyCheckAccessory(void) {
 
 - (void)fillFromProxy:(NSDictionary *)proxy {
 	[self.view endEditing:YES];
-
-	NSString *type = proxy[@"type"];
-	if ([type isKindOfClass:[NSString class]] && type.length)
-		self.type = type;
-
-	NSString *server = [proxy[@"server"] isKindOfClass:[NSString class]]
-		? proxy[@"server"]
-		: @"";
-	self.serverField.text = server;
-
-	NSInteger port = [proxy[@"port"] respondsToSelector:@selector(integerValue)]
-		? [proxy[@"port"] integerValue]
-		: 0;
-	self.portField.text = port > 0
-		? [NSString stringWithFormat:@"%d", (int)port]
-		: @"";
-
-	self.secretField.text = [proxy[@"secret"] isKindOfClass:[NSString class]]
-		? proxy[@"secret"]
-		: @"";
-	self.usernameField.text = [proxy[@"username"] isKindOfClass:[NSString class]]
-		? proxy[@"username"]
-		: @"";
-	self.passwordField.text = [proxy[@"password"] isKindOfClass:[NSString class]]
-		? proxy[@"password"]
-		: @"";
-
+	[self applyProxyValues:proxy];
 	self.pasteboardLink = nil;
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)pasteLink {
@@ -210,198 +278,45 @@ static UIView *TGProxyCheckAccessory(void) {
 	[self applyLink:link announce:YES];
 }
 
-- (UITextField *)fieldWithPlaceholder:(NSString *)placeholder text:(id)text {
-	UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(15, 12, 290, 22)];
-	field.placeholder = placeholder;
-	field.text = [text isKindOfClass:[NSString class]] ? text : @"";
-	field.font = TGTextFieldFont();
-	field.backgroundColor = [UIColor clearColor];
-	field.clearButtonMode = UITextFieldViewModeWhileEditing;
-	field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	field.textColor = [[TGTheme shared] primaryTextColour];
-	field.returnKeyType = UIReturnKeyDone;
-	field.delegate = self;
-	TGStyleTextField(field);
-	return field;
-}
-
-- (BOOL)textFieldShouldReturn:(UITextField *)field {
-	[field resignFirstResponder];
-	return NO;
-}
-
-- (BOOL)isMtproto {
-	return [self.type isEqualToString:@"mtproto"];
-}
-
-- (NSArray *)fields {
-	NSMutableArray *fields = [NSMutableArray array];
-	[fields addObject:self.serverField];
-	[fields addObject:self.portField];
-	if ([self isMtproto]) {
-		[fields addObject:self.secretField];
-	} else {
-		[fields addObject:self.usernameField];
-		[fields addObject:self.passwordField];
-	}
-	return fields;
-}
-
-- (NSString *)headerTitleForSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_SocksProxySetup_ProxyType();
-	if (section == 1)
-		return TGStr_SocksProxySetup_Connection();
-	return nil;
-}
-
-- (NSString *)footerTitleForSection:(NSInteger)section {
-	if (section == 2)
-		return TGStr_SocksProxySetup_PasteLinkFooter();
-	if (section != 1)
-		return nil;
-	if ([self isMtproto])
-		return TGStr_SocksProxySetup_MTProtoFormFooter();
-	return TGStr_SocksProxySetup_Socks5FormFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self headerTitleForSection:section];
-	if (!title)
-		return 12;
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedHeaderViewWithTitle:[self headerTitleForSection:section]
-									   width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *title = [self footerTitleForSection:section];
-	if (!title)
-		return 1;
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentHeightForText:title
-										width:tableView.bounds.size.width];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:[self footerTitleForSection:section]
-									   width:tableView.bounds.size.width];
-}
-
-#pragma mark - table
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return [self showsPasteRow] ? 3 : 2;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 2;
-	if (section == 2)
-		return 1;
-	return (NSInteger)[self fields].count;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return 44;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"type"];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:@"type"];
-		[[TGTheme shared] styleCell:cell];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.text = indexPath.row == 0 ? TGStr_SocksProxySetup_ProxyTelegram() : TGStr_ChatSettings_ConnectionType_UseSocks5();
-		BOOL chosen = (indexPath.row == 0) == [self isMtproto];
-		cell.textLabel.textColor = chosen ? [[TGTheme shared] groupedInfoColour]
-										  : [[TGTheme shared] groupedTitleColour];
-		UIView *check = chosen ? TGProxyCheckAccessory() : nil;
-		if (chosen && !check)
-			cell.accessoryType = UITableViewCellAccessoryCheckmark;
-		else
-			cell.accessoryType = UITableViewCellAccessoryNone;
-		cell.accessoryView = check;
-		return cell;
-	}
-
-	if (indexPath.section == 2) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"paste"];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:@"paste"];
-		[[TGTheme shared] styleCell:cell];
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		cell.accessoryView = nil;
-		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-		cell.textLabel.text = TGStr_SocksProxySetup_PasteFromClipboard();
-		return cell;
-	}
-
-	UITableViewCell *bareCell = [UITableViewCell alloc];
-	UITableViewCell *cell = [bareCell initWithStyle:UITableViewCellStyleDefault
-									reuseIdentifier:nil];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UITextField *field = [self fields][indexPath.row];
-	field.frame = CGRectMake(15, 11, tableView.bounds.size.width - 50, 22);
-	[cell.contentView addSubview:field];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 2) {
-		[self pasteLink];
-		return;
-	}
-	if (indexPath.section != 0)
-		return;
-	NSString *picked = indexPath.row == 0 ? @"mtproto" : @"socks5";
+- (void)chooseType:(NSString *)picked {
 	if ([picked isEqualToString:self.type])
 		return;
 	[self.view endEditing:YES];
 	self.type = picked;
-	[tableView reloadData];
+	[self refreshScreen];
 }
 
 #pragma mark - saving
 
-- (NSString *)trimmed:(UITextField *)field {
-	return [field.text stringByTrimmingCharactersInSet:
+- (NSString *)trimmed:(NSString *)text {
+	return [text stringByTrimmingCharactersInSet:
 				   [NSCharacterSet whitespaceAndNewlineCharacterSet]]
 		?: @"";
 }
 
-- (void)complain:(NSString *)message field:(UITextField *)field {
+- (void)complain:(NSString *)message focusing:(NSString *)identifier {
 	UIAlertView *alert = [UIAlertView alloc];
 	alert = [alert initWithTitle:TGStr_SocksProxySetup_Title() message:message
 						delegate:nil
 			   cancelButtonTitle:TGStr_Common_OK()
 			   otherButtonTitles:nil];
 	[alert show];
-	[field becomeFirstResponder];
+	self.focusIdentifier = identifier;
+	[self refreshScreen];
+	[self focusRequestedField];
+	self.focusIdentifier = nil;
+	[self refreshScreen];
 }
 
 - (NSDictionary *)proxyFromForm {
-	NSString *server = [self trimmed:self.serverField];
+	NSString *server = [self trimmed:self.server];
 	if (!server.length) {
-		[self complain:TGStr_SocksProxySetup_ErrorNoServer() field:self.serverField];
+		[self complain:TGStr_SocksProxySetup_ErrorNoServer() focusing:@"server"];
 		return nil;
 	}
-	NSInteger port = [[self trimmed:self.portField] integerValue];
+	NSInteger port = [[self trimmed:self.port] integerValue];
 	if (port <= 0 || port > 65535) {
-		[self complain:TGStr_SocksProxySetup_ErrorInvalidPort() field:self.portField];
+		[self complain:TGStr_SocksProxySetup_ErrorInvalidPort() focusing:@"port"];
 		return nil;
 	}
 
@@ -411,15 +326,15 @@ static UIView *TGProxyCheckAccessory(void) {
 	proxy[@"type"] = self.type;
 
 	if ([self isMtproto]) {
-		NSString *secret = [self trimmed:self.secretField];
+		NSString *secret = [self trimmed:self.secret];
 		if (!secret.length) {
-			[self complain:TGStr_SocksProxySetup_ErrorNoSecret() field:self.secretField];
+			[self complain:TGStr_SocksProxySetup_ErrorNoSecret() focusing:@"secret"];
 			return nil;
 		}
 		proxy[@"secret"] = secret;
 	} else {
-		NSString *username = [self trimmed:self.usernameField];
-		NSString *password = self.passwordField.text ?: @"";
+		NSString *username = [self trimmed:self.username];
+		NSString *password = self.password ?: @"";
 		if (username.length)
 			proxy[@"username"] = username;
 		if (password.length)
@@ -438,7 +353,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		return;
 
 	self.saving = YES;
-	self.navigationItem.rightBarButtonItem.customView.userInteractionEnabled = NO;
+	[self refreshScreen];
 	[self storeProxy:proxy];
 }
 
@@ -449,7 +364,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		strongSelf.navigationItem.rightBarButtonItem.customView.userInteractionEnabled = YES;
+		[strongSelf refreshScreen];
 		if (!stored) {
 			UIAlertView *alert = [UIAlertView alloc];
 			alert = [alert initWithTitle:TGStr_SocksProxySetup_Title()
