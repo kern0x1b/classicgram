@@ -6,7 +6,7 @@
 @property (nonatomic, assign) int64_t messageId;
 @end
 
-@interface TGPollOptionVotersViewController : UITableViewController
+@interface TGPollOptionVotersViewController : TGTableScreenController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t messageId;
 @property (nonatomic, assign) NSInteger optionIndex;

@@ -11,7 +11,6 @@ function registry()
         {class = "TGMediaViewController", kind = "custom", reason = "media viewer: full-screen paged photo and video, not a table of rows"},
         {class = "TGNewContactViewController", kind = "pending"},
         {class = "TGPollComposerViewController", kind = "pending"},
-        {class = "TGPollOptionVotersViewController", kind = "pending"},
         {class = "TGPollVoteStatisticsViewController", kind = "pending"},
         {class = "TGPremiumListViewController", kind = "pending"},
         {class = "TGProfileStatisticsController", kind = "pending"},
