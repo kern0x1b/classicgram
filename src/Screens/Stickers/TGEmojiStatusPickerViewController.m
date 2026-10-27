@@ -1,14 +1,12 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
-#import "TGTableReloadCoalescer.h"
-#import "TGFriendlyError.h"
 #import "TGEmojiStatusPickerViewController.h"
+#import "TGEmojiStatusPickerScreen.h"
+#import "TGTableRow.h"
+#import "TGFriendlyError.h"
 #import "TGClient+Files.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
 #import "TGClient+UserStatus.h"
-#import "TGTheme.h"
 #import "TGImageDecode.h"
 #import "TGPopupMenu.h"
 
@@ -24,14 +22,25 @@ static void TGEmojiStatusComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGEmojiStatusPickerViewController ()
-@property (nonatomic, strong) TGTableReloadCoalescer *thumbnailReload;
+static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
+	NSNumber *thumb = [icon[@"thumbFileId"] isKindOfClass:[NSNumber class]]
+		? icon[@"thumbFileId"]
+		: nil;
+	if (!thumb)
+		thumb = [icon[@"stickerFileId"] isKindOfClass:[NSNumber class]]
+			? icon[@"stickerFileId"]
+			: nil;
+	return thumb;
+}
+
+@interface TGEmojiStatusPickerViewController () <TGEmojiStatusPickerScreenSource>
 @property (nonatomic, strong) NSArray *icons;
 @property (nonatomic, assign) int64_t currentCustomEmojiId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSMutableDictionary *thumbnails;
 @property (nonatomic, strong) NSMutableSet *thumbnailsRequested;
+@property (nonatomic, assign) BOOL thumbnailRefreshPending;
 @property (nonatomic, assign) CGPoint menuPoint;
 @property (nonatomic, strong) id userProfileObserverToken;
 @property (nonatomic, assign) BOOL applyingStatus;
@@ -40,12 +49,14 @@ static void TGEmojiStatusComplain(NSString *message) {
 @implementation TGEmojiStatusPickerViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_icons = [NSArray array];
-		_thumbnails = [NSMutableDictionary dictionary];
-		_thumbnailsRequested = [NSMutableSet set];
-	}
+	__block __weak TGEmojiStatusPickerViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGEmojiStatusPickerScreenBuild(source); } style:TGEmojiStatusPickerScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_icons = [NSArray array];
+	_thumbnails = [NSMutableDictionary dictionary];
+	_thumbnailsRequested = [NSMutableSet set];
 	return self;
 }
 
@@ -58,11 +69,6 @@ static void TGEmojiStatusComplain(NSString *message) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_Premium_EmojiStatus();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
@@ -86,11 +92,6 @@ static void TGEmojiStatusComplain(NSString *message) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
 - (void)applyCurrent:(NSDictionary *)current {
 	self.currentCustomEmojiId = [current[@"customEmojiId"] longLongValue];
 	__weak typeof(self) weakSelf = self;
@@ -100,7 +101,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 			return;
 		strongSelf.icons = [icons isKindOfClass:[NSArray class]] ? icons : @[];
 		strongSelf.loaded = YES;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	};
 	if (self.chatId)
 		[[TGClient shared] pickableChatEmojiStatusIconsForChat:self.chatId completion:onIcons];
@@ -130,14 +131,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 }
 
 - (void)fetchThumbnailForIcon:(NSDictionary *)icon {
-	NSNumber *thumb = [icon[@"thumbFileId"] isKindOfClass:[NSNumber class]]
-		? icon[@"thumbFileId"]
-		: nil;
-	if (!thumb)
-		thumb = [icon[@"stickerFileId"] isKindOfClass:[NSNumber class]]
-			? icon[@"stickerFileId"]
-			: nil;
-	long long fileId = [thumb longLongValue];
+	long long fileId = [TGEmojiStatusThumbFileId(icon) longLongValue];
 	if (fileId <= 0)
 		return;
 	NSNumber *key = @(fileId);
@@ -158,114 +152,82 @@ static void TGEmojiStatusComplain(NSString *message) {
 				if (!strongSelf)
 					return;
 				strongSelf.thumbnails[key] = image;
-				if (!strongSelf.thumbnailReload)
-					strongSelf.thumbnailReload = [[TGTableReloadCoalescer alloc]
-						initWithTableView:strongSelf.tableView];
-				[strongSelf.thumbnailReload setNeedsReload];
+				[strongSelf thumbnailLoaded];
 			});
 		});
 	}];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
+- (void)thumbnailLoaded {
+	if (self.thumbnailRefreshPending)
+		return;
+	self.thumbnailRefreshPending = YES;
+	__weak typeof(self) weakSelf = self;
+	dispatch_async(dispatch_get_main_queue(), ^{
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.thumbnailRefreshPending = NO;
+		[strongSelf refreshScreen];
+	});
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return section == 0 ? 1 : (NSInteger)self.icons.count;
+- (NSString *)footerText {
+	return self.chatId ? TGStr_EmojiStatusPicker_ChatFooterBoost() : TGStr_EmojiStatusPicker_MyFooterPremium();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section != 1)
-		return nil;
-	if (self.chatId)
-		return TGStr_EmojiStatusPicker_ChatFooterBoost();
-	return TGStr_EmojiStatusPicker_MyFooterPremium();
+- (NSArray *)noneRows {
+	__weak typeof(self) weakSelf = self;
+	TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:@"status.none"
+													   title:TGStr_EmojiStatusPicker_NoStatus()
+													subtitle:nil
+													  action:nil]
+		styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+	return @[ [[row tappedWith:^{ [weakSelf tapNoStatus]; }] checkedWhen:self.currentCustomEmojiId == 0] ];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)iconRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.icons enumerateObjectsUsingBlock:^(NSDictionary *icon, NSUInteger index, BOOL *stop) {
+		NSNumber *thumb = TGEmojiStatusThumbFileId(icon);
+		UIImage *thumbImage = thumb ? self.thumbnails[@([thumb integerValue])] : nil;
+		NSString *glyph = [icon[@"emoji"] isKindOfClass:[NSString class]] ? icon[@"emoji"] : @"";
+		if (!thumbImage)
+			[self fetchThumbnailForIcon:icon];
+		NSString *title = thumbImage ? @"" : (glyph.length ? glyph : @"?");
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"icon.%lu", (unsigned long)index]
+													   title:title
+													subtitle:nil
+													   image:thumbImage
+													  action:nil];
+		row = [row styledWithTitleStyle:TGTableTextStyleRegular28 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		int64_t emojiId = [icon[@"customEmojiId"] longLongValue];
+		[rows addObject:[[row tappedWith:^{ [weakSelf tapIconAtIndex:index]; }]
+			checkedWhen:emojiId != 0 && emojiId == self.currentCustomEmojiId]];
+	}];
+	return rows;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.textLabel.textColor = checked ? [[TGTheme shared] groupedInfoColour]
-									   : [[TGTheme shared] groupedTitleColour];
-	cell.accessoryType = checked ? UITableViewCellAccessoryCheckmark
-								 : UITableViewCellAccessoryNone;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"status"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"status"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-
-	cell.imageView.image = nil;
-
-	if (indexPath.section == 0) {
-		cell.textLabel.text = TGStr_EmojiStatusPicker_NoStatus();
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		[self mark:self.currentCustomEmojiId == 0 on:cell];
-		return cell;
-	}
-
-	NSDictionary *icon = (NSUInteger)indexPath.row < self.icons.count
-		? self.icons[(NSUInteger)indexPath.row]
-		: nil;
-	NSString *glyph = [icon[@"emoji"] isKindOfClass:[NSString class]] ? icon[@"emoji"] : @"";
-	cell.textLabel.text = glyph.length ? glyph : @"?";
-	cell.textLabel.font = [UIFont systemFontOfSize:28];
-
-	NSNumber *thumb = [icon[@"thumbFileId"] isKindOfClass:[NSNumber class]]
-		? icon[@"thumbFileId"]
-		: nil;
-	if (!thumb)
-		thumb = [icon[@"stickerFileId"] isKindOfClass:[NSNumber class]]
-			? icon[@"stickerFileId"]
-			: nil;
-	UIImage *thumbImage = thumb ? self.thumbnails[@([thumb integerValue])] : nil;
-	if (thumbImage) {
-		cell.imageView.image = thumbImage;
-		cell.textLabel.text = @"";
-	} else {
-		[self fetchThumbnailForIcon:icon];
-	}
-
-	int64_t emojiId = [icon[@"customEmojiId"] longLongValue];
-	[self mark:emojiId != 0 && emojiId == self.currentCustomEmojiId on:cell];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)tapNoStatus {
 	if (!self.loaded || self.applyingStatus)
 		return;
-
-	int64_t emojiId = 0;
-	if (indexPath.section == 1) {
-		NSDictionary *icon = (NSUInteger)indexPath.row < self.icons.count
-			? self.icons[(NSUInteger)indexPath.row]
-			: nil;
-		emojiId = [icon[@"customEmojiId"] longLongValue];
-		if (!emojiId)
-			return;
-
-		CGRect rect = [tableView rectForRowAtIndexPath:indexPath];
-		self.menuPoint = [tableView convertPoint:
-				CGPointMake(CGRectGetWidth(rect) / 2, CGRectGetMaxY(rect) - 10)
-										  toView:self.navigationController.view];
-		[self askExpirationForEmojiId:emojiId];
-		return;
-	}
-
 	[self applyEmojiId:0 expirationDate:0];
+}
+
+- (void)tapIconAtIndex:(NSUInteger)index {
+	if (!self.loaded || self.applyingStatus)
+		return;
+	NSDictionary *icon = index < self.icons.count ? self.icons[index] : nil;
+	int64_t emojiId = [icon[@"customEmojiId"] longLongValue];
+	if (!emojiId)
+		return;
+
+	UITableView *table = self.tableView;
+	CGRect rect = [table rectForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:1]];
+	self.menuPoint = [table convertPoint:CGPointMake(CGRectGetWidth(rect) / 2, CGRectGetMaxY(rect) - 10)
+								  toView:self.navigationController.view];
+	[self askExpirationForEmojiId:emojiId];
 }
 
 - (void)askExpirationForEmojiId:(int64_t)emojiId {
@@ -298,7 +260,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 	self.applyingStatus = YES;
 	int64_t previous = self.currentCustomEmojiId;
 	self.currentCustomEmojiId = emojiId;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	void (^done)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
@@ -309,7 +271,7 @@ static void TGEmojiStatusComplain(NSString *message) {
 		if (ok)
 			return;
 		strongSelf.currentCustomEmojiId = previous;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		NSString *fallback = strongSelf.chatId
 			? TGStr_EmojiStatusPicker_ChatRejectedBoost()
 			: TGStr_EmojiStatusPicker_MyRejectedPremium();

@@ -7,7 +7,6 @@ function registry()
         {class = "TGChatFolderLinkPreviewViewController", kind = "custom"},
         {class = "TGChatListViewController", kind = "custom"},
         {class = "TGCountryPickerViewController", kind = "custom"},
-        {class = "TGEmojiStatusPickerViewController", kind = "custom"},
         {class = "TGForwardPicker", kind = "custom"},
         {class = "TGGiftValueInfoViewController", kind = "custom"},
         {class = "TGGroupCallViewController", kind = "custom"},
