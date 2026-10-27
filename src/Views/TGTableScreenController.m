@@ -422,6 +422,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[self reloadWithScreen:[self buildCurrentScreen]];
 }
 
+- (void)focusSearchField {
+	[self.tableSearchBar becomeFirstResponder];
+}
+
 - (void)setSearchText:(NSString *)text {
 	self.tableSearchBar.text = text;
 }

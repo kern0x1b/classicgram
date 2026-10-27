@@ -1,9 +1,10 @@
 #import "TGTableReloadCoalescer.h"
 #import <UIKit/UIKit.h>
 #import "TGSearchViewController.h"
-#import "TGSearchResultsPresenter.h"
-#import "TGSearchResultsRowBridge.h"
 #import "TGSearchRowMetrics.h"
+#import "TGTableSection.h"
+#import "TGTableRow.h"
+#import "TGTableCategoryHeaderData.h"
 
 extern const NSInteger kSheetRowActions;
 extern const NSInteger kSheetSender;
@@ -11,12 +12,9 @@ extern const NSInteger kSheetSender;
 extern NSString *const kSearchRecentsKey;
 extern const NSUInteger kSearchRecentsLimit;
 
-@interface TGSearchViewController () <UISearchBarDelegate, UIActionSheetDelegate,
-	TGSearchResultsRowBridgeDelegate> {
+@interface TGSearchViewController () <UIActionSheetDelegate> {
   @public
-	BOOL _searchFieldStyled;
-	TGSearchResultsPresenter *_resultsPresenter;
-	TGSearchResultsRowBridge *_resultsRowBridge;
+	BOOL _didFocusInitialSearch;
 	NSString *_query;
 	NSUInteger _generation;
 	NSInteger _pending;
@@ -46,7 +44,6 @@ extern const NSUInteger kSearchRecentsLimit;
 	NSArray *_chatKeys;
 	NSArray *_chatKeysBuiltFrom;
 }
-@property (nonatomic, strong) UISearchBar *bar;
 @property (nonatomic, strong) NSArray *chatHits;
 @property (nonatomic, strong) NSArray *contactHits;
 @property (nonatomic, strong) NSArray *globalHits;
@@ -56,13 +53,10 @@ extern const NSUInteger kSearchRecentsLimit;
 @property (nonatomic, strong) NSArray *sections;
 @property (nonatomic, strong) NSMutableDictionary *avatars;
 @property (nonatomic, strong) NSMutableSet *avatarsRequested;
-@property (nonatomic, strong) UILabel *statusLabel;
 @property (nonatomic, strong) NSArray *hashtagHits;
 @property (nonatomic, strong) NSArray *recentTags;
 @property (nonatomic, strong) NSArray *remoteRecents;
-@property (nonatomic, strong) NSMutableArray *scopeButtons;
-@property (nonatomic, strong) NSMutableArray *scopeDividers;
-@property (nonatomic, strong) UIView *scopeBar;
+@property (nonatomic, strong) UIView *filterBar;
 @property (nonatomic, strong) UIButton *scopeChatButton;
 @property (nonatomic, strong) UIButton *scopeSenderButton;
 @property (nonatomic, strong) NSArray *topPeers;
@@ -73,7 +67,6 @@ extern const NSUInteger kSearchRecentsLimit;
 @property (nonatomic, strong) NSArray *savedTags;
 @property (nonatomic, strong) UIScrollView *chatTypeStrip;
 @property (nonatomic, strong) NSMutableArray *chatTypeButtons;
-@property (nonatomic, weak) UITextField *searchField;
 @property (nonatomic, strong) NSArray *liveLocations;
 @property (nonatomic, strong) NSArray *recentMatches;
 @property (nonatomic, strong) id savedTagsObserverToken;
@@ -88,22 +81,21 @@ extern const NSUInteger kSearchRecentsLimit;
 + (NSString *)filterForScope:(NSInteger)scope;
 + (BOOL)isTagQuery:(NSString *)query;
 - (BOOL)hasActiveQuery;
+- (void)selectScope:(NSInteger)index;
+- (NSString *)searchPlaceholder;
+- (void)reloadRecentTags;
+- (NSArray *)peerRowsFromChats:(NSArray *)chats;
+- (NSArray *)linkRowsFromUrls:(NSArray *)urls;
+- (NSString *)usernameFromTMeUrl:(NSString *)url;
 @end
 
 @interface TGSearchViewController (ScopeBar)
-- (void)buildScopeBar;
-- (CGFloat)scopeBarHeight;
-- (void)applyScopeInset;
-- (void)positionFloatingViews;
-- (void)layoutScopeBar;
-- (void)updateScopeDividers;
-- (void)scopeTapped:(UIButton *)button;
+- (void)buildFilterBar;
+- (CGFloat)layoutFilterBarWithWidth:(CGFloat)width;
 - (UIActionSheet *)sheetWithTitle:(NSString *)title options:(NSArray *)options kind:(NSInteger)kind;
 - (void)showSenderSheet;
 - (void)presentSenderSheet;
 - (void)applySender:(int64_t)userId name:(NSString *)name;
-- (void)updatePlaceholder:(NSString *)placeholder;
-- (void)applyPlaceholderColour;
 - (void)enterChatScope:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup;
 - (void)leaveChatScope;
 - (void)loadLiveLocations;
@@ -114,6 +106,7 @@ extern const NSUInteger kSearchRecentsLimit;
 - (BOOL)scopeIsSavedMessages;
 - (void)loadSavedTagsIfNeeded;
 - (void)rebuildTagStrip;
+- (BOOL)tagIsSelected:(NSDictionary *)tag;
 - (void)tagTapped:(UIButton *)button;
 - (void)chatTypeTapped:(UIButton *)button;
 - (NSArray *)flattenSavedMessages:(NSArray *)messages;
@@ -127,8 +120,7 @@ extern const NSUInteger kSearchRecentsLimit;
 - (void)forgetTopPeer:(int64_t)chatId;
 - (void)clearRecentTags;
 - (void)clearRecents;
-- (void)styleSearchInputField:(UIView *)view;
-- (void)cancel;
+- (void)applySearchQuery:(NSString *)query;
 - (void)rebuildContactKeys;
 - (void)rebuildChatKeys;
 - (void)setContacts:(NSArray *)contacts;
@@ -153,13 +145,16 @@ extern const NSUInteger kSearchRecentsLimit;
 
 @interface TGSearchViewController (Table)
 - (void)rebuildSections;
-- (void)updateStatusLabel;
-- (NSDictionary *)rowAtIndexPath:(NSIndexPath *)indexPath;
+- (NSArray *)buildSectionModels;
+- (TGTableSection *)sectionForInfo:(NSDictionary *)info index:(NSUInteger)index first:(BOOL)first;
+- (TGTableCategoryHeaderData *)categoryHeaderForInfo:(NSDictionary *)info first:(BOOL)first;
+- (TGTableRow *)tableRowForRow:(NSDictionary *)row isMessage:(BOOL)isMessage identifier:(NSString *)identifier;
 - (UIImage *)avatarForChat:(int64_t)chatId title:(NSString *)title fileId:(NSNumber *)fileId size:(CGFloat)size;
-- (BOOL)sectionIsMessages:(NSInteger)section;
 - (void)openChat:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup focusMessageId:(int64_t)focusMessageId;
 - (void)openRecentLinkRow:(NSDictionary *)row;
-- (void)handleLongPress:(UILongPressGestureRecognizer *)press;
+- (void)performRowAction:(NSDictionary *)row;
+- (void)presentRowActionsForRow:(NSDictionary *)row identifier:(NSString *)identifier;
+- (void)removeModelRow:(NSDictionary *)row;
 @end
 
 @interface TGSearchViewController (Internal)

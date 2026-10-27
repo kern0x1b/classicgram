@@ -4,9 +4,10 @@
 #import "TGImageDecode.h"
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
+#import "TGSearchScreen.h"
+#import "TGSearchFilterData.h"
+#import "TGTableSection.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultCell.h"
-#import "TGSearchMessageCell.h"
 #import "TGClient+Search.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+WebLinks.h"
@@ -22,6 +23,9 @@ const NSUInteger kSearchRecentsLimit = 12;
 
 const NSInteger kSheetRowActions = 0;
 const NSInteger kSheetSender = 4;
+
+@interface TGSearchViewController () <TGSearchScreenSource>
+@end
 
 @implementation TGSearchViewController
 
@@ -82,21 +86,12 @@ const NSInteger kSheetSender = 4;
 		([query hasPrefix:@"#"] || [query hasPrefix:@"$"]);
 }
 
-+ (UIImage *)transparentBarBackground {
-	static UIImage *image = nil;
-	if (!image) {
-		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 0);
-		image = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
-	}
-	return image;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
+- (instancetype)init {
+	__block __weak TGSearchViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGSearchScreenBuild(source); } style:TGSearchScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
 
 	self.chatHits = @[];
 	self.contactHits = @[];
@@ -104,9 +99,6 @@ const NSInteger kSheetSender = 4;
 	self.messageHits = @[];
 	self.contacts = @[];
 	self.sections = @[];
-	_resultsPresenter = [[TGSearchResultsPresenter alloc] init];
-	_resultsRowBridge = [[TGSearchResultsRowBridge alloc] initWithPresenter:_resultsPresenter];
-	_resultsRowBridge.delegate = self;
 	self.hashtagHits = @[];
 	self.recentTags = @[];
 	self.remoteRecents = @[];
@@ -119,53 +111,16 @@ const NSInteger kSheetSender = 4;
 	_scope = 0;
 	_messagesOffset = @"";
 	_messagesFromId = 0;
-	[self loadRecents];
 	self.avatars = [NSMutableDictionary dictionary];
 	self.avatarsRequested = [NSMutableSet set];
-	self.tableView.rowHeight = kSearchRowHeight;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	if (self.tableView.tableFooterView == nil)
-		self.tableView.tableFooterView = [[UIView alloc] init];
+	[self loadRecents];
+	return self;
+}
 
-	if ([self.tableView respondsToSelector:@selector(setKeyboardDismissMode:)])
-		self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+- (void)viewDidLoad {
+	[super viewDidLoad];
 
-	CGFloat barWidth = self.view.bounds.size.width;
-	if (barWidth < 1)
-		barWidth = [UIScreen mainScreen].applicationFrame.size.width;
-	self.bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, barWidth, 44)];
-	self.bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.bar.delegate = self;
-	self.bar.placeholder = TGStr_Common_Search();
-	self.bar.barStyle = UIBarStyleDefault;
-	[self.bar tg_setTintColor:[[TGTheme shared] accentColour]];
-	if ([self.bar respondsToSelector:@selector(setBackgroundImage:)])
-		[self.bar setBackgroundImage:[[self class] transparentBarBackground]];
-	self.navigationItem.titleView = self.bar;
 	self.navigationItem.hidesBackButton = YES;
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
-											   target:self
-											   action:@selector(cancel)];
-	self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cancel];
-
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
-	_statusLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 200, 40)];
-	_statusLabel.backgroundColor = [UIColor clearColor];
-	_statusLabel.textAlignment = NSTextAlignmentCenter;
-	_statusLabel.font = [UIFont systemFontOfSize:15];
-	_statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_statusLabel.hidden = YES;
-	[self.view addSubview:_statusLabel];
-
-	[self buildScopeBar];
-
-	UILongPressGestureRecognizer *press = [[UILongPressGestureRecognizer alloc]
-		initWithTarget:self
-				action:@selector(handleLongPress:)];
-	press.minimumPressDuration = 0.5;
-	[self.tableView addGestureRecognizer:press];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] contactsWithCompletion:^(NSArray *users) {
@@ -207,11 +162,84 @@ const NSInteger kSheetSender = 4;
 
 	[self rebuildSections];
 	if (self.presetQuery.length) {
-		self.bar.text = self.presetQuery;
-		[self searchBar:self.bar textDidChange:self.presetQuery];
-	} else {
-		[self.bar becomeFirstResponder];
+		[self setSearchText:self.presetQuery];
+		[self searchTextChanged:self.presetQuery];
 	}
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+	[super viewDidAppear:animated];
+	if (!self.presetQuery.length && !_didFocusInitialSearch) {
+		_didFocusInitialSearch = YES;
+		[self focusSearchField];
+	}
+}
+
+- (NSArray *)scopeSegments {
+	return _scopedChatId ? @[] : [[self class] scopeTitles];
+}
+
+- (NSInteger)scopeIndex {
+	return _scope;
+}
+
+- (void)selectScope:(NSInteger)index {
+	if (index == _scope)
+		return;
+	_scope = index;
+	[self restartSearch];
+}
+
+- (NSString *)searchPlaceholder {
+	if (_scopedChatId)
+		return [TGStr_Search_SearchInPrefix() stringByAppendingString:(_scopedChatTitle ?: TGStr_ChatList_UnnamedChat())];
+	return TGStr_Common_Search();
+}
+
+- (void)searchTextChanged:(NSString *)query {
+	[self applySearchQuery:query];
+}
+
+- (NSArray *)searchSections {
+	NSMutableArray *sections = [NSMutableArray array];
+	CGFloat width = self.view.bounds.size.width;
+	if (width < 1)
+		width = [UIScreen mainScreen].applicationFrame.size.width;
+	CGFloat filterHeight = [self layoutFilterBarWithWidth:width];
+	if (filterHeight > 0) {
+		TGSearchFilterData *filter = [[TGSearchFilterData alloc] init];
+		filter.strip = self.filterBar;
+		filter.height = filterHeight;
+		TGTableSection *filterSection = [TGTableSection sectionWithIdentifier:@"search-filter" header:nil footer:nil];
+		filterSection.headerSlotData = filter;
+		filterSection.headerSlotHeight = filterHeight;
+		[sections addObject:filterSection];
+	}
+	NSUInteger index = 0;
+	for (NSDictionary *info in self.sections) {
+		if ([info isKindOfClass:NSDictionary.class])
+			[sections addObject:[self sectionForInfo:info index:index first:(index == 0)]];
+		index++;
+	}
+	return sections;
+}
+
+- (NSString *)searchStatusText {
+	if (self.sections.count)
+		return @"";
+	if (![self hasActiveQuery]) {
+		return _scopedChatId
+			? [TGStr_Search_SearchInPrefix() stringByAppendingString:(_scopedChatTitle ?: TGStr_HashtagSearch_ThisChat())]
+			: TGStr_DialogList_SearchLabel();
+	}
+	return (_pending > 0 || _debouncing)
+		? TGStr_Channel_Stickers_Searching()
+		: TGStr_Conversation_SearchNoResults();
+}
+
+- (void)cancel {
+	[self.view endEditing:YES];
+	[self.navigationController popViewControllerAnimated:YES];
 }
 
 - (void)reloadRecentTags {
@@ -318,11 +346,6 @@ const NSInteger kSheetSender = 4;
 			break;
 	}
 	return rows;
-}
-
-- (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
-	[self layoutScopeBar];
 }
 
 @end
