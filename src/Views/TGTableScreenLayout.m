@@ -46,10 +46,8 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.textSanitizer == second.textSanitizer
 		&& first.debounceDelay == second.debounceDelay
 		&& (first.debounceAction != nil) == (second.debounceAction != nil)
-		&& first.component == second.component
 		&& first.componentHeight == second.componentHeight
-		&& first.componentLatitude == second.componentLatitude
-		&& first.componentLongitude == second.componentLongitude
+		&& (first.componentData == nil ? second.componentData == nil : [first.componentData isEqualToSlotData:second.componentData])
 		&& TGTableScreenTextEqual(first.textPrefix, second.textPrefix)
 		&& TGTableScreenTextEqual(first.textValue, second.textValue)
 		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)

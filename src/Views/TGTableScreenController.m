@@ -1,5 +1,4 @@
 #import "TGTableScreenController.h"
-#import <MapKit/MapKit.h>
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -11,6 +10,7 @@
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
+#import "TGTableSlot.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGTableAvatarLoader.h"
@@ -34,8 +34,6 @@ static const CGFloat kTGTableScreenTextFieldWidth = 180;
 static const CGFloat kTGTableScreenRowInset = 15;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
-static const NSInteger kTGTableScreenMapTag = 0x7451;
-static NSString *const kTGTableScreenMapCellIdentifier = @"TGTableScreenMapCell";
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -461,40 +459,21 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
 }
 
-- (UITableViewCell *)locationMapCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:kTGTableScreenMapCellIdentifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kTGTableScreenMapCellIdentifier];
-		MKMapView *map = [[MKMapView alloc] init];
-		map.tag = kTGTableScreenMapTag;
-		map.userInteractionEnabled = NO;
-		map.layer.cornerRadius = [[TGTheme shared] mediaCornerRadius];
-		map.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[cell.contentView addSubview:map];
-	}
+- (UITableViewCell *)componentCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
+	Class cellClass = [row.componentData slotCellClass];
+	NSString *reuse = NSStringFromClass(cellClass);
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
+	if (!cell)
+		cell = [[cellClass alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
 	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-	MKMapView *map = (MKMapView *)[cell.contentView viewWithTag:kTGTableScreenMapTag];
-	map.frame =CGRectMake(kTGTableScreenRowInset, 0, tableView.bounds.size.width - kTGTableScreenRowInset * 2, row.componentHeight);
-	CLLocationCoordinate2D coordinate = CLLocationCoordinate2DMake(row.componentLatitude, row.componentLongitude);
-	[map removeAnnotations:map.annotations];
-	MKPointAnnotation *pin = [[MKPointAnnotation alloc] init];
-	pin.coordinate = coordinate;
-	[map addAnnotation:pin];
-	[map setRegion:MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.01, 0.01)) animated:NO];
+	[(id<TGTableSlotCell>)cell configureWithSlotData:row.componentData];
 	return cell;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
-	if (row.kind == TGTableRowKindComponent) {
-		switch (row.component) {
-			case TGTableComponentLocationMap:
-				return [self locationMapCellForRow:row tableView:tableView];
-			case TGTableComponentNone:
-				break;
-		}
-		@throw [NSException exceptionWithName:NSInvalidArgumentException reason:@"a component row names no component" userInfo:nil];
-	}
+	if (row.kind == TGTableRowKindComponent)
+		return [self componentCellForRow:row tableView:tableView];
 	BOOL avatared = row.kind == TGTableRowKindAvatar;
 	BOOL subtitled = row.kind == TGTableRowKindSubtitle || row.kind == TGTableRowKindImage || avatared;
 	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";

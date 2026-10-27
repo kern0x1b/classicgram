@@ -14,7 +14,7 @@ local KIND_FIELDS = {
     text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, numeric = true, email = true,
         limit = true, returns = true, fill = true, submit = true, focus = true, disabled = true, prefix = true,
         sanitize = true, debounce = true, exact = true},
-    component = {slot = true, height = true, latitude = true, longitude = true, action = true},
+    component = {slot = true, height = true, action = true},
 }
 
 local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
@@ -48,8 +48,11 @@ local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
 local KEYBOARDS = {text = "Text", number = "Number"}
 local TEXT_KEYBOARDS = {text = "Text", number = "Number", email = "Email"}
-local COMPONENTS = {
-    location_map = {constant = "TGTableComponentLocationMap", minimum_height = 44, fields = {"latitude", "longitude"}},
+local SLOTS = {
+    location_map = {data = "TGTableLocationMapData", minimum_height = 44, fields = {
+        {name = "latitude", signature = "coordinate"},
+        {name = "longitude", signature = "coordinate"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
@@ -642,6 +645,16 @@ local function validate_row(screen_name, row, english, state)
             raise(context .. ": tone must be accent or info, got '" .. tostring(row.tone) .. "'")
         end
     end
+    if kind == "component" then
+        local spec = SLOTS[row.slot]
+        if spec == nil then
+            raise(context .. ": slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
+                ", got '" .. tostring(row.slot) .. "'")
+        end
+        for _, field in ipairs(spec.fields) do
+            allowed[field.name] = true
+        end
+    end
     check_fields(context, row, allowed)
     if type(row.id) ~= "string" or not row.id:match(IDENTIFIER) then
         raise(string.format("screen '%s': a row id must be lower snake case, got '%s'", screen_name, tostring(row.id)))
@@ -847,22 +860,21 @@ local function validate_row(screen_name, row, english, state)
         if model.title ~= nil then
             raise(context .. ": a component row has no title, the component is the whole row")
         end
-        local spec = COMPONENTS[row.slot]
-        if spec == nil then
-            raise(context .. ": slot must be one of " .. table.concat(sorted_keys(COMPONENTS), ", ") ..
-                ", got '" .. tostring(row.slot) .. "'")
-        end
+        local spec = SLOTS[row.slot]
         if type(row.height) ~= "number" or row.height < spec.minimum_height or row.height ~= math.floor(row.height) then
             raise(string.format("%s: height must be a whole number of points, at least %d", context, spec.minimum_height))
         end
-        model.component = spec.constant
         model.height = row.height
+        model.data_class = spec.data
+        model.slot_fields = {}
+        state.slot_classes[spec.data] = true
         for _, field in ipairs(spec.fields) do
-            if row[field] == nil then
-                raise(context .. ": a " .. row.slot .. " slot needs " .. field .. " = \"getter\"")
+            if row[field.name] == nil then
+                raise(context .. ": a " .. row.slot .. " slot needs " .. field.name .. " = \"getter\"")
             end
-            model[field] = register(state.registry, context, selector(context, field, row[field], GETTER,
-                "a coordinate getter of the data source"), "coordinate")
+            table.insert(model.slot_fields, {name = field.name, getter = register(state.registry, context,
+                selector(context, field.name, row[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
+                field.signature)})
         end
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
@@ -1079,7 +1091,7 @@ function screen(name, source, english, presets)
     if not is_list(source.sections) then
         raise(context .. ": a screen needs at least one section")
     end
-    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0}
+    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0, slot_classes = {}}
     local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
@@ -1175,6 +1187,7 @@ function screen(name, source, english, presets)
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
+    model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do

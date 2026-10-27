@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TGTableSlot.h"
 
 @class UIImage;
 
@@ -15,11 +16,6 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindImage,
 	TGTableRowKindText,
 	TGTableRowKindComponent
-};
-
-typedef NS_ENUM(NSInteger, TGTableComponent) {
-	TGTableComponentNone,
-	TGTableComponentLocationMap
 };
 
 typedef NS_ENUM(NSInteger, TGTableTextSanitizer) {
@@ -90,10 +86,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
 @property (nonatomic, assign) NSTimeInterval debounceDelay;
 @property (nonatomic, copy) dispatch_block_t debounceAction;
-@property (nonatomic, assign) TGTableComponent component;
 @property (nonatomic, assign) NSInteger componentHeight;
-@property (nonatomic, assign) double componentLatitude;
-@property (nonatomic, assign) double componentLongitude;
+@property (nonatomic, strong) id<TGTableSlotData> componentData;
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -163,10 +157,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							  changed:(void (^)(NSString *text))changed;
 
 + (instancetype)componentRowWithIdentifier:(NSString *)identifier
-								 component:(TGTableComponent)component
 									height:(NSInteger)height
-								  latitude:(double)latitude
-								 longitude:(double)longitude;
+									  data:(id<TGTableSlotData>)data;
 
 + (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer;
 

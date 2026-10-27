@@ -4,6 +4,38 @@
 #import "TGTableScreen.h"
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
+#import "TGTableSlot.h"
+
+@interface TGScreenSchemaTextTestMapData : NSObject <TGTableSlotData>
+
+@property (nonatomic, readonly, assign) double latitude;
+@property (nonatomic, readonly, assign) double longitude;
+
++ (instancetype)dataWithLatitude:(double)latitude longitude:(double)longitude;
+
+@end
+
+@implementation TGScreenSchemaTextTestMapData
+
++ (instancetype)dataWithLatitude:(double)latitude longitude:(double)longitude {
+	TGScreenSchemaTextTestMapData *data = [[self alloc] init];
+	data->_latitude = latitude;
+	data->_longitude = longitude;
+	return data;
+}
+
+- (Class)slotCellClass {
+	return [self class];
+}
+
+- (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {
+	if (![data isKindOfClass:[TGScreenSchemaTextTestMapData class]])
+		return NO;
+	TGScreenSchemaTextTestMapData *other = (TGScreenSchemaTextTestMapData *)data;
+	return self.latitude == other.latitude && self.longitude == other.longitude;
+}
+
+@end
 
 static TGTableScreen *TGScreenSchemaTextScreen(NSString *text) {
 	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"Text" copiedText:nil
@@ -135,13 +167,16 @@ TGTestOutcome TGScreenSchemaTextTestSanitizesUsername(void) {
 TGTestOutcome TGScreenSchemaTextTestComponentRow(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTableRow *map = [TGTableRow componentRowWithIdentifier:@"map" component:TGTableComponentLocationMap height:160
-		latitude:55.75 longitude:37.62];
-	TGTestExpectTrue(&outcome, map.kind == TGTableRowKindComponent && map.component == TGTableComponentLocationMap
+	TGTableRow *map = [TGTableRow componentRowWithIdentifier:@"map" height:160
+		data:[TGScreenSchemaTextTestMapData dataWithLatitude:55.75 longitude:37.62]];
+	TGTestExpectTrue(&outcome, map.kind == TGTableRowKindComponent && [map.componentData isKindOfClass:[TGScreenSchemaTextTestMapData class]]
 		&& map.componentHeight == 160 && map.title == nil,
-		"a component row names its typed component and its height and has no title");
-	TGTestExpectTrue(&outcome, map.componentLatitude == 55.75 && map.componentLongitude == 37.62,
+		"a component row keeps its slot data object and its height and has no title");
+	TGScreenSchemaTextTestMapData *coordinates = (TGScreenSchemaTextTestMapData *)map.componentData;
+	TGTestExpectTrue(&outcome, coordinates.latitude == 55.75 && coordinates.longitude == 37.62,
 		"a component row keeps its coordinates");
+	TGTestExpectTrue(&outcome, [map.componentData slotCellClass] == [TGScreenSchemaTextTestMapData class],
+		"a component row's slot data names the cell class that renders it");
 
 	return outcome;
 }
@@ -181,8 +216,8 @@ TGTestOutcome TGScreenSchemaTextTestChangesWhenFlagsChange(void) {
 		&removed, &inserted, &changed) && changed.count == 1, "a text row that became disabled is reloaded in place");
 
 	TGTableRow *(^located)(double) = ^TGTableRow *(double latitude) {
-		return [TGTableRow componentRowWithIdentifier:@"map" component:TGTableComponentLocationMap height:160
-			latitude:latitude longitude:37.62];
+		return [TGTableRow componentRowWithIdentifier:@"map" height:160
+			data:[TGScreenSchemaTextTestMapData dataWithLatitude:latitude longitude:37.62]];
 	};
 	TGTableScreen *beforeMove = TGScreenSchemaTextFlagScreen(located(55.75));
 	TGTestExpectTrue(&outcome, TGTableScreenRowChanges(beforeMove, TGScreenSchemaTextFlagScreen(located(55.75)),

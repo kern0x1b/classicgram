@@ -876,8 +876,10 @@ do
         kind = "component", slot = "location_map", height = 160, latitude = "pinLatitude", longitude = "pinLongitude",
         action = "openPin"}))
     if map then
-        check(string.find(emit.implementation(map), "[TGTableRow componentRowWithIdentifier:@\"map\" component:TGTableComponentLocationMap height:160 latitude:[source pinLatitude] longitude:[source pinLongitude]] tappedWith:^{ [weakSource openPin]; }", 1, true) ~= nil,
-            "a component row is emitted with its typed component, height, coordinates and tap action")
+        check(string.find(emit.implementation(map), "[TGTableRow componentRowWithIdentifier:@\"map\" height:160 data:[TGTableLocationMapData dataWithLatitude:[source pinLatitude] longitude:[source pinLongitude]]] tappedWith:^{ [weakSource openPin]; }", 1, true) ~= nil,
+            "a component row is emitted with its slot data object, height and tap action")
+        check(string.find(emit.implementation(map), '#import "TGTableLocationMapData.h"', 1, true) ~= nil,
+            "a screen with a location map imports its slot data class")
         check(string.find(emit.header(map), "- (double)pinLatitude;", 1, true) ~= nil
             and string.find(emit.header(map), "- (double)pinLongitude;", 1, true) ~= nil,
             "the coordinate getters are declared on the data source as doubles")
@@ -897,6 +899,9 @@ do
     refuses("a component row has no title", "device", with_row({id = "map", kind = "component", title = {key = "Device.Model"},
         slot = "location_map", height = 160, latitude = "a", longitude = "b"}),
         {"row 'map'", "a component row has no title"})
+    refuses("a location map takes only its declared coordinates", "device", with_row({id = "map", kind = "component",
+        slot = "location_map", height = 160, latitude = "a", longitude = "b", zoom = "c"}),
+        {"row 'map'", "unknown field 'zoom'"})
     local positive = (function ()
         local source = base()
         source.sections[1].footer = {source = "footerText"}

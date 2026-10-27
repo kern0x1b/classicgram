@@ -87,6 +87,8 @@ local host_sources = {
     "../src/Views/TGProfileSectionMetrics.m",
     "../src/Theme/TGGroupedMetrics.m",
     "../src/Views/TGTableFormat.m",
+    "../src/Views/TGTableLocationMapCell.m",
+    "../src/Views/TGTableLocationMapData.m",
     "../src/Views/TGTableOption.m",
     "../src/Views/TGTableRow.m",
     "../src/Views/TGTableSection.m",
@@ -261,6 +263,7 @@ local host_sources = {
 }
 
 local host_tests = {
+    "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_stubs.m",
     "support/host_item_catalogue_stubs.m",
@@ -540,6 +543,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
+    "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",
     "../src/Theme",

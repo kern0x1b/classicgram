@@ -232,15 +232,11 @@
 }
 
 + (instancetype)componentRowWithIdentifier:(NSString *)identifier
-								 component:(TGTableComponent)component
 									height:(NSInteger)height
-								  latitude:(double)latitude
-								 longitude:(double)longitude {
+									  data:(id<TGTableSlotData>)data {
 	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindComponent title:nil];
-	row.component = component;
 	row.componentHeight = height;
-	row.componentLatitude = latitude;
-	row.componentLongitude = longitude;
+	row.componentData = data;
 	return row;
 }
 

@@ -220,8 +220,13 @@ local function factory_expression(row)
         return expression
     end
     if row.kind == "component" then
-        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s component:%s height:%d latitude:%s longitude:%s]",
-            id, row.component, row.height, getter(row.latitude), getter(row.longitude))
+        local arguments = {}
+        for index, field in ipairs(row.slot_fields) do
+            local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
+            table.insert(arguments, label .. ":" .. getter(field.getter))
+        end
+        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:[%s %s]]",
+            id, row.height, row.data_class, table.concat(arguments, " "))
         if row.action then
             expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
         end
@@ -322,22 +327,24 @@ function header(model)
 end
 
 function implementation(model)
-    local lines = {
-        '#import "' .. model.class .. '.h"',
-        '#import "TGByteFormat.h"',
-        '#import "TGStrings.h"',
-        '#import "TGTableFormat.h"',
-        '#import "TGTableOption.h"',
-        '#import "TGTableRow.h"',
-        '#import "TGTableScreen.h"',
-        '#import "TGTableSection.h"',
+    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableFormat.h"', '#import "TGTableOption.h"',
+        '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
+    for _, data_class in ipairs(model.slot_classes) do
+        table.insert(imports, '#import "' .. data_class .. '.h"')
+    end
+    table.sort(imports)
+    table.insert(imports, 1, '#import "' .. model.class .. '.h"')
+    local lines = imports
+    for _, line in ipairs({
         "",
         "TGTableStyle " .. model.style_function .. "(void) {",
         "\treturn " .. model.table_style .. ";",
         "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
-    }
+    }) do
+        add(lines, line)
+    end
     if model.blocks then
         add(lines, "\t__weak id<" .. model.source .. "> weakSource = source;")
     end
