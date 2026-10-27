@@ -1624,6 +1624,8 @@ check(string.find(bar_implementation, "screen.segmentedAction = ^(NSInteger valu
     "a tapped segment calls the select setter with its index")
 check(string.find(bar_implementation, "screen.segmentedInTop", 1, true) == nil,
     "a header segmented bar is not moved to the top bar")
+check(string.find(bar_implementation, "__weak id<", 1, true) ~= nil,
+    "a segmented bar alone declares the weak source its select block calls")
 local top_bar = accepts("a screen can take a segmented bar in its top bar", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"}))
 check(string.find(emit.implementation(top_bar), "screen.segmentedInTop = YES;", 1, true) ~= nil,

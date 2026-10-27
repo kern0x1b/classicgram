@@ -1291,7 +1291,7 @@ function screen(name, source, english, presets)
     end
     model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
-        or model.bottom_button ~= nil
+        or model.bottom_button ~= nil or model.segmented ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then
