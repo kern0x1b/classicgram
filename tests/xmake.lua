@@ -251,16 +251,13 @@ local host_sources = {
     "../src/Screens/Business/TGBotSearchDataSource.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
     "../src/Screens/Settings/TGPrivacyContactPickerData.m",
-    "../src/Screens/Storage/TGStorageDownloadsText.m",
-    "../src/Screens/Stories/Items/TGStoryViewersItem.m",
-    "../src/Screens/Stories/Items/TGStoryViewersItemBuilder.m"
+    "../src/Screens/Storage/TGStorageDownloadsText.m"
 }
 
 local host_tests = {
     "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_stubs.m",
-    "support/host_item_catalogue_stubs.m",
     "support/tg_flatten_message_fixture.m",
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",
@@ -570,8 +567,6 @@ local host_includes = {
     "../src/Screens/Search",
     "../src/Screens/Profile/Cells",
     "../src/Screens/Profile",
-    "../src/Screens/Stories/Items",
-    "../src/Screens/Stories/Cells",
     "../src/Screens/Media",
     "../src/Screens/Settings",
     "../src/Screens/Business",
