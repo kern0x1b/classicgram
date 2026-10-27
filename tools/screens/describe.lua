@@ -82,6 +82,9 @@ local SLOTS = {
         {name = "status", signature = "value"},
         {name = "live", signature = "bool"},
     }},
+    story_preview = {data = "TGTableStoryPreviewData", minimum_height = 124, fields = {
+        {name = "preview", signature = "image"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}

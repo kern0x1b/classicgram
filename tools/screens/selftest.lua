@@ -926,7 +926,7 @@ do
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
         slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of call_summary, chart, disk_usage, location_map, profile, got 'calendar'"})
+        {"row 'map'", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
     local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
         kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
     if chart then
@@ -995,7 +995,7 @@ do
         local source = base()
         source.sections[1].header_slot = {slot = "calendar", height = 18}
         return source
-    end)(), {"section 'hardware' header_slot", "slot must be one of call_summary, chart, disk_usage, location_map, profile, got 'calendar'"})
+    end)(), {"section 'hardware' header_slot", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
     refuses("a header slot is as tall as its minimum", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
@@ -1048,6 +1048,24 @@ do
         source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "a", status = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a call_summary slot needs live"})
+    local previewed = accepts("a section header takes a story preview slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "story_preview", height = 148, preview = "previewImage"}
+        return source
+    end)())
+    if previewed then
+        local implementation = emit.implementation(previewed)
+        check(string.find(implementation, "headerSlotData = [TGTableStoryPreviewData dataWithPreview:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 148;", 1, true) ~= nil,
+            "a story preview header slot is emitted with its preview image")
+        check(string.find(emit.header(previewed), "- (UIImage *)previewImage;", 1, true) ~= nil,
+            "the story preview getter is declared on the data source as an image")
+    end
+    refuses("a story preview slot needs its image", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "story_preview", height = 148}
+        return source
+    end)(), {"section 'hardware' header_slot", "a story_preview slot needs preview"})
     local bolded = accepts("a switch row takes a title style", "device", (function ()
         local source = base()
         source.copied = nil

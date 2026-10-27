@@ -95,6 +95,8 @@ local host_sources = {
     "../src/Views/TGTableProfileHeaderData.m",
     "../src/Views/TGTableCallSummaryCell.m",
     "../src/Views/TGTableCallSummaryData.m",
+    "../src/Views/TGTableStoryPreviewCell.m",
+    "../src/Views/TGTableStoryPreviewData.m",
     "../src/Views/TGTableFormat.m",
     "../src/Views/TGTableLocationMapCell.m",
     "../src/Views/TGTableBarItem.m",
