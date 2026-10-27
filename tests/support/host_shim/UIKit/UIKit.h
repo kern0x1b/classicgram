@@ -39,6 +39,7 @@ typedef NS_ENUM(NSInteger, UIViewContentMode) {
 	UIViewContentModeScaleAspectFit,
 	UIViewContentModeScaleAspectFill,
 	UIViewContentModeCenter,
+	UIViewContentModeRedraw,
 };
 
 #define CALayer TGHostCALayer
@@ -72,6 +73,8 @@ typedef NS_OPTIONS(NSUInteger, UIViewAutoresizing) {
 @property (nonatomic, assign) BOOL userInteractionEnabled;
 @property (nonatomic, assign) UIViewAutoresizing autoresizingMask;
 @property (nonatomic, strong, readonly) NSArray *subviews;
+@property (nonatomic, assign) NSInteger tag;
+- (UIView *)viewWithTag:(NSInteger)tag;
 - (void)addSubview:(UIView *)view;
 - (void)removeFromSuperview;
 - (void)setNeedsDisplay;
@@ -118,6 +121,7 @@ typedef NS_ENUM(NSInteger, UIActivityIndicatorViewStyle) {
 @interface UILabel : UIView
 @property (nonatomic, assign) BOOL adjustsFontSizeToFitWidth;
 @property (nonatomic, assign) CGFloat minimumFontSize;
+@property (nonatomic, assign) CGFloat minimumScaleFactor;
 @property (nonatomic, strong) NSString *text;
 @property (nonatomic, strong) NSAttributedString *attributedText;
 @property (nonatomic, strong) UIFont *font;

@@ -498,6 +498,17 @@ void UIGraphicsPopContext(void) {
 	return _subviews ?: @[];
 }
 
+- (UIView *)viewWithTag:(NSInteger)tag {
+	if (self.tag == tag)
+		return self;
+	for (UIView *view in _subviews) {
+		UIView *found = [view viewWithTag:tag];
+		if (found)
+			return found;
+	}
+	return nil;
+}
+
 - (void)addSubview:(UIView *)view {
 	if (!view)
 		return;
