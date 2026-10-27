@@ -9,6 +9,7 @@ local DECLARATIONS = {
     bool = "- (BOOL)%s;",
     coordinate = "- (double)%s;",
     array = "- (NSArray *)%s;",
+    points = "- (NSArray *)%s;",
     sections = "- (NSArray *)%s;",
     index_titles = "- (NSArray *)%s;",
     titles = "- (NSArray *)%s;",

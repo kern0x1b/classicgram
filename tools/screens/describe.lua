@@ -58,6 +58,11 @@ local SLOTS = {
         {name = "latitude", signature = "coordinate"},
         {name = "longitude", signature = "coordinate"},
     }},
+    chart = {data = "TGTableChartData", minimum_height = 44, fields = {
+        {name = "points", signature = "points"},
+        {name = "leftDate", signature = "value"},
+        {name = "rightDate", signature = "value"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
@@ -104,6 +109,7 @@ local SIGNATURE_NAMES = {
     link_setter = "a setter taking one link dictionary, ending in a colon like openLink:",
     bool = "a BOOL getter",
     array = "a rows getter",
+    points = "a chart points getter",
     action = "an action",
     setter = "a BOOL setter",
     integer_setter = "an integer setter",

@@ -888,8 +888,23 @@ do
         slot = "location_map", height = 160, latitude = "a", longitude = "b", action = "openPin:"}),
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
-        slot = "chart", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of location_map, got 'chart'"})
+        slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
+        {"row 'map'", "slot must be one of chart, location_map, got 'calendar'"})
+    local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
+        kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
+    if chart then
+        check(string.find(emit.implementation(chart), "[TGTableRow componentRowWithIdentifier:@\"chart\" height:220 data:[TGTableChartData dataWithPoints:[source chartPoints] leftDate:[source leftDateText] rightDate:[source rightDateText]]]", 1, true) ~= nil,
+            "a chart row is emitted with its points and dates as the slot data")
+        check(string.find(emit.implementation(chart), '#import "TGTableChartData.h"', 1, true) ~= nil,
+            "a screen with a chart imports its slot data class")
+        check(string.find(emit.header(chart), "- (NSArray *)chartPoints;", 1, true) ~= nil
+            and string.find(emit.header(chart), "- (NSString *)leftDateText;", 1, true) ~= nil
+            and string.find(emit.header(chart), "- (NSString *)rightDateText;", 1, true) ~= nil,
+            "the chart getters are declared on the data source with their types")
+    end
+    refuses("a chart needs its points", "device", with_row({id = "chart", kind = "component", slot = "chart", height = 220,
+        leftDate = "a", rightDate = "b"}),
+        {"row 'chart'", "a chart slot needs points = \"getter\""})
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})
