@@ -433,6 +433,10 @@ function implementation(model)
     if model.intro then
         add(lines, "\tscreen.intro = " .. text(model.intro) .. ";")
     end
+    if model.table_header then
+        add(lines, "\tscreen.tableHeaderSlotData = " .. slot_data_expression(model.table_header) .. ";")
+        add(lines, string.format("\tscreen.tableHeaderSlotHeight = %d;", model.table_header.height))
+    end
     if model.search_changed then
         if model.search_placeholder then
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")

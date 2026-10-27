@@ -243,6 +243,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		container.frame = CGRectMake(0, 0, width, 44 + lower.frame.size.height);
 		header = container;
 	}
+	if (self.screen.tableHeaderSlotData)
+		header = [self tableHeaderWithSlotAbove:header width:width];
 	CGFloat height = CGRectGetHeight(header.frame);
 	if (self.tableView.tableHeaderView != header)
 		self.tableView.tableHeaderView = header;
@@ -251,6 +253,21 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.tableView.tableHeaderView = header;
 	}
 	self.tableHeaderHeight = height;
+}
+
+- (UIView *)tableHeaderWithSlotAbove:(UIView *)below width:(CGFloat)width {
+	CGFloat slotHeight = self.screen.tableHeaderSlotHeight;
+	CGFloat belowHeight = below ? CGRectGetHeight(below.frame) : 0;
+	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, slotHeight + belowHeight)];
+	container.backgroundColor = [UIColor clearColor];
+	container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[container addSubview:[self slotCellForData:self.screen.tableHeaderSlotData frame:CGRectMake(0, 0, width, slotHeight)]];
+	if (below) {
+		below.frame = CGRectMake(0, slotHeight, width, belowHeight);
+		below.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		[container addSubview:below];
+	}
+	return container;
 }
 
 - (void)updateSegmentedControl {
@@ -740,7 +757,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableSection *own = [self sectionAtIndex:section];
 	CGFloat width = tableView.bounds.size.width;
 	if (self.tableStyle == TGTableStylePlain)
-		return own.headerSlotData ? [self headerSlotCellForSection:own frame:CGRectMake(0, 0, width, own.headerSlotHeight)] : nil;
+		return own.headerSlotData ? [self slotCellForData:own.headerSlotData frame:CGRectMake(0, 0, width, own.headerSlotHeight)] : nil;
 	if (!own.header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
 	UIView *header = [[TGTheme shared] groupedHeaderViewWithTitle:own.header width:width];
@@ -754,13 +771,13 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	header.frame = CGRectMake(0, 0, width, titleHeight);
 	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[container addSubview:header];
-	[container addSubview:[self headerSlotCellForSection:own frame:CGRectMake(0, titleHeight, width, own.headerSlotHeight)]];
+	[container addSubview:[self slotCellForData:own.headerSlotData frame:CGRectMake(0, titleHeight, width, own.headerSlotHeight)]];
 	return container;
 }
 
-- (UITableViewCell *)headerSlotCellForSection:(TGTableSection *)own frame:(CGRect)frame {
-	UITableViewCell *slot = [[[own.headerSlotData slotCellClass] alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
-	[(id<TGTableSlotCell>)slot configureWithSlotData:own.headerSlotData];
+- (UITableViewCell *)slotCellForData:(id<TGTableSlotData>)data frame:(CGRect)frame {
+	UITableViewCell *slot = [[[data slotCellClass] alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+	[(id<TGTableSlotCell>)slot configureWithSlotData:data];
 	slot.frame = frame;
 	slot.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	return slot;

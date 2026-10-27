@@ -4,19 +4,18 @@ function description()
         fidelity = "settings_grouped",
         title = {key = "Settings.Title"},
         editable = true,
+        table_header = {slot = "profile", height = 86, name = "displayName", status = "connectionStatus", avatar = "profileAvatar"},
         sections = {
-            {
-                id = "identity",
-                untitled_header = 0,
-                header_slot = {slot = "profile", height = 86, name = "displayName", status = "connectionStatus", avatar = "profileAvatar"},
-                rows = {
-                    {id = "photo", kind = "action", title = {key = "Settings.SetProfilePhoto"}, action = "changeProfilePhoto"},
-                },
-            },
             {
                 id = "suggestions",
                 visible = "showsSuggestions",
                 dynamic = "suggestionRows",
+            },
+            {
+                id = "photo",
+                rows = {
+                    {id = "photo", kind = "action", title = {key = "Settings.SetProfilePhoto"}, action = "changeProfilePhoto"},
+                },
             },
             {
                 id = "accounts",
