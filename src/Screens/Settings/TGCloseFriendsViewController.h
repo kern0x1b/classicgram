@@ -1,5 +1,5 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGCloseFriendsViewController : UITableViewController
+@interface TGCloseFriendsViewController : TGTableScreenController
 
 @end

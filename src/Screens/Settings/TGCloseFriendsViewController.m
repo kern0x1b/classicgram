@@ -1,53 +1,39 @@
-#import "TGFormSaveState.h"
-#import "TGGroupedCaption.h"
-#import "TGCloseFriendsStatus.h"
 #import "TGCloseFriendsViewController.h"
+#import "TGCloseFriendsScreen.h"
+#import "TGTableRow.h"
+#import "TGFormSaveState.h"
+#import "TGCloseFriendsStatus.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGContactsService.h"
 #import "TGClient+Contacts.h"
 #import "TGSnackbar.h"
 
-@interface TGCloseFriendsViewController ()
+@interface TGCloseFriendsViewController () <TGCloseFriendsScreenSource>
+
 @property (nonatomic, strong) NSArray *contacts;
 @property (nonatomic, strong) NSMutableSet *chosen;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadFailed;
-@property (nonatomic, strong) UIButton *saveButton;
+
 @end
 
 @implementation TGCloseFriendsViewController
 
 - (instancetype)init {
-	return [super initWithStyle:UITableViewStylePlain];
+	__block __weak TGCloseFriendsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGCloseFriendsScreenBuild(source); } style:TGCloseFriendsScreenStyle()];
+	if (self == nil)
+		return nil;
+	source = self;
+	_contacts = @[];
+	_chosen = [NSMutableSet set];
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.tableView.tableFooterView = [[UIView alloc] initWithFrame:CGRectZero];
-	self.title = TGStr_Story_Privacy_CategoryCloseFriends();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
-	self.tableView.rowHeight = 44;
-	self.chosen = [NSMutableSet set];
-
-	UIButton *save = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(commit)];
-	save.enabled = NO;
-	self.saveButton = save;
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:save];
 	[self reload];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)reload {
@@ -71,8 +57,7 @@
 				}
 			}
 			innerSelf.loaded = YES;
-			innerSelf.saveButton.enabled = TGFormCanSave(innerSelf.loaded, failed, NO);
-			[innerSelf.tableView reloadData];
+			[innerSelf refreshScreen];
 		}];
 	}];
 }
@@ -85,54 +70,39 @@
 	return name.length ? name : TGStr_User_DeletedAccount();
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (!self.loaded || self.loadFailed)
-		return 0;
-	return (NSInteger)self.contacts.count;
+- (BOOL)canSave {
+	return TGFormCanSave(self.loaded, self.loadFailed, NO);
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+- (NSString *)captionText {
 	return TGCloseFriendsFooterText(self.loaded, self.loadFailed, self.chosen.count);
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:caption
-															   width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(caption, measured);
+- (NSArray *)friendRows {
+	if (!self.loaded || self.loadFailed)
+		return @[];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.contacts enumerateObjectsUsingBlock:^(NSDictionary *user, NSUInteger index, BOOL *stop) {
+		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"contact.%lu", (unsigned long)index]
+													   title:[self nameOfUser:user]
+													  detail:nil
+													copyable:NO];
+		if (userId) {
+			row = [[row tappedWith:^{ [weakSelf toggleFriend:userId]; }] checkedWhen:[self.chosen containsObject:userId]];
+		}
+		[rows addObject:row];
+	}];
+	return rows;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"row"];
-	[[TGTheme shared] styleCell:cell];
-	NSDictionary *user = [self.contacts objectAtIndex:(NSUInteger)indexPath.row];
-	cell.textLabel.text = [self nameOfUser:user];
-	NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
-	cell.accessoryType = (userId && [self.chosen containsObject:userId])
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSDictionary *user = [self.contacts objectAtIndex:(NSUInteger)indexPath.row];
-	NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
-	if (!userId)
-		return;
+- (void)toggleFriend:(NSNumber *)userId {
 	if ([self.chosen containsObject:userId])
 		[self.chosen removeObject:userId];
 	else
 		[self.chosen addObject:userId];
-	[tableView reloadRowsAtIndexPaths:@[ indexPath ]
-					 withRowAnimation:UITableViewRowAnimationNone];
+	[self refreshScreen];
 }
 
 - (void)commit {
