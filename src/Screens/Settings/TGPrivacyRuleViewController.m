@@ -1,30 +1,17 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
+#import "TGPrivacyRuleScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
 #import "TGFlattenPrivacy.h"
 #import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGSessionsViewController.h"
-#import "TGPasscodeLock.h"
-#import "TGSecurityStepViewController.h"
+#import "TGTableRow.h"
 
 #import "TGPrivacyContactPickerViewController.h"
 #import "TGPrivacyBotsFlags.h"
-#pragma mark - privacy rule
 
-typedef enum {
-	TGPrivacyExceptionRowAllowed = 0,
-	TGPrivacyExceptionRowRestricted,
-	TGPrivacyExceptionRowBots,
-	TGPrivacyExceptionRowPremium,
-	TGPrivacyExceptionRowNone,
-} TGPrivacyExceptionRowKind;
-
-@interface TGPrivacyRuleViewController ()
+@interface TGPrivacyRuleViewController () <TGPrivacyRuleScreenSource>
 @property (nonatomic, strong) NSString *setting;
 @property (nonatomic, strong) NSString *value;
 @property (nonatomic, strong) NSArray *allowedUsers;
@@ -40,19 +27,17 @@ typedef enum {
 @implementation TGPrivacyRuleViewController
 
 - (instancetype)initWithSetting:(NSString *)setting {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
+	__block __weak TGPrivacyRuleViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPrivacyRuleScreenBuild(source); } style:TGPrivacyRuleScreenStyle()];
+	if (self) {
+		source = self;
 		_setting = setting;
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = [TGClient titleForPrivacySetting:self.setting];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] privacyRuleDetailed:self.setting completion:^(NSDictionary *info) {
@@ -61,7 +46,7 @@ typedef enum {
 			return;
 		if (![info isKindOfClass:[NSDictionary class]]) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			return;
 		}
 		strongSelf.loaded = YES;
@@ -83,13 +68,17 @@ typedef enum {
 			strongSelf.restrictBots = [info[@"restrictBots"] boolValue];
 			strongSelf.allowPremiumUsers = [info[@"allowPremiumUsers"] boolValue];
 		}
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+}
+
+- (NSString *)screenTitle {
+	return [TGClient titleForPrivacySetting:self.setting];
 }
 
 - (NSArray *)values {
@@ -130,162 +119,77 @@ typedef enum {
 	return self.loaded;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return [self showsExceptions] ? 2 : 1;
+- (NSString *)valueFooter {
+	if (!self.loaded)
+		return TGStr_Channel_NotificationLoading();
+	if ([self.setting isEqualToString:@"AllowFindingByPhoneNumber"])
+		return TGStr_Privacy_FindByPhoneNumberRestriction();
+	if ([self.setting isEqualToString:@"ShowPhoneNumber"])
+		return TGStr_PrivacyPhoneNumberSettings_CustomHelp();
+	return nil;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return self.loaded ? (NSInteger)[self values].count : 0;
-	NSInteger rows = 0;
-	if ([self showsAllowedRow])
-		rows++;
-	if ([self showsRestrictedRow])
-		rows++;
-	if ([self showsBotsRow])
-		rows++;
-	if ([self showsPremiumRow])
-		rows++;
+- (NSArray *)valueRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	if (!self.loaded)
+		return rows;
+	__weak typeof(self) weakSelf = self;
+	for (NSString *value in [self values]) {
+		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[@"value_" stringByAppendingString:value]
+													   title:[self titleForValue:value]
+													  detail:nil
+													copyable:NO];
+		row.titleStyle = TGTableTextStyleBold17;
+		row = [[row checkedWhen:[value isEqualToString:self.value]] tappedWith:^{
+			[weakSelf chooseValue:value];
+		}];
+		[rows addObject:row];
+	}
 	return rows;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_Privacy_WhoCanSeeThis();
-	return TGStr_Privacy_Exceptions();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0) {
-		if (!self.loaded)
-			return TGStr_Channel_NotificationLoading();
-		if ([self.setting isEqualToString:@"AllowFindingByPhoneNumber"])
-			return TGStr_Privacy_FindByPhoneNumberRestriction();
-		if ([self.setting isEqualToString:@"ShowPhoneNumber"])
-			return TGStr_PrivacyPhoneNumberSettings_CustomHelp();
-		return nil;
-	}
-	return TGStr_Privacy_ExceptionsFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	return [[TGTheme shared] groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"value"];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:@"value"];
-		[[TGTheme shared] styleCell:cell];
-		NSString *value = [self values][indexPath.row];
-		cell.textLabel.text = [self titleForValue:value];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-		BOOL chosen = [value isEqualToString:self.value];
-		cell.textLabel.textColor = chosen ? [[TGTheme shared] groupedInfoColour]
-										  : [[TGTheme shared] groupedTitleColour];
-		cell.accessoryType = chosen
-			? UITableViewCellAccessoryCheckmark
-			: UITableViewCellAccessoryNone;
-		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-		return cell;
-	}
-
-	TGPrivacyExceptionRowKind kind = [self exceptionRowKindAt:indexPath.row];
-	if (kind == TGPrivacyExceptionRowBots || kind == TGPrivacyExceptionRowPremium) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"toggle"];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:@"toggle"];
-		[[TGTheme shared] styleCell:cell];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		UISwitch *toggle = [[UISwitch alloc] init];
-		if (kind == TGPrivacyExceptionRowBots) {
-			BOOL everybody = [self.value isEqualToString:@"everybody"];
-			cell.textLabel.text = everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots();
-			toggle.on = everybody ? self.restrictBots : self.allowBots;
-			toggle.tag = 1;
-		} else {
-			cell.textLabel.text = TGStr_Privacy_IncludePremiumUsers();
-			toggle.on = self.allowPremiumUsers;
-			toggle.tag = 2;
-		}
-		[toggle addTarget:self action:@selector(exceptionToggleChanged:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		return cell;
-	}
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"exception"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"exception"];
-	[[TGTheme shared] styleCell:cell];
-	BOOL allowedRow = [self isAllowedRowAt:indexPath];
-	NSArray *list = allowedRow ? self.allowedUsers : self.restrictedUsers;
-	cell.textLabel.text = allowedRow ? TGStr_PrivacyLastSeenSettings_AlwaysShareWith() : TGStr_PrivacyLastSeenSettings_NeverShareWith();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	if (!list.count)
-		cell.detailTextLabel.text = TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
-	else
-		cell.detailTextLabel.text = TGStr_UserCount((NSInteger)list.count);
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (TGPrivacyExceptionRowKind)exceptionRowKindAt:(NSInteger)row {
-	NSInteger idx = 0;
-	if ([self showsAllowedRow]) {
-		if (row == idx)
-			return TGPrivacyExceptionRowAllowed;
-		idx++;
-	}
-	if ([self showsRestrictedRow]) {
-		if (row == idx)
-			return TGPrivacyExceptionRowRestricted;
-		idx++;
-	}
+- (NSArray *)exceptionRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	if (!self.loaded)
+		return rows;
+	__weak typeof(self) weakSelf = self;
+	if ([self showsAllowedRow])
+		[rows addObject:[self exceptionRowAllowed:YES]];
+	if ([self showsRestrictedRow])
+		[rows addObject:[self exceptionRowAllowed:NO]];
 	if ([self showsBotsRow]) {
-		if (row == idx)
-			return TGPrivacyExceptionRowBots;
-		idx++;
+		BOOL everybody = [self.value isEqualToString:@"everybody"];
+		[rows addObject:[TGTableRow switchRowWithIdentifier:@"bots"
+													  title:everybody ? TGStr_Privacy_ExcludeBots() : TGStr_Privacy_IncludeBots()
+														 on:everybody ? self.restrictBots : self.allowBots
+													changed:^(BOOL on) {
+														[weakSelf toggleBotsOn:on];
+													}]];
 	}
 	if ([self showsPremiumRow]) {
-		if (row == idx)
-			return TGPrivacyExceptionRowPremium;
-		idx++;
+		[rows addObject:[TGTableRow switchRowWithIdentifier:@"premium"
+													  title:TGStr_Privacy_IncludePremiumUsers()
+														 on:self.allowPremiumUsers
+													changed:^(BOOL on) {
+														[weakSelf togglePremiumOn:on];
+													}]];
 	}
-	return TGPrivacyExceptionRowNone;
+	return rows;
 }
 
-- (BOOL)isAllowedRowAt:(NSIndexPath *)indexPath {
-	return [self exceptionRowKindAt:indexPath.row] == TGPrivacyExceptionRowAllowed;
+- (TGTableRow *)exceptionRowAllowed:(BOOL)allowed {
+	NSArray *list = allowed ? self.allowedUsers : self.restrictedUsers;
+	NSString *detail = list.count ? TGStr_UserCount((NSInteger)list.count) : TGStr_PrivacyLastSeenSettings_EmpryUsersPlaceholder();
+	NSString *title = allowed ? TGStr_PrivacyLastSeenSettings_AlwaysShareWith() : TGStr_PrivacyLastSeenSettings_NeverShareWith();
+	__weak typeof(self) weakSelf = self;
+	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:allowed ? @"allowed" : @"restricted"
+														title:title
+													   detail:detail
+													   action:^{
+														   [weakSelf editExceptionsAllowed:allowed];
+													   }];
+	row.titleStyle = TGTableTextStyleBold17;
+	return row;
 }
 
 - (void)saveExceptionsAllowed:(NSArray *)allowed restricted:(NSArray *)restricted {
@@ -293,7 +197,7 @@ typedef enum {
 	NSArray *previousRestricted = self.restrictedUsers;
 	self.allowedUsers = allowed;
 	self.restrictedUsers = restricted;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	BOOL effectiveAllowBots = NO;
 	BOOL effectiveRestrictBots = NO;
@@ -316,25 +220,35 @@ typedef enum {
 								   return;
 							   strongSelf.allowedUsers = previousAllowed;
 							   strongSelf.restrictedUsers = previousRestricted;
-							   [strongSelf.tableView reloadData];
+							   [strongSelf refreshScreen];
 							   TGPrivacyComplain(TGStr_Privacy_TheExceptionsCouldNotBeSaved());
 						   }];
 }
 
-- (void)exceptionToggleChanged:(UISwitch *)toggle {
+- (void)toggleBotsOn:(BOOL)on {
 	BOOL previousBots = self.allowBots;
 	BOOL previousRestrictBots = self.restrictBots;
 	BOOL previousPremium = self.allowPremiumUsers;
 
-	if (toggle.tag == 1) {
-		if ([self.value isEqualToString:@"everybody"])
-			self.restrictBots = toggle.on;
-		else
-			self.allowBots = toggle.on;
-	} else if (toggle.tag == 2) {
-		self.allowPremiumUsers = toggle.on;
-	}
+	if ([self.value isEqualToString:@"everybody"])
+		self.restrictBots = on;
+	else
+		self.allowBots = on;
 
+	[self saveSwitchesRevertingBots:previousBots restrictBots:previousRestrictBots premium:previousPremium];
+}
+
+- (void)togglePremiumOn:(BOOL)on {
+	BOOL previousBots = self.allowBots;
+	BOOL previousRestrictBots = self.restrictBots;
+	BOOL previousPremium = self.allowPremiumUsers;
+
+	self.allowPremiumUsers = on;
+
+	[self saveSwitchesRevertingBots:previousBots restrictBots:previousRestrictBots premium:previousPremium];
+}
+
+- (void)saveSwitchesRevertingBots:(BOOL)previousBots restrictBots:(BOOL)previousRestrictBots premium:(BOOL)previousPremium {
 	BOOL effectiveAllowBots = NO;
 	BOOL effectiveRestrictBots = NO;
 	TGPrivacyEffectiveBotsFlags(self.value, self.allowBots, self.restrictBots,
@@ -357,7 +271,7 @@ typedef enum {
 							   strongSelf.allowBots = previousBots;
 							   strongSelf.restrictBots = previousRestrictBots;
 							   strongSelf.allowPremiumUsers = previousPremium;
-							   [strongSelf.tableView reloadData];
+							   [strongSelf refreshScreen];
 							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
@@ -387,24 +301,13 @@ typedef enum {
 	[self.navigationController pushViewController:picker animated:YES];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (!self.loaded)
-		return;
-	if (indexPath.section == 1) {
-		TGPrivacyExceptionRowKind kind = [self exceptionRowKindAt:indexPath.row];
-		if (kind == TGPrivacyExceptionRowAllowed || kind == TGPrivacyExceptionRowRestricted)
-			[self editExceptionsAllowed:(kind == TGPrivacyExceptionRowAllowed)];
-		return;
-	}
-
-	NSString *picked = [self values][indexPath.row];
-	if ([picked isEqualToString:self.value])
+- (void)chooseValue:(NSString *)picked {
+	if (!self.loaded || [picked isEqualToString:self.value])
 		return;
 
 	NSString *previous = self.value;
 	self.value = picked;
-	[tableView reloadData];
+	[self refreshScreen];
 
 	BOOL effectiveAllowBots = NO;
 	BOOL effectiveRestrictBots = NO;
@@ -428,7 +331,7 @@ typedef enum {
 							   if (ok || !strongSelf)
 								   return;
 							   strongSelf.value = previous;
-							   [strongSelf.tableView reloadData];
+							   [strongSelf refreshScreen];
 							   TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 						   }];
 }
