@@ -38,7 +38,6 @@
 	self.counts = [NSMutableDictionary dictionary];
 	self.icons = [NSMutableDictionary dictionary];
 	self.recommended = [NSMutableArray array];
-	self.pickerChats = [NSMutableArray array];
 	self.inviteLinks = [NSMutableArray array];
 	self.avatarImages = [NSMutableDictionary dictionary];
 	self.avatarsRequested = [NSMutableSet set];
@@ -57,15 +56,6 @@
 				[self loadInviteLinks];
 			else
 				[self loadFolderLimit];
-			break;
-		case TGFoldersPageChatPicker:
-			if (!self.title.length)
-				self.title = TGStr_GlobalAutodeleteSettings_ApplyChatsTitle();
-			[self buildPickerButtons];
-			if (self.pickerFixedChats)
-				[self adoptFixedPickerChats];
-			else
-				[self loadPickerChats];
 			break;
 		case TGFoldersPageIconPicker:
 			self.title = TGStr_Folders_Icon();
@@ -183,14 +173,6 @@
 	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(saveDraft)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:done];
-}
-
-- (void)buildPickerButtons {
-	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(finishPicking)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:done];
 }
