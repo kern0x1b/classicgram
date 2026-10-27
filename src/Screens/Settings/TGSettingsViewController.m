@@ -102,8 +102,6 @@ NSString *TGSettingsDuration(double seconds) {
 - (void)dealloc {
 	if (_connectionStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_connectionStateObserverToken];
-	if (_defaultBackgroundObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_defaultBackgroundObserverToken];
 	if (_accountSignOutFailedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_accountSignOutFailedObserverToken];
 	if (_accountsChangedObserverToken)
@@ -120,8 +118,6 @@ NSString *TGSettingsDuration(double seconds) {
 
 	self.archive = [NSMutableDictionary dictionary];
 	self.suggestions = @[];
-	self.wallpaperBlurred = [[NSUserDefaults standardUserDefaults]
-		boolForKey:TGSettingsWallpaperBlurKey];
 	self.activeProxyId = -1;
 
 	self.title = [self titleForCurrentPage];
@@ -180,35 +176,10 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf.tableView reloadData];
 					}];
 	}
-	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
-		__weak typeof(self) weakSelf = self;
-		self.defaultBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGChatBackgroundDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGSettingsViewController *strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						if (note.object)
-							return;
-						if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-							return;
-						[strongSelf loadWallpaperPage];
-					}];
-	}
-	if (self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageWallpaper) {
-		UILongPressGestureRecognizer *recognizer = [UILongPressGestureRecognizer alloc];
-		UILongPressGestureRecognizer *press = [recognizer initWithTarget:self action:@selector(longPressed:)];
-		press.minimumPressDuration = 0.5;
-		[self.tableView addGestureRecognizer:press];
-	}
 	[self loadForPage];
 }
 
 - (NSString *)titleForCurrentPage {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return TGStr_Wallpaper_Title();
 	return TGStr_Settings_Title();
 }
 

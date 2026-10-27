@@ -6,10 +6,6 @@ extern const CGFloat kHeaderHeight;
 extern const CGFloat kHeaderAvatar;
 
 enum {
-	TGSettingsPageWallpaper = 102
-};
-
-enum {
 	TGSettingsRootKindSuggestions = 0,
 	TGSettingsRootKindPhoto,
 	TGSettingsRootKindAccounts,
@@ -57,20 +53,11 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) UILabel *headerNameLabel;
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
-@property (nonatomic, strong) NSArray *backgrounds;
-@property (nonatomic, assign) BOOL backgroundsLoaded;
-@property (nonatomic, assign) BOOL backgroundsFailed;
 @property (nonatomic, strong) NSArray *suggestions;
-@property (nonatomic, assign) BOOL wallpaperBlurred;
-@property (nonatomic, strong) UIImage *wallpaperOriginal;
-@property (nonatomic, strong) NSString *wallpaperBackgroundId;
-@property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
 @property (nonatomic, strong) NSString *proxyDetail;
-@property (nonatomic, strong) NSDictionary *pressedBackground;
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, assign) NSInteger activeProxyId;
 @property (nonatomic, strong) id connectionStateObserverToken;
-@property (nonatomic, strong) id defaultBackgroundObserverToken;
 @property (nonatomic, strong) id accountSignOutFailedObserverToken;
 @property (nonatomic, strong) id accountsChangedObserverToken;
 @property (nonatomic, assign) BOOL pickingProfilePhoto;
@@ -122,7 +109,6 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)loadForPage;
 - (void)loadProxyStatus;
-- (void)loadWallpaperPage;
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
 - (void)loadSuggestions;
@@ -134,74 +120,25 @@ NSString *TGSettingsDuration(double seconds);
 
 @end
 
-@interface TGSettingsViewController (AutoDownload)
-
-- (UIImage *)blankSwatchOfSize:(CGSize)size;
-+ (NSString *)kindOfBackground:(NSDictionary *)background;
-+ (NSString *)titleForBackground:(NSDictionary *)background at:(NSInteger)index;
-- (NSInteger)ordinalOfBackgroundAtRow:(NSInteger)row;
-+ (NSString *)detailForBackground:(NSDictionary *)background;
-+ (NSString *)colourWord:(NSDictionary *)background;
-- (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size;
-- (UIImage *)compositePatternImage:(UIImage *)pattern
-					overBackground:(NSDictionary *)background
-							  size:(CGSize)size;
-+ (NSArray *)builtinWallpaperNames;
-+ (NSString *)builtinWallpaperFileAtIndex:(NSInteger)index;
-- (UITableViewCell *)fillWallpaperCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillBuiltinWallpaperCell:(UITableViewCell *)cell
-										   at:(NSIndexPath *)path;
-- (UIImage *)swatchFromImage:(UIImage *)image size:(CGSize)size;
-- (UITableViewCell *)fillWallpaperChooserCell:(UITableViewCell *)cell
-										   at:(NSIndexPath *)path;
-
-@end
-
-@interface TGSettingsViewController (Wallpaper)
+@interface TGSettingsViewController (Dialogs)
 
 - (void)showPicker:(UIImagePickerController *)picker;
 - (void)showSheet:(UIActionSheet *)sheet;
 - (CGRect)anchorRect;
 - (BOOL)dismissPickerPopover;
-- (UIImage *)wallpaperSizedImage:(UIImage *)image;
-- (void)uploadWallpaperFromOriginal;
-- (void)adoptBackgroundLocally:(NSDictionary *)background;
-+ (NSArray *)wallpaperColourNames;
-+ (NSArray *)wallpaperColourValues;
-+ (NSArray *)wallpaperGradientNames;
-+ (NSArray *)wallpaperGradientValues;
-- (void)installWallpaperFromOriginal;
-- (void)removeChatWallpaperPressed;
-- (UIImage *)blurredWallpaper:(UIImage *)image;
-- (void)tapWallpaper:(NSIndexPath *)indexPath;
-- (void)confirmClearBackgroundList;
-- (void)applyBuiltinWallpaperAtRow:(NSInteger)row;
-- (void)syncBuiltinWallpaperNamed:(NSString *)name;
-- (void)tapWallpaperChooserRow:(NSInteger)row;
-- (void)showWallpaperColourSheet;
-- (void)pushWallpaperGradientScreen;
-- (void)applyBackground:(NSDictionary *)background;
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index;
-- (void)handleUntaggedWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)handleWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)toggleProxyFromSheet;
-- (void)applyWallpaperFillFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)presentWallpaperPicker;
 - (void)imagePickerController:(UIImagePickerController *)picker
 	didFinishPickingMediaWithInfo:(NSDictionary *)info;
-- (void)wallpaperBlurToggled:(UISwitch *)toggle;
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)confirmedLogOut;
-- (void)confirmedResetInstalledBackgrounds;
 
 @end
 
 @interface TGSettingsViewController (Taps)
 
 - (UIViewController *)savedMessagesController;
-- (void)longPressed:(UILongPressGestureRecognizer *)gesture;
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView;
@@ -213,7 +150,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)confirmLogout;
 - (void)openHelp:(NSInteger)row;
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title;
-- (void)pressBackgroundAtRow:(NSInteger)row;
 
 @end
 
@@ -260,11 +196,9 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)presetNames;
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (NSInteger)wallpaperRowsInSection:(NSInteger)section;
 - (NSInteger)rootRowsInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
-- (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
 
 @end

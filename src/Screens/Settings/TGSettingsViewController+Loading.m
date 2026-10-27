@@ -30,30 +30,10 @@
 #pragma mark - loading
 
 - (void)loadForPage {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
-		[self loadWallpaperPage];
-		return;
-	}
-
 	if (self.page == TGSettingsPageRoot) {
 		[self loadRootPage];
 		return;
 	}
-}
-
-- (void)loadWallpaperPage {
-	self.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, BOOL failed) {
-		weakSelf.backgroundsFailed = failed;
-		if (!failed)
-			weakSelf.backgrounds = [backgrounds isKindOfClass:[NSArray class]]
-				? backgrounds
-				: @[];
-		weakSelf.backgroundsLoaded = YES;
-		weakSelf.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
-		[weakSelf.tableView reloadData];
-	}];
 }
 
 - (void)loadRootPage {

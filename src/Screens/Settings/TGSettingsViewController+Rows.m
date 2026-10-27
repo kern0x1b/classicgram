@@ -84,8 +84,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	[[TGTheme shared] styleCell:cell];
 
-	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return [self fillWallpaperCell:cell at:indexPath];
 	return [self fillRootCell:cell at:indexPath];
 }
 

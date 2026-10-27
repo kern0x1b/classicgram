@@ -78,11 +78,6 @@
 
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
-		[self tapWallpaper:indexPath];
-		return;
-	}
-
 	[self tapRootRowAtIndexPath:indexPath];
 }
 
@@ -268,42 +263,6 @@
 	chat.chatId = chatId;
 	chat.chatTitle = title.length ? title : @"Telegram Support";
 	[self openViewController:chat];
-}
-
-- (void)longPressed:(UILongPressGestureRecognizer *)gesture {
-	if (gesture.state != UIGestureRecognizerStateBegan)
-		return;
-	NSIndexPath *path = [self.tableView indexPathForRowAtPoint:
-			[gesture locationInView:self.tableView]];
-	if (!path)
-		return;
-
-	if ((NSInteger)self.page != TGSettingsPageWallpaper || path.section != 2)
-		return;
-	[self pressBackgroundAtRow:path.row];
-}
-
-- (void)pressBackgroundAtRow:(NSInteger)row {
-	if ((NSUInteger)row >= self.backgrounds.count)
-		return;
-	NSDictionary *background = self.backgrounds[row];
-	if (![background isKindOfClass:[NSDictionary class]])
-		return;
-	self.pressedBackground = background;
-	NSInteger cancelIndex;
-	NSInteger ordinal = [self ordinalOfBackgroundAtRow:row];
-	NSString *sheetTitle = [TGSettingsViewController titleForBackground:background at:ordinal];
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:sheetTitle
-					  delegate:self
-				   otherTitles:@[ TGStr_GroupInfo_InviteLink_CopyLink(),
-					   TGStr_Wallpaper_DeleteConfirmation(1) ]
-			  destructiveIndex:1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 152;
-	[self showSheet:sheet];
 }
 
 @end

@@ -58,30 +58,13 @@
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return 4;
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
 	return 6;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return [self wallpaperRowsInSection:section];
-
 	return [self rootRowsInSection:section];
-}
-
-- (NSInteger)wallpaperRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return [TGTheme shared].wallpaper ? 5 : 4;
-	if (section == 1)
-		return (NSInteger)[TGSettingsViewController builtinWallpaperNames].count;
-	if (section == 3)
-		return 1;
-	if (self.backgroundsLoaded && self.backgrounds.count)
-		return (NSInteger)self.backgrounds.count;
-	return 1;
 }
 
 - (NSInteger)rootRowsInSection:(NSInteger)section {
@@ -115,35 +98,12 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
-		if (section == 1)
-			return TGStr_Wallpaper_BuiltInSection();
-		if (section == 2)
-			return TGStr_Wallpaper_FromYourAccountSection();
-		return nil;
-	}
 	return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageWallpaper)
-		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
 		return [self rootFooterForSection:section];
-	return nil;
-}
-
-- (NSString *)wallpaperFooterForSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_Wallpaper_BlurSectionFooter();
-	if (section == 1)
-		return TGStr_Wallpaper_BuiltInSectionFooter();
-	if (section == 3)
-		return TGStr_Wallpaper_ManageListSectionFooter();
-	if (section == 2)
-		return [TGCapabilities canShowWallpaper]
-			? TGStr_Wallpaper_PhotoAllowedSectionFooter()
-			: TGStr_Settings_ThisDeviceHasTooLittleMemory();
 	return nil;
 }
 
