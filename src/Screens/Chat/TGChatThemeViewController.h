@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGChatThemeViewController : UITableViewController
+@interface TGChatThemeViewController : TGTableScreenController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title;
 
