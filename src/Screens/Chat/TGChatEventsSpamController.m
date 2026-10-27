@@ -41,7 +41,7 @@
 	if (row < 0 || row >= (NSInteger)self.entries.count)
 		return nil;
 	NSDictionary *entry = self.entries[row];
-	return [entry isKindOfClass:[NSDictionary class]] ? entry : nil;
+	return entry;
 }
 
 - (NSNumber *)messageIdAtRow:(NSInteger)row {

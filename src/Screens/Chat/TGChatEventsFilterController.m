@@ -156,7 +156,7 @@ static NSArray *TGEventsOtherCategories(void) {
 	if (index < 0 || index >= (NSInteger)self.administrators.count)
 		return nil;
 	NSDictionary *admin = self.administrators[index];
-	return [admin isKindOfClass:[NSDictionary class]] ? admin : nil;
+	return admin;
 }
 
 - (NSString *)adminNameAtIndex:(NSInteger)index {
