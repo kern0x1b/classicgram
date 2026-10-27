@@ -356,6 +356,10 @@ local function optional_text(context, value, english, registry)
     return localized(context, value, english, registry)
 end
 
+local function is_text_source(value)
+    return type(value) == "table" and value.source ~= nil
+end
+
 local function request_action(context, value, state, english, switch)
     check_fields(context .. " action", value, REQUEST_FIELDS)
     local base
@@ -1016,7 +1020,7 @@ local function validate_section(screen_name, section, english, state)
             "a BOOL getter of the data source"), "bool")
     end
     if section.untitled_header ~= nil then
-        if model.header ~= nil then
+        if section.header ~= nil and not is_text_source(section.header) then
             raise(context .. ": a section with a header text takes no untitled header height")
         end
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
@@ -1047,7 +1051,7 @@ local function validate_section(screen_name, section, english, state)
             slot_fields = slot_fields_of(context .. " header_slot", slot_name, section.header_slot, state)}
     end
     if section.untitled_footer ~= nil then
-        if model.footer ~= nil then
+        if section.footer ~= nil and not is_text_source(section.footer) then
             raise(context .. ": a section with a footer text takes no untitled footer height")
         end
         model.untitled_footer = metric(context, "untitled_footer", section.untitled_footer)

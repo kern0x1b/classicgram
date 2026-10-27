@@ -738,6 +738,17 @@ refuses("a section with header text takes no untitled header height", "device", 
     source.sections[1].untitled_header = 14
     return source
 end)(), {"takes no untitled header height"})
+local sourced_header = with_untitled_footer(nil)
+sourced_header.sections[1].header = {source = "sectionTitle"}
+sourced_header.sections[1].untitled_header = 14
+local sourced = accepts("a header source that can be empty takes an untitled header height", "device", sourced_header)
+if sourced then
+    check(string.find(emit.implementation(sourced), "[hardwareSection overrideUntitledHeaderHeight:14];", 1, true) ~= nil,
+        "an untitled header height beside a header source is set on the section it belongs to")
+end
+local sourced_footer = with_untitled_footer(1)
+sourced_footer.sections[1].footer = {source = "sectionFooter"}
+accepts("a footer source that can be empty takes an untitled footer height", "device", sourced_footer)
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),
