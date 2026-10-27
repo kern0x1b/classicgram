@@ -254,6 +254,16 @@
 	return self;
 }
 
+- (instancetype)withTrailingText:(NSString *)text {
+	self.trailingText = text;
+	return self;
+}
+
+- (instancetype)longPressedWith:(dispatch_block_t)longPress {
+	self.longPressAction = longPress;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines

@@ -90,6 +90,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) NSString *prefillText;
 @property (nonatomic, assign) BOOL titleColumn;
 @property (nonatomic, assign) BOOL removeControl;
+@property (nonatomic, copy) NSString *trailingText;
+@property (nonatomic, copy) dispatch_block_t longPressAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
@@ -221,6 +223,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)withTitleColumn;
 
 - (instancetype)withRemoveControl;
+- (instancetype)withTrailingText:(NSString *)text;
+- (instancetype)longPressedWith:(dispatch_block_t)longPress;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

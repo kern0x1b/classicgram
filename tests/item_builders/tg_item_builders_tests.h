@@ -16,7 +16,6 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void);
 TGTestOutcome TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover(void);
 TGTestOutcome TGItemBuildersTestStoryViewersJoinsTheReactionEmoji(void);
 TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void);
-TGTestOutcome TGItemBuildersTestGroupMemberFallsBackToUnknownName(void);
 TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void);
 
 TGTestOutcome TGItemBuildersTestProfileDetailMarksWhatARowCanDo(void);

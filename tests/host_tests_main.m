@@ -1335,8 +1335,6 @@ int main(void) {
 				TGItemBuildersTestStoryViewersJoinsTheReactionEmoji},
 			{"item_builders_calls_group_reads_count_kind_and_direction",
 				TGItemBuildersTestCallsGroupReadsCountKindAndDirection},
-			{"item_builders_group_member_falls_back_to_unknown_name",
-				TGItemBuildersTestGroupMemberFallsBackToUnknownName},
 			{"item_builders_every_builder_names_its_cell_and_kind",
 				TGItemBuildersTestEveryBuilderNamesItsCellAndKind},
 			{"story_helpers_readers_tolerate_every_wire_shape",

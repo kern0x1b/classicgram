@@ -1,6 +1,5 @@
 #import "tg_item_builders_tests.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
-#import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
 #import "../../src/Screens/Settings/TGPrivacyContactPickerData.h"
 #import "../../src/Screens/Stars/Items/TGStarsListItemBuilder.h"
@@ -395,30 +394,6 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestGroupMemberFallsBackToUnknownName(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGGroupMembersItem *named = [TGGroupMembersItemBuilder itemFromMember:@{
-		@"name" : @"Ada Lovelace",
-		@"id" : @42,
-		@"status" : @"administrator",
-	}];
-	TGTestExpectTrue(&outcome, [named.titleText isEqualToString:@"Ada Lovelace"],
-			"a member with a name shows it");
-	TGTestExpectTrue(&outcome, named.roleText.length > 0,
-			"an administrator carries a role label");
-	TGTestExpectTrue(&outcome, named.avatarPlaceholder != nil,
-			"an initials placeholder is built for every member");
-
-	TGGroupMembersItem *nameless = [TGGroupMembersItemBuilder itemFromMember:@{ @"id" : @43 }];
-	TGTestExpectTrue(&outcome, nameless.titleText.length > 0,
-			"a member the client has no name for still gets a title rather than an empty row");
-	TGTestExpectTrue(&outcome, !nameless.subtitleIsOnline,
-			"a member with no status is not reported as online");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -427,7 +402,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
 		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],
 		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]

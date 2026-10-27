@@ -62,7 +62,9 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& TGTableScreenTextEqual(first.textValue, second.textValue)
 		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)
-		&& TGTableScreenTextEqual(first.detail, second.detail);
+		&& TGTableScreenTextEqual(first.detail, second.detail)
+		&& TGTableScreenTextEqual(first.trailingText, second.trailingText)
+		&& (first.longPressAction != nil) == (second.longPressAction != nil);
 }
 
 static NSDictionary *TGTableSectionRowIndexes(TGTableSection *section) {

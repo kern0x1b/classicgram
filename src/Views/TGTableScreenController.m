@@ -105,6 +105,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.avatars.chatPhotoLoaded = ^(int64_t chatId) {
 		[weakSelf chatAvatarLoaded:chatId];
 	};
+	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)];
+	[self.tableView addGestureRecognizer:hold];
 	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -537,6 +539,17 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return TGTableScreenRowAtIndexPath(self.screen, indexPath);
 }
 
+- (void)rowHeld:(UILongPressGestureRecognizer *)recogniser {
+	if (recogniser.state != UIGestureRecognizerStateBegan)
+		return;
+	NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:[recogniser locationInView:self.tableView]];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.longPressAction)
+		row.longPressAction();
+}
+
 - (NSString *)detailForRow:(TGTableRow *)row {
 	if (row.copyable && [row.identifier isEqualToString:self.copiedIdentifier])
 		return self.screen.copiedText;
@@ -744,6 +757,15 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	else
 		cell.accessoryType = TGTableRowHasDisclosure(row.kind) || row.disclosed ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
+	if (row.trailingText.length) {
+		UILabel *trailing = [[UILabel alloc] initWithFrame:CGRectZero];
+		trailing.backgroundColor = [UIColor clearColor];
+		trailing.font = [UIFont systemFontOfSize:14];
+		trailing.textColor = [[TGTheme shared] secondaryTextColour];
+		trailing.text = row.trailingText;
+		[trailing sizeToFit];
+		cell.accessoryView = trailing;
+	}
 	if (row.busy) {
 		UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
 		[spinner startAnimating];

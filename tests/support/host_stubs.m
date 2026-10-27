@@ -188,9 +188,3 @@ static UIColor *TGHostThemeColour(NSString *name) {
 }
 
 @end
-
-@interface TGGroupMemberCell : UITableViewCell
-@end
-
-@implementation TGGroupMemberCell
-@end
