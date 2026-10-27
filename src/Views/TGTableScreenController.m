@@ -391,6 +391,19 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return (NSInteger)self.screen.sections.count;
 }
 
+- (NSArray *)sectionIndexTitlesForTableView:(UITableView *)tableView {
+	return self.screen.sectionIndexTitles;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView sectionForSectionIndexTitle:(NSString *)title atIndex:(NSInteger)index {
+	if ([title isEqualToString:UITableViewIndexSearch]) {
+		[tableView scrollRectToVisible:tableView.tableHeaderView.frame animated:NO];
+		return -1;
+	}
+	BOOL leadsWithSearch = [self.screen.sectionIndexTitles.firstObject isEqualToString:UITableViewIndexSearch];
+	return leadsWithSearch ? index - 1 : index;
+}
+
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	return (NSInteger)[self sectionAtIndex:section].rows.count;
 }

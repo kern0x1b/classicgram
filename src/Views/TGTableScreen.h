@@ -91,6 +91,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, copy) NSString *intro;
+@property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 

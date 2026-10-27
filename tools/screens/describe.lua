@@ -28,7 +28,8 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
+    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
+    section_index = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
@@ -103,6 +104,8 @@ local SIGNATURE_NAMES = {
     move = "a method moving a row from one index to another",
     controller = "a view controller getter",
     coordinate = "a latitude or longitude getter",
+    sections = "a getter returning the sections of the screen",
+    index_titles = "a getter returning the section index titles",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -1088,8 +1091,11 @@ function screen(name, source, english, presets)
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
-    if not is_list(source.sections) then
-        raise(context .. ": a screen needs at least one section")
+    if source.sections ~= nil and type(source.sections) ~= "table" then
+        raise(context .. ": sections must be a list of sections")
+    end
+    if not is_list(source.sections) and source.section_list == nil then
+        raise(context .. ": a screen needs at least one section or a section_list getter")
     end
     local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0, slot_classes = {}}
     local title = screen_title(context .. " title", source.title, english, state.registry)
@@ -1109,7 +1115,7 @@ function screen(name, source, english, presets)
         style_function = class .. "Style",
         sections = {},
     }
-    for _, section in ipairs(source.sections) do
+    for _, section in ipairs(source.sections or {}) do
         table.insert(model.sections, validate_section(name, section, english, state))
     end
     if fidelity.link_highlight == "TGTableLinkHighlightWhite" and not has_link_row(model.sections) then
@@ -1182,6 +1188,14 @@ function screen(name, source, english, presets)
     end
     if source.right ~= nil and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
+    end
+    if source.section_list ~= nil then
+        model.section_list = register(registry, context, selector(context, "section_list", source.section_list, GETTER,
+            "a getter of the data source returning the sections"), "sections")
+    end
+    if source.section_index ~= nil then
+        model.section_index = register(registry, context, selector(context, "section_index", source.section_index, GETTER,
+            "a getter of the data source returning the index titles"), "index_titles")
     end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do

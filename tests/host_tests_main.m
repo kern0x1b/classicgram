@@ -3469,6 +3469,8 @@ int main(void) {
 				TGScreenSchemaGalleryTestShape},
 			{"screen_schema_gallery_row_kinds",
 				TGScreenSchemaGalleryTestRowKinds},
+			{"screen_schema_gallery_section_list",
+				TGScreenSchemaGalleryTestSectionList},
 			{"screen_schema_gallery_unique_rows",
 				TGScreenSchemaGalleryTestUniqueRows},
 		};

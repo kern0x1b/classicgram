@@ -6,5 +6,6 @@
 TGTestOutcome TGScreenSchemaGalleryTestShape(void);
 TGTestOutcome TGScreenSchemaGalleryTestRowKinds(void);
 TGTestOutcome TGScreenSchemaGalleryTestUniqueRows(void);
+TGTestOutcome TGScreenSchemaGalleryTestSectionList(void);
 
 #endif

@@ -1491,6 +1491,42 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
+local function listed_source(section_list, section_index)
+    local source = base()
+    source.copied = nil
+    source.sections = nil
+    source.section_list = section_list
+    source.section_index = section_index
+    return source
+end
+
+local listed = accepts("a screen can take a dynamic section list and an index alone", "device",
+    listed_source("sectionList", "indexTitles"))
+local listed_implementation = emit.implementation(listed)
+local listed_header = emit.header(listed)
+check(string.find(listed_implementation, "for (TGTableSection *section in [source sectionList]) {", 1, true) ~= nil,
+    "a dynamic section list is added to the screen in the builder")
+check(string.find(listed_implementation, "screen.sectionIndexTitles = [source indexTitles];", 1, true) ~= nil,
+    "the section index titles are set on the screen from the source")
+check(string.find(listed_header, "- (NSArray *)sectionList;", 1, true) ~= nil,
+    "the source declares the section list getter returning an array")
+check(string.find(listed_header, "- (NSArray *)indexTitles;", 1, true) ~= nil,
+    "the source declares the index titles getter returning an array")
+refuses("a screen with neither sections nor a section list is refused", "device", (function ()
+    local source = base()
+    source.sections = nil
+    return source
+end)(), {"a screen needs at least one section or a section_list getter"})
+refuses("a section list must name a getter", "device", listed_source("Sections", nil),
+    {"section_list must name a getter of the data source returning the sections"})
+refuses("an index must name a getter", "device", listed_source("sectionList", "Index"),
+    {"section_index must name a getter of the data source returning the index titles"})
+refuses("sections must be a list", "device", (function ()
+    local source = base()
+    source.sections = "hardware"
+    return source
+end)(), {"sections must be a list of sections"})
+
 check(#realScreens == 60, "the sixty migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()

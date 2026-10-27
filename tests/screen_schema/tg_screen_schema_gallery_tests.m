@@ -10,6 +10,22 @@ static TGGalleryScreenStub *TGScreenSchemaGallerySource(void) {
 	return [[TGGalleryScreenStub alloc] init];
 }
 
+@interface TGScreenSchemaListedGallerySource : TGGalleryScreenStub
+@end
+
+@implementation TGScreenSchemaListedGallerySource
+
+- (NSArray *)gallerySections {
+	return @[ [TGTableSection sectionWithIdentifier:@"listed_a" header:@"A" footer:nil],
+		[TGTableSection sectionWithIdentifier:@"listed_b" header:@"B" footer:nil] ];
+}
+
+- (NSArray *)galleryIndexTitles {
+	return @[ @"A", @"B" ];
+}
+
+@end
+
 TGTestOutcome TGScreenSchemaGalleryTestShape(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -58,6 +74,19 @@ TGTestOutcome TGScreenSchemaGalleryTestUniqueRows(void) {
 	}
 	TGTestExpectTrue(&outcome, rows > 0, "the gallery has rows to identify");
 	TGTestExpectEqualInteger(&outcome, identifiers.count, rows, "every gallery row has its own identifier");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaGalleryTestSectionList(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *screen = TGGalleryScreenBuild([[TGScreenSchemaListedGallerySource alloc] init]);
+	TGTestExpectEqualInteger(&outcome, screen.sections.count, 16, "the gallery appends the two listed sections to its fourteen");
+	TGTableSection *last = screen.sections.lastObject;
+	TGTestExpectTrue(&outcome, [last.header isEqualToString:@"B"], "the listed sections keep the order the source gives them");
+	NSArray *titles = @[ @"A", @"B" ];
+	TGTestExpectTrue(&outcome, [screen.sectionIndexTitles isEqualToArray:titles], "the gallery takes its section index titles from the source");
 
 	return outcome;
 }

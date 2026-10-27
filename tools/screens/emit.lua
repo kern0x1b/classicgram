@@ -9,6 +9,8 @@ local DECLARATIONS = {
     bool = "- (BOOL)%s;",
     coordinate = "- (double)%s;",
     array = "- (NSArray *)%s;",
+    sections = "- (NSArray *)%s;",
+    index_titles = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
@@ -446,6 +448,14 @@ function implementation(model)
             end
         end
         add(lines, "\t" .. guard(section.visible, "[screen addSection:" .. section.variable .. "];"))
+    end
+    if model.section_list then
+        add(lines, "\tfor (TGTableSection *section in " .. getter(model.section_list) .. ") {")
+        add(lines, "\t\t[screen addSection:section];")
+        add(lines, "\t}")
+    end
+    if model.section_index then
+        add(lines, "\tscreen.sectionIndexTitles = " .. getter(model.section_index) .. ";")
     end
     add(lines, "\treturn screen;")
     add(lines, "}")
