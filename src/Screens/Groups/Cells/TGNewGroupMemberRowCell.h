@@ -1,9 +1,6 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
-@class TGNewGroupMembersItem;
-
-@interface TGNewGroupMemberRowCell : UITableViewCell
-
-- (void)applyItem:(TGNewGroupMembersItem *)item;
+@interface TGNewGroupMemberRowCell : UITableViewCell <TGTableSlotCell>
 
 @end

@@ -1,5 +1,4 @@
 #import "UIKit.h"
-#import "TGNewGroupMembersCellCatalogue.h"
 #import "TGOwnedSetsCellCatalogue.h"
 #import "TGPrivacyContactPickerCellCatalogue.h"
 #import "TGStarsListCellCatalogue.h"
@@ -9,18 +8,6 @@
 static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 	return [NSString stringWithFormat:@"%@.%ld", screen, (long)kind];
 }
-
-@implementation TGNewGroupMembersCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGNewGroupMembersRowKind)kind {
-	return TGHostCatalogueIdentifier(@"NewGroupMembers", kind);
-}
-
-+ (Class)cellClassForKind:(TGNewGroupMembersRowKind)kind {
-	return [NSObject class];
-}
-
-@end
 
 @implementation TGOwnedSetsCellCatalogue
 

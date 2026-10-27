@@ -237,8 +237,6 @@ local host_sources = {
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",
     "../src/Screens/Groups/Items/TGGroupMembersItem.m",
     "../src/Screens/Groups/Items/TGGroupMembersItemBuilder.m",
-    "../src/Screens/Groups/Items/TGNewGroupMembersItem.m",
-    "../src/Screens/Groups/Items/TGNewGroupMembersItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",

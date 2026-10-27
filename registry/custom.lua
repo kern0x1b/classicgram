@@ -14,7 +14,6 @@ function registry()
         {class = "TGMediaViewController", kind = "custom"},
         {class = "TGMessageInfoViewController", kind = "custom"},
         {class = "TGNewContactViewController", kind = "custom"},
-        {class = "TGNewGroupMembersViewController", kind = "custom"},
         {class = "TGOldChannelsViewController", kind = "custom"},
         {class = "TGPollComposerViewController", kind = "custom"},
         {class = "TGPremiumListViewController", kind = "custom"},

@@ -1,5 +1,4 @@
 #import "tg_item_builders_tests.h"
-#import "../../src/Screens/Groups/Items/TGNewGroupMembersItemBuilder.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
@@ -312,26 +311,6 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestNewGroupMembersMarksOnlyTheSelectedIds(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *selected = @[ @21 ];
-	TGNewGroupMembersItem *picked = [TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @21}
-																	 titleText:@"Ada"
-																	  selected:selected];
-	TGTestExpectTrue(&outcome, picked.selected && picked.userId == 21 &&
-					[picked.titleText isEqualToString:@"Ada"],
-			"a selected contact keeps its id, its caller-supplied title and its tick");
-	TGTestExpectTrue(&outcome,
-			![TGNewGroupMembersItemBuilder itemFromUser:(@{@"id" : @22}) titleText:@"Bob" selected:selected].selected,
-			"an unselected contact has no tick");
-	TGTestExpectTrue(&outcome,
-			![TGNewGroupMembersItemBuilder itemFromUser:(@{@"id" : @"21"}) titleText:@"Ada" selected:selected].selected,
-			"an id that arrived as a string matches nothing and marks nothing");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -459,7 +438,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
 		[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @1} chosen:nil],
-		[TGNewGroupMembersItemBuilder itemFromUser:@{@"id" : @1} titleText:@"Ada" selected:nil],
 		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],
 		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
 		[TGOwnedSetsItemBuilder itemForCreateRow],

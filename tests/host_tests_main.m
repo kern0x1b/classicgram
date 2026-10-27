@@ -1329,8 +1329,6 @@ int main(void) {
 				TGItemBuildersTestPrivacyContactPickerComposesAName},
 			{"item_builders_privacy_contact_picker_marks_only_the_chosen_ids",
 				TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds},
-			{"item_builders_new_group_members_marks_only_the_selected_ids",
-				TGItemBuildersTestNewGroupMembersMarksOnlyTheSelectedIds},
 			{"item_builders_owned_sets_counts_stickers_and_picks_a_cover",
 				TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover},
 			{"item_builders_story_viewers_joins_the_reaction_emoji",
