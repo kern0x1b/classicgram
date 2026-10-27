@@ -138,6 +138,12 @@
 	return self;
 }
 
+- (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap {
+	self.marked = marked;
+	self.markerAction = tap;
+	return self;
+}
+
 - (instancetype)destructiveTitleWhen:(BOOL)destructive {
 	return [self withTitleTone:destructive ? TGTableRowToneDestructive : TGTableRowToneNormal];
 }

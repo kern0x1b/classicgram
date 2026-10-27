@@ -71,6 +71,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
 @property (nonatomic, assign) BOOL checked;
+@property (nonatomic, assign) BOOL marked;
+@property (nonatomic, copy) dispatch_block_t markerAction;
 @property (nonatomic, copy) NSString *textValue;
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic, assign) BOOL numericText;
@@ -165,6 +167,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 + (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer;
 
 - (instancetype)checkedWhen:(BOOL)checked;
+
+- (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap;
 
 - (instancetype)destructiveTitleWhen:(BOOL)destructive;
 

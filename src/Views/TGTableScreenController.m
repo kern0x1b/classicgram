@@ -41,6 +41,9 @@
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
 static const CGFloat kTGTableScreenRowInset = 15;
+static const CGFloat kTGTableScreenMarkerSize = 34;
+static const CGFloat kTGTableScreenMarkerSpace = 44;
+static const CGFloat kTGTableScreenMarkerUnmarkedAlpha = 0.22f;
 static const CGFloat kTGTableScreenBottomBarHeight = 60;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
@@ -725,6 +728,16 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = toggle;
 	}
+	if (row.markerAction) {
+		UIButton *marker = [UIButton buttonWithType:UIButtonTypeCustom];
+		marker.frame = CGRectMake(0, 0, kTGTableScreenMarkerSize, kTGTableScreenMarkerSize);
+		marker.exclusiveTouch = YES;
+		marker.adjustsImageWhenHighlighted = NO;
+		[marker setImage:[UIImage imageNamed:@"ListCheck.png"] forState:UIControlStateNormal];
+		marker.alpha = row.marked ? 1.0f : kTGTableScreenMarkerUnmarkedAlpha;
+		[marker addTarget:self action:@selector(markerTapped:) forControlEvents:UIControlEventTouchUpInside];
+		cell.accessoryView = marker;
+	}
 	if (row.kind == TGTableRowKindText) {
 		UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, kTGTableScreenTextFieldWidth, 31)];
 		field.text = row.textValue;
@@ -757,7 +770,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 				[cell.contentView addSubview:prefix];
 				fieldX = CGRectGetMaxX(prefix.frame);
 			}
-			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - kTGTableScreenRowInset, 22);
+			CGFloat trailing = row.markerAction ? kTGTableScreenMarkerSpace : kTGTableScreenRowInset;
+			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - trailing, 22);
 			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 			field.clearButtonMode = UITextFieldViewModeWhileEditing;
 			[cell.contentView addSubview:field];
@@ -890,6 +904,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(toggle)]];
 	if (row.switchChanged)
 		row.switchChanged(toggle.on);
+}
+
+- (void)markerTapped:(UIButton *)marker {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(marker)]];
+	if (row.markerAction)
+		row.markerAction();
 }
 
 - (void)focusRequestedField {
