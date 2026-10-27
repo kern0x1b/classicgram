@@ -31,10 +31,12 @@ local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, faile
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true,
-    section_index = true, segmented = true, bottom_button = true}
+    section_index = true, segmented = true, bottom_button = true, empty_state = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
+local EMPTY_STATE_FIELDS = {title = true, text = true, button = true}
+local EMPTY_BUTTON_FIELDS = {title = true, action = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
 local STYLE_FIELDS = {source = true}
@@ -1392,13 +1394,44 @@ function screen(name, source, english, presets)
                 bottom.destructive, GETTER, "a BOOL getter of the data source, true while the button removes something"), "bool")
         end
     end
+    if source.empty_state ~= nil then
+        if type(source.empty_state) ~= "table" then
+            raise(context .. ": empty_state must be a table with title, an optional text and an optional button")
+        end
+        check_fields(context .. " empty_state", source.empty_state, EMPTY_STATE_FIELDS)
+        local empty = source.empty_state
+        if empty.title == nil then
+            raise(context .. " empty_state: an empty state needs a title getter")
+        end
+        model.empty_state = {
+            title = register(registry, context .. " empty_state", selector(context .. " empty_state", "title", empty.title, GETTER,
+                "a text getter of the data source returning the title shown while there is nothing to list"), "value"),
+        }
+        if empty.text ~= nil then
+            model.empty_state.text = register(registry, context .. " empty_state", selector(context .. " empty_state", "text", empty.text, GETTER,
+                "a text getter of the data source returning the text under the title"), "value")
+        end
+        if empty.button ~= nil then
+            if type(empty.button) ~= "table" then
+                raise(context .. " empty_state: button must be a table with title and action")
+            end
+            check_fields(context .. " empty_state button", empty.button, EMPTY_BUTTON_FIELDS)
+            if empty.button.title == nil or empty.button.action == nil then
+                raise(context .. " empty_state: a button needs a title getter and an action")
+            end
+            model.empty_state.button_title = register(registry, context .. " empty_state button", selector(context .. " empty_state button", "title",
+                empty.button.title, GETTER, "a text getter of the data source returning the title of the button"), "value")
+            model.empty_state.button_action = register(registry, context .. " empty_state button", selector(context .. " empty_state button", "action",
+                empty.button.action, ACTION, "an action of the data source with no argument"), "action")
+        end
+    end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
     model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = #model.bar_left_items > 0 or #model.bar_right_items > 0 or model.search_changed ~= nil or model.refresh_action ~= nil
-        or model.bottom_button ~= nil or model.segmented ~= nil
+        or model.bottom_button ~= nil or model.segmented ~= nil or model.empty_state ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

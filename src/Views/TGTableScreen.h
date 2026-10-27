@@ -97,6 +97,10 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) BOOL bottomButtonHidden;
 @property (nonatomic, assign) BOOL bottomButtonDestructive;
 @property (nonatomic, copy) dispatch_block_t bottomButtonAction;
+@property (nonatomic, copy) NSString *emptyTitle;
+@property (nonatomic, copy) NSString *emptyText;
+@property (nonatomic, copy) NSString *emptyButtonTitle;
+@property (nonatomic, copy) dispatch_block_t emptyButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 

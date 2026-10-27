@@ -469,6 +469,16 @@ function implementation(model)
             add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
         end
     end
+    if model.empty_state then
+        add(lines, "\tscreen.emptyTitle = " .. getter(model.empty_state.title) .. ";")
+        if model.empty_state.text then
+            add(lines, "\tscreen.emptyText = " .. getter(model.empty_state.text) .. ";")
+        end
+        if model.empty_state.button_title then
+            add(lines, "\tscreen.emptyButtonTitle = " .. getter(model.empty_state.button_title) .. ";")
+            add(lines, "\tscreen.emptyButtonAction = ^{ [weakSource " .. model.empty_state.button_action .. "]; };")
+        end
+    end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
