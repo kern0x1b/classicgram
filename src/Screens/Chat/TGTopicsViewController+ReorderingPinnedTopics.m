@@ -1,25 +1,8 @@
-#import "TGTopicsViewController.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGEmoji.h"
-#import "TGChatViewController.h"
-#import "TGClient.h"
-#import "TGClient+Forums.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGActionSheet.h"
-#import "TGPopupMenu.h"
-#import "TGDateUtils.h"
-#import "TGDateLabel.h"
-#import "UIView+SafeTint.h"
-#import <QuartzCore/QuartzCore.h>
-#import "TGAlertView.h"
-
 #import "TGTopicsViewControllerInternal.h"
+#import "TGStrings.h"
+#import "TGClient+Forums.h"
 
-@implementation TGTopicsViewController (ReorderingPinnedTopics)
-
-#pragma mark - reordering pinned topics
+@implementation TGTopicsViewController (Reordering)
 
 - (void)beginReordering {
 	if ([self pinnedCount] < 2)
@@ -28,32 +11,29 @@
 	self.actionTopic = nil;
 	self.reordering = YES;
 	self.orderDirty = NO;
+	[self rebuildTopicRows];
+	[self refreshScreen];
 	[self.tableView setEditing:YES animated:YES];
-
-	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(finishReordering)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:done];
 }
 
-- (void)finishReordering {
+- (void)endReordering {
 	self.reordering = NO;
 	[self.tableView setEditing:NO animated:YES];
-	[self updateCreateButton];
+	[self rebuildTopicRows];
+	[self refreshScreen];
 
 	BOOL remoteChangeWhileReordering = self.reloadPendingAfterReorder;
 	self.reloadPendingAfterReorder = NO;
 
 	if (!self.orderDirty) {
-		[self reloadTopics];
+		[self loadFirstPage];
 		return;
 	}
 	self.orderDirty = NO;
 
 	NSArray *ids = [self pinnedTopicIdsFromTopics:self.topics];
 	if (ids.count < 2) {
-		[self reloadTopics];
+		[self loadFirstPage];
 		return;
 	}
 
@@ -76,11 +56,26 @@
 								   NSArray *latest = [strongSelf cleanedTopics:topics];
 								   NSArray *reconciled = [strongSelf reconcilePinnedOrder:ids withLatestTopics:latest];
 								   if (reconciled.count < 2) {
-									   [strongSelf reloadTopics];
+									   [strongSelf loadFirstPage];
 									   return;
 								   }
 								   [strongSelf sendPinnedTopicOrder:reconciled];
 							   }];
+}
+
+- (void)moveTopicFromRow:(NSInteger)from toRow:(NSInteger)to {
+	NSInteger pinned = [self pinnedCount];
+	if (from < 0 || from >= pinned || from >= (NSInteger)self.topics.count)
+		return;
+
+	NSMutableArray *ordered = [self.topics mutableCopy];
+	NSDictionary *topic = ordered[from];
+	[ordered removeObjectAtIndex:from];
+	NSInteger target = MIN(MAX(to, 0), pinned - 1);
+	[ordered insertObject:topic atIndex:target];
+	self.topics = ordered;
+	self.orderDirty = YES;
+	[self rebuildTopicRows];
 }
 
 - (void)sendPinnedTopicOrder:(NSArray *)ids {
@@ -89,7 +84,7 @@
 									   completion:^(BOOL success) {
 										   if (!success)
 											   [weakSelf showError:TGStr_Topics_CouldNotReorder()];
-										   [weakSelf reloadTopics];
+										   [weakSelf loadFirstPage];
 									   }];
 }
 
@@ -119,79 +114,6 @@
 			[reconciled addObject:topicId];
 	}
 	return reconciled;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	return self.reordering && !self.searchResults && indexPath.row < [self pinnedCount];
-}
-
-- (BOOL)canDeleteTopicAtRow:(NSInteger)row {
-	NSArray *rows = [self displayedTopics];
-	if (row < 0 || row >= (NSInteger)rows.count)
-		return NO;
-	NSDictionary *topic = rows[row];
-	if (TGTopicFlag(topic, @"isGeneral"))
-		return NO;
-	return [self canDeleteTopic:topic];
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.reordering)
-		return YES;
-	return [self canDeleteTopicAtRow:indexPath.row];
-}
-
-- (UITableViewCellEditingStyle)tableView:(UITableView *)tableView
-		   editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.reordering)
-		return UITableViewCellEditingStyleNone;
-	return [self canDeleteTopicAtRow:indexPath.row]
-		? UITableViewCellEditingStyleDelete
-		: UITableViewCellEditingStyleNone;
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)style
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (style != UITableViewCellEditingStyleDelete || self.reordering)
-		return;
-	NSArray *rows = [self displayedTopics];
-	if (indexPath.row >= (NSInteger)rows.count)
-		return;
-	[tableView setEditing:NO animated:YES];
-	[self confirmDeleteTopic:rows[indexPath.row]];
-}
-
-- (BOOL)tableView:(UITableView *)tableView
-	shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)indexPath {
-	return NO;
-}
-
-- (NSIndexPath *)tableView:(UITableView *)tableView
-	targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from
-						 toProposedIndexPath:(NSIndexPath *)proposed {
-	NSInteger last = [self pinnedCount] - 1;
-	if (last < 0)
-		return from;
-	if (proposed.row > last)
-		return [NSIndexPath indexPathForRow:last inSection:0];
-	return proposed;
-}
-
-- (void)tableView:(UITableView *)tableView
-	moveRowAtIndexPath:(NSIndexPath *)from
-		   toIndexPath:(NSIndexPath *)to {
-	NSInteger pinned = [self pinnedCount];
-	if (from.row >= pinned || from.row >= (NSInteger)self.topics.count)
-		return;
-
-	NSMutableArray *ordered = [self.topics mutableCopy];
-	NSDictionary *topic = ordered[from.row];
-	[ordered removeObjectAtIndex:from.row];
-	NSInteger target = MIN(MAX(to.row, 0), pinned - 1);
-	[ordered insertObject:topic atIndex:target];
-	self.topics = ordered;
-	self.orderDirty = YES;
 }
 
 @end

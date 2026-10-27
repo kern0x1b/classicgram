@@ -1,27 +1,11 @@
-#import "TGTopicsViewController.h"
-#import "TGLocalization.h"
+#import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
-#import "TGEmoji.h"
-#import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGActionSheet.h"
-#import "TGPopupMenu.h"
-#import "TGDateUtils.h"
-#import "TGDateLabel.h"
-#import "UIView+SafeTint.h"
-#import <QuartzCore/QuartzCore.h>
-#import "TGAlertView.h"
-
-#import "TGTopicsViewControllerInternal.h"
 
 @implementation TGTopicsViewController (CreateAndRename)
 
-#pragma mark - create and rename
-
-- (void)newTopicPressed {
+- (void)beginCreatingTopic {
 	if (!self.canCreateTopics)
 		return;
 
@@ -72,21 +56,7 @@
 	if (alertView.tag == kTopicDeleteAlert) {
 		NSDictionary *t = self.actionTopic;
 		self.actionTopic = nil;
-		int32_t topicId = [self topicIdOf:t];
-		if (topicId == 0 || self.deletingTopic)
-			return;
-		self.deletingTopic = YES;
-		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] deleteForumTopicInChat:self.chatId topic:topicId
-									   completion:^(BOOL success) {
-										   TGTopicsViewController *strongSelf = weakSelf;
-										   if (!strongSelf)
-											   return;
-										   strongSelf.deletingTopic = NO;
-										   if (!success)
-											   [strongSelf showError:TGStr_Topics_CouldNotDelete()];
-										   [strongSelf reloadTopics];
-									   }];
+		[self deleteTopic:[self topicIdOf:t]];
 		return;
 	}
 
@@ -211,7 +181,7 @@
 								   completion:^(NSDictionary *topic) {
 									   if (!topic)
 										   [weakSelf showError:TGStr_Topics_CouldNotCreate()];
-									   [weakSelf reloadTopics];
+									   [weakSelf loadFirstPage];
 								   }];
 }
 
@@ -232,7 +202,7 @@
 								 completion:^(BOOL success) {
 									 if (!success)
 										 [weakSelf showError:TGStr_Topics_CouldNotEdit()];
-									 [weakSelf reloadTopics];
+									 [weakSelf loadFirstPage];
 								 }];
 }
 

@@ -1,8 +1,10 @@
 #import <UIKit/UIKit.h>
 #import "TGDateLabel.h"
+#import "TGTableSlot.h"
 
-@interface TGTopicCell : UITableViewCell
+@interface TGTopicCell : UITableViewCell <TGTableSlotCell>
 
+@property (nonatomic, assign) int32_t topicId;
 @property (nonatomic, strong) UIImageView *avatar;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *previewLabel;
