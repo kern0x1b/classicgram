@@ -44,9 +44,6 @@
 		[self loadNotificationsPage];
 		return;
 	}
-
-	if (self.page == TGSettingsPageData)
-		[self loadDataPage];
 }
 
 - (void)loadWallpaperPage {
@@ -113,21 +110,6 @@
 							[weakSelf.tableView reloadData];
 						}];
 	[self loadSavedSounds];
-}
-
-- (void)loadDataPage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings) {
-		if ([settings isKindOfClass:[NSDictionary class]])
-			[weakSelf.archive addEntriesFromDictionary:settings];
-		[weakSelf.tableView reloadData];
-	}];
-
-	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(id value) {
-		weakSelf.topChatsDisabled = [value boolValue];
-		weakSelf.topChatsLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
 }
 
 - (void)loadProxyStatus {

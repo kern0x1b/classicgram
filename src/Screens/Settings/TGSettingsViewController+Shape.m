@@ -63,8 +63,6 @@
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
 	switch (self.page) {
-		case TGSettingsPageData:
-			return 4;
 		case TGSettingsPageNotifications:
 			return TGSettingsNotifSectionCount;
 		default:
@@ -76,14 +74,6 @@
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
-		case TGSettingsPageData:
-			if (section == 0)
-				return 7;
-			if (section == 1)
-				return 4;
-			if (section == 2)
-				return 3;
-			return 1;
 		case TGSettingsPageNotifications:
 			if (section <= TGSettingsNotifSectionChannels)
 				return (NSInteger)[TGSettingsViewController
@@ -172,12 +162,6 @@
 			if (section == TGSettingsNotifSectionInApp)
 				return TGStr_Notifications_InAppNotifications();
 			return nil;
-		case TGSettingsPageData:
-			if (section == 1)
-				return TGStr_ChatSettings_ContactsAndLinksSection();
-			if (section == 2)
-				return TGStr_ChatList_Archive();
-			return nil;
 		default:
 			break;
 	}
@@ -191,10 +175,6 @@
 		return [self rootFooterForSection:section];
 	if (self.page == TGSettingsPageNotifications)
 		return [self notificationsFooterForSection:section];
-	if (self.page == TGSettingsPageData && section == 0)
-		return TGStr_Settings_DataSaverFooter();
-	if (self.page == TGSettingsPageData && section == 1)
-		return TGStr_ChatSettings_SyncContactsSectionFooter();
 	return nil;
 }
 

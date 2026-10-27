@@ -87,8 +87,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
 	switch (self.page) {
-		case TGSettingsPageData:
-			return [self fillDataCell:cell at:indexPath];
 		case TGSettingsPageNotifications:
 			return [self fillNotificationCell:cell at:indexPath];
 		default:

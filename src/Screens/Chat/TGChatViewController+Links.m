@@ -37,6 +37,7 @@
 #import "TGAppLanguageViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGAppearanceViewController.h"
+#import "TGDataViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGQRCodeViewController.h"
 
@@ -613,9 +614,7 @@
 	}
 
 	if ([section isEqualToString:@"dataAndStorage"]) {
-		TGSettingsViewController *settings = [[TGSettingsViewController alloc] init];
-		settings.page = TGSettingsPageData;
-		[self.navigationController pushViewController:settings animated:YES];
+		[self.navigationController pushViewController:[[TGDataViewController alloc] init] animated:YES];
 		return YES;
 	}
 

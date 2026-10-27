@@ -72,7 +72,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) UILabel *headerNameLabel;
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
-@property (nonatomic, assign) BOOL dataSaver;
 @property (nonatomic, strong) NSArray *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
@@ -100,8 +99,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) NSArray *photoSheetActions;
 @property (nonatomic, assign) BOOL detailPaneShown;
-@property (nonatomic, assign) BOOL topChatsDisabled;
-@property (nonatomic, assign) BOOL topChatsLoaded;
 - (void)openViewController:(UIViewController *)next;
 - (void)updateEditButton;
 - (UIView *)disclosureAccessory;
@@ -151,7 +148,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
 - (void)loadNotificationsPage;
-- (void)loadDataPage;
 - (void)loadSuggestions;
 - (BOOL)showsSuggestions;
 - (NSInteger)rootKindForSection:(NSInteger)section;
@@ -168,7 +164,6 @@ NSString *TGSettingsDuration(double seconds);
 + (NSString *)titleForBackground:(NSDictionary *)background at:(NSInteger)index;
 - (NSInteger)ordinalOfBackgroundAtRow:(NSInteger)row;
 + (NSString *)detailForBackground:(NSDictionary *)background;
-- (void)applyDataSaver:(BOOL)on;
 + (NSString *)colourWord:(NSDictionary *)background;
 - (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size;
 - (UIImage *)compositePatternImage:(UIImage *)pattern
@@ -182,20 +177,6 @@ NSString *TGSettingsDuration(double seconds);
 - (UIImage *)swatchFromImage:(UIImage *)image size:(CGSize)size;
 - (UITableViewCell *)fillWallpaperChooserCell:(UITableViewCell *)cell
 										   at:(NSIndexPath *)path;
-+ (NSArray *)archiveKeys;
-+ (NSArray *)archiveTitles;
-- (UITableViewCell *)fillDataCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillDataMainCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillDataPrivacyCell:(UITableViewCell *)cell
-									  at:(NSIndexPath *)indexPath;
-- (void)syncContactsToggled:(UISwitch *)toggle;
-- (void)secretLinkPreviewsToggled:(UISwitch *)toggle;
-- (void)frequentContactsToggled:(UISwitch *)toggle;
-- (UITableViewCell *)fillArchiveCell:(UITableViewCell *)cell
-								  at:(NSIndexPath *)indexPath;
-- (void)dataSaverToggled:(UISwitch *)toggle;
-- (void)archiveToggled:(UISwitch *)toggle;
 
 @end
 
@@ -237,7 +218,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)confirmedLogOut;
-- (void)confirmedClearLocalDatabase;
 - (void)confirmedResetInstalledBackgrounds;
 - (void)confirmedResetAllNotificationSettings;
 
@@ -267,9 +247,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)loadSavedSounds;
 - (void)openNotificationTone;
 - (void)openExceptionsForScope:(NSString *)scope;
-- (void)confirmClearDatabase;
-- (void)confirmDeleteSyncedContacts;
-- (void)confirmedDeleteSyncedContacts;
 - (void)longPressed:(UILongPressGestureRecognizer *)gesture;
 - (void)notificationToggled:(UISwitch *)toggle;
 - (NSDictionary *)scopeChangesForKind:(NSString *)kind on:(BOOL)on;

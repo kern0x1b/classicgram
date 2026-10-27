@@ -659,14 +659,10 @@
 		return;
 	if (alertView.tag == 401)
 		[self confirmedLogOut];
-	else if (alertView.tag == 402)
-		[self confirmedClearLocalDatabase];
 	else if (alertView.tag == 406)
 		[self confirmedResetInstalledBackgrounds];
 	else if (alertView.tag == 404)
 		[self confirmedResetAllNotificationSettings];
-	else if (alertView.tag == 408)
-		[self confirmedDeleteSyncedContacts];
 }
 
 - (void)confirmedLogOut {
@@ -675,21 +671,6 @@
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];
 		[[NSUserDefaults standardUserDefaults] synchronize];
-	}];
-}
-
-- (void)confirmedClearLocalDatabase {
-	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed) {
-		NSString *message = freed > 0
-			? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
-			: TGStr_Storage_NothingToClear();
-		UIAlertView *alert = [[UIAlertView alloc]
-				initWithTitle:TGStr_Cache_Title()
-					  message:message
-					 delegate:nil
-			cancelButtonTitle:TGStr_Common_OK()
-			otherButtonTitles:nil];
-		[alert show];
 	}];
 }
 

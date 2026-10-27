@@ -15,6 +15,7 @@
 #import "TGAutosaveViewController.h"
 #import "TGAutoDownloadViewController.h"
 #import "TGAppearanceViewController.h"
+#import "TGDataViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -289,9 +290,6 @@
 		case TGSettingsPageNotifications:
 			[self tapNotifications:indexPath];
 			return;
-		case TGSettingsPageData:
-			[self tapData:indexPath];
-			return;
 		default:
 			break;
 	}
@@ -409,7 +407,7 @@
 			[self openViewController:[[TGPrivacyViewController alloc] init]];
 			break;
 		case 2:
-			[self openPage:TGSettingsPageData];
+			[self openViewController:[[TGDataViewController alloc] init]];
 			break;
 		case 3:
 			[self openViewController:[[TGAppearanceViewController alloc] init]];
@@ -426,52 +424,6 @@
 									 : (UIViewController *)[[TGStarsViewController alloc] init])];
 }
 
-- (void)tapData:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0 && indexPath.row == 0) {
-		TGStorageViewController *storage = [[TGStorageViewController alloc] init];
-		[self openViewController:storage];
-	} else if (indexPath.section == 0 && indexPath.row == 1) {
-		[self openViewController:[[TGDataUsageViewController alloc] init]];
-	} else if (indexPath.section == 0 && indexPath.row == 2) {
-		[self openViewController:[[TGAutoDownloadViewController alloc] init]];
-	} else if (indexPath.section == 0 && indexPath.row == 3) {
-		[self openViewController:[[TGAutosaveViewController alloc] init]];
-	} else if (indexPath.section == 0 && indexPath.row == 4) {
-		[self openViewController:[[TGDeviceViewController alloc] init]];
-	} else if (indexPath.section == 0 && indexPath.row == 5) {
-		[self openViewController:[[TGWebBrowserSettingsViewController alloc] init]];
-	} else if (indexPath.section == 1 && indexPath.row == 3) {
-		[self confirmDeleteSyncedContacts];
-	} else if (indexPath.section == 3) {
-		[self confirmClearDatabase];
-	}
-}
-
-- (void)confirmDeleteSyncedContacts {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:nil
-				  message:TGStr_Privacy_ContactsResetConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Privacy_ContactsReset(), nil];
-	confirm.tag = 408;
-	[confirm show];
-}
-
-- (void)confirmedDeleteSyncedContacts {
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
-		NSMutableArray *userIds = [NSMutableArray array];
-		for (NSDictionary *user in users) {
-			NSNumber *userId = user[@"id"];
-			if ([userId isKindOfClass:NSNumber.class] && [userId longLongValue] != 0)
-				[userIds addObject:userId];
-		}
-		[TGContactsService removeContacts:userIds completion:^(BOOL ok) {
-			[TGContactsService clearImportedContactsWithCompletion:nil];
-		}];
-	}];
-}
-
 - (void)confirmLogout {
 	UIAlertView *confirm = [[UIAlertView alloc]
 			initWithTitle:TGStr_LogoutOptions_Title()
@@ -480,17 +432,6 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_LogoutOptions_Title(), nil];
 	confirm.tag = 401;
-	[confirm show];
-}
-
-- (void)confirmClearDatabase {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Cache_ClearCache()
-				  message:TGStr_ClearCache_Description()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 402;
 	[confirm show];
 }
 

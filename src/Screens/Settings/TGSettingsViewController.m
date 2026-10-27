@@ -125,7 +125,6 @@ NSString *TGSettingsDuration(double seconds) {
 	self.scopeSettings = [NSMutableDictionary dictionary];
 	self.exceptionCounts = [NSMutableDictionary dictionary];
 	self.suggestions = @[];
-	self.dataSaver = [[NSUserDefaults standardUserDefaults] boolForKey:@"TGDataSaver"];
 	self.wallpaperBlurred = [[NSUserDefaults standardUserDefaults]
 		boolForKey:TGSettingsWallpaperBlurKey];
 	self.activeProxyId = -1;
@@ -233,8 +232,6 @@ NSString *TGSettingsDuration(double seconds) {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
 	switch (self.page) {
-		case TGSettingsPageData:
-			return TGStr_Settings_ChatSettings();
 		case TGSettingsPageNotifications:
 			return TGStr_Notifications_Title();
 		default:
