@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGWallpaperGradientViewController : UITableViewController
+@interface TGWallpaperGradientViewController : TGTableScreenController
 
 @property (nonatomic, assign) NSInteger topColor;
 @property (nonatomic, assign) NSInteger bottomColor;

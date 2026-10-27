@@ -38,6 +38,5 @@ function registry()
         {class = "TGTermsOfServiceUpdateViewController", kind = "custom"},
         {class = "TGTimeZonePickerViewController", kind = "custom"},
         {class = "TGUpgradedGiftInfoViewController", kind = "custom"},
-        {class = "TGWallpaperGradientViewController", kind = "custom"},
     }
 end
