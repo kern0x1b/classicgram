@@ -704,8 +704,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[tableView scrollRectToVisible:tableView.tableHeaderView.frame animated:NO];
 		return -1;
 	}
-	BOOL leadsWithSearch = [self.screen.sectionIndexTitles.firstObject isEqualToString:UITableViewIndexSearch];
-	return leadsWithSearch ? index - 1 : index;
+	NSArray *sections = self.screen.sections;
+	for (NSUInteger section = 0; section < sections.count; section++) {
+		if ([((TGTableSection *)sections[section]).identifier isEqualToString:title])
+			return (NSInteger)section;
+	}
+	return 0;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -1009,6 +1013,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.displayAction)
+		row.displayAction();
 	TGTableSection *section = [self sectionAtIndex:indexPath.section];
 	if (!section.hasMore || !section.loadMoreAction || self.tableRequestingMore)
 		return;
@@ -1019,6 +1026,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.endDisplayAction)
+		row.endDisplayAction();
 	if ([cell respondsToSelector:@selector(endDisplayingSlot)])
 		[(id<TGTableSlotCell>)cell endDisplayingSlot];
 }

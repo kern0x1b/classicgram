@@ -95,6 +95,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) NSString *trailingText;
 @property (nonatomic, assign) NSInteger unreadBadge;
 @property (nonatomic, copy) dispatch_block_t longPressAction;
+@property (nonatomic, copy) dispatch_block_t displayAction;
+@property (nonatomic, copy) dispatch_block_t endDisplayAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;

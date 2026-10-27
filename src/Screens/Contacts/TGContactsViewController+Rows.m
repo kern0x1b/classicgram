@@ -28,6 +28,13 @@
 	row.action = ^{
 		[weakSelf openContactUser:u];
 	};
+	row.displayAction = ^{
+		[weakSelf loadBadgesForUser:u];
+		[weakSelf requestPhotoForUser:u];
+	};
+	row.endDisplayAction = ^{
+		[weakSelf releasePhotoForUser:u];
+	};
 	if (!self.pickerMode) {
 		row.longPressAction = ^{
 			[weakSelf showActionsForUser:u];

@@ -282,7 +282,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	NSMutableArray *sections = [NSMutableArray arrayWithCapacity:groups.count];
 	for (NSUInteger index = 0; index < groups.count; index++) {
 		NSDictionary *group = groups[index];
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:[NSString stringWithFormat:@"letter_%lu", (unsigned long)index]
+		TGTableSection *section = [TGTableSection sectionWithIdentifier:group[@"letter"]
 																 header:nil
 																 footer:nil];
 		section.headerSlotData = [self categoryHeaderWithTitle:group[@"letter"] first:(index == 0)];

@@ -16,8 +16,8 @@ static TGGalleryScreenStub *TGScreenSchemaGallerySource(void) {
 @implementation TGScreenSchemaListedGallerySource
 
 - (NSArray *)gallerySections {
-	return @[ [TGTableSection sectionWithIdentifier:@"listed_a" header:@"A" footer:nil],
-		[TGTableSection sectionWithIdentifier:@"listed_b" header:@"B" footer:nil] ];
+	return @[ [TGTableSection sectionWithIdentifier:@"A" header:@"A" footer:nil],
+		[TGTableSection sectionWithIdentifier:@"B" header:@"B" footer:nil] ];
 }
 
 - (NSArray *)galleryIndexTitles {
