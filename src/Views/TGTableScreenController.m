@@ -10,6 +10,7 @@
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
+#import "TGTableRichFooterView.h"
 #import "TGTableSlot.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
@@ -454,7 +455,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	NSArray *removed = nil;
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
-	BOOL diffed = self.isViewLoaded && TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+	BOOL diffed = self.isViewLoaded && !TGTableScreenRichFootersChanged(self.screen, screen)
+		&& TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
 	NSIndexSet *footers = diffed ? TGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
@@ -604,7 +606,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *footer = [self sectionAtIndex:section].effectiveFooter;
+	TGTableSection *own = [self sectionAtIndex:section];
+	if (own.richFooter.length)
+		return TGTableRichFooterHeight(own.richFooter, tableView.bounds.size.width);
+	NSString *footer = own.effectiveFooter;
 	if (self.tableStyle == TGTableStylePlain)
 		return footer.length ? tableView.sectionFooterHeight : 0;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
@@ -613,11 +618,13 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	TGTableSection *own = [self sectionAtIndex:section];
+	if (own.richFooter.length)
+		return [TGTableRichFooterView viewWithText:own.richFooter width:tableView.bounds.size.width link:own.richFooterLink];
 	if (self.tableStyle == TGTableStylePlain)
 		return nil;
-	if (![self sectionAtIndex:section].effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
+	if (!own.effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	TGTableSection *own = [self sectionAtIndex:section];
 	return [[TGTheme shared] groupedCommentViewWithText:own.effectiveFooter
 												  width:tableView.bounds.size.width
 											   positive:own.footerPositive];

@@ -23,9 +23,10 @@ local MAX_DETAIL_LINES = 3
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rows = true, dynamic = true, visible = true,
+local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rich_footer = true, rows = true, dynamic = true, visible = true,
     untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true}
 local MORE_FIELDS = {available = true, action = true}
+local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
@@ -99,6 +100,8 @@ local SIGNATURE_NAMES = {
     chat_id = "a chat id getter",
     image = "an image getter",
     text_setter = "a text setter",
+    attributed_text = "an attributed text getter",
+    link_setter = "a setter taking one link dictionary, ending in a colon like openLink:",
     bool = "a BOOL getter",
     array = "a rows getter",
     action = "an action",
@@ -1030,6 +1033,22 @@ local function validate_section(screen_name, section, english, state)
             GETTER, "a BOOL getter of the data source"), "bool")
         model.more_action = register(state.registry, context, selector(context .. " more", "action", section.more.action,
             ACTION, "an action of the data source with no argument"), "action")
+    end
+    if section.rich_footer ~= nil then
+        if model.footer ~= nil then
+            raise(context .. ": a section takes a footer text or a rich footer, not both")
+        end
+        if type(section.rich_footer) ~= "table" then
+            raise(context .. ": rich_footer must be a table with source and link")
+        end
+        check_fields(context .. " rich_footer", section.rich_footer, RICH_FOOTER_FIELDS)
+        if section.rich_footer.source == nil or section.rich_footer.link == nil then
+            raise(context .. " rich_footer: a rich footer needs a source, the attributed text getter, and a link, the setter that receives each tapped link")
+        end
+        model.rich_footer = register(state.registry, context, selector(context .. " rich_footer", "source", section.rich_footer.source,
+            GETTER, "an attributed text getter of the data source"), "attributed_text")
+        model.rich_footer_link = register(state.registry, context, selector(context .. " rich_footer", "link", section.rich_footer.link,
+            SETTER, "a setter taking one link dictionary, ending in a colon like openLink:"), "link_setter")
     end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")

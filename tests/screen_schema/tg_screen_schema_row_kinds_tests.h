@@ -5,5 +5,6 @@
 
 TGTestOutcome TGScreenSchemaTestLinkRows(void);
 TGTestOutcome TGScreenSchemaTestRemoveActionAndAlwaysRedrawnSwitches(void);
+TGTestOutcome TGScreenSchemaTestRichFooterChanges(void);
 
 #endif

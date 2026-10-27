@@ -989,6 +989,35 @@ refuses("a switch row takes no checkmark", "device", with_row({id = "notify", ki
 refuses("a checkmark names a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying:"}),
     {"row 'model'", "checked must name a BOOL getter of the data source"})
+local rich_source = base()
+rich_source.sections[1].rich_footer = {source = "bodyText", link = "openLink:"}
+local rich_section = accepts("a section ends in a rich footer whose links the screen handles", "device", rich_source)
+if rich_section then
+    local implementation = emit.implementation(rich_section)
+    check(string.find(implementation, "hardwareSection.richFooter = [source bodyText];", 1, true) ~= nil,
+        "a rich footer is read from its attributed text getter when the screen is built")
+    check(string.find(implementation, "hardwareSection.richFooterLink = ^(NSDictionary *link) { [weakSource openLink:link]; };", 1, true) ~= nil,
+        "a tapped link is handed to the link setter with its dictionary")
+    local header = emit.header(rich_section)
+    check(string.find(header, "- (NSAttributedString *)bodyText;", 1, true) ~= nil, "the rich footer getter is declared as an attributed text getter")
+    check(string.find(header, "- (void)openLink:(NSDictionary *)link;", 1, true) ~= nil, "the link setter is declared with the link dictionary")
+end
+refuses("a rich footer takes no footer text", "device", (function ()
+    local source = base()
+    source.sections[1].footer = {key = "Device.Model"}
+    source.sections[1].rich_footer = {source = "bodyText", link = "openLink:"}
+    return source
+end)(), {"section 'hardware'", "a footer text or a rich footer, not both"})
+refuses("a rich footer needs a link setter", "device", (function ()
+    local source = base()
+    source.sections[1].rich_footer = {source = "bodyText"}
+    return source
+end)(), {"section 'hardware' rich_footer", "needs a source"})
+refuses("a rich footer link names a setter", "device", (function ()
+    local source = base()
+    source.sections[1].rich_footer = {source = "bodyText", link = "openLink"}
+    return source
+end)(), {"link must name a setter taking one link dictionary"})
 local status_list = accepts("a section names its loading, failed and empty footers", "device", with_dynamic({id = "tiers",
     dynamic = "capabilityRows", status = {loading = "isNotifying", loading_text = {key = "Device.Model"},
     failed = "loadFailed", failed_text = {key = "Device.Tier"}, empty_text = {key = "Device.Model"}}}))

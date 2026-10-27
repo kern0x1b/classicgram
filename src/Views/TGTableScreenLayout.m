@@ -202,6 +202,18 @@ NSIndexSet *TGTableScreenFooterChanges(TGTableScreen *from, TGTableScreen *to) {
 	return changed;
 }
 
+BOOL TGTableScreenRichFootersChanged(TGTableScreen *from, TGTableScreen *to) {
+	if (from.sections.count != to.sections.count)
+		return YES;
+	for (NSUInteger sectionIndex = 0; sectionIndex < to.sections.count; sectionIndex++) {
+		TGTableSection *before = from.sections[sectionIndex];
+		TGTableSection *after = to.sections[sectionIndex];
+		if (before.richFooter != after.richFooter && ![before.richFooter isEqualToAttributedString:after.richFooter])
+			return YES;
+	}
+	return NO;
+}
+
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {
 	NSArray *removed = nil;
 	NSArray *inserted = nil;

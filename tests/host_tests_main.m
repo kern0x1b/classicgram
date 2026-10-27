@@ -3239,6 +3239,8 @@ int main(void) {
 				TGFloodWaitMessageTestZeroSecondsReturnsNegativeOne},
 			{"screen_schema_row_kinds_and_heights",
 				TGScreenSchemaTestRowKindsAndHeights},
+			{"screen_schema_rich_footer_changes",
+				TGScreenSchemaTestRichFooterChanges},
 			{"screen_schema_header_and_footer_heights",
 				TGScreenSchemaTestHeaderAndFooterHeights},
 			{"screen_schema_identifier_lookup",

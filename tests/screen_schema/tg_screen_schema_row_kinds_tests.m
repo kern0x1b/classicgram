@@ -25,6 +25,33 @@ TGTestOutcome TGScreenSchemaTestLinkRows(void) {
 	return outcome;
 }
 
+static TGTableScreen *TGScreenSchemaRichFooterScreen(NSAttributedString *footer) {
+	TGTableScreen *screen = [TGTableScreen screenWithTitle:@"S" copiedText:nil fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem, TGTableAppearKeep, 8, 1, 44)];
+	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"s" header:nil footer:nil];
+	section.richFooter = footer;
+	[section addRow:[TGTableRow valueRowWithIdentifier:@"u" title:@"U" detail:@"1" copyable:NO]];
+	[screen addSection:section];
+	return screen;
+}
+
+TGTestOutcome TGScreenSchemaTestRichFooterChanges(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSAttributedString *terms = [[NSAttributedString alloc] initWithString:@"Terms of Service"];
+	NSAttributedString *same = [[NSAttributedString alloc] initWithString:@"Terms of Service"];
+	NSAttributedString *privacy = [[NSAttributedString alloc] initWithString:@"Privacy"];
+
+	TGTestExpectTrue(&outcome, !TGTableScreenRichFootersChanged(TGScreenSchemaRichFooterScreen(terms), TGScreenSchemaRichFooterScreen(same)),
+		"a rich footer with the same text is not a change");
+	TGTestExpectTrue(&outcome, TGTableScreenRichFootersChanged(TGScreenSchemaRichFooterScreen(terms), TGScreenSchemaRichFooterScreen(privacy)),
+		"a rich footer whose text changed is a change");
+	TGTestExpectTrue(&outcome, TGTableScreenRichFootersChanged(TGScreenSchemaRichFooterScreen(nil), TGScreenSchemaRichFooterScreen(terms)),
+		"a rich footer that appears is a change");
+	TGTestExpectTrue(&outcome, TGTableScreenRichFootersChanged(TGScreenSchemaRichFooterScreen(terms), TGScreenSchemaRichFooterScreen(nil)),
+		"a rich footer that goes is a change");
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaTestRemoveActionAndAlwaysRedrawnSwitches(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

@@ -15,6 +15,7 @@ local DECLARATIONS = {
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
+    attributed_text = "- (NSAttributedString *)%s;",
 }
 
 local function objc_string(text)
@@ -98,6 +99,9 @@ local function declaration(entry)
     end
     if entry.signature == "text_setter" then
         return "- (void)" .. entry.name .. "(NSString *)text;"
+    end
+    if entry.signature == "link_setter" then
+        return "- (void)" .. entry.name .. "(NSDictionary *)link;"
     end
     if entry.signature == "move" then
         local first, second = entry.name:match("^(%w+):(%w+):$")
@@ -456,6 +460,10 @@ function implementation(model)
         end
         if section.footer_positive then
             add(lines, "\t" .. section.variable .. ".footerPositive = " .. getter(section.footer_positive) .. ";")
+        end
+        if section.rich_footer then
+            add(lines, "\t" .. section.variable .. ".richFooter = " .. getter(section.rich_footer) .. ";")
+            add(lines, "\t" .. section.variable .. ".richFooterLink = ^(NSDictionary *link) { [weakSource " .. section.rich_footer_link .. "link]; };")
         end
         if section.more_available then
             add(lines, "\t" .. section.variable .. ".hasMore = " .. getter(section.more_available) .. ";")
