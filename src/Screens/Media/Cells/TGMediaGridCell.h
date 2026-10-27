@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
 @class TGViewRecycler;
 @class TGMediaGridCell;
@@ -7,7 +8,7 @@
 - (void)gridCell:(TGMediaGridCell *)cell tappedItemAtIndex:(NSInteger)index;
 @end
 
-@interface TGMediaGridCell : UITableViewCell
+@interface TGMediaGridCell : UITableViewCell <TGTableSlotCell>
 
 @property (nonatomic, weak) TGViewRecycler *recycler;
 @property (nonatomic, weak) id<TGMediaGridCellDelegate> gridDelegate;

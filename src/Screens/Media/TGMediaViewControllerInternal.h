@@ -2,6 +2,10 @@
 #import "TGMediaViewController.h"
 #import "TGMediaTileView.h"
 #import "TGMediaGridCell.h"
+#import "TGMediaGridRowData.h"
+#import "TGTableHostedViewData.h"
+#import "TGTableRow.h"
+#import "TGTableSection.h"
 
 UIImage *TGMediaMinithumbImage(NSDictionary *item);
 
@@ -40,17 +44,16 @@ NSMutableDictionary *TGMediaLinkFields(NSDictionary *content);
 NSMutableDictionary *TGMediaVoiceFields(NSDictionary *content);
 NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
 
-@interface TGMediaViewController () <UIDocumentInteractionControllerDelegate, UISearchBarDelegate>
+@interface TGMediaViewController () <UIDocumentInteractionControllerDelegate>
 
 @property (nonatomic, assign) NSInteger scope;
 @property (nonatomic, assign) NSInteger loadToken;
 @property (nonatomic, strong) UIView *scopeBar;
-@property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, copy) NSString *query;
+@property (nonatomic, copy) NSString *typedQuery;
 @property (nonatomic, strong) NSMutableArray *scopeButtons;
 @property (nonatomic, strong) UILabel *dateIndicator;
 @property (nonatomic, strong) UIDocumentInteractionController *documentController;
-@property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) TGViewRecycler *recycler;
 @property (nonatomic, strong) NSMutableArray *items;
 @property (nonatomic, assign) NSInteger itemsPerRow;
@@ -68,22 +71,17 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @property (nonatomic, strong) NSMutableDictionary *extensionCache;
 @property (nonatomic, strong) NSMutableSet *pendingDownloadFileIds;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, strong) UIView *emptyView;
-@property (nonatomic, strong) UIImageView *emptyImageView;
-@property (nonatomic, strong) UILabel *emptyLabel;
-@property (nonatomic, assign) BOOL emptyVisible;
 
-- (UIColor *)backgroundColourForScope:(NSInteger)scope;
-- (void)layoutEmptyView;
-- (void)setEmptyVisible:(BOOL)visible animated:(BOOL)animated;
+- (NSInteger)itemsPerRowForWidth:(CGFloat)width;
+- (void)buildMediaSpinner;
+- (void)buildDateIndicator;
 @end
 
 @interface TGMediaViewController (Search)
 
 - (void)buildScopeBar;
-- (void)buildSearchBar;
-- (void)updateSearchBarVisibility;
 - (void)layoutScopeButtons;
+- (void)reloadFromStart;
 
 @end
 
@@ -100,8 +98,11 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 
 @end
 
-@interface TGMediaViewController (Table) <UITableViewDataSource, UITableViewDelegate, TGMediaGridCellDelegate>
+@interface TGMediaViewController (Table) <TGMediaGridCellDelegate>
 
+- (NSArray *)buildMediaSections;
+- (NSArray *)mediaGridRows;
+- (NSArray *)mediaListRows;
 - (void)openChatFocusingMessage:(int64_t)messageId;
 - (void)removeItemWithMessageId:(int64_t)messageId;
 
@@ -110,11 +111,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 @interface TGMediaViewController (Actions)
 
 - (void)loadExtensionForMime:(NSString *)mime;
-
-@end
-
-@interface TGMediaViewController (Internal)
-
-- (void)updateTitleForScope;
+- (void)openItem:(NSDictionary *)item;
+- (void)showDetailsForItem:(NSDictionary *)item;
 
 @end

@@ -1,96 +1,10 @@
 #import "TGMediaViewControllerInternal.h"
 #import "TGChatViewController.h"
 #import "TGClient+Files.h"
-#import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGProgressIndicatorView.h"
 #import "TGMediaFullscreenController.h"
 #import "TGStickersViewController.h"
-
-@implementation TGMediaViewController (Table)
-
-- (NSInteger)numberOfRowsForItems {
-	if (!TGMediaScopeIsGrid(self.scope))
-		return (NSInteger)self.items.count;
-	NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
-	return ((NSInteger)self.items.count + perRow - 1) / perRow;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	NSInteger rows = [self numberOfRowsForItems];
-	return self.canLoadMore ? rows + 1 : rows;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row >= [self numberOfRowsForItems])
-		return 50.0f;
-	return TGMediaScopeIsGrid(self.scope) ? kMediaRowHeight : kMediaListRowHeight;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row >= [self numberOfRowsForItems])
-		return [self loadingCellForTableView:tableView];
-	if (!TGMediaScopeIsGrid(self.scope))
-		return [self listCellForTableView:tableView atRow:indexPath.row];
-	return [self gridCellForTableView:tableView atRow:indexPath.row];
-}
-
-- (UITableViewCell *)loadingCellForTableView:(UITableView *)tableView {
-	static NSString *loadingIdentifier = @"TGMediaLoading";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:loadingIdentifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:loadingIdentifier];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		cell.backgroundColor = [UIColor clearColor];
-		UIActivityIndicatorView *spinner = [[TGProgressIndicatorView alloc]
-			initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-		spinner.tag = 401;
-		spinner.frame = CGRectMake(
-			(CGFloat)(int)((tableView.bounds.size.width - spinner.frame.size.width) / 2), 14,
-			spinner.frame.size.width, spinner.frame.size.height);
-		spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-		[cell.contentView addSubview:spinner];
-	}
-	UIActivityIndicatorView *spinner = (UIActivityIndicatorView *)[cell.contentView viewWithTag:401];
-	[spinner startAnimating];
-	return cell;
-}
-
-- (UITableViewCell *)listCellForTableView:(UITableView *)tableView atRow:(NSInteger)row {
-	static NSString *listIdentifier = @"TGMediaList";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:listIdentifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:listIdentifier];
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:15];
-		cell.detailTextLabel.font = [UIFont systemFontOfSize:12];
-	}
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-
-	if (row < (NSInteger)self.items.count) {
-		NSDictionary *item = self.items[row];
-		cell.textLabel.text = item[@"title"];
-		NSString *detail = item[@"detail"];
-		NSString *mime = item[@"mime"];
-		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
-			NSString *known = self.extensionCache[mime];
-			if (known.length)
-				detail = [NSString stringWithFormat:@"%@ · %@",
-					[known uppercaseString], detail];
-			else if (!known)
-				[self loadExtensionForMime:mime];
-		}
-		cell.detailTextLabel.text = detail;
-	}
-	return cell;
-}
 
 UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	NSDictionary *minithumb = item[@"minithumb"];
@@ -130,44 +44,91 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 	return image;
 }
 
-- (UITableViewCell *)gridCellForTableView:(UITableView *)tableView atRow:(NSInteger)row {
-	static NSString *gridIdentifier = @"TGMediaGrid";
-	TGMediaGridCell *cell = (TGMediaGridCell *)[tableView dequeueReusableCellWithIdentifier:gridIdentifier];
-	if (!cell) {
-		cell = [[TGMediaGridCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:gridIdentifier];
+@implementation TGMediaViewController (Table)
+
+- (NSArray *)buildMediaSections {
+	NSMutableArray *sections = [NSMutableArray array];
+
+	if (self.bannerVisible) {
+		TGTableHostedViewData *banner = [[TGTableHostedViewData alloc] init];
+		banner.hostedView = self.banner;
+		banner.height = kMediaBannerHeight;
+		TGTableSection *bannerSection = [TGTableSection sectionWithIdentifier:@"media.banner" header:nil footer:nil];
+		bannerSection.headerSlotData = banner;
+		bannerSection.headerSlotHeight = kMediaBannerHeight;
+		[sections addObject:bannerSection];
 	}
-	cell.recycler = self.recycler;
-	cell.gridDelegate = self;
-	cell.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
-		return TGMediaMinithumbImage(item);
+
+	TGTableHostedViewData *scope = [[TGTableHostedViewData alloc] init];
+	scope.hostedView = self.scopeBar;
+	scope.height = kMediaScopeHeight;
+	TGTableSection *items = [TGTableSection sectionWithIdentifier:@"media.items" header:nil footer:nil];
+	items.headerSlotData = scope;
+	items.headerSlotHeight = kMediaScopeHeight;
+	[items addRows:TGMediaScopeIsGrid(self.scope) ? [self mediaGridRows] : [self mediaListRows]];
+
+	__weak typeof(self) weakSelf = self;
+	items.hasMore = self.canLoadMore;
+	items.loadMoreAction = ^{
+		[weakSelf loadNextPage];
 	};
+	items.loading = self.loading || self.canLoadMore;
+	[sections addObject:items];
+	return sections;
+}
 
+- (NSArray *)mediaGridRows {
+	NSMutableArray *rows = [NSMutableArray array];
 	NSInteger perRow = self.itemsPerRow < 1 ? 1 : self.itemsPerRow;
-	NSInteger base = row * perRow;
-	NSInteger end = MIN(base + perRow, (NSInteger)self.items.count);
-	NSArray *slice = base < end
-		? [self.items subarrayWithRange:NSMakeRange(base, end - base)]
-		: @[];
-
-	[cell configureWithItems:slice baseIndex:base];
-	return cell;
+	NSInteger count = (NSInteger)self.items.count;
+	for (NSInteger base = 0; base < count; base += perRow) {
+		NSInteger end = MIN(base + perRow, count);
+		TGMediaGridRowData *data = [[TGMediaGridRowData alloc] init];
+		data.items = [self.items subarrayWithRange:NSMakeRange(base, end - base)];
+		data.baseIndex = base;
+		data.recycler = self.recycler;
+		data.gridDelegate = self;
+		data.instantThumbnailProvider = ^UIImage *(NSDictionary *item) {
+			return TGMediaMinithumbImage(item);
+		};
+		NSString *identifier = [NSString stringWithFormat:@"media.row.%lld",
+			[self.items[base][@"messageId"] longLongValue]];
+		[rows addObject:[TGTableRow componentRowWithIdentifier:identifier
+														height:(NSInteger)kMediaRowHeight
+														  data:data]];
+	}
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView
-	  willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (!self.canLoadMore || self.loading)
-		return;
-	if (indexPath.row + 4 >= [self numberOfRowsForItems])
-		[self loadNextPage];
-}
+- (NSArray *)mediaListRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSDictionary *item in self.items) {
+		NSString *detail = item[@"detail"];
+		NSString *mime = item[@"mime"];
+		if (self.scope == TGMediaScopeFiles && [mime isKindOfClass:NSString.class] && mime.length) {
+			NSString *known = self.extensionCache[mime];
+			if (known.length)
+				detail = [NSString stringWithFormat:@"%@ · %@", [known uppercaseString], detail];
+			else if (!known)
+				[self loadExtensionForMime:mime];
+		}
 
-- (void)tableView:(UITableView *)tableView
-	didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([cell isKindOfClass:[TGMediaGridCell class]])
-		[(TGMediaGridCell *)cell releaseTiles];
+		NSString *identifier = [NSString stringWithFormat:@"media.item.%lld",
+			[item[@"messageId"] longLongValue]];
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
+														  title:item[@"title"]
+													   subtitle:detail
+														 action:^{
+			[weakSelf openItem:item];
+		}];
+		if (self.scope != TGMediaScopeLinks)
+			row = [row longPressedWith:^{
+				[weakSelf showDetailsForItem:item];
+			}];
+		[rows addObject:row];
+	}
+	return rows;
 }
 
 - (void)gridCell:(TGMediaGridCell *)cell tappedItemAtIndex:(NSInteger)index {
@@ -225,27 +186,31 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 }
 
 - (void)removeItemWithMessageId:(int64_t)messageId {
-	for (NSInteger i = 0; i < (NSInteger)self.items.count; i++) {
-		if ([self.items[i][@"messageId"] longLongValue] != messageId)
-			continue;
-		[self.items removeObjectAtIndex:i];
-		[self.tableView reloadData];
-		[self setEmptyVisible:(self.items.count == 0 && !self.canLoadMore) animated:YES];
+	NSInteger index = [self indexOfItemWithMessageId:messageId];
+	if (index == NSNotFound)
 		return;
-	}
+	[self.items removeObjectAtIndex:(NSUInteger)index];
+	[self refreshScreen];
 }
 
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+	[super scrollViewDidScroll:scrollView];
 	if (scrollView != self.tableView || self.items.count == 0)
 		return;
 	if (!scrollView.isDragging && !scrollView.isDecelerating)
 		return;
 
-	NSArray *visible = [self.tableView indexPathsForVisibleRows];
-	if (visible.count == 0)
+	NSInteger itemsSection = (NSInteger)self.screen.sections.count - 1;
+	NSIndexPath *top = nil;
+	for (NSIndexPath *path in [self.tableView indexPathsForVisibleRows]) {
+		if (path.section == itemsSection) {
+			top = path;
+			break;
+		}
+	}
+	if (!top)
 		return;
 
-	NSIndexPath *top = visible[0];
 	NSInteger perRow = TGMediaScopeIsGrid(self.scope)
 		? (self.itemsPerRow < 1 ? 1 : self.itemsPerRow)
 		: 1;

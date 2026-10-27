@@ -5,7 +5,7 @@
 #import "TGSearchViewController.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchScreen.h"
-#import "TGSearchFilterData.h"
+#import "TGTableHostedViewData.h"
 #import "TGTableSection.h"
 #import "TGSearchCalendarViewController.h"
 #import "TGClient+Search.h"
@@ -207,8 +207,8 @@ const NSInteger kSheetSender = 4;
 		width = [UIScreen mainScreen].applicationFrame.size.width;
 	CGFloat filterHeight = [self layoutFilterBarWithWidth:width];
 	if (filterHeight > 0) {
-		TGSearchFilterData *filter = [[TGSearchFilterData alloc] init];
-		filter.strip = self.filterBar;
+		TGTableHostedViewData *filter = [[TGTableHostedViewData alloc] init];
+		filter.hostedView = self.filterBar;
 		filter.height = filterHeight;
 		TGTableSection *filterSection = [TGTableSection sectionWithIdentifier:@"search-filter" header:nil footer:nil];
 		filterSection.headerSlotData = filter;

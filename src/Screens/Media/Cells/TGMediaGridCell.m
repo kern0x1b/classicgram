@@ -4,6 +4,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
+#import "TGMediaGridRowData.h"
+
 @implementation TGMediaGridCell
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
@@ -49,6 +51,18 @@
 	}
 	[_tiles removeAllObjects];
 	self.items = nil;
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGMediaGridRowData *data = (TGMediaGridRowData *)slotData;
+	self.recycler = data.recycler;
+	self.gridDelegate = data.gridDelegate;
+	self.instantThumbnailProvider = data.instantThumbnailProvider;
+	[self configureWithItems:data.items baseIndex:data.baseIndex];
+}
+
+- (void)endDisplayingSlot {
+	[self releaseTiles];
 }
 
 - (void)prepareForReuse {

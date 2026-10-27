@@ -191,8 +191,7 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf.tableView reloadData];
 					}];
 	}
-	if (self.page == TGSettingsPageNotifications ||
-		(NSInteger)self.page == TGSettingsPageNotificationExceptions) {
+	if (self.page == TGSettingsPageNotifications) {
 		__weak typeof(self) weakSelf = self;
 		self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
 			addObserverForName:TGNotificationUpdateNotification
@@ -206,8 +205,6 @@ NSString *TGSettingsDuration(double seconds) {
 							return;
 						if (strongSelf.page == TGSettingsPageNotifications)
 							[strongSelf loadNotificationsPage];
-						else if ((NSInteger)strongSelf.page == TGSettingsPageNotificationExceptions)
-							[strongSelf loadExceptionsPage];
 					}];
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
@@ -227,7 +224,7 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf loadWallpaperPage];
 					}];
 	}
-	if (self.page == TGSettingsPageLanguage || self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageNotificationSounds || (NSInteger)self.page == TGSettingsPageWallpaper) {
+	if (self.page == TGSettingsPageLanguage || self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageWallpaper) {
 		UILongPressGestureRecognizer *recognizer = [UILongPressGestureRecognizer alloc];
 		UILongPressGestureRecognizer *press = [recognizer initWithTarget:self action:@selector(longPressed:)];
 		press.minimumPressDuration = 0.5;
@@ -245,20 +242,10 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_Preview_SaveToCameraRoll();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return TGStr_Settings_ChatList();
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return TGStr_ChatSettings_TextSize();
 	if ((NSInteger)self.page == TGSettingsPageDataUsage)
 		return TGStr_DataUsage_Header();
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
-			? TGStr_Settings_StoryExceptionsTitle()
-			: TGStr_Notifications_MessageNotificationsExceptions();
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return TGStr_Notifications_AlertTones();
-	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return TGStr_Notifications_TextTone();
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return TGStr_Settings_Appearance();
@@ -287,23 +274,6 @@ NSString *TGSettingsDuration(double seconds) {
 	[self.tableView setEditing:!self.tableView.isEditing animated:YES];
 	[self updateEditButton];
 	[self.tableView reloadData];
-}
-
-- (BOOL)canEditNotificationExceptionRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return indexPath.section == 0 && (NSUInteger)indexPath.row < self.exceptions.count;
-	return NO;
-}
-
-- (void)commitDeleteNotificationExceptionAtIndexPath:(NSIndexPath *)indexPath {
-	if ((NSInteger)self.page != TGSettingsPageNotificationExceptions)
-		return;
-	if ((NSUInteger)indexPath.row >= self.exceptions.count)
-		return;
-	NSDictionary *chat = self.exceptions[indexPath.row];
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return;
-	[self removeExceptionForChatId:[chat[@"id"] longLongValue]];
 }
 
 - (void)applyTheme {

@@ -30,6 +30,7 @@
 @property (nonatomic, strong) UISearchBar *tableSearchBar;
 @property (nonatomic, strong) UIView *tableSearchHeader;
 @property (nonatomic, strong) UILabel *tableSearchStatusLabel;
+@property (nonatomic, strong) UIView *tableEmptyView;
 @property (nonatomic, assign) CGFloat tableHeaderHeight;
 @property (nonatomic, strong) UISegmentedControl *tableSegmentedControl;
 @property (nonatomic, strong) UIView *tableHeaderContainer;
@@ -338,6 +339,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)viewDidLayoutSubviews {
 	[super viewDidLayoutSubviews];
+	[self layoutTableEmptyState];
 	[self layoutBottomBar];
 }
 
@@ -420,6 +422,83 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
+}
+
+- (void)updateEmptyState {
+	BOOL showsEmpty = self.screen.emptyTitle.length != 0;
+	for (TGTableSection *section in self.screen.sections) {
+		if (section.rows.count || section.loading)
+			showsEmpty = NO;
+	}
+	if (!showsEmpty) {
+		self.tableView.backgroundView = nil;
+		return;
+	}
+	if (!self.tableEmptyView) {
+		UIView *view = [[UIView alloc] initWithFrame:CGRectZero];
+		view.backgroundColor = [UIColor clearColor];
+		UILabel *titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		titleLabel.tag = 701;
+		titleLabel.backgroundColor = [UIColor clearColor];
+		titleLabel.textAlignment = NSTextAlignmentCenter;
+		titleLabel.numberOfLines = 0;
+		titleLabel.font = [UIFont boldSystemFontOfSize:17];
+		titleLabel.textColor = [UIColor colorWithRed:0x80 / 255.0f green:0x88 / 255.0f blue:0x95 / 255.0f alpha:1.0f];
+		[view addSubview:titleLabel];
+		UILabel *textLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		textLabel.tag = 702;
+		textLabel.backgroundColor = [UIColor clearColor];
+		textLabel.textAlignment = NSTextAlignmentCenter;
+		textLabel.numberOfLines = 0;
+		textLabel.font = [UIFont systemFontOfSize:14];
+		textLabel.textColor = [[TGTheme shared] secondaryTextColour];
+		[view addSubview:textLabel];
+		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+		button.tag = 703;
+		button.titleLabel.font = [UIFont boldSystemFontOfSize:15];
+		[button setTitleColor:[UIColor colorWithRed:0x33 / 255.0f green:0x7a / 255.0f blue:0xcc / 255.0f alpha:1.0f]
+					 forState:UIControlStateNormal];
+		[button addTarget:self action:@selector(emptyButtonTapped) forControlEvents:UIControlEventTouchUpInside];
+		[view addSubview:button];
+		self.tableEmptyView = view;
+	}
+	UILabel *titleLabel = (UILabel *)[self.tableEmptyView viewWithTag:701];
+	UILabel *textLabel = (UILabel *)[self.tableEmptyView viewWithTag:702];
+	UIButton *button = (UIButton *)[self.tableEmptyView viewWithTag:703];
+	titleLabel.text = self.screen.emptyTitle;
+	textLabel.text = self.screen.emptyText ?: @"";
+	[button setTitle:(self.screen.emptyButtonTitle ?: @"") forState:UIControlStateNormal];
+	button.hidden = !self.screen.emptyButtonTitle.length;
+	self.tableView.backgroundView = self.tableEmptyView;
+	[self layoutTableEmptyState];
+}
+
+- (void)layoutTableEmptyState {
+	if (!self.tableEmptyView || self.tableView.backgroundView != self.tableEmptyView)
+		return;
+	UILabel *titleLabel = (UILabel *)[self.tableEmptyView viewWithTag:701];
+	UILabel *textLabel = (UILabel *)[self.tableEmptyView viewWithTag:702];
+	UIButton *button = (UIButton *)[self.tableEmptyView viewWithTag:703];
+	CGRect bounds = self.tableView.bounds;
+	CGFloat inset = 32.0f;
+	CGFloat textWidth = bounds.size.width - inset * 2;
+	CGSize titleSize = [titleLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)];
+	CGSize textSize = textLabel.text.length ? [textLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)] : CGSizeZero;
+	CGFloat gap = textLabel.text.length ? 8.0f : 0.0f;
+	CGFloat buttonHeight = button.hidden ? 0.0f : 52.0f;
+	CGFloat total = titleSize.height + gap + textSize.height + buttonHeight;
+	CGFloat top = floor((bounds.size.height - total) / 2.0f) - 40.0f;
+	if (top < 0.0f)
+		top = 0.0f;
+	self.tableEmptyView.frame = bounds;
+	titleLabel.frame = CGRectMake(inset, top, textWidth, titleSize.height);
+	textLabel.frame = CGRectMake(inset, top + titleSize.height + gap, textWidth, textSize.height);
+	button.frame = CGRectMake(inset, top + titleSize.height + gap + textSize.height, textWidth, 44.0f);
+}
+
+- (void)emptyButtonTapped {
+	if (self.screen.emptyButtonAction)
+		self.screen.emptyButtonAction();
 }
 
 - (void)focusSearchField {
@@ -505,6 +584,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (!self.isViewLoaded)
 		return;
 	[self updateBarItems];
+	[self updateEmptyState];
 	[self updateRefreshControl];
 	[self.refreshControl endRefreshing];
 	if (!diffed) {

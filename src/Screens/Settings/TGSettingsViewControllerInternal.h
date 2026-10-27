@@ -9,13 +9,9 @@ enum {
 	TGSettingsPageAutoDownload = 100,
 	TGSettingsPageAutosave = 101,
 	TGSettingsPageWallpaper = 102,
-	TGSettingsPageChatListLayout = 103,
 	TGSettingsPageDataUsage = 104,
 	TGSettingsPageAutoDownloadKind = 105,
-	TGSettingsPageTextSize = 106,
-	TGSettingsPageNotificationExceptions = 110,
-	TGSettingsPageNotificationSounds = 111,
-	TGSettingsPageNotificationTone = 112
+	TGSettingsPageTextSize = 106
 };
 
 enum {
@@ -107,10 +103,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
-@property (nonatomic, strong) NSArray *exceptions;
-@property (nonatomic, assign) BOOL exceptionsLoaded;
-@property (nonatomic, assign) BOOL exceptionsFailed;
-@property (nonatomic, strong) NSString *exceptionsScope;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
 @property (nonatomic, strong) NSArray *usageMedia;
 @property (nonatomic, strong) NSDictionary *usageCalls;
@@ -132,7 +124,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, strong) NSArray *savedSounds;
 @property (nonatomic, assign) BOOL savedSoundsLoaded;
-@property (nonatomic, strong) NSDictionary *pressedSound;
 @property (nonatomic, assign) NSInteger activeProxyId;
 @property (nonatomic, strong) id connectionStateObserverToken;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
@@ -157,8 +148,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)viewDidLoad;
 - (NSString *)titleForCurrentPage;
 - (void)editTapped;
-- (BOOL)canEditNotificationExceptionRowAtIndexPath:(NSIndexPath *)indexPath;
-- (void)commitDeleteNotificationExceptionAtIndexPath:(NSIndexPath *)indexPath;
 - (void)applyTheme;
 - (void)viewWillAppear:(BOOL)animated;
 - (void)openPage:(TGSettingsPage)page;
@@ -203,7 +192,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
 - (void)loadNotificationsPage;
-- (void)loadExceptionsPage;
 - (void)loadLanguagePage;
 - (void)loadDataPage;
 - (void)loadUsageByKind;
@@ -316,7 +304,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)handleWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)applyReactionSourceFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)toggleProxyFromSheet;
-- (void)deletePressedSound;
 - (void)applyWallpaperFillFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)presentWallpaperPicker;
@@ -330,7 +317,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)confirmedClearAutosaveExceptions;
 - (void)confirmedResetInstalledBackgrounds;
 - (void)confirmedResetUsage;
-- (void)confirmedClearNotificationExceptions;
 - (void)confirmedResetAllNotificationSettings;
 
 @end
@@ -359,12 +345,7 @@ NSString *TGSettingsDuration(double seconds);
 - (void)savedTopicsToggled:(UISwitch *)toggle;
 - (void)callsTabToggled:(UISwitch *)toggle;
 - (void)loadSavedSounds;
-- (UITableViewCell *)fillToneCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (void)tapTone:(NSIndexPath *)path;
 - (void)openNotificationTone;
-- (void)tapSound:(NSIndexPath *)path;
-- (BOOL)canClearExceptions;
-- (void)confirmClearExceptions;
 - (void)openExceptionsForScope:(NSString *)scope;
 - (void)confirmClearDatabase;
 - (void)confirmDeleteSyncedContacts;
@@ -379,12 +360,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)showPollVoteSourceSheet;
 - (void)showReactionSourceSheet;
 - (void)confirmResetAllNotifications;
-- (void)tapException:(NSIndexPath *)path;
-- (void)showNotificationOptionsForExceptionChat:(int64_t)chatId atIndexPath:(NSIndexPath *)path;
-- (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted;
-- (void)togglePreviewForExceptionChat:(int64_t)chatId currentlyOn:(BOOL)preview;
-- (void)reportExceptionSettingCouldNotBeChanged;
-- (void)removeExceptionForChatId:(int64_t)chatId;
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView;
@@ -406,7 +381,6 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)showTranslateToggled:(UISwitch *)toggle;
 - (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillSoundCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 + (NSArray *)accountsRows;
 + (NSArray *)profileRows;
 + (NSArray *)proxyRows;
@@ -434,10 +408,7 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillReactionCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path;
-- (UITableViewCell *)fillExceptionCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillChatListLayoutCell:(UITableViewCell *)cell
-										 at:(NSIndexPath *)path;
 - (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
 								   at:(NSIndexPath *)path;
@@ -496,6 +467,5 @@ NSString *TGSettingsDuration(double seconds);
 - (NSString *)rootFooterForSection:(NSInteger)section;
 - (NSString *)appearanceFooterForSection:(NSInteger)section;
 - (NSString *)notificationsFooterForSection:(NSInteger)section;
-- (NSString *)exceptionsFooterForSection:(NSInteger)section;
 
 @end

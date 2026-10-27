@@ -1,4 +1,3 @@
-#import "TGExceptionsListText.h"
 #import "TGLanguageListText.h"
 #import "TGImageDecode.h"
 #import "TGStringTruncation.h"
@@ -96,16 +95,8 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillUsageCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageChatListLayout)
-		return [self fillChatListLayoutCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return [self fillTextSizeCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self fillExceptionCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return [self fillSoundCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return [self fillToneCell:cell at:indexPath];
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return [self fillAppearanceCell:cell at:indexPath];
@@ -275,8 +266,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self canEditNotificationExceptionRowAtIndexPath:indexPath];
 	if (self.page == TGSettingsPageLanguage)
 		return [self canDeleteLanguagePackAtIndexPath:indexPath];
 	if (self.page != TGSettingsPageRoot)
@@ -318,10 +307,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return;
 	if (![self tableView:tableView canEditRowAtIndexPath:indexPath])
 		return;
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions) {
-		[self commitDeleteNotificationExceptionAtIndexPath:indexPath];
-		return;
-	}
 	if (self.page == TGSettingsPageLanguage) {
 		NSDictionary *language = self.languages[indexPath.row];
 		NSString *packId = language[@"id"];
@@ -475,8 +460,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 			return 64;
 	}
 	if (self.page == TGSettingsPageNotifications && indexPath.section == TGSettingsNotifSectionReset)
-		return [TGIcons actionRowHeight];
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions && indexPath.section == 1)
 		return [TGIcons actionRowHeight];
 	return 44;
 }
@@ -636,70 +619,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	return cell;
 }
 
-- (UITableViewCell *)fillSoundCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (!self.savedSoundsLoaded) {
-		cell.textLabel.text = TGStr_Channel_NotificationLoading();
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *sound = self.savedSounds[path.row];
-	if (![sound isKindOfClass:[NSDictionary class]])
-		return cell;
-	NSString *title = [sound[@"title"] isKindOfClass:[NSString class]]
-		? sound[@"title"]
-		: nil;
-	cell.textLabel.text = title.length ? title : TGStr_GroupInfo_Sound();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = TGSettingsDuration([sound[@"duration"] doubleValue]);
-	return cell;
-}
-
-- (UITableViewCell *)fillExceptionCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (path.section == 1) {
-		[TGIcons actionButtonInCell:cell
-							  title:TGStr_Notifications_DeleteAllExceptions()
-							   kind:TGActionButtonKindDestructive
-							 target:self
-							 action:@selector(confirmClearExceptions)];
-		return cell;
-	}
-	if (!self.exceptions.count) {
-		cell.textLabel.text = TGExceptionsListText(self.exceptionsLoaded, self.exceptionsFailed);
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *chat = self.exceptions[path.row];
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return cell;
-	NSString *title = [chat[@"title"] isKindOfClass:[NSString class]]
-		? chat[@"title"]
-		: nil;
-	cell.textLabel.text = title.length ? title : TGStr_ChatList_UnnamedChat();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		cell.detailTextLabel.text = TGStr_Notifications_ExceptionsMuted();
-		return cell;
-	}
-	NSMutableArray *parts = [NSMutableArray array];
-	[parts addObject:[chat[@"muted"] boolValue]
-		? TGStr_Notifications_ExceptionsMuted()
-		: TGStr_Notifications_ExceptionsUnmuted()];
-	if (chat[@"showPreview"])
-		[parts addObject:[chat[@"showPreview"] boolValue]
-			? TGStr_Notifications_ExceptionsPreviewOn()
-			: TGStr_Notifications_ExceptionsPreviewOff()];
-	if ([chat[@"customSound"] boolValue])
-		[parts addObject:TGStr_Notifications_ExceptionsCustomSound()];
-	cell.detailTextLabel.text = [parts componentsJoinedByString:@", "];
-	return cell;
-}
-
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell {
 	cell.textLabel.text = TGStr_Settings_ShowStories();
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
@@ -709,19 +628,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		forControlEvents:UIControlEventValueChanged];
 	cell.accessoryView = toggle;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillChatListLayoutCell:(UITableViewCell *)cell
-										 at:(NSIndexPath *)path {
-	NSArray *layouts = [TGPreferenceFlags chatListLayouts];
-	if ((NSUInteger)path.row >= layouts.count)
-		return cell;
-	cell.textLabel.text = [TGPreferenceFlags chatListLayoutTitles][path.row];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	[self markChecked:[layouts[path.row] isEqualToString:
-							  [TGPreferenceFlags chatListLayout]]
-				   on:cell];
 	return cell;
 }
 
