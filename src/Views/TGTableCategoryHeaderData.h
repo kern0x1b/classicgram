@@ -5,5 +5,6 @@
 
 @property (nonatomic, copy) NSString *title;
 @property (nonatomic, assign) BOOL first;
+@property (nonatomic, assign) BOOL quiet;
 
 @end

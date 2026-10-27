@@ -16,7 +16,9 @@ static BOOL TGTableCategoryHeaderTextEqual(NSString *left, NSString *right) {
 	if (![data isKindOfClass:[TGTableCategoryHeaderData class]])
 		return NO;
 	TGTableCategoryHeaderData *other = (TGTableCategoryHeaderData *)data;
-	return TGTableCategoryHeaderTextEqual(self.title, other.title) && self.first == other.first;
+	return TGTableCategoryHeaderTextEqual(self.title, other.title)
+		&& self.first == other.first
+		&& self.quiet == other.quiet;
 }
 
 @end
