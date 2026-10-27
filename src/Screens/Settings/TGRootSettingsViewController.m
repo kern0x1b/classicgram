@@ -427,6 +427,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			title:suggestion[@"title"]
 			subtitle:suggestion[@"subtitle"]
 			action:^{ [weakSelf acceptSuggestionAtRow:(NSInteger)index]; }];
+		row.detailLines = 2;
 		[rows addObject:[row dismissedWith:^{ [weakSelf dismissSuggestionAtRow:(NSInteger)index]; }]];
 	}];
 	return rows;
@@ -456,9 +457,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 		[rows addObject:row];
 	}
 	if ([[TGAccountManager shared] canAddAccount]) {
-		[rows addObject:[TGTableRow actionRowWithIdentifier:@"account.add"
+		[rows addObject:[TGTableRow linkRowWithIdentifier:@"account.add"
 			title:TGStr_Settings_AddAccount()
-			enabled:YES
+			tone:TGTableRowToneAccent
 			action:^{ [[TGAccountManager shared] beginAddingAccount]; }]];
 	}
 	return rows;
