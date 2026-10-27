@@ -1,6 +1,7 @@
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
+#import "TGPollVoteStatisticsScreen.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
@@ -20,7 +21,6 @@
 #import "TGClient+Groups.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
-#import "TGProfileChartView.h"
 #import "TGActionSheet.h"
 
 static const NSInteger kInfoCaptionAlertTag = 71;
@@ -553,26 +553,28 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 @end
 
-@implementation TGPollVoteStatisticsViewController {
-	TGProfileChartView *_chartView;
-	UILabel *_emptyLabel;
-	UIActivityIndicatorView *_spinner;
+@interface TGPollVoteStatisticsViewController () <TGPollVoteStatisticsScreenSource>
+@property (nonatomic, assign) BOOL loading;
+@property (nonatomic, strong) NSArray *chartPoints;
+@property (nonatomic, copy) NSString *leftDateText;
+@property (nonatomic, copy) NSString *rightDateText;
+@end
+
+@implementation TGPollVoteStatisticsViewController
+
+- (instancetype)init {
+	__block __weak TGPollVoteStatisticsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPollVoteStatisticsScreenBuild(source); } style:TGPollVoteStatisticsScreenStyle()];
+	if (self) {
+		source = self;
+		_loading = YES;
+		_chartPoints = @[];
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_PollStats_Title();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	_spinner = [[UIActivityIndicatorView alloc]
-		initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-	_spinner.center = CGPointMake(self.view.bounds.size.width / 2, 120);
-	_spinner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
-		UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleBottomMargin;
-	[_spinner startAnimating];
-	[self.view addSubview:_spinner];
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
@@ -591,10 +593,15 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	}];
 }
 
-- (void)applyGraph:(NSDictionary *)graph {
-	[_spinner stopAnimating];
-	[_spinner removeFromSuperview];
+- (BOOL)isLoading {
+	return self.loading;
+}
 
+- (BOOL)hasChart {
+	return self.chartPoints.count >= 2;
+}
+
+- (void)applyGraph:(NSDictionary *)graph {
 	NSString *json = [graph[@"json"] isKindOfClass:NSString.class] ? graph[@"json"] : nil;
 	NSArray *points = nil;
 	NSString *left = nil, *right = nil;
@@ -631,25 +638,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		}
 	}
 
-	if (points.count < 2) {
-		_emptyLabel = [[UILabel alloc] initWithFrame:CGRectInset(self.view.bounds, 24, 24)];
-		_emptyLabel.text = TGStr_Chat_NotEnoughVotesYet();
-		_emptyLabel.textAlignment = NSTextAlignmentCenter;
-		_emptyLabel.numberOfLines = 0;
-		_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		_emptyLabel.font = [UIFont systemFontOfSize:15];
-		_emptyLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-		[self.view addSubview:_emptyLabel];
-		return;
-	}
-
-	_chartView = [[TGProfileChartView alloc]
-		initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 220)];
-	_chartView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_chartView.points = points;
-	_chartView.leftDate = left;
-	_chartView.rightDate = right;
-	[self.view addSubview:_chartView];
+	self.loading = NO;
+	self.chartPoints = points ?: @[];
+	self.leftDateText = left;
+	self.rightDateText = right;
+	[self refreshScreen];
 }
 
 @end
