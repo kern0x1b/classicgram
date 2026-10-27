@@ -13,6 +13,7 @@
 #import "TGTextSizeViewController.h"
 #import "TGDataUsageViewController.h"
 #import "TGAutosaveViewController.h"
+#import "TGAutoDownloadViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -278,10 +279,6 @@
 
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload) {
-		[self tapAutoDownload:indexPath];
-		return;
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
 		return;
@@ -438,7 +435,7 @@
 	} else if (indexPath.section == 0 && indexPath.row == 1) {
 		[self openViewController:[[TGDataUsageViewController alloc] init]];
 	} else if (indexPath.section == 0 && indexPath.row == 2) {
-		[self openPage:(TGSettingsPage)TGSettingsPageAutoDownload];
+		[self openViewController:[[TGAutoDownloadViewController alloc] init]];
 	} else if (indexPath.section == 0 && indexPath.row == 3) {
 		[self openViewController:[[TGAutosaveViewController alloc] init]];
 	} else if (indexPath.section == 0 && indexPath.row == 4) {

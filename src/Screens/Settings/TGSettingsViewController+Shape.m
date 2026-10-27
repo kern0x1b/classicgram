@@ -58,8 +58,6 @@
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return 2;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
 	if (self.page == TGSettingsPageRoot)
@@ -77,8 +75,6 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return section == 0 ? (NSInteger)[TGSettingsViewController networkKinds].count : 1;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
@@ -160,10 +156,6 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return section == 0
-			? TGStr_AutoDownloadSettings_DownloadAutomaticallyOn()
-			: TGStr_Calls_TabTitle();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		if (section == 1)
 			return TGStr_Wallpaper_BuiltInSection();
@@ -207,8 +199,6 @@
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return [self autoDownloadFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
@@ -222,12 +212,6 @@
 	if (self.page == TGSettingsPageData && section == 1)
 		return TGStr_ChatSettings_SyncContactsSectionFooter();
 	return nil;
-}
-
-- (NSString *)autoDownloadFooterForSection:(NSInteger)section {
-	return section == 0
-		? TGStr_AutoDownloadSettings_NetworkStateFooter()
-		: TGStr_AutoDownloadSettings_CallsNetworkFooter();
 }
 
 - (NSString *)wallpaperFooterForSection:(NSInteger)section {

@@ -6,7 +6,6 @@ extern const CGFloat kHeaderHeight;
 extern const CGFloat kHeaderAvatar;
 
 enum {
-	TGSettingsPageAutoDownload = 100,
 	TGSettingsPageWallpaper = 102
 };
 
@@ -77,7 +76,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSArray *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
-@property (nonatomic, assign) BOOL lessCallData;
 @property (nonatomic, strong) NSArray *suggestions;
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
@@ -198,8 +196,6 @@ NSString *TGSettingsDuration(double seconds);
 								  at:(NSIndexPath *)indexPath;
 - (void)dataSaverToggled:(UISwitch *)toggle;
 - (void)archiveToggled:(UISwitch *)toggle;
-- (void)lessCallDataToggled:(UISwitch *)toggle;
-- (void)writeLessCallData:(BOOL)useLess completion:(void (^)(BOOL ok))completion;
 
 @end
 
@@ -336,13 +332,6 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell;
 - (UITableViewCell *)suggestionCellInTable:(UITableView *)tableView
 										at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillAutoDownloadCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-
-@end
-
-@interface TGSettingsViewController (AutoDownloadActions)
-
-- (void)tapAutoDownload:(NSIndexPath *)indexPath;
 
 @end
 
@@ -371,7 +360,6 @@ NSString *TGSettingsDuration(double seconds);
 - (NSInteger)rootRowsInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
-- (NSString *)autoDownloadFooterForSection:(NSInteger)section;
 - (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
 - (NSString *)appearanceFooterForSection:(NSInteger)section;

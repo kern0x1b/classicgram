@@ -25,7 +25,6 @@
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGSettingsViewControllerInternal.h"
-#import "TGAutoDownloadPresets.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGHexColour.h"
@@ -85,8 +84,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	[[TGTheme shared] styleCell:cell];
 
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return [self fillAutoDownloadCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
 	switch (self.page) {
@@ -692,29 +689,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	[close addTarget:self action:@selector(suggestionDismissTapped:)
 		forControlEvents:UIControlEventTouchUpInside];
 	cell.accessoryView = close;
-	return cell;
-}
-
-- (UITableViewCell *)fillAutoDownloadCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-
-	if (path.section == 0) {
-		NSString *kind = [TGSettingsViewController networkKinds][path.row];
-		cell.textLabel.text = [TGSettingsViewController networkTitles][path.row];
-		cell.detailTextLabel.text = [TGAutoDownloadPresets detailForNetwork:kind];
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	cell.textLabel.text = TGStr_ChatSettings_UseLessDataForCalls();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = self.lessCallData;
-	[toggle addTarget:self action:@selector(lessCallDataToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	return cell;
 }
 
