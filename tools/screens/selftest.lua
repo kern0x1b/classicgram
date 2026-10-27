@@ -238,9 +238,9 @@ end)(), {"row 'model'", "kind must be one of"})
 
 refuses("a field the row kind does not take is refused", "device", (function ()
     local source = full()
-    source.sections[1].rows[1].enabled = "canLogIn"
+    source.sections[1].rows[1].on = "canLogIn"
     return source
-end)(), {"row 'model'", "unknown field 'enabled'"})
+end)(), {"row 'model'", "unknown field 'on'"})
 
 refuses("a repeated row id is refused", "device", (function ()
     local source = full()
@@ -914,6 +914,25 @@ do
     refuses("a value row takes no text styles", "device", with_row({id = "model", kind = "value",
         title = {key = "Device.Model"}, value = "modelName", title_style = "bold17"}),
         {"row 'model'", "unknown field 'title_style'"})
+    local tapped = accepts("a value row can be tapped while busy", "device", with_row({id = "policy", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", action = "keepMediaPressed",
+        enabled = "policyEnabled", busy = "isBusy"}))
+    if tapped then
+        local implementation = emit.implementation(tapped)
+        check(string.find(implementation, "tappedWith:^{ [weakSource keepMediaPressed]; }]", 1, true) ~= nil,
+            "a tapped value row is emitted with its action")
+        check(string.find(implementation, "enabledWhen:", 1, true) ~= nil and string.find(implementation, "busyWhen:", 1, true) ~= nil,
+            "a value row is emitted with its enabled and busy getters")
+    end
+    refuses("a copyable value row cannot be tapped", "device", (function ()
+        local source = base()
+        source.sections[1].rows[1] = {id = "model", kind = "value", title = {key = "Device.Model"},
+            value = "modelName", copy = true, action = "openModel"}
+        return source
+    end)(), {"row 'model'", "a copyable row cannot also be tappable"})
+    refuses("a value row enabled needs an action", "device", with_row({id = "model", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", enabled = "canOpen"}),
+        {"row 'model'", "enabled needs an action"})
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})

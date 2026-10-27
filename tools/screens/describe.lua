@@ -1,7 +1,7 @@
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
-    value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true},
+    value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true, action = true, enabled = true, busy = true},
     disclosure = {action = true, value = true, destructive_title = true},
     switch = {on = true, action = true, disabled = true},
     action = {action = true, enabled = true},
@@ -708,6 +708,24 @@ local function validate_row(screen_name, row, english, state)
             end
             model.copy = row.copy
             state.copies = state.copies + (row.copy and 1 or 0)
+        end
+        if row.action ~= nil then
+            if row.copy then
+                raise(context .. ": a copyable row cannot also be tappable")
+            end
+            model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
+                "an action of the data source with no argument"), "action")
+        end
+        if row.enabled ~= nil then
+            if row.action == nil then
+                raise(context .. ": enabled needs an action, the tap that it enables")
+            end
+            model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
+                "a BOOL getter of the data source, true while the row can be tapped"), "bool")
+        end
+        if row.busy ~= nil then
+            model.busy = register(state.registry, context, selector(context, "busy", row.busy, GETTER,
+                "a BOOL getter of the data source, true while the row shows a spinner in place of its value"), "bool")
         end
     elseif kind == "disclosure" then
         if row.value ~= nil then

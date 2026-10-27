@@ -212,8 +212,18 @@ local function factory_expression(row)
             id, title, row.tone, block(row))
     end
     if row.kind == "value" then
-        return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
+        local expression = string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
             id, title, value_expression(row), row.copy and "YES" or "NO")
+        if row.action then
+            expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
+        end
+        if row.enabled then
+            expression = string.format("[%s enabledWhen:%s]", expression, getter(row.enabled))
+        end
+        if row.busy then
+            expression = string.format("[%s busyWhen:%s]", expression, getter(row.busy))
+        end
+        return expression
     end
     if row.kind == "disclosure" then
         return string.format("[TGTableRow disclosureRowWithIdentifier:%s title:%s detail:%s action:%s]",

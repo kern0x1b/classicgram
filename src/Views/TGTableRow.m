@@ -168,6 +168,16 @@
 	return self;
 }
 
+- (instancetype)enabledWhen:(BOOL)enabled {
+	self.enabled = enabled;
+	return self;
+}
+
+- (instancetype)busyWhen:(BOOL)busy {
+	self.busy = busy;
+	return self;
+}
+
 - (instancetype)prefixedWith:(NSString *)prefix {
 	self.textPrefix = prefix;
 	return self;

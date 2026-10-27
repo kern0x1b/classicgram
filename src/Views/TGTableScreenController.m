@@ -550,6 +550,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return [[TGTheme shared] groupedInfoColour];
 	if (tone == TGTableRowToneDestructive)
 		return [[TGTheme shared] groupedDestructiveColour];
+	if (tone == TGTableRowToneDisabled)
+		return [[TGTheme shared] groupedDisabledColour];
 	return [[TGTheme shared] groupedTitleColour];
 }
 
@@ -697,10 +699,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.textLabel.numberOfLines = row.titleLines;
-	cell.detailTextLabel.text = [self detailForRow:row];
+	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;
-	cell.textLabel.textColor = [self titleColourForTone:row.tone];
+	cell.textLabel.textColor = row.action && !row.enabled
+		? [[TGTheme shared] groupedDisabledColour]
+		: [self titleColourForTone:row.tone];
 	cell.detailTextLabel.textColor = subtitled ? [[TGTheme shared] secondaryTextColour] : [self detailColourForTone:row.tone];
 	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
 		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
@@ -712,6 +716,11 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	else
 		cell.accessoryType = TGTableRowHasDisclosure(row.kind) || row.disclosed ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
+	if (row.busy) {
+		UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+		[spinner startAnimating];
+		cell.accessoryView = spinner;
+	}
 	cell.imageView.image = row.kind == TGTableRowKindImage ? row.image : nil;
 	if (avatared) {
 		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;

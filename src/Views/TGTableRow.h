@@ -29,7 +29,8 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowToneMuted,
 	TGTableRowToneAccent,
 	TGTableRowToneInfo,
-	TGTableRowToneDestructive
+	TGTableRowToneDestructive,
+	TGTableRowToneDisabled
 };
 
 typedef NS_ENUM(NSInteger, TGTableTextStyle) {
@@ -86,6 +87,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) BOOL exactText;
 @property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
 @property (nonatomic, assign) NSTimeInterval debounceDelay;
@@ -179,6 +181,10 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)emailKeyboardWhen:(BOOL)email;
 
 - (instancetype)disabledWhen:(BOOL)disabled;
+
+- (instancetype)enabledWhen:(BOOL)enabled;
+
+- (instancetype)busyWhen:(BOOL)busy;
 
 - (instancetype)prefixedWith:(NSString *)prefix;
 
