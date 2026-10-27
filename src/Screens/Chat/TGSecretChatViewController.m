@@ -1,17 +1,19 @@
-#import "TGIcons.h"
-#import "TGGroupedCaption.h"
 #import "TGClient+ChatManagement.h"
 #import "TGSettingValueText.h"
 #import "TGSecretChatViewController.h"
+#import "TGSecretChatScreen.h"
 #import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+SecretChats.h"
-#import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
+#import "TGTableRow.h"
+#import "TGTableFingerprintData.h"
+
+static const NSInteger kSecretChatFingerprintRowHeight = 210;
 
 static UIImage *TGSecretKeyImage(NSArray *cells) {
 	if (![cells isKindOfClass:NSArray.class] || cells.count < 144)
@@ -31,23 +33,25 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	return image;
 }
 
-@interface TGSecretChatViewController ()
+@interface TGSecretChatViewController () <TGSecretChatScreenSource>
 @property (nonatomic, strong) id secretChatStateChangedObserverToken;
 @property (nonatomic, strong) id autoDeleteTimeChangedObserverToken;
+@property (nonatomic, strong) TGTableFingerprintData *fingerprintData;
 @end
 
 @implementation TGSecretChatViewController
 
 - (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGSecretChatViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGSecretChatScreenBuild(source); } style:TGSecretChatScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
 	self.stateText = TGStr_Channel_NotificationLoading();
 	self.sendText = @"";
 	self.ladder = [TGClient autoDeleteLadder];
@@ -120,7 +124,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			return;
 		if (![info isKindOfClass:NSDictionary.class]) {
 			strongSelf.stateText = TGStr_SecretChat_Unavailable();
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			return;
 		}
 		NSNumber *secretId = [info[@"secretChatId"] isKindOfClass:NSNumber.class]
@@ -132,12 +136,10 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		strongSelf.stateText = [strongSelf wordingForState:state];
 		if (!strongSelf.peerName.length) {
 			NSString *name = [info[@"name"] isKindOfClass:NSString.class] ? info[@"name"] : nil;
-			if (name.length) {
+			if (name.length)
 				strongSelf.peerName = name;
-				strongSelf.title = name;
-			}
 		}
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] canSendInSecretChat:self.chatId
 								completion:^(BOOL canSend, NSString *state) {
@@ -145,7 +147,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 									if (!strongSelf)
 										return;
 									strongSelf.sendText = canSend ? @"" : TGStr_SecretChat_CannotSendYet();
-									[strongSelf.tableView reloadData];
+									[strongSelf refreshScreen];
 								}];
 }
 
@@ -157,7 +159,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			return;
 		strongSelf.ttl = seconds;
 		strongSelf.ttlKnown = YES;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] defaultAutoDeleteTimeWithCompletion:^(NSInteger seconds, BOOL failed) {
 		TGSecretChatViewController *strongSelf = weakSelf;
@@ -166,7 +168,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		strongSelf.defaultTtl = failed ? strongSelf.defaultTtl : seconds;
 		strongSelf.defaultTtlKnown = !failed;
 		strongSelf.defaultTtlFailed = failed;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -189,127 +191,95 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 }
 
 - (void)showKeyImage:(UIImage *)image hash:(NSString *)base64 {
-	CGFloat width = self.tableView.bounds.size.width;
-	UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 210)];
-	footer.backgroundColor = [UIColor clearColor];
-
-	UIImageView *grid = [[UIImageView alloc] initWithImage:image];
-	grid.frame = CGRectMake((CGFloat)(int)((width - 96) / 2), 14, 96, 96);
-	grid.layer.borderColor = [UIColor colorWithWhite:0.0f alpha:0.15f].CGColor;
-	grid.layer.borderWidth = 1.0f;
-	[footer addSubview:grid];
-
-	UILabel *caption = [[UILabel alloc] initWithFrame:CGRectMake(20, 118, width - 40, 30)];
-	caption.backgroundColor = [UIColor clearColor];
-	caption.numberOfLines = 2;
-	caption.textAlignment = NSTextAlignmentCenter;
-	caption.font = [UIFont systemFontOfSize:13];
-	caption.textColor = [UIColor colorWithWhite:0.0f alpha:0.55f];
 	NSString *peerName = self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
-	caption.text = TGStr_EncryptionKey_Description(peerName, peerName);
-	[footer addSubview:caption];
-
-	UILabel *hashLabel = [[UILabel alloc] initWithFrame:CGRectMake(20, 152, width - 40, 46)];
-	hashLabel.backgroundColor = [UIColor clearColor];
-	hashLabel.numberOfLines = 3;
-	hashLabel.lineBreakMode = NSLineBreakByCharWrapping;
-	hashLabel.textAlignment = NSTextAlignmentCenter;
-	hashLabel.font = [UIFont fontWithName:@"Courier" size:11] ?: [UIFont systemFontOfSize:11];
-	hashLabel.textColor = [UIColor colorWithWhite:0.0f alpha:0.4f];
-	hashLabel.text = [base64 isKindOfClass:NSString.class] ? base64 : @"";
-	[footer addSubview:hashLabel];
-
-	self.tableView.tableFooterView = footer;
+	self.fingerprintData = [TGTableFingerprintData dataWithImage:image
+														 caption:TGStr_EncryptionKey_Description(peerName, peerName)
+													 fingerprint:[base64 isKindOfClass:NSString.class] ? base64 : @""];
+	[self refreshScreen];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 3;
+- (NSString *)screenTitle {
+	return self.peerName.length ? self.peerName : TGStr_SecretChat_Title();
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return section == 2 ? 1 : 2;
+- (NSString *)stateHeader {
+	return TGStr_SecretChat_Title();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_SecretChat_Title();
-	if (section == 1)
-		return TGStr_GlobalAutodeleteSettings_SetConfirmTitle();
-	return nil;
+- (NSString *)stateFooter {
+	return self.sendText.length ? self.sendText : nil;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
+- (NSString *)autodeleteHeader {
+	return TGStr_GlobalAutodeleteSettings_SetConfirmTitle();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
+- (NSString *)autodeleteFooter {
+	return TGStr_AutoremoveSetup_TimerInfoChat();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0 && self.sendText.length)
-		return self.sendText;
-	if (section == 1)
-		return TGStr_AutoremoveSetup_TimerInfoChat();
-	return nil;
+- (NSArray *)stateRows {
+	__weak typeof(self) weakSelf = self;
+	TGTableRow *status = [TGTableRow valueRowWithIdentifier:@"status"
+													  title:TGStr_SecretChat_Status()
+													 detail:self.stateText ?: @""
+												   copyable:NO];
+	TGTableRow *open = [TGTableRow disclosureRowWithIdentifier:@"open"
+														 title:TGStr_SavedMessages_OpenChat()
+														detail:@""
+														action:^{ [weakSelf openChat]; }];
+	return @[ status, open ];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)autodeleteRows {
+	__weak typeof(self) weakSelf = self;
+	NSString *ttlDetail = self.ttlKnown ? [TGClient autoDeleteTitleForSeconds:self.ttl] : @"…";
+	TGTableRow *ttl = [TGTableRow disclosureRowWithIdentifier:@"ttl"
+														title:TGStr_AutoremoveSetup_Title()
+													   detail:ttlDetail
+													   action:^{ [weakSelf chooseTTL]; }];
+	NSString *defaultDetail = TGSettingValueText(self.defaultTtlKnown, self.defaultTtlFailed,
+		[TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
+	TGTableRow *defaults = [TGTableRow disclosureRowWithIdentifier:@"default"
+															 title:TGStr_SecretChat_DefaultForNewChats()
+															detail:defaultDetail
+															action:^{ [weakSelf chooseDefaultTTL]; }];
+	return @[ ttl, defaults ];
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)terminateRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow destructiveRowWithIdentifier:@"terminate"
+												title:TGStr_SecretChat_Terminate()
+											  enabled:YES
+											   action:^{ [weakSelf confirmTerminate]; }] ];
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGSecretChatCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:reuse];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.detailTextLabel.text = @"";
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
+- (NSArray *)keyRows {
+	if (!self.fingerprintData)
+		return @[];
+	return @[ [TGTableRow componentRowWithIdentifier:@"fingerprint"
+											  height:kSecretChatFingerprintRowHeight
+												data:self.fingerprintData] ];
+}
 
-	if (indexPath.section == 0) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_SecretChat_Status();
-			cell.detailTextLabel.text = self.stateText;
-			cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		} else {
-			cell.textLabel.text = TGStr_SavedMessages_OpenChat();
-			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		}
-		return cell;
+- (void)chooseTTL {
+	if (![self.rawState isEqualToString:@"ready"]) {
+		[[[UIAlertView alloc] initWithTitle:nil
+									message:TGStr_SecretChat_CannotChangeTimerNow()
+								   delegate:nil
+						  cancelButtonTitle:TGStr_Common_OK()
+						  otherButtonTitles:nil] show];
+		return;
 	}
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_AutoremoveSetup_Title();
-			cell.detailTextLabel.text = self.ttlKnown
-				? [TGClient autoDeleteTitleForSeconds:self.ttl]
-				: @"…";
-		} else {
-			cell.textLabel.text = TGStr_SecretChat_DefaultForNewChats();
-			cell.detailTextLabel.text = TGSettingValueText(self.defaultTtlKnown,
-					self.defaultTtlFailed, [TGClient autoDeleteTitleForSeconds:self.defaultTtl]);
-		}
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
-	}
-	[TGIcons actionButtonInCell:cell
-						  title:TGStr_SecretChat_Terminate()
-						   kind:TGActionButtonKindDestructive
-						 target:self
-						 action:@selector(confirmTerminate:)];
-	return cell;
+	[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()];
 }
 
-- (void)confirmTerminate:(UIButton *)sender {
+- (void)chooseDefaultTTL {
+	[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats()];
+}
+
+- (void)confirmTerminate {
 	UIActionSheet *sheet = [[UIActionSheet alloc]
 				 initWithTitle:TGStr_ChatList_DeleteSecretChatConfirmation(self.peerName.length ? self.peerName : TGStr_SecretChat_Title())
 					  delegate:self
@@ -318,8 +288,8 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 			 otherButtonTitles:TGStr_SecretChat_TerminateAndDeleteHistory(), nil];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 	sheet.tag = 3;
-	UIView *anchor = sender.superview ?: self.view;
-	[sheet tg_showFromRect:sender.frame inView:anchor];
+	NSIndexPath *terminatePath = [NSIndexPath indexPathForRow:0 inSection:2];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:terminatePath] inView:self.tableView];
 }
 
 - (void)showLadderWithTag:(NSInteger)tag title:(NSString *)title {
@@ -374,36 +344,6 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	}];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 2)
-		return [TGIcons actionRowHeight];
-	return 44.0f;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 0 && indexPath.row == 1) {
-		[self openChat];
-		return;
-	}
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			if (![self.rawState isEqualToString:@"ready"]) {
-				[[[UIAlertView alloc] initWithTitle:nil
-											message:TGStr_SecretChat_CannotChangeTimerNow()
-										   delegate:nil
-								  cancelButtonTitle:TGStr_Common_OK()
-								  otherButtonTitles:nil] show];
-				return;
-			}
-			[self showLadderWithTag:1 title:TGStr_GlobalAutodeleteSettings_SetConfirmTitle()];
-		} else {
-			[self showLadderWithTag:2 title:TGStr_SecretChat_DefaultForNewChats()];
-		}
-		return;
-	}
-}
-
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
 	if (index == sheet.cancelButtonIndex)
 		return;
@@ -411,16 +351,16 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		BOOL deleteHistory = (index != sheet.destructiveButtonIndex);
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] closeSecretChatForChat:self.chatId
-									 deleteHistory:deleteHistory
-										completion:^(BOOL ok) {
+									deleteHistory:deleteHistory
+									   completion:^(BOOL ok) {
 			TGSecretChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (!ok) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGStr_Toast_CouldNotTerminateSecretChat()
-								seconds:2
-							   onCommit:nil];
+								  text:TGStr_Toast_CouldNotTerminateSecretChat()
+							   seconds:2
+							  onCommit:nil];
 				return;
 			}
 			[strongSelf.navigationController popViewControllerAnimated:YES];
@@ -441,7 +381,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		NSInteger previous = self.ttl;
 		self.ttl = seconds;
 		self.ttlKnown = YES;
-		[self.tableView reloadData];
+		[self refreshScreen];
 
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(BOOL ok) {
@@ -450,7 +390,7 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 				return;
 			if (!ok) {
 				strongSelf.ttl = previous;
-				[strongSelf.tableView reloadData];
+				[strongSelf refreshScreen];
 				[[[UIAlertView alloc] initWithTitle:nil
 											message:TGStr_SecretChat_TimerCouldNotBeChanged()
 										   delegate:nil
@@ -466,17 +406,17 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 	self.defaultTtl = seconds;
 	self.defaultTtlKnown = YES;
 	self.defaultTtlFailed = NO;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setDefaultAutoDeleteTime:seconds
-									  completion:^(BOOL ok) {
+									 completion:^(BOOL ok) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (!ok) {
 			strongSelf.defaultTtl = previousDefault;
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
