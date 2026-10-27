@@ -1,8 +1,7 @@
 #import "TGInviteFriendsViewController.h"
-#import "TGHexColour.h"
+#import "TGInviteFriendsScreen.h"
+#import "TGTableRow.h"
 #import "TGContactsViewControllerInternal.h"
-#import "TGIcons.h"
-#import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import <dlfcn.h>
@@ -38,45 +37,32 @@ static BOOL TGCanSendSMS(void) {
 	return result;
 }
 
-@implementation TGInviteFriendsViewController
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGStr_Contacts_InviteFriends();
-	self.selected = [NSMutableSet set];
-	self.tableView.rowHeight = kContactRowHeight;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
-	self.inviteButton = [UIButton buttonWithType:UIButtonTypeCustom];
-	[TGIcons styleHeaderButton:self.inviteButton];
-	[self.inviteButton addTarget:self action:@selector(inviteTapped)
-				forControlEvents:UIControlEventTouchUpInside];
-	self.inviteLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.inviteLabel.textColor = [UIColor whiteColor];
-	self.inviteLabel.textAlignment = NSTextAlignmentCenter;
-	self.inviteLabel.backgroundColor = [UIColor clearColor];
-	self.inviteLabel.font = [UIFont boldSystemFontOfSize:12];
-	self.inviteLabel.userInteractionEnabled = NO;
-	[self.inviteButton addSubview:self.inviteLabel];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:self.inviteButton];
-	[self updateInviteButton];
+@interface TGInviteFriendsViewController () <TGInviteFriendsScreenSource> {
+	NSMutableSet *_selected;
 }
 
-- (void)updateInviteButton {
-	if (!self.inviteButton)
-		return;
-	NSString *title = self.selected.count
-		? TGStr_Contacts_InviteFriendsButtonWithCount((int)self.selected.count)
+@end
+
+@implementation TGInviteFriendsViewController
+
+- (instancetype)init {
+	__block __weak TGInviteFriendsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGInviteFriendsScreenBuild(source); } style:TGInviteFriendsScreenStyle()];
+	if (self == nil)
+		return nil;
+	source = self;
+	_selected = [NSMutableSet set];
+	return self;
+}
+
+- (NSString *)inviteButtonTitle {
+	return _selected.count
+		? TGStr_Contacts_InviteFriendsButtonWithCount((int)_selected.count)
 		: TGStr_Contacts_InviteFriendsButton();
-	self.inviteLabel.text = title;
-	CGSize size = [title sizeWithFont:self.inviteLabel.font];
-	self.inviteButton.frame = CGRectMake(0, 0, size.width + 16, 30);
-	self.inviteLabel.frame = self.inviteButton.bounds;
-	self.inviteButton.enabled = self.selected.count > 0;
-	self.inviteButton.alpha = self.selected.count ? 1.0f : 0.5f;
+}
+
+- (BOOL)canInvite {
+	return _selected.count > 0;
 }
 
 - (NSString *)nameForEntry:(NSDictionary *)entry {
@@ -87,46 +73,29 @@ static BOOL TGCanSendSMS(void) {
 	return name.length ? name : [NSString stringWithFormat:@"+%@", TGContactString(entry, @"phone")];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return self.entries.count;
+- (NSArray *)entryRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[(self.entries ?: @[]) enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
+		NSString *phone = TGContactString(entry, @"phone");
+		NSString *detail = phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"";
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"entry.%lu", (unsigned long)index]
+														  title:[self nameForEntry:entry]
+													   subtitle:detail
+														 action:nil];
+		if (phone.length)
+			row = [[row tappedWith:^{ [weakSelf toggleEntry:phone]; }] checkedWhen:[_selected containsObject:phone]];
+		[rows addObject:row];
+	}];
+	return rows;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGInviteEntryCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:reuse];
-	if (indexPath.row >= (NSInteger)self.entries.count)
-		return cell;
-	NSDictionary *entry = self.entries[indexPath.row];
-	NSString *phone = TGContactString(entry, @"phone");
-	cell.textLabel.font = [UIFont systemFontOfSize:19];
-	cell.textLabel.text = [self nameForEntry:entry];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13.5f];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = phone.length ? [NSString stringWithFormat:@"+%@", phone] : @"";
-	cell.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	cell.accessoryType = [self.selected containsObject:phone]
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.row >= (NSInteger)self.entries.count)
-		return;
-	NSString *phone = TGContactString(self.entries[indexPath.row], @"phone");
-	if (!phone.length)
-		return;
-	if ([self.selected containsObject:phone])
-		[self.selected removeObject:phone];
+- (void)toggleEntry:(NSString *)phone {
+	if ([_selected containsObject:phone])
+		[_selected removeObject:phone];
 	else
-		[self.selected addObject:phone];
-	[tableView reloadRowsAtIndexPaths:@[ indexPath ]
-					 withRowAnimation:UITableViewRowAnimationNone];
-	[self updateInviteButton];
+		[_selected addObject:phone];
+	[self refreshScreen];
 }
 
 - (void)shareFallback {
@@ -139,13 +108,13 @@ static BOOL TGCanSendSMS(void) {
 	[self presentViewController:sheet animated:YES completion:nil];
 }
 
-- (void)inviteTapped {
-	if (!self.selected.count)
+- (void)invite {
+	if (!_selected.count)
 		return;
 	NSMutableArray *recipients = [NSMutableArray array];
-	for (NSDictionary *entry in self.entries) {
+	for (NSDictionary *entry in (self.entries ?: @[])) {
 		NSString *phone = TGContactString(entry, @"phone");
-		if (phone.length && [self.selected containsObject:phone])
+		if (phone.length && [_selected containsObject:phone])
 			[recipients addObject:[NSString stringWithFormat:@"+%@", phone]];
 	}
 	if (!recipients.count)

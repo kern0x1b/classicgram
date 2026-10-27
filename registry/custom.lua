@@ -17,7 +17,6 @@ function registry()
         {class = "TGGroupCallViewController", kind = "custom"},
         {class = "TGGroupMembersViewController", kind = "custom"},
         {class = "TGInstantViewController", kind = "custom"},
-        {class = "TGInviteFriendsViewController", kind = "custom"},
         {class = "TGMediaViewController", kind = "custom"},
         {class = "TGMessageInfoViewController", kind = "custom"},
         {class = "TGNewContactViewController", kind = "custom"},
