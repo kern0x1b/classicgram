@@ -1,8 +1,8 @@
-#import "TGSearchFilterCell.h"
+#import "TGTableHostedViewCell.h"
 
-#import "TGSearchFilterData.h"
+#import "TGTableHostedViewData.h"
 
-@implementation TGSearchFilterCell
+@implementation TGTableHostedViewCell
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
 	self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
@@ -16,11 +16,11 @@
 }
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
-	TGSearchFilterData *data = (TGSearchFilterData *)slotData;
-	UIView *strip = data.strip;
-	strip.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	strip.frame = CGRectMake(0, 0, self.contentView.bounds.size.width, data.height);
-	[self.contentView addSubview:strip];
+	TGTableHostedViewData *data = (TGTableHostedViewData *)slotData;
+	UIView *hosted = data.hostedView;
+	hosted.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+	hosted.frame = CGRectMake(0, 0, self.contentView.bounds.size.width, data.height);
+	[self.contentView addSubview:hosted];
 }
 
 @end

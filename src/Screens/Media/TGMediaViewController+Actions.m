@@ -11,13 +11,7 @@
 
 @implementation TGMediaViewController (Actions)
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (TGMediaScopeIsGrid(self.scope) || indexPath.row >= (NSInteger)self.items.count)
-		return;
-
-	NSDictionary *item = self.items[indexPath.row];
-
+- (void)openItem:(NSDictionary *)item {
 	if (self.scope == TGMediaScopeLinks) {
 		NSString *url = item[@"url"];
 		if (![url isKindOfClass:NSString.class] || url.length == 0)
@@ -95,22 +89,11 @@
 			return;
 		strongSelf.extensionCache[mime] = extension;
 		if (strongSelf.scope == TGMediaScopeFiles)
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 	}];
 }
 
-- (void)handleRowLongPress:(UILongPressGestureRecognizer *)recognizer {
-	if (recognizer.state != UIGestureRecognizerStateBegan)
-		return;
-	if (TGMediaScopeIsGrid(self.scope) || self.scope == TGMediaScopeLinks)
-		return;
-
-	CGPoint point = [recognizer locationInView:self.tableView];
-	NSIndexPath *path = [self.tableView indexPathForRowAtPoint:point];
-	if (!path || path.row >= (NSInteger)self.items.count)
-		return;
-
-	NSDictionary *item = self.items[path.row];
+- (void)showDetailsForItem:(NSDictionary *)item {
 	long long fileId = [item[@"fileId"] longLongValue];
 	if (fileId <= 0)
 		return;

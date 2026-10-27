@@ -13,10 +13,8 @@
 			CGRectMake(0, 0, self.view.bounds.size.width, kMediaBannerHeight)];
 	self.banner.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	self.banner.backgroundColor = [[TGTheme shared] barColour];
-	self.banner.hidden = YES;
 	[self.banner addTarget:self action:@selector(bannerTapped)
 		forControlEvents:UIControlEventTouchUpInside];
-	[self.view addSubview:self.banner];
 
 	CGFloat retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
 
@@ -178,8 +176,7 @@
 		return;
 
 	[self.items insertObject:item atIndex:0];
-	[self setEmptyVisible:NO animated:YES];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (NSInteger)indexOfItemWithMessageId:(int64_t)messageId {
@@ -203,8 +200,7 @@
 	else
 		[self.items removeObjectAtIndex:(NSUInteger)index];
 
-	[self.tableView reloadData];
-	[self setEmptyVisible:(self.items.count == 0 && !self.canLoadMore) animated:YES];
+	[self refreshScreen];
 	return YES;
 }
 
@@ -214,8 +210,10 @@
 	self.loading = NO;
 	[self.spinner stopAnimating];
 
-	if (!result)
+	if (!result) {
+		[self refreshScreen];
 		return;
+	}
 
 	self.loadedOnce = YES;
 
@@ -239,8 +237,7 @@
 	self.lastMessageId = nextFromMessageId;
 	self.canLoadMore = (nextFromMessageId != 0);
 
-	[self setEmptyVisible:(self.items.count == 0 && !self.canLoadMore) animated:YES];
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	if (added == 0 && self.canLoadMore)
 		[self loadNextPage];
@@ -265,8 +262,7 @@
 
 										 if (total == 0) {
 											 strongSelf.bannerVisible = NO;
-											 strongSelf.banner.hidden = YES;
-											 [strongSelf.view setNeedsLayout];
+											 [strongSelf refreshScreen];
 											 return;
 										 }
 
@@ -280,8 +276,7 @@
 
 										 strongSelf.bannerDetail.text = [parts componentsJoinedByString:@", "];
 										 strongSelf.bannerVisible = YES;
-										 strongSelf.banner.hidden = NO;
-										 [strongSelf.view setNeedsLayout];
+										 [strongSelf refreshScreen];
 									 }];
 }
 
