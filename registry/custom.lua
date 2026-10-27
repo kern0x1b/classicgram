@@ -1,6 +1,5 @@
 function registry()
     return {
-        {class = "TGChatEventsViewController", kind = "pending"},
         {class = "TGChatListViewController", kind = "pending"},
         {class = "TGGroupCallViewController", kind = "custom", reason = "call UI: live participant tiles and call controls, not a table of rows"},
         {class = "TGInstantViewController", kind = "custom", reason = "instant view article: rich text and media blocks laid out to read, not a table of rows"},

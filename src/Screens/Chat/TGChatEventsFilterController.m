@@ -1,6 +1,7 @@
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
-#import "TGChatEventsViewControllerInternal.h"
+#import "TGChatEventsFilterController.h"
+#import "TGChatEventsFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGEmoji.h"
@@ -83,18 +84,13 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	TGEventsFilterPageOther = 1
 };
 
-@interface TGChatEventsFilterController : UITableViewController
+@interface TGChatEventsFilterController ()
 
 @property (nonatomic, strong) NSMutableArray *selection;
 @property (nonatomic, strong) NSArray *administrators;
 @property (nonatomic, strong) NSMutableArray *userSelection;
 @property (nonatomic, assign) TGEventsFilterPage page;
 @property (nonatomic, strong) UIButton *doneButton;
-@property (nonatomic, copy) void (^completion)(NSArray *filters, NSArray *userIds);
-
-- (instancetype)initWithFilters:(NSArray *)filters
-				 administrators:(NSArray *)administrators
-						userIds:(NSArray *)userIds;
 
 @end
 
@@ -522,34 +518,6 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 		[self.userSelection addObject:userId];
 	[self updateDone];
 	[tableView reloadData];
-}
-
-@end
-
-@implementation TGChatEventsViewController (Filter)
-
-- (void)filterPressed {
-	TGChatEventsFilterController *controller = [[TGChatEventsFilterController alloc]
-		initWithFilters:self.filters
-		 administrators:self.administrators
-				userIds:self.userIds];
-	__weak typeof(self) weakSelf = self;
-	controller.completion = ^(NSArray *filters, NSArray *userIds) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.filters = filters;
-		strongSelf.userIds = userIds;
-		[strongSelf reload];
-	};
-
-	UINavigationController *navigation =
-		[[UINavigationController alloc] initWithRootViewController:controller];
-	[[TGTheme shared] styleNavigationBar:navigation.navigationBar];
-	if ([self respondsToSelector:@selector(presentViewController:animated:completion:)])
-		[self presentViewController:navigation animated:YES completion:nil];
-	else
-		[self presentModalViewController:navigation animated:YES];
 }
 
 @end

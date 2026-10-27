@@ -1,21 +1,11 @@
-#import "TGChatEventsViewControllerInternal.h"
+#import "TGChatEventsDataSourceInternal.h"
+
+#import "TGChatEventsFields.h"
+#import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGEmoji.h"
-#import "TGClient.h"
-#import "TGClient+ChatManagement.h"
-#import "TGClient+Messages.h"
-#import "TGChatViewController.h"
-#import "TGActionSheet.h"
-#import "TGAlertView.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGDateUtils.h"
-#import "UIView+SafeTint.h"
 
-@implementation TGChatEventsViewController (Grouping)
-
-- (NSString *)dayTitleForDate:(int)date {
+static NSString *TGChatEventsDayTitle(int date) {
 	time_t stamp = (time_t)date;
 	struct tm parts;
 	localtime_r(&stamp, &parts);
@@ -31,30 +21,22 @@
 	return [TGDateUtils stringForFullDate:(int)date];
 }
 
-- (void)rebuildSections {
-	[self.sections removeAllObjects];
+@implementation TGChatEventsDataSource (Grouping)
 
+- (NSArray *)dayGroups {
+	NSMutableArray *days = [NSMutableArray array];
 	NSString *currentTitle = nil;
 	NSMutableArray *currentRows = nil;
 	for (NSDictionary *event in [self groupedDisplayEvents]) {
-		NSString *title = [self dayTitleForDate:TGEventsInt(event, @"date")];
+		NSString *title = TGChatEventsDayTitle(TGEventsInt(event, @"date"));
 		if (!currentTitle || ![title isEqualToString:currentTitle]) {
 			currentTitle = title;
 			currentRows = [NSMutableArray array];
-			[self.sections addObject:[NSMutableDictionary dictionaryWithObjectsAndKeys:
-											 title, @"title", currentRows, @"rows", nil]];
+			[days addObject:@{ @"title": title, @"rows": currentRows }];
 		}
 		[currentRows addObject:event];
 	}
-}
-
-- (NSDictionary *)eventAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section >= (NSInteger)self.sections.count)
-		return nil;
-	NSArray *rows = self.sections[indexPath.section][@"rows"];
-	if (indexPath.row >= (NSInteger)rows.count)
-		return nil;
-	return rows[indexPath.row];
+	return days;
 }
 
 - (NSString *)summaryForEvent:(NSDictionary *)event {
@@ -142,8 +124,7 @@
 		[self.expandedGroupIds removeObject:groupKey];
 	else
 		[self.expandedGroupIds addObject:groupKey];
-	[self rebuildSections];
-	[self.tableView reloadData];
+	[self redraw];
 }
 
 @end

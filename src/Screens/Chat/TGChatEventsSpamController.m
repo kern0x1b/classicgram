@@ -1,6 +1,7 @@
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
-#import "TGChatEventsViewControllerInternal.h"
+#import "TGChatEventsSpamController.h"
+#import "TGChatEventsFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGEmoji.h"
@@ -16,15 +17,12 @@
 #import "UIView+SafeTint.h"
 #import "TGHexColour.h"
 
-@interface TGChatEventsSpamController : UITableViewController
+@interface TGChatEventsSpamController ()
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSArray *entries;
 @property (nonatomic, strong) NSMutableArray *selection;
 @property (nonatomic, strong) UIButton *reportButton;
-@property (nonatomic, copy) void (^completion)(NSArray *reportedMessageIds);
-
-- (instancetype)initWithEntries:(NSArray *)entries chatId:(int64_t)chatId;
 
 @end
 
@@ -194,74 +192,6 @@
 										? TGStr_ChatEvents_SomeDeletionsCouldNotBeReported()
 										: TGStr_ChatEvents_DeletionsCouldNotBeReported()];
 					   }];
-}
-
-@end
-
-@implementation TGChatEventsViewController (Spam)
-
-- (NSArray *)reportableEvents {
-	NSMutableArray *reportable = [NSMutableArray array];
-	for (NSDictionary *event in self.events) {
-		if (![TGEventsNumber(event, @"canReportNotSpam") boolValue])
-			continue;
-		if (TGEventsLongLong(event, @"messageId") == 0)
-			continue;
-		[reportable addObject:event];
-	}
-	return reportable;
-}
-
-- (void)updateSpamBanner {
-	NSInteger count = (NSInteger)[self reportableEvents].count;
-	if (count == 0) {
-		self.spamBanner.hidden = YES;
-		[self layoutHeaderContainer];
-		return;
-	}
-
-	self.spamBanner.hidden = NO;
-	self.spamBanner.backgroundColor = TGColourFromHex(0xf3f6fa);
-	[self.spamBanner setTitleColor:TGColourFromHex(0x345f8f)
-						  forState:UIControlStateNormal];
-	[self.spamBanner setTitle:TGStr_ChatEvents_AntiSpamReviewDRemoved(count)
-					 forState:UIControlStateNormal];
-	[self layoutHeaderContainer];
-}
-
-- (void)spamBannerPressed {
-	NSArray *reportable = [self reportableEvents];
-	if (!reportable.count)
-		return;
-
-	TGChatEventsSpamController *controller = [[TGChatEventsSpamController alloc]
-		initWithEntries:reportable
-				 chatId:self.chatId];
-	__weak typeof(self) weakSelf = self;
-	controller.completion = ^(NSArray *reportedMessageIds) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[strongSelf markReported:reportedMessageIds];
-	};
-	[self.navigationController pushViewController:controller animated:YES];
-}
-
-- (void)markReported:(NSArray *)messageIds {
-	if (!messageIds.count)
-		return;
-	for (NSInteger index = 0; index < self.events.count; index++) {
-		NSDictionary *event = self.events[index];
-		NSNumber *messageId = TGEventsNumber(event, @"messageId");
-		if (!messageId || ![messageIds containsObject:messageId])
-			continue;
-		NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:event];
-		[updated setObject:[NSNumber numberWithBool:NO] forKey:@"canReportNotSpam"];
-		[self.events replaceObjectAtIndex:index withObject:updated];
-	}
-	[self rebuildSections];
-	[self updateSpamBanner];
-	[self.tableView reloadData];
 }
 
 @end
