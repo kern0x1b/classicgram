@@ -1,4 +1,6 @@
 local host_sources = {
+    "../src/Screens/ChatList/TGAvatarArrivalCoalescer.m",
+    "../src/Screens/ChatList/Cells/TGChatRowFontCache.m",
     "../src/Screens/Chat/TGBotCommandsDataSource.m",
     "../src/Model/TGChatComposerState.m",
     "../src/Layout/TGChatMessageLayout.m",
@@ -323,6 +325,7 @@ local host_tests = {
     "story_paging/tg_story_paging_tests.m",
     "blocked_list_paging/tg_blocked_list_paging_tests.m",
     "chat_badge_slots/tg_chat_badge_slots_tests.m",
+    "chat_list_coalescing/tg_chat_list_coalescing_tests.m",
     "frame_time_window/tg_frame_time_window_tests.m",
     "contact_photo_match/tg_contact_photo_match_tests.m",
     "contact_row_measurement/tg_contact_row_measurement_tests.m",

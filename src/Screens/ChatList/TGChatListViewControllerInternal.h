@@ -5,6 +5,7 @@
 #import "TGPlaceholderView.h"
 
 @class TGChatListDataSource;
+@class TGAvatarArrivalCoalescer;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
@@ -21,6 +22,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableSet *avatarsRequested;
 @property (nonatomic, strong) NSMutableSet *avatarsInFlight;
 @property (nonatomic, strong) NSMutableSet *avatarsFailedOnce;
+@property (nonatomic, strong) TGAvatarArrivalCoalescer *avatarArrivals;
 @property (nonatomic, assign) NSTimeInterval lastAvatarSweep;
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) NSArray *searchResults;
