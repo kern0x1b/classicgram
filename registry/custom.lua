@@ -2,7 +2,6 @@ function registry()
     return {
         {class = "TGBusinessOpeningHoursViewController", kind = "custom"},
         {class = "TGCallsViewController", kind = "custom"},
-        {class = "TGChatBackgroundViewController", kind = "custom"},
         {class = "TGChatEventsViewController", kind = "custom"},
         {class = "TGChatFolderLinkPreviewViewController", kind = "custom"},
         {class = "TGChatListViewController", kind = "custom"},
