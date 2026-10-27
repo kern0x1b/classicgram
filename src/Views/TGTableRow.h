@@ -57,6 +57,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) BOOL copyable;
 @property (nonatomic, assign) TGTableRowTone tone;
 @property (nonatomic, copy) dispatch_block_t action;
+@property (nonatomic, copy) void (^accessoryAction)(NSIndexPath *indexPath);
 @property (nonatomic, copy) dispatch_block_t removeAction;
 @property (nonatomic, copy) NSString *removeTitle;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
