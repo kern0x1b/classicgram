@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGChatEventsFilterController : UITableViewController
+@interface TGChatEventsFilterController : TGTableScreenController
 
 @property (nonatomic, copy) void (^completion)(NSArray *filters, NSArray *userIds);
 

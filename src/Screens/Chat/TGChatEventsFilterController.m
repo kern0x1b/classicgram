@@ -1,21 +1,10 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGChatEventsFilterController.h"
+#import "TGChatEventsFilterScreen.h"
+#import "TGChatEventsOtherScreen.h"
 #import "TGChatEventsFields.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGEmoji.h"
-#import "TGClient.h"
-#import "TGClient+ChatManagement.h"
-#import "TGClient+Messages.h"
-#import "TGChatViewController.h"
-#import "TGActionSheet.h"
-#import "TGAlertView.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGDateUtils.h"
-#import "UIView+SafeTint.h"
-#import "TGHexColour.h"
+#import "TGTableRow.h"
 
 static NSArray *TGEventsAllFilters(void) {
 	static NSArray *filters = nil;
@@ -79,18 +68,12 @@ static NSArray *TGEventsOtherCategories(void) {
 	return categories;
 }
 
-typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
-	TGEventsFilterPageMain = 0,
-	TGEventsFilterPageOther = 1
-};
-
-@interface TGChatEventsFilterController ()
+@interface TGChatEventsFilterController () <TGChatEventsFilterScreenSource, TGChatEventsOtherScreenSource>
 
 @property (nonatomic, strong) NSMutableArray *selection;
 @property (nonatomic, strong) NSArray *administrators;
 @property (nonatomic, strong) NSMutableArray *userSelection;
-@property (nonatomic, assign) TGEventsFilterPage page;
-@property (nonatomic, strong) UIButton *doneButton;
+@property (nonatomic, assign) BOOL otherActions;
 
 @end
 
@@ -99,40 +82,41 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 - (instancetype)initWithFilters:(NSArray *)filters
 				 administrators:(NSArray *)administrators
 						userIds:(NSArray *)userIds {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_selection = filters.count ? [NSMutableArray arrayWithArray:filters]
-								   : [NSMutableArray arrayWithArray:TGEventsAllFilters()];
-		_administrators = [administrators isKindOfClass:[NSArray class]]
-			? administrators
-			: [NSArray array];
-		_userSelection = userIds.count ? [NSMutableArray arrayWithArray:userIds]
-									   : [NSMutableArray array];
-		if (!_userSelection.count) {
-			for (NSDictionary *admin in _administrators) {
-				NSNumber *userId = TGEventsNumber(admin, @"userId");
-				if (userId)
-					[_userSelection addObject:userId];
-			}
+	__block __weak TGChatEventsFilterController *source = nil;
+	self = [super initWithBuilder:^{ return TGChatEventsFilterScreenBuild(source); } style:TGChatEventsFilterScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_selection = filters.count ? [NSMutableArray arrayWithArray:filters]
+							   : [NSMutableArray arrayWithArray:TGEventsAllFilters()];
+	_administrators = administrators;
+	_userSelection = userIds.count ? [NSMutableArray arrayWithArray:userIds]
+								   : [NSMutableArray array];
+	if (!_userSelection.count) {
+		for (NSDictionary *admin in _administrators) {
+			NSNumber *userId = TGEventsNumber(admin, @"userId");
+			if (userId)
+				[_userSelection addObject:userId];
 		}
 	}
 	return self;
 }
 
-- (instancetype)initWithSelection:(NSMutableArray *)selection page:(TGEventsFilterPage)page {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_selection = selection;
-		_administrators = [NSArray array];
-		_userSelection = [NSMutableArray array];
-		_page = page;
-	}
+- (instancetype)initWithSelection:(NSMutableArray *)selection {
+	__block __weak TGChatEventsFilterController *source = nil;
+	self = [super initWithBuilder:^{ return TGChatEventsOtherScreenBuild(source); } style:TGChatEventsOtherScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_selection = selection;
+	_administrators = [NSArray array];
+	_userSelection = [NSMutableArray array];
+	_otherActions = YES;
 	return self;
 }
 
 - (NSArray *)categories {
-	return self.page == TGEventsFilterPageOther ? TGEventsOtherCategories()
-												: TGEventsMainCategories();
+	return self.otherActions ? TGEventsOtherCategories() : TGEventsMainCategories();
 }
 
 - (BOOL)isCategorySelected:(NSDictionary *)category {
@@ -168,24 +152,20 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	return self.selection.count == TGEventsAllFilters().count;
 }
 
-- (NSDictionary *)adminAtRow:(NSInteger)row {
-	if (row < 1 || row - 1 >= (NSInteger)self.administrators.count)
+- (NSDictionary *)adminAtIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)self.administrators.count)
 		return nil;
-	NSDictionary *admin = self.administrators[row - 1];
+	NSDictionary *admin = self.administrators[index];
 	return [admin isKindOfClass:[NSDictionary class]] ? admin : nil;
 }
 
-- (NSNumber *)userIdAtRow:(NSInteger)row {
-	return TGEventsNumber([self adminAtRow:row], @"userId");
-}
-
-- (NSString *)adminNameAtRow:(NSInteger)row {
-	NSString *name = TGEventsText([self adminAtRow:row], @"name");
+- (NSString *)adminNameAtIndex:(NSInteger)index {
+	NSString *name = TGEventsText([self adminAtIndex:index], @"name");
 	return name.length ? name : TGStr_ChatEvents_UnknownAdminName();
 }
 
-- (NSString *)adminStatusAtRow:(NSInteger)row {
-	NSDictionary *admin = [self adminAtRow:row];
+- (NSString *)adminStatusAtIndex:(NSInteger)index {
+	NSDictionary *admin = [self adminAtIndex:index];
 	if (!admin)
 		return TGStr_GroupInfo_LabelAdmin();
 	NSString *custom = TGEventsText(admin, @"customTitle");
@@ -196,46 +176,18 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 		: TGStr_GroupInfo_LabelAdmin();
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	self.tableView.rowHeight = 44;
-
-	if (self.page == TGEventsFilterPageOther) {
-		self.title = TGStr_ChatEvents_OtherActions();
-		return;
-	}
-
-	self.title = TGStr_Channel_AdminLogFilter_Title();
-	UIButton *cancel = [TGIcons headerButtonWithTitle:TGStr_Common_Cancel() bold:NO
-											   target:self
-											   action:@selector(cancelPressed)];
-	self.doneButton = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											  target:self
-											  action:@selector(donePressed)];
-	self.navigationItem.leftBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:cancel];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:self.doneButton];
-	[self updateDone];
-}
-
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	if (self.page == TGEventsFilterPageMain) {
-		[self updateDone];
-		[self.tableView reloadData];
-	}
+	if (!self.otherActions)
+		[self refreshScreen];
 }
 
-- (void)updateDone {
-	if (!self.doneButton)
-		return;
-	BOOL enabled = self.selection.count != 0 && (self.administrators.count == 0 || self.userSelection.count != 0);
-	self.doneButton.enabled = enabled;
-	self.doneButton.alpha = enabled ? 1.0f : 0.4f;
+- (BOOL)canDone {
+	return self.selection.count != 0 && (self.administrators.count == 0 || self.userSelection.count != 0);
+}
+
+- (BOOL)hasAdmins {
+	return self.administrators.count != 0;
 }
 
 - (void)cancelPressed {
@@ -258,266 +210,95 @@ typedef NS_ENUM(NSInteger, TGEventsFilterPage) {
 	[self dismissModalViewControllerAnimated:YES];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if (self.page == TGEventsFilterPageOther)
-		return 1;
-	return self.administrators.count ? 3 : 2;
+- (NSArray *)allRows {
+	__weak typeof(self) weakSelf = self;
+	TGTableRow *all = [TGTableRow switchRowWithIdentifier:@"all"
+													title:TGStr_Channel_AdminLog_TitleAllEvents()
+													   on:[self allActionsSelected]
+												  changed:^(BOOL on) { [weakSelf allActionsToggled:on]; }];
+	return @[ all ];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (self.page == TGEventsFilterPageOther)
-		return (NSInteger)[self categories].count;
-	if (section == 0)
-		return 1;
-	if (section == 1)
-		return (NSInteger)[self categories].count + 1;
-	return (NSInteger)self.administrators.count + 1;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (self.page == TGEventsFilterPageOther)
-		return nil;
-	return section == 2 ? TGStr_Channel_AdminLogFilter_AdminsTitle() : nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (self.page == TGEventsFilterPageOther)
-		return TGStr_ChatEvents_RarerActionsFooter();
-	if (section == 1)
-		return TGStr_ChatEvents_OnlySelectedKindsListed();
-	if (section == 2)
-		return TGStr_ChatEvents_OnlySelectedAdminsListed();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)checkAccessory {
-	UIImage *art = [UIImage imageNamed:@"ListCheck.png"];
-	if (!art) {
-		UILabel *mark = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 14, 20)];
-		mark.backgroundColor = [UIColor clearColor];
-		mark.font = [UIFont boldSystemFontOfSize:16];
-		mark.textColor = TGColourFromHex(0x0779d0);
-		mark.text = @"✓";
-		return mark;
-	}
-	UIImage *highlighted = [UIImage imageNamed:@"ListCheck_Highlighted.png"];
-	UIImageView *view = [UIImageView alloc];
-	view = [view initWithImage:art
-			  highlightedImage:highlighted];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	return view;
-}
-
-- (UIView *)disclosureAccessory {
-	UIImage *art = TGLocalizedDirectionalImage([UIImage imageNamed:@"MenuDisclosureIndicator.png"]);
-	if (!art)
-		return nil;
-	UIImage *highlighted = [UIImage imageNamed:@"MenuDisclosureIndicator_Highlighted.png"];
-	UIImageView *view = [UIImageView alloc];
-	view = [view initWithImage:art
-			  highlightedImage:highlighted];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	return view;
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	if (!checked) {
-		cell.accessoryView = nil;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		return;
-	}
-	UIView *check = [self checkAccessory];
-	if (check) {
-		cell.accessoryView = check;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-	} else {
-		cell.accessoryType = UITableViewCellAccessoryCheckmark;
-	}
-}
-
-- (UITableViewCell *)cellWithIdentifier:(NSString *)identifier
-								  style:(UITableViewCellStyle)style
-							  tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:identifier];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	return cell;
-}
-
-- (UITableViewCell *)switchCellWithTitle:(NSString *)title on:(BOOL)on
-								  action:(SEL)action
-							   tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [self cellWithIdentifier:@"switch"
-											   style:UITableViewCellStyleDefault
-										   tableView:tableView];
-	cell.textLabel.text = title;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = on;
-	[toggle addTarget:self action:action forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	return cell;
-}
-
-- (UITableViewCell *)categoryCell:(NSDictionary *)category tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [self cellWithIdentifier:@"check"
-											   style:UITableViewCellStyleDefault
-										   tableView:tableView];
-	cell.textLabel.text = category[@"title"];
-	[self mark:[self isCategorySelected:category] on:cell];
-	return cell;
-}
-
-- (UITableViewCell *)otherActionsCellForTableView:(UITableView *)tableView {
-	UITableViewCell *cell = [self cellWithIdentifier:@"variant"
-											   style:UITableViewCellStyleValue1
-										   tableView:tableView];
-	cell.textLabel.text = TGStr_ChatEvents_OtherActions();
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.detailTextLabel.text = [NSString stringWithFormat:@"%d / %d",
-		(int)[self selectedOtherCount], (int)TGEventsOtherCategories().count];
-	UIView *chevron = [self disclosureAccessory];
-	if (chevron)
-		cell.accessoryView = chevron;
-	else
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	return cell;
-}
-
-- (UITableViewCell *)adminCellAtRow:(NSInteger)row tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [self cellWithIdentifier:@"admin"
-											   style:UITableViewCellStyleSubtitle
-										   tableView:tableView];
-	cell.textLabel.text = [self adminNameAtRow:row];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = [self adminStatusAtRow:row];
-	NSNumber *userId = [self userIdAtRow:row];
-	[self mark:userId != nil && [self.userSelection containsObject:userId] on:cell];
-	return cell;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSArray *categories = [self categories];
-
-	if (self.page == TGEventsFilterPageOther)
-		return [self categoryCell:categories[indexPath.row] tableView:tableView];
-
-	if (indexPath.section == 0) {
-		return [self switchCellWithTitle:TGStr_Channel_AdminLog_TitleAllEvents() on:[self allActionsSelected]
-								  action:@selector(allActionsToggled:)
-							   tableView:tableView];
-	}
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == (NSInteger)categories.count)
-			return [self otherActionsCellForTableView:tableView];
-		return [self categoryCell:categories[indexPath.row] tableView:tableView];
-	}
-
-	if (indexPath.row == 0) {
-		return [self switchCellWithTitle:TGStr_Channel_AdminLogFilter_AdminsAll()
-									  on:self.userSelection.count == self.administrators.count
-								  action:@selector(allAdminsToggled:)
-							   tableView:tableView];
-	}
-
-	return [self adminCellAtRow:indexPath.row tableView:tableView];
-}
-
-- (void)allActionsToggled:(UISwitch *)toggle {
+- (void)allActionsToggled:(BOOL)on {
 	[self.selection removeAllObjects];
-	if (toggle.on)
+	if (on)
 		[self.selection addObjectsFromArray:TGEventsAllFilters()];
-	[self updateDone];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
-- (void)allAdminsToggled:(UISwitch *)toggle {
+- (NSArray *)categoryRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	NSArray *categories = [self categories];
+	for (NSInteger index = 0; index < (NSInteger)categories.count; index++) {
+		NSDictionary *category = categories[index];
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"category.%ld", (long)index]
+														  title:category[@"title"]
+													   subtitle:nil
+														 action:nil];
+		row = [[row tappedWith:^{ [weakSelf toggleCategory:category]; }] checkedWhen:[self isCategorySelected:category]];
+		[rows addObject:row];
+	}
+	if (!self.otherActions) {
+		TGTableRow *other = [TGTableRow disclosureRowWithIdentifier:@"otherActions"
+															  title:TGStr_ChatEvents_OtherActions()
+															 detail:[NSString stringWithFormat:@"%d / %d",
+																		(int)[self selectedOtherCount], (int)TGEventsOtherCategories().count]
+															 action:^{ [weakSelf openOtherActions]; }];
+		[rows addObject:other];
+	}
+	return rows;
+}
+
+- (void)toggleCategory:(NSDictionary *)category {
+	[self setCategory:category selected:![self isCategorySelected:category]];
+	[self refreshScreen];
+}
+
+- (void)openOtherActions {
+	TGChatEventsFilterController *controller = [[TGChatEventsFilterController alloc] initWithSelection:self.selection];
+	[self.navigationController pushViewController:controller animated:YES];
+}
+
+- (NSArray *)adminRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	TGTableRow *allAdmins = [TGTableRow switchRowWithIdentifier:@"admins.all"
+														  title:TGStr_Channel_AdminLogFilter_AdminsAll()
+															 on:self.userSelection.count == self.administrators.count
+														changed:^(BOOL on) { [weakSelf allAdminsToggled:on]; }];
+	[rows addObject:allAdmins];
+	for (NSInteger index = 0; index < (NSInteger)self.administrators.count; index++) {
+		NSNumber *userId = TGEventsNumber([self adminAtIndex:index], @"userId");
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"admin.%ld", (long)index]
+														  title:[self adminNameAtIndex:index]
+													   subtitle:[self adminStatusAtIndex:index]
+														 action:nil];
+		if (userId)
+			row = [[row tappedWith:^{ [weakSelf toggleAdmin:userId]; }] checkedWhen:[self.userSelection containsObject:userId]];
+		[rows addObject:row];
+	}
+	return rows;
+}
+
+- (void)allAdminsToggled:(BOOL)on {
 	[self.userSelection removeAllObjects];
-	if (toggle.on) {
+	if (on) {
 		for (NSDictionary *admin in self.administrators) {
 			NSNumber *userId = TGEventsNumber(admin, @"userId");
 			if (userId)
 				[self.userSelection addObject:userId];
 		}
 	}
-	[self updateDone];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
-- (void)openOtherActions {
-	TGChatEventsFilterController *controller = [[TGChatEventsFilterController alloc]
-		initWithSelection:self.selection
-					 page:TGEventsFilterPageOther];
-	[self.navigationController pushViewController:controller animated:YES];
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	NSArray *categories = [self categories];
-
-	if (self.page == TGEventsFilterPageOther) {
-		NSDictionary *category = categories[indexPath.row];
-		[self setCategory:category selected:![self isCategorySelected:category]];
-		[tableView reloadData];
-		return;
-	}
-
-	if (indexPath.section == 0)
-		return;
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == (NSInteger)categories.count) {
-			[self openOtherActions];
-			return;
-		}
-		NSDictionary *category = categories[indexPath.row];
-		[self setCategory:category selected:![self isCategorySelected:category]];
-		[self updateDone];
-		[tableView reloadData];
-		return;
-	}
-
-	if (indexPath.row == 0)
-		return;
-
-	NSNumber *userId = [self userIdAtRow:indexPath.row];
-	if (!userId)
-		return;
+- (void)toggleAdmin:(NSNumber *)userId {
 	if ([self.userSelection containsObject:userId])
 		[self.userSelection removeObject:userId];
 	else
 		[self.userSelection addObject:userId];
-	[self updateDone];
-	[tableView reloadData];
+	[self refreshScreen];
 }
 
 @end
