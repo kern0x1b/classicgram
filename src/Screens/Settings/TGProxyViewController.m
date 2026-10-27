@@ -1,6 +1,8 @@
 #import "TGTextFieldStyle.h"
 #import "TGListBackground.h"
 #import "TGProxyViewController.h"
+#import "TGProxyScreen.h"
+#import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -480,13 +482,12 @@ static UIView *TGProxyCheckAccessory(void) {
 
 #pragma mark - the list
 
-@interface TGProxyViewController ()
+@interface TGProxyViewController () <TGProxyScreenSource>
 @property (nonatomic, strong) NSArray *proxies;
 @property (nonatomic, strong) NSMutableDictionary *pings;
 @property (nonatomic, strong) NSNumber *directPing;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL pinging;
-@property (nonatomic, strong) NSTimer *statusTimer;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) NSInteger pendingProxyId;
 @property (nonatomic, assign) BOOL broadcasting;
@@ -498,29 +499,19 @@ static UIView *TGProxyCheckAccessory(void) {
 @implementation TGProxyViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		self.proxies = [NSArray array];
-		self.pings = [NSMutableDictionary dictionary];
-		self.pendingProxyId = 0;
-	}
+	__block __weak TGProxyViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGProxyScreenBuild(source); } style:TGProxyScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	self.proxies = [NSArray array];
+	self.pings = [NSMutableDictionary dictionary];
+	self.pendingProxyId = 0;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_SocksProxySetup_Title();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-
-	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
-		initWithTarget:self
-				action:@selector(handleHold:)];
-	hold.minimumPressDuration = 0.5;
-	[self.tableView addGestureRecognizer:hold];
-
 	[self reload];
 }
 
@@ -528,7 +519,6 @@ static UIView *TGProxyCheckAccessory(void) {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	self.pasteboardLink = TGProxyPasteboardLink();
-	[self.tableView reloadData];
 
 	if (!self.broadcasting) {
 		self.broadcasting = YES;
@@ -537,17 +527,17 @@ static UIView *TGProxyCheckAccessory(void) {
 		self.connectionStateObserverToken = [centre
 			addObserverForName:TGConnectionStateDidChangeNotification
 						object:nil
-						 queue:nil
+						 queue:[NSOperationQueue mainQueue]
 					usingBlock:^(NSNotification *note) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						[strongSelf refreshStatus];
+						[strongSelf refreshScreen];
 					}];
 		self.proxyListChangedObserverToken = [centre
 			addObserverForName:TGProxyListDidChangeNotification
 						object:nil
-						 queue:nil
+						 queue:[NSOperationQueue mainQueue]
 					usingBlock:^(NSNotification *note) {
 						__strong typeof(weakSelf) strongSelf = weakSelf;
 						if (!strongSelf)
@@ -556,13 +546,11 @@ static UIView *TGProxyCheckAccessory(void) {
 					}];
 		[[TGClient shared] beginBroadcastingConnectionState];
 	}
-	[self refreshStatus];
+	[self refreshScreen];
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
 	[super viewWillDisappear:animated];
-	[self.statusTimer invalidate];
-	self.statusTimer = nil;
 	if (self.broadcasting) {
 		self.broadcasting = NO;
 		if (self.connectionStateObserverToken) {
@@ -583,7 +571,6 @@ static UIView *TGProxyCheckAccessory(void) {
 }
 
 - (void)dealloc {
-	[_statusTimer invalidate];
 	if (_broadcasting) {
 		[[NSNotificationCenter defaultCenter] removeObserver:self];
 		if (_connectionStateObserverToken)
@@ -609,7 +596,7 @@ static UIView *TGProxyCheckAccessory(void) {
 			return;
 		strongSelf.loaded = YES;
 		strongSelf.proxies = proxies ?: [NSArray array];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		[strongSelf measurePings];
 	}];
 }
@@ -625,7 +612,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		if (!strongSelf)
 			return;
 		strongSelf.directPing = [NSNumber numberWithDouble:seconds];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 
 	if (!self.proxies.count) {
@@ -640,7 +627,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		strongSelf.pinging = NO;
 		if ([secondsByProxyId isKindOfClass:[NSDictionary class]])
 			[strongSelf.pings addEntriesFromDictionary:secondsByProxyId];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -649,13 +636,6 @@ static UIView *TGProxyCheckAccessory(void) {
 		if ([proxy[@"isEnabled"] boolValue])
 			return proxy;
 	return nil;
-}
-
-- (NSDictionary *)proxyAtRow:(NSInteger)row {
-	NSInteger index = row - 1;
-	if (index < 0 || index >= (NSInteger)self.proxies.count)
-		return nil;
-	return self.proxies[index];
 }
 
 - (NSString *)pingTextForProxy:(NSDictionary *)proxy {
@@ -670,6 +650,8 @@ static UIView *TGProxyCheckAccessory(void) {
 		return TGStr_SocksProxySetup_ProxyStatusUnavailable();
 	return TGStr_SocksProxySetup_ProxyStatusPing([@((int)(value * 1000.0 + 0.5)) stringValue]);
 }
+
+#pragma mark - the screen
 
 - (NSString *)statusText {
 	NSString *title = [[TGClient shared] connectionStateTitle];
@@ -686,29 +668,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		TGProxyTypeTitle(enabled[@"type"]), TGProxyServerLine(enabled)];
 }
 
-- (void)refreshStatus {
-	if (!self.isViewLoaded || !self.view.window)
-		return;
-	NSIndexPath *path = [NSIndexPath indexPathForRow:0 inSection:0];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:path];
-	if (!cell)
-		return;
-	cell.textLabel.text = [self statusText];
-	cell.detailTextLabel.text = [self statusDetail];
-	[cell setNeedsLayout];
-}
-
-- (NSString *)headerTitleForSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_SocksProxySetup_Connection();
-	if (section == 1)
-		return TGStr_SocksProxySetup_SavedProxies();
-	return nil;
-}
-
-- (NSString *)footerTitleForSection:(NSInteger)section {
-	if (section != 1)
-		return nil;
+- (NSString *)proxiesFooter {
 	if (!self.loaded)
 		return TGStr_Channel_NotificationLoading();
 	if (!self.proxies.count)
@@ -716,186 +676,61 @@ static UIView *TGProxyCheckAccessory(void) {
 	return TGStr_SocksProxySetup_ProxiesListFooter();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self headerTitleForSection:section];
-	if (!title)
-		return 12;
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
+- (BOOL)hasPasteboardLink {
+	return self.pasteboardLink.length > 0;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedHeaderViewWithTitle:[self headerTitleForSection:section]
-									   width:tableView.bounds.size.width];
-}
+- (NSArray *)proxyRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *title = [self footerTitleForSection:section];
-	if (!title)
-		return 1;
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentHeightForText:title
-										width:tableView.bounds.size.width];
-}
+	TGTableRow *direct = [TGTableRow subtitleRowWithIdentifier:@"proxy_none"
+														 title:TGStr_SocksProxySetup_TypeNone()
+													  subtitle:[self pingTextForProxy:nil] ?: @""
+														action:^{
+															[weakSelf disable];
+														}];
+	direct.checked = [self enabledProxy] == nil;
+	[rows addObject:direct];
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:[self footerTitleForSection:section]
-									   width:tableView.bounds.size.width];
-}
-
-#pragma mark - table
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 3;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 1;
-	if (section == 1)
-		return 1 + (NSInteger)self.proxies.count;
-	return (NSInteger)[self actionTitles].count;
-}
-
-- (NSArray *)actionTitles {
-	NSMutableArray *titles = [NSMutableArray array];
-	[titles addObject:TGStr_SocksProxySetup_AddProxy()];
-	[titles addObject:TGStr_SocksProxySetup_ScanProxyQRCode()];
-	if (self.pasteboardLink.length)
-		[titles addObject:TGStr_SocksProxySetup_AddProxyFromLink()];
-	return titles;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return indexPath.section == 1 && indexPath.row > 0 ? 52 : 44;
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.textLabel.textColor = checked ? [[TGTheme shared] groupedInfoColour]
-									   : [[TGTheme shared] groupedTitleColour];
-	UIView *check = checked ? TGProxyCheckAccessory() : nil;
-	if (checked && !check) {
-		cell.accessoryType = UITableViewCellAccessoryCheckmark;
-		cell.accessoryView = nil;
-		return;
+	NSInteger index = 0;
+	for (NSDictionary *candidate in self.proxies) {
+		NSDictionary *proxy = candidate;
+		NSString *identifier = [NSString stringWithFormat:@"proxy_%ld", (long)index];
+		NSString *ping = [self pingTextForProxy:proxy];
+		NSString *detail = ping.length
+			? [NSString stringWithFormat:@"%@ - %@", TGProxyTypeTitle(proxy[@"type"]), ping]
+			: TGProxyTypeTitle(proxy[@"type"]);
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
+														  title:TGProxyServerLine(proxy)
+													   subtitle:detail
+														 action:^{
+															 [weakSelf enableProxy:proxy];
+														 }];
+		row.checked = [proxy[@"isEnabled"] boolValue];
+		row.removeTitle = TGStr_Common_Delete();
+		row.removeAction = ^{
+			[weakSelf deleteProxy:proxy];
+		};
+		row.longPressAction = ^{
+			[weakSelf showSheetForProxy:proxy atRowWithIdentifier:identifier];
+		};
+		[rows addObject:row];
+		index++;
 	}
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = check;
+	return rows;
 }
 
-- (UITableViewCell *)statusCellForTable:(UITableView *)tableView {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"status"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"status"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.textLabel.text = [self statusText];
-	cell.detailTextLabel.text = [self statusDetail];
-	return cell;
+- (void)addTapped {
+	[self presentFormForProxy:nil];
 }
 
-- (UITableViewCell *)actionCellForTable:(UITableView *)tableView title:(NSString *)title {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"action"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"action"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-	cell.textLabel.text = title;
-	return cell;
+- (void)scanTapped {
+	[self scanProxyCode];
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0)
-		return [self statusCellForTable:tableView];
-
-	if (indexPath.section == 2) {
-		NSArray *titles = [self actionTitles];
-		NSString *title = indexPath.row < (NSInteger)titles.count
-			? titles[indexPath.row]
-			: @"";
-		return [self actionCellForTable:tableView title:title];
-	}
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"proxy"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"proxy"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
-	cell.detailTextLabel.textColor = [[TGTheme shared] groupedDisabledColour];
-
-	NSDictionary *proxy = [self proxyAtRow:indexPath.row];
-	if (!proxy) {
-		cell.textLabel.text = TGStr_SocksProxySetup_TypeNone();
-		cell.detailTextLabel.text = [self pingTextForProxy:nil];
-		[self mark:[self enabledProxy] == nil on:cell];
-		return cell;
-	}
-
-	cell.textLabel.text = TGProxyServerLine(proxy);
-	NSString *ping = [self pingTextForProxy:proxy];
-	cell.detailTextLabel.text = ping.length
-		? [NSString stringWithFormat:@"%@ - %@", TGProxyTypeTitle(proxy[@"type"]), ping]
-		: TGProxyTypeTitle(proxy[@"type"]);
-	[self mark:[proxy[@"isEnabled"] boolValue] on:cell];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.section == 2) {
-		if (indexPath.row == 0)
-			[self presentFormForProxy:nil];
-		else if (indexPath.row == 1)
-			[self scanProxyCode];
-		else if (indexPath.row == 2 && self.pasteboardLink.length)
-			[self addFromPasteboardLink];
-		return;
-	}
-	if (indexPath.section != 1)
-		return;
-
-	NSDictionary *proxy = [self proxyAtRow:indexPath.row];
-	if (!proxy) {
-		[self disable];
-		return;
-	}
-	[self enableProxy:proxy];
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return indexPath.section == 1 && [self proxyAtRow:indexPath.row] != nil;
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_Common_Delete();
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (editingStyle != UITableViewCellEditingStyleDelete)
-		return;
-	[self deleteProxy:[self proxyAtRow:indexPath.row]];
+- (void)pasteTapped {
+	[self addFromPasteboardLink];
 }
 
 #pragma mark - actions
@@ -913,7 +748,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		[updated addObject:copy];
 	}
 	self.proxies = updated;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] enableProxy:proxyId completion:^(BOOL ok) {
@@ -932,7 +767,7 @@ static UIView *TGProxyCheckAccessory(void) {
 		[updated addObject:copy];
 	}
 	self.proxies = updated;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] disableProxyWithCompletion:^(BOOL ok) {
@@ -951,7 +786,7 @@ static UIView *TGProxyCheckAccessory(void) {
 	self.proxies = remaining;
 	if (proxy[@"id"])
 		[self.pings removeObjectForKey:proxy[@"id"]];
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] removeProxy:proxyId completion:^(BOOL ok) {
@@ -1023,7 +858,7 @@ static UIView *TGProxyCheckAccessory(void) {
 	NSString *link = TGProxyPasteboardLink();
 	if (!link.length) {
 		self.pasteboardLink = nil;
-		[self.tableView reloadData];
+		[self refreshScreen];
 		return;
 	}
 
@@ -1034,7 +869,7 @@ static UIView *TGProxyCheckAccessory(void) {
 			return;
 		if (![proxy isKindOfClass:[NSDictionary class]] || !proxy.count) {
 			strongSelf.pasteboardLink = nil;
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			return;
 		}
 		[strongSelf presentFormForProxy:nil withLink:link];
@@ -1065,23 +900,7 @@ static UIView *TGProxyCheckAccessory(void) {
 
 #pragma mark - the per-proxy sheet
 
-- (UIView *)sheetHostView {
-	return self.navigationController.view ?: self.view;
-}
-
-- (void)handleHold:(UILongPressGestureRecognizer *)recogniser {
-	if (recogniser.state != UIGestureRecognizerStateBegan)
-		return;
-	CGPoint point = [recogniser locationInView:self.tableView];
-	NSIndexPath *path = [self.tableView indexPathForRowAtPoint:point];
-	if (!path || path.section != 1)
-		return;
-	NSDictionary *proxy = [self proxyAtRow:path.row];
-	if (proxy)
-		[self showSheetForProxy:proxy atIndexPath:path];
-}
-
-- (void)showSheetForProxy:(NSDictionary *)proxy atIndexPath:(NSIndexPath *)indexPath {
+- (void)showSheetForProxy:(NSDictionary *)proxy atRowWithIdentifier:(NSString *)identifier {
 	self.pendingProxyId = [proxy[@"id"] integerValue];
 
 	NSMutableArray *actions = [NSMutableArray array];
@@ -1126,8 +945,15 @@ static UIView *TGProxyCheckAccessory(void) {
 											   [strongSelf deleteProxy:current];
 									   }
 											target:self];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
-	[self.currentActionSheet tg_showFromRect:cell.frame inView:self.tableView];
+	[self.currentActionSheet tg_showFromRect:[self anchorRectForRowWithIdentifier:identifier]
+									  inView:self.tableView];
+}
+
+- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
+	CGRect rect = [self rectForRowWithIdentifier:identifier];
+	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
+		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
+	return rect;
 }
 
 - (NSDictionary *)proxyWithId:(NSInteger)proxyId {
