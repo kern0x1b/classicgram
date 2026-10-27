@@ -234,6 +234,26 @@
 	return self;
 }
 
+- (instancetype)focusedWith:(dispatch_block_t)focus {
+	self.focusAction = focus;
+	return self;
+}
+
+- (instancetype)prefilledWith:(NSString *)text {
+	self.prefillText = text;
+	return self;
+}
+
+- (instancetype)withTitleColumn {
+	self.titleColumn = YES;
+	return self;
+}
+
+- (instancetype)withRemoveControl {
+	self.removeControl = YES;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines
@@ -274,6 +294,15 @@
 	if (sanitizer == TGTableTextSanitizerUsername) {
 		NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"];
 		return [[text componentsSeparatedByCharactersInSet:[allowed invertedSet]] componentsJoinedByString:@""];
+	}
+	if (sanitizer == TGTableTextSanitizerPhone) {
+		NSMutableString *clean = [NSMutableString string];
+		for (NSUInteger index = 0; index < text.length; index++) {
+			unichar c = [text characterAtIndex:index];
+			if ((c >= '0' && c <= '9') || (c == '+' && index == 0))
+				[clean appendFormat:@"%C", c];
+		}
+		return clean;
 	}
 	return text;
 }

@@ -47,6 +47,8 @@ static const CGFloat kTGTableScreenMarkerUnmarkedAlpha = 0.22f;
 static const CGFloat kTGTableScreenBottomBarHeight = 60;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
+static const NSInteger kTGTableScreenColumnTag = 0x7451;
+static const CGFloat kTGTableScreenRemoveIndent = 38;
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -459,6 +461,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {
+	if (self.isViewLoaded)
+		[self adoptEditedTextInScreen:screen];
 	NSArray *removed = nil;
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
@@ -706,7 +710,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	}
 	[TGIcons removeActionButtonFromCell:cell];
 	for (UIView *view in [cell.contentView.subviews copy]) {
-		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag)
+		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag || view.tag == kTGTableScreenColumnTag)
 			[view removeFromSuperview];
 	}
 	if ([cell.accessoryView isKindOfClass:[UITextField class]])
@@ -808,12 +812,56 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 			field.clearButtonMode = UITextFieldViewModeWhileEditing;
 			[cell.contentView addSubview:field];
+		} else if (row.titleColumn) {
+			[self addTitleColumnToCell:cell row:row field:field tableView:tableView];
 		} else {
 			field.textAlignment = NSTextAlignmentRight;
 			cell.accessoryView = field;
 		}
 	}
 	return cell;
+}
+
+- (void)addTitleColumnToCell:(UITableViewCell *)cell row:(TGTableRow *)row field:(UITextField *)field tableView:(UITableView *)tableView {
+	cell.textLabel.text = nil;
+	CGFloat indent = row.removeControl && row.removeAction ? kTGTableScreenRemoveIndent : 0;
+
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(4 + indent, 13, 62, 16)];
+	label.tag = kTGTableScreenColumnTag;
+	label.text = row.title;
+	label.textAlignment = NSTextAlignmentRight;
+	label.font = [UIFont boldSystemFontOfSize:13];
+	label.textColor = [UIColor colorWithRed:0x5d / 255.0f green:0x70 / 255.0f blue:0x8f / 255.0f alpha:1.0f];
+	label.backgroundColor = [UIColor clearColor];
+	[cell.contentView addSubview:label];
+
+	UIView *separator = [[UIView alloc] initWithFrame:CGRectMake(72 + indent, 0, 1, cell.contentView.bounds.size.height)];
+	separator.tag = kTGTableScreenColumnTag;
+	separator.autoresizingMask = UIViewAutoresizingFlexibleHeight;
+	separator.backgroundColor = [[TGTheme shared] separatorColour];
+	[cell.contentView addSubview:separator];
+
+	field.font = [UIFont boldSystemFontOfSize:15];
+	field.frame = CGRectMake(78 + indent, 11, tableView.bounds.size.width - 80 - indent, 20);
+	field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[cell.contentView addSubview:field];
+
+	if (row.removeControl && row.removeAction) {
+		UIButton *minus = [UIButton buttonWithType:UIButtonTypeCustom];
+		minus.tag = kTGTableScreenColumnTag;
+		minus.frame = CGRectMake(7, 6, 30, 30);
+		minus.exclusiveTouch = YES;
+		minus.adjustsImageWhenHighlighted = NO;
+		UIImage *switchImage = [UIImage imageNamed:@"ListEditingSwitch.png"];
+		if (switchImage)
+			[minus setBackgroundImage:switchImage forState:UIControlStateNormal];
+		UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(8, 14, 14, 2)];
+		bar.backgroundColor = [UIColor whiteColor];
+		bar.userInteractionEnabled = NO;
+		[minus addSubview:bar];
+		[minus addTarget:self action:@selector(removeControlTapped:) forControlEvents:UIControlEventTouchUpInside];
+		[cell.contentView addSubview:minus];
+	}
 }
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -886,7 +934,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return [self rowAtIndexPath:indexPath].removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.removeControl)
+		return NO;
+	return row.removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1015,6 +1066,44 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		row.textChanged(field.text);
 	if (row.debounceAction)
 		[self scheduleDebounceForRow:row];
+}
+
+- (void)textFieldDidBeginEditing:(UITextField *)field {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(field)];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.prefillText.length && !field.text.length) {
+		field.text = row.prefillText;
+		if (row.textChanged)
+			row.textChanged(field.text);
+	}
+	if (row.focusAction)
+		row.focusAction();
+}
+
+- (void)removeControlTapped:(UIButton *)sender {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(sender)];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.removeAction)
+		row.removeAction();
+}
+
+- (void)adoptEditedTextInScreen:(TGTableScreen *)screen {
+	for (NSIndexPath *indexPath in self.tableView.indexPathsForVisibleRows) {
+		UITextField *field = TGTableScreenFieldInCell([self.tableView cellForRowAtIndexPath:indexPath]);
+		if (!field.isFirstResponder)
+			continue;
+		NSString *identifier = [self rowAtIndexPath:indexPath].identifier;
+		for (TGTableSection *section in screen.sections) {
+			for (TGTableRow *row in section.rows) {
+				if ([row.identifier isEqualToString:identifier])
+					row.textValue = field.text;
+			}
+		}
+	}
 }
 
 - (void)scheduleDebounceForRow:(TGTableRow *)row {

@@ -9,6 +9,8 @@ TGTestOutcome TGScreenSchemaTextTestChainingFlags(void);
 TGTestOutcome TGScreenSchemaTextTestChangesWhenChainingChanges(void);
 TGTestOutcome TGScreenSchemaTextTestGuardedFlags(void);
 TGTestOutcome TGScreenSchemaTextTestSanitizesUsername(void);
+TGTestOutcome TGScreenSchemaTextTestSanitizesPhone(void);
+TGTestOutcome TGScreenSchemaTextTestColumnOptions(void);
 TGTestOutcome TGScreenSchemaTextTestComponentRow(void);
 TGTestOutcome TGScreenSchemaTextTestChangesWhenFlagsChange(void);
 

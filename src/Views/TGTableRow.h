@@ -20,7 +20,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 
 typedef NS_ENUM(NSInteger, TGTableTextSanitizer) {
 	TGTableTextSanitizerNone,
-	TGTableTextSanitizerUsername
+	TGTableTextSanitizerUsername,
+	TGTableTextSanitizerPhone
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -85,6 +86,10 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
+@property (nonatomic, copy) dispatch_block_t focusAction;
+@property (nonatomic, copy) NSString *prefillText;
+@property (nonatomic, assign) BOOL titleColumn;
+@property (nonatomic, assign) BOOL removeControl;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
@@ -208,6 +213,14 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)focusingOnShow;
 
 - (instancetype)submittingWith:(dispatch_block_t)submit;
+
+- (instancetype)focusedWith:(dispatch_block_t)focus;
+
+- (instancetype)prefilledWith:(NSString *)text;
+
+- (instancetype)withTitleColumn;
+
+- (instancetype)withRemoveControl;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

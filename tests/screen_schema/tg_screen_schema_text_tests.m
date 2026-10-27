@@ -164,6 +164,39 @@ TGTestOutcome TGScreenSchemaTextTestSanitizesUsername(void) {
 	return outcome;
 }
 
+TGTestOutcome TGScreenSchemaTextTestSanitizesPhone(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [[TGTableRow sanitizedText:@"+1 (555) 01-2" sanitizer:TGTableTextSanitizerPhone] isEqualToString:@"+1555012"],
+		"the phone sanitizer keeps digits and a plus in front, and drops the rest");
+	TGTestExpectTrue(&outcome, [[TGTableRow sanitizedText:@"5+5" sanitizer:TGTableTextSanitizerPhone] isEqualToString:@"55"],
+		"a plus after the first character is dropped");
+	TGTestExpectTrue(&outcome, [[TGTableRow sanitizedText:@"" sanitizer:TGTableTextSanitizerPhone] length] == 0,
+		"an empty phone number stays empty");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaTextTestColumnOptions(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableRow *row = [TGTableRow textRowWithIdentifier:@"phone" title:@"mobile" text:@"" placeholder:@"Phone"
+												numeric:NO secure:NO changed:^(NSString *text) {}];
+	TGTestExpectTrue(&outcome, !row.titleColumn && !row.removeControl && row.focusAction == nil && row.prefillText == nil,
+		"a text row has no title column, minus control, focus action or prefill by default");
+	TGTableRow *column = [row withTitleColumn];
+	TGTestExpectTrue(&outcome, column == row && row.titleColumn,
+		"withTitleColumn sets the title column on the row it returns");
+	TGTableRow *removable = [row withRemoveControl];
+	TGTestExpectTrue(&outcome, removable.removeControl, "withRemoveControl sets the minus control");
+	TGTableRow *prefilled = [row prefilledWith:@"+"];
+	TGTestExpectTrue(&outcome, [prefilled.prefillText isEqualToString:@"+"], "prefilledWith keeps the text an empty field starts with");
+	TGTableRow *focused = [row focusedWith:^{}];
+	TGTestExpectTrue(&outcome, focused.focusAction != nil, "focusedWith keeps the action run when the field begins editing");
+
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaTextTestComponentRow(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
