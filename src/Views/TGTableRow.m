@@ -149,7 +149,7 @@
 }
 
 - (instancetype)disabledWhen:(BOOL)disabled {
-	self.textDisabled = disabled;
+	self.disabled = disabled;
 	return self;
 }
 

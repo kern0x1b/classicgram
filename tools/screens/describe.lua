@@ -3,7 +3,7 @@ local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link",
 local KIND_FIELDS = {
     value = {value = true, copy = true, checked = true},
     disclosure = {action = true, value = true},
-    switch = {on = true, action = true},
+    switch = {on = true, action = true, disabled = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true, checked = true},
@@ -697,6 +697,10 @@ local function validate_row(screen_name, row, english, state)
         end
         model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
             "a BOOL getter of the data source"), "bool")
+        if row.disabled ~= nil then
+            model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
+                "a BOOL getter of the data source, true while the switch cannot be changed"), "bool")
+        end
         assign(model, action_of(context, row.action, state, english, true))
     elseif kind == "choice" then
         model.choice = choice_of(context, row.choice, english, state.registry)

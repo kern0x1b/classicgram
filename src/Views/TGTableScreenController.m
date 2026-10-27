@@ -553,6 +553,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (row.kind == TGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = row.on;
+		toggle.enabled = !row.disabled;
 		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = toggle;
 	}
@@ -566,7 +567,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		field.font = [UIFont systemFontOfSize:17];
 		field.textColor = [self titleColourForTone:row.tone];
 		field.delegate = self;
-		field.enabled = !row.textDisabled;
+		field.enabled = !row.disabled;
 		if (row.emailText || row.secureText || row.exactText || row.textSanitizer != TGTableTextSanitizerNone) {
 			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
 			field.autocorrectionType = UITextAutocorrectionTypeNo;

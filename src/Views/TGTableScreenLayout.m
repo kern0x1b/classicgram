@@ -41,7 +41,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 	&& first.fillsRow == second.fillsRow
 	&& first.focusesOnShow == second.focusesOnShow
 	&& (first.submitAction != nil) == (second.submitAction != nil)
-		&& first.textDisabled == second.textDisabled
+		&& first.disabled == second.disabled
 		&& first.exactText == second.exactText
 		&& first.textSanitizer == second.textSanitizer
 		&& first.debounceDelay == second.debounceDelay

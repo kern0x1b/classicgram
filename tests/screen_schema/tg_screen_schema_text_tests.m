@@ -92,12 +92,16 @@ TGTestOutcome TGScreenSchemaTextTestGuardedFlags(void) {
 
 	TGTableRow *code = [[[[TGTableRow textRowWithIdentifier:@"code" title:@"Code" text:nil placeholder:nil
 		numeric:NO secure:NO changed:nil] emailKeyboardWhen:YES] disabledWhen:YES] prefixedWith:@"t.me/"];
-	TGTestExpectTrue(&outcome, code.emailText && code.textDisabled && [code.textPrefix isEqualToString:@"t.me/"],
+	TGTestExpectTrue(&outcome, code.emailText && code.disabled && [code.textPrefix isEqualToString:@"t.me/"],
 		"a text row takes its email keyboard, disabled state and prefix from its fluent options");
+
+	TGTableRow *switched = [TGTableRow switchRowWithIdentifier:@"notify" title:@"Notify" on:YES changed:nil];
+	TGTestExpectTrue(&outcome, !switched.disabled && [[switched disabledWhen:YES] disabled],
+		"a switch row is enabled unless its disabled option is set");
 
 	TGTableRow *plain = [[TGTableRow textRowWithIdentifier:@"code" title:@"Code" text:nil placeholder:nil
 		numeric:NO secure:NO changed:nil] emailKeyboardWhen:NO];
-	TGTestExpectTrue(&outcome, !plain.emailText && !plain.textDisabled && plain.textPrefix == nil
+	TGTestExpectTrue(&outcome, !plain.emailText && !plain.disabled && plain.textPrefix == nil
 		&& plain.textSanitizer == TGTableTextSanitizerNone && plain.debounceAction == nil && !plain.exactText,
 		"a text row with its flags off has no email keyboard, prefix, sanitizer, debounce or correction change");
 	TGTableRow *hint = [[TGTableRow textRowWithIdentifier:@"hint" title:@"Hint" text:nil placeholder:nil

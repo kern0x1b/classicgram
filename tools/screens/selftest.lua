@@ -752,6 +752,16 @@ refuses("a plate action row styled destructive is refused", "device", with_row({
     {"row 'go'", "only a link row takes a tone"})
 refuses("a switch row without a change selector is refused", "device", with_row({id = "notify", kind = "switch",
     title = {key = "Device.Tier"}, on = "isNotifying"}), {"row 'notify'", "has no action selector"})
+local locked_switch = accepts("a switch row reads its disabled state from a getter", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", disabled = "isLocked"}))
+if locked_switch then
+    check(string.find(emit.implementation(locked_switch), "disabledWhen:[source isLocked]]", 1, true) ~= nil,
+        "the disabled getter is read when the screen is built")
+    check(string.find(emit.header(locked_switch), "- (BOOL)isLocked;", 1, true) ~= nil,
+        "the disabled getter is declared on the data source as BOOL")
+end
+refuses("a disabled flag is refused on an action row", "device", with_row({id = "go", kind = "action",
+    title = {key = "Device.Tier"}, action = "go", disabled = "isLocked"}), {"row 'go'", "unknown field 'disabled'"})
 
 local text_row = accepts("a text row reads a getter and reports each edit to a setter", "device", with_row({id = "model", kind = "text",
     title = {key = "Device.Model"}, value = "modelName", changed = "setModelName:", placeholder = {key = "Device.Model"}}))

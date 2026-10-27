@@ -212,8 +212,12 @@ local function factory_expression(row)
             id, title, row.value and value_expression(row) or "nil", block(row))
     end
     if row.kind == "switch" then
-        return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
+        local expression = string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
             id, title, getter(row.on), block(row))
+        if is_set(row.disabled) then
+            expression = string.format("[%s disabledWhen:%s]", expression, flag(row.disabled))
+        end
+        return expression
     end
     if row.kind == "component" then
         local expression = string.format("[TGTableRow componentRowWithIdentifier:%s component:%s height:%d latitude:%s longitude:%s]",

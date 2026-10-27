@@ -83,7 +83,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
-@property (nonatomic, assign) BOOL textDisabled;
+@property (nonatomic, assign) BOOL disabled;
 @property (nonatomic, assign) BOOL exactText;
 @property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
 @property (nonatomic, assign) NSTimeInterval debounceDelay;
