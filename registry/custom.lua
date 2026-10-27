@@ -9,7 +9,6 @@ function registry()
         {class = "TGGroupMembersViewController", kind = "custom"},
         {class = "TGInstantViewController", kind = "custom"},
         {class = "TGMediaViewController", kind = "custom"},
-        {class = "TGMessageInfoViewController", kind = "custom"},
         {class = "TGNewContactViewController", kind = "custom"},
         {class = "TGPollComposerViewController", kind = "custom"},
         {class = "TGPremiumListViewController", kind = "custom"},

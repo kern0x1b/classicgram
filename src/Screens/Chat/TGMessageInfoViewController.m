@@ -1,4 +1,8 @@
 #import "TGMessageInfoViewController.h"
+#import "TGMessageInfoScreen.h"
+#import "TGMessageInfoRatingData.h"
+#import "TGTableRow.h"
+#import "TGTableSection.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGByteFormat.h"
@@ -44,30 +48,31 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	return key;
 }
 
+@interface TGMessageInfoViewController () <TGMessageInfoScreenSource>
+@end
+
 @implementation TGMessageInfoViewController {
 	NSMutableArray *_order;
 	NSMutableDictionary *_rows;
-	NSMutableArray *_visible;
 	BOOL _resendInFlight;
 }
 
-- (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+- (instancetype)init {
+	__block __weak TGMessageInfoViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGMessageInfoScreenBuild(source); } style:TGMessageInfoScreenStyle()];
+	if (self) {
+		source = self;
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_Chat_MessageInfo();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
 	_order = [NSMutableArray arrayWithObjects:@"Details", @"Seen By",
 		@"Voice", @"Poll", @"Story", @"Actions", nil];
 	_rows = [NSMutableDictionary dictionary];
-	_visible = [NSMutableArray array];
 	for (NSString *name in _order)
 		_rows[name] = [NSMutableArray array];
+	[super viewDidLoad];
 
 	[self loadEverything];
 }
@@ -93,19 +98,23 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	[_rows[section] removeAllObjects];
 }
 
-- (void)refresh {
-	[_visible removeAllObjects];
+- (NSArray *)visibleSectionNames {
+	NSMutableArray *visible = [NSMutableArray array];
 	for (NSString *name in _order)
 		if ([_rows[name] count])
-			[_visible addObject:name];
-	[self.tableView reloadData];
+			[visible addObject:name];
+	return visible;
+}
+
+- (void)refresh {
+	[self refreshScreen];
 	[self revealFocusSection];
 }
 
 - (void)revealFocusSection {
 	if (!self.focusSection.length)
 		return;
-	NSInteger where = [_visible indexOfObject:self.focusSection];
+	NSUInteger where = [[self visibleSectionNames] indexOfObject:self.focusSection];
 	if (where == NSNotFound)
 		return;
 	self.focusSection = nil;
@@ -305,95 +314,62 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 #pragma mark - table
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return (NSInteger)_visible.count;
+- (NSArray *)infoSections {
+	NSMutableArray *sections = [NSMutableArray array];
+	for (NSString *name in [self visibleSectionNames]) {
+		NSString *identifier = [NSString stringWithFormat:@"info_%lu", (unsigned long)[_order indexOfObject:name]];
+		TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier
+																  header:TGMessageInfoSectionTitle(name)
+																  footer:nil];
+		NSArray *list = _rows[name];
+		for (NSUInteger index = 0; index < list.count; index++) {
+			NSString *rowIdentifier = [NSString stringWithFormat:@"%@_%lu", identifier, (unsigned long)index];
+			[section addRow:[self rowForItem:list[index] identifier:rowIdentifier]];
+		}
+		[sections addObject:section];
+	}
+	return sections;
 }
 
-- (NSString *)tableView:(UITableView *)tableView
-	titleForHeaderInSection:(NSInteger)section {
-	return TGMessageInfoSectionTitle(_visible[section]);
+- (TGTableRow *)rowForItem:(NSDictionary *)item identifier:(NSString *)identifier {
+	NSString *title = item[@"title"];
+	NSString *detail = item[@"detail"];
+	NSString *action = item[@"action"];
+	__weak typeof(self) weakSelf = self;
+	if ([action isEqualToString:@"rateChoice"]) {
+		TGMessageInfoRatingData *data = [TGMessageInfoRatingData dataWithTitle:title
+			good:^{ [weakSelf rateTranscriptGood]; }
+			bad:^{ [weakSelf rateTranscriptBad]; }];
+		return [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
+	}
+	dispatch_block_t tapped = ^{
+		[weakSelf performRowAction:action title:title identifier:identifier];
+	};
+	if ([action isEqualToString:@"deleteDay"])
+		return [TGTableRow destructiveRowWithIdentifier:identifier title:title enabled:YES action:tapped];
+	if ([action isEqualToString:@"openThread"] || [action isEqualToString:@"seenBy"] ||
+		[action isEqualToString:@"pollStats"] || [action hasPrefix:@"voters:"])
+		return [TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:tapped];
+	if (action.length)
+		return [TGTableRow actionRowWithIdentifier:identifier title:title enabled:YES action:tapped];
+	return [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
+- (CGRect)rectForRowWithIdentifier:(NSString *)identifier {
+	NSInteger section = 0;
+	for (TGTableSection *candidate in self.screen.sections) {
+		NSInteger row = 0;
+		for (TGTableRow *item in candidate.rows) {
+			if ([item.identifier isEqualToString:identifier])
+				return [self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section]];
+			row++;
+		}
+		section++;
+	}
+	return CGRectZero;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSInteger)tableView:(UITableView *)tableView
-	numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)[_rows[_visible[section]] count];
-}
-
-- (NSDictionary *)rowAt:(NSIndexPath *)path {
-	NSArray *list = _rows[_visible[path.section]];
-	return (path.row < (NSInteger)list.count) ? list[path.row] : nil;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *identifier = @"info";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:identifier];
-	NSDictionary *row = [self rowAt:indexPath];
-	cell.textLabel.text = row[@"title"];
-	cell.detailTextLabel.text = row[@"detail"];
-	cell.textLabel.font = [UIFont systemFontOfSize:15];
-	cell.textLabel.numberOfLines = 0;
-	NSString *action = row[@"action"];
-	BOOL isRateChoice = [action isEqualToString:@"rateChoice"];
-	cell.selectionStyle = (action.length && !isRateChoice) ? UITableViewCellSelectionStyleBlue
-										: UITableViewCellSelectionStyleNone;
-	cell.accessoryType = [action isEqualToString:@"openThread"]
-		? UITableViewCellAccessoryDisclosureIndicator
-		: UITableViewCellAccessoryNone;
-	cell.accessoryView = isRateChoice ? [self transcriptRatingAccessoryView] : nil;
-	cell.textLabel.textColor = [action isEqualToString:@"deleteDay"]
-		? [UIColor colorWithRed:0.78f green:0.16f blue:0.13f alpha:1.0f]
-		: [UIColor blackColor];
-	return cell;
-}
-
-- (UIView *)transcriptRatingAccessoryView {
-	CGFloat side = 32;
-	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, side * 2 + 8, side)];
-	UIButton *good = [UIButton buttonWithType:UIButtonTypeCustom];
-	good.frame = CGRectMake(0, 0, side, side);
-	[good setTitle:@"\U0001F44D" forState:UIControlStateNormal];
-	good.titleLabel.font = [UIFont systemFontOfSize:20];
-	[good addTarget:self action:@selector(rateTranscriptGood) forControlEvents:UIControlEventTouchUpInside];
-	UIButton *bad = [UIButton buttonWithType:UIButtonTypeCustom];
-	bad.frame = CGRectMake(side + 8, 0, side, side);
-	[bad setTitle:@"\U0001F44E" forState:UIControlStateNormal];
-	bad.titleLabel.font = [UIFont systemFontOfSize:20];
-	[bad addTarget:self action:@selector(rateTranscriptBad) forControlEvents:UIControlEventTouchUpInside];
-	[container addSubview:good];
-	[container addSubview:bad];
-	return container;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView
-	heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSDictionary *row = [self rowAt:indexPath];
-	if (row[@"detail"])
-		return 44;
-	CGSize size = [(row[@"title"] ?: @"") sizeWithFont:[UIFont systemFontOfSize:15]
-									 constrainedToSize:CGSizeMake(280, 400)
-										 lineBreakMode:NSLineBreakByWordWrapping];
-	return MAX(44, size.height + 20);
-}
-
-- (void)tableView:(UITableView *)tableView
-	didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSDictionary *row = [self rowAt:indexPath];
-	NSString *action = row[@"action"];
+- (void)performRowAction:(NSString *)action title:(NSString *)title identifier:(NSString *)identifier {
 	if (!action.length)
 		return;
 
@@ -414,7 +390,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 		return;
 	}
 	if ([action hasPrefix:@"voters:"]) {
-		[self showVotersForOption:[[action substringFromIndex:7] integerValue] title:row[@"title"]];
+		[self showVotersForOption:[[action substringFromIndex:7] integerValue] title:title];
 		return;
 	}
 	if ([action isEqualToString:@"stopPoll"]) {
@@ -425,7 +401,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			destructiveButtonTitle:TGStr_Conversation_StopPoll()
 				 otherButtonTitles:nil];
 		sheet.tag = kInfoStopPollActionSheetTag;
-		[sheet tg_showFromRect:[tableView rectForRowAtIndexPath:indexPath] inView:tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 		return;
 	}
 	if ([action isEqualToString:@"pollStats"]) {
@@ -482,7 +458,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 				 cancelButtonTitle:TGStr_Common_Cancel()
 			destructiveButtonTitle:TGStr_Common_Delete()
 				 otherButtonTitles:nil];
-		[sheet tg_showFromRect:[tableView rectForRowAtIndexPath:indexPath] inView:tableView];
+		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 	}
 }
 
