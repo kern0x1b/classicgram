@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
 enum {
 	TGPremiumListGiftCodes = 0,
@@ -8,7 +9,7 @@ enum {
 	TGPremiumListBusiness
 };
 
-@interface TGPremiumListViewController : UITableViewController
+@interface TGPremiumListViewController : TGTableScreenController
 
 - (id)initWithMode:(NSInteger)mode chatId:(int64_t)chatId title:(NSString *)title;
 

@@ -5,15 +5,7 @@
 #import "TGStarsDetailViewController.h"
 #import "TGActionSheet.h"
 
-enum {
-	TGStarsSectionBalance = 0,
-	TGStarsSectionTransactions,
-	TGStarsSectionSubscriptions,
-	TGStarsSectionGifts,
-	TGStarsSectionGiftTools,
-	TGStarsSectionMore,
-	TGStarsSectionCount
-};
+@class TGStarsDataSource;
 
 enum {
 	TGStarsGiftToolCatalogue = 0,
@@ -51,20 +43,17 @@ enum {
 @property (nonatomic, assign) long long balanceNanos;
 @property (nonatomic, assign) NSInteger giftTotal;
 @property (nonatomic, assign) NSUInteger reloadEpoch;
-@property (nonatomic, strong) NSArray *sectionHeaderViews;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) BOOL cataloguePushed;
 @property (nonatomic, assign) BOOL starPacksPushed;
 @property (nonatomic, weak) UINavigationController *explicitNavigationController;
+@property (nonatomic, strong) TGStarsDataSource *source;
 @end
 
 extern const NSInteger kStarsPageSize;
 extern const NSInteger kStarsGiftPageSize;
 extern const NSInteger kStarsGiftCollectionNameMaxLength;
 
-UIView *TGStarsSectionHeaderWithTitle(NSString *title, CGFloat width);
-CGFloat TGStarsCommentHeight(NSString *comment, CGFloat width);
-UIView *TGStarsCommentViewWithText(NSString *comment, CGFloat width);
 NSDictionary *TGStarsRow(NSString *title,
 	NSString *subtitle,
 	NSString *value,
@@ -363,8 +352,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (void)handleMoreTapAtRow:(NSInteger)row;
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
-
 - (id)init;
 
 - (void)viewDidLoad;
@@ -372,8 +359,6 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 - (void)viewWillAppear:(BOOL)animated;
 
 - (void)viewDidAppear:(BOOL)animated;
-
-- (void)generateSectionHeaders;
 
 - (void)reloadTapped;
 
@@ -395,6 +380,8 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)starsText:(long long)stars nanos:(long long)nanos signed:(BOOL)withSign;
 
+- (NSString *)dayTextFromValue:(NSNumber *)value;
+
 - (NSString *)dateTextFromValue:(NSNumber *)value;
 
 - (NSString *)counterpartyForTransaction:(NSDictionary *)transaction;
@@ -407,57 +394,10 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 
 - (NSString *)initialsForName:(NSString *)name;
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section;
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section;
-
-- (NSString *)commentForSection:(NSInteger)section;
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section;
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section;
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath;
-
-- (UITableViewCell *)plainCellInTable:(UITableView *)tableView
-								style:(UITableViewCellStyle)style
-							  reuseId:(NSString *)reuseId;
-
-- (UITableViewCell *)balanceCellInTable:(UITableView *)tableView;
-
-- (UITableViewCell *)statusCellInTable:(UITableView *)tableView text:(NSString *)text;
-
-- (UITableViewCell *)moreCellInTable:(UITableView *)tableView loading:(BOOL)loading;
-
-- (UILabel *)amountLabelWithStars:(long long)stars;
-
-- (UILabel *)amountLabelWithStars:(long long)stars nanos:(long long)nanos;
-
-- (UILabel *)valueLabelWithText:(NSString *)text;
-
-- (UITableViewCell *)transactionCellInTable:(UITableView *)tableView
-										row:(NSInteger)row;
-
-- (UITableViewCell *)giftCellInTable:(UITableView *)tableView row:(NSInteger)row;
-
 - (NSString *)periodTextForSeconds:(long long)seconds;
 
 - (NSString *)titleForSubscription:(NSDictionary *)subscription;
 
 - (NSString *)subtitleForSubscription:(NSDictionary *)subscription;
-
-- (UITableViewCell *)subscriptionCellInTable:(UITableView *)tableView row:(NSInteger)row;
-
-- (NSString *)menuTitleAtIndexPath:(NSIndexPath *)indexPath;
-
-- (UITableViewCell *)menuCellInTable:(UITableView *)tableView
-						 atIndexPath:(NSIndexPath *)indexPath;
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath;
 
 @end

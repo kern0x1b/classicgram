@@ -2,8 +2,6 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGClient.h"
-#import "TGProfileButtonsCell.h"
-#import "TGProfileRedButtonCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileBoostsController.h"
@@ -93,8 +91,7 @@
 			return;
 		weakSelf.storyChatId = match;
 		weakSelf.canPostStory = YES;
-		[weakSelf rebuildSections];
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 	}];
 }
 
@@ -378,8 +375,7 @@
 			[self.songPlayer pause];
 		else
 			[self.songPlayer play];
-		[self refreshProfileDetailPresenter];
-		[self.tableView reloadData];
+		[self refreshScreen];
 		return;
 	}
 
@@ -406,16 +402,14 @@
 		strongSelf.songPlayer = player;
 		strongSelf.songPlayerFileId = fileId;
 		[player play];
-		[strongSelf refreshProfileDetailPresenter];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
 - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
 	if (player != self.songPlayer)
 		return;
-	[self refreshProfileDetailPresenter];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)loadProfileExtras {
@@ -474,7 +468,7 @@
 						return;
 					[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked) {
 						weakSelf.blocked = blocked;
-						[weakSelf.tableView reloadData];
+						[weakSelf refreshScreen];
 					}];
 				}];
 
@@ -512,11 +506,10 @@
 										return;
 									weakSelf.personalChatId = chatId;
 									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
-									[weakSelf rebuildSections];
-									[weakSelf.tableView reloadData];
+									[weakSelf refreshScreen];
 									[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
 										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
-										[weakSelf.tableView reloadData];
+										[weakSelf refreshScreen];
 									}];
 								}];
 	[self refreshGiftEligibility];
@@ -696,8 +689,7 @@
 	if (!replaced)
 		[rows addObject:@[ label, value ]];
 	self.details = rows;
-	[self refreshProfileDetailPresenter];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (UIImage *)placeholderAvatarPlate {
@@ -966,47 +958,11 @@
 	return items;
 }
 
-- (NSInteger)actionRowCount {
-	NSInteger count = (NSInteger)[self actionItems].count;
-	return (count + 1) / 2;
-}
-
-- (UITableViewCell *)actionsCell:(UITableView *)tableView row:(NSInteger)row {
-	TGProfileButtonsCell *cell = (TGProfileButtonsCell *)
-		[tableView dequeueReusableCellWithIdentifier:@"buttons"];
-	if (![cell isKindOfClass:[TGProfileButtonsCell class]])
-		cell = [[TGProfileButtonsCell alloc] initWithStyle:UITableViewCellStyleDefault
-										   reuseIdentifier:@"buttons"];
-	NSArray *items = self.actionNames ?: [self actionItems];
-	NSInteger first = row * 2;
-	UIButton *buttons[2] = {cell.leftButton, cell.rightButton};
-	for (NSInteger i = 0; i < 2; i++) {
-		UIButton *button = buttons[i];
-		NSInteger index = first + i;
-		[button removeTarget:self action:NULL
-			forControlEvents:UIControlEventTouchUpInside];
-		if (index >= (NSInteger)items.count) {
-			button.hidden = YES;
-			continue;
-		}
-		NSDictionary *item = items[index];
-		button.hidden = NO;
-		BOOL disabled = TGProfileBool(item[@"disabled"]);
-		button.alpha = disabled ? 0.7f : 1.0f;
-		button.enabled = !disabled;
-		[button setTitle:item[@"title"] forState:UIControlStateNormal];
-		button.tag = index;
-		[button addTarget:self action:@selector(actionTileTapped:)
-			forControlEvents:UIControlEventTouchUpInside];
-	}
-	[cell setNeedsLayout];
-	return cell;
-}
-
-- (void)actionTileTapped:(UIButton *)tile {
-	if (tile.tag >= (NSInteger)self.actionNames.count)
+- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor {
+	if ([action isEqualToString:@"story"]) {
+		[self postStoryTapped];
 		return;
-	NSString *action = self.actionNames[tile.tag][@"action"];
+	}
 
 	if ([action isEqualToString:@"message"]) {
 		[self openConversation];
@@ -1046,18 +1002,18 @@
 		if (self.onSearchTapped)
 			self.onSearchTapped();
 	} else {
-		[self showMoreMenuFrom:tile];
+		[self showMoreMenuFrom:anchor];
 	}
 }
 
 - (void)updateMuteButton {
-	[self.notificationsSwitch setOn:!self.muted animated:NO];
+	[self refreshScreen];
 }
 
-- (void)notificationsToggled:(UISwitch *)toggle {
+- (void)setNotificationsOn:(BOOL)on {
 	if (!self.chatId)
 		return;
-	self.muted = !toggle.on;
+	self.muted = !on;
 	[TGProfileService setChat:self.chatId muted:self.muted];
 }
 

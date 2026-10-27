@@ -1,132 +1,75 @@
-#import "TGListBackground.h"
-#import "TGClient+Contacts.h"
-#import "TGClient+ChatState.h"
 #import "TGProfileStatisticsController.h"
-#import "TGProfileViewControllerInternal.h"
-#import "TGProfileChartView.h"
-#import "TGProfileViewController.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGPopupMenu.h"
-#import "TGActionSheet.h"
-#import "TGForwardPicker.h"
-#import "UIView+SafeTint.h"
-#import "TGImageDecode.h"
-#import "TGClient+Channels.h"
-#import "TGFlattenChannels.h"
-#import "TGMessageStatisticsViewController.h"
-#import "TGStoryStatisticsViewController.h"
-#import "TGLazyFramework.h"
-#import <AVFoundation/AVFoundation.h>
-#import <AddressBook/AddressBook.h>
-#import <ImageIO/ImageIO.h>
-#import <QuartzCore/QuartzCore.h>
-#import <CoreText/CoreText.h>
-#import "TGEmoji.h"
-#import "TGDateLabel.h"
-#import "TGDateUtils.h"
-#import "TGAlertView.h"
-#import "TGHexColour.h"
+#import "TGProfileStatisticsScreen.h"
 
-@implementation TGProfileStatisticsController {
-	UIView *_modeBar;
-	NSMutableArray *_groupButtons;
-	NSMutableArray *_groupSeparators;
-	UILabel *_emptyLabel;
-	NSMutableArray *_extraGraphs;
+#import "TGClient.h"
+#import "TGClient+Channels.h"
+#import "TGClient+ChatState.h"
+#import "TGClient+Contacts.h"
+#import "TGDateUtils.h"
+#import "TGFlattenChannels.h"
+#import "TGLocalization.h"
+#import "TGMessageStatisticsViewController.h"
+#import "TGProfileStyle.h"
+#import "TGProfileViewController.h"
+#import "TGProfileViewControllerInternal.h"
+#import "TGStoryStatisticsViewController.h"
+#import "TGStrings.h"
+#import "TGTableChartData.h"
+#import "TGTableRankedBarData.h"
+#import "TGTableRow.h"
+#import "TGTableSection.h"
+#import "TGTheme.h"
+
+static const NSInteger kStatsChartRowHeight = 128;
+static const NSInteger kStatsPosterRowHeight = 49;
+
+static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
+	id raw = index < (NSInteger)list.count ? list[(NSUInteger)index] : nil;
+	return [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
 }
 
-static const CGFloat kStatsModeBarHeight = 44.0f;
-static const CGFloat kStatsGroupHeight = 30.0f;
-static const CGFloat kStatsGroupInset = 10.0f;
-static const CGFloat kStatsSeparatorWidth = 2.0f;
-static const CGFloat kStatsChartHeight = 128.0f;
-static const CGFloat kStatsRowHeight = 51.0f;
-static const CGFloat kStatsPosterRowHeight = 49.0f;
-static const CGFloat kStatsRecentRowHeight = 54.0f;
+@interface TGProfileStatisticsController () <TGProfileStatisticsScreenSource>
+@property (nonatomic, strong) NSArray *values;
+@property (nonatomic, strong) NSArray *topSenders;
+@property (nonatomic, strong) NSArray *topAdmins;
+@property (nonatomic, strong) NSArray *topInviters;
+@property (nonatomic, strong) NSArray *graphs;
+@property (nonatomic, strong) NSArray *recentInteractions;
+@property (nonatomic, strong) NSArray *boosters;
+@property (nonatomic, strong) NSDictionary *boostStatus;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, strong) NSString *loadError;
+@property (nonatomic, assign) NSInteger mode;
+@property (nonatomic, strong) NSArray *chartPoints;
+@property (nonatomic, strong) NSString *chartLeftDate;
+@property (nonatomic, strong) NSString *chartRightDate;
+@property (nonatomic, strong) NSString *chartError;
+@property (nonatomic, strong) NSMutableArray *extraGraphs;
+@end
 
-static UIImage *TGStatsStretch(NSString *name, int leftCap) {
-	UIImage *raw = [UIImage imageNamed:name];
-	if (!raw)
-		return nil;
-	return [raw stretchableImageWithLeftCapWidth:leftCap topCapHeight:0];
+@implementation TGProfileStatisticsController
+
+- (instancetype)init {
+	__block __weak TGProfileStatisticsController *source = nil;
+	self = [super initWithBuilder:^{ return TGProfileStatisticsScreenBuild(source); } style:TGProfileStatisticsScreenStyle()];
+	if (self) {
+		source = self;
+		_values = @[];
+		_topSenders = @[];
+		_topAdmins = @[];
+		_topInviters = @[];
+		_graphs = @[];
+		_recentInteractions = @[];
+		_boosters = @[];
+		_chartPoints = @[];
+		_extraGraphs = [NSMutableArray array];
+	}
+	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_Stats_Statistics();
-	self.values = @[];
-	self.topSenders = @[];
-	self.topAdmins = @[];
-	self.topInviters = @[];
-	self.graphs = @[];
-	self.recentInteractions = @[];
-	self.boosters = @[];
-	_extraGraphs = [NSMutableArray array];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	CGRect bounds = self.view.bounds;
-	[self buildStatsModeBar:bounds];
-	[self buildStatsTable:bounds];
-	[self buildStatsEmptyLabel:bounds];
 	[self reload];
-}
-
-- (void)buildStatsModeBar:(CGRect)bounds {
-	_modeBar = [[UIView alloc] initWithFrame:
-			CGRectMake(0, 0, bounds.size.width, kStatsModeBarHeight)];
-	_modeBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	UIImage *plate = TGStatsStretch(@"Footer.png", 1);
-	if (plate)
-		_modeBar.backgroundColor = [UIColor colorWithPatternImage:plate];
-	else
-		_modeBar.backgroundColor = [[TGTheme shared] inputBarColour];
-	[self.view addSubview:_modeBar];
-
-	UIView *hairline = [[UIView alloc] initWithFrame:
-			CGRectMake(0, kStatsModeBarHeight - 1, bounds.size.width, 1)];
-	hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	hairline.backgroundColor = [[TGTheme shared] separatorColour];
-	[_modeBar addSubview:hairline];
-
-	[self buildModeButtons];
-}
-
-- (void)buildStatsTable:(CGRect)bounds {
-	CGRect tableFrame = CGRectMake(0, kStatsModeBarHeight, bounds.size.width, bounds.size.height - kStatsModeBarHeight);
-	self.tableView = [[UITableView alloc] initWithFrame:tableFrame style:UITableViewStylePlain];
-	self.tableView.autoresizingMask =
-		UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.tableView.dataSource = self;
-	self.tableView.delegate = self;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	[self.view addSubview:self.tableView];
-
-	self.chartView = [[TGProfileChartView alloc] initWithFrame:
-			CGRectMake(0, 0, bounds.size.width, kStatsChartHeight)];
-	self.chartView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-}
-
-- (void)buildStatsEmptyLabel:(CGRect)bounds {
-	_emptyLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(0, 60, bounds.size.width, 22)];
-	_emptyLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_emptyLabel.backgroundColor = [UIColor clearColor];
-	_emptyLabel.textAlignment = NSTextAlignmentCenter;
-	_emptyLabel.font = [UIFont systemFontOfSize:15];
-	_emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_emptyLabel.text = TGStr_Channel_NotificationLoading();
-	UIView *background = [[UIView alloc] initWithFrame:self.tableView.bounds];
-	background.autoresizingMask =
-		UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	background.backgroundColor = [UIColor clearColor];
-	[background addSubview:_emptyLabel];
-	self.tableView.backgroundView = background;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -134,15 +77,12 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-#pragma mark - mode bar
+#pragma mark - mode
 
 - (NSArray *)modeTitles {
 	if (self.channelChat)
-		return @[ TGStr_Stats_Growth(),
-			TGStr_Stats_Boosts() ];
-	return @[ TGStr_Stats_Growth(),
-		TGStr_Stats_GroupMembers(),
-		TGStr_Stats_Boosts() ];
+		return @[ TGStr_Stats_Growth(), TGStr_Stats_Boosts() ];
+	return @[ TGStr_Stats_Growth(), TGStr_Stats_GroupMembers(), TGStr_Stats_Boosts() ];
 }
 
 - (NSArray *)modeValues {
@@ -151,179 +91,19 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	return @[ @0, @1, @2 ];
 }
 
-- (void)buildModeButtons {
-	_groupButtons = [NSMutableArray array];
-	_groupSeparators = [NSMutableArray array];
+- (NSInteger)modeIndex {
+	return (NSInteger)[[self modeValues] indexOfObject:@(self.mode)];
+}
 
-	NSArray *titles = [self modeTitles];
+- (void)selectMode:(NSInteger)index {
 	NSArray *values = [self modeValues];
-	CGFloat width = self.view.bounds.size.width - kStatsGroupInset * 2;
-	CGFloat originY = (CGFloat)(int)((kStatsModeBarHeight - kStatsGroupHeight) / 2);
-
-	UIView *group = [[UIView alloc] initWithFrame:
-			CGRectMake(kStatsGroupInset, originY, width, kStatsGroupHeight)];
-	group.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	NSInteger count = (NSInteger)titles.count;
-	CGFloat usable = width - kStatsSeparatorWidth * (count - 1);
-	CGFloat buttonWidth = (CGFloat)(int)(usable / count);
-	UIColor *shadowColour = [TGColourFromHex(0x0e284d) colorWithAlphaComponent:0.4f];
-
-	CGFloat currentX = 0;
-	for (NSInteger i = 0; i < count; i++) {
-		CGFloat thisWidth = (i == count - 1) ? (width - currentX) : buttonWidth;
-
-		CGRect buttonFrame = CGRectMake(currentX, 0, thisWidth, kStatsGroupHeight);
-		NSInteger modeValue = [values[(NSUInteger)i] integerValue];
-		UIButton *button = [self makeModeButtonWithTitle:titles[(NSUInteger)i] index:modeValue frame:buttonFrame shadowColour:shadowColour];
-		[group addSubview:button];
-		[_groupButtons addObject:button];
-
-		currentX += thisWidth;
-
-		if (i + 1 < count) {
-			UIView *separator = [self makeModeSeparatorAtX:currentX];
-			[group addSubview:separator];
-			[_groupSeparators addObject:separator];
-			currentX += kStatsSeparatorWidth;
-		}
-	}
-
-	[_modeBar addSubview:group];
-	[self updateModeButtons];
-}
-
-- (UIButton *)makeModeButtonWithTitle:(NSString *)title
-								index:(NSInteger)index
-								frame:(CGRect)frame
-						 shadowColour:(UIColor *)shadowColour {
-	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-	button.exclusiveTouch = YES;
-	button.frame = frame;
-	button.tag = index;
-	[button setTitle:title forState:UIControlStateNormal];
-	button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-	[button setTitleShadowColor:shadowColour forState:UIControlStateNormal];
-	[button setTitleShadowColor:shadowColour forState:UIControlStateHighlighted];
-	button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-	button.adjustsImageWhenDisabled = NO;
-	button.adjustsImageWhenHighlighted = NO;
-	[button addTarget:self action:@selector(modeButtonPressed:)
-		forControlEvents:UIControlEventTouchDown];
-	return button;
-}
-
-- (UIView *)makeModeSeparatorAtX:(CGFloat)x {
-	UIView *separator = [[UIView alloc] initWithFrame:
-			CGRectMake(x, 0, kStatsSeparatorWidth, kStatsGroupHeight)];
-	NSArray *names = @[ @"ButtonGroupDivider.png",
-		@"ButtonGroupDivider_LeftHighlighted.png",
-		@"ButtonGroupDivider_RightHighlighted.png" ];
-	for (NSInteger j = 0; j < names.count; j++) {
-		UIImage *art = TGStatsStretch(names[j], 6);
-		UIImageView *layer = [[UIImageView alloc] initWithImage:art];
-		layer.tag = (NSInteger)(100 + j);
-		layer.frame = separator.bounds;
-		layer.alpha = (j == 0) ? 1.0f : 0.0f;
-		[separator addSubview:layer];
-	}
-	return separator;
-}
-
-- (void)updateModeButtons {
-	NSInteger count = _groupButtons.count;
-	for (NSInteger i = 0; i < count; i++) {
-		UIButton *button = _groupButtons[i];
-		NSString *normalName = @"ButtonGroupCenter.png";
-		NSString *highlightedName = @"ButtonGroupCenter_Highlighted.png";
-		int leftCap = 1;
-		if (i == 0) {
-			normalName = @"ButtonGroupLeft.png";
-			highlightedName = @"ButtonGroupLeft_Highlighted.png";
-			leftCap = 8;
-		} else if (i == count - 1) {
-			normalName = @"ButtonGroupRight.png";
-			highlightedName = @"ButtonGroupRight_Highlighted.png";
-		}
-		UIImage *normal = TGStatsStretch(normalName, leftCap);
-		UIImage *highlighted = TGStatsStretch(highlightedName, leftCap);
-		UIImage *shown = (button.tag == self.mode) ? highlighted : normal;
-		[button setBackgroundImage:shown forState:UIControlStateNormal];
-		[button setBackgroundImage:shown forState:UIControlStateHighlighted];
-		if (!normal)
-			button.backgroundColor = (button.tag == self.mode)
-				? [[TGTheme shared] accentColour]
-				: [UIColor colorWithWhite:0.62f alpha:1.0f];
-	}
-
-	for (NSInteger i = 0; i < _groupSeparators.count; i++) {
-		UIView *separator = _groupSeparators[i];
-		UIView *normal = [separator viewWithTag:100];
-		UIView *leftLit = [separator viewWithTag:101];
-		UIView *rightLit = [separator viewWithTag:102];
-		UIView *shown = normal;
-		NSInteger leftTag = ((UIButton *)_groupButtons[i]).tag;
-		NSInteger rightTag = ((UIButton *)_groupButtons[i + 1]).tag;
-		if (self.mode == leftTag)
-			shown = leftLit;
-		else if (self.mode == rightTag)
-			shown = rightLit;
-		shown.alpha = 1.0f;
-		[separator bringSubviewToFront:shown];
-		if (normal != shown)
-			normal.alpha = 0.0f;
-		if (leftLit != shown)
-			leftLit.alpha = 0.0f;
-		if (rightLit != shown)
-			rightLit.alpha = 0.0f;
-	}
-}
-
-- (void)modeButtonPressed:(UIButton *)button {
-	if (self.mode == button.tag)
+	if (index < 0 || index >= (NSInteger)values.count)
 		return;
-	self.mode = button.tag;
-	[self updateModeButtons];
-	[self.tableView setContentOffset:CGPointZero animated:NO];
-	[self applyMode];
-}
-
-- (void)applyMode {
-	self.tableView.tableHeaderView =
-		(self.mode == 0 && (self.chartView.points.count > 1 || self.chartView.errorText.length))
-		? self.chartView
-		: nil;
-	[self.tableView reloadData];
-	[self updateEmptyLabel];
-}
-
-- (void)updateEmptyLabel {
-	if (!self.loaded) {
-		_emptyLabel.text = TGStr_Channel_NotificationLoading();
-		_emptyLabel.hidden = NO;
+	NSInteger mode = [values[(NSUInteger)index] integerValue];
+	if (self.mode == mode)
 		return;
-	}
-	NSInteger rows = 0;
-	for (NSInteger section = 0;
-		section < [self numberOfSectionsInTableView:self.tableView]; section++)
-		rows += [self tableView:self.tableView numberOfRowsInSection:section];
-	if (rows > 0) {
-		_emptyLabel.hidden = YES;
-		return;
-	}
-	if (self.loadError.length) {
-		_emptyLabel.hidden = NO;
-		_emptyLabel.text = self.loadError;
-		return;
-	}
-	if (self.mode == 2) {
-		_emptyLabel.hidden = NO;
-		_emptyLabel.text = TGStr_Stats_Boosts_NoBoostersYet();
-		return;
-	}
-	_emptyLabel.hidden = YES;
+	self.mode = mode;
+	[self refreshScreen];
 }
 
 #pragma mark - loading
@@ -345,44 +125,36 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 									  id admins = stats[@"top_administrators"];
 									  id inviters = stats[@"top_inviters"];
 									  weakSelf.topAdmins = [admins isKindOfClass:[NSArray class]] ? admins : @[];
-									  weakSelf.topInviters = [inviters isKindOfClass:[NSArray class]]
-										  ? inviters
-										  : @[];
+									  weakSelf.topInviters = [inviters isKindOfClass:[NSArray class]] ? inviters : @[];
 									  id recentInteractions = stats[@"recent_interactions"];
-									  weakSelf.recentInteractions =
-										  [recentInteractions isKindOfClass:[NSArray class]]
-										  ? recentInteractions
-										  : @[];
+									  weakSelf.recentInteractions = [recentInteractions isKindOfClass:[NSArray class]] ? recentInteractions : @[];
 								  } else {
-									  weakSelf.loadError = errorMessage.length
-										  ? errorMessage
-										  : TGStr_Stats_LoadFailed();
+									  weakSelf.loadError = errorMessage.length ? errorMessage : TGStr_Stats_LoadFailed();
 								  }
 								  [weakSelf loadGraphs];
-								  [weakSelf applyMode];
+								  [weakSelf refreshScreen];
 							  }];
 
 	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status) {
 		if ([status isKindOfClass:[NSDictionary class]])
 			weakSelf.boostStatus = status;
-		[weakSelf applyMode];
+		[weakSelf refreshScreen];
 	}];
 	[[TGClient shared] boostsForChat:self.chatId
 					   onlyGiftCodes:NO
 							  offset:@""
 							   limit:20
-						  completion:^(NSArray *boosts, NSString *nextOffset,
-							  NSInteger totalCount) {
+						  completion:^(NSArray *boosts, NSString *nextOffset, NSInteger totalCount) {
 							  weakSelf.boosters = [boosts isKindOfClass:[NSArray class]] ? boosts : @[];
-							  [weakSelf applyMode];
+							  [weakSelf refreshScreen];
 						  }];
 }
 
 - (void)loadGraphs {
-	_extraGraphs = [NSMutableArray array];
+	self.extraGraphs = [NSMutableArray array];
 	NSArray *graphs = self.graphs;
 	for (NSInteger i = 0; i < (NSInteger)graphs.count; i++) {
-		id entry = graphs[i];
+		id entry = graphs[(NSUInteger)i];
 		if ([entry isKindOfClass:[NSDictionary class]])
 			[self resolveGraph:entry isPrimary:(i == 0)];
 	}
@@ -408,17 +180,10 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 										 token:token
 									   zoomAtX:0
 									completion:^(NSDictionary *loaded) {
-										NSString *loadedError = [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"error"])
-											: nil;
-										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"json"])
-											: nil;
-										NSDictionary *points = loadedJson
-											? [weakSelf pointsFromGraphJson:loadedJson]
-											: nil;
-										NSString *finalError = loadedError
-											?: (points ? nil : TGStr_Stats_Graph_LoadFailed());
+										NSString *loadedError = [loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"error"]) : nil;
+										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"json"]) : nil;
+										NSDictionary *points = loadedJson ? [weakSelf pointsFromGraphJson:loadedJson] : nil;
+										NSString *finalError = loadedError ?: (points ? nil : TGStr_Stats_Graph_LoadFailed());
 										[weakSelf applyGraphPoints:points error:finalError title:title isPrimary:isPrimary];
 									}];
 }
@@ -426,33 +191,33 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 - (void)applyGraphPoints:(NSDictionary *)resolved error:(NSString *)error title:(NSString *)title isPrimary:(BOOL)isPrimary {
 	if (resolved) {
 		if (isPrimary) {
-			self.chartView.errorText = nil;
-			self.chartView.points = resolved[@"points"];
-			self.chartView.leftDate = resolved[@"leftDate"];
-			self.chartView.rightDate = resolved[@"rightDate"];
-			[self applyMode];
+			self.chartError = nil;
+			self.chartPoints = resolved[@"points"];
+			self.chartLeftDate = resolved[@"leftDate"];
+			self.chartRightDate = resolved[@"rightDate"];
+			[self refreshScreen];
 			return;
 		}
-		[_extraGraphs addObject:@{
+		[self.extraGraphs addObject:@{
 			@"title" : title,
 			@"points" : resolved[@"points"],
 			@"leftDate" : resolved[@"leftDate"] ?: @"",
 			@"rightDate" : resolved[@"rightDate"] ?: @"",
 		}];
-		[self applyMode];
+		[self refreshScreen];
 		return;
 	}
 	if (isPrimary) {
-		self.chartView.points = @[];
-		self.chartView.errorText = TGStr_Stats_Graph_CouldNotLoad(error ?: TGStr_Stats_Graph_LoadFailed());
-		[self applyMode];
+		self.chartPoints = @[];
+		self.chartError = TGStr_Stats_Graph_CouldNotLoad(error ?: TGStr_Stats_Graph_LoadFailed());
+		[self refreshScreen];
 		return;
 	}
-	[_extraGraphs addObject:@{
+	[self.extraGraphs addObject:@{
 		@"title" : title,
 		@"error" : error ?: TGStr_Stats_Graph_LoadFailed(),
 	}];
-	[self applyMode];
+	[self refreshScreen];
 }
 
 - (NSDictionary *)pointsFromGraphJson:(NSString *)json {
@@ -468,19 +233,6 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	};
 }
 
-- (NSDictionary *)extraGraphForSection:(NSInteger)section {
-	NSInteger index = section - 1;
-	return (index >= 0 && index < (NSInteger)_extraGraphs.count) ? _extraGraphs[index] : nil;
-}
-
-- (BOOL)hasRecentInteractionsSection {
-	return self.channelChat && self.recentInteractions.count > 0;
-}
-
-- (NSInteger)recentInteractionsSectionIndex {
-	return [self hasRecentInteractionsSection] ? 1 + (NSInteger)_extraGraphs.count : NSNotFound;
-}
-
 - (NSString *)dayTextFor:(id)milliseconds {
 	if (![milliseconds isKindOfClass:[NSNumber class]])
 		return @"";
@@ -488,34 +240,221 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 								 dayOfMonth:NULL];
 }
 
-#pragma mark - table
+#pragma mark - sections
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	if (self.mode == 2)
-		return 2;
+- (NSArray *)statisticsSections {
+	if (!self.loaded) {
+		TGTableSection *loading = [TGTableSection sectionWithIdentifier:@"loading" header:nil footer:nil];
+		loading.loading = YES;
+		loading.loadingFooter = TGStr_Channel_NotificationLoading();
+		return @[ loading ];
+	}
+
+	NSMutableArray *sections = [NSMutableArray array];
 	if (self.mode == 1)
-		return 3;
-	return 1 + (NSInteger)_extraGraphs.count + ([self hasRecentInteractionsSection] ? 1 : 0);
+		[self addPeopleSections:sections];
+	else if (self.mode == 2)
+		[self addBoostSections:sections];
+	else
+		[self addGrowthSections:sections];
+
+	NSInteger rows = 0;
+	for (TGTableSection *section in sections)
+		rows += (NSInteger)section.rows.count;
+	if (!rows) {
+		TGTableSection *empty = [TGTableSection sectionWithIdentifier:@"empty" header:nil footer:nil];
+		if (self.loadError.length) {
+			empty.loadFailed = YES;
+			empty.loadFailedFooter = self.loadError;
+		} else if (self.mode == 2) {
+			empty.emptyFooter = TGStr_Stats_Boosts_NoBoostersYet();
+		}
+		[sections addObject:empty];
+	}
+	return sections;
 }
 
-- (NSArray *)peopleForSection:(NSInteger)section {
-	if (section == 1)
-		return self.topAdmins ?: @[];
-	if (section == 2)
-		return self.topInviters ?: @[];
-	return self.topSenders ?: @[];
+- (void)addGrowthSections:(NSMutableArray *)sections {
+	if (self.chartPoints.count > 1) {
+		TGTableSection *chart = [TGTableSection sectionWithIdentifier:@"chart" header:nil footer:nil];
+		[chart addRow:[TGTableRow componentRowWithIdentifier:@"chart_row" height:kStatsChartRowHeight
+														data:[TGTableChartData dataWithPoints:self.chartPoints
+																					 leftDate:self.chartLeftDate
+																					rightDate:self.chartRightDate]]];
+		[sections addObject:chart];
+	} else if (self.chartError.length) {
+		TGTableSection *chart = [TGTableSection sectionWithIdentifier:@"chart" header:nil footer:nil];
+		[chart addRow:[[TGTableRow valueRowWithIdentifier:@"chart_error" title:self.chartError detail:nil copyable:NO]
+			withTitleTone:TGTableRowToneMuted]];
+		[sections addObject:chart];
+	}
+
+	TGTableSection *overview = [TGTableSection sectionWithIdentifier:@"overview"
+															  header:self.values.count ? TGStr_Stats_MessageOverview() : nil
+															  footer:nil];
+	for (NSInteger index = 0; index < (NSInteger)self.values.count; index++) {
+		NSDictionary *entry = TGStatsEntry(self.values, index);
+		NSString *title = TGProfileText(entry[@"title"]) ?: (TGProfileText(entry[@"key"]) ?: @"");
+		NSString *growth = [self growthTextFor:entry];
+		NSString *detail = growth ? [NSString stringWithFormat:@"%@  %@", [self valueTextFor:entry], growth] : [self valueTextFor:entry];
+		[overview addRow:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"overview_%ld", (long)index]
+													  title:title
+													 detail:detail
+												   copyable:NO]];
+	}
+	if (overview.rows.count)
+		[sections addObject:overview];
+
+	for (NSInteger index = 0; index < (NSInteger)self.extraGraphs.count; index++) {
+		NSDictionary *graph = self.extraGraphs[(NSUInteger)index];
+		TGTableSection *section = [TGTableSection sectionWithIdentifier:[NSString stringWithFormat:@"graph_%ld", (long)index]
+																 header:TGProfileText(graph[@"title"])
+																 footer:nil];
+		NSArray *points = [graph[@"points"] isKindOfClass:[NSArray class]] ? graph[@"points"] : nil;
+		if (points.count) {
+			[section addRow:[TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"graph_row_%ld", (long)index]
+															height:kStatsChartRowHeight
+															  data:[TGTableChartData dataWithPoints:points
+																						   leftDate:TGProfileText(graph[@"leftDate"])
+																						  rightDate:TGProfileText(graph[@"rightDate"])]]];
+		} else {
+			[section addRow:[[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"graph_error_%ld", (long)index]
+														  title:TGStr_Stats_Graph_CouldNotLoad(TGProfileText(graph[@"error"]) ?: @"")
+														 detail:nil
+													   copyable:NO] withTitleTone:TGTableRowToneMuted]];
+		}
+		[sections addObject:section];
+	}
+
+	if (self.channelChat && self.recentInteractions.count) {
+		__weak typeof(self) weakSelf = self;
+		TGTableSection *recent = [TGTableSection sectionWithIdentifier:@"recent" header:TGStr_Stats_RecentPostsTitle() footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)self.recentInteractions.count; index++) {
+			NSDictionary *entry = TGStatsEntry(self.recentInteractions, index);
+			long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]] ? [entry[@"story_id"] longLongValue] : 0;
+			long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]] ? [entry[@"message_id"] longLongValue] : 0;
+			NSString *title = storyId ? TGStr_Stats_RecentPostStory(storyId) : TGStr_Stats_RecentPostMessage(messageId);
+			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"recent_%ld", (long)index]
+															  title:title
+														   subtitle:[self recentInteractionSummaryFor:entry]
+															 action:^{ [weakSelf openRecentInteractionAtRow:index]; }];
+			row.disclosed = YES;
+			[recent addRow:row];
+		}
+		[sections addObject:recent];
+	}
 }
+
+- (void)addPeopleSections:(NSMutableArray *)sections {
+	__weak typeof(self) weakSelf = self;
+	if (self.topSenders.count) {
+		NSInteger largest = [self largestSenderCount];
+		TGTableSection *posters = [TGTableSection sectionWithIdentifier:@"posters"
+																 header:TGStr_Stats_GroupTopPostersTitle()
+																 footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)self.topSenders.count; index++) {
+			NSDictionary *entry = TGStatsEntry(self.topSenders, index);
+			int64_t userId = TGProfileInt64(entry[@"user_id"]);
+			NSString *name = [self nameForEntry:entry userId:userId];
+			NSInteger messages = [entry[@"sent_message_count"] isKindOfClass:[NSNumber class]] ? [entry[@"sent_message_count"] integerValue] : 0;
+			NSInteger characters = [entry[@"average_character_count"] isKindOfClass:[NSNumber class]] ? [entry[@"average_character_count"] integerValue] : 0;
+			double fraction = (largest > 0 && messages > 0) ? (double)messages / (double)largest : 0;
+			TGTableRankedBarData *data = [TGTableRankedBarData dataWithName:name
+																   subtitle:characters > 0 ? TGStr_Stats_GroupTopPosterChars(characters) : nil
+																	  count:messages > 0 ? [NSString stringWithFormat:@"%ld", (long)messages] : @""
+																   fraction:fraction
+																	 userId:userId];
+			TGTableRow *row = [TGTableRow componentRowWithIdentifier:[NSString stringWithFormat:@"poster_%ld", (long)index]
+															  height:kStatsPosterRowHeight
+																data:data];
+			if (userId)
+				row = [row tappedWith:^{ [weakSelf openProfileForUserId:userId name:name]; }];
+			[posters addRow:row];
+		}
+		[sections addObject:posters];
+	}
+	[self addPeopleSection:sections identifier:@"admins" header:TGStr_Stats_GroupTopAdminsTitle()
+					people:self.topAdmins section:1];
+	[self addPeopleSection:sections identifier:@"inviters" header:TGStr_Stats_GroupTopInvitersTitle()
+					people:self.topInviters section:2];
+}
+
+- (void)addPeopleSection:(NSMutableArray *)sections
+			  identifier:(NSString *)identifier
+				  header:(NSString *)header
+				  people:(NSArray *)people
+				 section:(NSInteger)section {
+	if (!people.count)
+		return;
+	__weak typeof(self) weakSelf = self;
+	TGTableSection *list = [TGTableSection sectionWithIdentifier:identifier header:header footer:nil];
+	for (NSInteger index = 0; index < (NSInteger)people.count; index++) {
+		NSDictionary *entry = TGStatsEntry(people, index);
+		int64_t userId = TGProfileInt64(entry[@"user_id"]);
+		NSString *name = [self nameForEntry:entry userId:userId];
+		dispatch_block_t action = userId ? ^{ [weakSelf openProfileForUserId:userId name:name]; } : nil;
+		[list addRow:[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"%@_%ld", identifier, (long)index]
+													 title:name
+												  subtitle:[self peopleSummaryFor:entry section:section]
+													action:action]];
+	}
+	[sections addObject:list];
+}
+
+- (void)addBoostSections:(NSMutableArray *)sections {
+	NSArray *summary = [self boostSummaryRows];
+	if (summary.count) {
+		TGTableSection *status = [TGTableSection sectionWithIdentifier:@"boost_status" header:nil footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)summary.count; index++) {
+			NSArray *pair = summary[(NSUInteger)index];
+			[status addRow:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"boost_status_%ld", (long)index]
+														title:pair[0]
+													   detail:pair.count > 1 ? pair[1] : nil
+													 copyable:NO]];
+		}
+		[sections addObject:status];
+	}
+	if (self.boosters.count) {
+		TGTableSection *boosters = [TGTableSection sectionWithIdentifier:@"boosters" header:TGStr_Stats_BoostedBy() footer:nil];
+		for (NSInteger index = 0; index < (NSInteger)self.boosters.count; index++) {
+			NSDictionary *entry = TGStatsEntry(self.boosters, index);
+			BOOL unclaimed = [entry[@"is_unclaimed"] isKindOfClass:[NSNumber class]] && [entry[@"is_unclaimed"] boolValue];
+			NSString *name = nil;
+			if (!unclaimed) {
+				name = TGProfileText(entry[@"name"]);
+				if (!name) {
+					int64_t userId = TGProfileInt64(entry[@"user_id"]);
+					name = userId ? TGProfileText([[TGClient shared] nameForUserId:userId]) : nil;
+				}
+			}
+			NSString *source = TGProfileText(entry[@"source"]);
+			NSString *title = unclaimed
+				? TGStr_Stats_Boosts_Unclaimed()
+				: (name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed()));
+			NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]] ? [entry[@"count"] integerValue] : 0;
+			[boosters addRow:[TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"booster_%ld", (long)index]
+														  title:title
+														 detail:count > 1 ? [NSString stringWithFormat:@"%ld", (long)count] : nil
+													   copyable:NO]];
+		}
+		[sections addObject:boosters];
+	}
+}
+
+- (NSString *)nameForEntry:(NSDictionary *)entry userId:(int64_t)userId {
+	NSString *clientName = TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
+	return TGProfileText(entry[@"name"]) ?: clientName;
+}
+
+#pragma mark - text
 
 - (NSString *)peopleSummaryFor:(NSDictionary *)entry section:(NSInteger)section {
 	NSMutableArray *parts = [NSMutableArray array];
 	if (section == 1) {
-		NSArray *keys = @[ @"deleted_message_count", @"banned_user_count",
-			@"restricted_user_count" ];
+		NSArray *keys = @[ @"deleted_message_count", @"banned_user_count", @"restricted_user_count" ];
 		for (NSInteger i = 0; i < keys.count; i++) {
 			id raw = [entry objectForKey:keys[i]];
-			NSInteger value = [raw isKindOfClass:[NSNumber class]]
-				? [raw integerValue]
-				: 0;
+			NSInteger value = [raw isKindOfClass:[NSNumber class]] ? [raw integerValue] : 0;
 			if (value <= 0)
 				continue;
 			NSString *text = nil;
@@ -540,92 +479,25 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	if (![self.boostStatus isKindOfClass:[NSDictionary class]])
 		return @[];
 	NSMutableArray *rows = [NSMutableArray array];
-	NSInteger level = [self.boostStatus[@"level"] isKindOfClass:[NSNumber class]]
-		? [self.boostStatus[@"level"] integerValue]
-		: 0;
-	NSInteger count = [self.boostStatus[@"boost_count"] isKindOfClass:[NSNumber class]]
-		? [self.boostStatus[@"boost_count"] integerValue]
-		: 0;
-	NSInteger next = [self.boostStatus[@"next_level_boost_count"]
-						 isKindOfClass:[NSNumber class]]
-		? [self.boostStatus[@"next_level_boost_count"] integerValue]
-		: 0;
+	NSInteger level = [self.boostStatus[@"level"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"level"] integerValue] : 0;
+	NSInteger count = [self.boostStatus[@"boost_count"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"boost_count"] integerValue] : 0;
+	NSInteger next = [self.boostStatus[@"next_level_boost_count"] isKindOfClass:[NSNumber class]] ? [self.boostStatus[@"next_level_boost_count"] integerValue] : 0;
 	[rows addObject:@[ TGStr_Stats_Boosts_Level(), [NSString stringWithFormat:@"%ld", (long)level] ]];
 	[rows addObject:@[ TGStr_Stats_Boosts_ExistingBoosts(), [NSString stringWithFormat:@"%ld", (long)count] ]];
 	if (next > count)
-		[rows addObject:@[ TGStr_Stats_Boosts_BoostsToLevelUp(),
-			TGStr_Stats_Boosts_MoreToNextLevel((long)(next - count)) ]];
+		[rows addObject:@[ TGStr_Stats_Boosts_BoostsToLevelUp(), TGStr_Stats_Boosts_MoreToNextLevel((long)(next - count)) ]];
 	return rows;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (self.mode == 0) {
-		if (section == 0)
-			return self.values.count;
-		if (section == [self recentInteractionsSectionIndex])
-			return self.recentInteractions.count;
-		return 1;
-	}
-	if (self.mode == 1)
-		return [self peopleForSection:section].count;
-	return section == 0 ? [self boostSummaryRows].count : self.boosters.count;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.mode == 1)
-		return indexPath.section == 0 ? kStatsPosterRowHeight : kStatsRowHeight;
-	if (self.mode == 0 && indexPath.section == [self recentInteractionsSectionIndex])
-		return kStatsRecentRowHeight;
-	if (self.mode == 0 && indexPath.section > 0) {
-		NSDictionary *entry = [self extraGraphForSection:indexPath.section];
-		return [entry[@"points"] isKindOfClass:[NSArray class]] ? kStatsChartHeight : kStatsRowHeight;
-	}
-	return kStatsRowHeight;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (self.mode == 0) {
-		if (section == 0)
-			return self.values.count ? TGStr_Stats_MessageOverview() : nil;
-		if (section == [self recentInteractionsSectionIndex])
-			return TGStr_Stats_RecentPostsTitle();
-		return TGProfileText([self extraGraphForSection:section][@"title"]);
-	}
-	if (self.mode == 1 && [self peopleForSection:section].count) {
-		if (section == 1)
-			return TGStr_Stats_GroupTopAdminsTitle();
-		if (section == 2)
-			return TGStr_Stats_GroupTopInvitersTitle();
-		return TGStr_Stats_GroupTopPostersTitle();
-	}
-	if (self.mode == 2 && section == 1 && self.boosters.count)
-		return TGStr_Stats_BoostedBy();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
 - (NSString *)valueTextFor:(NSDictionary *)entry {
-	double value = [entry[@"value"] isKindOfClass:[NSNumber class]]
-		? [entry[@"value"] doubleValue]
-		: 0;
+	double value = [entry[@"value"] isKindOfClass:[NSNumber class]] ? [entry[@"value"] doubleValue] : 0;
 	return (value == floor(value))
 		? [NSString stringWithFormat:@"%lld", (long long)value]
 		: [NSString stringWithFormat:@"%.2f", value];
 }
 
 - (NSString *)growthTextFor:(NSDictionary *)entry {
-	double growth = [entry[@"growth"] isKindOfClass:[NSNumber class]]
-		? [entry[@"growth"] doubleValue]
-		: 0;
+	double growth = [entry[@"growth"] isKindOfClass:[NSNumber class]] ? [entry[@"growth"] doubleValue] : 0;
 	if (fabs(growth) < 0.005)
 		return nil;
 	return [NSString stringWithFormat:@"%@%.2f%%", (growth > 0 ? @"+" : @""), growth];
@@ -637,294 +509,18 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 		if (![entry isKindOfClass:[NSDictionary class]])
 			continue;
 		id count = [entry objectForKey:@"sent_message_count"];
-		NSInteger value = [count isKindOfClass:[NSNumber class]]
-			? [count integerValue]
-			: 0;
+		NSInteger value = [count isKindOfClass:[NSNumber class]] ? [count integerValue] : 0;
 		if (value > largest)
 			largest = value;
 	}
 	return largest;
 }
 
-- (UITableViewCell *)makePosterCell:(UITableView *)tableView {
-	UITableViewCell *cell = [[UITableViewCell alloc]
-		  initWithStyle:UITableViewCellStyleDefault
-		reuseIdentifier:@"poster"];
-
-	UIImageView *avatar = [[UIImageView alloc] initWithFrame:
-			CGRectMake(5, 4, 40, 40)];
-	avatar.tag = 21;
-	avatar.layer.cornerRadius = 4;
-	avatar.clipsToBounds = YES;
-	[cell.contentView addSubview:avatar];
-
-	UILabel *name = [[TGEmojiLabel alloc] initWithFrame:
-			CGRectMake(54, 4, tableView.bounds.size.width - 118, 20)];
-	name.tag = 22;
-	name.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	name.backgroundColor = [UIColor clearColor];
-	name.font = [UIFont systemFontOfSize:17];
-	[cell.contentView addSubview:name];
-
-	UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(54, 25, 0, 4)];
-	bar.tag = 23;
-	bar.backgroundColor = TGColourFromHex(0x337acc);
-	[cell.contentView addSubview:bar];
-
-	UILabel *subtitle = [[UILabel alloc] initWithFrame:
-			CGRectMake(54, 30, tableView.bounds.size.width - 118, 16)];
-	subtitle.tag = 24;
-	subtitle.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	subtitle.backgroundColor = [UIColor clearColor];
-	subtitle.font = [UIFont systemFontOfSize:13];
-	subtitle.textColor = TGColourFromHex(0x888888);
-	[cell.contentView addSubview:subtitle];
-
-	UILabel *count = [[UILabel alloc] initWithFrame:
-			CGRectMake(tableView.bounds.size.width - 64, 15, 54, 18)];
-	count.tag = 25;
-	count.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-	count.backgroundColor = [UIColor clearColor];
-	count.textAlignment = NSTextAlignmentRight;
-	count.font = [UIFont boldSystemFontOfSize:13];
-	count.textColor = TGColourFromHex(0x356596);
-	[cell.contentView addSubview:count];
-	return cell;
-}
-
-- (UITableViewCell *)posterCell:(UITableView *)tableView row:(NSInteger)row {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"poster"];
-	if (!cell)
-		cell = [self makePosterCell:tableView];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-
-	id raw = row < (NSInteger)self.topSenders.count ? self.topSenders[row] : nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	int64_t userId = TGProfileInt64(entry[@"user_id"]);
-	NSString *clientName = TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
-	NSString *name = TGProfileText(entry[@"name"]) ?: clientName;
-	NSInteger messages = [entry[@"sent_message_count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"sent_message_count"] integerValue]
-		: 0;
-	NSInteger characters = [entry[@"average_character_count"]
-							   isKindOfClass:[NSNumber class]]
-		? [entry[@"average_character_count"] integerValue]
-		: 0;
-
-	UILabel *nameLabel = (UILabel *)[cell.contentView viewWithTag:22];
-	nameLabel.text = name;
-	nameLabel.textColor = [[TGTheme shared] primaryTextColour];
-
-	UILabel *subtitle = (UILabel *)[cell.contentView viewWithTag:24];
-	subtitle.text = characters > 0
-		? TGStr_Stats_GroupTopPosterChars(characters)
-		: nil;
-
-	UILabel *count = (UILabel *)[cell.contentView viewWithTag:25];
-	count.text = messages > 0 ? [NSString stringWithFormat:@"%ld", (long)messages] : @"";
-
-	UIImageView *avatar = (UIImageView *)[cell.contentView viewWithTag:21];
-	avatar.image = [TGIcons avatarWithInitials:TGProfileInitial(name)
-										  size:40
-									  colourId:userId];
-
-	NSInteger largest = [self largestSenderCount];
-	CGFloat available = cell.contentView.bounds.size.width - 54 - 70;
-	CGFloat barWidth = (largest > 0 && messages > 0)
-		? floor(available * messages / (CGFloat)largest)
-		: 0;
-	UIView *bar = [cell.contentView viewWithTag:23];
-	bar.frame = CGRectMake(54, 25, MAX(barWidth, messages > 0 ? 2 : 0), 4);
-	return cell;
-}
-
-- (UITableViewCell *)makeChartCell:(UITableView *)tableView {
-	UITableViewCell *cell = [[UITableViewCell alloc]
-		  initWithStyle:UITableViewCellStyleDefault
-		reuseIdentifier:@"chart"];
-
-	TGProfileChartView *chart = [[TGProfileChartView alloc] initWithFrame:
-			CGRectMake(0, 0, tableView.bounds.size.width, kStatsChartHeight)];
-	chart.tag = 30;
-	chart.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[cell.contentView addSubview:chart];
-
-	UILabel *errorLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(15, 0, tableView.bounds.size.width - 30, kStatsRowHeight)];
-	errorLabel.tag = 31;
-	errorLabel.numberOfLines = 2;
-	errorLabel.backgroundColor = [UIColor clearColor];
-	errorLabel.font = [UIFont systemFontOfSize:14];
-	errorLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[cell.contentView addSubview:errorLabel];
-	return cell;
-}
-
-- (UITableViewCell *)extraGraphCell:(UITableView *)tableView atIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"chart"];
-	if (!cell)
-		cell = [self makeChartCell:tableView];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-
-	NSDictionary *entry = [self extraGraphForSection:indexPath.section];
-	TGProfileChartView *chart = (TGProfileChartView *)[cell.contentView viewWithTag:30];
-	UILabel *errorLabel = (UILabel *)[cell.contentView viewWithTag:31];
-	errorLabel.textColor = [[TGTheme shared] secondaryTextColour];
-
-	NSArray *points = [entry[@"points"] isKindOfClass:[NSArray class]] ? entry[@"points"] : nil;
-	if (points.count) {
-		chart.hidden = NO;
-		errorLabel.hidden = YES;
-		chart.points = points;
-		chart.leftDate = TGProfileText(entry[@"leftDate"]);
-		chart.rightDate = TGProfileText(entry[@"rightDate"]);
-	} else {
-		chart.hidden = YES;
-		errorLabel.hidden = NO;
-		errorLabel.text = TGStr_Stats_Graph_CouldNotLoad(TGProfileText(entry[@"error"]) ?: @"");
-	}
-	return cell;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.mode == 1 && indexPath.section == 0)
-		return [self posterCell:tableView row:indexPath.row];
-	if (self.mode == 0 && indexPath.section == [self recentInteractionsSectionIndex])
-		return [self recentInteractionCell:tableView row:indexPath.row];
-	if (self.mode == 0 && indexPath.section > 0)
-		return [self extraGraphCell:tableView atIndexPath:indexPath];
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"stat"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"stat"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.textLabel.font = [UIFont systemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedInfoColour];
-	cell.detailTextLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-
-	if (self.mode == 1) {
-		[self fillPeopleCell:cell atIndexPath:indexPath];
-		return cell;
-	}
-
-	if (self.mode == 2) {
-		[self fillBoostCell:cell atIndexPath:indexPath];
-		return cell;
-	}
-
-	id raw = indexPath.row < (NSInteger)self.values.count
-		? self.values[indexPath.row]
-		: nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	cell.textLabel.text = TGProfileText(entry[@"title"])
-		?: (TGProfileText(entry[@"key"]) ?: @"");
-	NSString *growth = [self growthTextFor:entry];
-	if (growth)
-		cell.detailTextLabel.text = [NSString stringWithFormat:@"%@  %@",
-			[self valueTextFor:entry], growth];
-	else
-		cell.detailTextLabel.text = [self valueTextFor:entry];
-	return cell;
-}
-
-- (void)fillPeopleCell:(UITableViewCell *)cell atIndexPath:(NSIndexPath *)indexPath {
-	NSArray *people = [self peopleForSection:indexPath.section];
-	id raw = indexPath.row < (NSInteger)people.count ? people[indexPath.row] : nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	int64_t userId = TGProfileInt64(entry[@"user_id"]);
-	NSString *clientName = TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
-	NSString *name = TGProfileText(entry[@"name"]) ?: clientName;
-	cell.selectionStyle = userId ? UITableViewCellSelectionStyleBlue
-								 : UITableViewCellSelectionStyleNone;
-	cell.textLabel.text = name;
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.text = [self peopleSummaryFor:entry
-											   section:indexPath.section];
-}
-
-- (void)fillBoostCell:(UITableViewCell *)cell atIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		NSArray *rows = [self boostSummaryRows];
-		NSArray *pair = indexPath.row < (NSInteger)rows.count
-			? rows[indexPath.row]
-			: nil;
-		cell.textLabel.text = pair.count ? pair[0] : @"";
-		cell.detailTextLabel.text = pair.count > 1 ? pair[1] : nil;
-		return;
-	}
-	id raw = indexPath.row < (NSInteger)self.boosters.count
-		? self.boosters[indexPath.row]
-		: nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	BOOL unclaimed = [entry[@"is_unclaimed"] isKindOfClass:[NSNumber class]] && [entry[@"is_unclaimed"] boolValue];
-	NSString *name = nil;
-	if (!unclaimed) {
-		name = TGProfileText(entry[@"name"]);
-		if (!name) {
-			int64_t userId = TGProfileInt64(entry[@"user_id"]);
-			name = userId ? TGProfileText([[TGClient shared] nameForUserId:userId]) : nil;
-		}
-	}
-	NSString *source = TGProfileText(entry[@"source"]);
-	if (unclaimed)
-		cell.textLabel.text = TGStr_Stats_Boosts_Unclaimed();
-	else
-		cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-	NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"count"] integerValue]
-		: 0;
-	cell.detailTextLabel.text = count > 1
-		? [NSString stringWithFormat:@"%ld", (long)count]
-		: nil;
-}
-
-- (UITableViewCell *)recentInteractionCell:(UITableView *)tableView row:(NSInteger)row {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"recent"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"recent"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	cell.textLabel.font = [UIFont systemFontOfSize:15];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-
-	id raw = row < (NSInteger)self.recentInteractions.count ? self.recentInteractions[row] : nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]]
-		? [entry[@"message_id"] longLongValue]
-		: 0;
-	long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]]
-		? [entry[@"story_id"] longLongValue]
-		: 0;
-	cell.textLabel.text = storyId
-		? TGStr_Stats_RecentPostStory(storyId)
-		: TGStr_Stats_RecentPostMessage(messageId);
-	cell.detailTextLabel.text = [self recentInteractionSummaryFor:entry];
-	return cell;
-}
-
 - (NSString *)recentInteractionSummaryFor:(NSDictionary *)entry {
 	NSMutableArray *parts = [NSMutableArray array];
-	NSInteger views = [entry[@"view_count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"view_count"] integerValue]
-		: 0;
-	NSInteger shares = [entry[@"forward_count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"forward_count"] integerValue]
-		: 0;
-	NSInteger reactions = [entry[@"reaction_count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"reaction_count"] integerValue]
-		: 0;
+	NSInteger views = [entry[@"view_count"] isKindOfClass:[NSNumber class]] ? [entry[@"view_count"] integerValue] : 0;
+	NSInteger shares = [entry[@"forward_count"] isKindOfClass:[NSNumber class]] ? [entry[@"forward_count"] integerValue] : 0;
+	NSInteger reactions = [entry[@"reaction_count"] isKindOfClass:[NSNumber class]] ? [entry[@"reaction_count"] integerValue] : 0;
 	if (views > 0)
 		[parts addObject:TGStr_Stats_RecentPostViews(views)];
 	if (shares > 0)
@@ -934,17 +530,14 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	return parts.count ? [parts componentsJoinedByString:@", "] : nil;
 }
 
+#pragma mark - navigation
+
 - (void)openRecentInteractionAtRow:(NSInteger)row {
-	id raw = row < (NSInteger)self.recentInteractions.count ? self.recentInteractions[row] : nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : nil;
-	if (!entry)
-		return;
+	NSDictionary *entry = TGStatsEntry(self.recentInteractions, row);
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]]
-		? [entry[@"story_id"] longLongValue]
-		: 0;
+	long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]] ? [entry[@"story_id"] longLongValue] : 0;
 	if (storyId) {
 		TGStoryStatisticsViewController *stats = [[TGStoryStatisticsViewController alloc] init];
 		stats.chatId = self.chatId;
@@ -952,9 +545,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 		[navigation pushViewController:stats animated:YES];
 		return;
 	}
-	long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]]
-		? [entry[@"message_id"] longLongValue]
-		: 0;
+	long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]] ? [entry[@"message_id"] longLongValue] : 0;
 	if (!messageId)
 		return;
 	TGMessageStatisticsViewController *stats = [[TGMessageStatisticsViewController alloc] init];
@@ -963,23 +554,7 @@ static UIImage *TGStatsStretch(NSString *name, int leftCap) {
 	[navigation pushViewController:stats animated:YES];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (self.mode == 0 && indexPath.section == [self recentInteractionsSectionIndex]) {
-		[self openRecentInteractionAtRow:indexPath.row];
-		return;
-	}
-	if (self.mode != 1)
-		return;
-	NSArray *people = [self peopleForSection:indexPath.section];
-	id raw = indexPath.row < (NSInteger)people.count ? people[indexPath.row] : nil;
-	if (![raw isKindOfClass:[NSDictionary class]])
-		return;
-	int64_t userId = TGProfileInt64([raw objectForKey:@"user_id"]);
-	if (!userId)
-		return;
-	NSString *clientName = TGProfileText([[TGClient shared] nameForUserId:userId]) ?: @"";
-	NSString *name = TGProfileText([raw objectForKey:@"name"]) ?: clientName;
+- (void)openProfileForUserId:(int64_t)userId name:(NSString *)name {
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;

@@ -1,41 +1,44 @@
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
-    value = {value = true, copy = true, checked = true},
-    disclosure = {action = true, value = true},
-    switch = {on = true, action = true, disabled = true},
+    value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true, action = true, enabled = true, busy = true},
+    disclosure = {action = true, value = true, destructive_title = true, title_style = true, detail_style = true},
+    switch = {on = true, action = true, disabled = true, title_style = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true, checked = true},
     choice = {choice = true},
-    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
+    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
+    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
+    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
     text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, numeric = true, email = true,
         limit = true, returns = true, fill = true, submit = true, focus = true, disabled = true, prefix = true,
         sanitize = true, debounce = true, exact = true},
     component = {slot = true, height = true, action = true},
 }
 
-local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
+local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12", regular16 = "Regular16"}
 local MAX_DETAIL_LINES = 3
 
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rows = true, dynamic = true, visible = true,
-    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true}
+local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rich_footer = true, rows = true, dynamic = true, visible = true,
+    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true, header_slot = true}
 local MORE_FIELDS = {available = true, action = true}
+local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
+    left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
+    refresh = true, section_list = true,
     section_index = true, segmented = true, bottom_button = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
-local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
-local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
+local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
-local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true}
+local STYLE_FIELDS = {source = true}
+local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true, visible = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -57,6 +60,16 @@ local SLOTS = {
         {name = "latitude", signature = "coordinate"},
         {name = "longitude", signature = "coordinate"},
     }},
+    chart = {data = "TGTableChartData", minimum_height = 44, fields = {
+        {name = "points", signature = "points"},
+        {name = "leftDate", signature = "value"},
+        {name = "rightDate", signature = "value"},
+    }},
+    disk_usage = {data = "TGTableDiskUsageData", minimum_height = 8, fields = {
+        {name = "total", signature = "bytes"},
+        {name = "free", signature = "bytes"},
+        {name = "mine", signature = "bytes"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
@@ -75,7 +88,7 @@ local SOURCE_FIELDS = {source = true}
 local AVATAR_FIELDS = {source = true, chat = true}
 
 local FIDELITY_VALUES = {
-    separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
+    separator = {grouped = "TGTableSeparatorGrouped", none = "TGTableSeparatorNone", system = "TGTableSeparatorSystem"},
     alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
     link_highlight = {white = "TGTableLinkHighlightWhite", system = "TGTableLinkHighlightSystem"},
     appear = {reload = "TGTableAppearReload", keep = "TGTableAppearKeep"},
@@ -88,6 +101,7 @@ local SETTER = "^[a-z][A-Za-z0-9]*:$"
 local LOCALIZATION_KEY = "^[%w%._]+$"
 
 local SIGNATURE_NAMES = {
+    table_style = "a table style getter",
     value = "a text getter",
     count = "an integer getter",
     request = "a request with a completion",
@@ -99,8 +113,11 @@ local SIGNATURE_NAMES = {
     chat_id = "a chat id getter",
     image = "an image getter",
     text_setter = "a text setter",
+    attributed_text = "an attributed text getter",
+    link_setter = "a setter taking one link dictionary, ending in a colon like openLink:",
     bool = "a BOOL getter",
     array = "a rows getter",
+    points = "a chart points getter",
     action = "an action",
     setter = "a BOOL setter",
     integer_setter = "an integer setter",
@@ -342,6 +359,10 @@ local function optional_text(context, value, english, registry)
     return localized(context, value, english, registry)
 end
 
+local function is_text_source(value)
+    return type(value) == "table" and value.source ~= nil
+end
+
 local function request_action(context, value, state, english, switch)
     check_fields(context .. " action", value, REQUEST_FIELDS)
     local base
@@ -581,7 +602,7 @@ local function text_style_of(context, field, value)
         return "Default"
     end
     if type(value) ~= "string" or TEXT_STYLES[value] == nil then
-        raise(string.format("%s: %s must be default, system, bold17, regular15 or regular12, got '%s'", context, field, tostring(value)))
+        raise(string.format("%s: %s must be default, system, bold17, regular15, regular12 or regular16, got '%s'", context, field, tostring(value)))
     end
     return TEXT_STYLES[value]
 end
@@ -607,6 +628,21 @@ local function styled_of(context, row)
         lines = lines,
         disclosed = row.disclosure == true,
     }
+end
+
+local function slot_fields_of(context, slot_name, source, state)
+    local spec = SLOTS[slot_name]
+    state.slot_classes[spec.data] = true
+    local fields = {}
+    for _, field in ipairs(spec.fields) do
+        if source[field.name] == nil then
+            raise(context .. ": a " .. slot_name .. " slot needs " .. field.name .. " = \"getter\"")
+        end
+        table.insert(fields, {name = field.name, getter = register(state.registry, context,
+            selector(context, field.name, source[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
+            field.signature)})
+    end
+    return fields
 end
 
 local function validate_row(screen_name, row, english, state)
@@ -689,6 +725,7 @@ local function validate_row(screen_name, row, english, state)
         model.missing = missing
         model.value = register(state.registry, context, selector(context, "value", source, GETTER,
             "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
+        model.styled = styled_of(context, row)
         if row.copy ~= nil then
             if type(row.copy) ~= "boolean" then
                 raise(context .. ": copy must be true or false")
@@ -699,6 +736,24 @@ local function validate_row(screen_name, row, english, state)
             model.copy = row.copy
             state.copies = state.copies + (row.copy and 1 or 0)
         end
+        if row.action ~= nil then
+            if row.copy then
+                raise(context .. ": a copyable row cannot also be tappable")
+            end
+            model.action = register(state.registry, context, selector(context, "action", row.action, ACTION,
+                "an action of the data source with no argument"), "action")
+        end
+        if row.enabled ~= nil then
+            if row.action == nil then
+                raise(context .. ": enabled needs an action, the tap that it enables")
+            end
+            model.enabled = register(state.registry, context, selector(context, "enabled", row.enabled, GETTER,
+                "a BOOL getter of the data source, true while the row can be tapped"), "bool")
+        end
+        if row.busy ~= nil then
+            model.busy = register(state.registry, context, selector(context, "busy", row.busy, GETTER,
+                "a BOOL getter of the data source, true while the row shows a spinner in place of its value"), "bool")
+        end
     elseif kind == "disclosure" then
         if row.value ~= nil then
             local source, format, missing = value_source(context, row.value, english, state.registry)
@@ -707,6 +762,7 @@ local function validate_row(screen_name, row, english, state)
             model.value = register(state.registry, context, selector(context, "value", source, GETTER,
                 "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         end
+        model.styled = styled_of(context, row)
         assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "switch" then
         if row.on == nil then
@@ -721,6 +777,7 @@ local function validate_row(screen_name, row, english, state)
             model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
                 "a BOOL getter of the data source, true while the switch cannot be changed"), "bool")
         end
+        model.styled = styled_of(context, row)
         assign(model, action_of(context, row.action, state, english, true))
     elseif kind == "choice" then
         model.choice = choice_of(context, row.choice, english, state.registry)
@@ -873,16 +930,7 @@ local function validate_row(screen_name, row, english, state)
         end
         model.height = row.height
         model.data_class = spec.data
-        model.slot_fields = {}
-        state.slot_classes[spec.data] = true
-        for _, field in ipairs(spec.fields) do
-            if row[field.name] == nil then
-                raise(context .. ": a " .. row.slot .. " slot needs " .. field.name .. " = \"getter\"")
-            end
-            table.insert(model.slot_fields, {name = field.name, getter = register(state.registry, context,
-                selector(context, field.name, row[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
-                field.signature)})
-        end
+        model.slot_fields = slot_fields_of(context, row.slot, row, state)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
         end
@@ -900,10 +948,14 @@ local function validate_row(screen_name, row, english, state)
         model.checked = register(state.registry, context, selector(context, "checked", row.checked, GETTER,
             "a BOOL getter of the data source"), "bool")
     end
+    if row.destructive_title ~= nil then
+        model.destructive_title = register(state.registry, context, selector(context, "destructive_title", row.destructive_title, GETTER,
+            "a BOOL getter of the data source, true while the title is drawn in the destructive colour"), "bool")
+    end
     return model
 end
 
-local function bar_item_of(context, value, english, registry)
+local function bar_item_of(context, value, english, registry, default_bold)
     if value == nil then
         return nil
     end
@@ -911,6 +963,9 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
+    if value.bold ~= nil and type(value.bold) ~= "boolean" then
+        raise(context .. ": bold must be true or false, got '" .. tostring(value.bold) .. "'")
+    end
     if value.title == nil and value.action == nil and value.busy == nil then
         raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
     end
@@ -921,6 +976,11 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. ": visible hides a bar item with a title and an action, so the item needs a title")
     end
     local item = {}
+    if value.bold == nil then
+        item.bold = default_bold
+    else
+        item.bold = value.bold
+    end
     if value.title ~= nil then
         item.title = optional_text(context .. " title", value.title, english, registry)
         item.action = register(registry, context, selector(context, "action", value.action, ACTION,
@@ -939,6 +999,24 @@ local function bar_item_of(context, value, english, registry)
             "a BOOL getter of the data source"), "bool")
     end
     return item
+end
+
+local function bar_items_of(context, single, list, default_bold, english, registry)
+    if single ~= nil and list ~= nil then
+        raise(context .. ": give one bar item or a list of bar items, not both")
+    end
+    if list == nil then
+        local item = bar_item_of(context, single, english, registry, default_bold)
+        return item and {item} or {}
+    end
+    if not is_list(list) then
+        raise(context .. " items must be a non-empty list of bar items")
+    end
+    local items = {}
+    for index, value in ipairs(list) do
+        items[index] = bar_item_of(context .. " items " .. index, value, english, registry, default_bold)
+    end
+    return items
 end
 
 local function validate_section(screen_name, section, english, state)
@@ -971,13 +1049,38 @@ local function validate_section(screen_name, section, english, state)
             "a BOOL getter of the data source"), "bool")
     end
     if section.untitled_header ~= nil then
-        if model.header ~= nil then
+        if section.header ~= nil and not is_text_source(section.header) then
             raise(context .. ": a section with a header text takes no untitled header height")
         end
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
     end
+    if section.header_slot ~= nil then
+        if model.header == nil then
+            raise(context .. ": a header slot sits below the header text, so the section needs a header")
+        end
+        if type(section.header_slot) ~= "table" then
+            raise(context .. ": header_slot must be a table with slot, height and the slot's getters")
+        end
+        local slot_name = section.header_slot.slot
+        local spec = SLOTS[slot_name]
+        if spec == nil then
+            raise(context .. " header_slot: slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
+                ", got '" .. tostring(slot_name) .. "'")
+        end
+        local allowed = {slot = true, height = true}
+        for _, field in ipairs(spec.fields) do
+            allowed[field.name] = true
+        end
+        check_fields(context .. " header_slot", section.header_slot, allowed)
+        local height = section.header_slot.height
+        if type(height) ~= "number" or height < spec.minimum_height or height ~= math.floor(height) then
+            raise(string.format("%s header_slot: height must be a whole number of points, at least %d", context, spec.minimum_height))
+        end
+        model.header_slot = {height = height, data_class = spec.data,
+            slot_fields = slot_fields_of(context .. " header_slot", slot_name, section.header_slot, state)}
+    end
     if section.untitled_footer ~= nil then
-        if model.footer ~= nil then
+        if section.footer ~= nil and not is_text_source(section.footer) then
             raise(context .. ": a section with a footer text takes no untitled footer height")
         end
         model.untitled_footer = metric(context, "untitled_footer", section.untitled_footer)
@@ -1026,6 +1129,22 @@ local function validate_section(screen_name, section, english, state)
             GETTER, "a BOOL getter of the data source"), "bool")
         model.more_action = register(state.registry, context, selector(context .. " more", "action", section.more.action,
             ACTION, "an action of the data source with no argument"), "action")
+    end
+    if section.rich_footer ~= nil then
+        if model.footer ~= nil then
+            raise(context .. ": a section takes a footer text or a rich footer, not both")
+        end
+        if type(section.rich_footer) ~= "table" then
+            raise(context .. ": rich_footer must be a table with source and link")
+        end
+        check_fields(context .. " rich_footer", section.rich_footer, RICH_FOOTER_FIELDS)
+        if section.rich_footer.source == nil or section.rich_footer.link == nil then
+            raise(context .. " rich_footer: a rich footer needs a source, the attributed text getter, and a link, the setter that receives each tapped link")
+        end
+        model.rich_footer = register(state.registry, context, selector(context .. " rich_footer", "source", section.rich_footer.source,
+            GETTER, "an attributed text getter of the data source"), "attributed_text")
+        model.rich_footer_link = register(state.registry, context, selector(context .. " rich_footer", "link", section.rich_footer.link,
+            SETTER, "a setter taking one link dictionary, ending in a colon like openLink:"), "link_setter")
     end
     if section.rows ~= nil and section.dynamic ~= nil then
         raise(context .. ": a section takes either rows or dynamic, not both")
@@ -1083,8 +1202,11 @@ function screen(name, source, english, presets)
         raise(context .. ": description() must return a table")
     end
     check_fields(context, source, SCREEN_FIELDS)
-    if source.style ~= "grouped" and source.style ~= "plain" then
-        raise(context .. ": style must be \"grouped\" or \"plain\", got '" .. tostring(source.style) .. "'")
+    if type(source.style) == "table" then
+        check_fields(context .. " style", source.style, STYLE_FIELDS)
+    elseif source.style ~= "grouped" and source.style ~= "plain" then
+        raise(context .. ": style must be \"grouped\" or \"plain\", or {source = getter} for a style the data source picks, got '" ..
+            tostring(source.style) .. "'")
     end
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
@@ -1094,6 +1216,11 @@ function screen(name, source, english, presets)
     end
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
+    local style_getter = nil
+    if type(source.style) == "table" then
+        style_getter = register(registry, context .. " style", selector(context .. " style", "source", source.style.source, GETTER,
+            "a getter of the data source returning the table style"), "table_style")
+    end
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
     if source.sections ~= nil and type(source.sections) ~= "table" then
         raise(context .. ": sections must be a list of sections")
@@ -1116,6 +1243,7 @@ function screen(name, source, english, presets)
         closes = source.done == true,
         editable = source.editable == true,
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
+        style_getter = style_getter,
         style_function = class .. "Style",
         sections = {},
     }
@@ -1175,6 +1303,10 @@ function screen(name, source, english, presets)
             model.search_status = register(registry, context .. " search", selector(context .. " search", "status", source.search.status,
                 GETTER, "a text getter of the data source, shown under the search bar"), "value")
         end
+        if source.search.visible ~= nil then
+            model.search_hidden = register(registry, context .. " search", selector(context .. " search", "visible", source.search.visible,
+                GETTER, "a BOOL getter of the data source, true while the search bar is shown"), "bool")
+        end
     end
     if source.intro ~= nil then
         if source.search ~= nil then
@@ -1193,12 +1325,12 @@ function screen(name, source, english, presets)
         model.refresh_action = register(registry, context .. " refresh", selector(context .. " refresh", "action",
             source.refresh.action, ACTION, "an action of the data source with no argument"), "action")
     end
-    model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
-    model.bar_right = bar_item_of(context .. " right", source.right, english, registry)
-    if source.left ~= nil and source.done == true then
+    model.bar_left_items = bar_items_of(context .. " left", source.left, source.left_items, false, english, registry)
+    model.bar_right_items = bar_items_of(context .. " right", source.right, source.right_items, true, english, registry)
+    if #model.bar_left_items > 0 and source.done == true then
         raise(context .. ": a left bar item replaces the done button, give done or left, not both")
     end
-    if source.right ~= nil and source.editable == true then
+    if #model.bar_right_items > 0 and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
     end
     if source.section_list ~= nil then
@@ -1255,14 +1387,18 @@ function screen(name, source, english, presets)
             model.bottom_button.hidden = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "visible",
                 bottom.visible, GETTER, "a BOOL getter of the data source, true while the button is shown"), "bool")
         end
+        if bottom.destructive ~= nil then
+            model.bottom_button.destructive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "destructive",
+                bottom.destructive, GETTER, "a BOOL getter of the data source, true while the button removes something"), "bool")
+        end
     end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
     model.slot_classes = sorted_keys(state.slot_classes)
-    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
-        or model.bottom_button ~= nil
+    model.blocks = #model.bar_left_items > 0 or #model.bar_right_items > 0 or model.search_changed ~= nil or model.refresh_action ~= nil
+        or model.bottom_button ~= nil or model.segmented ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

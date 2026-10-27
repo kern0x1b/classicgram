@@ -138,6 +138,26 @@
 	return self;
 }
 
+- (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap {
+	self.marked = marked;
+	self.markerAction = tap;
+	return self;
+}
+
+- (instancetype)destructiveTitleWhen:(BOOL)destructive {
+	return [self withTitleTone:destructive ? TGTableRowToneDestructive : TGTableRowToneNormal];
+}
+
+- (instancetype)withTitleTone:(TGTableRowTone)tone {
+	self.tone = tone;
+	return self;
+}
+
+- (instancetype)withDetailTone:(TGTableRowTone)tone {
+	self.detailTone = tone;
+	return self;
+}
+
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines {
 	self.titleLines = titleLines;
 	return self;
@@ -150,6 +170,16 @@
 
 - (instancetype)disabledWhen:(BOOL)disabled {
 	self.disabled = disabled;
+	return self;
+}
+
+- (instancetype)enabledWhen:(BOOL)enabled {
+	self.enabled = enabled;
+	return self;
+}
+
+- (instancetype)busyWhen:(BOOL)busy {
+	self.busy = busy;
 	return self;
 }
 
@@ -204,6 +234,36 @@
 	return self;
 }
 
+- (instancetype)focusedWith:(dispatch_block_t)focus {
+	self.focusAction = focus;
+	return self;
+}
+
+- (instancetype)prefilledWith:(NSString *)text {
+	self.prefillText = text;
+	return self;
+}
+
+- (instancetype)withTitleColumn {
+	self.titleColumn = YES;
+	return self;
+}
+
+- (instancetype)withRemoveControl {
+	self.removeControl = YES;
+	return self;
+}
+
+- (instancetype)withTrailingText:(NSString *)text {
+	self.trailingText = text;
+	return self;
+}
+
+- (instancetype)longPressedWith:(dispatch_block_t)longPress {
+	self.longPressAction = longPress;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines
@@ -244,6 +304,15 @@
 	if (sanitizer == TGTableTextSanitizerUsername) {
 		NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"];
 		return [[text componentsSeparatedByCharactersInSet:[allowed invertedSet]] componentsJoinedByString:@""];
+	}
+	if (sanitizer == TGTableTextSanitizerPhone) {
+		NSMutableString *clean = [NSMutableString string];
+		for (NSUInteger index = 0; index < text.length; index++) {
+			unichar c = [text characterAtIndex:index];
+			if ((c >= '0' && c <= '9') || (c == '+' && index == 0))
+				[clean appendFormat:@"%C", c];
+		}
+		return clean;
 	}
 	return text;
 }

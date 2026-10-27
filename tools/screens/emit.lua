@@ -9,12 +9,15 @@ local DECLARATIONS = {
     bool = "- (BOOL)%s;",
     coordinate = "- (double)%s;",
     array = "- (NSArray *)%s;",
+    points = "- (NSArray *)%s;",
     sections = "- (NSArray *)%s;",
     index_titles = "- (NSArray *)%s;",
     titles = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
+    attributed_text = "- (NSAttributedString *)%s;",
+    table_style = "- (TGTableStyle)%s;",
 }
 
 local function objc_string(text)
@@ -98,6 +101,9 @@ local function declaration(entry)
     end
     if entry.signature == "text_setter" then
         return "- (void)" .. entry.name .. "(NSString *)text;"
+    end
+    if entry.signature == "link_setter" then
+        return "- (void)" .. entry.name .. "(NSDictionary *)link;"
     end
     if entry.signature == "move" then
         local first, second = entry.name:match("^(%w+):(%w+):$")
@@ -195,6 +201,15 @@ local function move_call(name)
     return first .. ":from " .. second .. ":to"
 end
 
+local function slot_data_expression(slot)
+    local arguments = {}
+    for index, field in ipairs(slot.slot_fields) do
+        local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
+        table.insert(arguments, label .. ":" .. getter(field.getter))
+    end
+    return string.format("[%s %s]", slot.data_class, table.concat(arguments, " "))
+end
+
 local function factory_expression(row)
     local id = objc_string(row.id)
     local title = text(row.title)
@@ -207,8 +222,18 @@ local function factory_expression(row)
             id, title, row.tone, block(row))
     end
     if row.kind == "value" then
-        return string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
+        local expression = string.format("[TGTableRow valueRowWithIdentifier:%s title:%s detail:%s copyable:%s]",
             id, title, value_expression(row), row.copy and "YES" or "NO")
+        if row.action then
+            expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
+        end
+        if row.enabled then
+            expression = string.format("[%s enabledWhen:%s]", expression, getter(row.enabled))
+        end
+        if row.busy then
+            expression = string.format("[%s busyWhen:%s]", expression, getter(row.busy))
+        end
+        return expression
     end
     if row.kind == "disclosure" then
         return string.format("[TGTableRow disclosureRowWithIdentifier:%s title:%s detail:%s action:%s]",
@@ -223,13 +248,8 @@ local function factory_expression(row)
         return expression
     end
     if row.kind == "component" then
-        local arguments = {}
-        for index, field in ipairs(row.slot_fields) do
-            local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
-            table.insert(arguments, label .. ":" .. getter(field.getter))
-        end
-        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:[%s %s]]",
-            id, row.height, row.data_class, table.concat(arguments, " "))
+        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:%s]",
+            id, row.height, slot_data_expression(row))
         if row.action then
             expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
         end
@@ -309,6 +329,9 @@ local function row_expression(row)
     if row.checked ~= nil then
         expression = string.format("[%s checkedWhen:%s]", expression, getter(row.checked))
     end
+    if row.destructive_title ~= nil then
+        expression = string.format("[%s destructiveTitleWhen:%s]", expression, getter(row.destructive_title))
+    end
     return expression
 end
 
@@ -323,25 +346,62 @@ function header(model)
     end
     add(lines, "@end")
     add(lines, "")
-    add(lines, "TGTableStyle " .. model.style_function .. "(void);")
+    if model.style_getter then
+        add(lines, "TGTableStyle " .. model.style_function .. "(id<" .. model.source .. "> source);")
+    else
+        add(lines, "TGTableStyle " .. model.style_function .. "(void);")
+    end
     add(lines, "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source);")
     add(lines, "")
     return table.concat(lines, "\n")
 end
 
+local function emit_bar_items(lines, side, items)
+    if #items == 0 then
+        return
+    end
+    local names = {}
+    for index, item in ipairs(items) do
+        local variable = side .. "BarItem" .. index
+        names[index] = variable
+        add(lines, string.format("\tTGTableBarItem *%s = [TGTableBarItem barItem];", variable))
+        if item.title then
+            add(lines, string.format("\t%s.title = %s;", variable, text(item.title)))
+            add(lines, string.format("\t%s.action = ^{ [weakSource %s]; };", variable, item.action))
+        end
+        if item.enabled then
+            add(lines, string.format("\t%s.enabled = [weakSource %s];", variable, item.enabled))
+        end
+        if item.hidden then
+            add(lines, string.format("\t%s.hidden = ![weakSource %s];", variable, item.hidden))
+        end
+        if item.busy then
+            add(lines, string.format("\t%s.busy = [weakSource %s];", variable, item.busy))
+        end
+        add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+    end
+    add(lines, string.format("\tscreen.%sBarItems = @[ %s ];", side, table.concat(names, ", ")))
+end
+
 function implementation(model)
-    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableFormat.h"', '#import "TGTableOption.h"',
-        '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
+    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableBarItem.h"', '#import "TGTableFormat.h"',
+        '#import "TGTableOption.h"', '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
     for _, data_class in ipairs(model.slot_classes) do
         table.insert(imports, '#import "' .. data_class .. '.h"')
     end
     table.sort(imports)
     table.insert(imports, 1, '#import "' .. model.class .. '.h"')
     local lines = imports
+    local style_signature = "TGTableStyle " .. model.style_function .. "(void)"
+    local style_value = model.table_style
+    if model.style_getter then
+        style_signature = "TGTableStyle " .. model.style_function .. "(id<" .. model.source .. "> source)"
+        style_value = "[source " .. model.style_getter .. "]"
+    end
     for _, line in ipairs({
         "",
-        "TGTableStyle " .. model.style_function .. "(void) {",
-        "\treturn " .. model.table_style .. ";",
+        style_signature .. " {",
+        "\treturn " .. style_value .. ";",
         "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
@@ -362,36 +422,8 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
-    if model.bar_left then
-        if model.bar_left.title then
-            add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
-            add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
-        end
-        if model.bar_left.enabled then
-            add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
-        end
-        if model.bar_left.hidden then
-            add(lines, "\tscreen.leftBarHidden = ![weakSource " .. model.bar_left.hidden .. "];")
-        end
-        if model.bar_left.busy then
-            add(lines, "\tscreen.leftBarBusy = [weakSource " .. model.bar_left.busy .. "];")
-        end
-    end
-    if model.bar_right then
-        if model.bar_right.title then
-            add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
-            add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
-        end
-        if model.bar_right.enabled then
-            add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
-        end
-        if model.bar_right.hidden then
-            add(lines, "\tscreen.rightBarHidden = ![weakSource " .. model.bar_right.hidden .. "];")
-        end
-        if model.bar_right.busy then
-            add(lines, "\tscreen.rightBarBusy = [weakSource " .. model.bar_right.busy .. "];")
-        end
-    end
+    emit_bar_items(lines, "left", model.bar_left_items)
+    emit_bar_items(lines, "right", model.bar_right_items)
     if model.reveals_checked then
         add(lines, "\tscreen.revealsChecked = YES;")
     end
@@ -412,6 +444,9 @@ function implementation(model)
         if model.search_status then
             add(lines, "\tscreen.searchStatus = " .. getter(model.search_status) .. ";")
         end
+        if model.search_hidden then
+            add(lines, "\tscreen.searchHidden = ![source " .. model.search_hidden .. "];")
+        end
     end
     if model.segmented then
         add(lines, "\tscreen.segmentedTitles = " .. getter(model.segmented.items) .. ";")
@@ -430,10 +465,17 @@ function implementation(model)
         if model.bottom_button.hidden then
             add(lines, "\tscreen.bottomButtonHidden = ![source " .. model.bottom_button.hidden .. "];")
         end
+        if model.bottom_button.destructive then
+            add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
+        end
     end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
+        if section.header_slot then
+            add(lines, "\t" .. section.variable .. ".headerSlotData = " .. slot_data_expression(section.header_slot) .. ";")
+            add(lines, string.format("\t%s.headerSlotHeight = %d;", section.variable, section.header_slot.height))
+        end
         if section.untitled_header then
             add(lines, "\t[" .. section.variable .. " overrideUntitledHeaderHeight:" .. section.untitled_header .. "];")
         end
@@ -453,6 +495,10 @@ function implementation(model)
         end
         if section.footer_positive then
             add(lines, "\t" .. section.variable .. ".footerPositive = " .. getter(section.footer_positive) .. ";")
+        end
+        if section.rich_footer then
+            add(lines, "\t" .. section.variable .. ".richFooter = " .. getter(section.rich_footer) .. ";")
+            add(lines, "\t" .. section.variable .. ".richFooterLink = ^(NSDictionary *link) { [weakSource " .. section.rich_footer_link .. "link]; };")
         end
         if section.more_available then
             add(lines, "\t" .. section.variable .. ".hasMore = " .. getter(section.more_available) .. ";")

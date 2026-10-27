@@ -530,11 +530,12 @@ static BOOL TGCallsTabletLayout(void) {
 	[self.calls enumerateObjectsUsingBlock:^(NSDictionary *call, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
 		BOOL outgoing = [call[@"outgoing"] boolValue];
-		TGTableRow *row = [TGTableRow imageRowWithIdentifier:identifier
-													   title:TGCallsSubtitleText(call)
-													subtitle:[TGDateUtils stringForMessageListDate:[call[@"date"] intValue]]
-													   image:[TGIcons callArrowOutgoing:outgoing missed:TGCallsWasMissedByMe(call)]
-													  action:nil];
+		TGTableRow *row = [[TGTableRow imageRowWithIdentifier:identifier
+														title:TGCallsSubtitleText(call)
+													 subtitle:[TGDateUtils stringForMessageListDate:[call[@"date"] intValue]]
+														image:[TGIcons callArrowOutgoing:outgoing missed:TGCallsWasMissedByMe(call)]
+													   action:nil]
+			destructiveTitleWhen:TGCallsWasMissedByMe(call)];
 		[rows addObject:row];
 	}];
 	return rows;

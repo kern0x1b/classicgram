@@ -20,7 +20,8 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 
 typedef NS_ENUM(NSInteger, TGTableTextSanitizer) {
 	TGTableTextSanitizerNone,
-	TGTableTextSanitizerUsername
+	TGTableTextSanitizerUsername,
+	TGTableTextSanitizerPhone
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -29,7 +30,8 @@ typedef NS_ENUM(NSInteger, TGTableRowTone) {
 	TGTableRowToneMuted,
 	TGTableRowToneAccent,
 	TGTableRowToneInfo,
-	TGTableRowToneDestructive
+	TGTableRowToneDestructive,
+	TGTableRowToneDisabled
 };
 
 typedef NS_ENUM(NSInteger, TGTableTextStyle) {
@@ -39,7 +41,9 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 	TGTableTextStyleRegular15,
 	TGTableTextStyleRegular12,
 	TGTableTextStyleRegular24,
-	TGTableTextStyleRegular28
+	TGTableTextStyleRegular28,
+	TGTableTextStyleBold14,
+	TGTableTextStyleRegular16
 };
 
 @interface TGTableRow : NSObject
@@ -68,7 +72,10 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) NSInteger titleLines;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
+@property (nonatomic, assign) TGTableRowTone detailTone;
 @property (nonatomic, assign) BOOL checked;
+@property (nonatomic, assign) BOOL marked;
+@property (nonatomic, copy) dispatch_block_t markerAction;
 @property (nonatomic, copy) NSString *textValue;
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic, assign) BOOL numericText;
@@ -79,9 +86,16 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) BOOL fillsRow;
 @property (nonatomic, assign) BOOL focusesOnShow;
 @property (nonatomic, copy) dispatch_block_t submitAction;
+@property (nonatomic, copy) dispatch_block_t focusAction;
+@property (nonatomic, copy) NSString *prefillText;
+@property (nonatomic, assign) BOOL titleColumn;
+@property (nonatomic, assign) BOOL removeControl;
+@property (nonatomic, copy) NSString *trailingText;
+@property (nonatomic, copy) dispatch_block_t longPressAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
 @property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, assign) BOOL busy;
 @property (nonatomic, assign) BOOL exactText;
 @property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
 @property (nonatomic, assign) NSTimeInterval debounceDelay;
@@ -164,11 +178,23 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 
 - (instancetype)checkedWhen:(BOOL)checked;
 
+- (instancetype)markedWhen:(BOOL)marked tappedWith:(dispatch_block_t)tap;
+
+- (instancetype)destructiveTitleWhen:(BOOL)destructive;
+
+- (instancetype)withTitleTone:(TGTableRowTone)tone;
+
+- (instancetype)withDetailTone:(TGTableRowTone)tone;
+
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 
 - (instancetype)emailKeyboardWhen:(BOOL)email;
 
 - (instancetype)disabledWhen:(BOOL)disabled;
+
+- (instancetype)enabledWhen:(BOOL)enabled;
+
+- (instancetype)busyWhen:(BOOL)busy;
 
 - (instancetype)prefixedWith:(NSString *)prefix;
 
@@ -189,6 +215,16 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)focusingOnShow;
 
 - (instancetype)submittingWith:(dispatch_block_t)submit;
+
+- (instancetype)focusedWith:(dispatch_block_t)focus;
+
+- (instancetype)prefilledWith:(NSString *)text;
+
+- (instancetype)withTitleColumn;
+
+- (instancetype)withRemoveControl;
+- (instancetype)withTrailingText:(NSString *)text;
+- (instancetype)longPressedWith:(dispatch_block_t)longPress;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

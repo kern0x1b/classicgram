@@ -4,5 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGScreenSchemaImageTestRow(void);
+TGTestOutcome TGScreenSchemaImageTestDestructiveTitle(void);
 
 #endif

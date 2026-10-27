@@ -8,6 +8,10 @@ static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
 }
 
+static BOOL TGTableScreenSlotDataEqual(id<TGTableSlotData> first, id<TGTableSlotData> second) {
+	return first == nil ? second == nil : [first isEqualToSlotData:second];
+}
+
 static NSIndexPath *TGTableScreenPath(NSUInteger section, NSUInteger row) {
 	NSUInteger indexes[2] = {section, row};
 	return [NSIndexPath indexPathWithIndexes:indexes length:2];
@@ -24,7 +28,10 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.titleLines == second.titleLines
 		&& first.detailLines == second.detailLines
 		&& first.disclosed == second.disclosed
+		&& first.detailTone == second.detailTone
 		&& first.checked == second.checked
+			&& first.marked == second.marked
+			&& (first.markerAction != nil) == (second.markerAction != nil)
 		&& first.avatarUserId == second.avatarUserId
 		&& first.avatarChatId == second.avatarChatId
 		&& first.avatarIsChat == second.avatarIsChat
@@ -41,6 +48,9 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 	&& first.fillsRow == second.fillsRow
 	&& first.focusesOnShow == second.focusesOnShow
 	&& (first.submitAction != nil) == (second.submitAction != nil)
+		&& first.titleColumn == second.titleColumn
+		&& first.removeControl == second.removeControl
+		&& (first.removeAction != nil) == (second.removeAction != nil)
 		&& first.disabled == second.disabled
 		&& first.exactText == second.exactText
 		&& first.textSanitizer == second.textSanitizer
@@ -52,7 +62,9 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& TGTableScreenTextEqual(first.textValue, second.textValue)
 		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)
-		&& TGTableScreenTextEqual(first.detail, second.detail);
+		&& TGTableScreenTextEqual(first.detail, second.detail)
+		&& TGTableScreenTextEqual(first.trailingText, second.trailingText)
+		&& (first.longPressAction != nil) == (second.longPressAction != nil);
 }
 
 static NSDictionary *TGTableSectionRowIndexes(TGTableSection *section) {
@@ -162,6 +174,8 @@ BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **r
 		TGTableSection *after = to.sections[sectionIndex];
 		if (!TGTableScreenTextEqual(before.identifier, after.identifier)
 			|| !TGTableScreenTextEqual(before.header, after.header)
+			|| !TGTableScreenSlotDataEqual(before.headerSlotData, after.headerSlotData)
+			|| before.headerSlotHeight != after.headerSlotHeight
 			|| (before.effectiveFooter.length > 0) != (after.effectiveFooter.length > 0))
 			return NO;
 		NSDictionary *previous = TGTableSectionRowIndexes(before);
@@ -200,6 +214,18 @@ NSIndexSet *TGTableScreenFooterChanges(TGTableScreen *from, TGTableScreen *to) {
 			[changed addIndex:sectionIndex];
 	}
 	return changed;
+}
+
+BOOL TGTableScreenRichFootersChanged(TGTableScreen *from, TGTableScreen *to) {
+	if (from.sections.count != to.sections.count)
+		return YES;
+	for (NSUInteger sectionIndex = 0; sectionIndex < to.sections.count; sectionIndex++) {
+		TGTableSection *before = from.sections[sectionIndex];
+		TGTableSection *after = to.sections[sectionIndex];
+		if (before.richFooter != after.richFooter && ![before.richFooter isEqualToAttributedString:after.richFooter])
+			return YES;
+	}
+	return NO;
 }
 
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {

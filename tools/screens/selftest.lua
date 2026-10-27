@@ -238,9 +238,9 @@ end)(), {"row 'model'", "kind must be one of"})
 
 refuses("a field the row kind does not take is refused", "device", (function ()
     local source = full()
-    source.sections[1].rows[1].enabled = "canLogIn"
+    source.sections[1].rows[1].on = "canLogIn"
     return source
-end)(), {"row 'model'", "unknown field 'enabled'"})
+end)(), {"row 'model'", "unknown field 'on'"})
 
 refuses("a repeated row id is refused", "device", (function ()
     local source = full()
@@ -265,11 +265,34 @@ if plain_screen then
     check(string.find(emit.header(plain_screen), "TGTableStyle TGDeviceScreenStyle(void);", 1, true) ~= nil,
         "every screen declares its table style")
 end
+local picked_style = accepts("a table style picked by the data source is accepted", "device", (function ()
+    local source = base()
+    source.style = {source = "tableStyle"}
+    return source
+end)())
+if picked_style then
+    check(string.find(emit.implementation(picked_style), "TGTableStyle TGDeviceScreenStyle(id<TGDeviceScreenSource> source) {\n\treturn [source tableStyle];\n}", 1, true) ~= nil,
+        "a screen whose style comes from its data source asks the source for it in its implementation")
+    check(string.find(emit.header(picked_style), "TGTableStyle TGDeviceScreenStyle(id<TGDeviceScreenSource> source);", 1, true) ~= nil,
+        "a screen whose style comes from its data source declares the style function on the source")
+    check(string.find(emit.header(picked_style), "- (TGTableStyle)tableStyle;", 1, true) ~= nil,
+        "the data source protocol declares the table style getter")
+end
 refuses("an unknown table style is refused", "device", (function ()
     local source = base()
     source.style = "wide"
     return source
-end)(), {"style must be \"grouped\" or \"plain\", got 'wide'"})
+end)(), {"style must be \"grouped\" or \"plain\", or {source = getter}", "got 'wide'"})
+refuses("a table style getter with another field is refused", "device", (function ()
+    local source = base()
+    source.style = {getter = "tableStyle"}
+    return source
+end)(), {"unknown field 'getter'"})
+refuses("a table style getter that is not a getter name is refused", "device", (function ()
+    local source = base()
+    source.style = {source = "Table Style"}
+    return source
+end)(), {"source must name a getter of the data source returning the table style", "got 'Table Style'"})
 
 refuses("an unknown screen field is refused", "device", (function ()
     local source = base()
@@ -679,7 +702,9 @@ if styled_avatar then
         1, true) ~= nil, "a styled avatar row is emitted with its styles and the default single detail line")
 end
 refuses("a title style is one of the named tokens", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
-    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15 or regular12, got 'huge'"})
+    subtitle = {key = "Device.Model"}, title_style = "huge"}), {"title_style must be default, system, bold17, regular15, regular12 or regular16, got 'huge'"})
+accepts("a disclosure row takes the 16 point detail style", "device", with_row({id = "model", kind = "disclosure",
+    title = {key = "Device.Model"}, value = "modelName", action = "openTier", title_style = "bold17", detail_style = "regular16"}))
 refuses("detail lines are a whole number from one to three", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
     subtitle = {key = "Device.Model"}, detail_lines = 4}), {"detail_lines must be a whole number from 1 to 3, got '4'"})
 refuses("disclosure is true or false", "device", with_row({id = "tier", kind = "subtitle", title = {key = "Device.Tier"},
@@ -738,6 +763,17 @@ refuses("a section with header text takes no untitled header height", "device", 
     source.sections[1].untitled_header = 14
     return source
 end)(), {"takes no untitled header height"})
+local sourced_header = with_untitled_footer(nil)
+sourced_header.sections[1].header = {source = "sectionTitle"}
+sourced_header.sections[1].untitled_header = 14
+local sourced = accepts("a header source that can be empty takes an untitled header height", "device", sourced_header)
+if sourced then
+    check(string.find(emit.implementation(sourced), "[hardwareSection overrideUntitledHeaderHeight:14];", 1, true) ~= nil,
+        "an untitled header height beside a header source is set on the section it belongs to")
+end
+local sourced_footer = with_untitled_footer(1)
+sourced_footer.sections[1].footer = {source = "sectionFooter"}
+accepts("a footer source that can be empty takes an untitled footer height", "device", sourced_footer)
 refuses("a link row styled destructive is refused", "device", with_link("destructive", "openTier"),
     {"row 'open'", "a destructive action is the red plate, not a text link"})
 refuses("a link row with an unknown tone is refused", "device", with_link("red", "openTier"),
@@ -888,8 +924,105 @@ do
         slot = "location_map", height = 160, latitude = "a", longitude = "b", action = "openPin:"}),
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
-        slot = "chart", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of location_map, got 'chart'"})
+        slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
+        {"row 'map'", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+    local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
+        kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
+    if chart then
+        check(string.find(emit.implementation(chart), "[TGTableRow componentRowWithIdentifier:@\"chart\" height:220 data:[TGTableChartData dataWithPoints:[source chartPoints] leftDate:[source leftDateText] rightDate:[source rightDateText]]]", 1, true) ~= nil,
+            "a chart row is emitted with its points and dates as the slot data")
+        check(string.find(emit.implementation(chart), '#import "TGTableChartData.h"', 1, true) ~= nil,
+            "a screen with a chart imports its slot data class")
+        check(string.find(emit.header(chart), "- (NSArray *)chartPoints;", 1, true) ~= nil
+            and string.find(emit.header(chart), "- (NSString *)leftDateText;", 1, true) ~= nil
+            and string.find(emit.header(chart), "- (NSString *)rightDateText;", 1, true) ~= nil,
+            "the chart getters are declared on the data source with their types")
+    end
+    refuses("a chart needs its points", "device", with_row({id = "chart", kind = "component", slot = "chart", height = 220,
+        leftDate = "a", rightDate = "b"}),
+        {"row 'chart'", "a chart slot needs points = \"getter\""})
+    local disclosed = accepts("a value row can show a disclosure chevron", "device", with_row({id = "model",
+        kind = "value", title = {key = "Device.Model"}, value = "modelName", disclosure = true}))
+    if disclosed then
+        check(string.find(emit.implementation(disclosed), "styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:YES]", 1, true) ~= nil,
+            "a disclosed value row is emitted with its chevron")
+    end
+    refuses("a value row takes no text styles", "device", with_row({id = "model", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", title_style = "bold17"}),
+        {"row 'model'", "unknown field 'title_style'"})
+    local tapped = accepts("a value row can be tapped while busy", "device", with_row({id = "policy", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", action = "keepMediaPressed",
+        enabled = "policyEnabled", busy = "isBusy"}))
+    if tapped then
+        local implementation = emit.implementation(tapped)
+        check(string.find(implementation, "tappedWith:^{ [weakSource keepMediaPressed]; }]", 1, true) ~= nil,
+            "a tapped value row is emitted with its action")
+        check(string.find(implementation, "enabledWhen:", 1, true) ~= nil and string.find(implementation, "busyWhen:", 1, true) ~= nil,
+            "a value row is emitted with its enabled and busy getters")
+    end
+    refuses("a copyable value row cannot be tapped", "device", (function ()
+        local source = base()
+        source.sections[1].rows[1] = {id = "model", kind = "value", title = {key = "Device.Model"},
+            value = "modelName", copy = true, action = "openModel"}
+        return source
+    end)(), {"row 'model'", "a copyable row cannot also be tappable"})
+    refuses("a value row enabled needs an action", "device", with_row({id = "model", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", enabled = "canOpen"}),
+        {"row 'model'", "enabled needs an action"})
+    local headed = accepts("a section header takes a disk usage slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        return source
+    end)())
+    if headed then
+        local implementation = emit.implementation(headed)
+        check(string.find(implementation, "headerSlotData = [TGTableDiskUsageData dataWithTotal:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 18;", 1, true) ~= nil,
+            "a header slot is emitted with its slot data and height")
+    end
+    refuses("a header slot needs a section header", "device", (function ()
+        local source = base()
+        source.sections[1].header = nil
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        return source
+    end)(), {"section 'hardware'", "a header slot sits below the header text"})
+    refuses("a header slot names a known slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "calendar", height = 18}
+        return source
+    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+    refuses("a header slot is as tall as its minimum", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
+        return source
+    end)(), {"section 'hardware' header_slot", "height must be a whole number of points, at least 8"})
+    refuses("a header slot needs all its getters", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
+    local bolded = accepts("a switch row takes a title style", "device", (function ()
+        local source = base()
+        source.copied = nil
+        source.sections[1].rows[1] = {id = "calls", kind = "switch", title = {key = "Device.Model"}, on = "isOn",
+            action = "setOn:", title_style = "bold17"}
+        return source
+    end)())
+    if bolded then
+        check(string.find(emit.implementation(bolded), "styledWithTitleStyle:TGTableTextStyleBold17", 1, true) ~= nil,
+            "a switch row with a title style is emitted with it")
+    end
+    local linked = accepts("a disclosure row takes a title style", "device", (function ()
+        local source = base()
+        source.copied = nil
+        source.sections[1].rows[1] = {id = "link", kind = "disclosure", title = {key = "Device.Model"},
+            action = "openLink", title_style = "bold17"}
+        return source
+    end)())
+    if linked then
+        check(string.find(emit.implementation(linked), "styledWithTitleStyle:TGTableTextStyleBold17", 1, true) ~= nil,
+            "a disclosure row with a title style is emitted with it")
+    end
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})
@@ -970,12 +1103,54 @@ if checked_row then
         '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] checkedWhen:[source isNotifying]]',
         1, true) ~= nil, "a checked row is marked from its getter when the screen is built")
 end
+local destructive_row = accepts("a value row draws its title in the destructive colour when its getter says so", "device", with_row({id = "model",
+    kind = "value", title = {key = "Device.Model"}, value = "modelName", destructive_title = "isNotifying"}))
+if destructive_row then
+    check(string.find(emit.implementation(destructive_row),
+        '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] destructiveTitleWhen:[source isNotifying]]',
+        1, true) ~= nil, "a destructive title is decided from its getter when the screen is built")
+end
+refuses("a switch row takes no destructive title", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", destructive_title = "isNotifying"}),
+    {"row 'notify'", "unknown field 'destructive_title'"})
+refuses("a destructive title names a BOOL getter", "device", with_row({id = "model", kind = "subtitle",
+    title = {key = "Device.Model"}, subtitle = {key = "Device.Tier"}, destructive_title = "isNotifying:"}),
+    {"row 'model'", "destructive_title must name a BOOL getter of the data source"})
 refuses("a switch row takes no checkmark", "device", with_row({id = "notify", kind = "switch",
     title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", checked = "isNotifying"}),
     {"row 'notify'", "unknown field 'checked'"})
 refuses("a checkmark names a BOOL getter", "device", with_row({id = "model", kind = "value",
     title = {key = "Device.Model"}, value = "modelName", checked = "isNotifying:"}),
     {"row 'model'", "checked must name a BOOL getter of the data source"})
+local rich_source = base()
+rich_source.sections[1].rich_footer = {source = "bodyText", link = "openLink:"}
+local rich_section = accepts("a section ends in a rich footer whose links the screen handles", "device", rich_source)
+if rich_section then
+    local implementation = emit.implementation(rich_section)
+    check(string.find(implementation, "hardwareSection.richFooter = [source bodyText];", 1, true) ~= nil,
+        "a rich footer is read from its attributed text getter when the screen is built")
+    check(string.find(implementation, "hardwareSection.richFooterLink = ^(NSDictionary *link) { [weakSource openLink:link]; };", 1, true) ~= nil,
+        "a tapped link is handed to the link setter with its dictionary")
+    local header = emit.header(rich_section)
+    check(string.find(header, "- (NSAttributedString *)bodyText;", 1, true) ~= nil, "the rich footer getter is declared as an attributed text getter")
+    check(string.find(header, "- (void)openLink:(NSDictionary *)link;", 1, true) ~= nil, "the link setter is declared with the link dictionary")
+end
+refuses("a rich footer takes no footer text", "device", (function ()
+    local source = base()
+    source.sections[1].footer = {key = "Device.Model"}
+    source.sections[1].rich_footer = {source = "bodyText", link = "openLink:"}
+    return source
+end)(), {"section 'hardware'", "a footer text or a rich footer, not both"})
+refuses("a rich footer needs a link setter", "device", (function ()
+    local source = base()
+    source.sections[1].rich_footer = {source = "bodyText"}
+    return source
+end)(), {"section 'hardware' rich_footer", "needs a source"})
+refuses("a rich footer link names a setter", "device", (function ()
+    local source = base()
+    source.sections[1].rich_footer = {source = "bodyText", link = "openLink"}
+    return source
+end)(), {"link must name a setter taking one link dictionary"})
 local status_list = accepts("a section names its loading, failed and empty footers", "device", with_dynamic({id = "tiers",
     dynamic = "capabilityRows", status = {loading = "isNotifying", loading_text = {key = "Device.Model"},
     failed = "loadFailed", failed_text = {key = "Device.Tier"}, empty_text = {key = "Device.Model"}}}))
@@ -1164,17 +1339,51 @@ local bar_items = accepts("a screen sets its left and right bar items", "device"
 end)())
 if bar_items then
     local implementation = emit.implementation(bar_items)
-    check(string.find(implementation, "screen.leftBarTitle = TGStr_Device_Model();", 1, true) ~= nil,
+    check(string.find(implementation, "leftBarItem1.title = TGStr_Device_Model();", 1, true) ~= nil,
         "a left bar item is titled from its localized text")
-    check(string.find(implementation, "screen.leftBarAction = ^{ [weakSource forget]; };", 1, true) ~= nil,
+    check(string.find(implementation, "leftBarItem1.action = ^{ [weakSource forget]; };", 1, true) ~= nil,
         "a left bar item runs its action on the data source")
-    check(string.find(implementation, "screen.rightBarTitle = TGStr_Device_Tier();", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.title = TGStr_Device_Tier();", 1, true) ~= nil,
         "a right bar item is titled from its localized text")
-    check(string.find(implementation, "screen.rightBarAction = ^{ [weakSource reset]; };", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.action = ^{ [weakSource reset]; };", 1, true) ~= nil,
         "a right bar item runs its action on the data source")
+    check(string.find(implementation, "rightBarItem1.bold = YES;", 1, true) ~= nil,
+        "a right bar item is bold by default")
+    check(string.find(implementation, "leftBarItem1.bold = NO;", 1, true) ~= nil,
+        "a left bar item is not bold by default")
+    check(string.find(implementation, "screen.rightBarItems = @[ rightBarItem1 ];", 1, true) ~= nil,
+        "a single right bar item is set as a list of one")
     check(string.find(emit.header(bar_items), "- (void)reset;", 1, true) ~= nil,
         "a bar action is declared on the data source with no argument")
 end
+local bar_list = accepts("a screen sets a list of right bar items", "device", (function ()
+    local source = base()
+    source.right_items = {
+        {title = {key = "Device.Model"}, action = "forget", bold = false},
+        {title = {key = "Device.Tier"}, action = "reset"},
+    }
+    return source
+end)())
+if bar_list then
+    local implementation = emit.implementation(bar_list)
+    check(string.find(implementation, "rightBarItem1.bold = NO;", 1, true) ~= nil,
+        "a bar item in a list can be set not bold")
+    check(string.find(implementation, "rightBarItem2.bold = YES;", 1, true) ~= nil,
+        "a later bar item in a list is bold by default")
+    check(string.find(implementation, "screen.rightBarItems = @[ rightBarItem1, rightBarItem2 ];", 1, true) ~= nil,
+        "a list of right bar items is set in its order")
+end
+refuses("a bar item takes one bar item or a list, not both", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset"}
+    source.right_items = {{title = {key = "Device.Model"}, action = "forget"}}
+    return source
+end)(), {"give one bar item or a list of bar items, not both"})
+refuses("a bar item list is not empty", "device", (function ()
+    local source = base()
+    source.right_items = {}
+    return source
+end)(), {"must be a non-empty list of bar items"})
 local enabled_bar = accepts("a bar item is enabled from a getter", "device", (function ()
     local source = base()
     source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "resetAllowed"}
@@ -1182,7 +1391,7 @@ local enabled_bar = accepts("a bar item is enabled from a getter", "device", (fu
 end)())
 if enabled_bar then
     local implementation = emit.implementation(enabled_bar)
-    check(string.find(implementation, "screen.rightBarEnabled = [weakSource resetAllowed];", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.enabled = [weakSource resetAllowed];", 1, true) ~= nil,
         "a bar item's enabled state is read from its getter when the screen is built")
     check(string.find(emit.header(enabled_bar), "- (BOOL)resetAllowed;", 1, true) ~= nil,
         "a bar item's enabled getter is declared on the data source as a BOOL")
@@ -1193,7 +1402,7 @@ local hidden_bar = accepts("a bar item is shown only while its getter is true", 
     return source
 end)())
 if hidden_bar then
-    check(string.find(emit.implementation(hidden_bar), "screen.rightBarHidden = ![weakSource isShowingReset];", 1, true) ~= nil,
+    check(string.find(emit.implementation(hidden_bar), "rightBarItem1.hidden = ![weakSource isShowingReset];", 1, true) ~= nil,
         "a bar item's visible getter is read when the screen is built and hides the item while it is false")
     check(string.find(emit.header(hidden_bar), "- (BOOL)isShowingReset;", 1, true) ~= nil,
         "a bar item's visible getter is declared on the data source as a BOOL")
@@ -1242,9 +1451,9 @@ local busy_bar = accepts("a bar item shows a spinner from a getter", "device", (
 end)())
 if busy_bar then
     local implementation = emit.implementation(busy_bar)
-    check(string.find(implementation, "screen.rightBarBusy = [weakSource resetRunning];", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.busy = [weakSource resetRunning];", 1, true) ~= nil,
         "a busy bar item is read from its getter when the screen is built")
-    check(string.find(implementation, "screen.rightBarTitle", 1, true) == nil,
+    check(string.find(implementation, "rightBarItem1.title", 1, true) == nil,
         "a bar item with only a busy getter has no title")
     check(string.find(emit.header(busy_bar), "- (BOOL)resetRunning;", 1, true) ~= nil,
         "a busy getter is declared on the data source as a BOOL")
@@ -1338,7 +1547,7 @@ end, {"fidelity preset 'x': row_height must be stated"})
 refuses_run("a preset with a value outside its choices is refused", function ()
     return describe.fidelity_presets({x = {separator = "red", alignment = "system", link_highlight = "system",
         appear = "keep", untitled_header = 8, untitled_footer = 1, row_height = 44}})
-end, {"fidelity preset 'x': separator must be grouped or system, got 'red'"})
+end, {"fidelity preset 'x': separator must be grouped or none or system, got 'red'"})
 
 refuses_run("a preset with an unknown setting is refused", function ()
     return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",
@@ -1567,6 +1776,8 @@ check(string.find(bar_implementation, "screen.segmentedAction = ^(NSInteger valu
     "a tapped segment calls the select setter with its index")
 check(string.find(bar_implementation, "screen.segmentedInTop", 1, true) == nil,
     "a header segmented bar is not moved to the top bar")
+check(string.find(bar_implementation, "__weak id<", 1, true) ~= nil,
+    "a segmented bar alone declares the weak source its select block calls")
 local top_bar = accepts("a screen can take a segmented bar in its top bar", "device",
     segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"}))
 check(string.find(emit.implementation(top_bar), "screen.segmentedInTop = YES;", 1, true) ~= nil,
@@ -1610,6 +1821,16 @@ local plain_bottom = accepts("a bottom button without an enabled getter keeps th
     bottom_source({title = "joinTitle", action = "joinPressed"}))
 check(string.find(emit.implementation(plain_bottom), "bottomButtonEnabled", 1, true) == nil,
     "a bottom button without an enabled getter leaves the enabled state to the screen")
+local removing_bottom = accepts("a bottom button can be destructive", "device",
+    bottom_source({title = "removeTitle", action = "removePressed", destructive = "removing"}))
+if removing_bottom then
+    check(string.find(emit.implementation(removing_bottom), "screen.bottomButtonDestructive = [source removing];", 1, true) ~= nil,
+        "a destructive bottom button reads its style from the source")
+    check(string.find(emit.header(removing_bottom), "- (BOOL)removing;", 1, true) ~= nil,
+        "the source declares the destructive bottom button getter")
+end
+check(string.find(emit.implementation(plain_bottom), "bottomButtonDestructive", 1, true) == nil,
+    "a bottom button without a destructive getter keeps the neutral style")
 refuses("a bottom button needs a title getter", "device",
     bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
 refuses("a bottom button needs an action", "device",
@@ -1631,7 +1852,7 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 68, "the sixty-eight migrated screens are found under screens/ in their area folders")
+check(#realScreens == 91, "the ninety-one migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

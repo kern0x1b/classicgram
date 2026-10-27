@@ -1,0 +1,24 @@
+#import "TGTableMessageRowData.h"
+
+#import "TGTableMessageRowCell.h"
+
+static BOOL TGTableMessageRowTextEqual(NSString *left, NSString *right) {
+	return left == right || [left isEqualToString:right];
+}
+
+@implementation TGTableMessageRowData
+
+- (Class)slotCellClass {
+	return [TGTableMessageRowCell class];
+}
+
+- (BOOL)isEqualToSlotData:(id<TGTableSlotData>)data {
+	if (![data isKindOfClass:[TGTableMessageRowData class]])
+		return NO;
+	TGTableMessageRowData *other = (TGTableMessageRowData *)data;
+	return self.image == other.image
+		&& TGTableMessageRowTextEqual(self.title, other.title)
+		&& TGTableMessageRowTextEqual(self.text, other.text);
+}
+
+@end

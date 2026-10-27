@@ -1,5 +1,4 @@
 #import "TGProfileDetailItemBuilder.h"
-#import "TGProfileDetailCellCatalogue.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGHexColour.h"
@@ -60,8 +59,6 @@
 										  : (isPhone ? TGColourFromHex(0x347fd4) : [UIColor blackColor]);
 
 	return [[TGProfileDetailItem alloc] initWithKind:TGProfileDetailRowKindPlain
-									 reuseIdentifier:[TGProfileDetailCellCatalogue reuseIdentifierForKind:TGProfileDetailRowKindPlain]
-										   cellClass:[TGProfileDetailCellCatalogue cellClassForKind:TGProfileDetailRowKindPlain]
 										   labelText:[self displayLabelForKind:label]
 										   valueText:value
 									  valueTextColor:valueTextColor

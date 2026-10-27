@@ -6,7 +6,8 @@
 
 typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
 	TGTableSeparatorSystem,
-	TGTableSeparatorGrouped
+	TGTableSeparatorGrouped,
+	TGTableSeparatorNone
 };
 
 typedef NS_ENUM(NSInteger, TGTableAlignmentStyle) {
@@ -77,20 +78,13 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, strong, readonly) NSArray *sections;
 @property (nonatomic, assign) BOOL closesWithDone;
 @property (nonatomic, assign) BOOL editable;
-@property (nonatomic, copy) NSString *leftBarTitle;
-@property (nonatomic, copy) dispatch_block_t leftBarAction;
-@property (nonatomic, assign) BOOL leftBarEnabled;
-@property (nonatomic, assign) BOOL leftBarHidden;
-@property (nonatomic, assign) BOOL leftBarBusy;
-@property (nonatomic, copy) NSString *rightBarTitle;
-@property (nonatomic, copy) dispatch_block_t rightBarAction;
-@property (nonatomic, assign) BOOL rightBarEnabled;
-@property (nonatomic, assign) BOOL rightBarHidden;
-@property (nonatomic, assign) BOOL rightBarBusy;
+@property (nonatomic, copy) NSArray *leftBarItems;
+@property (nonatomic, copy) NSArray *rightBarItems;
 @property (nonatomic, copy) NSString *searchPlaceholder;
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);
 @property (nonatomic, copy) dispatch_block_t searchSubmitted;
 @property (nonatomic, copy) NSString *searchStatus;
+@property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, copy) NSString *intro;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
@@ -101,6 +95,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) NSString *bottomButtonTitle;
 @property (nonatomic, assign) BOOL bottomButtonEnabled;
 @property (nonatomic, assign) BOOL bottomButtonHidden;
+@property (nonatomic, assign) BOOL bottomButtonDestructive;
 @property (nonatomic, copy) dispatch_block_t bottomButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;

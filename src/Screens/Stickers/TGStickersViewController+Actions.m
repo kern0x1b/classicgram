@@ -1,22 +1,26 @@
 #import "TGClient+Messages.h"
-#import "TGStickerSearchFooter.h"
 #import "TGStickersViewController.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
-#import "UIImage+WebP.h"
 #import "TGOwnedStickerSetsViewController.h"
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerEmojiKeywordsViewController.h"
-#import "TGStickerTilesCell.h"
-#import "TGStickerTrendCell.h"
+#import "TGStickerFavouriteAction.h"
 #import "TGForwardPicker.h"
+
+static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
+	NSInteger index = 0;
+	for (NSDictionary *set in sets) {
+		if ([set[@"id"] longLongValue] == identifier)
+			return index;
+		index++;
+	}
+	return NSNotFound;
+}
 
 @implementation TGStickersViewController (Actions)
 
@@ -35,7 +39,7 @@
 
 	UIView *host = self.navigationController.view ?: self.view;
 	[self.currentActionSheet tg_showFromRect:CGRectMake(CGRectGetMidX(host.bounds), CGRectGetMidY(host.bounds), 1, 1)
-									   inView:host];
+									  inView:host];
 }
 
 - (void)performAction:(NSString *)action {
@@ -170,13 +174,13 @@
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
-	[self.table reloadData];
+	[self refreshScreen];
 }
 
 - (void)applySuggestMode:(TGStickerSuggestMode)mode {
 	[[NSUserDefaults standardUserDefaults] setInteger:mode forKey:TGStickerSuggestModeKey];
 	[[NSUserDefaults standardUserDefaults] synchronize];
-	[self reloadSettingsSection];
+	[self refreshScreen];
 }
 
 - (void)presentSuggestModeSheet {
@@ -190,14 +194,111 @@
 	[self presentSheetWithTitle:TGStr_Stickers_SuggestStickers() actions:actions];
 }
 
-- (void)largeEmojiToggled:(UISwitch *)toggle {
-	[[NSUserDefaults standardUserDefaults] setBool:toggle.on forKey:TGStickerLargeEmojiKey];
+- (void)largeEmojiChanged:(BOOL)on {
+	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLargeEmojiKey];
 	[[NSUserDefaults standardUserDefaults] synchronize];
 }
 
-- (void)loopAnimatedToggled:(UISwitch *)toggle {
-	[[NSUserDefaults standardUserDefaults] setBool:toggle.on forKey:TGStickerLoopAnimatedKey];
+- (void)loopAnimatedChanged:(BOOL)on {
+	[[NSUserDefaults standardUserDefaults] setBool:on forKey:TGStickerLoopAnimatedKey];
 	[[NSUserDefaults standardUserDefaults] synchronize];
+}
+
+- (void)presentSetSheetAtIndex:(NSInteger)index {
+	if (index >= (NSInteger)self.sets.count)
+		return;
+	NSDictionary *set = self.sets[index];
+	self.actionSheetSet = set;
+
+	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+																			  type:TGActionSheetActionTypeCancel];
+	if ([self isArchivePage]) {
+		NSArray *archivedActions = @[
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPacks_ActionUnarchive() action:@"restoreSet"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_CopyLink() action:@"copyLink"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ShareLink() action:@"shareSet"],
+			[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Delete() action:@"removeSet"
+												  type:TGActionSheetActionTypeDestructive],
+			cancelAction
+		];
+		[self presentSheetWithTitle:set[@"title"] actions:archivedActions];
+		return;
+	}
+
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerSettings_ContextHide() action:@"archiveSet"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_CopyLink() action:@"copyLink"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ShareLink() action:@"shareSet"],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Appearance_RemoveTheme() action:@"removeSet"
+											  type:TGActionSheetActionTypeDestructive],
+		cancelAction
+	];
+	[self presentSheetWithTitle:set[@"title"] actions:actions];
+}
+
+- (void)presentTileSheetForFileId:(long long)fileId {
+	NSDictionary *sticker = nil;
+	for (NSDictionary *candidate in self.stickers) {
+		if ([candidate[@"fileId"] longLongValue] == fileId) {
+			sticker = candidate;
+			break;
+		}
+	}
+	if (!sticker)
+		return;
+	self.actionSheetSticker = sticker;
+
+	if (self.page == TGStickersPageFavourites) {
+		TGActionSheetAction *unfavourite = [[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_RemoveFromFavorites()
+																			   action:@"removeFavourite"
+																				 type:TGActionSheetActionTypeDestructive];
+		TGActionSheetAction *cancel = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+																			type:TGActionSheetActionTypeCancel];
+		[self presentSheetWithTitle:nil actions:@[ unfavourite, cancel ]];
+		return;
+	}
+
+	BOOL recent = ((NSInteger)self.page == kStickersPageRecent);
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, BOOL failed) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf || strongSelf.actionSheetSticker != sticker)
+			return;
+		NSMutableArray *actions = [NSMutableArray array];
+		switch (TGStickerFavouriteActionFor(favourite, failed)) {
+			case TGStickerFavouriteActionRemove:
+				[actions addObject:[[TGActionSheetAction alloc]
+									   initWithTitle:TGStr_Stickers_RemoveFromFavorites()
+											  action:@"unfavouriteSticker"]];
+				break;
+			case TGStickerFavouriteActionAdd:
+				[actions addObject:[[TGActionSheetAction alloc]
+									   initWithTitle:TGStr_Stickers_AddToFavorites()
+											  action:@"favouriteSticker"]];
+				break;
+			case TGStickerFavouriteActionUnknown:
+				break;
+		}
+		if (recent)
+			[actions addObject:[[TGActionSheetAction alloc]
+								   initWithTitle:TGStr_Stickers_RemoveFromRecent()
+										  action:@"removeRecent"
+											type:TGActionSheetActionTypeDestructive]];
+		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+																 type:TGActionSheetActionTypeCancel]];
+		[strongSelf presentSheetWithTitle:sticker[@"emoji"] actions:actions];
+	}];
+}
+
+- (void)clearRecentTapped {
+	NSArray *actions = @[
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Stickers_ClearRecent()
+											action:@"clearRecent"
+											  type:TGActionSheetActionTypeDestructive],
+		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
+											  type:TGActionSheetActionTypeCancel]
+	];
+	[self presentSheetWithTitle:nil actions:actions];
 }
 
 #pragma mark - acts
@@ -207,8 +308,7 @@
 	if (index == NSNotFound)
 		return;
 	[self.sets removeObjectAtIndex:index];
-	[self.table reloadData];
-	[self installEditButton];
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] archiveStickerSet:[set[@"id"] longLongValue] completion:^(BOOL ok) {
 		if (ok)
@@ -220,16 +320,14 @@
 		[strongSelf.sets insertObject:set atIndex:insertAt];
 		if (strongSelf.archivedCount > 0)
 			strongSelf.archivedCount--;
-		[strongSelf.table reloadData];
-		[strongSelf installEditButton];
-		[strongSelf reloadArchivedCountBadge];
+		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						  text:TGStr_Stickers_CouldNotArchiveSet()
 					   seconds:2
 					  onCommit:nil];
 	}];
 	self.archivedCount++;
-	[self reloadArchivedCountBadge];
+	[self refreshScreen];
 }
 
 - (void)uninstallSet:(NSDictionary *)set {
@@ -238,11 +336,10 @@
 		return;
 	BOOL wasArchivePage = [self isArchivePage];
 	if (wasArchivePage) {
-		[self removeArchivedRow:(NSInteger)index];
+		[self removeArchivedRow:index];
 	} else {
 		[self.sets removeObjectAtIndex:index];
-		[self.table reloadData];
-		[self installEditButton];
+		[self refreshScreen];
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] uninstallStickerSet:[set[@"id"] longLongValue] completion:^(BOOL ok) {
@@ -253,12 +350,9 @@
 			return;
 		NSInteger insertAt = MIN(index, (NSInteger)strongSelf.sets.count);
 		[strongSelf.sets insertObject:set atIndex:insertAt];
-		if (wasArchivePage) {
+		if (wasArchivePage)
 			strongSelf.archivedCount++;
-			[strongSelf reloadArchivedCountBadge];
-		}
-		[strongSelf.table reloadData];
-		[strongSelf installEditButton];
+		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						  text:TGStr_Stickers_CouldNotUninstallSet()
 					   seconds:2
@@ -266,36 +360,42 @@
 	}];
 }
 
-- (void)installSet:(NSDictionary *)set fromRow:(NSInteger)row button:(UIButton *)button {
+- (void)installSet:(NSDictionary *)set {
+	long long identifier = [set[@"id"] longLongValue];
+	if ([self.pendingInstallIds containsObject:@(identifier)])
+		return;
+	[self.pendingInstallIds addObject:@(identifier)];
+	[self refreshScreen];
+
 	__weak typeof(self) weakSelf = self;
-	__weak UIButton *weakButton = button;
-	[[TGClient shared] installStickerSet:[set[@"id"] longLongValue] completion:^(BOOL ok) {
+	[[TGClient shared] installStickerSet:identifier completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		__strong UIButton *strongButton = weakButton;
 		if (!strongSelf)
 			return;
+		[strongSelf.pendingInstallIds removeObject:@(identifier)];
 		if (!ok) {
-			strongButton.enabled = YES;
-			[strongButton setTitle:[strongSelf addButtonTitle] forState:UIControlStateNormal];
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_Stickers_CouldNotInstallSet()
 						   seconds:2
 						  onCommit:nil];
+			[strongSelf refreshScreen];
 			return;
 		}
 		[strongSelf checkAutoArchivedSets];
-		if (row >= (NSInteger)strongSelf.sets.count)
+		NSInteger row = TGStickersIndexOfSet(strongSelf.sets, identifier);
+		if (row == NSNotFound) {
+			[strongSelf refreshScreen];
 			return;
+		}
 		if ([strongSelf isArchivePage]) {
 			[strongSelf removeArchivedRow:row];
 			return;
 		}
-		NSMutableDictionary *updated = [NSMutableDictionary
-			dictionaryWithDictionary:strongSelf.sets[row]];
+		NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:strongSelf.sets[row]];
 		updated[@"installed"] = @YES;
 		updated[@"archived"] = @NO;
 		strongSelf.sets[row] = updated;
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -305,19 +405,15 @@
 	[self.sets removeObjectAtIndex:row];
 	if (self.archivedCount > 0)
 		self.archivedCount--;
-	[self reloadArchivedCountBadge];
 	if (self.sets.count == 0) {
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
-	[self.table reloadData];
+	[self refreshScreen];
 }
 
 - (void)restoreArchivedSet:(NSDictionary *)set {
-	NSInteger row = [self.sets indexOfObject:set];
-	if (row == NSNotFound)
-		return;
-	[self installSet:set fromRow:(NSInteger)row button:nil];
+	[self installSet:set];
 }
 
 - (void)applyCurrentSetInstalled:(BOOL)installed {
@@ -327,32 +423,32 @@
 	if (installed)
 		updated[@"archived"] = @NO;
 	self.set = updated;
-	[self refreshSetBarButton];
-	[self refreshBottomBar];
+	[self refreshScreen];
 	if (self.setStateChanged)
 		self.setStateChanged(installed);
 }
 
 - (void)toggleCurrentSet {
 	int64_t identifier = self.setId ?: [self.set[@"id"] longLongValue];
-	if (identifier == 0)
+	if (identifier == 0 || self.setRequestPending)
 		return;
 	BOOL installed = [self currentSetInstalled];
+	self.setRequestPending = YES;
 	[self applyCurrentSetInstalled:!installed];
-	self.bottomButton.enabled = NO;
 
 	__weak typeof(self) weakSelf = self;
 	void (^done)(BOOL) = ^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.bottomButton.enabled = YES;
+		strongSelf.setRequestPending = NO;
 		if (!ok) {
 			[strongSelf applyCurrentSetInstalled:installed];
 			return;
 		}
 		if (!installed)
 			[strongSelf checkAutoArchivedSets];
+		[strongSelf refreshScreen];
 	};
 
 	if (installed)
@@ -380,10 +476,7 @@
 
 	self.stickers = [NSMutableArray array];
 	self.recentCount = 0;
-	if (self.page == TGStickersPageRoot)
-		[self reloadFirstSection];
-	else
-		[self.table reloadData];
+	[self refreshScreen];
 }
 
 - (void)removeCurrentFavourite {
@@ -397,9 +490,9 @@
 		if (!strongSelf || ok)
 			return;
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
-						seconds:2
-					   onCommit:nil];
+						  text:TGStr_Stickers_CouldNotRemoveFromFavorites()
+					   seconds:2
+					  onCommit:nil];
 	}];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];
@@ -410,26 +503,25 @@
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
-	[self.table reloadData];
+	[self refreshScreen];
 }
 
 #pragma mark - reordering
 
-- (void)editTapped {
-	if (self.reordering) {
-		[self commitOrder];
-		self.reordering = NO;
-		[self.table setEditing:NO animated:YES];
-	} else {
-		self.reordering = YES;
-		self.orderBeforeEdit = [NSArray arrayWithArray:self.sets];
-		[self.table setEditing:YES animated:YES];
-	}
-	[self installEditButton];
+- (void)toggleEditing {
+	[self setEditing:!self.editing animated:YES];
+}
+
+- (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to {
+	if (from >= (NSInteger)self.sets.count)
+		return;
+	NSDictionary *moved = self.sets[from];
+	[self.sets removeObjectAtIndex:from];
+	NSInteger target = MIN(to, (NSInteger)self.sets.count);
+	[self.sets insertObject:moved atIndex:target];
 }
 
 - (void)commitOrder {
-	self.reordering = NO;
 	NSArray *previous = self.orderBeforeEdit;
 	self.orderBeforeEdit = nil;
 	if (self.sets.count == 0)
@@ -450,7 +542,7 @@
 		if (!strongSelf || ok || !previous)
 			return;
 		strongSelf.sets = [NSMutableArray arrayWithArray:previous];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	};
 	if ([self isMaskPage])
 		[[TGClient shared] reorderInstalledMaskStickerSets:ids completion:done];
@@ -463,7 +555,7 @@
 #pragma mark - search
 
 - (NSString *)trimmedQuery {
-	return [self.searchBar.text stringByTrimmingCharactersInSet:
+	return [self.searchText stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
@@ -477,32 +569,12 @@
 	if (self.setsBeforeSearch)
 		self.sets = self.setsBeforeSearch;
 	self.setsBeforeSearch = nil;
-	[self.table reloadData];
+	[self refreshScreen];
 	[self reload];
 }
 
-- (BOOL)searchBarShouldBeginEditing:(UISearchBar *)searchBar {
-	if (self.reordering)
-		[self editTapped];
-	[searchBar setShowsCancelButton:YES animated:YES];
-	return YES;
-}
-
-- (void)searchBarTextDidEndEditing:(UISearchBar *)searchBar {
-	[searchBar setShowsCancelButton:NO animated:YES];
-}
-
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
-	[searchBar resignFirstResponder];
-}
-
-- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
-	searchBar.text = @"";
-	[searchBar resignFirstResponder];
-	[self endSearch];
-}
-
-- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)text {
+- (void)searchTextChanged:(NSString *)text {
+	self.searchText = text ?: @"";
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(runSearch)
 											   object:nil];
@@ -523,6 +595,7 @@
 		self.searching = YES;
 		self.searchFailed = NO;
 		self.setsBeforeSearch = self.sets;
+		[self refreshScreen];
 	}
 
 	__weak typeof(self) weakSelf = self;
@@ -534,8 +607,7 @@
 			return;
 		strongSelf.searchFailed = (sets == nil);
 		strongSelf.sets = [NSMutableArray arrayWithArray:(sets ?: @[])];
-		[strongSelf showContent];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	};
 
 	if ([self isMaskPage])
@@ -553,14 +625,20 @@
 #pragma mark - navigation
 
 - (void)openPage:(TGStickersPage)page {
-	TGStickersViewController *next = [[TGStickersViewController alloc] init];
-	next.page = page;
+	TGStickersViewController *next = [[TGStickersViewController alloc] initWithPage:page];
 	[self.navigationController pushViewController:next animated:YES];
 }
 
+- (void)openOwnedSets {
+	[self.navigationController pushViewController:[[TGOwnedStickerSetsViewController alloc] init] animated:YES];
+}
+
+- (void)openEmojiKeywords {
+	[self.navigationController pushViewController:[[TGStickerEmojiKeywordsViewController alloc] init] animated:YES];
+}
+
 - (void)openSet:(NSDictionary *)set {
-	TGStickersViewController *next = [[TGStickersViewController alloc] init];
-	next.page = TGStickersPageSet;
+	TGStickersViewController *next = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 	next.set = set;
 	next.setId = [set[@"id"] longLongValue];
 
@@ -582,51 +660,14 @@
 		return;
 	if ([self isArchivePage]) {
 		if (installed)
-			[self removeArchivedRow:(NSInteger)index];
+			[self removeArchivedRow:index];
 		return;
 	}
 	NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:set];
 	updated[@"installed"] = installed ? @YES : @NO;
 	updated[@"archived"] = @NO;
 	self.sets[index] = updated;
-	[self.table reloadData];
-}
-
-#pragma mark - captions
-
-- (NSString *)headerTitleForSection:(NSInteger)section {
-	if (self.page == TGStickersPageRoot && section == kRootSectionSets && self.sets.count)
-		return TGStr_Watch_Stickers_StickerPacks();
-	return nil;
-}
-
-- (NSString *)footerTitleForSection:(NSInteger)section {
-	if ([self isTwoSectionListPage]) {
-		if (section != 1)
-			return nil;
-		if (self.searching)
-			return TGStickerSearchFooterText(self.searchFailed, self.sets.count);
-		return [self isMaskPage]
-			? TGStr_MaskStickerSettings_Info()
-			: TGStr_EmojiStickerSettings_Info();
-	}
-	if (self.page == TGStickersPageRoot && self.searching) {
-		if (section != kRootSectionSets)
-			return nil;
-		return TGStickerSearchFooterText(self.searchFailed, self.sets.count);
-	}
-	if (self.page == TGStickersPageRoot) {
-		if (section != kRootSectionSets)
-			return nil;
-		if (self.sets.count == 0)
-			return self.loaded ? nil : TGStr_Channel_NotificationLoading();
-		return TGStr_StickerPacksSettings_ManagingHelp();
-	}
-	if ([self isArchivePage] && section == 0 && self.sets.count)
-		return TGStr_StickerPacksSettings_ArchivedPacks_Info();
-	if ([self isTrendingPage] && section == 0 && self.searching)
-		return TGStickerSearchFooterText(self.searchFailed, self.sets.count);
-	return nil;
+	[self refreshScreen];
 }
 
 @end

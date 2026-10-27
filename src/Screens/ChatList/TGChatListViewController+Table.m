@@ -31,26 +31,26 @@
 	if (!path)
 		return;
 
-	[self showActionsForRow:path.row];
+	[self showActionsForChatAtIndexPath:path];
 }
 
-- (void)showActionsForRow:(NSInteger)row {
+- (void)showActionsForChatAtIndexPath:(NSIndexPath *)path {
 	if (self.searchResults || self.tableView.editing || self.multiSelecting)
 		return;
 
-	NSDictionary *chat = [self chatForRow:row];
+	NSDictionary *chat = [self chatAtIndexPath:path];
 	if (!chat)
 		return;
 	int64_t chatId = [chat[@"id"] longLongValue];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] chatMarkedAsUnread:chatId completion:^(BOOL marked) {
-		[weakSelf presentActionsForRow:row chat:chatId markedUnread:marked];
+		[weakSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:marked];
 	}];
 }
 
-- (void)presentActionsForRow:(NSInteger)row chat:(int64_t)expected markedUnread:(BOOL)markedUnread {
-	NSDictionary *held = [self chatForRow:row];
+- (void)presentActionsForChatAtIndexPath:(NSIndexPath *)path chat:(int64_t)expected markedUnread:(BOOL)markedUnread {
+	NSDictionary *held = [self chatAtIndexPath:path];
 	if (!held || [held[@"id"] longLongValue] != expected)
 		return;
 	self.actionChat = held;
@@ -76,7 +76,7 @@
 	self.rowActionKinds = [self rowActionKindsWithFolders:hasFolders];
 
 	CGRect rect = [self.tableView rectForRowAtIndexPath:
-			[NSIndexPath indexPathForRow:row inSection:0]];
+			path];
 	CGPoint where = [self.tableView convertPoint:
 			CGPointMake(120, CGRectGetMaxY(rect) - 10)
 										  toView:self.navigationController.view];
@@ -736,7 +736,7 @@
 - (void)beginDeletingChat:(int64_t)chatId revoke:(BOOL)revoke {
 	NSNumber *pendingId = @(chatId);
 	[self.chatsPendingDeletion addObject:pendingId];
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	BOOL isLeave = NO;
 	for (NSDictionary *chat in self.chats) {
@@ -774,7 +774,7 @@
 			TGChatListViewController *strongSelf = weakSelf;
 			if ([strongSelf.chatsPendingDeletion containsObject:pendingId]) {
 				[strongSelf.chatsPendingDeletion removeObject:pendingId];
-				[strongSelf.tableView reloadData];
+				[strongSelf refreshScreen];
 			}
 		});
 }

@@ -473,7 +473,7 @@
 	[self refreshUnconfirmedSession];
 	if (self.showsArchive) {
 		self.chats = TGChatRows([TGClient shared].archivedChats);
-		[self.tableView reloadData];
+		[self refreshScreen];
 		[self pinHeaderIfSearchBarClipped];
 		[self applyInitialScrollOffset];
 		[self fetchMissingAvatars];
@@ -491,7 +491,7 @@
 									return;
 								strongSelf.loadingMore = NO;
 								strongSelf.chats = TGChatRows(reply);
-								[strongSelf.tableView reloadData];
+								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
 								[strongSelf refreshUnreadCounters];
 								[strongSelf rebuildTableHeader];
@@ -509,7 +509,7 @@
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
-	[self.tableView reloadData];
+	[self refreshScreen];
 	[self pinHeaderIfSearchBarClipped];
 	[self refreshUnreadCounters];
 	[self rebuildTableHeader];
@@ -946,28 +946,8 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (NSSet *)avatarKeysWithinRows:(NSInteger)margin {
 	NSMutableSet *wanted = [NSMutableSet set];
-	NSArray *rows = [self visibleChats];
-	NSInteger headerCount = (NSInteger)[self headerRows].count;
-
-	NSInteger first = NSIntegerMax;
-	NSInteger last = -1;
-	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
-		first = MIN(first, path.row);
-		last = MAX(last, path.row);
-	}
-	if (last < 0) {
-		first = headerCount;
-		last = headerCount + margin;
-	} else {
-		first -= margin;
-		last += margin;
-	}
-
-	for (NSInteger row = first; row <= last; row++) {
-		NSInteger index = row - headerCount;
-		if (index < 0 || index >= (NSInteger)rows.count)
-			continue;
-		NSString *avatarKey = TGAvatarKeyForChat(rows[index]);
+	for (NSDictionary *chat in [self chatsWithinRows:margin]) {
+		NSString *avatarKey = TGAvatarKeyForChat(chat);
 		if (avatarKey.length)
 			[wanted addObject:avatarKey];
 	}
@@ -981,28 +961,8 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 
 - (NSSet *)minithumbnailKeysWithinRows:(NSInteger)margin {
 	NSMutableSet *wanted = [NSMutableSet set];
-	NSArray *rows = [self visibleChats];
-	NSInteger headerCount = (NSInteger)[self headerRows].count;
-
-	NSInteger first = NSIntegerMax;
-	NSInteger last = -1;
-	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
-		first = MIN(first, path.row);
-		last = MAX(last, path.row);
-	}
-	if (last < 0) {
-		first = headerCount;
-		last = headerCount + margin;
-	} else {
-		first -= margin;
-		last += margin;
-	}
-
-	for (NSInteger row = first; row <= last; row++) {
-		NSInteger index = row - headerCount;
-		if (index < 0 || index >= (NSInteger)rows.count)
-			continue;
-		NSString *encoded = rows[index][@"photoMini"];
+	for (NSDictionary *chat in [self chatsWithinRows:margin]) {
+		NSString *encoded = chat[@"photoMini"];
 		if ([encoded isKindOfClass:[NSString class]] && encoded.length)
 			[wanted addObject:encoded];
 	}
@@ -1036,46 +996,17 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	return nil;
 }
 
-- (TGChatCell *)cellShowingChatId:(long long)chatId {
-	if (!chatId)
-		return nil;
-	for (UITableViewCell *raw in ([self.tableView visibleCells] ?: @[])) {
-		if (![raw isKindOfClass:[TGChatCell class]])
-			continue;
-		if (((TGChatCell *)raw).chatId == chatId)
-			return (TGChatCell *)raw;
-	}
-	return nil;
-}
-
-- (void)applyArrivedAvatar:(UIImage *)image forKey:(NSString *)avatarKey {
-	NSMutableSet *owners = [NSMutableSet set];
+- (void)applyArrivedAvatarForKey:(NSString *)avatarKey {
+	BOOL shownInRows = NO;
 	for (NSDictionary *c in [self visibleChats]) {
 		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c) ?: @"")] &&
-			![c[@"isSaved"] boolValue])
-			[owners addObject:@([c[@"id"] longLongValue])];
+			![c[@"isSaved"] boolValue]) {
+			shownInRows = YES;
+			break;
+		}
 	}
-	if (!owners.count) {
-		if ([self storyPostersUseAvatarKey:avatarKey])
-			[self rebuildTableHeader];
-		return;
-	}
-
-	for (UITableViewCell *raw in ([self.tableView visibleCells] ?: @[])) {
-		if (![raw isKindOfClass:[TGChatCell class]])
-			continue;
-		TGChatCell *cell = (TGChatCell *)raw;
-		if (!cell.chatId || ![owners containsObject:@(cell.chatId)])
-			continue;
-		if (cell.avatar.image == image)
-			continue;
-		UIImageView *target = cell.avatar;
-		[UIView transitionWithView:target
-						  duration:0.2
-						   options:UIViewAnimationOptionTransitionCrossDissolve
-						animations:^{ target.image = image; }
-						completion:nil];
-	}
+	if (shownInRows)
+		[self refreshScreen];
 	if ([self storyPostersUseAvatarKey:avatarKey])
 		[self rebuildTableHeader];
 }
@@ -1165,7 +1096,7 @@ static CGFloat TGAvatarScale(void) {
 			if (!strongSelf)
 				return;
 			[strongSelf.avatarMinis addEntriesFromDictionary:decoded];
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 		});
 	});
 }
@@ -1202,7 +1133,7 @@ static CGFloat TGAvatarScale(void) {
 			[strongSelf.avatarsInFlight removeObject:avatarKey];
 			[strongSelf.avatarsFailedOnce removeObject:avatarKey];
 			strongSelf.avatars[avatarKey] = cached;
-			[strongSelf applyArrivedAvatar:cached forKey:avatarKey];
+			[strongSelf applyArrivedAvatarForKey:avatarKey];
 		});
 	});
 }
@@ -1269,7 +1200,7 @@ static CGFloat TGAvatarScale(void) {
 				}
 				[innerSelf.avatarsFailedOnce removeObject:avatarKey];
 				innerSelf.avatars[avatarKey] = img;
-				[innerSelf applyArrivedAvatar:img forKey:avatarKey];
+				[innerSelf applyArrivedAvatarForKey:avatarKey];
 			});
 		});
 	}];
@@ -1314,26 +1245,6 @@ static CGFloat TGAvatarScale(void) {
 	[self fetchMissingAvatars];
 }
 
-- (void)describeCell:(TGChatCell *)cell unread:(NSInteger)unread muted:(BOOL)muted {
-	NSMutableArray *parts = [NSMutableArray array];
-	if (cell.titleLabel.text.length)
-		[parts addObject:cell.titleLabel.text];
-	if (!cell.draftLabel.hidden)
-		[parts addObject:TGStr_DialogList_Draft()];
-	if (cell.previewLabel.text.length)
-		[parts addObject:cell.previewLabel.text];
-	if (cell.dateLabel.text.length)
-		[parts addObject:cell.dateLabel.text];
-	if (unread > 0)
-		[parts addObject:TGStr_VoiceOver_Chat_UnreadMessages(unread)];
-	if (muted)
-		[parts addObject:TGStr_Notifications_ExceptionsMuted()];
-
-	cell.isAccessibilityElement = YES;
-	cell.accessibilityLabel = [parts componentsJoinedByString:@", "];
-	cell.accessibilityTraits = UIAccessibilityTraitButton;
-}
-
 UIColor *TGSecretChatColour(void) {
 	static UIColor *colour = nil;
 	if (!colour)
@@ -1366,7 +1277,7 @@ UIColor *TGSecretChatColour(void) {
 		NSString *line = TGReplyString(status) ?: @"";
 		strongSelf.secretStatuses[key] = line;
 		if (line.length)
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 	}];
 	return nil;
 }
@@ -1391,7 +1302,7 @@ UIColor *TGSecretChatColour(void) {
 
 	[self.secretStatusesRequested removeObject:affectedKey];
 	[self.secretStatuses removeObjectForKey:affectedKey];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 static BOOL TGChatDateUses12Hour(void) {

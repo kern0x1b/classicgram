@@ -23,8 +23,12 @@
 @property (nonatomic, copy) NSString *loadingFooter;
 @property (nonatomic, copy) NSString *loadFailedFooter;
 @property (nonatomic, copy) NSString *emptyFooter;
+@property (nonatomic, copy) NSAttributedString *richFooter;
+@property (nonatomic, copy) void (^richFooterLink)(NSDictionary *link);
 @property (nonatomic, assign) BOOL hasMore;
 @property (nonatomic, copy) dispatch_block_t loadMoreAction;
+@property (nonatomic, strong) id<TGTableSlotData> headerSlotData;
+@property (nonatomic, assign) CGFloat headerSlotHeight;
 
 - (NSString *)effectiveFooter;
 - (void)addRow:(TGTableRow *)row;

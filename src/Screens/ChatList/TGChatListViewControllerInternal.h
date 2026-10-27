@@ -4,6 +4,8 @@
 #import "TGChatListId.h"
 #import "TGPlaceholderView.h"
 
+@class TGChatListDataSource;
+
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
 NSString *TGAvatarKeyForChat(NSDictionary *chat);
@@ -11,6 +13,7 @@ UIColor *TGSecretChatColour(void);
 NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 @interface TGChatListViewController () <UISearchBarDelegate, UIAlertViewDelegate, UIActionSheetDelegate>
+@property (nonatomic, strong) TGChatListDataSource *source;
 @property (nonatomic, strong) NSArray *chats;
 @property (nonatomic, assign) BOOL showsArchive;
 @property (nonatomic, assign) NSInteger folderId;
@@ -112,7 +115,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 
 - (void)beginMultiSelectWithChat:(int64_t)chatId;
 - (void)endMultiSelect;
-- (void)toggleMultiSelectRowAtIndexPath:(NSIndexPath *)indexPath;
+- (void)toggleMultiSelectForChat:(NSDictionary *)chat;
 - (void)updateMultiSelectChrome;
 - (void)buildBatchPanel;
 
@@ -176,8 +179,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (NSSet *)avatarKeysWanted;
 - (BOOL)storyPostersUseAvatarKey:(NSString *)avatarKey;
 - (NSDictionary *)chatShownByCell:(TGChatCell *)cell;
-- (TGChatCell *)cellShowingChatId:(long long)chatId;
-- (void)applyArrivedAvatar:(UIImage *)image forKey:(NSString *)avatarKey;
+- (void)applyArrivedAvatarForKey:(NSString *)avatarKey;
 - (void)reportFirstRows;
 - (UIImage *)blurredAvatarPlaceholderForChat:(NSDictionary *)chat;
 - (void)warmAvatarPlaceholders;
@@ -188,7 +190,6 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)avatarFailed:(NSString *)avatarKey;
 - (void)fetchMissingAvatars;
 - (void)fetchMissingAvatarsThrottled;
-- (void)describeCell:(TGChatCell *)cell unread:(NSInteger)unread muted:(BOOL)muted;
 - (NSString *)secretHandshakeTextForChat:(NSDictionary *)chat;
 - (void)secretChatStateNotificationReceived:(NSNotification *)note;
 
@@ -197,8 +198,8 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @interface TGChatListViewController (Table)
 
 - (void)rowHeld:(UILongPressGestureRecognizer *)hold;
-- (void)showActionsForRow:(NSInteger)row;
-- (void)presentActionsForRow:(NSInteger)row chat:(int64_t)expected markedUnread:(BOOL)markedUnread;
+- (void)showActionsForChatAtIndexPath:(NSIndexPath *)path;
+- (void)presentActionsForChatAtIndexPath:(NSIndexPath *)path chat:(int64_t)expected markedUnread:(BOOL)markedUnread;
 - (NSArray *)rowActionItemsForChat:(int64_t)chatId
 							pinned:(BOOL)pinned
 							 muted:(BOOL)muted
@@ -245,41 +246,20 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar;
 - (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar;
 - (NSArray *)visibleChats;
-- (NSDictionary *)chatForRow:(NSInteger)row;
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (void)resetCell:(TGChatCell *)cell plain:(BOOL)plainPlate;
-- (void)configureHeaderCell:(TGChatCell *)cell kind:(NSString *)kind;
-- (void)configurePreviewInCell:(TGChatCell *)cell chat:(NSDictionary *)c plain:(BOOL)plainPlate;
-- (void)configureBadgeInCell:(TGChatCell *)cell chat:(NSDictionary *)c unread:(NSInteger)unread;
-- (void)configureAvatarInCell:(TGChatCell *)cell chat:(NSDictionary *)c;
-- (void)configureStatusIconsInCell:(TGChatCell *)cell chat:(NSDictionary *)c;
-- (void)attachSwipeHandlersToCell:(TGChatCell *)cell chat:(NSDictionary *)c;
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath;
+- (NSDictionary *)chatAtIndexPath:(NSIndexPath *)path;
+- (NSArray *)chatsWithinRows:(NSInteger)margin;
 - (void)fetchRowDetailForChat:(NSDictionary *)chat;
 - (void)pruneRowDetails;
 - (NSArray *)swipeActionsForChat:(NSDictionary *)chat;
 - (void)closeOpenSwipeCellAnimated:(BOOL)animated;
 - (void)runSwipeAction:(NSString *)kind forCell:(TGChatCell *)cell;
+- (void)headerRowTapped:(NSString *)kind;
+- (void)chatRowTapped:(NSDictionary *)chat;
+- (void)reorderPinnedChatFrom:(NSInteger)from to:(NSInteger)to;
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
 	forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath;
-- (NSInteger)pinnedRowCount;
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath;
-- (NSIndexPath *)tableView:(UITableView *)tableView
-	targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-						 toProposedIndexPath:(NSIndexPath *)proposedDestinationIndexPath;
-- (void)tableView:(UITableView *)tableView moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-		   toIndexPath:(NSIndexPath *)destinationIndexPath;
-- (void)reloadRowsFrom:(NSInteger)first to:(NSInteger)last;
-- (UITableViewCellEditingStyle)tableView:(UITableView *)tableView
-		   editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style
-	 forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
+		   forRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)prefetchOpenHistoryForChat:(int64_t)chatId;
 
 @end

@@ -841,7 +841,7 @@
 	if (row >= (NSInteger)self.transactions.count) {
 		if (!self.transactionsLoading) {
 			[self loadMoreTransactions];
-			[self.tableView reloadData];
+			[self refreshScreen];
 		}
 		return;
 	}
@@ -854,7 +854,7 @@
 	if (row >= (NSInteger)self.gifts.count) {
 		if (!self.giftsLoading) {
 			[self loadMoreGifts];
-			[self.tableView reloadData];
+			[self refreshScreen];
 		}
 		return;
 	}
@@ -899,36 +899,6 @@
 			[self clearSavedPaymentInfo];
 			break;
 	}
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.section == TGStarsSectionBalance)
-		return;
-
-	if (indexPath.section == TGStarsSectionTransactions) {
-		[self handleTransactionsTapAtRow:indexPath.row];
-		return;
-	}
-
-	if (indexPath.section == TGStarsSectionSubscriptions) {
-		if (indexPath.row < (NSInteger)self.subscriptions.count)
-			[self pushSubscriptionDetails:self.subscriptions[indexPath.row]];
-		return;
-	}
-
-	if (indexPath.section == TGStarsSectionGiftTools) {
-		[self handleGiftToolsTapAtRow:indexPath.row];
-		return;
-	}
-
-	if (indexPath.section == TGStarsSectionMore) {
-		[self handleMoreTapAtRow:indexPath.row];
-		return;
-	}
-
-	[self handleGiftsTapAtRow:indexPath.row];
 }
 
 @end

@@ -1,25 +1,8 @@
 function registry()
     return {
-        {class = "TGBusinessOpeningHoursViewController", kind = "pending"},
-        {class = "TGChatEventsViewController", kind = "pending"},
-        {class = "TGChatListViewController", kind = "pending"},
-        {class = "TGForwardPicker", kind = "pending"},
+        {class = "TGChatListViewController", kind = "custom", reason = "header banners, folder strip, story tray, batch panel, mute picker and swipe and compose chrome are not table rows"},
         {class = "TGGroupCallViewController", kind = "custom", reason = "call UI: live participant tiles and call controls, not a table of rows"},
-        {class = "TGGroupMembersViewController", kind = "pending"},
-        {class = "TGInstantViewController", kind = "pending"},
+        {class = "TGInstantViewController", kind = "custom", reason = "instant view article: rich text and media blocks laid out to read, not a table of rows"},
         {class = "TGMediaViewController", kind = "custom", reason = "media viewer: full-screen paged photo and video, not a table of rows"},
-        {class = "TGNewContactViewController", kind = "pending"},
-        {class = "TGPollComposerViewController", kind = "pending"},
-        {class = "TGPollVoteStatisticsViewController", kind = "pending"},
-        {class = "TGPremiumListViewController", kind = "pending"},
-        {class = "TGProfileStatisticsController", kind = "pending"},
-        {class = "TGProfileViewController", kind = "pending"},
-        {class = "TGSavedMessagesViewController", kind = "pending"},
-        {class = "TGSessionsViewController", kind = "pending"},
-        {class = "TGStarsListViewController", kind = "pending"},
-        {class = "TGStarsViewController", kind = "pending"},
-        {class = "TGStickersViewController", kind = "pending"},
-        {class = "TGStorageViewController", kind = "pending"},
-        {class = "TGTermsOfServiceUpdateViewController", kind = "pending"},
-    }
+        {class = "TGProfileViewController", kind = "custom", reason = "profile header: photo overlay, download progress and action buttons above the table are not table rows"},    }
 end

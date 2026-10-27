@@ -1,6 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
-@interface TGProfileButtonsCell : UITableViewCell
-@property (nonatomic, strong) UIButton *leftButton;
-@property (nonatomic, strong) UIButton *rightButton;
+@interface TGProfileButtonsCell : UITableViewCell <TGTableSlotCell>
 @end

@@ -123,8 +123,7 @@
 - (void)openStickerSetWithId:(int64_t)setId {
 	if (setId == 0)
 		return;
-	TGStickersViewController *pack = [[TGStickersViewController alloc] init];
-	pack.page = TGStickersPageSet;
+	TGStickersViewController *pack = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 	pack.setId = setId;
 	[self.navigationController pushViewController:pack animated:YES];
 }

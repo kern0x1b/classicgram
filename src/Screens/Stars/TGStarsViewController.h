@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGStarsViewController : UITableViewController
+@interface TGStarsViewController : TGTableScreenController
 
 @property (nonatomic, assign) BOOL opensGiftCatalogue;
 @property (nonatomic, assign) BOOL opensStarPacks;

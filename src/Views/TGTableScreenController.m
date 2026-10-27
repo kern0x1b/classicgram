@@ -7,9 +7,11 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
+#import "TGTableBarItem.h"
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
+#import "TGTableRichFooterView.h"
 #import "TGTableSlot.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
@@ -34,15 +36,21 @@
 @property (nonatomic, strong) UIView *bottomBar;
 @property (nonatomic, strong) UIView *bottomBarLine;
 @property (nonatomic, strong) UIButton *bottomButton;
+@property (nonatomic, assign) TGActionButtonKind bottomButtonKind;
 @property (nonatomic, assign) BOOL revealedChecked;
 @property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
 static const CGFloat kTGTableScreenRowInset = 15;
+static const CGFloat kTGTableScreenMarkerSize = 34;
+static const CGFloat kTGTableScreenMarkerSpace = 44;
+static const CGFloat kTGTableScreenMarkerUnmarkedAlpha = 0.22f;
 static const CGFloat kTGTableScreenBottomBarHeight = 60;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
+static const NSInteger kTGTableScreenColumnTag = 0x7451;
+static const CGFloat kTGTableScreenRemoveIndent = 38;
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -71,6 +79,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return [UIFont systemFontOfSize:24];
 	if (style == TGTableTextStyleRegular28)
 		return [UIFont systemFontOfSize:28];
+	if (style == TGTableTextStyleBold14)
+		return [UIFont boldSystemFontOfSize:14];
+	if (style == TGTableTextStyleRegular16)
+		return [UIFont systemFontOfSize:16];
 	return kindDefault;
 }
 
@@ -95,6 +107,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	self.avatars.chatPhotoLoaded = ^(int64_t chatId) {
 		[weakSelf chatAvatarLoaded:chatId];
 	};
+	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)];
+	[self.tableView addGestureRecognizer:hold];
 	self.screen = [self buildCurrentScreen];
 	self.title = self.screen.title;
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
@@ -104,10 +118,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	else if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	if (self.screen.closesWithDone)
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-			target:self
-			action:@selector(doneTapped)];
+	if (self.screen.fidelity.separator == TGTableSeparatorNone)
+		self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 	[self updateBarItems];
 	[self updateRefreshControl];
 }
@@ -115,40 +127,43 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)updateBarItems {
 	[self updateTableHeader];
 	[self updateBottomBar];
-	if (self.screen.leftBarBusy)
-		self.navigationItem.leftBarButtonItem = [self busyBarItem];
-	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
-		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
-			target:self
-			action:@selector(leftBarTapped)];
-		item.enabled = self.screen.leftBarEnabled;
-		self.navigationItem.leftBarButtonItem = item;
+
+	NSMutableArray *left = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)self.screen.leftBarItems.count; index++) {
+		UIBarButtonItem *item = [self barButtonForItem:self.screen.leftBarItems[index] tag:index selector:@selector(leftBarItemTapped:)];
+		if (item)
+			[left addObject:item];
 	}
-	else if ([self showsBusyItem:self.navigationItem.leftBarButtonItem])
-		self.navigationItem.leftBarButtonItem = nil;
-	if (self.screen.rightBarBusy)
-		self.navigationItem.rightBarButtonItem = [self busyBarItem];
-	else if (self.screen.rightBarAction && !self.screen.rightBarHidden) {
-		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
-			target:self
-			action:@selector(rightBarTapped)];
-		item.enabled = self.screen.rightBarEnabled;
-		self.navigationItem.rightBarButtonItem = item;
+	if (self.screen.closesWithDone && self.screen.leftBarItems.count == 0)
+		[left addObject:[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES target:self action:@selector(doneTapped)]];
+	self.navigationItem.leftBarButtonItems = left.count ? left : nil;
+
+	NSMutableArray *right = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)self.screen.rightBarItems.count; index++) {
+		UIBarButtonItem *item = [self barButtonForItem:self.screen.rightBarItems[index] tag:index selector:@selector(rightBarItemTapped:)];
+		if (item)
+			[right insertObject:item atIndex:0];
 	}
-	else if (self.screen.editable)
-		self.navigationItem.rightBarButtonItem = self.editButtonItem;
-	else if ([self showsBusyItem:self.navigationItem.rightBarButtonItem])
-		self.navigationItem.rightBarButtonItem = nil;
+	if (right.count == 0 && self.screen.editable)
+		[right addObject:self.editButtonItem];
+	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
+}
+
+- (UIBarButtonItem *)barButtonForItem:(TGTableBarItem *)item tag:(NSInteger)tag selector:(SEL)selector {
+	if (item.busy)
+		return [self busyBarItem];
+	if (item.hidden || !item.title || !item.action)
+		return nil;
+	UIBarButtonItem *button = [TGIcons headerBarButtonItemWithTitle:item.title bold:item.bold target:self action:selector];
+	button.customView.tag = tag;
+	button.enabled = item.enabled;
+	return button;
 }
 
 - (UIBarButtonItem *)busyBarItem {
 	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
 	[spinner startAnimating];
 	return [[UIBarButtonItem alloc] initWithCustomView:spinner];
-}
-
-- (BOOL)showsBusyItem:(UIBarButtonItem *)item {
-	return [item.customView isKindOfClass:[UIActivityIndicatorView class]];
 }
 
 - (void)updateRefreshControl {
@@ -201,7 +216,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)updateTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
 	UIView *lower = nil;
-	if (!self.screen.searchChanged) {
+	if (!self.screen.searchChanged || self.screen.searchHidden) {
 		self.searchBar = nil;
 		self.searchHeader = nil;
 		self.searchStatusLabel = nil;
@@ -271,14 +286,22 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.bottomBarLine = nil;
 		self.bottomButton = nil;
 	} else {
+		TGActionButtonKind kind = self.screen.bottomButtonDestructive ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
+		if (self.bottomButton && self.bottomButtonKind != kind) {
+			[self.bottomButton removeFromSuperview];
+			self.bottomButton = nil;
+		}
 		if (!self.bottomBar) {
 			self.bottomBar = [[UIView alloc] initWithFrame:CGRectZero];
 			self.bottomBar.backgroundColor = self.tableView.backgroundColor;
 			self.bottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
 			self.bottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
 			[self.bottomBar addSubview:self.bottomBarLine];
-			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:TGActionButtonKindNeutral
+		}
+		if (!self.bottomButton) {
+			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:kind
 				target:self action:@selector(bottomButtonTapped)];
+			self.bottomButtonKind = kind;
 			[self.bottomBar addSubview:self.bottomButton];
 		}
 		[self.bottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
@@ -302,6 +325,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.bottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
 		self.bottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
 	}
+	inset = MAX(inset, self.bottomOverlayHeight);
 	if (self.tableView.contentInset.bottom != inset) {
 		UIEdgeInsets insets = self.tableView.contentInset;
 		insets.bottom = inset;
@@ -333,14 +357,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.screen.searchSubmitted();
 }
 
-- (void)leftBarTapped {
-	if (self.screen.leftBarAction)
-		self.screen.leftBarAction();
+- (void)leftBarItemTapped:(UIView *)sender {
+	[self runBarItems:self.screen.leftBarItems atIndex:sender.tag];
 }
 
-- (void)rightBarTapped {
-	if (self.screen.rightBarAction)
-		self.screen.rightBarAction();
+- (void)rightBarItemTapped:(UIView *)sender {
+	[self runBarItems:self.screen.rightBarItems atIndex:sender.tag];
+}
+
+- (void)runBarItems:(NSArray *)items atIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)items.count)
+		return;
+	TGTableBarItem *item = items[index];
+	if (item.action)
+		item.action();
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -390,6 +420,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
+}
+
+- (void)setSearchText:(NSString *)text {
+	self.searchBar.text = text;
 }
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
@@ -451,10 +485,13 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)reloadWithScreen:(TGTableScreen *)screen {
+	if (self.isViewLoaded)
+		[self adoptEditedTextInScreen:screen];
 	NSArray *removed = nil;
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
-	BOOL diffed = self.isViewLoaded && TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+	BOOL diffed = self.isViewLoaded && !TGTableScreenRichFootersChanged(self.screen, screen)
+		&& TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
 	NSIndexSet *footers = diffed ? TGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
@@ -524,6 +561,17 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return TGTableScreenRowAtIndexPath(self.screen, indexPath);
 }
 
+- (void)rowHeld:(UILongPressGestureRecognizer *)recogniser {
+	if (recogniser.state != UIGestureRecognizerStateBegan)
+		return;
+	NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:[recogniser locationInView:self.tableView]];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.longPressAction)
+		row.longPressAction();
+}
+
 - (NSString *)detailForRow:(TGTableRow *)row {
 	if (row.copyable && [row.identifier isEqualToString:self.copiedIdentifier])
 		return self.screen.copiedText;
@@ -541,7 +589,17 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return [[TGTheme shared] groupedInfoColour];
 	if (tone == TGTableRowToneDestructive)
 		return [[TGTheme shared] groupedDestructiveColour];
+	if (tone == TGTableRowToneDisabled)
+		return [[TGTheme shared] groupedDisabledColour];
 	return [[TGTheme shared] groupedTitleColour];
+}
+
+- (UIColor *)subtitleDetailColourForTone:(TGTableRowTone)tone {
+	if (tone == TGTableRowToneDestructive)
+		return [[TGTheme shared] groupedDestructiveColour];
+	if (tone == TGTableRowToneDisabled)
+		return [[TGTheme shared] groupedDisabledColour];
+	return [[TGTheme shared] secondaryTextColour];
 }
 
 - (UIColor *)detailColourForTone:(TGTableRowTone)tone {
@@ -579,19 +637,42 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	if (self.tableStyle == TGTableStylePlain)
-		return [self sectionAtIndex:section].header.length ? tableView.sectionHeaderHeight : 0;
-	CGFloat height =TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
+	TGTableSection *own = [self sectionAtIndex:section];
+	if (self.tableStyle == TGTableStylePlain) {
+		if (own.headerSlotData)
+			return own.headerSlotHeight;
+		return own.header.length ? tableView.sectionHeaderHeight : 0;
+	}
+	CGFloat height = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]) + own.headerSlotHeight;
 	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
+	TGTableSection *own = [self sectionAtIndex:section];
+	CGFloat width = tableView.bounds.size.width;
 	if (self.tableStyle == TGTableStylePlain)
+		return own.headerSlotData ? [self headerSlotCellForSection:own frame:CGRectMake(0, 0, width, own.headerSlotHeight)] : nil;
+	if (!own.header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
-		return nil;
-	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
-												  width:tableView.bounds.size.width];
+	UIView *header = [[TGTheme shared] groupedHeaderViewWithTitle:own.header width:width];
+	if (!own.headerSlotData)
+		return header;
+	CGFloat titleHeight = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]);
+	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, titleHeight + own.headerSlotHeight)];
+	container.backgroundColor = [UIColor clearColor];
+	header.frame = CGRectMake(0, 0, width, titleHeight);
+	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[container addSubview:header];
+	[container addSubview:[self headerSlotCellForSection:own frame:CGRectMake(0, titleHeight, width, own.headerSlotHeight)]];
+	return container;
+}
+
+- (UITableViewCell *)headerSlotCellForSection:(TGTableSection *)own frame:(CGRect)frame {
+	UITableViewCell *slot = [[[own.headerSlotData slotCellClass] alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+	[(id<TGTableSlotCell>)slot configureWithSlotData:own.headerSlotData];
+	slot.frame = frame;
+	slot.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	return slot;
 }
 
 - (CGFloat)untitledFooterHeightForSection:(NSInteger)section {
@@ -604,7 +685,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *footer = [self sectionAtIndex:section].effectiveFooter;
+	TGTableSection *own = [self sectionAtIndex:section];
+	if (own.richFooter.length)
+		return TGTableRichFooterHeight(own.richFooter, tableView.bounds.size.width);
+	NSString *footer = own.effectiveFooter;
 	if (self.tableStyle == TGTableStylePlain)
 		return footer.length ? tableView.sectionFooterHeight : 0;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
@@ -613,11 +697,13 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+	TGTableSection *own = [self sectionAtIndex:section];
+	if (own.richFooter.length)
+		return [TGTableRichFooterView viewWithText:own.richFooter width:tableView.bounds.size.width link:own.richFooterLink];
 	if (self.tableStyle == TGTableStylePlain)
 		return nil;
-	if (![self sectionAtIndex:section].effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
+	if (!own.effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	TGTableSection *own = [self sectionAtIndex:section];
 	return [[TGTheme shared] groupedCommentViewWithText:own.effectiveFooter
 												  width:tableView.bounds.size.width
 											   positive:own.footerPositive];
@@ -666,7 +752,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	}
 	[TGIcons removeActionButtonFromCell:cell];
 	for (UIView *view in [cell.contentView.subviews copy]) {
-		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag)
+		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag || view.tag == kTGTableScreenColumnTag)
 			[view removeFromSuperview];
 	}
 	if ([cell.accessoryView isKindOfClass:[UITextField class]])
@@ -683,11 +769,13 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
 	cell.textLabel.numberOfLines = row.titleLines;
-	cell.detailTextLabel.text = [self detailForRow:row];
+	cell.detailTextLabel.text = row.busy ? nil : [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;
-	cell.textLabel.textColor = [self titleColourForTone:row.tone];
-	cell.detailTextLabel.textColor = subtitled ? [[TGTheme shared] secondaryTextColour] : [self detailColourForTone:row.tone];
+	cell.textLabel.textColor = row.action && !row.enabled
+		? [[TGTheme shared] groupedDisabledColour]
+		: [self titleColourForTone:row.tone];
+	cell.detailTextLabel.textColor = subtitled ? [self subtitleDetailColourForTone:row.detailTone] : [self detailColourForTone:row.tone];
 	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
 		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
@@ -698,6 +786,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	else
 		cell.accessoryType = TGTableRowHasDisclosure(row.kind) || row.disclosed ? UITableViewCellAccessoryDisclosureIndicator : UITableViewCellAccessoryNone;
 	cell.accessoryView = nil;
+	if (row.trailingText.length) {
+		UILabel *trailing = [[UILabel alloc] initWithFrame:CGRectZero];
+		trailing.backgroundColor = [UIColor clearColor];
+		trailing.font = [UIFont systemFontOfSize:14];
+		trailing.textColor = [[TGTheme shared] secondaryTextColour];
+		trailing.text = row.trailingText;
+		[trailing sizeToFit];
+		cell.accessoryView = trailing;
+	}
+	if (row.busy) {
+		UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+		[spinner startAnimating];
+		cell.accessoryView = spinner;
+	}
 	cell.imageView.image = row.kind == TGTableRowKindImage ? row.image : nil;
 	if (avatared) {
 		cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
@@ -713,6 +815,16 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		toggle.enabled = !row.disabled;
 		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = toggle;
+	}
+	if (row.markerAction) {
+		UIButton *marker = [UIButton buttonWithType:UIButtonTypeCustom];
+		marker.frame = CGRectMake(0, 0, kTGTableScreenMarkerSize, kTGTableScreenMarkerSize);
+		marker.exclusiveTouch = YES;
+		marker.adjustsImageWhenHighlighted = NO;
+		[marker setImage:[UIImage imageNamed:@"ListCheck.png"] forState:UIControlStateNormal];
+		marker.alpha = row.marked ? 1.0f : kTGTableScreenMarkerUnmarkedAlpha;
+		[marker addTarget:self action:@selector(markerTapped:) forControlEvents:UIControlEventTouchUpInside];
+		cell.accessoryView = marker;
 	}
 	if (row.kind == TGTableRowKindText) {
 		UITextField *field = [[UITextField alloc] initWithFrame:CGRectMake(0, 0, kTGTableScreenTextFieldWidth, 31)];
@@ -746,16 +858,61 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 				[cell.contentView addSubview:prefix];
 				fieldX = CGRectGetMaxX(prefix.frame);
 			}
-			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - kTGTableScreenRowInset, 22);
+			CGFloat trailing = row.markerAction ? kTGTableScreenMarkerSpace : kTGTableScreenRowInset;
+			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - trailing, 22);
 			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 			field.clearButtonMode = UITextFieldViewModeWhileEditing;
 			[cell.contentView addSubview:field];
+		} else if (row.titleColumn) {
+			[self addTitleColumnToCell:cell row:row field:field tableView:tableView];
 		} else {
 			field.textAlignment = NSTextAlignmentRight;
 			cell.accessoryView = field;
 		}
 	}
 	return cell;
+}
+
+- (void)addTitleColumnToCell:(UITableViewCell *)cell row:(TGTableRow *)row field:(UITextField *)field tableView:(UITableView *)tableView {
+	cell.textLabel.text = nil;
+	CGFloat indent = row.removeControl && row.removeAction ? kTGTableScreenRemoveIndent : 0;
+
+	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(4 + indent, 13, 62, 16)];
+	label.tag = kTGTableScreenColumnTag;
+	label.text = row.title;
+	label.textAlignment = NSTextAlignmentRight;
+	label.font = [UIFont boldSystemFontOfSize:13];
+	label.textColor = [UIColor colorWithRed:0x5d / 255.0f green:0x70 / 255.0f blue:0x8f / 255.0f alpha:1.0f];
+	label.backgroundColor = [UIColor clearColor];
+	[cell.contentView addSubview:label];
+
+	UIView *separator = [[UIView alloc] initWithFrame:CGRectMake(72 + indent, 0, 1, cell.contentView.bounds.size.height)];
+	separator.tag = kTGTableScreenColumnTag;
+	separator.autoresizingMask = UIViewAutoresizingFlexibleHeight;
+	separator.backgroundColor = [[TGTheme shared] separatorColour];
+	[cell.contentView addSubview:separator];
+
+	field.font = [UIFont boldSystemFontOfSize:15];
+	field.frame = CGRectMake(78 + indent, 11, tableView.bounds.size.width - 80 - indent, 20);
+	field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[cell.contentView addSubview:field];
+
+	if (row.removeControl && row.removeAction) {
+		UIButton *minus = [UIButton buttonWithType:UIButtonTypeCustom];
+		minus.tag = kTGTableScreenColumnTag;
+		minus.frame = CGRectMake(7, 6, 30, 30);
+		minus.exclusiveTouch = YES;
+		minus.adjustsImageWhenHighlighted = NO;
+		UIImage *switchImage = [UIImage imageNamed:@"ListEditingSwitch.png"];
+		if (switchImage)
+			[minus setBackgroundImage:switchImage forState:UIControlStateNormal];
+		UIView *bar = [[UIView alloc] initWithFrame:CGRectMake(8, 14, 14, 2)];
+		bar.backgroundColor = [UIColor whiteColor];
+		bar.userInteractionEnabled = NO;
+		[minus addSubview:bar];
+		[minus addTarget:self action:@selector(removeControlTapped:) forControlEvents:UIControlEventTouchUpInside];
+		[cell.contentView addSubview:minus];
+	}
 }
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -828,7 +985,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return [self rowAtIndexPath:indexPath].removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.removeControl)
+		return NO;
+	return row.removeAction != nil || [self sectionAtIndex:indexPath.section].removeAction != nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -879,6 +1039,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(toggle)]];
 	if (row.switchChanged)
 		row.switchChanged(toggle.on);
+}
+
+- (void)markerTapped:(UIButton *)marker {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(marker)]];
+	if (row.markerAction)
+		row.markerAction();
 }
 
 - (void)focusRequestedField {
@@ -951,6 +1117,44 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		row.textChanged(field.text);
 	if (row.debounceAction)
 		[self scheduleDebounceForRow:row];
+}
+
+- (void)textFieldDidBeginEditing:(UITextField *)field {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(field)];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.prefillText.length && !field.text.length) {
+		field.text = row.prefillText;
+		if (row.textChanged)
+			row.textChanged(field.text);
+	}
+	if (row.focusAction)
+		row.focusAction();
+}
+
+- (void)removeControlTapped:(UIButton *)sender {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(sender)];
+	if (!indexPath)
+		return;
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.removeAction)
+		row.removeAction();
+}
+
+- (void)adoptEditedTextInScreen:(TGTableScreen *)screen {
+	for (NSIndexPath *indexPath in self.tableView.indexPathsForVisibleRows) {
+		UITextField *field = TGTableScreenFieldInCell([self.tableView cellForRowAtIndexPath:indexPath]);
+		if (!field.isFirstResponder)
+			continue;
+		NSString *identifier = [self rowAtIndexPath:indexPath].identifier;
+		for (TGTableSection *section in screen.sections) {
+			for (TGTableRow *row in section.rows) {
+				if ([row.identifier isEqualToString:identifier])
+					row.textValue = field.text;
+			}
+		}
+	}
 }
 
 - (void)scheduleDebounceForRow:(TGTableRow *)row {

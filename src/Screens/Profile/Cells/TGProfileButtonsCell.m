@@ -1,9 +1,15 @@
 #import "TGProfileButtonsCell.h"
+#import "TGProfileButtonsRowData.h"
 #import "TGProfileStyle.h"
-#import "TGLocalization.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGHexColour.h"
+
+@interface TGProfileButtonsCell ()
+
+@property (nonatomic, strong) UIButton *leftButton;
+@property (nonatomic, strong) UIButton *rightButton;
+@property (nonatomic, strong) TGProfileButtonsRowData *rowData;
+
+@end
 
 @implementation TGProfileButtonsCell
 
@@ -34,10 +40,38 @@
 		self.backgroundView.backgroundColor = [UIColor clearColor];
 		_leftButton = [self makeButton];
 		_rightButton = [self makeButton];
+		[_leftButton addTarget:self action:@selector(leftTapped:)
+			  forControlEvents:UIControlEventTouchUpInside];
+		[_rightButton addTarget:self action:@selector(rightTapped:)
+			   forControlEvents:UIControlEventTouchUpInside];
 		[self.contentView addSubview:_leftButton];
 		[self.contentView addSubview:_rightButton];
 	}
 	return self;
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)data {
+	TGProfileButtonsRowData *row = (TGProfileButtonsRowData *)data;
+	self.rowData = row;
+	[self configureButton:self.leftButton title:row.leftTitle enabled:row.leftEnabled hidden:NO];
+	[self configureButton:self.rightButton title:row.rightTitle enabled:row.rightEnabled
+		hidden:row.rightKey.length == 0];
+	[self setNeedsLayout];
+}
+
+- (void)configureButton:(UIButton *)button title:(NSString *)title enabled:(BOOL)enabled hidden:(BOOL)hidden {
+	button.hidden = hidden;
+	button.enabled = enabled;
+	button.alpha = enabled ? 1.0f : 0.7f;
+	[button setTitle:title forState:UIControlStateNormal];
+}
+
+- (void)leftTapped:(UIButton *)button {
+	self.rowData.tapped(self.rowData.leftKey, button);
+}
+
+- (void)rightTapped:(UIButton *)button {
+	self.rowData.tapped(self.rowData.rightKey, button);
 }
 
 - (void)layoutSubviews {

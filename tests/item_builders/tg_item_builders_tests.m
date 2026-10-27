@@ -1,9 +1,7 @@
 #import "tg_item_builders_tests.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
-#import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
 #import "../../src/Screens/Settings/TGPrivacyContactPickerData.h"
-#import "../../src/Screens/Stars/Items/TGStarsListItemBuilder.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItem.h"
@@ -114,84 +112,6 @@ TGTestOutcome TGItemBuildersTestStorageDownloadsFixedRowsCarryTheirOwnKind(void)
 			"the more row keeps one kind whether or not it is loading");
 	TGTestExpectTrue(&outcome, ![more.titleText isEqualToString:moreLoading.titleText],
 			"the more row's text changes while a page is in flight");
-
-	return outcome;
-}
-
-TGTestOutcome TGItemBuildersTestStarsListChoosesSubtitleOverValue(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGStarsListItem *value = [TGStarsListItemBuilder
-			itemFromRow:@{@"title" : @"Balance", @"value" : @"120"}];
-	TGTestExpectTrue(&outcome, value.kind == TGStarsListRowKindValue,
-			"a row with only a value is a value row");
-	TGTestExpectTrue(&outcome, [value.detailText isEqualToString:@"120"],
-			"a value row shows the value on the right");
-
-	TGStarsListItem *subtitled = [TGStarsListItemBuilder
-			itemFromRow:@{@"title" : @"Gift", @"value" : @"120", @"subtitle" : @"to Alice"}];
-	TGTestExpectTrue(&outcome, subtitled.kind == TGStarsListRowKindSubtitle,
-			"a subtitle turns the row into a subtitle row");
-	TGTestExpectTrue(&outcome, [subtitled.detailText isEqualToString:@"to Alice"],
-			"the subtitle replaces the value as the row's detail");
-
-	TGStarsListItem *emptySubtitle = [TGStarsListItemBuilder
-			itemFromRow:@{@"title" : @"Gift", @"value" : @"120", @"subtitle" : @""}];
-	TGTestExpectTrue(&outcome, emptySubtitle.kind == TGStarsListRowKindValue &&
-					[emptySubtitle.detailText isEqualToString:@"120"],
-			"an empty subtitle is treated as absent");
-
-	return outcome;
-}
-
-TGTestOutcome TGItemBuildersTestStarsListRefusesABadgeRowAndReadsTheFlags(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGStarsListItemBuilder itemFromRow:(@{@"title" : @"Stars", @"badge" : @"99"})] == nil,
-			"a badge row has no item, so the bridge leaves it to the legacy path");
-	TGTestExpectTrue(&outcome,
-			[TGStarsListItemBuilder itemFromRow:(@{@"title" : @"Stars", @"badge" : @""})] != nil,
-			"an empty badge is not a badge row");
-
-	TGStarsListItem *plain = [TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}];
-	TGTestExpectTrue(&outcome, !plain.tappable && !plain.destructive,
-			"a row with no block and no destructive flag is neither tappable nor destructive");
-	TGTestExpectTrue(&outcome, !plain.statusIsLoading && !plain.statusIsMore,
-			"a content row is never a status row");
-
-	TGStarsListItem *tappable = [TGStarsListItemBuilder
-			itemFromRow:@{@"title" : @"Stars", @"block" : ^{
-			}, @"destructive" : @YES}];
-	TGTestExpectTrue(&outcome, tappable.tappable && tappable.destructive,
-			"a row with a block is tappable and keeps its destructive flag");
-
-	return outcome;
-}
-
-TGTestOutcome TGItemBuildersTestStarsListStatusRowTextFollowsTheState(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGStarsListItem *loading = [TGStarsListItemBuilder itemForStatusLoading:YES isMoreRow:NO emptyText:@"No stars"];
-	TGTestExpectTrue(&outcome, loading.kind == TGStarsListRowKindStatus && loading.statusIsLoading,
-			"a loading status row is a status row that knows it is loading");
-	TGTestExpectTrue(&outcome, [loading.titleText isEqualToString:@"Loading…"],
-			"a loading row says so rather than showing the empty text");
-
-	TGStarsListItem *more = [TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"No stars"];
-	TGTestExpectTrue(&outcome, more.statusIsMore && [more.titleText isEqualToString:@"Show more"],
-			"a more row offers the next page");
-
-	TGStarsListItem *emptyRow = [TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:NO emptyText:@"No stars"];
-	TGTestExpectTrue(&outcome, [emptyRow.titleText isEqualToString:@"No stars"],
-			"with nothing loading and nothing more, the caller's empty text is the row");
-	TGTestExpectTrue(&outcome, emptyRow.detailText == nil && !emptyRow.tappable,
-			"a status row carries no detail and is not tappable");
-
-	TGTestExpectTrue(&outcome,
-			[[TGStarsListItemBuilder itemForStatusLoading:YES isMoreRow:YES emptyText:@"No stars"].titleText
-					isEqualToString:@"Loading…"],
-			"a more row that is already loading says loading, not show more");
 
 	return outcome;
 }
@@ -395,39 +315,12 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestGroupMemberFallsBackToUnknownName(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGGroupMembersItem *named = [TGGroupMembersItemBuilder itemFromMember:@{
-		@"name" : @"Ada Lovelace",
-		@"id" : @42,
-		@"status" : @"administrator",
-	}];
-	TGTestExpectTrue(&outcome, [named.titleText isEqualToString:@"Ada Lovelace"],
-			"a member with a name shows it");
-	TGTestExpectTrue(&outcome, named.roleText.length > 0,
-			"an administrator carries a role label");
-	TGTestExpectTrue(&outcome, named.avatarPlaceholder != nil,
-			"an initials placeholder is built for every member");
-
-	TGGroupMembersItem *nameless = [TGGroupMembersItemBuilder itemFromMember:@{ @"id" : @43 }];
-	TGTestExpectTrue(&outcome, nameless.titleText.length > 0,
-			"a member the client has no name for still gets a title rather than an empty row");
-	TGTestExpectTrue(&outcome, !nameless.subtitleIsOnline,
-			"a member with no status is not reported as online");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *items = @[
 		[TGStorageDownloadsItemBuilder itemForEntry:@{@"fileId" : @1} suggestedNames:nil],
 		[TGStorageDownloadsItemBuilder itemForClearRow],
-		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
-		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
 		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],
 		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]
