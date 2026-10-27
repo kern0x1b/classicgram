@@ -25,7 +25,7 @@
 @property (nonatomic, assign) TGTableStyle tableStyle;
 @property (nonatomic, copy) NSString *copiedIdentifier;
 @property (nonatomic, strong) TGActionSheet *choiceSheet;
-@property (nonatomic, strong) TGTableAvatarLoader *avatars;
+@property (nonatomic, strong) TGTableAvatarLoader *rowAvatarLoader;
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) UIView *searchHeader;
@@ -99,12 +99,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.avatars = [[TGTableAvatarLoader alloc] init];
+	self.rowAvatarLoader = [[TGTableAvatarLoader alloc] init];
 	__weak typeof(self) weakSelf = self;
-	self.avatars.photoLoaded = ^(int64_t userId) {
+	self.rowAvatarLoader.photoLoaded = ^(int64_t userId) {
 		[weakSelf avatarLoaded:userId];
 	};
-	self.avatars.chatPhotoLoaded = ^(int64_t chatId) {
+	self.rowAvatarLoader.chatPhotoLoaded = ^(int64_t chatId) {
 		[weakSelf chatAvatarLoaded:chatId];
 	};
 	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(rowHeld:)];
@@ -806,8 +806,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		cell.imageView.clipsToBounds = YES;
 		cell.imageView.layer.cornerRadius = kContactAvatarCorner;
 		cell.imageView.image = row.avatarIsChat
-			? [self.avatars avatarForChatId:row.avatarChatId name:row.title]
-			: [self.avatars avatarForUserId:row.avatarUserId name:row.title];
+			? [self.rowAvatarLoader avatarForChatId:row.avatarChatId name:row.title]
+			: [self.rowAvatarLoader avatarForUserId:row.avatarUserId name:row.title];
 	}
 	if (row.kind == TGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];
