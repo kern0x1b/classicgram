@@ -1,7 +1,7 @@
 #import "TGFolderListViewController.h"
 #import "TGFolderListScreen.h"
 #import "TGFolderSupport.h"
-#import "TGFoldersViewController.h"
+#import "TGFolderEditorViewController.h"
 #import "TGFolderChatCount.h"
 #import "TGFriendlyError.h"
 #import "TGClient.h"
@@ -358,8 +358,7 @@ static const CGFloat kCaptionInset = 20.0f;
 }
 
 - (void)openFolder:(NSInteger)identifier {
-	TGFoldersViewController *editor = [[TGFoldersViewController alloc] init];
-	editor.folderId = identifier;
+	TGFolderEditorViewController *editor = [[TGFolderEditorViewController alloc] initWithFolderId:identifier];
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
@@ -368,7 +367,7 @@ static const CGFloat kCaptionInset = 20.0f;
 		[TGFolderSupport showFolderLimitAlertForLimit:self.folderLimit];
 		return;
 	}
-	TGFoldersViewController *editor = [[TGFoldersViewController alloc] init];
+	TGFolderEditorViewController *editor = [[TGFolderEditorViewController alloc] initWithFolderId:0];
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
