@@ -9,7 +9,6 @@ typedef enum {
 	TGStoryListTag,
 	TGStoryListVenue,
 	TGStoryListLocation,
-	TGStoryListSettings,
 	TGStoryListHidden,
 	TGStoryListExceptions
 } TGStoryListMode;

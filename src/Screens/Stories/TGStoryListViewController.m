@@ -1,4 +1,3 @@
-#import "TGGroupedCaption.h"
 #import "TGStoryListViewController.h"
 #import "TGIcons.h"
 #import "TGStoryPaging.h"
@@ -6,16 +5,13 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Stories.h"
-#import "TGClient+Contacts.h"
 #import "TGClient+Notifications.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGTheme.h"
 #import "RootViewController.h"
-#import "TGStoryContactPicker.h"
 #import "TGStoryHelpers.h"
-#import "TGAccountManager.h"
 
 @implementation TGStoryListViewController {
 	UITableView *_tableView;
@@ -27,9 +23,6 @@
 	BOOL _loadFailed;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
-	NSInteger _closeFriendsCount;
-	NSInteger _hiddenCount;
-	NSInteger _exceptionCount;
 }
 
 + (void)pushMode:(TGStoryListMode)mode
@@ -47,10 +40,6 @@
 	[host.navigationController pushViewController:list animated:YES];
 }
 
-- (BOOL)isGrouped {
-	return self.mode == TGStoryListSettings;
-}
-
 - (BOOL)isStoryList {
 	return self.mode == TGStoryListArchive || self.mode == TGStoryListProfile ||
 		self.mode == TGStoryListAlbum || self.mode == TGStoryListTag ||
@@ -63,10 +52,7 @@
 	_rows = [[NSMutableArray alloc] init];
 	_pinned = [[NSMutableArray alloc] init];
 
-	UITableViewStyle style = [self isGrouped]
-		? UITableViewStyleGrouped
-		: UITableViewStylePlain;
-	_tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:style];
+	_tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStylePlain];
 	_tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 	_tableView.dataSource = self;
 	_tableView.delegate = self;
@@ -116,35 +102,6 @@
 
 #pragma mark - loading
 
-- (void)loadSettingsCounts {
-	__weak TGStoryListViewController *weakSelf = self;
-	_exhausted = YES;
-	_loading = NO;
-	[[TGClient shared] closeFriendsWithCompletion:^(NSArray *users, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || failed)
-			return;
-		strongSelf->_closeFriendsCount = (NSInteger)users.count;
-		[strongSelf->_tableView reloadData];
-	}];
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		strongSelf->_hiddenCount = (NSInteger)users.count;
-		[strongSelf->_tableView reloadData];
-	}];
-	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		if (failed)
-			return;
-		strongSelf->_exceptionCount = (NSInteger)chats.count;
-		[strongSelf->_tableView reloadData];
-	}];
-}
-
 - (void (^)(NSArray *stories, BOOL more))appendStoriesHandler {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
@@ -169,11 +126,6 @@
 	if (_loading || _exhausted)
 		return;
 	_loading = YES;
-
-	if (self.mode == TGStoryListSettings) {
-		[self loadSettingsCounts];
-		return;
-	}
 
 	void (^appendStories)(NSArray *, BOOL) = [self appendStoriesHandler];
 
@@ -394,74 +346,9 @@
 
 #pragma mark - table
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	(void)tableView;
-	if (self.mode == TGStoryListSettings)
-		return 3;
-	return 1;
-}
-
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	(void)tableView;
-	if (self.mode == TGStoryListSettings)
-		return 2;
 	return (NSInteger)_rows.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	(void)tableView;
-	if (self.mode != TGStoryListSettings)
-		return nil;
-	if (section == 0)
-		return TGStr_Notification_Exceptions_StoriesHeader();
-	if (section == 1)
-		return TGStr_Stories_PreloadStories();
-	return TGStr_PrivacySettings_PrivacyTitle();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	(void)tableView;
-	if (self.mode == TGStoryListSettings && section == 1)
-		return TGStr_Stories_PreloadStoriesFooter();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (NSString *)reactionSource {
-	NSString *value = [[NSUserDefaults standardUserDefaults]
-		stringForKey:[TGAccountManager defaultsKey:@"TGStoryReactionSource"]];
-	return value.length > 0 ? value : @"all";
-}
-
-- (NSString *)reactionSourceTitle {
-	NSString *source = [self reactionSource];
-	if ([source isEqualToString:@"contacts"])
-		return TGStr_PrivacySettings_LastSeenContacts();
-	if ([source isEqualToString:@"none"])
-		return TGStr_PrivacySettings_LastSeenNobody();
-	return TGStr_PrivacySettings_LastSeenEverybody();
-}
-
-- (BOOL)preloadOnNetwork:(NSString *)type {
-	NSString *key = [TGAccountManager defaultsKey:[@"TGStoryPreload_" stringByAppendingString:type]];
-	return [[NSUserDefaults standardUserDefaults] boolForKey:key];
 }
 
 - (NSString *)forwardTitleForRow:(NSDictionary *)row {
@@ -484,55 +371,7 @@
 	return TGStr_Message_Photo();
 }
 
-- (UITableViewCell *)settingsCellIn:(UITableView *)tableView indexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"setting"];
-	if (cell == nil)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"setting"];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-	cell.detailTextLabel.text = @"";
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-
-	if (indexPath.section == 0) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_PeerInfo_AllowedReactions_Title();
-			cell.detailTextLabel.text = [self reactionSourceTitle];
-		} else {
-			cell.textLabel.text = TGStr_Notifications_MessageNotificationsExceptions();
-			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_exceptionCount];
-			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		}
-	} else if (indexPath.section == 1) {
-		NSString *type = indexPath.row == 0 ? @"mobile" : @"wifi";
-		cell.textLabel.text = indexPath.row == 0 ? TGStr_NetworkUsageSettings_Cellular() : TGStr_NetworkUsageSettings_Wifi();
-		UISwitch *toggle = [[UISwitch alloc] initWithFrame:CGRectZero];
-		toggle.tag = indexPath.row == 0 ? 1 : 2;
-		toggle.on = [self preloadOnNetwork:type];
-		[toggle addTarget:self
-					  action:@selector(preloadToggled:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	} else {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_PrivacySettings_LastSeenCloseFriends();
-			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_closeFriendsCount];
-		} else {
-			cell.textLabel.text = TGStr_Story_Privacy_ExcludedPeople();
-			cell.detailTextLabel.text = [NSString stringWithFormat:@"%d", (int)_hiddenCount];
-			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		}
-	}
-
-	[[TGTheme shared] styleCell:cell];
-	return cell;
-}
-
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.mode == TGStoryListSettings)
-		return [self settingsCellIn:tableView indexPath:indexPath];
-
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
 	if (cell == nil)
 		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
@@ -576,37 +415,8 @@
 
 #pragma mark - selection
 
-- (void)selectSettingsRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0 && indexPath.row == 0) {
-		[self askReactionSource];
-		return;
-	}
-	if (indexPath.section == 0 && indexPath.row == 1) {
-		[TGStoryListViewController pushMode:TGStoryListExceptions
-									 chatId:self.chatId
-									  title:TGStr_Notifications_MessageNotificationsExceptions()
-									   from:self];
-		return;
-	}
-	if (indexPath.section == 2 && indexPath.row == 0) {
-		[self editCloseFriends];
-		return;
-	}
-	if (indexPath.section == 2 && indexPath.row == 1) {
-		[TGStoryListViewController pushMode:TGStoryListHidden
-									 chatId:self.chatId
-									  title:TGStr_Story_Privacy_ExcludedPeople()
-									   from:self];
-	}
-}
-
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (self.mode == TGStoryListSettings) {
-		[self selectSettingsRowAtIndexPath:indexPath];
-		return;
-	}
 
 	if (indexPath.row >= (NSInteger)_rows.count)
 		return;
@@ -654,123 +464,6 @@
 		[[TGStoriesViewController alloc] initWithChatId:chatId storyIds:ids startIndex:0];
 	viewer.posterName = name;
 	[self.navigationController pushViewController:viewer animated:YES];
-}
-
-#pragma mark - settings actions
-
-- (void)preloadToggled:(UISwitch *)toggle {
-	NSString *type = (toggle.tag == 1) ? @"mobile" : @"wifi";
-	NSString *key = [TGAccountManager defaultsKey:[@"TGStoryPreload_" stringByAppendingString:type]];
-	BOOL desired = toggle.on;
-	[[NSUserDefaults standardUserDefaults] setBool:desired forKey:key];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-
-	__weak TGStoryListViewController *weakSelf = self;
-	__weak UISwitch *weakToggle = toggle;
-	[[TGClient shared] setStoryPreloading:desired
-								 onNetwork:type
-								completion:^(BOOL ok) {
-		if (ok)
-			return;
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		[[NSUserDefaults standardUserDefaults] setBool:!desired forKey:key];
-		[[NSUserDefaults standardUserDefaults] synchronize];
-		weakToggle.on = !desired;
-		[strongSelf showMessage:TGStr_Toast_CouldNotChangeStoryPreload()];
-	}];
-}
-
-- (void)askReactionSource {
-	NSArray *titles = [NSArray arrayWithObjects:
-			TGStr_PrivacySettings_LastSeenEverybody(),
-			TGStr_PrivacySettings_LastSeenContacts(),
-			TGStr_PrivacySettings_LastSeenNobody(), nil];
-	NSArray *values = [NSArray arrayWithObjects:@"all", @"contacts", @"none", nil];
-
-	NSMutableArray *actions = [[NSMutableArray alloc] init];
-	for (NSString *title in titles)
-		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:title action:title]];
-
-	__weak TGStoryListViewController *weakSelf = self;
-	TGActionSheet *sheet = [TGActionSheet alloc];
-	sheet = [sheet initWithTitle:TGStr_Notifications_Reactions_SheetTitleStories()
-						 actions:actions
-					 actionBlock:^(id target, NSString *action) {
-						 (void)target;
-						 TGStoryListViewController *strongSelf = weakSelf;
-						 if (strongSelf == nil)
-							 return;
-						 NSInteger index = [titles indexOfObject:action];
-						 if (index == NSNotFound)
-							 return;
-						 NSString *source = [values objectAtIndex:index];
-						 NSString *defaultsKey = [TGAccountManager defaultsKey:@"TGStoryReactionSource"];
-						 NSString *previousSource = [[NSUserDefaults standardUserDefaults] stringForKey:defaultsKey];
-						 [[NSUserDefaults standardUserDefaults] setObject:source forKey:defaultsKey];
-						 [[NSUserDefaults standardUserDefaults] synchronize];
-						 [strongSelf->_tableView reloadData];
-						 [[TGClient shared] setStoryReactionNotificationSource:source
-																	 completion:^(BOOL ok) {
-							 if (ok)
-								 return;
-							 TGStoryListViewController *innerSelf = weakSelf;
-							 if (!innerSelf)
-								 return;
-							 [[NSUserDefaults standardUserDefaults] setObject:previousSource forKey:defaultsKey];
-							 [[NSUserDefaults standardUserDefaults] synchronize];
-							 [innerSelf->_tableView reloadData];
-							 [innerSelf showMessage:TGStr_Toast_CouldNotChangeReactionNotifications()];
-						 }];
-					 }
-						  target:self];
-	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
-}
-
-- (void)editCloseFriends {
-	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] closeFriendsWithCompletion:^(NSArray *users, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		if (failed) {
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							  text:TGStr_Toast_CouldNotLoadCloseFriends()
-						   seconds:2
-						  onCommit:nil];
-			return;
-		}
-
-		NSMutableArray *current = [[NSMutableArray alloc] init];
-		for (NSDictionary *user in users) {
-			if ([user isKindOfClass:[NSDictionary class]])
-				[current addObject:[NSNumber numberWithLongLong:TGStoryChatId(user, @"id")]];
-		}
-
-		[TGStoryContactPicker presentFrom:strongSelf
-									title:TGStr_PrivacySettings_LastSeenCloseFriends()
-							  preselected:current
-								   picked:^(NSArray *userIds) {
-									   TGStoryListViewController *innerSelf = weakSelf;
-									   if (innerSelf == nil || userIds == nil)
-										   return;
-									   [[TGClient shared] setCloseFriends:userIds completion:^(BOOL ok) {
-										   TGStoryListViewController *doneSelf = weakSelf;
-										   if (doneSelf == nil)
-											   return;
-										   if (!ok) {
-											   [TGSnackbar showInView:doneSelf.navigationController.view
-																  text:TGStr_Toast_CouldNotSaveCloseFriends()
-															   seconds:2
-															  onCommit:nil];
-											   return;
-										   }
-										   doneSelf->_closeFriendsCount = (NSInteger)userIds.count;
-										   [doneSelf->_tableView reloadData];
-									   }];
-								   }];
-	}];
 }
 
 - (void)unhidePoster:(NSDictionary *)user {

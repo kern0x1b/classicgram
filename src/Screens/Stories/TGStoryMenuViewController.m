@@ -1,6 +1,7 @@
 #import "TGStoryMenuViewController.h"
 #import "TGStoryMenuScreen.h"
 #import "TGStoryListViewController.h"
+#import "TGStorySettingsViewController.h"
 #import "TGClient+Stories.h"
 #import "TGBusinessLocationPickerViewController.h"
 #import "TGSnackbar.h"
@@ -149,10 +150,12 @@
 }
 
 - (void)openStorySettings {
-	[TGStoryListViewController pushMode:TGStoryListSettings
-								 chatId:self.chatId
-								  title:TGStr_Stories_StorySettings()
-								   from:self];
+	TGStorySettingsViewController *settings = [[TGStorySettingsViewController alloc] init];
+	if ([RootViewController isSplitLayoutActive] && [RootViewController pushInDetail:settings])
+		return;
+	if (self.navigationController == nil)
+		return;
+	[self.navigationController pushViewController:settings animated:YES];
 }
 
 - (void)promptSearchByLocation {
