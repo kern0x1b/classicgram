@@ -970,6 +970,19 @@ if checked_row then
         '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] checkedWhen:[source isNotifying]]',
         1, true) ~= nil, "a checked row is marked from its getter when the screen is built")
 end
+local destructive_row = accepts("a value row draws its title in the destructive colour when its getter says so", "device", with_row({id = "model",
+    kind = "value", title = {key = "Device.Model"}, value = "modelName", destructive_title = "isNotifying"}))
+if destructive_row then
+    check(string.find(emit.implementation(destructive_row),
+        '[[TGTableRow valueRowWithIdentifier:@"model" title:TGStr_Device_Model() detail:[source modelName] copyable:NO] destructiveTitleWhen:[source isNotifying]]',
+        1, true) ~= nil, "a destructive title is decided from its getter when the screen is built")
+end
+refuses("a switch row takes no destructive title", "device", with_row({id = "notify", kind = "switch",
+    title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", destructive_title = "isNotifying"}),
+    {"row 'notify'", "unknown field 'destructive_title'"})
+refuses("a destructive title names a BOOL getter", "device", with_row({id = "model", kind = "subtitle",
+    title = {key = "Device.Model"}, subtitle = {key = "Device.Tier"}, destructive_title = "isNotifying:"}),
+    {"row 'model'", "destructive_title must name a BOOL getter of the data source"})
 refuses("a switch row takes no checkmark", "device", with_row({id = "notify", kind = "switch",
     title = {key = "Device.Tier"}, on = "isNotifying", action = "setNotifying:", checked = "isNotifying"}),
     {"row 'notify'", "unknown field 'checked'"})

@@ -13,3 +13,18 @@ TGTestOutcome TGScreenSchemaImageTestRow(void) {
 	TGTestExpectTrue(&outcome, row.action != nil && row.enabled, "an image row with an action is enabled and runs it");
 	return outcome;
 }
+
+TGTestOutcome TGScreenSchemaImageTestDestructiveTitle(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableRow *plain = [[TGTableRow imageRowWithIdentifier:@"call" title:@"Missed" subtitle:@"Today" image:nil action:nil]
+		destructiveTitleWhen:NO];
+	TGTestExpectTrue(&outcome, plain.tone == TGTableRowToneNormal, "a row whose title is not destructive keeps the normal tone");
+
+	TGTableRow *missed = [[TGTableRow imageRowWithIdentifier:@"call" title:@"Missed" subtitle:@"Today" image:nil action:nil]
+		destructiveTitleWhen:YES];
+	TGTestExpectTrue(&outcome, missed.tone == TGTableRowToneDestructive, "a destructive title sets the destructive tone");
+	TGTestExpectTrue(&outcome, [missed.title isEqualToString:@"Missed"] && [missed.detail isEqualToString:@"Today"],
+		"a destructive title keeps the row's title and subtitle");
+	return outcome;
+}

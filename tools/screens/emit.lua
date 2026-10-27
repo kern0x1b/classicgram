@@ -309,6 +309,9 @@ local function row_expression(row)
     if row.checked ~= nil then
         expression = string.format("[%s checkedWhen:%s]", expression, getter(row.checked))
     end
+    if row.destructive_title ~= nil then
+        expression = string.format("[%s destructiveTitleWhen:%s]", expression, getter(row.destructive_title))
+    end
     return expression
 end
 

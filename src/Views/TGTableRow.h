@@ -164,6 +164,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 
 - (instancetype)checkedWhen:(BOOL)checked;
 
+- (instancetype)destructiveTitleWhen:(BOOL)destructive;
+
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 
 - (instancetype)emailKeyboardWhen:(BOOL)email;

@@ -138,6 +138,11 @@
 	return self;
 }
 
+- (instancetype)destructiveTitleWhen:(BOOL)destructive {
+	self.tone = destructive ? TGTableRowToneDestructive : TGTableRowToneNormal;
+	return self;
+}
+
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines {
 	self.titleLines = titleLines;
 	return self;

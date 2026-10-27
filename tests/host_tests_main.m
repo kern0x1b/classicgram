@@ -3341,6 +3341,8 @@ int main(void) {
 				TGScreenSchemaAvatarTestRowWithoutAction},
 			{"screen_schema_image_row",
 				TGScreenSchemaImageTestRow},
+			{"screen_schema_image_destructive_title",
+				TGScreenSchemaImageTestDestructiveTitle},
 			{"screen_schema_styled_row",
 				TGScreenSchemaStyledTestRow},
 			{"screen_schema_text_row",

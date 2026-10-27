@@ -1,16 +1,16 @@
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
-    value = {value = true, copy = true, checked = true},
-    disclosure = {action = true, value = true},
+    value = {value = true, copy = true, checked = true, destructive_title = true},
+    disclosure = {action = true, value = true, destructive_title = true},
     switch = {on = true, action = true, disabled = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true, checked = true},
     choice = {choice = true},
-    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
+    subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
+    avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
+    image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true, destructive_title = true},
     text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, numeric = true, email = true,
         limit = true, returns = true, fill = true, submit = true, focus = true, disabled = true, prefix = true,
         sanitize = true, debounce = true, exact = true},
@@ -899,6 +899,10 @@ local function validate_row(screen_name, row, english, state)
     if row.checked ~= nil then
         model.checked = register(state.registry, context, selector(context, "checked", row.checked, GETTER,
             "a BOOL getter of the data source"), "bool")
+    end
+    if row.destructive_title ~= nil then
+        model.destructive_title = register(state.registry, context, selector(context, "destructive_title", row.destructive_title, GETTER,
+            "a BOOL getter of the data source, true while the title is drawn in the destructive colour"), "bool")
     end
     return model
 end
