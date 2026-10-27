@@ -926,7 +926,7 @@ do
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
         slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+        {"row 'map'", "slot must be one of chart, disk_usage, location_map, profile, got 'calendar'"})
     local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
         kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
     if chart then
@@ -991,7 +991,7 @@ do
         local source = base()
         source.sections[1].header_slot = {slot = "calendar", height = 18}
         return source
-    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, profile, got 'calendar'"})
     refuses("a header slot is as tall as its minimum", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
@@ -1002,6 +1002,27 @@ do
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
+    local profiled = accepts("a section header takes a profile slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", userId = "profileUserId"}
+        return source
+    end)())
+    if profiled then
+        local implementation = emit.implementation(profiled)
+        check(string.find(implementation, "headerSlotData = [TGTableProfileHeaderData dataWithName:", 1, true) ~= nil
+            and string.find(implementation, " userId:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 86;", 1, true) ~= nil,
+            "a profile header slot is emitted with its name, status and user id")
+        check(string.find(implementation, '#import "TGTableProfileHeaderData.h"', 1, true) ~= nil,
+            "a screen with a profile slot imports its slot data class")
+        check(string.find(emit.header(profiled), "- (int64_t)profileUserId;", 1, true) ~= nil,
+            "the profile user id getter is declared on the data source as an id")
+    end
+    refuses("a profile slot needs its user id", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "profile", height = 86, name = "a", status = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a profile slot needs userId"})
     local bolded = accepts("a switch row takes a title style", "device", (function ()
         local source = base()
         source.copied = nil

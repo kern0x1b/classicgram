@@ -72,6 +72,11 @@ local SLOTS = {
         {name = "free", signature = "bytes"},
         {name = "mine", signature = "bytes"},
     }},
+    profile = {data = "TGTableProfileHeaderData", minimum_height = 60, fields = {
+        {name = "name", signature = "value"},
+        {name = "status", signature = "value"},
+        {name = "userId", signature = "user_id"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
