@@ -12,9 +12,10 @@
 #import "TGTheme.h"
 #import "RootViewController.h"
 #import "TGStoryHelpers.h"
+#import "TGStoryListScreen.h"
+#import "TGTableRow.h"
 
 @implementation TGStoryListViewController {
-	UITableView *_tableView;
 	NSMutableArray *_rows;
 	NSMutableArray *_pinned;
 	NSString *_nextOffset;
@@ -23,6 +24,15 @@
 	BOOL _loadFailed;
 	BOOL _exhausted;
 	NSUInteger _loadGeneration;
+}
+
+- (instancetype)init {
+	__block __weak TGStoryListViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGStoryListScreenBuild(source); } style:TGStoryListScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	return self;
 }
 
 + (void)pushMode:(TGStoryListMode)mode
@@ -52,31 +62,6 @@
 	_rows = [[NSMutableArray alloc] init];
 	_pinned = [[NSMutableArray alloc] init];
 
-	_tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStylePlain];
-	_tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	_tableView.dataSource = self;
-	_tableView.delegate = self;
-	_tableView.rowHeight = 44.0f;
-	_tableView.separatorColor = [[TGTheme shared] separatorColour];
-	_tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	[self.view addSubview:_tableView];
-
-	if ([self isStoryList] || self.mode == TGStoryListAlbums) {
-		UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
-			initWithTarget:self
-					action:@selector(rowHeld:)];
-		hold.minimumPressDuration = 0.5;
-		[_tableView addGestureRecognizer:hold];
-	}
-
-	if (self.mode == TGStoryListAlbums) {
-		self.navigationItem.rightBarButtonItem =
-			[TGIcons headerBarButtonItemWithTitle:TGStr_ChatList_ContextMenuBadgeNew()
-											 bold:NO
-										   target:self
-										   action:@selector(createAlbumPressed)];
-	}
-
 	[self reload];
 }
 
@@ -88,8 +73,20 @@
 	_fromStoryId = 0;
 	_loading = NO;
 	_exhausted = NO;
-	[_tableView reloadData];
+	[self refreshScreen];
 	[self loadMore];
+}
+
+- (NSString *)pageTitle {
+	return self.title;
+}
+
+- (BOOL)isAlbumsList {
+	return self.mode == TGStoryListAlbums;
+}
+
+- (BOOL)canLoadMore {
+	return !_exhausted;
 }
 
 - (void)showMessage:(NSString *)message {
@@ -118,7 +115,7 @@
 			more = NO;
 		}
 		strongSelf->_exhausted = !more;
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 	};
 }
 
@@ -296,7 +293,7 @@
 									  if ([forwards isKindOfClass:[NSArray class]])
 										  [strongSelf->_rows addObjectsFromArray:forwards];
 									  strongSelf->_exhausted = (nextOffset.length == 0 || forwards.count == 0);
-									  [strongSelf->_tableView reloadData];
+									  [strongSelf refreshScreen];
 								  }];
 }
 
@@ -311,7 +308,7 @@
 		strongSelf->_loadFailed = failed;
 		if ([albums isKindOfClass:[NSArray class]])
 			[strongSelf->_rows addObjectsFromArray:albums];
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -325,7 +322,7 @@
 		strongSelf->_exhausted = YES;
 		if ([users isKindOfClass:[NSArray class]])
 			[strongSelf->_rows addObjectsFromArray:users];
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -340,16 +337,11 @@
 		strongSelf->_loadFailed = failed;
 		if (!failed && [chats isKindOfClass:[NSArray class]])
 			[strongSelf->_rows addObjectsFromArray:chats];
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
 #pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	(void)tableView;
-	return (NSInteger)_rows.count;
-}
 
 - (NSString *)forwardTitleForRow:(NSDictionary *)row {
 	NSString *title = TGStoryString(row, @"title");
@@ -371,56 +363,56 @@
 	return TGStr_Message_Photo();
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (cell == nil)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"row"];
-	cell.accessoryType = UITableViewCellAccessoryNone;
+- (NSString *)identifierForRowAtIndex:(NSInteger)index {
+	return [NSString stringWithFormat:@"row.%ld", (long)index];
+}
 
-	if (indexPath.row >= (NSInteger)_rows.count)
-		return cell;
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)indexPath.row];
+- (NSArray *)storyRows {
+	NSMutableArray *rows = [[NSMutableArray alloc] initWithCapacity:_rows.count];
+	for (NSUInteger index = 0; index < _rows.count; index++)
+		[rows addObject:[self storyRowAtIndex:(NSInteger)index story:[_rows objectAtIndex:index]]];
+	return rows;
+}
 
+- (TGTableRow *)storyRowAtIndex:(NSInteger)index story:(NSDictionary *)row {
+	__weak TGStoryListViewController *weakSelf = self;
+	NSString *identifier = [self identifierForRowAtIndex:index];
+	dispatch_block_t tapped = ^{
+		[weakSelf openRowAtIndex:index];
+	};
+	TGTableRow *tableRow = nil;
 	if (self.mode == TGStoryListAlbums) {
-		cell.textLabel.text = TGStoryString(row, @"name");
-		cell.detailTextLabel.text = @"";
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:TGStoryString(row, @"name") subtitle:@"" action:tapped];
+		tableRow.disclosed = YES;
 	} else if (self.mode == TGStoryListHidden || self.mode == TGStoryListExceptions) {
 		NSString *name = TGStoryString(row, @"name");
 		if (name.length == 0)
 			name = TGStoryString(row, @"title");
-		cell.textLabel.text = name;
-		cell.detailTextLabel.text = @"";
+		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:name subtitle:@"" action:tapped];
 	} else if (self.mode == TGStoryListForwards) {
-		cell.textLabel.text = [self forwardTitleForRow:row];
-		cell.detailTextLabel.text = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
-		if (TGStoryFlag(row, @"isStory"))
-			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
+		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:[self forwardTitleForRow:row] subtitle:age action:tapped];
+		tableRow.disclosed = TGStoryFlag(row, @"isStory");
 	} else {
-		cell.textLabel.text = [self storySummary:row];
 		NSString *age = TGStoryAgeText((int)TGStoryNumber(row, @"date"));
 		BOOL isPinned = [_pinned containsObject:[NSNumber numberWithInteger:TGStoryNumber(row, @"id")]];
-		cell.detailTextLabel.text = isPinned
-			? TGStr_Message_PinnedTextMessage(age)
-			: age;
+		NSString *subtitle = isPinned ? TGStr_Message_PinnedTextMessage(age) : age;
+		tableRow = [TGTableRow subtitleRowWithIdentifier:identifier title:[self storySummary:row] subtitle:subtitle action:tapped];
 	}
-
-	[[TGTheme shared] styleCell:cell];
-
-	if (indexPath.row + 5 >= (NSInteger)_rows.count)
-		[self loadMore];
-	return cell;
+	if ([self isStoryList] || self.mode == TGStoryListAlbums) {
+		tableRow = [tableRow longPressedWith:^{
+			[weakSelf presentHeldActionsAtIndex:index];
+		}];
+	}
+	return tableRow;
 }
 
 #pragma mark - selection
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.row >= (NSInteger)_rows.count)
+- (void)openRowAtIndex:(NSInteger)index {
+	if (index >= (NSInteger)_rows.count)
 		return;
-	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)indexPath.row];
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 
 	if (self.mode == TGStoryListAlbums) {
 		TGStoryListViewController *list = [[TGStoryListViewController alloc] init];
@@ -643,7 +635,7 @@
 		}
 		[strongSelf->_rows removeAllObjects];
 		[strongSelf->_rows addObjectsFromArray:ordered];
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -674,7 +666,7 @@
 							   }
 							   [strongSelf->_rows removeAllObjects];
 							   [strongSelf->_rows addObjectsFromArray:ordered];
-							   [strongSelf->_tableView reloadData];
+							   [strongSelf refreshScreen];
 						   }];
 }
 
@@ -773,7 +765,7 @@
 	NSArray *previousPinned = [_pinned copy];
 	[_pinned removeAllObjects];
 	[_pinned addObjectsFromArray:ids];
-	[_tableView reloadData];
+	[self refreshScreen];
 
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] setPinnedStories:ids
@@ -786,7 +778,7 @@
 			return;
 		[strongSelf->_pinned removeAllObjects];
 		[strongSelf->_pinned addObjectsFromArray:previousPinned];
-		[strongSelf->_tableView reloadData];
+		[strongSelf refreshScreen];
 		[strongSelf showMessage:TGStr_Stories_CouldNotPinTheStory()];
 	}];
 }
@@ -833,17 +825,11 @@
 	return actions;
 }
 
-- (void)rowHeld:(UILongPressGestureRecognizer *)recognizer {
-	if (recognizer.state != UIGestureRecognizerStateBegan)
+- (void)presentHeldActionsAtIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)_rows.count)
 		return;
 
-	CGPoint point = [recognizer locationInView:_tableView];
-	NSIndexPath *indexPath = [_tableView indexPathForRowAtPoint:point];
-	if (indexPath == nil || indexPath.row >= (NSInteger)_rows.count)
-		return;
-
-	NSInteger index = (NSUInteger)indexPath.row;
-	NSDictionary *row = [_rows objectAtIndex:index];
+	NSDictionary *row = [_rows objectAtIndex:(NSUInteger)index];
 	NSInteger storyId = TGStoryNumber(row, @"id");
 
 	NSArray *actions = [self heldRowActionsForStory:row];
@@ -905,7 +891,7 @@
 							 [strongSelf deleteAlbum:row];
 					 }
 						  target:self];
-	[sheet tg_showFromRect:[_tableView cellForRowAtIndexPath:indexPath].frame inView:_tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:[self identifierForRowAtIndex:index]] inView:self.tableView];
 }
 
 @end
