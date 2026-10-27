@@ -3,6 +3,7 @@
 #import "TGEmoji.h"
 #import "TGHexColour.h"
 #import "TGIcons.h"
+#import "TGLocalization.h"
 #import "TGTableChatRowData.h"
 #import "TGTheme.h"
 
@@ -22,6 +23,8 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 @property (nonatomic, strong) UILabel *previewLabel;
 @property (nonatomic, strong) UILabel *dateLabel;
 @property (nonatomic, strong) UIImageView *groupIconView;
+@property (nonatomic, strong) UIImageView *pinIconView;
+@property (nonatomic, strong) UIImageView *arrowView;
 @property (nonatomic, assign) BOOL compact;
 
 @end
@@ -55,6 +58,15 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 	_groupIconView.backgroundColor = [UIColor clearColor];
 	_groupIconView.hidden = YES;
 	[self.contentView addSubview:_groupIconView];
+
+	_pinIconView = [[UIImageView alloc] init];
+	_pinIconView.backgroundColor = [UIColor clearColor];
+	_pinIconView.hidden = YES;
+	[self.contentView addSubview:_pinIconView];
+
+	_arrowView = [[UIImageView alloc] initWithImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow.png"])];
+	_arrowView.hidden = YES;
+	[self.contentView addSubview:_arrowView];
 
 	_previewLabel = [[TGEmojiLabel alloc] init];
 	_previewLabel.backgroundColor = [UIColor clearColor];
@@ -134,6 +146,9 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 	self.previewLabel.textColor = [self previewColourForStyle:data.previewStyle];
 	self.dateLabel.text = data.date;
 	self.groupIconView.image = data.group ? [UIImage imageNamed:@"DialogListGroupChatIcon.png"] : nil;
+	self.pinIconView.image = data.pinned ? [TGIcons menuGlyphNamed:@"pin"] : nil;
+	self.pinIconView.hidden = !data.pinned;
+	self.arrowView.hidden = !data.disclosed;
 
 	UIImage *photo = data.photo;
 	if (!photo && data.saved)
@@ -210,6 +225,18 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 	CGFloat dateX = w - dateWidth - 9;
 	self.dateLabel.frame = CGRectMake(dateX, 9, dateWidth, 15);
 
+	CGFloat trailing = dateX;
+	if (!self.pinIconView.hidden) {
+		CGSize pinSize = self.pinIconView.image.size;
+		self.pinIconView.frame = CGRectMake(trailing - pinSize.width - 5, 9 + (15 - pinSize.height) / 2.0f,
+			pinSize.width, pinSize.height);
+		trailing -= pinSize.width + 5;
+	}
+	if (!self.arrowView.hidden) {
+		CGSize arrowSize = self.arrowView.image.size;
+		self.arrowView.frame = CGRectMake(w - arrowSize.width - 6, 33, arrowSize.width, arrowSize.height);
+	}
+
 	CGFloat iconWidth = 0;
 	if (self.groupIconView.image) {
 		iconWidth = 21;
@@ -220,7 +247,7 @@ static UIImage *TGTableChatStretchImage(NSString *name, int leftCap) {
 		self.groupIconView.hidden = YES;
 	}
 
-	CGFloat titleWidth = (CGFloat)(int)(dateX - 4 - 73 - 18) - iconWidth;
+	CGFloat titleWidth = (CGFloat)(int)(trailing - 4 - 73 - 18) - iconWidth;
 	if (titleWidth < 0)
 		titleWidth = 0;
 	self.titleLabel.frame = CGRectMake(left + iconWidth, 6, titleWidth, 20);

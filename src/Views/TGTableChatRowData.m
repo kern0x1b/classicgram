@@ -27,7 +27,9 @@ static BOOL TGTableChatRowTextEqual(NSString *left, NSString *right) {
 		&& self.compact == other.compact
 		&& self.group == other.group
 		&& self.saved == other.saved
-		&& self.checked == other.checked;
+		&& self.checked == other.checked
+			&& self.pinned == other.pinned
+			&& self.disclosed == other.disclosed;
 }
 
 @end
