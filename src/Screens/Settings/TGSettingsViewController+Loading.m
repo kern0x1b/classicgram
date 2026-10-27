@@ -60,11 +60,6 @@
 		return;
 	}
 
-	if (self.page == TGSettingsPageLanguage) {
-		[self loadLanguagePage];
-		return;
-	}
-
 	if (self.page == TGSettingsPageData)
 		[self loadDataPage];
 }
@@ -162,30 +157,6 @@
 							[weakSelf.tableView reloadData];
 						}];
 	[self loadSavedSounds];
-}
-
-- (void)loadLanguagePage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs,
-		NSString *current,
-		BOOL failed) {
-		weakSelf.languagesFailed = failed;
-		if (!failed)
-			weakSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
-		weakSelf.currentLanguage = current;
-		weakSelf.languagesLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
-	[TGSettingsService guessedCountryCodeWithCompletion:^(NSString *countryCode) {
-		if (!countryCode.length)
-			return;
-		[TGSettingsService preferredLanguageForCountry:countryCode completion:^(NSString *languageCode) {
-			weakSelf.suggestedLanguage = [languageCode isKindOfClass:[NSString class]]
-				? languageCode
-				: nil;
-			[weakSelf.tableView reloadData];
-		}];
-	}];
 }
 
 - (void)loadDataPage {

@@ -8,6 +8,7 @@
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
+#import "TGAppLanguageViewController.h"
 #import "TGChatListLayoutViewController.h"
 #import "TGTextSizeViewController.h"
 #import "TGNotificationSoundsViewController.h"
@@ -306,9 +307,6 @@
 		case TGSettingsPageNotifications:
 			[self tapNotifications:indexPath];
 			return;
-		case TGSettingsPageLanguage:
-			[self tapLanguage:indexPath];
-			return;
 		case TGSettingsPageData:
 			[self tapData:indexPath];
 			return;
@@ -435,7 +433,7 @@
 			[self openPage:TGSettingsPageAppearance];
 			break;
 		default:
-			[self openPage:TGSettingsPageLanguage];
+			[self openViewController:[[TGAppLanguageViewController alloc] init]];
 			break;
 	}
 }
@@ -566,52 +564,6 @@
 	chat.chatId = chatId;
 	chat.chatTitle = title.length ? title : @"Telegram Support";
 	[self openViewController:chat];
-}
-
-- (void)tapLanguage:(NSIndexPath *)indexPath {
-	if (indexPath.section == TGSettingsLanguageSectionTranslation)
-		return;
-	if ((NSUInteger)indexPath.row >= self.languages.count)
-		return;
-	NSDictionary *language = self.languages[indexPath.row];
-	if (![language[@"id"] isKindOfClass:[NSString class]])
-		return;
-	NSString *packId = language[@"id"];
-	NSString *previousLanguage = self.currentLanguage;
-	[TGSettingsService setLanguage:packId];
-	[TGSettingsService synchronizeLanguagePack:packId];
-	self.currentLanguage = packId;
-	[self.tableView reloadData];
-
-	if ([packId isEqualToString:@"en"]) {
-		[[TGLocalization shared] clearInstalledPack];
-		return;
-	}
-	NSString *pluralCode = [language[@"pluralCode"] isKindOfClass:[NSString class]]
-		? language[@"pluralCode"]
-		: packId;
-	BOOL rtl = [language[@"rtl"] boolValue];
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePackStrings:packId keys:nil
-							completion:^(NSDictionary *strings) {
-								__strong typeof(weakSelf) strongSelf = weakSelf;
-								if (!strongSelf || ![strongSelf.currentLanguage isEqualToString:packId])
-									return;
-								if (!strings) {
-									[TGSettingsService setLanguage:previousLanguage];
-									strongSelf.currentLanguage = previousLanguage;
-									[strongSelf.tableView reloadData];
-									UIAlertView *alert = [UIAlertView alloc];
-									alert = [alert initWithTitle:@""
-													 message:TGStr_Login_UnknownError()
-													delegate:nil
-											   cancelButtonTitle:TGStr_Common_OK()
-											   otherButtonTitles:nil];
-									[alert show];
-									return;
-								}
-								[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
-							}];
 }
 
 - (void)longPressed:(UILongPressGestureRecognizer *)gesture {

@@ -34,6 +34,7 @@
 #import "TGPrivacyViewController.h"
 #import "TGFolderListViewController.h"
 #import "TGEditProfileViewController.h"
+#import "TGAppLanguageViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGQRCodeViewController.h"
@@ -632,8 +633,7 @@
 	}
 
 	if ([section isEqualToString:@"language"]) {
-		TGSettingsViewController *settings = [[TGSettingsViewController alloc] init];
-		settings.page = TGSettingsPageLanguage;
+		TGAppLanguageViewController *settings = [[TGAppLanguageViewController alloc] init];
 		[self.navigationController pushViewController:settings animated:YES];
 		return YES;
 	}

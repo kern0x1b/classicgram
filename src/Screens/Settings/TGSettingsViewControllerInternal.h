@@ -63,10 +63,6 @@ extern NSString *const TGSettingsStoriesExceptionsScope;
 extern NSString *const TGSettingsWallpaperBlurKey;
 extern NSString *const TGSettingsTopChatsOption;
 
-enum {
-	TGSettingsLanguageSectionTranslation = 0,
-};
-
 BOOL TGSettingsTabletLayout(void);
 
 BOOL TGSettingsShowInDetailPane(UIViewController *sender,
@@ -85,10 +81,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, assign) NSInteger slotPendingSignOut;
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) NSMutableDictionary *muted;
-@property (nonatomic, strong) NSArray *languages;
-@property (nonatomic, strong) NSString *currentLanguage;
-@property (nonatomic, assign) BOOL languagesLoaded;
-@property (nonatomic, assign) BOOL languagesFailed;
 @property (nonatomic, strong) UILabel *headerNameLabel;
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
@@ -118,7 +110,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
 @property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
 @property (nonatomic, strong) NSString *proxyDetail;
-@property (nonatomic, strong) NSString *suggestedLanguage;
 @property (nonatomic, strong) NSDictionary *pressedBackground;
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, strong) NSArray *savedSounds;
@@ -191,7 +182,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
 - (void)loadNotificationsPage;
-- (void)loadLanguagePage;
 - (void)loadDataPage;
 - (void)loadUsageByKind;
 - (void)loadUsageTotals;
@@ -370,7 +360,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)confirmLogout;
 - (void)openHelp:(NSInteger)row;
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title;
-- (void)tapLanguage:(NSIndexPath *)indexPath;
 - (void)pressBackgroundAtRow:(NSInteger)row;
 - (void)tapAppearance:(NSIndexPath *)indexPath;
 
@@ -378,8 +367,6 @@ NSString *TGSettingsDuration(double seconds);
 
 @interface TGSettingsViewController (Rows)
 
-- (void)showTranslateToggled:(UISwitch *)toggle;
-- (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell;
 + (NSArray *)accountsRows;
 + (NSArray *)profileRows;
 + (NSArray *)proxyRows;
@@ -388,7 +375,6 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)paymentRows;
 + (NSArray *)extraRows;
 + (NSArray *)helpRows;
-- (BOOL)canDeleteLanguagePackAtIndexPath:(NSIndexPath *)indexPath;
 - (UITableViewCell *)tableView:(UITableView *)tableView
 		 cellForRowAtIndexPath:(NSIndexPath *)indexPath;
 - (UITableViewCell *)fillRootCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
@@ -408,7 +394,6 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path;
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
 - (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell;
 - (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell;

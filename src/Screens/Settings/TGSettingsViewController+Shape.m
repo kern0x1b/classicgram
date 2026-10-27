@@ -145,8 +145,6 @@
 			return 4;
 		case TGSettingsPageNotifications:
 			return TGSettingsNotifSectionCount;
-		case TGSettingsPageLanguage:
-			return 2;
 		default:
 			return 6;
 	}
@@ -192,10 +190,6 @@
 			if (section == TGSettingsNotifSectionInApp)
 				return 3;
 			return 1;
-		case TGSettingsPageLanguage:
-			if (section == TGSettingsLanguageSectionTranslation)
-				return 1;
-			return (NSInteger)MAX((NSUInteger)1, self.languages.count);
 		default:
 			break;
 	}
@@ -322,10 +316,6 @@
 			if (section == 2)
 				return TGStr_ChatList_Archive();
 			return nil;
-		case TGSettingsPageLanguage:
-			return section == TGSettingsLanguageSectionTranslation
-				? TGStr_Translate_Languages_Translation()
-				: TGStr_Localization_InterfaceLanguage();
 		default:
 			break;
 	}
@@ -353,8 +343,6 @@
 		return TGStr_Settings_DataSaverFooter();
 	if (self.page == TGSettingsPageData && section == 1)
 		return TGStr_ChatSettings_SyncContactsSectionFooter();
-	if (self.page == TGSettingsPageLanguage)
-		return TGStr_Localization_InterfaceFooter();
 	return nil;
 }
 

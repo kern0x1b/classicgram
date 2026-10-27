@@ -1,4 +1,3 @@
-#import "TGLanguageListText.h"
 #import "TGImageDecode.h"
 #import "TGStringTruncation.h"
 #import "TGAccountUsernamesViewController.h"
@@ -102,8 +101,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 			return [self fillDataCell:cell at:indexPath];
 		case TGSettingsPageNotifications:
 			return [self fillNotificationCell:cell at:indexPath];
-		case TGSettingsPageLanguage:
-			return [self fillLanguageCell:cell at:indexPath];
 		default:
 			return [self fillRootCell:cell at:indexPath];
 	}
@@ -264,8 +261,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGSettingsPageLanguage)
-		return [self canDeleteLanguagePackAtIndexPath:indexPath];
 	if (self.page != TGSettingsPageRoot)
 		return NO;
 	if ([self rootKindForSection:indexPath.section] != TGSettingsRootKindAccounts)
@@ -277,24 +272,8 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	return [account[@"slot"] integerValue] != [TGAccountManager shared].currentSlot;
 }
 
-- (BOOL)canDeleteLanguagePackAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == TGSettingsLanguageSectionTranslation)
-		return NO;
-	if ((NSUInteger)indexPath.row >= self.languages.count)
-		return NO;
-	NSDictionary *language = self.languages[indexPath.row];
-	if (![language isKindOfClass:[NSDictionary class]] || ![language[@"installed"] boolValue])
-		return NO;
-	NSString *packId = language[@"id"];
-	if (![packId isKindOfClass:[NSString class]] || [packId isEqualToString:@"en"])
-		return NO;
-	return ![packId isEqualToString:self.currentLanguage];
-}
-
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGSettingsPageLanguage)
-		return TGStr_Common_Delete();
 	return TGStr_Settings_Logout();
 }
 
@@ -305,16 +284,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return;
 	if (![self tableView:tableView canEditRowAtIndexPath:indexPath])
 		return;
-	if (self.page == TGSettingsPageLanguage) {
-		NSDictionary *language = self.languages[indexPath.row];
-		NSString *packId = language[@"id"];
-		__weak typeof(self) weakSelf = self;
-		[TGSettingsService deleteLanguagePack:packId completion:^(BOOL deleted) {
-			(void)deleted;
-			[weakSelf loadForPage];
-		}];
-		return;
-	}
 	NSDictionary *account = [[[TGAccountManager shared] accounts]
 		objectAtIndex:(NSUInteger)indexPath.row];
 	self.slotPendingSignOut = [account[@"slot"] integerValue];
@@ -626,62 +595,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		forControlEvents:UIControlEventValueChanged];
 	cell.accessoryView = toggle;
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (void)showTranslateToggled:(UISwitch *)toggle {
-	[[NSUserDefaults standardUserDefaults] setBool:toggle.on
-											forKey:TGSettingsShowTranslateKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-- (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Localization_ShowTranslate();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGInAppNotificationPreferences showTranslateButton];
-	[toggle addTarget:self action:@selector(showTranslateToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (path.section == TGSettingsLanguageSectionTranslation)
-		return [self fillTranslationCell:cell];
-	if (!self.languages.count) {
-		cell.textLabel.text = TGLanguageListText(self.languagesLoaded, self.languagesFailed);
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *language = self.languages[path.row];
-	if (![language isKindOfClass:[NSDictionary class]])
-		return cell;
-	NSString *nativeName = [language[@"nativeName"] isKindOfClass:[NSString class]]
-		? language[@"nativeName"]
-		: nil;
-	NSString *englishName = [language[@"name"] isKindOfClass:[NSString class]]
-		? language[@"name"]
-		: nil;
-	NSString *languageName = nativeName.length ? nativeName : englishName;
-	cell.textLabel.text = languageName.length ? languageName : TGStr_Settings_AppLanguage();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-
-	NSMutableArray *parts = [NSMutableArray array];
-	if (englishName.length && ![englishName isEqualToString:languageName])
-		[parts addObject:englishName];
-	if ([language[@"installed"] boolValue])
-		[parts addObject:TGStr_Localization_Downloaded()];
-	if (self.suggestedLanguage.length && [language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.suggestedLanguage])
-		[parts addObject:TGStr_Localization_SuggestedHere()];
-	cell.detailTextLabel.text = [parts componentsJoinedByString:@" - "];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-
-	[self markChecked:([language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.currentLanguage]) on:cell];
 	return cell;
 }
 
