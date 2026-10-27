@@ -10,7 +10,6 @@ function registry()
         {class = "TGNewContactViewController", kind = "pending"},
         {class = "TGProfileViewController", kind = "pending"},
         {class = "TGSavedMessagesViewController", kind = "pending"},
-        {class = "TGSessionsViewController", kind = "pending"},
         {class = "TGStarsListViewController", kind = "pending"},
         {class = "TGStarsViewController", kind = "pending"},
         {class = "TGStickersViewController", kind = "pending"},
