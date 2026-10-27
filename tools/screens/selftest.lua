@@ -889,7 +889,7 @@ do
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
         slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of chart, location_map, got 'calendar'"})
+        {"row 'map'", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
     local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
         kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
     if chart then
@@ -933,6 +933,38 @@ do
     refuses("a value row enabled needs an action", "device", with_row({id = "model", kind = "value",
         title = {key = "Device.Model"}, value = "modelName", enabled = "canOpen"}),
         {"row 'model'", "enabled needs an action"})
+    local headed = accepts("a section header takes a disk usage slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        return source
+    end)())
+    if headed then
+        local implementation = emit.implementation(headed)
+        check(string.find(implementation, "headerSlotData = [TGTableDiskUsageData dataWithTotal:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 18;", 1, true) ~= nil,
+            "a header slot is emitted with its slot data and height")
+    end
+    refuses("a header slot needs a section header", "device", (function ()
+        local source = base()
+        source.sections[1].header = nil
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        return source
+    end)(), {"section 'hardware'", "a header slot sits below the header text"})
+    refuses("a header slot names a known slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "calendar", height = 18}
+        return source
+    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+    refuses("a header slot is as tall as its minimum", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
+        return source
+    end)(), {"section 'hardware' header_slot", "height must be a whole number of points, at least 8"})
+    refuses("a header slot needs all its getters", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})

@@ -200,6 +200,15 @@ local function move_call(name)
     return first .. ":from " .. second .. ":to"
 end
 
+local function slot_data_expression(slot)
+    local arguments = {}
+    for index, field in ipairs(slot.slot_fields) do
+        local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
+        table.insert(arguments, label .. ":" .. getter(field.getter))
+    end
+    return string.format("[%s %s]", slot.data_class, table.concat(arguments, " "))
+end
+
 local function factory_expression(row)
     local id = objc_string(row.id)
     local title = text(row.title)
@@ -238,13 +247,8 @@ local function factory_expression(row)
         return expression
     end
     if row.kind == "component" then
-        local arguments = {}
-        for index, field in ipairs(row.slot_fields) do
-            local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
-            table.insert(arguments, label .. ":" .. getter(field.getter))
-        end
-        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:[%s %s]]",
-            id, row.height, row.data_class, table.concat(arguments, " "))
+        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:%s]",
+            id, row.height, slot_data_expression(row))
         if row.action then
             expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
         end
@@ -452,6 +456,10 @@ function implementation(model)
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
             section.variable, objc_string(section.id), text(section.header), text(section.footer)))
+        if section.header_slot then
+            add(lines, "\t" .. section.variable .. ".headerSlotData = " .. slot_data_expression(section.header_slot) .. ";")
+            add(lines, string.format("\t%s.headerSlotHeight = %d;", section.variable, section.header_slot.height))
+        end
         if section.untitled_header then
             add(lines, "\t[" .. section.variable .. " overrideUntitledHeaderHeight:" .. section.untitled_header .. "];")
         end

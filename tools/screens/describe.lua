@@ -24,7 +24,7 @@ local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
 local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rich_footer = true, rows = true, dynamic = true, visible = true,
-    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true}
+    untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true, header_slot = true}
 local MORE_FIELDS = {available = true, action = true}
 local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
@@ -62,6 +62,11 @@ local SLOTS = {
         {name = "points", signature = "points"},
         {name = "leftDate", signature = "value"},
         {name = "rightDate", signature = "value"},
+    }},
+    disk_usage = {data = "TGTableDiskUsageData", minimum_height = 8, fields = {
+        {name = "total", signature = "bytes"},
+        {name = "free", signature = "bytes"},
+        {name = "mine", signature = "bytes"},
     }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
@@ -618,6 +623,21 @@ local function styled_of(context, row)
     }
 end
 
+local function slot_fields_of(context, slot_name, source, state)
+    local spec = SLOTS[slot_name]
+    state.slot_classes[spec.data] = true
+    local fields = {}
+    for _, field in ipairs(spec.fields) do
+        if source[field.name] == nil then
+            raise(context .. ": a " .. slot_name .. " slot needs " .. field.name .. " = \"getter\"")
+        end
+        table.insert(fields, {name = field.name, getter = register(state.registry, context,
+            selector(context, field.name, source[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
+            field.signature)})
+    end
+    return fields
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -901,16 +921,7 @@ local function validate_row(screen_name, row, english, state)
         end
         model.height = row.height
         model.data_class = spec.data
-        model.slot_fields = {}
-        state.slot_classes[spec.data] = true
-        for _, field in ipairs(spec.fields) do
-            if row[field.name] == nil then
-                raise(context .. ": a " .. row.slot .. " slot needs " .. field.name .. " = \"getter\"")
-            end
-            table.insert(model.slot_fields, {name = field.name, getter = register(state.registry, context,
-                selector(context, field.name, row[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
-                field.signature)})
-        end
+        model.slot_fields = slot_fields_of(context, row.slot, row, state)
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
         end
@@ -1007,6 +1018,31 @@ local function validate_section(screen_name, section, english, state)
             raise(context .. ": a section with a header text takes no untitled header height")
         end
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
+    end
+    if section.header_slot ~= nil then
+        if model.header == nil then
+            raise(context .. ": a header slot sits below the header text, so the section needs a header")
+        end
+        if type(section.header_slot) ~= "table" then
+            raise(context .. ": header_slot must be a table with slot, height and the slot's getters")
+        end
+        local slot_name = section.header_slot.slot
+        local spec = SLOTS[slot_name]
+        if spec == nil then
+            raise(context .. " header_slot: slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
+                ", got '" .. tostring(slot_name) .. "'")
+        end
+        local allowed = {slot = true, height = true}
+        for _, field in ipairs(spec.fields) do
+            allowed[field.name] = true
+        end
+        check_fields(context .. " header_slot", section.header_slot, allowed)
+        local height = section.header_slot.height
+        if type(height) ~= "number" or height < spec.minimum_height or height ~= math.floor(height) then
+            raise(string.format("%s header_slot: height must be a whole number of points, at least %d", context, spec.minimum_height))
+        end
+        model.header_slot = {height = height, data_class = spec.data,
+            slot_fields = slot_fields_of(context .. " header_slot", slot_name, section.header_slot, state)}
     end
     if section.untitled_footer ~= nil then
         if model.footer ~= nil then

@@ -89,6 +89,8 @@ local host_sources = {
     "../src/Theme/TGGroupedMetrics.m",
     "../src/Views/TGTableChartCell.m",
     "../src/Views/TGTableChartData.m",
+    "../src/Views/TGTableDiskUsageCell.m",
+    "../src/Views/TGTableDiskUsageData.m",
     "../src/Views/TGTableFormat.m",
     "../src/Views/TGTableLocationMapCell.m",
     "../src/Views/TGTableLocationMapData.m",

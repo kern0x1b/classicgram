@@ -8,6 +8,10 @@ static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
 }
 
+static BOOL TGTableScreenSlotDataEqual(id<TGTableSlotData> first, id<TGTableSlotData> second) {
+	return first == nil ? second == nil : [first isEqualToSlotData:second];
+}
+
 static NSIndexPath *TGTableScreenPath(NSUInteger section, NSUInteger row) {
 	NSUInteger indexes[2] = {section, row};
 	return [NSIndexPath indexPathWithIndexes:indexes length:2];
@@ -164,6 +168,8 @@ BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **r
 		TGTableSection *after = to.sections[sectionIndex];
 		if (!TGTableScreenTextEqual(before.identifier, after.identifier)
 			|| !TGTableScreenTextEqual(before.header, after.header)
+			|| !TGTableScreenSlotDataEqual(before.headerSlotData, after.headerSlotData)
+			|| before.headerSlotHeight != after.headerSlotHeight
 			|| (before.effectiveFooter.length > 0) != (after.effectiveFooter.length > 0))
 			return NO;
 		NSDictionary *previous = TGTableSectionRowIndexes(before);

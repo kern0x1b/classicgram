@@ -592,7 +592,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
 	if (self.tableStyle == TGTableStylePlain)
 		return [self sectionAtIndex:section].header.length ? tableView.sectionHeaderHeight : 0;
-	CGFloat height =TGTableScreenHeaderHeight([self sectionAtIndex:section].header, [self untitledHeaderHeightForSection:section]);
+	TGTableSection *own = [self sectionAtIndex:section];
+	CGFloat height = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]) + own.headerSlotHeight;
 	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
@@ -601,8 +602,23 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return nil;
 	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	return [[TGTheme shared] groupedHeaderViewWithTitle:[self sectionAtIndex:section].header
-												  width:tableView.bounds.size.width];
+	TGTableSection *own = [self sectionAtIndex:section];
+	CGFloat width = tableView.bounds.size.width;
+	UIView *header = [[TGTheme shared] groupedHeaderViewWithTitle:own.header width:width];
+	if (!own.headerSlotData)
+		return header;
+	CGFloat titleHeight = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]);
+	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, titleHeight + own.headerSlotHeight)];
+	container.backgroundColor = [UIColor clearColor];
+	header.frame = CGRectMake(0, 0, width, titleHeight);
+	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[container addSubview:header];
+	UITableViewCell *slot = [[[own.headerSlotData slotCellClass] alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
+	[(id<TGTableSlotCell>)slot configureWithSlotData:own.headerSlotData];
+	slot.frame = CGRectMake(0, titleHeight, width, own.headerSlotHeight);
+	slot.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+	[container addSubview:slot];
+	return container;
 }
 
 - (CGFloat)untitledFooterHeightForSection:(NSInteger)section {
