@@ -14,6 +14,7 @@
 #import "TGDataUsageViewController.h"
 #import "TGAutosaveViewController.h"
 #import "TGAutoDownloadViewController.h"
+#import "TGAppearanceViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -285,9 +286,6 @@
 	}
 
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			[self tapAppearance:indexPath];
-			return;
 		case TGSettingsPageNotifications:
 			[self tapNotifications:indexPath];
 			return;
@@ -414,7 +412,7 @@
 			[self openPage:TGSettingsPageData];
 			break;
 		case 3:
-			[self openPage:TGSettingsPageAppearance];
+			[self openViewController:[[TGAppearanceViewController alloc] init]];
 			break;
 		default:
 			[self openViewController:[[TGAppLanguageViewController alloc] init]];
@@ -506,14 +504,6 @@
 	return chat;
 }
 
-- (void)savedTopicsToggled:(UISwitch *)toggle {
-	[TGPreferenceFlags setSavedMessagesShowsTopics:toggle.on];
-}
-
-- (void)callsTabToggled:(UISwitch *)toggle {
-	[TGTabBar setCallsTabEnabled:toggle.on];
-}
-
 - (void)openHelp:(NSInteger)row {
 	if (row == 0) {
 		__weak typeof(self) weakSelf = self;
@@ -584,29 +574,6 @@
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 152;
 	[self showSheet:sheet];
-}
-
-- (void)tapAppearance:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		[self openPage:(TGSettingsPage)TGSettingsPageWallpaper];
-		return;
-	}
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			TGTextSizeViewController *next = [[TGTextSizeViewController alloc] init];
-			[self openViewController:next];
-		} else {
-			TGStickersViewController *stickers = [[TGStickersViewController alloc] initWithPage:TGStickersPageRoot];
-			[self openViewController:stickers];
-		}
-		return;
-	}
-
-	if (indexPath.row == 0) {
-		TGChatListLayoutViewController *next = [[TGChatListLayoutViewController alloc] init];
-		[self openViewController:next];
-	}
 }
 
 @end

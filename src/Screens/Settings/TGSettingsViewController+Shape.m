@@ -63,8 +63,6 @@
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			return 3;
 		case TGSettingsPageData:
 			return 4;
 		case TGSettingsPageNotifications:
@@ -78,12 +76,6 @@
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			if (section == 0)
-				return 1;
-			if (section == 1)
-				return 2;
-			return 4;
 		case TGSettingsPageData:
 			if (section == 0)
 				return 7;
@@ -164,12 +156,6 @@
 		return nil;
 	}
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			if (section == 1)
-				return TGStr_Appearance_MessageSection();
-			if (section == 2)
-				return TGStr_DialogList_Title();
-			return nil;
 		case TGSettingsPageNotifications:
 			if (section <= TGSettingsNotifSectionChannels)
 				return [TGSettingsViewController notificationScopeTitles][section];
@@ -203,8 +189,6 @@
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
 		return [self rootFooterForSection:section];
-	if (self.page == TGSettingsPageAppearance)
-		return [self appearanceFooterForSection:section];
 	if (self.page == TGSettingsPageNotifications)
 		return [self notificationsFooterForSection:section];
 	if (self.page == TGSettingsPageData && section == 0)
@@ -229,14 +213,6 @@
 }
 
 - (NSString *)rootFooterForSection:(NSInteger)section {
-	return nil;
-}
-
-- (NSString *)appearanceFooterForSection:(NSInteger)section {
-	if (section == 1)
-		return TGStr_Appearance_TextSizeFooter();
-	if (section == 2)
-		return TGStr_Appearance_ChatsSectionFooter();
 	return nil;
 }
 

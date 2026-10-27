@@ -87,8 +87,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			return [self fillAppearanceCell:cell at:indexPath];
 		case TGSettingsPageData:
 			return [self fillDataCell:cell at:indexPath];
 		case TGSettingsPageNotifications:
@@ -575,81 +573,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	cell.accessoryView = [self notificationSwitchOn:on
 												tag:path.section * 10 + path.row];
-	return cell;
-}
-
-- (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Settings_ShowStories();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGPreferenceFlags storiesEnabled];
-	[toggle addTarget:self action:@selector(storiesToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		cell.textLabel.text = TGStr_Settings_ChatBackground();
-		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone();
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_ChatSettings_TextSize();
-			cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f %@", [TGTheme shared].messageFontSize,
-				TGStr_ChatSettings_TextSizeUnits()];
-			cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		} else {
-			cell.textLabel.text = TGStr_ChatSettings_StickersAndReactions();
-		}
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_Settings_ChatList();
-		cell.detailTextLabel.text = [TGPreferenceFlags chatListLayoutTitle];
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-		[self markDisclosure:cell];
-		return cell;
-	}
-	if (indexPath.row == 1)
-		return [self fillStoriesCell:cell];
-	if (indexPath.row == 2)
-		return [self fillSavedAsListCell:cell];
-	return [self fillCallsTabCell:cell];
-}
-
-- (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_CallSettings_TabIcon();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGTabBar callsTabEnabled];
-	[toggle addTarget:self action:@selector(callsTabToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	return cell;
-}
-
-- (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Settings_SavedMessagesAsList();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGPreferenceFlags savedMessagesShowsTopics];
-	[toggle addTarget:self action:@selector(savedTopicsToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
 	return cell;
 }
 

@@ -233,8 +233,6 @@ NSString *TGSettingsDuration(double seconds) {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			return TGStr_Settings_Appearance();
 		case TGSettingsPageData:
 			return TGStr_Settings_ChatSettings();
 		case TGSettingsPageNotifications:

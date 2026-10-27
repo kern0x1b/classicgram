@@ -264,8 +264,6 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)openNotificationSounds;
 - (UIViewController *)savedMessagesController;
-- (void)savedTopicsToggled:(UISwitch *)toggle;
-- (void)callsTabToggled:(UISwitch *)toggle;
 - (void)loadSavedSounds;
 - (void)openNotificationTone;
 - (void)openExceptionsForScope:(NSString *)scope;
@@ -294,7 +292,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)openHelp:(NSInteger)row;
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title;
 - (void)pressBackgroundAtRow:(NSInteger)row;
-- (void)tapAppearance:(NSIndexPath *)indexPath;
 
 @end
 
@@ -326,18 +323,8 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillReactionCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path;
-- (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell;
 - (UITableViewCell *)suggestionCellInTable:(UITableView *)tableView
 										at:(NSIndexPath *)indexPath;
-
-@end
-
-@interface TGSettingsViewController (DeviceSwitches)
-
-- (void)storiesToggled:(UISwitch *)toggle;
 
 @end
 
@@ -362,7 +349,6 @@ NSString *TGSettingsDuration(double seconds);
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
 - (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
-- (NSString *)appearanceFooterForSection:(NSInteger)section;
 - (NSString *)notificationsFooterForSection:(NSInteger)section;
 
 @end

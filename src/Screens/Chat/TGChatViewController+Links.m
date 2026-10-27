@@ -36,6 +36,7 @@
 #import "TGEditProfileViewController.h"
 #import "TGAppLanguageViewController.h"
 #import "TGSettingsViewController.h"
+#import "TGAppearanceViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGQRCodeViewController.h"
 
@@ -619,9 +620,7 @@
 	}
 
 	if ([section isEqualToString:@"appearance"]) {
-		TGSettingsViewController *settings = [[TGSettingsViewController alloc] init];
-		settings.page = TGSettingsPageAppearance;
-		[self.navigationController pushViewController:settings animated:YES];
+		[self.navigationController pushViewController:[[TGAppearanceViewController alloc] init] animated:YES];
 		return YES;
 	}
 
