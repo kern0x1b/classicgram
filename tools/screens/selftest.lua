@@ -965,6 +965,28 @@ do
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
+    local bolded = accepts("a switch row takes a title style", "device", (function ()
+        local source = base()
+        source.copied = nil
+        source.sections[1].rows[1] = {id = "calls", kind = "switch", title = {key = "Device.Model"}, on = "isOn",
+            action = "setOn:", title_style = "bold17"}
+        return source
+    end)())
+    if bolded then
+        check(string.find(emit.implementation(bolded), "styledWithTitleStyle:TGTableTextStyleBold17", 1, true) ~= nil,
+            "a switch row with a title style is emitted with it")
+    end
+    local linked = accepts("a disclosure row takes a title style", "device", (function ()
+        local source = base()
+        source.copied = nil
+        source.sections[1].rows[1] = {id = "link", kind = "disclosure", title = {key = "Device.Model"},
+            action = "openLink", title_style = "bold17"}
+        return source
+    end)())
+    if linked then
+        check(string.find(emit.implementation(linked), "styledWithTitleStyle:TGTableTextStyleBold17", 1, true) ~= nil,
+            "a disclosure row with a title style is emitted with it")
+    end
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})

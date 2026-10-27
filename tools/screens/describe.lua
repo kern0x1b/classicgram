@@ -2,8 +2,8 @@ local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link",
 
 local KIND_FIELDS = {
     value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true, action = true, enabled = true, busy = true},
-    disclosure = {action = true, value = true, destructive_title = true},
-    switch = {on = true, action = true, disabled = true},
+    disclosure = {action = true, value = true, destructive_title = true, title_style = true, detail_style = true},
+    switch = {on = true, action = true, disabled = true, title_style = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true, checked = true},
@@ -755,6 +755,7 @@ local function validate_row(screen_name, row, english, state)
             model.value = register(state.registry, context, selector(context, "value", source, GETTER,
                 "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
         end
+        model.styled = styled_of(context, row)
         assign(model, action_of(context, row.action, state, english, false))
     elseif kind == "switch" then
         if row.on == nil then
@@ -769,6 +770,7 @@ local function validate_row(screen_name, row, english, state)
             model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
                 "a BOOL getter of the data source, true while the switch cannot be changed"), "bool")
         end
+        model.styled = styled_of(context, row)
         assign(model, action_of(context, row.action, state, english, true))
     elseif kind == "choice" then
         model.choice = choice_of(context, row.choice, english, state.registry)
