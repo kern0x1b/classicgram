@@ -1,12 +1,11 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGPrepaidGiveawayViewController.h"
-#import "TGIcons.h"
+#import "TGPrepaidGiveawaysScreen.h"
+#import "TGPrepaidGiveawayEditorScreen.h"
+#import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
-#import "TGTheme.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 
@@ -27,20 +26,20 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	return TGStr_BoostGift_PrepaidGiveaway_StarsWinners(winners);
 }
 
-@interface TGPrepaidGiveawayEditorViewController : UITableViewController
+@interface TGPrepaidGiveawayEditorViewController : TGTableScreenController <TGPrepaidGiveawayEditorScreenSource>
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSDictionary *giveaway;
+@property (nonatomic, copy) void (^onLaunched)(long long giveawayId);
 @property (nonatomic, assign) NSTimeInterval winnersDate;
 @property (nonatomic, assign) BOOL onlyNewMembers;
 @property (nonatomic, assign) BOOL publicWinners;
 @property (nonatomic, strong) UIView *datePickerPanel;
 @property (nonatomic, strong) UIDatePicker *datePicker;
-@property (nonatomic, weak) TGPrepaidGiveawayViewController *listController;
 
 @end
 
-@interface TGPrepaidGiveawayViewController ()
+@interface TGPrepaidGiveawayViewController () <TGPrepaidGiveawaysScreenSource>
 - (void)removeGiveawayWithId:(long long)giveawayId;
 @end
 
@@ -50,65 +49,40 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 }
 
 - (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray *)giveaways {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_chatId = chatId;
-		_giveaways = giveaways ?: @[];
-		self.title = TGStr_Stats_Boosts_PrepaidGiveawaysTitle();
-	}
+	__block __weak TGPrepaidGiveawayViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPrepaidGiveawaysScreenBuild(source); } style:TGPrepaidGiveawaysScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_chatId = chatId;
+	_giveaways = giveaways ?: @[];
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
+- (NSArray *)giveawayRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[_giveaways enumerateObjectsUsingBlock:^(NSDictionary *giveaway, NSUInteger index, BOOL *stop) {
+		NSString *identifier = [NSString stringWithFormat:@"giveaway.%lu", (unsigned long)index];
+		[rows addObject:[TGTableRow disclosureRowWithIdentifier:identifier
+														  title:TGPGTitleText(giveaway)
+														 detail:TGPGDetailText(giveaway)
+														 action:^{
+			[weakSelf openGiveawayAtIndex:(NSInteger)index];
+		}]];
+	}];
+	return rows;
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGStr_Stats_Boosts_PrepaidGiveawaysInfo();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)_giveaways.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"prepaid"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"prepaid"];
-	[[TGTheme shared] styleCell:cell];
-	NSDictionary *giveaway = _giveaways[(NSUInteger)indexPath.row];
-	cell.textLabel.font = TGGroupedRowTitleFont();
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.text = TGPGTitleText(giveaway);
-	cell.detailTextLabel.text = TGPGDetailText(giveaway);
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	NSDictionary *giveaway = _giveaways[(NSUInteger)indexPath.row];
-	TGPrepaidGiveawayEditorViewController *editor = [[TGPrepaidGiveawayEditorViewController alloc] initWithStyle:UITableViewStyleGrouped];
+- (void)openGiveawayAtIndex:(NSInteger)index {
+	NSDictionary *giveaway = _giveaways[(NSUInteger)index];
+	TGPrepaidGiveawayEditorViewController *editor = [[TGPrepaidGiveawayEditorViewController alloc] init];
 	editor.chatId = _chatId;
 	editor.giveaway = giveaway;
-	editor.listController = self;
+	__weak typeof(self) weakSelf = self;
+	editor.onLaunched = ^(long long giveawayId) {
+		[weakSelf removeGiveawayWithId:giveawayId];
+	};
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
@@ -119,136 +93,55 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 			[remaining addObject:giveaway];
 	}
 	_giveaways = remaining;
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 @end
 
 @implementation TGPrepaidGiveawayEditorViewController
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.title = TGStr_BoostGift_StartGiveaway();
-	self.winnersDate = [[NSDate dateWithTimeIntervalSinceNow:86400] timeIntervalSince1970];
-	self.publicWinners = YES;
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_BoostGift_StartConfirmation_Start() bold:YES
-									   target:self
-									   action:@selector(launch)];
+- (instancetype)init {
+	__block __weak TGPrepaidGiveawayEditorViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPrepaidGiveawayEditorScreenBuild(source); } style:TGPrepaidGiveawayEditorScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_winnersDate = [[NSDate dateWithTimeIntervalSinceNow:86400] timeIntervalSince1970];
+	_publicWinners = YES;
+	return self;
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (NSArray *)prizeRows {
+	return @[ [TGTableRow valueRowWithIdentifier:@"prize"
+										   title:TGPGTitleText(self.giveaway)
+										  detail:TGPGDetailText(self.giveaway)
+										copyable:NO] ];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 4;
+- (NSArray *)dateRows {
+	__weak typeof(self) weakSelf = self;
+	NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
+	NSString *dateText = [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
+	return @[ [TGTableRow disclosureRowWithIdentifier:@"date"
+												title:TGStr_Stars_Transaction_Date()
+											   detail:dateText
+											   action:^{ [weakSelf openDatePicker]; }] ];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	switch (section) {
-		case 0:
-			return 1;
-		case 1:
-			return 1;
-		case 2:
-			return 1;
-		case 3:
-			return 1;
-	}
-	return 0;
+- (NSArray *)newMemberRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow switchRowWithIdentifier:@"onlyNewMembers"
+											title:TGStr_BoostGift_Group_OnlyNewMembers()
+											   on:self.onlyNewMembers
+										  changed:^(BOOL on) { weakSelf.onlyNewMembers = on; }] ];
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_Stars_Transaction_Giveaway_Prize();
-	if (section == 1)
-		return TGStr_Chat_Giveaway_Message_DateTitle();
-	return nil;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 2)
-		return TGStr_BoostGift_Group_LimitMembersInfo();
-	if (section == 3)
-		return TGStr_BoostGift_WinnersInfo();
-	return nil;
-}
-
-- (UITableViewCell *)cellWithIdentifier:(NSString *)identifier style:(UITableViewCellStyle)style {
-	UITableViewCell *cell = [self.tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:identifier];
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.font = TGGroupedRowTitleFont();
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"prize" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGPGTitleText(self.giveaway);
-		cell.detailTextLabel.text = TGPGDetailText(self.giveaway);
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	if (indexPath.section == 1) {
-		UITableViewCell *cell = [self cellWithIdentifier:@"date" style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_Stars_Transaction_Date();
-		NSDate *date = [NSDate dateWithTimeIntervalSince1970:self.winnersDate];
-		NSString *dateText = [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle];
-		cell.detailTextLabel.text = dateText;
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return cell;
-	}
-
-	UITableViewCell *cell = [self cellWithIdentifier:@"toggle" style:UITableViewCellStyleDefault];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	if (indexPath.section == 2) {
-		cell.textLabel.text = TGStr_BoostGift_Group_OnlyNewMembers();
-		toggle.on = self.onlyNewMembers;
-		toggle.tag = 0;
-	} else {
-		cell.textLabel.text = TGStr_BoostGift_Winners();
-		toggle.on = self.publicWinners;
-		toggle.tag = 1;
-	}
-	[toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	return cell;
-}
-
-- (void)toggleChanged:(UISwitch *)toggle {
-	if (toggle.tag == 0)
-		self.onlyNewMembers = toggle.on;
-	else
-		self.publicWinners = toggle.on;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 1)
-		[self openDatePicker];
+- (NSArray *)winnerRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow switchRowWithIdentifier:@"publicWinners"
+											title:TGStr_BoostGift_Winners()
+											   on:self.publicWinners
+										  changed:^(BOOL on) { weakSelf.publicWinners = on; }] ];
 }
 
 - (void)openDatePicker {
@@ -315,10 +208,10 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 	if (!when)
 		return;
 	self.winnersDate = [when timeIntervalSince1970];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
-- (void)launch {
+- (void)launchTapped {
 	NSTimeInterval minWinnersDate = [[NSDate date] timeIntervalSince1970] + 60;
 	if (self.winnersDate < minWinnersDate)
 		self.winnersDate = minWinnersDate;
@@ -369,7 +262,8 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 							   [failure show];
 							   return;
 						   }
-						   [strongSelf.listController removeGiveawayWithId:giveawayId];
+						   if (strongSelf.onLaunched)
+							   strongSelf.onLaunched(giveawayId);
 						   [TGSnackbar showInView:strongSelf.navigationController.view
 											 text:TGStr_BoostGift_GiveawayCreated_Title()
 										  seconds:2

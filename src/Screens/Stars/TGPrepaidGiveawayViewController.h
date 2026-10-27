@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGPrepaidGiveawayViewController : UITableViewController
+@interface TGPrepaidGiveawayViewController : TGTableScreenController
 
 - (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray *)giveaways;
 
