@@ -3,7 +3,6 @@ function registry()
         {class = "TGBusinessOpeningHoursViewController", kind = "custom"},
         {class = "TGCallsViewController", kind = "custom"},
         {class = "TGChatEventsViewController", kind = "custom"},
-        {class = "TGChatFolderLinkPreviewViewController", kind = "custom"},
         {class = "TGChatListViewController", kind = "custom"},
         {class = "TGForwardPicker", kind = "custom"},
         {class = "TGGroupCallViewController", kind = "custom"},
