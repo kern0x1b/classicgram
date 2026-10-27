@@ -1860,6 +1860,14 @@ for _, entry in ipairs(realScreens) do
         return describe.screen(entry.name, source, REAL_ENGLISH, PRESETS)
     end)
 end
+local PLAIN_SETTINGS_PAGES = {blocked_users = true, close_friends = true, hidden_stories = true, privacy_contact_picker = true}
+for _, entry in ipairs(realScreens) do
+    if string.find(entry.area, "^settings/") then
+        local model = describe.screen(entry.name, library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua"), REAL_ENGLISH, PRESETS)
+        check((model.table_style == "TGTableStylePlain") == (PLAIN_SETTINGS_PAGES[entry.name] == true),
+            "the settings page " .. entry.name .. " is grouped unless it was a plain table before the migration")
+    end
+end
 check(#library.unused(LIBRARY) == 0, "every component is used by a migrated screen")
 
 local function lint_refuses(label, text, fragment)

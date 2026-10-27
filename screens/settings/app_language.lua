@@ -1,6 +1,6 @@
 function description()
     return {
-        style = "plain",
+        style = "grouped",
         fidelity = "settings_grouped",
         title = {key = "Settings.AppLanguage"},
         sections = {
