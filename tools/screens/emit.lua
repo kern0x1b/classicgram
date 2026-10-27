@@ -351,9 +351,36 @@ function header(model)
     return table.concat(lines, "\n")
 end
 
+local function emit_bar_items(lines, side, items)
+    if #items == 0 then
+        return
+    end
+    local names = {}
+    for index, item in ipairs(items) do
+        local variable = side .. "BarItem" .. index
+        names[index] = variable
+        add(lines, string.format("\tTGTableBarItem *%s = [TGTableBarItem barItem];", variable))
+        if item.title then
+            add(lines, string.format("\t%s.title = %s;", variable, text(item.title)))
+            add(lines, string.format("\t%s.action = ^{ [weakSource %s]; };", variable, item.action))
+        end
+        if item.enabled then
+            add(lines, string.format("\t%s.enabled = [weakSource %s];", variable, item.enabled))
+        end
+        if item.hidden then
+            add(lines, string.format("\t%s.hidden = ![weakSource %s];", variable, item.hidden))
+        end
+        if item.busy then
+            add(lines, string.format("\t%s.busy = [weakSource %s];", variable, item.busy))
+        end
+        add(lines, string.format("\t%s.bold = %s;", variable, item.bold and "YES" or "NO"))
+    end
+    add(lines, string.format("\tscreen.%sBarItems = @[ %s ];", side, table.concat(names, ", ")))
+end
+
 function implementation(model)
-    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableFormat.h"', '#import "TGTableOption.h"',
-        '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
+    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableBarItem.h"', '#import "TGTableFormat.h"',
+        '#import "TGTableOption.h"', '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
     for _, data_class in ipairs(model.slot_classes) do
         table.insert(imports, '#import "' .. data_class .. '.h"')
     end
@@ -384,36 +411,8 @@ function implementation(model)
     if model.editable then
         add(lines, "\tscreen.editable = YES;")
     end
-    if model.bar_left then
-        if model.bar_left.title then
-            add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
-            add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
-        end
-        if model.bar_left.enabled then
-            add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
-        end
-        if model.bar_left.hidden then
-            add(lines, "\tscreen.leftBarHidden = ![weakSource " .. model.bar_left.hidden .. "];")
-        end
-        if model.bar_left.busy then
-            add(lines, "\tscreen.leftBarBusy = [weakSource " .. model.bar_left.busy .. "];")
-        end
-    end
-    if model.bar_right then
-        if model.bar_right.title then
-            add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
-            add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
-        end
-        if model.bar_right.enabled then
-            add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
-        end
-        if model.bar_right.hidden then
-            add(lines, "\tscreen.rightBarHidden = ![weakSource " .. model.bar_right.hidden .. "];")
-        end
-        if model.bar_right.busy then
-            add(lines, "\tscreen.rightBarBusy = [weakSource " .. model.bar_right.busy .. "];")
-        end
-    end
+    emit_bar_items(lines, "left", model.bar_left_items)
+    emit_bar_items(lines, "right", model.bar_right_items)
     if model.reveals_checked then
         add(lines, "\tscreen.revealsChecked = YES;")
     end

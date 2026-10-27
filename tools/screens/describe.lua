@@ -29,12 +29,13 @@ local MORE_FIELDS = {available = true, action = true}
 local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
+    left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
+    refresh = true, section_list = true,
     section_index = true, segmented = true, bottom_button = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
-local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
+local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true, visible = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -952,7 +953,7 @@ local function validate_row(screen_name, row, english, state)
     return model
 end
 
-local function bar_item_of(context, value, english, registry)
+local function bar_item_of(context, value, english, registry, default_bold)
     if value == nil then
         return nil
     end
@@ -960,6 +961,9 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
+    if value.bold ~= nil and type(value.bold) ~= "boolean" then
+        raise(context .. ": bold must be true or false, got '" .. tostring(value.bold) .. "'")
+    end
     if value.title == nil and value.action == nil and value.busy == nil then
         raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
     end
@@ -970,6 +974,11 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. ": visible hides a bar item with a title and an action, so the item needs a title")
     end
     local item = {}
+    if value.bold == nil then
+        item.bold = default_bold
+    else
+        item.bold = value.bold
+    end
     if value.title ~= nil then
         item.title = optional_text(context .. " title", value.title, english, registry)
         item.action = register(registry, context, selector(context, "action", value.action, ACTION,
@@ -988,6 +997,24 @@ local function bar_item_of(context, value, english, registry)
             "a BOOL getter of the data source"), "bool")
     end
     return item
+end
+
+local function bar_items_of(context, single, list, default_bold, english, registry)
+    if single ~= nil and list ~= nil then
+        raise(context .. ": give one bar item or a list of bar items, not both")
+    end
+    if list == nil then
+        local item = bar_item_of(context, single, english, registry, default_bold)
+        return item and {item} or {}
+    end
+    if not is_list(list) then
+        raise(context .. " items must be a non-empty list of bar items")
+    end
+    local items = {}
+    for index, value in ipairs(list) do
+        items[index] = bar_item_of(context .. " items " .. index, value, english, registry, default_bold)
+    end
+    return items
 end
 
 local function validate_section(screen_name, section, english, state)
@@ -1287,12 +1314,12 @@ function screen(name, source, english, presets)
         model.refresh_action = register(registry, context .. " refresh", selector(context .. " refresh", "action",
             source.refresh.action, ACTION, "an action of the data source with no argument"), "action")
     end
-    model.bar_left = bar_item_of(context .. " left", source.left, english, registry)
-    model.bar_right = bar_item_of(context .. " right", source.right, english, registry)
-    if source.left ~= nil and source.done == true then
+    model.bar_left_items = bar_items_of(context .. " left", source.left, source.left_items, false, english, registry)
+    model.bar_right_items = bar_items_of(context .. " right", source.right, source.right_items, true, english, registry)
+    if #model.bar_left_items > 0 and source.done == true then
         raise(context .. ": a left bar item replaces the done button, give done or left, not both")
     end
-    if source.right ~= nil and source.editable == true then
+    if #model.bar_right_items > 0 and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
     end
     if source.section_list ~= nil then
@@ -1355,7 +1382,7 @@ function screen(name, source, english, presets)
         table.insert(model.selectors, state.registry[key])
     end
     model.slot_classes = sorted_keys(state.slot_classes)
-    model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
+    model.blocks = #model.bar_left_items > 0 or #model.bar_right_items > 0 or model.search_changed ~= nil or model.refresh_action ~= nil
         or model.bottom_button ~= nil or model.segmented ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do

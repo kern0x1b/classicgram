@@ -7,6 +7,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGComplaintAlert.h"
+#import "TGTableBarItem.h"
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
@@ -118,10 +119,6 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (self.screen.fidelity.separator == TGTableSeparatorNone)
 		self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	if (self.screen.closesWithDone)
-		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-			target:self
-			action:@selector(doneTapped)];
 	[self updateBarItems];
 	[self updateRefreshControl];
 }
@@ -129,40 +126,43 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)updateBarItems {
 	[self updateTableHeader];
 	[self updateBottomBar];
-	if (self.screen.leftBarBusy)
-		self.navigationItem.leftBarButtonItem = [self busyBarItem];
-	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
-		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
-			target:self
-			action:@selector(leftBarTapped)];
-		item.enabled = self.screen.leftBarEnabled;
-		self.navigationItem.leftBarButtonItem = item;
+
+	NSMutableArray *left = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)self.screen.leftBarItems.count; index++) {
+		UIBarButtonItem *item = [self barButtonForItem:self.screen.leftBarItems[index] tag:index selector:@selector(leftBarItemTapped:)];
+		if (item)
+			[left addObject:item];
 	}
-	else if ([self showsBusyItem:self.navigationItem.leftBarButtonItem])
-		self.navigationItem.leftBarButtonItem = nil;
-	if (self.screen.rightBarBusy)
-		self.navigationItem.rightBarButtonItem = [self busyBarItem];
-	else if (self.screen.rightBarAction && !self.screen.rightBarHidden) {
-		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
-			target:self
-			action:@selector(rightBarTapped)];
-		item.enabled = self.screen.rightBarEnabled;
-		self.navigationItem.rightBarButtonItem = item;
+	if (self.screen.closesWithDone && self.screen.leftBarItems.count == 0)
+		[left addObject:[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES target:self action:@selector(doneTapped)]];
+	self.navigationItem.leftBarButtonItems = left.count ? left : nil;
+
+	NSMutableArray *right = [NSMutableArray array];
+	for (NSInteger index = 0; index < (NSInteger)self.screen.rightBarItems.count; index++) {
+		UIBarButtonItem *item = [self barButtonForItem:self.screen.rightBarItems[index] tag:index selector:@selector(rightBarItemTapped:)];
+		if (item)
+			[right insertObject:item atIndex:0];
 	}
-	else if (self.screen.editable)
-		self.navigationItem.rightBarButtonItem = self.editButtonItem;
-	else if ([self showsBusyItem:self.navigationItem.rightBarButtonItem])
-		self.navigationItem.rightBarButtonItem = nil;
+	if (right.count == 0 && self.screen.editable)
+		[right addObject:self.editButtonItem];
+	self.navigationItem.rightBarButtonItems = right.count ? right : nil;
+}
+
+- (UIBarButtonItem *)barButtonForItem:(TGTableBarItem *)item tag:(NSInteger)tag selector:(SEL)selector {
+	if (item.busy)
+		return [self busyBarItem];
+	if (item.hidden || !item.title || !item.action)
+		return nil;
+	UIBarButtonItem *button = [TGIcons headerBarButtonItemWithTitle:item.title bold:item.bold target:self action:selector];
+	button.customView.tag = tag;
+	button.enabled = item.enabled;
+	return button;
 }
 
 - (UIBarButtonItem *)busyBarItem {
 	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
 	[spinner startAnimating];
 	return [[UIBarButtonItem alloc] initWithCustomView:spinner];
-}
-
-- (BOOL)showsBusyItem:(UIBarButtonItem *)item {
-	return [item.customView isKindOfClass:[UIActivityIndicatorView class]];
 }
 
 - (void)updateRefreshControl {
@@ -348,14 +348,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.screen.searchSubmitted();
 }
 
-- (void)leftBarTapped {
-	if (self.screen.leftBarAction)
-		self.screen.leftBarAction();
+- (void)leftBarItemTapped:(UIView *)sender {
+	[self runBarItems:self.screen.leftBarItems atIndex:sender.tag];
 }
 
-- (void)rightBarTapped {
-	if (self.screen.rightBarAction)
-		self.screen.rightBarAction();
+- (void)rightBarItemTapped:(UIView *)sender {
+	[self runBarItems:self.screen.rightBarItems atIndex:sender.tag];
+}
+
+- (void)runBarItems:(NSArray *)items atIndex:(NSInteger)index {
+	if (index < 0 || index >= (NSInteger)items.count)
+		return;
+	TGTableBarItem *item = items[index];
+	if (item.action)
+		item.action();
 }
 
 - (void)viewWillAppear:(BOOL)animated {

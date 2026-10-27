@@ -1316,17 +1316,51 @@ local bar_items = accepts("a screen sets its left and right bar items", "device"
 end)())
 if bar_items then
     local implementation = emit.implementation(bar_items)
-    check(string.find(implementation, "screen.leftBarTitle = TGStr_Device_Model();", 1, true) ~= nil,
+    check(string.find(implementation, "leftBarItem1.title = TGStr_Device_Model();", 1, true) ~= nil,
         "a left bar item is titled from its localized text")
-    check(string.find(implementation, "screen.leftBarAction = ^{ [weakSource forget]; };", 1, true) ~= nil,
+    check(string.find(implementation, "leftBarItem1.action = ^{ [weakSource forget]; };", 1, true) ~= nil,
         "a left bar item runs its action on the data source")
-    check(string.find(implementation, "screen.rightBarTitle = TGStr_Device_Tier();", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.title = TGStr_Device_Tier();", 1, true) ~= nil,
         "a right bar item is titled from its localized text")
-    check(string.find(implementation, "screen.rightBarAction = ^{ [weakSource reset]; };", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.action = ^{ [weakSource reset]; };", 1, true) ~= nil,
         "a right bar item runs its action on the data source")
+    check(string.find(implementation, "rightBarItem1.bold = YES;", 1, true) ~= nil,
+        "a right bar item is bold by default")
+    check(string.find(implementation, "leftBarItem1.bold = NO;", 1, true) ~= nil,
+        "a left bar item is not bold by default")
+    check(string.find(implementation, "screen.rightBarItems = @[ rightBarItem1 ];", 1, true) ~= nil,
+        "a single right bar item is set as a list of one")
     check(string.find(emit.header(bar_items), "- (void)reset;", 1, true) ~= nil,
         "a bar action is declared on the data source with no argument")
 end
+local bar_list = accepts("a screen sets a list of right bar items", "device", (function ()
+    local source = base()
+    source.right_items = {
+        {title = {key = "Device.Model"}, action = "forget", bold = false},
+        {title = {key = "Device.Tier"}, action = "reset"},
+    }
+    return source
+end)())
+if bar_list then
+    local implementation = emit.implementation(bar_list)
+    check(string.find(implementation, "rightBarItem1.bold = NO;", 1, true) ~= nil,
+        "a bar item in a list can be set not bold")
+    check(string.find(implementation, "rightBarItem2.bold = YES;", 1, true) ~= nil,
+        "a later bar item in a list is bold by default")
+    check(string.find(implementation, "screen.rightBarItems = @[ rightBarItem1, rightBarItem2 ];", 1, true) ~= nil,
+        "a list of right bar items is set in its order")
+end
+refuses("a bar item takes one bar item or a list, not both", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset"}
+    source.right_items = {{title = {key = "Device.Model"}, action = "forget"}}
+    return source
+end)(), {"give one bar item or a list of bar items, not both"})
+refuses("a bar item list is not empty", "device", (function ()
+    local source = base()
+    source.right_items = {}
+    return source
+end)(), {"must be a non-empty list of bar items"})
 local enabled_bar = accepts("a bar item is enabled from a getter", "device", (function ()
     local source = base()
     source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "resetAllowed"}
@@ -1334,7 +1368,7 @@ local enabled_bar = accepts("a bar item is enabled from a getter", "device", (fu
 end)())
 if enabled_bar then
     local implementation = emit.implementation(enabled_bar)
-    check(string.find(implementation, "screen.rightBarEnabled = [weakSource resetAllowed];", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.enabled = [weakSource resetAllowed];", 1, true) ~= nil,
         "a bar item's enabled state is read from its getter when the screen is built")
     check(string.find(emit.header(enabled_bar), "- (BOOL)resetAllowed;", 1, true) ~= nil,
         "a bar item's enabled getter is declared on the data source as a BOOL")
@@ -1345,7 +1379,7 @@ local hidden_bar = accepts("a bar item is shown only while its getter is true", 
     return source
 end)())
 if hidden_bar then
-    check(string.find(emit.implementation(hidden_bar), "screen.rightBarHidden = ![weakSource isShowingReset];", 1, true) ~= nil,
+    check(string.find(emit.implementation(hidden_bar), "rightBarItem1.hidden = ![weakSource isShowingReset];", 1, true) ~= nil,
         "a bar item's visible getter is read when the screen is built and hides the item while it is false")
     check(string.find(emit.header(hidden_bar), "- (BOOL)isShowingReset;", 1, true) ~= nil,
         "a bar item's visible getter is declared on the data source as a BOOL")
@@ -1394,9 +1428,9 @@ local busy_bar = accepts("a bar item shows a spinner from a getter", "device", (
 end)())
 if busy_bar then
     local implementation = emit.implementation(busy_bar)
-    check(string.find(implementation, "screen.rightBarBusy = [weakSource resetRunning];", 1, true) ~= nil,
+    check(string.find(implementation, "rightBarItem1.busy = [weakSource resetRunning];", 1, true) ~= nil,
         "a busy bar item is read from its getter when the screen is built")
-    check(string.find(implementation, "screen.rightBarTitle", 1, true) == nil,
+    check(string.find(implementation, "rightBarItem1.title", 1, true) == nil,
         "a bar item with only a busy getter has no title")
     check(string.find(emit.header(busy_bar), "- (BOOL)resetRunning;", 1, true) ~= nil,
         "a busy getter is declared on the data source as a BOOL")
