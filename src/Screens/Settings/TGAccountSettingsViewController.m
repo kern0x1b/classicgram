@@ -5,6 +5,7 @@
 #import "TGSettingValueText.h"
 #import "TGFriendlyError.h"
 #import "TGAccountSettingsViewController.h"
+#import "TGAccountSettingsScreen.h"
 #import "TGAccountUsernamesViewController.h"
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
@@ -43,21 +44,46 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "TGResendCountdown.h"
 
+@interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
+												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@property (nonatomic, strong) NSDictionary *account;
+@property (nonatomic, strong) NSString *phoneDetail;
+@property (nonatomic, strong) NSDictionary *usernames;
+@property (nonatomic, strong) NSString *publicLink;
+@property (nonatomic, assign) NSInteger publicLinkExpiry;
+@property (nonatomic, strong) NSArray *photos;
+@property (nonatomic, assign) BOOL photosLoaded;
+@property (nonatomic, assign) BOOL photosFailed;
+@property (nonatomic, strong) NSString *birthdayValue;
+@property (nonatomic, strong) NSString *personalChatTitle;
+@property (nonatomic, strong) NSString *colourDetail;
+@property (nonatomic, strong) NSString *emojiStatusDetail;
+@property (nonatomic, strong) NSArray *chatPicks;
+@property (nonatomic, strong) UIPopoverController *pickerPopover;
+@property (nonatomic, assign) BOOL pickingPublicPhoto;
+@property (nonatomic, strong) UIActionSheet *birthdaySheet;
+@property (nonatomic, strong) UIDatePicker *birthdayPicker;
+@property (nonatomic, strong) UISwitch *birthdayHideYearSwitch;
+@property (nonatomic, strong) id userProfileObserverToken;
+@property (nonatomic, strong) TGResendCountdown *numberCodeResendCountdown;
+@property (nonatomic, assign) NSInteger numberCodeResendSeconds;
+@property (nonatomic, strong) NSString *numberCodeDescription;
+@property (nonatomic, strong) NSString *numberCodeNextTitle;
+@end
+
 @implementation TGAccountSettingsViewController
 
-- (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self)
-		self.title = TGStr_Settings_MyAccount();
+- (instancetype)init {
+	__block __weak TGAccountSettingsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGAccountSettingsScreenBuild(source); } style:TGAccountSettingsScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
@@ -111,7 +137,7 @@
 			default: colourName = TGStr_Misc_ColourNamePink(); break;
 		}
 		strongSelf.colourDetail = colourName;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -130,7 +156,7 @@
 				? status[@"emoji"]
 				: nil;
 			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGStr_Stickers_SuggestNone();
-			[innerSelf.tableView reloadData];
+			[innerSelf refreshScreen];
 		}];
 	}];
 }
@@ -144,7 +170,7 @@
 		if (![info isKindOfClass:[NSDictionary class]])
 			return;
 		strongSelf.account = info;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		NSString *phone = [info[@"phoneNumber"] isKindOfClass:[NSString class]]
 			? info[@"phoneNumber"]
 			: nil;
@@ -171,7 +197,7 @@
 			innerSelf.phoneDetail = country.length
 				? [NSString stringWithFormat:@"%@ (%@)", dialled, country]
 				: dialled;
-			[innerSelf.tableView reloadData];
+			[innerSelf refreshScreen];
 		}];
 	}];
 }
@@ -185,24 +211,25 @@
 		NSInteger month = [info[@"birthdayMonth"] integerValue];
 		NSInteger year = [info[@"birthdayYear"] integerValue];
 		if (day > 0 && month > 0)
-			weakSelf.birthdayText = year > 0
+			weakSelf.birthdayValue = year > 0
 				? [NSString stringWithFormat:@"%02ld.%02ld.%04ld",
 					  (long)day, (long)month, (long)year]
 				: [NSString stringWithFormat:@"%02ld.%02ld", (long)day, (long)month];
 		else
-			weakSelf.birthdayText = nil;
-		[weakSelf.tableView reloadData];
+			weakSelf.birthdayValue = nil;
+		[weakSelf refreshScreen];
 
 		int64_t personal = [info[@"personalChatId"] longLongValue];
 		if (!personal) {
 			weakSelf.personalChatTitle = nil;
+			[weakSelf refreshScreen];
 			return;
 		}
 		[[TGClient shared] titleForChatId:personal completion:^(NSString *title) {
 			weakSelf.personalChatTitle = [title isKindOfClass:[NSString class]]
 				? title
 				: nil;
-			[weakSelf.tableView reloadData];
+			[weakSelf refreshScreen];
 		}];
 	}];
 }
@@ -211,7 +238,7 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] usernamesWithCompletion:^(NSDictionary *info) {
 		weakSelf.usernames = [info isKindOfClass:[NSDictionary class]] ? info : nil;
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 	}];
 }
 
@@ -220,7 +247,7 @@
 	[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
 		weakSelf.publicLink = [url isKindOfClass:[NSString class]] ? url : nil;
 		weakSelf.publicLinkExpiry = expiresIn;
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 	}];
 }
 
@@ -231,58 +258,22 @@
 			weakSelf.photos = [photos isKindOfClass:[NSArray class]] ? photos : @[];
 		weakSelf.photosLoaded = !failed;
 		weakSelf.photosFailed = failed;
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 	}];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 3;
+- (NSString *)nameText {
+	NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
+		? self.account[@"name"]
+		: nil;
+	return name.length ? name : @"...";
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 4;
-	if (section == 1)
-		return 6;
-	return 2;
+- (NSString *)phoneText {
+	return self.phoneDetail.length ? self.phoneDetail : @"...";
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 1)
-		return TGStr_Settings_ProfileHeader();
-	if (section == 2)
-		return TGStr_CheckoutInfo_ReceiverInfoEmail();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [theme groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_Settings_PublicLinkFooter();
-	if (section == 2)
-		return TGStr_Settings_LoginEmailFooter();
-	return nil;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (NSString *)usernameDetail {
+- (NSString *)usernameText {
 	if (![self.usernames isKindOfClass:[NSDictionary class]])
 		return @"...";
 	NSString *editable = self.usernames[@"editable"];
@@ -299,157 +290,60 @@
 	return head;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGAccountCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-	cell.detailTextLabel.text = @"";
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-
-	if (indexPath.section == 0) {
-		[self fillIdentityCell:cell atRow:indexPath.row];
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		[self fillProfileCell:cell atRow:indexPath.row];
-		return cell;
-	}
-
-	cell.textLabel.text = indexPath.row == 0 ? TGStr_PrivacySettings_LoginEmail()
-											 : TGStr_LoginEmail_Title();
-	return cell;
+- (NSString *)publicLinkText {
+	if (!self.publicLink.length)
+		return @"...";
+	if (self.publicLinkExpiry > 0)
+		return TGStr_InviteLink_ExpiresIn([NSString stringWithFormat:@"%ld min", (long)(self.publicLinkExpiry / 60)]);
+	return self.publicLink;
 }
 
-- (void)fillIdentityCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	if (row == 0) {
-		cell.textLabel.text = TGStr_Contacts_SortByName();
-		NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
-			? self.account[@"name"]
-			: nil;
-		cell.detailTextLabel.text = name.length ? name : @"...";
-	} else if (row == 1) {
-		cell.textLabel.text = TGStr_Contacts_PhoneNumber();
-		cell.detailTextLabel.text = self.phoneDetail.length ? self.phoneDetail : @"...";
-	} else if (row == 2) {
-		cell.textLabel.text = TGStr_Username_Title();
-		cell.detailTextLabel.text = [self usernameDetail];
-	} else {
-		cell.textLabel.text = TGStr_GroupInfo_PublicLink();
-		if (!self.publicLink.length)
-			cell.detailTextLabel.text = @"...";
-		else if (self.publicLinkExpiry > 0)
-			cell.detailTextLabel.text = TGStr_InviteLink_ExpiresIn([NSString stringWithFormat:@"%ld min", (long)(self.publicLinkExpiry / 60)]);
-		else
-			cell.detailTextLabel.text = self.publicLink;
-	}
+- (NSString *)photosText {
+	return TGSettingValueText(self.photosLoaded, self.photosFailed,
+			[NSString stringWithFormat:@"%lu", (unsigned long)self.photos.count]);
 }
 
-- (void)markDisclosure:(UITableViewCell *)cell {
-	UIImage *art = TGLocalizedDirectionalImage([UIImage imageNamed:@"MenuDisclosureIndicator.png"]);
-	if (!art) {
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return;
-	}
-	UIImageView *view = [UIImageView alloc];
-	view = [view initWithImage:art
-			  highlightedImage:[UIImage imageNamed:
-									   @"MenuDisclosureIndicator_Highlighted.png"]];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	cell.accessoryView = view;
-	cell.accessoryType = UITableViewCellAccessoryNone;
+- (NSString *)birthdayText {
+	return self.birthdayValue.length ? self.birthdayValue : TGStr_AutoDownloadSettings_NotSet();
 }
 
-- (void)fillProfileCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	if (row == 0) {
-		cell.textLabel.text = TGStr_Settings_ProfilePhotos();
-		cell.detailTextLabel.text = TGSettingValueText(self.photosLoaded, self.photosFailed,
-				[NSString stringWithFormat:@"%lu", (unsigned long)self.photos.count]);
-	} else if (row == 1) {
-		cell.textLabel.text = TGStr_Settings_Birthday();
-		cell.detailTextLabel.text = self.birthdayText.length
-			? self.birthdayText
-			: TGStr_AutoDownloadSettings_NotSet();
-	} else if (row == 2) {
-		cell.textLabel.text = TGStr_Settings_PersonalChannelItem();
-		cell.detailTextLabel.text = self.personalChatTitle.length
-			? self.personalChatTitle
-			: TGStr_Stickers_SuggestNone();
-	} else if (row == 3) {
-		cell.textLabel.text = TGStr_NameColor_Title_Account();
-		cell.detailTextLabel.text = self.colourDetail.length ? self.colourDetail : @"...";
-		[self markDisclosure:cell];
-	} else if (row == 4) {
-		cell.textLabel.text = TGStr_Premium_EmojiStatus();
-		cell.detailTextLabel.text = self.emojiStatusDetail.length ? self.emojiStatusDetail : @"...";
-		[self markDisclosure:cell];
-	} else {
-		cell.textLabel.text = TGStr_Attachment_ProfileMusic();
-		[self markDisclosure:cell];
-	}
+- (NSString *)personalChannelText {
+	return self.personalChatTitle.length ? self.personalChatTitle : TGStr_Stickers_SuggestNone();
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.section == 0) {
-		[self tapIdentityRow:indexPath.row];
-		return;
-	}
-
-	if (indexPath.section == 1) {
-		[self tapProfileRow:indexPath.row];
-		return;
-	}
-
-	if (indexPath.section == 2) {
-		UIAlertView *alert = [[TGAlertView alloc]
-				initWithTitle:
-					(indexPath.row == 0 ? TGStr_PrivacySettings_LoginEmail() : TGStr_LoginEmail_Title())
-					  message:TGStr_LoginEmail_Description()
-					 delegate:self
-			cancelButtonTitle:TGStr_Common_Cancel()
-			otherButtonTitles:TGStr_Common_Next(), nil];
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeEmailAddress;
-		alert.tag = indexPath.row == 0 ? 4 : 6;
-		[alert show];
-	}
+- (NSString *)colourText {
+	return self.colourDetail.length ? self.colourDetail : @"...";
 }
 
-- (void)tapIdentityRow:(NSInteger)row {
-	if (row == 0) {
-		UIAlertView *alert = [[TGAlertView alloc]
-				initWithTitle:TGStr_EditProfile_Title()
-					  message:nil
-					 delegate:self
-			cancelButtonTitle:TGStr_Common_Cancel()
-			otherButtonTitles:TGStr_Common_Done(), nil];
-		alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-		NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
-			? self.account[@"name"]
-			: @"";
-		[alert textFieldAtIndex:0].text = name;
-		alert.tag = 1;
-		[alert show];
-		return;
-	}
-	if (row == 1) {
-		[self beginChangeNumber];
-		return;
-	}
-	if (row == 2) {
-		[self pushUsernamesScreen];
-		return;
-	}
+- (NSString *)emojiStatusText {
+	return self.emojiStatusDetail.length ? self.emojiStatusDetail : @"...";
+}
+
+- (void)nameTapped {
+	UIAlertView *alert = [[TGAlertView alloc]
+			initWithTitle:TGStr_EditProfile_Title()
+				  message:nil
+				 delegate:self
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Done(), nil];
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
+		? self.account[@"name"]
+		: @"";
+	[alert textFieldAtIndex:0].text = name;
+	alert.tag = 1;
+	[alert show];
+}
+
+- (void)phoneTapped {
+	[self beginChangeNumber];
+}
+
+- (void)usernameTapped {
+	[self pushUsernamesScreen];
+}
+
+- (void)publicLinkTapped {
 	if (!self.publicLink.length)
 		return;
 	TGQRCodeViewController *code = [[TGQRCodeViewController alloc]
@@ -461,61 +355,82 @@
 		[UIPasteboard generalPasteboard].string = self.publicLink;
 }
 
-- (void)tapProfileRow:(NSInteger)row {
-	if (row == 0) {
-		NSInteger cancelIndex;
-		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGStr_Privacy_ProfilePhoto()
-						  delegate:self
-					   otherTitles:@[ TGStr_Media_ChooseFromGallery(),
-						   TGStr_Privacy_ProfilePhoto_SetPublicPhoto(),
-						   TGStr_Login_InfoDeletePhoto() ]
-				  destructiveIndex:2
-					   cancelTitle:TGStr_Common_Cancel()
-			destructiveButtonIndex:NULL
-				 cancelButtonIndex:&cancelIndex];
-		sheet.tag = 11;
-		[self showSheet:sheet];
+- (void)photosTapped {
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:TGStr_Privacy_ProfilePhoto()
+					  delegate:self
+				   otherTitles:@[ TGStr_Media_ChooseFromGallery(),
+					   TGStr_Privacy_ProfilePhoto_SetPublicPhoto(),
+					   TGStr_Login_InfoDeletePhoto() ]
+			  destructiveIndex:2
+				   cancelTitle:TGStr_Common_Cancel()
+		destructiveButtonIndex:NULL
+			 cancelButtonIndex:&cancelIndex];
+	sheet.tag = 11;
+	[self showSheet:sheet forRow:@"photos"];
+}
+
+- (void)birthdayTapped {
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:TGStr_Settings_Birthday()
+					  delegate:self
+				   otherTitles:@[ TGStr_Settings_Birthday_Add(),
+					   TGStr_Settings_Birthday_Remove() ]
+			  destructiveIndex:1
+				   cancelTitle:TGStr_Common_Cancel()
+		destructiveButtonIndex:NULL
+			 cancelButtonIndex:&cancelIndex];
+	sheet.tag = 12;
+	[self showSheet:sheet forRow:@"birthday"];
+}
+
+- (void)personalChannelTapped {
+	[self showPersonalChatSheet];
+}
+
+- (void)colourTapped {
+	if (self.navigationController)
+		[self.navigationController pushViewController:[[TGColourViewController alloc] init]
+											 animated:YES];
+}
+
+- (void)emojiStatusTapped {
+	if (!self.navigationController)
 		return;
-	}
-	if (row == 1) {
-		NSInteger cancelIndex;
-		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGStr_Settings_Birthday()
-						  delegate:self
-					   otherTitles:@[ TGStr_Settings_Birthday_Add(),
-						   TGStr_Settings_Birthday_Remove() ]
-				  destructiveIndex:1
-					   cancelTitle:TGStr_Common_Cancel()
-			destructiveButtonIndex:NULL
-				 cancelButtonIndex:&cancelIndex];
-		sheet.tag = 12;
-		[self showSheet:sheet];
-		return;
-	}
-	if (row == 2) {
-		[self showPersonalChatSheet];
-		return;
-	}
-	if (row == 3) {
-		if (self.navigationController)
-			[self.navigationController pushViewController:[[TGColourViewController alloc] init]
-												 animated:YES];
-		return;
-	}
-	if (row == 4) {
-		if (!self.navigationController)
-			return;
-		UIViewController *destination = [[TGClient shared] isPremiumAccount]
-			? (UIViewController *)[[TGEmojiStatusPickerViewController alloc] init]
-			: (UIViewController *)[[TGPremiumViewController alloc] init];
-		[self.navigationController pushViewController:destination animated:YES];
-		return;
-	}
+	UIViewController *destination = [[TGClient shared] isPremiumAccount]
+		? (UIViewController *)[[TGEmojiStatusPickerViewController alloc] init]
+		: (UIViewController *)[[TGPremiumViewController alloc] init];
+	[self.navigationController pushViewController:destination animated:YES];
+}
+
+- (void)profileMusicTapped {
 	if (self.navigationController)
 		[self.navigationController pushViewController:
 				[[TGProfileAudioViewController alloc] init]
 											 animated:YES];
+}
+
+- (void)loginEmailTapped {
+	[self askForEmailWithTitle:TGStr_PrivacySettings_LoginEmail() tag:4];
+}
+
+- (void)verifyEmailTapped {
+	[self askForEmailWithTitle:TGStr_LoginEmail_Title() tag:6];
+}
+
+- (void)askForEmailWithTitle:(NSString *)title tag:(NSInteger)tag {
+	UIAlertView *alert = [[TGAlertView alloc]
+			initWithTitle:title
+				  message:TGStr_LoginEmail_Description()
+				 delegate:self
+		cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:TGStr_Common_Next(), nil];
+	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
+	[alert textFieldAtIndex:0].keyboardType = UIKeyboardTypeEmailAddress;
+	alert.tag = tag;
+	[alert show];
 }
 
 - (void)pushUsernamesScreen {
@@ -541,7 +456,7 @@
 		updated[@"active"] = newActive;
 		updated[@"disabled"] = newDisabled;
 		strongSelf.usernames = updated;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	};
 	if (self.navigationController)
 		[self.navigationController pushViewController:screen animated:YES];
@@ -593,7 +508,7 @@
 		destructiveButtonIndex:NULL
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 13;
-	[self showSheet:sheet];
+	[self showSheet:sheet forRow:@"personal_channel"];
 }
 
 - (void)beginChangeNumber {
@@ -899,7 +814,7 @@
 
 - (void)showBirthdayDatePickerSheet {
 	NSInteger day = 0, month = 0, year = 0;
-	NSArray *parts = [self.birthdayText componentsSeparatedByString:@"."];
+	NSArray *parts = [self.birthdayValue componentsSeparatedByString:@"."];
 	if (parts.count >= 2) {
 		day = [parts[0] integerValue];
 		month = [parts[1] integerValue];
@@ -1010,11 +925,6 @@
 	if (index == sheet.cancelButtonIndex)
 		return;
 
-	if (sheet.tag == 10) {
-		[self reorderUsernamesToIndex:index];
-		return;
-	}
-
 	if (sheet.tag == 11) {
 		[self handleProfilePhotoSheetAtIndex:index];
 		return;
@@ -1027,28 +937,6 @@
 
 	if (sheet.tag == 13)
 		[self setPersonalChatFromPickAtIndex:index];
-}
-
-- (void)reorderUsernamesToIndex:(NSInteger)index {
-	if ((NSUInteger)index >= self.usernamePicks.count)
-		return;
-	__weak typeof(self) weakSelf = self;
-	NSString *chosen = self.usernamePicks[index];
-	NSMutableArray *order = [NSMutableArray arrayWithObject:chosen];
-	for (NSString *username in self.usernamePicks) {
-		if (![username isEqualToString:chosen])
-			[order addObject:username];
-	}
-	[[TGClient shared] reorderActiveUsernames:order completion:^(BOOL ok, NSString *errorMessage) {
-		if (ok) {
-			[weakSelf reload];
-			return;
-		}
-		NSString *failure = (errorMessage.length && [errorMessage rangeOfString:@"USERNAMES_ACTIVE_TOO_MUCH"].location != NSNotFound)
-			? TGStr_Username_TooManyActiveLinks()
-			: TGStr_Settings_TheOrderCouldNotBeSaved();
-		[weakSelf reportResult:NO title:TGStr_Settings_Usernames() success:nil failure:failure];
-	}];
 }
 
 - (void)handleProfilePhotoSheetAtIndex:(NSInteger)index {
@@ -1123,27 +1011,25 @@
 	UIPopoverController *popover =
 		[[UIPopoverController alloc] initWithContentViewController:picker];
 	self.pickerPopover = popover;
-	[popover presentPopoverFromRect:[self anchorRect]
-							 inView:self.view
+	[popover presentPopoverFromRect:[self anchorRectForRowWithIdentifier:@"photos"]
+							 inView:self.tableView
 		   permittedArrowDirections:UIPopoverArrowDirectionAny
 						   animated:YES];
 }
 
-- (void)showSheet:(UIActionSheet *)sheet {
+- (void)showSheet:(UIActionSheet *)sheet forRow:(NSString *)identifier {
 	if (UI_USER_INTERFACE_IDIOM() != UIUserInterfaceIdiomPad) {
-		[sheet tg_showFromRect:[self anchorRect] inView:self.view];
+		[sheet tg_showFromRect:[self anchorRectForRowWithIdentifier:identifier] inView:self.tableView];
 		return;
 	}
-	[sheet showFromRect:[self anchorRect] inView:self.view animated:YES];
+	[sheet showFromRect:[self anchorRectForRowWithIdentifier:identifier] inView:self.tableView animated:YES];
 }
 
-- (CGRect)anchorRect {
-	NSIndexPath *selected = [self.tableView indexPathForSelectedRow];
-	if (selected)
-		return [self.view convertRect:[self.tableView rectForRowAtIndexPath:selected]
-							 fromView:self.tableView];
-	CGRect bounds = self.view.bounds;
-	return CGRectMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds), 1, 1);
+- (CGRect)anchorRectForRowWithIdentifier:(NSString *)identifier {
+	CGRect rect = [self rectForRowWithIdentifier:identifier];
+	if (CGRectIsNull(rect) || CGRectIsEmpty(rect))
+		return CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
+	return rect;
 }
 
 - (BOOL)dismissPickerPopover {
