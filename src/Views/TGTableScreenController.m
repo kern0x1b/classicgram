@@ -316,6 +316,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.bottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
 		self.bottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
 	}
+	inset = MAX(inset, self.bottomOverlayHeight);
 	if (self.tableView.contentInset.bottom != inset) {
 		UIEdgeInsets insets = self.tableView.contentInset;
 		insets.bottom = inset;
@@ -404,6 +405,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)refreshScreen {
 	[self reloadWithScreen:[self buildCurrentScreen]];
+}
+
+- (void)setSearchText:(NSString *)text {
+	self.searchBar.text = text;
 }
 
 - (void)screen:(TGTableScreen *)screen requestFinishedWithPolicy:(TGTableRequestPolicy)policy errorText:(NSString *)errorText {
