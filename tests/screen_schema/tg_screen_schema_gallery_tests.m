@@ -150,6 +150,36 @@ TGTestOutcome TGScreenSchemaGalleryTestSegmentedBar(void) {
 
 @end
 
+@interface TGScreenSchemaSearchGallerySource : TGGalleryScreenStub
+
+@property (nonatomic, assign) NSInteger submitted;
+
+@end
+
+@implementation TGScreenSchemaSearchGallerySource
+
+- (NSString *)galleryValue {
+	return @"No results";
+}
+
+- (void)galleryRefresh {
+	self.submitted++;
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaGalleryTestSearchStatus(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaSearchGallerySource *source = [[TGScreenSchemaSearchGallerySource alloc] init];
+	TGTableScreen *screen = TGGalleryScreenBuild(source);
+	TGTestExpectTrue(&outcome, [screen.searchStatus isEqualToString:@"No results"], "the gallery takes the search status from the source");
+	screen.searchSubmitted();
+	TGTestExpectEqualInteger(&outcome, source.submitted, 1, "the search key runs the submitted action of the source");
+
+	return outcome;
+}
+
 TGTestOutcome TGScreenSchemaGalleryTestBottomButton(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

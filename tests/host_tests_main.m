@@ -3475,6 +3475,8 @@ int main(void) {
 				TGScreenSchemaGalleryTestSegmentedBar},
 			{"screen_schema_gallery_bottom_button",
 				TGScreenSchemaGalleryTestBottomButton},
+			{"screen_schema_gallery_search_status",
+				TGScreenSchemaGalleryTestSearchStatus},
 			{"screen_schema_gallery_unique_rows",
 				TGScreenSchemaGalleryTestUniqueRows},
 		};

@@ -35,7 +35,7 @@ local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
-local SEARCH_FIELDS = {placeholder = true, changed = true}
+local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -1167,6 +1167,14 @@ function screen(name, source, english, presets)
         model.search_changed = register(registry, context .. " search", selector(context .. " search", "changed",
             source.search.changed, SETTER, "a setter taking one text, ending in a colon like setQuery:"), "text_setter")
         model.search_placeholder = optional_text(context .. " search placeholder", source.search.placeholder, english, registry)
+        if source.search.submitted ~= nil then
+            model.search_submitted = register(registry, context .. " search", selector(context .. " search", "submitted", source.search.submitted,
+                ACTION, "an action of the data source with no argument, run when the search key is pressed"), "action")
+        end
+        if source.search.status ~= nil then
+            model.search_status = register(registry, context .. " search", selector(context .. " search", "status", source.search.status,
+                GETTER, "a text getter of the data source, shown under the search bar"), "value")
+        end
     end
     if source.intro ~= nil then
         if source.search ~= nil then

@@ -406,6 +406,12 @@ function implementation(model)
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
         end
         add(lines, "\tscreen.searchChanged = ^(NSString *text) { [weakSource " .. model.search_changed .. "text]; };")
+        if model.search_submitted then
+            add(lines, "\tscreen.searchSubmitted = ^{ [weakSource " .. model.search_submitted .. "]; };")
+        end
+        if model.search_status then
+            add(lines, "\tscreen.searchStatus = " .. getter(model.search_status) .. ";")
+        end
     end
     if model.segmented then
         add(lines, "\tscreen.segmentedTitles = " .. getter(model.segmented.items) .. ";")

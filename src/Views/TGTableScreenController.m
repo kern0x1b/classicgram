@@ -26,6 +26,9 @@
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UIView *searchHeader;
+@property (nonatomic, strong) UILabel *searchStatusLabel;
+@property (nonatomic, assign) CGFloat tableHeaderHeight;
 @property (nonatomic, strong) UISegmentedControl *segmentedControl;
 @property (nonatomic, strong) UIView *headerContainer;
 @property (nonatomic, strong) UIView *bottomBar;
@@ -165,23 +168,46 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.screen.refreshAction();
 }
 
+- (UIView *)searchHeaderWithWidth:(CGFloat)width {
+	if (!self.searchHeader) {
+		self.searchHeader = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
+		self.searchHeader.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
+		bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
+		bar.autocorrectionType = UITextAutocorrectionTypeNo;
+		bar.delegate = self;
+		self.searchBar = bar;
+		[self.searchHeader addSubview:bar];
+		self.searchStatusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		self.searchStatusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.searchStatusLabel.backgroundColor = [UIColor clearColor];
+		self.searchStatusLabel.textColor = [[TGTheme shared] secondaryTextColour];
+		self.searchStatusLabel.font = [UIFont systemFontOfSize:13];
+		self.searchStatusLabel.textAlignment = NSTextAlignmentCenter;
+		self.searchStatusLabel.numberOfLines = 2;
+		[self.searchHeader addSubview:self.searchStatusLabel];
+	}
+	NSString *status = self.screen.searchStatus;
+	CGFloat statusHeight = status.length ? 32.0f : 0.0f;
+	self.searchBar.placeholder = self.screen.searchPlaceholder;
+	self.searchBar.frame = CGRectMake(0, 0, width, 44);
+	self.searchStatusLabel.text = status;
+	self.searchStatusLabel.frame = CGRectMake(8, 44, width - 16, statusHeight);
+	self.searchHeader.frame = CGRectMake(0, 0, width, 44 + statusHeight);
+	return self.searchHeader;
+}
+
 - (void)updateTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
 	UIView *lower = nil;
 	if (!self.screen.searchChanged) {
 		self.searchBar = nil;
+		self.searchHeader = nil;
+		self.searchStatusLabel = nil;
 		lower = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro width:width];
 	} else {
-		if (!self.searchBar) {
-			UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
-			bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-			bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
-			bar.autocorrectionType = UITextAutocorrectionTypeNo;
-			bar.delegate = self;
-			self.searchBar = bar;
-		}
-		self.searchBar.placeholder = self.screen.searchPlaceholder;
-		lower = self.searchBar;
+		lower = [self searchHeaderWithWidth:width];
 	}
 
 	[self updateSegmentedControl];
@@ -200,8 +226,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		container.frame = CGRectMake(0, 0, width, 44 + lower.frame.size.height);
 		header = container;
 	}
+	CGFloat height = CGRectGetHeight(header.frame);
 	if (self.tableView.tableHeaderView != header)
 		self.tableView.tableHeaderView = header;
+	else if (height != self.tableHeaderHeight) {
+		self.tableView.tableHeaderView = nil;
+		self.tableView.tableHeaderView = header;
+	}
+	self.tableHeaderHeight = height;
 }
 
 - (void)updateSegmentedControl {
@@ -297,6 +329,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
 	[searchBar resignFirstResponder];
+	if (self.screen.searchSubmitted)
+		self.screen.searchSubmitted();
 }
 
 - (void)leftBarTapped {

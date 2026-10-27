@@ -1097,6 +1097,29 @@ refuses("an intro and a search both take the table header", "device", (function 
     source.search = {changed = "setQuery:"}
     return source
 end)(), {"an intro and a search both take the table header"})
+local submitted_search = accepts("a search can run an action when its key is pressed and show a status", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", submitted = "runQuery", status = "queryStatus"}
+    return source
+end)())
+check(string.find(emit.implementation(submitted_search), "screen.searchSubmitted = ^{ [weakSource runQuery]; };", 1, true) ~= nil,
+    "the search key runs the submitted action of the source")
+check(string.find(emit.implementation(submitted_search), "screen.searchStatus = [source queryStatus];", 1, true) ~= nil,
+    "the search status is read from the source")
+check(string.find(emit.header(submitted_search), "- (void)runQuery;", 1, true) ~= nil,
+    "the source declares the submitted action")
+check(string.find(emit.header(submitted_search), "- (NSString *)queryStatus;", 1, true) ~= nil,
+    "the source declares the status getter returning a text")
+refuses("a search submitted must name an action", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", submitted = "Run"}
+    return source
+end)(), {"submitted must name an action"})
+refuses("a search status must name a getter", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", status = "Status"}
+    return source
+end)(), {"status must name a text getter"})
 refuses("an intro is a localized text", "device", (function ()
     local source = base()
     source.intro = "Model"
