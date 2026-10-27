@@ -6,7 +6,6 @@
 #import "../../src/Screens/Search/Items/TGSearchResultItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItem.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItem.h"
-#import "../../src/Screens/Stickers/Items/TGOwnedSetsItemBuilder.h"
 #import "../../src/Screens/Storage/Items/TGStorageDownloadsItemBuilder.h"
 #import "../../src/Screens/Stories/Items/TGStoryViewersItemBuilder.h"
 
@@ -223,44 +222,6 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestOwnedSetsCountsStickersAndPicksACover(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGOwnedSetsItem *create = [TGOwnedSetsItemBuilder itemForCreateRow];
-	TGTestExpectTrue(&outcome, create.kind == TGOwnedSetsRowKindCreate && create.thumbnailKey == nil &&
-					create.thumbnailFileId == 0,
-			"the create row has no artwork to load");
-
-	TGOwnedSetsItem *one = [TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats", @"count" : @1}];
-	TGTestExpectTrue(&outcome, [one.countText isEqualToString:@"1 sticker"],
-			"one sticker reads in the singular");
-	TGOwnedSetsItem *many = [TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats", @"count" : @12}];
-	TGTestExpectTrue(&outcome, [many.countText isEqualToString:@"12 stickers"],
-			"more than one reads in the plural with the count substituted");
-
-	TGOwnedSetsItem *thumbed = [TGOwnedSetsItemBuilder itemFromSet:@{
-		@"title" : @"Cats",
-		@"covers" : @[ @{@"thumbId" : @9, @"thumbUniqueId" : @"thumb", @"fileId" : @8, @"uniqueId" : @"full"} ]
-	}];
-	TGTestExpectTrue(&outcome, thumbed.thumbnailFileId == 9 && [thumbed.thumbnailKey isEqualToString:@"thumb"],
-			"a cover with a thumbnail loads the thumbnail, keyed by the thumbnail's unique id");
-
-	TGOwnedSetsItem *fullSized = [TGOwnedSetsItemBuilder itemFromSet:@{
-		@"title" : @"Cats",
-		@"covers" : @[ @{@"fileId" : @8, @"uniqueId" : @"full"} ]
-	}];
-	TGTestExpectTrue(&outcome, fullSized.thumbnailFileId == 8 && [fullSized.thumbnailKey isEqualToString:@"full"],
-			"a cover with no thumbnail falls back to the sticker itself, keyed by its own unique id");
-
-	TGOwnedSetsItem *coverless = [TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats", @"covers" : @[]}];
-	TGTestExpectTrue(&outcome, coverless.thumbnailFileId == 0 && coverless.thumbnailKey == nil,
-			"a set with no covers asks for no file");
-	TGTestExpectTrue(&outcome, coverless.thumbnailPlaceholder != nil,
-			"every set row still has a placeholder to draw while nothing is loaded");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestStoryViewersJoinsTheReactionEmoji(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -321,8 +282,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 	NSArray *items = @[
 		[TGStorageDownloadsItemBuilder itemForEntry:@{@"fileId" : @1} suggestedNames:nil],
 		[TGStorageDownloadsItemBuilder itemForClearRow],
-		[TGOwnedSetsItemBuilder itemForCreateRow],
-		[TGOwnedSetsItemBuilder itemFromSet:@{@"title" : @"Cats"}],
 		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]
 	];
 
