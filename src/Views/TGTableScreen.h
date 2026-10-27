@@ -89,8 +89,19 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) BOOL rightBarBusy;
 @property (nonatomic, copy) NSString *searchPlaceholder;
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);
+@property (nonatomic, copy) dispatch_block_t searchSubmitted;
+@property (nonatomic, copy) NSString *searchStatus;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, copy) NSString *intro;
+@property (nonatomic, copy) NSArray *sectionIndexTitles;
+@property (nonatomic, copy) NSArray *segmentedTitles;
+@property (nonatomic, assign) NSInteger segmentedSelected;
+@property (nonatomic, copy) void (^segmentedAction)(NSInteger value);
+@property (nonatomic, assign) BOOL segmentedInTop;
+@property (nonatomic, copy) NSString *bottomButtonTitle;
+@property (nonatomic, assign) BOOL bottomButtonEnabled;
+@property (nonatomic, assign) BOOL bottomButtonHidden;
+@property (nonatomic, copy) dispatch_block_t bottomButtonAction;
 @property (nonatomic, copy) dispatch_block_t refreshAction;
 @property (nonatomic, weak) id<TGTableScreenOwner> owner;
 

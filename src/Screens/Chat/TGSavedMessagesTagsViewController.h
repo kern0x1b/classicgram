@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGSavedMessagesTagsViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UIAlertViewDelegate, UITextFieldDelegate>
+@interface TGSavedMessagesTagsViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t topicId;
 

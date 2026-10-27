@@ -1,4 +1,6 @@
 #import "TGNewGroupMembersViewController.h"
+#import "TGNewGroupMembersScreen.h"
+#import "TGNewGroupMemberData.h"
 #import "TGContactName.h"
 #import "TGChatViewController.h"
 #import "TGClient+Groups.h"
@@ -7,30 +9,26 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGAlertView.h"
-#import "TGNewGroupMembersPresenter.h"
-#import "TGNewGroupMembersRowBridge.h"
+#import "TGTableRow.h"
 #import "TGGroupInviteLinkOffer.h"
 
-@interface TGNewGroupMembersViewController ()
-@property (nonatomic, strong) TGNewGroupMembersPresenter *rowPresenter;
-@property (nonatomic, strong) TGNewGroupMembersRowBridge *rowBridge;
-- (void)refreshRowPresenter;
+@interface TGNewGroupMembersViewController () <TGNewGroupMembersScreenSource, UIAlertViewDelegate>
 @end
 
 @implementation TGNewGroupMembersViewController
 
+- (instancetype)init {
+	__block __weak TGNewGroupMembersViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGNewGroupMembersScreenBuild(source); } style:TGNewGroupMembersScreenStyle()];
+	if (self) {
+		source = self;
+		_selected = [NSMutableArray array];
+	}
+	return self;
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGStr_Compose_NewGroup();
-	self.selected = [NSMutableArray array];
-	self.rowPresenter = [[TGNewGroupMembersPresenter alloc] init];
-	self.rowBridge = [[TGNewGroupMembersRowBridge alloc] initWithPresenter:self.rowPresenter];
-	[self refreshRowPresenter];
-	self.tableView.rowHeight = kContactRowHeight;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	self.nextButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	[TGIcons styleHeaderButton:self.nextButton];
 	[self.nextButton addTarget:self action:@selector(nextTapped)
@@ -47,13 +45,6 @@
 	[self updateNextButton];
 }
 
-- (void)refreshRowPresenter {
-	NSMutableArray<NSString *> *titles = [NSMutableArray arrayWithCapacity:self.contacts.count];
-	for (NSDictionary *user in self.contacts)
-		[titles addObject:TGContactName(user)];
-	[self.rowPresenter updateWithContacts:self.contacts titles:titles selected:self.selected];
-}
-
 - (void)updateNextButton {
 	NSString *title = self.selected.count
 		? TGStr_NewGroupMembers_NextWithCount((int)self.selected.count)
@@ -66,48 +57,33 @@
 	self.nextButton.alpha = self.selected.count ? 1.0f : 0.5f;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return self.contacts.count;
+- (NSArray *)contactRows {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
+	__weak typeof(self) weakSelf = self;
+	NSInteger index = 0;
+	for (NSDictionary *user in self.contacts) {
+		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
+		index++;
+		BOOL selected = userId && [self.selected containsObject:userId];
+		TGNewGroupMemberData *data = [TGNewGroupMemberData dataWithTitle:TGContactName(user) selected:selected];
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:(NSInteger)kContactRowHeight data:data];
+		if (userId)
+			row = [row tappedWith:^{
+				[weakSelf toggleUserId:userId];
+			}];
+		[rows addObject:row];
+	}
+	return rows;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([self.rowBridge ownsRowAtIndex:indexPath.row])
-		return [self.rowBridge cellForRow:indexPath.row inTable:tableView];
-
-	static NSString *reuse = @"TGNewGroupMemberCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:reuse];
-	if (indexPath.row >= (NSInteger)self.contacts.count)
-		return cell;
-	NSDictionary *u = self.contacts[indexPath.row];
-	cell.textLabel.font = [UIFont systemFontOfSize:19];
-	cell.textLabel.text = TGContactName(u);
-	cell.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	cell.accessoryType = (userId && [self.selected containsObject:userId])
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.row >= (NSInteger)self.contacts.count)
-		return;
-	NSDictionary *u = self.contacts[indexPath.row];
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	if (!userId)
-		return;
+- (void)toggleUserId:(NSNumber *)userId {
 	if ([self.selected containsObject:userId])
 		[self.selected removeObject:userId];
 	else
 		[self.selected addObject:userId];
-	[self refreshRowPresenter];
-	[tableView reloadRowsAtIndexPaths:@[ indexPath ]
-					 withRowAnimation:UITableViewRowAnimationNone];
 	[self updateNextButton];
+	[self refreshScreen];
 }
 
 - (void)nextTapped {

@@ -876,8 +876,10 @@ do
         kind = "component", slot = "location_map", height = 160, latitude = "pinLatitude", longitude = "pinLongitude",
         action = "openPin"}))
     if map then
-        check(string.find(emit.implementation(map), "[TGTableRow componentRowWithIdentifier:@\"map\" component:TGTableComponentLocationMap height:160 latitude:[source pinLatitude] longitude:[source pinLongitude]] tappedWith:^{ [weakSource openPin]; }", 1, true) ~= nil,
-            "a component row is emitted with its typed component, height, coordinates and tap action")
+        check(string.find(emit.implementation(map), "[TGTableRow componentRowWithIdentifier:@\"map\" height:160 data:[TGTableLocationMapData dataWithLatitude:[source pinLatitude] longitude:[source pinLongitude]]] tappedWith:^{ [weakSource openPin]; }", 1, true) ~= nil,
+            "a component row is emitted with its slot data object, height and tap action")
+        check(string.find(emit.implementation(map), '#import "TGTableLocationMapData.h"', 1, true) ~= nil,
+            "a screen with a location map imports its slot data class")
         check(string.find(emit.header(map), "- (double)pinLatitude;", 1, true) ~= nil
             and string.find(emit.header(map), "- (double)pinLongitude;", 1, true) ~= nil,
             "the coordinate getters are declared on the data source as doubles")
@@ -897,6 +899,9 @@ do
     refuses("a component row has no title", "device", with_row({id = "map", kind = "component", title = {key = "Device.Model"},
         slot = "location_map", height = 160, latitude = "a", longitude = "b"}),
         {"row 'map'", "a component row has no title"})
+    refuses("a location map takes only its declared coordinates", "device", with_row({id = "map", kind = "component",
+        slot = "location_map", height = 160, latitude = "a", longitude = "b", zoom = "c"}),
+        {"row 'map'", "unknown field 'zoom'"})
     local positive = (function ()
         local source = base()
         source.sections[1].footer = {source = "footerText"}
@@ -1092,6 +1097,29 @@ refuses("an intro and a search both take the table header", "device", (function 
     source.search = {changed = "setQuery:"}
     return source
 end)(), {"an intro and a search both take the table header"})
+local submitted_search = accepts("a search can run an action when its key is pressed and show a status", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", submitted = "runQuery", status = "queryStatus"}
+    return source
+end)())
+check(string.find(emit.implementation(submitted_search), "screen.searchSubmitted = ^{ [weakSource runQuery]; };", 1, true) ~= nil,
+    "the search key runs the submitted action of the source")
+check(string.find(emit.implementation(submitted_search), "screen.searchStatus = [source queryStatus];", 1, true) ~= nil,
+    "the search status is read from the source")
+check(string.find(emit.header(submitted_search), "- (void)runQuery;", 1, true) ~= nil,
+    "the source declares the submitted action")
+check(string.find(emit.header(submitted_search), "- (NSString *)queryStatus;", 1, true) ~= nil,
+    "the source declares the status getter returning a text")
+refuses("a search submitted must name an action", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", submitted = "Run"}
+    return source
+end)(), {"submitted must name an action"})
+refuses("a search status must name a getter", "device", (function ()
+    local source = base()
+    source.search = {changed = "setQuery:", status = "Status"}
+    return source
+end)(), {"status must name a text getter"})
 refuses("an intro is a localized text", "device", (function ()
     local source = base()
     source.intro = "Model"
@@ -1486,7 +1514,124 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
-check(#realScreens == 56, "the fifty-six migrated screens are found under screens/ in their area folders")
+local function listed_source(section_list, section_index)
+    local source = base()
+    source.copied = nil
+    source.sections = nil
+    source.section_list = section_list
+    source.section_index = section_index
+    return source
+end
+
+local listed = accepts("a screen can take a dynamic section list and an index alone", "device",
+    listed_source("sectionList", "indexTitles"))
+local listed_implementation = emit.implementation(listed)
+local listed_header = emit.header(listed)
+check(string.find(listed_implementation, "for (TGTableSection *section in [source sectionList]) {", 1, true) ~= nil,
+    "a dynamic section list is added to the screen in the builder")
+check(string.find(listed_implementation, "screen.sectionIndexTitles = [source indexTitles];", 1, true) ~= nil,
+    "the section index titles are set on the screen from the source")
+check(string.find(listed_header, "- (NSArray *)sectionList;", 1, true) ~= nil,
+    "the source declares the section list getter returning an array")
+check(string.find(listed_header, "- (NSArray *)indexTitles;", 1, true) ~= nil,
+    "the source declares the index titles getter returning an array")
+refuses("a screen with neither sections nor a section list is refused", "device", (function ()
+    local source = base()
+    source.sections = nil
+    return source
+end)(), {"a screen needs at least one section or a section_list getter"})
+refuses("a section list must name a getter", "device", listed_source("Sections", nil),
+    {"section_list must name a getter of the data source returning the sections"})
+refuses("an index must name a getter", "device", listed_source("sectionList", "Index"),
+    {"section_index must name a getter of the data source returning the index titles"})
+refuses("sections must be a list", "device", (function ()
+    local source = base()
+    source.sections = "hardware"
+    return source
+end)(), {"sections must be a list of sections"})
+
+local function segmented_source(segmented)
+    local source = base()
+    source.segmented = segmented
+    return source
+end
+
+local bar = accepts("a screen can take a segmented bar in its header", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:"}))
+local bar_implementation = emit.implementation(bar)
+check(string.find(bar_implementation, "screen.segmentedTitles = [source tabTitles];", 1, true) ~= nil,
+    "the segment titles are read from the source")
+check(string.find(bar_implementation, "screen.segmentedSelected = [source selectedTab];", 1, true) ~= nil,
+    "the selected segment is read from the source")
+check(string.find(bar_implementation, "screen.segmentedAction = ^(NSInteger value) { [weakSource selectTab:value]; };", 1, true) ~= nil,
+    "a tapped segment calls the select setter with its index")
+check(string.find(bar_implementation, "screen.segmentedInTop", 1, true) == nil,
+    "a header segmented bar is not moved to the top bar")
+local top_bar = accepts("a screen can take a segmented bar in its top bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"}))
+check(string.find(emit.implementation(top_bar), "screen.segmentedInTop = YES;", 1, true) ~= nil,
+    "a top bar segmented control is marked for the navigation bar")
+check(string.find(emit.header(bar), "- (NSArray *)tabTitles;", 1, true) ~= nil,
+    "the source declares the segment titles getter")
+check(string.find(emit.header(bar), "- (NSInteger)selectedTab;", 1, true) ~= nil,
+    "the source declares the selected segment getter")
+check(string.find(emit.header(bar), "- (void)selectTab:(NSInteger)value;", 1, true) ~= nil,
+    "the source declares the select setter taking the index")
+refuses("a segmented bar needs its select setter", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab"}), {"a segmented bar needs items, selected and select"})
+refuses("a segmented bar is placed in the header or the top bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bottom"}),
+    {"placement must be header or top"})
+refuses("a segmented select must name a setter", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab"}), {"select must name a setter"})
+
+local function bottom_source(bottom)
+    local source = base()
+    source.bottom_button = bottom
+    return source
+end
+
+local bottom = accepts("a screen can take a bottom button with an enabled getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", enabled = "canJoin"}))
+local bottom_implementation = emit.implementation(bottom)
+check(string.find(bottom_implementation, "screen.bottomButtonTitle = [source joinTitle];", 1, true) ~= nil,
+    "the bottom button title is read from the source")
+check(string.find(bottom_implementation, "screen.bottomButtonAction = ^{ [weakSource joinPressed]; };", 1, true) ~= nil,
+    "a tapped bottom button calls the action")
+check(string.find(bottom_implementation, "screen.bottomButtonEnabled = [source canJoin];", 1, true) ~= nil,
+    "the bottom button enabled state is read from the source")
+check(string.find(emit.header(bottom), "- (NSString *)joinTitle;", 1, true) ~= nil,
+    "the source declares the title getter returning a text")
+check(string.find(emit.header(bottom), "- (BOOL)canJoin;", 1, true) ~= nil,
+    "the source declares the enabled getter returning a BOOL")
+check(string.find(emit.header(bottom), "- (void)joinPressed;", 1, true) ~= nil,
+    "the source declares the bottom button action")
+local plain_bottom = accepts("a bottom button without an enabled getter keeps the screen default", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed"}))
+check(string.find(emit.implementation(plain_bottom), "bottomButtonEnabled", 1, true) == nil,
+    "a bottom button without an enabled getter leaves the enabled state to the screen")
+refuses("a bottom button needs a title getter", "device",
+    bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
+refuses("a bottom button needs an action", "device",
+    bottom_source({title = "joinTitle"}), {"a bottom button needs a title getter and an action"})
+refuses("a bottom button title must name a getter", "device",
+    bottom_source({title = "Join", action = "joinPressed"}), {"title must name a text getter"})
+refuses("a bottom button action must name an action", "device",
+    bottom_source({title = "joinTitle", action = "Join:"}), {"action must name an action"})
+refuses("a bottom button takes only its fields", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", hidden = "hiddenNow"}), {"unknown field 'hidden'"})
+refuses("a bottom button must be a table", "device",
+    bottom_source("joinPressed"), {"bottom_button must be a table"})
+local hidden_bottom = accepts("a screen can hide its bottom button with a getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", visible = "needsJoin"}))
+check(string.find(emit.implementation(hidden_bottom), "screen.bottomButtonHidden = ![source needsJoin];", 1, true) ~= nil,
+    "the bottom button is hidden while its visible getter is false")
+check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= nil,
+    "the source declares the visible getter returning a BOOL")
+refuses("a bottom button visible getter must name a getter", "device",
+    bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
+
+check(#realScreens == 68, "the sixty-eight migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
@@ -1540,7 +1685,7 @@ local function registration(list)
 end
 
 local registered = accepts_run("a custom registration of a declared class is accepted", registration({
-    {class = "TGPrivacyRuleViewController", kind = "custom"},
+    {class = "TGPrivacyRuleViewController", kind = "custom", reason = "a privacy chart, not a table of rows"},
 }))
 if registered then
     check(registered[1].header == "TGPrivacyViewController.h", "a registration names the header that declares its class")
@@ -1550,19 +1695,32 @@ if registered then
     check(string.find(implementation, "\t\t[TGPrivacyRuleViewController class],", 1, true) ~= nil,
         "the registry lists each class as a Class value")
 end
-refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom"}}),
+refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom", reason = "x"}}),
     {"no header in src declares @interface TGMissing"})
-refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "custom"}}),
+refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "pending"}}),
     {"TGSplit is declared in more than one header: TGSplitA.h, TGSplitB.h"})
-refuses_run("a kind other than custom is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
-    {"kind must be custom, got 'generated'"})
-refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h"}}),
+refuses_run("a kind other than custom or pending is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
+    {"kind must be custom or pending, got 'generated'"})
+refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h", reason = "x"}}),
     {"unknown field 'header'"})
-refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom"}}),
+refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom", reason = "x"}}),
     {"class must be a TG class name, got 'Storage'"})
-refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom"},
-    {class = "TGStorageViewController", kind = "custom"}}), {"repeats class 'TGStorageViewController'"})
+refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom", reason = "x"},
+    {class = "TGStorageViewController", kind = "custom", reason = "x"}}), {"repeats class 'TGStorageViewController'"})
 refuses_run("an empty registry is refused", registration({}), {"lists no screens"})
+refuses_run("a custom screen without a reason is refused", registration({{class = "TGStorageViewController", kind = "custom"}}),
+    {"a custom screen needs a one-line reason"})
+refuses_run("a custom reason is one line", registration({{class = "TGStorageViewController", kind = "custom", reason = "two\nlines"}}),
+    {"a custom screen needs a one-line reason"})
+refuses_run("a pending screen takes no reason", registration({{class = "TGStorageViewController", kind = "pending", reason = "later"}}),
+    {"only a custom screen takes a reason"})
+local mixed = accepts_run("a pending screen is listed without a reason and left out of the custom registry", registration({
+    {class = "TGPrivacyRuleViewController", kind = "pending"},
+    {class = "TGStorageViewController", kind = "custom", reason = "a storage chart, not a table of rows"},
+}))
+if mixed then
+    check(#mixed == 1 and mixed[1].class == "TGStorageViewController", "only the custom screens reach the registry")
+end
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

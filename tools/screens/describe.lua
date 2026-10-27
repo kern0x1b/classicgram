@@ -14,7 +14,7 @@ local KIND_FIELDS = {
     text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, numeric = true, email = true,
         limit = true, returns = true, fill = true, submit = true, focus = true, disabled = true, prefix = true,
         sanitize = true, debounce = true, exact = true},
-    component = {slot = true, height = true, latitude = true, longitude = true, action = true},
+    component = {slot = true, height = true, action = true},
 }
 
 local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
@@ -28,10 +28,14 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
-    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
+    left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
+    section_index = true, segmented = true, bottom_button = true}
+local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
+local SEGMENTED_PLACEMENTS = {header = true, top = true}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
-local SEARCH_FIELDS = {placeholder = true, changed = true}
+local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -48,8 +52,11 @@ local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
 local KEYBOARDS = {text = "Text", number = "Number"}
 local TEXT_KEYBOARDS = {text = "Text", number = "Number", email = "Email"}
-local COMPONENTS = {
-    location_map = {constant = "TGTableComponentLocationMap", minimum_height = 44, fields = {"latitude", "longitude"}},
+local SLOTS = {
+    location_map = {data = "TGTableLocationMapData", minimum_height = 44, fields = {
+        {name = "latitude", signature = "coordinate"},
+        {name = "longitude", signature = "coordinate"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
@@ -100,6 +107,9 @@ local SIGNATURE_NAMES = {
     move = "a method moving a row from one index to another",
     controller = "a view controller getter",
     coordinate = "a latitude or longitude getter",
+    sections = "a getter returning the sections of the screen",
+    index_titles = "a getter returning the section index titles",
+    titles = "a getter returning the segment titles",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -642,6 +652,16 @@ local function validate_row(screen_name, row, english, state)
             raise(context .. ": tone must be accent or info, got '" .. tostring(row.tone) .. "'")
         end
     end
+    if kind == "component" then
+        local spec = SLOTS[row.slot]
+        if spec == nil then
+            raise(context .. ": slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
+                ", got '" .. tostring(row.slot) .. "'")
+        end
+        for _, field in ipairs(spec.fields) do
+            allowed[field.name] = true
+        end
+    end
     check_fields(context, row, allowed)
     if type(row.id) ~= "string" or not row.id:match(IDENTIFIER) then
         raise(string.format("screen '%s': a row id must be lower snake case, got '%s'", screen_name, tostring(row.id)))
@@ -847,22 +867,21 @@ local function validate_row(screen_name, row, english, state)
         if model.title ~= nil then
             raise(context .. ": a component row has no title, the component is the whole row")
         end
-        local spec = COMPONENTS[row.slot]
-        if spec == nil then
-            raise(context .. ": slot must be one of " .. table.concat(sorted_keys(COMPONENTS), ", ") ..
-                ", got '" .. tostring(row.slot) .. "'")
-        end
+        local spec = SLOTS[row.slot]
         if type(row.height) ~= "number" or row.height < spec.minimum_height or row.height ~= math.floor(row.height) then
             raise(string.format("%s: height must be a whole number of points, at least %d", context, spec.minimum_height))
         end
-        model.component = spec.constant
         model.height = row.height
+        model.data_class = spec.data
+        model.slot_fields = {}
+        state.slot_classes[spec.data] = true
         for _, field in ipairs(spec.fields) do
-            if row[field] == nil then
-                raise(context .. ": a " .. row.slot .. " slot needs " .. field .. " = \"getter\"")
+            if row[field.name] == nil then
+                raise(context .. ": a " .. row.slot .. " slot needs " .. field.name .. " = \"getter\"")
             end
-            model[field] = register(state.registry, context, selector(context, field, row[field], GETTER,
-                "a coordinate getter of the data source"), "coordinate")
+            table.insert(model.slot_fields, {name = field.name, getter = register(state.registry, context,
+                selector(context, field.name, row[field.name], GETTER, SIGNATURE_NAMES[field.signature] .. " of the data source"),
+                field.signature)})
         end
         if row.action ~= nil then
             assign(model, action_of(context, row.action, state, english, false))
@@ -1076,10 +1095,13 @@ function screen(name, source, english, presets)
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
-    if not is_list(source.sections) then
-        raise(context .. ": a screen needs at least one section")
+    if source.sections ~= nil and type(source.sections) ~= "table" then
+        raise(context .. ": sections must be a list of sections")
     end
-    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0}
+    if not is_list(source.sections) and source.section_list == nil then
+        raise(context .. ": a screen needs at least one section or a section_list getter")
+    end
+    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0, slot_classes = {}}
     local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
@@ -1097,7 +1119,7 @@ function screen(name, source, english, presets)
         style_function = class .. "Style",
         sections = {},
     }
-    for _, section in ipairs(source.sections) do
+    for _, section in ipairs(source.sections or {}) do
         table.insert(model.sections, validate_section(name, section, english, state))
     end
     if fidelity.link_highlight == "TGTableLinkHighlightWhite" and not has_link_row(model.sections) then
@@ -1145,6 +1167,14 @@ function screen(name, source, english, presets)
         model.search_changed = register(registry, context .. " search", selector(context .. " search", "changed",
             source.search.changed, SETTER, "a setter taking one text, ending in a colon like setQuery:"), "text_setter")
         model.search_placeholder = optional_text(context .. " search placeholder", source.search.placeholder, english, registry)
+        if source.search.submitted ~= nil then
+            model.search_submitted = register(registry, context .. " search", selector(context .. " search", "submitted", source.search.submitted,
+                ACTION, "an action of the data source with no argument, run when the search key is pressed"), "action")
+        end
+        if source.search.status ~= nil then
+            model.search_status = register(registry, context .. " search", selector(context .. " search", "status", source.search.status,
+                GETTER, "a text getter of the data source, shown under the search bar"), "value")
+        end
     end
     if source.intro ~= nil then
         if source.search ~= nil then
@@ -1171,11 +1201,68 @@ function screen(name, source, english, presets)
     if source.right ~= nil and source.editable == true then
         raise(context .. ": a right bar item replaces the edit button, give editable or right, not both")
     end
+    if source.section_list ~= nil then
+        model.section_list = register(registry, context, selector(context, "section_list", source.section_list, GETTER,
+            "a getter of the data source returning the sections"), "sections")
+    end
+    if source.section_index ~= nil then
+        model.section_index = register(registry, context, selector(context, "section_index", source.section_index, GETTER,
+            "a getter of the data source returning the index titles"), "index_titles")
+    end
+    if source.segmented ~= nil then
+        if type(source.segmented) ~= "table" then
+            raise(context .. ": segmented must be a table with items, selected and select")
+        end
+        check_fields(context .. " segmented", source.segmented, SEGMENTED_FIELDS)
+        local segmented = source.segmented
+        if segmented.items == nil or segmented.selected == nil or segmented.select == nil then
+            raise(context .. " segmented: a segmented bar needs items, selected and select")
+        end
+        local placement = segmented.placement or "header"
+        if not SEGMENTED_PLACEMENTS[placement] then
+            raise(context .. " segmented: placement must be header or top, got '" .. tostring(placement) .. "'")
+        end
+        model.segmented = {
+            items = register(registry, context .. " segmented", selector(context .. " segmented", "items", segmented.items, GETTER,
+                "a getter of the data source returning the segment titles"), "titles"),
+            selected = register(registry, context .. " segmented", selector(context .. " segmented", "selected", segmented.selected, GETTER,
+                "an integer getter of the data source returning the selected segment"), "count"),
+            select = register(registry, context .. " segmented", selector(context .. " segmented", "select", segmented.select, SETTER,
+                "a setter taking one integer, ending in a colon like selectTab:"), "integer_setter"),
+            top = placement == "top",
+        }
+    end
+    if source.bottom_button ~= nil then
+        if type(source.bottom_button) ~= "table" then
+            raise(context .. ": bottom_button must be a table with title, action and an optional enabled")
+        end
+        check_fields(context .. " bottom_button", source.bottom_button, BOTTOM_BUTTON_FIELDS)
+        local bottom = source.bottom_button
+        if bottom.title == nil or bottom.action == nil then
+            raise(context .. " bottom_button: a bottom button needs a title getter and an action")
+        end
+        model.bottom_button = {
+            title = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "title", bottom.title, GETTER,
+                "a text getter of the data source returning the title of the button"), "value"),
+            action = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "action", bottom.action, ACTION,
+                "an action of the data source with no argument"), "action"),
+        }
+        if bottom.enabled ~= nil then
+            model.bottom_button.enabled = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "enabled",
+                bottom.enabled, GETTER, "a BOOL getter of the data source, true while the button is enabled"), "bool")
+        end
+        if bottom.visible ~= nil then
+            model.bottom_button.hidden = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "visible",
+                bottom.visible, GETTER, "a BOOL getter of the data source, true while the button is shown"), "bool")
+        end
+    end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
     end
+    model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = model.bar_left ~= nil or model.bar_right ~= nil or model.search_changed ~= nil or model.refresh_action ~= nil
+        or model.bottom_button ~= nil
     model.requests = false
     for _, section in ipairs(model.sections) do
         if section.reorder or section.remove or section.more_action then

@@ -1,4 +1,4 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGPublicPostSearchViewController : UIViewController
+@interface TGPublicPostSearchViewController : TGTableScreenController
 @end

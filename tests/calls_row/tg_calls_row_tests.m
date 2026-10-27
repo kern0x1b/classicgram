@@ -157,28 +157,28 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 		@"userId" : @77,
 		@"date" : @1000000000,
 		@"calls" : @[ @{@"duration" : @95} ]
-	}];
+	} photo:nil];
 
-	TGTestExpectTrue(&outcome, item.kind == TGCallsRowKindGroup, "a call group is the one row kind");
-	TGTestExpectTrue(&outcome, [item.reuseIdentifier isEqualToString:@"TGCallsRow.Group"],
-			"the row names the cell it is rendered by");
-	TGTestExpectTrue(&outcome, item.cellClass == [TGCallListCell class],
-			"and the class of that cell");
+	TGTestExpectTrue(&outcome, item.slotCellClass == [TGCallListCell class],
+			"a call group is drawn by the call cell");
 	TGTestExpectTrue(&outcome, [item.nameText isEqualToString:@"Ada"], "the caller's name is the title");
 	TGTestExpectTrue(&outcome, [item.subtitleText isEqualToString:@"Incoming Call (1:35)"],
 			"a single call reads as its kind and length");
 	TGTestExpectTrue(&outcome, item.countText == nil,
 			"one call carries no repeat count");
 	TGTestExpectTrue(&outcome, item.dateText.length > 0, "every row is dated");
-	TGTestExpectTrue(&outcome, [item.avatarKey isEqualToNumber:@77],
-			"the avatar is keyed on the caller so the prefetcher can find it");
-	TGTestExpectTrue(&outcome, item.avatarPlaceholder != nil,
+	TGTestExpectTrue(&outcome, item.avatarImage != nil,
 			"there is always something to draw before the photo arrives");
 	TGTestExpectTrue(&outcome, item.arrowImage != nil, "and an arrow for the direction");
 
-	TGCallsItem *nameless = [TGCallsItemBuilder itemFromGroup:@{}];
-	TGTestExpectTrue(&outcome, [nameless.nameText isEqualToString:@"Unknown"] &&
-					nameless.avatarKey == nil,
+	TGHostSetNamedImageSize(@"TGHostCallPhoto", CGSizeMake(kCallAvatarSide, kCallAvatarSide));
+	UIImage *photo = [UIImage imageNamed:@"TGHostCallPhoto"];
+	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Ada", @"userId" : @77} photo:photo];
+	TGTestExpectTrue(&outcome, withPhoto.avatarImage == photo,
+			"a loaded photo is the avatar the row draws");
+
+	TGCallsItem *nameless = [TGCallsItemBuilder itemFromGroup:@{} photo:nil];
+	TGTestExpectTrue(&outcome, [nameless.nameText isEqualToString:@"Unknown"],
 			"a group with nothing in it still builds a row");
 
 	return outcome;
@@ -187,17 +187,17 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallsItem *missed = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES}];
+	TGCallsItem *missed = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES} photo:nil];
 	TGTestExpectTrue(&outcome, missed.nameColour == TGCallsMissedColour(),
 			"a call I missed is drawn in the missed colour");
 
 	TGCallsItem *declined = [TGCallsItemBuilder
-			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"declined" : @YES}];
+			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"declined" : @YES} photo:nil];
 	TGTestExpectTrue(&outcome, declined.nameColour != TGCallsMissedColour(),
 			"a call I declined is not red");
 
 	TGCallsItem *outgoing = [TGCallsItemBuilder
-			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"outgoing" : @YES}];
+			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"outgoing" : @YES} photo:nil];
 	TGTestExpectTrue(&outcome, outgoing.nameColour != TGCallsMissedColour(),
 			"a call the other side missed is not red on my side");
 
@@ -210,7 +210,7 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 	TGCallsItem *repeated = [TGCallsItemBuilder itemFromGroup:@{
 		@"name" : @"Ada",
 		@"calls" : @[ @{@"duration" : @95}, @{@"duration" : @10}, @{@"duration" : @3} ]
-	}];
+	} photo:nil];
 	TGTestExpectTrue(&outcome, [repeated.countText isEqualToString:@"(3)"],
 			"three calls in a row are counted beside the name");
 	TGTestExpectTrue(&outcome, [repeated.subtitleText isEqualToString:@"Incoming Call"],
@@ -219,7 +219,7 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 	TGCallsItem *newest = [TGCallsItemBuilder itemFromGroup:@{
 		@"name" : @"Ada",
 		@"calls" : @[ @{@"missed" : @YES}, @{@"duration" : @95} ]
-	}];
+	} photo:nil];
 	TGTestExpectTrue(&outcome, [newest.subtitleText isEqualToString:@"Missed Call"],
 			"the subtitle describes the newest call in the group, which is the first");
 
@@ -229,15 +229,16 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:@{
+	NSDictionary *group = @{
 		@"name" : @"Ada",
 		@"userId" : @77,
 		@"calls" : @[ @{@"duration" : @95}, @{@"duration" : @10} ]
-	}];
+	};
+	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:group photo:nil];
 	TGCallListCell *cell = [[TGCallListCell alloc] initWithStyle:UITableViewCellStyleDefault
-												reuseIdentifier:item.reuseIdentifier];
+												reuseIdentifier:@"TGCallListCell"];
 
-	[cell applyItem:item avatar:nil];
+	[cell configureWithSlotData:item];
 	TGTestExpectTrue(&outcome, [cell.nameLabel.text isEqualToString:@"Ada"],
 			"the cell shows the item's name");
 	TGTestExpectTrue(&outcome, [cell.countLabel.text isEqualToString:@"(2)"],
@@ -247,17 +248,18 @@ TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void) {
 	TGTestExpectTrue(&outcome, cell.nameLabel.textColor == item.nameColour &&
 					cell.countLabel.textColor == item.nameColour,
 			"the name and the count are coloured together, so a missed call reddens both");
-	TGTestExpectTrue(&outcome, cell.avatarView.image == item.avatarPlaceholder,
+	TGTestExpectTrue(&outcome, cell.avatarView.image == item.avatarImage,
 			"with no photo loaded the placeholder is drawn");
 
 	TGHostSetNamedImageSize(@"TGHostCallPhoto", CGSizeMake(kCallAvatarSide, kCallAvatarSide));
 	UIImage *photo = [UIImage imageNamed:@"TGHostCallPhoto"];
-	[cell applyItem:item avatar:photo];
+	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:group photo:photo];
+	[cell configureWithSlotData:withPhoto];
 	TGTestExpectTrue(&outcome, cell.avatarView.image == photo,
 			"a loaded photo replaces the placeholder");
 
-	TGCallsItem *plain = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Bob"}];
-	[cell applyItem:plain avatar:nil];
+	TGCallsItem *plain = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Bob"} photo:nil];
+	[cell configureWithSlotData:plain];
 	TGTestExpectTrue(&outcome, cell.countLabel.text == nil,
 			"a reused cell must not keep the previous row's repeat count");
 

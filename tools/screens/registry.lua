@@ -1,7 +1,7 @@
 import("library", {rootdir = os.scriptdir()})
 
-local KINDS = {custom = true}
-local FIELDS = {class = true, kind = true}
+local KINDS = {custom = true, pending = true}
+local FIELDS = {class = true, kind = true, reason = true}
 
 local function declared_headers(root)
     local map = {}
@@ -30,7 +30,14 @@ function check(list, headers)
             end
         end
         if not KINDS[entry.kind] then
-            raise(context .. ": kind must be custom, got '" .. tostring(entry.kind) .. "'")
+            raise(context .. ": kind must be custom or pending, got '" .. tostring(entry.kind) .. "'")
+        end
+        if entry.kind == "custom" then
+            if type(entry.reason) ~= "string" or not string.match(entry.reason, "^[^\n]+$") then
+                raise(context .. ": a custom screen needs a one-line reason why it is not a table of rows")
+            end
+        elseif entry.reason ~= nil then
+            raise(context .. ": only a custom screen takes a reason, a pending screen is still to migrate")
         end
         if type(entry.class) ~= "string" or not string.match(entry.class, "^TG%u%w*$") then
             raise(context .. ": class must be a TG class name, got '" .. tostring(entry.class) .. "'")
@@ -46,7 +53,9 @@ function check(list, headers)
         if #declared > 1 then
             raise(context .. ": " .. entry.class .. " is declared in more than one header: " .. table.concat(declared, ", "))
         end
-        table.insert(found, {class = entry.class, header = declared[1]})
+        if entry.kind == "custom" then
+            table.insert(found, {class = entry.class, header = declared[1]})
+        end
     end
     if #found == 0 then
         raise("registry/custom.lua lists no screens")

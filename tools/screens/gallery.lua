@@ -4,7 +4,8 @@ import("library", {rootdir = os.scriptdir()})
 
 local SAMPLE_TEXT = {key = "Common.Done"}
 local SAMPLE_GETTER = {value = "galleryValue", visible = "galleryFlag", enabled = "galleryFlag", on = "galleryFlag",
-    dynamic = "galleryRows"}
+    dynamic = "galleryRows", sections = "gallerySections", index_titles = "galleryIndexTitles",
+    segment_items = "gallerySegments", segment_selected = "gallerySegment"}
 local SAMPLE_TONES = {"accent", "info"}
 
 local function sorted_params(component)
@@ -168,10 +169,17 @@ local function description(lib)
         copied = SAMPLE_TEXT,
         editable = true,
         left = {title = SAMPLE_TEXT, action = "galleryLeftBarTapped", enabled = SAMPLE_GETTER.enabled},
-        intro = SAMPLE_TEXT,
+        search = {placeholder = SAMPLE_TEXT, changed = "gallerySetText:", submitted = "galleryRefresh",
+            status = SAMPLE_GETTER.value},
         refresh = {action = "galleryRefresh"},
         reveal_checked = true,
         sections = sections,
+        section_list = SAMPLE_GETTER.sections,
+        section_index = SAMPLE_GETTER.index_titles,
+        segmented = {items = SAMPLE_GETTER.segment_items, selected = SAMPLE_GETTER.segment_selected,
+            select = "gallerySelectSegment:"},
+        bottom_button = {title = "galleryBottomTitle", action = "galleryBottomPressed", enabled = SAMPLE_GETTER.enabled,
+            visible = SAMPLE_GETTER.on},
     }
 end
 
@@ -206,6 +214,9 @@ local function stub_source(model)
             or entry.signature == "count" and "\treturn 1;"
             or entry.signature == "bool" and "\treturn YES;"
             or entry.signature == "array" and "\treturn @[];"
+            or entry.signature == "sections" and "\treturn @[];"
+            or entry.signature == "index_titles" and "\treturn nil;"
+            or entry.signature == "titles" and "\treturn @[];"
             or entry.signature == "timestamp" and "\treturn 0;"
             or entry.signature == "user_id" and "\treturn 0;"
             or entry.signature == "chat_id" and "\treturn 0;"

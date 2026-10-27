@@ -87,6 +87,8 @@ local host_sources = {
     "../src/Views/TGProfileSectionMetrics.m",
     "../src/Theme/TGGroupedMetrics.m",
     "../src/Views/TGTableFormat.m",
+    "../src/Views/TGTableLocationMapCell.m",
+    "../src/Views/TGTableLocationMapData.m",
     "../src/Views/TGTableOption.m",
     "../src/Views/TGTableRow.m",
     "../src/Views/TGTableSection.m",
@@ -235,8 +237,6 @@ local host_sources = {
     "../src/Screens/Calls/Items/TGCallsItemBuilder.m",
     "../src/Screens/Groups/Items/TGGroupMembersItem.m",
     "../src/Screens/Groups/Items/TGGroupMembersItemBuilder.m",
-    "../src/Screens/Groups/Items/TGNewGroupMembersItem.m",
-    "../src/Screens/Groups/Items/TGNewGroupMembersItemBuilder.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItem.m",
     "../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.m",
     "../src/Screens/Settings/TGConnectedWebsitesDataSource.m",
@@ -248,8 +248,7 @@ local host_sources = {
     "../src/Screens/Profile/TGLinkJoinsDataSource.m",
     "../src/Screens/Business/TGBotSearchDataSource.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
-    "../src/Screens/Settings/Items/TGPrivacyContactPickerItem.m",
-    "../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.m",
+    "../src/Screens/Settings/TGPrivacyContactPickerData.m",
     "../src/Screens/Stars/Items/TGStarsListItem.m",
     "../src/Screens/Stars/Items/TGStarsListItemBuilder.m",
     "../src/Screens/Stickers/Items/TGOwnedSetsItem.m",
@@ -261,6 +260,7 @@ local host_sources = {
 }
 
 local host_tests = {
+    "support/host_shim/MapKit/MapKit.m",
     "support/host_shim/UIKit/UIKit.m",
     "support/host_stubs.m",
     "support/host_item_catalogue_stubs.m",
@@ -540,6 +540,7 @@ local host_tests = {
 
 local host_includes = {
     "support/host_shim",
+    "support/host_shim/MapKit",
     "support/host_shim/UIKit",
     "../src/Layout",
     "../src/Theme",

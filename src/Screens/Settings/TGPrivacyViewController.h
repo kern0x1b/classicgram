@@ -7,7 +7,7 @@
 @interface TGBlockedUsersViewController : TGTableScreenController
 @end
 
-@interface TGPrivacyRuleViewController : UITableViewController
+@interface TGPrivacyRuleViewController : TGTableScreenController
 - (instancetype)initWithSetting:(NSString *)setting;
 @end
 

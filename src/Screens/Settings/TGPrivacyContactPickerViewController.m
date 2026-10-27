@@ -9,18 +9,17 @@
 #import "TGSessionsViewController.h"
 #import "TGPasscodeLock.h"
 #import "TGSecurityStepViewController.h"
+#import "TGTableRow.h"
 
 #import "TGPrivacyContactPickerViewController.h"
-#import "TGPrivacyContactPickerPresenter.h"
-#import "TGPrivacyContactPickerRowBridge.h"
+#import "TGPrivacyContactPickerScreen.h"
+#import "TGPrivacyContactPickerData.h"
 
-@interface TGPrivacyContactPickerViewController ()
+@interface TGPrivacyContactPickerViewController () <TGPrivacyContactPickerScreenSource>
 @property (nonatomic, strong) NSArray *contacts;
 @property (nonatomic, strong) NSMutableArray *chosen;
 @property (nonatomic, copy) TGPrivacyPickerBlock completion;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, strong) TGPrivacyContactPickerPresenter *rowPresenter;
-@property (nonatomic, strong) TGPrivacyContactPickerRowBridge *rowBridge;
+@property (nonatomic, copy) NSString *screenTitle;
 @end
 
 @implementation TGPrivacyContactPickerViewController
@@ -28,23 +27,19 @@
 - (instancetype)initWithTitle:(NSString *)title
 					 selected:(NSArray *)selected
 				   completion:(TGPrivacyPickerBlock)completion {
-	self = [super initWithStyle:UITableViewStylePlain];
+	__block __weak TGPrivacyContactPickerViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPrivacyContactPickerScreenBuild(source); } style:TGPrivacyContactPickerScreenStyle()];
 	if (self) {
-		self.title = title;
+		source = self;
+		_screenTitle = [title copy];
 		_chosen = selected ? [selected mutableCopy] : [NSMutableArray array];
 		_completion = [completion copy];
-		self.rowPresenter = [[TGPrivacyContactPickerPresenter alloc] init];
-		self.rowBridge = [[TGPrivacyContactPickerRowBridge alloc] initWithPresenter:self.rowPresenter];
 	}
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.tableView.rowHeight = 44;
 
 	UIButton *button = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											   target:self
@@ -57,10 +52,8 @@
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.loaded = YES;
 		strongSelf.contacts = [users isKindOfClass:[NSArray class]] ? users : nil;
-		[strongSelf.rowPresenter updateWithContacts:strongSelf.contacts chosen:strongSelf.chosen];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -77,68 +70,31 @@
 	[self.navigationController popViewControllerAnimated:YES];
 }
 
-- (NSString *)nameOf:(NSDictionary *)user {
-	NSMutableString *name = [NSMutableString string];
-	id first = user[@"first_name"];
-	id last = user[@"last_name"];
-	if ([first isKindOfClass:[NSString class]])
-		[name appendString:first];
-	if ([last isKindOfClass:[NSString class]] && [last length]) {
-		if (name.length)
-			[name appendString:@" "];
-		[name appendString:last];
+- (NSArray *)contactRows {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.contacts.count];
+	__weak typeof(self) weakSelf = self;
+	NSInteger index = 0;
+	for (NSDictionary *user in self.contacts) {
+		NSString *identifier = [NSString stringWithFormat:@"contact_%ld", (long)index];
+		index++;
+		NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
+		TGPrivacyContactPickerData *data = [TGPrivacyContactPickerData dataFromUser:user chosen:self.chosen];
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier height:44 data:data];
+		if (userId)
+			row = [row tappedWith:^{
+				[weakSelf toggleUserId:userId];
+			}];
+		[rows addObject:row];
 	}
-	if (!name.length) {
-		id username = user[@"username"];
-		if ([username isKindOfClass:[NSString class]] && [username length])
-			return username;
-		return TGStr_Contacts_UnknownName();
-	}
-	return name;
+	return rows;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.contacts.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([self.rowBridge ownsRowAtIndex:indexPath.row])
-		return [self.rowBridge cellForRow:indexPath.row inTable:tableView];
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"contact"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"contact"];
-	[[TGTheme shared] styleCell:cell];
-	NSDictionary *user = self.contacts[indexPath.row];
-	cell.textLabel.text = [self nameOf:user];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	id userId = user[@"id"];
-	BOOL chosen = [self.chosen containsObject:userId];
-	cell.textLabel.textColor = chosen ? [[TGTheme shared] groupedInfoColour]
-									  : [[TGTheme shared] groupedTitleColour];
-	cell.accessoryType = chosen
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if ((NSUInteger)indexPath.row >= self.contacts.count)
-		return;
-	id userId = self.contacts[indexPath.row][@"id"];
-	if (![userId isKindOfClass:[NSNumber class]])
-		return;
+- (void)toggleUserId:(NSNumber *)userId {
 	if ([self.chosen containsObject:userId])
 		[self.chosen removeObject:userId];
 	else
 		[self.chosen addObject:userId];
-	[self.rowPresenter updateWithContacts:self.contacts chosen:self.chosen];
-	[tableView reloadRowsAtIndexPaths:[NSArray arrayWithObject:indexPath]
-					 withRowAnimation:UITableViewRowAnimationNone];
+	[self refreshScreen];
 }
 
 @end

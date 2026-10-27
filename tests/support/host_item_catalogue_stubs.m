@@ -1,7 +1,5 @@
 #import "UIKit.h"
-#import "TGNewGroupMembersCellCatalogue.h"
 #import "TGOwnedSetsCellCatalogue.h"
-#import "TGPrivacyContactPickerCellCatalogue.h"
 #import "TGStarsListCellCatalogue.h"
 #import "TGStorageDownloadsCellCatalogue.h"
 #import "TGStoryViewersCellCatalogue.h"
@@ -9,18 +7,6 @@
 static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 	return [NSString stringWithFormat:@"%@.%ld", screen, (long)kind];
 }
-
-@implementation TGNewGroupMembersCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGNewGroupMembersRowKind)kind {
-	return TGHostCatalogueIdentifier(@"NewGroupMembers", kind);
-}
-
-+ (Class)cellClassForKind:(TGNewGroupMembersRowKind)kind {
-	return [NSObject class];
-}
-
-@end
 
 @implementation TGOwnedSetsCellCatalogue
 
@@ -34,18 +20,6 @@ static NSString *TGHostCatalogueIdentifier(NSString *screen, NSInteger kind) {
 
 + (UITableViewCellStyle)cellStyleForKind:(TGOwnedSetsRowKind)kind {
 	return UITableViewCellStyleDefault;
-}
-
-@end
-
-@implementation TGPrivacyContactPickerCellCatalogue
-
-+ (NSString *)reuseIdentifierForKind:(TGPrivacyContactPickerRowKind)kind {
-	return TGHostCatalogueIdentifier(@"PrivacyContactPicker", kind);
-}
-
-+ (Class)cellClassForKind:(TGPrivacyContactPickerRowKind)kind {
-	return [NSObject class];
 }
 
 @end

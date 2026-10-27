@@ -1,5 +1,4 @@
 #import "TGTableScreenController.h"
-#import <MapKit/MapKit.h>
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -11,6 +10,7 @@
 #import "TGTableOption.h"
 #import "TGTableRow.h"
 #import "TGTableScreenLayout.h"
+#import "TGTableSlot.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 #import "TGTableAvatarLoader.h"
@@ -26,16 +26,23 @@
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UIView *searchHeader;
+@property (nonatomic, strong) UILabel *searchStatusLabel;
+@property (nonatomic, assign) CGFloat tableHeaderHeight;
+@property (nonatomic, strong) UISegmentedControl *segmentedControl;
+@property (nonatomic, strong) UIView *headerContainer;
+@property (nonatomic, strong) UIView *bottomBar;
+@property (nonatomic, strong) UIView *bottomBarLine;
+@property (nonatomic, strong) UIButton *bottomButton;
 @property (nonatomic, assign) BOOL revealedChecked;
 @property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
 static const CGFloat kTGTableScreenRowInset = 15;
+static const CGFloat kTGTableScreenBottomBarHeight = 60;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
 static const NSInteger kTGTableScreenPrefixTag = 0x7450;
-static const NSInteger kTGTableScreenMapTag = 0x7451;
-static NSString *const kTGTableScreenMapCellIdentifier = @"TGTableScreenMapCell";
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
@@ -107,6 +114,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
+	[self updateBottomBar];
 	if (self.screen.leftBarBusy)
 		self.navigationItem.leftBarButtonItem = [self busyBarItem];
 	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
@@ -160,23 +168,158 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.screen.refreshAction();
 }
 
-- (void)updateTableHeader {
-	if (!self.screen.searchChanged) {
-		self.searchBar = nil;
-		self.tableView.tableHeaderView = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro
-			width:self.tableView.bounds.size.width];
-		return;
-	}
-	if (!self.searchBar) {
-		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
+- (UIView *)searchHeaderWithWidth:(CGFloat)width {
+	if (!self.searchHeader) {
+		self.searchHeader = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
+		self.searchHeader.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
 		bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 		bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
 		bar.autocorrectionType = UITextAutocorrectionTypeNo;
 		bar.delegate = self;
 		self.searchBar = bar;
-		self.tableView.tableHeaderView = bar;
+		[self.searchHeader addSubview:bar];
+		self.searchStatusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+		self.searchStatusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.searchStatusLabel.backgroundColor = [UIColor clearColor];
+		self.searchStatusLabel.textColor = [[TGTheme shared] secondaryTextColour];
+		self.searchStatusLabel.font = [UIFont systemFontOfSize:13];
+		self.searchStatusLabel.textAlignment = NSTextAlignmentCenter;
+		self.searchStatusLabel.numberOfLines = 2;
+		[self.searchHeader addSubview:self.searchStatusLabel];
 	}
+	NSString *status = self.screen.searchStatus;
+	CGFloat statusHeight = status.length ? 32.0f : 0.0f;
 	self.searchBar.placeholder = self.screen.searchPlaceholder;
+	self.searchBar.frame = CGRectMake(0, 0, width, 44);
+	self.searchStatusLabel.text = status;
+	self.searchStatusLabel.frame = CGRectMake(8, 44, width - 16, statusHeight);
+	self.searchHeader.frame = CGRectMake(0, 0, width, 44 + statusHeight);
+	return self.searchHeader;
+}
+
+- (void)updateTableHeader {
+	CGFloat width = self.tableView.bounds.size.width;
+	UIView *lower = nil;
+	if (!self.screen.searchChanged) {
+		self.searchBar = nil;
+		self.searchHeader = nil;
+		self.searchStatusLabel = nil;
+		lower = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro width:width];
+	} else {
+		lower = [self searchHeaderWithWidth:width];
+	}
+
+	[self updateSegmentedControl];
+	UIView *header = lower;
+	if (self.segmentedControl && !self.screen.segmentedInTop) {
+		if (!self.headerContainer)
+			self.headerContainer = [[UIView alloc] init];
+		UIView *container = self.headerContainer;
+		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.segmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
+		self.segmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		lower.frame = CGRectMake(0, 44, width, lower.frame.size.height);
+		lower.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		[container addSubview:self.segmentedControl];
+		[container addSubview:lower];
+		container.frame = CGRectMake(0, 0, width, 44 + lower.frame.size.height);
+		header = container;
+	}
+	CGFloat height = CGRectGetHeight(header.frame);
+	if (self.tableView.tableHeaderView != header)
+		self.tableView.tableHeaderView = header;
+	else if (height != self.tableHeaderHeight) {
+		self.tableView.tableHeaderView = nil;
+		self.tableView.tableHeaderView = header;
+	}
+	self.tableHeaderHeight = height;
+}
+
+- (void)updateSegmentedControl {
+	NSArray *titles = self.screen.segmentedTitles;
+	if (!titles.count) {
+		[self.segmentedControl removeFromSuperview];
+		self.segmentedControl = nil;
+		if (self.screen.segmentedInTop)
+			self.navigationItem.titleView = nil;
+		return;
+	}
+	if (!self.segmentedControl) {
+		self.segmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
+		[self.segmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
+	}
+	[self.segmentedControl removeAllSegments];
+	for (NSUInteger index = 0; index < titles.count; index++)
+		[self.segmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
+	self.segmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
+	if (self.screen.segmentedInTop) {
+		self.segmentedControl.frame = CGRectMake(0, 0, 260, 30);
+		self.navigationItem.titleView = self.segmentedControl;
+	}
+}
+
+- (void)segmentedChanged:(UISegmentedControl *)control {
+	if (self.screen.segmentedAction)
+		self.screen.segmentedAction(control.selectedSegmentIndex);
+}
+
+- (void)updateBottomBar {
+	if (!self.screen.bottomButtonAction || self.screen.bottomButtonHidden) {
+		[self.bottomBar removeFromSuperview];
+		self.bottomBar = nil;
+		self.bottomBarLine = nil;
+		self.bottomButton = nil;
+	} else {
+		if (!self.bottomBar) {
+			self.bottomBar = [[UIView alloc] initWithFrame:CGRectZero];
+			self.bottomBar.backgroundColor = self.tableView.backgroundColor;
+			self.bottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
+			self.bottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
+			[self.bottomBar addSubview:self.bottomBarLine];
+			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:TGActionButtonKindNeutral
+				target:self action:@selector(bottomButtonTapped)];
+			[self.bottomBar addSubview:self.bottomButton];
+		}
+		[self.bottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
+		[TGIcons setActionButton:self.bottomButton enabled:self.screen.bottomButtonEnabled];
+	}
+	[self layoutBottomBar];
+}
+
+- (void)layoutBottomBar {
+	UIView *host = self.tableView.superview;
+	if (!host)
+		return;
+	CGFloat inset = 0;
+	if (self.bottomBar) {
+		if (self.bottomBar.superview != host)
+			[host addSubview:self.bottomBar];
+		CGRect table = self.tableView.frame;
+		CGFloat width = CGRectGetWidth(table);
+		inset = kTGTableScreenBottomBarHeight;
+		self.bottomBar.frame = CGRectMake(CGRectGetMinX(table), CGRectGetMaxY(table) - inset, width, inset);
+		self.bottomBarLine.frame = CGRectMake(0, 0, width, 1.0f / [UIScreen mainScreen].scale);
+		self.bottomButton.frame = CGRectMake(kTGTableScreenRowInset, 8, width - kTGTableScreenRowInset * 2, 44);
+	}
+	if (self.tableView.contentInset.bottom != inset) {
+		UIEdgeInsets insets = self.tableView.contentInset;
+		insets.bottom = inset;
+		self.tableView.contentInset = insets;
+		UIEdgeInsets indicator = self.tableView.scrollIndicatorInsets;
+		indicator.bottom = inset;
+		self.tableView.scrollIndicatorInsets = indicator;
+	}
+}
+
+- (void)viewDidLayoutSubviews {
+	[super viewDidLayoutSubviews];
+	[self layoutBottomBar];
+}
+
+- (void)bottomButtonTapped {
+	if (self.screen.bottomButtonAction)
+		self.screen.bottomButtonAction();
 }
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {
@@ -186,6 +329,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
 	[searchBar resignFirstResponder];
+	if (self.screen.searchSubmitted)
+		self.screen.searchSubmitted();
 }
 
 - (void)leftBarTapped {
@@ -227,6 +372,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableScreen *screen = self.buildScreen();
 	screen.owner = self;
 	return screen;
+}
+
+- (CGRect)rectForRowWithIdentifier:(NSString *)identifier {
+	NSInteger section = 0;
+	for (TGTableSection *candidate in self.screen.sections) {
+		NSInteger row = 0;
+		for (TGTableRow *item in candidate.rows) {
+			if ([item.identifier isEqualToString:identifier])
+				return [self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:row inSection:section]];
+			row++;
+		}
+		section++;
+	}
+	return CGRectZero;
 }
 
 - (void)refreshScreen {
@@ -393,6 +552,19 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return (NSInteger)self.screen.sections.count;
 }
 
+- (NSArray *)sectionIndexTitlesForTableView:(UITableView *)tableView {
+	return self.screen.sectionIndexTitles;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView sectionForSectionIndexTitle:(NSString *)title atIndex:(NSInteger)index {
+	if ([title isEqualToString:UITableViewIndexSearch]) {
+		[tableView scrollRectToVisible:tableView.tableHeaderView.frame animated:NO];
+		return -1;
+	}
+	BOOL leadsWithSearch = [self.screen.sectionIndexTitles.firstObject isEqualToString:UITableViewIndexSearch];
+	return leadsWithSearch ? index - 1 : index;
+}
+
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	return (NSInteger)[self sectionAtIndex:section].rows.count;
 }
@@ -461,40 +633,21 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
 }
 
-- (UITableViewCell *)locationMapCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:kTGTableScreenMapCellIdentifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kTGTableScreenMapCellIdentifier];
-		MKMapView *map = [[MKMapView alloc] init];
-		map.tag = kTGTableScreenMapTag;
-		map.userInteractionEnabled = NO;
-		map.layer.cornerRadius = [[TGTheme shared] mediaCornerRadius];
-		map.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[cell.contentView addSubview:map];
-	}
+- (UITableViewCell *)componentCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
+	Class cellClass = [row.componentData slotCellClass];
+	NSString *reuse = NSStringFromClass(cellClass);
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
+	if (!cell)
+		cell = [[cellClass alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
 	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
-	MKMapView *map = (MKMapView *)[cell.contentView viewWithTag:kTGTableScreenMapTag];
-	map.frame =CGRectMake(kTGTableScreenRowInset, 0, tableView.bounds.size.width - kTGTableScreenRowInset * 2, row.componentHeight);
-	CLLocationCoordinate2D coordinate = CLLocationCoordinate2DMake(row.componentLatitude, row.componentLongitude);
-	[map removeAnnotations:map.annotations];
-	MKPointAnnotation *pin = [[MKPointAnnotation alloc] init];
-	pin.coordinate = coordinate;
-	[map addAnnotation:pin];
-	[map setRegion:MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.01, 0.01)) animated:NO];
+	[(id<TGTableSlotCell>)cell configureWithSlotData:row.componentData];
 	return cell;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
-	if (row.kind == TGTableRowKindComponent) {
-		switch (row.component) {
-			case TGTableComponentLocationMap:
-				return [self locationMapCellForRow:row tableView:tableView];
-			case TGTableComponentNone:
-				break;
-		}
-		@throw [NSException exceptionWithName:NSInvalidArgumentException reason:@"a component row names no component" userInfo:nil];
-	}
+	if (row.kind == TGTableRowKindComponent)
+		return [self componentCellForRow:row tableView:tableView];
 	BOOL avatared = row.kind == TGTableRowKindAvatar;
 	BOOL subtitled = row.kind == TGTableRowKindSubtitle || row.kind == TGTableRowKindImage || avatared;
 	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";

@@ -9,6 +9,9 @@ local DECLARATIONS = {
     bool = "- (BOOL)%s;",
     coordinate = "- (double)%s;",
     array = "- (NSArray *)%s;",
+    sections = "- (NSArray *)%s;",
+    index_titles = "- (NSArray *)%s;",
+    titles = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
@@ -220,8 +223,13 @@ local function factory_expression(row)
         return expression
     end
     if row.kind == "component" then
-        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s component:%s height:%d latitude:%s longitude:%s]",
-            id, row.component, row.height, getter(row.latitude), getter(row.longitude))
+        local arguments = {}
+        for index, field in ipairs(row.slot_fields) do
+            local label = index == 1 and ("dataWith" .. field.name:sub(1, 1):upper() .. field.name:sub(2)) or field.name
+            table.insert(arguments, label .. ":" .. getter(field.getter))
+        end
+        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s height:%d data:[%s %s]]",
+            id, row.height, row.data_class, table.concat(arguments, " "))
         if row.action then
             expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
         end
@@ -322,22 +330,24 @@ function header(model)
 end
 
 function implementation(model)
-    local lines = {
-        '#import "' .. model.class .. '.h"',
-        '#import "TGByteFormat.h"',
-        '#import "TGStrings.h"',
-        '#import "TGTableFormat.h"',
-        '#import "TGTableOption.h"',
-        '#import "TGTableRow.h"',
-        '#import "TGTableScreen.h"',
-        '#import "TGTableSection.h"',
+    local imports = {'#import "TGByteFormat.h"', '#import "TGStrings.h"', '#import "TGTableFormat.h"', '#import "TGTableOption.h"',
+        '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
+    for _, data_class in ipairs(model.slot_classes) do
+        table.insert(imports, '#import "' .. data_class .. '.h"')
+    end
+    table.sort(imports)
+    table.insert(imports, 1, '#import "' .. model.class .. '.h"')
+    local lines = imports
+    for _, line in ipairs({
         "",
         "TGTableStyle " .. model.style_function .. "(void) {",
         "\treturn " .. model.table_style .. ";",
         "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",
-    }
+    }) do
+        add(lines, line)
+    end
     if model.blocks then
         add(lines, "\t__weak id<" .. model.source .. "> weakSource = source;")
     end
@@ -396,6 +406,30 @@ function implementation(model)
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
         end
         add(lines, "\tscreen.searchChanged = ^(NSString *text) { [weakSource " .. model.search_changed .. "text]; };")
+        if model.search_submitted then
+            add(lines, "\tscreen.searchSubmitted = ^{ [weakSource " .. model.search_submitted .. "]; };")
+        end
+        if model.search_status then
+            add(lines, "\tscreen.searchStatus = " .. getter(model.search_status) .. ";")
+        end
+    end
+    if model.segmented then
+        add(lines, "\tscreen.segmentedTitles = " .. getter(model.segmented.items) .. ";")
+        add(lines, "\tscreen.segmentedSelected = " .. getter(model.segmented.selected) .. ";")
+        add(lines, "\tscreen.segmentedAction = ^(NSInteger value) { [weakSource " .. model.segmented.select .. "value]; };")
+        if model.segmented.top then
+            add(lines, "\tscreen.segmentedInTop = YES;")
+        end
+    end
+    if model.bottom_button then
+        add(lines, "\tscreen.bottomButtonTitle = " .. getter(model.bottom_button.title) .. ";")
+        add(lines, "\tscreen.bottomButtonAction = ^{ [weakSource " .. model.bottom_button.action .. "]; };")
+        if model.bottom_button.enabled then
+            add(lines, "\tscreen.bottomButtonEnabled = " .. getter(model.bottom_button.enabled) .. ";")
+        end
+        if model.bottom_button.hidden then
+            add(lines, "\tscreen.bottomButtonHidden = ![source " .. model.bottom_button.hidden .. "];")
+        end
     end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",
@@ -439,6 +473,14 @@ function implementation(model)
             end
         end
         add(lines, "\t" .. guard(section.visible, "[screen addSection:" .. section.variable .. "];"))
+    end
+    if model.section_list then
+        add(lines, "\tfor (TGTableSection *section in " .. getter(model.section_list) .. ") {")
+        add(lines, "\t\t[screen addSection:section];")
+        add(lines, "\t}")
+    end
+    if model.section_index then
+        add(lines, "\tscreen.sectionIndexTitles = " .. getter(model.section_index) .. ";")
     end
     add(lines, "\treturn screen;")
     add(lines, "}")

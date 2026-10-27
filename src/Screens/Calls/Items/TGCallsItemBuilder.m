@@ -1,21 +1,13 @@
 #import "TGCallsItemBuilder.h"
-#import "TGCallsRowText.h"
 #import "TGCallListCell.h"
+#import "TGCallsRowText.h"
 #import "TGDateUtils.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 
-static NSString *TGCallsReuseIdentifierForKind(TGCallsRowKind kind) {
-	switch (kind) {
-		case TGCallsRowKindGroup:
-			return @"TGCallsRow.Group";
-	}
-	return nil;
-}
-
 @implementation TGCallsItemBuilder
 
-+ (TGCallsItem *)itemFromGroup:(NSDictionary *)group {
++ (TGCallsItem *)itemFromGroup:(NSDictionary *)group photo:(UIImage *)photo {
 	NSString *name = TGCallsDisplayName(group);
 	NSInteger count = [group[@"calls"] count];
 	NSDictionary *newest = [group[@"calls"] firstObject] ?: group;
@@ -33,23 +25,18 @@ static NSString *TGCallsReuseIdentifierForKind(TGCallsRowKind kind) {
 	UIImage *arrowImage = [TGIcons callArrowOutgoing:[group[@"outgoing"] boolValue]
 											  missed:TGCallsWasMissedByMe(group)];
 
-	NSNumber *avatarKey = [group[@"userId"] isKindOfClass:NSNumber.class] ? group[@"userId"] : nil;
-	UIImage *avatarPlaceholder =
-		[TGIcons avatarWithInitials:TGCallsInitials(name)
-							   size:kCallAvatarSide
-						   colourId:[avatarKey longLongValue]];
+	NSNumber *userId = [group[@"userId"] isKindOfClass:NSNumber.class] ? group[@"userId"] : nil;
+	UIImage *avatarImage = photo ?: [TGIcons avatarWithInitials:TGCallsInitials(name)
+														   size:kCallAvatarSide
+													   colourId:[userId longLongValue]];
 
-	return [[TGCallsItem alloc] initWithKind:TGCallsRowKindGroup
-							 reuseIdentifier:TGCallsReuseIdentifierForKind(TGCallsRowKindGroup)
-								   cellClass:[TGCallListCell class]
-									nameText:name
-								  nameColour:nameColour
-								   countText:countText
-									dateText:dateText
-								subtitleText:subtitleText
-								  arrowImage:arrowImage
-								   avatarKey:avatarKey
-						   avatarPlaceholder:avatarPlaceholder];
+	return [[TGCallsItem alloc] initWithNameText:name
+									  nameColour:nameColour
+									   countText:countText
+										dateText:dateText
+									subtitleText:subtitleText
+									  arrowImage:arrowImage
+									 avatarImage:avatarImage];
 }
 
 @end

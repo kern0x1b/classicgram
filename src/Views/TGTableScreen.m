@@ -26,6 +26,7 @@ TGTableFidelity TGTableFidelityMake(TGTableSeparatorStyle separator, TGTableAlig
 	screen.mutableSections = [NSMutableArray array];
 	screen.leftBarEnabled = YES;
 	screen.rightBarEnabled = YES;
+	screen.bottomButtonEnabled = YES;
 	return screen;
 }
 

@@ -33,7 +33,6 @@ const CGFloat kCallAvatarSide = 40.0f;
 	if (platePressed)
 		self.selectedBackgroundView = [[UIImageView alloc] initWithImage:platePressed];
 	self.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	self.accessoryType = UITableViewCellAccessoryDetailDisclosureButton;
 
 	self.avatarView = [[UIImageView alloc] initWithFrame:
 			CGRectMake(kCallAvatarLeft, kCallAvatarTop, kCallAvatarSide, kCallAvatarSide)];
@@ -77,7 +76,8 @@ const CGFloat kCallAvatarSide = 40.0f;
 	return self;
 }
 
-- (void)applyItem:(TGCallsItem *)item avatar:(UIImage *)avatar {
+- (void)configureWithSlotData:(id<TGTableSlotData>)data {
+	TGCallsItem *item = (TGCallsItem *)data;
 	self.nameLabel.text = item.nameText;
 	self.nameLabel.textColor = item.nameColour;
 	self.countLabel.text = item.countText;
@@ -85,7 +85,7 @@ const CGFloat kCallAvatarSide = 40.0f;
 	self.dateLabel.text = item.dateText;
 	self.subtitleLabel.text = item.subtitleText;
 	self.arrowView.image = item.arrowImage;
-	self.avatarView.image = avatar ?: item.avatarPlaceholder;
+	self.avatarView.image = item.avatarImage;
 	[self setNeedsLayout];
 }
 

@@ -1,18 +1,15 @@
-#import "TGListBackground.h"
 #import "TGChatFolderLinkPreviewViewController.h"
+#import "TGChatFolderLinkPreviewScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+ChatList.h"
-#import "TGTheme.h"
 #import "TGSnackbar.h"
-#import "TGSimpleAvatarCache.h"
+#import "TGTableRow.h"
 
-@interface TGChatFolderLinkPreviewViewController ()
+@interface TGChatFolderLinkPreviewViewController () <TGChatFolderLinkPreviewScreenSource>
 @property (nonatomic, strong) NSMutableSet *selectedChatIds;
 @property (nonatomic, strong) NSDictionary *titlesByChatId;
-@property (nonatomic, strong) TGSimpleAvatarCache *avatarCache;
-@property (nonatomic, strong) UIButton *joinButton;
 @property (nonatomic, assign) BOOL joining;
 @end
 
@@ -51,27 +48,18 @@
 	}];
 }
 
-- (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+- (instancetype)init {
+	__block __weak TGChatFolderLinkPreviewViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGChatFolderLinkPreviewScreenBuild(source); } style:TGChatFolderLinkPreviewScreenStyle()];
+	if (self) {
+		source = self;
+	}
 	return self;
 }
 
 - (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
-	self.title = self.folderTitle.length ? self.folderTitle : @"Folder";
 	self.selectedChatIds = [NSMutableSet setWithArray:(self.missingChatIds ?: @[])];
-	self.avatarCache = [[TGSimpleAvatarCache alloc] initWithAvatarSide:40];
-	self.avatarCache.tableView = self.tableView;
-
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	if (self.navigationController.navigationBar)
-		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
-	self.tableView.tableHeaderView = [self buildHeaderView];
+	[super viewDidLoad];
 
 	if (self.missingChatIds.count) {
 		__weak typeof(self) weakSelf = self;
@@ -80,145 +68,68 @@
 			if (!strongSelf)
 				return;
 			strongSelf.titlesByChatId = [reply isKindOfClass:NSDictionary.class] ? reply : @{};
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 		}];
 	}
 }
 
-- (UIView *)buildHeaderView {
-	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
-	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 64)];
-	header.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	NSString *glyph = self.folderIconName.length
-		? [[TGClient shared] symbolForFolderIconName:self.folderIconName]
-		: nil;
-	NSString *text = glyph.length
-		? [NSString stringWithFormat:@"%@  %@", glyph, self.folderTitle]
-		: self.folderTitle;
-
-	UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(16, 8, width - 32, 48)];
-	label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	label.backgroundColor = [UIColor clearColor];
-	label.font = [UIFont boldSystemFontOfSize:20];
-	label.textAlignment = NSTextAlignmentCenter;
-	label.textColor = [[TGTheme shared] primaryTextColour];
-	label.numberOfLines = 2;
-	label.lineBreakMode = NSLineBreakByTruncatingTail;
-	label.text = text;
-	[header addSubview:label];
-	return header;
+- (NSString *)screenTitle {
+	return self.folderTitle.length ? self.folderTitle : @"Folder";
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
+- (NSString *)joinTitle {
+	return TGStr_FolderLinkPreview_ButtonJoinChats();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (!self.missingChatIds.count)
-		return nil;
-	return TGStr_FolderLinkPreview_ChatSectionJoinHeader((NSInteger)self.missingChatIds.count);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.missingChatIds.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return [self chatCellForTable:tableView atIndex:indexPath.row];
-}
-
-- (UITableViewCell *)chatCellForTable:(UITableView *)tableView atIndex:(NSInteger)index {
-	static NSString *reuse = @"TGChatFolderLinkPreviewChatCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:reuse];
-
-	NSNumber *chatId = self.missingChatIds[index];
-	NSString *title = self.titlesByChatId[chatId];
-	if (![title isKindOfClass:NSString.class] || !title.length)
-		title = [[TGClient shared] cachedTitleForChatId:chatId.longLongValue];
-	NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
-
-	cell.textLabel.text = shownTitle;
-	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-	cell.imageView.image = [self.avatarCache avatarForChatId:chatId.longLongValue title:shownTitle];
-	cell.accessoryType = [self.selectedChatIds containsObject:chatId]
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.row >= (NSInteger)self.missingChatIds.count)
-		return;
-	NSNumber *chatId = self.missingChatIds[indexPath.row];
-	if ([self.selectedChatIds containsObject:chatId])
-		[self.selectedChatIds removeObject:chatId];
-	else
-		[self.selectedChatIds addObject:chatId];
-	[tableView reloadRowsAtIndexPaths:@[ indexPath ] withRowAnimation:UITableViewRowAnimationNone];
+- (BOOL)canJoin {
+	return !self.joining;
 }
 
 - (BOOL)needsJoinAction {
 	return self.folderId == 0 || self.missingChatIds.count > 0;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	CGFloat width = tableView.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
-	if (![self needsJoinAction])
-		return [[TGTheme shared] groupedCommentHeightForText:[self allAddedText] width:width] + 24;
-	return 74;
+- (NSString *)missingTitle {
+	if (!self.missingChatIds.count)
+		return nil;
+	return TGStr_FolderLinkPreview_ChatSectionJoinHeader((NSInteger)self.missingChatIds.count);
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	CGFloat width = tableView.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
-	if (![self needsJoinAction])
-		return [[TGTheme shared] groupedCommentViewWithText:[self allAddedText] width:width];
-	return [self joinFooterViewWithWidth:width];
+- (NSString *)addedText {
+	return self.needsJoinAction ? nil : TGStr_FolderLinkPreview_TextAllAdded();
 }
 
-- (NSString *)allAddedText {
-	return TGStr_FolderLinkPreview_TextAllAdded();
+- (NSArray *)chatRows {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.missingChatIds.count];
+	__weak typeof(self) weakSelf = self;
+	for (NSNumber *chatId in self.missingChatIds) {
+		NSString *title = self.titlesByChatId[chatId];
+		if (![title isKindOfClass:NSString.class] || !title.length)
+			title = [[TGClient shared] cachedTitleForChatId:chatId.longLongValue];
+		NSString *shownTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
+		NSString *identifier = [NSString stringWithFormat:@"chat_%lld", chatId.longLongValue];
+		TGTableRow *row = [TGTableRow chatAvatarRowWithIdentifier:identifier title:shownTitle subtitle:nil
+			chatId:chatId.longLongValue action:^{
+				[weakSelf toggleChatId:chatId];
+			}];
+		[rows addObject:[row checkedWhen:[self.selectedChatIds containsObject:chatId]]];
+	}
+	return rows;
 }
 
-- (UIView *)joinFooterViewWithWidth:(CGFloat)width {
-	UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 74)];
-
-	UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-	button.frame = CGRectMake(16, 10, width - 32, 44);
-	button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	button.layer.cornerRadius = 8;
-	button.clipsToBounds = YES;
-	button.exclusiveTouch = YES;
-	button.backgroundColor = [[TGTheme shared] accentColour];
-	button.titleLabel.font = [UIFont boldSystemFontOfSize:17];
-	[button setTitle:TGStr_FolderLinkPreview_ButtonJoinChats() forState:UIControlStateNormal];
-	[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-	[button addTarget:self action:@selector(joinTapped) forControlEvents:UIControlEventTouchUpInside];
-	[footer addSubview:button];
-	self.joinButton = button;
-	return footer;
+- (void)toggleChatId:(NSNumber *)chatId {
+	if ([self.selectedChatIds containsObject:chatId])
+		[self.selectedChatIds removeObject:chatId];
+	else
+		[self.selectedChatIds addObject:chatId];
+	[self refreshScreen];
 }
 
-- (void)joinTapped {
+- (void)joinPressed {
 	if (self.joining)
 		return;
 	self.joining = YES;
-	self.joinButton.enabled = NO;
+	[self refreshScreen];
 
 	NSMutableArray *picked = [NSMutableArray array];
 	for (NSNumber *chatId in (self.missingChatIds ?: @[]))
@@ -226,7 +137,7 @@
 			[picked addObject:chatId];
 
 	NSString *link = self.inviteLink;
-	NSString *name = self.folderTitle.length ? self.folderTitle : @"Folder";
+	NSString *name = self.screenTitle;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] joinFolderByInviteLink:link chatIds:picked completion:^(BOOL ok) {
 		TGChatFolderLinkPreviewViewController *strongSelf = weakSelf;
@@ -235,7 +146,7 @@
 		UINavigationController *nc = strongSelf.navigationController;
 		if (!ok) {
 			strongSelf.joining = NO;
-			strongSelf.joinButton.enabled = YES;
+			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Login_UnknownError()
 							seconds:3

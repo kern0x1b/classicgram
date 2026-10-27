@@ -1,9 +1,6 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
-@class TGPrivacyContactPickerItem;
-
-@interface TGPrivacyContactPickerRowCell : UITableViewCell
-
-- (void)applyItem:(TGPrivacyContactPickerItem *)item;
+@interface TGPrivacyContactPickerRowCell : UITableViewCell <TGTableSlotCell>
 
 @end
