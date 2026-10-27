@@ -102,8 +102,6 @@ NSString *TGSettingsDuration(double seconds) {
 - (void)dealloc {
 	if (_connectionStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_connectionStateObserverToken];
-	if (_notificationUpdateObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_notificationUpdateObserverToken];
 	if (_defaultBackgroundObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_defaultBackgroundObserverToken];
 	if (_accountSignOutFailedObserverToken)
@@ -120,15 +118,11 @@ NSString *TGSettingsDuration(double seconds) {
 	[self applyTheme];
 	TGApplyRTLTableMirroring(self.tableView);
 
-	self.muted = [NSMutableDictionary dictionary];
 	self.archive = [NSMutableDictionary dictionary];
-	self.scopeSettings = [NSMutableDictionary dictionary];
-	self.exceptionCounts = [NSMutableDictionary dictionary];
 	self.suggestions = @[];
 	self.wallpaperBlurred = [[NSUserDefaults standardUserDefaults]
 		boolForKey:TGSettingsWallpaperBlurKey];
 	self.activeProxyId = -1;
-	self.savedSounds = @[];
 
 	self.title = [self titleForCurrentPage];
 
@@ -186,22 +180,6 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf.tableView reloadData];
 					}];
 	}
-	if (self.page == TGSettingsPageNotifications) {
-		__weak typeof(self) weakSelf = self;
-		self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGNotificationUpdateNotification
-						object:nil
-						 queue:nil
-					usingBlock:^(NSNotification *note) {
-						TGSettingsViewController *strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-							return;
-						if (strongSelf.page == TGSettingsPageNotifications)
-							[strongSelf loadNotificationsPage];
-					}];
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		__weak typeof(self) weakSelf = self;
 		self.defaultBackgroundObserverToken = [[NSNotificationCenter defaultCenter]
@@ -231,12 +209,7 @@ NSString *TGSettingsDuration(double seconds) {
 - (NSString *)titleForCurrentPage {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
-	switch (self.page) {
-		case TGSettingsPageNotifications:
-			return TGStr_Notifications_Title();
-		default:
-			return TGStr_Settings_Title();
-	}
+	return TGStr_Settings_Title();
 }
 
 - (void)updateEditButton {

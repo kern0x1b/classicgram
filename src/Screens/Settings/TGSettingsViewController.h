@@ -2,7 +2,6 @@
 
 typedef NS_ENUM(NSInteger, TGSettingsPage) {
 	TGSettingsPageRoot = 0,
-	TGSettingsPageNotifications
 };
 
 @interface TGSettingsViewController : UITableViewController

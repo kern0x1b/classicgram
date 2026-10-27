@@ -333,11 +333,6 @@
 		return;
 	}
 
-	if (sheet.tag == 141 || sheet.tag == 142) {
-		[self applyReactionSourceFromSheet:sheet atIndex:index];
-		return;
-	}
-
 	if (sheet.tag == 154) {
 		[self toggleProxyFromSheet];
 		return;
@@ -380,21 +375,6 @@
 		[[TGTheme shared] setWallpaperImage:nil];
 	else
 		[self presentWallpaperPicker];
-	[self.tableView reloadData];
-}
-
-- (void)applyReactionSourceFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index {
-	NSArray *sources = [TGSettingsViewController reactionSources];
-	if ((NSUInteger)index >= sources.count)
-		return;
-	if (sheet.tag == 141)
-		[self writeReactionSource:sources[index]
-				   pollVoteSource:[TGSettingsViewController pollVoteSource]
-						  preview:[TGSettingsViewController reactionPreview]];
-	else
-		[self writeReactionSource:[TGSettingsViewController reactionSource]
-				   pollVoteSource:sources[index]
-						  preview:[TGSettingsViewController reactionPreview]];
 	[self.tableView reloadData];
 }
 
@@ -661,8 +641,6 @@
 		[self confirmedLogOut];
 	else if (alertView.tag == 406)
 		[self confirmedResetInstalledBackgrounds];
-	else if (alertView.tag == 404)
-		[self confirmedResetAllNotificationSettings];
 }
 
 - (void)confirmedLogOut {
@@ -682,18 +660,6 @@
 			return;
 		}
 		[weakSelf loadWallpaperPage];
-	}];
-}
-
-- (void)confirmedResetAllNotificationSettings {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetAllNotificationSettingsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		[weakSelf.scopeSettings removeAllObjects];
-		[weakSelf.exceptionCounts removeAllObjects];
-		[weakSelf loadForPage];
-		[weakSelf.tableView reloadData];
 	}];
 }
 

@@ -16,6 +16,7 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAppearanceViewController.h"
 #import "TGDataViewController.h"
+#import "TGNotificationSettingsViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -62,210 +63,6 @@
 
 #pragma mark - taps
 
-- (void)notificationToggled:(UISwitch *)toggle {
-	NSInteger section = toggle.tag / 10;
-	NSInteger row = toggle.tag % 10;
-
-	if (section == TGSettingsNotifSectionReactions) {
-		[self writeReactionSource:[TGSettingsViewController reactionSource]
-				   pollVoteSource:[TGSettingsViewController pollVoteSource]
-						  preview:toggle.on];
-		return;
-	}
-
-	if (section == TGSettingsNotifSectionContacts) {
-		self.contactRegisteredMuted = !toggle.on;
-		[TGSettingsService setOptionNamed:TGSettingsContactRegisteredOption
-									value:@(!toggle.on)
-								isBoolean:YES];
-		return;
-	}
-
-	if (section == TGSettingsNotifSectionBadge) {
-		if (row == 0)
-			[TGPreferenceFlags setBadgeCountsUnreadChats:!toggle.on];
-		else
-			[TGPreferenceFlags setBadgeIncludesMuted:toggle.on];
-		if ([self.tabBarController isKindOfClass:[RootViewController class]])
-			[(RootViewController *)self.tabBarController updateUnreadBadge];
-		return;
-	}
-
-	if (section == TGSettingsNotifSectionInApp) {
-		NSString *key = row == 0 ? TGSettingsInAppSoundsKey
-			: row == 1			 ? TGSettingsInAppVibrateKey
-								 : TGSettingsInAppPreviewKey;
-		[[NSUserDefaults standardUserDefaults] setBool:toggle.on forKey:key];
-		[[NSUserDefaults standardUserDefaults] synchronize];
-		return;
-	}
-
-	[self applyScopeToggle:toggle section:section row:row];
-}
-
-- (NSDictionary *)scopeChangesForKind:(NSString *)kind on:(BOOL)on {
-	if ([kind isEqualToString:@"alert"])
-		return @{@"muteFor" : @(on ? 0 : [TGSettingsService notificationMuteForever])};
-	if ([kind isEqualToString:@"preview"])
-		return @{@"showPreview" : @(on)};
-	if ([kind isEqualToString:@"pinned"])
-		return @{@"disablePinnedMessageNotifications" : @(!on)};
-	if ([kind isEqualToString:@"mentions"])
-		return @{@"disableMentionNotifications" : @(!on)};
-	return nil;
-}
-
-- (void)applyScopeToggle:(UISwitch *)toggle
-				 section:(NSInteger)section
-					 row:(NSInteger)row {
-	NSArray *rows = [TGSettingsViewController notificationRowsForSection:section];
-	if ((NSUInteger)row >= rows.count)
-		return;
-	NSString *kind = rows[row];
-	NSString *scope = [TGSettingsViewController notificationScopes][section];
-
-	NSDictionary *changes = [self scopeChangesForKind:kind on:toggle.on];
-	if (!changes)
-		return;
-
-	NSDictionary *previousSettings = self.scopeSettings[scope];
-	NSNumber *previousMuted = self.muted[scope];
-
-	NSMutableDictionary *merged = [NSMutableDictionary dictionary];
-	if (previousSettings)
-		[merged addEntriesFromDictionary:previousSettings];
-	[merged addEntriesFromDictionary:changes];
-	if ([kind isEqualToString:@"alert"]) {
-		merged[@"muted"] = @(!toggle.on);
-		self.muted[scope] = @(!toggle.on);
-	}
-	self.scopeSettings[scope] = merged;
-
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService updateScope:scope values:changes completion:^(BOOL ok) {
-		if (ok)
-			return;
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (previousSettings)
-			strongSelf.scopeSettings[scope] = previousSettings;
-		else
-			[strongSelf.scopeSettings removeObjectForKey:scope];
-		if (previousMuted)
-			strongSelf.muted[scope] = previousMuted;
-		else
-			[strongSelf.muted removeObjectForKey:scope];
-		[strongSelf.tableView reloadData];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						seconds:2
-					   onCommit:nil];
-	}];
-}
-
-- (void)openExceptionsForScope:(NSString *)scope {
-	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithScope:scope];
-	[self.navigationController pushViewController:next animated:YES];
-}
-
-- (void)tapNotifications:(NSIndexPath *)path {
-	if (path.section <= TGSettingsNotifSectionChannels) {
-		NSArray *rows = [TGSettingsViewController
-			notificationRowsForSection:path.section];
-		if ((NSUInteger)path.row < rows.count && [rows[path.row] isEqualToString:@"exceptions"])
-			[self openExceptionsForScope:
-					[TGSettingsViewController notificationScopes][path.section]];
-		return;
-	}
-	if (path.section == TGSettingsNotifSectionStories) {
-		[self openExceptionsForScope:TGSettingsStoriesExceptionsScope];
-		return;
-	}
-	if (path.section == TGSettingsNotifSectionSounds) {
-		if (path.row == 0)
-			[self openNotificationTone];
-		else
-			[self openNotificationSounds];
-		return;
-	}
-	if (path.section == TGSettingsNotifSectionReactions && path.row == 1) {
-		[self showPollVoteSourceSheet];
-		return;
-	}
-	if (path.section == TGSettingsNotifSectionReactions && path.row == 0) {
-		[self showReactionSourceSheet];
-		return;
-	}
-	if (path.section == TGSettingsNotifSectionReset)
-		[self confirmResetAllNotifications];
-}
-
-- (void)showPollVoteSourceSheet {
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Settings_NotifyAboutPollVotesFrom()
-					  delegate:self
-				   otherTitles:@[ TGStr_PrivacySettings_LastSeenEverybody(),
-					   TGStr_PrivacySettings_LastSeenContacts(),
-					   TGStr_PrivacySettings_LastSeenNobody() ]
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 142;
-	[self showSheet:sheet];
-}
-
-- (void)showReactionSourceSheet {
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:TGStr_Notifications_Reactions_SheetTitleMessages()
-					  delegate:self
-				   otherTitles:@[ TGStr_PrivacySettings_LastSeenEverybody(),
-					   TGStr_PrivacySettings_LastSeenContacts(),
-					   TGStr_PrivacySettings_LastSeenNobody() ]
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 141;
-	[self showSheet:sheet];
-}
-
-- (void)confirmResetAllNotifications {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Notifications_ResetAllNotifications()
-				  message:TGStr_Notifications_ResetAllNotificationsText()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notifications_Reset(), nil];
-	confirm.tag = 404;
-	[confirm show];
-}
-
-- (void)openNotificationSounds {
-	TGNotificationSoundsViewController *next = [[TGNotificationSoundsViewController alloc] init];
-	[self.navigationController pushViewController:next animated:YES];
-}
-
-- (void)openNotificationTone {
-	TGNotificationToneViewController *next = [[TGNotificationToneViewController alloc] init];
-	[self.navigationController pushViewController:next animated:YES];
-}
-
-- (void)loadSavedSounds {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.savedSounds = [sounds isKindOfClass:[NSArray class]] ? sounds : @[];
-		strongSelf.savedSoundsLoaded = YES;
-		[strongSelf.tableView reloadData];
-	}];
-}
-
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	self.detailPaneShown = NO;
 	[self handleSelectionAtIndexPath:indexPath inTable:tableView];
@@ -284,14 +81,6 @@
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
 		return;
-	}
-
-	switch (self.page) {
-		case TGSettingsPageNotifications:
-			[self tapNotifications:indexPath];
-			return;
-		default:
-			break;
 	}
 
 	[self tapRootRowAtIndexPath:indexPath];
@@ -401,7 +190,7 @@
 - (void)tapAdvancedRow:(NSInteger)row {
 	switch (row) {
 		case 0:
-			[self openPage:TGSettingsPageNotifications];
+			[self openViewController:[[TGNotificationSettingsViewController alloc] init]];
 			break;
 		case 1:
 			[self openViewController:[[TGPrivacyViewController alloc] init]];

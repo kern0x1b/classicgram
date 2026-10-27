@@ -10,20 +10,6 @@ enum {
 };
 
 enum {
-	TGSettingsNotifSectionPrivate = 0,
-	TGSettingsNotifSectionGroups,
-	TGSettingsNotifSectionChannels,
-	TGSettingsNotifSectionReactions,
-	TGSettingsNotifSectionStories,
-	TGSettingsNotifSectionContacts,
-	TGSettingsNotifSectionSounds,
-	TGSettingsNotifSectionBadge,
-	TGSettingsNotifSectionInApp,
-	TGSettingsNotifSectionReset,
-	TGSettingsNotifSectionCount
-};
-
-enum {
 	TGSettingsRootKindSuggestions = 0,
 	TGSettingsRootKindPhoto,
 	TGSettingsRootKindAccounts,
@@ -68,7 +54,6 @@ NSString *TGSettingsDuration(double seconds);
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 @property (nonatomic, assign) NSInteger slotPendingSignOut;
 @property (nonatomic, strong) UIImageView *avatarView;
-@property (nonatomic, strong) NSMutableDictionary *muted;
 @property (nonatomic, strong) UILabel *headerNameLabel;
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
@@ -76,10 +61,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
 @property (nonatomic, strong) NSArray *suggestions;
-@property (nonatomic, strong) NSMutableDictionary *scopeSettings;
-@property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
-@property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
-@property (nonatomic, assign) BOOL contactRegisteredMuted;
 @property (nonatomic, assign) BOOL wallpaperBlurred;
 @property (nonatomic, strong) UIImage *wallpaperOriginal;
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
@@ -87,11 +68,8 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSString *proxyDetail;
 @property (nonatomic, strong) NSDictionary *pressedBackground;
 @property (nonatomic, strong) NSString *premiumSummary;
-@property (nonatomic, strong) NSArray *savedSounds;
-@property (nonatomic, assign) BOOL savedSoundsLoaded;
 @property (nonatomic, assign) NSInteger activeProxyId;
 @property (nonatomic, strong) id connectionStateObserverToken;
-@property (nonatomic, strong) id notificationUpdateObserverToken;
 @property (nonatomic, strong) id defaultBackgroundObserverToken;
 @property (nonatomic, strong) id accountSignOutFailedObserverToken;
 @property (nonatomic, strong) id accountsChangedObserverToken;
@@ -147,7 +125,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)loadWallpaperPage;
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
-- (void)loadNotificationsPage;
 - (void)loadSuggestions;
 - (BOOL)showsSuggestions;
 - (NSInteger)rootKindForSection:(NSInteger)section;
@@ -207,7 +184,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index;
 - (void)handleUntaggedWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)handleWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)applyReactionSourceFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)toggleProxyFromSheet;
 - (void)applyWallpaperFillFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
@@ -219,44 +195,13 @@ NSString *TGSettingsDuration(double seconds);
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)confirmedLogOut;
 - (void)confirmedResetInstalledBackgrounds;
-- (void)confirmedResetAllNotificationSettings;
-
-@end
-
-@interface TGSettingsViewController (Notifications)
-
-+ (NSString *)pollVoteSource;
-- (void)writeReactionSource:(NSString *)source
-			 pollVoteSource:(NSString *)pollVoteSource
-					preview:(BOOL)preview;
-+ (NSArray *)notificationScopes;
-+ (NSArray *)notificationScopeTitles;
-+ (NSArray *)notificationRowsForSection:(NSInteger)section;
-+ (NSArray *)reactionSources;
-+ (NSArray *)reactionSourceTitles;
-+ (NSString *)reactionSource;
-+ (BOOL)reactionPreview;
-- (NSDictionary *)settingsForScopeAtSection:(NSInteger)section;
 
 @end
 
 @interface TGSettingsViewController (Taps)
 
-- (void)openNotificationSounds;
 - (UIViewController *)savedMessagesController;
-- (void)loadSavedSounds;
-- (void)openNotificationTone;
-- (void)openExceptionsForScope:(NSString *)scope;
 - (void)longPressed:(UILongPressGestureRecognizer *)gesture;
-- (void)notificationToggled:(UISwitch *)toggle;
-- (NSDictionary *)scopeChangesForKind:(NSString *)kind on:(BOOL)on;
-- (void)applyScopeToggle:(UISwitch *)toggle
-				 section:(NSInteger)section
-					 row:(NSInteger)row;
-- (void)tapNotifications:(NSIndexPath *)path;
-- (void)showPollVoteSourceSheet;
-- (void)showReactionSourceSheet;
-- (void)confirmResetAllNotifications;
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView;
@@ -295,11 +240,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)takeProfilePhoto:(UIImage *)image;
 - (UITableViewCell *)logoutCellInTable:(UITableView *)tableView;
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (UISwitch *)notificationSwitchOn:(BOOL)on tag:(NSInteger)tag;
-- (UITableViewCell *)fillNotificationCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillReactionCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
-											at:(NSIndexPath *)path;
 - (UITableViewCell *)suggestionCellInTable:(UITableView *)tableView
 										at:(NSIndexPath *)indexPath;
 
@@ -326,6 +266,5 @@ NSString *TGSettingsDuration(double seconds);
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
 - (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
-- (NSString *)notificationsFooterForSection:(NSInteger)section;
 
 @end

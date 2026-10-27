@@ -62,35 +62,12 @@
 		return 4;
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
-	switch (self.page) {
-		case TGSettingsPageNotifications:
-			return TGSettingsNotifSectionCount;
-		default:
-			return 6;
-	}
+	return 6;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
-	switch (self.page) {
-		case TGSettingsPageNotifications:
-			if (section <= TGSettingsNotifSectionChannels)
-				return (NSInteger)[TGSettingsViewController
-					notificationRowsForSection:section]
-					.count;
-			if (section == TGSettingsNotifSectionReactions)
-				return 3;
-			if (section == TGSettingsNotifSectionSounds)
-				return 2;
-			if (section == TGSettingsNotifSectionBadge)
-				return 2;
-			if (section == TGSettingsNotifSectionInApp)
-				return 3;
-			return 1;
-		default:
-			break;
-	}
 
 	return [self rootRowsInSection:section];
 }
@@ -145,26 +122,6 @@
 			return TGStr_Wallpaper_FromYourAccountSection();
 		return nil;
 	}
-	switch (self.page) {
-		case TGSettingsPageNotifications:
-			if (section <= TGSettingsNotifSectionChannels)
-				return [TGSettingsViewController notificationScopeTitles][section];
-			if (section == TGSettingsNotifSectionReactions)
-				return TGStr_Notifications_Reactions_Title();
-			if (section == TGSettingsNotifSectionStories)
-				return TGStr_Notifications_StoriesTitle();
-			if (section == TGSettingsNotifSectionContacts)
-				return TGStr_Contacts_Title();
-			if (section == TGSettingsNotifSectionSounds)
-				return TGStr_Notifications_SoundsSection();
-			if (section == TGSettingsNotifSectionBadge)
-				return TGStr_Notifications_Badge();
-			if (section == TGSettingsNotifSectionInApp)
-				return TGStr_Notifications_InAppNotifications();
-			return nil;
-		default:
-			break;
-	}
 	return nil;
 }
 
@@ -173,8 +130,6 @@
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
 		return [self rootFooterForSection:section];
-	if (self.page == TGSettingsPageNotifications)
-		return [self notificationsFooterForSection:section];
 	return nil;
 }
 
@@ -193,22 +148,6 @@
 }
 
 - (NSString *)rootFooterForSection:(NSInteger)section {
-	return nil;
-}
-
-- (NSString *)notificationsFooterForSection:(NSInteger)section {
-	if (section == TGSettingsNotifSectionReactions)
-		return TGStr_Notifications_ReactionsSectionFooter();
-	if (section == TGSettingsNotifSectionSounds)
-		return TGStr_Notifications_SoundsSectionFooter();
-	if (section == TGSettingsNotifSectionContacts)
-		return TGStr_Notifications_ContactsSectionFooter();
-	if (section == TGSettingsNotifSectionReset)
-		return TGStr_Notifications_ResetSectionFooter();
-	if (section == TGSettingsNotifSectionBadge)
-		return TGStr_Notifications_BadgeSectionFooter();
-	if (section == TGSettingsNotifSectionInApp)
-		return TGStr_Notifications_InAppSectionFooter();
 	return nil;
 }
 

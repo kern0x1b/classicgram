@@ -39,11 +39,6 @@
 		[self loadRootPage];
 		return;
 	}
-
-	if (self.page == TGSettingsPageNotifications) {
-		[self loadNotificationsPage];
-		return;
-	}
 }
 
 - (void)loadWallpaperPage {
@@ -75,41 +70,6 @@
 			: nil;
 		[weakSelf.tableView reloadData];
 	}];
-}
-
-- (void)loadNotificationsPage {
-	__weak typeof(self) weakSelf = self;
-	for (NSString *scope in [TGSettingsViewController notificationScopes]) {
-		[TGSettingsService notificationSettingsForScope:scope completion:^(NSDictionary *settings) {
-			if (![settings isKindOfClass:[NSDictionary class]])
-				return;
-			weakSelf.scopeSettings[scope] = settings;
-			weakSelf.muted[scope] = @([settings[@"muted"] boolValue]);
-			[weakSelf.tableView reloadData];
-		}];
-		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, BOOL failed) {
-			if (failed)
-				return;
-			weakSelf.exceptionCounts[scope] =
-				@([chats isKindOfClass:[NSArray class]] ? chats.count : 0);
-			[weakSelf.tableView reloadData];
-		}];
-	}
-	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
-		if (failed)
-			return;
-		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] =
-			@([chats isKindOfClass:[NSArray class]] ? chats.count : 0);
-		[weakSelf.tableView reloadData];
-	}];
-	[TGSettingsService optionNamed:TGSettingsContactRegisteredOption
-						completion:^(id value) {
-							weakSelf.contactRegisteredMuted = [value respondsToSelector:@selector(boolValue)]
-								? [value boolValue]
-								: NO;
-							[weakSelf.tableView reloadData];
-						}];
-	[self loadSavedSounds];
 }
 
 - (void)loadProxyStatus {
