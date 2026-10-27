@@ -786,9 +786,6 @@
 }
 
 - (void)viewDidLayoutSubviews {
-	static NSUInteger layoutPasses = 0;
-	if (++layoutPasses == 200)
-		TGMarkLaunchStage(@"chat list layout pass 200");
 	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
 	UIView *header = self.tableView.tableHeaderView;
@@ -922,9 +919,6 @@
 }
 
 - (void)layoutEmptyContent {
-	static NSUInteger emptyLayouts = 0;
-	if (++emptyLayouts == 200)
-		TGMarkLaunchStage(@"chat list empty layout 200");
 	CGFloat width = 250;
 	CGFloat height = [self.emptyContainer layoutContentWidth:width];
 
@@ -977,9 +971,6 @@
 }
 
 - (void)rebuildTableHeader {
-	static NSUInteger headerBuilds = 0;
-	if (++headerBuilds == 200)
-		TGMarkLaunchStage(@"chat list header rebuild 200");
 	CGFloat width = self.tableView.bounds.size.width;
 	if (width < 1)
 		width = self.view.bounds.size.width;
