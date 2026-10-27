@@ -301,8 +301,7 @@
 	self.requests = remaining;
 	if (self.requestTotal > 0)
 		self.requestTotal -= 1;
-	[self rebuildSections];
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
 	void (^processed)(BOOL) = ^(BOOL ok) {

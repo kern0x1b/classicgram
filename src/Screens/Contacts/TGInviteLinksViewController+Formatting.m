@@ -3,7 +3,6 @@
 #import "TGInviteLinksViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGHexColour.h"
 
 @implementation TGInviteLinksViewController (Formatting)
 
@@ -80,70 +79,6 @@
 	if (date.length)
 		return TGStr_InviteLink_RequestedOn(date);
 	return TGStr_InviteLink_WantsToJoin();
-}
-
-#pragma mark - captions
-
-- (UIColor *)captionColour {
-	return TGColourFromHex(0x697487);
-}
-
-- (UILabel *)captionLabel {
-	UILabel *label = [[UILabel alloc] init];
-	label.backgroundColor = [UIColor clearColor];
-	label.font = [UIFont systemFontOfSize:14];
-	label.textColor = [self captionColour];
-	label.shadowColor = TGColourFromHex(0xdae0e8);
-	label.shadowOffset = CGSizeMake(0, 1);
-	return label;
-}
-
-- (NSString *)headerTitleForSection:(NSInteger)section {
-	NSInteger kind = [self kindOfSection:section];
-	if (kind == kInviteSectionPrimary)
-		return TGStr_InviteLink_InviteLink();
-	if (kind == kInviteSectionRequests) {
-		NSString *base = TGStr_MemberRequests_Title();
-		return self.requestTotal > (NSInteger)self.requests.count
-			? [NSString stringWithFormat:@"%@ (%d)", base, (int)self.requestTotal]
-			: base;
-	}
-	if (kind == kInviteSectionLinks)
-		return TGStr_InviteLink_AdditionalLinks();
-	if (kind == kInviteSectionRevoked)
-		return TGStr_InviteLink_RevokedLinks();
-	return nil;
-}
-
-- (NSString *)footerTitleForSection:(NSInteger)section {
-	NSInteger kind = [self kindOfSection:section];
-	if (kind == kInviteSectionPrimary) {
-		if (!self.loaded)
-			return TGStr_Channel_NotificationLoading();
-		if (self.failed)
-			return TGStr_InviteLink_LoadFailedFooter();
-		if (!self.primaryLink.length)
-			return TGStr_InviteLink_NoLinkFooter();
-		if (!self.canManage)
-			return TGStr_InviteLink_PrimaryFooterViewOnly();
-		return TGStr_InviteLink_PrimaryFooterManage();
-	}
-	if (kind == kInviteSectionRequests)
-		return self.canManage
-			? TGStr_InviteLink_RequestsFooterManage()
-			: TGStr_InviteLink_RequestsFooterViewOnly();
-	if (kind == kInviteSectionLinks) {
-		if (!self.loaded)
-			return nil;
-		if (!self.canManage)
-			return self.links.count ? TGStr_InviteLink_LinksFooterViewOnly() : nil;
-		if (!self.links.count)
-			return TGStr_InviteLink_NoAdditionalLinksFooter();
-		return TGStr_InviteLink_LinksFooterManage();
-	}
-	if (kind == kInviteSectionRevoked)
-		return TGStr_InviteLink_RevokedFooter();
-	return nil;
 }
 
 @end

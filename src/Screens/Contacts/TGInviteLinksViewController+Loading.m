@@ -19,7 +19,6 @@ const NSInteger kInviteRequestPageLimit = 50;
 	[TGInviteLinkService canManageInviteLinksInChat:self.chatId completion:^(BOOL canManage) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.canManage = canManage;
-		[strongSelf updateNewButton];
 		[strongSelf stepFinishedWithFailure:NO];
 	}];
 	[TGInviteLinkService primaryInviteLinkForChat:self.chatId completion:^(NSString *link) {
@@ -74,7 +73,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 									  strongSelf.loadingMoreRequests = NO;
 									  if (!requests) {
 										  [strongSelf failedWithMessage:TGStr_InviteLink_MoreRequestsCouldNotBeLoaded()];
-										  [strongSelf.tableView reloadData];
+										  [strongSelf refreshScreen];
 										  return;
 									  }
 									  NSMutableArray *combined = [NSMutableArray arrayWithArray:strongSelf.requests ?: [NSArray array]];
@@ -82,21 +81,8 @@ const NSInteger kInviteRequestPageLimit = 50;
 									  strongSelf.requests = combined;
 									  strongSelf.requestTotal = total;
 									  strongSelf.nextRequestOffset = requests.count ? nextOffset : nil;
-									  [strongSelf rebuildSections];
-									  [strongSelf.tableView reloadData];
+									  [strongSelf refreshScreen];
 								  }];
-}
-
-- (void)rebuildSections {
-	NSMutableArray *sections = [NSMutableArray array];
-	[sections addObject:[NSNumber numberWithInteger:kInviteSectionPrimary]];
-	if (self.requests.count)
-		[sections addObject:[NSNumber numberWithInteger:kInviteSectionRequests]];
-	if (self.canManage || self.links.count)
-		[sections addObject:[NSNumber numberWithInteger:kInviteSectionLinks]];
-	if (self.revokedLinks.count)
-		[sections addObject:[NSNumber numberWithInteger:kInviteSectionRevoked]];
-	self.sections = sections;
 }
 
 @end
