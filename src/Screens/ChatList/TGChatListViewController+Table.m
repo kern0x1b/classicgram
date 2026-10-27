@@ -17,6 +17,7 @@
 #import "TGChatCell.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
+#import "TGPerfLogging.h"
 
 @implementation TGChatListViewController (Table)
 
@@ -281,6 +282,8 @@
 				return;
 			if (!saved)
 				return;
+			TGPerfCount(@"folderpicker.toggle.saved", 1);
+			TGPerfCount(@"folderpicker.toggle.rows", innerSelf.chats.count);
 			[innerSelf reload];
 		}];
 	}];

@@ -1050,6 +1050,13 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	lastCount = count;
 	TGMarkLaunchStage([NSString stringWithFormat:@"chat list has %lu rows",
 		(unsigned long)count]);
+	static BOOL firstPaintMarked = NO;
+	if (!firstPaintMarked) {
+		firstPaintMarked = YES;
+		dispatch_async(dispatch_get_main_queue(), ^{
+			TGMarkLaunchStage(@"chat list first paint");
+		});
+	}
 }
 
 static NSString *TGAvatarDiskKey(NSString *avatarKey) {
