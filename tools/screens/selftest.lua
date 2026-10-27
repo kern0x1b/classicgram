@@ -1159,6 +1159,22 @@ if enabled_bar then
     check(string.find(emit.header(enabled_bar), "- (BOOL)resetAllowed;", 1, true) ~= nil,
         "a bar item's enabled getter is declared on the data source as a BOOL")
 end
+local hidden_bar = accepts("a bar item is shown only while its getter is true", "device", (function ()
+    local source = base()
+    source.right = {title = {key = "Device.Tier"}, action = "reset", visible = "isShowingReset"}
+    return source
+end)())
+if hidden_bar then
+    check(string.find(emit.implementation(hidden_bar), "screen.rightBarHidden = ![weakSource isShowingReset];", 1, true) ~= nil,
+        "a bar item's visible getter is read when the screen is built and hides the item while it is false")
+    check(string.find(emit.header(hidden_bar), "- (BOOL)isShowingReset;", 1, true) ~= nil,
+        "a bar item's visible getter is declared on the data source as a BOOL")
+end
+refuses("a bar item's visible needs a title to hide", "device", (function ()
+    local source = base()
+    source.right = {busy = "isSaving", visible = "isShowingReset"}
+    return source
+end)(), {"visible hides a bar item with a title and an action"})
 refuses("a bar item's enabled state must name a BOOL getter", "device", (function ()
     local source = base()
     source.right = {title = {key = "Device.Tier"}, action = "reset", enabled = "Reset Allowed"}
@@ -1470,7 +1486,7 @@ refuses_run("a component with a call in it is refused", function ()
 end, {"expressions, calls, indexing and method calls are not allowed"})
 
 local realScreens = library.screens(ROOT)
-check(#realScreens == 45, "the forty-five migrated screens are found under screens/ in their area folders")
+check(#realScreens == 46, "the forty-six migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
