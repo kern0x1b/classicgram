@@ -334,10 +334,12 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 			long long storyId = [entry[@"story_id"] isKindOfClass:[NSNumber class]] ? [entry[@"story_id"] longLongValue] : 0;
 			long long messageId = [entry[@"message_id"] isKindOfClass:[NSNumber class]] ? [entry[@"message_id"] longLongValue] : 0;
 			NSString *title = storyId ? TGStr_Stats_RecentPostStory(storyId) : TGStr_Stats_RecentPostMessage(messageId);
-			[recent addRow:[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"recent_%ld", (long)index]
-														   title:title
-														subtitle:[self recentInteractionSummaryFor:entry]
-														  action:^{ [weakSelf openRecentInteractionAtRow:index]; }]];
+			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"recent_%ld", (long)index]
+															  title:title
+														   subtitle:[self recentInteractionSummaryFor:entry]
+															 action:^{ [weakSelf openRecentInteractionAtRow:index]; }];
+			row.disclosed = YES;
+			[recent addRow:row];
 		}
 		[sections addObject:recent];
 	}
