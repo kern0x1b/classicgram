@@ -35,11 +35,6 @@
 		return;
 	}
 
-	if ((NSInteger)self.page == TGSettingsPageAutosave) {
-		[self loadAutosavePage];
-		return;
-	}
-
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self loadWallpaperPage];
 		return;
@@ -57,34 +52,6 @@
 
 	if (self.page == TGSettingsPageData)
 		[self loadDataPage];
-}
-
-- (void)loadAutosaveSettings {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autosaveSettingsWithCompletion:^(NSDictionary *privateChats,
-		NSDictionary *groups,
-		NSDictionary *channels) {
-		if ([privateChats isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"private"] = privateChats;
-		if ([groups isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"groups"] = groups;
-		if ([channels isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"channels"] = channels;
-		[weakSelf.tableView reloadData];
-	}];
-}
-
-- (void)loadAutosavePage {
-	__weak typeof(self) weakSelf = self;
-	[self loadAutosaveSettings];
-	[TGSettingsService autosaveExceptionsWithCompletion:^(NSArray *exceptions) {
-		weakSelf.autosaveExceptions = [exceptions isKindOfClass:[NSArray class]]
-			? exceptions
-			: @[];
-		weakSelf.autosaveExceptionsLoaded = YES;
-		[weakSelf loadTitlesForAutosaveExceptions];
-		[weakSelf.tableView reloadData];
-	}];
 }
 
 - (void)loadWallpaperPage {
@@ -106,7 +73,6 @@
 	[self loadSuggestions];
 	[self loadProxyStatus];
 	[self loadPremiumSummary];
-	[self loadAutosaveSettings];
 }
 
 - (void)loadPremiumSummary {
@@ -167,23 +133,6 @@
 		weakSelf.topChatsLoaded = YES;
 		[weakSelf.tableView reloadData];
 	}];
-}
-
-- (void)loadTitlesForAutosaveExceptions {
-	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.autosaveExceptions) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		int64_t chatId = [entry[@"chatId"] longLongValue];
-		if (!chatId || self.chatTitles[@(chatId)])
-			continue;
-		[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
-			if (![title isKindOfClass:[NSString class]] || !title.length)
-				return;
-			weakSelf.chatTitles[@(chatId)] = title;
-			[weakSelf.tableView reloadData];
-		}];
-	}
 }
 
 - (void)loadProxyStatus {

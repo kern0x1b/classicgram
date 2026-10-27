@@ -7,7 +7,6 @@ extern const CGFloat kHeaderAvatar;
 
 enum {
 	TGSettingsPageAutoDownload = 100,
-	TGSettingsPageAutosave = 101,
 	TGSettingsPageWallpaper = 102,
 	TGSettingsPageAutoDownloadKind = 105
 };
@@ -76,7 +75,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
 @property (nonatomic, assign) BOOL dataSaver;
-@property (nonatomic, strong) NSMutableDictionary *autosave;
 @property (nonatomic, strong) NSArray *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
@@ -86,9 +84,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
-@property (nonatomic, strong) NSArray *autosaveExceptions;
-@property (nonatomic, assign) BOOL autosaveExceptionsLoaded;
-@property (nonatomic, strong) NSMutableDictionary *chatTitles;
 @property (nonatomic, assign) BOOL wallpaperBlurred;
 @property (nonatomic, strong) UIImage *wallpaperOriginal;
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
@@ -157,9 +152,6 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)loadForPage;
 - (void)loadProxyStatus;
-- (void)loadTitlesForAutosaveExceptions;
-- (void)loadAutosaveSettings;
-- (void)loadAutosavePage;
 - (void)loadWallpaperPage;
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
@@ -203,9 +195,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)tapAutoDownloadKind:(NSIndexPath *)path;
 - (void)applyAutoDownloadLimitFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)applyAutoDownloadPresetFromSheetAtIndex:(NSInteger)index;
-- (UITableViewCell *)fillAutosaveCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillAutosaveExceptionCell:(UITableViewCell *)cell
-											at:(NSIndexPath *)path;
 + (NSString *)colourWord:(NSDictionary *)background;
 - (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size;
 - (UIImage *)compositePatternImage:(UIImage *)pattern
@@ -235,7 +224,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)archiveToggled:(UISwitch *)toggle;
 - (void)lessCallDataToggled:(UISwitch *)toggle;
 - (void)writeLessCallData:(BOOL)useLess completion:(void (^)(BOOL ok))completion;
-- (void)autosaveToggled:(UISwitch *)toggle;
 
 @end
 
@@ -278,7 +266,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)confirmedLogOut;
 - (void)confirmedClearLocalDatabase;
-- (void)confirmedClearAutosaveExceptions;
 - (void)confirmedResetInstalledBackgrounds;
 - (void)confirmedResetAllNotificationSettings;
 
@@ -380,7 +367,6 @@ NSString *TGSettingsDuration(double seconds);
 @interface TGSettingsViewController (AutoDownloadActions)
 
 - (void)tapAutoDownload:(NSIndexPath *)indexPath;
-- (void)confirmClearAutosaveExceptions;
 
 @end
 
@@ -403,20 +389,16 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)networkKinds;
 + (NSArray *)networkTitles;
 + (NSArray *)presetNames;
-+ (NSArray *)autosaveScopes;
-+ (NSArray *)autosaveTitles;
 - (NSString *)presetNameForNetwork:(NSString *)kind;
 - (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind;
 - (NSString *)detailForNetwork:(NSString *)kind;
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (NSInteger)autosaveRowsInSection:(NSInteger)section;
 - (NSInteger)wallpaperRowsInSection:(NSInteger)section;
 - (NSInteger)rootRowsInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
 - (NSString *)autoDownloadFooterForSection:(NSInteger)section;
-- (NSString *)autosaveFooterForSection:(NSInteger)section;
 - (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
 - (NSString *)appearanceFooterForSection:(NSInteger)section;

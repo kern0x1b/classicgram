@@ -12,6 +12,7 @@
 #import "TGChatListLayoutViewController.h"
 #import "TGTextSizeViewController.h"
 #import "TGDataUsageViewController.h"
+#import "TGAutosaveViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -286,11 +287,6 @@
 		[self tapAutoDownload:indexPath];
 		return;
 	}
-	if ((NSInteger)self.page == TGSettingsPageAutosave) {
-		if (indexPath.section == 4)
-			[self confirmClearAutosaveExceptions];
-		return;
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
 		return;
@@ -449,7 +445,7 @@
 	} else if (indexPath.section == 0 && indexPath.row == 2) {
 		[self openPage:(TGSettingsPage)TGSettingsPageAutoDownload];
 	} else if (indexPath.section == 0 && indexPath.row == 3) {
-		[self openPage:(TGSettingsPage)TGSettingsPageAutosave];
+		[self openViewController:[[TGAutosaveViewController alloc] init]];
 	} else if (indexPath.section == 0 && indexPath.row == 4) {
 		[self openViewController:[[TGDeviceViewController alloc] init]];
 	} else if (indexPath.section == 0 && indexPath.row == 5) {

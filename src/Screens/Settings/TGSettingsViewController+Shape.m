@@ -57,19 +57,6 @@
 	return names;
 }
 
-+ (NSArray *)autosaveScopes {
-	static NSArray *scopes = nil;
-	if (!scopes)
-		scopes = @[ @"private", @"groups", @"channels" ];
-	return scopes;
-}
-
-+ (NSArray *)autosaveTitles {
-	return @[ TGStr_ChatSettings_PrivateChats(),
-		TGStr_ChatSettings_Groups(),
-		TGStr_AutoDownloadSettings_Channels() ];
-}
-
 - (NSString *)presetNameForNetwork:(NSString *)kind {
 	NSDictionary *stored = [[NSUserDefaults standardUserDefaults]
 		objectForKey:TGSettingsPresetDefaultsKey];
@@ -129,8 +116,6 @@
 		return 2;
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return 4;
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return 5;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
 	if (self.page == TGSettingsPageRoot)
@@ -152,8 +137,6 @@
 		return section == 0 ? (NSInteger)[TGSettingsViewController networkKinds].count : 1;
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [self autoDownloadKindRowsInSection:section];
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return [self autosaveRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
@@ -190,14 +173,6 @@
 	}
 
 	return [self rootRowsInSection:section];
-}
-
-- (NSInteger)autosaveRowsInSection:(NSInteger)section {
-	if (section == 3)
-		return (NSInteger)MAX((NSUInteger)1, self.autosaveExceptions.count);
-	if (section == 4)
-		return 1;
-	return 2;
 }
 
 - (NSInteger)wallpaperRowsInSection:(NSInteger)section {
@@ -249,13 +224,6 @@
 			: TGStr_Calls_TabTitle();
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [self autoDownloadKindHeaderForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageAutosave) {
-		if (section == 3)
-			return TGStr_Notifications_ExceptionsTitle();
-		if (section == 4)
-			return nil;
-		return [TGSettingsViewController autosaveTitles][section];
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		if (section == 1)
 			return TGStr_Wallpaper_BuiltInSection();
@@ -303,8 +271,6 @@
 		return [self autoDownloadFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [self autoDownloadKindFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return [self autosaveFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
@@ -324,14 +290,6 @@
 	return section == 0
 		? TGStr_AutoDownloadSettings_NetworkStateFooter()
 		: TGStr_AutoDownloadSettings_CallsNetworkFooter();
-}
-
-- (NSString *)autosaveFooterForSection:(NSInteger)section {
-	if (section == 3)
-		return TGStr_Autosave_ExceptionsSectionFooter();
-	if (section == 4)
-		return TGStr_Autosave_CameraRollSectionFooter();
-	return nil;
 }
 
 - (NSString *)wallpaperFooterForSection:(NSInteger)section {

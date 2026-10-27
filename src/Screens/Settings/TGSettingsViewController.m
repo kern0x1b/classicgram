@@ -122,10 +122,8 @@ NSString *TGSettingsDuration(double seconds) {
 
 	self.muted = [NSMutableDictionary dictionary];
 	self.archive = [NSMutableDictionary dictionary];
-	self.autosave = [NSMutableDictionary dictionary];
 	self.scopeSettings = [NSMutableDictionary dictionary];
 	self.exceptionCounts = [NSMutableDictionary dictionary];
-	self.chatTitles = [NSMutableDictionary dictionary];
 	self.suggestions = @[];
 	self.dataSaver = [[NSUserDefaults standardUserDefaults] boolForKey:@"TGDataSaver"];
 	self.lessCallData = [[NSUserDefaults standardUserDefaults]
@@ -238,8 +236,6 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_ChatSettings_AutoDownloadEnabled();
 	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
 		return [TGSettingsViewController titleForNetworkKind:self.autoDownloadKind];
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return TGStr_Preview_SaveToCameraRoll();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
 	switch (self.page) {

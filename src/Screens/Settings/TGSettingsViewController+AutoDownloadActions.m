@@ -38,15 +38,4 @@
 	[self openViewController:next];
 }
 
-- (void)confirmClearAutosaveExceptions {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Autosave_DeleteAllExceptions()
-				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
-	confirm.tag = 403;
-	[confirm show];
-}
-
 @end

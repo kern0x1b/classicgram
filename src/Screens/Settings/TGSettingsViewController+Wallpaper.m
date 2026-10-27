@@ -671,8 +671,6 @@
 		[self confirmedLogOut];
 	else if (alertView.tag == 402)
 		[self confirmedClearLocalDatabase];
-	else if (alertView.tag == 403)
-		[self confirmedClearAutosaveExceptions];
 	else if (alertView.tag == 406)
 		[self confirmedResetInstalledBackgrounds];
 	else if (alertView.tag == 404)
@@ -702,16 +700,6 @@
 			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];
 		[alert show];
-	}];
-}
-
-- (void)confirmedClearAutosaveExceptions {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearAutosaveExceptionsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		weakSelf.autosaveExceptions = @[];
-		[weakSelf.tableView reloadData];
 	}];
 }
 

@@ -344,63 +344,6 @@
 									}];
 }
 
-- (UITableViewCell *)fillAutosaveCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-
-	if (path.section == 3)
-		return [self fillAutosaveExceptionCell:cell at:path];
-
-	if (path.section == 4) {
-		[TGIcons actionButtonInCell:cell
-						  title:TGStr_Notifications_DeleteAllExceptions()
-						   kind:TGActionButtonKindDestructive
-						 target:self
-						 action:@selector(confirmClearAutosaveExceptions)];
-		return cell;
-	}
-
-	NSString *scope = [TGSettingsViewController autosaveScopes][path.section];
-	NSDictionary *settings = self.autosave[scope];
-	cell.textLabel.text = path.row == 0 ? TGStr_Cache_Photos() : TGStr_Cache_Videos();
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [settings[path.row == 0 ? @"photos" : @"videos"] boolValue];
-	toggle.tag = path.section * 10 + path.row;
-	[toggle addTarget:self action:@selector(autosaveToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillAutosaveExceptionCell:(UITableViewCell *)cell
-											at:(NSIndexPath *)path {
-	if (!self.autosaveExceptions.count) {
-		NSString *loading = TGStr_Channel_NotificationLoading();
-		cell.textLabel.text = self.autosaveExceptionsLoaded ? TGStr_Notifications_ExceptionsNone() : loading;
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *entry = self.autosaveExceptions[path.row];
-	if (![entry isKindOfClass:[NSDictionary class]])
-		return cell;
-	int64_t chatId = [entry[@"chatId"] longLongValue];
-	NSString *title = self.chatTitles[@(chatId)];
-	cell.textLabel.text = title.length ? title : TGStr_ChatList_UnnamedChat();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	NSMutableArray *parts = [NSMutableArray array];
-	if ([entry[@"photos"] boolValue])
-		[parts addObject:TGStr_Cache_Photos()];
-	if ([entry[@"videos"] boolValue])
-		[parts addObject:TGStr_Cache_Videos()];
-	cell.detailTextLabel.text = parts.count
-		? [parts componentsJoinedByString:@", "]
-		: TGStr_Autosave_NothingSaved();
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
 + (NSString *)kindOfBackground:(NSDictionary *)background {
 	return TGWallpaperKindOfBackground(background);
 }
@@ -1005,52 +948,6 @@
 											}];
 										}
 									}];
-}
-
-- (void)autosaveToggled:(UISwitch *)toggle {
-	NSInteger section = toggle.tag / 10;
-	NSInteger row = toggle.tag % 10;
-	if ((NSUInteger)section >= [TGSettingsViewController autosaveScopes].count)
-		return;
-	NSString *scope = [TGSettingsViewController autosaveScopes][section];
-	NSDictionary *settings = self.autosave[scope];
-
-	BOOL photos = [settings[@"photos"] boolValue];
-	BOOL videos = [settings[@"videos"] boolValue];
-	long long maxVideo = [settings[@"maxVideoBytes"] longLongValue];
-	if (maxVideo <= 0)
-		maxVideo = 10 * 1024 * 1024;
-	if (row == 0)
-		photos = toggle.on;
-	else
-		videos = toggle.on;
-
-	NSDictionary *previousSettings = self.autosave[scope];
-	self.autosave[scope] = @{@"photos" : @(photos),
-		@"videos" : @(videos),
-		@"maxVideoBytes" : @(maxVideo)};
-
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setAutosavePhotos:photos
-								  videos:videos
-						   maxVideoBytes:maxVideo
-								forScope:scope
-							  completion:^(BOOL ok) {
-		if (ok)
-			return;
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (previousSettings)
-			strongSelf.autosave[scope] = previousSettings;
-		else
-			[strongSelf.autosave removeObjectForKey:scope];
-		[strongSelf.tableView reloadData];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutosave()
-						seconds:2
-					   onCommit:nil];
-	}];
 }
 
 @end
