@@ -786,11 +786,14 @@
 }
 
 - (void)viewDidLayoutSubviews {
-	[super viewDidLayoutSubviews];
+	static NSUInteger layoutPasses = 0;
+	if (++layoutPasses == 200)
+		TGMarkLaunchStage(@"chat list layout pass 200");
 	[self applyBottomBarInset];
+	[super viewDidLayoutSubviews];
 	UIView *header = self.tableView.tableHeaderView;
 	CGFloat width = self.tableView.bounds.size.width;
-	if (header && width >= 1 && header.frame.size.width != width)
+	if (header && width >= 1 && width != self.headerBuiltWidth)
 		[self rebuildTableHeader];
 	[self updateEmptyState];
 }
@@ -801,13 +804,10 @@
 	if ([tabs isKindOfClass:[RootViewController class]])
 		bottom = [(RootViewController *)tabs tabBarInsetForController:self];
 
-	UIEdgeInsets insets = self.tableView.contentInset;
-	if (insets.bottom == bottom &&
-		self.tableView.scrollIndicatorInsets.bottom == bottom)
+	if (self.bottomOverlayHeight == bottom)
 		return;
-	insets.bottom = bottom;
-	self.tableView.contentInset = insets;
-	self.tableView.scrollIndicatorInsets = insets;
+	self.bottomOverlayHeight = bottom;
+	[self.view setNeedsLayout];
 }
 
 - (void)buildOverscrollFiller {
@@ -922,14 +922,21 @@
 }
 
 - (void)layoutEmptyContent {
+	static NSUInteger emptyLayouts = 0;
+	if (++emptyLayouts == 200)
+		TGMarkLaunchStage(@"chat list empty layout 200");
 	CGFloat width = 250;
 	CGFloat height = [self.emptyContainer layoutContentWidth:width];
 
 	CGRect bounds = self.tableView.bounds;
-	self.emptyContainer.frame = CGRectMake((int)((bounds.size.width - width) / 2),
+	CGRect frame = CGRectMake((int)((bounds.size.width - width) / 2),
 		bounds.origin.y + (int)((bounds.size.height - height) / 2), width, height);
-	self.emptyContainer.hidden = NO;
-	[self.tableView bringSubviewToFront:self.emptyContainer];
+	if (!CGRectEqualToRect(self.emptyContainer.frame, frame))
+		self.emptyContainer.frame = frame;
+	if (self.emptyContainer.hidden) {
+		self.emptyContainer.hidden = NO;
+		[self.tableView bringSubviewToFront:self.emptyContainer];
+	}
 }
 
 - (void)dealloc {
@@ -970,6 +977,9 @@
 }
 
 - (void)rebuildTableHeader {
+	static NSUInteger headerBuilds = 0;
+	if (++headerBuilds == 200)
+		TGMarkLaunchStage(@"chat list header rebuild 200");
 	CGFloat width = self.tableView.bounds.size.width;
 	if (width < 1)
 		width = self.view.bounds.size.width;
@@ -1026,6 +1036,7 @@
 		[signature isEqualToString:self.headerSignature])
 		return;
 	self.headerSignature = signature;
+	self.headerBuiltWidth = width;
 
 	UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
 	header.backgroundColor = [[TGTheme shared] listBackgroundColour];

@@ -733,5 +733,6 @@ check("image-scales", {"scripts/lint.py", "image-scales"}, {"src/Resources/image
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
+check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 
 includes("tests")

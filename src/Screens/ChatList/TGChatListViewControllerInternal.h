@@ -28,6 +28,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableSet<NSNumber *> *chatsPendingDeletion;
 @property (nonatomic, strong) NSDictionary *chatPendingDeleteChoice;
 @property (nonatomic, assign) CGFloat headerHeight;
+@property (nonatomic, assign) CGFloat headerBuiltWidth;
 @property (nonatomic, copy) NSString *headerSignature;
 @property (nonatomic, assign) CGFloat scrollAnchor;
 @property (nonatomic, assign) BOOL searchBarRevealed;

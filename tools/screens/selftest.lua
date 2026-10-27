@@ -2,6 +2,7 @@ import("describe", {rootdir = os.scriptdir()})
 import("emit", {rootdir = os.scriptdir()})
 import("library", {rootdir = os.scriptdir()})
 import("registry", {rootdir = os.scriptdir()})
+import("hierarchy", {rootdir = os.scriptdir()})
 
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
@@ -1942,6 +1943,53 @@ local mixed = accepts_run("a pending screen is listed without a reason and left 
 if mixed then
     check(#mixed == 1 and mixed[1].class == "TGStorageViewController", "only the custom screens reach the registry")
 end
+
+local TABLE_BASE = "TGTableScreenController"
+local function table_source(name, text)
+    return {name = name, text = text}
+end
+local BASE_HEADER = table_source("TGTableScreenController.h",
+    "@interface TGTableScreenController : UITableViewController\n@property (nonatomic, readonly) TGTableScreen *screen;\n@end\n")
+local BASE_PRIVATE = table_source("TGTableScreenController.m",
+    "@interface TGTableScreenController ()\n@property (nonatomic, strong) UISearchBar *searchBar;\n@property (nonatomic, copy) void (^completion)(void);\n@end\n")
+local function table_tree(...)
+    local files = {BASE_HEADER, BASE_PRIVATE}
+    for _, file in ipairs({...}) do
+        table.insert(files, file)
+    end
+    return hierarchy.collisions(files, TABLE_BASE)
+end
+
+local clash = table_tree(table_source("TGChatListViewController.h",
+    "@interface TGChatListViewController : TGTableScreenController\n@end\n"),
+    table_source("TGChatListViewControllerInternal.h",
+    "@interface TGChatListViewController ()\n@property (nonatomic, strong) NSMutableDictionary *searchBar;\n@end\n"))
+check(#clash == 1 and clash[1] == "TGChatListViewControllerInternal.h: TGChatListViewController declares property 'searchBar', which TGTableScreenController also declares",
+    "a subclass property named like a base private property is reported")
+
+local screen_clash = table_tree(table_source("TGStorageViewController.h",
+    "@interface TGStorageViewController : TGTableScreenController\n@property (nonatomic, strong) id screen;\n@end\n"))
+check(#screen_clash == 1 and string.find(screen_clash[1], "declares property 'screen'", 1, true) ~= nil,
+    "a subclass redeclaring the base public property is reported")
+
+local block_clash = table_tree(table_source("TGPickerViewController.h",
+    "@interface TGPickerViewController : TGTableScreenController\n@property (nonatomic, copy) void (^completion)(NSString *value);\n@end\n"))
+check(#block_clash == 1 and string.find(block_clash[1], "declares property 'completion'", 1, true) ~= nil,
+    "a block property name is read from its caret form")
+
+local chain_clash = table_tree(
+    table_source("TGOuterViewController.h", "@interface TGOuterViewController : TGTableScreenController\n@property (nonatomic, assign) BOOL rowState;\n@end\n"),
+    table_source("TGInnerViewController.h", "@interface TGInnerViewController : TGOuterViewController\n@property (nonatomic, assign) BOOL rowState;\n@end\n"))
+check(#chain_clash == 1 and chain_clash[1] == "TGInnerViewController.h: TGInnerViewController declares property 'rowState', which TGOuterViewController also declares",
+    "a property repeated down a chain of subclasses is reported against the class above it")
+
+local unrelated = table_tree(table_source("TGUnrelatedObject.h",
+    "@interface TGUnrelatedObject : NSObject\n@property (nonatomic, strong) id searchBar;\n@end\n"))
+check(#unrelated == 0, "a class outside the table controller tree may reuse a base property name")
+
+local renamed = table_tree(table_source("TGRenamedViewController.h",
+    "@interface TGRenamedViewController : TGTableScreenController\n@property (nonatomic, strong) id chatSearchBar;\n@end\n"))
+check(#renamed == 0, "a subclass with a distinct property name is accepted")
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))
