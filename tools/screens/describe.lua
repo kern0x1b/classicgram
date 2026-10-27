@@ -34,7 +34,7 @@ local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = tru
     section_index = true, segmented = true, bottom_button = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
-local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
+local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true, destructive = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
 local STYLE_FIELDS = {source = true}
@@ -1386,6 +1386,10 @@ function screen(name, source, english, presets)
         if bottom.visible ~= nil then
             model.bottom_button.hidden = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "visible",
                 bottom.visible, GETTER, "a BOOL getter of the data source, true while the button is shown"), "bool")
+        end
+        if bottom.destructive ~= nil then
+            model.bottom_button.destructive = register(registry, context .. " bottom_button", selector(context .. " bottom_button", "destructive",
+                bottom.destructive, GETTER, "a BOOL getter of the data source, true while the button removes something"), "bool")
         end
     end
     model.selectors = {}

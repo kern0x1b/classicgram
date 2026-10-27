@@ -465,6 +465,9 @@ function implementation(model)
         if model.bottom_button.hidden then
             add(lines, "\tscreen.bottomButtonHidden = ![source " .. model.bottom_button.hidden .. "];")
         end
+        if model.bottom_button.destructive then
+            add(lines, "\tscreen.bottomButtonDestructive = [source " .. model.bottom_button.destructive .. "];")
+        end
     end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",

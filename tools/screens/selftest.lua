@@ -1821,6 +1821,16 @@ local plain_bottom = accepts("a bottom button without an enabled getter keeps th
     bottom_source({title = "joinTitle", action = "joinPressed"}))
 check(string.find(emit.implementation(plain_bottom), "bottomButtonEnabled", 1, true) == nil,
     "a bottom button without an enabled getter leaves the enabled state to the screen")
+local removing_bottom = accepts("a bottom button can be destructive", "device",
+    bottom_source({title = "removeTitle", action = "removePressed", destructive = "removing"}))
+if removing_bottom then
+    check(string.find(emit.implementation(removing_bottom), "screen.bottomButtonDestructive = [source removing];", 1, true) ~= nil,
+        "a destructive bottom button reads its style from the source")
+    check(string.find(emit.header(removing_bottom), "- (BOOL)removing;", 1, true) ~= nil,
+        "the source declares the destructive bottom button getter")
+end
+check(string.find(emit.implementation(plain_bottom), "bottomButtonDestructive", 1, true) == nil,
+    "a bottom button without a destructive getter keeps the neutral style")
 refuses("a bottom button needs a title getter", "device",
     bottom_source({action = "joinPressed"}), {"a bottom button needs a title getter and an action"})
 refuses("a bottom button needs an action", "device",

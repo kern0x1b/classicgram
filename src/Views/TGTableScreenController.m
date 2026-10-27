@@ -36,6 +36,7 @@
 @property (nonatomic, strong) UIView *bottomBar;
 @property (nonatomic, strong) UIView *bottomBarLine;
 @property (nonatomic, strong) UIButton *bottomButton;
+@property (nonatomic, assign) TGActionButtonKind bottomButtonKind;
 @property (nonatomic, assign) BOOL revealedChecked;
 @property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
@@ -285,14 +286,22 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.bottomBarLine = nil;
 		self.bottomButton = nil;
 	} else {
+		TGActionButtonKind kind = self.screen.bottomButtonDestructive ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
+		if (self.bottomButton && self.bottomButtonKind != kind) {
+			[self.bottomButton removeFromSuperview];
+			self.bottomButton = nil;
+		}
 		if (!self.bottomBar) {
 			self.bottomBar = [[UIView alloc] initWithFrame:CGRectZero];
 			self.bottomBar.backgroundColor = self.tableView.backgroundColor;
 			self.bottomBarLine = [[UIView alloc] initWithFrame:CGRectZero];
 			self.bottomBarLine.backgroundColor = [[TGTheme shared] separatorColour];
 			[self.bottomBar addSubview:self.bottomBarLine];
-			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:TGActionButtonKindNeutral
+		}
+		if (!self.bottomButton) {
+			self.bottomButton = [TGIcons actionButtonWithTitle:@"" kind:kind
 				target:self action:@selector(bottomButtonTapped)];
+			self.bottomButtonKind = kind;
 			[self.bottomBar addSubview:self.bottomButton];
 		}
 		[self.bottomButton setTitle:self.screen.bottomButtonTitle forState:UIControlStateNormal];
