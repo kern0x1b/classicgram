@@ -17,7 +17,6 @@ function registry()
         {class = "TGOldChannelsViewController", kind = "custom"},
         {class = "TGPollComposerViewController", kind = "custom"},
         {class = "TGPremiumListViewController", kind = "custom"},
-        {class = "TGPrivacyContactPickerViewController", kind = "custom"},
         {class = "TGPrivacyRuleViewController", kind = "custom"},
         {class = "TGProfileStatisticsController", kind = "custom"},
         {class = "TGProfileViewController", kind = "custom"},

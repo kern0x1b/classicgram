@@ -2,7 +2,7 @@
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 #import "../../src/Screens/Groups/Items/TGGroupMembersItemBuilder.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
-#import "../../src/Screens/Settings/Items/TGPrivacyContactPickerItemBuilder.h"
+#import "../../src/Screens/Settings/TGPrivacyContactPickerData.h"
 #import "../../src/Screens/Stars/Items/TGStarsListItemBuilder.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItemBuilder.h"
@@ -266,26 +266,21 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerComposesAName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerItemBuilder
-					 itemFromUser:(@{@"first_name" : @"Ada", @"last_name" : @"Lovelace"})
-						   chosen:nil].titleText isEqualToString:@"Ada Lovelace"],
+			[[TGPrivacyContactPickerData nameOfUser:(@{@"first_name" : @"Ada", @"last_name" : @"Lovelace"})]
+					isEqualToString:@"Ada Lovelace"],
 			"both names are joined by one space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"first_name" : @"Ada"} chosen:nil].titleText
-					isEqualToString:@"Ada"],
+			[[TGPrivacyContactPickerData nameOfUser:@{@"first_name" : @"Ada"}] isEqualToString:@"Ada"],
 			"a first name alone carries no trailing space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"last_name" : @"Lovelace"} chosen:nil].titleText
-					isEqualToString:@"Lovelace"],
+			[[TGPrivacyContactPickerData nameOfUser:@{@"last_name" : @"Lovelace"}] isEqualToString:@"Lovelace"],
 			"a last name alone carries no leading space");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerItemBuilder
-					 itemFromUser:(@{@"first_name" : @"", @"last_name" : @"", @"username" : @"ada"})
-						   chosen:nil].titleText isEqualToString:@"ada"],
+			[[TGPrivacyContactPickerData nameOfUser:(@{@"first_name" : @"", @"last_name" : @"", @"username" : @"ada"})]
+					isEqualToString:@"ada"],
 			"a nameless contact falls back to its username");
 	TGTestExpectTrue(&outcome,
-			[[TGPrivacyContactPickerItemBuilder itemFromUser:@{} chosen:nil].titleText
-					isEqualToString:@"Unknown"],
+			[[TGPrivacyContactPickerData nameOfUser:@{}] isEqualToString:@"Unknown"],
 			"a contact with nothing to show reads as unknown");
 
 	return outcome;
@@ -296,17 +291,14 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 
 	NSArray *chosen = @[ @11, @13 ];
 	TGTestExpectTrue(&outcome,
-			[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @11} chosen:chosen].chosen,
+			[TGPrivacyContactPickerData dataFromUser:@{@"id" : @11} chosen:chosen].chosen,
 			"a listed id is chosen");
 	TGTestExpectTrue(&outcome,
-			![TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @12} chosen:chosen].chosen,
+			![TGPrivacyContactPickerData dataFromUser:@{@"id" : @12} chosen:chosen].chosen,
 			"an unlisted id is not chosen");
 	TGTestExpectTrue(&outcome,
-			![TGPrivacyContactPickerItemBuilder itemFromUser:@{} chosen:chosen].chosen,
+			![TGPrivacyContactPickerData dataFromUser:@{} chosen:chosen].chosen,
 			"a user with no id is never chosen, however long the list");
-	TGTestExpectTrue(&outcome,
-			[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @11} chosen:chosen].userId == 11,
-			"the user id is carried for the tap");
 
 	return outcome;
 }
@@ -437,7 +429,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStarsListItemBuilder itemFromRow:@{@"title" : @"Stars"}],
 		[TGStarsListItemBuilder itemForStatusLoading:NO isMoreRow:YES emptyText:@"none"],
-		[TGPrivacyContactPickerItemBuilder itemFromUser:@{@"id" : @1} chosen:nil],
 		[TGCallsItemBuilder itemFromGroup:@{@"userId" : @3, @"calls" : @[ @{ @"id" : @9 } ]}],
 		[TGGroupMembersItemBuilder itemFromMember:@{@"id" : @4, @"name" : @"Ada"}],
 		[TGOwnedSetsItemBuilder itemForCreateRow],
