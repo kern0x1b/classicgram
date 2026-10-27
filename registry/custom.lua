@@ -19,7 +19,6 @@ function registry()
         {class = "TGProfileStatisticsController", kind = "custom"},
         {class = "TGProfileViewController", kind = "custom"},
         {class = "TGPublicPostSearchViewController", kind = "custom"},
-        {class = "TGSavedMessagesTagsViewController", kind = "custom"},
         {class = "TGSavedMessagesViewController", kind = "custom"},
         {class = "TGSessionsViewController", kind = "custom"},
         {class = "TGStarsListViewController", kind = "custom"},

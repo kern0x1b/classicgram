@@ -1,21 +1,21 @@
 #import "TGClient+ChatManagement.h"
 #import "TGSavedMessagesTagsViewController.h"
+#import "TGSavedMessagesTagsScreen.h"
+#import "TGSavedMessagesTagData.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Premium.h"
 #import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGDateUtils.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
-#import "TGPlaceholderView.h"
 #import "TGCustomEmojiCache.h"
 #import "TGChatViewController.h"
 #import "TGFlattenSavedMessages.h"
-#import "TGHexColour.h"
+#import "TGTableRow.h"
 
 static NSDictionary *TGTagsFlattenMessage(NSDictionary *m) {
 	if (![m isKindOfClass:[NSDictionary class]])
@@ -29,15 +29,7 @@ static NSDictionary *TGTagsFlattenMessage(NSDictionary *m) {
 }
 
 static const CGFloat kTagsRowHeight = 51.0f;
-static const CGFloat kTagsGlyphSide = 40.0f;
-static const CGFloat kTagsTextOrigin = 49.0f;
-static const CGFloat kTagsRightInset = 9.0f;
-static const CGFloat kTagsBadgeHeight = 21.0f;
 static const NSInteger kTagsMessagePageSize = 50;
-
-static CGFloat TGTagsRetinaPixel(void) {
-	return [UIScreen mainScreen].scale > 1.0f ? 0.5f : 0.0f;
-}
 
 static NSString *TGTagsCountString(NSInteger count) {
 	if (count < 1000)
@@ -45,13 +37,6 @@ static NSString *TGTagsCountString(NSInteger count) {
 	if (count < 1000000)
 		return [NSString stringWithFormat:@"%dK", (int)(count / 1000)];
 	return [NSString stringWithFormat:@"%dM", (int)(count / 1000000)];
-}
-
-static UIImage *TGTagsBadgeImage(void) {
-	UIImage *image = [UIImage imageNamed:@"DialogListUnreadBadge.png"];
-	if (!image)
-		return nil;
-	return [image stretchableImageWithLeftCapWidth:13 topCapHeight:10];
 }
 
 #pragma mark - the messages of one tag
@@ -227,128 +212,9 @@ static UIImage *TGTagsBadgeImage(void) {
 
 @end
 
-#pragma mark - the tag row
-
-@interface TGSavedMessagesTagCell : UITableViewCell
-
-@property (nonatomic, strong) UILabel *glyphLabel;
-@property (nonatomic, strong) UIImageView *glyphImageView;
-@property (nonatomic, strong) UILabel *titleLabel;
-@property (nonatomic, strong) UILabel *subtitleLabel;
-@property (nonatomic, strong) UIImageView *badgeView;
-@property (nonatomic, strong) UILabel *badgeLabel;
-@property (nonatomic, strong) UIView *hairline;
-
-@end
-
-@implementation TGSavedMessagesTagCell
-
-- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
-	self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
-	if (self) {
-		self.selectionStyle = UITableViewCellSelectionStyleBlue;
-
-		_glyphLabel = [[UILabel alloc] initWithFrame:
-				CGRectMake(5, 5, kTagsGlyphSide, kTagsGlyphSide)];
-		_glyphLabel.backgroundColor = [UIColor clearColor];
-		_glyphLabel.font = [UIFont systemFontOfSize:28];
-		_glyphLabel.textAlignment = NSTextAlignmentCenter;
-		[self.contentView addSubview:_glyphLabel];
-
-		_glyphImageView = [[UIImageView alloc] initWithFrame:
-				CGRectMake(5, 5, kTagsGlyphSide, kTagsGlyphSide)];
-		_glyphImageView.contentMode = UIViewContentModeScaleAspectFit;
-		_glyphImageView.hidden = YES;
-		[self.contentView addSubview:_glyphImageView];
-
-		_titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-		_titleLabel.backgroundColor = [UIColor clearColor];
-		_titleLabel.font = [UIFont systemFontOfSize:19];
-		[self.contentView addSubview:_titleLabel];
-
-		_subtitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-		_subtitleLabel.backgroundColor = [UIColor clearColor];
-		_subtitleLabel.font = [UIFont systemFontOfSize:13 + TGTagsRetinaPixel()];
-		_subtitleLabel.textColor = TGColourFromHex(0x888888);
-		[self.contentView addSubview:_subtitleLabel];
-
-		_badgeView = [[UIImageView alloc] initWithFrame:CGRectZero];
-		_badgeView.image = TGTagsBadgeImage();
-		[self.contentView addSubview:_badgeView];
-
-		_badgeLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-		_badgeLabel.backgroundColor = [UIColor clearColor];
-		_badgeLabel.font = [UIFont boldSystemFontOfSize:14];
-		_badgeLabel.textColor = [UIColor whiteColor];
-		_badgeLabel.textAlignment = NSTextAlignmentCenter;
-		_badgeLabel.shadowColor = TGColourFromHex(0x8091a6);
-		_badgeLabel.shadowOffset = CGSizeMake(0, -1);
-		[self.contentView addSubview:_badgeLabel];
-
-		_hairline = [[UIView alloc] initWithFrame:CGRectZero];
-		_hairline.backgroundColor = [[TGTheme shared] separatorColour];
-		[self.contentView addSubview:_hairline];
-	}
-	return self;
-}
-
-- (void)layoutSubviews {
-	[super layoutSubviews];
-
-	CGRect bounds = self.contentView.bounds;
-	CGFloat width = bounds.size.width;
-
-	self.glyphLabel.frame = CGRectMake(5, 5, kTagsGlyphSide, kTagsGlyphSide);
-	self.glyphImageView.frame = self.glyphLabel.frame;
-
-	CGFloat badgeWidth = 0;
-	if (self.badgeLabel.text.length) {
-		CGSize size = [self.badgeLabel.text sizeWithFont:self.badgeLabel.font];
-		badgeWidth = floor(size.width) + 10;
-		if (badgeWidth < 27)
-			badgeWidth = 27;
-		CGFloat badgeY = floor((bounds.size.height - kTagsBadgeHeight) / 2);
-		CGRect badgeFrame = CGRectMake(width - kTagsRightInset - badgeWidth, badgeY,
-			badgeWidth, kTagsBadgeHeight);
-		self.badgeView.frame = badgeFrame;
-		self.badgeLabel.frame = CGRectMake(badgeFrame.origin.x,
-			badgeY + 2 + TGTagsRetinaPixel(), badgeWidth, 17);
-		self.badgeView.hidden = self.badgeView.image == nil;
-		self.badgeLabel.hidden = NO;
-		badgeWidth += kTagsRightInset + 6;
-	} else {
-		self.badgeView.hidden = YES;
-		self.badgeLabel.hidden = YES;
-	}
-
-	CGFloat textWidth = width - kTagsTextOrigin - kTagsRightInset - badgeWidth;
-	if (textWidth < 40)
-		textWidth = 40;
-
-	if (self.subtitleLabel.text.length) {
-		self.titleLabel.frame = CGRectMake(kTagsTextOrigin, 5, textWidth, 24);
-		self.subtitleLabel.frame = CGRectMake(kTagsTextOrigin + 1,
-			28 + TGTagsRetinaPixel(), textWidth, 18);
-	} else {
-		self.titleLabel.frame = CGRectMake(kTagsTextOrigin,
-			floor((bounds.size.height - 24) / 2), textWidth, 24);
-		self.subtitleLabel.frame = CGRectZero;
-	}
-
-	CGFloat thickness = 1.0f / [UIScreen mainScreen].scale;
-	self.hairline.frame = CGRectMake(kTagsTextOrigin, bounds.size.height - thickness,
-		width - kTagsTextOrigin, thickness);
-}
-
-@end
-
 #pragma mark - the screen
 
-@interface TGSavedMessagesTagsViewController ()
-
-@property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, strong) UIActivityIndicatorView *spinner;
-@property (nonatomic, strong) TGPlaceholderView *messageView;
+@interface TGSavedMessagesTagsViewController () <TGSavedMessagesTagsScreenSource, UIAlertViewDelegate, UITextFieldDelegate>
 
 @property (nonatomic, strong) NSMutableArray *tags;
 @property (nonatomic, strong) NSMutableDictionary *counts;
@@ -360,39 +226,26 @@ static UIImage *TGTagsBadgeImage(void) {
 @property (nonatomic, strong) id customEmojiObserverToken;
 
 @property (nonatomic, assign) BOOL loading;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) BOOL failed;
 
 @end
 
 @implementation TGSavedMessagesTagsViewController
 
 - (instancetype)initWithTopicId:(int64_t)topicId {
-	self = [super initWithNibName:nil bundle:nil];
+	__block __weak TGSavedMessagesTagsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGSavedMessagesTagsScreenBuild(source); } style:TGSavedMessagesTagsScreenStyle()];
 	if (self) {
+		source = self;
 		_topicId = topicId;
-		[self commonSetup];
+		_tags = [NSMutableArray array];
+		_counts = [NSMutableDictionary dictionary];
+		_labels = [NSMutableDictionary dictionary];
+		_customEmojiIds = [NSMutableDictionary dictionary];
 	}
 	return self;
 }
 
-- (instancetype)initWithNibName:(NSString *)nibName bundle:(NSBundle *)bundle {
-	self = [super initWithNibName:nibName bundle:bundle];
-	if (self)
-		[self commonSetup];
-	return self;
-}
-
-- (void)commonSetup {
-	_tags = [NSMutableArray array];
-	_counts = [NSMutableDictionary dictionary];
-	_labels = [NSMutableDictionary dictionary];
-	_customEmojiIds = [NSMutableDictionary dictionary];
-}
-
 - (void)dealloc {
-	_tableView.delegate = nil;
-	_tableView.dataSource = nil;
 	if (_savedTagsObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_savedTagsObserverToken];
 	if (_customEmojiObserverToken)
@@ -403,46 +256,6 @@ static UIImage *TGTagsBadgeImage(void) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	UITableView *table = [UITableView alloc];
-	self.tableView = [table initWithFrame:self.view.bounds
-									style:UITableViewStylePlain];
-	self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	self.tableView.backgroundColor = self.view.backgroundColor;
-	self.tableView.rowHeight = kTagsRowHeight;
-	self.tableView.dataSource = self;
-	self.tableView.delegate = self;
-	[self.view addSubview:self.tableView];
-
-	self.messageView = [[TGPlaceholderView alloc] initWithFrame:CGRectMake(0, 0, 250, 60)];
-	self.messageView.hidden = YES;
-
-	self.messageView.iconView.image = [TGIcons savedMessagesAvatarOfSide:70];
-
-	self.messageView.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-	self.messageView.titleLabel.textColor = TGColourFromHex(0x8b97a5);
-
-	self.messageView.bodyLabel.font = [UIFont systemFontOfSize:14];
-	self.messageView.bodyLabel.textColor = TGColourFromHex(0x8b97a5);
-
-	[self.view insertSubview:self.messageView belowSubview:self.tableView];
-
-	self.spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:
-			UIActivityIndicatorViewStyleGray];
-	self.spinner.hidesWhenStopped = YES;
-	[self.view addSubview:self.spinner];
-
-	self.title = self.topicTitle.length ? self.topicTitle : TGStr_SavedMessagesTags_Tags();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
-	NSString *reloadTitle = TGStr_WebBrowser_Reload();
-	UIButton *reloadButton = [TGIcons headerButtonWithTitle:reloadTitle bold:NO target:self action:@selector(reloadPressed)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:reloadButton];
 
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
@@ -458,7 +271,7 @@ static UIImage *TGTagsBadgeImage(void) {
 					int64_t changedTopicId = [note.userInfo[TGSavedMessagesTagsTopicIdKey] longLongValue];
 					if (changedTopicId != 0 && strongSelf.topicId != 0 && changedTopicId != strongSelf.topicId)
 						return;
-					[strongSelf reload];
+					[strongSelf loadTags];
 				}];
 	self.customEmojiObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGCustomEmojiImagesDidChangeNotification
@@ -468,10 +281,10 @@ static UIImage *TGTagsBadgeImage(void) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					[strongSelf.tableView reloadData];
+					[strongSelf refreshScreen];
 				}];
 
-	[self reload];
+	[self loadTags];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -488,52 +301,19 @@ static UIImage *TGTagsBadgeImage(void) {
 	}
 }
 
-- (void)viewDidLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewDidLayoutSubviews)])
-		[super viewDidLayoutSubviews];
-	[self layoutOverlays];
-}
-
-- (void)viewWillLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewWillLayoutSubviews)])
-		[super viewWillLayoutSubviews];
-	[self layoutOverlays];
-}
-
-- (void)layoutOverlays {
-	CGRect bounds = self.view.bounds;
-	self.spinner.center = CGPointMake(floor(bounds.size.width / 2),
-		floor(bounds.size.height / 2));
-
-	if (self.messageView.hidden)
-		return;
-
-	CGFloat width = 250;
-	CGFloat height = [self.messageView layoutContentWidth:width];
-	self.messageView.frame = CGRectMake(floor((bounds.size.width - width) / 2),
-		floor((bounds.size.height - height) / 2), width, height);
-}
-
 #pragma mark - loading
 
-- (void)reloadPressed {
-	[self reload];
-}
-
-- (void)reload {
+- (void)loadTags {
 	if (self.loading)
 		return;
 
-	self.loaded = NO;
-	self.failed = NO;
 	[self.tags removeAllObjects];
 	[self.counts removeAllObjects];
 	[self.labels removeAllObjects];
 	[self.customEmojiIds removeAllObjects];
-	[self.tableView reloadData];
-	[self showLoading];
-
 	self.loading = YES;
+	[self refreshScreen];
+
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] savedMessagesTagsForTopic:self.topicId completion:^(NSArray *tags) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -569,43 +349,25 @@ static UIImage *TGTagsBadgeImage(void) {
 		}];
 
 		strongSelf.loading = NO;
-		strongSelf.loaded = YES;
-		strongSelf.failed = NO;
-		[strongSelf.tableView reloadData];
-		[strongSelf updateStates];
+		[strongSelf refreshScreen];
 	}];
 }
 
-- (void)showLoading {
-	self.messageView.hidden = YES;
-	self.tableView.hidden = YES;
-	[self.spinner startAnimating];
-	[self layoutOverlays];
+#pragma mark - screen source
+
+- (NSString *)screenTitle {
+	return self.topicTitle.length ? self.topicTitle : TGStr_SavedMessagesTags_Tags();
 }
 
-- (void)updateStates {
-	[self.spinner stopAnimating];
+- (BOOL)isLoading {
+	return self.loading;
+}
 
-	if (self.tags.count) {
-		self.messageView.hidden = YES;
-		self.tableView.hidden = NO;
-		return;
-	}
-
-	self.tableView.hidden = YES;
-	self.messageView.hidden = NO;
-	self.messageView.titleLabel.text = TGStr_SavedMessagesTags_NoTags();
-	self.messageView.bodyLabel.text = TGStr_SavedMessagesTags_TagASavedMessageWithA();
-	[self layoutOverlays];
+- (void)reloadTags {
+	[self loadTags];
 }
 
 #pragma mark - model helpers
-
-- (NSString *)tagKeyAtIndex:(NSInteger)index {
-	if (index < 0 || index >= (NSInteger)self.tags.count)
-		return nil;
-	return self.tags[index];
-}
 
 - (NSString *)titleForTagKey:(NSString *)key {
 	NSString *label = self.labels[key];
@@ -616,54 +378,37 @@ static UIImage *TGTagsBadgeImage(void) {
 	return key;
 }
 
-#pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.tags.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	TGSavedMessagesTagCell *cell = [tableView dequeueReusableCellWithIdentifier:@"tag"];
-	if (!cell)
-		cell = [[TGSavedMessagesTagCell alloc] initWithStyle:UITableViewCellStyleDefault
-											 reuseIdentifier:@"tag"];
-
-	[[TGTheme shared] styleCell:cell];
-
-	NSString *key = [self tagKeyAtIndex:indexPath.row];
-	NSInteger count = [self.counts[key] integerValue];
-	NSNumber *customEmojiId = self.customEmojiIds[key];
-
-	if (customEmojiId) {
-		UIImage *customImage = TGCustomEmojiCachedImage([customEmojiId longLongValue]);
-		if (!customImage)
-			TGCustomEmojiRequestImage([customEmojiId longLongValue]);
-		cell.glyphLabel.text = @"";
-		cell.glyphImageView.image = customImage;
-		cell.glyphImageView.hidden = NO;
-	} else {
-		cell.glyphLabel.text = key ? key : @"";
-		cell.glyphImageView.hidden = YES;
+- (NSArray *)tagRows {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.tags.count];
+	__weak typeof(self) weakSelf = self;
+	for (NSString *key in self.tags) {
+		NSNumber *customEmojiId = self.customEmojiIds[key];
+		NSInteger count = [self.counts[key] integerValue];
+		UIImage *glyphImage = nil;
+		if (customEmojiId) {
+			glyphImage = TGCustomEmojiCachedImage([customEmojiId longLongValue]);
+			if (!glyphImage)
+				TGCustomEmojiRequestImage([customEmojiId longLongValue]);
+		}
+		TGSavedMessagesTagData *data = [TGSavedMessagesTagData dataWithGlyph:customEmojiId ? @"" : key
+																  glyphImage:glyphImage
+																		title:[self titleForTagKey:key]
+																	 subtitle:TGStr_ChatList_Search_Messages(count)
+																		badge:TGTagsCountString(count)];
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:[@"tag_" stringByAppendingString:key]
+														  height:kTagsRowHeight
+															data:data];
+		row = [row tappedWith:^{
+			[weakSelf showActionsForTagKey:key];
+		}];
+		[rows addObject:row];
 	}
-	cell.titleLabel.text = [self titleForTagKey:key];
-	cell.titleLabel.textColor = [[TGTheme shared] primaryTextColour];
-	cell.subtitleLabel.text = TGStr_ChatList_Search_Messages(count);
-	cell.badgeLabel.text = TGTagsCountString(count);
-	[cell setNeedsLayout];
-	return cell;
+	return rows;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return kTagsRowHeight;
-}
+#pragma mark - actions
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	NSString *key = [self tagKeyAtIndex:indexPath.row];
-	if (!key)
-		return;
-
+- (void)showActionsForTagKey:(NSString *)key {
 	NSArray *actions = [NSArray arrayWithObjects:
 			[[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_ReactionContextMenu_FilterByTag() action:@"show"],
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Chat_EditTagTitle_TitleEdit() action:@"rename"],
@@ -689,11 +434,11 @@ static UIImage *TGTagsBadgeImage(void) {
 						  target:self];
 	self.currentActionSheet = sheet;
 
-	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-	[self.currentActionSheet tg_showFromRect:cell.frame inView:tableView];
+	NSUInteger index = [self.tags indexOfObject:key];
+	UITableViewCell *cell = index == NSNotFound ? nil
+		: [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:0]];
+	[self.currentActionSheet tg_showFromRect:cell.frame inView:self.tableView];
 }
-
-#pragma mark - actions
 
 - (void)showMessagesForTagKey:(NSString *)key {
 	NSString *title = [self titleForTagKey:key];
@@ -701,8 +446,8 @@ static UIImage *TGTagsBadgeImage(void) {
 	TGSavedMessagesTagFilterController *controller = [TGSavedMessagesTagFilterController alloc];
 	if (customEmojiId)
 		controller = [controller initWithTagCustomEmojiId:[customEmojiId longLongValue]
-												   topicId:self.topicId
-													 title:title];
+												  topicId:self.topicId
+													title:title];
 	else
 		controller = [controller initWithTagEmoji:key topicId:self.topicId title:title];
 	[self.navigationController pushViewController:controller animated:YES];
@@ -789,7 +534,7 @@ static UIImage *TGTagsBadgeImage(void) {
 			strongSelf.labels[chosen] = newLabel;
 		else
 			[strongSelf.labels removeObjectForKey:chosen];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	};
 
 	if (customEmojiId)
