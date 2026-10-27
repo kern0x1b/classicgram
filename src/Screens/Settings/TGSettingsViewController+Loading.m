@@ -60,11 +60,6 @@
 		return;
 	}
 
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds) {
-		[self loadSavedSounds];
-		return;
-	}
-
 	if (self.page == TGSettingsPageLanguage) {
 		[self loadLanguagePage];
 		return;

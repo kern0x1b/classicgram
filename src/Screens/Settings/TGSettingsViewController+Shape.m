@@ -140,8 +140,6 @@
 		return 1;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return 1;
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return 1;
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
 	switch (self.page) {
@@ -173,8 +171,6 @@
 		return (NSInteger)[TGPreferenceFlags chatListLayouts].count;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return (NSInteger)[TGTheme messageFontSizes].count;
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return self.savedSoundsLoaded ? (NSInteger)self.savedSounds.count : 1;
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			if (section == 0)
@@ -365,10 +361,6 @@
 		return [self appearanceFooterForSection:section];
 	if (self.page == TGSettingsPageNotifications)
 		return [self notificationsFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return self.savedSoundsLoaded && !self.savedSounds.count
-			? TGStr_Notifications_SavedSoundsEmptyFooter()
-			: TGStr_Notifications_SavedSoundsHelpFooter();
 	if (self.page == TGSettingsPageData && section == 0)
 		return TGStr_Settings_DataSaverFooter();
 	if (self.page == TGSettingsPageData && section == 1)

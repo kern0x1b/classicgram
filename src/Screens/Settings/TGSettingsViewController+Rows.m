@@ -99,8 +99,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillChatListLayoutCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return [self fillTextSizeCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return [self fillSoundCell:cell at:indexPath];
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return [self fillAppearanceCell:cell at:indexPath];
@@ -620,27 +618,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	cell.accessoryView = [self notificationSwitchOn:on
 												tag:path.section * 10 + path.row];
-	return cell;
-}
-
-- (UITableViewCell *)fillSoundCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (!self.savedSoundsLoaded) {
-		cell.textLabel.text = TGStr_Channel_NotificationLoading();
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *sound = self.savedSounds[path.row];
-	if (![sound isKindOfClass:[NSDictionary class]])
-		return cell;
-	NSString *title = [sound[@"title"] isKindOfClass:[NSString class]]
-		? sound[@"title"]
-		: nil;
-	cell.textLabel.text = title.length ? title : TGStr_GroupInfo_Sound();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = TGSettingsDuration([sound[@"duration"] doubleValue]);
 	return cell;
 }
 

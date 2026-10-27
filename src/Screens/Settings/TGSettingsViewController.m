@@ -224,7 +224,7 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf loadWallpaperPage];
 					}];
 	}
-	if (self.page == TGSettingsPageLanguage || self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageNotificationSounds || (NSInteger)self.page == TGSettingsPageWallpaper) {
+	if (self.page == TGSettingsPageLanguage || self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageWallpaper) {
 		UILongPressGestureRecognizer *recognizer = [UILongPressGestureRecognizer alloc];
 		UILongPressGestureRecognizer *press = [recognizer initWithTarget:self action:@selector(longPressed:)];
 		press.minimumPressDuration = 0.5;
@@ -248,8 +248,6 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_ChatSettings_TextSize();
 	if ((NSInteger)self.page == TGSettingsPageDataUsage)
 		return TGStr_DataUsage_Header();
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
-		return TGStr_Notifications_AlertTones();
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return TGStr_Settings_Appearance();

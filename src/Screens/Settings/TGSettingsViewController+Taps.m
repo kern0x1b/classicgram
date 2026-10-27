@@ -8,6 +8,7 @@
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
+#import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
@@ -236,8 +237,7 @@
 }
 
 - (void)openNotificationSounds {
-	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-	next.page = (TGSettingsPage)TGSettingsPageNotificationSounds;
+	TGNotificationSoundsViewController *next = [[TGNotificationSoundsViewController alloc] init];
 	[self.navigationController pushViewController:next animated:YES];
 }
 
@@ -256,29 +256,6 @@
 		strongSelf.savedSoundsLoaded = YES;
 		[strongSelf.tableView reloadData];
 	}];
-}
-
-- (void)tapSound:(NSIndexPath *)path {
-	if ((NSUInteger)path.row >= self.savedSounds.count)
-		return;
-	NSDictionary *sound = self.savedSounds[path.row];
-	if (![sound isKindOfClass:[NSDictionary class]] || ![sound[@"id"] longLongValue])
-		return;
-	self.pressedSound = sound;
-	NSString *title = [sound[@"title"] isKindOfClass:[NSString class]]
-		? sound[@"title"]
-		: @"Sound";
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:title.length ? title : TGStr_GroupInfo_Sound()
-					  delegate:self
-				   otherTitles:@[ TGStr_PeerInfo_DeleteToneTitle() ]
-			  destructiveIndex:0
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 155;
-	[self showSheet:sheet];
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -317,10 +294,6 @@
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds) {
-		[self tapSound:indexPath];
 		return;
 	}
 	if ((NSInteger)self.page == TGSettingsPageChatListLayout) {
@@ -659,11 +632,6 @@
 			[gesture locationInView:self.tableView]];
 	if (!path)
 		return;
-
-	if ((NSInteger)self.page == TGSettingsPageNotificationSounds) {
-		[self tapSound:path];
-		return;
-	}
 
 	if ((NSInteger)self.page != TGSettingsPageWallpaper || path.section != 2)
 		return;

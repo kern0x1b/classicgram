@@ -12,8 +12,7 @@ enum {
 	TGSettingsPageChatListLayout = 103,
 	TGSettingsPageDataUsage = 104,
 	TGSettingsPageAutoDownloadKind = 105,
-	TGSettingsPageTextSize = 106,
-	TGSettingsPageNotificationSounds = 111
+	TGSettingsPageTextSize = 106
 };
 
 enum {
@@ -126,7 +125,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, strong) NSArray *savedSounds;
 @property (nonatomic, assign) BOOL savedSoundsLoaded;
-@property (nonatomic, strong) NSDictionary *pressedSound;
 @property (nonatomic, assign) NSInteger activeProxyId;
 @property (nonatomic, strong) id connectionStateObserverToken;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
@@ -307,7 +305,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)handleWallpaperSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)applyReactionSourceFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)toggleProxyFromSheet;
-- (void)deletePressedSound;
 - (void)applyWallpaperFillFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
 - (void)presentWallpaperPicker;
@@ -350,7 +347,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)callsTabToggled:(UISwitch *)toggle;
 - (void)loadSavedSounds;
 - (void)openNotificationTone;
-- (void)tapSound:(NSIndexPath *)path;
 - (void)openExceptionsForScope:(NSString *)scope;
 - (void)confirmClearDatabase;
 - (void)confirmDeleteSyncedContacts;
@@ -386,7 +382,6 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)showTranslateToggled:(UISwitch *)toggle;
 - (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillSoundCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 + (NSArray *)accountsRows;
 + (NSArray *)profileRows;
 + (NSArray *)proxyRows;
