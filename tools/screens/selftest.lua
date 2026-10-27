@@ -1685,7 +1685,7 @@ local function registration(list)
 end
 
 local registered = accepts_run("a custom registration of a declared class is accepted", registration({
-    {class = "TGPrivacyRuleViewController", kind = "custom"},
+    {class = "TGPrivacyRuleViewController", kind = "custom", reason = "a privacy chart, not a table of rows"},
 }))
 if registered then
     check(registered[1].header == "TGPrivacyViewController.h", "a registration names the header that declares its class")
@@ -1695,19 +1695,32 @@ if registered then
     check(string.find(implementation, "\t\t[TGPrivacyRuleViewController class],", 1, true) ~= nil,
         "the registry lists each class as a Class value")
 end
-refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom"}}),
+refuses_run("a custom registration of an undeclared class is refused", registration({{class = "TGMissing", kind = "custom", reason = "x"}}),
     {"no header in src declares @interface TGMissing"})
-refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "custom"}}),
+refuses_run("a class declared in two headers is refused", registration({{class = "TGSplit", kind = "pending"}}),
     {"TGSplit is declared in more than one header: TGSplitA.h, TGSplitB.h"})
-refuses_run("a kind other than custom is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
-    {"kind must be custom, got 'generated'"})
-refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h"}}),
+refuses_run("a kind other than custom or pending is refused", registration({{class = "TGStorageViewController", kind = "generated"}}),
+    {"kind must be custom or pending, got 'generated'"})
+refuses_run("a registration with an unknown field is refused", registration({{class = "TGStorageViewController", kind = "custom", header = "x.h", reason = "x"}}),
     {"unknown field 'header'"})
-refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom"}}),
+refuses_run("a class without the TG prefix is refused", registration({{class = "Storage", kind = "custom", reason = "x"}}),
     {"class must be a TG class name, got 'Storage'"})
-refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom"},
-    {class = "TGStorageViewController", kind = "custom"}}), {"repeats class 'TGStorageViewController'"})
+refuses_run("a class listed twice is refused", registration({{class = "TGStorageViewController", kind = "custom", reason = "x"},
+    {class = "TGStorageViewController", kind = "custom", reason = "x"}}), {"repeats class 'TGStorageViewController'"})
 refuses_run("an empty registry is refused", registration({}), {"lists no screens"})
+refuses_run("a custom screen without a reason is refused", registration({{class = "TGStorageViewController", kind = "custom"}}),
+    {"a custom screen needs a one-line reason"})
+refuses_run("a custom reason is one line", registration({{class = "TGStorageViewController", kind = "custom", reason = "two\nlines"}}),
+    {"a custom screen needs a one-line reason"})
+refuses_run("a pending screen takes no reason", registration({{class = "TGStorageViewController", kind = "pending", reason = "later"}}),
+    {"only a custom screen takes a reason"})
+local mixed = accepts_run("a pending screen is listed without a reason and left out of the custom registry", registration({
+    {class = "TGPrivacyRuleViewController", kind = "pending"},
+    {class = "TGStorageViewController", kind = "custom", reason = "a storage chart, not a table of rows"},
+}))
+if mixed then
+    check(#mixed == 1 and mixed[1].class == "TGStorageViewController", "only the custom screens reach the registry")
+end
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))
