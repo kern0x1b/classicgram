@@ -27,7 +27,7 @@
 	if (chatId != 0)
 		[self.selectedChatIds addObject:@(chatId)];
 	[self updateMultiSelectChrome];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)endMultiSelect {
@@ -46,19 +46,10 @@
 		options:UIViewAnimationOptionBeginFromCurrentState
 		animations:^{ panel.alpha = 0.0f; }
 		completion:^(BOOL finished) { [panel removeFromSuperview]; }];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
-- (void)toggleMultiSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSArray *header = [self headerRows];
-	if (indexPath.row < (NSInteger)header.count)
-		return;
-	NSArray *rows = [self visibleChats];
-	NSInteger index = indexPath.row - (NSInteger)header.count;
-	if (index < 0 || index >= (NSInteger)rows.count)
-		return;
-
-	NSDictionary *c = rows[index];
+- (void)toggleMultiSelectForChat:(NSDictionary *)c {
 	NSNumber *chatId = [c[@"id"] isKindOfClass:NSNumber.class] ? c[@"id"] : nil;
 	if (!chatId || !chatId.longLongValue)
 		return;
@@ -73,8 +64,7 @@
 		return;
 	}
 	[self updateMultiSelectChrome];
-	[self.tableView reloadRowsAtIndexPaths:@[ indexPath ]
-						  withRowAnimation:UITableViewRowAnimationNone];
+	[self refreshScreen];
 }
 
 - (void)updateMultiSelectChrome {

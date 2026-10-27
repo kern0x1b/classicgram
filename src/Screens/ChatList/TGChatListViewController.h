@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGChatListViewController : UITableViewController <UIActionSheetDelegate>
+@interface TGChatListViewController : TGTableScreenController <UIActionSheetDelegate>
 @end
 
 @interface TGChatListViewController (Public)

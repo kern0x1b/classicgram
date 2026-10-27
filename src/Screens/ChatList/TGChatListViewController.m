@@ -44,8 +44,32 @@
 #pragma mark - controller
 
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListDataSource.h"
+#import "TGChatListRowCell.h"
 
 @implementation TGChatListViewController
+
+- (instancetype)init {
+	TGChatListDataSource *source = [[TGChatListDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGChatListScreenBuild(source); } style:TGChatListScreenStyle()];
+	if (self) {
+		_source = source;
+		source.controller = self;
+		[self buildRowCaches];
+	}
+	return self;
+}
+
+- (void)updateBarItems {
+}
+
+- (void)updateTableHeader {
+}
+
+- (void)refreshScreen {
+	[super refreshScreen];
+	[self updateEmptyState];
+}
 
 - (void)buildRowCaches {
 	self.chats = @[];
@@ -99,7 +123,6 @@
 	[super viewDidLoad];
 
 	self.title = [self defaultTitle];
-	[self buildRowCaches];
 	if (!self.showsArchive)
 		[[TGClient shared] loadActiveStoriesArchived:NO];
 
@@ -107,11 +130,6 @@
 	[self updateEditingChrome];
 
 	[self buildSearchBar];
-
-	UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc]
-		initWithTarget:self
-				action:@selector(rowHeld:)];
-	[self.tableView addGestureRecognizer:hold];
 
 	[self styleListTable];
 
@@ -163,7 +181,7 @@
 											 [weakSelf applyTitleView];
 											 [weakSelf updateEditingChrome];
 											 [weakSelf rebuildTableHeader];
-											 [weakSelf.tableView reloadData];
+											 [weakSelf refreshScreen];
 										 }];
 }
 
@@ -398,6 +416,7 @@
 	[self closeOpenSwipeCellAnimated:NO];
 	BOOL turningEditingOff = self.tableView.editing;
 	[self.tableView setEditing:!self.tableView.editing animated:YES];
+	[self refreshScreen];
 	[self updateEditingChrome];
 	if (turningEditingOff)
 		[self endInteractiveMoveIfNeeded];
@@ -456,7 +475,7 @@
 			[strongSelf reload];
 		else
 			[strongSelf rebuildTableHeader];
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 	self.connectionStateObserver = [centre addObserverForName:TGConnectionStateDidChangeNotification
 														object:nil
@@ -1089,16 +1108,11 @@
 }
 
 - (TGChatCell *)archiveHeaderRowWithWidth:(CGFloat)width top:(CGFloat)top count:(NSUInteger)__unused archivedCount {
-	TGChatCell *row = [TGChatCell alloc];
+	TGChatListRowCell *row = [TGChatListRowCell alloc];
 	row = [row initWithStyle:UITableViewCellStyleDefault
 			 reuseIdentifier:nil];
 	row.frame = CGRectMake(0, top, width, kRowHeight);
-	row.titleLabel.text = TGStr_ChatList_ArchivedChatsTitle();
-	row.titleLabel.textColor = [[TGTheme shared] primaryTextColour];
-	row.previewLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	NSDictionary *topArchivedChat = TGReplyArray([TGClient shared].archivedChats).firstObject;
-	if (topArchivedChat)
-		[self configurePreviewInCell:row chat:topArchivedChat plain:NO];
+	[row configureWithSlotData:[self.source dataForHeaderKind:@"archive" plain:NO]];
 	NSInteger archiveUnread = [self.listUnread[@(TGChatListArchive)] integerValue];
 	if (archiveUnread > 0) {
 		row.badge.text = archiveUnread < 1000
@@ -1107,9 +1121,6 @@
 		row.badge.hidden = NO;
 		row.badgeBackground.hidden = NO;
 	}
-	row.avatar.image = [TGIcons archiveAvatarOfSide:kAvatar];
-	row.avatar.backgroundColor = [UIColor clearColor];
-	row.backgroundColor = [[TGTheme shared] listBackgroundColour];
 	row.userInteractionEnabled = YES;
 
 	row.swipeActions = @[ @{@"kind" : @"archiveVisibility",

@@ -5,6 +5,7 @@
 #import "TGClient+ChatState.h"
 #import "TGChatTitleCredibility.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGChatListRowData.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
@@ -29,6 +30,8 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGAccountManager.h"
+#import "TGTableSection.h"
+#import "TGTableRow.h"
 
 @implementation TGChatListViewController (Search)
 
@@ -42,7 +45,7 @@
 	searchBar.text = @"";
 	self.searchResults = nil;
 	[searchBar resignFirstResponder];
-	[self.tableView reloadData];
+	[self refreshScreen];
 	self.searchBarRevealed = NO;
 	[self snapSearchBar:self.tableView];
 }
@@ -67,263 +70,48 @@
 	return rest;
 }
 
-- (NSDictionary *)chatForRow:(NSInteger)row {
-	NSArray *rows = [self visibleChats];
-	NSInteger index = row - (NSInteger)[self headerRows].count;
-	if (index < 0 || index >= (NSInteger)rows.count)
+- (NSDictionary *)chatAtIndexPath:(NSIndexPath *)path {
+	NSArray *sections = self.screen.sections;
+	if (path.section >= (NSInteger)sections.count)
 		return nil;
-	return rows[index];
+	TGTableSection *section = sections[path.section];
+	if (path.row >= (NSInteger)section.rows.count)
+		return nil;
+	TGTableRow *row = section.rows[path.row];
+	id<TGTableSlotData> slot = row.componentData;
+	if (![slot isKindOfClass:[TGChatListRowData class]])
+		return nil;
+	return ((TGChatListRowData *)slot).chat;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	[self updateEmptyState];
-	if (self.searchResults)
-		return self.searchResults.count;
-	return [self visibleChats].count + [self headerRows].count;
-}
-
-- (void)resetCell:(TGChatCell *)cell plain:(BOOL)plainPlate {
-	TGTheme *theme = [TGTheme shared];
-	[cell applyTextSize];
-	cell.chatId = 0;
-	cell.backgroundColor = [theme listBackgroundColour];
-	cell.backgroundView.hidden = !plainPlate;
-	cell.titleLabel.textColor = plainPlate ? TGChatListTitleColour() : [theme primaryTextColour];
-	cell.previewLabel.textColor = plainPlate ? TGChatListMessageColour()
-											 : [theme secondaryTextColour];
-	cell.dateLabel.textColor = [theme accentColour];
-	cell.authorLabel.hidden = YES;
-	cell.onlineDot.hidden = YES;
-	cell.tick.hidden = YES;
-	cell.muteIcon.hidden = YES;
-	cell.pendingIndicator.hidden = YES;
-	cell.errorBadge.hidden = YES;
-	cell.groupIcon.hidden = YES;
-	cell.premiumIcon.hidden = YES;
-	cell.credibilityLabel.hidden = YES;
-	cell.folderTag.hidden = YES;
-	cell.pin.hidden = YES;
-	cell.mentionBadge.hidden = YES;
-	cell.reactionBadge.hidden = YES;
-	cell.draftLabel.hidden = YES;
-	cell.badge.hidden = YES;
-	cell.badgeBackground.hidden = YES;
-	cell.badge.text = @"";
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	[cell setDateText:@"" suffix:nil bold:NO];
-	cell.previewLabel.text = @"";
-	cell.titleLabel.text = @"";
-	cell.authorLabel.text = @"";
-	cell.tick.image = nil;
-	cell.tick.highlightedImage = nil;
-	cell.onlineDot.layer.borderColor = [theme listBackgroundColour].CGColor;
-}
-
-- (void)configureHeaderCell:(TGChatCell *)cell kind:(NSString *)kind {
-	BOOL isArchive = [kind isEqualToString:@"archive"];
-	cell.titleLabel.text = isArchive ? TGStr_ChatList_ArchivedChatsTitle() : TGSavedMessagesTitle();
-	NSDictionary *topArchivedChat = isArchive ? TGReplyArray([TGClient shared].archivedChats).firstObject : nil;
-	if (topArchivedChat)
-		[self configurePreviewInCell:cell chat:topArchivedChat plain:YES];
-	else
-		cell.previewLabel.text = isArchive ? @"" : TGStr_ChatList_SavedMessagesSubtitle();
-	[cell setDateText:@"" suffix:nil bold:NO];
-	cell.badge.hidden = YES;
-	cell.badgeBackground.hidden = YES;
-	cell.mentionBadge.hidden = YES;
-	cell.reactionBadge.hidden = YES;
-	cell.avatar.image = isArchive
-		? [TGIcons archiveAvatarOfSide:kAvatar]
-		: [TGIcons savedMessagesAvatarOfSide:kAvatar];
-	cell.avatar.backgroundColor = [UIColor clearColor];
-	[self describeCell:cell unread:0 muted:NO];
-}
-
-- (void)configurePreviewInCell:(TGChatCell *)cell chat:(NSDictionary *)c plain:(BOOL)plainPlate {
-	TGTheme *theme = [TGTheme shared];
-	NSDictionary *detail = [c[@"id"] isKindOfClass:[NSNumber class]]
-		? TGReplyDictionary(self.rowDetails[c[@"id"]])
-		: nil;
-	NSString *action = TGReplyString(c[@"action"]);
-	NSString *draft = TGReplyString(c[@"draft"]);
-	NSString *handshake = [self secretHandshakeTextForChat:c];
-	TGChatPreviewKind previewKind = TGChatPreviewKindForRow(action.length > 0,
-		handshake.length > 0,
-		draft.length > 0,
-		[TGReplyString(detail[@"source"]) isEqualToString:@"psa"],
-		self.searchResults != nil);
-	if (previewKind == TGChatPreviewKindAction) {
-		cell.previewLabel.text = TGSingleLinePreviewText(action);
-		cell.previewLabel.textColor = plainPlate ? TGChatListActionColour()
-												 : [theme typingColour];
-	} else if (previewKind == TGChatPreviewKindHandshake) {
-		cell.previewLabel.text = TGSingleLinePreviewText(handshake);
-		cell.previewLabel.textColor = plainPlate ? TGChatListActionColour()
-												 : [theme typingColour];
-	} else if (previewKind == TGChatPreviewKindDraft) {
-		cell.draftLabel.hidden = NO;
-		cell.previewLabel.text = TGSingleLinePreviewText(draft);
-	} else if (previewKind == TGChatPreviewKindAnnouncement) {
-		NSString *note = TGReplyString(detail[@"sourceText"]);
-		cell.authorLabel.text = note.length ? note : TGStr_ChatList_PublicServiceAnnouncement();
-		cell.authorLabel.hidden = NO;
-		cell.previewLabel.text = TGSingleLinePreviewText(TGReplyString(c[@"text"]) ?: @"");
-	} else {
-		NSString *preview = TGReplyString(c[@"text"]) ?: @"";
-		NSRange split = [c[@"isGroup"] boolValue] && !self.searchResults
-			? [preview rangeOfString:@": "]
-			: NSMakeRange(NSNotFound, 0);
-		if (split.location != NSNotFound && split.location > 0 && split.location <= 40) {
-			cell.authorLabel.text = [preview substringToIndex:split.location];
-			cell.authorLabel.hidden = NO;
-			preview = [preview substringFromIndex:split.location + split.length];
+- (NSArray *)chatsWithinRows:(NSInteger)margin {
+	NSArray *chats = [self visibleChats];
+	NSInteger first = NSIntegerMax;
+	NSInteger last = -1;
+	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
+		NSDictionary *held = [self chatAtIndexPath:path];
+		if (!held)
+			continue;
+		for (NSInteger index = 0; index < (NSInteger)chats.count; index++) {
+			NSDictionary *chat = chats[index];
+			if ([chat[@"id"] longLongValue] != [held[@"id"] longLongValue])
+				continue;
+			first = MIN(first, index);
+			last = MAX(last, index);
+			break;
 		}
-		cell.previewLabel.text = TGSingleLinePreviewText(preview);
 	}
-}
-
-- (void)configureBadgeInCell:(TGChatCell *)cell chat:(NSDictionary *)c unread:(NSInteger)unread {
-	BOOL markedUnread = (unread <= 0) && [self chatIsUnread:c];
-	BOOL hasMention = [c[@"unreadMentionCount"] integerValue] > 0;
-	BOOL hasReaction = [c[@"unreadReactionCount"] integerValue] > 0;
-	cell.badge.hidden = (unread <= 0 && !markedUnread);
-	cell.badgeBackground.hidden = cell.badge.hidden;
-	cell.mentionBadge.hidden = !hasMention;
-	cell.reactionBadge.hidden = !hasReaction;
-	cell.pin.hidden = !([c[@"isPinned"] boolValue] && unread <= 0 && !markedUnread
-		&& !hasMention && !hasReaction);
-	cell.badge.text = unread > 0
-		? (unread < 1000 ? [NSString stringWithFormat:@"%ld", (long)unread]
-						 : [NSString stringWithFormat:@"%ldK", (long)(unread / 1000)])
-		: @"";
-}
-
-- (void)configureAvatarInCell:(TGChatCell *)cell chat:(NSDictionary *)c {
-	NSString *avatarKey = TGAvatarKeyForChat(c);
-	UIImage *photo = avatarKey.length ? self.avatars[avatarKey] : nil;
-	if ([c[@"isSaved"] boolValue])
-		photo = [TGIcons savedMessagesAvatarOfSide:kAvatar];
-	if (!photo)
-		photo = [self blurredAvatarPlaceholderForChat:c];
-	if (!photo) {
-		NSString *title = TGReplyString(c[@"title"]) ?: @"";
-		NSString *initials = title.length ? TGSafeFirstCharacter(title) : @"?";
-		photo = [TGIcons avatarWithInitials:initials.uppercaseString
-									   size:kAvatar
-								   colourId:[c[@"id"] longLongValue]];
-	}
-	cell.avatar.image = photo;
-	cell.avatar.backgroundColor = [UIColor clearColor];
-}
-
-- (void)configureStatusIconsInCell:(TGChatCell *)cell chat:(NSDictionary *)c {
-	cell.onlineDot.hidden = ![c[@"isOnline"] boolValue] || [c[@"isSaved"] boolValue];
-	cell.tick.hidden = ![c[@"outgoing"] boolValue] || !cell.draftLabel.hidden;
-	if (!cell.tick.hidden) {
-		NSString *art = [c[@"outgoingRead"] boolValue] ? @"DialogListRead" : @"DialogListSent";
-		cell.tick.image = [UIImage imageNamed:[art stringByAppendingString:@".png"]];
-		cell.tick.highlightedImage = [UIImage imageNamed:
-				[art stringByAppendingString:@"_Highlighted.png"]];
-	}
-
-	BOOL sendFailed = [c[@"sendFailed"] boolValue];
-	cell.pendingIndicator.hidden = !([c[@"sendPending"] boolValue] && cell.draftLabel.hidden);
-	cell.errorBadge.hidden = !(sendFailed && cell.draftLabel.hidden);
-	if (!cell.errorBadge.hidden) {
-		cell.badge.hidden = YES;
-		cell.badgeBackground.hidden = YES;
-		cell.mentionBadge.hidden = YES;
-		cell.reactionBadge.hidden = YES;
-		cell.pin.hidden = YES;
-	}
-
-	cell.muteIcon.hidden = ![c[@"isMuted"] boolValue];
-	cell.groupIcon.hidden = ![c[@"isGroup"] boolValue];
-	cell.premiumIcon.hidden = ![[TGClient shared] cachedPremiumForChatId:[c[@"id"] longLongValue]];
-	NSDictionary *credibility = [[TGClient shared]
-		cachedCredibilityForChatId:[c[@"id"] longLongValue]];
-	NSString *mark = TGChatTitleCredibilityMark(credibility);
-	cell.credibilityLabel.text = mark ?: @"";
-	cell.credibilityLabel.hidden = !mark.length;
-	cell.credibilityLabel.textColor = TGChatTitleCredibilityMarkIsWarning(credibility)
-		? [UIColor colorWithRed:0xC4 / 255.0f green:0x2B / 255.0f blue:0x1E / 255.0f alpha:1.0f]
-		: [UIColor colorWithRed:0x33 / 255.0f green:0x7a / 255.0f blue:0xcc / 255.0f alpha:1.0f];
-
-	NSDictionary *tag = [[TGClient shared] primaryFolderTagForChatId:[c[@"id"] longLongValue]];
-	if (tag) {
-		cell.folderTag.text = [(tag[@"title"] ?: @"") uppercaseString];
-		cell.folderTag.backgroundColor = [TGTheme
-			folderTagColourForColourId:[tag[@"colorId"] integerValue]];
-		cell.folderTag.hidden = !cell.folderTag.text.length;
+	if (last < 0) {
+		first = 0;
+		last = margin;
 	} else {
-		cell.folderTag.hidden = YES;
+		first -= margin;
+		last += margin;
 	}
-}
-
-- (void)attachSwipeHandlersToCell:(TGChatCell *)cell chat:(NSDictionary *)c {
-	cell.swipeActions = [self swipeActionsForChat:c];
-	__weak typeof(self) weakSelf = self;
-	__weak TGChatCell *weakCell = cell;
-	cell.onSwipeOpen = ^{
-		[weakSelf closeOpenSwipeCellAnimated:YES];
-		weakSelf.openSwipeCell = weakCell;
-	};
-	cell.onSwipeAction = ^(NSString *kind) {
-		[weakSelf runSwipeAction:kind forCell:weakCell];
-	};
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSArray *header = [self headerRows];
-	NSArray *rows = [self visibleChats];
-
-	static NSString *reuse = @"TGChatCell";
-	TGChatCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[TGChatCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
-	if (cell == self.openSwipeCell)
-		self.openSwipeCell = nil;
-
-	TGTheme *theme = [TGTheme shared];
-	[self resetCell:cell plain:YES];
-
-	if (indexPath.row >= (NSInteger)(header.count + rows.count))
-		return cell;
-	if (indexPath.row < (NSInteger)header.count) {
-		[self configureHeaderCell:cell kind:header[indexPath.row]];
-		[cell setNeedsLayout];
-		return cell;
-	}
-
-	NSDictionary *c = rows[indexPath.row - header.count];
-	cell.chatId = [c[@"id"] longLongValue];
-	cell.titleLabel.text = TGReplyString(c[@"title"]) ?: @"";
-	if (!self.searchResults && [c[@"id"] longLongValue] &&
-		[[TGClient shared] secretChatIdForChat:[c[@"id"] longLongValue]] != 0)
-		cell.titleLabel.textColor = TGSecretChatColour();
-	cell.dateLabel.textColor = [theme accentColour];
-	NSString *marker = nil;
-	BOOL bold = NO;
-	NSString *stamp = TGChatDateParts([c[@"date"] doubleValue], &marker, &bold);
-	[cell setDateText:stamp suffix:marker bold:bold];
-
-	[self configurePreviewInCell:cell chat:c plain:YES];
-
-	[self configureStatusIconsInCell:cell chat:c];
-
-	NSInteger unread = [c[@"unread"] integerValue];
-	[self configureBadgeInCell:cell chat:c unread:unread];
-	[self configureAvatarInCell:cell chat:c];
-	[self attachSwipeHandlersToCell:cell chat:c];
-
-	if (self.multiSelecting)
-		cell.accessoryType = [self.selectedChatIds containsObject:c[@"id"]]
-			? UITableViewCellAccessoryCheckmark
-			: UITableViewCellAccessoryNone;
-
-	[self describeCell:cell unread:unread muted:[c[@"isMuted"] boolValue]];
-	[cell setNeedsLayout];
-	return cell;
+	NSMutableArray *window = [NSMutableArray array];
+	for (NSInteger index = MAX(first, 0); index <= MIN(last, (NSInteger)chats.count - 1); index++)
+		[window addObject:chats[index]];
+	return window;
 }
 
 - (void)fetchRowDetailForChat:(NSDictionary *)chat {
@@ -349,12 +137,7 @@
 			return;
 		}
 		strongSelf.rowDetails[key] = detail;
-
-		TGChatCell *cell = [strongSelf cellShowingChatId:[key longLongValue]];
-		NSIndexPath *path = cell ? [strongSelf.tableView indexPathForCell:cell] : nil;
-		if (path && [[strongSelf chatForRow:path.row][@"id"] isEqual:key])
-			[strongSelf.tableView reloadRowsAtIndexPaths:@[ path ]
-								withRowAnimation:UITableViewRowAnimationNone];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -465,7 +248,8 @@
 
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
 	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSDictionary *c = [self chatForRow:indexPath.row];
+	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
+	NSDictionary *c = [self chatAtIndexPath:indexPath];
 	if (!c)
 		return;
 	[self fetchRowDetailForChat:c];
@@ -476,7 +260,7 @@
 }
 
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath {
+		   forRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (!self.avatarsInFlight.count)
 		return;
 	NSSet *wanted = [self avatarKeysWanted];
@@ -491,206 +275,39 @@
 	}
 }
 
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.searchResults)
-		return NO;
-	NSArray *header = [self headerRows];
-	return indexPath.row >= (NSInteger)header.count;
-}
-
-- (NSInteger)pinnedRowCount {
-	if (self.searchResults)
-		return 0;
-	NSArray *rows = [self visibleChats];
-	NSInteger count = 0;
-	for (NSDictionary *chat in rows) {
-		if (![chat[@"isPinned"] boolValue])
-			break;
-		count++;
-	}
-	return count;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.searchResults || [self visibleChats].count != self.chats.count)
-		return NO;
-	NSInteger pinned = [self pinnedRowCount];
-	if (pinned < 2)
-		return NO;
-	NSInteger index = indexPath.row - (NSInteger)[self headerRows].count;
-	return index >= 0 && index < pinned;
-}
-
-- (NSIndexPath *)tableView:(UITableView *)tableView
-	targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-						 toProposedIndexPath:(NSIndexPath *)proposedDestinationIndexPath {
-	self.interactiveMoveInProgress = YES;
-	NSInteger header = (NSInteger)[self headerRows].count;
-	NSInteger pinned = [self pinnedRowCount];
-	NSInteger row = proposedDestinationIndexPath.row;
-	if (row < header)
-		row = header;
-	if (row > header + pinned - 1)
-		row = header + pinned - 1;
-	return [NSIndexPath indexPathForRow:row inSection:0];
-}
-
-- (void)tableView:(UITableView *)tableView moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-		   toIndexPath:(NSIndexPath *)destinationIndexPath {
-	self.interactiveMoveInProgress = NO;
-	BOOL reloadWasPending = self.reloadPendingAfterInteractiveMove;
-	self.reloadPendingAfterInteractiveMove = NO;
-
-	NSInteger header = (NSInteger)[self headerRows].count;
-	NSInteger pinned = [self pinnedRowCount];
-	NSInteger from = sourceIndexPath.row - header;
-	NSInteger to = destinationIndexPath.row - header;
-	if (from < 0 || to < 0 || from >= pinned || to >= pinned || from == to) {
-		if (reloadWasPending)
-			[self reload];
+- (void)headerRowTapped:(NSString *)kind {
+	if (self.multiSelecting)
+		return;
+	if (self.openSwipeCell) {
+		[self closeOpenSwipeCellAnimated:YES];
 		return;
 	}
-
-	NSMutableArray *reordered = [self.chats mutableCopy];
-	if (from >= (NSInteger)reordered.count || to >= (NSInteger)reordered.count) {
-		if (reloadWasPending)
-			[self reload];
-		return;
-	}
-	NSArray *previousChats = self.chats;
-	id moved = reordered[from];
-	[reordered removeObjectAtIndex:from];
-	[reordered insertObject:moved atIndex:to];
-	self.chats = reordered;
-	[self reloadRowsFrom:MIN(from, to) to:MAX(from, to)];
-
-	NSMutableArray *ids = [NSMutableArray array];
-	for (NSInteger i = 0; i < pinned; i++) {
-		NSNumber *key = reordered[i][@"id"];
-		if ([key isKindOfClass:[NSNumber class]])
-			[ids addObject:key];
-	}
-	if (!ids.count) {
-		if (reloadWasPending)
-			[self reload];
-		return;
-	}
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(BOOL success) {
-		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!success) {
-			strongSelf.chats = previousChats;
-			[strongSelf reload];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGStr_ChatList_Context_PinFailed()
-							seconds:2
-						   onCommit:nil];
-		}
-	}];
-
-	if (reloadWasPending)
-		[self reload];
+	if ([kind isEqualToString:@"archive"])
+		[self openArchive];
+	else
+		[self openSavedMessages];
 }
 
-- (void)reloadRowsFrom:(NSInteger)first to:(NSInteger)last {
-	NSInteger header = (NSInteger)[self headerRows].count;
-	NSInteger rows = (NSInteger)[self visibleChats].count;
-	NSMutableArray *paths = [NSMutableArray array];
-	for (NSInteger i = MAX(first, 0); i <= last && i < rows; i++)
-		[paths addObject:[NSIndexPath indexPathForRow:i + header inSection:0]];
-	if (!paths.count)
-		return;
-
-	__weak typeof(self) weakSelf = self;
-	dispatch_async(dispatch_get_main_queue(), ^{
-		TGChatListViewController *strongSelf = weakSelf;
-		if ((NSInteger)[strongSelf visibleChats].count != rows)
-			return;
-		[strongSelf.tableView reloadRowsAtIndexPaths:paths
-							withRowAnimation:UITableViewRowAnimationNone];
-	});
-}
-
-- (UITableViewCellEditingStyle)tableView:(UITableView *)tableView
-		   editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (![self tableView:tableView canEditRowAtIndexPath:indexPath])
-		return UITableViewCellEditingStyleNone;
-	return tableView.editing ? UITableViewCellEditingStyleDelete : UITableViewCellEditingStyleNone;
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([[self chatForRow:indexPath.row][@"isGroup"] boolValue])
-		return TGStr_PeerInfo_AlertLeaveAction();
-	return TGStr_Common_Delete();
-}
-
-- (void)tableView:(UITableView *)tableView commitEditingStyle:(UITableViewCellEditingStyle)style
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (style != UITableViewCellEditingStyleDelete)
-		return;
-	NSDictionary *chat = [self chatForRow:indexPath.row];
-	if (!chat)
-		return;
-	[self confirmDeleteChat:chat];
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+- (void)chatRowTapped:(NSDictionary *)c {
 	TGBeginOpenTimingFromTap();
-	if (![self splitLayoutActive])
-		[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
 	if (self.multiSelecting) {
-		[self toggleMultiSelectRowAtIndexPath:indexPath];
+		[self toggleMultiSelectForChat:c];
 		return;
 	}
-
-	BOOL split = [self splitLayoutActive];
 
 	if (self.openSwipeCell) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
 		[self closeOpenSwipeCellAnimated:YES];
 		return;
 	}
 
-	NSArray *header = [self headerRows];
-	NSArray *rows = [self visibleChats];
-	if (indexPath.row >= (NSInteger)(header.count + rows.count)) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
-		return;
-	}
-	if (indexPath.row < (NSInteger)header.count) {
-		if ([header[indexPath.row] isEqualToString:@"archive"]) {
-			if (split)
-				[tableView deselectRowAtIndexPath:indexPath animated:YES];
-			[self openArchive];
-		} else {
-			[self openSavedMessages];
-		}
-		return;
-	}
-
-	NSDictionary *c = rows[indexPath.row - header.count];
 	int64_t chatId = [c[@"id"] longLongValue];
-	if (!chatId) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
+	if (!chatId)
 		return;
-	}
 	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferenceFlags savedMessagesShowsTopics]) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
 		[self openSavedMessages];
 		return;
 	}
 	if ([c[@"isForum"] boolValue]) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
 		TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 		topics.chatId = chatId;
 		topics.chatTitle = TGReplyString(c[@"title"]);
@@ -699,8 +316,6 @@
 	}
 
 	if ([c[@"isAdministeredDirectMessagesGroup"] boolValue]) {
-		if (split)
-			[tableView deselectRowAtIndexPath:indexPath animated:YES];
 		TGDirectMessagesViewController *topics =
 			[[TGDirectMessagesViewController alloc] init];
 		topics.chatId = chatId;
@@ -716,6 +331,45 @@
 	vc.chatTitle = TGReplyString(c[@"title"]);
 	vc.group = [c[@"isGroup"] boolValue];
 	[self presentChatController:vc];
+}
+
+- (void)reorderPinnedChatFrom:(NSInteger)from to:(NSInteger)to {
+	NSInteger pinned = 0;
+	while (pinned < (NSInteger)self.chats.count && [self.chats[pinned][@"isPinned"] boolValue])
+		pinned++;
+	if (from < 0 || to < 0 || from >= pinned || to >= pinned || from == to)
+		return;
+
+	NSArray *previousChats = self.chats;
+	NSMutableArray *reordered = [self.chats mutableCopy];
+	id moved = reordered[from];
+	[reordered removeObjectAtIndex:from];
+	[reordered insertObject:moved atIndex:to];
+	self.chats = reordered;
+
+	NSMutableArray *ids = [NSMutableArray array];
+	for (NSInteger i = 0; i < pinned; i++) {
+		NSNumber *key = reordered[i][@"id"];
+		if ([key isKindOfClass:[NSNumber class]])
+			[ids addObject:key];
+	}
+	if (!ids.count)
+		return;
+
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(BOOL success) {
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!success) {
+			strongSelf.chats = previousChats;
+			[strongSelf refreshScreen];
+			[TGSnackbar showInView:strongSelf.navigationController.view
+							  text:TGStr_ChatList_Context_PinFailed()
+						   seconds:2
+						  onCommit:nil];
+		}
+	}];
 }
 
 static const NSInteger kTGOpenHistoryPageLimit = 60;
