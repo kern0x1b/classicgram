@@ -16,7 +16,6 @@
 1 src/Screens/Chat/TGChatViewController.m
 7 src/Screens/Chat/TGChatViewControllerInternal.h
 3 src/Screens/Chat/TGFailedMessageTitle.m
-2 src/Screens/Chat/TGPollComposerViewController.m
 1 src/Screens/Chat/TGTopicsViewController+TopicActions.m
 3 src/Screens/Contacts/TGInviteFriendsViewController.m
 1 src/Screens/Groups/TGGroupMembersViewController+Table.m
