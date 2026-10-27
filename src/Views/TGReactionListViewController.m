@@ -1,29 +1,27 @@
 #import "TGClient+Contacts.h"
-#import "TGStringTruncation.h"
 #import "TGReactionListViewController.h"
+#import "TGReactionListScreen.h"
+#import "TGReactionRowData.h"
 #import "TGReactionPickerViewInternal.h"
-#import "TGReactionListCell.h"
 #import "TGReactionService.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGSettingsService.h"
 #import "TGProfileService.h"
 #import "TGClient.h"
-#import "TGTheme.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
 
-@interface TGReactionListViewController () <UITableViewDataSource, UITableViewDelegate, UIActionSheetDelegate> {
+@interface TGReactionListViewController () <TGReactionListScreenSource> {
 	int64_t _chatId;
 	int64_t _messageId;
 	NSArray *_filters;
 	NSMutableArray *_rows;
 	NSMutableDictionary *_photos;
 	NSMutableSet *_photosRequested;
-	NSMutableArray *_groupButtons;
-	NSMutableArray *_groupSeparators;
 	NSString *_nextOffset;
 	NSInteger _totalCount;
 	NSInteger _selectedFilter;
@@ -34,10 +32,6 @@
 	BOOL _canReport;
 	int64_t _actionSenderId;
 	NSString *_actionName;
-	UIView *_filterBar;
-	UITableView *_tableView;
-	UILabel *_statusLabel;
-	UIActivityIndicatorView *_spinner;
 	id _customEmojiObserverToken;
 }
 
@@ -46,9 +40,11 @@
 @implementation TGReactionListViewController
 
 - (id)initWithMessage:(int64_t)messageId chatId:(int64_t)chatId chips:(NSArray *)chips {
-	self = [super init];
+	__block __weak TGReactionListViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGReactionListScreenBuild(source); } style:TGReactionListScreenStyle()];
 	if (self == nil)
 		return nil;
+	source = self;
 
 	_messageId = messageId;
 	_chatId = chatId;
@@ -92,89 +88,11 @@
 		[strongSelf customEmojiResolved];
 	}];
 
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
-	self.title = TGStr_PeerInfo_AllowedReactions_Title();
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
-	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
-											 target:self
-											 action:@selector(closePressed)];
-	UIBarButtonItem *rightItem = nil;
-	if (done != nil)
-		rightItem = [[UIBarButtonItem alloc] initWithCustomView:done];
-	else
-		rightItem = [[UIBarButtonItem alloc]
-			initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-								 target:self
-								 action:@selector(closePressed)];
-	self.navigationItem.rightBarButtonItem = rightItem;
-
-	CGRect bounds = self.view.bounds;
-	CGFloat top = 0;
-
-	if (_filters.count > 2) {
-		_filterBar = [[UIView alloc] initWithFrame:CGRectMake(0, 0, bounds.size.width, kListBarHeight)];
-		_filterBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		UIImage *plate = TGReactionStretch(@"Footer.png", 1);
-		if (plate != nil)
-			_filterBar.backgroundColor = [UIColor colorWithPatternImage:plate];
-		else
-			_filterBar.backgroundColor = [[TGTheme shared] inputBarColour];
-		[self.view addSubview:_filterBar];
-
-		UIView *hairline = [[UIView alloc] initWithFrame:
-				CGRectMake(0, kListBarHeight - 1, bounds.size.width, 1)];
-		hairline.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		hairline.backgroundColor = [[TGTheme shared] separatorColour];
-		[_filterBar addSubview:hairline];
-
-		[self buildFilterButtons];
-		top = kListBarHeight;
-	}
-
-	_tableView = [[UITableView alloc] initWithFrame:
-			CGRectMake(0, top, bounds.size.width, bounds.size.height - top)
-											  style:UITableViewStylePlain];
-	_tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	_tableView.dataSource = self;
-	_tableView.delegate = self;
-	_tableView.rowHeight = kListRowHeight;
-	_tableView.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	_tableView.separatorColor = [[TGTheme shared] separatorColour];
-	_tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	[self.view addSubview:_tableView];
-
-	UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc]
-		initWithTarget:self
-				action:@selector(longPressed:)];
-	longPress.minimumPressDuration = 0.4;
-	[_tableView addGestureRecognizer:longPress];
-
-	_statusLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(0, top + 60, bounds.size.width, 20)];
-	_statusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	_statusLabel.backgroundColor = [UIColor clearColor];
-	_statusLabel.textAlignment = NSTextAlignmentCenter;
-	_statusLabel.font = [UIFont systemFontOfSize:14];
-	_statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	_statusLabel.hidden = YES;
-	[self.view addSubview:_statusLabel];
-
-	_spinner = [[UIActivityIndicatorView alloc]
-		initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-	_spinner.center = CGPointMake(bounds.size.width / 2, top + 60);
-	_spinner.autoresizingMask =
-		UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-	[self.view addSubview:_spinner];
-
 	[self loadPermissions];
 	[self reload];
 }
 
-- (void)closePressed {
+- (void)close {
 	if ([self respondsToSelector:@selector(dismissViewControllerAnimated:completion:)])
 		[self dismissViewControllerAnimated:YES completion:nil];
 	else
@@ -190,101 +108,23 @@
 	return emoji.length > 0 ? emoji : nil;
 }
 
-- (void)buildFilterButtons {
-	_groupButtons = [[NSMutableArray alloc] init];
-	_groupSeparators = [[NSMutableArray alloc] init];
-
-	CGFloat width = self.view.bounds.size.width - kListGroupInset * 2;
-	CGFloat originY = floor((kListBarHeight - kListGroupHeight) / 2);
-
-	UIView *group = [[UIView alloc] initWithFrame:
-			CGRectMake(kListGroupInset, originY, width, kListGroupHeight)];
-	group.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	NSInteger count = (NSInteger)_filters.count;
-	CGFloat usable = width - kListSeparatorWidth * (count - 1);
-	CGFloat buttonWidth = floor(usable / MAX(1, count));
-
-	UIColor *shadowColour = [UIColor colorWithRed:0x0e / 255.0f green:0x28 / 255.0f
-											 blue:0x4d / 255.0f
-											alpha:0.4f];
-
-	CGFloat currentX = 0;
-	for (NSInteger i = 0; i < count; i++) {
-		CGFloat thisWidth = (i == count - 1) ? (width - currentX) : buttonWidth;
-		NSString *value = [_filters objectAtIndex:(NSUInteger)i];
-
-		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.exclusiveTouch = YES;
-		button.frame = CGRectMake(currentX, 0, thisWidth, kListGroupHeight);
-		button.tag = i;
-		[button setTitle:(value.length > 0 ? value : TGStr_ChatList_Tabs_All()) forState:UIControlStateNormal];
-		button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-		[button setTitleColor:[UIColor whiteColor] forState:UIControlStateHighlighted];
-		[button setTitleShadowColor:shadowColour forState:UIControlStateNormal];
-		button.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		button.adjustsImageWhenHighlighted = NO;
-		button.adjustsImageWhenDisabled = NO;
-		[button addTarget:self action:@selector(filterPressed:)
-			forControlEvents:UIControlEventTouchDown];
-		[group addSubview:button];
-		[_groupButtons addObject:button];
-
-		currentX += thisWidth;
-
-		if (i + 1 < count) {
-			UIView *separator = [[UIView alloc] initWithFrame:
-					CGRectMake(currentX, 0, kListSeparatorWidth, kListGroupHeight)];
-			UIImage *art = TGReactionStretch(@"ButtonGroupDivider.png", 6);
-			if (art != nil) {
-				UIImageView *layer = [[UIImageView alloc] initWithImage:art];
-				layer.frame = separator.bounds;
-				[separator addSubview:layer];
-			}
-			[group addSubview:separator];
-			[_groupSeparators addObject:separator];
-			currentX += kListSeparatorWidth;
-		}
-	}
-
-	[_filterBar addSubview:group];
-	[self updateFilterButtons];
+- (NSArray *)filterTitles {
+	if (_filters.count <= 2)
+		return @[];
+	NSMutableArray *titles = [[NSMutableArray alloc] init];
+	for (NSString *value in _filters)
+		[titles addObject:(value.length > 0 ? value : TGStr_ChatList_Tabs_All())];
+	return titles;
 }
 
-- (void)updateFilterButtons {
-	NSInteger count = _groupButtons.count;
-	for (NSInteger i = 0; i < count; i++) {
-		UIButton *button = [_groupButtons objectAtIndex:i];
-		NSString *normalName = @"ButtonGroupCenter.png";
-		NSString *highlightedName = @"ButtonGroupCenter_Highlighted.png";
-		int leftCap = 1;
-		if (i == 0) {
-			normalName = @"ButtonGroupLeft.png";
-			highlightedName = @"ButtonGroupLeft_Highlighted.png";
-			leftCap = 8;
-		} else if (i == count - 1) {
-			normalName = @"ButtonGroupRight.png";
-			highlightedName = @"ButtonGroupRight_Highlighted.png";
-		}
-
-		UIImage *normal = TGReactionStretch(normalName, leftCap);
-		UIImage *highlighted = TGReactionStretch(highlightedName, leftCap);
-		UIImage *shown = ((NSInteger)i == _selectedFilter) ? highlighted : normal;
-		[button setBackgroundImage:shown forState:UIControlStateNormal];
-		[button setBackgroundImage:shown forState:UIControlStateHighlighted];
-		if (normal == nil)
-			button.backgroundColor = ((NSInteger)i == _selectedFilter)
-				? [[TGTheme shared] accentColour]
-				: [UIColor colorWithWhite:0.62f alpha:1.0f];
-	}
+- (NSInteger)selectedFilterIndex {
+	return _selectedFilter;
 }
 
-- (void)filterPressed:(UIButton *)button {
-	if (button.tag == _selectedFilter)
+- (void)selectFilter:(NSInteger)index {
+	if (index == _selectedFilter || index < 0 || index >= (NSInteger)_filters.count)
 		return;
-	_selectedFilter = button.tag;
-	[self updateFilterButtons];
+	_selectedFilter = index;
 	[self reload];
 }
 
@@ -304,11 +144,12 @@
 
 - (void)reload {
 	_generation++;
+	_loading = NO;
 	[_rows removeAllObjects];
 	_nextOffset = nil;
 	_exhausted = NO;
 	_totalCount = 0;
-	[_tableView reloadData];
+	[self refreshScreen];
 	[self loadMore];
 }
 
@@ -317,18 +158,15 @@
 	if (resolved == _rows)
 		return;
 	[_rows setArray:resolved];
-	[_tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)loadMore {
 	if (_loading || _exhausted)
 		return;
 	_loading = YES;
-
-	if (_rows.count == 0) {
-		_statusLabel.hidden = YES;
-		[_spinner startAnimating];
-	}
+	if (_rows.count == 0)
+		[self refreshScreen];
 
 	NSInteger generation = _generation;
 	__weak TGReactionListViewController *weakSelf = self;
@@ -345,8 +183,6 @@
 											 return;
 
 										 strongSelf->_loading = NO;
-										 [strongSelf->_spinner stopAnimating];
-
 										 for (id raw in reactors) {
 											 if ([raw isKindOfClass:[NSDictionary class]])
 												 [strongSelf->_rows addObject:raw];
@@ -358,27 +194,9 @@
 										 if (strongSelf->_nextOffset.length == 0 || reactors.count == 0)
 											 strongSelf->_exhausted = YES;
 
-										 [strongSelf updateTitle];
-										 [strongSelf->_tableView reloadData];
-										 [strongSelf updateStatus];
+										 [strongSelf refreshScreen];
 										 [strongSelf fetchPhotos];
 									 }];
-}
-
-- (void)updateTitle {
-	NSInteger shown = _totalCount > 0 ? _totalCount : (NSInteger)_rows.count;
-	self.title = shown > 0
-		? TGStr_Chat_ContextReactionCount(shown)
-		: TGStr_PeerInfo_AllowedReactions_Title();
-}
-
-- (void)updateStatus {
-	if (_rows.count > 0) {
-		_statusLabel.hidden = YES;
-		return;
-	}
-	_statusLabel.text = TGStr_ReactionPicker_NobodyHasReactedYet();
-	_statusLabel.hidden = NO;
 }
 
 - (void)fetchPhotos {
@@ -427,15 +245,28 @@
 }
 
 - (void)reloadNow {
-	[_tableView reloadData];
+	[self refreshScreen];
 }
 
-#pragma mark table
+#pragma mark screen source
 
-- (NSDictionary *)rowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)_rows.count)
-		return nil;
-	return [_rows objectAtIndex:(NSUInteger)indexPath.row];
+- (NSString *)reactorsTitle {
+	NSInteger shown = _totalCount > 0 ? _totalCount : (NSInteger)_rows.count;
+	return shown > 0
+		? TGStr_Chat_ContextReactionCount(shown)
+		: TGStr_PeerInfo_AllowedReactions_Title();
+}
+
+- (BOOL)isLoading {
+	return _loading && _rows.count == 0;
+}
+
+- (BOOL)hasMoreRows {
+	return !_exhausted;
+}
+
+- (void)loadMoreRows {
+	[self loadMore];
 }
 
 - (NSString *)nameForRow:(NSDictionary *)row {
@@ -452,53 +283,43 @@
 	return TGStr_Reactions_UnknownReactor();
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)_rows.count;
+- (NSArray *)reactorRows {
+	NSMutableArray *rows = [[NSMutableArray alloc] init];
+	__weak TGReactionListViewController *weakSelf = self;
+	for (NSUInteger index = 0; index < _rows.count; index++) {
+		NSDictionary *raw = [_rows objectAtIndex:index];
+		int64_t senderId = [[raw objectForKey:@"senderId"] longLongValue];
+		NSString *name = [self nameForRow:raw];
+		NSString *emoji = [raw objectForKey:@"emoji"];
+
+		TGReactionRowData *data = [[TGReactionRowData alloc] init];
+		data.name = name;
+		data.emoji = [emoji isKindOfClass:[NSString class]] ? emoji : @"";
+		data.senderId = senderId;
+		data.photo = [_photos objectForKey:[NSNumber numberWithLongLong:senderId]];
+
+		NSString *identifier = [NSString stringWithFormat:@"reactor.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
+														  height:(NSInteger)kListRowHeight
+															data:data];
+		if (senderId != 0) {
+			row.action = ^{
+				TGReactionListViewController *strongSelf = weakSelf;
+				[strongSelf openProfileForSender:senderId name:name];
+			};
+			row.longPressAction = ^{
+				TGReactionListViewController *strongSelf = weakSelf;
+				[strongSelf showModerationForSender:senderId name:name];
+			};
+		}
+		[rows addObject:row];
+	}
+	return rows;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *identifier = @"TGReactionListCell";
-	TGReactionListCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (cell == nil)
-		cell = [[TGReactionListCell alloc] initWithStyle:UITableViewCellStyleDefault
-										 reuseIdentifier:identifier];
-
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	NSString *name = [self nameForRow:row];
-	cell.nameLabel.text = name;
-
-	NSString *emoji = [row objectForKey:@"emoji"];
-	cell.emojiLabel.text = [emoji isKindOfClass:[NSString class]] ? emoji : @"";
-
-	int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
-	NSNumber *key = [NSNumber numberWithLongLong:senderId];
-	UIImage *photo = [_photos objectForKey:key];
-	if (photo == nil)
-		photo = [TGIcons avatarWithInitials:[TGSafeFirstCharacter(name) uppercaseString]
-									   size:kListAvatarSide
-								   colourId:senderId];
-	cell.avatarView.image = photo;
-	[cell setNeedsLayout];
-
-	if (indexPath.row + 5 >= (NSInteger)_rows.count)
-		[self loadMore];
-
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (!self.onOpenProfile)
+- (void)openProfileForSender:(int64_t)senderId name:(NSString *)name {
+	if (!self.onOpenProfile || senderId == 0)
 		return;
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	if (row == nil)
-		return;
-	int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
-	if (senderId == 0)
-		return;
-	NSString *name = [self nameForRow:row];
 	UINavigationController *nav = self.navigationController;
 
 	if (senderId < 0) {
@@ -512,24 +333,12 @@
 	}];
 }
 
-- (void)longPressed:(UILongPressGestureRecognizer *)recognizer {
-	if (recognizer.state != UIGestureRecognizerStateBegan)
-		return;
+- (void)showModerationForSender:(int64_t)senderId name:(NSString *)name {
 	if (!_canDelete && !_canReport)
 		return;
 
-	CGPoint point = [recognizer locationInView:_tableView];
-	NSIndexPath *indexPath = [_tableView indexPathForRowAtPoint:point];
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	if (row == nil)
-		return;
-
-	int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
-	if (senderId == 0)
-		return;
-
 	_actionSenderId = senderId;
-	_actionName = [self nameForRow:row];
+	_actionName = name;
 
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	if (_canDelete) {
@@ -563,7 +372,8 @@
 			  actions:actions
 		  actionBlock:handler
 			   target:self];
-	[sheet tg_showFromRect:[_tableView cellForRowAtIndexPath:indexPath].frame inView:_tableView];
+	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1)
+					inView:self.tableView];
 }
 
 - (void)performModerationAction:(NSString *)action {
@@ -614,9 +424,7 @@
 	[_rows setArray:kept];
 	if (_totalCount >= removed)
 		_totalCount -= removed;
-	[self updateTitle];
-	[_tableView reloadData];
-	[self updateStatus];
+	[self refreshScreen];
 }
 
 @end

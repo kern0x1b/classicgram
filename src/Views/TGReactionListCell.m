@@ -1,5 +1,8 @@
 #import "TGReactionListCell.h"
 #import "TGReactionPickerViewInternal.h"
+#import "TGReactionRowData.h"
+#import "TGIcons.h"
+#import "TGStringTruncation.h"
 #import "TGTheme.h"
 
 @implementation TGReactionListCell
@@ -50,6 +53,20 @@
 	CGFloat nameWidth = MAX(10.0f, size.width - 54 - 46);
 	CGFloat nameHeight = _nameLabel.font.lineHeight;
 	_nameLabel.frame = CGRectMake(54, floor((size.height - nameHeight) / 2) - 1, nameWidth, nameHeight);
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGReactionRowData *data = (TGReactionRowData *)slotData;
+	_nameLabel.text = data.name;
+	_emojiLabel.text = data.emoji;
+
+	UIImage *photo = data.photo;
+	if (photo == nil)
+		photo = [TGIcons avatarWithInitials:[TGSafeFirstCharacter(data.name) uppercaseString]
+									   size:kListAvatarSide
+								   colourId:data.senderId];
+	_avatarView.image = photo;
+	[self setNeedsLayout];
 }
 
 @end

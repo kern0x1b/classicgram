@@ -1,7 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "TGEmoji.h"
+#import "TGTableSlot.h"
 
-@interface TGReactionListCell : UITableViewCell
+@interface TGReactionListCell : UITableViewCell <TGTableSlotCell>
 
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UILabel *nameLabel;
