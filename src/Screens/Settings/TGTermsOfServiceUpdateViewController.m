@@ -1,7 +1,5 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGTermsOfServiceUpdateViewController.h"
-#import "TGIcons.h"
+#import "TGTermsOfServiceScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -24,54 +22,19 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGTermsOfServiceBodyView : UIView
-@property (nonatomic, strong) TGRichTextLayout *richLayout;
-@property (nonatomic, copy) void (^onTapLink)(NSDictionary *link);
-@end
-
-@implementation TGTermsOfServiceBodyView
-
-- (instancetype)initWithFrame:(CGRect)frame {
-	self = [super initWithFrame:frame];
-	if (self) {
-		self.backgroundColor = [UIColor clearColor];
-		self.userInteractionEnabled = YES;
-		UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
-			initWithTarget:self action:@selector(handleTap:)];
-		[self addGestureRecognizer:tap];
-	}
-	return self;
-}
-
-- (void)drawRect:(CGRect)rect {
-	[self.richLayout drawInRect:self.bounds];
-}
-
-- (void)handleTap:(UITapGestureRecognizer *)recognizer {
-	if (!self.richLayout || !self.onTapLink)
-		return;
-	CGPoint point = [recognizer locationInView:self];
-	NSDictionary *link = [self.richLayout linkAtPoint:point inRect:self.bounds];
-	if (link)
-		self.onTapLink(link);
-}
-
-@end
-
-@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate>
+@interface TGTermsOfServiceUpdateViewController () <UIAlertViewDelegate, TGTermsOfServiceScreenSource>
 @property (nonatomic, copy) NSString *termsId;
 @property (nonatomic, strong) NSAttributedString *bodyText;
+@property (nonatomic, assign) BOOL accepting;
 @end
 
 @implementation TGTermsOfServiceUpdateViewController
 
-+ (UIFont *)bodyFont {
-	return [UIFont systemFontOfSize:14];
-}
-
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGTermsOfServiceUpdateViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGTermsOfServiceScreenBuild(source); } style:TGTermsOfServiceScreenStyle()];
 	if (self) {
+		source = self;
 		self.termsId = [[TGClient shared] pendingTermsOfServiceId];
 		NSString *text = [[TGClient shared] pendingTermsOfServiceText];
 		NSArray *entities = [[TGClient shared] pendingTermsOfServiceEntities];
@@ -79,7 +42,7 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 		TGTheme *theme = [TGTheme shared];
 		TGRichTextPalette *palette = [TGRichTextPalette
-			paletteWithFont:[TGTermsOfServiceUpdateViewController bodyFont]
+			paletteWithFont:[UIFont systemFontOfSize:14]
 					 colour:[theme cellDetailColour]
 				 linkColour:[theme groupedActionColour]
 			   accentColour:[theme groupedActionColour]];
@@ -98,80 +61,16 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	return self;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_Login_TermsOfServiceHeader();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
-
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Call_Accept() bold:YES
-									   target:self
-									   action:@selector(acceptTapped)];
-}
-
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
+- (BOOL)canAccept {
+	return !self.accepting;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return 1;
-}
-
-- (CGFloat)footerContentWidth:(CGFloat)tableWidth {
-	CGFloat width = tableWidth > 0 ? tableWidth : [UIScreen mainScreen].bounds.size.width;
-	return MAX(40.0f, width - 30.0f);
-}
-
-- (TGRichTextLayout *)bodyLayoutForWidth:(CGFloat)tableWidth {
-	if (!self.bodyText.length)
-		return nil;
-	return [TGRichTextLayout layoutWithText:self.bodyText
-									   width:[self footerContentWidth:tableWidth]
-									maxLines:0
-								   alignment:NSTextAlignmentLeft
-							  expandedBlocks:nil];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	TGRichTextLayout *layout = [self bodyLayoutForWidth:tableView.bounds.size.width];
-	return layout ? layout.size.height + 14 : 1;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	TGRichTextLayout *layout = [self bodyLayoutForWidth:tableView.bounds.size.width];
-	if (!layout)
-		return nil;
-
-	CGFloat width = tableView.bounds.size.width > 0
-		? tableView.bounds.size.width
-		: [UIScreen mainScreen].bounds.size.width;
-	CGFloat contentWidth = [self footerContentWidth:width];
-	CGFloat height = layout.size.height + 14;
-
-	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
-	container.backgroundColor = [UIColor clearColor];
-	container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-
-	TGTermsOfServiceBodyView *body = [[TGTermsOfServiceBodyView alloc]
-		initWithFrame:CGRectMake(15, 7, contentWidth, layout.size.height)];
-	body.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	body.richLayout = layout;
-	__weak typeof(self) weakSelf = self;
-	body.onTapLink = ^(NSDictionary *link) {
-		[weakSelf openTermsLink:link];
-	};
-	[container addSubview:body];
-	return container;
-}
-
-- (void)openTermsLink:(NSDictionary *)link {
+- (void)openLink:(NSDictionary *)link {
 	NSString *kind = link[TGRichLinkKindKey];
 	NSString *value = link[TGRichLinkValueKey];
 	if (![kind isEqualToString:@"url"] || ![value isKindOfClass:NSString.class] || !value.length)
@@ -179,26 +78,9 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[TGWebViewController openURLString:value fromViewController:self];
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"decline"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"decline"];
-	[TGIcons actionButtonInCell:cell
-						  title:TGStr_Call_Decline()
-						   kind:TGActionButtonKindDestructive
-						 target:self
-						 action:@selector(confirmDecline)];
-	return cell;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGActionRowHeight();
-}
-
 - (void)acceptTapped {
-	self.navigationItem.rightBarButtonItem.enabled = NO;
+	self.accepting = YES;
+	[self refreshScreen];
 	NSString *termsId = self.termsId;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] acceptTermsOfService:termsId completion:^(BOOL ok) {
@@ -206,7 +88,8 @@ static void TGTermsOfServiceComplain(NSString *message) {
 		if (!strongSelf)
 			return;
 		if (!ok) {
-			strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
+			strongSelf.accepting = NO;
+			[strongSelf refreshScreen];
 			TGTermsOfServiceComplain(TGStr_Login_UnknownError());
 			return;
 		}

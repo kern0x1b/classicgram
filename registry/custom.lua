@@ -20,6 +20,5 @@ function registry()
         {class = "TGStarsViewController", kind = "pending"},
         {class = "TGStickersViewController", kind = "pending"},
         {class = "TGStorageViewController", kind = "pending"},
-        {class = "TGTermsOfServiceUpdateViewController", kind = "pending"},
     }
 end
