@@ -913,7 +913,6 @@
 
 - (void)openFolder:(NSInteger)identifier {
 	TGFoldersViewController *editor = [[TGFoldersViewController alloc] init];
-	editor.page = TGFoldersPageEditor;
 	editor.folderId = identifier;
 	[self.navigationController pushViewController:editor animated:YES];
 }

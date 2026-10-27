@@ -1,9 +1,11 @@
 #import "TGFoldersViewController.h"
+#import "TGFolderSupport.h"
 #import "TGFriendlyError.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+ChatList.h"
+#import "TGClient+Premium.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
 
@@ -61,7 +63,7 @@
 }
 
 - (void)refreshDefaultIcon {
-	if (self.page != TGFoldersPageEditor || !self.draftLoaded)
+	if (!self.draftLoaded)
 		return;
 	NSString *icon = self.draft[@"icon"];
 	if ([icon isKindOfClass:[NSString class]] && icon.length)
@@ -121,7 +123,7 @@
 		strongSelf.savingDraft = NO;
 		if (savedId == 0) {
 			if (!strongSelf.folderId && [strongSelf folderLimitReached]) {
-				[strongSelf showFolderLimitAlert];
+				[TGFolderSupport showFolderLimitAlertForLimit:strongSelf.folderLimit];
 				[strongSelf refreshSaveButtonEnabled];
 				return;
 			}
@@ -196,6 +198,37 @@
 	return NO;
 }
 
+#pragma mark - folder limits
+
+- (void)loadFolderLimit {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] effectivePremiumLimit:@"chatFolderCount"
+								  completion:^(NSInteger value) {
+									  typeof(self) strongSelf = weakSelf;
+									  if (!strongSelf || value <= 0 || strongSelf.folderLimit == value)
+										  return;
+									  strongSelf.folderLimit = value;
+									  [strongSelf.tableView reloadData];
+								  }];
+}
+
+- (void)loadChosenChatLimit {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] effectivePremiumLimit:@"chatFolderChosenChatCount"
+								  completion:^(NSInteger value) {
+									  if (value > 0)
+										  weakSelf.chosenChatLimit = value;
+								  }];
+}
+
+- (BOOL)folderLimitReached {
+	NSArray *known = [TGClient shared].folders;
+	NSInteger count = [known isKindOfClass:[NSArray class]] ? (NSInteger)known.count : 0;
+	return self.folderLimit > 0 && count >= self.folderLimit;
+}
+
+#pragma mark - deleting
+
 - (void)confirmDeleteFolder {
 	__weak typeof(self) weakSelf = self;
 	TGAlertView *alert = [[TGAlertView alloc]
@@ -215,39 +248,8 @@
 - (void)offerToLeaveChatsThenDelete {
 	NSInteger identifier = self.folderId;
 	__weak typeof(self) weakSelf = self;
-	[self offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds) {
 		[weakSelf finishDeletingFolder:identifier leavingChats:leaveChatIds];
-	}];
-}
-
-- (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds))completion {
-	[[TGClient shared] chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats) {
-		NSMutableArray *chatIds = [NSMutableArray array];
-		if ([chats isKindOfClass:[NSArray class]]) {
-			for (NSDictionary *row in chats) {
-				if (![row isKindOfClass:[NSDictionary class]])
-					continue;
-				NSNumber *chatId = row[@"id"];
-				if ([chatId isKindOfClass:[NSNumber class]])
-					[chatIds addObject:chatId];
-			}
-		}
-		if (chatIds.count == 0) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
-		TGAlertView *sheet = [TGAlertView alloc];
-		sheet = [sheet initWithTitle:TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats()
-							 message:message
-				   cancelButtonTitle:TGStr_FolderLinkPreview_ButtonRemoveFolder()
-				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
-					 completionBlock:^(bool leave) {
-						 if (completion)
-							 completion(leave ? chatIds : nil);
-					 }];
-		[sheet show];
 	}];
 }
 
@@ -274,11 +276,9 @@
 #pragma mark - editing
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGFoldersPageList)
-		return indexPath.section == 0 && [self folderIndexForRow:indexPath.row] >= 0;
-	if (self.page == TGFoldersPageEditor && indexPath.section == 3)
+	if (indexPath.section == 3)
 		return indexPath.row < (NSInteger)self.inviteLinks.count;
-	if (self.page == TGFoldersPageEditor && (indexPath.section == 1 || indexPath.section == 2)) {
+	if (indexPath.section == 1 || indexPath.section == 2) {
 		BOOL included = (indexPath.section == 1);
 		NSArray *keys = included ? [self includeKeys] : [self excludeKeys];
 		NSArray *chatIds = self.draft[included ? @"includedChatIds" : @"excludedChatIds"];
@@ -287,122 +287,34 @@
 	return NO;
 }
 
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	return self.page == TGFoldersPageList && indexPath.section == 0 && indexPath.row < [self listRowCount];
-}
-
-- (void)tableView:(UITableView *)tableView
-	moveRowAtIndexPath:(NSIndexPath *)from
-		   toIndexPath:(NSIndexPath *)to {
-	if (to.section != 0 || from.row >= [self listRowCount])
-		return;
-	NSMutableArray *combined = [self combinedListRows];
-	id entry = combined[from.row];
-	[combined removeObjectAtIndex:from.row];
-	NSInteger target = MIN(to.row, (NSInteger)combined.count);
-	[combined insertObject:entry atIndex:target];
-	[self adoptCombinedListRows:combined];
-	self.orderDirty = YES;
-}
-
-- (NSIndexPath *)tableView:(UITableView *)tableView
-	targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)from
-						 toProposedIndexPath:(NSIndexPath *)proposed {
-	if (proposed.section != 0)
-		return [NSIndexPath indexPathForRow:[self listRowCount] - 1 inSection:0];
-	return proposed;
-}
-
 - (void)tableView:(UITableView *)tableView
 	commitEditingStyle:(UITableViewCellEditingStyle)style
 	 forRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (style != UITableViewCellEditingStyleDelete)
 		return;
 
-	if (self.page == TGFoldersPageEditor && indexPath.section == 3) {
+	if (indexPath.section == 3) {
 		[self deleteLinkAtIndex:indexPath.row];
 		return;
 	}
 
-	if (self.page == TGFoldersPageEditor) {
-		BOOL included = (indexPath.section == 1);
-		NSString *key = included ? @"includedChatIds" : @"excludedChatIds";
-		NSArray *keys = included ? [self includeKeys] : [self excludeKeys];
-		NSMutableArray *chatIds = self.draft[key];
-		NSInteger index = indexPath.row - keys.count;
-		if (index >= 0 && index < (NSInteger)chatIds.count) {
-			[chatIds removeObjectAtIndex:index];
-			[tableView deleteRowsAtIndexPaths:@[ indexPath ]
-							 withRowAnimation:UITableViewRowAnimationFade];
-		}
-		return;
+	BOOL included = (indexPath.section == 1);
+	NSString *key = included ? @"includedChatIds" : @"excludedChatIds";
+	NSArray *keys = included ? [self includeKeys] : [self excludeKeys];
+	NSMutableArray *chatIds = self.draft[key];
+	NSInteger index = indexPath.row - keys.count;
+	if (index >= 0 && index < (NSInteger)chatIds.count) {
+		[chatIds removeObjectAtIndex:index];
+		[tableView deleteRowsAtIndexPaths:@[ indexPath ]
+						 withRowAnimation:UITableViewRowAnimationFade];
 	}
-
-	NSInteger folderIndex = [self folderIndexForRow:indexPath.row];
-	if (folderIndex < 0 || folderIndex >= (NSInteger)self.folders.count)
-		return;
-	self.pendingDeleteIndex = folderIndex;
-	NSDictionary *folder = self.folders[folderIndex];
-	NSString *title = folder[@"title"];
-	__weak typeof(self) weakSelf = self;
-	TGAlertView *alert = [[TGAlertView alloc]
-			initWithTitle:TGStr_ChatList_RemoveFolderConfirmationTitle([title isKindOfClass:[NSString class]] ? title : @"this folder")
-				  message:TGStr_ChatList_RemoveFolderConfirmation()
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:@[ TGStr_Common_Delete() ]
-		  completionBlock:^(bool okPressed) {
-			  typeof(self) strongSelf = weakSelf;
-			  if (!strongSelf)
-				  return;
-			  NSInteger index = strongSelf.pendingDeleteIndex;
-			  strongSelf.pendingDeleteIndex = -1;
-			  if (!okPressed || index < 0 || index >= (NSInteger)strongSelf.folders.count)
-				  return;
-			  NSNumber *identifier = strongSelf.folders[index][@"id"];
-			  [strongSelf offerToLeaveChatsForFolder:identifier.integerValue
-										   completion:^(NSArray *leaveChatIds) {
-				  typeof(self) innerSelf = weakSelf;
-				  if (!innerSelf)
-					  return;
-				  [[TGClient shared] deleteFolder:identifier.integerValue leavingChats:leaveChatIds completion:^(BOOL success, NSString *errorMessage) {
-					  typeof(self) finalSelf = weakSelf;
-					  if (!finalSelf)
-						  return;
-					  if (!success) {
-						  TGAlertView *errorAlert = [[TGAlertView alloc]
-								  initWithTitle:@""
-									  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
-							cancelButtonTitle:TGStr_Common_OK()
-								okButtonTitle:nil
-							  completionBlock:nil];
-						  [errorAlert show];
-						  return;
-					  }
-					  NSInteger currentIndex = [finalSelf.folders indexOfObjectPassingTest:
-							  ^BOOL(NSDictionary *row, NSUInteger idx, BOOL *stop) {
-						  return [row[@"id"] isEqual:identifier];
-					  }];
-					  if (currentIndex != NSNotFound)
-						  [finalSelf.folders removeObjectAtIndex:currentIndex];
-					  [finalSelf.counts removeObjectForKey:identifier];
-					  if (finalSelf.mainListPosition > (NSInteger)finalSelf.folders.count)
-						  finalSelf.mainListPosition = finalSelf.folders.count;
-					  [finalSelf.tableView reloadData];
-					  if (finalSelf.folders.count == 0)
-						  [finalSelf showStatus:TGStr_Folders_NoFoldersYet()];
-				  }];
-			  }];
-		  }];
-	[alert show];
 }
 
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGFoldersPageEditor && indexPath.section == 3)
+	if (indexPath.section == 3)
 		return TGStr_Common_Delete();
-	return self.page == TGFoldersPageEditor
-		? TGStr_ChatList_RemoveFolderAction()
-		: TGStr_Common_Delete();
+	return TGStr_ChatList_RemoveFolderAction();
 }
 
 @end

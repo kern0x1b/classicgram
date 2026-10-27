@@ -19,7 +19,7 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
 #import "TGClient+SecretChats.h"
-#import "TGFoldersViewController.h"
+#import "TGFolderListViewController.h"
 #import "TGStoryComposer.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -765,8 +765,7 @@
 }
 
 - (void)openFolderManagement {
-	TGFoldersViewController *folders = [[TGFoldersViewController alloc] init];
-	folders.page = TGFoldersPageList;
+	TGFolderListViewController *folders = [[TGFolderListViewController alloc] init];
 	[self.navigationController pushViewController:folders animated:YES];
 }
 

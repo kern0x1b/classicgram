@@ -21,7 +21,7 @@
 #import "TGCallsViewController.h"
 #import "TGStickersViewController.h"
 #import "TGContactsService.h"
-#import "TGFoldersViewController.h"
+#import "TGFolderListViewController.h"
 #import "TGProxyViewController.h"
 #import "TGPrivacyViewController.h"
 #import "TGPremiumViewController.h"
@@ -665,8 +665,7 @@
 		return;
 	}
 	if (row == 4) {
-		TGFoldersViewController *folders = [[TGFoldersViewController alloc] init];
-		folders.page = TGFoldersPageList;
+		TGFolderListViewController *folders = [[TGFolderListViewController alloc] init];
 		[self openViewController:folders];
 		return;
 	}
