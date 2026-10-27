@@ -30,21 +30,6 @@
 #pragma mark - loading
 
 - (void)loadForPage {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind) {
-		[self loadAutoDownloadKindPage];
-		return;
-	}
-
-	if ((NSInteger)self.page == TGSettingsPageAutosave) {
-		[self loadAutosavePage];
-		return;
-	}
-
-	if ((NSInteger)self.page == TGSettingsPageDataUsage) {
-		[self loadUsage];
-		return;
-	}
-
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self loadWallpaperPage];
 		return;
@@ -59,42 +44,6 @@
 		[self loadNotificationsPage];
 		return;
 	}
-
-	if (self.page == TGSettingsPageLanguage) {
-		[self loadLanguagePage];
-		return;
-	}
-
-	if (self.page == TGSettingsPageData)
-		[self loadDataPage];
-}
-
-- (void)loadAutosaveSettings {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autosaveSettingsWithCompletion:^(NSDictionary *privateChats,
-		NSDictionary *groups,
-		NSDictionary *channels) {
-		if ([privateChats isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"private"] = privateChats;
-		if ([groups isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"groups"] = groups;
-		if ([channels isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"channels"] = channels;
-		[weakSelf.tableView reloadData];
-	}];
-}
-
-- (void)loadAutosavePage {
-	__weak typeof(self) weakSelf = self;
-	[self loadAutosaveSettings];
-	[TGSettingsService autosaveExceptionsWithCompletion:^(NSArray *exceptions) {
-		weakSelf.autosaveExceptions = [exceptions isKindOfClass:[NSArray class]]
-			? exceptions
-			: @[];
-		weakSelf.autosaveExceptionsLoaded = YES;
-		[weakSelf loadTitlesForAutosaveExceptions];
-		[weakSelf.tableView reloadData];
-	}];
 }
 
 - (void)loadWallpaperPage {
@@ -116,7 +65,6 @@
 	[self loadSuggestions];
 	[self loadProxyStatus];
 	[self loadPremiumSummary];
-	[self loadAutosaveSettings];
 }
 
 - (void)loadPremiumSummary {
@@ -162,160 +110,6 @@
 							[weakSelf.tableView reloadData];
 						}];
 	[self loadSavedSounds];
-}
-
-- (void)loadLanguagePage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePacksWithCompletion:^(NSArray *packs,
-		NSString *current,
-		BOOL failed) {
-		weakSelf.languagesFailed = failed;
-		if (!failed)
-			weakSelf.languages = [packs isKindOfClass:[NSArray class]] ? packs : @[];
-		weakSelf.currentLanguage = current;
-		weakSelf.languagesLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
-	[TGSettingsService guessedCountryCodeWithCompletion:^(NSString *countryCode) {
-		if (!countryCode.length)
-			return;
-		[TGSettingsService preferredLanguageForCountry:countryCode completion:^(NSString *languageCode) {
-			weakSelf.suggestedLanguage = [languageCode isKindOfClass:[NSString class]]
-				? languageCode
-				: nil;
-			[weakSelf.tableView reloadData];
-		}];
-	}];
-}
-
-- (void)loadDataPage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings) {
-		if ([settings isKindOfClass:[NSDictionary class]])
-			[weakSelf.archive addEntriesFromDictionary:settings];
-		[weakSelf.tableView reloadData];
-	}];
-
-	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(id value) {
-		weakSelf.topChatsDisabled = [value boolValue];
-		weakSelf.topChatsLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
-}
-
-- (void)loadTitlesForAutosaveExceptions {
-	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.autosaveExceptions) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		int64_t chatId = [entry[@"chatId"] longLongValue];
-		if (!chatId || self.chatTitles[@(chatId)])
-			continue;
-		[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
-			if (![title isKindOfClass:[NSString class]] || !title.length)
-				return;
-			weakSelf.chatTitles[@(chatId)] = title;
-			[weakSelf.tableView reloadData];
-		}];
-	}
-}
-
-- (void)loadUsage {
-	[self loadUsageByKind];
-	[self loadUsageTotals];
-}
-
-- (void)loadUsageByKind {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkStatsOnlyCurrent:NO completion:^(NSArray *entries, NSInteger sinceDate) {
-		NSArray *fixedKinds = @[TGStorageKindName(@"fileTypePhoto"),
-			TGStorageKindName(@"fileTypeVideo"),
-			TGStorageKindName(@"fileTypeAudio"),
-			TGStorageKindName(@"fileTypeDocument")];
-		NSMutableDictionary *media = [NSMutableDictionary dictionary];
-		for (NSString *kind in fixedKinds)
-			media[kind] = @0;
-		long long callsSent = 0, callsReceived = 0;
-		double callsDuration = 0;
-
-		for (NSDictionary *entry in entries) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			NSString *kind = [entry[@"kind"] isKindOfClass:[NSString class]]
-				? entry[@"kind"]
-				: @"other";
-			long long sent = [entry[@"sent"] longLongValue];
-			long long received = [entry[@"received"] longLongValue];
-			if ([kind isEqualToString:@"calls"]) {
-				callsSent += sent;
-				callsReceived += received;
-				callsDuration += [entry[@"duration"] doubleValue];
-				continue;
-			}
-			NSString *title = TGStorageKindName(kind);
-			NSString *bucket = title.length ? title : kind;
-			long long running = [media[bucket] longLongValue];
-			media[bucket] = @(running + sent + received);
-		}
-
-		NSArray *kinds = [[media allKeys] sortedArrayUsingComparator:
-				^NSComparisonResult(NSString *a, NSString *b) {
-					long long left = [media[a] longLongValue];
-					long long right = [media[b] longLongValue];
-					if (left == right)
-						return [a compare:b];
-					return left > right ? NSOrderedAscending : NSOrderedDescending;
-				}];
-		NSMutableArray *rows = [NSMutableArray array];
-		for (NSString *title in kinds) {
-			if ([media[title] longLongValue] <= 0 && ![fixedKinds containsObject:title])
-				continue;
-			[rows addObject:@{@"title" : title, @"bytes" : media[title]}];
-		}
-
-		weakSelf.usageMedia = rows;
-		weakSelf.usageCalls = @{@"sent" : @(callsSent),
-			@"received" : @(callsReceived),
-			@"duration" : @(callsDuration)};
-		weakSelf.usageSince = sinceDate;
-		weakSelf.usageLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
-}
-
-- (void)loadUsageTotals {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkTotalsOnlyCurrent:NO
-									 completion:^(long long sent, long long received,
-										 NSDictionary *byNetwork) {
-										 weakSelf.usageSent = sent;
-										 weakSelf.usageReceived = received;
-										 NSMutableArray *networks = [NSMutableArray array];
-										 for (NSString *name in @[ @"wifi", @"mobile", @"roaming", @"other" ]) {
-											 NSDictionary *values = [byNetwork isKindOfClass:[NSDictionary class]]
-												 ? byNetwork[name]
-												 : nil;
-											 if (![values isKindOfClass:[NSDictionary class]])
-												 continue;
-											 long long total = [values[@"sent"] longLongValue] + [values[@"received"] longLongValue];
-											 if (total <= 0)
-												 continue;
-											 [networks addObject:@{@"name" : name,
-												 @"bytes" : @(total)}];
-										 }
-										 weakSelf.usageNetworks = networks;
-										 [weakSelf.tableView reloadData];
-									 }];
-}
-
-+ (NSString *)usageNetworkTitle:(NSString *)name {
-	if ([name isEqualToString:@"wifi"])
-		return TGStr_NetworkUsageSettings_Wifi();
-	if ([name isEqualToString:@"mobile"])
-		return TGStr_NetworkUsageSettings_Cellular();
-	if ([name isEqualToString:@"roaming"])
-		return TGStr_NetworkUsageSettings_Roaming();
-	return TGStr_NetworkUsageSettings_Other();
 }
 
 - (void)loadProxyStatus {

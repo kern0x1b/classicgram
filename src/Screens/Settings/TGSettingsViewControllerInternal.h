@@ -6,20 +6,7 @@ extern const CGFloat kHeaderHeight;
 extern const CGFloat kHeaderAvatar;
 
 enum {
-	TGSettingsPageAutoDownload = 100,
-	TGSettingsPageAutosave = 101,
-	TGSettingsPageWallpaper = 102,
-	TGSettingsPageDataUsage = 104,
-	TGSettingsPageAutoDownloadKind = 105,
-	TGSettingsPageTextSize = 106
-};
-
-enum {
-	TGSettingsUsageSectionTotal = 0,
-	TGSettingsUsageSectionMedia,
-	TGSettingsUsageSectionCalls,
-	TGSettingsUsageSectionReset,
-	TGSettingsUsageSectionCount
+	TGSettingsPageWallpaper = 102
 };
 
 enum {
@@ -64,10 +51,6 @@ extern NSString *const TGSettingsStoriesExceptionsScope;
 extern NSString *const TGSettingsWallpaperBlurKey;
 extern NSString *const TGSettingsTopChatsOption;
 
-enum {
-	TGSettingsLanguageSectionTranslation = 0,
-};
-
 BOOL TGSettingsTabletLayout(void);
 
 BOOL TGSettingsShowInDetailPane(UIViewController *sender,
@@ -86,40 +69,22 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, assign) NSInteger slotPendingSignOut;
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) NSMutableDictionary *muted;
-@property (nonatomic, strong) NSArray *languages;
-@property (nonatomic, strong) NSString *currentLanguage;
-@property (nonatomic, assign) BOOL languagesLoaded;
-@property (nonatomic, assign) BOOL languagesFailed;
 @property (nonatomic, strong) UILabel *headerNameLabel;
 @property (nonatomic, strong) UILabel *headerStatusLabel;
 @property (nonatomic, strong) NSMutableDictionary *archive;
-@property (nonatomic, assign) BOOL dataSaver;
-@property (nonatomic, strong) NSMutableDictionary *autosave;
 @property (nonatomic, strong) NSArray *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
-@property (nonatomic, assign) BOOL lessCallData;
 @property (nonatomic, strong) NSArray *suggestions;
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
-@property (nonatomic, strong) NSArray *usageMedia;
-@property (nonatomic, strong) NSDictionary *usageCalls;
-@property (nonatomic, strong) NSArray *usageNetworks;
-@property (nonatomic, assign) long long usageSent;
-@property (nonatomic, assign) long long usageReceived;
-@property (nonatomic, assign) NSInteger usageSince;
-@property (nonatomic, assign) BOOL usageLoaded;
-@property (nonatomic, strong) NSArray *autosaveExceptions;
-@property (nonatomic, assign) BOOL autosaveExceptionsLoaded;
-@property (nonatomic, strong) NSMutableDictionary *chatTitles;
 @property (nonatomic, assign) BOOL wallpaperBlurred;
 @property (nonatomic, strong) UIImage *wallpaperOriginal;
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
 @property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
 @property (nonatomic, strong) NSString *proxyDetail;
-@property (nonatomic, strong) NSString *suggestedLanguage;
 @property (nonatomic, strong) NSDictionary *pressedBackground;
 @property (nonatomic, strong) NSString *premiumSummary;
 @property (nonatomic, strong) NSArray *savedSounds;
@@ -134,10 +99,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) NSArray *photoSheetActions;
 @property (nonatomic, assign) BOOL detailPaneShown;
-@property (nonatomic, assign) BOOL topChatsDisabled;
-@property (nonatomic, assign) BOOL topChatsLoaded;
-@property (nonatomic, copy) NSString *autoDownloadKind;
-@property (nonatomic, strong) NSMutableDictionary *autoDownloadValues;
 - (void)openViewController:(UIViewController *)next;
 - (void)updateEditButton;
 - (UIView *)disclosureAccessory;
@@ -182,20 +143,11 @@ NSString *TGSettingsDuration(double seconds);
 @interface TGSettingsViewController (Loading)
 
 - (void)loadForPage;
-- (void)loadUsage;
 - (void)loadProxyStatus;
-- (void)loadTitlesForAutosaveExceptions;
-+ (NSString *)usageNetworkTitle:(NSString *)name;
-- (void)loadAutosaveSettings;
-- (void)loadAutosavePage;
 - (void)loadWallpaperPage;
 - (void)loadRootPage;
 - (void)loadPremiumSummary;
 - (void)loadNotificationsPage;
-- (void)loadLanguagePage;
-- (void)loadDataPage;
-- (void)loadUsageByKind;
-- (void)loadUsageTotals;
 - (void)loadSuggestions;
 - (BOOL)showsSuggestions;
 - (NSInteger)rootKindForSection:(NSInteger)section;
@@ -207,40 +159,11 @@ NSString *TGSettingsDuration(double seconds);
 
 @interface TGSettingsViewController (AutoDownload)
 
-+ (NSString *)titleForNetworkKind:(NSString *)kind;
 - (UIImage *)blankSwatchOfSize:(CGSize)size;
 + (NSString *)kindOfBackground:(NSDictionary *)background;
 + (NSString *)titleForBackground:(NSDictionary *)background at:(NSInteger)index;
 - (NSInteger)ordinalOfBackgroundAtRow:(NSInteger)row;
 + (NSString *)detailForBackground:(NSDictionary *)background;
-- (void)applyDataSaver:(BOOL)on;
-+ (NSArray *)autoDownloadKindKeys;
-+ (NSArray *)autoDownloadKindTitles;
-+ (NSArray *)autoDownloadPhotoLimits;
-+ (NSArray *)autoDownloadFileLimits;
-+ (NSArray *)autoDownloadLimitsForKey:(NSString *)key;
-+ (NSString *)autoDownloadLimitTitle:(long long)bytes;
-- (void)loadAutoDownloadKindPage;
-- (BOOL)autoDownloadFlagForKey:(NSString *)key;
-- (long long)autoDownloadLimitForKey:(NSString *)key;
-- (void)commitAutoDownloadValuesFrom:(NSDictionary *)previousValues;
-- (NSInteger)autoDownloadKindRowsInSection:(NSInteger)section;
-- (NSString *)autoDownloadKindHeaderForSection:(NSInteger)section;
-- (NSString *)autoDownloadKindFooterForSection:(NSInteger)section;
-- (UITableViewCell *)fillAutoDownloadKindCell:(UITableViewCell *)cell
-										   at:(NSIndexPath *)path;
-- (void)autoDownloadEnabledToggled:(UISwitch *)toggle;
-- (void)autoDownloadPreloadToggled:(UISwitch *)toggle;
-- (void)tapAutoDownloadKind:(NSIndexPath *)path;
-- (void)applyAutoDownloadLimitFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)applyAutoDownloadPresetFromSheetAtIndex:(NSInteger)index;
-- (UITableViewCell *)fillUsageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillUsageTotalCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillUsageMediaCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillUsageCallsCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillAutosaveCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillAutosaveExceptionCell:(UITableViewCell *)cell
-											at:(NSIndexPath *)path;
 + (NSString *)colourWord:(NSDictionary *)background;
 - (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size;
 - (UIImage *)compositePatternImage:(UIImage *)pattern
@@ -254,23 +177,6 @@ NSString *TGSettingsDuration(double seconds);
 - (UIImage *)swatchFromImage:(UIImage *)image size:(CGSize)size;
 - (UITableViewCell *)fillWallpaperChooserCell:(UITableViewCell *)cell
 										   at:(NSIndexPath *)path;
-+ (NSArray *)archiveKeys;
-+ (NSArray *)archiveTitles;
-- (UITableViewCell *)fillDataCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillDataMainCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillDataPrivacyCell:(UITableViewCell *)cell
-									  at:(NSIndexPath *)indexPath;
-- (void)syncContactsToggled:(UISwitch *)toggle;
-- (void)secretLinkPreviewsToggled:(UISwitch *)toggle;
-- (void)frequentContactsToggled:(UISwitch *)toggle;
-- (UITableViewCell *)fillArchiveCell:(UITableViewCell *)cell
-								  at:(NSIndexPath *)indexPath;
-- (void)dataSaverToggled:(UISwitch *)toggle;
-- (void)archiveToggled:(UISwitch *)toggle;
-- (void)lessCallDataToggled:(UISwitch *)toggle;
-- (void)writeLessCallData:(BOOL)useLess completion:(void (^)(BOOL ok))completion;
-- (void)autosaveToggled:(UISwitch *)toggle;
 
 @end
 
@@ -287,7 +193,6 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)wallpaperColourValues;
 + (NSArray *)wallpaperGradientNames;
 + (NSArray *)wallpaperGradientValues;
-- (void)confirmResetUsage;
 - (void)installWallpaperFromOriginal;
 - (void)removeChatWallpaperPressed;
 - (UIImage *)blurredWallpaper:(UIImage *)image;
@@ -313,10 +218,7 @@ NSString *TGSettingsDuration(double seconds);
 - (void)imagePickerControllerDidCancel:(UIImagePickerController *)picker;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex;
 - (void)confirmedLogOut;
-- (void)confirmedClearLocalDatabase;
-- (void)confirmedClearAutosaveExceptions;
 - (void)confirmedResetInstalledBackgrounds;
-- (void)confirmedResetUsage;
 - (void)confirmedResetAllNotificationSettings;
 
 @end
@@ -342,14 +244,9 @@ NSString *TGSettingsDuration(double seconds);
 
 - (void)openNotificationSounds;
 - (UIViewController *)savedMessagesController;
-- (void)savedTopicsToggled:(UISwitch *)toggle;
-- (void)callsTabToggled:(UISwitch *)toggle;
 - (void)loadSavedSounds;
 - (void)openNotificationTone;
 - (void)openExceptionsForScope:(NSString *)scope;
-- (void)confirmClearDatabase;
-- (void)confirmDeleteSyncedContacts;
-- (void)confirmedDeleteSyncedContacts;
 - (void)longPressed:(UILongPressGestureRecognizer *)gesture;
 - (void)notificationToggled:(UISwitch *)toggle;
 - (NSDictionary *)scopeChangesForKind:(NSString *)kind on:(BOOL)on;
@@ -371,16 +268,12 @@ NSString *TGSettingsDuration(double seconds);
 - (void)confirmLogout;
 - (void)openHelp:(NSInteger)row;
 - (void)openSupportChat:(int64_t)chatId title:(NSString *)title;
-- (void)tapLanguage:(NSIndexPath *)indexPath;
 - (void)pressBackgroundAtRow:(NSInteger)row;
-- (void)tapAppearance:(NSIndexPath *)indexPath;
 
 @end
 
 @interface TGSettingsViewController (Rows)
 
-- (void)showTranslateToggled:(UISwitch *)toggle;
-- (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell;
 + (NSArray *)accountsRows;
 + (NSArray *)profileRows;
 + (NSArray *)proxyRows;
@@ -389,7 +282,6 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)paymentRows;
 + (NSArray *)extraRows;
 + (NSArray *)helpRows;
-- (BOOL)canDeleteLanguagePackAtIndexPath:(NSIndexPath *)indexPath;
 - (UITableViewCell *)tableView:(UITableView *)tableView
 		 cellForRowAtIndexPath:(NSIndexPath *)indexPath;
 - (UITableViewCell *)fillRootCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
@@ -408,29 +300,8 @@ NSString *TGSettingsDuration(double seconds);
 - (UITableViewCell *)fillReactionCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
 - (UITableViewCell *)fillNotificationScopeCell:(UITableViewCell *)cell
 											at:(NSIndexPath *)path;
-- (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)path;
-- (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell;
-- (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell;
 - (UITableViewCell *)suggestionCellInTable:(UITableView *)tableView
 										at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)fillAutoDownloadCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-
-@end
-
-@interface TGSettingsViewController (AutoDownloadActions)
-
-- (void)tapAutoDownload:(NSIndexPath *)indexPath;
-- (void)confirmClearAutosaveExceptions;
-
-@end
-
-@interface TGSettingsViewController (DeviceSwitches)
-
-- (void)storiesToggled:(UISwitch *)toggle;
 
 @end
 
@@ -447,25 +318,14 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)networkKinds;
 + (NSArray *)networkTitles;
 + (NSArray *)presetNames;
-+ (NSArray *)autosaveScopes;
-+ (NSArray *)autosaveTitles;
-- (NSString *)presetNameForNetwork:(NSString *)kind;
-- (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind;
-- (NSString *)detailForNetwork:(NSString *)kind;
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (NSInteger)autosaveRowsInSection:(NSInteger)section;
-- (NSInteger)usageRowsInSection:(NSInteger)section;
 - (NSInteger)wallpaperRowsInSection:(NSInteger)section;
 - (NSInteger)rootRowsInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section;
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section;
-- (NSString *)autoDownloadFooterForSection:(NSInteger)section;
-- (NSString *)autosaveFooterForSection:(NSInteger)section;
-- (NSString *)usageFooterForSection:(NSInteger)section;
 - (NSString *)wallpaperFooterForSection:(NSInteger)section;
 - (NSString *)rootFooterForSection:(NSInteger)section;
-- (NSString *)appearanceFooterForSection:(NSInteger)section;
 - (NSString *)notificationsFooterForSection:(NSInteger)section;
 
 @end

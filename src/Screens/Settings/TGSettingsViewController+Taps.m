@@ -8,7 +8,14 @@
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
+#import "TGAppLanguageViewController.h"
 #import "TGChatListLayoutViewController.h"
+#import "TGTextSizeViewController.h"
+#import "TGDataUsageViewController.h"
+#import "TGAutosaveViewController.h"
+#import "TGAutoDownloadViewController.h"
+#import "TGAppearanceViewController.h"
+#import "TGDataViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -274,48 +281,14 @@
 
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind) {
-		[self tapAutoDownloadKind:indexPath];
-		return;
-	}
-
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload) {
-		[self tapAutoDownload:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageAutosave) {
-		if (indexPath.section == 4)
-			[self confirmClearAutosaveExceptions];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageDataUsage) {
-		if (indexPath.section == TGSettingsUsageSectionReset)
-			[self confirmResetUsage];
-		return;
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
 		return;
 	}
-	if ((NSInteger)self.page == TGSettingsPageTextSize) {
-		if ((NSUInteger)indexPath.row < [TGTheme messageFontSizes].count)
-			[TGTheme shared].messageFontStep = (NSUInteger)indexPath.row;
-		[tableView reloadData];
-		return;
-	}
 
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			[self tapAppearance:indexPath];
-			return;
 		case TGSettingsPageNotifications:
 			[self tapNotifications:indexPath];
-			return;
-		case TGSettingsPageLanguage:
-			[self tapLanguage:indexPath];
-			return;
-		case TGSettingsPageData:
-			[self tapData:indexPath];
 			return;
 		default:
 			break;
@@ -434,13 +407,13 @@
 			[self openViewController:[[TGPrivacyViewController alloc] init]];
 			break;
 		case 2:
-			[self openPage:TGSettingsPageData];
+			[self openViewController:[[TGDataViewController alloc] init]];
 			break;
 		case 3:
-			[self openPage:TGSettingsPageAppearance];
+			[self openViewController:[[TGAppearanceViewController alloc] init]];
 			break;
 		default:
-			[self openPage:TGSettingsPageLanguage];
+			[self openViewController:[[TGAppLanguageViewController alloc] init]];
 			break;
 	}
 }
@@ -449,52 +422,6 @@
 	[self openViewController:(row == 0
 									 ? (UIViewController *)[[TGPremiumViewController alloc] init]
 									 : (UIViewController *)[[TGStarsViewController alloc] init])];
-}
-
-- (void)tapData:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0 && indexPath.row == 0) {
-		TGStorageViewController *storage = [[TGStorageViewController alloc] init];
-		[self openViewController:storage];
-	} else if (indexPath.section == 0 && indexPath.row == 1) {
-		[self openPage:(TGSettingsPage)TGSettingsPageDataUsage];
-	} else if (indexPath.section == 0 && indexPath.row == 2) {
-		[self openPage:(TGSettingsPage)TGSettingsPageAutoDownload];
-	} else if (indexPath.section == 0 && indexPath.row == 3) {
-		[self openPage:(TGSettingsPage)TGSettingsPageAutosave];
-	} else if (indexPath.section == 0 && indexPath.row == 4) {
-		[self openViewController:[[TGDeviceViewController alloc] init]];
-	} else if (indexPath.section == 0 && indexPath.row == 5) {
-		[self openViewController:[[TGWebBrowserSettingsViewController alloc] init]];
-	} else if (indexPath.section == 1 && indexPath.row == 3) {
-		[self confirmDeleteSyncedContacts];
-	} else if (indexPath.section == 3) {
-		[self confirmClearDatabase];
-	}
-}
-
-- (void)confirmDeleteSyncedContacts {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:nil
-				  message:TGStr_Privacy_ContactsResetConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Privacy_ContactsReset(), nil];
-	confirm.tag = 408;
-	[confirm show];
-}
-
-- (void)confirmedDeleteSyncedContacts {
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
-		NSMutableArray *userIds = [NSMutableArray array];
-		for (NSDictionary *user in users) {
-			NSNumber *userId = user[@"id"];
-			if ([userId isKindOfClass:NSNumber.class] && [userId longLongValue] != 0)
-				[userIds addObject:userId];
-		}
-		[TGContactsService removeContacts:userIds completion:^(BOOL ok) {
-			[TGContactsService clearImportedContactsWithCompletion:nil];
-		}];
-	}];
 }
 
 - (void)confirmLogout {
@@ -508,17 +435,6 @@
 	[confirm show];
 }
 
-- (void)confirmClearDatabase {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Cache_ClearCache()
-				  message:TGStr_ClearCache_Description()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_WebSearch_RecentSectionClear(), nil];
-	confirm.tag = 402;
-	[confirm show];
-}
-
 - (UIViewController *)savedMessagesController {
 	int64_t chatId = [TGSettingsService savedMessagesChatId];
 	if ([TGPreferenceFlags savedMessagesShowsTopics] || !chatId)
@@ -527,14 +443,6 @@
 	chat.chatId = chatId;
 	chat.chatTitle = TGStr_Settings_SavedMessages();
 	return chat;
-}
-
-- (void)savedTopicsToggled:(UISwitch *)toggle {
-	[TGPreferenceFlags setSavedMessagesShowsTopics:toggle.on];
-}
-
-- (void)callsTabToggled:(UISwitch *)toggle {
-	[TGTabBar setCallsTabEnabled:toggle.on];
 }
 
 - (void)openHelp:(NSInteger)row {
@@ -573,52 +481,6 @@
 	[self openViewController:chat];
 }
 
-- (void)tapLanguage:(NSIndexPath *)indexPath {
-	if (indexPath.section == TGSettingsLanguageSectionTranslation)
-		return;
-	if ((NSUInteger)indexPath.row >= self.languages.count)
-		return;
-	NSDictionary *language = self.languages[indexPath.row];
-	if (![language[@"id"] isKindOfClass:[NSString class]])
-		return;
-	NSString *packId = language[@"id"];
-	NSString *previousLanguage = self.currentLanguage;
-	[TGSettingsService setLanguage:packId];
-	[TGSettingsService synchronizeLanguagePack:packId];
-	self.currentLanguage = packId;
-	[self.tableView reloadData];
-
-	if ([packId isEqualToString:@"en"]) {
-		[[TGLocalization shared] clearInstalledPack];
-		return;
-	}
-	NSString *pluralCode = [language[@"pluralCode"] isKindOfClass:[NSString class]]
-		? language[@"pluralCode"]
-		: packId;
-	BOOL rtl = [language[@"rtl"] boolValue];
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService languagePackStrings:packId keys:nil
-							completion:^(NSDictionary *strings) {
-								__strong typeof(weakSelf) strongSelf = weakSelf;
-								if (!strongSelf || ![strongSelf.currentLanguage isEqualToString:packId])
-									return;
-								if (!strings) {
-									[TGSettingsService setLanguage:previousLanguage];
-									strongSelf.currentLanguage = previousLanguage;
-									[strongSelf.tableView reloadData];
-									UIAlertView *alert = [UIAlertView alloc];
-									alert = [alert initWithTitle:@""
-													 message:TGStr_Login_UnknownError()
-													delegate:nil
-											   cancelButtonTitle:TGStr_Common_OK()
-											   otherButtonTitles:nil];
-									[alert show];
-									return;
-								}
-								[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
-							}];
-}
-
 - (void)longPressed:(UILongPressGestureRecognizer *)gesture {
 	if (gesture.state != UIGestureRecognizerStateBegan)
 		return;
@@ -653,28 +515,6 @@
 			 cancelButtonIndex:&cancelIndex];
 	sheet.tag = 152;
 	[self showSheet:sheet];
-}
-
-- (void)tapAppearance:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		[self openPage:(TGSettingsPage)TGSettingsPageWallpaper];
-		return;
-	}
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			[self openPage:(TGSettingsPage)TGSettingsPageTextSize];
-		} else {
-			TGStickersViewController *stickers = [[TGStickersViewController alloc] initWithPage:TGStickersPageRoot];
-			[self openViewController:stickers];
-		}
-		return;
-	}
-
-	if (indexPath.row == 0) {
-		TGChatListLayoutViewController *next = [[TGChatListLayoutViewController alloc] init];
-		[self openViewController:next];
-	}
 }
 
 @end

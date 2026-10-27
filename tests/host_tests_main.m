@@ -73,7 +73,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "close_friends_status/tg_close_friends_status_tests.h"
 #import "form_save_state/tg_form_save_state_tests.h"
 #import "wallpaper_list_text/tg_wallpaper_list_text_tests.h"
-#import "language_list_text/tg_language_list_text_tests.h"
 #import "list_state_text/tg_list_state_text_tests.h"
 #import "sticker_favourite_action/tg_sticker_favourite_action_tests.h"
 #import "sticker_cover_source/tg_sticker_cover_source_tests.h"
@@ -569,8 +568,6 @@ int main(void) {
 				TGFormSaveStateTestAFailedReadIsNotAnEmptyForm},
 			{"wallpaper_list_text_three_states_not_one",
 				TGWallpaperListTextTestThreeStatesNotOne},
-			{"language_list_text_a_failed_list_is_not_an_empty_one",
-				TGLanguageListTextTestAFailedListIsNotAnEmptyOne},
 			{"list_state_text_the_order_of_the_three_states",
 				TGListStateTextTestTheOrderOfTheThreeStates},
 			{"sticker_favourite_action_a_failed_read_offers_neither",

@@ -363,16 +363,6 @@
 		return;
 	}
 
-	if (sheet.tag >= 170 && sheet.tag <= 178) {
-		[self applyAutoDownloadLimitFromSheet:sheet atIndex:index];
-		return;
-	}
-
-	if (sheet.tag == 179) {
-		[self applyAutoDownloadPresetFromSheetAtIndex:index];
-		return;
-	}
-
 	[self handleUntaggedWallpaperSheet:sheet atIndex:index];
 }
 
@@ -641,17 +631,6 @@
 									completion:nil];
 }
 
-- (void)confirmResetUsage {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_NetworkUsageSettings_ResetStats()
-				  message:TGStr_NetworkUsageSettings_ResetStatsConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notifications_Reset(), nil];
-	confirm.tag = 405;
-	[confirm show];
-}
-
 - (UIImage *)wallpaperSizedImage:(UIImage *)image {
 	CGSize size = image.size;
 	if (size.width < 1 || size.height < 1)
@@ -680,18 +659,10 @@
 		return;
 	if (alertView.tag == 401)
 		[self confirmedLogOut];
-	else if (alertView.tag == 402)
-		[self confirmedClearLocalDatabase];
-	else if (alertView.tag == 403)
-		[self confirmedClearAutosaveExceptions];
 	else if (alertView.tag == 406)
 		[self confirmedResetInstalledBackgrounds];
-	else if (alertView.tag == 405)
-		[self confirmedResetUsage];
 	else if (alertView.tag == 404)
 		[self confirmedResetAllNotificationSettings];
-	else if (alertView.tag == 408)
-		[self confirmedDeleteSyncedContacts];
 }
 
 - (void)confirmedLogOut {
@@ -703,31 +674,6 @@
 	}];
 }
 
-- (void)confirmedClearLocalDatabase {
-	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed) {
-		NSString *message = freed > 0
-			? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
-			: TGStr_Storage_NothingToClear();
-		UIAlertView *alert = [[UIAlertView alloc]
-				initWithTitle:TGStr_Cache_Title()
-					  message:message
-					 delegate:nil
-			cancelButtonTitle:TGStr_Common_OK()
-			otherButtonTitles:nil];
-		[alert show];
-	}];
-}
-
-- (void)confirmedClearAutosaveExceptions {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearAutosaveExceptionsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		weakSelf.autosaveExceptions = @[];
-		[weakSelf.tableView reloadData];
-	}];
-}
-
 - (void)confirmedResetInstalledBackgrounds {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService resetInstalledBackgroundsWithCompletion:^(BOOL success) {
@@ -736,21 +682,6 @@
 			return;
 		}
 		[weakSelf loadWallpaperPage];
-	}];
-}
-
-- (void)confirmedResetUsage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetNetworkStatisticsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		weakSelf.usageMedia = @[];
-		weakSelf.usageNetworks = @[];
-		weakSelf.usageCalls = nil;
-		weakSelf.usageSent = 0;
-		weakSelf.usageReceived = 0;
-		[weakSelf loadUsage];
-		[weakSelf.tableView reloadData];
 	}];
 }
 

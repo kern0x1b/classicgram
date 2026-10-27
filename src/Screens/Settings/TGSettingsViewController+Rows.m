@@ -1,4 +1,3 @@
-#import "TGLanguageListText.h"
 #import "TGImageDecode.h"
 #import "TGStringTruncation.h"
 #import "TGAccountUsernamesViewController.h"
@@ -85,27 +84,11 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 	[[TGTheme shared] styleCell:cell];
 
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return [self fillAutoDownloadCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [self fillAutoDownloadKindCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return [self fillAutosaveCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return [self fillUsageCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return [self fillTextSizeCell:cell at:indexPath];
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			return [self fillAppearanceCell:cell at:indexPath];
-		case TGSettingsPageData:
-			return [self fillDataCell:cell at:indexPath];
 		case TGSettingsPageNotifications:
 			return [self fillNotificationCell:cell at:indexPath];
-		case TGSettingsPageLanguage:
-			return [self fillLanguageCell:cell at:indexPath];
 		default:
 			return [self fillRootCell:cell at:indexPath];
 	}
@@ -266,8 +249,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 }
 
 - (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGSettingsPageLanguage)
-		return [self canDeleteLanguagePackAtIndexPath:indexPath];
 	if (self.page != TGSettingsPageRoot)
 		return NO;
 	if ([self rootKindForSection:indexPath.section] != TGSettingsRootKindAccounts)
@@ -279,24 +260,8 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	return [account[@"slot"] integerValue] != [TGAccountManager shared].currentSlot;
 }
 
-- (BOOL)canDeleteLanguagePackAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == TGSettingsLanguageSectionTranslation)
-		return NO;
-	if ((NSUInteger)indexPath.row >= self.languages.count)
-		return NO;
-	NSDictionary *language = self.languages[indexPath.row];
-	if (![language isKindOfClass:[NSDictionary class]] || ![language[@"installed"] boolValue])
-		return NO;
-	NSString *packId = language[@"id"];
-	if (![packId isKindOfClass:[NSString class]] || [packId isEqualToString:@"en"])
-		return NO;
-	return ![packId isEqualToString:self.currentLanguage];
-}
-
 - (NSString *)tableView:(UITableView *)tableView
 	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGSettingsPageLanguage)
-		return TGStr_Common_Delete();
 	return TGStr_Settings_Logout();
 }
 
@@ -307,16 +272,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return;
 	if (![self tableView:tableView canEditRowAtIndexPath:indexPath])
 		return;
-	if (self.page == TGSettingsPageLanguage) {
-		NSDictionary *language = self.languages[indexPath.row];
-		NSString *packId = language[@"id"];
-		__weak typeof(self) weakSelf = self;
-		[TGSettingsService deleteLanguagePack:packId completion:^(BOOL deleted) {
-			(void)deleted;
-			[weakSelf loadForPage];
-		}];
-		return;
-	}
 	NSDictionary *account = [[[TGAccountManager shared] accounts]
 		objectAtIndex:(NSUInteger)indexPath.row];
 	self.slotPendingSignOut = [account[@"slot"] integerValue];
@@ -619,150 +574,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	return cell;
 }
 
-- (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Settings_ShowStories();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGPreferenceFlags storiesEnabled];
-	[toggle addTarget:self action:@selector(storiesToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (void)showTranslateToggled:(UISwitch *)toggle {
-	[[NSUserDefaults standardUserDefaults] setBool:toggle.on
-											forKey:TGSettingsShowTranslateKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-- (UITableViewCell *)fillTranslationCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Localization_ShowTranslate();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGInAppNotificationPreferences showTranslateButton];
-	[toggle addTarget:self action:@selector(showTranslateToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
-}
-
-- (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (path.section == TGSettingsLanguageSectionTranslation)
-		return [self fillTranslationCell:cell];
-	if (!self.languages.count) {
-		cell.textLabel.text = TGLanguageListText(self.languagesLoaded, self.languagesFailed);
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	NSDictionary *language = self.languages[path.row];
-	if (![language isKindOfClass:[NSDictionary class]])
-		return cell;
-	NSString *nativeName = [language[@"nativeName"] isKindOfClass:[NSString class]]
-		? language[@"nativeName"]
-		: nil;
-	NSString *englishName = [language[@"name"] isKindOfClass:[NSString class]]
-		? language[@"name"]
-		: nil;
-	NSString *languageName = nativeName.length ? nativeName : englishName;
-	cell.textLabel.text = languageName.length ? languageName : TGStr_Settings_AppLanguage();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-
-	NSMutableArray *parts = [NSMutableArray array];
-	if (englishName.length && ![englishName isEqualToString:languageName])
-		[parts addObject:englishName];
-	if ([language[@"installed"] boolValue])
-		[parts addObject:TGStr_Localization_Downloaded()];
-	if (self.suggestedLanguage.length && [language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.suggestedLanguage])
-		[parts addObject:TGStr_Localization_SuggestedHere()];
-	cell.detailTextLabel.text = [parts componentsJoinedByString:@" - "];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-
-	[self markChecked:([language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.currentLanguage]) on:cell];
-	return cell;
-}
-
-- (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)path {
-	NSArray *sizes = [TGTheme messageFontSizes];
-	if ((NSUInteger)path.row >= sizes.count)
-		return cell;
-	cell.textLabel.text = [NSString stringWithFormat:@"%.0f %@", [sizes[path.row] floatValue],
-		TGStr_ChatSettings_TextSizeUnits()];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	[self markChecked:(path.row == (NSInteger)[TGTheme shared].messageFontStep)
-				   on:cell];
-	return cell;
-}
-
-- (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		cell.textLabel.text = TGStr_Settings_ChatBackground();
-		cell.detailTextLabel.text = [TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone();
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_ChatSettings_TextSize();
-			cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f %@", [TGTheme shared].messageFontSize,
-				TGStr_ChatSettings_TextSizeUnits()];
-			cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		} else {
-			cell.textLabel.text = TGStr_ChatSettings_StickersAndReactions();
-		}
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_Settings_ChatList();
-		cell.detailTextLabel.text = [TGPreferenceFlags chatListLayoutTitle];
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-		[self markDisclosure:cell];
-		return cell;
-	}
-	if (indexPath.row == 1)
-		return [self fillStoriesCell:cell];
-	if (indexPath.row == 2)
-		return [self fillSavedAsListCell:cell];
-	return [self fillCallsTabCell:cell];
-}
-
-- (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_CallSettings_TabIcon();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGTabBar callsTabEnabled];
-	[toggle addTarget:self action:@selector(callsTabToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	return cell;
-}
-
-- (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell {
-	cell.textLabel.text = TGStr_Settings_SavedMessagesAsList();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.text = nil;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = [TGPreferenceFlags savedMessagesShowsTopics];
-	[toggle addTarget:self action:@selector(savedTopicsToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	return cell;
-}
-
 - (UITableViewCell *)suggestionCellInTable:(UITableView *)tableView
 										at:(NSIndexPath *)indexPath {
 	static NSString *reuse = @"TGSettingsSuggestionCell";
@@ -799,29 +610,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	[close addTarget:self action:@selector(suggestionDismissTapped:)
 		forControlEvents:UIControlEventTouchUpInside];
 	cell.accessoryView = close;
-	return cell;
-}
-
-- (UITableViewCell *)fillAutoDownloadCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-
-	if (path.section == 0) {
-		NSString *kind = [TGSettingsViewController networkKinds][path.row];
-		cell.textLabel.text = [TGSettingsViewController networkTitles][path.row];
-		cell.detailTextLabel.text = [self detailForNetwork:kind];
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	cell.textLabel.text = TGStr_ChatSettings_UseLessDataForCalls();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	UISwitch *toggle = [[UISwitch alloc] init];
-	toggle.on = self.lessCallData;
-	[toggle addTarget:self action:@selector(lessCallDataToggled:)
-		forControlEvents:UIControlEventValueChanged];
-	cell.accessoryView = toggle;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
 	return cell;
 }
 

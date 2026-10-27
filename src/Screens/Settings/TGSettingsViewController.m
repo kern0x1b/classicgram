@@ -122,14 +122,9 @@ NSString *TGSettingsDuration(double seconds) {
 
 	self.muted = [NSMutableDictionary dictionary];
 	self.archive = [NSMutableDictionary dictionary];
-	self.autosave = [NSMutableDictionary dictionary];
 	self.scopeSettings = [NSMutableDictionary dictionary];
 	self.exceptionCounts = [NSMutableDictionary dictionary];
-	self.chatTitles = [NSMutableDictionary dictionary];
 	self.suggestions = @[];
-	self.dataSaver = [[NSUserDefaults standardUserDefaults] boolForKey:@"TGDataSaver"];
-	self.lessCallData = [[NSUserDefaults standardUserDefaults]
-		boolForKey:TGSettingsLessCallDataKey];
 	self.wallpaperBlurred = [[NSUserDefaults standardUserDefaults]
 		boolForKey:TGSettingsWallpaperBlurKey];
 	self.activeProxyId = -1;
@@ -224,7 +219,7 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf loadWallpaperPage];
 					}];
 	}
-	if (self.page == TGSettingsPageLanguage || self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageWallpaper) {
+	if (self.page == TGSettingsPageRoot || (NSInteger)self.page == TGSettingsPageWallpaper) {
 		UILongPressGestureRecognizer *recognizer = [UILongPressGestureRecognizer alloc];
 		UILongPressGestureRecognizer *press = [recognizer initWithTarget:self action:@selector(longPressed:)];
 		press.minimumPressDuration = 0.5;
@@ -234,27 +229,11 @@ NSString *TGSettingsDuration(double seconds) {
 }
 
 - (NSString *)titleForCurrentPage {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
-		return TGStr_ChatSettings_AutoDownloadEnabled();
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [TGSettingsViewController titleForNetworkKind:self.autoDownloadKind];
-	if ((NSInteger)self.page == TGSettingsPageAutosave)
-		return TGStr_Preview_SaveToCameraRoll();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return TGStr_ChatSettings_TextSize();
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return TGStr_DataUsage_Header();
 	switch (self.page) {
-		case TGSettingsPageAppearance:
-			return TGStr_Settings_Appearance();
-		case TGSettingsPageData:
-			return TGStr_Settings_ChatSettings();
 		case TGSettingsPageNotifications:
 			return TGStr_Notifications_Title();
-		case TGSettingsPageLanguage:
-			return TGStr_Settings_AppLanguage();
 		default:
 			return TGStr_Settings_Title();
 	}
