@@ -140,8 +140,6 @@
 		return 1;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return 1;
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self canClearExceptions] ? 2 : 1;
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return 1;
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
@@ -177,10 +175,6 @@
 		return (NSInteger)[TGPreferenceFlags chatListLayouts].count;
 	if ((NSInteger)self.page == TGSettingsPageTextSize)
 		return (NSInteger)[TGTheme messageFontSizes].count;
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return section == 1
-			? 1
-			: (NSInteger)MAX((NSUInteger)1, self.exceptions.count);
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return self.savedSoundsLoaded ? (NSInteger)self.savedSounds.count : 1;
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
@@ -381,8 +375,6 @@
 			: TGStr_Notifications_SavedSoundsHelpFooter();
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
 		return TGStr_Notifications_ToneSectionFooter();
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self exceptionsFooterForSection:section];
 	if (self.page == TGSettingsPageData && section == 0)
 		return TGStr_Settings_DataSaverFooter();
 	if (self.page == TGSettingsPageData && section == 1)
@@ -457,14 +449,6 @@
 	if (section == TGSettingsNotifSectionInApp)
 		return TGStr_Notifications_InAppSectionFooter();
 	return nil;
-}
-
-- (NSString *)exceptionsFooterForSection:(NSInteger)section {
-	if (section == 1)
-		return TGStr_NotificationExceptions_ReturnToDefaultFooter();
-	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
-		? TGStr_NotificationExceptions_StoryOverrideFooter()
-		: TGStr_NotificationExceptions_ChatOverrideFooter();
 }
 
 @end

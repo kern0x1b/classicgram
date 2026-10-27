@@ -708,8 +708,6 @@
 		[self confirmedResetInstalledBackgrounds];
 	else if (alertView.tag == 405)
 		[self confirmedResetUsage];
-	else if (alertView.tag == 407)
-		[self confirmedClearNotificationExceptions];
 	else if (alertView.tag == 404)
 		[self confirmedResetAllNotificationSettings];
 	else if (alertView.tag == 408)
@@ -774,16 +772,6 @@
 		[weakSelf loadUsage];
 		[weakSelf.tableView reloadData];
 	}];
-}
-
-- (void)confirmedClearNotificationExceptions {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearNotificationExceptionsForScope:self.exceptionsScope
-												completion:^(NSInteger resetCount) {
-													weakSelf.exceptions = @[];
-													weakSelf.exceptionsLoaded = YES;
-													[weakSelf.tableView reloadData];
-												}];
 }
 
 - (void)confirmedResetAllNotificationSettings {

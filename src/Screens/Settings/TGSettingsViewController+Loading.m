@@ -65,11 +65,6 @@
 		return;
 	}
 
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions) {
-		[self loadExceptionsPage];
-		return;
-	}
-
 	if (self.page == TGSettingsPageLanguage) {
 		[self loadLanguagePage];
 		return;
@@ -172,23 +167,6 @@
 							[weakSelf.tableView reloadData];
 						}];
 	[self loadSavedSounds];
-}
-
-- (void)loadExceptionsPage {
-	__weak typeof(self) weakSelf = self;
-	void (^received)(NSArray *, BOOL) = ^(NSArray *chats, BOOL failed) {
-		weakSelf.exceptionsFailed = failed;
-		if (!failed)
-			weakSelf.exceptions = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		weakSelf.exceptionsLoaded = YES;
-		[weakSelf.tableView reloadData];
-	};
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope])
-		[TGSettingsService storyNotificationExceptionsWithCompletion:received];
-	else
-		[TGSettingsService notificationExceptionsForScope:self.exceptionsScope
-											 compareSound:YES
-											   completion:received];
 }
 
 - (void)loadLanguagePage {

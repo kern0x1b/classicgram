@@ -7,6 +7,7 @@
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
+#import "TGNotificationExceptionsViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
@@ -154,9 +155,7 @@
 }
 
 - (void)openExceptionsForScope:(NSString *)scope {
-	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-	next.exceptionsScope = scope;
-	next.page = (TGSettingsPage)TGSettingsPageNotificationExceptions;
+	TGNotificationExceptionsViewController *next = [[TGNotificationExceptionsViewController alloc] initWithScope:scope];
 	[self.navigationController pushViewController:next animated:YES];
 }
 
@@ -235,25 +234,6 @@
 	[confirm show];
 }
 
-- (BOOL)canClearExceptions {
-	if ((NSInteger)self.page != TGSettingsPageNotificationExceptions)
-		return NO;
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope])
-		return NO;
-	return self.exceptions.count > 0;
-}
-
-- (void)confirmClearExceptions {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Notifications_DeleteAllExceptions()
-				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
-	confirm.tag = 407;
-	[confirm show];
-}
-
 - (void)openNotificationSounds {
 	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
 	next.page = (TGSettingsPage)TGSettingsPageNotificationSounds;
@@ -328,165 +308,6 @@
 	[self showSheet:sheet];
 }
 
-- (void)tapException:(NSIndexPath *)path {
-	if (path.section == 1) {
-		[self confirmClearExceptions];
-		return;
-	}
-	if ((NSUInteger)path.row >= self.exceptions.count)
-		return;
-	NSDictionary *chat = self.exceptions[path.row];
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return;
-	int64_t chatId = [chat[@"id"] longLongValue];
-	if (chatId == 0)
-		return;
-
-	[self showNotificationOptionsForExceptionChat:chatId atIndexPath:path];
-}
-
-- (void)showNotificationOptionsForExceptionChat:(int64_t)chatId atIndexPath:(NSIndexPath *)path {
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		[self removeExceptionForChatId:chatId];
-		return;
-	}
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(NSDictionary *reply) {
-		TGSettingsViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		NSDictionary *settings = [reply isKindOfClass:[NSDictionary class]] ? reply : nil;
-		if (!settings)
-			return;
-
-		BOOL muted = [settings[@"muted"] boolValue];
-		BOOL preview = [settings[@"showPreview"] boolValue];
-
-		NSArray *items = @[
-			@{@"title" : muted ? TGStr_ChatList_Context_Unmute() : TGStr_ChatList_Context_Mute()},
-			@{@"title" : preview ? TGStr_Notification_Exceptions_PreviewAlwaysOff() : TGStr_Notification_Exceptions_PreviewAlwaysOn()},
-			@{@"title" : TGStr_Notifications_ExceptionsResetToDefaults()},
-		];
-
-		CGRect rowFrame = [strongSelf.tableView rectForRowAtIndexPath:path];
-		CGPoint point = [strongSelf.tableView convertPoint:CGPointMake(CGRectGetMidX(rowFrame), CGRectGetMidY(rowFrame))
-											 toView:strongSelf.navigationController.view];
-
-		[TGPopupMenu showItems:items atPoint:point inView:strongSelf.navigationController.view
-					  onChoice:^(NSInteger choice, NSString *title) {
-						  (void)title;
-						  TGSettingsViewController *innerSelf = weakSelf;
-						  if (!innerSelf)
-							  return;
-						  if (choice == 0)
-							  [innerSelf showMuteDurationsForExceptionChat:chatId muted:muted];
-						  else if (choice == 1)
-							  [innerSelf togglePreviewForExceptionChat:chatId currentlyOn:preview];
-						  else if (choice == 2)
-							  [innerSelf removeExceptionForChatId:chatId];
-					  }];
-	}];
-}
-
-- (void)reportExceptionSettingCouldNotBeChanged {
-	[TGSnackbar showInView:self.view
-					   text:TGStr_Toast_CouldNotChangeNotificationSettings()
-					seconds:2
-				   onCommit:nil];
-}
-
-- (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted {
-	__weak typeof(self) weakSelf = self;
-	if (muted) {
-		[[TGClient shared] setChat:chatId muteForSeconds:0 completion:^(BOOL ok) {
-			if (ok)
-				return;
-			TGSettingsViewController *strongSelf = weakSelf;
-			[strongSelf reportExceptionSettingCouldNotBeChanged];
-		}];
-		return;
-	}
-
-	NSArray *items = @[
-		@{@"title" : TGStr_Notification_Mute1h()},
-		@{@"title" : TGStr_MuteFor_Hours(8)},
-		@{@"title" : TGStr_MuteFor_Days_2()},
-		@{@"title" : TGStr_MuteFor_Forever()},
-	];
-	NSArray *seconds = @[ @(3600), @(8 * 3600), @(2 * 24 * 3600), @(kNotificationMuteForever) ];
-
-	[TGPopupMenu showItems:items atPoint:self.view.center inView:self.navigationController.view
-				  onChoice:^(NSInteger choice, NSString *title) {
-					  (void)title;
-					  TGSettingsViewController *strongSelf = weakSelf;
-					  if (!strongSelf || choice < 0 || choice >= (NSInteger)seconds.count)
-						  return;
-					  [[TGClient shared] setChat:chatId
-								  muteForSeconds:[seconds[choice] integerValue]
-									  completion:^(BOOL ok) {
-						  if (ok)
-							  return;
-						  TGSettingsViewController *innerSelf = weakSelf;
-						  [innerSelf reportExceptionSettingCouldNotBeChanged];
-					  }];
-				  }];
-}
-
-- (void)togglePreviewForExceptionChat:(int64_t)chatId currentlyOn:(BOOL)preview {
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] updateChat:chatId
-						   values:@{@"showPreview" : @(!preview),
-							   @"useDefaultShowPreview" : @NO}
-					   completion:^(BOOL ok) {
-		if (ok)
-			return;
-		TGSettingsViewController *strongSelf = weakSelf;
-		[strongSelf reportExceptionSettingCouldNotBeChanged];
-	}];
-}
-
-- (void)removeExceptionForChatId:(int64_t)chatId {
-	NSUInteger row = [self.exceptions indexOfObjectPassingTest:
-			^BOOL(NSDictionary *chat, NSUInteger idx, BOOL *stop) {
-				(void)idx;
-				(void)stop;
-				return [chat[@"id"] longLongValue] == chatId;
-			}];
-	if (row == NSNotFound)
-		return;
-
-	NSDictionary *removed = self.exceptions[row];
-	NSMutableArray *rest = [self.exceptions mutableCopy];
-	[rest removeObjectAtIndex:row];
-	self.exceptions = rest;
-	[self.tableView reloadData];
-
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		[TGSettingsService setChat:chatId storiesMuted:NO];
-		return;
-	}
-
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetNotificationSettingsForChat:chatId
-											  completion:^(BOOL ok) {
-		if (ok)
-			return;
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || !removed)
-			return;
-		NSMutableArray *restored = [strongSelf.exceptions mutableCopy];
-		NSUInteger insertAt = MIN(row, restored.count);
-		[restored insertObject:removed atIndex:insertAt];
-		strongSelf.exceptions = restored;
-		[strongSelf.tableView reloadData];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeNotificationException()
-						seconds:2
-					   onCommit:nil];
-	}];
-}
-
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	self.detailPaneShown = NO;
 	[self handleSelectionAtIndexPath:indexPath inTable:tableView];
@@ -523,10 +344,6 @@
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions) {
-		[self tapException:indexPath];
 		return;
 	}
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds) {

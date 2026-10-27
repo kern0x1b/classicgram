@@ -191,8 +191,7 @@ NSString *TGSettingsDuration(double seconds) {
 						[strongSelf.tableView reloadData];
 					}];
 	}
-	if (self.page == TGSettingsPageNotifications ||
-		(NSInteger)self.page == TGSettingsPageNotificationExceptions) {
+	if (self.page == TGSettingsPageNotifications) {
 		__weak typeof(self) weakSelf = self;
 		self.notificationUpdateObserverToken = [[NSNotificationCenter defaultCenter]
 			addObserverForName:TGNotificationUpdateNotification
@@ -206,8 +205,6 @@ NSString *TGSettingsDuration(double seconds) {
 							return;
 						if (strongSelf.page == TGSettingsPageNotifications)
 							[strongSelf loadNotificationsPage];
-						else if ((NSInteger)strongSelf.page == TGSettingsPageNotificationExceptions)
-							[strongSelf loadExceptionsPage];
 					}];
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
@@ -251,10 +248,6 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_ChatSettings_TextSize();
 	if ((NSInteger)self.page == TGSettingsPageDataUsage)
 		return TGStr_DataUsage_Header();
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
-			? TGStr_Settings_StoryExceptionsTitle()
-			: TGStr_Notifications_MessageNotificationsExceptions();
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return TGStr_Notifications_AlertTones();
 	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
@@ -287,23 +280,6 @@ NSString *TGSettingsDuration(double seconds) {
 	[self.tableView setEditing:!self.tableView.isEditing animated:YES];
 	[self updateEditButton];
 	[self.tableView reloadData];
-}
-
-- (BOOL)canEditNotificationExceptionRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ((NSInteger)self.page == TGSettingsPageNotificationExceptions)
-		return indexPath.section == 0 && (NSUInteger)indexPath.row < self.exceptions.count;
-	return NO;
-}
-
-- (void)commitDeleteNotificationExceptionAtIndexPath:(NSIndexPath *)indexPath {
-	if ((NSInteger)self.page != TGSettingsPageNotificationExceptions)
-		return;
-	if ((NSUInteger)indexPath.row >= self.exceptions.count)
-		return;
-	NSDictionary *chat = self.exceptions[indexPath.row];
-	if (![chat isKindOfClass:[NSDictionary class]])
-		return;
-	[self removeExceptionForChatId:[chat[@"id"] longLongValue]];
 }
 
 - (void)applyTheme {
