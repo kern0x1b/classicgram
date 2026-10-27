@@ -1,5 +1,4 @@
 #import "TGImageDecode.h"
-#import "TGDateUtils.h"
 #import "TGAccountUsernamesViewController.h"
 #import "TGAccountSettingsViewController.h"
 #import "TGLocalization.h"
@@ -132,8 +131,6 @@
 		return 4;
 	if ((NSInteger)self.page == TGSettingsPageAutosave)
 		return 5;
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return TGSettingsUsageSectionCount;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
 	if (self.page == TGSettingsPageRoot)
@@ -157,8 +154,6 @@
 		return [self autoDownloadKindRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageAutosave)
 		return [self autosaveRowsInSection:section];
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return [self usageRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
@@ -203,16 +198,6 @@
 	if (section == 4)
 		return 1;
 	return 2;
-}
-
-- (NSInteger)usageRowsInSection:(NSInteger)section {
-	if (section == TGSettingsUsageSectionTotal)
-		return 2 + (NSInteger)self.usageNetworks.count;
-	if (section == TGSettingsUsageSectionMedia)
-		return (NSInteger)MAX((NSUInteger)1, self.usageMedia.count);
-	if (section == TGSettingsUsageSectionCalls)
-		return 2;
-	return 1;
 }
 
 - (NSInteger)wallpaperRowsInSection:(NSInteger)section {
@@ -271,15 +256,6 @@
 			return nil;
 		return [TGSettingsViewController autosaveTitles][section];
 	}
-	if ((NSInteger)self.page == TGSettingsPageDataUsage) {
-		if (section == TGSettingsUsageSectionTotal)
-			return TGStr_Stats_Total();
-		if (section == TGSettingsUsageSectionMedia)
-			return TGStr_StorageManagement_TabMedia();
-		if (section == TGSettingsUsageSectionCalls)
-			return TGStr_Calls_TabTitle();
-		return nil;
-	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		if (section == 1)
 			return TGStr_Wallpaper_BuiltInSection();
@@ -329,8 +305,6 @@
 		return [self autoDownloadKindFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageAutosave)
 		return [self autosaveFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return [self usageFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)
@@ -357,17 +331,6 @@
 		return TGStr_Autosave_ExceptionsSectionFooter();
 	if (section == 4)
 		return TGStr_Autosave_CameraRollSectionFooter();
-	return nil;
-}
-
-- (NSString *)usageFooterForSection:(NSInteger)section {
-	if (section == TGSettingsUsageSectionReset) {
-		if (self.usageSince <= 0)
-			return nil;
-		return TGStr_DataUsage_InfoTotalUsageSinceTime([TGDateUtils stringForFullDateAndTime:(int)self.usageSince]);
-	}
-	if (section == TGSettingsUsageSectionCalls)
-		return TGStr_DataUsage_CallsSectionFooter();
 	return nil;
 }
 

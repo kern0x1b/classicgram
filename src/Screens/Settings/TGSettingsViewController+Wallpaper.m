@@ -641,17 +641,6 @@
 									completion:nil];
 }
 
-- (void)confirmResetUsage {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_NetworkUsageSettings_ResetStats()
-				  message:TGStr_NetworkUsageSettings_ResetStatsConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notifications_Reset(), nil];
-	confirm.tag = 405;
-	[confirm show];
-}
-
 - (UIImage *)wallpaperSizedImage:(UIImage *)image {
 	CGSize size = image.size;
 	if (size.width < 1 || size.height < 1)
@@ -686,8 +675,6 @@
 		[self confirmedClearAutosaveExceptions];
 	else if (alertView.tag == 406)
 		[self confirmedResetInstalledBackgrounds];
-	else if (alertView.tag == 405)
-		[self confirmedResetUsage];
 	else if (alertView.tag == 404)
 		[self confirmedResetAllNotificationSettings];
 	else if (alertView.tag == 408)
@@ -736,21 +723,6 @@
 			return;
 		}
 		[weakSelf loadWallpaperPage];
-	}];
-}
-
-- (void)confirmedResetUsage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetNetworkStatisticsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		weakSelf.usageMedia = @[];
-		weakSelf.usageNetworks = @[];
-		weakSelf.usageCalls = nil;
-		weakSelf.usageSent = 0;
-		weakSelf.usageReceived = 0;
-		[weakSelf loadUsage];
-		[weakSelf.tableView reloadData];
 	}];
 }
 

@@ -90,8 +90,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillAutoDownloadKindCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageAutosave)
 		return [self fillAutosaveCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageDataUsage)
-		return [self fillUsageCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
 	switch (self.page) {

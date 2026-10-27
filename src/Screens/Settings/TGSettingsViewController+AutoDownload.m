@@ -344,76 +344,6 @@
 									}];
 }
 
-- (UITableViewCell *)fillUsageCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-
-	if (path.section == TGSettingsUsageSectionTotal)
-		return [self fillUsageTotalCell:cell at:path];
-
-	if (path.section == TGSettingsUsageSectionMedia)
-		return [self fillUsageMediaCell:cell at:path];
-
-	if (path.section == TGSettingsUsageSectionCalls)
-		return [self fillUsageCallsCell:cell at:path];
-
-	cell.textLabel.text = TGStr_NetworkUsageSettings_ResetStats();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedDestructiveColour];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (UITableViewCell *)fillUsageTotalCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (path.row == 0) {
-		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesSent();
-		cell.detailTextLabel.text = TGSettingsBytes(self.usageSent);
-		return cell;
-	}
-	if (path.row == 1) {
-		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesReceived();
-		cell.detailTextLabel.text = TGSettingsBytes(self.usageReceived);
-		return cell;
-	}
-	NSInteger index = (NSUInteger)(path.row - 2);
-	if (index >= self.usageNetworks.count)
-		return cell;
-	NSDictionary *entry = self.usageNetworks[index];
-	cell.textLabel.text = [TGSettingsViewController
-		usageNetworkTitle:entry[@"name"]];
-	cell.detailTextLabel.text =
-		TGSettingsBytes([entry[@"bytes"] longLongValue]);
-	return cell;
-}
-
-- (UITableViewCell *)fillUsageMediaCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (!self.usageMedia.count) {
-		cell.textLabel.text = TGStr_Channel_NotificationLoading();
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		return cell;
-	}
-	NSDictionary *entry = self.usageMedia[path.row];
-	cell.textLabel.text = entry[@"title"];
-	cell.detailTextLabel.text =
-		TGSettingsBytes([entry[@"bytes"] longLongValue]);
-	return cell;
-}
-
-- (UITableViewCell *)fillUsageCallsCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	if (path.row == 0) {
-		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesSent();
-		cell.detailTextLabel.text =
-			TGSettingsBytes([self.usageCalls[@"sent"] longLongValue]);
-	} else {
-		cell.textLabel.text = TGStr_NetworkUsageSettings_BytesReceived();
-		cell.detailTextLabel.text =
-			TGSettingsBytes([self.usageCalls[@"received"] longLongValue]);
-	}
-	return cell;
-}
-
 - (UITableViewCell *)fillAutosaveCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
 	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
 
@@ -421,9 +351,11 @@
 		return [self fillAutosaveExceptionCell:cell at:path];
 
 	if (path.section == 4) {
-		cell.textLabel.text = TGStr_Notifications_DeleteAllExceptions();
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-		cell.textLabel.textColor = [[TGTheme shared] groupedDestructiveColour];
+		[TGIcons actionButtonInCell:cell
+						  title:TGStr_Notifications_DeleteAllExceptions()
+						   kind:TGActionButtonKindDestructive
+						 target:self
+						 action:@selector(confirmClearAutosaveExceptions)];
 		return cell;
 	}
 

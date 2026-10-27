@@ -40,11 +40,6 @@
 		return;
 	}
 
-	if ((NSInteger)self.page == TGSettingsPageDataUsage) {
-		[self loadUsage];
-		return;
-	}
-
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self loadWallpaperPage];
 		return;
@@ -189,104 +184,6 @@
 			[weakSelf.tableView reloadData];
 		}];
 	}
-}
-
-- (void)loadUsage {
-	[self loadUsageByKind];
-	[self loadUsageTotals];
-}
-
-- (void)loadUsageByKind {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkStatsOnlyCurrent:NO completion:^(NSArray *entries, NSInteger sinceDate) {
-		NSArray *fixedKinds = @[TGStorageKindName(@"fileTypePhoto"),
-			TGStorageKindName(@"fileTypeVideo"),
-			TGStorageKindName(@"fileTypeAudio"),
-			TGStorageKindName(@"fileTypeDocument")];
-		NSMutableDictionary *media = [NSMutableDictionary dictionary];
-		for (NSString *kind in fixedKinds)
-			media[kind] = @0;
-		long long callsSent = 0, callsReceived = 0;
-		double callsDuration = 0;
-
-		for (NSDictionary *entry in entries) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			NSString *kind = [entry[@"kind"] isKindOfClass:[NSString class]]
-				? entry[@"kind"]
-				: @"other";
-			long long sent = [entry[@"sent"] longLongValue];
-			long long received = [entry[@"received"] longLongValue];
-			if ([kind isEqualToString:@"calls"]) {
-				callsSent += sent;
-				callsReceived += received;
-				callsDuration += [entry[@"duration"] doubleValue];
-				continue;
-			}
-			NSString *title = TGStorageKindName(kind);
-			NSString *bucket = title.length ? title : kind;
-			long long running = [media[bucket] longLongValue];
-			media[bucket] = @(running + sent + received);
-		}
-
-		NSArray *kinds = [[media allKeys] sortedArrayUsingComparator:
-				^NSComparisonResult(NSString *a, NSString *b) {
-					long long left = [media[a] longLongValue];
-					long long right = [media[b] longLongValue];
-					if (left == right)
-						return [a compare:b];
-					return left > right ? NSOrderedAscending : NSOrderedDescending;
-				}];
-		NSMutableArray *rows = [NSMutableArray array];
-		for (NSString *title in kinds) {
-			if ([media[title] longLongValue] <= 0 && ![fixedKinds containsObject:title])
-				continue;
-			[rows addObject:@{@"title" : title, @"bytes" : media[title]}];
-		}
-
-		weakSelf.usageMedia = rows;
-		weakSelf.usageCalls = @{@"sent" : @(callsSent),
-			@"received" : @(callsReceived),
-			@"duration" : @(callsDuration)};
-		weakSelf.usageSince = sinceDate;
-		weakSelf.usageLoaded = YES;
-		[weakSelf.tableView reloadData];
-	}];
-}
-
-- (void)loadUsageTotals {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkTotalsOnlyCurrent:NO
-									 completion:^(long long sent, long long received,
-										 NSDictionary *byNetwork) {
-										 weakSelf.usageSent = sent;
-										 weakSelf.usageReceived = received;
-										 NSMutableArray *networks = [NSMutableArray array];
-										 for (NSString *name in @[ @"wifi", @"mobile", @"roaming", @"other" ]) {
-											 NSDictionary *values = [byNetwork isKindOfClass:[NSDictionary class]]
-												 ? byNetwork[name]
-												 : nil;
-											 if (![values isKindOfClass:[NSDictionary class]])
-												 continue;
-											 long long total = [values[@"sent"] longLongValue] + [values[@"received"] longLongValue];
-											 if (total <= 0)
-												 continue;
-											 [networks addObject:@{@"name" : name,
-												 @"bytes" : @(total)}];
-										 }
-										 weakSelf.usageNetworks = networks;
-										 [weakSelf.tableView reloadData];
-									 }];
-}
-
-+ (NSString *)usageNetworkTitle:(NSString *)name {
-	if ([name isEqualToString:@"wifi"])
-		return TGStr_NetworkUsageSettings_Wifi();
-	if ([name isEqualToString:@"mobile"])
-		return TGStr_NetworkUsageSettings_Cellular();
-	if ([name isEqualToString:@"roaming"])
-		return TGStr_NetworkUsageSettings_Roaming();
-	return TGStr_NetworkUsageSettings_Other();
 }
 
 - (void)loadProxyStatus {
