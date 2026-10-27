@@ -1,48 +1,49 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
+#import "TGProfileBoostsController.h"
+#import "TGProfileBoostsScreen.h"
+#import "TGTableRow.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
-#import "TGProfileBoostsController.h"
+#import "TGClient+Channels.h"
+#import "TGClient+Notifications.h"
 #import "TGBoosterPageMerge.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGPopupMenu.h"
-#import "TGActionSheet.h"
-#import "TGForwardPicker.h"
-#import "UIView+SafeTint.h"
-#import "TGImageDecode.h"
-#import "TGClient+Channels.h"
-#import "TGClient+Notifications.h"
-#import "TGLazyFramework.h"
-#import <AVFoundation/AVFoundation.h>
-#import <AddressBook/AddressBook.h>
-#import <ImageIO/ImageIO.h>
-#import <QuartzCore/QuartzCore.h>
-#import <CoreText/CoreText.h>
-#import "TGEmoji.h"
-#import "TGDateLabel.h"
-#import "TGDateUtils.h"
 #import "TGAlertView.h"
+#import "TGDateUtils.h"
+
+@interface TGProfileBoostsController () <TGProfileBoostsScreenSource>
+
+@property (nonatomic, strong) NSDictionary *status;
+@property (nonatomic, strong) NSArray *boosters;
+@property (nonatomic, copy) NSString *boostersOffset;
+@property (nonatomic, assign) BOOL boostersPending;
+@property (nonatomic, assign) BOOL boostersExhausted;
+@property (nonatomic, assign) NSInteger boostersGeneration;
+@property (nonatomic, strong) NSString *boostLink;
+@property (nonatomic, strong) NSDictionary *nextLevelFeatures;
+@property (nonatomic, strong) NSArray *featureTable;
+
+@end
 
 static const NSInteger kBoostersPageLimit = 50;
 
 @implementation TGProfileBoostsController
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = TGStr_Stats_Boosts();
-	self.boosters = @[];
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	[self reload];
+- (instancetype)init {
+	__block __weak TGProfileBoostsController *source = nil;
+	self = [super initWithBuilder:^{ return TGProfileBoostsScreenBuild(source); } style:TGProfileBoostsScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_boosters = @[];
+	_featureTable = @[];
+	return self;
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (void)viewDidLoad {
+	[super viewDidLoad];
+	[self reload];
 }
 
 - (void)reload {
@@ -50,19 +51,19 @@ static const NSInteger kBoostersPageLimit = 50;
 	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status) {
 		if ([status isKindOfClass:[NSDictionary class]])
 			weakSelf.status = status;
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 		[weakSelf loadNextLevelFeatures];
 	}];
 	[[TGClient shared] boostLevelFeatureTableForChannel:self.channel
 											 completion:^(NSArray *levels,
 												 NSDictionary *minimums) {
 												 weakSelf.featureTable = [levels isKindOfClass:[NSArray class]] ? levels : @[];
-												 [weakSelf.tableView reloadData];
+												 [weakSelf refreshScreen];
 											 }];
 	[[TGClient shared] boostLinkForChat:self.chatId
 							 completion:^(NSString *link, BOOL isPublic) {
 								 weakSelf.boostLink = TGProfileText(link);
-								 [weakSelf.tableView reloadData];
+								 [weakSelf refreshScreen];
 							 }];
 	self.boostersGeneration++;
 	self.boosters = @[];
@@ -91,7 +92,6 @@ static const NSInteger kBoostersPageLimit = 50;
 							  if (!strongSelf || strongSelf.boostersGeneration != generation)
 								  return;
 							  strongSelf.boostersPending = NO;
-							  strongSelf.boostersTotal = totalCount;
 							  NSString *next = [nextOffset isKindOfClass:[NSString class]]
 								  ? nextOffset
 								  : @"";
@@ -103,23 +103,8 @@ static const NSInteger kBoostersPageLimit = 50;
 							  }
 							  strongSelf.boostersOffset = next;
 							  strongSelf.boosters = merged;
-							  [strongSelf.tableView reloadData];
+							  [strongSelf refreshScreen];
 						  }];
-}
-
-- (void)tableView:(UITableView *)tableView
-	willDisplayCell:(UITableViewCell *)cell
-  forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section != 2 || !self.boosters.count)
-		return;
-	if (indexPath.row < (NSInteger)self.boosters.count - 1)
-		return;
-	[self loadMoreBoosters];
-}
-
-- (NSInteger)numberForKey:(NSString *)key {
-	id value = self.status[key];
-	return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
 }
 
 - (void)loadNextLevelFeatures {
@@ -131,8 +116,13 @@ static const NSInteger kBoostersPageLimit = 50;
 											 if (![features isKindOfClass:[NSDictionary class]])
 												 return;
 											 weakSelf.nextLevelFeatures = features;
-											 [weakSelf.tableView reloadData];
+											 [weakSelf refreshScreen];
 										 }];
+}
+
+- (NSInteger)numberForKey:(NSString *)key {
+	id value = self.status[key];
+	return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
 }
 
 + (NSString *)summaryOfFeatures:(NSDictionary *)features {
@@ -177,62 +167,37 @@ static const NSInteger kBoostersPageLimit = 50;
 	}];
 }
 
-- (NSArray *)summaryRows {
-	if (!self.status)
-		return @[];
-	NSMutableArray *rows = [NSMutableArray array];
-	[rows addObject:@[ TGStr_Stats_Boosts_Level(), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"level"]] ]];
-	[rows addObject:@[ TGStr_Stats_Boosts_ExistingBoosts(), [NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"boost_count"]] ]];
-	NSInteger next = [self numberForKey:@"next_level_boost_count"];
-	NSInteger current = [self numberForKey:@"boost_count"];
-	if (next > current)
-		[rows addObject:@[ TGStr_Stats_Boosts_BoostsToLevelUp(),
-			TGStr_ChannelBoost_MoreToNextLevel((long)(next - current)) ]];
-	NSInteger premium = [self numberForKey:@"premium_member_count"];
-	if (premium > 0)
-		[rows addObject:@[ (self.channel
-					? TGStr_Stats_Boosts_PremiumSubscribers()
-					: TGStr_Stats_Boosts_PremiumMembers()),
-			TGStr_ChannelBoost_PremiumMembersCountFormat((long)premium, (long)[self numberForKey:@"premium_member_percentage"]) ]];
-	return rows;
+- (void)openBoosterAtRow:(NSInteger)row {
+	if (row < 0 || row >= (NSInteger)self.boosters.count)
+		return;
+	id raw = self.boosters[row];
+	if (![raw isKindOfClass:[NSDictionary class]])
+		return;
+	int64_t userId = TGProfileInt64([raw objectForKey:@"user_id"]);
+	if (!userId)
+		return;
+	NSString *name = TGProfileText([raw objectForKey:@"name"])
+		?: TGProfileText([[TGClient shared] nameForUserId:userId]);
+	[self openProfileForUserId:userId named:name];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 4;
+- (BOOL)hasStatus {
+	return self.status != nil;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return [self summaryRows].count;
-	if (section == 1)
-		return self.status ? (self.boostLink.length ? 2 : 1) : 0;
-	if (section == 2)
-		return self.boosters.count;
-	return self.featureTable.count;
+- (BOOL)hasBoosters {
+	return self.boosters.count > 0;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 2 && self.boosters.count)
-		return TGStr_ChannelBoost_BoostedBySectionHeader();
-	if (section == 3 && self.featureTable.count)
-		return TGStr_ChannelBoost_LevelUnlocksSectionHeader();
-	return nil;
+- (BOOL)hasFeatureRows {
+	return self.featureTable.count > 0;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
+- (BOOL)canLoadMoreBoosters {
+	return !self.boostersExhausted && self.boosters.count > 0;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [theme groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section != 0)
-		return nil;
+- (NSString *)summaryFooter {
 	if (!self.status)
 		return TGStr_Channel_NotificationLoading();
 	NSString *base = self.channel
@@ -245,125 +210,91 @@ static const NSInteger kBoostersPageLimit = 50;
 	return TGStr_ChannelBoost_SummaryFooterNextLevel(base, (long)([self numberForKey:@"level"] + 1), next);
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)summaryRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	if (!self.status)
+		return rows;
+	[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.level" title:TGStr_Stats_Boosts_Level()
+		detail:[NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"level"]] copyable:NO]];
+	[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.boosts" title:TGStr_Stats_Boosts_ExistingBoosts()
+		detail:[NSString stringWithFormat:@"%ld", (long)[self numberForKey:@"boost_count"]] copyable:NO]];
+	NSInteger next = [self numberForKey:@"next_level_boost_count"];
+	NSInteger current = [self numberForKey:@"boost_count"];
+	if (next > current)
+		[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.toNext" title:TGStr_Stats_Boosts_BoostsToLevelUp()
+			detail:TGStr_ChannelBoost_MoreToNextLevel((long)(next - current)) copyable:NO]];
+	NSInteger premium = [self numberForKey:@"premium_member_count"];
+	if (premium > 0)
+		[rows addObject:[TGTableRow valueRowWithIdentifier:@"summary.premium"
+			title:(self.channel ? TGStr_Stats_Boosts_PremiumSubscribers() : TGStr_Stats_Boosts_PremiumMembers())
+			detail:TGStr_ChannelBoost_PremiumMembersCountFormat((long)premium, (long)[self numberForKey:@"premium_member_percentage"])
+			copyable:NO]];
+	return rows;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	TGTheme *theme = [TGTheme shared];
-	NSString *caption = [self tableView:tableView titleForFooterInSection:section];
-	return [theme groupedCommentViewWithText:caption width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"boost"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"boost"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.detailTextLabel.text = nil;
-
-	if (indexPath.section == 0) {
-		NSArray *rows = [self summaryRows];
-		NSArray *pair = indexPath.row < (NSInteger)rows.count ? rows[indexPath.row] : nil;
-		cell.textLabel.text = pair.count ? pair[0] : @"";
-		cell.detailTextLabel.text = pair.count > 1 ? pair[1] : nil;
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		[self fillBoostActionCell:cell atRow:indexPath.row];
-		return cell;
-	}
-
-	if (indexPath.section == 3) {
-		[self fillLevelFeatureCell:cell atRow:indexPath.row];
-		return cell;
-	}
-
-	id raw = indexPath.row < (NSInteger)self.boosters.count
-		? self.boosters[indexPath.row]
-		: nil;
-	NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
-	NSString *name = TGProfileText(entry[@"name"]);
-	if (!name) {
-		int64_t userId = TGProfileInt64(entry[@"user_id"]);
-		name = userId ? TGProfileText([[TGClient shared] nameForUserId:userId]) : nil;
-	}
-	NSString *source = TGProfileText(entry[@"source"]);
-	cell.textLabel.text = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
-	NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
-		? [entry[@"count"] integerValue]
-		: 0;
-	cell.detailTextLabel.text = count > 1
-		? TGStr_Stats_Boosts_Boosts(count)
-		: source;
-	if (TGProfileInt64(entry[@"user_id"]))
-		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (void)fillBoostActionCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.textLabel.textAlignment = NSTextAlignmentCenter;
-	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
+- (NSArray *)actionRows {
+	if (!self.status)
+		return @[];
+	__weak typeof(self) weakSelf = self;
 	BOOL boosted = TGProfileBool(self.status[@"is_boosted"]);
-	if (row == 0)
-		cell.textLabel.text = boosted ? TGStr_ChannelBoost_BoostAgain() : TGStr_ChannelBoost_BoostChannel();
-	else
-		cell.textLabel.text = TGStr_ChannelBoost_CopyLink();
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow actionRowWithIdentifier:@"actions.boost"
+		title:(boosted ? TGStr_ChannelBoost_BoostAgain() : TGStr_ChannelBoost_BoostChannel())
+		enabled:YES action:^{ [weakSelf boostNow]; }]];
+	if (self.boostLink.length)
+		[rows addObject:[TGTableRow actionRowWithIdentifier:@"actions.copy" title:TGStr_ChannelBoost_CopyLink()
+			enabled:YES action:^{ [weakSelf copyBoostLink]; }]];
+	return rows;
 }
 
-- (void)fillLevelFeatureCell:(UITableViewCell *)cell atRow:(NSInteger)row {
-	id level = row < (NSInteger)self.featureTable.count
-		? self.featureTable[row]
-		: nil;
-	NSDictionary *features = [level isKindOfClass:[NSDictionary class]] ? level : @{};
-	NSInteger number = [features[@"level"] isKindOfClass:[NSNumber class]]
-		? [features[@"level"] integerValue]
-		: (row + 1);
-	cell.textLabel.text = TGStr_ChannelBoost_Level([@(number) stringValue]);
-	cell.detailTextLabel.text =
-		[TGProfileBoostsController summaryOfFeatures:features];
+- (void)copyBoostLink {
+	if (!self.boostLink.length)
+		return;
+	[UIPasteboard generalPasteboard].string = self.boostLink;
+	[[[UIAlertView alloc] initWithTitle:nil message:TGStr_ChannelBoost_BoostLinkCopied()
+							   delegate:nil
+					  cancelButtonTitle:TGStr_Common_OK()
+					  otherButtonTitles:nil] show];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section == 2) {
-		id raw = indexPath.row < (NSInteger)self.boosters.count
-			? self.boosters[indexPath.row]
-			: nil;
-		if (![raw isKindOfClass:[NSDictionary class]])
-			return;
-		int64_t userId = TGProfileInt64([raw objectForKey:@"user_id"]);
-		if (!userId)
-			return;
-		NSString *name = TGProfileText([raw objectForKey:@"name"])
-			?: TGProfileText([[TGClient shared] nameForUserId:userId]);
-		[self openProfileForUserId:userId named:name];
-		return;
-	}
-	if (indexPath.section != 1)
-		return;
-	if (indexPath.row == 1) {
-		if (!self.boostLink.length)
-			return;
-		[UIPasteboard generalPasteboard].string = self.boostLink;
-		[[[UIAlertView alloc] initWithTitle:nil message:TGStr_ChannelBoost_BoostLinkCopied()
-								   delegate:nil
-						  cancelButtonTitle:TGStr_Common_OK()
-						  otherButtonTitles:nil] show];
-		return;
-	}
-	[self boostNow];
+- (NSArray *)boosterRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	__weak typeof(self) weakSelf = self;
+	[self.boosters enumerateObjectsUsingBlock:^(id raw, NSUInteger index, BOOL *stop) {
+		NSDictionary *entry = [raw isKindOfClass:[NSDictionary class]] ? raw : @{};
+		NSString *name = TGProfileText(entry[@"name"]);
+		int64_t userId = TGProfileInt64(entry[@"user_id"]);
+		if (!name && userId)
+			name = TGProfileText([[TGClient shared] nameForUserId:userId]);
+		NSString *source = TGProfileText(entry[@"source"]);
+		NSInteger count = [entry[@"count"] isKindOfClass:[NSNumber class]]
+			? [entry[@"count"] integerValue]
+			: 0;
+		NSString *title = name ?: ([source isEqualToString:@"giveaway"] ? TGStr_Message_Giveaway() : TGStr_Stats_Boosts_Unclaimed());
+		NSString *detail = count > 1 ? TGStr_Stats_Boosts_Boosts(count) : source;
+		NSString *identifier = [NSString stringWithFormat:@"booster.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
+		if (userId)
+			row = [row tappedWith:^{ [weakSelf openBoosterAtRow:(NSInteger)index]; }];
+		[rows addObject:row];
+	}];
+	return rows;
+}
+
+- (NSArray *)featureRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.featureTable enumerateObjectsUsingBlock:^(id level, NSUInteger index, BOOL *stop) {
+		NSDictionary *features = [level isKindOfClass:[NSDictionary class]] ? level : @{};
+		NSInteger number = [features[@"level"] isKindOfClass:[NSNumber class]]
+			? [features[@"level"] integerValue]
+			: ((NSInteger)index + 1);
+		NSString *identifier = [NSString stringWithFormat:@"feature.%lu", (unsigned long)index];
+		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier
+			title:TGStr_ChannelBoost_Level([@(number) stringValue])
+			detail:[TGProfileBoostsController summaryOfFeatures:features]
+			copyable:NO]];
+	}];
+	return rows;
 }
 
 - (void)boostNow {

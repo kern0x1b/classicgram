@@ -13,7 +13,18 @@ typedef NS_ENUM(NSInteger, TGTableRowKind) {
 	TGTableRowKindSubtitle,
 	TGTableRowKindAvatar,
 	TGTableRowKindImage,
-	TGTableRowKindText
+	TGTableRowKindText,
+	TGTableRowKindComponent
+};
+
+typedef NS_ENUM(NSInteger, TGTableComponent) {
+	TGTableComponentNone,
+	TGTableComponentLocationMap
+};
+
+typedef NS_ENUM(NSInteger, TGTableTextSanitizer) {
+	TGTableTextSanitizerNone,
+	TGTableTextSanitizerUsername
 };
 
 typedef NS_ENUM(NSInteger, TGTableRowTone) {
@@ -56,6 +67,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, strong) UIImage *image;
 @property (nonatomic, assign) TGTableTextStyle titleStyle;
 @property (nonatomic, assign) TGTableTextStyle detailStyle;
+@property (nonatomic, assign) NSInteger titleLines;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
 @property (nonatomic, assign) BOOL checked;
@@ -63,7 +75,23 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) NSString *placeholder;
 @property (nonatomic, assign) BOOL numericText;
 @property (nonatomic, assign) BOOL secureText;
+@property (nonatomic, assign) BOOL emailText;
+@property (nonatomic, assign) NSInteger textLimit;
+@property (nonatomic, assign) BOOL returnsToNext;
+@property (nonatomic, assign) BOOL fillsRow;
+@property (nonatomic, assign) BOOL focusesOnShow;
+@property (nonatomic, copy) dispatch_block_t submitAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
+@property (nonatomic, copy) NSString *textPrefix;
+@property (nonatomic, assign) BOOL disabled;
+@property (nonatomic, assign) BOOL exactText;
+@property (nonatomic, assign) TGTableTextSanitizer textSanitizer;
+@property (nonatomic, assign) NSTimeInterval debounceDelay;
+@property (nonatomic, copy) dispatch_block_t debounceAction;
+@property (nonatomic, assign) TGTableComponent component;
+@property (nonatomic, assign) NSInteger componentHeight;
+@property (nonatomic, assign) double componentLatitude;
+@property (nonatomic, assign) double componentLongitude;
 
 + (instancetype)valueRowWithIdentifier:(NSString *)identifier
 								 title:(NSString *)title
@@ -132,7 +160,41 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 							   secure:(BOOL)secure
 							  changed:(void (^)(NSString *text))changed;
 
++ (instancetype)componentRowWithIdentifier:(NSString *)identifier
+								 component:(TGTableComponent)component
+									height:(NSInteger)height
+								  latitude:(double)latitude
+								 longitude:(double)longitude;
+
++ (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer;
+
 - (instancetype)checkedWhen:(BOOL)checked;
+
+- (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
+
+- (instancetype)emailKeyboardWhen:(BOOL)email;
+
+- (instancetype)disabledWhen:(BOOL)disabled;
+
+- (instancetype)prefixedWith:(NSString *)prefix;
+
+- (instancetype)withoutCorrection;
+
+- (instancetype)tappedWith:(dispatch_block_t)tap;
+
+- (instancetype)sanitizedWith:(TGTableTextSanitizer)sanitizer;
+
+- (instancetype)debouncedWithDelay:(NSTimeInterval)delay action:(dispatch_block_t)action;
+
+- (instancetype)limitedToLength:(NSInteger)length;
+
+- (instancetype)returningToNext;
+
+- (instancetype)fillingRow;
+
+- (instancetype)focusingOnShow;
+
+- (instancetype)submittingWith:(dispatch_block_t)submit;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle

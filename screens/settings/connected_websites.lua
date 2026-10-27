@@ -21,6 +21,8 @@ function description()
                         action = {
                             request = "disconnectAll",
                             confirm = {
+                                title = {key = "AuthSessions.LogOutApplicationsConfirmTitle"},
+                                message = {key = "AuthSessions.LogOutApplicationsConfirmText"},
                                 button = {key = "AuthSessions.LogOutApplications"},
                             },
                             on_success = {},

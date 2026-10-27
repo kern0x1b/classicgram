@@ -15,6 +15,7 @@
 	row.kind = kind;
 	row.title = title;
 	row.enabled = YES;
+	row.titleLines = 1;
 	row.detailLines = 1;
 	return row;
 }
@@ -137,6 +138,72 @@
 	return self;
 }
 
+- (instancetype)wrappingTitleToLines:(NSInteger)titleLines {
+	self.titleLines = titleLines;
+	return self;
+}
+
+- (instancetype)emailKeyboardWhen:(BOOL)email {
+	self.emailText = email;
+	return self;
+}
+
+- (instancetype)disabledWhen:(BOOL)disabled {
+	self.disabled = disabled;
+	return self;
+}
+
+- (instancetype)prefixedWith:(NSString *)prefix {
+	self.textPrefix = prefix;
+	return self;
+}
+
+- (instancetype)withoutCorrection {
+	self.exactText = YES;
+	return self;
+}
+
+- (instancetype)tappedWith:(dispatch_block_t)tap {
+	self.action = tap;
+	return self;
+}
+
+- (instancetype)sanitizedWith:(TGTableTextSanitizer)sanitizer {
+	self.textSanitizer = sanitizer;
+	return self;
+}
+
+- (instancetype)debouncedWithDelay:(NSTimeInterval)delay action:(dispatch_block_t)action {
+	self.debounceDelay = delay;
+	self.debounceAction = action;
+	return self;
+}
+
+- (instancetype)limitedToLength:(NSInteger)length {
+	self.textLimit = length;
+	return self;
+}
+
+- (instancetype)returningToNext {
+	self.returnsToNext = YES;
+	return self;
+}
+
+- (instancetype)fillingRow {
+	self.fillsRow = YES;
+	return self;
+}
+
+- (instancetype)focusingOnShow {
+	self.focusesOnShow = YES;
+	return self;
+}
+
+- (instancetype)submittingWith:(dispatch_block_t)submit {
+	self.submitAction = submit;
+	return self;
+}
+
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle
 						 detailStyle:(TGTableTextStyle)detailStyle
 						 detailLines:(NSInteger)detailLines
@@ -162,6 +229,27 @@
 	row.secureText = secure;
 	row.textChanged = changed;
 	return row;
+}
+
++ (instancetype)componentRowWithIdentifier:(NSString *)identifier
+								 component:(TGTableComponent)component
+									height:(NSInteger)height
+								  latitude:(double)latitude
+								 longitude:(double)longitude {
+	TGTableRow *row = [self rowWithIdentifier:identifier kind:TGTableRowKindComponent title:nil];
+	row.component = component;
+	row.componentHeight = height;
+	row.componentLatitude = latitude;
+	row.componentLongitude = longitude;
+	return row;
+}
+
++ (NSString *)sanitizedText:(NSString *)text sanitizer:(TGTableTextSanitizer)sanitizer {
+	if (sanitizer == TGTableTextSanitizerUsername) {
+		NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"];
+		return [[text componentsSeparatedByCharactersInSet:[allowed invertedSet]] componentsJoinedByString:@""];
+	}
+	return text;
 }
 
 + (instancetype)destructiveRowWithIdentifier:(NSString *)identifier

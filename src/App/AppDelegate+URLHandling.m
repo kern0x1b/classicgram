@@ -268,8 +268,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc]
-				initWithStyle:UITableViewStyleGrouped];
+			TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 			boosts.chatId = resolvedChatId;
 			boosts.channel = isChannel;
 			[[innerSelf navigationControllerForPush] pushViewController:boosts animated:YES];

@@ -526,8 +526,7 @@
 				typeof(self) innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
-				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc]
-					initWithStyle:UITableViewStyleGrouped];
+				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 				boosts.chatId = resolvedChatId;
 				boosts.channel = isChannel;
 				[innerSelf.navigationController pushViewController:boosts animated:YES];

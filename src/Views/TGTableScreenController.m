@@ -1,4 +1,5 @@
 #import "TGTableScreenController.h"
+#import <MapKit/MapKit.h>
 #import "TGGroupedCaption.h"
 #import "TGIcons.h"
 #import "TGListBackground.h"
@@ -16,7 +17,7 @@
 #import "TGTableSection.h"
 #import "TGTheme.h"
 
-@interface TGTableScreenController () <TGTableScreenOwner, UISearchBarDelegate>
+@interface TGTableScreenController () <TGTableScreenOwner, UISearchBarDelegate, UITextFieldDelegate>
 @property (nonatomic, strong, readwrite) TGTableScreen *screen;
 @property (nonatomic, copy) TGTableScreenBuilder buildScreen;
 @property (nonatomic, assign) TGTableStyle tableStyle;
@@ -26,15 +27,28 @@
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, assign) BOOL revealedChecked;
+@property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
 
 static const CGFloat kTGTableScreenTextFieldWidth = 180;
+static const CGFloat kTGTableScreenRowInset = 15;
 static const NSInteger kTGTableScreenLoadMoreThreshold = 3;
+static const NSInteger kTGTableScreenPrefixTag = 0x7450;
+static const NSInteger kTGTableScreenMapTag = 0x7451;
+static NSString *const kTGTableScreenMapCellIdentifier = @"TGTableScreenMapCell";
 
 static UITableViewCell *TGTableScreenCellContaining(UIView *view) {
 	while (view && ![view isKindOfClass:[UITableViewCell class]])
 		view = view.superview;
 	return (UITableViewCell *)view;
+}
+
+static UITextField *TGTableScreenFieldInCell(UITableViewCell *cell) {
+	for (UIView *view in cell.contentView.subviews) {
+		if ([view isKindOfClass:[UITextField class]])
+			return (UITextField *)view;
+	}
+	return [cell.accessoryView isKindOfClass:[UITextField class]] ? (UITextField *)cell.accessoryView : nil;
 }
 
 static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
@@ -89,14 +103,20 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)updateBarItems {
 	[self updateTableHeader];
-	if (self.screen.leftBarAction) {
+	if (self.screen.leftBarBusy)
+		self.navigationItem.leftBarButtonItem = [self busyBarItem];
+	else if (self.screen.leftBarAction && !self.screen.leftBarHidden) {
 		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.leftBarTitle bold:NO
 			target:self
 			action:@selector(leftBarTapped)];
 		item.enabled = self.screen.leftBarEnabled;
 		self.navigationItem.leftBarButtonItem = item;
 	}
-	if (self.screen.rightBarAction) {
+	else if ([self showsBusyItem:self.navigationItem.leftBarButtonItem])
+		self.navigationItem.leftBarButtonItem = nil;
+	if (self.screen.rightBarBusy)
+		self.navigationItem.rightBarButtonItem = [self busyBarItem];
+	else if (self.screen.rightBarAction && !self.screen.rightBarHidden) {
 		UIBarButtonItem *item = [TGIcons headerBarButtonItemWithTitle:self.screen.rightBarTitle bold:YES
 			target:self
 			action:@selector(rightBarTapped)];
@@ -105,6 +125,18 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	}
 	else if (self.screen.editable)
 		self.navigationItem.rightBarButtonItem = self.editButtonItem;
+	else if ([self showsBusyItem:self.navigationItem.rightBarButtonItem])
+		self.navigationItem.rightBarButtonItem = nil;
+}
+
+- (UIBarButtonItem *)busyBarItem {
+	UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
+	[spinner startAnimating];
+	return [[UIBarButtonItem alloc] initWithCustomView:spinner];
+}
+
+- (BOOL)showsBusyItem:(UIBarButtonItem *)item {
+	return [item.customView isKindOfClass:[UIActivityIndicatorView class]];
 }
 
 - (void)updateRefreshControl {
@@ -171,6 +203,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
+	[self focusRequestedField];
 	if (!self.screen.revealsChecked || self.revealedChecked)
 		return;
 	self.revealedChecked = YES;
@@ -259,6 +292,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
 	BOOL diffed = self.isViewLoaded && TGTableScreenRowChanges(self.screen, screen, &removed, &inserted, &changed);
+	NSIndexSet *footers = diffed ? TGTableScreenFooterChanges(self.screen, screen) : nil;
 	NSString *copiedIdentifier = self.copiedIdentifier;
 	self.screen = screen;
 	self.copiedIdentifier = nil;
@@ -276,6 +310,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[self.tableView beginUpdates];
 	[self.tableView deleteRowsAtIndexPaths:removed withRowAnimation:UITableViewRowAnimationAutomatic];
 	[self.tableView insertRowsAtIndexPaths:inserted withRowAnimation:UITableViewRowAnimationAutomatic];
+	[footers enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
+		[self updateFooterAtSection:(NSInteger)index];
+	}];
 	[self.tableView endUpdates];
 	NSMutableArray *paths = [changed mutableCopy];
 	NSIndexPath *copied = copiedIdentifier ? TGTableScreenIndexPathForIdentifier(self.screen, copiedIdentifier) : nil;
@@ -283,6 +320,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		[paths addObject:copied];
 	if (paths.count)
 		[self.tableView reloadRowsAtIndexPaths:paths withRowAnimation:UITableViewRowAnimationNone];
+}
+
+- (void)updateFooterAtSection:(NSInteger)section {
+	UIView *footer = [self.tableView footerViewForSection:section];
+	if (!footer)
+		return;
+	TGTableSection *own = [self sectionAtIndex:section];
+	[[TGTheme shared] setGroupedCommentText:own.effectiveFooter positive:own.footerPositive inView:footer];
 }
 
 - (void)avatarLoaded:(int64_t)userId {
@@ -396,20 +441,56 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return nil;
 	if (![self sectionAtIndex:section].effectiveFooter.length && [self untitledFooterHeightForSection:section] == TGTableFidelityUIKit)
 		return nil;
-	return [[TGTheme shared] groupedCommentViewWithText:[self sectionAtIndex:section].effectiveFooter
-												  width:tableView.bounds.size.width];
+	TGTableSection *own = [self sectionAtIndex:section];
+	return [[TGTheme shared] groupedCommentViewWithText:own.effectiveFooter
+												  width:tableView.bounds.size.width
+											   positive:own.footerPositive];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.kind == TGTableRowKindComponent)
+		return row.componentHeight;
 	if (row.kind == TGTableRowKindAvatar)
 		return TGTableScreenDetailRowHeight(kContactRowHeight, row.detailLines);
 	CGFloat height = TGTableScreenRowHeight(row.kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
 	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
 }
 
+- (UITableViewCell *)locationMapCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {
+	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:kTGTableScreenMapCellIdentifier];
+	if (!cell) {
+		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kTGTableScreenMapCellIdentifier];
+		MKMapView *map = [[MKMapView alloc] init];
+		map.tag = kTGTableScreenMapTag;
+		map.userInteractionEnabled = NO;
+		map.layer.cornerRadius = [[TGTheme shared] mediaCornerRadius];
+		map.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		[cell.contentView addSubview:map];
+	}
+	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
+	MKMapView *map = (MKMapView *)[cell.contentView viewWithTag:kTGTableScreenMapTag];
+	map.frame =CGRectMake(kTGTableScreenRowInset, 0, tableView.bounds.size.width - kTGTableScreenRowInset * 2, row.componentHeight);
+	CLLocationCoordinate2D coordinate = CLLocationCoordinate2DMake(row.componentLatitude, row.componentLongitude);
+	[map removeAnnotations:map.annotations];
+	MKPointAnnotation *pin = [[MKPointAnnotation alloc] init];
+	pin.coordinate = coordinate;
+	[map addAnnotation:pin];
+	[map setRegion:MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.01, 0.01)) animated:NO];
+	return cell;
+}
+
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.kind == TGTableRowKindComponent) {
+		switch (row.component) {
+			case TGTableComponentLocationMap:
+				return [self locationMapCellForRow:row tableView:tableView];
+			case TGTableComponentNone:
+				break;
+		}
+		@throw [NSException exceptionWithName:NSInvalidArgumentException reason:@"a component row names no component" userInfo:nil];
+	}
 	BOOL avatared = row.kind == TGTableRowKindAvatar;
 	BOOL subtitled = row.kind == TGTableRowKindSubtitle || row.kind == TGTableRowKindImage || avatared;
 	NSString *reuse = subtitled ? [NSString stringWithFormat:@"%@.%ld.%ld", avatared ? @"avatar" : @"subtitle", (long)row.titleStyle, (long)row.detailStyle] : @"row";
@@ -427,6 +508,12 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		}
 	}
 	[TGIcons removeActionButtonFromCell:cell];
+	for (UIView *view in [cell.contentView.subviews copy]) {
+		if ([view isKindOfClass:[UITextField class]] || view.tag == kTGTableScreenPrefixTag)
+			[view removeFromSuperview];
+	}
+	if ([cell.accessoryView isKindOfClass:[UITextField class]])
+		cell.accessoryView = nil;
 	[[TGTheme shared] styleCell:cell];
 	if (TGTableRowIsPlate(row.kind)) {
 		TGActionButtonKind plate = row.kind == TGTableRowKindDestructiveAction ? TGActionButtonKindDestructive : TGActionButtonKindNeutral;
@@ -438,6 +525,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	cell.textLabel.text = row.title;
 	if (TGTableScreenAlignsTextLeading(self.screen, row.kind))
 		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
+	cell.textLabel.numberOfLines = row.titleLines;
 	cell.detailTextLabel.text = [self detailForRow:row];
 	if (subtitled)
 		cell.detailTextLabel.numberOfLines = row.detailLines;
@@ -465,6 +553,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	if (row.kind == TGTableRowKindSwitch) {
 		UISwitch *toggle = [[UISwitch alloc] init];
 		toggle.on = row.on;
+		toggle.enabled = !row.disabled;
 		[toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
 		cell.accessoryView = toggle;
 	}
@@ -473,12 +562,41 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		field.text = row.textValue;
 		field.placeholder = row.placeholder;
 		field.secureTextEntry = row.secureText;
-		field.keyboardType = row.numericText ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
-		field.textAlignment = NSTextAlignmentRight;
+		field.keyboardType = row.numericText ? UIKeyboardTypeNumberPad : (row.emailText ? UIKeyboardTypeEmailAddress : UIKeyboardTypeDefault);
+		field.returnKeyType = row.returnsToNext ? UIReturnKeyNext : UIReturnKeyDone;
 		field.font = [UIFont systemFontOfSize:17];
 		field.textColor = [self titleColourForTone:row.tone];
+		field.delegate = self;
+		field.enabled = !row.disabled;
+		if (row.emailText || row.secureText || row.exactText || row.textSanitizer != TGTableTextSanitizerNone) {
+			field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+			field.autocorrectionType = UITextAutocorrectionTypeNo;
+		}
 		[field addTarget:self action:@selector(textFieldChanged:) forControlEvents:UIControlEventEditingChanged];
-		cell.accessoryView = field;
+		if (row.fillsRow) {
+			CGFloat rowHeight = [self tableView:tableView heightForRowAtIndexPath:indexPath];
+			CGFloat fieldX = kTGTableScreenRowInset;
+			if (row.textPrefix.length) {
+				UILabel *prefix = [[UILabel alloc] init];
+				prefix.tag = kTGTableScreenPrefixTag;
+				prefix.text = row.textPrefix;
+				prefix.font = field.font;
+				prefix.textColor = [[TGTheme shared] secondaryTextColour];
+				prefix.backgroundColor = [UIColor clearColor];
+				[prefix sizeToFit];
+				prefix.frame = CGRectMake(kTGTableScreenRowInset, floor((rowHeight - prefix.frame.size.height) / 2),
+										  prefix.frame.size.width, prefix.frame.size.height);
+				[cell.contentView addSubview:prefix];
+				fieldX = CGRectGetMaxX(prefix.frame);
+			}
+			field.frame = CGRectMake(fieldX, floor((rowHeight - 22) / 2), tableView.bounds.size.width - fieldX - kTGTableScreenRowInset, 22);
+			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+			field.clearButtonMode = UITextFieldViewModeWhileEditing;
+			[cell.contentView addSubview:field];
+		} else {
+			field.textAlignment = NSTextAlignmentRight;
+			cell.accessoryView = field;
+		}
 	}
 	return cell;
 }
@@ -606,10 +724,89 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		row.switchChanged(toggle.on);
 }
 
+- (void)focusRequestedField {
+	for (NSUInteger section = 0; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		for (NSUInteger index = 0; index < rows.count; index++) {
+			if (((TGTableRow *)rows[index]).focusesOnShow) {
+				[[self textFieldAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section]] becomeFirstResponder];
+				return;
+			}
+		}
+	}
+}
+
+- (UITextField *)textFieldAtIndexPath:(NSIndexPath *)indexPath {
+	[self.tableView layoutIfNeeded];
+	return TGTableScreenFieldInCell([self.tableView cellForRowAtIndexPath:indexPath]);
+}
+
+- (NSIndexPath *)textRowAfter:(NSIndexPath *)indexPath {
+	if (!indexPath)
+		return nil;
+	for (NSUInteger section = (NSUInteger)indexPath.section; section < self.screen.sections.count; section++) {
+		NSArray *rows = [self sectionAtIndex:(NSInteger)section].rows;
+		NSUInteger start = section == (NSUInteger)indexPath.section ? (NSUInteger)indexPath.row + 1 : 0;
+		for (NSUInteger index = start; index < rows.count; index++) {
+			if (((TGTableRow *)rows[index]).kind == TGTableRowKindText)
+				return [NSIndexPath indexPathForRow:(NSInteger)index inSection:(NSInteger)section];
+		}
+	}
+	return nil;
+}
+
+- (BOOL)textField:(UITextField *)field shouldChangeCharactersInRange:(NSRange)range replacementString:(NSString *)string {
+	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(field)]];
+	if (row.textLimit <= 0)
+		return YES;
+	NSString *current = field.text ?: @"";
+	if (range.location > current.length)
+		return NO;
+	NSString *next = [current stringByReplacingCharactersInRange:range withString:string];
+	return next.length <= (NSUInteger)row.textLimit;
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+	NSIndexPath *indexPath = [self.tableView indexPathForCell:TGTableScreenCellContaining(field)];
+	TGTableRow *row = [self rowAtIndexPath:indexPath];
+	if (row.submitAction) {
+		row.submitAction();
+		return NO;
+	}
+	NSIndexPath *next = row.returnsToNext ? [self textRowAfter:indexPath] : nil;
+	if (!next) {
+		[field resignFirstResponder];
+		return NO;
+	}
+	[self.tableView scrollToRowAtIndexPath:next atScrollPosition:UITableViewScrollPositionNone animated:NO];
+	[[self textFieldAtIndexPath:next] becomeFirstResponder];
+	return NO;
+}
+
 - (void)textFieldChanged:(UITextField *)field {
 	TGTableRow *row = [self rowAtIndexPath:[self.tableView indexPathForCell:TGTableScreenCellContaining(field)]];
+	if (row.textSanitizer != TGTableTextSanitizerNone) {
+		NSString *clean = [TGTableRow sanitizedText:field.text ?: @"" sanitizer:row.textSanitizer];
+		if (![clean isEqualToString:field.text])
+			field.text = clean;
+	}
 	if (row.textChanged)
 		row.textChanged(field.text);
+	if (row.debounceAction)
+		[self scheduleDebounceForRow:row];
+}
+
+- (void)scheduleDebounceForRow:(TGTableRow *)row {
+	if (!self.debounceGenerations)
+		self.debounceGenerations = [NSMutableDictionary dictionary];
+	NSUInteger generation = [self.debounceGenerations[row.identifier] unsignedIntegerValue] + 1;
+	self.debounceGenerations[row.identifier] = @(generation);
+	__weak TGTableScreenController *weakSelf = self;
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(row.debounceDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+		TGTableScreenController *controller = weakSelf;
+		if (controller && [controller.debounceGenerations[row.identifier] unsignedIntegerValue] == generation && row.debounceAction)
+			row.debounceAction();
+	});
 }
 
 @end

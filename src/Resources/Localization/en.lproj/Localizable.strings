@@ -83,6 +83,8 @@ on your other device";
 "AuthSessions.LinkDesktopDevice" = "Link Desktop Device";
 "AuthSessions.LogOut" = "Disconnect";
 "AuthSessions.LogOutApplications" = "Disconnect All Websites";
+"AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
+"AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";
 "AuthSessions.LoggedInAt" = "Logged in";
 "AuthSessions.LoggedInWithTelegram" = "Connected Websites";
 "AuthSessions.MessageApp" = "You allowed this bot to message you when you opened %@.";

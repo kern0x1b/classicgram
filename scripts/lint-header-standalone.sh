@@ -6,17 +6,31 @@ cd "$ROOT_DIR" || exit 1
 
 MODE="full"
 GIVEN=()
-for argument in "$@"; do
-	case "$argument" in
+XMAKE_BIN=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
 		--full) MODE="full" ;;
 		--changed) MODE="changed" ;;
+		--xmake)
+			if [ "$#" -lt 2 ]; then
+				echo "usage: $0 --xmake PATH [--full|--changed|HEADER...]" >&2
+				exit 2
+			fi
+			XMAKE_BIN="$2"
+			shift
+			;;
 		-*)
-			echo "usage: $0 [--full|--changed|HEADER...]" >&2
+			echo "usage: $0 --xmake PATH [--full|--changed|HEADER...]" >&2
 			exit 2
 			;;
-		*) MODE="given"; GIVEN+=("$argument") ;;
+		*) MODE="given"; GIVEN+=("$1") ;;
 	esac
+	shift
 done
+if [ -z "$XMAKE_BIN" ]; then
+	echo "usage: $0 --xmake PATH [--full|--changed|HEADER...]" >&2
+	exit 2
+fi
 
 WORK_DIR=$(mktemp -d)
 CONFIG_HEADER="$ROOT_DIR/src/Resources/Config/tg_config.h"
@@ -32,7 +46,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-xmake compile-commands -P "$ROOT_DIR" -o "$WORK_DIR/compile_commands.json" Telegram >/dev/null 2>&1 < /dev/null || {
+"$XMAKE_BIN" compile-commands -P "$ROOT_DIR" -o "$WORK_DIR/compile_commands.json" Telegram >/dev/null 2>&1 < /dev/null || {
 	echo "lint-header-standalone: xmake could not write the application's compile commands; configure the project with 'xmake f -P . -p iphoneos -a armv7 -y' first" >&2
 	exit 1
 }

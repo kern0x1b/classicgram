@@ -1,32 +1,48 @@
-#import "TGTextFieldStyle.h"
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGMemberRightsViewController.h"
-#import "TGStringTruncation.h"
+#import "TGMemberRightsScreen.h"
+#import "TGTableRow.h"
+#import "TGTableSection.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGEmoji.h"
 #import "TGClient+Groups.h"
 #import "TGFlattenGroups.h"
-#import "TGIcons.h"
-#import "TGTheme.h"
-#import "TGPopupMenu.h"
 #import "TGAlertView.h"
-#import "TGImageDecode.h"
-#import "UIView+SafeTint.h"
-#import <QuartzCore/QuartzCore.h>
-#import "TGGroupMembersViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
+#import "TGGroupMembersViewControllerInternal.h"
+
+@interface TGMemberRightsViewController () <TGMemberRightsScreenSource, UIActionSheetDelegate> {
+	int64_t _chatId;
+	int64_t _userId;
+	BOOL _restricting;
+	BOOL _defaults;
+	BOOL _banning;
+	BOOL _customTitleEdited;
+}
+
+@property (nonatomic, strong) NSString *memberName;
+@property (nonatomic, strong) NSArray *keys;
+@property (nonatomic, strong) NSMutableDictionary *values;
+@property (nonatomic, assign) NSInteger untilDate;
+@property (nonatomic, assign) BOOL editable;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL saving;
+@property (nonatomic, strong) NSString *rankTitle;
+
+@end
 
 @implementation TGMemberRightsViewController
 
 - (id)initWithChatId:(int64_t)chatId userId:(int64_t)userId
 				name:(NSString *)name
 		 restricting:(BOOL)restricting {
-	self = [super init];
+	__block __weak TGMemberRightsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGMemberRightsScreenBuild(source); } style:TGMemberRightsScreenStyle()];
 	if (!self)
 		return nil;
+	source = self;
+
 	_chatId = chatId;
 	_userId = userId;
 	_restricting = restricting;
@@ -54,49 +70,6 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
-	if (_defaults)
-		self.title = TGStr_GroupInfo_Permissions();
-	else if (_banning)
-		self.title = TGStr_Channel_BanUser_Title();
-	else
-		self.title = _restricting ? TGStr_Channel_BanUser_PermissionsHeader() : TGStr_Bot_AddToChat_Add_AdminRights();
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
-	self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleGrouped];
-	self.tableView.autoresizingMask =
-		UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.tableView.dataSource = self;
-	self.tableView.delegate = self;
-	self.tableView.rowHeight = 44;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	[self.view addSubview:self.tableView];
-
-	self.statusLabel = [[UILabel alloc] initWithFrame:
-			CGRectMake(0, 120, self.view.bounds.size.width, 22)];
-	self.statusLabel.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	self.statusLabel.backgroundColor = [UIColor clearColor];
-	self.statusLabel.textAlignment = NSTextAlignmentCenter;
-	self.statusLabel.font = [UIFont systemFontOfSize:15];
-	self.statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.statusLabel.hidden = YES;
-	[self.view addSubview:self.statusLabel];
-
-	self.spinner = [[UIActivityIndicatorView alloc]
-		initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-	self.spinner.center = CGPointMake(self.view.bounds.size.width / 2, 90);
-	self.spinner.autoresizingMask =
-		UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin;
-	self.spinner.hidesWhenStopped = YES;
-	[self.view addSubview:self.spinner];
-	[self.spinner startAnimating];
-	self.tableView.hidden = YES;
-
 	[self loadCurrentState];
 }
 
@@ -179,7 +152,7 @@
 					on = [[strongSelf defaultAdminKeys] containsObject:key];
 				[strongSelf.values setObject:[NSNumber numberWithBool:on] forKey:key];
 			}
-			strongSelf.customTitle = customTitle.length ? customTitle : nil;
+			strongSelf.rankTitle = customTitle.length ? customTitle : nil;
 			strongSelf.editable = canBeEdited || !alreadyAdmin;
 			[strongSelf finishLoading];
 		};
@@ -187,99 +160,84 @@
 }
 
 - (void)showLoadFailure {
-	[self.spinner stopAnimating];
-	self.tableView.hidden = YES;
-	self.statusLabel.text = TGStr_Login_UnknownError();
-	self.statusLabel.hidden = NO;
+	self.loadFailed = YES;
+	[self refreshScreen];
 }
 
 - (void)finishLoading {
-	[self.spinner stopAnimating];
-	self.statusLabel.hidden = YES;
 	self.loaded = YES;
-	self.tableView.hidden = NO;
-	[self.tableView reloadData];
-	if (self.editable) {
-		self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-									   target:self
-									   action:@selector(save)];
-	}
-}
-
-- (BOOL)hasExtraSection {
-	if (!self.loaded || !self.editable || _defaults)
-		return NO;
-	return _restricting || _banning || self.canTransferOwnership;
+	[self refreshScreen];
 }
 
 - (BOOL)hasTitleSection {
 	return !_restricting && !_defaults && !_banning;
 }
 
-- (NSInteger)titleSectionIndex {
-	return [self hasTitleSection] ? 0 : -1;
+- (BOOL)showsRankSection {
+	return [self hasTitleSection] && self.loaded;
 }
 
-- (NSInteger)rightsSectionIndex {
-	return [self hasTitleSection] ? 1 : 0;
+- (BOOL)showsDurationSection {
+	return !_defaults && (_restricting || _banning) && self.loaded && self.editable;
 }
 
-- (NSInteger)extraSectionIndex {
-	return [self hasExtraSection] ? [self rightsSectionIndex] + 1 : -1;
+- (BOOL)showsTransferSection {
+	return !_defaults && !_restricting && !_banning && self.canTransferOwnership && self.loaded && self.editable;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	NSInteger count = 1;
-	if ([self hasTitleSection])
-		count++;
-	if ([self hasExtraSection])
-		count++;
-	return count;
+- (BOOL)showsDone {
+	return self.loaded && self.editable;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == [self titleSectionIndex])
-		return 1;
-	if (section == [self extraSectionIndex])
-		return 1;
-	return self.loaded ? (NSInteger)self.keys.count : 0;
+- (BOOL)isSaveEnabled {
+	return !self.saving;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == [self titleSectionIndex])
-		return TGStr_Group_EditAdmin_RankTitle();
-	if (section == [self extraSectionIndex])
-		return (_restricting || _banning) ? TGStr_GroupPermission_Duration() : nil;
+- (BOOL)isReadOnly {
+	return !self.editable;
+}
+
+- (BOOL)isLoading {
+	return !self.loaded && !self.loadFailed;
+}
+
+- (BOOL)showsFailure {
+	return self.loadFailed;
+}
+
+- (NSString *)screenTitle {
+	if (_defaults)
+		return TGStr_GroupInfo_Permissions();
+	if (_banning)
+		return TGStr_Channel_BanUser_Title();
+	return _restricting ? TGStr_Channel_BanUser_PermissionsHeader() : TGStr_Bot_AddToChat_Add_AdminRights();
+}
+
+- (NSString *)rankFooter {
+	return TGStr_Group_EditAdmin_RankInfo(TGStr_Group_EditAdmin_RankAdminPlaceholder());
+}
+
+- (NSString *)customTitle {
+	return self.rankTitle ?: @"";
+}
+
+- (void)setCustomTitle:(NSString *)text {
+	NSString *trimmed = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	_customTitleEdited = YES;
+	self.rankTitle = trimmed.length ? trimmed : nil;
+}
+
+- (NSString *)rightsHeader {
 	if (_banning)
 		return nil;
 	if (_defaults)
 		return TGStr_GroupInfo_Permissions_SectionTitle();
 	if (self.basicGroupAdmin)
 		return nil;
-	return _restricting ? TGStr_GroupPermission_SectionTitle()
-						 : TGStr_Channel_EditAdmin_PermissionsHeader();
+	return _restricting ? TGStr_GroupPermission_SectionTitle() : TGStr_Channel_EditAdmin_PermissionsHeader();
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == [self titleSectionIndex])
-		return TGStr_Group_EditAdmin_RankInfo(TGStr_Group_EditAdmin_RankAdminPlaceholder());
-	if (section == [self extraSectionIndex]) {
-		if (_restricting || _banning)
-			return self.untilDate > 0
-				? TGStr_MemberRights_RestrictionsLiftAutomatically()
-				: TGStr_MemberRights_RestrictionsStayUntilLifted();
-		return TGStr_MemberRights_OwnerTransferFooter(self.memberName);
-	}
+- (NSString *)rightsFooter {
 	if (_banning)
 		return TGStr_MemberRights_BannedFooter(self.memberName);
 	if (_defaults)
@@ -287,155 +245,65 @@
 	if (self.basicGroupAdmin)
 		return TGStr_MemberRights_BasicGroupAdminFooter();
 	if (!self.editable)
-		return _restricting
-			? TGStr_GroupPermission_EditingDisabled()
-			: TGStr_Channel_EditAdmin_CannotEdit();
+		return _restricting ? TGStr_GroupPermission_EditingDisabled() : TGStr_Channel_EditAdmin_CannotEdit();
 	if (_restricting)
 		return TGStr_MemberRights_RestrictingFooter(self.memberName);
 	return TGStr_MemberRights_AdminRightsFooter(self.memberName);
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSArray *)rightRows {
+	if (!self.loaded)
+		return @[];
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSString *key in self.keys) {
+		BOOL on = [[self.values objectForKey:key] boolValue];
+		NSString *title = _restricting ? TGTitleForMemberPermissionKey(key) : TGTitleForAdministratorRightKey(key);
+		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key title:title on:on changed:^(BOOL value) {
+			[weakSelf.values setObject:[NSNumber numberWithBool:value] forKey:key];
+		}];
+		[rows addObject:[row disabledWhen:!self.editable]];
+	}
+	return rows;
 }
 
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
+- (NSString *)durationText {
+	return TGMembersDurationText(self.untilDate);
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == [self titleSectionIndex]) {
-		static NSString *titleReuse = @"TGMemberTitleCell";
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:titleReuse];
-		if (!cell) {
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:titleReuse];
-			cell.selectionStyle = UITableViewCellSelectionStyleNone;
-			UITextField *field = [[UITextField alloc] initWithFrame:
-					CGRectMake(15, 11, cell.contentView.bounds.size.width - 30, 22)];
-			field.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-			field.font = TGTextFieldFont();
-			field.placeholder = TGStr_Stickers_SuggestNone();
-			field.delegate = self;
-			field.returnKeyType = UIReturnKeyDone;
-			field.clearButtonMode = UITextFieldViewModeWhileEditing;
-			field.autocorrectionType = UITextAutocorrectionTypeNo;
-			TGStyleTextField(field);
-			[field addTarget:self action:@selector(customTitleChanged:)
-				forControlEvents:UIControlEventEditingChanged];
-			[cell.contentView addSubview:field];
-			self.customTitleField = field;
-		}
-		self.customTitleField.text = self.customTitle ?: @"";
-		self.customTitleField.textColor = [[TGTheme shared] primaryTextColour];
-		self.customTitleField.enabled = self.editable;
-		return cell;
-	}
-
-	if (indexPath.section == [self extraSectionIndex]) {
-		static NSString *extraReuse = @"TGMemberExtraCell";
-		UITableViewCell *extra = [tableView dequeueReusableCellWithIdentifier:extraReuse];
-		if (!extra) {
-			extra = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-										   reuseIdentifier:extraReuse];
-			extra.textLabel.font = TGGroupedRowTitleFont();
-		}
-		if (_restricting || _banning) {
-			[TGIcons removeActionButtonFromCell:extra];
-			extra.textLabel.font = TGGroupedRowTitleFont();
-			extra.textLabel.text = TGStr_GroupPermission_Duration();
-			extra.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-			extra.detailTextLabel.text = TGMembersDurationText(self.untilDate);
-			extra.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		} else {
-			[TGIcons actionButtonInCell:extra
-								  title:TGStr_Group_EditAdmin_TransferOwnership()
-								   kind:TGActionButtonKindDestructive
-								 target:self
-								 action:@selector(transferOwnershipPressed)];
-		}
-		return extra;
-	}
-
-	static NSString *reuse = @"TGMemberRightCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:reuse];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		cell.textLabel.font = TGGroupedRowTitleFont();
-	}
-
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.keys.count)
-		return cell;
-	NSString *key = [self.keys objectAtIndex:(NSUInteger)indexPath.row];
-	cell.textLabel.text = _restricting
-		? TGTitleForMemberPermissionKey(key)
-		: TGTitleForAdministratorRightKey(key);
-	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-
-	UISwitch *toggle = [cell.accessoryView isKindOfClass:UISwitch.class]
-		? (UISwitch *)cell.accessoryView
-		: nil;
-	if (!toggle) {
-		toggle = [[UISwitch alloc] initWithFrame:CGRectZero];
-		[toggle addTarget:self action:@selector(toggleChanged:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-	}
-	toggle.tag = indexPath.row;
-	toggle.on = [[self.values objectForKey:key] boolValue];
-	toggle.enabled = self.editable;
-	return cell;
+- (NSString *)durationFooter {
+	if (self.untilDate > 0)
+		return TGStr_MemberRights_RestrictionsLiftAutomatically();
+	return TGStr_MemberRights_RestrictionsStayUntilLifted();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == [self extraSectionIndex] && !(_restricting || _banning))
-		return TGActionRowHeight();
-	return 44;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section != [self extraSectionIndex])
+- (void)chooseDuration {
+	NSUInteger section = [self.screen.sections indexOfObjectPassingTest:^BOOL(TGTableSection *candidate, NSUInteger index, BOOL *stop) {
+		return [candidate.identifier isEqualToString:@"duration"];
+	}];
+	if (section == NSNotFound)
 		return;
-	if (_restricting || _banning) {
-		NSInteger cancelIndex;
-		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:TGStr_Channel_BanUser_BlockFor()
-						  delegate:self
-					   otherTitles:@[ TGStr_MessageTimer_Days(1), TGStr_MessageTimer_Weeks(1),
+	NSInteger cancelIndex;
+	UIActionSheet *sheet = [TGActionSheetIndexBuilder
+				sheetWithTitle:TGStr_Channel_BanUser_BlockFor()
+					  delegate:self
+				   otherTitles:@[ TGStr_MessageTimer_Days(1), TGStr_MessageTimer_Weeks(1),
 						   TGStr_MessageTimer_Months(1), TGStr_MessageTimer_Forever() ]
 				  destructiveIndex:-1
-					   cancelTitle:TGStr_Common_Cancel()
+				   cancelTitle:TGStr_Common_Cancel()
 			destructiveButtonIndex:NULL
 				 cancelButtonIndex:&cancelIndex];
-		UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-		[sheet tg_showFromRect:cell.frame inView:tableView];
-		return;
-	}
+	NSIndexPath *indexPath = [NSIndexPath indexPathForRow:0 inSection:(NSInteger)section];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:indexPath] inView:self.tableView];
 }
 
-- (void)transferOwnershipPressed {
+- (NSString *)transferFooter {
+	return TGStr_MemberRights_OwnerTransferFooter(self.memberName);
+}
+
+- (void)transferOwnership {
 	if (self.onTransferOwnership)
 		self.onTransferOwnership();
-}
-
-- (void)customTitleChanged:(UITextField *)field {
-	NSString *text = [field.text stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	if (text.length > 16) {
-		text = TGSafeSubstringToIndex(text, 16);
-		field.text = text;
-	}
-	_customTitleEdited = YES;
-	self.customTitle = text.length ? text : nil;
-}
-
-- (BOOL)textFieldShouldReturn:(UITextField *)textField {
-	[textField resignFirstResponder];
-	return YES;
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
@@ -456,21 +324,14 @@
 			self.untilDate = 0;
 			break;
 	}
-	[self.tableView reloadData];
-}
-
-- (void)toggleChanged:(UISwitch *)sender {
-	if (sender.tag < 0 || sender.tag >= (NSInteger)self.keys.count)
-		return;
-	NSString *key = [self.keys objectAtIndex:(NSUInteger)sender.tag];
-	[self.values setObject:[NSNumber numberWithBool:sender.on] forKey:key];
+	[self refreshScreen];
 }
 
 - (void)save {
 	if (self.saving || !self.editable)
 		return;
 	self.saving = YES;
-	self.navigationItem.rightBarButtonItem.enabled = NO;
+	[self refreshScreen];
 
 	NSMutableDictionary *payload = [NSMutableDictionary dictionary];
 	for (NSString *key in self.keys) {
@@ -484,8 +345,8 @@
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 		if (!ok) {
+			[strongSelf refreshScreen];
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_CouldNotSaveChanges()
 									   delegate:nil
@@ -523,14 +384,14 @@
 	[[TGClient shared] promoteMember:_userId
 							 inGroup:_chatId
 							  rights:payload
-						 customTitle:_customTitleEdited ? (self.customTitle ?: @"") : nil
+						 customTitle:_customTitleEdited ? (self.rankTitle ?: @"") : nil
 						  completion:^(BOOL statusOk, BOOL tagOk) {
 							  TGMemberRightsViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
 							  strongSelf.saving = NO;
-							  strongSelf.navigationItem.rightBarButtonItem.enabled = YES;
 							  if (!statusOk) {
+								  [strongSelf refreshScreen];
 								  [[[UIAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
 															 delegate:nil

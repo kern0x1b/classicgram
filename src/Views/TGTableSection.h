@@ -19,6 +19,7 @@
 @property (nonatomic, copy) NSString *removeTitle;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, assign) BOOL footerPositive;
 @property (nonatomic, copy) NSString *loadingFooter;
 @property (nonatomic, copy) NSString *loadFailedFooter;
 @property (nonatomic, copy) NSString *emptyFooter;

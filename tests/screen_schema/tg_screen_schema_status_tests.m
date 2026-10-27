@@ -38,7 +38,7 @@ TGTestOutcome TGScreenSchemaStatusTestEffectiveFooter(void) {
 	return outcome;
 }
 
-TGTestOutcome TGScreenSchemaStatusTestFooterChangeReloads(void) {
+TGTestOutcome TGScreenSchemaStatusTestFooterChangeIsDiffed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTableScreen *idle = TGScreenSchemaStatusScreen(NO);
@@ -46,8 +46,29 @@ TGTestOutcome TGScreenSchemaStatusTestFooterChangeReloads(void) {
 	NSArray *removed = nil;
 	NSArray *inserted = nil;
 	NSArray *changed = nil;
-	TGTestExpectTrue(&outcome, !TGTableScreenRowChanges(idle, loading, &removed, &inserted, &changed),
-		"a section whose footer changed with its loading state is reloaded, not diffed by rows");
+	TGTestExpectTrue(&outcome, TGTableScreenRowChanges(idle, loading, &removed, &inserted, &changed) && changed.count == 0,
+		"a section whose footer changed with its loading state keeps its rows, so its text field keeps focus");
+	NSIndexSet *footers = TGTableScreenFooterChanges(idle, loading);
+	TGTestExpectTrue(&outcome, footers.count == 1 && [footers containsIndex:0],
+		"the changed footer is reported so that it is updated in place");
+
+	return outcome;
+}
+
+TGTestOutcome TGScreenSchemaStatusTestFooterAppearsReloads(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTableScreen *bare = [TGTableScreen screenWithTitle:@"Status" copiedText:nil
+		fidelity:TGTableFidelityMake(TGTableSeparatorSystem, TGTableAlignmentSystem, TGTableLinkHighlightSystem,
+			TGTableAppearKeep, 8, 1, 44)];
+	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"posters" header:nil footer:nil];
+	[section addRow:[TGTableRow valueRowWithIdentifier:@"ann" title:@"Ann" detail:nil copyable:NO]];
+	[bare addSection:section];
+	NSArray *removed = nil;
+	NSArray *inserted = nil;
+	NSArray *changed = nil;
+	TGTestExpectTrue(&outcome, !TGTableScreenRowChanges(bare, TGScreenSchemaStatusScreen(NO), &removed, &inserted, &changed),
+		"a section whose footer appears is reloaded, because there is no footer view to update");
 
 	return outcome;
 }

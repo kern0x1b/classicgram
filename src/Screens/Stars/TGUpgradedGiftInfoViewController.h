@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGUpgradedGiftInfoViewController : UITableViewController
+@interface TGUpgradedGiftInfoViewController : TGTableScreenController
 
 - (instancetype)initWithGiftName:(NSString *)name title:(NSString *)title;
 

@@ -194,6 +194,8 @@ TGTestOutcome TGScreenSchemaStoryMessagePickerTestRows(void) {
 	TGTestExpectTrue(&outcome, rows.count == 2, "each message is one row");
 	TGTableRow *text = rows.count > 0 ? rows[0] : nil;
 	TGTableRow *photo = rows.count > 1 ? rows[1] : nil;
+	TGTestExpectTrue(&outcome, text.titleLines == 2 && photo.titleLines == 2,
+		"each message previews over two title lines, as the old cell did");
 	TGTestExpectTrue(&outcome, [text.title isEqualToString:@"Hello"], "a text message is previewed by its text");
 	TGTestExpectTrue(&outcome, [photo.title isEqualToString:TGStr_Message_Photo()],
 		"a photo without text is previewed by its kind");

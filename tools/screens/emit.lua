@@ -7,6 +7,7 @@ local DECLARATIONS = {
     chat_id = "- (int64_t)%s;",
     image = "- (UIImage *)%s;",
     bool = "- (BOOL)%s;",
+    coordinate = "- (double)%s;",
     array = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
@@ -24,6 +25,20 @@ end
 
 local function getter(name)
     return "[source " .. name .. "]"
+end
+
+local function flag(value)
+    if value == nil or value == false then
+        return "NO"
+    end
+    if value == true then
+        return "YES"
+    end
+    return getter(value)
+end
+
+local function is_set(value)
+    return value ~= nil and value ~= false
 end
 
 local FORMAT_FUNCTIONS = {date = "TGTableFormatDate", relative = "TGTableFormatRelative"}
@@ -179,7 +194,7 @@ end
 
 local function factory_expression(row)
     local id = objc_string(row.id)
-    local title = sentence(row.title)
+    local title = text(row.title)
     if row.kind == "choice" then
         return string.format("[TGTableRow choiceRowWithIdentifier:%s title:%s current:%s options:%s choose:^(NSInteger value) { [weakSource %svalue]; }]",
             id, title, getter(row.choice.current), options_expression(row.choice.options), row.choice.choose)
@@ -197,13 +212,60 @@ local function factory_expression(row)
             id, title, row.value and value_expression(row) or "nil", block(row))
     end
     if row.kind == "switch" then
-        return string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
+        local expression = string.format("[TGTableRow switchRowWithIdentifier:%s title:%s on:%s changed:%s]",
             id, title, getter(row.on), block(row))
+        if is_set(row.disabled) then
+            expression = string.format("[%s disabledWhen:%s]", expression, flag(row.disabled))
+        end
+        return expression
+    end
+    if row.kind == "component" then
+        local expression = string.format("[TGTableRow componentRowWithIdentifier:%s component:%s height:%d latitude:%s longitude:%s]",
+            id, row.component, row.height, getter(row.latitude), getter(row.longitude))
+        if row.action then
+            expression = string.format("[%s tappedWith:^{ [weakSource %s]; }]", expression, row.action)
+        end
+        return expression
     end
     if row.kind == "text" then
-        return string.format("[TGTableRow textRowWithIdentifier:%s title:%s text:%s placeholder:%s numeric:%s secure:%s changed:^(NSString *text) { [weakSource %stext]; }]",
+        local expression = string.format("[TGTableRow textRowWithIdentifier:%s title:%s text:%s placeholder:%s numeric:%s secure:%s changed:^(NSString *text) { [weakSource %stext]; }]",
             id, title, getter(row.value), row.placeholder and text(row.placeholder) or "nil",
-            row.numeric and "YES" or "NO", row.secure and "YES" or "NO", row.changed)
+            flag(row.numeric), flag(row.secure), row.changed)
+        if is_set(row.email) then
+            expression = string.format("[%s emailKeyboardWhen:%s]", expression, flag(row.email))
+        end
+        if is_set(row.disabled) then
+            expression = string.format("[%s disabledWhen:%s]", expression, flag(row.disabled))
+        end
+        if row.prefix then
+            expression = string.format("[%s prefixedWith:%s]", expression, objc_string(row.prefix))
+        end
+        if row.exact then
+            expression = string.format("[%s withoutCorrection]", expression)
+        end
+        if row.sanitizer then
+            expression = string.format("[%s sanitizedWith:%s]", expression, row.sanitizer)
+        end
+        if row.debounce then
+            expression = string.format("[%s debouncedWithDelay:%s action:^{ [weakSource %s]; }]",
+                expression, string.format("%g", row.debounce_delay), row.debounce)
+        end
+        if row.limit then
+            expression = string.format("[%s limitedToLength:%d]", expression, row.limit)
+        end
+        if row.returns_next then
+            expression = string.format("[%s returningToNext]", expression)
+        end
+        if row.fill then
+            expression = string.format("[%s fillingRow]", expression)
+        end
+        if row.submit then
+            expression = string.format("[%s submittingWith:^{ [weakSource %s]; }]", expression, row.submit)
+        end
+        if row.focus then
+            expression = string.format("[%s focusingOnShow]", expression)
+        end
+        return expression
     end
     if row.kind == "subtitle" then
         local action = (row.action or row.request or row.navigation) and block(row) or "nil"
@@ -291,17 +353,33 @@ function implementation(model)
         add(lines, "\tscreen.editable = YES;")
     end
     if model.bar_left then
-        add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
-        add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
+        if model.bar_left.title then
+            add(lines, "\tscreen.leftBarTitle = " .. text(model.bar_left.title) .. ";")
+            add(lines, "\tscreen.leftBarAction = ^{ [weakSource " .. model.bar_left.action .. "]; };")
+        end
         if model.bar_left.enabled then
             add(lines, "\tscreen.leftBarEnabled = [weakSource " .. model.bar_left.enabled .. "];")
         end
+        if model.bar_left.hidden then
+            add(lines, "\tscreen.leftBarHidden = ![weakSource " .. model.bar_left.hidden .. "];")
+        end
+        if model.bar_left.busy then
+            add(lines, "\tscreen.leftBarBusy = [weakSource " .. model.bar_left.busy .. "];")
+        end
     end
     if model.bar_right then
-        add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
-        add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
+        if model.bar_right.title then
+            add(lines, "\tscreen.rightBarTitle = " .. text(model.bar_right.title) .. ";")
+            add(lines, "\tscreen.rightBarAction = ^{ [weakSource " .. model.bar_right.action .. "]; };")
+        end
         if model.bar_right.enabled then
             add(lines, "\tscreen.rightBarEnabled = [weakSource " .. model.bar_right.enabled .. "];")
+        end
+        if model.bar_right.hidden then
+            add(lines, "\tscreen.rightBarHidden = ![weakSource " .. model.bar_right.hidden .. "];")
+        end
+        if model.bar_right.busy then
+            add(lines, "\tscreen.rightBarBusy = [weakSource " .. model.bar_right.busy .. "];")
         end
     end
     if model.reveals_checked then
@@ -338,6 +416,9 @@ function implementation(model)
         end
         if section.empty_text then
             add(lines, "\t" .. section.variable .. ".emptyFooter = " .. text(section.empty_text) .. ";")
+        end
+        if section.footer_positive then
+            add(lines, "\t" .. section.variable .. ".footerPositive = " .. getter(section.footer_positive) .. ";")
         end
         if section.more_available then
             add(lines, "\t" .. section.variable .. ".hasMore = " .. getter(section.more_available) .. ";")

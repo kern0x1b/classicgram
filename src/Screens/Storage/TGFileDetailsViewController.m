@@ -1,24 +1,28 @@
-#import "TGListBackground.h"
 #import "TGFileDetailsViewController.h"
+#import "TGFileDetailsScreen.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGByteFormat.h"
-#import "TGProgressIndicatorView.h"
 #import "TGFileDownloadService.h"
-#import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
+#import "TGTableRow.h"
 
 static const long long TGMediaExportChunk = 256 * 1024;
 static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
+@interface TGFileDetailsViewController () <TGFileDetailsScreenSource>
+@end
+
 @implementation TGFileDetailsViewController
 
 - (id)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGFileDetailsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGFileDetailsScreenBuild(source); } style:TGFileDetailsScreenStyle()];
 	if (self) {
+		source = self;
 		_infoRows = [[NSMutableArray alloc] init];
 		_prefixSize = -1;
 	}
@@ -27,14 +31,6 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
-	self.title = self.fileName.length ? self.fileName : TGStr_Attachment_File();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-
 	[self reloadFile];
 }
 
@@ -43,18 +39,13 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
+- (NSString *)fileTitle {
+	return self.fileName.length ? self.fileName : TGStr_Attachment_File();
+}
+
 - (void)setBusy:(BOOL)busy {
 	_busy = busy;
-	if (busy) {
-		UIActivityIndicatorView *spinner = [[TGProgressIndicatorView alloc]
-			initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-		[spinner startAnimating];
-		self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
-			initWithCustomView:spinner];
-	} else {
-		self.navigationItem.rightBarButtonItem = nil;
-	}
-	self.tableView.userInteractionEnabled = !busy;
+	[self refreshScreen];
 }
 
 - (void)showAlert:(NSString *)message {
@@ -158,101 +149,50 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		[self addInfoRow:TGStr_Media_PlayableFromStart()
 				   value:TGMediaFormatBytes(self.prefixSize)];
 
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
+- (NSArray *)infoTableRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *row in self.infoRows) {
+		NSString *identifier = [NSString stringWithFormat:@"info_%ld", (long)index];
+		index++;
+		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:row[@"title"] detail:row[@"value"] copyable:NO]];
+	}
+	return rows;
 }
 
 - (BOOL)canShowInChat {
 	return self.chatId != 0 && self.messageId != 0;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return (NSInteger)self.infoRows.count;
-	return [self canShowInChat] ? 4 : 3;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return section == 0 ? TGStr_Attachment_File() : nil;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *infoIdentifier = @"TGFileInfo";
-	static NSString *actionIdentifier = @"TGFileAction";
-
-	if (indexPath.section == 0) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:infoIdentifier];
-		if (!cell) {
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-										  reuseIdentifier:infoIdentifier];
-			cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		}
-		[[TGTheme shared] styleCell:cell];
-		NSDictionary *row = self.infoRows[indexPath.row];
-		cell.textLabel.text = row[@"title"];
-		cell.detailTextLabel.text = row[@"value"];
-		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-		cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-		return cell;
+- (NSArray *)actionRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[rows addObject:[TGTableRow linkRowWithIdentifier:@"action_copy" title:TGStr_Media_OpenACopy() tone:TGTableRowToneNormal action:^{
+		TGFileDetailsViewController *strongSelf = weakSelf;
+		if (strongSelf.fileId > 0 && !strongSelf.busy)
+			[strongSelf exportCopy];
+	}]];
+	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"action_priority" title:TGStr_Media_DownloadPriority() detail:nil action:^{
+		TGFileDetailsViewController *strongSelf = weakSelf;
+		if (strongSelf.fileId > 0 && !strongSelf.busy)
+			[strongSelf askPriority];
+	}]];
+	[rows addObject:[TGTableRow linkRowWithIdentifier:@"action_fetch" title:TGStr_Media_FetchAgain() tone:TGTableRowToneNormal action:^{
+		TGFileDetailsViewController *strongSelf = weakSelf;
+		if (strongSelf.fileId > 0 && !strongSelf.busy)
+			[strongSelf fetchAgain];
+	}]];
+	if ([self canShowInChat]) {
+		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"action_chat" title:TGStr_MediaPlayer_ContextMenu_ShowInChat() detail:nil action:^{
+			TGFileDetailsViewController *strongSelf = weakSelf;
+			if (!strongSelf.busy)
+				[strongSelf showInChat];
+		}]];
 	}
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:actionIdentifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:actionIdentifier];
-	}
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.textLabel.textColor = [[TGTheme shared] primaryTextColour];
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_Media_OpenACopy();
-	} else if (indexPath.row == 1) {
-		cell.textLabel.text = TGStr_Media_DownloadPriority();
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	} else if (indexPath.row == 2) {
-		cell.textLabel.text = TGStr_Media_FetchAgain();
-	} else {
-		cell.textLabel.text = TGStr_MediaPlayer_ContextMenu_ShowInChat();
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	}
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (indexPath.section != 1)
-		return;
-
-	if (indexPath.row == 3) {
-		[self showInChat];
-		return;
-	}
-	if (self.fileId <= 0)
-		return;
-
-	if (indexPath.row == 0) {
-		[self exportCopy];
-	} else if (indexPath.row == 1) {
-		[self askPriority];
-	} else {
-		[self fetchAgain];
-	}
+	return rows;
 }
 
 #pragma mark - show in chat

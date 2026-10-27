@@ -21,6 +21,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.copyable == second.copyable
 		&& first.titleStyle == second.titleStyle
 		&& first.detailStyle == second.detailStyle
+		&& first.titleLines == second.titleLines
 		&& first.detailLines == second.detailLines
 		&& first.disclosed == second.disclosed
 		&& first.checked == second.checked
@@ -34,6 +35,22 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& (first.textChanged != nil) == (second.textChanged != nil)
 		&& first.numericText == second.numericText
 		&& first.secureText == second.secureText
+	&& first.emailText == second.emailText
+	&& first.textLimit == second.textLimit
+	&& first.returnsToNext == second.returnsToNext
+	&& first.fillsRow == second.fillsRow
+	&& first.focusesOnShow == second.focusesOnShow
+	&& (first.submitAction != nil) == (second.submitAction != nil)
+		&& first.disabled == second.disabled
+		&& first.exactText == second.exactText
+		&& first.textSanitizer == second.textSanitizer
+		&& first.debounceDelay == second.debounceDelay
+		&& (first.debounceAction != nil) == (second.debounceAction != nil)
+		&& first.component == second.component
+		&& first.componentHeight == second.componentHeight
+		&& first.componentLatitude == second.componentLatitude
+		&& first.componentLongitude == second.componentLongitude
+		&& TGTableScreenTextEqual(first.textPrefix, second.textPrefix)
 		&& TGTableScreenTextEqual(first.textValue, second.textValue)
 		&& TGTableScreenTextEqual(first.placeholder, second.placeholder)
 		&& TGTableScreenTextEqual(first.title, second.title)
@@ -147,7 +164,7 @@ BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **r
 		TGTableSection *after = to.sections[sectionIndex];
 		if (!TGTableScreenTextEqual(before.identifier, after.identifier)
 			|| !TGTableScreenTextEqual(before.header, after.header)
-			|| !TGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter))
+			|| (before.effectiveFooter.length > 0) != (after.effectiveFooter.length > 0))
 			return NO;
 		NSDictionary *previous = TGTableSectionRowIndexes(before);
 		NSDictionary *current = TGTableSectionRowIndexes(after);
@@ -174,6 +191,17 @@ BOOL TGTableScreenRowChanges(TGTableScreen *from, TGTableScreen *to, NSArray **r
 	*inserted = insertedPaths;
 	*changed = changedPaths;
 	return YES;
+}
+
+NSIndexSet *TGTableScreenFooterChanges(TGTableScreen *from, TGTableScreen *to) {
+	NSMutableIndexSet *changed = [NSMutableIndexSet indexSet];
+	for (NSUInteger sectionIndex = 0; sectionIndex < to.sections.count; sectionIndex++) {
+		TGTableSection *before = from.sections[sectionIndex];
+		TGTableSection *after = to.sections[sectionIndex];
+		if (!TGTableScreenTextEqual(before.effectiveFooter, after.effectiveFooter) || before.footerPositive != after.footerPositive)
+			[changed addIndex:sectionIndex];
+	}
+	return changed;
 }
 
 NSArray *TGTableScreenChangedIndexPaths(TGTableScreen *from, TGTableScreen *to) {

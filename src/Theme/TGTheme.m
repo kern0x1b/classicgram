@@ -313,6 +313,7 @@ static UIColor *rgb(int r, int g, int b) {
 #define TG_CHECKED_TITLE rgb(0x51, 0x66, 0x91)
 #define TG_DESTRUCTIVE rgb(0xC4, 0x36, 0x2F)
 #define TG_FOOTER_CAPTION rgb(0x69, 0x74, 0x87)
+#define TG_FOOTER_POSITIVE [UIColor colorWithRed:0.16f green:0.55f blue:0.16f alpha:1.0f]
 #define TG_ACTION_TEXT rgb(0x53, 0x6C, 0x8C)
 #define TG_ATTACH_TITLE rgb(0x62, 0x76, 0x8A)
 #define TG_ATTACH_META rgb(0x72, 0x87, 0x9B)
@@ -441,6 +442,20 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 }
 
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth {
+	return [self groupedCommentViewWithText:text width:rawWidth positive:NO];
+}
+
+- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view {
+	for (UIView *subview in view.subviews) {
+		if (![subview isKindOfClass:UILabel.class])
+			continue;
+		UILabel *label = (UILabel *)subview;
+		label.text = text;
+		label.textColor = positive ? TG_FOOTER_POSITIVE : TG_FOOTER_CAPTION;
+	}
+}
+
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)rawWidth positive:(BOOL)positive {
 	if (!text.length)
 		return nil;
 	CGFloat width = TGGroupedCommentWidth(rawWidth);
@@ -460,7 +475,7 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	label.numberOfLines = 0;
 	label.lineBreakMode = NSLineBreakByWordWrapping;
 	label.text = text;
-	label.textColor = TG_FOOTER_CAPTION;
+	label.textColor = positive ? TG_FOOTER_POSITIVE : TG_FOOTER_CAPTION;
 	label.shadowColor = rgb(0xDA, 0xE0, 0xE8);
 	label.shadowOffset = CGSizeMake(0, 1);
 	[container addSubview:label];

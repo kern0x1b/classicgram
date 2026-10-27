@@ -1,9 +1,9 @@
-local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text"}
+local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
     value = {value = true, copy = true, checked = true},
     disclosure = {action = true, value = true},
-    switch = {on = true, action = true},
+    switch = {on = true, action = true, disabled = true},
     action = {action = true, enabled = true},
     destructive = {action = true, enabled = true},
     link = {action = true, tone = true, checked = true},
@@ -11,7 +11,10 @@ local KIND_FIELDS = {
     subtitle = {subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
     avatar = {avatar = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
     image = {image = true, subtitle = true, action = true, title_style = true, detail_style = true, detail_lines = true, disclosure = true, checked = true},
-    text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true},
+    text = {value = true, changed = true, placeholder = true, keyboard = true, secure = true, numeric = true, email = true,
+        limit = true, returns = true, fill = true, submit = true, focus = true, disabled = true, prefix = true,
+        sanitize = true, debounce = true, exact = true},
+    component = {slot = true, height = true, latitude = true, longitude = true, action = true},
 }
 
 local TEXT_STYLES = {default = "Default", system = "System", bold17 = "Bold17", regular15 = "Regular15", regular12 = "Regular12"}
@@ -20,13 +23,13 @@ local MAX_DETAIL_LINES = 3
 local LINK_TONES = {accent = "Accent", info = "Info"}
 
 local ROW_FIELDS = {id = true, kind = true, title = true, visible = true}
-local SECTION_FIELDS = {id = true, header = true, footer = true, rows = true, dynamic = true, visible = true,
+local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive = true, rows = true, dynamic = true, visible = true,
     untitled_header = true, untitled_footer = true, reorder = true, remove = true, status = true, more = true}
 local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true}
-local BAR_FIELDS = {title = true, action = true, enabled = true}
+local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
 local REMOVE_FIELDS = {setter = true, title = true}
@@ -44,6 +47,14 @@ local REQUEST_FIELDS = {request = true, confirm = true, prompt = true, on_succes
 local CONFIRM_FIELDS = {title = true, message = true, button = true}
 local PROMPT_FIELDS = {title = true, message = true, placeholder = true, button = true, keyboard = true, initial = true}
 local KEYBOARDS = {text = "Text", number = "Number"}
+local TEXT_KEYBOARDS = {text = "Text", number = "Number", email = "Email"}
+local COMPONENTS = {
+    location_map = {constant = "TGTableComponentLocationMap", minimum_height = 44, fields = {"latitude", "longitude"}},
+}
+local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
+local DEBOUNCE_FIELDS = {action = true, delay = true}
+local MAX_DEBOUNCE_DELAY = 5
+local PREFIX_FORBIDDEN = '[%c"\\]'
 local CHOICE_FIELDS = {current = true, options = true, choose = true}
 local NAVIGATION_FIELDS = {url = true, screen = true}
 local OPTION_FIELDS = {title = true, value = true}
@@ -88,6 +99,7 @@ local SIGNATURE_NAMES = {
     integer_setter = "an integer setter",
     move = "a method moving a row from one index to another",
     controller = "a view controller getter",
+    coordinate = "a latitude or longitude getter",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -192,6 +204,14 @@ local function register(registry, context, name, signature)
     end
     registry[name] = {name = name, signature = signature}
     return name
+end
+
+local function flag_of(context, field, value, registry)
+    if type(value) == "boolean" then
+        return value
+    end
+    return register(registry, context, selector(context, field, value, GETTER,
+        "a BOOL getter of the data source, or true or false"), "bool")
 end
 
 local function specifiers(text)
@@ -593,7 +613,7 @@ local function validate_row(screen_name, row, english, state)
         end
     end
     if not known then
-        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image, text")
+        raise(context .. ": kind must be one of value, disclosure, switch, action, destructive, link, choice, subtitle, avatar, image, text, component")
     end
     local allowed = {}
     for key in pairs(ROW_FIELDS) do
@@ -630,7 +650,12 @@ local function validate_row(screen_name, row, english, state)
         raise(context .. ": the row id is used twice in this screen")
     end
     state.ids[row.id] = true
-    local model = {id = row.id, kind = kind, title = localized(context .. " title", row.title, english, state.registry)}
+    local model = {id = row.id, kind = kind}
+    if type(row.title) == "table" and row.title.source ~= nil then
+        model.title = text_source(context .. " title", row.title, state.registry)
+    elseif row.title ~= nil or (kind ~= "text" and kind ~= "component") then
+        model.title = localized(context .. " title", row.title, english, state.registry)
+    end
     if row.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -672,6 +697,10 @@ local function validate_row(screen_name, row, english, state)
         end
         model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
             "a BOOL getter of the data source"), "bool")
+        if row.disabled ~= nil then
+            model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
+                "a BOOL getter of the data source, true while the switch cannot be changed"), "bool")
+        end
         assign(model, action_of(context, row.action, state, english, true))
     elseif kind == "choice" then
         model.choice = choice_of(context, row.choice, english, state.registry)
@@ -731,16 +760,112 @@ local function validate_row(screen_name, row, english, state)
             "a setter taking one text, ending in a colon like setSomething:"), "text_setter")
         model.placeholder = optional_text(context .. " placeholder", row.placeholder, english, state.registry)
         if row.keyboard ~= nil then
-            if KEYBOARDS[row.keyboard] == nil then
-                raise(context .. ": keyboard must be text or number, got '" .. tostring(row.keyboard) .. "'")
+            if TEXT_KEYBOARDS[row.keyboard] == nil then
+                raise(context .. ": keyboard must be text, number or email, got '" .. tostring(row.keyboard) .. "'")
+            end
+            if row.numeric ~= nil or row.email ~= nil then
+                raise(context .. ": keyboard is a fixed keyboard; numeric and email choose it from a getter, give one or the other")
             end
             model.numeric = row.keyboard == "number"
+            model.email = row.keyboard == "email"
+        end
+        if row.numeric ~= nil then
+            model.numeric = flag_of(context, "numeric", row.numeric, state.registry)
+        end
+        if row.email ~= nil then
+            model.email = flag_of(context, "email", row.email, state.registry)
+        end
+        if row.limit ~= nil then
+            if type(row.limit) ~= "number" or row.limit < 1 or row.limit ~= math.floor(row.limit) then
+                raise(context .. ": limit must be a whole number of characters, above zero")
+            end
+            model.limit = row.limit
+        end
+        if row.returns ~= nil then
+            if row.returns ~= "next" and row.returns ~= "done" then
+                raise(context .. ": returns must be next or done, got '" .. tostring(row.returns) .. "'")
+            end
+            model.returns_next = row.returns == "next"
+        end
+        if row.fill ~= nil then
+            if type(row.fill) ~= "boolean" then
+                raise(context .. ": fill must be true or false")
+            end
+            model.fill = row.fill
+        end
+        if row.focus ~= nil then
+            if type(row.focus) ~= "boolean" then
+                raise(context .. ": focus must be true or false")
+            end
+            model.focus = row.focus
+        end
+        if row.submit ~= nil then
+            model.submit = register(state.registry, context, selector(context, "submit", row.submit, ACTION,
+                "an action of the data source with no argument"), "action")
         end
         if row.secure ~= nil then
-            if type(row.secure) ~= "boolean" then
-                raise(context .. ": secure must be true or false")
+            model.secure = flag_of(context, "secure", row.secure, state.registry)
+        end
+        if row.disabled ~= nil then
+            model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
+                "a BOOL getter of the data source, true while the field is disabled"), "bool")
+        end
+        if row.prefix ~= nil then
+            if type(row.prefix) ~= "string" or row.prefix == "" or row.prefix:find(PREFIX_FORBIDDEN) then
+                raise(context .. ": prefix must be a short plain string such as t.me/, with no quotes, backslashes or control characters")
             end
-            model.secure = row.secure
+            model.prefix = row.prefix
+        end
+        if row.exact ~= nil then
+            if row.exact ~= true then
+                raise(context .. ": exact must be true when it is given, a field with no autocorrection")
+            end
+            model.exact = true
+        end
+        if row.sanitize ~= nil then
+            if SANITIZERS[row.sanitize] == nil then
+                raise(context .. ": sanitize must be username, got '" .. tostring(row.sanitize) .. "'")
+            end
+            model.sanitizer = SANITIZERS[row.sanitize]
+        end
+        if row.debounce ~= nil then
+            if type(row.debounce) ~= "table" then
+                raise(context .. ": debounce must be a table with an action and a delay in seconds")
+            end
+            check_fields(context .. " debounce", row.debounce, DEBOUNCE_FIELDS)
+            if type(row.debounce.delay) ~= "number" or row.debounce.delay <= 0 or row.debounce.delay > MAX_DEBOUNCE_DELAY then
+                raise(context .. " debounce: delay must be a number of seconds above zero and at most " .. MAX_DEBOUNCE_DELAY)
+            end
+            model.debounce_delay = row.debounce.delay
+            model.debounce = register(state.registry, context, selector(context .. " debounce", "action", row.debounce.action, ACTION,
+                "an action of the data source with no argument"), "action")
+        end
+        if model.prefix ~= nil and model.fill ~= true then
+            raise(context .. ": a prefix sits in a full-width row, so it needs fill = true")
+        end
+    elseif kind == "component" then
+        if model.title ~= nil then
+            raise(context .. ": a component row has no title, the component is the whole row")
+        end
+        local spec = COMPONENTS[row.slot]
+        if spec == nil then
+            raise(context .. ": slot must be one of " .. table.concat(sorted_keys(COMPONENTS), ", ") ..
+                ", got '" .. tostring(row.slot) .. "'")
+        end
+        if type(row.height) ~= "number" or row.height < spec.minimum_height or row.height ~= math.floor(row.height) then
+            raise(string.format("%s: height must be a whole number of points, at least %d", context, spec.minimum_height))
+        end
+        model.component = spec.constant
+        model.height = row.height
+        for _, field in ipairs(spec.fields) do
+            if row[field] == nil then
+                raise(context .. ": a " .. row.slot .. " slot needs " .. field .. " = \"getter\"")
+            end
+            model[field] = register(state.registry, context, selector(context, field, row[field], GETTER,
+                "a coordinate getter of the data source"), "coordinate")
+        end
+        if row.action ~= nil then
+            assign(model, action_of(context, row.action, state, english, false))
         end
     else
         if row.action == nil then
@@ -767,17 +892,29 @@ local function bar_item_of(context, value, english, registry)
         raise(context .. " must be a table with a title and an action")
     end
     check_fields(context, value, BAR_FIELDS)
-    if value.title == nil then
-        raise(context .. ": a bar item needs a title, a localized text")
+    if value.title == nil and value.action == nil and value.busy == nil then
+        raise(context .. ": a bar item needs a title and an action, or a busy getter that shows a spinner")
     end
-    if value.action == nil then
-        raise(context .. ": a bar item needs an action selector")
+    if (value.title == nil) ~= (value.action == nil) then
+        raise(context .. ": a bar item with a title needs an action, and an action needs a title")
     end
-    local item = {
-        title = optional_text(context .. " title", value.title, english, registry),
-        action = register(registry, context, selector(context, "action", value.action, ACTION,
-            "an action of the data source with no argument"), "action"),
-    }
+    if value.visible ~= nil and value.title == nil then
+        raise(context .. ": visible hides a bar item with a title and an action, so the item needs a title")
+    end
+    local item = {}
+    if value.title ~= nil then
+        item.title = optional_text(context .. " title", value.title, english, registry)
+        item.action = register(registry, context, selector(context, "action", value.action, ACTION,
+            "an action of the data source with no argument"), "action")
+    end
+    if value.visible ~= nil then
+        item.hidden = register(registry, context, selector(context, "visible", value.visible, GETTER,
+            "a BOOL getter of the data source, true while the item is shown"), "bool")
+    end
+    if value.busy ~= nil then
+        item.busy = register(registry, context, selector(context, "busy", value.busy, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
     if value.enabled ~= nil then
         item.enabled = register(registry, context, selector(context, "enabled", value.enabled, GETTER,
             "a BOOL getter of the data source"), "bool")
@@ -805,6 +942,13 @@ local function validate_section(screen_name, section, english, state)
     }
     if section.visible ~= nil then
         model.visible = register(state.registry, context, selector(context, "visible", section.visible, GETTER,
+            "a BOOL getter of the data source"), "bool")
+    end
+    if section.footer_positive ~= nil then
+        if type(model.footer) ~= "table" or model.footer.source == nil then
+            raise(context .. ": footer_positive needs a footer that is a source, footer = {source = \"getter\"}")
+        end
+        model.footer_positive = register(state.registry, context, selector(context, "footer_positive", section.footer_positive, GETTER,
             "a BOOL getter of the data source"), "bool")
     end
     if section.untitled_header ~= nil then
@@ -1038,7 +1182,7 @@ function screen(name, source, english, presets)
             model.blocks = true
         end
         for _, row in ipairs(section.rows or {}) do
-            if row.action or row.request or row.choice or row.navigation then
+            if row.action or row.request or row.choice or row.navigation or row.submit or row.changed or row.debounce then
                 model.blocks = true
             end
             if row.request or row.navigation then

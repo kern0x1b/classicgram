@@ -74,6 +74,8 @@ extern NSString *const TGThemeChangedNotification;
 
 - (CGFloat)groupedCommentHeightForText:(NSString *)text width:(CGFloat)width;
 - (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width;
+- (UIView *)groupedCommentViewWithText:(NSString *)text width:(CGFloat)width positive:(BOOL)positive;
+- (void)setGroupedCommentText:(NSString *)text positive:(BOOL)positive inView:(UIView *)view;
 
 #pragma mark - grouped section headers
 
