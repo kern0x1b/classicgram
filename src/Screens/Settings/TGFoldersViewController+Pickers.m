@@ -1,5 +1,6 @@
 #import "TGFoldersViewController.h"
 #import "TGFolderChatPickerViewController.h"
+#import "TGFolderIconViewController.h"
 #import "TGStringTruncation.h"
 #import "TGFoldersInternal.h"
 #import "TGLocalization.h"
@@ -70,18 +71,17 @@
 #pragma mark - icon picker
 
 - (void)pushIconPicker {
-	TGFoldersViewController *picker = [[TGFoldersViewController alloc] init];
-	picker.page = TGFoldersPageIconPicker;
 	NSString *icon = self.draft[@"icon"];
-	picker.currentIcon = [icon isKindOfClass:[NSString class]] ? icon : @"";
 	__weak typeof(self) weakSelf = self;
-	picker.iconCompletion = ^(NSString *iconName) {
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.draft[@"icon"] = iconName ?: @"";
-		[strongSelf.tableView reloadData];
-	};
+	TGFolderIconViewController *picker = [[TGFolderIconViewController alloc]
+			initWithCurrentIcon:[icon isKindOfClass:[NSString class]] ? icon : @""
+					 completion:^(NSString *iconName) {
+						 TGFoldersViewController *strongSelf = weakSelf;
+						 if (!strongSelf)
+							 return;
+						 strongSelf.draft[@"icon"] = iconName ?: @"";
+						 [strongSelf.tableView reloadData];
+					 }];
 	[self.navigationController pushViewController:picker animated:YES];
 }
 

@@ -32,7 +32,7 @@
 #import "TGClient+Account.h"
 #import "TGSessionsViewController.h"
 #import "TGPrivacyViewController.h"
-#import "TGFoldersViewController.h"
+#import "TGFolderListViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
@@ -583,8 +583,7 @@
 	}
 
 	if ([section isEqualToString:@"chatFolders"]) {
-		TGFoldersViewController *folders = [[TGFoldersViewController alloc] init];
-		folders.page = TGFoldersPageList;
+		TGFolderListViewController *folders = [[TGFolderListViewController alloc] init];
 		[self.navigationController pushViewController:folders animated:YES];
 		return YES;
 	}

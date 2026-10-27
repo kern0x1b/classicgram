@@ -1,13 +1,17 @@
 #import <UIKit/UIKit.h>
 #import <AddressBook/AddressBook.h>
 #import "TGContactsViewController.h"
+#import "TGContactsScreen.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
 
 @class TGContactsProgressWindow;
+@class TGContactRowData;
+@class TGTableRow;
 
 extern const NSUInteger kContactPhotoCacheCount;
 extern const NSUInteger kContactPhotoCacheBytes;
+extern const NSUInteger kContactInitialsCacheCount;
 
 extern NSString *const TGContactsSortByLastSeenKey;
 NSString *TGContactsSortedByPresenceTitle(void);
@@ -24,22 +28,20 @@ UIImage *TGContactsScaledImage(NSString *name, CGFloat side);
 NSString *TGContactSortKey(NSDictionary *u, BOOL byFirstName);
 NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 
-@interface TGContactsViewController () <UISearchBarDelegate, UIActionSheetDelegate, UIAlertViewDelegate>
+@interface TGContactsViewController () <TGContactsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
 @property (nonatomic, strong) NSArray *users;
 @property (nonatomic, strong) NSArray *filteredUsers;
-@property (nonatomic, strong) NSArray *sectionTitles;
-@property (nonatomic, strong) NSArray *sections;
+@property (nonatomic, strong) NSArray *contactGroups;
+@property (nonatomic, strong) NSArray *contactGroupTitles;
 @property (nonatomic, strong) NSCache *photos;
+@property (nonatomic, strong) NSCache *initialsAvatars;
 @property (nonatomic, strong) NSMutableSet *photosRequested;
 @property (nonatomic, strong) NSMutableSet *photosFailed;
 @property (nonatomic, strong) NSMutableSet *photosLoading;
-@property (nonatomic, strong) UISearchBar *searchBar;
 @property (nonatomic, strong) NSString *searchQuery;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, strong) UIView *phonebookAccessOverlay;
-@property (nonatomic, strong) UIView *headerContainer;
-@property (nonatomic, strong) UIButton *phonebookDeniedBanner;
-@property (nonatomic, strong) UIButton *addButton;
+@property (nonatomic, assign) BOOL phonebookBannerShown;
 @property (nonatomic, strong) NSMutableSet *closeFriendIds;
 @property (nonatomic, strong) NSMutableDictionary *badges;
 @property (nonatomic, strong) NSMutableSet *badgesRequested;
@@ -77,8 +79,7 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @property (nonatomic, assign) BOOL sortByFirstName;
 @property (nonatomic, assign) BOOL displayFirstNameFirst;
 @property (nonatomic, assign) BOOL sortByLastSeen;
-@property (nonatomic, strong) UIButton *sortButton;
-@property (nonatomic, strong) NSMutableArray *reusableSectionHeaders;
+@property (nonatomic, strong) UIBarButtonItem *addBarItem;
 @property (nonatomic, strong) UIView *emptyPlaceholder;
 @property (nonatomic, strong) UILabel *emptyTitleLabel;
 @property (nonatomic, strong) UILabel *emptyHelpLabel;
@@ -93,34 +94,100 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 - (void)addressBookOrderMayHaveChanged;
 @end
 
-@interface TGContactsViewController (Layout)
+@interface TGContactsViewController (Sections)
 
-- (void)updateEmptyState;
-- (void)updatePhonebookAccess;
-- (BOOL)phonebookAccessDenied;
-- (void)reloadContacts;
-- (void)startObservingAddressBookExternalChanges;
-- (void)stopObservingAddressBookExternalChanges;
-- (void)resyncAddressBookAfterExternalChange;
-- (void)handleSortSheetAtIndex:(NSInteger)index;
-- (void)newGroupTapped;
+- (NSArray *)sectionsForScreen;
+- (NSArray *)indexTitlesForScreen;
+- (void)rebuildContactGroups;
+- (NSArray *)actionRowIdentifiers;
+- (TGTableRow *)phonebookBannerRow;
+
+@end
+
+@interface TGContactsViewController (Rows)
+
+- (NSArray *)contactRowsForUsers:(NSArray *)users;
+- (TGContactRowData *)contactRowDataForUser:(NSDictionary *)u;
+- (UIImage *)initialsAvatarForUser:(NSDictionary *)u;
+- (TGTableRow *)actionRowForIdentifier:(NSString *)identifier;
+- (void)runActionForIdentifier:(NSString *)identifier;
+- (void)openContactUser:(NSDictionary *)u;
+
+@end
+
+@interface TGContactsViewController (Badges)
+
+- (NSNumber *)fileIdForEmojiStatusIcon:(NSDictionary *)icon;
+- (NSDictionary *)cachedBadgesForUserId:(NSNumber *)userId;
+- (NSDictionary *)cachedEmojiStatusForUserId:(NSNumber *)userId;
+- (UIImage *)cachedEmojiStatusImageForIcon:(NSDictionary *)icon;
+- (void)loadBadgesForUser:(NSDictionary *)u;
+- (void)loadEmojiStatusForUser:(NSDictionary *)u;
+- (void)loadEmojiStatusImageForIcon:(NSDictionary *)icon;
+
+@end
+
+@interface TGContactsViewController (TableView)
+
+- (NSDictionary *)userAtIndexPath:(NSIndexPath *)indexPath;
+
+@end
+
+@interface TGContactsViewController (Refresh)
+
+- (void)refreshTable;
+- (void)reloadTableSoon;
+- (void)userStatusChanged:(NSNotification *)note;
 
 @end
 
 @interface TGContactsViewController (Filtering)
 
-- (void)refreshTable;
-- (void)reloadTableSoon;
-- (NSString *)letterForSection:(NSInteger)section;
-- (NSString *)actionIdentifierAtIndexPath:(NSIndexPath *)indexPath;
-- (void)userStatusChanged:(NSNotification *)note;
+- (void)applyFilter;
+- (void)applySearchText:(NSString *)text;
 
 @end
 
-@interface TGContactsViewController (Birthdays)
+@interface TGContactsViewController (Layout)
 
-- (NSString *)birthdayTextFrom:(NSDictionary *)birthdate;
-- (void)showBirthdayPickerForUser:(NSDictionary *)u;
+- (void)buildOverscrollView;
+- (void)buildTableBackground;
+- (void)updateEmptyState;
+- (void)layoutPhonebookAccessOverlay;
+- (UIView *)buildPhonebookAccessOverlayAskingForAccess:(BOOL)askingForAccess;
+
+@end
+
+@interface TGContactsViewController (PhonebookAccess)
+
+- (BOOL)phonebookAccessDenied;
+- (BOOL)phonebookAccessUndetermined;
+- (BOOL)phonebookBannerVisible;
+- (void)updatePhonebookAccess;
+- (void)phonebookDeniedBannerPressed;
+- (void)resyncAddressBookAfterExternalChange;
+- (void)startObservingAddressBookExternalChanges;
+- (void)stopObservingAddressBookExternalChanges;
+
+@end
+
+@interface TGContactsViewController (Lifecycle)
+
+- (void)reloadContactList;
+- (void)loadInitialContactData;
+
+@end
+
+@interface TGContactsViewController (Chrome)
+
+- (BOOL)showsSortBarItem;
+- (void)applyAddBarItem;
+- (void)buildAddBarItem;
+- (void)presentSortSheet;
+- (void)loadContactSortMode;
+- (void)handleSortSheetAtIndex:(NSInteger)index;
+- (void)newGroupTapped;
+- (void)addContactTapped;
 
 @end
 
@@ -135,11 +202,19 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 
 @end
 
+@interface TGContactsViewController (Birthdays)
+
+- (NSString *)birthdayTextFrom:(NSDictionary *)birthdate;
+- (void)showBirthdayPickerForUser:(NSDictionary *)u;
+
+@end
+
 @interface TGContactsViewController (Actions)
 
+- (void)showActionsForUser:(NSDictionary *)u;
 - (void)deleteContact:(NSDictionary *)u;
-- (void)confirmDeleteContact:(NSDictionary *)u;
 - (void)newChannelTapped;
+- (void)openTarget:(UIViewController *)target;
 
 @end
 
@@ -155,13 +230,5 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 - (void)reloadImportedCount;
 - (void)startAddressBookImport;
 - (void)inviteFriendsTapped;
-
-@end
-
-@interface TGContactsViewController (TableView)
-
-- (NSArray *)rowsForSection:(NSInteger)section;
-- (NSDictionary *)userAtIndexPath:(NSIndexPath *)indexPath;
-- (void)openTarget:(UIViewController *)target;
 
 @end

@@ -1,26 +1,10 @@
-#import "TGTopicsViewController.h"
-#import "TGLocalization.h"
+#import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
-#import "TGEmoji.h"
-#import "TGChatViewController.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
 #import "TGClient+Notifications.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
-#import "TGActionSheet.h"
-#import "TGPopupMenu.h"
-#import "TGDateUtils.h"
-#import "TGDateLabel.h"
-#import "UIView+SafeTint.h"
-#import <QuartzCore/QuartzCore.h>
-#import "TGAlertView.h"
-
-#import "TGTopicsViewControllerInternal.h"
 
 @implementation TGTopicsViewController (TopicActions)
-
-#pragma mark - topic actions
 
 - (int32_t)topicIdOf:(NSDictionary *)topic {
 	int32_t topicId = (int32_t)TGTopicInteger(topic, @"topicId");
@@ -50,28 +34,29 @@
 	return count;
 }
 
-- (void)topicHeld:(UILongPressGestureRecognizer *)hold {
-	if (hold.state != UIGestureRecognizerStateBegan || self.reordering)
+- (void)showMenuForTopic:(NSDictionary *)topic topicId:(int32_t)topicId {
+	if (self.reordering)
 		return;
 
-	NSIndexPath *path = [self.tableView indexPathForRowAtPoint:
-			[hold locationInView:self.tableView]];
-	NSArray *rows = [self displayedTopics];
-	if (!path || path.row >= (NSInteger)rows.count)
+	CGPoint where = CGPointZero;
+	BOOL anchored = NO;
+	for (UITableViewCell *cell in self.tableView.visibleCells) {
+		if (![cell isKindOfClass:[TGTopicCell class]] || ((TGTopicCell *)cell).topicId != topicId)
+			continue;
+		where = [self.tableView convertPoint:
+				CGPointMake(120, CGRectGetMaxY(cell.frame) - 10)
+									  toView:self.navigationController.view];
+		anchored = YES;
+	}
+	if (!anchored)
 		return;
 
-	NSDictionary *t = rows[path.row];
-	self.actionTopic = t;
+	self.actionTopic = topic;
+	self.menuPoint = where;
 
 	NSMutableArray *items = [NSMutableArray array];
 	NSMutableArray *keys = [NSMutableArray array];
-	[self appendMenuItemsForTopic:t intoItems:items keys:keys];
-
-	CGRect rect = [self.tableView rectForRowAtIndexPath:path];
-	CGPoint where = [self.tableView convertPoint:
-			CGPointMake(120, CGRectGetMaxY(rect) - 10)
-										  toView:self.navigationController.view];
-	self.menuPoint = where;
+	[self appendMenuItemsForTopic:topic intoItems:items keys:keys];
 
 	__weak typeof(self) weakSelf = self;
 	[TGPopupMenu showItems:items atPoint:where inView:self.navigationController.view
@@ -223,7 +208,7 @@
 	[client setForumTopicInChat:self.chatId topic:topicId pinned:pin completion:^(BOOL success) {
 		if (!success)
 			[weakSelf showError:pin ? TGStr_Topics_CouldNotPin() : TGStr_Topics_CouldNotUnpin()];
-		[weakSelf reloadTopics];
+		[weakSelf loadFirstPage];
 	}];
 }
 
@@ -233,7 +218,7 @@
 	[client setForumTopicInChat:self.chatId topic:topicId closed:close completion:^(BOOL success) {
 		if (!success)
 			[weakSelf showError:close ? TGStr_Topics_CouldNotClose() : TGStr_Topics_CouldNotReopen()];
-		[weakSelf reloadTopics];
+		[weakSelf loadFirstPage];
 	}];
 }
 
@@ -243,7 +228,7 @@
 	[client setForumTopicInChat:self.chatId topic:topicId mutedFor:0 completion:^(BOOL success) {
 		if (!success)
 			[weakSelf showError:TGStr_Topics_CouldNotUnmute()];
-		[weakSelf reloadTopics];
+		[weakSelf loadFirstPage];
 	}];
 }
 
@@ -253,7 +238,7 @@
 									 completion:^(BOOL success) {
 										 if (!success)
 											 [weakSelf showError:TGStr_Topics_CouldNotMarkRead()];
-										 [weakSelf reloadTopics];
+										 [weakSelf loadFirstPage];
 									 }];
 }
 
@@ -274,7 +259,7 @@
 	[client setGeneralForumTopicInChat:self.chatId hidden:hide completion:^(BOOL success) {
 		if (!success)
 			[weakSelf showError:hide ? TGStr_Topics_CouldNotHideGeneral() : TGStr_Topics_CouldNotShowGeneral()];
-		[weakSelf reloadTopics];
+		[weakSelf loadFirstPage];
 	}];
 }
 
@@ -297,7 +282,7 @@
 		[client setForumTopicInChat:strongSelf.chatId topic:topicId mutedFor:[seconds[choice] integerValue] completion:^(BOOL success) {
 			if (!success)
 				[weakSelf showError:TGStr_Topics_CouldNotMute()];
-			[weakSelf reloadTopics];
+			[weakSelf loadFirstPage];
 		}];
 	}];
 }
@@ -316,6 +301,23 @@
 			   otherButtonTitles:TGStr_Common_Delete(), nil];
 	alert.tag = kTopicDeleteAlert;
 	[alert show];
+}
+
+- (void)deleteTopic:(int32_t)topicId {
+	if (topicId == 0 || self.deletingTopic)
+		return;
+	self.deletingTopic = YES;
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] deleteForumTopicInChat:self.chatId topic:topicId
+								   completion:^(BOOL success) {
+									   TGTopicsViewController *strongSelf = weakSelf;
+									   if (!strongSelf)
+										   return;
+									   strongSelf.deletingTopic = NO;
+									   if (!success)
+										   [strongSelf showError:TGStr_Topics_CouldNotDelete()];
+									   [strongSelf loadFirstPage];
+								   }];
 }
 
 @end

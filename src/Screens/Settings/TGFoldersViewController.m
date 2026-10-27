@@ -18,11 +18,8 @@
 - (id)initWithStyle:(UITableViewStyle)style {
 	self = [super initWithStyle:style];
 	if (self) {
-		_page = TGFoldersPageList;
 		_folderId = 0;
-		_pendingDeleteIndex = -1;
 		_activeLinkIndex = -1;
-		_mainListPosition = [TGClient shared].mainChatListPosition;
 	}
 	return self;
 }
@@ -34,10 +31,6 @@
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.folders = [NSMutableArray array];
-	self.counts = [NSMutableDictionary dictionary];
-	self.icons = [NSMutableDictionary dictionary];
-	self.recommended = [NSMutableArray array];
 	self.inviteLinks = [NSMutableArray array];
 	self.avatarImages = [NSMutableDictionary dictionary];
 	self.avatarsRequested = [NSMutableSet set];
@@ -46,105 +39,19 @@
 	[self buildStatusLabel];
 	TGApplyRTLTableMirroring(self.tableView);
 
-	switch (self.page) {
-		case TGFoldersPageEditor:
-			self.title = self.folderId ? TGStr_ChatListFolder_TitleEdit() : TGStr_ChatListFolder_TitleCreate();
-			[self buildEditorButtons];
-			[self loadDraft];
-			[self loadChosenChatLimit];
-			if (self.folderId)
-				[self loadInviteLinks];
-			else
-				[self loadFolderLimit];
-			break;
-		case TGFoldersPageIconPicker:
-			self.title = TGStr_Folders_Icon();
-			self.iconNames = [[TGClient shared] folderIconNames];
-			break;
-		default:
-			self.title = TGStr_ChatListFolderSettings_Title();
-			[self buildListButtons];
-			[self observeFolderChanges];
-			[self loadFolderLimit];
-			[self loadFolders];
-			[self loadRecommended];
-			break;
-	}
-}
-
-- (void)observeFolderChanges {
-	if (self.observingFolders)
-		return;
-	self.observingFolders = YES;
-	__weak typeof(self) weakSelf = self;
-	self.foldersDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatFoldersDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf foldersDidChange];
-				}];
-	self.chatsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.page != TGFoldersPageList)
-						return;
-					[strongSelf refreshCounts];
-				}];
-	self.archivedChatsDidChangeObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGArchivedChatsDidChangeNotification
-					object:nil
-					 queue:[NSOperationQueue mainQueue]
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf || strongSelf.page != TGFoldersPageList)
-						return;
-					[strongSelf refreshCounts];
-				}];
-	[[TGClient shared] beginObservingFolderChanges];
-}
-
-- (void)foldersDidChange {
-	if (self.page != TGFoldersPageList)
-		return;
-	if (self.tableView.isEditing)
-		return;
-	[self.counts removeAllObjects];
-	[self loadFolders];
-	[self loadRecommended];
-}
-
-- (void)dealloc {
-	if (self.observingFolders)
-		[[NSNotificationCenter defaultCenter] removeObserver:self];
-	if (self.foldersDidChangeObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.foldersDidChangeObserverToken];
-	if (self.chatsDidChangeObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.chatsDidChangeObserverToken];
-	if (self.archivedChatsDidChangeObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.archivedChatsDidChangeObserverToken];
+	self.title = self.folderId ? TGStr_ChatListFolder_TitleEdit() : TGStr_ChatListFolder_TitleCreate();
+	[self buildEditorButtons];
+	[self loadDraft];
+	[self loadChosenChatLimit];
+	if (self.folderId)
+		[self loadInviteLinks];
+	else
+		[self loadFolderLimit];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	if (self.page == TGFoldersPageList) {
-		[self.counts removeAllObjects];
-		[self loadFolders];
-	} else {
-		[self.tableView reloadData];
-	}
-}
-
-- (void)viewWillDisappear:(BOOL)animated {
-	[super viewWillDisappear:animated];
-	if (self.page == TGFoldersPageList)
-		[self commitOrder];
+	[self.tableView reloadData];
 }
 
 - (void)viewWillLayoutSubviews {
@@ -161,33 +68,12 @@
 
 #pragma mark - chrome
 
-- (void)buildListButtons {
-	UIButton *edit = [TGIcons headerButtonWithTitle:TGStr_Common_Edit() bold:NO
-											 target:self
-											 action:@selector(toggleEditing)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:edit];
-}
-
 - (void)buildEditorButtons {
 	UIButton *done = [TGIcons headerButtonWithTitle:TGStr_Common_Done() bold:YES
 											 target:self
 											 action:@selector(saveDraft)];
 	self.navigationItem.rightBarButtonItem =
 		[[UIBarButtonItem alloc] initWithCustomView:done];
-}
-
-- (void)toggleEditing {
-	BOOL editing = !self.tableView.isEditing;
-	[self.tableView setEditing:editing animated:YES];
-	UIButton *button = [TGIcons headerButtonWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
-												 bold:editing
-											   target:self
-											   action:@selector(toggleEditing)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:button];
-	if (!editing)
-		[self commitOrder];
 }
 
 #pragma mark - status label

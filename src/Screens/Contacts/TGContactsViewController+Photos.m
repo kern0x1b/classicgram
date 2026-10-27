@@ -24,13 +24,7 @@
 - (void)showLoadedPhoto:(UIImage *)photo forFileId:(NSNumber *)fileId {
 	if (!photo || !fileId)
 		return;
-	for (NSIndexPath *path in [self.tableView indexPathsForVisibleRows]) {
-		if (!TGContactRowWantsPhotoFileId([self userAtIndexPath:path], fileId))
-			continue;
-		UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:path];
-		if ([cell isKindOfClass:[TGContactRowCell class]])
-			((TGContactRowCell *)cell).avatarView.image = photo;
-	}
+	[self reloadTableSoon];
 }
 
 - (NSString *)thumbCacheDirectory {

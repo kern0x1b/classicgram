@@ -1,4 +1,5 @@
 #import "TGContactRowCell.h"
+#import "TGContactRowData.h"
 #import "TGContactRowMetrics.h"
 #import "TGContactRowMeasurement.h"
 #import "TGTheme.h"
@@ -136,22 +137,28 @@
 	[self.contentView addSubview:self.closeFriendLabel];
 }
 
-- (void)resetForConfiguration {
-	self.avatarView.image = nil;
-	self.avatarView.layer.cornerRadius = kContactAvatarCorner;
-	self.titleLabel.font = [UIFont systemFontOfSize:19];
-	self.titleLabel.text = @"";
-	self.secondTitleLabel.font = [UIFont boldSystemFontOfSize:19];
-	self.secondTitleLabel.text = @"";
-	self.secondTitleLabel.hidden = YES;
-	self.subtitleLabel.text = @"";
-	self.subtitleLabel.textColor = TGColourFromHex(0x888888);
-	self.premiumView.image = nil;
-	self.premiumView.hidden = YES;
-	self.verifiedLabel.hidden = YES;
-	self.closeFriendLabel.hidden = YES;
-	self.accessoryType = UITableViewCellAccessoryNone;
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGContactRowData *data = (TGContactRowData *)slotData;
 	self.backgroundColor = [[TGTheme shared] listBackgroundColour];
+	self.accessoryType = UITableViewCellAccessoryNone;
+	self.avatarView.image = data.avatar;
+	self.avatarView.layer.cornerRadius = kContactAvatarCorner;
+	UIFont *regular = [UIFont systemFontOfSize:19];
+	UIFont *bold = [UIFont boldSystemFontOfSize:19];
+	self.titleLabel.font = data.primaryBold ? bold : regular;
+	self.titleLabel.text = data.primaryName;
+	self.secondTitleLabel.font = data.primaryBold ? regular : bold;
+	self.secondTitleLabel.text = data.secondaryName ?: @"";
+	self.secondTitleLabel.hidden = (data.secondaryName.length == 0);
+	self.subtitleLabel.text = data.subtitle ?: @"";
+	self.subtitleLabel.textColor = data.subtitleFlagged
+		? TGColourFromHex(0xcc1e2c)
+		: (data.subtitleOnline ? TGColourFromHex(0x0779d0) : TGColourFromHex(0x888888));
+	self.premiumView.image = data.premiumImage;
+	self.premiumView.hidden = (data.premiumImage == nil);
+	self.verifiedLabel.hidden = !data.verified;
+	self.closeFriendLabel.hidden = !data.closeFriend;
+	[self setNeedsLayout];
 }
 
 - (CGFloat)badgeWidth {

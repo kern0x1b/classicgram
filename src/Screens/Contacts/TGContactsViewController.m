@@ -22,6 +22,7 @@
 
 const NSUInteger kContactPhotoCacheCount = 80;
 const NSUInteger kContactPhotoCacheBytes = 2 * 1024 * 1024;
+const NSUInteger kContactInitialsCacheCount = 256;
 
 NSUInteger TGContactPhotoCost(UIImage *image) {
 	CGImageRef bitmap = image.CGImage;
@@ -77,6 +78,59 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 }
 
 @implementation TGContactsViewController
+
+- (instancetype)init {
+	__block __weak TGContactsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGContactsScreenBuild(source); } style:TGContactsScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	self.users = @[];
+	self.photos = [[NSCache alloc] init];
+	self.photos.countLimit = kContactPhotoCacheCount;
+	self.photos.totalCostLimit = kContactPhotoCacheBytes;
+	self.initialsAvatars = [[NSCache alloc] init];
+	self.initialsAvatars.countLimit = kContactInitialsCacheCount;
+	self.photosRequested = [NSMutableSet set];
+	self.photosFailed = [NSMutableSet set];
+	self.photosLoading = [NSMutableSet set];
+	self.closeFriendIds = [NSMutableSet set];
+	self.badges = [NSMutableDictionary dictionary];
+	self.badgesRequested = [NSMutableSet set];
+	self.emojiStatusIcons = [NSMutableDictionary dictionary];
+	self.emojiStatusIconsRequested = [NSMutableSet set];
+	self.emojiStatusImages = [[NSCache alloc] init];
+	self.emojiStatusImagesRequested = [NSMutableSet set];
+	self.birthdays = [NSMutableDictionary dictionary];
+	self.contactFlags = [NSMutableDictionary dictionary];
+	[self updateContactSortOrder];
+	[self loadContactSortMode];
+	return self;
+}
+
+- (NSArray *)contactSections {
+	return [self sectionsForScreen];
+}
+
+- (NSArray *)contactIndexTitles {
+	return [self indexTitlesForScreen];
+}
+
+- (BOOL)showsSortButton {
+	return [self showsSortBarItem];
+}
+
+- (void)sortTapped {
+	[self presentSortSheet];
+}
+
+- (void)searchChanged:(NSString *)text {
+	[self applySearchText:text];
+}
+
+- (void)reloadContacts {
+	[self reloadContactList];
+}
 
 + (UIViewController *)secretChatInfoForChat:(int64_t)chatId
 									 userId:(int64_t)userId

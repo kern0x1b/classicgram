@@ -14,7 +14,7 @@
 #import "TGClient+SecretChats.h"
 #import "TGAccountManager.h"
 #import "TGChatViewController.h"
-#import "TGFoldersViewController.h"
+#import "TGFolderEditorViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -912,9 +912,7 @@
 }
 
 - (void)openFolder:(NSInteger)identifier {
-	TGFoldersViewController *editor = [[TGFoldersViewController alloc] init];
-	editor.page = TGFoldersPageEditor;
-	editor.folderId = identifier;
+	TGFolderEditorViewController *editor = [[TGFolderEditorViewController alloc] initWithFolderId:identifier];
 	[self.navigationController pushViewController:editor animated:YES];
 }
 

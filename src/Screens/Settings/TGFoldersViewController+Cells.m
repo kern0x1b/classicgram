@@ -3,6 +3,7 @@
 #import "TGClient+ChatState.h"
 #import "TGFoldersViewController.h"
 #import "TGFoldersInternal.h"
+#import "TGFolderSupport.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+ChatList.h"
@@ -85,27 +86,8 @@
 	}
 }
 
-- (void)markChecked:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.accessoryView = nil;
-	cell.textLabel.textColor = checked ? [[TGTheme shared] groupedInfoColour]
-									   : [[TGTheme shared] groupedTitleColour];
-	if (!checked) {
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		return;
-	}
-	UIImage *art = [UIImage imageNamed:@"ListCheck.png"];
-	if (art) {
-		UIImageView *view = [[UIImageView alloc] initWithImage:art];
-		view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-		cell.accessoryView = view;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-	} else {
-		cell.accessoryType = UITableViewCellAccessoryCheckmark;
-	}
-}
-
 - (UITableViewCell *)plainCellFor:(UITableView *)tableView identifier:(NSString *)identifier
-							style:(UITableViewCellStyle)style {
+								style:(UITableViewCellStyle)style {
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
 	if (!cell)
 		cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:identifier];
@@ -124,86 +106,7 @@
 
 - (UITableViewCell *)tableView:(UITableView *)tableView
 		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	switch (self.page) {
-		case TGFoldersPageEditor:
-			return [self editorCellFor:tableView at:indexPath];
-		case TGFoldersPageIconPicker:
-			return [self iconCellFor:tableView at:indexPath];
-		default:
-			return [self listCellFor:tableView at:indexPath];
-	}
-}
-
-- (NSString *)glyphForIconName:(NSString *)name {
-	if (![name isKindOfClass:[NSString class]] || !name.length)
-		return nil;
-	NSString *symbol = [[TGClient shared] symbolForFolderIconName:name];
-	return symbol.length ? symbol : nil;
-}
-
-- (UITableViewCell *)listCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath {
-	if (indexPath.section == 2) {
-		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderSuggested"
-											 style:UITableViewCellStyleValue1];
-		NSDictionary *entry = self.recommended[indexPath.row];
-		NSString *title = entry[@"title"];
-		NSString *glyph = [self glyphForIconName:entry[@"icon"]];
-		if (![title isKindOfClass:[NSString class]] || !title.length)
-			title = TGStr_ChatListFolder_DefaultTitle();
-		cell.textLabel.text = glyph
-				? [NSString stringWithFormat:@"%@  %@", glyph, title] : title;
-		cell.detailTextLabel.text = TGStr_Contacts_AddContact();
-		cell.detailTextLabel.textColor = [[TGTheme shared] groupedActionColour];
-		return cell;
-	}
-
-	if (indexPath.section == 1 && indexPath.row == 1) {
-		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderTags"
-											 style:UITableViewCellStyleDefault];
-		cell.textLabel.text = TGStr_Premium_FolderTags();
-		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		UISwitch *toggle = [[UISwitch alloc] init];
-		toggle.on = [TGClient shared].folderTagsEnabled;
-		[toggle addTarget:self action:@selector(folderTagsToggled:)
-		 forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAction"
-											 style:UITableViewCellStyleDefault];
-		cell.textLabel.text = TGStr_ChatListFolderSettings_NewFolder();
-		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-		return cell;
-	}
-
-	NSInteger folderIndex = [self folderIndexForRow:indexPath.row];
-	if (folderIndex < 0) {
-		UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderAllChats"
-											 style:UITableViewCellStyleValue1];
-		cell.textLabel.text = TGStr_HashtagSearch_AllChats();
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-	if (folderIndex >= (NSInteger)self.folders.count)
-		return [self plainCellFor:tableView identifier:@"TGFolderRow"
-							style:UITableViewCellStyleValue1];
-
-	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderRow"
-										 style:UITableViewCellStyleValue1];
-	NSDictionary *folder = self.folders[folderIndex];
-	NSString *title = folder[@"title"];
-	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGStr_ChatListFolder_DefaultTitle();
-	NSString *glyph = [self glyphForIconName:self.icons[folder[@"id"]]];
-	cell.textLabel.text = glyph ? [NSString stringWithFormat:@"%@  %@", glyph, title] : title;
-	NSNumber *count = self.counts[folder[@"id"]];
-	if (count)
-		cell.detailTextLabel.text = TGStr_FolderLinkPreview_TextAddChatsCount(count.integerValue);
-	[self markDisclosure:cell];
-	return cell;
+	return [self editorCellFor:tableView at:indexPath];
 }
 
 - (UITableViewCell *)editorCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath {
@@ -249,7 +152,7 @@
 		NSString *icon = self.draft[@"icon"];
 		BOOL explicit = [icon isKindOfClass:[NSString class]] && icon.length;
 		NSString *shown = explicit ? icon : self.defaultIconName;
-		NSString *glyph = [self glyphForIconName:shown];
+		NSString *glyph = [TGFolderSupport glyphForIconName:shown];
 		if (!shown.length)
 			cell.detailTextLabel.text = TGStr_UserInfo_NotificationsDefault();
 		else if (glyph)
@@ -335,23 +238,6 @@
 										 style:UITableViewCellStyleDefault];
 	cell.textLabel.text = included ? TGStr_ChatList_AddChatsToFolder() : TGStr_ChatListFolder_ExcludeChatsTitle();
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-	return cell;
-}
-
-- (UITableViewCell *)iconCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderIconName"
-										 style:UITableViewCellStyleDefault];
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_UserInfo_NotificationsDefault();
-		cell.textLabel.font = TGGroupedRowTitleFont();
-		[self markChecked:!(self.currentIcon.length) on:cell];
-		return cell;
-	}
-	NSString *name = self.iconNames[indexPath.row - 1];
-	NSString *glyph = [self glyphForIconName:name];
-	cell.textLabel.text = glyph ? [NSString stringWithFormat:@"%@  %@", glyph, name] : name;
-	cell.textLabel.font = TGGroupedRowTitleFont();
-	[self markChecked:[name isEqualToString:self.currentIcon ?: @""] on:cell];
 	return cell;
 }
 

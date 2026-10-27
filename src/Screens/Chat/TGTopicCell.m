@@ -1,5 +1,9 @@
 #import "TGTopicCell.h"
-#import "TGTopicsViewControllerInternal.h"
+#import "TGTopicRowData.h"
+#import "TGTopicsHelpers.h"
+#import "TGEmoji.h"
+#import "TGLocalization.h"
+#import "TGHexColour.h"
 #import "TGTheme.h"
 #import "TGDateLabel.h"
 #import "UIView+SafeTint.h"
@@ -113,6 +117,27 @@
 	[super setSelected:selected animated:animated];
 	[self applyBadgeShadowForHighlight:selected || self.highlighted];
 	[self adjustSelectedBackgroundFrame];
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGTopicRowData *data = (TGTopicRowData *)slotData;
+	TGTheme *theme = [TGTheme shared];
+	self.topicId = data.topicId;
+	self.backgroundColor = [theme listBackgroundColour];
+	self.titleLabel.textColor = [theme primaryTextColour];
+	self.previewLabel.textColor = data.previewIsClosed ? TGColourFromHex(0x536c8c) : [theme secondaryTextColour];
+	self.dateLabel.textColor = [theme accentColour];
+	self.titleLabel.text = data.title;
+	self.previewLabel.text = data.preview;
+	self.dateLabel.text = data.date;
+	self.avatar.image = data.avatar;
+	self.pinIcon.hidden = !data.pinned;
+	self.muteIcon.hidden = !data.muted;
+	self.badge.text = data.badgeText ?: @"";
+	self.badge.hidden = data.badgeText == nil;
+	self.badgeBackground.hidden = data.badgeText == nil;
+	[self applyBadgeShadowForHighlight:(self.highlighted || self.selected)];
+	[self setNeedsLayout];
 }
 
 - (void)layoutSubviews {

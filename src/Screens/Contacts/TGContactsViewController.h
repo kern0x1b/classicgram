@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGContactsViewController : UITableViewController
+@interface TGContactsViewController : TGTableScreenController
 @property (nonatomic, assign) BOOL pickerMode;
 
 @property (nonatomic, copy) void (^onUserPicked)(int64_t userId, NSString *name);

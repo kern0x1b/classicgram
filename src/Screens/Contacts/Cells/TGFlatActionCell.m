@@ -1,4 +1,5 @@
 #import "TGFlatActionCell.h"
+#import "TGContactActionData.h"
 #import "TGContactRowMetrics.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -39,6 +40,15 @@
 	[self.contentView addSubview:self.disclosureIndicator];
 
 	return self;
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGContactActionData *data = (TGContactActionData *)slotData;
+	self.accessoryType = UITableViewCellAccessoryNone;
+	self.disclosureIndicator.hidden = NO;
+	self.titleLabel.text = data.title;
+	[self setIconNamed:data.iconName at:data.iconOrigin];
+	[self setNeedsLayout];
 }
 
 - (void)setIconNamed:(NSString *)name at:(CGPoint)origin {

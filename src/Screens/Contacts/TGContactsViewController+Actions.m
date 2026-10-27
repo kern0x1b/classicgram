@@ -25,16 +25,15 @@
 
 @implementation TGContactsViewController (Actions)
 
-- (void)longPressed:(UILongPressGestureRecognizer *)gesture {
-	if (gesture.state != UIGestureRecognizerStateBegan || self.pickerMode)
+- (void)openTarget:(UIViewController *)target {
+	if (!target)
 		return;
-	CGPoint point = [gesture locationInView:self.tableView];
-	NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:point];
-	if (!indexPath || [self actionIdentifierAtIndexPath:indexPath])
+	if (!self.pickerMode && TGContactsShowInDetailPane(self, target))
 		return;
-	NSDictionary *u = [self userAtIndexPath:indexPath];
-	if (!u)
-		return;
+	[self.navigationController pushViewController:target animated:YES];
+}
+
+- (void)showActionsForUser:(NSDictionary *)u {
 	self.actionUser = u;
 	self.actionBirthdate = nil;
 	self.actionFlags = nil;
@@ -228,21 +227,6 @@
 	[alert show];
 }
 
-- (void)openChatWithUser:(NSDictionary *)u {
-	NSString *name = TGContactName(u);
-	__weak typeof(self) weakSelf = self;
-	[TGContactsService privateChatWithUser:[u[@"id"] longLongValue]
-								completion:^(int64_t chatId) {
-									TGContactsViewController *strongSelf = weakSelf;
-									if (!strongSelf || chatId == 0)
-										return;
-									TGChatViewController *vc = [[TGChatViewController alloc] init];
-									vc.chatId = chatId;
-									vc.chatTitle = name;
-									[strongSelf openTarget:vc];
-								}];
-}
-
 - (void)newChannelTapped {
 	if (self.creatingChannel)
 		return;
@@ -293,7 +277,7 @@
 		return;
 	NSString *key = self.actionKeys[(NSUInteger)index];
 	if ([key isEqualToString:@"message"])
-		[self openChatWithUser:u];
+		[self openContactUser:u];
 	else if ([key isEqualToString:@"secret"])
 		[self startSecretChatWithUser:u];
 	else if ([key isEqualToString:@"sharePhone"])
