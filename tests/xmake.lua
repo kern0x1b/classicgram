@@ -569,7 +569,6 @@ local host_includes = {
     "../src/Screens/Groups/Cells",
     "../src/Screens/Settings/Items",
     "../src/Screens/Settings/Cells",
-    "../src/Screens/Stars/Items",
     "../src/Screens/Stickers/Items",
     "../src/Screens/Stickers/Cells",
     "../src/Screens/Storage/Items",
