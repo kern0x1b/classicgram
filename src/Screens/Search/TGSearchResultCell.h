@@ -1,8 +1,9 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
 @class TGSearchResultItem;
 
-@interface TGSearchResultCell : UITableViewCell
+@interface TGSearchResultCell : UITableViewCell <TGTableSlotCell>
 @property (nonatomic, strong) UIImageView *avatarView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UILabel *titleLabelSecond;
