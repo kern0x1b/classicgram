@@ -1313,8 +1313,6 @@ int main(void) {
 				TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas},
 			{"item_builders_storage_downloads_detail_reads_progress_completion_and_pause",
 				TGItemBuildersTestStorageDownloadsDetailReadsProgressCompletionAndPause},
-			{"item_builders_storage_downloads_fixed_rows_carry_their_own_kind",
-				TGItemBuildersTestStorageDownloadsFixedRowsCarryTheirOwnKind},
 			{"item_builders_connected_websites_title_falls_back_to_domain_then_website",
 				TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsite},
 			{"item_builders_connected_websites_detail_joins_only_the_parts_that_apply",

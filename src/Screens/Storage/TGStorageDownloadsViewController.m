@@ -1,36 +1,18 @@
-#import "TGGroupedCaption.h"
 #import "TGStorageDownloadsViewController.h"
-#import "TGIcons.h"
-#import "TGStorageInternal.h"
+#import "TGStorageDownloadsScreen.h"
+#import "TGTableRow.h"
+#import "TGActionSheet.h"
+#import "TGActionSheetIndexBuilder.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStorageService.h"
-#import "TGTheme.h"
-#import "TGActionSheet.h"
-#import "TGActionSheetIndexBuilder.h"
-#import "TGStorageDownloadsPresenter.h"
-#import "TGStorageDownloadsRowBridge.h"
-#import "TGStorageDownloadsItemBuilder.h"
-#import "TGByteFormat.h"
-#import "TGHexColour.h"
 #import "TGClient.h"
+#import "TGStorageInternal.h"
+#import "TGStorageDownloadsText.h"
 #import "TGDownloadsUpdate.h"
 
-@interface TGStorageDownloadsViewController ()
-@property (nonatomic, strong) NSMutableArray *entries;
-@property (nonatomic, strong) NSDictionary *counts;
-@property (nonatomic, copy) NSString *nextOffset;
-@property (nonatomic, strong) NSMutableDictionary *suggestedNames;
-@property (nonatomic, strong) NSMutableArray *pendingActions;
-@property (nonatomic, assign) NSInteger pendingIndex;
-@property (nonatomic, assign) BOOL loading;
-@property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, assign) NSInteger generation;
-@property (nonatomic, strong) TGStorageDownloadsPresenter *rowPresenter;
-@property (nonatomic, strong) TGStorageDownloadsRowBridge *rowBridge;
-@property (nonatomic, strong) id downloadsObserverToken;
-@property (nonatomic, strong) id fileStateObserverToken;
-@end
+static const NSInteger kDownloadNameRequestsPerPass = 24;
+static const NSInteger kDownloadsPageSize = 24;
 
 enum {
 	TGStorageDownloadActionCancel = 1,
@@ -43,40 +25,36 @@ enum {
 	TGStorageDownloadSheetClear
 };
 
-static const NSInteger kDownloadNameRequestsPerPass = 24;
+@interface TGStorageDownloadsViewController () <TGStorageDownloadsScreenSource>
+@property (nonatomic, strong) NSMutableArray *entries;
+@property (nonatomic, strong) NSDictionary *counts;
+@property (nonatomic, copy) NSString *nextOffset;
+@property (nonatomic, strong) NSMutableDictionary *suggestedNames;
+@property (nonatomic, strong) NSMutableArray *pendingActions;
+@property (nonatomic, assign) NSInteger pendingIndex;
+@property (nonatomic, assign) BOOL loading;
+@property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) NSInteger generation;
+@property (nonatomic, strong) id downloadsObserverToken;
+@property (nonatomic, strong) id fileStateObserverToken;
+@end
 
 @implementation TGStorageDownloadsViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_entries = [NSMutableArray array];
-		_suggestedNames = [NSMutableDictionary dictionary];
-		_pendingIndex = -1;
-		_rowPresenter = [[TGStorageDownloadsPresenter alloc] init];
-		_rowBridge = [[TGStorageDownloadsRowBridge alloc] initWithPresenter:_rowPresenter];
-	}
+	__block __weak TGStorageDownloadsViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGStorageDownloadsScreenBuild(source); } style:TGStorageDownloadsScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_entries = [NSMutableArray array];
+	_suggestedNames = [NSMutableDictionary dictionary];
+	_pendingIndex = -1;
 	return self;
-}
-
-- (void)syncRowPresenter {
-	[self.rowPresenter updateWithEntries:self.entries
-								  loaded:self.loaded
-								 loading:self.loading
-							   showsMore:[self showsLoadMore]
-						  suggestedNames:self.suggestedNames];
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_ChatList_Search_FilterDownloads();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	TGStorageApplyTableBackground(self.tableView);
-	self.tableView.separatorColor = [[TGTheme shared] bubbleBorderColour];
-	self.navigationItem.rightBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_DownloadList_PauseAll() bold:NO
-									   target:self
-									   action:@selector(pauseAllTapped)];
 	[self reload];
 	[self installDownloadObservers];
 }
@@ -111,21 +89,36 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	return [[self.counts objectForKey:@"active"] integerValue] > 0;
 }
 
-- (void)updatePauseAllButtonTitle {
-	self.navigationItem.rightBarButtonItem.title =
-		[self anyActiveDownloads] ? TGStr_DownloadList_PauseAll() : TGStr_DownloadList_ResumeAll();
-	self.navigationItem.rightBarButtonItem.enabled = self.entries.count > 0;
+- (NSString *)screenTitle {
+	return TGStr_ChatList_Search_FilterDownloads();
+}
+
+- (NSString *)pauseAllTitle {
+	return [self anyActiveDownloads] ? TGStr_DownloadList_PauseAll() : TGStr_DownloadList_ResumeAll();
+}
+
+- (BOOL)canPauseAll {
+	return self.entries.count > 0;
+}
+
+- (BOOL)hasEntries {
+	return self.entries.count > 0;
+}
+
+- (BOOL)isLoading {
+	return !self.loaded;
+}
+
+- (NSString *)downloadsHeader {
+	BOOL anyActive = [[self.counts objectForKey:@"active"] integerValue] > 0
+		|| [[self.counts objectForKey:@"paused"] integerValue] > 0;
+	return anyActive ? TGStr_DownloadList_DownloadingHeader() : TGStr_DownloadList_DownloadedHeader();
 }
 
 - (void)pauseAllTapped {
 	BOOL pause = [self anyActiveDownloads];
 	[TGStorageService setAllDownloadsPaused:pause];
 	[self reloadSoon];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)dealloc {
@@ -157,7 +150,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	if (self.loading)
 		return;
 	self.loading = YES;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	NSInteger generation = self.generation;
 	__weak typeof(self) weakSelf = self;
@@ -165,7 +158,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 							  onlyActive:NO
 						   onlyCompleted:NO
 								  offset:offset
-								   limit:24
+								   limit:kDownloadsPageSize
 							  completion:^(NSArray *files, NSDictionary *counts,
 								  NSString *nextOffset) {
 								  typeof(self) strongSelf = weakSelf;
@@ -179,8 +172,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 									  if ([entry isKindOfClass:[NSDictionary class]])
 										  [strongSelf.entries addObject:entry];
 								  }
-								  [strongSelf updatePauseAllButtonTitle];
-								  [strongSelf.tableView reloadData];
+								  [strongSelf refreshScreen];
 								  [strongSelf fetchMissingNames];
 							  }];
 }
@@ -210,7 +202,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 											if (!strongSelf || !suggested.length)
 												return;
 											[strongSelf.suggestedNames setObject:[suggested lastPathComponent] forKey:key];
-											[strongSelf.tableView reloadData];
+											[strongSelf refreshScreen];
 										}];
 	}
 }
@@ -219,118 +211,36 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	return self.nextOffset.length > 0;
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
+- (void)loadMoreDownloads {
+	if (!self.loading && self.nextOffset.length)
+		[self loadPageFromOffset:self.nextOffset];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 1)
-		return self.entries.count ? 1 : 0;
-	if (!self.loaded)
-		return 1;
-	if (!self.entries.count)
-		return 1;
-	return (NSInteger)self.entries.count + ([self showsLoadMore] ? 1 : 0);
+- (NSArray *)entryRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.entries enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
+		NSString *title = [TGStorageDownloadsText titleForEntry:entry suggestedNames:self.suggestedNames];
+		NSString *detail = [TGStorageDownloadsText detailForEntry:entry];
+		NSString *identifier = [NSString stringWithFormat:@"entry.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
+													   title:title ?: @""
+													  detail:detail ?: @""
+													copyable:NO];
+		row.titleStyle = TGTableTextStyleBold17;
+		row.detailStyle = TGTableTextStyleRegular16;
+		row.action = ^{ [weakSelf presentSheetForIndex:(NSInteger)index]; };
+		[rows addObject:row];
+	}];
+	return rows;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 1)
-		return TGActionRowHeight();
-	return 44;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return section == 0 ? 46 : 14;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	if (section != 0)
-		return nil;
-	BOOL anyActive = [[self.counts objectForKey:@"active"] integerValue] > 0
-		|| [[self.counts objectForKey:@"paused"] integerValue] > 0;
-	NSString *title = anyActive
-		? TGStr_DownloadList_DownloadingHeader()
-		: TGStr_DownloadList_DownloadedHeader();
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	[self syncRowPresenter];
-
-	if (indexPath.section == 1 && [self.rowBridge ownsClearRow])
-		return [self.rowBridge cellForClearRowInTable:tableView];
-	if (indexPath.section == 0 && [self.rowBridge ownsEntryRowAtIndex:indexPath.row])
-		return [self.rowBridge cellForEntryRow:indexPath.row inTable:tableView];
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"downloadRow"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-									  reuseIdentifier:@"downloadRow"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryView = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	cell.textLabel.highlightedTextColor = [UIColor whiteColor];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:16];
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	cell.detailTextLabel.highlightedTextColor = [UIColor whiteColor];
-	cell.detailTextLabel.text = @"";
-
-	if (indexPath.section == 1) {
-		[TGIcons actionButtonInCell:cell
-							  title:TGStr_DownloadList_ClearDownloadList()
-							   kind:TGActionButtonKindDestructive
-							 target:self
-							 action:@selector(presentClearSheet)];
-		return cell;
-	}
-
-	if (!self.loaded) {
-		cell.textLabel.text = TGStr_Channel_NotificationLoading();
-		cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
-		UIActivityIndicatorView *view = [[UIActivityIndicatorView alloc]
-			initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray];
-		[view startAnimating];
-		cell.accessoryView = view;
-		return cell;
-	}
-
-	if (!self.entries.count) {
-		cell.textLabel.text = TGStr_Storage_NothingDownloaded();
-		cell.textLabel.textColor = [[TGTheme shared] groupedDisabledColour];
-		return cell;
-	}
-
-	if (indexPath.row >= (NSInteger)self.entries.count) {
-		cell.textLabel.text = self.loading ? TGStr_Channel_NotificationLoading() : TGStr_Chat_RichText_ShowMore();
-		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-		return cell;
-	}
-
-	NSDictionary *entry = [self.entries objectAtIndex:indexPath.row];
-	cell.textLabel.text = [TGStorageDownloadsItemBuilder titleForEntry:entry
-													  suggestedNames:self.suggestedNames];
-	cell.detailTextLabel.text = [TGStorageDownloadsItemBuilder detailForEntry:entry];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (!self.loaded || !self.entries.count)
-		return;
-	if (indexPath.row >= (NSInteger)self.entries.count) {
-		if (!self.loading)
-			[self loadPageFromOffset:self.nextOffset];
-		return;
-	}
-	[self presentSheetForIndex:indexPath.row];
+- (NSArray *)clearRows {
+	__weak typeof(self) weakSelf = self;
+	return @[ [TGTableRow destructiveRowWithIdentifier:@"clear"
+												 title:TGStr_DownloadList_ClearDownloadList()
+											   enabled:YES
+												action:^{ [weakSelf presentClearSheet]; }] ];
 }
 
 - (void)presentSheetForIndex:(NSInteger)index {
@@ -355,7 +265,7 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 	self.pendingActions = [actions mutableCopy];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:[TGStorageDownloadsItemBuilder titleForEntry:entry
+				sheetWithTitle:[TGStorageDownloadsText titleForEntry:entry
 																suggestedNames:self.suggestedNames]
 					  delegate:self
 				   otherTitles:titles
@@ -364,8 +274,8 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = TGStorageDownloadSheetItem;
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:index inSection:0]];
-	[sheet tg_showFromRect:cell.frame inView:self.tableView];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:index inSection:0]]
+					inView:self.tableView];
 }
 
 - (void)presentClearSheet {
@@ -384,8 +294,8 @@ static const NSInteger kDownloadNameRequestsPerPass = 24;
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
 	sheet.tag = TGStorageDownloadSheetClear;
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]];
-	[sheet tg_showFromRect:cell.frame inView:self.tableView];
+	[sheet tg_showFromRect:[self.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:0 inSection:1]]
+					inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet

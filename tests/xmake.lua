@@ -251,8 +251,7 @@ local host_sources = {
     "../src/Screens/Business/TGBotSearchDataSource.m",
     "../src/Screens/Stories/TGStoryMessagePickerDataSource.m",
     "../src/Screens/Settings/TGPrivacyContactPickerData.m",
-    "../src/Screens/Storage/Items/TGStorageDownloadsItem.m",
-    "../src/Screens/Storage/Items/TGStorageDownloadsItemBuilder.m",
+    "../src/Screens/Storage/TGStorageDownloadsText.m",
     "../src/Screens/Stories/Items/TGStoryViewersItem.m",
     "../src/Screens/Stories/Items/TGStoryViewersItemBuilder.m"
 }
@@ -566,8 +565,6 @@ local host_includes = {
     "../src/Screens/Groups/Cells",
     "../src/Screens/Settings/Items",
     "../src/Screens/Settings/Cells",
-    "../src/Screens/Storage/Items",
-    "../src/Screens/Storage/Cells",
     "../src/Screens/Profile/Items",
     "../src/Screens/Search/Items",
     "../src/Screens/Search",

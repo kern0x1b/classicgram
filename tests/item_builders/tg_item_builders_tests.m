@@ -6,44 +6,44 @@
 #import "../../src/Screens/Search/Items/TGSearchResultItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItem.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItem.h"
-#import "../../src/Screens/Storage/Items/TGStorageDownloadsItemBuilder.h"
+#import "../../src/Screens/Storage/TGStorageDownloadsText.h"
 #import "../../src/Screens/Stories/Items/TGStoryViewersItemBuilder.h"
 
 TGTestOutcome TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGStorageDownloadsItem *named = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"name" : @"holiday.mp4", @"fileId" : @41}
+	NSString *named = [TGStorageDownloadsText
+			titleForEntry:@{@"name" : @"holiday.mp4", @"fileId" : @41}
 		  suggestedNames:@{@41 : @"suggested.mp4"}];
-	TGTestExpectTrue(&outcome, [named.titleText isEqualToString:@"holiday.mp4"],
+	TGTestExpectTrue(&outcome, [named isEqualToString:@"holiday.mp4"],
 			"the file's own name wins over a suggestion");
 
-	TGStorageDownloadsItem *suggested = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @41}
+	NSString *suggested = [TGStorageDownloadsText
+			titleForEntry:@{@"fileId" : @41}
 		  suggestedNames:@{@41 : @"suggested.mp4"}];
-	TGTestExpectTrue(&outcome, [suggested.titleText isEqualToString:@"suggested.mp4"],
+	TGTestExpectTrue(&outcome, [suggested isEqualToString:@"suggested.mp4"],
 			"a file with no name of its own takes the suggested name for its own file id");
 
-	TGStorageDownloadsItem *empty = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"name" : @"", @"fileId" : @41}
+	NSString *empty = [TGStorageDownloadsText
+			titleForEntry:@{@"name" : @"", @"fileId" : @41}
 		  suggestedNames:@{@41 : @"suggested.mp4"}];
-	TGTestExpectTrue(&outcome, [empty.titleText isEqualToString:@"suggested.mp4"],
+	TGTestExpectTrue(&outcome, [empty isEqualToString:@"suggested.mp4"],
 			"an empty name is treated as absent, not shown as a blank row");
 
-	TGStorageDownloadsItem *wrongType = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"name" : @41, @"fileId" : @41}
+	NSString *wrongType = [TGStorageDownloadsText
+			titleForEntry:@{@"name" : @41, @"fileId" : @41}
 		  suggestedNames:@{@41 : @"suggested.mp4"}];
-	TGTestExpectTrue(&outcome, [wrongType.titleText isEqualToString:@"suggested.mp4"],
+	TGTestExpectTrue(&outcome, [wrongType isEqualToString:@"suggested.mp4"],
 			"a name that is not a string off the wire must not reach the label");
 
-	TGStorageDownloadsItem *numbered = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @41}
+	NSString *numbered = [TGStorageDownloadsText
+			titleForEntry:@{@"fileId" : @41}
 		  suggestedNames:@{}];
-	TGTestExpectTrue(&outcome, [numbered.titleText isEqualToString:@"File 41"],
+	TGTestExpectTrue(&outcome, [numbered isEqualToString:@"File 41"],
 			"with no name anywhere the row is numbered by file id");
 
-	TGStorageDownloadsItem *nothing = [TGStorageDownloadsItemBuilder itemForEntry:@{} suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [nothing.titleText isEqualToString:@"File 0"],
+	NSString *nothing = [TGStorageDownloadsText titleForEntry:@{} suggestedNames:nil];
+	TGTestExpectTrue(&outcome, [nothing isEqualToString:@"File 0"],
 			"an empty entry must not crash the row");
 
 	return outcome;
@@ -52,65 +52,30 @@ TGTestOutcome TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas
 TGTestOutcome TGItemBuildersTestStorageDownloadsDetailReadsProgressCompletionAndPause(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGStorageDownloadsItem *complete = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @2048, @"isComplete" : @YES}
-		  suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [complete.detailText isEqualToString:@"2 KB"],
+	NSString *complete = [TGStorageDownloadsText
+			detailForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @2048, @"isComplete" : @YES}];
+	TGTestExpectTrue(&outcome, [complete isEqualToString:@"2 KB"],
 			"a finished download shows its size alone, no progress");
 
-	TGStorageDownloadsItem *completeUnsized = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @1, @"downloaded" : @2048, @"isComplete" : @YES}
-		  suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [completeUnsized.detailText isEqualToString:@"Downloaded"],
+	NSString *completeUnsized = [TGStorageDownloadsText
+			detailForEntry:@{@"fileId" : @1, @"downloaded" : @2048, @"isComplete" : @YES}];
+	TGTestExpectTrue(&outcome, [completeUnsized isEqualToString:@"Downloaded"],
 			"a finished download of unknown size says so in words");
 
-	TGStorageDownloadsItem *running = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @1024}
-		  suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [running.detailText isEqualToString:@"1 KB of 2 KB"],
+	NSString *running = [TGStorageDownloadsText
+			detailForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @1024}];
+	TGTestExpectTrue(&outcome, [running isEqualToString:@"1 KB of 2 KB"],
 			"a running download reads as done-of-total");
 
-	TGStorageDownloadsItem *paused = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @1024, @"isPaused" : @YES}
-		  suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [paused.detailText isEqualToString:@"paused, 1 KB of 2 KB"],
+	NSString *paused = [TGStorageDownloadsText
+			detailForEntry:@{@"fileId" : @1, @"size" : @2048, @"downloaded" : @1024, @"isPaused" : @YES}];
+	TGTestExpectTrue(&outcome, [paused isEqualToString:@"paused, 1 KB of 2 KB"],
 			"a paused download keeps its progress and says it is paused");
 
-	TGStorageDownloadsItem *unsized = [TGStorageDownloadsItemBuilder
-			itemForEntry:@{@"fileId" : @1, @"downloaded" : @512}
-		  suggestedNames:nil];
-	TGTestExpectTrue(&outcome, [unsized.detailText isEqualToString:@"512 B"],
+	NSString *unsized = [TGStorageDownloadsText
+			detailForEntry:@{@"fileId" : @1, @"downloaded" : @512}];
+	TGTestExpectTrue(&outcome, [unsized isEqualToString:@"512 B"],
 			"a download with no known total shows only what has arrived");
-
-	return outcome;
-}
-
-TGTestOutcome TGItemBuildersTestStorageDownloadsFixedRowsCarryTheirOwnKind(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGStorageDownloadsItem *clear = [TGStorageDownloadsItemBuilder itemForClearRow];
-	TGTestExpectTrue(&outcome, clear.kind == TGStorageDownloadsRowKindClear,
-			"the clear row is its own kind");
-	TGTestExpectTrue(&outcome, [clear.titleText isEqualToString:@"Clear Download List"],
-			"the clear row is titled");
-	TGTestExpectTrue(&outcome, clear.detailText == nil, "the clear row carries no detail");
-
-	TGStorageDownloadsItem *loading = [TGStorageDownloadsItemBuilder itemForLoadingRow];
-	TGTestExpectTrue(&outcome, loading.kind == TGStorageDownloadsRowKindLoading,
-			"the loading row is its own kind");
-
-	TGStorageDownloadsItem *emptyRow = [TGStorageDownloadsItemBuilder itemForEmptyRow];
-	TGTestExpectTrue(&outcome, emptyRow.kind == TGStorageDownloadsRowKindEmpty &&
-					[emptyRow.titleText isEqualToString:@"Nothing downloaded"],
-			"the empty row says nothing has been downloaded");
-
-	TGStorageDownloadsItem *more = [TGStorageDownloadsItemBuilder itemForMoreRowLoading:NO];
-	TGStorageDownloadsItem *moreLoading = [TGStorageDownloadsItemBuilder itemForMoreRowLoading:YES];
-	TGTestExpectTrue(&outcome, more.kind == TGStorageDownloadsRowKindMore &&
-					moreLoading.kind == TGStorageDownloadsRowKindMore,
-			"the more row keeps one kind whether or not it is loading");
-	TGTestExpectTrue(&outcome, ![more.titleText isEqualToString:moreLoading.titleText],
-			"the more row's text changes while a page is in flight");
 
 	return outcome;
 }
@@ -280,8 +245,6 @@ TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *items = @[
-		[TGStorageDownloadsItemBuilder itemForEntry:@{@"fileId" : @1} suggestedNames:nil],
-		[TGStorageDownloadsItemBuilder itemForClearRow],
 		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]
 	];
 
