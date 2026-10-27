@@ -1,4 +1,3 @@
-#import "TGTextFieldStyle.h"
 #import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
 #import "TGSearchViewController.h"
@@ -6,10 +5,7 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultCell.h"
-#import "TGSearchMessageCell.h"
 #import "AppDelegate.h"
-#import "TGImageDecode.h"
 #import "TGClient+Search.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Groups.h"
@@ -25,61 +21,20 @@
 
 @implementation TGSearchViewController (ScopeBar)
 
-#pragma mark - scope bar
+#pragma mark - filter bar
 
-- (void)buildScopeBar {
-	CGFloat width = self.view.bounds.size.width;
-	if (width < 1)
-		width = [UIScreen mainScreen].applicationFrame.size.width;
-
-	self.scopeBar = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, kSearchScopeHeight)];
-	self.scopeBar.clipsToBounds = YES;
-	UIColor *plate = [UIColor colorWithRed:0xc3 / 255.0f green:0xcb / 255.0f blue:0xd4 / 255.0f alpha:1.0f];
-	self.scopeBar.backgroundColor = plate;
-
-	UIImage *background = [UIImage imageNamed:@"SearchBarScopeBarBackground.png"];
-	if (!background)
-		background = [UIImage imageNamed:@"SearchBarBackground.png"];
-	if (background) {
-		UIImageView *backgroundView = [[UIImageView alloc] initWithImage:background];
-		backgroundView.frame = CGRectMake(0, 0, width, kSearchScopeHeight);
-		backgroundView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[self.scopeBar addSubview:backgroundView];
-	}
-
-	self.scopeButtons = [NSMutableArray array];
-	NSArray *titles = [[self class] scopeTitles];
-	for (NSInteger i = 0; i < titles.count; i++) {
-		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
-		button.tag = (NSInteger)i;
-		button.titleLabel.font = [UIFont boldSystemFontOfSize:12];
-		[button setTitle:titles[i] forState:UIControlStateNormal];
-		[button tg_styleAsScopeButtonSelected:(i == 0)];
-		[button addTarget:self action:@selector(scopeTapped:)
-			forControlEvents:UIControlEventTouchDown];
-		[self.scopeBar addSubview:button];
-		[self.scopeButtons addObject:button];
-	}
-
-	self.scopeDividers = [NSMutableArray array];
-	UIImage *dividerLeft = [UIImage imageNamed:@"SearchScopeBarScopeDividerLeft.png"];
-	UIImage *dividerRight = [UIImage imageNamed:@"SearchScopeBarScopeDividerRight.png"];
-	if (dividerLeft && dividerRight && titles.count > 1) {
-		for (NSInteger i = 0; i + 1 < titles.count; i++) {
-			UIImageView *divider = [[UIImageView alloc] initWithImage:dividerLeft];
-			divider.hidden = YES;
-			[self.scopeBar addSubview:divider];
-			[self.scopeDividers addObject:divider];
-		}
-	}
+- (void)buildFilterBar {
+	self.filterBar = [[UIView alloc] initWithFrame:CGRectZero];
+	self.filterBar.backgroundColor = [UIColor clearColor];
+	self.filterBar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 
 	self.scopeChatButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.scopeChatButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
 	self.scopeChatButton.hidden = YES;
 	[self.scopeChatButton tg_styleAsScopeButtonSelected:YES];
 	[self.scopeChatButton addTarget:self action:@selector(leaveChatScope)
-				   forControlEvents:UIControlEventTouchDown];
-	[self.scopeBar addSubview:self.scopeChatButton];
+		forControlEvents:UIControlEventTouchUpInside];
+	[self.filterBar addSubview:self.scopeChatButton];
 
 	self.scopeSenderButton = [UIButton buttonWithType:UIButtonTypeCustom];
 	self.scopeSenderButton.titleLabel.font = [UIFont boldSystemFontOfSize:12];
@@ -87,25 +42,23 @@
 	[self.scopeSenderButton setTitle:TGStr_Search_SenderAnyoneButton() forState:UIControlStateNormal];
 	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
 	[self.scopeSenderButton addTarget:self action:@selector(showSenderSheet)
-					 forControlEvents:UIControlEventTouchDown];
-	[self.scopeBar addSubview:self.scopeSenderButton];
+		forControlEvents:UIControlEventTouchUpInside];
+	[self.filterBar addSubview:self.scopeSenderButton];
 
 	self.tagButtons = [NSMutableArray array];
-	self.tagStrip = [[UIScrollView alloc] initWithFrame:
-			CGRectMake(0, kSearchScopeHeight, width, kSearchTagStripHeight)];
+	self.tagStrip = [[UIScrollView alloc] initWithFrame:CGRectZero];
 	self.tagStrip.backgroundColor = [UIColor clearColor];
 	self.tagStrip.showsHorizontalScrollIndicator = NO;
 	self.tagStrip.showsVerticalScrollIndicator = NO;
 	self.tagStrip.hidden = YES;
-	[self.scopeBar addSubview:self.tagStrip];
+	[self.filterBar addSubview:self.tagStrip];
 
 	self.chatTypeButtons = [NSMutableArray array];
-	self.chatTypeStrip = [[UIScrollView alloc] initWithFrame:
-			CGRectMake(0, kSearchScopeHeight, width, kSearchTagStripHeight)];
+	self.chatTypeStrip = [[UIScrollView alloc] initWithFrame:CGRectZero];
 	self.chatTypeStrip.backgroundColor = [UIColor clearColor];
 	self.chatTypeStrip.showsHorizontalScrollIndicator = NO;
 	self.chatTypeStrip.showsVerticalScrollIndicator = NO;
-	[self.scopeBar addSubview:self.chatTypeStrip];
+	[self.filterBar addSubview:self.chatTypeStrip];
 
 	CGFloat chatTypeX = 6;
 	NSArray *chatTypeTitles = [[self class] chatTypeTitles];
@@ -126,11 +79,6 @@
 		chatTypeX += chatTypeButtonWidth + 6;
 	}
 	self.chatTypeStrip.contentSize = CGSizeMake(chatTypeX, kSearchTagStripHeight);
-
-	self.scopeBar.layer.zPosition = 1;
-	[self.tableView addSubview:self.scopeBar];
-	[self applyScopeInset];
-	[self layoutScopeBar];
 
 	__weak typeof(self) weakSelf = self;
 	self.savedTagsObserverToken = [[NSNotificationCenter defaultCenter]
@@ -162,153 +110,43 @@
 		[[NSNotificationCenter defaultCenter] removeObserver:self.savedTagImagesObserverToken];
 }
 
-- (CGFloat)scopeBarHeight {
-	CGFloat height = kSearchScopeHeight;
-	if (!self.tagStrip.hidden)
-		height += kSearchTagStripHeight;
-	if (!self.chatTypeStrip.hidden)
-		height += kSearchTagStripHeight;
-	return height;
-}
+- (CGFloat)layoutFilterBarWithWidth:(CGFloat)width {
+	if (!self.filterBar)
+		[self buildFilterBar];
 
-- (void)applyScopeInset {
-	CGFloat height = [self scopeBarHeight];
-	UIEdgeInsets inset = self.tableView.contentInset;
-	if ((int)inset.top == (int)height)
-		return;
-	BOOL atTop = self.tableView.contentOffset.y <= -inset.top + 1;
-	inset.top = height;
-	self.tableView.contentInset = inset;
-	UIEdgeInsets indicator = self.tableView.scrollIndicatorInsets;
-	indicator.top = height;
-	self.tableView.scrollIndicatorInsets = indicator;
-	if (atTop)
-		self.tableView.contentOffset = CGPointMake(0, -height);
-}
+	BOOL scoped = _scopedChatId != 0;
+	BOOL showsTags = scoped && self.savedTags.count != 0;
+	self.scopeChatButton.hidden = !scoped;
+	self.scopeSenderButton.hidden = !(scoped && _scopedIsGroup);
+	self.chatTypeStrip.hidden = scoped;
+	self.tagStrip.hidden = !showsTags;
 
-- (void)positionFloatingViews {
-	CGFloat top = self.tableView.contentOffset.y + self.tableView.contentInset.top - [self scopeBarHeight];
-	CGRect frame = self.scopeBar.frame;
-	frame.origin.y = top;
-	frame.size.height = [self scopeBarHeight];
-	self.scopeBar.frame = frame;
-	if (self.scopeBar.superview == self.tableView &&
-		[self.tableView.subviews lastObject] != self.scopeBar)
-		[self.tableView bringSubviewToFront:self.scopeBar];
-
-	CGSize size = self.view.bounds.size;
-	self.statusLabel.frame = CGRectMake(0,
-		self.tableView.contentOffset.y + (CGFloat)(int)(size.height / 3), size.width, 40);
-}
-
-- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
-	[self positionFloatingViews];
-}
-
-- (void)layoutScopeBar {
-	if (!self.scopeBar)
-		return;
-	CGFloat width = self.view.bounds.size.width;
-	if (width < 1)
-		return;
-
-	CGRect barFrame = self.scopeBar.frame;
-	if ((int)barFrame.size.width != (int)width) {
-		barFrame.size.width = width;
-		self.scopeBar.frame = barFrame;
-	}
-	self.tagStrip.frame = CGRectMake(0, kSearchScopeHeight, width, kSearchTagStripHeight);
-	self.chatTypeStrip.frame = CGRectMake(0, kSearchScopeHeight, width, kSearchTagStripHeight);
-	self.chatTypeStrip.hidden = (_scopedChatId != 0);
-	[self applyScopeInset];
-	[self positionFloatingViews];
-
-	if (_scopedChatId) {
-		for (UIButton *button in self.scopeButtons)
-			button.hidden = YES;
-		for (UIImageView *divider in self.scopeDividers)
-			divider.hidden = YES;
-		self.scopeChatButton.hidden = NO;
+	CGFloat y = 0;
+	if (scoped) {
 		if (_scopedIsGroup) {
 			CGFloat half = (CGFloat)(int)((width - 18) / 2);
-			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, half,
-				kSearchScopeButtonHeight);
-			self.scopeSenderButton.hidden = NO;
+			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, half, kSearchScopeButtonHeight);
 			self.scopeSenderButton.frame = CGRectMake(6 + half + 6, kSearchScopeButtonTop,
 				width - 12 - half - 6, kSearchScopeButtonHeight);
 		} else {
-			self.scopeSenderButton.hidden = YES;
-			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, width - 12,
-				kSearchScopeButtonHeight);
+			self.scopeChatButton.frame = CGRectMake(6, kSearchScopeButtonTop, width - 12, kSearchScopeButtonHeight);
 		}
-		return;
+		y = kSearchScopeHeight;
+	} else {
+		self.chatTypeStrip.frame = CGRectMake(0, 0, width, kSearchTagStripHeight);
+		y = kSearchTagStripHeight;
 	}
 
-	self.scopeChatButton.hidden = YES;
-	self.scopeSenderButton.hidden = YES;
-	NSInteger count = self.scopeButtons.count;
-	if (!count)
-		return;
-	CGFloat available = width - 12;
-	CGFloat each = (CGFloat)(int)(available / count);
-	for (NSInteger i = 0; i < count; i++) {
-		UIButton *button = self.scopeButtons[i];
-		button.hidden = NO;
-		CGFloat buttonWidth = (i == count - 1) ? (available - each * (count - 1)) : each;
-		button.frame = CGRectMake(6 + each * i, kSearchScopeButtonTop, buttonWidth,
-			kSearchScopeButtonHeight);
+	if (showsTags) {
+		self.tagStrip.frame = CGRectMake(0, y, width, kSearchTagStripHeight);
+		y += kSearchTagStripHeight;
 	}
-	[self updateScopeDividers];
+
+	self.filterBar.frame = CGRectMake(0, 0, width, y);
+	return y;
 }
 
-- (void)updateScopeDividers {
-	if (!self.scopeDividers.count)
-		return;
-	UIImage *dividerLeft = [UIImage imageNamed:@"SearchScopeBarScopeDividerLeft.png"];
-	UIImage *dividerRight = [UIImage imageNamed:@"SearchScopeBarScopeDividerRight.png"];
-	for (NSInteger i = 0; i < self.scopeDividers.count; i++) {
-		UIImageView *divider = self.scopeDividers[i];
-		if (_scopedChatId || i + 1 >= self.scopeButtons.count) {
-			divider.hidden = YES;
-			continue;
-		}
-		UIImage *art = nil;
-		if (_scope == (NSInteger)i)
-			art = dividerLeft;
-		else if (_scope == (NSInteger)(i + 1))
-			art = dividerRight;
-		if (!art) {
-			divider.hidden = YES;
-			continue;
-		}
-		UIButton *right = self.scopeButtons[i + 1];
-		divider.image = art;
-		divider.hidden = NO;
-		divider.frame = CGRectMake(right.frame.origin.x - (CGFloat)(int)(art.size.width / 2),
-			kSearchScopeButtonTop, art.size.width, kSearchScopeButtonHeight);
-		[self.scopeBar bringSubviewToFront:divider];
-	}
-}
-
-- (void)scopeTapped:(UIButton *)button {
-	if (button.tag == _scope)
-		return;
-	_scope = button.tag;
-	for (UIButton *other in self.scopeButtons)
-		[other tg_styleAsScopeButtonSelected:(other.tag == _scope)];
-	[self updateScopeDividers];
-	[self layoutScopeBar];
-	[self restartSearch];
-}
-
-- (void)chatTypeTapped:(UIButton *)button {
-	if (button.tag == _chatTypeIndex)
-		return;
-	_chatTypeIndex = button.tag;
-	for (UIButton *other in self.chatTypeButtons)
-		[other tg_styleAsScopeButtonSelected:(other.tag == _chatTypeIndex)];
-	[self restartSearch];
-}
+#pragma mark - sender
 
 - (UIActionSheet *)sheetWithTitle:(NSString *)title
 						  options:(NSArray *)options
@@ -323,7 +161,7 @@
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
-	[self.bar resignFirstResponder];
+	[self.view endEditing:YES];
 	[sheet tg_showFromRect:self.scopeSenderButton.bounds inView:self.scopeSenderButton];
 	return sheet;
 }
@@ -384,23 +222,13 @@
 	[self restartSearch];
 }
 
-- (void)updatePlaceholder:(NSString *)placeholder {
-	self.bar.placeholder = placeholder;
-	[self applyPlaceholderColour];
-}
-
-- (void)applyPlaceholderColour {
-	TGStyleSearchField(self.searchField);
-}
+#pragma mark - chat scope
 
 - (void)enterChatScope:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup {
 	_scopedChatId = chatId;
 	_scopedChatTitle = title.length ? title : TGStr_ChatList_UnnamedChat();
 	_scopedIsGroup = isGroup;
 	_scope = 0;
-	for (UIButton *other in self.scopeButtons)
-		[other tg_styleAsScopeButtonSelected:(other.tag == _scope)];
-	[self updateScopeDividers];
 	_tagEmoji = nil;
 	_tagCustomEmojiId = 0;
 	_senderUserId = 0;
@@ -410,12 +238,11 @@
 	[self.scopeSenderButton tg_styleAsScopeButtonSelected:NO];
 	[self.scopeChatButton setTitle:[TGStr_Search_ScopeChatPrefix() stringByAppendingString:_scopedChatTitle]
 						  forState:UIControlStateNormal];
-	[self updatePlaceholder:[TGStr_Search_SearchInPrefix() stringByAppendingString:_scopedChatTitle]];
 	[self loadSavedTagsIfNeeded];
 	[self loadLiveLocations];
-	[self layoutScopeBar];
-	[self.bar becomeFirstResponder];
+	[self focusSearchField];
 	[self restartSearch];
+	[self rebuildSections];
 }
 
 - (void)leaveChatScope {
@@ -432,9 +259,8 @@
 	self.savedTags = nil;
 	self.liveLocations = @[];
 	[self rebuildTagStrip];
-	[self updatePlaceholder:TGStr_Common_Search()];
-	[self layoutScopeBar];
 	[self restartSearch];
+	[self rebuildSections];
 }
 
 - (void)loadLiveLocations {
@@ -476,7 +302,7 @@
 			return;
 		[strongSelf jumpToDate:date chat:chatId title:name isGroup:isGroup];
 	};
-	[self.bar resignFirstResponder];
+	[self.view endEditing:YES];
 	[self.navigationController pushViewController:calendar animated:YES];
 }
 
@@ -508,7 +334,7 @@
 	_debouncing = NO;
 	_loadingMore = NO;
 	_query = @"";
-	self.bar.text = @"";
+	[self setSearchText:@""];
 	self.messageHits = @[];
 	self.globalHits = @[];
 	self.hashtagHits = @[];
@@ -516,7 +342,7 @@
 	_messagesFromId = messageId;
 	_dateAnchored = YES;
 	_anchorLabel = label;
-	[self.bar resignFirstResponder];
+	[self.view endEditing:YES];
 	[self rebuildSections];
 	[self loadChatMessagesPage:@"" generation:_generation];
 }
@@ -578,7 +404,7 @@
 		}
 		strongSelf.savedTags = clean;
 		[strongSelf rebuildTagStrip];
-		[strongSelf layoutScopeBar];
+		[strongSelf rebuildSections];
 	}];
 }
 
@@ -589,8 +415,6 @@
 
 	if (!self.savedTags.count) {
 		self.tagStrip.hidden = YES;
-		[self applyScopeInset];
-		[self positionFloatingViews];
 		return;
 	}
 
@@ -632,8 +456,6 @@
 		x += width + 6;
 	}
 	self.tagStrip.contentSize = CGSizeMake(x, kSearchTagStripHeight);
-	[self applyScopeInset];
-	[self positionFloatingViews];
 }
 
 - (BOOL)tagIsSelected:(NSDictionary *)tag {
@@ -660,6 +482,15 @@
 		NSDictionary *otherTag = self.savedTags[other.tag];
 		[other tg_styleAsScopeButtonSelected:[self tagIsSelected:otherTag]];
 	}
+	[self restartSearch];
+}
+
+- (void)chatTypeTapped:(UIButton *)button {
+	if (button.tag == _chatTypeIndex)
+		return;
+	_chatTypeIndex = button.tag;
+	for (UIButton *other in self.chatTypeButtons)
+		[other tg_styleAsScopeButtonSelected:(other.tag == _chatTypeIndex)];
 	[self restartSearch];
 }
 

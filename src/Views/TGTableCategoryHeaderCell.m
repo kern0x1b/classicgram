@@ -8,6 +8,8 @@
 @property (nonatomic, strong) UIImageView *plateView;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, assign) BOOL quiet;
+@property (nonatomic, strong) UIButton *actionButton;
+@property (nonatomic, copy) dispatch_block_t actionBlock;
 
 @end
 
@@ -34,12 +36,29 @@
 	_titleLabel.numberOfLines = 1;
 	[self.contentView addSubview:_titleLabel];
 
+	_actionButton = [UIButton buttonWithType:UIButtonTypeCustom];
+	_actionButton.titleLabel.font = [UIFont boldSystemFontOfSize:13];
+	_actionButton.contentHorizontalAlignment = UIControlContentHorizontalAlignmentRight;
+	_actionButton.hidden = YES;
+	[_actionButton addTarget:self action:@selector(actionTapped) forControlEvents:UIControlEventTouchUpInside];
+	[self.contentView addSubview:_actionButton];
+
 	return self;
+}
+
+- (void)actionTapped {
+	if (self.actionBlock)
+		self.actionBlock();
 }
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
 	TGTableCategoryHeaderData *data = (TGTableCategoryHeaderData *)slotData;
 	self.quiet = data.quiet;
+	self.actionBlock = data.actionBlock;
+	self.actionButton.hidden = !data.actionTitle.length;
+	[self.actionButton setTitle:data.actionTitle forState:UIControlStateNormal];
+	[self.actionButton setTitleColor:(data.quiet ? TGColourFromHex(0x697487) : [UIColor whiteColor])
+							forState:UIControlStateNormal];
 	self.plateView.image = [UIImage imageNamed:(data.first ? @"CategoryDividerFirst.png" : @"CategoryDivider.png")];
 	self.titleLabel.text = data.title;
 	if (data.quiet) {
@@ -63,6 +82,7 @@
 
 	CGFloat width = self.contentView.bounds.size.width;
 	self.plateView.frame = CGRectMake(0, -1, width, 26);
+	self.actionButton.frame = CGRectMake(width - 90, 0, 80, self.contentView.bounds.size.height);
 	if (self.quiet) {
 		CGFloat retinaPixel = ([UIScreen mainScreen].scale > 1.0f) ? 0.5f : 0.0f;
 		self.titleLabel.frame = CGRectMake(10, 4 + retinaPixel, width - 20, 18);

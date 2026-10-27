@@ -19,7 +19,6 @@
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGDevice.h"
 #import "TGQRCodeViewController.h"
-#import "TGFoldersViewController.h"
 #import "TGProxyViewController.h"
 #import "TGPrivacyViewController.h"
 #import "TGColourViewController.h"

@@ -89,6 +89,11 @@ static const CGFloat kSearchTextRight = 5.0f;
 	[self setNeedsLayout];
 }
 
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGSearchResultItem *item = (TGSearchResultItem *)slotData;
+	[self applyItem:item avatar:[item avatarForSize:kSearchAvatar]];
+}
+
 - (void)layoutSubviews {
 	[super layoutSubviews];
 

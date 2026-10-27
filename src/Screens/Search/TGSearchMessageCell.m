@@ -77,6 +77,11 @@ static const CGFloat kSearchMessageTextLeft = 73.0f;
 	[self setNeedsLayout];
 }
 
+- (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
+	TGSearchResultItem *item = (TGSearchResultItem *)slotData;
+	[self applyItem:item avatar:[item avatarForSize:kSearchMessageAvatar]];
+}
+
 - (void)layoutSubviews {
 	[super layoutSubviews];
 

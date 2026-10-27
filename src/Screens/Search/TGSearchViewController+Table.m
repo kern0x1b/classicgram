@@ -7,8 +7,11 @@
 #import "TGClient+Files.h"
 #import "TGSearchViewControllerInternal.h"
 #import "TGSearchCalendarViewController.h"
-#import "TGSearchResultCell.h"
-#import "TGSearchMessageCell.h"
+#import "TGSearchResultItem.h"
+#import "TGSearchResultItemBuilder.h"
+#import "TGTableRow.h"
+#import "TGTableSection.h"
+#import "TGTableCategoryHeaderData.h"
 #import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
@@ -28,9 +31,14 @@
 	[self.resultsReload setNeedsReload];
 }
 
-#pragma mark - table
+#pragma mark - model
 
 - (void)rebuildSections {
+	self.sections = [self buildSectionModels];
+	[self refreshScreen];
+}
+
+- (NSArray *)buildSectionModels {
 	NSMutableArray *built = [NSMutableArray array];
 	if (_scopedChatId && ![self hasActiveQuery]) {
 		[built addObject:@{@"title" : (_scopedChatTitle ?: TGStr_ChatList_UnnamedChat()),
@@ -44,11 +52,7 @@
 			[built addObject:@{@"title" : TGStr_Search_LiveLocations(),
 				@"rows" : self.liveLocations,
 				@"messages" : @YES}];
-		self.sections = built;
-		[self syncResultsPresenter];
-		[self.tableView reloadData];
-		[self updateStatusLabel];
-		return;
+		return built;
 	}
 	if (![self hasActiveQuery]) {
 		if (self.topPeers.count)
@@ -142,145 +146,108 @@
 			[built addObject:@{@"title" : title, @"rows" : self.messageHits, @"paged" : @YES, @"messages" : @YES}];
 		}
 	}
-	self.sections = built;
-	[self syncResultsPresenter];
-	[self.tableView reloadData];
-	[self updateStatusLabel];
+	return built;
 }
 
-- (void)syncResultsPresenter {
-	[_resultsPresenter updateWithSections:self.sections];
-}
+#pragma mark - sections and rows
 
-- (UIImage *)searchResultsRowBridge:(TGSearchResultsRowBridge *)bridge
-					avatarForChatId:(int64_t)chatId
-							  title:(NSString *)title
-							 fileId:(NSNumber *)fileId
-							   size:(CGFloat)size {
-	return [self avatarForChat:chatId title:title fileId:fileId size:size];
-}
-
-- (void)updateStatusLabel {
-	if (self.sections.count) {
-		self.statusLabel.hidden = YES;
-		return;
+- (TGTableSection *)sectionForInfo:(NSDictionary *)info index:(NSUInteger)index first:(BOOL)first {
+	NSString *identifier = [NSString stringWithFormat:@"search-section-%lu", (unsigned long)index];
+	TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier header:nil footer:nil];
+	if (![info[@"noHeader"] boolValue]) {
+		section.headerSlotData = [self categoryHeaderForInfo:info first:first];
+		section.headerSlotHeight = kSearchSectionHeight;
 	}
-	if (![self hasActiveQuery]) {
-		self.statusLabel.text = _scopedChatId
-			? [TGStr_Search_SearchInPrefix() stringByAppendingString:
-					  (_scopedChatTitle ?: TGStr_HashtagSearch_ThisChat())]
-			: TGStr_DialogList_SearchLabel();
-		self.statusLabel.hidden = NO;
-		return;
+
+	BOOL isMessage = [info[@"messages"] boolValue];
+	BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
+	NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
+	NSUInteger rowIndex = 0;
+	for (NSDictionary *row in rows) {
+		if (![row isKindOfClass:NSDictionary.class])
+			continue;
+		NSString *rowIdentifier = [NSString stringWithFormat:@"%@-row-%lu", identifier, (unsigned long)rowIndex++];
+		TGTableRow *tableRow = [self tableRowForRow:row isMessage:isMessage identifier:rowIdentifier];
+		if (removable) {
+			__weak typeof(self) weakSelf = self;
+			tableRow.removeAction = ^{ [weakSelf removeModelRow:row]; };
+			tableRow.removeTitle = TGStr_Appearance_RemoveTheme();
+		}
+		[section addRow:tableRow];
 	}
-	self.statusLabel.text = (_pending > 0 || _debouncing)
-		? TGStr_Channel_Stickers_Searching()
-		: TGStr_Conversation_SearchNoResults();
-	self.statusLabel.hidden = NO;
+
+	if ([info[@"paged"] boolValue]) {
+		__weak typeof(self) weakSelf = self;
+		section.hasMore = YES;
+		section.loadMoreAction = ^{ [weakSelf loadMoreIfPossible]; };
+	}
+	return section;
 }
 
-- (NSDictionary *)rowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section >= (NSInteger)self.sections.count)
-		return nil;
-	NSArray *rows = ((NSDictionary *)self.sections[indexPath.section])[@"rows"];
-	if (indexPath.row >= (NSInteger)rows.count)
-		return nil;
-	return rows[indexPath.row];
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return (NSInteger)self.sections.count;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section >= (NSInteger)self.sections.count)
-		return 0;
-	NSArray *rows = ((NSDictionary *)self.sections[section])[@"rows"];
-	return (NSInteger)rows.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section >= (NSInteger)self.sections.count)
-		return nil;
-	NSDictionary *info = self.sections[section];
-	if ([info[@"noHeader"] boolValue])
-		return nil;
-	return info[@"title"];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	if (section >= (NSInteger)self.sections.count)
-		return nil;
-
-	NSDictionary *info = self.sections[section];
-	if ([info[@"noHeader"] boolValue])
-		return nil;
-	NSString *title = [info[@"title"] isKindOfClass:NSString.class] ? info[@"title"] : @"";
+- (TGTableCategoryHeaderData *)categoryHeaderForInfo:(NSDictionary *)info first:(BOOL)first {
+	TGTableCategoryHeaderData *header = [[TGTableCategoryHeaderData alloc] init];
+	header.title = [info[@"title"] isKindOfClass:NSString.class] ? info[@"title"] : @"";
+	header.first = first;
 	BOOL isRecent = [info[@"recent"] boolValue];
 	BOOL isTags = [info[@"tags"] boolValue];
-
-	CGFloat width = tableView.bounds.size.width;
-	UIView *header = [[UIView alloc] initWithFrame:
-			CGRectMake(0, 0, width, kSearchSectionHeight)];
-	header.clipsToBounds = NO;
-	header.backgroundColor = [UIColor clearColor];
-
-	UILabel *label = [[UILabel alloc] initWithFrame:CGRectZero];
-	label.backgroundColor = [UIColor clearColor];
-	label.font = [UIFont boldSystemFontOfSize:15];
-	label.numberOfLines = 1;
-	label.text = title;
-
-	UIColor *actionColour;
-	UIImage *background = [UIImage imageNamed:
-			section == 0 ? @"CategoryDividerFirst.png" : @"CategoryDivider.png"];
-	if (background) {
-		UIImageView *backgroundView = [[UIImageView alloc] initWithImage:background];
-		backgroundView.frame = CGRectMake(0, -1, width, kSearchSectionHeight + 1);
-		backgroundView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		[header addSubview:backgroundView];
-	} else {
-		UIColor *plate = [UIColor colorWithRed:0xa8 / 255.0f green:0xb0 / 255.0f blue:0xb8 / 255.0f alpha:1.0f];
-		header.backgroundColor = plate;
-	}
-	label.textColor = [UIColor whiteColor];
-	label.shadowColor = [UIColor colorWithRed:0x88 / 255.0f green:0x92 / 255.0f
-										 blue:0x9c / 255.0f
-										alpha:1.0f];
-	label.shadowOffset = CGSizeMake(0, -1);
-	actionColour = [UIColor whiteColor];
-
-	[label sizeToFit];
-	label.frame = CGRectOffset(label.frame, 10, 1);
-	[header addSubview:label];
-
 	if (isRecent || isTags) {
-		UIButton *clear = [UIButton buttonWithType:UIButtonTypeCustom];
-		clear.frame = CGRectMake(width - 90, 0, 80, kSearchSectionHeight);
-		clear.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-		clear.titleLabel.font = [UIFont boldSystemFontOfSize:13];
-		clear.contentHorizontalAlignment = UIControlContentHorizontalAlignmentRight;
-		[clear setTitle:TGStr_WebSearch_RecentSectionClear() forState:UIControlStateNormal];
-		[clear setTitleColor:actionColour forState:UIControlStateNormal];
-		UIColor *shadow = [UIColor colorWithRed:0x88 / 255.0f green:0x92 / 255.0f blue:0x9c / 255.0f alpha:1.0f];
-		[clear setTitleShadowColor:shadow forState:UIControlStateNormal];
-		clear.titleLabel.shadowOffset = CGSizeMake(0, -1);
-		[clear addTarget:self
-				  action:(isTags ? @selector(clearRecentTags) : @selector(clearRecents))
-			forControlEvents:UIControlEventTouchUpInside];
-		[header addSubview:clear];
+		__weak typeof(self) weakSelf = self;
+		header.actionTitle = TGStr_WebSearch_RecentSectionClear();
+		if (isTags) {
+			header.actionBlock = ^{ [weakSelf clearRecentTags]; };
+		} else {
+			header.actionBlock = ^{ [weakSelf clearRecents]; };
+		}
 	}
-
 	return header;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	if (section >= (NSInteger)self.sections.count)
-		return 0;
-	if ([((NSDictionary *)self.sections[section])[@"noHeader"] boolValue])
-		return 0;
-	return kSearchSectionHeight;
+- (TGTableRow *)tableRowForRow:(NSDictionary *)row isMessage:(BOOL)isMessage identifier:(NSString *)identifier {
+	TGSearchResultItem *item = [TGSearchResultItemBuilder itemFromRow:row isMessage:isMessage];
+	if (!item.avatarIsPrecomputed) {
+		int64_t chatId = item.avatarColourId;
+		NSString *title = item.avatarTitle;
+		NSNumber *fileId = item.avatarFileId;
+		__weak typeof(self) weakSelf = self;
+		item.avatarProvider = ^UIImage *(CGFloat size) {
+			return [weakSelf avatarForChat:chatId title:title fileId:fileId size:size];
+		};
+	}
+
+	CGFloat height = isMessage ? kSearchMessageRowHeight : kSearchRowHeight;
+	TGTableRow *tableRow = [TGTableRow componentRowWithIdentifier:identifier height:(NSInteger)height data:item];
+	__weak typeof(self) weakSelf = self;
+	tableRow.action = ^{ [weakSelf performRowAction:row]; };
+	if ([row[@"chatId"] longLongValue]) {
+		tableRow.longPressAction = ^{ [weakSelf presentRowActionsForRow:row identifier:identifier]; };
+	}
+	return tableRow;
 }
+
+- (void)removeModelRow:(NSDictionary *)row {
+	NSString *tag = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
+	if (!tag.length) {
+		[self forgetRecentChat:[row[@"chatId"] longLongValue]];
+		return;
+	}
+	[[TGClient shared] removeSearchedForTag:tag];
+	NSMutableArray *kept = [NSMutableArray array];
+	for (id entry in self.recentTags) {
+		NSString *entryString = [entry isKindOfClass:NSString.class] ? entry : nil;
+		if (!entryString.length)
+			continue;
+		NSString *candidate = ([entryString hasPrefix:@"#"] || [entryString hasPrefix:@"$"])
+			? entryString
+			: [@"#" stringByAppendingString:entryString];
+		if ([candidate isEqualToString:tag])
+			continue;
+		[kept addObject:entry];
+	}
+	self.recentTags = kept;
+	[self rebuildSections];
+}
+
+#pragma mark - avatars and navigation
 
 - (UIImage *)avatarForChat:(int64_t)chatId
 					 title:(NSString *)title
@@ -321,89 +288,6 @@
 			(title.length ? TGSafeFirstCharacter(title).uppercaseString : @"?")
 								  size:size
 							  colourId:chatId];
-}
-
-- (BOOL)sectionIsMessages:(NSInteger)section {
-	if (section < 0 || section >= (NSInteger)self.sections.count)
-		return NO;
-	return [((NSDictionary *)self.sections[section])[@"messages"] boolValue];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return [self sectionIsMessages:indexPath.section]
-		? kSearchMessageRowHeight
-		: kSearchRowHeight;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if ([_resultsRowBridge ownsRowAtIndexPath:indexPath])
-		return [_resultsRowBridge cellForIndexPath:indexPath inTable:tableView];
-
-	NSDictionary *messageRow = [self rowAtIndexPath:indexPath];
-	if ([self sectionIsMessages:indexPath.section]) {
-		static NSString *messageReuse = @"TGSearchMessageCell";
-		TGSearchMessageCell *cell = [tableView dequeueReusableCellWithIdentifier:messageReuse];
-		if (!cell)
-			cell = [[TGSearchMessageCell alloc] initWithStyle:UITableViewCellStyleDefault
-											  reuseIdentifier:messageReuse];
-
-		NSString *messageTitle = [messageRow[@"title"] isKindOfClass:NSString.class]
-			? messageRow[@"title"]
-			: @"";
-		cell.titleLabel.text = messageTitle;
-		cell.authorLabel.text = [messageRow[@"author"] isKindOfClass:NSString.class]
-			? messageRow[@"author"]
-			: @"";
-		cell.textLabel_.text = [messageRow[@"subtitle"] isKindOfClass:NSString.class]
-			? messageRow[@"subtitle"]
-			: @"";
-		cell.dateLabel.text = [messageRow[@"date"] isKindOfClass:NSString.class]
-			? messageRow[@"date"]
-			: @"";
-		NSNumber *messageFileId = [messageRow[@"fileId"] isKindOfClass:NSNumber.class] ? messageRow[@"fileId"] : nil;
-		int64_t messageChatId = [messageRow[@"chatId"] longLongValue];
-		cell.avatarView.image = [self avatarForChat:messageChatId title:messageTitle fileId:messageFileId size:kSearchMessageAvatar];
-		[cell setNeedsLayout];
-		return cell;
-	}
-
-	static NSString *reuse = @"TGSearchCell";
-	TGSearchResultCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[TGSearchResultCell alloc] initWithStyle:UITableViewCellStyleDefault
-										 reuseIdentifier:reuse];
-
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
-	NSString *subtitle = [row[@"subtitle"] isKindOfClass:NSString.class] ? row[@"subtitle"] : @"";
-	int64_t colourId = [row[@"chatId"] longLongValue];
-	if (!colourId)
-		colourId = [row[@"userId"] longLongValue];
-
-	NSString *nameFirst = [row[@"firstName"] isKindOfClass:NSString.class] ? row[@"firstName"] : @"";
-	NSString *nameLast = [row[@"lastName"] isKindOfClass:NSString.class] ? row[@"lastName"] : @"";
-	if (nameFirst.length || nameLast.length)
-		[cell setTitleFirst:(nameFirst.length ? nameFirst : nameLast)
-					 second:(nameFirst.length ? nameLast : nil)];
-	else
-		[cell setTitleFirst:title second:nil];
-	cell.subtitleLabel.text = subtitle;
-	cell.dateLabel.text = [row[@"date"] isKindOfClass:NSString.class] ? row[@"date"] : @"";
-
-	NSString *hashtagRow = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
-	if (hashtagRow.length) {
-		NSString *initial = TGSafeFirstCharacter(hashtagRow);
-		cell.avatarView.image = [TGIcons avatarWithInitials:initial size:kSearchAvatar colourId:(int64_t)hashtagRow.hash];
-		[cell setNeedsLayout];
-		return cell;
-	}
-
-	NSNumber *rowFileId = [row[@"fileId"] isKindOfClass:NSNumber.class] ? row[@"fileId"] : nil;
-	cell.avatarView.image = [self avatarForChat:colourId title:title fileId:rowFileId size:kSearchAvatar];
-
-	[cell setNeedsLayout];
-	return cell;
 }
 
 - (void)openChat:(int64_t)chatId title:(NSString *)title isGroup:(BOOL)isGroup focusMessageId:(int64_t)focusMessageId {
@@ -461,19 +345,14 @@
 							 }];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	[self.bar resignFirstResponder];
-
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	if (!row)
-		return;
+- (void)performRowAction:(NSDictionary *)row {
+	[self.view endEditing:YES];
 
 	NSString *action = [row[@"action"] isKindOfClass:NSString.class] ? row[@"action"] : nil;
 	if ([action isEqualToString:@"calendar"]) {
 		[self openCalendarForChat:_scopedChatId
 							title:(_scopedChatTitle ?: @"")
-			isGroup:_scopedIsGroup];
+						  isGroup:_scopedIsGroup];
 		return;
 	}
 
@@ -485,9 +364,9 @@
 
 	NSString *hashtag = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
 	if (hashtag.length) {
-		self.bar.text = hashtag;
-		[self searchBar:self.bar textDidChange:hashtag];
-		[self.bar becomeFirstResponder];
+		[self setSearchText:hashtag];
+		[self applySearchQuery:hashtag];
+		[self focusSearchField];
 		return;
 	}
 
@@ -535,18 +414,10 @@
 
 #pragma mark - per-row actions
 
-- (void)handleLongPress:(UILongPressGestureRecognizer *)press {
-	if (press.state != UIGestureRecognizerStateBegan)
-		return;
-	NSIndexPath *indexPath = [self.tableView indexPathForRowAtPoint:
-			[press locationInView:self.tableView]];
-	if (!indexPath)
-		return;
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
+- (void)presentRowActionsForRow:(NSDictionary *)row identifier:(NSString *)identifier {
 	int64_t chatId = [row[@"chatId"] longLongValue];
 	if (!chatId)
 		return;
-	[self.tableView deselectRowAtIndexPath:indexPath animated:NO];
 
 	_sheetKind = kSheetRowActions;
 	_sheetChatId = chatId;
@@ -570,9 +441,8 @@
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:&destructiveButtonIndex
 			 cancelButtonIndex:&cancelButtonIndex];
-	[self.bar resignFirstResponder];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:indexPath];
-	[sheet tg_showFromRect:cell.frame inView:self.tableView];
+	[self.view endEditing:YES];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)actionSheet clickedButtonAtIndex:(NSInteger)buttonIndex {
@@ -590,7 +460,7 @@
 			if (userId != _senderUserId)
 				[self applySender:userId name:person[@"name"]];
 		}
-		[self.bar becomeFirstResponder];
+		[self focusSearchField];
 		return;
 	}
 
@@ -617,46 +487,6 @@
 	}
 	if (buttonIndex == 3 && isTopPeer)
 		[self forgetTopPeer:chatId];
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section >= (NSInteger)self.sections.count)
-		return NO;
-	NSDictionary *info = self.sections[indexPath.section];
-	return [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_Appearance_RemoveTheme();
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (editingStyle != UITableViewCellEditingStyleDelete)
-		return;
-	NSDictionary *row = [self rowAtIndexPath:indexPath];
-	NSString *tag = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
-	if (!tag.length) {
-		[self forgetRecentChat:[row[@"chatId"] longLongValue]];
-		return;
-	}
-	[[TGClient shared] removeSearchedForTag:tag];
-	NSMutableArray *kept = [NSMutableArray array];
-	for (id entry in self.recentTags) {
-		NSString *entryString = [entry isKindOfClass:NSString.class] ? entry : nil;
-		if (!entryString.length)
-			continue;
-		NSString *candidate = ([entryString hasPrefix:@"#"] || [entryString hasPrefix:@"$"])
-			? entryString
-			: [@"#" stringByAppendingString:entryString];
-		if ([candidate isEqualToString:tag])
-			continue;
-		[kept addObject:entry];
-	}
-	self.recentTags = kept;
-	[self rebuildSections];
 }
 
 @end

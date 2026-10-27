@@ -10,5 +10,7 @@
 @protocol TGTableSlotCell <NSObject>
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)data;
+@optional
+- (void)endDisplayingSlot;
 
 @end

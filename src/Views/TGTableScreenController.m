@@ -422,6 +422,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	[self reloadWithScreen:[self buildCurrentScreen]];
 }
 
+- (void)focusSearchField {
+	[self.tableSearchBar becomeFirstResponder];
+}
+
 - (void)setSearchText:(NSString *)text {
 	self.tableSearchBar.text = text;
 }
@@ -925,6 +929,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return;
 	self.tableRequestingMore = YES;
 	section.loadMoreAction();
+}
+
+- (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+	if ([cell respondsToSelector:@selector(endDisplayingSlot)])
+		[(id<TGTableSlotCell>)cell endDisplayingSlot];
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
 }
 
 - (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {

@@ -119,78 +119,9 @@
 	[self rebuildSections];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	if (!_searchFieldStyled) {
-		_searchFieldStyled = YES;
-		[self.bar layoutIfNeeded];
-		[self styleSearchInputField:self.bar];
-	}
-}
-
-- (void)styleSearchInputField:(UIView *)view {
-	if ([view isKindOfClass:[UITextField class]]) {
-		UITextField *field = (UITextField *)view;
-		field.borderStyle = UITextBorderStyleNone;
-		field.background = nil;
-		field.font = [UIFont systemFontOfSize:14];
-		field.clipsToBounds = NO;
-		field.textColor = [UIColor blackColor];
-
-		self.searchField = field;
-		[self applyPlaceholderColour];
-
-		UIView *leftView = field.leftView;
-		if ([leftView isKindOfClass:[UIImageView class]]) {
-			UIImage *icon = [UIImage imageNamed:@"SearchBarIcon.png"];
-			if (icon) {
-				((UIImageView *)leftView).image = icon;
-				[leftView sizeToFit];
-			}
-		}
-
-		UIImage *inputImage = [UIImage imageNamed:@"SearchInputField.png"];
-		if (inputImage) {
-			int leftCapWidth = (int)(inputImage.size.width / 2);
-			inputImage = [inputImage stretchableImageWithLeftCapWidth:leftCapWidth topCapHeight:0];
-			UIImageView *inputImageView = [[UIImageView alloc] initWithFrame:
-					CGRectMake(0, 0.5f, field.frame.size.width, inputImage.size.height)];
-			inputImageView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-			inputImageView.image = inputImage;
-			[field insertSubview:inputImageView atIndex:0];
-		}
-
-		SEL clearButtonSelector = NSSelectorFromString([[NSString alloc]
-			initWithFormat:@"%sBu%s", "clear", "tton"]);
-		if ([field respondsToSelector:clearButtonSelector]) {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
-			UIButton *clearButton = [field performSelector:clearButtonSelector];
-#pragma clang diagnostic pop
-			if ([clearButton isKindOfClass:[UIButton class]]) {
-				UIImage *clear = [UIImage imageNamed:@"ClearInput.png"];
-				UIImage *clearPressed = [UIImage imageNamed:@"ClearInput_Pressed.png"];
-				if (clear)
-					[clearButton setImage:clear forState:UIControlStateNormal];
-				if (clearPressed)
-					[clearButton setImage:clearPressed forState:UIControlStateHighlighted];
-			}
-		}
-		return;
-	}
-
-	for (UIView *child in view.subviews)
-		[self styleSearchInputField:child];
-}
-
-- (void)cancel {
-	[self.bar resignFirstResponder];
-	[self.navigationController popViewControllerAnimated:YES];
-}
-
 #pragma mark - searching
 
-- (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)query {
+- (void)applySearchQuery:(NSString *)query {
 	NSString *trimmed = [(query ?: @"") stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if ([trimmed isEqualToString:_query])
@@ -687,18 +618,6 @@
 		[self loadGlobalMessagesPage:_query generation:generation];
 }
 
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section >= (NSInteger)self.sections.count)
-		return;
-	NSDictionary *info = self.sections[indexPath.section];
-	if (![info[@"paged"] boolValue])
-		return;
-	NSArray *rows = info[@"rows"];
-	if (indexPath.row >= (NSInteger)rows.count - 3)
-		[self loadMoreIfPossible];
-}
-
 - (void)searchPublicChats:(NSString *)query generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
 	NSString *type = nil;
@@ -832,14 +751,6 @@
 	}
 	if (filtered.count != self.globalHits.count)
 		self.globalHits = filtered;
-}
-
-- (void)searchBarSearchButtonClicked:(UISearchBar *)searchBar {
-	[searchBar resignFirstResponder];
-}
-
-- (void)searchBarCancelButtonClicked:(UISearchBar *)searchBar {
-	[self cancel];
 }
 
 @end

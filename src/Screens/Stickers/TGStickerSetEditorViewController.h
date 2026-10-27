@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGStickerSetEditorViewController : UIViewController
+@interface TGStickerSetEditorViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t userId;
 
