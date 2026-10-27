@@ -86,7 +86,7 @@ local SOURCE_FIELDS = {source = true}
 local AVATAR_FIELDS = {source = true, chat = true}
 
 local FIDELITY_VALUES = {
-    separator = {grouped = "TGTableSeparatorGrouped", system = "TGTableSeparatorSystem"},
+    separator = {grouped = "TGTableSeparatorGrouped", none = "TGTableSeparatorNone", system = "TGTableSeparatorSystem"},
     alignment = {leading = "TGTableAlignmentLeading", system = "TGTableAlignmentSystem"},
     link_highlight = {white = "TGTableLinkHighlightWhite", system = "TGTableLinkHighlightSystem"},
     appear = {reload = "TGTableAppearReload", keep = "TGTableAppearKeep"},

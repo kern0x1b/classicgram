@@ -6,7 +6,8 @@
 
 typedef NS_ENUM(NSInteger, TGTableSeparatorStyle) {
 	TGTableSeparatorSystem,
-	TGTableSeparatorGrouped
+	TGTableSeparatorGrouped,
+	TGTableSeparatorNone
 };
 
 typedef NS_ENUM(NSInteger, TGTableAlignmentStyle) {

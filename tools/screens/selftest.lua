@@ -1490,7 +1490,7 @@ end, {"fidelity preset 'x': row_height must be stated"})
 refuses_run("a preset with a value outside its choices is refused", function ()
     return describe.fidelity_presets({x = {separator = "red", alignment = "system", link_highlight = "system",
         appear = "keep", untitled_header = 8, untitled_footer = 1, row_height = 44}})
-end, {"fidelity preset 'x': separator must be grouped or system, got 'red'"})
+end, {"fidelity preset 'x': separator must be grouped or none or system, got 'red'"})
 
 refuses_run("a preset with an unknown setting is refused", function ()
     return describe.fidelity_presets({x = {separator = "system", alignment = "system", link_highlight = "system",

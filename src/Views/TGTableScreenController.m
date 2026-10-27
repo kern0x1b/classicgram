@@ -116,6 +116,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		self.tableView.separatorColor = [[TGTheme shared] separatorColour];
 	else if (TGTableScreenUsesGroupedSeparator(self.screen))
 		self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
+	if (self.screen.fidelity.separator == TGTableSeparatorNone)
+		self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
 	if (self.screen.closesWithDone)
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
 			target:self
