@@ -1,14 +1,12 @@
-#import "TGWallpaperListText.h"
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGChatBackgroundViewController.h"
+#import "TGChatBackgroundScreen.h"
+#import "TGTableRow.h"
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
-#import "TGTheme.h"
 #import "TGHexColour.h"
 
 static void TGCBComplain(NSString *message) {
@@ -36,8 +34,18 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 	return TGStr_Wallpaper_PhotographNumbered((long)(index + 1));
 }
 
+static UIImage *TGCBFillSwatch(NSNumber *top) {
+	CGRect rect = CGRectMake(0, 0, 28, 28);
+	UIGraphicsBeginImageContextWithOptions(rect.size, YES, 0.0f);
+	[TGColourFromHex((unsigned int)[top unsignedIntValue]) setFill];
+	UIRectFill(rect);
+	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+	UIGraphicsEndImageContext();
+	return image;
+}
+
 @interface TGChatBackgroundViewController () <UIActionSheetDelegate,
-	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+	UIImagePickerControllerDelegate, UINavigationControllerDelegate, TGChatBackgroundScreenSource>
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSArray *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
@@ -52,26 +60,19 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 @implementation TGChatBackgroundViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_chatId = chatId;
-		self.title = TGStr_Wallpaper_Title();
-	}
+	__block __weak TGChatBackgroundViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGChatBackgroundScreenBuild(source); } style:TGChatBackgroundScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_chatId = chatId;
+	_backgrounds = @[];
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.backgrounds = @[];
 	[self reload];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)reload {
@@ -83,13 +84,13 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 		if (failed) {
 			strongSelf.backgroundsFailed = YES;
 			strongSelf.backgroundsLoaded = YES;
-			[strongSelf.tableView reloadData];
+			[strongSelf refreshScreen];
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
 		strongSelf.backgrounds = [backgrounds isKindOfClass:NSArray.class] ? backgrounds : @[];
 		strongSelf.backgroundsLoaded = YES;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] chatBackgroundRowForChat:self.chatId
 									 completion:^(NSDictionary *row, NSInteger dimming) {
@@ -99,131 +100,57 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 										 strongSelf.currentBackgroundId = [row[@"id"] isKindOfClass:NSString.class] ? row[@"id"] : nil;
 										 strongSelf.currentLoaded = YES;
 										 strongSelf.blurred = [row[@"isBlurred"] boolValue];
-										 [strongSelf.tableView reloadData];
+										 [strongSelf refreshScreen];
 									 }];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
+- (BOOL)backgroundsPending {
+	return !self.backgroundsLoaded;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 3;
-	if (self.backgroundsLoaded)
-		return (NSInteger)self.backgrounds.count;
-	return 1;
+- (NSArray *)backgroundRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	[self.backgrounds enumerateObjectsUsingBlock:^(NSDictionary *row, NSUInteger index, BOOL *stop) {
+		NSNumber *top = row[@"topColor"];
+		UIImage *swatch = [top isKindOfClass:NSNumber.class] ? TGCBFillSwatch(top) : nil;
+		NSString *rowId = row[@"id"];
+		BOOL checked = self.currentLoaded && self.currentBackgroundId.length && [self.currentBackgroundId isEqualToString:rowId];
+		TGTableRow *tableRow = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"background.%lu", (unsigned long)index]
+															title:TGCBTitleForRow(row, (NSInteger)index)
+														 subtitle:nil
+															image:swatch
+														   action:nil];
+		tableRow = [tableRow styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		[rows addObject:[[tableRow tappedWith:^{ [weakSelf tapBackgroundAtIndex:index]; }] checkedWhen:checked]];
+	}];
+	return rows;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section != 0)
-		return nil;
-	return TGStr_Chat_WallpaperChatOnlyFooter();
+- (void)setCustomBackground {
+	[self presentCustomPhotoPicker];
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.accessoryType = checked ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"row"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"row"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-	cell.imageView.image = nil;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = nil;
-
-	if (indexPath.section == 0) {
-		if (indexPath.row == 0) {
-			cell.textLabel.text = TGStr_Wallpaper_SetCustomBackground();
-			cell.textLabel.textColor = [[TGTheme shared] accentColour];
-			return cell;
+- (void)resetBackground {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(BOOL ok) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!ok) {
+			TGCBComplain(TGStr_Chat_WallpaperCouldNotBeReset());
+			return;
 		}
-		if (indexPath.row == 1) {
-			cell.textLabel.text = TGStr_Business_Intro_ResetToDefault();
-			cell.textLabel.textColor = [[TGTheme shared] accentColour];
-			return cell;
-		}
-		cell.textLabel.text = TGStr_Story_Editor_Blur_Title();
-		cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-		UISwitch *toggle = [[UISwitch alloc] init];
-		toggle.on = self.blurred;
-		[toggle addTarget:self action:@selector(blurredToggled:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-
-	if (!self.backgrounds.count) {
-		cell.textLabel.text = TGWallpaperListText(self.backgroundsLoaded, self.backgroundsFailed);
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-
-	NSDictionary *row = self.backgrounds[indexPath.row];
-	cell.textLabel.text = TGCBTitleForRow(row, indexPath.row);
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-
-	NSNumber *top = row[@"topColor"];
-	if ([top isKindOfClass:NSNumber.class]) {
-		CGRect rect = CGRectMake(0, 0, 28, 28);
-		UIGraphicsBeginImageContextWithOptions(rect.size, YES, 0.0f);
-		[TGColourFromHex((unsigned int)[top unsignedIntValue]) setFill];
-		UIRectFill(rect);
-		cell.imageView.image = UIGraphicsGetImageFromCurrentImageContext();
-		UIGraphicsEndImageContext();
-	}
-
-	BOOL checked = self.currentLoaded && self.currentBackgroundId.length && [self.currentBackgroundId isEqualToString:row[@"id"]];
-	[self mark:checked on:cell];
-	return cell;
+		strongSelf.currentBackgroundId = nil;
+		[strongSelf refreshScreen];
+	}];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.section == 0 && indexPath.row == 0) {
-		[self presentCustomPhotoPicker];
-		return;
-	}
-
-	if (indexPath.section == 0 && indexPath.row == 1) {
-		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(BOOL ok) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (!ok) {
-				TGCBComplain(TGStr_Chat_WallpaperCouldNotBeReset());
-				return;
-			}
-			strongSelf.currentBackgroundId = nil;
-			[strongSelf.tableView reloadData];
-		}];
-		return;
-	}
-
-	if (indexPath.section == 0)
+- (void)tapBackgroundAtIndex:(NSUInteger)index {
+	if (index >= self.backgrounds.count)
 		return;
 
-	if ((NSUInteger)indexPath.row >= self.backgrounds.count)
-		return;
-
-	self.pendingRow = self.backgrounds[indexPath.row];
+	self.pendingRow = self.backgrounds[index];
 
 	if (![[TGClient shared] isPremiumAccount]) {
 		[self applyPendingRowOnlyForSelf:YES];
@@ -235,8 +162,8 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 										 destructiveButtonTitle:nil
 											  otherButtonTitles:TGStr_Wallpaper_ApplyForMe(),
 		TGStr_Wallpaper_ApplyForBoth(), nil];
-	UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
-	[sheet tg_showFromRect:cell.frame inView:tableView];
+	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:1]];
+	[sheet tg_showFromRect:cell.frame inView:self.tableView];
 }
 
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
@@ -249,10 +176,6 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 		return;
 	}
 	[self applyPendingRowOnlyForSelf:(index == 0)];
-}
-
-- (void)blurredToggled:(UISwitch *)toggle {
-	self.blurred = toggle.on;
 }
 
 - (void)applyPendingRowOnlyForSelf:(BOOL)onlyForSelf {
@@ -300,7 +223,7 @@ static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
 							  return;
 						  }
 						  strongSelf.currentBackgroundId = rowId;
-						  [strongSelf.tableView reloadData];
+						  [strongSelf refreshScreen];
 					  }];
 }
 

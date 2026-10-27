@@ -1,10 +1,9 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGColourViewController.h"
+#import "TGColourScreen.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
-#import "TGTheme.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
@@ -42,19 +41,31 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 	return image;
 }
 
-@interface TGColourViewController ()
+static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
+	return [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0f
+						   green:((rgb >> 8) & 0xFF) / 255.0f
+							blue:(rgb & 0xFF) / 255.0f
+						   alpha:1.0f];
+}
+
+@interface TGColourViewController () <TGColourScreenSource>
 @property (nonatomic, assign) NSInteger accentColorId;
 @property (nonatomic, assign) NSInteger profileColorId;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL settingBusy;
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) id catalogChangedObserverToken;
 @end
 
 @implementation TGColourViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGColourViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGColourScreenBuild(source); } style:TGColourScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_accentColorId = -1;
+	_profileColorId = -1;
 	return self;
 }
 
@@ -67,41 +78,19 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = self.chatId ? TGStr_NameColor_Title_Channel()
-							  : TGStr_NameColor_Title_Account();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
-	self.accentColorId = -1;
-	self.profileColorId = -1;
+	[[NSNotificationCenter defaultCenter] addObserver:self
+											 selector:@selector(catalogChanged:)
+												 name:[TGSettingsService accentColorCatalogDidChangeNotificationName]
+											   object:nil];
 	[self reload];
-	__weak typeof(self) weakSelf = self;
-	self.catalogChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:[TGSettingsService accentColorCatalogDidChangeNotificationName]
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf catalogChanged:note];
-				}];
 }
 
 - (void)dealloc {
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
-	if (self.catalogChangedObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.catalogChangedObserverToken];
 }
 
 - (void)catalogChanged:(NSNotification *)note {
-	[self.tableView reloadData];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+	[self refreshScreen];
 }
 
 - (void)reload {
@@ -115,7 +104,7 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 			strongSelf.accentColorId = [colors[@"colorId"] integerValue];
 			strongSelf.profileColorId = [colors[@"profileColorId"] integerValue];
 		}
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	};
 	if (self.chatId)
 		[TGSettingsService accentColorsForChat:self.chatId completion:apply];
@@ -123,142 +112,90 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 		[TGSettingsService myAccentColorsWithCompletion:apply];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
+- (NSString *)screenTitle {
+	return self.chatId ? TGStr_NameColor_Title_Channel() : TGStr_NameColor_Title_Account();
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return section == 0 ? (NSInteger)[TGSettingsService pickableAccentColorIds].count
-						: (NSInteger)[TGSettingsService pickableProfileAccentColorIds].count + 1;
+- (NSString *)profileFooter {
+	return self.chatId ? TGStr_Misc_ChatColourFooterBoosts() : TGStr_Misc_MyColourFooterPremium();
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	return section == 0 ? TGStr_Misc_NameColourSectionTitle()
-						 : TGStr_Misc_ProfileColourSectionTitle();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return [[TGTheme shared] groupedHeaderHeightForTitle:
-			[self tableView:tableView titleForHeaderInSection:section]];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section != 1)
-		return nil;
-	if (self.chatId)
-		return TGStr_Misc_ChatColourFooterBoosts();
-	return TGStr_Misc_MyColourFooterPremium();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.textLabel.textColor = checked ? [[TGTheme shared] groupedInfoColour]
-									   : [[TGTheme shared] groupedTitleColour];
-	cell.accessoryType = checked ? UITableViewCellAccessoryCheckmark
-								 : UITableViewCellAccessoryNone;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"colour"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"colour"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-
-	if (indexPath.section == 1 && indexPath.row == 0) {
-		cell.textLabel.text = TGStr_Stickers_SuggestNone();
-		cell.imageView.image = nil;
-		[self mark:self.profileColorId < 0 on:cell];
-		return cell;
-	}
-
-	NSArray *ids = indexPath.section == 0 ? [TGSettingsService pickableAccentColorIds]
-										  : [TGSettingsService pickableProfileAccentColorIds];
-	NSInteger row = indexPath.section == 1 ? indexPath.row - 1 : indexPath.row;
-	NSInteger colorId = row >= 0 && row < (NSInteger)ids.count
-		? [ids[row] integerValue]
-		: row;
-	cell.textLabel.text = TGColourName(colorId);
-	UIColor *swatch;
-	if (indexPath.section == 0) {
+- (NSArray *)accentRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSNumber *colorIdValue in [TGSettingsService pickableAccentColorIds]) {
+		NSInteger colorId = [colorIdValue integerValue];
 		NSInteger rgb = [[TGSettingsService rgbForAccentColorId:colorId] integerValue];
-		swatch = [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0f
-								 green:((rgb >> 8) & 0xFF) / 255.0f
-								  blue:(rgb & 0xFF) / 255.0f
-								 alpha:1.0f];
-	} else {
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"accent.%ld", (long)colorId]
+													   title:TGColourName(colorId)
+													subtitle:nil
+													   image:TGColourSwatch(TGColourFromRGBInteger(rgb))
+													  action:nil];
+		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		[rows addObject:[[row tappedWith:^{ [weakSelf selectAccentColorId:colorId]; }]
+			checkedWhen:colorId == self.accentColorId]];
+	}
+	return rows;
+}
+
+- (NSArray *)profileRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	TGTableRow *none = [TGTableRow valueRowWithIdentifier:@"profile.none"
+													title:TGStr_Stickers_SuggestNone()
+												   detail:nil
+												 copyable:NO];
+	[rows addObject:[[none tappedWith:^{ [weakSelf selectProfileColorId:-1]; }]
+		checkedWhen:self.profileColorId < 0]];
+	for (NSNumber *colorIdValue in [TGSettingsService pickableProfileAccentColorIds]) {
+		NSInteger colorId = [colorIdValue integerValue];
 		NSArray *gradient = [TGSettingsService profileGradientForColorId:colorId];
 		NSInteger rgb = [gradient.firstObject integerValue];
-		swatch = [UIColor colorWithRed:((rgb >> 16) & 0xFF) / 255.0f
-								 green:((rgb >> 8) & 0xFF) / 255.0f
-								  blue:(rgb & 0xFF) / 255.0f
-								 alpha:1.0f];
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"profile.%ld", (long)colorId]
+													   title:TGColourName(colorId)
+													subtitle:nil
+													   image:TGColourSwatch(TGColourFromRGBInteger(rgb))
+													  action:nil];
+		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		[rows addObject:[[row tappedWith:^{ [weakSelf selectProfileColorId:colorId]; }]
+			checkedWhen:colorId == self.profileColorId]];
 	}
-	cell.imageView.image = TGColourSwatch(swatch);
-
-	BOOL checked = indexPath.section == 0 ? colorId == self.accentColorId
-										  : colorId == self.profileColorId;
-	[self mark:checked on:cell];
-	return cell;
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)selectAccentColorId:(NSInteger)colorId {
 	if (!self.loaded || self.settingBusy)
 		return;
+	NSInteger previous = self.accentColorId;
+	self.accentColorId = colorId;
+	self.settingBusy = YES;
+	[self refreshScreen];
+	__weak typeof(self) weakSelf = self;
+	void (^done)(BOOL) = ^(BOOL ok) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.settingBusy = NO;
+		if (ok)
+			return;
+		strongSelf.accentColorId = previous;
+		[strongSelf refreshScreen];
+		TGColourComplain(strongSelf.chatId
+			? TGStr_Misc_NameColourRejectedBoosts()
+			: TGStr_Misc_NameColourRejectedPremium());
+	};
+	if (self.chatId)
+		[TGSettingsService setChatAccentColorId:colorId backgroundCustomEmojiId:0
+										forChat:self.chatId
+									 completion:done];
+	else
+		[TGSettingsService setMyAccentColorId:colorId backgroundCustomEmojiId:0
+								   completion:done];
+}
 
-	if (indexPath.section == 0) {
-		NSArray *ids = [TGSettingsService pickableAccentColorIds];
-		NSInteger colorId = indexPath.row < (NSInteger)ids.count
-			? [ids[indexPath.row] integerValue]
-			: indexPath.row;
-		NSInteger previous = self.accentColorId;
-		self.accentColorId = colorId;
-		self.settingBusy = YES;
-		[self.tableView reloadData];
-		__weak typeof(self) weakSelf = self;
-		void (^done)(BOOL) = ^(BOOL ok) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			strongSelf.settingBusy = NO;
-			if (ok)
-				return;
-			strongSelf.accentColorId = previous;
-			[strongSelf.tableView reloadData];
-			TGColourComplain(strongSelf.chatId
-				? TGStr_Misc_NameColourRejectedBoosts()
-				: TGStr_Misc_NameColourRejectedPremium());
-		};
-		if (self.chatId)
-			[TGSettingsService setChatAccentColorId:colorId backgroundCustomEmojiId:0
-											forChat:self.chatId
-										 completion:done];
-		else
-			[TGSettingsService setMyAccentColorId:colorId backgroundCustomEmojiId:0
-									   completion:done];
+- (void)selectProfileColorId:(NSInteger)colorId {
+	if (!self.loaded || self.settingBusy)
 		return;
-	}
-
-	NSArray *profileIds = [TGSettingsService pickableProfileAccentColorIds];
-	NSInteger profileRow = indexPath.row - 1;
-	NSInteger colorId = profileRow >= 0 && profileRow < (NSInteger)profileIds.count
-		? [profileIds[profileRow] integerValue]
-		: profileRow;
 
 	if (!self.chatId && colorId >= 0 && ![TGSettingsService isPremiumAccount]) {
 		TGColourComplain(TGStr_Misc_ProfileColourRejectedPremium());
@@ -268,7 +205,7 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 	NSInteger previous = self.profileColorId;
 	self.profileColorId = colorId;
 	self.settingBusy = YES;
-	[self.tableView reloadData];
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	void (^done)(BOOL) = ^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -278,7 +215,7 @@ static UIImage *TGColourSwatch(UIColor *colour) {
 		if (ok)
 			return;
 		strongSelf.profileColorId = previous;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		TGColourComplain(strongSelf.chatId
 			? TGStr_Misc_ProfileColourRejectedBoosts()
 			: TGStr_Misc_ProfileColourRejectedPremium());

@@ -1,6 +1,7 @@
-#import "TGListBackground.h"
 #import "TGActionSheet.h"
 #import "TGWallpaperGradientViewController.h"
+#import "TGWallpaperGradientScreen.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
@@ -52,7 +53,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	return image;
 }
 
-@interface TGWallpaperGradientViewController () <UIActionSheetDelegate>
+@interface TGWallpaperGradientViewController () <UIActionSheetDelegate, TGWallpaperGradientScreenSource>
 @property (nonatomic, strong) UIView *previewView;
 @property (nonatomic, strong) CAGradientLayer *previewGradientLayer;
 @property (nonatomic, strong) UIButton *topSwatchButton;
@@ -63,25 +64,17 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 @implementation TGWallpaperGradientViewController
 
 - (instancetype)init {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGWallpaperGradientViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGWallpaperGradientScreenBuild(source); } style:TGWallpaperGradientScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
 	return self;
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.title = TGStr_Wallpaper_Gradient();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	self.tableView.rowHeight = 50;
 	self.tableView.tableHeaderView = [self buildHeaderView];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	if (self.navigationController.navigationBar)
-		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 }
 
 - (void)viewDidLayoutSubviews {
@@ -199,7 +192,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 		self.bottomColor = colour;
 
 	[self updatePreview];
-	[self.tableView reloadData];
+	[self refreshScreen];
 	[self persist];
 }
 
@@ -222,51 +215,37 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 											 }];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)[TGSettingsViewController wallpaperGradientNames].count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGWallpaperGradientPresetCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-
+- (NSArray *)presetRows {
+	__weak typeof(self) weakSelf = self;
 	NSArray *names = [TGSettingsViewController wallpaperGradientNames];
 	NSArray *values = [TGSettingsViewController wallpaperGradientValues];
-	if ((NSUInteger)indexPath.row >= names.count || (NSUInteger)indexPath.row >= values.count)
-		return cell;
-
-	cell.textLabel.text = names[indexPath.row];
-	NSArray *pair = values[indexPath.row];
-	NSInteger presetTop = [pair[0] integerValue];
-	NSInteger presetBottom = [pair[1] integerValue];
-	cell.imageView.image = TGWallpaperGradientSwatch(presetTop, presetBottom, CGSizeMake(30, 30), 6);
-	cell.accessoryType = (presetTop == self.topColor && presetBottom == self.bottomColor)
-		? UITableViewCellAccessoryCheckmark
-		: UITableViewCellAccessoryNone;
-	return cell;
+	NSMutableArray *rows = [NSMutableArray array];
+	NSUInteger count = MIN(names.count, values.count);
+	for (NSUInteger index = 0; index < count; index++) {
+		NSArray *pair = values[index];
+		NSInteger presetTop = [pair[0] integerValue];
+		NSInteger presetBottom = [pair[1] integerValue];
+		UIImage *swatch = TGWallpaperGradientSwatch(presetTop, presetBottom, CGSizeMake(30, 30), 6);
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"preset.%lu", (unsigned long)index]
+													   title:names[index]
+													subtitle:nil
+													   image:swatch
+													  action:nil];
+		row = [row styledWithTitleStyle:TGTableTextStyleSystem detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		[rows addObject:[[row tappedWith:^{ [weakSelf selectPresetTop:presetTop bottom:presetBottom]; }]
+			checkedWhen:presetTop == self.topColor && presetBottom == self.bottomColor]];
+	}
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)selectPresetTop:(NSInteger)top bottom:(NSInteger)bottom {
 	if (self.applyingGradient)
 		return;
-	NSArray *values = [TGSettingsViewController wallpaperGradientValues];
-	if ((NSUInteger)indexPath.row >= values.count)
-		return;
-
-	NSArray *pair = values[indexPath.row];
-	self.topColor = [pair[0] integerValue];
-	self.bottomColor = [pair[1] integerValue];
+	self.topColor = top;
+	self.bottomColor = bottom;
 	self.rotation = 45;
 	[self updatePreview];
-	[tableView reloadData];
+	[self refreshScreen];
 	[self persist];
 }
 

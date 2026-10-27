@@ -60,6 +60,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		return [UIFont systemFontOfSize:15];
 	if (style == TGTableTextStyleRegular12)
 		return [UIFont systemFontOfSize:12];
+	if (style == TGTableTextStyleRegular24)
+		return [UIFont systemFontOfSize:24];
+	if (style == TGTableTextStyleRegular28)
+		return [UIFont systemFontOfSize:28];
 	return kindDefault;
 }
 

@@ -1,6 +1,6 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGChatThemeViewController.h"
+#import "TGChatThemeScreen.h"
+#import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -17,23 +17,26 @@ static void TGCTComplain(NSString *message) {
 	[alert show];
 }
 
-@interface TGChatThemeViewController ()
-@property (nonatomic, assign) int64_t chatId;
+@interface TGChatThemeViewController () <TGChatThemeScreenSource> {
+	int64_t _chatId;
+}
+
 @property (nonatomic, copy) NSString *peerTitle;
-@property (nonatomic, strong) NSArray *themes;
-@property (nonatomic, strong) NSString *currentThemeName;
+@property (nonatomic, copy) NSString *currentThemeName;
 @property (nonatomic, assign) BOOL currentLoaded;
-@property (nonatomic, strong) id catalogChangedObserverToken;
+
 @end
 
 @implementation TGChatThemeViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	self = [super initWithStyle:UITableViewStyleGrouped];
-	if (self) {
-		_chatId = chatId;
-		_peerTitle = [title copy];
-	}
+	__block __weak TGChatThemeViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGChatThemeScreenBuild(source); } style:TGChatThemeScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_chatId = chatId;
+	_peerTitle = [title copy];
 	return self;
 }
 
@@ -67,124 +70,77 @@ static void TGCTComplain(NSString *message) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = 44;
 	[self buildTitleView];
-	self.themes = @[];
-	__weak typeof(self) weakSelf = self;
-	self.catalogChangedObserverToken = [[NSNotificationCenter defaultCenter]
-		addObserverForName:TGChatAppearanceCatalogDidChangeNotification
-					object:nil
-					 queue:nil
-				usingBlock:^(NSNotification *note) {
-					__strong typeof(weakSelf) strongSelf = weakSelf;
-					if (!strongSelf)
-						return;
-					[strongSelf catalogChanged];
-				}];
-	[self reload];
+	[[NSNotificationCenter defaultCenter] addObserver:self
+											 selector:@selector(catalogChanged:)
+												 name:TGChatAppearanceCatalogDidChangeNotification
+											   object:nil];
+	[self loadCurrentTheme];
 }
 
 - (void)dealloc {
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
-	if (self.catalogChangedObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:self.catalogChangedObserverToken];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+- (void)catalogChanged:(NSNotification *)note {
+	[self refreshScreen];
 }
 
-- (void)catalogChanged {
-	self.themes = [[TGClient shared] emojiChatThemeRows];
-	[self.tableView reloadData];
-}
-
-- (void)reload {
-	self.themes = [[TGClient shared] emojiChatThemeRows];
+- (void)loadCurrentTheme {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeEmojiForChat:self.chatId completion:^(NSString *emoji) {
+	[[TGClient shared] chatThemeEmojiForChat:_chatId completion:^(NSString *emoji) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.currentThemeName = emoji;
 		strongSelf.currentLoaded = YES;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
-	[self.tableView reloadData];
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return 1 + (NSInteger)self.themes.count;
+- (NSArray *)themeRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+
+	TGTableRow *none = [[TGTableRow subtitleRowWithIdentifier:@"theme.none"
+														title:TGStr_Conversation_Theme_NoTheme()
+													 subtitle:nil
+													   action:nil]
+		styledWithTitleStyle:TGTableTextStyleBold17 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+	[rows addObject:[[none tappedWith:^{ [weakSelf applyTheme:@""]; }]
+		checkedWhen:self.currentLoaded && !self.currentThemeName.length]];
+
+	NSArray *themes = [[TGClient shared] emojiChatThemeRows];
+	[themes enumerateObjectsUsingBlock:^(NSDictionary *theme, NSUInteger index, BOOL *stop) {
+		NSString *name = theme[@"name"];
+		TGTableRow *row = [[TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"theme.%lu", (unsigned long)index]
+														   title:name
+														subtitle:nil
+														  action:nil]
+			styledWithTitleStyle:TGTableTextStyleRegular24 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
+		[rows addObject:[[row tappedWith:^{ [weakSelf applyTheme:name]; }]
+			checkedWhen:self.currentLoaded && [self.currentThemeName isEqualToString:name]]];
+	}];
+	return rows;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	return TGStr_Conversation_Theme_Footer();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *text = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentHeightForText:text width:tableView.bounds.size.width];
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *text = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:text width:tableView.bounds.size.width];
-}
-
-- (void)mark:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.accessoryType = checked ? UITableViewCellAccessoryCheckmark : UITableViewCellAccessoryNone;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"theme"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:@"theme"];
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-
-	if (indexPath.row == 0) {
-		cell.textLabel.text = TGStr_Conversation_Theme_NoTheme();
-		cell.textLabel.font = TGGroupedRowTitleFont();
-		[self mark:self.currentLoaded && !self.currentThemeName.length on:cell];
-		return cell;
-	}
-
-	NSDictionary *theme = self.themes[indexPath.row - 1];
-	NSString *name = theme[@"name"];
-	cell.textLabel.text = name;
-	cell.textLabel.font = [UIFont systemFontOfSize:24];
-	[self mark:self.currentLoaded && [self.currentThemeName isEqualToString:name] on:cell];
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)applyTheme:(NSString *)name {
 	if (!self.currentLoaded)
 		return;
-
-	NSString *name = indexPath.row == 0 ? @"" : self.themes[indexPath.row - 1][@"name"];
 	if ([name isEqualToString:self.currentThemeName ?: @""])
 		return;
 
 	NSString *previous = self.currentThemeName;
 	self.currentThemeName = name;
-	[self.tableView reloadData];
+	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChatThemeName:name forChat:self.chatId completion:^(BOOL ok) {
+	[[TGClient shared] setChatThemeName:name forChat:_chatId completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (ok || !strongSelf)
 			return;
 		strongSelf.currentThemeName = previous;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		TGCTComplain(TGStr_Conversation_Theme_CouldNotBeSet());
 	}];
 }
