@@ -92,6 +92,7 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, copy) void (^searchChanged)(NSString *text);
 @property (nonatomic, copy) dispatch_block_t searchSubmitted;
 @property (nonatomic, copy) NSString *searchStatus;
+@property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, copy) NSString *intro;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;

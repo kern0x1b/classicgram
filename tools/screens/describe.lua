@@ -36,7 +36,7 @@ local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
-local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true}
+local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true, visible = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
 local TEXT_FIELDS = {key = true, args = true}
@@ -1264,6 +1264,10 @@ function screen(name, source, english, presets)
         if source.search.status ~= nil then
             model.search_status = register(registry, context .. " search", selector(context .. " search", "status", source.search.status,
                 GETTER, "a text getter of the data source, shown under the search bar"), "value")
+        end
+        if source.search.visible ~= nil then
+            model.search_hidden = register(registry, context .. " search", selector(context .. " search", "visible", source.search.visible,
+                GETTER, "a BOOL getter of the data source, true while the search bar is shown"), "bool")
         end
     end
     if source.intro ~= nil then

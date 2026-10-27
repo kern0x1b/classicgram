@@ -215,7 +215,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 - (void)updateTableHeader {
 	CGFloat width = self.tableView.bounds.size.width;
 	UIView *lower = nil;
-	if (!self.screen.searchChanged) {
+	if (!self.screen.searchChanged || self.screen.searchHidden) {
 		self.searchBar = nil;
 		self.searchHeader = nil;
 		self.searchStatusLabel = nil;

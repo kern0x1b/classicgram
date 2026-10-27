@@ -434,6 +434,9 @@ function implementation(model)
         if model.search_status then
             add(lines, "\tscreen.searchStatus = " .. getter(model.search_status) .. ";")
         end
+        if model.search_hidden then
+            add(lines, "\tscreen.searchHidden = ![source " .. model.search_hidden .. "];")
+        end
     end
     if model.segmented then
         add(lines, "\tscreen.segmentedTitles = " .. getter(model.segmented.items) .. ";")
