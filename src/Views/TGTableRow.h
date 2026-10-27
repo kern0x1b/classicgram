@@ -39,7 +39,9 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 	TGTableTextStyleRegular15,
 	TGTableTextStyleRegular12,
 	TGTableTextStyleRegular24,
-	TGTableTextStyleRegular28
+	TGTableTextStyleRegular28,
+	TGTableTextStyleBold14,
+	TGTableTextStyleRegular16
 };
 
 @interface TGTableRow : NSObject
@@ -165,6 +167,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)checkedWhen:(BOOL)checked;
 
 - (instancetype)destructiveTitleWhen:(BOOL)destructive;
+
+- (instancetype)withTitleTone:(TGTableRowTone)tone;
 
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 

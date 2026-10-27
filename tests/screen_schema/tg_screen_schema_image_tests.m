@@ -26,5 +26,9 @@ TGTestOutcome TGScreenSchemaImageTestDestructiveTitle(void) {
 	TGTestExpectTrue(&outcome, missed.tone == TGTableRowToneDestructive, "a destructive title sets the destructive tone");
 	TGTestExpectTrue(&outcome, [missed.title isEqualToString:@"Missed"] && [missed.detail isEqualToString:@"Today"],
 		"a destructive title keeps the row's title and subtitle");
+
+	TGTableRow *muted = [[TGTableRow imageRowWithIdentifier:@"call" title:@"Missed" subtitle:@"Today" image:nil action:nil]
+		withTitleTone:TGTableRowToneMuted];
+	TGTestExpectTrue(&outcome, muted.tone == TGTableRowToneMuted, "a row takes any title tone it is given");
 	return outcome;
 }

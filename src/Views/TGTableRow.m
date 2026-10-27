@@ -139,7 +139,11 @@
 }
 
 - (instancetype)destructiveTitleWhen:(BOOL)destructive {
-	self.tone = destructive ? TGTableRowToneDestructive : TGTableRowToneNormal;
+	return [self withTitleTone:destructive ? TGTableRowToneDestructive : TGTableRowToneNormal];
+}
+
+- (instancetype)withTitleTone:(TGTableRowTone)tone {
+	self.tone = tone;
 	return self;
 }
 
