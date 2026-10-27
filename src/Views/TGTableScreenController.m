@@ -617,20 +617,23 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	if (self.tableStyle == TGTableStylePlain)
-		return [self sectionAtIndex:section].header.length ? tableView.sectionHeaderHeight : 0;
 	TGTableSection *own = [self sectionAtIndex:section];
+	if (self.tableStyle == TGTableStylePlain) {
+		if (own.headerSlotData)
+			return own.headerSlotHeight;
+		return own.header.length ? tableView.sectionHeaderHeight : 0;
+	}
 	CGFloat height = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]) + own.headerSlotHeight;
 	return height == TGTableFidelityUIKit ? tableView.sectionHeaderHeight : height;
 }
 
 - (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	if (self.tableStyle == TGTableStylePlain)
-		return nil;
-	if (![self sectionAtIndex:section].header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
-		return nil;
 	TGTableSection *own = [self sectionAtIndex:section];
 	CGFloat width = tableView.bounds.size.width;
+	if (self.tableStyle == TGTableStylePlain)
+		return own.headerSlotData ? [self headerSlotCellForSection:own frame:CGRectMake(0, 0, width, own.headerSlotHeight)] : nil;
+	if (!own.header.length && [self untitledHeaderHeightForSection:section] == TGTableFidelityUIKit)
+		return nil;
 	UIView *header = [[TGTheme shared] groupedHeaderViewWithTitle:own.header width:width];
 	if (!own.headerSlotData)
 		return header;
@@ -640,12 +643,16 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	header.frame = CGRectMake(0, 0, width, titleHeight);
 	header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
 	[container addSubview:header];
+	[container addSubview:[self headerSlotCellForSection:own frame:CGRectMake(0, titleHeight, width, own.headerSlotHeight)]];
+	return container;
+}
+
+- (UITableViewCell *)headerSlotCellForSection:(TGTableSection *)own frame:(CGRect)frame {
 	UITableViewCell *slot = [[[own.headerSlotData slotCellClass] alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:nil];
 	[(id<TGTableSlotCell>)slot configureWithSlotData:own.headerSlotData];
-	slot.frame = CGRectMake(0, titleHeight, width, own.headerSlotHeight);
+	slot.frame = frame;
 	slot.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	[container addSubview:slot];
-	return container;
+	return slot;
 }
 
 - (CGFloat)untitledFooterHeightForSection:(NSInteger)section {
