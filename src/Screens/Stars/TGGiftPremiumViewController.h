@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGGiftPremiumViewController : UITableViewController
+@interface TGGiftPremiumViewController : TGTableScreenController
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name;
 
