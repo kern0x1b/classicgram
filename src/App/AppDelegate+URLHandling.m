@@ -348,8 +348,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showStickerSetNotFoundToast];
 			return;
 		}
-		TGStickersViewController *preview = [[TGStickersViewController alloc] init];
-		preview.page = TGStickersPageSet;
+		TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 		preview.set = set;
 		preview.setId = [set[@"id"] longLongValue];
 		[[strongSelf navigationControllerForPush] pushViewController:preview animated:YES];

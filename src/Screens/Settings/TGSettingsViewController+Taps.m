@@ -918,8 +918,7 @@
 		if (indexPath.row == 0) {
 			[self openPage:(TGSettingsPage)TGSettingsPageTextSize];
 		} else {
-			TGStickersViewController *stickers = [[TGStickersViewController alloc] init];
-			stickers.page = TGStickersPageRoot;
+			TGStickersViewController *stickers = [[TGStickersViewController alloc] initWithPage:TGStickersPageRoot];
 			[self openViewController:stickers];
 		}
 		return;

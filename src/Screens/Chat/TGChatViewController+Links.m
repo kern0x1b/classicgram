@@ -485,8 +485,7 @@
 				[strongSelf showAlertTitle:@"" message:TGStr_StickerPack_ErrorNotFound()];
 				return;
 			}
-			TGStickersViewController *preview = [[TGStickersViewController alloc] init];
-			preview.page = TGStickersPageSet;
+			TGStickersViewController *preview = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 			preview.set = set;
 			preview.setId = [set[@"id"] longLongValue];
 			[strongSelf.navigationController pushViewController:preview animated:YES];

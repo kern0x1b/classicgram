@@ -195,8 +195,7 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || setId == 0)
 			return;
-		TGStickersViewController *pack = [[TGStickersViewController alloc] init];
-		pack.page = TGStickersPageSet;
+		TGStickersViewController *pack = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
 		pack.setId = setId;
 		[strongSelf.navigationController pushViewController:pack animated:YES];
 	};

@@ -32,9 +32,6 @@
 2 src/Screens/Stars/TGStarsViewControllerInternal.h
 2 src/Screens/Stickers/TGEmojiStatusPickerViewController.m
 3 src/Screens/Stickers/TGGifPickerViewController.m
-2 src/Screens/Stickers/TGStickersViewController+TableData.m
-2 src/Screens/Stickers/TGStickersViewController.m
-1 src/Screens/Stickers/TGStickersViewControllerInternal.h
 5 src/Screens/Stories/TGStoriesViewController+Chrome.m
 2 src/Screens/Stories/TGStoriesViewControllerInternal.h
 4 src/Screens/Stories/TGStoryAreaEditorViewController.m

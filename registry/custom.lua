@@ -6,6 +6,5 @@ function registry()
         {class = "TGMediaViewController", kind = "custom", reason = "media viewer: full-screen paged photo and video, not a table of rows"},
         {class = "TGProfileViewController", kind = "pending"},
         {class = "TGStarsViewController", kind = "pending"},
-        {class = "TGStickersViewController", kind = "pending"},
     }
 end
