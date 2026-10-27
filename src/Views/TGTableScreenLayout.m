@@ -28,6 +28,7 @@ static BOOL TGTableRowContentEqual(TGTableRow *first, TGTableRow *second) {
 		&& first.titleLines == second.titleLines
 		&& first.detailLines == second.detailLines
 		&& first.disclosed == second.disclosed
+		&& first.detailTone == second.detailTone
 		&& first.checked == second.checked
 			&& first.marked == second.marked
 			&& (first.markerAction != nil) == (second.markerAction != nil)

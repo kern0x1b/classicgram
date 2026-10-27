@@ -71,6 +71,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) NSInteger titleLines;
 @property (nonatomic, assign) NSInteger detailLines;
 @property (nonatomic, assign) BOOL disclosed;
+@property (nonatomic, assign) TGTableRowTone detailTone;
 @property (nonatomic, assign) BOOL checked;
 @property (nonatomic, assign) BOOL marked;
 @property (nonatomic, copy) dispatch_block_t markerAction;
@@ -175,6 +176,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 - (instancetype)destructiveTitleWhen:(BOOL)destructive;
 
 - (instancetype)withTitleTone:(TGTableRowTone)tone;
+
+- (instancetype)withDetailTone:(TGTableRowTone)tone;
 
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines;
 

@@ -153,6 +153,11 @@
 	return self;
 }
 
+- (instancetype)withDetailTone:(TGTableRowTone)tone {
+	self.detailTone = tone;
+	return self;
+}
+
 - (instancetype)wrappingTitleToLines:(NSInteger)titleLines {
 	self.titleLines = titleLines;
 	return self;

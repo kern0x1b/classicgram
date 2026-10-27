@@ -555,6 +555,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return [[TGTheme shared] groupedTitleColour];
 }
 
+- (UIColor *)subtitleDetailColourForTone:(TGTableRowTone)tone {
+	if (tone == TGTableRowToneDestructive)
+		return [[TGTheme shared] groupedDestructiveColour];
+	if (tone == TGTableRowToneDisabled)
+		return [[TGTheme shared] groupedDisabledColour];
+	return [[TGTheme shared] secondaryTextColour];
+}
+
 - (UIColor *)detailColourForTone:(TGTableRowTone)tone {
 	return tone == TGTableRowToneMuted ? [[TGTheme shared] secondaryTextColour] : [[TGTheme shared] cellDetailColour];
 }
@@ -721,7 +729,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	cell.textLabel.textColor = row.action && !row.enabled
 		? [[TGTheme shared] groupedDisabledColour]
 		: [self titleColourForTone:row.tone];
-	cell.detailTextLabel.textColor = subtitled ? [[TGTheme shared] secondaryTextColour] : [self detailColourForTone:row.tone];
+	cell.detailTextLabel.textColor = subtitled ? [self subtitleDetailColourForTone:row.detailTone] : [self detailColourForTone:row.tone];
 	if (TGTableScreenHighlightsLinkWhite(self.screen, row.kind))
 		cell.textLabel.highlightedTextColor = [UIColor whiteColor];
 	cell.selectionStyle = TGTableScreenSelectionForRow(row) == TGTableScreenSelectionNone
