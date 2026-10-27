@@ -5,7 +5,6 @@ function registry()
         {class = "TGChatBackgroundViewController", kind = "custom"},
         {class = "TGChatEventsViewController", kind = "custom"},
         {class = "TGChatFolderLinkPreviewViewController", kind = "custom"},
-        {class = "TGChatIdPickerViewController", kind = "custom"},
         {class = "TGChatListViewController", kind = "custom"},
         {class = "TGChatThemeViewController", kind = "custom"},
         {class = "TGCloseFriendsViewController", kind = "custom"},
