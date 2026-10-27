@@ -1527,7 +1527,7 @@ refuses("sections must be a list", "device", (function ()
     return source
 end)(), {"sections must be a list of sections"})
 
-check(#realScreens == 60, "the sixty migrated screens are found under screens/ in their area folders")
+check(#realScreens == 61, "the sixty-one migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
