@@ -6,4 +6,8 @@
 + (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind;
 + (NSString *)detailForNetwork:(NSString *)kind;
 
++ (NSArray *)networkKinds;
++ (NSArray *)networkTitles;
++ (NSArray *)presetNames;
+
 @end

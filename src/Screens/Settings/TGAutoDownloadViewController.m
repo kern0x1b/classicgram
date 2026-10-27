@@ -3,7 +3,7 @@
 #import "TGAutoDownloadKindViewController.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
+#import "TGSettingsDefaults.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -24,8 +24,8 @@
 }
 
 - (NSArray *)networkRows {
-	NSArray *kinds = [TGSettingsViewController networkKinds];
-	NSArray *titles = [TGSettingsViewController networkTitles];
+	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
+	NSArray *titles = [TGAutoDownloadPresets networkTitles];
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	for (NSUInteger i = 0; i < kinds.count; i++) {

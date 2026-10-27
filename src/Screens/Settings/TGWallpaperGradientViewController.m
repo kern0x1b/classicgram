@@ -7,8 +7,6 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewController.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGHexColour.h"
@@ -84,7 +82,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 }
 
 - (UIView *)buildHeaderView {
-	CGFloat width = self.view.bounds.size.width ?: TGSettingsScreenWidth();
+	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
 	CGFloat previewHeight = 160;
 	CGFloat margin = 16;
 

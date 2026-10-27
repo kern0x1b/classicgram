@@ -1,6 +1,5 @@
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationExceptionsScreen.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGClient+Notifications.h"
 #import "TGSettingsService.h"
 #import "TGPopupMenu.h"
@@ -10,6 +9,8 @@
 #import "TGListLoadFailure.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+
+NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 @interface TGNotificationExceptionsViewController () <TGNotificationExceptionsScreenSource, UIAlertViewDelegate>
 

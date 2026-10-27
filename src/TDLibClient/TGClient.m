@@ -37,7 +37,7 @@
 #import "TGRemoteImageView.h"
 #import "TGDayCalendarView.h"
 #import "TGStarsViewController.h"
-#import "TGSettingsViewController.h"
+#import "TGSettingsDefaults.h"
 #import "TGStickerPanelView.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGGifPickerViewController.h"
@@ -356,8 +356,8 @@ static TGClient *gSharedInstanceOverride = nil;
 	[TGRemoteImageView tgPurgeMemoryCache];
 	[TGDayCalendarView resetForAccountSwitch];
 	[TGStarsViewController resetPaidMediaUnlocksForAccountSwitch];
-	[TGSettingsViewController resetAutoDownloadPresetCacheForAccountSwitch];
-	[TGSettingsViewController resetDataSaverCacheForAccountSwitch];
+	TGSettingsResetAutoDownloadPresetCacheForAccountSwitch();
+	TGSettingsResetDataSaverCacheForAccountSwitch();
 	[self forgetAutoDownloadSettingsMirror];
 	[TGStickerPanelView resetSectionSnapshotForAccountSwitch];
 	[TGStickerThumbnailCache purgeMemory];

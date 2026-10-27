@@ -35,7 +35,6 @@
 #import "TGFolderListViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGAppLanguageViewController.h"
-#import "TGSettingsViewController.h"
 #import "TGAppearanceViewController.h"
 #import "TGDataViewController.h"
 #import "TGNotificationSettingsViewController.h"

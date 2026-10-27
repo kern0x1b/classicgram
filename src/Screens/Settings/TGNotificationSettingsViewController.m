@@ -10,11 +10,26 @@
 #import "TGNotificationToneViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "RootViewController.h"
+#import "TGAccountManager.h"
+
+static NSString *const TGSettingsContactRegisteredOption =
+	@"disable_contact_registered_notifications";
+
+static NSString *TGSettingsReactionSourceKey(void) {
+	return [TGAccountManager defaultsKey:@"TGReactionNotificationSource"];
+}
+
+static NSString *TGSettingsReactionPreviewKey(void) {
+	return [TGAccountManager defaultsKey:@"TGReactionNotificationPreview"];
+}
+
+static NSString *TGSettingsPollVoteSourceKey(void) {
+	return [TGAccountManager defaultsKey:@"TGPollVoteNotificationSource"];
+}
 
 static NSArray *TGNotificationScopes(void) {
 	return @[ @"private", @"groups", @"channels" ];

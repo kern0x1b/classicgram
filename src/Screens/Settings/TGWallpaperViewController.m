@@ -13,7 +13,7 @@
 #import "TGImageDecode.h"
 #import "TGLocalization.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
+#import "TGSettingsDefaults.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTheme.h"

@@ -199,7 +199,7 @@ by importing it, and `TGFlattenMessages.m` calls the real function instead of ca
 `TGXxxIsError` reimplementation like the one this would otherwise have left behind.
 
 - `tests/wallpaper_row_text/` (6 cases) covers `TGWallpaperRowText`, lifted out of
-  `TGSettingsViewController+AutoDownload.m`: the kind fallback, the colour word (including that the high
+  the old `TGSettingsViewController+AutoDownload.m` (removed with the settings class): the kind fallback, the colour word (including that the high
   byte is masked off, so two colours differing only there must not read as a gradient), the title's
   gradient-versus-solid decision and its one-based numbering, and the detail line's comma-joined parts.
 - `tests/saved_messages_text/` (7 cases) covers `TGSavedMessagesText`, the six pure functions lifted out

@@ -28,8 +28,8 @@
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesViewController.h"
 #import "TGSessionsViewController.h"
+#import "TGSettingsDefaults.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGStarsViewController.h"
 #import "TGStoriesViewController.h"
 #import "TGStringTruncation.h"
@@ -40,6 +40,15 @@
 #import "RootViewController.h"
 
 static const CGFloat kTGRootProfileAvatarSize = 70;
+
+static NSString *const TGSettingsArchiveSuggestionKey = @"TGArchiveSuggestionDismissed";
+static NSString *const TGSettingsLastProxyKey = @"TGLastEnabledProxyId";
+
+static BOOL TGRootShowInDetailPane(UIViewController *target) {
+	if (!target || ![RootViewController isSplitLayoutActive])
+		return NO;
+	return [RootViewController pushInDetail:target];
+}
 
 @interface TGRootSettingsViewController () <TGRootScreenSource, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
@@ -603,7 +612,7 @@ static const CGFloat kTGRootProfileAvatarSize = 70;
 - (void)openDestination:(UIViewController *)next {
 	if (!next)
 		return;
-	if (TGSettingsShowInDetailPane(self, next))
+	if (TGRootShowInDetailPane(next))
 		return;
 	[self.navigationController pushViewController:next animated:YES];
 }

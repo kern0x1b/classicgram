@@ -2,7 +2,6 @@
 #import "TGAppearanceScreen.h"
 #import "TGChatListLayoutViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGStickersViewController.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
