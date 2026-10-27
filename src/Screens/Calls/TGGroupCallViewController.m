@@ -1,72 +1,22 @@
-#import "TGGroupedCaption.h"
-#import "TGListBackground.h"
 #import "TGGroupCallViewController.h"
-#import "TGStringTruncation.h"
-#import "TGEmoji.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
+
+#import "TGGroupCallScreen.h"
 #import "TGCallService.h"
-#import "TGTheme.h"
-#import "TGIcons.h"
 #import "TGClient.h"
+#import "TGIcons.h"
+#import "TGLocalization.h"
+#import "TGStringTruncation.h"
+#import "TGStrings.h"
+#import "TGTableRow.h"
 
 static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	return TGStr_VoiceChat_ParticipantsCount(participantCount);
 }
 
-@interface TGGroupCallSummaryView : UIView
-
-@property (nonatomic, strong) UILabel *titleLabel;
-@property (nonatomic, strong) UILabel *statusLabel;
-@property (nonatomic, strong) UIView *liveDot;
-
-@end
-
-@implementation TGGroupCallSummaryView
-
-- (instancetype)initWithFrame:(CGRect)frame {
-	self = [super initWithFrame:frame];
-	if (!self)
-		return nil;
-
-	self.backgroundColor = [UIColor clearColor];
-
-	self.liveDot = [[UIView alloc] initWithFrame:CGRectMake(16, 22, 8, 8)];
-	self.liveDot.layer.cornerRadius = 4;
-	self.liveDot.backgroundColor = [[TGTheme shared] onlineColour];
-	[self addSubview:self.liveDot];
-
-	self.titleLabel = [[TGEmojiLabel alloc] initWithFrame:CGRectZero];
-	self.titleLabel.backgroundColor = [UIColor clearColor];
-	self.titleLabel.font = [UIFont boldSystemFontOfSize:20];
-	self.titleLabel.textColor = [[TGTheme shared] groupedTitleColour];
-	[self addSubview:self.titleLabel];
-
-	self.statusLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.statusLabel.backgroundColor = [UIColor clearColor];
-	self.statusLabel.font = [UIFont systemFontOfSize:14];
-	self.statusLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	[self addSubview:self.statusLabel];
-
-	return self;
-}
-
-- (void)layoutSubviews {
-	[super layoutSubviews];
-	CGFloat width = self.bounds.size.width - 32;
-	self.titleLabel.frame = CGRectMake(16, 14, width, 24);
-	self.statusLabel.frame = CGRectMake(30, 42, width - 14, 18);
-	[self.titleLabel sizeToFit];
-	self.liveDot.frame = CGRectMake(16, 46, 8, 8);
-}
-
-@end
-
-@interface TGGroupCallViewController ()
+@interface TGGroupCallViewController () <TGGroupCallScreenSource>
 
 @property (nonatomic, strong) NSDictionary *callInfo;
 @property (nonatomic, assign) BOOL loaded;
-@property (nonatomic, strong) TGGroupCallSummaryView *summaryView;
 @property (nonatomic, strong) id groupCallObserverToken;
 
 @end
@@ -76,9 +26,11 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 - (instancetype)initWithChatId:(int64_t)chatId
 				   groupCallId:(int32_t)groupCallId
 						 title:(NSString *)title {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGGroupCallViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGGroupCallScreenBuild(source); } style:TGGroupCallScreenStyle()];
 	if (!self)
 		return nil;
+	source = self;
 	_chatId = chatId;
 	_groupCallId = groupCallId;
 	_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();
@@ -87,9 +39,6 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	self.title = TGStr_VoiceChat_Title();
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	[self loadCallInfo];
 
 	__weak typeof(self) weakSelf = self;
@@ -112,11 +61,6 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_groupCallObserverToken];
 }
 
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
 - (void)loadCallInfo {
 	__weak typeof(self) weakSelf = self;
 	[TGCallService groupCallInfo:self.groupCallId completion:^(NSDictionary *info) {
@@ -125,7 +69,7 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 			return;
 		strongSelf.loaded = YES;
 		strongSelf.callInfo = info;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -134,37 +78,24 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	return [speakers isKindOfClass:[NSArray class]] ? speakers : @[];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)[self recentSpeakers].count;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	return 76;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	if (!self.summaryView)
-		self.summaryView = [[TGGroupCallSummaryView alloc]
-			initWithFrame:CGRectMake(0, 0, tableView.bounds.size.width, 76)];
-
+- (NSString *)callTitle {
 	NSString *title = self.callInfo[@"title"];
-	self.summaryView.titleLabel.text = title.length ? title : self.fallbackTitle;
-
-	BOOL active = [self.callInfo[@"isActive"] boolValue];
-	self.summaryView.liveDot.hidden = !active;
-	NSInteger count = [self.callInfo[@"participantCount"] integerValue];
-	self.summaryView.statusLabel.text = self.loaded
-		? (active ? TGGroupCallParticipantCountText(count) : TGStr_Call_StatusEnded())
-		: TGStr_Channel_NotificationLoading();
-
-	return self.summaryView;
+	return title.length ? title : self.fallbackTitle;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+- (NSString *)callStatus {
+	if (!self.loaded)
+		return TGStr_Channel_NotificationLoading();
+	if (![self callIsLive])
+		return TGStr_Call_StatusEnded();
+	return TGGroupCallParticipantCountText([self.callInfo[@"participantCount"] integerValue]);
+}
+
+- (BOOL)callIsLive {
+	return [self.callInfo[@"isActive"] boolValue];
+}
+
+- (NSString *)speakersFooter {
 	if (!self.loaded)
 		return nil;
 	if (![self recentSpeakers].count)
@@ -172,44 +103,24 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 	return TGStr_VoiceChat_RecentSpeakersFooter();
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterHeight(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	return TGGroupedTableFooterView(tableView, [self tableView:tableView titleForFooterInSection:section]);
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	static NSString *reuse = @"TGGroupCallSpeakerCell";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:reuse];
-	[[TGTheme shared] styleCell:cell];
-
-	NSArray *speakers = [self recentSpeakers];
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)speakers.count)
-		return cell;
-	NSDictionary *speaker = speakers[indexPath.row];
-
-	NSString *name = speaker[@"name"];
-	if (![name isKindOfClass:[NSString class]] || !name.length)
-		name = TGStr_Contacts_UnknownName();
-	cell.textLabel.text = name;
-	cell.textLabel.font = [UIFont systemFontOfSize:17];
-	cell.textLabel.textColor = [[TGTheme shared] groupedTitleColour];
-
-	BOOL speaking = [speaker[@"isSpeaking"] boolValue];
-	cell.detailTextLabel.text = speaking ? TGStr_VoiceChat_StatusSpeaking() : @"";
-	cell.detailTextLabel.textColor = [[TGTheme shared] onlineColour];
-
-	NSString *initial = name.length ? TGSafeFirstCharacter(name).uppercaseString : @"?";
-	cell.imageView.image = [TGIcons avatarWithInitials:initial size:36
-											  colourId:[speaker[@"senderId"] longLongValue]];
-	cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	return cell;
+- (NSArray *)speakerRows {
+	NSMutableArray *rows = [NSMutableArray array];
+	for (NSDictionary *speaker in [self recentSpeakers]) {
+		NSString *name = speaker[@"name"];
+		if (![name isKindOfClass:[NSString class]] || !name.length)
+			name = TGStr_Contacts_UnknownName();
+		NSString *initial = name.length ? TGSafeFirstCharacter(name).uppercaseString : @"?";
+		UIImage *image = [TGIcons avatarWithInitials:initial size:36
+											colourId:[speaker[@"senderId"] longLongValue]];
+		NSString *subtitle = [speaker[@"isSpeaking"] boolValue] ? TGStr_VoiceChat_StatusSpeaking() : @"";
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"speaker.%@", speaker[@"senderId"]]
+			title:name
+			subtitle:subtitle
+			image:image
+			action:nil];
+		[rows addObject:row];
+	}
+	return rows;
 }
 
 @end

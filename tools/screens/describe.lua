@@ -72,6 +72,19 @@ local SLOTS = {
         {name = "free", signature = "bytes"},
         {name = "mine", signature = "bytes"},
     }},
+    profile = {data = "TGTableProfileHeaderData", minimum_height = 60, fields = {
+        {name = "name", signature = "value"},
+        {name = "status", signature = "value"},
+        {name = "avatar", signature = "image"},
+    }},
+    call_summary = {data = "TGTableCallSummaryData", minimum_height = 60, fields = {
+        {name = "title", signature = "value"},
+        {name = "status", signature = "value"},
+        {name = "live", signature = "bool"},
+    }},
+    story_preview = {data = "TGTableStoryPreviewData", minimum_height = 124, fields = {
+        {name = "preview", signature = "image"},
+    }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
 local DEBOUNCE_FIELDS = {action = true, delay = true}
@@ -1057,9 +1070,6 @@ local function validate_section(screen_name, section, english, state)
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
     end
     if section.header_slot ~= nil then
-        if model.header == nil then
-            raise(context .. ": a header slot sits below the header text, so the section needs a header")
-        end
         if type(section.header_slot) ~= "table" then
             raise(context .. ": header_slot must be a table with slot, height and the slot's getters")
         end

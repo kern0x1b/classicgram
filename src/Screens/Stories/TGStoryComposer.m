@@ -520,7 +520,7 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		_options.privacy = @"everyone";
 		_options.userIds = nil;
 	}
-	[_options rebuildSections];
+	[_options refreshScreen];
 }
 
 #pragma mark - posting

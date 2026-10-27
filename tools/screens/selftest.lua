@@ -926,7 +926,7 @@ do
         {"row 'map'", "action must name an action of the data source with no argument"})
     refuses("a component is one of the registered components", "device", with_row({id = "map", kind = "component",
         slot = "calendar", height = 160, latitude = "a", longitude = "b"}),
-        {"row 'map'", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+        {"row 'map'", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
     local chart = accepts("a chart component row takes its points and dates from getters", "device", with_row({id = "chart",
         kind = "component", slot = "chart", height = 220, points = "chartPoints", leftDate = "leftDateText", rightDate = "rightDateText"}))
     if chart then
@@ -981,17 +981,21 @@ do
             and string.find(implementation, "headerSlotHeight = 18;", 1, true) ~= nil,
             "a header slot is emitted with its slot data and height")
     end
-    refuses("a header slot needs a section header", "device", (function ()
+    local bare = accepts("a header slot takes a section without header text", "device", (function ()
         local source = base()
         source.sections[1].header = nil
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
         return source
-    end)(), {"section 'hardware'", "a header slot sits below the header text"})
+    end)())
+    if bare then
+        check(string.find(emit.implementation(bare), "headerSlotHeight = 18;", 1, true) ~= nil,
+            "a header slot in a section without header text is emitted with its height")
+    end
     refuses("a header slot names a known slot", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "calendar", height = 18}
         return source
-    end)(), {"section 'hardware' header_slot", "slot must be one of chart, disk_usage, location_map, got 'calendar'"})
+    end)(), {"section 'hardware' header_slot", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
     refuses("a header slot is as tall as its minimum", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
@@ -1002,6 +1006,66 @@ do
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
+    local profiled = accepts("a section header takes a profile slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", avatar = "profileAvatar"}
+        return source
+    end)())
+    if profiled then
+        local implementation = emit.implementation(profiled)
+        check(string.find(implementation, "headerSlotData = [TGTableProfileHeaderData dataWithName:", 1, true) ~= nil
+            and string.find(implementation, " avatar:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 86;", 1, true) ~= nil,
+            "a profile header slot is emitted with its name, status and avatar")
+        check(string.find(implementation, '#import "TGTableProfileHeaderData.h"', 1, true) ~= nil,
+            "a screen with a profile slot imports its slot data class")
+        check(string.find(emit.header(profiled), "- (UIImage *)profileAvatar;", 1, true) ~= nil,
+            "the profile avatar getter is declared on the data source as an image")
+    end
+    refuses("a profile slot needs its avatar", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "profile", height = 86, name = "a", status = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a profile slot needs avatar"})
+    local summarised = accepts("a section header takes a call summary slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "callTitle", status = "callStatus", live = "callIsLive"}
+        return source
+    end)())
+    if summarised then
+        local implementation = emit.implementation(summarised)
+        check(string.find(implementation, "headerSlotData = [TGTableCallSummaryData dataWithTitle:", 1, true) ~= nil
+            and string.find(implementation, " live:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 76;", 1, true) ~= nil,
+            "a call summary header slot is emitted with its title, status and live flag")
+        check(string.find(implementation, '#import "TGTableCallSummaryData.h"', 1, true) ~= nil,
+            "a screen with a call summary slot imports its slot data class")
+        check(string.find(emit.header(summarised), "- (BOOL)callIsLive;", 1, true) ~= nil,
+            "the call summary live getter is declared on the data source as a BOOL")
+    end
+    refuses("a call summary slot needs its live flag", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "a", status = "b"}
+        return source
+    end)(), {"section 'hardware' header_slot", "a call_summary slot needs live"})
+    local previewed = accepts("a section header takes a story preview slot", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "story_preview", height = 148, preview = "previewImage"}
+        return source
+    end)())
+    if previewed then
+        local implementation = emit.implementation(previewed)
+        check(string.find(implementation, "headerSlotData = [TGTableStoryPreviewData dataWithPreview:", 1, true) ~= nil
+            and string.find(implementation, "headerSlotHeight = 148;", 1, true) ~= nil,
+            "a story preview header slot is emitted with its preview image")
+        check(string.find(emit.header(previewed), "- (UIImage *)previewImage;", 1, true) ~= nil,
+            "the story preview getter is declared on the data source as an image")
+    end
+    refuses("a story preview slot needs its image", "device", (function ()
+        local source = base()
+        source.sections[1].header_slot = {slot = "story_preview", height = 148}
+        return source
+    end)(), {"section 'hardware' header_slot", "a story_preview slot needs preview"})
     local bolded = accepts("a switch row takes a title style", "device", (function ()
         local source = base()
         source.copied = nil
@@ -1853,12 +1917,20 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 131, "the one hundred and thirty-one migrated screens are found under screens/ in their area folders")
+check(#realScreens == 137, "the one hundred and thirty-seven migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
         return describe.screen(entry.name, source, REAL_ENGLISH, PRESETS)
     end)
+end
+local PLAIN_SETTINGS_PAGES = {blocked_users = true, close_friends = true, hidden_stories = true, privacy_contact_picker = true}
+for _, entry in ipairs(realScreens) do
+    if string.find(entry.area, "^settings/") then
+        local model = describe.screen(entry.name, library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua"), REAL_ENGLISH, PRESETS)
+        check((model.table_style == "TGTableStylePlain") == (PLAIN_SETTINGS_PAGES[entry.name] == true),
+            "the settings page " .. entry.name .. " is grouped unless it was a plain table before the migration")
+    end
 end
 check(#library.unused(LIBRARY) == 0, "every component is used by a migrated screen")
 

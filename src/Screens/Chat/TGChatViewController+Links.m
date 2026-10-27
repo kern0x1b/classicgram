@@ -35,9 +35,9 @@
 #import "TGFolderListViewController.h"
 #import "TGEditProfileViewController.h"
 #import "TGAppLanguageViewController.h"
-#import "TGSettingsViewController.h"
 #import "TGAppearanceViewController.h"
 #import "TGDataViewController.h"
+#import "TGNotificationSettingsViewController.h"
 #import "TGWebBrowserSettingsViewController.h"
 #import "TGQRCodeViewController.h"
 
@@ -624,9 +624,7 @@
 	}
 
 	if ([section isEqualToString:@"notifications"]) {
-		TGSettingsViewController *settings = [[TGSettingsViewController alloc] init];
-		settings.page = TGSettingsPageNotifications;
-		[self.navigationController pushViewController:settings animated:YES];
+		[self.navigationController pushViewController:[[TGNotificationSettingsViewController alloc] init] animated:YES];
 		return YES;
 	}
 

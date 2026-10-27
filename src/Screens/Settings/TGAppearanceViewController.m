@@ -2,13 +2,13 @@
 #import "TGAppearanceScreen.h"
 #import "TGChatListLayoutViewController.h"
 #import "TGPreferenceFlags.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGStickersViewController.h"
 #import "TGStrings.h"
 #import "TGTabBar.h"
 #import "TGTableRow.h"
 #import "TGTextSizeViewController.h"
 #import "TGTheme.h"
+#import "TGWallpaperViewController.h"
 
 @interface TGAppearanceViewController () <TGAppearanceScreenSource>
 
@@ -31,9 +31,7 @@
 		title:TGStr_Settings_ChatBackground()
 		detail:[TGTheme shared].wallpaper ? TGStr_Wallpaper_Set() : TGStr_Stickers_SuggestNone()
 		action:^{
-			TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-			next.page = (TGSettingsPage)TGSettingsPageWallpaper;
-			[weakSelf.navigationController pushViewController:next animated:YES];
+			[weakSelf.navigationController pushViewController:[[TGWallpaperViewController alloc] init] animated:YES];
 		}];
 	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
 		detailStyle:TGTableTextStyleSystem

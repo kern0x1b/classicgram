@@ -2,17 +2,7 @@
 #import "TGStorageDataSource.h"
 #import "TGStorageScreen.h"
 #import "TGStorageInternal.h"
-#import "TGListBackground.h"
 #import "TGTheme.h"
-
-void TGStorageApplyTableBackground(UITableView *tableView) {
-	UIView *backdrop = [[UIView alloc] initWithFrame:tableView.bounds];
-	backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	backdrop.backgroundColor = TGGroupedListBackground();
-	tableView.backgroundView = backdrop;
-	tableView.backgroundColor = [UIColor clearColor];
-	tableView.opaque = NO;
-}
 
 @interface TGStorageViewController ()
 

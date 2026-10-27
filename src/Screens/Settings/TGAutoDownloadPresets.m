@@ -1,6 +1,6 @@
 #import "TGAutoDownloadPresets.h"
+#import "TGSettingsDefaults.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGStrings.h"
 
 static NSString *TGAutoDownloadPresetTitle(NSString *name) {
@@ -57,6 +57,26 @@ static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 	if (!on.count)
 		return TGStr_AutoDownloadSettings_Nothing();
 	return [on componentsJoinedByString:@", "];
+}
+
++ (NSArray *)networkKinds {
+	static NSArray *kinds = nil;
+	if (!kinds)
+		kinds = @[ @"wifi", @"mobile", @"roaming" ];
+	return kinds;
+}
+
++ (NSArray *)networkTitles {
+	return @[ TGStr_NetworkUsageSettings_Wifi(),
+		TGStr_NetworkUsageSettings_Cellular(),
+		TGStr_Settings_Roaming() ];
+}
+
++ (NSArray *)presetNames {
+	static NSArray *names = nil;
+	if (!names)
+		names = @[ @"low", @"medium", @"high" ];
+	return names;
 }
 
 @end

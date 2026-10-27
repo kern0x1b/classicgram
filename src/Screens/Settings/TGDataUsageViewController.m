@@ -2,7 +2,7 @@
 #import "TGDataUsageScreen.h"
 #import "TGDateUtils.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
+#import "TGByteFormat.h"
 #import "TGStorageKindName.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
@@ -144,14 +144,14 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 - (NSArray *)totalRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	[rows addObject:TGDataUsageValueRow(@"total.sent", TGStr_NetworkUsageSettings_BytesSent(),
-		TGSettingsBytes(self.usageSent))];
+		TGUsageFormatBytes(self.usageSent))];
 	[rows addObject:TGDataUsageValueRow(@"total.received", TGStr_NetworkUsageSettings_BytesReceived(),
-		TGSettingsBytes(self.usageReceived))];
+		TGUsageFormatBytes(self.usageReceived))];
 	for (NSDictionary *entry in self.usageNetworks) {
 		NSString *name = entry[@"name"];
 		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"total.network.%@", name],
 			TGDataUsageNetworkTitle(name),
-			TGSettingsBytes([entry[@"bytes"] longLongValue]))];
+			TGUsageFormatBytes([entry[@"bytes"] longLongValue]))];
 	}
 	return rows;
 }
@@ -165,7 +165,7 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 	for (NSDictionary *entry in self.usageMedia) {
 		NSString *title = entry[@"title"];
 		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"media.%@", title], title,
-			TGSettingsBytes([entry[@"bytes"] longLongValue]))];
+			TGUsageFormatBytes([entry[@"bytes"] longLongValue]))];
 	}
 	return rows;
 }
@@ -173,9 +173,9 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 - (NSArray *)callRows {
 	return @[
 		TGDataUsageValueRow(@"calls.sent", TGStr_NetworkUsageSettings_BytesSent(),
-			TGSettingsBytes([self.usageCalls[@"sent"] longLongValue])),
+			TGUsageFormatBytes([self.usageCalls[@"sent"] longLongValue])),
 		TGDataUsageValueRow(@"calls.received", TGStr_NetworkUsageSettings_BytesReceived(),
-			TGSettingsBytes([self.usageCalls[@"received"] longLongValue])),
+			TGUsageFormatBytes([self.usageCalls[@"received"] longLongValue])),
 	];
 }
 

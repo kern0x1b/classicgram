@@ -6,7 +6,7 @@
 #import "TGCallsViewController.h"
 #import "TGChatListViewController.h"
 #import "TGContactsViewController.h"
-#import "TGSettingsViewController.h"
+#import "TGRootSettingsViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGTabBar.h"
 #import "TGHacks.h"
@@ -173,7 +173,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return [[TGContactsViewController alloc] init];
 	if (index == (NSUInteger)kTabIndexCalls)
 		return [[TGCallsViewController alloc] init];
-	return [[TGSettingsViewController alloc] init];
+	return [[TGRootSettingsViewController alloc] init];
 }
 
 - (void)materialiseTab:(NSUInteger)index {

@@ -4,7 +4,7 @@
 #import "TGActionSheet.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
+#import "TGByteFormat.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -36,7 +36,7 @@ static NSArray *TGAutoDownloadLimitsForKey(NSString *key) {
 }
 
 static NSString *TGAutoDownloadLimitTitle(long long bytes) {
-	return bytes <= 0 ? TGStr_PrivacySettings_PasscodeOff() : TGSettingsBytes(bytes);
+	return bytes <= 0 ? TGStr_PrivacySettings_PasscodeOff() : TGUsageFormatBytes(bytes);
 }
 
 @interface TGAutoDownloadKindViewController () <TGAutoDownloadKindScreenSource, UIActionSheetDelegate>
@@ -84,10 +84,10 @@ static NSString *TGAutoDownloadLimitTitle(long long bytes) {
 }
 
 - (NSString *)screenTitle {
-	NSInteger index = [[TGSettingsViewController networkKinds] indexOfObject:self.networkKind ?: @""];
+	NSInteger index = [[TGAutoDownloadPresets networkKinds] indexOfObject:self.networkKind ?: @""];
 	if (index == NSNotFound)
 		return TGStr_AutoDownloadSettings_Title();
-	return [TGSettingsViewController networkTitles][index];
+	return [TGAutoDownloadPresets networkTitles][index];
 }
 
 - (BOOL)autoDownloadEnabled {
@@ -242,7 +242,7 @@ static NSString *TGAutoDownloadLimitTitle(long long bytes) {
 }
 
 - (void)applyPresetAtIndex:(NSInteger)index {
-	NSArray *names = [TGSettingsViewController presetNames];
+	NSArray *names = [TGAutoDownloadPresets presetNames];
 	if (index < 0 || index >= (NSInteger)names.count)
 		return;
 	__weak typeof(self) weakSelf = self;

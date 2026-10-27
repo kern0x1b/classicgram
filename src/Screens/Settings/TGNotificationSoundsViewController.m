@@ -3,9 +3,23 @@
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
+
+static NSString *TGSoundDurationText(double seconds) {
+	long long total = (long long)seconds;
+	if (total <= 0)
+		return TGStr_Settings_DurationNone();
+	if (total < 60)
+		return TGStr_GroupInfo_SlowmodeSeconds((long)total);
+	if (total < 3600)
+		return [NSString stringWithFormat:@"%@ %@",
+			TGStr_GroupInfo_SlowmodeMinutes((long)(total / 60)),
+			TGStr_GroupInfo_SlowmodeSeconds((long)(total % 60))];
+	return [NSString stringWithFormat:@"%@ %@",
+		TGStr_GroupInfo_SlowmodeHours((long)(total / 3600)),
+		TGStr_GroupInfo_SlowmodeMinutes((long)((total % 3600) / 60))];
+}
 
 @interface TGNotificationSoundsViewController () <TGNotificationSoundsScreenSource, UIActionSheetDelegate>
 
@@ -75,7 +89,7 @@
 			detailStyle:TGTableTextStyleSystem
 			detailLines:1
 			disclosed:NO];
-		row = [row withTrailingText:TGSettingsDuration([sound[@"duration"] doubleValue])];
+		row = [row withTrailingText:TGSoundDurationText([sound[@"duration"] doubleValue])];
 		row = [row longPressedWith:^{
 			[weakSelf presentOptionsForSound:sound identifier:identifier];
 		}];

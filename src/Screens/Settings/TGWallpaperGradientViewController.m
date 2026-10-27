@@ -1,4 +1,5 @@
 #import "TGActionSheet.h"
+#import "TGWallpaperViewController.h"
 #import "TGWallpaperGradientViewController.h"
 #import "TGWallpaperGradientScreen.h"
 #import "TGTableRow.h"
@@ -6,8 +7,6 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewController.h"
-#import "TGSettingsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGHexColour.h"
@@ -83,7 +82,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 }
 
 - (UIView *)buildHeaderView {
-	CGFloat width = self.view.bounds.size.width ?: TGSettingsScreenWidth();
+	CGFloat width = self.view.bounds.size.width ?: [UIScreen mainScreen].bounds.size.width;
 	CGFloat previewHeight = 160;
 	CGFloat margin = 16;
 
@@ -164,7 +163,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:TGStr_Wallpaper_SetColor()
 					  delegate:self
-				   otherTitles:[TGSettingsViewController wallpaperColourNames]
+				   otherTitles:[TGWallpaperViewController wallpaperColourNames]
 			  destructiveIndex:-1
 				   cancelTitle:TGStr_Common_Cancel()
 		destructiveButtonIndex:NULL
@@ -182,7 +181,7 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	if (self.applyingGradient)
 		return;
 
-	NSArray *values = [TGSettingsViewController wallpaperColourValues];
+	NSArray *values = [TGWallpaperViewController wallpaperColourValues];
 	if ((NSUInteger)buttonIndex >= values.count)
 		return;
 	NSInteger colour = [values[buttonIndex] integerValue];
@@ -217,8 +216,8 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 
 - (NSArray *)presetRows {
 	__weak typeof(self) weakSelf = self;
-	NSArray *names = [TGSettingsViewController wallpaperGradientNames];
-	NSArray *values = [TGSettingsViewController wallpaperGradientValues];
+	NSArray *names = [TGWallpaperViewController wallpaperGradientNames];
+	NSArray *values = [TGWallpaperViewController wallpaperGradientValues];
 	NSMutableArray *rows = [NSMutableArray array];
 	NSUInteger count = MIN(names.count, values.count);
 	for (NSUInteger index = 0; index < count; index++) {

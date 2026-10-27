@@ -10,12 +10,14 @@
 #import "TGDeviceViewController.h"
 #import "TGPreferenceFlags.h"
 #import "TGSettingsService.h"
-#import "TGSettingsViewControllerInternal.h"
+#import "TGSettingsDefaults.h"
 #import "TGSnackbar.h"
 #import "TGStorageViewController.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGWebBrowserSettingsViewController.h"
+
+static NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
 
 static NSArray *TGDataArchiveKeys(void) {
 	return @[ @"archiveUnknownSenders", @"keepUnmutedArchived", @"keepFoldersArchived" ];
@@ -133,7 +135,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		[defaults setObject:([current isKindOfClass:[NSDictionary class]] ? current : @{})
 					 forKey:TGSettingsSavedPresetsKey];
 		NSMutableDictionary *customSettings = [NSMutableDictionary dictionary];
-		for (NSString *kind in [TGSettingsViewController networkKinds]) {
+		for (NSString *kind in [TGAutoDownloadPresets networkKinds]) {
 			NSString *name = ([current isKindOfClass:[NSDictionary class]] && [current[kind] isKindOfClass:[NSString class]])
 				? current[kind]
 				: nil;
@@ -145,10 +147,10 @@ static NSArray *TGDataArchiveTitles(void) {
 		}
 		[defaults setObject:customSettings forKey:TGSettingsSavedCustomSettingsKey];
 		[defaults synchronize];
-		for (NSString *kind in [TGSettingsViewController networkKinds])
+		for (NSString *kind in [TGAutoDownloadPresets networkKinds])
 			[TGAutoDownloadPresets rememberPreset:@"low" forNetwork:kind];
 		[TGSettingsService applyAutoDownloadPresetNamed:@"low"
-										 toNetworkTypes:[TGSettingsViewController networkKinds]
+										 toNetworkTypes:[TGAutoDownloadPresets networkKinds]
 											 completion:^(BOOL ok) {
 			if (!ok)
 				reportFailure();
@@ -160,7 +162,7 @@ static NSArray *TGDataArchiveTitles(void) {
 	NSDictionary *savedCustom = [defaults objectForKey:TGSettingsSavedCustomSettingsKey];
 	[defaults synchronize];
 
-	NSArray *kinds = [TGSettingsViewController networkKinds];
+	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
 	if (!kinds.count)
 		return;
 

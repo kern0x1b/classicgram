@@ -20,3 +20,15 @@ NSString *TGMediaFormatBytes(long long bytes) {
 	double gb = bytes / (1024.0 * 1024.0 * 1024.0);
 	return TGStr_FileSize_GB([NSString stringWithFormat:@"%.2f", gb]);
 }
+
+NSString *TGUsageFormatBytes(long long bytes) {
+	if (bytes <= 0)
+		return TGStr_FileSize_KB(@"0");
+	if (bytes < 1024)
+		return TGStr_FileSize_KB(@"1");
+	if (bytes < 1024 * 1024)
+		return TGStr_FileSize_KB([NSString stringWithFormat:@"%lld", bytes / 1024]);
+	if (bytes < 1024LL * 1024LL * 1024LL)
+		return TGStr_FileSize_MB([NSString stringWithFormat:@"%.1f", bytes / (1024.0 * 1024.0)]);
+	return TGStr_FileSize_GB([NSString stringWithFormat:@"%.2f", bytes / (1024.0 * 1024.0 * 1024.0)]);
+}

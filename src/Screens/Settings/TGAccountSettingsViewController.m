@@ -11,7 +11,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGNotificationManager.h"
-#import "TGSettingsViewController.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
 #import "TGTheme.h"

@@ -60,6 +60,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, copy) void (^accessoryAction)(NSIndexPath *indexPath);
 @property (nonatomic, copy) dispatch_block_t removeAction;
 @property (nonatomic, copy) NSString *removeTitle;
+@property (nonatomic, copy) dispatch_block_t dismissAction;
 @property (nonatomic, copy) void (^switchChanged)(BOOL on);
 @property (nonatomic, copy) NSArray *choiceOptions;
 @property (nonatomic, assign) NSInteger choiceCurrent;
@@ -92,6 +93,7 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 @property (nonatomic, assign) BOOL titleColumn;
 @property (nonatomic, assign) BOOL removeControl;
 @property (nonatomic, copy) NSString *trailingText;
+@property (nonatomic, assign) NSInteger unreadBadge;
 @property (nonatomic, copy) dispatch_block_t longPressAction;
 @property (nonatomic, copy) void (^textChanged)(NSString *text);
 @property (nonatomic, copy) NSString *textPrefix;
@@ -225,6 +227,8 @@ typedef NS_ENUM(NSInteger, TGTableTextStyle) {
 
 - (instancetype)withRemoveControl;
 - (instancetype)withTrailingText:(NSString *)text;
+- (instancetype)withUnreadBadge:(NSInteger)count;
+- (instancetype)dismissedWith:(dispatch_block_t)dismiss;
 - (instancetype)longPressedWith:(dispatch_block_t)longPress;
 
 - (instancetype)styledWithTitleStyle:(TGTableTextStyle)titleStyle

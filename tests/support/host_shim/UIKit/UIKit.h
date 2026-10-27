@@ -71,11 +71,13 @@ typedef NS_OPTIONS(NSUInteger, UIViewAutoresizing) {
 @property (nonatomic, assign) BOOL clipsToBounds;
 @property (nonatomic, assign) BOOL opaque;
 @property (nonatomic, assign) BOOL userInteractionEnabled;
+@property (nonatomic, assign) BOOL exclusiveTouch;
 @property (nonatomic, assign) UIViewAutoresizing autoresizingMask;
 @property (nonatomic, strong, readonly) NSArray *subviews;
 @property (nonatomic, assign) NSInteger tag;
 - (UIView *)viewWithTag:(NSInteger)tag;
 - (void)addSubview:(UIView *)view;
+- (void)addGestureRecognizer:(id)recognizer;
 - (void)removeFromSuperview;
 - (void)setNeedsDisplay;
 - (void)setNeedsLayout;
@@ -138,6 +140,15 @@ typedef NS_ENUM(NSInteger, UIActivityIndicatorViewStyle) {
 @end
 
 @interface UIButton : UIView
+@end
+
+@interface UITapGestureRecognizer : NSObject
+- (instancetype)initWithTarget:(id)target action:(SEL)action;
+@end
+
+@interface UIApplication : NSObject
++ (UIApplication *)sharedApplication;
+- (BOOL)sendAction:(SEL)action to:(id)target from:(id)sender forEvent:(id)event;
 @end
 
 typedef NS_ENUM(NSInteger, UITextBorderStyle) {
