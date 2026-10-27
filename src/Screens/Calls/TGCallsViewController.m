@@ -1,5 +1,8 @@
 #import "TGListBackground.h"
 #import "TGCallsViewController.h"
+#import "TGCallDetailScreen.h"
+#import "TGTableScreenController.h"
+#import "TGTableRow.h"
 #import "TGCallsEmptyText.h"
 #import "TGCallsRowText.h"
 #import "TGCallsReloadPolicy.h"
@@ -30,7 +33,6 @@
 #import <QuartzCore/QuartzCore.h>
 
 static const CGFloat kCallRowHeight = 51.0f;
-static const CGFloat kCallDetailRowHeight = 44.0f;
 static const NSInteger kCallPageSize = 50;
 static const NSInteger kCallPhotoPrefetchRows = 12;
 static const NSInteger kCallPhotoRetainRows = 40;
@@ -48,7 +50,7 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - detail screen
 
-@interface TGCallDetailViewController : UITableViewController
+@interface TGCallDetailViewController : TGTableScreenController
 - (instancetype)initWithGroup:(NSDictionary *)group;
 @end
 
@@ -751,21 +753,21 @@ static BOOL TGCallsTabletLayout(void) {
 
 #pragma mark - detail screen
 
-@interface TGCallDetailViewController ()
+@interface TGCallDetailViewController () <TGCallDetailScreenSource>
 @property (nonatomic, strong) NSDictionary *group;
 @property (nonatomic, strong) NSArray *calls;
-@property (nonatomic, strong) NSArray *actions;
-@property (nonatomic, strong) UIImage *photo;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @end
 
 @implementation TGCallDetailViewController
 
 - (instancetype)initWithGroup:(NSDictionary *)group {
-	if ((self = [super initWithStyle:UITableViewStyleGrouped])) {
-		_group = group;
-		_calls = [group[@"calls"] isKindOfClass:NSArray.class] ? [group[@"calls"] copy] : @[];
-		_actions = [NSArray arrayWithObjects:@"call", @"message", @"info", nil];
+	__block __weak TGCallDetailViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGCallDetailScreenBuild(source); } style:TGCallDetailScreenStyle()];
+	if (self) {
+		source = self;
+		self.group = group;
+		self.calls = [group[@"calls"] isKindOfClass:NSArray.class] ? [group[@"calls"] copy] : @[];
 	}
 	return self;
 }
@@ -778,150 +780,29 @@ static BOOL TGCallsTabletLayout(void) {
 	return TGCallsDisplayName(self.group);
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	self.title = [self peerName];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.rowHeight = kCallDetailRowHeight;
-	[self loadPhoto];
+- (NSString *)kindText {
+	NSInteger total = (NSInteger)self.calls.count;
+	NSString *kindText = TGCallsKindText([self.calls firstObject] ?: self.group);
+	return total > 1 ? [NSString stringWithFormat:@"%@ (%d)", kindText, (int)total] : kindText;
 }
 
-- (void)viewWillDisappear:(BOOL)animated {
-	[super viewWillDisappear:animated];
-	if (self.currentActionSheet) {
-		TGActionSheet *sheet = self.currentActionSheet;
-		[sheet dismissWithClickedButtonIndex:sheet.cancelButtonIndex animated:NO];
-		self.currentActionSheet = nil;
-	}
+- (NSString *)callsHeader {
+	return self.calls.count > 1 ? TGStr_CallSettings_RecentCalls() : TGStr_Conversation_Call();
 }
 
-- (void)loadPhoto {
-	NSNumber *fileId = [TGSettingsService photoFileIdForUserId:[self userId]];
-	if (![fileId isKindOfClass:NSNumber.class])
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService downloadFile:[fileId longLongValue] completion:^(NSString *path) {
-		if (!path.length)
-			return;
-		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-			UIImage *thumb = TGDecodeSquareThumbnail(path, 60);
-			dispatch_async(dispatch_get_main_queue(), ^{
-				TGCallDetailViewController *strongSelf = weakSelf;
-				if (!strongSelf || !thumb)
-					return;
-				strongSelf.photo = thumb;
-				[strongSelf.tableView reloadData];
-			});
-		});
-	}];
-}
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 3;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 1;
-	if (section == 1)
-		return (NSInteger)self.calls.count;
-	return (NSInteger)self.actions.count;
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-	if (section == 1)
-		return self.calls.count > 1 ? TGStr_CallSettings_RecentCalls() : TGStr_Conversation_Call();
-	return nil;
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderViewWithTitle:title width:tableView.bounds.size.width];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section {
-	NSString *title = [self tableView:tableView titleForHeaderInSection:section];
-	return [[TGTheme shared] groupedHeaderHeightForTitle:title];
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return indexPath.section == 0 ? 72.0f : kCallDetailRowHeight;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0) {
-		static NSString *identifier = @"TGCallDetailHeader";
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-		if (!cell) {
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-										  reuseIdentifier:identifier];
-			cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-			cell.imageView.contentMode = UIViewContentModeScaleAspectFill;
-			cell.imageView.clipsToBounds = YES;
-			cell.imageView.layer.cornerRadius = 6.0f;
-			cell.textLabel.font = [UIFont boldSystemFontOfSize:18];
-			cell.detailTextLabel.font = [UIFont systemFontOfSize:14];
-		}
-		[[TGTheme shared] styleCell:cell];
-		cell.textLabel.text = [self peerName];
-		NSInteger total = (NSInteger)self.calls.count;
-		NSString *kindText = TGCallsKindText([self.calls firstObject] ?: self.group);
-		cell.detailTextLabel.text = total > 1
-			? [NSString stringWithFormat:@"%@ (%d)", kindText, (int)total]
-			: kindText;
-		cell.imageView.image = self.photo ?: [TGIcons avatarWithInitials:TGCallsInitials([self peerName]) size:60 colourId:[self userId]];
-		return cell;
-	}
-
-	if (indexPath.section == 1) {
-		static NSString *identifier = @"TGCallDetailEntry";
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-		if (!cell) {
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1
-										  reuseIdentifier:identifier];
-			cell.selectionStyle = UITableViewCellSelectionStyleNone;
-			cell.textLabel.font = [UIFont systemFontOfSize:16];
-			cell.detailTextLabel.font = [UIFont systemFontOfSize:15];
-		}
-		[[TGTheme shared] styleCell:cell];
-		NSDictionary *call = [self.calls objectAtIndex:(NSUInteger)indexPath.row];
-		cell.textLabel.text = TGCallsSubtitleText(call);
-		cell.textLabel.textColor = TGCallsWasMissedByMe(call)
-			? TGCallsMissedColour()
-			: [[TGTheme shared] primaryTextColour];
-		cell.detailTextLabel.text = [TGDateUtils stringForMessageListDate:[call[@"date"] intValue]];
+- (NSArray *)callRows {
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.calls.count];
+	[self.calls enumerateObjectsUsingBlock:^(NSDictionary *call, NSUInteger index, BOOL *stop) {
+		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
 		BOOL outgoing = [call[@"outgoing"] boolValue];
-		cell.imageView.image = [TGIcons callArrowOutgoing:outgoing missed:TGCallsWasMissedByMe(call)];
-		return cell;
-	}
-
-	static NSString *identifier = @"TGCallDetailAction";
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:identifier];
-		cell.textLabel.textAlignment = NSTextAlignmentCenter;
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	}
-	[[TGTheme shared] styleCell:cell];
-	NSString *action = [self.actions objectAtIndex:(NSUInteger)indexPath.row];
-	if ([action isEqualToString:@"call"])
-		cell.textLabel.text = TGStr_Conversation_Call();
-	else if ([action isEqualToString:@"message"])
-		cell.textLabel.text = TGStr_UserInfo_SendMessage();
-	else
-		cell.textLabel.text = TGStr_ContactInfo_Title();
-	cell.textLabel.textColor = [[TGTheme shared] accentColour];
-	return cell;
-}
-
-- (UIView *)sheetHostView {
-	if (self.navigationController.view)
-		return self.navigationController.view;
-	return self.view;
+		TGTableRow *row = [TGTableRow imageRowWithIdentifier:identifier
+													   title:TGCallsSubtitleText(call)
+													subtitle:[TGDateUtils stringForMessageListDate:[call[@"date"] intValue]]
+													   image:[TGIcons callArrowOutgoing:outgoing missed:TGCallsWasMissedByMe(call)]
+													  action:nil];
+		[rows addObject:row];
+	}];
+	return rows;
 }
 
 - (void)openTarget:(UIViewController *)target {
@@ -974,28 +855,16 @@ static BOOL TGCallsTabletLayout(void) {
 			  [TGCallViewController presentForUserId:userId name:name outgoing:YES video:NO];
 		  }
 			   target:self];
-	NSIndexPath *callRow = [NSIndexPath indexPathForRow:(NSInteger)[self.actions indexOfObject:@"call"] inSection:2];
-	UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:callRow];
-	[self.currentActionSheet tg_showFromRect:cell.frame inView:self.tableView];
+	[self.currentActionSheet tg_showFromRect:[self rectForRowWithIdentifier:@"call"] inView:self.tableView];
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.section == 0) {
-		[self openProfile];
-		return;
+- (void)viewWillDisappear:(BOOL)animated {
+	[super viewWillDisappear:animated];
+	if (self.currentActionSheet) {
+		TGActionSheet *sheet = self.currentActionSheet;
+		[sheet dismissWithClickedButtonIndex:sheet.cancelButtonIndex animated:NO];
+		self.currentActionSheet = nil;
 	}
-	if (indexPath.section != 2)
-		return;
-
-	NSString *action = [self.actions objectAtIndex:(NSUInteger)indexPath.row];
-	if ([action isEqualToString:@"call"])
-		[self confirmCall];
-	else if ([action isEqualToString:@"message"])
-		[self openConversation];
-	else
-		[self openProfile];
 }
 
 @end
