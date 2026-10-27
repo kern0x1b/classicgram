@@ -1,5 +1,7 @@
-#import "TGGroupedCaption.h"
 #import "TGStickerSetEditorViewController.h"
+#import "TGStickerSetEditorScreen.h"
+#import "TGStickerRowData.h"
+#import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGClient+Stickers.h"
 #import "TGStickerImagePreparer.h"
@@ -11,9 +13,7 @@
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 
-static const CGFloat kFieldRowHeight = 44.0f;
 static const CGFloat kStickerRowHeight = 51.0f;
-static const CGFloat kThumbSide = 40.0f;
 
 static const NSInteger kAlertEmoji = 1;
 static const NSInteger kAlertKeywords = 2;
@@ -25,11 +25,10 @@ static const NSInteger kAlertChooseLink = 6;
 static const NSInteger kSheetNavActions = 10;
 static const NSInteger kSheetStickerActions = 20;
 
-@interface TGStickerSetEditorViewController () <UITableViewDataSource, UITableViewDelegate,
+@interface TGStickerSetEditorViewController () <TGStickerSetEditorScreenSource,
 	UIAlertViewDelegate, UIActionSheetDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
-@property (nonatomic, strong) UITableView *table;
 @property (nonatomic, strong) NSMutableArray *stickers;
 @property (nonatomic, strong) NSString *pendingTitle;
 @property (nonatomic, strong) NSString *pendingName;
@@ -37,8 +36,6 @@ static const NSInteger kSheetStickerActions = 20;
 @property (nonatomic, strong) NSIndexPath *actionIndexPath;
 @property (nonatomic, strong) NSString *pendingStickerPath;
 @property (nonatomic, assign) BOOL promptingNewStickerEmoji;
-@property (nonatomic, strong) UIBarButtonItem *createItem;
-@property (nonatomic, strong) UIBarButtonItem *actionsItem;
 @property (nonatomic, assign) BOOL pickingThumbnail;
 @property (nonatomic, assign) NSInteger navReorderIndex;
 @property (nonatomic, assign) NSInteger navThumbnailIndex;
@@ -52,55 +49,50 @@ static const NSInteger kSheetStickerActions = 20;
 	return [self.set[@"name"] length] > 0;
 }
 
-- (void)viewDidLoad {
-	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
+- (instancetype)init {
+	__block __weak TGStickerSetEditorViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGStickerSetEditorScreenBuild(source); } style:TGStickerSetEditorScreenStyle()];
+	if (self == nil)
+		return nil;
+	source = self;
 	self.stickers = [NSMutableArray array];
+	return self;
+}
 
-	self.table = [[UITableView alloc] initWithFrame:self.view.bounds
-											  style:UITableViewStyleGrouped];
-	self.table.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.table.dataSource = self;
-	self.table.delegate = self;
-	self.table.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	self.table.backgroundColor = [[TGTheme shared] listBackgroundColour];
-	[self.view addSubview:self.table];
-
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-
+- (void)viewDidLoad {
 	if ([self isCreated]) {
-		self.title = self.set[@"title"];
 		NSArray *stickers = self.set[@"stickers"];
 		if (stickers.count)
 			[self.stickers addObjectsFromArray:stickers];
-		[self buildActionsItem];
-		[self refreshFromServer];
-	} else {
-		self.title = TGStr_MediaEditor_CreateNewPack();
-		[self buildCreateItem];
-		[self updateCreateEnabled];
 	}
+	[super viewDidLoad];
+	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
+	if ([self isCreated])
+		[self refreshFromServer];
 }
 
-- (void)buildCreateItem {
-	UIBarButtonItem *item = [UIBarButtonItem alloc];
-	self.createItem = [item initWithTitle:TGStr_Common_Create()
-									style:UIBarButtonItemStyleDone
-								   target:self
-								   action:@selector(createTapped)];
-	self.navigationItem.rightBarButtonItem = self.createItem;
+- (NSString *)screenTitle {
+	if ([self isCreated])
+		return self.set[@"title"] ?: @"";
+	return TGStr_MediaEditor_CreateNewPack();
 }
 
-- (void)buildActionsItem {
-	UIBarButtonItem *item = [UIBarButtonItem alloc];
-	self.actionsItem = [item initWithTitle:TGStr_Common_More()
-									 style:UIBarButtonItemStylePlain
-									target:self
-									action:@selector(actionsTapped)];
-	self.navigationItem.rightBarButtonItem = self.actionsItem;
+- (BOOL)showsCreate {
+	return ![self isCreated];
+}
+
+- (BOOL)showsActions {
+	return [self isCreated];
+}
+
+- (BOOL)canCreate {
+	return !self.busy && self.stickers.count >= 1;
+}
+
+- (NSString *)stickersFooterText {
+	if (self.stickers.count == 0)
+		return TGStr_Stickers_NoStickersYet();
+	return TGStr_Stickers_StickersFooter();
 }
 
 - (void)refreshFromServer {
@@ -115,67 +107,81 @@ static const NSInteger kSheetStickerActions = 20;
 		strongSelf.set = set;
 		strongSelf.title = set[@"title"];
 		strongSelf.stickers = [(set[@"stickers"] ?: @[]) mutableCopy];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
-#pragma mark - pack fields
+#pragma mark - rows
 
-- (UITableViewCell *)fieldCellForTable:(UITableView *)tableView
-							identifier:(NSString *)identifier
-								 label:(NSString *)label {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-	if (!cell) {
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-									  reuseIdentifier:identifier];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-	}
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.text = label;
-	cell.textLabel.font = [UIFont systemFontOfSize:13];
-	cell.textLabel.textColor = [[TGTheme shared] cellDetailColour];
-	return cell;
-}
-
-- (UITableViewCell *)titleCellForTable:(UITableView *)tableView {
-	UITableViewCell *cell = [self fieldCellForTable:tableView identifier:@"title"
-											  label:TGStr_Stickers_PackTitle()];
-	UILabel *value = [[UILabel alloc] initWithFrame:CGRectMake(90, 10, tableView.bounds.size.width - 105, 24)];
-	value.font = [UIFont systemFontOfSize:16];
-	value.textColor = [[TGTheme shared] cellDetailColour];
-	value.textAlignment = NSTextAlignmentRight;
-	value.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	value.text = self.set[@"title"] ?: @"";
-	value.tag = 500;
-	[cell.contentView.subviews enumerateObjectsUsingBlock:^(UIView *v, NSUInteger idx, BOOL *stop) {
-		if (v.tag == 500)
-			[v removeFromSuperview];
-	}];
-	[cell.contentView addSubview:value];
-	return cell;
-}
-
-- (UITableViewCell *)nameCellForTable:(UITableView *)tableView {
-	UITableViewCell *cell = [self fieldCellForTable:tableView identifier:@"name"
-											  label:TGStr_Channel_Edit_LinkItem()];
-	UILabel *value = [[UILabel alloc] initWithFrame:CGRectMake(90, 10, tableView.bounds.size.width - 105, 24)];
-	value.font = [UIFont systemFontOfSize:16];
-	value.textColor = [[TGTheme shared] cellDetailColour];
-	value.textAlignment = NSTextAlignmentRight;
-	value.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-	value.text = [NSString stringWithFormat:@"t.me/addstickers/%@", self.set[@"name"] ?: @""];
-	value.tag = 501;
-	[cell.contentView.subviews enumerateObjectsUsingBlock:^(UIView *v, NSUInteger idx, BOOL *stop) {
-		if (v.tag == 501)
-			[v removeFromSuperview];
-	}];
-	[cell.contentView addSubview:value];
-	return cell;
-}
-
-- (void)updateCreateEnabled {
+- (NSArray *)fieldRows {
 	if (![self isCreated])
-		self.createItem.enabled = !self.busy && self.stickers.count >= 1;
+		return @[];
+	TGTableRow *title = [TGTableRow valueRowWithIdentifier:@"title"
+													title:TGStr_Stickers_PackTitle()
+												   detail:self.set[@"title"] ?: @""
+												 copyable:NO];
+	TGTableRow *link = [TGTableRow valueRowWithIdentifier:@"name"
+													title:TGStr_Channel_Edit_LinkItem()
+												   detail:[NSString stringWithFormat:@"t.me/addstickers/%@", self.set[@"name"] ?: @""]
+												 copyable:NO];
+	return @[title, link];
+}
+
+- (NSArray *)stickerRows {
+	NSMutableArray *rows = [[NSMutableArray alloc] init];
+	__weak typeof(self) weakSelf = self;
+	for (NSUInteger index = 0; index < self.stickers.count; index++) {
+		NSDictionary *sticker = self.stickers[index];
+		TGStickerRowData *data = [[TGStickerRowData alloc] init];
+		data.emoji = [sticker[@"emoji"] isKindOfClass:NSString.class] ? sticker[@"emoji"] : @"";
+		data.pending = [sticker[@"pending"] boolValue];
+		data.path = sticker[@"path"];
+		data.uniqueId = sticker[@"uniqueId"];
+		data.thumbFileId = [sticker[@"thumbId"] longLongValue] ?: [sticker[@"fileId"] longLongValue];
+
+		NSString *identifier = [NSString stringWithFormat:@"sticker.%lu", (unsigned long)index];
+		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
+														  height:(NSInteger)kStickerRowHeight
+															data:data];
+		row.action = ^{
+			TGStickerSetEditorViewController *strongSelf = weakSelf;
+			[strongSelf stickerRowTappedAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)index inSection:1]];
+		};
+		[rows addObject:row];
+	}
+	[rows addObject:[TGTableRow actionRowWithIdentifier:@"add"
+												  title:TGStr_StickerPack_AddSticker()
+												enabled:YES
+												 action:^{
+		TGStickerSetEditorViewController *strongSelf = weakSelf;
+		[strongSelf addStickerTapped];
+	}]];
+	return rows;
+}
+
+- (void)moveSticker:(NSInteger)from to:(NSInteger)to {
+	NSInteger count = (NSInteger)self.stickers.count;
+	if (from < 0 || from >= count || [self.stickers[from][@"pending"] boolValue]) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self refreshScreen];
+		});
+		return;
+	}
+	if (to >= count)
+		to = count - 1;
+	NSDictionary *moved = self.stickers[from];
+	[self.stickers removeObjectAtIndex:from];
+	[self.stickers insertObject:moved atIndex:to];
+
+	long long fileId = [moved[@"fileId"] longLongValue];
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(BOOL ok) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf || ok)
+			return;
+		[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotReorder() message:nil];
+		[strongSelf refreshFromServer];
+	}];
 }
 
 #pragma mark - creating
@@ -223,7 +229,7 @@ static const NSInteger kSheetStickerActions = 20;
 	}
 
 	self.busy = YES;
-	self.createItem.enabled = NO;
+	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client createStickerSetForUser:self.userId
@@ -236,7 +242,7 @@ static const NSInteger kSheetStickerActions = 20;
 								 return;
 							 strongSelf.busy = NO;
 							 if (!set) {
-								 strongSelf.createItem.enabled = YES;
+								 [strongSelf refreshScreen];
 								 NSString *failed = TGStr_Stickers_CouldNotCreate();
 								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
 								 return;
@@ -248,8 +254,7 @@ static const NSInteger kSheetStickerActions = 20;
 							 strongSelf.set = set;
 							 strongSelf.title = set[@"title"];
 							 strongSelf.stickers = [(set[@"stickers"] ?: @[]) mutableCopy];
-							 [strongSelf buildActionsItem];
-							 [strongSelf.table reloadData];
+							 [strongSelf refreshScreen];
 						 }];
 }
 
@@ -292,7 +297,7 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)beginReordering {
-	self.table.editing = YES;
+	self.tableView.editing = YES;
 	UIBarButtonItem *done = [UIBarButtonItem alloc];
 	done = [done initWithTitle:TGStr_Common_Done()
 						 style:UIBarButtonItemStyleDone
@@ -302,8 +307,7 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)finishReordering {
-	self.table.editing = NO;
-	[self buildActionsItem];
+	self.tableView.editing = NO;
 }
 
 - (void)promptRename {
@@ -432,8 +436,7 @@ static const NSInteger kSheetStickerActions = 20;
 	NSDictionary *entry = @{@"pending" : @YES, @"path" : path, @"emoji" : emoji.length ? emoji : @"🙂"};
 	if (![self isCreated]) {
 		[self.stickers addObject:entry];
-		[self.table reloadData];
-		[self updateCreateEnabled];
+		[self refreshScreen];
 		return;
 	}
 
@@ -519,8 +522,7 @@ static const NSInteger kSheetStickerActions = 20;
 	if ([sticker[@"pending"] boolValue]) {
 		[[NSFileManager defaultManager] removeItemAtPath:sticker[@"path"] error:NULL];
 		[self.stickers removeObjectAtIndex:indexPath.row];
-		[self.table reloadData];
-		[self updateCreateEnabled];
+		[self refreshScreen];
 		return;
 	}
 
@@ -540,7 +542,7 @@ static const NSInteger kSheetStickerActions = 20;
 		}
 		if ((NSUInteger)indexPath.row < strongSelf.stickers.count)
 			[strongSelf.stickers removeObjectAtIndex:indexPath.row];
-		[strongSelf.table reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -574,7 +576,7 @@ static const NSInteger kSheetStickerActions = 20;
 			NSMutableDictionary *updated = [sticker mutableCopy];
 			updated[@"emoji"] = emoji.length ? emoji : @"🙂";
 			[self.stickers replaceObjectAtIndex:self.actionIndexPath.row withObject:updated];
-			[self.table reloadData];
+			[self refreshScreen];
 			return;
 		}
 		long long fileId = [sticker[@"fileId"] longLongValue];
@@ -593,7 +595,7 @@ static const NSInteger kSheetStickerActions = 20;
 			NSMutableDictionary *updated = [strongSelf.stickers[indexPath.row] mutableCopy];
 			updated[@"emoji"] = emoji;
 			[strongSelf.stickers replaceObjectAtIndex:indexPath.row withObject:updated];
-			[strongSelf.table reloadData];
+			[strongSelf refreshScreen];
 		}];
 		return;
 	}
@@ -676,7 +678,7 @@ static const NSInteger kSheetStickerActions = 20;
 			updated[@"title"] = title;
 			strongSelf.set = updated;
 			strongSelf.title = title;
-			[strongSelf.table reloadData];
+			[strongSelf refreshScreen];
 		}];
 		return;
 	}
@@ -746,158 +748,6 @@ static const NSInteger kSheetStickerActions = 20;
 										  cancelButtonTitle:TGStr_Common_OK()
 										  otherButtonTitles:nil];
 	[alert show];
-}
-
-#pragma mark - table
-
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 2;
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return [self isCreated] ? 2 : 0;
-	return (NSInteger)self.stickers.count + 1;
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return indexPath.section == 0 ? kFieldRowHeight : kStickerRowHeight;
-}
-
-- (UITableViewCellEditingStyle)tableView:(UITableView *)tableView
-		   editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return UITableViewCellEditingStyleNone;
-}
-
-- (BOOL)tableView:(UITableView *)tableView shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)indexPath {
-	return NO;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section != 1 || (NSUInteger)indexPath.row >= self.stickers.count)
-		return NO;
-	return ![self.stickers[indexPath.row][@"pending"] boolValue];
-}
-
-- (NSIndexPath *)tableView:(UITableView *)tableView
-	targetIndexPathForMoveFromRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-						 toProposedIndexPath:(NSIndexPath *)proposedDestinationIndexPath {
-	if (proposedDestinationIndexPath.section != 1)
-		return sourceIndexPath;
-	if ((NSUInteger)proposedDestinationIndexPath.row >= self.stickers.count)
-		return [NSIndexPath indexPathForRow:(NSInteger)self.stickers.count - 1 inSection:1];
-	return proposedDestinationIndexPath;
-}
-
-- (void)tableView:(UITableView *)tableView
-	moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-		   toIndexPath:(NSIndexPath *)destinationIndexPath {
-	if ((NSUInteger)sourceIndexPath.row >= self.stickers.count)
-		return;
-	NSDictionary *moved = self.stickers[sourceIndexPath.row];
-	[self.stickers removeObjectAtIndex:sourceIndexPath.row];
-	NSInteger target = destinationIndexPath.row;
-	if (target > (NSInteger)self.stickers.count)
-		target = (NSInteger)self.stickers.count;
-	[self.stickers insertObject:moved atIndex:target];
-
-	long long fileId = [moved[@"fileId"] longLongValue];
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPosition:target forStickerWithFileId:fileId completion:^(BOOL ok) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok)
-			return;
-		[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotReorder() message:nil];
-		[strongSelf refreshFromServer];
-	}];
-}
-
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-	if (section == 0)
-		return nil;
-	if (self.stickers.count == 0)
-		return TGStr_Stickers_NoStickersYet();
-	return TGStr_Stickers_StickersFooter();
-}
-
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
-	NSString *text = [self tableView:tableView titleForFooterInSection:section];
-	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:text width:tableView.bounds.size.width];
-	return TGGroupedFooterHeight(text, measured);
-}
-
-- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
-	NSString *text = [self tableView:tableView titleForFooterInSection:section];
-	TGTheme *theme = [TGTheme shared];
-	return [theme groupedCommentViewWithText:text width:tableView.bounds.size.width];
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.section == 0)
-		return indexPath.row == 0 ? [self titleCellForTable:tableView] : [self nameCellForTable:tableView];
-
-	if ((NSUInteger)indexPath.row >= self.stickers.count) {
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"add"];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"add"];
-		[[TGTheme shared] styleCell:cell];
-		cell.textLabel.text = TGStr_StickerPack_AddSticker();
-		cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-		cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		return cell;
-	}
-
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"sticker"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"sticker"];
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryNone;
-
-	NSDictionary *sticker = self.stickers[indexPath.row];
-	BOOL pending = [sticker[@"pending"] boolValue];
-	cell.textLabel.text = sticker[@"emoji"];
-	cell.textLabel.font = [UIFont systemFontOfSize:24];
-	cell.detailTextLabel.text = pending
-		? TGStr_Stickers_NotUploadedYet()
-		: @"";
-	cell.imageView.contentMode = UIViewContentModeScaleAspectFit;
-
-	if (pending) {
-		cell.imageView.image = [UIImage imageWithContentsOfFile:sticker[@"path"]];
-	} else {
-		cell.imageView.image = nil;
-		NSString *uniqueId = sticker[@"uniqueId"];
-		UIImage *cached = uniqueId.length
-			? [TGStickerThumbnailCache cachedThumbnailForUniqueId:uniqueId side:kThumbSide]
-			: nil;
-		if (cached) {
-			cell.imageView.image = cached;
-		} else if (uniqueId.length) {
-			long long fileId = [sticker[@"thumbId"] longLongValue] ?: [sticker[@"fileId"] longLongValue];
-			[TGStickerThumbnailCache thumbnailForFileId:fileId uniqueId:uniqueId side:kThumbSide
-											 completion:^(UIImage *image) {
-												 if (!image)
-													 return;
-												 UITableViewCell *fresh = [tableView cellForRowAtIndexPath:indexPath];
-												 fresh.imageView.image = image;
-												 [fresh setNeedsLayout];
-											 }];
-		}
-	}
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (tableView.editing || indexPath.section != 1)
-		return;
-	if ((NSUInteger)indexPath.row >= self.stickers.count) {
-		[self addStickerTapped];
-		return;
-	}
-	[self stickerRowTappedAtIndexPath:indexPath];
 }
 
 @end
