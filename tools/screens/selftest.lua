@@ -1527,6 +1527,41 @@ refuses("sections must be a list", "device", (function ()
     return source
 end)(), {"sections must be a list of sections"})
 
+local function segmented_source(segmented)
+    local source = base()
+    source.segmented = segmented
+    return source
+end
+
+local bar = accepts("a screen can take a segmented bar in its header", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:"}))
+local bar_implementation = emit.implementation(bar)
+check(string.find(bar_implementation, "screen.segmentedTitles = [source tabTitles];", 1, true) ~= nil,
+    "the segment titles are read from the source")
+check(string.find(bar_implementation, "screen.segmentedSelected = [source selectedTab];", 1, true) ~= nil,
+    "the selected segment is read from the source")
+check(string.find(bar_implementation, "screen.segmentedAction = ^(NSInteger value) { [weakSource selectTab:value]; };", 1, true) ~= nil,
+    "a tapped segment calls the select setter with its index")
+check(string.find(bar_implementation, "screen.segmentedInTop", 1, true) == nil,
+    "a header segmented bar is not moved to the top bar")
+local top_bar = accepts("a screen can take a segmented bar in its top bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "top"}))
+check(string.find(emit.implementation(top_bar), "screen.segmentedInTop = YES;", 1, true) ~= nil,
+    "a top bar segmented control is marked for the navigation bar")
+check(string.find(emit.header(bar), "- (NSArray *)tabTitles;", 1, true) ~= nil,
+    "the source declares the segment titles getter")
+check(string.find(emit.header(bar), "- (NSInteger)selectedTab;", 1, true) ~= nil,
+    "the source declares the selected segment getter")
+check(string.find(emit.header(bar), "- (void)selectTab:(NSInteger)value;", 1, true) ~= nil,
+    "the source declares the select setter taking the index")
+refuses("a segmented bar needs its select setter", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab"}), {"a segmented bar needs items, selected and select"})
+refuses("a segmented bar is placed in the header or the top bar", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab:", placement = "bottom"}),
+    {"placement must be header or top"})
+refuses("a segmented select must name a setter", "device",
+    segmented_source({items = "tabTitles", selected = "selectedTab", select = "selectTab"}), {"select must name a setter"})
+
 check(#realScreens == 62, "the sixty-two migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()

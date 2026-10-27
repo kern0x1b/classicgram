@@ -4,7 +4,8 @@ import("library", {rootdir = os.scriptdir()})
 
 local SAMPLE_TEXT = {key = "Common.Done"}
 local SAMPLE_GETTER = {value = "galleryValue", visible = "galleryFlag", enabled = "galleryFlag", on = "galleryFlag",
-    dynamic = "galleryRows", sections = "gallerySections", index_titles = "galleryIndexTitles"}
+    dynamic = "galleryRows", sections = "gallerySections", index_titles = "galleryIndexTitles",
+    segment_items = "gallerySegments", segment_selected = "gallerySegment"}
 local SAMPLE_TONES = {"accent", "info"}
 
 local function sorted_params(component)
@@ -174,6 +175,8 @@ local function description(lib)
         sections = sections,
         section_list = SAMPLE_GETTER.sections,
         section_index = SAMPLE_GETTER.index_titles,
+        segmented = {items = SAMPLE_GETTER.segment_items, selected = SAMPLE_GETTER.segment_selected,
+            select = "gallerySelectSegment:"},
     }
 end
 
@@ -210,6 +213,7 @@ local function stub_source(model)
             or entry.signature == "array" and "\treturn @[];"
             or entry.signature == "sections" and "\treturn @[];"
             or entry.signature == "index_titles" and "\treturn nil;"
+            or entry.signature == "titles" and "\treturn @[];"
             or entry.signature == "timestamp" and "\treturn 0;"
             or entry.signature == "user_id" and "\treturn 0;"
             or entry.signature == "chat_id" and "\treturn 0;"

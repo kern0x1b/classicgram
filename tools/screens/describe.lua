@@ -29,7 +29,9 @@ local MORE_FIELDS = {available = true, action = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, search = true, reveal_checked = true, intro = true, refresh = true, section_list = true,
-    section_index = true}
+    section_index = true, segmented = true}
+local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
+local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true}
 local REFRESH_FIELDS = {action = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true}
@@ -106,6 +108,7 @@ local SIGNATURE_NAMES = {
     coordinate = "a latitude or longitude getter",
     sections = "a getter returning the sections of the screen",
     index_titles = "a getter returning the section index titles",
+    titles = "a getter returning the segment titles",
 }
 
 local ESCAPES = {n = "\n", t = "\t", ['"'] = '"', ["\\"] = "\\"}
@@ -1196,6 +1199,29 @@ function screen(name, source, english, presets)
     if source.section_index ~= nil then
         model.section_index = register(registry, context, selector(context, "section_index", source.section_index, GETTER,
             "a getter of the data source returning the index titles"), "index_titles")
+    end
+    if source.segmented ~= nil then
+        if type(source.segmented) ~= "table" then
+            raise(context .. ": segmented must be a table with items, selected and select")
+        end
+        check_fields(context .. " segmented", source.segmented, SEGMENTED_FIELDS)
+        local segmented = source.segmented
+        if segmented.items == nil or segmented.selected == nil or segmented.select == nil then
+            raise(context .. " segmented: a segmented bar needs items, selected and select")
+        end
+        local placement = segmented.placement or "header"
+        if not SEGMENTED_PLACEMENTS[placement] then
+            raise(context .. " segmented: placement must be header or top, got '" .. tostring(placement) .. "'")
+        end
+        model.segmented = {
+            items = register(registry, context .. " segmented", selector(context .. " segmented", "items", segmented.items, GETTER,
+                "a getter of the data source returning the segment titles"), "titles"),
+            selected = register(registry, context .. " segmented", selector(context .. " segmented", "selected", segmented.selected, GETTER,
+                "an integer getter of the data source returning the selected segment"), "count"),
+            select = register(registry, context .. " segmented", selector(context .. " segmented", "select", segmented.select, SETTER,
+                "a setter taking one integer, ending in a colon like selectTab:"), "integer_setter"),
+            top = placement == "top",
+        }
     end
     model.selectors = {}
     for _, key in ipairs(sorted_keys(state.registry)) do

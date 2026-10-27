@@ -11,6 +11,7 @@ local DECLARATIONS = {
     array = "- (NSArray *)%s;",
     sections = "- (NSArray *)%s;",
     index_titles = "- (NSArray *)%s;",
+    titles = "- (NSArray *)%s;",
     action = "- (void)%s;",
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
@@ -405,6 +406,14 @@ function implementation(model)
             add(lines, "\tscreen.searchPlaceholder = " .. text(model.search_placeholder) .. ";")
         end
         add(lines, "\tscreen.searchChanged = ^(NSString *text) { [weakSource " .. model.search_changed .. "text]; };")
+    end
+    if model.segmented then
+        add(lines, "\tscreen.segmentedTitles = " .. getter(model.segmented.items) .. ";")
+        add(lines, "\tscreen.segmentedSelected = " .. getter(model.segmented.selected) .. ";")
+        add(lines, "\tscreen.segmentedAction = ^(NSInteger value) { [weakSource " .. model.segmented.select .. "value]; };")
+        if model.segmented.top then
+            add(lines, "\tscreen.segmentedInTop = YES;")
+        end
     end
     for _, section in ipairs(model.sections) do
         add(lines, string.format("\tTGTableSection *%s = [TGTableSection sectionWithIdentifier:%s header:%s footer:%s];",

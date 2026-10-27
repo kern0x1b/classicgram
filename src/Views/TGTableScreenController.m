@@ -26,6 +26,8 @@
 @property (nonatomic, strong) TGTableAvatarLoader *avatars;
 @property (nonatomic, assign) BOOL requestingMore;
 @property (nonatomic, strong) UISearchBar *searchBar;
+@property (nonatomic, strong) UISegmentedControl *segmentedControl;
+@property (nonatomic, strong) UIView *headerContainer;
 @property (nonatomic, assign) BOOL revealedChecked;
 @property (nonatomic, strong) NSMutableDictionary *debounceGenerations;
 @end
@@ -159,22 +161,70 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 }
 
 - (void)updateTableHeader {
+	CGFloat width = self.tableView.bounds.size.width;
+	UIView *lower = nil;
 	if (!self.screen.searchChanged) {
 		self.searchBar = nil;
-		self.tableView.tableHeaderView = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro
-			width:self.tableView.bounds.size.width];
+		lower = [[TGTheme shared] groupedCommentViewWithText:self.screen.intro width:width];
+	} else {
+		if (!self.searchBar) {
+			UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, width, 44)];
+			bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+			bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
+			bar.autocorrectionType = UITextAutocorrectionTypeNo;
+			bar.delegate = self;
+			self.searchBar = bar;
+		}
+		self.searchBar.placeholder = self.screen.searchPlaceholder;
+		lower = self.searchBar;
+	}
+
+	[self updateSegmentedControl];
+	UIView *header = lower;
+	if (self.segmentedControl && !self.screen.segmentedInTop) {
+		if (!self.headerContainer)
+			self.headerContainer = [[UIView alloc] init];
+		UIView *container = self.headerContainer;
+		container.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		self.segmentedControl.frame = CGRectMake(8, 6, width - 16, 32);
+		self.segmentedControl.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		lower.frame = CGRectMake(0, 44, width, lower.frame.size.height);
+		lower.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+		[container addSubview:self.segmentedControl];
+		[container addSubview:lower];
+		container.frame = CGRectMake(0, 0, width, 44 + lower.frame.size.height);
+		header = container;
+	}
+	if (self.tableView.tableHeaderView != header)
+		self.tableView.tableHeaderView = header;
+}
+
+- (void)updateSegmentedControl {
+	NSArray *titles = self.screen.segmentedTitles;
+	if (!titles.count) {
+		[self.segmentedControl removeFromSuperview];
+		self.segmentedControl = nil;
+		if (self.screen.segmentedInTop)
+			self.navigationItem.titleView = nil;
 		return;
 	}
-	if (!self.searchBar) {
-		UISearchBar *bar = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, 44)];
-		bar.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-		bar.autocapitalizationType = UITextAutocapitalizationTypeNone;
-		bar.autocorrectionType = UITextAutocorrectionTypeNo;
-		bar.delegate = self;
-		self.searchBar = bar;
-		self.tableView.tableHeaderView = bar;
+	if (!self.segmentedControl) {
+		self.segmentedControl = [[UISegmentedControl alloc] initWithItems:@[]];
+		[self.segmentedControl addTarget:self action:@selector(segmentedChanged:) forControlEvents:UIControlEventValueChanged];
 	}
-	self.searchBar.placeholder = self.screen.searchPlaceholder;
+	[self.segmentedControl removeAllSegments];
+	for (NSUInteger index = 0; index < titles.count; index++)
+		[self.segmentedControl insertSegmentWithTitle:titles[index] atIndex:index animated:NO];
+	self.segmentedControl.selectedSegmentIndex = self.screen.segmentedSelected;
+	if (self.screen.segmentedInTop) {
+		self.segmentedControl.frame = CGRectMake(0, 0, 260, 30);
+		self.navigationItem.titleView = self.segmentedControl;
+	}
+}
+
+- (void)segmentedChanged:(UISegmentedControl *)control {
+	if (self.screen.segmentedAction)
+		self.screen.segmentedAction(control.selectedSegmentIndex);
 }
 
 - (void)searchBar:(UISearchBar *)searchBar textDidChange:(NSString *)searchText {

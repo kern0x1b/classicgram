@@ -90,3 +90,40 @@ TGTestOutcome TGScreenSchemaGalleryTestSectionList(void) {
 
 	return outcome;
 }
+
+@interface TGScreenSchemaSegmentedGallerySource : TGGalleryScreenStub
+
+@property (nonatomic, assign) NSInteger chosen;
+
+@end
+
+@implementation TGScreenSchemaSegmentedGallerySource
+
+- (NSArray *)gallerySegments {
+	return @[ @"One", @"Two" ];
+}
+
+- (NSInteger)gallerySegment {
+	return 1;
+}
+
+- (void)gallerySelectSegment:(NSInteger)value {
+	self.chosen = value;
+}
+
+@end
+
+TGTestOutcome TGScreenSchemaGalleryTestSegmentedBar(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGScreenSchemaSegmentedGallerySource *source = [[TGScreenSchemaSegmentedGallerySource alloc] init];
+	TGTableScreen *screen = TGGalleryScreenBuild(source);
+	NSArray *titles = @[ @"One", @"Two" ];
+	TGTestExpectTrue(&outcome, [screen.segmentedTitles isEqualToArray:titles], "the gallery takes the segment titles from the source");
+	TGTestExpectEqualInteger(&outcome, screen.segmentedSelected, 1, "the gallery selects the segment the source names");
+	TGTestExpectTrue(&outcome, !screen.segmentedInTop, "the gallery keeps its segmented bar in the header");
+	screen.segmentedAction(0);
+	TGTestExpectEqualInteger(&outcome, source.chosen, 0, "a tapped segment reaches the select setter with its index");
+
+	return outcome;
+}
