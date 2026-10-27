@@ -11,8 +11,9 @@
 #import "TGCapabilities.h"
 #import "TGQuickReplyPreviewLayoutHost.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGQuickReplyListScreen.h"
+#import "TGTableRow.h"
 
-static const CGFloat kQuickReplyRowHeight = 60.0f;
 static const NSInteger kRenameAlertTag = 1;
 static const NSInteger kCreateAlertTag = 2;
 static const NSInteger kCreateTextAlertTag = 3;
@@ -417,11 +418,9 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 @end
 
-@interface TGQuickReplyListViewController () <UITableViewDataSource, UITableViewDelegate, UIAlertViewDelegate>
+@interface TGQuickReplyListViewController () <TGQuickReplyListScreenSource, UIAlertViewDelegate>
 
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, strong) UILabel *emptyLabel;
 @property (nonatomic, strong) NSArray *shortcuts;
 @property (nonatomic, assign) NSInteger renamingShortcutId;
 @property (nonatomic, copy) NSString *pendingCreateText;
@@ -435,17 +434,17 @@ static const NSInteger kAddMessageAlertTag = 5;
 @implementation TGQuickReplyListViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	self = [super initWithNibName:nil bundle:nil];
-	if (self) {
-		_chatId = chatId;
-		_shortcuts = [NSArray array];
-	}
+	__block __weak TGQuickReplyListViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGQuickReplyListScreenBuild(source); } style:TGQuickReplyListScreenStyle()];
+	if (!self)
+		return nil;
+	source = self;
+	_chatId = chatId;
+	_shortcuts = [NSArray array];
 	return self;
 }
 
 - (void)dealloc {
-	_tableView.delegate = nil;
-	_tableView.dataSource = nil;
 	[[NSNotificationCenter defaultCenter] removeObserver:self];
 	if (self.shortcutsChangedObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:self.shortcutsChangedObserverToken];
@@ -454,42 +453,11 @@ static const NSInteger kAddMessageAlertTag = 5;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	UITableView *tableView = [UITableView alloc];
-	self.tableView = [tableView initWithFrame:self.view.bounds style:UITableViewStylePlain];
-	self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.tableView.backgroundColor = self.view.backgroundColor;
-	self.tableView.rowHeight = kQuickReplyRowHeight;
-	self.tableView.dataSource = self;
-	self.tableView.delegate = self;
-	[self.view addSubview:self.tableView];
-
-	self.emptyLabel = [[UILabel alloc] initWithFrame:CGRectZero];
-	self.emptyLabel.backgroundColor = [UIColor clearColor];
-	self.emptyLabel.font = [UIFont systemFontOfSize:15];
-	self.emptyLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	self.emptyLabel.textAlignment = NSTextAlignmentCenter;
-	self.emptyLabel.numberOfLines = 0;
-	self.emptyLabel.text = TGStr_QuickReplies_EmptyState_Text();
-	self.emptyLabel.hidden = YES;
-	[self.view addSubview:self.emptyLabel];
-
-	self.title = TGStr_Premium_Business_Replies_Title();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	self.tableView.allowsSelectionDuringEditing = YES;
-	self.navigationItem.rightBarButtonItem =
-		[TGIcons headerBarButtonItemWithTitle:TGStr_Common_Edit() bold:NO
-									   target:self
-									   action:@selector(toggleEditing)];
-
 	__weak typeof(self) weakSelf = self;
 	self.shortcutsChangedObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:TGQuickReplyShortcutsUpdatedNotification
 					object:nil
-					 queue:nil
+					 queue:[NSOperationQueue mainQueue]
 				usingBlock:^(NSNotification *note) {
 					__strong typeof(weakSelf) strongSelf = weakSelf;
 					if (!strongSelf)
@@ -549,88 +517,82 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[alert show];
 }
 
-- (void)viewDidLayoutSubviews {
-	if ([[UIViewController class] instancesRespondToSelector:@selector(viewDidLayoutSubviews)])
-		[super viewDidLayoutSubviews];
-	if (!self.emptyLabel.hidden) {
-		CGSize size = [self.emptyLabel.text sizeWithFont:self.emptyLabel.font
-									   constrainedToSize:CGSizeMake(self.view.bounds.size.width - 48, 1000)
-										   lineBreakMode:NSLineBreakByWordWrapping];
-		self.emptyLabel.frame = CGRectMake(24,
-			floor((self.view.bounds.size.height - size.height) / 2),
-			self.view.bounds.size.width - 48, ceil(size.height));
-	}
-}
-
 - (void)shortcutsChanged {
 	[self reload];
 }
 
 - (void)reload {
 	self.shortcuts = [[TGClient shared] quickReplyShortcuts];
-	self.tableView.hidden = self.shortcuts.count == 0;
-	self.emptyLabel.hidden = self.shortcuts.count != 0;
-	if (self.shortcuts.count == 0 && self.tableView.editing)
-		[self setEditingWithButton:NO];
-	[self.tableView reloadData];
-	[self.view setNeedsLayout];
+	[self refreshScreen];
 }
 
-- (void)toggleEditing {
-	[self setEditingWithButton:!self.tableView.editing];
-}
+#pragma mark - the screen
 
-- (void)setEditingWithButton:(BOOL)editing {
-	[self.tableView setEditing:editing animated:YES];
-	self.navigationItem.rightBarButtonItem.title = editing
-		? TGStr_Common_Done()
-		: TGStr_Common_Edit();
-}
-
-#pragma mark - table
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.shortcuts.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"quickReply"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"quickReply"];
-
-	[[TGTheme shared] styleCell:cell];
-	cell.accessoryType = UITableViewCellAccessoryDetailDisclosureButton;
-
-	NSDictionary *shortcut = self.shortcuts[(NSUInteger)indexPath.row];
-	NSString *name = shortcut[@"name"];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:16];
-	cell.textLabel.text = [NSString stringWithFormat:@"/%@", name.length ? name : @"reply"];
-
-	NSInteger count = [shortcut[@"messageCount"] integerValue];
-	NSString *preview = shortcut[@"preview"];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.numberOfLines = 1;
-	if (count > 1) {
-		NSString *countText = TGStr_ChatList_Search_Messages(count);
-		cell.detailTextLabel.text = preview.length
-			? [NSString stringWithFormat:@"%@ · %@", preview, countText]
-			: countText;
-	} else {
-		cell.detailTextLabel.text = preview;
+- (NSArray *)shortcutRows {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *rows = [NSMutableArray array];
+	NSInteger index = 0;
+	for (NSDictionary *candidate in self.shortcuts) {
+		NSDictionary *shortcut = candidate;
+		NSString *name = shortcut[@"name"];
+		NSInteger count = [shortcut[@"messageCount"] integerValue];
+		NSString *preview = shortcut[@"preview"];
+		NSString *detail = preview ?: @"";
+		if (count > 1) {
+			NSString *countText = TGStr_ChatList_Search_Messages(count);
+			detail = preview.length
+				? [NSString stringWithFormat:@"%@ · %@", preview, countText]
+				: countText;
+		}
+		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"shortcut_%ld", (long)index]
+														  title:[NSString stringWithFormat:@"/%@", name.length ? name : @"reply"]
+													   subtitle:detail
+														 action:^{
+															 [weakSelf shortcutTapped:shortcut];
+														 }];
+		row.accessoryAction = ^(NSIndexPath *indexPath) {
+			[weakSelf openPreviewForShortcut:shortcut];
+		};
+		row.removeTitle = TGStr_Common_Delete();
+		row.removeAction = ^{
+			[weakSelf deleteShortcut:shortcut];
+		};
+		[rows addObject:row];
+		index++;
 	}
-
-	return cell;
+	return rows;
 }
 
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
+- (void)moveFrom:(NSInteger)from to:(NSInteger)to {
+	if (from == to)
+		return;
+	NSMutableArray *reordered = [self.shortcuts mutableCopy];
+	NSDictionary *moved = reordered[(NSUInteger)from];
+	[reordered removeObjectAtIndex:(NSUInteger)from];
+	[reordered insertObject:moved atIndex:(NSUInteger)to];
+	self.shortcuts = reordered;
 
-	NSDictionary *shortcut = self.shortcuts[(NSUInteger)indexPath.row];
+	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:reordered.count];
+	for (NSDictionary *shortcut in reordered)
+		[ids addObject:shortcut[@"id"]];
+
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] reorderQuickReplyShortcuts:ids completion:^(BOOL ok) {
+		TGQuickReplyListViewController *strongSelf = weakSelf;
+		if (!strongSelf || ok)
+			return;
+		[strongSelf reload];
+		[TGSnackbar showInView:strongSelf.view
+						   text:TGStr_Toast_CouldNotReorderQuickReplies()
+						seconds:2
+					   onCommit:nil];
+	}];
+}
+
+- (void)shortcutTapped:(NSDictionary *)shortcut {
 	NSInteger shortcutId = [shortcut[@"id"] integerValue];
 
-	if (tableView.editing) {
+	if (self.tableView.editing) {
 		[self renameShortcutId:shortcutId currentName:shortcut[@"name"]];
 		return;
 	}
@@ -658,9 +620,9 @@ static const NSInteger kAddMessageAlertTag = 5;
 									   strongSelf.sendingShortcut = NO;
 									   if (!ok) {
 										   [TGSnackbar showInView:strongSelf.view
-															  text:TGStr_Toast_CouldNotSendQuickReply()
-														   seconds:2
-														  onCommit:nil];
+															 text:TGStr_Toast_CouldNotSendQuickReply()
+														  seconds:2
+														 onCommit:nil];
 										   return;
 									   }
 									   if (strongSelf.onSent)
@@ -669,8 +631,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 								   }];
 }
 
-- (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
-	NSDictionary *shortcut = self.shortcuts[(NSUInteger)indexPath.row];
+- (void)openPreviewForShortcut:(NSDictionary *)shortcut {
 	TGQuickReplyPreviewViewController *preview = [[TGQuickReplyPreviewViewController alloc] init];
 	preview.shortcutId = [shortcut[@"id"] integerValue];
 	preview.shortcutName = shortcut[@"name"];
@@ -682,6 +643,20 @@ static const NSInteger kAddMessageAlertTag = 5;
 			strongSelf.onSent();
 	};
 	[self.navigationController pushViewController:preview animated:YES];
+}
+
+- (void)deleteShortcut:(NSDictionary *)shortcut {
+	NSInteger shortcutId = [shortcut[@"id"] integerValue];
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] deleteQuickReplyShortcut:shortcutId completion:^(BOOL ok) {
+		TGQuickReplyListViewController *strongSelf = weakSelf;
+		if (!strongSelf || ok)
+			return;
+		[TGSnackbar showInView:strongSelf.view
+						   text:TGStr_Toast_CouldNotDeleteQuickReply()
+						seconds:2
+					   onCommit:nil];
+	}];
 }
 
 - (void)renameShortcutId:(NSInteger)shortcutId currentName:(NSString *)name {
@@ -846,69 +821,6 @@ static const NSInteger kAddMessageAlertTag = 5;
 						seconds:2
 					   onCommit:nil];
 		[[TGClient shared] loadQuickReplyShortcuts];
-	}];
-}
-
-- (BOOL)tableView:(UITableView *)tableView canEditRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
-	return YES;
-}
-
-- (void)tableView:(UITableView *)tableView
-	moveRowAtIndexPath:(NSIndexPath *)sourceIndexPath
-		   toIndexPath:(NSIndexPath *)destinationIndexPath {
-	if (sourceIndexPath.row == destinationIndexPath.row)
-		return;
-	NSMutableArray *reordered = [self.shortcuts mutableCopy];
-	NSDictionary *moved = reordered[(NSUInteger)sourceIndexPath.row];
-	[reordered removeObjectAtIndex:(NSUInteger)sourceIndexPath.row];
-	[reordered insertObject:moved atIndex:(NSUInteger)destinationIndexPath.row];
-	self.shortcuts = reordered;
-
-	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:reordered.count];
-	for (NSDictionary *shortcut in reordered)
-		[ids addObject:shortcut[@"id"]];
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderQuickReplyShortcuts:ids completion:^(BOOL ok) {
-		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || ok)
-			return;
-		[strongSelf reload];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotReorderQuickReplies()
-						seconds:2
-					   onCommit:nil];
-	}];
-}
-
-- (NSString *)tableView:(UITableView *)tableView
-	titleForDeleteConfirmationButtonForRowAtIndexPath:(NSIndexPath *)indexPath {
-	return TGStr_Common_Delete();
-}
-
-- (void)tableView:(UITableView *)tableView
-	commitEditingStyle:(UITableViewCellEditingStyle)editingStyle
-	 forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (editingStyle != UITableViewCellEditingStyleDelete)
-		return;
-	if (indexPath.row < 0 || indexPath.row >= (NSInteger)self.shortcuts.count)
-		return;
-
-	NSDictionary *shortcut = self.shortcuts[(NSUInteger)indexPath.row];
-	NSInteger shortcutId = [shortcut[@"id"] integerValue];
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteQuickReplyShortcut:shortcutId completion:^(BOOL ok) {
-		TGQuickReplyListViewController *strongSelf = weakSelf;
-		if (!strongSelf || ok)
-			return;
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotDeleteQuickReply()
-						seconds:2
-					   onCommit:nil];
 	}];
 }
 
