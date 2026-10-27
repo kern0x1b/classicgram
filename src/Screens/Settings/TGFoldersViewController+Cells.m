@@ -127,8 +127,6 @@
 	switch (self.page) {
 		case TGFoldersPageEditor:
 			return [self editorCellFor:tableView at:indexPath];
-		case TGFoldersPageChatPicker:
-			return [self pickerCellFor:tableView at:indexPath];
 		case TGFoldersPageIconPicker:
 			return [self iconCellFor:tableView at:indexPath];
 		default:
@@ -337,21 +335,6 @@
 										 style:UITableViewCellStyleDefault];
 	cell.textLabel.text = included ? TGStr_ChatList_AddChatsToFolder() : TGStr_ChatListFolder_ExcludeChatsTitle();
 	cell.textLabel.textColor = [[TGTheme shared] groupedActionColour];
-	return cell;
-}
-
-- (UITableViewCell *)pickerCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [self plainCellFor:tableView identifier:@"TGFolderPick"
-										 style:UITableViewCellStyleDefault];
-	NSDictionary *row = self.pickerChats[indexPath.row];
-	NSString *title = row[@"title"];
-	if (![title isKindOfClass:[NSString class]] || !title.length)
-		title = TGStr_ChatList_UnnamedChat();
-	cell.textLabel.text = title;
-	cell.textLabel.font = [UIFont systemFontOfSize:19];
-	NSNumber *identifier = row[@"id"];
-	cell.imageView.image = [self avatarForChatId:[identifier longLongValue] title:title];
-	[self markChecked:[self.pickerSelection containsObject:identifier] on:cell];
 	return cell;
 }
 

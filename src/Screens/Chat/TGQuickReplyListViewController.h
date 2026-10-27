@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGQuickReplyListViewController : UIViewController
+@interface TGQuickReplyListViewController : TGTableScreenController
 
 - (instancetype)initWithChatId:(int64_t)chatId;
 - (void)beginCreatingShortcutWithText:(NSString *)text;

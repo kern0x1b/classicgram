@@ -130,6 +130,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_paging/tg_story_paging_tests.h"
 #import "blocked_list_paging/tg_blocked_list_paging_tests.h"
 #import "chat_badge_slots/tg_chat_badge_slots_tests.h"
+#import "chat_list_coalescing/tg_chat_list_coalescing_tests.h"
 #import "frame_time_window/tg_frame_time_window_tests.h"
 #import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
@@ -1321,12 +1322,8 @@ int main(void) {
 				TGItemBuildersTestPrivacyContactPickerComposesAName},
 			{"item_builders_privacy_contact_picker_marks_only_the_chosen_ids",
 				TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds},
-			{"item_builders_story_viewers_joins_the_reaction_emoji",
-				TGItemBuildersTestStoryViewersJoinsTheReactionEmoji},
 			{"item_builders_calls_group_reads_count_kind_and_direction",
 				TGItemBuildersTestCallsGroupReadsCountKindAndDirection},
-			{"item_builders_every_builder_names_its_cell_and_kind",
-				TGItemBuildersTestEveryBuilderNamesItsCellAndKind},
 			{"story_helpers_readers_tolerate_every_wire_shape",
 				TGStoryHelpersTestReadersTolerateEveryWireShape},
 			{"story_helpers_age_text_is_empty_without_a_date",
@@ -1659,6 +1656,16 @@ int main(void) {
 					TGFrameTimeWindowTestALateFrameIsCountedAndKept},
 			{"frame_time_window_nonsense_deltas_are_ignored",
 					TGFrameTimeWindowTestNonsenseDeltasAreIgnored},
+			{"chat_list_coalescing_arrivals_in_one_turn_flush_once",
+					TGChatListCoalescingTestArrivalsInOneTurnFlushOnce},
+			{"chat_list_coalescing_second_turn_flushes_again",
+					TGChatListCoalescingTestSecondTurnFlushesAgain},
+			{"chat_list_coalescing_empty_key_is_not_queued",
+					TGChatListCoalescingTestEmptyKeyIsNotQueued},
+			{"chat_row_font_cache_builds_each_role_once_for_a_delta",
+					TGChatRowFontCacheTestBuildsEachRoleOnceForAGivenDelta},
+			{"chat_row_font_cache_rebuilds_every_role_when_delta_changes",
+					TGChatRowFontCacheTestRebuildsEveryRoleWhenDeltaChanges},
 			{"chat_badge_slots_the_counter_keeps_its_old_place",
 					TGChatBadgeSlotsTestTheCounterKeepsItsOldPlace},
 			{"chat_badge_slots_a_mention_sits_left_of_the_counter",

@@ -4,6 +4,8 @@
 #import "TGChatDateKind.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatListViewControllerInternal.h"
+#import "TGAvatarArrivalCoalescer.h"
+#import "TGPerfLogging.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGChatFolderLinkPreviewViewController.h"
@@ -996,19 +998,42 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	return nil;
 }
 
-- (void)applyArrivedAvatarForKey:(NSString *)avatarKey {
+- (void)applyArrivedAvatars:(NSSet *)avatarKeys {
 	BOOL shownInRows = NO;
 	for (NSDictionary *c in [self visibleChats]) {
-		if ([avatarKey isEqualToString:(TGAvatarKeyForChat(c) ?: @"")] &&
+		if ([avatarKeys containsObject:(TGAvatarKeyForChat(c) ?: @"")] &&
 			![c[@"isSaved"] boolValue]) {
 			shownInRows = YES;
 			break;
 		}
 	}
+	BOOL storyPoster = NO;
+	for (NSString *avatarKey in avatarKeys) {
+		if ([self storyPostersUseAvatarKey:avatarKey]) {
+			storyPoster = YES;
+			break;
+		}
+	}
+	if (TGPerfLogging())
+		NSLog(@"PERF chatlist avatars %lu arrived, refresh %d", (unsigned long)avatarKeys.count, shownInRows);
 	if (shownInRows)
 		[self refreshScreen];
-	if ([self storyPostersUseAvatarKey:avatarKey])
+	if (storyPoster)
 		[self rebuildTableHeader];
+}
+
+- (void)applyArrivedAvatarForKey:(NSString *)avatarKey {
+	if (!self.avatarArrivals) {
+		__weak typeof(self) weakSelf = self;
+		self.avatarArrivals = [[TGAvatarArrivalCoalescer alloc]
+				initWithSchedule:^(dispatch_block_t block) {
+					dispatch_async(dispatch_get_main_queue(), block);
+				}
+						   flush:^(NSSet *avatarKeys) {
+							   [weakSelf applyArrivedAvatars:avatarKeys];
+						   }];
+	}
+	[self.avatarArrivals noteArrivalForKey:avatarKey];
 }
 
 - (void)reportFirstRows {

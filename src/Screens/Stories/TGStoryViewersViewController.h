@@ -1,6 +1,6 @@
-#import <UIKit/UIKit.h>
+#import "TGTableScreenController.h"
 
-@interface TGStoryViewersViewController : UIViewController <UITableViewDataSource, UITableViewDelegate>
+@interface TGStoryViewersViewController : TGTableScreenController
 @property (nonatomic, assign) NSInteger storyId;
 @property (nonatomic, assign) int64_t chatId;
 @end

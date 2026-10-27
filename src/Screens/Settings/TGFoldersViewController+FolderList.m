@@ -279,7 +279,6 @@
 			if (!self.draftLoaded)
 				return 0;
 			return self.folderId ? 5 : 3;
-		case TGFoldersPageChatPicker:
 		case TGFoldersPageIconPicker:
 			return 1;
 		default:
@@ -288,8 +287,6 @@
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	if (self.page == TGFoldersPageChatPicker)
-		return self.pickerChats.count;
 	if (self.page == TGFoldersPageIconPicker)
 		return self.iconNames.count + 1;
 	if (self.page == TGFoldersPageEditor) {
@@ -313,8 +310,6 @@
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (self.page == TGFoldersPageChatPicker)
-		return kChatRowHeight;
 	if (self.page == TGFoldersPageEditor && indexPath.section == 3 && indexPath.row < (NSInteger)self.inviteLinks.count)
 		return kChatRowHeight;
 	return kRowHeight;
@@ -400,27 +395,6 @@
 			NSNumber *identifier = self.folders[folderIndex][@"id"];
 			[self openFolder:identifier.integerValue];
 		}
-		return;
-	}
-
-	if (self.page == TGFoldersPageChatPicker) {
-		NSNumber *identifier = self.pickerChats[indexPath.row][@"id"];
-		if (![self.pickerSelection containsObject:identifier] && self.pickerLimit > 0 && (NSInteger)self.pickerSelection.count >= self.pickerLimit) {
-			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGStr_Premium_Limits_ChatsPerFolder()
-						  message:TGStr_Premium_MaxChatsInFolderFinalText([@(self.pickerLimit) stringValue])
-				cancelButtonTitle:TGStr_Common_OK()
-					okButtonTitle:nil
-				  completionBlock:nil];
-			[alert show];
-			return;
-		}
-		if ([self.pickerSelection containsObject:identifier])
-			[self.pickerSelection removeObject:identifier];
-		else
-			[self.pickerSelection addObject:identifier];
-		[tableView reloadRowsAtIndexPaths:@[ indexPath ]
-						 withRowAnimation:UITableViewRowAnimationNone];
 		return;
 	}
 

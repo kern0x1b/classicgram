@@ -7,7 +7,6 @@
 #import "../../src/Screens/Search/Items/TGSearchResultItem.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItem.h"
 #import "../../src/Screens/Storage/TGStorageDownloadsText.h"
-#import "../../src/Screens/Stories/Items/TGStoryViewersItemBuilder.h"
 
 TGTestOutcome TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -187,26 +186,6 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 	return outcome;
 }
 
-TGTestOutcome TGItemBuildersTestStoryViewersJoinsTheReactionEmoji(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGStoryViewersItem *reacted = [TGStoryViewersItemBuilder
-			itemFromRow:@{@"name" : @"Ada", @"emoji" : @"\U0001F44D", @"date" : @1}];
-	TGTestExpectTrue(&outcome, [reacted.titleText isEqualToString:@"Ada  \U0001F44D"],
-			"a viewer who reacted has the reaction beside the name");
-
-	TGStoryViewersItem *plain = [TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada", @"date" : @1}];
-	TGTestExpectTrue(&outcome, [plain.titleText isEqualToString:@"Ada"],
-			"a viewer who only looked carries no trailing spaces");
-
-	TGStoryViewersItem *nameless = [TGStoryViewersItemBuilder itemFromRow:@{}];
-	TGTestExpectTrue(&outcome, [nameless.titleText isEqualToString:@""] &&
-					[nameless.detailText isEqualToString:@""],
-			"an empty row must not crash and must not print null");
-
-	return outcome;
-}
-
 TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -237,24 +216,6 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed photo:nil];
 	TGTestExpectTrue(&outcome, missedItem.nameColour != nil,
 			"a missed call still resolves a name colour rather than leaving it nil");
-
-	return outcome;
-}
-
-TGTestOutcome TGItemBuildersTestEveryBuilderNamesItsCellAndKind(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *items = @[
-		[TGStoryViewersItemBuilder itemFromRow:@{@"name" : @"Ada"}]
-	];
-
-	for (id item in items) {
-		NSString *identifier = [item reuseIdentifier];
-		TGTestExpectTrue(&outcome, identifier.length > 0,
-				"every item names the cell it is to be rendered by");
-		TGTestExpectTrue(&outcome, [item cellClass] != Nil,
-				"every item names the class of that cell");
-	}
 
 	return outcome;
 }

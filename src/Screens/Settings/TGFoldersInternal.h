@@ -20,7 +20,6 @@ static const unsigned int kFolderTagColours[7] = {
 @property (nonatomic, assign) NSInteger mainListPosition;
 @property (nonatomic, assign) NSInteger folderLimit;
 @property (nonatomic, assign) NSInteger chosenChatLimit;
-@property (nonatomic, assign) NSInteger pickerLimit;
 @property (nonatomic, strong) NSMutableArray *inviteLinks;
 @property (nonatomic, assign) BOOL linksLoaded;
 @property (nonatomic, assign) NSInteger activeLinkIndex;
@@ -39,17 +38,6 @@ static const unsigned int kFolderTagColours[7] = {
 @property (nonatomic, assign) BOOL draftFailed;
 @property (nonatomic, assign) BOOL savingDraft;
 @property (nonatomic, strong) UITextField *nameField;
-
-@property (nonatomic, strong) NSMutableArray *pickerChats;
-@property (nonatomic, strong) NSMutableSet *pickerSelection;
-@property (nonatomic, assign) BOOL pickerLoaded;
-@property (nonatomic, copy) void (^pickerCompletion)(NSArray *chatIds);
-@property (nonatomic, strong) NSArray *pickerFixedChats;
-@property (nonatomic, assign) NSInteger pickerMainLimit;
-@property (nonatomic, assign) NSInteger pickerArchiveLimit;
-@property (nonatomic, assign) BOOL pickerMainExhausted;
-@property (nonatomic, assign) BOOL pickerArchiveExhausted;
-@property (nonatomic, assign) BOOL pickerLoadingMore;
 
 @property (nonatomic, strong) NSMutableDictionary *avatarImages;
 @property (nonatomic, strong) NSMutableSet *avatarsRequested;
@@ -84,7 +72,6 @@ static const unsigned int kFolderTagColours[7] = {
 - (void)applyTheme;
 - (void)buildListButtons;
 - (void)buildEditorButtons;
-- (void)buildPickerButtons;
 - (void)toggleEditing;
 - (void)buildStatusLabel;
 - (void)layoutStatusLabel;
@@ -122,13 +109,6 @@ static const unsigned int kFolderTagColours[7] = {
 - (void)finishDeletingFolder:(NSInteger)identifier leavingChats:(NSArray *)chatIds;
 - (void)pushPickerForKey:(NSString *)key title:(NSString *)title;
 - (void)pushChatPickerWithFixedChats:(NSArray *)chats selected:(NSArray *)selectedChatIds title:(NSString *)title completion:(void (^)(NSArray *chatIds))completion;
-- (void)loadPickerChats;
-- (void)adoptFixedPickerChats;
-- (void)refreshPickerChats;
-- (void)loadMorePickerChatsIfNeeded;
-- (void)appendPickerChats:(NSArray *)chats;
-- (void)finishPickerLoad;
-- (void)finishPicking;
 - (NSString *)titleForChatId:(NSNumber *)identifier;
 - (NSString *)initialsForTitle:(NSString *)title;
 - (void)pushIconPicker;
@@ -160,7 +140,6 @@ static const unsigned int kFolderTagColours[7] = {
 - (NSString *)glyphForIconName:(NSString *)name;
 - (UITableViewCell *)listCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath;
 - (UITableViewCell *)editorCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath;
-- (UITableViewCell *)pickerCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath;
 - (UITableViewCell *)iconCellFor:(UITableView *)tableView at:(NSIndexPath *)indexPath;
 - (void)layoutColourSwatchesInCell:(UITableViewCell *)cell width:(CGFloat)width;
 - (void)colourSwatchTapped:(UIButton *)sender;

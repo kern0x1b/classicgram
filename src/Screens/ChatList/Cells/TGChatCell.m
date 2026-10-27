@@ -7,10 +7,29 @@
 #import "TGChatBadgeSlots.h"
 #import "TGChatTitlePremium.h"
 #import "TGChatTitleCredibility.h"
+#import "TGChatRowFontCache.h"
 
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
 static const CGFloat kErrorBadgeHeight = 20.0f;
+
+static TGChatRowFontCache *TGChatRowFonts(void) {
+	static TGChatRowFontCache *cache = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		cache = [[TGChatRowFontCache alloc] initWithFactory:^id(TGChatRowFontRole role, double delta) {
+			switch (role) {
+				case TGChatRowFontRoleTitle:
+					return [UIFont boldSystemFontOfSize:(CGFloat)(16 + delta)];
+				case TGChatRowFontRoleAuthor:
+					return [UIFont boldSystemFontOfSize:(CGFloat)(14 + delta)];
+				default:
+					return [UIFont systemFontOfSize:(CGFloat)(14 + delta)];
+			}
+		}];
+	});
+	return cache;
+}
 
 @implementation TGChatCell {
 	NSMutableArray *_swipeButtons;
@@ -52,10 +71,11 @@ static const CGFloat kErrorBadgeHeight = 20.0f;
 
 - (void)applyTextSize {
 	CGFloat delta = [TGTheme shared].listFontDelta;
-	self.titleLabel.font = [UIFont boldSystemFontOfSize:16 + delta];
-	self.previewLabel.font = [UIFont systemFontOfSize:14 + delta];
-	self.authorLabel.font = [UIFont boldSystemFontOfSize:14 + delta];
-	self.draftLabel.font = [UIFont systemFontOfSize:14 + delta];
+	TGChatRowFontCache *fonts = TGChatRowFonts();
+	self.titleLabel.font = [fonts fontForRole:TGChatRowFontRoleTitle delta:delta];
+	self.previewLabel.font = [fonts fontForRole:TGChatRowFontRolePreview delta:delta];
+	self.authorLabel.font = [fonts fontForRole:TGChatRowFontRoleAuthor delta:delta];
+	self.draftLabel.font = [fonts fontForRole:TGChatRowFontRoleDraft delta:delta];
 }
 
 - (void)buildTextLabels {
