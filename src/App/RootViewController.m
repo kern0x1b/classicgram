@@ -1,6 +1,7 @@
 #import "RootViewController.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
+#import "TGPerfLogging.h"
 #import "TGStrings.h"
 #import "TGCallsViewController.h"
 #import "TGChatListViewController.h"
@@ -761,10 +762,17 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (void)tabBarSelectedItem:(int)index {
+	NSTimeInterval tapped = [NSDate timeIntervalSinceReferenceDate];
 	if (index >= 0)
 		[self materialiseTab:(NSUInteger)index];
 	if ((int)self.selectedIndex != index)
 		[self setSelectedIndex:index];
+	if (TGPerfLogging()) {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			TGPerfLog(@"tab %d tap to next main turn %.0f ms", index,
+				([NSDate timeIntervalSinceReferenceDate] - tapped) * 1000.0);
+		});
+	}
 }
 
 - (NSArray *)viewControllers {
