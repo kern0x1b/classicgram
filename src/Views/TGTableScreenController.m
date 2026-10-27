@@ -927,6 +927,14 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	section.loadMoreAction();
 }
 
+- (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell forRowAtIndexPath:(NSIndexPath *)indexPath {
+	if ([cell respondsToSelector:@selector(endDisplayingSlot)])
+		[(id<TGTableSlotCell>)cell endDisplayingSlot];
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+}
+
 - (void)tableView:(UITableView *)tableView accessoryButtonTappedForRowWithIndexPath:(NSIndexPath *)indexPath {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.accessoryAction)
