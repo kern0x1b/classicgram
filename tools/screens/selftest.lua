@@ -265,11 +265,34 @@ if plain_screen then
     check(string.find(emit.header(plain_screen), "TGTableStyle TGDeviceScreenStyle(void);", 1, true) ~= nil,
         "every screen declares its table style")
 end
+local picked_style = accepts("a table style picked by the data source is accepted", "device", (function ()
+    local source = base()
+    source.style = {source = "tableStyle"}
+    return source
+end)())
+if picked_style then
+    check(string.find(emit.implementation(picked_style), "TGTableStyle TGDeviceScreenStyle(id<TGDeviceScreenSource> source) {\n\treturn [source tableStyle];\n}", 1, true) ~= nil,
+        "a screen whose style comes from its data source asks the source for it in its implementation")
+    check(string.find(emit.header(picked_style), "TGTableStyle TGDeviceScreenStyle(id<TGDeviceScreenSource> source);", 1, true) ~= nil,
+        "a screen whose style comes from its data source declares the style function on the source")
+    check(string.find(emit.header(picked_style), "- (TGTableStyle)tableStyle;", 1, true) ~= nil,
+        "the data source protocol declares the table style getter")
+end
 refuses("an unknown table style is refused", "device", (function ()
     local source = base()
     source.style = "wide"
     return source
-end)(), {"style must be \"grouped\" or \"plain\", got 'wide'"})
+end)(), {"style must be \"grouped\" or \"plain\", or {source = getter}", "got 'wide'"})
+refuses("a table style getter with another field is refused", "device", (function ()
+    local source = base()
+    source.style = {getter = "tableStyle"}
+    return source
+end)(), {"unknown field 'getter'"})
+refuses("a table style getter that is not a getter name is refused", "device", (function ()
+    local source = base()
+    source.style = {source = "Table Style"}
+    return source
+end)(), {"source must name a getter of the data source returning the table style", "got 'Table Style'"})
 
 refuses("an unknown screen field is refused", "device", (function ()
     local source = base()

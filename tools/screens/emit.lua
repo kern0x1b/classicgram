@@ -17,6 +17,7 @@ local DECLARATIONS = {
     request = "- (void)%s(void (^)(BOOL success))completion;",
     controller = "- (UIViewController *)%s;",
     attributed_text = "- (NSAttributedString *)%s;",
+    table_style = "- (TGTableStyle)%s;",
 }
 
 local function objc_string(text)
@@ -345,7 +346,11 @@ function header(model)
     end
     add(lines, "@end")
     add(lines, "")
-    add(lines, "TGTableStyle " .. model.style_function .. "(void);")
+    if model.style_getter then
+        add(lines, "TGTableStyle " .. model.style_function .. "(id<" .. model.source .. "> source);")
+    else
+        add(lines, "TGTableStyle " .. model.style_function .. "(void);")
+    end
     add(lines, "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source);")
     add(lines, "")
     return table.concat(lines, "\n")
@@ -387,10 +392,16 @@ function implementation(model)
     table.sort(imports)
     table.insert(imports, 1, '#import "' .. model.class .. '.h"')
     local lines = imports
+    local style_signature = "TGTableStyle " .. model.style_function .. "(void)"
+    local style_value = model.table_style
+    if model.style_getter then
+        style_signature = "TGTableStyle " .. model.style_function .. "(id<" .. model.source .. "> source)"
+        style_value = "[source " .. model.style_getter .. "]"
+    end
     for _, line in ipairs({
         "",
-        "TGTableStyle " .. model.style_function .. "(void) {",
-        "\treturn " .. model.table_style .. ";",
+        style_signature .. " {",
+        "\treturn " .. style_value .. ";",
         "}",
         "",
         "TGTableScreen *" .. model.build .. "(id<" .. model.source .. "> source) {",

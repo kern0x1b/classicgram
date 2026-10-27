@@ -37,6 +37,7 @@ local SEGMENTED_PLACEMENTS = {header = true, top = true}
 local BOTTOM_BUTTON_FIELDS = {title = true, action = true, enabled = true, visible = true}
 local BAR_FIELDS = {title = true, action = true, enabled = true, busy = true, visible = true, bold = true}
 local REFRESH_FIELDS = {action = true}
+local STYLE_FIELDS = {source = true}
 local SEARCH_FIELDS = {placeholder = true, changed = true, submitted = true, status = true, visible = true}
 local REMOVE_FIELDS = {setter = true, title = true}
 local MOVE = "^[a-z][A-Za-z0-9]*:[a-z][A-Za-z0-9]*:$"
@@ -100,6 +101,7 @@ local SETTER = "^[a-z][A-Za-z0-9]*:$"
 local LOCALIZATION_KEY = "^[%w%._]+$"
 
 local SIGNATURE_NAMES = {
+    table_style = "a table style getter",
     value = "a text getter",
     count = "an integer getter",
     request = "a request with a completion",
@@ -1200,8 +1202,11 @@ function screen(name, source, english, presets)
         raise(context .. ": description() must return a table")
     end
     check_fields(context, source, SCREEN_FIELDS)
-    if source.style ~= "grouped" and source.style ~= "plain" then
-        raise(context .. ": style must be \"grouped\" or \"plain\", got '" .. tostring(source.style) .. "'")
+    if type(source.style) == "table" then
+        check_fields(context .. " style", source.style, STYLE_FIELDS)
+    elseif source.style ~= "grouped" and source.style ~= "plain" then
+        raise(context .. ": style must be \"grouped\" or \"plain\", or {source = getter} for a style the data source picks, got '" ..
+            tostring(source.style) .. "'")
     end
     if source.done ~= nil and type(source.done) ~= "boolean" then
         raise(context .. ": done must be true or false, got '" .. tostring(source.done) .. "'")
@@ -1211,6 +1216,11 @@ function screen(name, source, english, presets)
     end
     local fidelity = fidelity_of(context, source.fidelity, presets)
     local registry = {}
+    local style_getter = nil
+    if type(source.style) == "table" then
+        style_getter = register(registry, context .. " style", selector(context .. " style", "source", source.style.source, GETTER,
+            "a getter of the data source returning the table style"), "table_style")
+    end
     local copied = source.copied ~= nil and localized(context .. " copied", source.copied, english, registry) or nil
     if source.sections ~= nil and type(source.sections) ~= "table" then
         raise(context .. ": sections must be a list of sections")
@@ -1233,6 +1243,7 @@ function screen(name, source, english, presets)
         closes = source.done == true,
         editable = source.editable == true,
         table_style = source.style == "plain" and "TGTableStylePlain" or "TGTableStyleGrouped",
+        style_getter = style_getter,
         style_function = class .. "Style",
         sections = {},
     }
