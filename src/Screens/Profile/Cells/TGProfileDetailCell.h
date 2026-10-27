@@ -1,9 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TGTableSlot.h"
 
-@class TGProfileDetailItem;
-
-@interface TGProfileDetailCell : UITableViewCell
-
-- (void)applyItem:(TGProfileDetailItem *)item;
-
+@interface TGProfileDetailCell : UITableViewCell <TGTableSlotCell>
 @end

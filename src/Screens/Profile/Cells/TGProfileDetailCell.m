@@ -1,5 +1,6 @@
 #import "TGProfileDetailCell.h"
 #import "TGProfileDetailItem.h"
+#import "TGProfileDetailRowData.h"
 #import "TGProfileDetailRowHeight.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
@@ -7,6 +8,7 @@
 @implementation TGProfileDetailCell {
 	UILabel *_labelView;
 	UILabel *_valueView;
+	NSString *_textToCopy;
 }
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
@@ -33,7 +35,17 @@
 	_valueView.backgroundColor = [UIColor clearColor];
 	[self.contentView addSubview:_valueView];
 
+	UILongPressGestureRecognizer *press = [[UILongPressGestureRecognizer alloc]
+		initWithTarget:self action:@selector(longPressed:)];
+	[self addGestureRecognizer:press];
+
 	return self;
+}
+
+- (void)configureWithSlotData:(id<TGTableSlotData>)data {
+	TGProfileDetailRowData *row = (TGProfileDetailRowData *)data;
+	_textToCopy = row.textToCopy;
+	[self applyItem:row.item];
 }
 
 - (void)applyItem:(TGProfileDetailItem *)item {
@@ -56,6 +68,27 @@
 	_valueView.frame = CGRectMake(kTGProfileDetailValueLeft, 11,
 		TGProfileDetailValueWidthForContentWidth(contentWidth),
 		TGProfileDetailValueHeight(item.valueText, _valueView.font, contentWidth));
+}
+
+- (BOOL)canBecomeFirstResponder {
+	return _textToCopy.length > 0;
+}
+
+- (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
+	return action == @selector(copy:) && _textToCopy.length > 0;
+}
+
+- (void)copy:(id)sender {
+	[UIPasteboard generalPasteboard].string = _textToCopy;
+}
+
+- (void)longPressed:(UILongPressGestureRecognizer *)recognizer {
+	if (recognizer.state != UIGestureRecognizerStateBegan || _textToCopy.length == 0)
+		return;
+	[self becomeFirstResponder];
+	UIMenuController *menu = [UIMenuController sharedMenuController];
+	[menu setTargetRect:self.bounds inView:self];
+	[menu setMenuVisible:YES animated:YES];
 }
 
 @end

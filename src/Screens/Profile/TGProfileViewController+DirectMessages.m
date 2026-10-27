@@ -3,7 +3,6 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
-#import "TGProfileRedButtonCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileBoostsController.h"
@@ -454,8 +453,7 @@
 	self.managementLoaded = NO;
 	self.manageFlagsKnown = NO;
 	self.manageRows = @[];
-	[self rebuildSections];
-	[self.tableView reloadData];
+	[self refreshScreen];
 	[self loadDetails];
 	[self refreshStatus];
 	if (self.onChatUpgraded)
@@ -501,7 +499,7 @@
 					[kept addObject:pair];
 				}
 				weakSelf.details = kept;
-				[weakSelf.tableView reloadData];
+				[weakSelf refreshScreen];
 			}
 			[weakSelf rebuildManageRows];
 		}
@@ -812,8 +810,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService membersOfChat:self.chatId completion:^(NSArray *members) {
 		weakSelf.members = [members isKindOfClass:[NSArray class]] ? members : @[];
-		[weakSelf rebuildSections];
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 	}];
 	[TGProfileService chatProfile:self.chatId completion:^(NSDictionary *info) {
 		if (![info isKindOfClass:[NSDictionary class]])
@@ -835,7 +832,7 @@
 			[rows addObject:@[ @"invite link", link ]];
 		}
 		weakSelf.details = rows;
-		[weakSelf.tableView reloadData];
+		[weakSelf refreshScreen];
 		[weakSelf rebuildManageRows];
 	}];
 }
@@ -996,10 +993,7 @@
 		[more addObject:@[ @"groups in common",
 			[NSString stringWithFormat:@"%ld", (long)common] ]];
 	self.details = more;
-	[self refreshProfileDetailPresenter];
-	[self actionItems];
-	[self rebuildSections];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)loadNoteAndCommonGroups {
@@ -1047,7 +1041,7 @@
 	if (self.userId) {
 		[TGProfileService giftsForUser:self.userId completion:^(NSArray *gifts) {
 			weakSelf.gifts = [gifts isKindOfClass:[NSArray class]] ? gifts : @[];
-			[weakSelf.tableView reloadData];
+			[weakSelf refreshScreen];
 		}];
 		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked) {
 			weakSelf.blocked = blocked;
@@ -1057,7 +1051,7 @@
 	if (!self.chatId) {
 		self.photosLoaded = YES;
 		self.filesLoaded = YES;
-		[self.tableView reloadData];
+		[self refreshScreen];
 		return;
 	}
 
@@ -1066,14 +1060,14 @@
 							  completion:^(NSInteger count) {
 								  weakSelf.photoCount = MAX((NSInteger)0, count);
 								  weakSelf.photosLoaded = YES;
-								  [weakSelf.tableView reloadData];
+								  [weakSelf refreshScreen];
 							  }];
 	[TGProfileService messageCountInChat:self.chatId
 								  filter:@"searchMessagesFilterDocument"
 							  completion:^(NSInteger count) {
 								  weakSelf.fileCount = MAX((NSInteger)0, count);
 								  weakSelf.filesLoaded = YES;
-								  [weakSelf.tableView reloadData];
+								  [weakSelf refreshScreen];
 							  }];
 }
 

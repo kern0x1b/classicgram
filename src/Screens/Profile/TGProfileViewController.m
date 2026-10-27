@@ -1,9 +1,6 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
-#import "TGProfileDetailPresenter.h"
-#import "TGProfileDetailRowBridge.h"
-#import "TGProfileButtonsCell.h"
-#import "TGProfileRedButtonCell.h"
+#import "TGProfileDataSource.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileBoostsController.h"
@@ -65,26 +62,31 @@ const CGFloat kOverlayPagerHeight = 20.0f;
 }
 
 - (instancetype)initWithChatId:(int64_t)chatId userId:(int64_t)userId title:(NSString *)title {
-	if ((self = [super initWithStyle:UITableViewStyleGrouped])) {
+	TGProfileDataSource *source = [[TGProfileDataSource alloc] init];
+	self = [super initWithBuilder:^{ return TGProfileScreenBuild(source); } style:TGProfileScreenStyle(source)];
+	if (self) {
+		_source = source;
+		source.controller = self;
 		_chatId = chatId;
 		_userId = userId;
 		_name = title ?: @"";
 		_details = @[];
 		_manageRows = @[];
-		_profileDetailPresenter = [[TGProfileDetailPresenter alloc] init];
-		_profileDetailRowBridge = [[TGProfileDetailRowBridge alloc] initWithPresenter:_profileDetailPresenter];
 		_recipientAcceptsGifts = YES;
 		_recipientAcceptsPremiumGift = YES;
 		_canCall = YES;
 		_canVideoCall = YES;
-		[self rebuildSections];
 	}
 	return self;
 }
 
-- (void)refreshProfileDetailPresenter {
-	BOOL isSongPlaying = self.songPlayer.playing && self.songPlayerFileId == [self.profileAudioInfo[@"fileId"] longLongValue];
-	[self.profileDetailPresenter updateDetails:self.details isSongPlaying:isSongPlaying];
+- (void)viewDidLayoutSubviews {
+	[super viewDidLayoutSubviews];
+	CGFloat width = self.tableView.bounds.size.width;
+	if (fabs(width - self.laidOutWidth) < 0.5f)
+		return;
+	self.laidOutWidth = width;
+	[self refreshScreen];
 }
 
 - (void)dealloc {

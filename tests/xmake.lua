@@ -129,8 +129,6 @@ local host_sources = {
     "../src/Screens/Settings/TGFolderLinksNotice.m",
     "../src/Utilities/TGSettingValueText.m",
     "../src/Screens/Media/TGInstantViewRemeasure.m",
-    "../src/Screens/Profile/Cells/TGProfileDetailCellCatalogue.m",
-    "../src/Screens/Profile/Cells/TGProfileDetailCell.m",
     "../src/Screens/Search/Items/TGSearchResultCellCatalogue.m",
     "../src/Screens/Search/Items/TGSearchResultItem.m",
     "../src/Screens/Search/Items/TGSearchResultItemBuilder.m",

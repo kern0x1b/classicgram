@@ -1,4 +1,3 @@
-#import "TGTableReloadCoalescer.h"
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGActionSheet.h"
@@ -16,30 +15,24 @@ extern const CGFloat kOverlayPagerHeight;
 
 #import "TGProfileViewController.h"
 
-@class TGProfileDetailPresenter;
-@class TGProfileDetailRowBridge;
 @class TGLottieView;
+@class TGProfileDataSource;
 
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate,
 	AVAudioPlayerDelegate>
-@property (nonatomic, strong) TGTableReloadCoalescer *memberAvatarReload;
+@property (nonatomic, strong) TGProfileDataSource *source;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSString *name;
 @property (nonatomic, strong) NSArray *details;
 @property (nonatomic, strong) NSDictionary *businessHours;
-@property (nonatomic, strong) TGProfileDetailPresenter *profileDetailPresenter;
-@property (nonatomic, strong) TGProfileDetailRowBridge *profileDetailRowBridge;
-- (void)refreshProfileDetailPresenter;
-@property (nonatomic, strong) NSMutableDictionary *measuredRowHeights;
 @property (nonatomic, assign) CGFloat groupedInset;
+@property (nonatomic, assign) CGFloat laidOutWidth;
 @property (nonatomic, strong) UIImageView *avatarOverlayView;
 @property (nonatomic, assign) NSInteger photoCount;
 @property (nonatomic, assign) NSInteger fileCount;
 @property (nonatomic, strong) NSArray *members;
-@property (nonatomic, strong) NSMutableDictionary *memberAvatars;
-@property (nonatomic, strong) NSMutableSet *memberAvatarsRequested;
 @property (nonatomic, strong) NSArray *gifts;
 @property (nonatomic, assign) BOOL blocked;
 @property (nonatomic, strong) UIImageView *avatarView;
@@ -52,7 +45,6 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) BOOL usernameIsCollectible;
 @property (nonatomic, copy) NSString *collectibleUsername;
 @property (nonatomic, strong) UIImage *avatarImage;
-@property (nonatomic, strong) UISwitch *notificationsSwitch;
 @property (nonatomic, strong) UILabel *nameLabel;
 @property (nonatomic, assign) BOOL contact;
 @property (nonatomic, assign) BOOL isBot;
@@ -61,7 +53,6 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) NSString *firstName;
 @property (nonatomic, strong) NSString *lastName;
 @property (nonatomic, strong) NSArray *manageRows;
-@property (nonatomic, strong) NSArray *sectionKinds;
 @property (nonatomic, assign) BOOL canEditChat;
 @property (nonatomic, assign) BOOL chatAdmin;
 @property (nonatomic, strong) NSDictionary *myRights;
@@ -217,11 +208,9 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)applyLiveSlowModeDelay:(NSInteger)delay;
 - (void)statusTapped;
 - (NSArray *)actionItems;
-- (NSInteger)actionRowCount;
-- (UITableViewCell *)actionsCell:(UITableView *)tableView row:(NSInteger)row;
-- (void)actionTileTapped:(UIButton *)tile;
+- (void)performActionNamed:(NSString *)action anchor:(UIView *)anchor;
 - (void)updateMuteButton;
-- (void)notificationsToggled:(UISwitch *)toggle;
+- (void)setNotificationsOn:(BOOL)on;
 - (void)openConversation;
 - (void)avatarTapped;
 - (void)adoptOverlayPhotos:(NSArray *)photos;
@@ -230,7 +219,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)loadOverlayPageAtIndex:(NSInteger)index;
 - (void)scrollViewDidScroll:(UIScrollView *)scrollView;
 - (void)willAnimateRotationToInterfaceOrientation:(UIInterfaceOrientation)orientation
-										 duration:(NSTimeInterval)duration;
+											 duration:(NSTimeInterval)duration;
 - (void)closePhotoOverlay;
 - (void)cancelOverlayDownloads;
 - (void)photoOverlayLongPressed:(UILongPressGestureRecognizer *)recognizer;
@@ -280,8 +269,6 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)leaveGroupConfirmed;
 - (void)saveContactNote:(NSString *)note;
 - (void)renameChatTo:(NSString *)title;
-- (void)rebuildSections;
-- (NSString *)kindForSection:(NSInteger)section;
 - (void)loadManagement;
 - (void)rebuildManageRows;
 - (void)appendVideoChatManageRowsTo:(NSMutableArray *)rows;
@@ -315,6 +302,7 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)openSimilarChannel:(NSDictionary *)chat;
 - (void)openChatId:(int64_t)chatId title:(NSString *)title;
 - (NSString *)slowModeTitle:(NSInteger)seconds;
+- (void)openManageAction:(NSString *)action;
 - (void)openManageRow:(NSInteger)row;
 - (void)toggleAutomaticTranslation;
 - (void)openOrToggleDirectMessagesGroup;
@@ -386,53 +374,19 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)showToast:(NSString *)text;
 - (void)viewWillAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
-- (BOOL)mediaSectionHasNotificationsRow;
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
 	forRowAtIndexPath:(NSIndexPath *)indexPath;
-- (CGFloat)tableView:(UITableView *)tableView heightForHeaderInSection:(NSInteger)section;
-- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section;
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (UITableViewCell *)storyCell:(UITableView *)tableView;
-- (UITableViewCell *)deleteContactCell:(UITableView *)tableView;
+- (NSString *)detailGiftValueAtIndex:(NSInteger)giftIndex;
 - (void)openGiftsPageOpeningCatalogue:(BOOL)catalogue;
-- (UITableViewCell *)personalChatCell:(UITableView *)tableView;
 - (void)adoptGroupedInsetFromCell:(UITableViewCell *)cell inTable:(UITableView *)tableView;
 - (void)layoutHeaderForInset:(CGFloat)inset;
-- (void)recordRowHeight:(CGFloat)height forLabel:(NSString *)label inTable:(UITableView *)tableView;
-- (UITableViewCell *)detailsRowCell:(UITableView *)tableView row:(NSInteger)row;
-- (UITableViewCell *)plainRowCell:(UITableView *)tableView
-							 kind:(NSString *)kind
-							  row:(NSInteger)row;
-- (UITableViewCell *)sharedMediaCell:(UITableView *)tableView;
-- (UITableViewCell *)notificationsCell:(UITableView *)tableView;
 - (void)openSharedMedia;
 - (void)deleteContactTapped;
 - (void)deleteContactConfirmed;
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath;
 - (void)showUsernameCode:(NSString *)value;
 - (void)dialPhoneNumber;
-- (BOOL)isCollectibleUsernameRow:(NSIndexPath *)indexPath;
-- (BOOL)tableView:(UITableView *)tableView
-	shouldShowMenuForRowAtIndexPath:(NSIndexPath *)indexPath;
-- (BOOL)tableView:(UITableView *)tableView canPerformAction:(SEL)action
-	forRowAtIndexPath:(NSIndexPath *)indexPath
-		   withSender:(id)sender;
-- (void)tableView:(UITableView *)tableView performAction:(SEL)action
-	forRowAtIndexPath:(NSIndexPath *)indexPath
-		   withSender:(id)sender;
 - (void)showCollectibleInfoForUsername:(NSString *)username;
-- (void)openMemberAtRow:(NSInteger)row;
-- (UITableViewCell *)detailCell:(UITableView *)tableView
-						  label:(NSString *)label
-						  value:(NSString *)value
-					hiddenPhone:(BOOL)hiddenPhone;
-- (NSString *)displayLabelForKind:(NSString *)kind;
-- (UITableViewCell *)manageCell:(UITableView *)tableView row:(NSInteger)row;
-
-- (void)loadMemberAvatarForUserId:(int64_t)userId;
-- (void)downloadMemberAvatarFile:(long long)fileId forKey:(NSNumber *)key;
+- (void)openMember:(NSDictionary *)member;
+- (void)openBioEntityIfAny;
 
 @end

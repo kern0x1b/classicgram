@@ -3,7 +3,6 @@
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
-#import "TGProfileRedButtonCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileBoostsController.h"
@@ -534,7 +533,7 @@
 		} else {
 			[strongSelf showToast:(blocked ? TGStr_Toast_CouldNotBlockUser() : TGStr_Toast_CouldNotUnblockUser())];
 		}
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 	}];
 }
 
@@ -894,7 +893,7 @@
 		}
 		strongSelf.photoCount = 0;
 		strongSelf.fileCount = 0;
-		[strongSelf.tableView reloadData];
+		[strongSelf refreshScreen];
 		[strongSelf showToast:TGStr_Undo_ChatCleared()];
 	}];
 }
@@ -939,30 +938,6 @@
 		}
 		[weakSelf showToast:(ok ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
 	}];
-}
-
-- (void)rebuildSections {
-	NSMutableArray *kinds = [NSMutableArray array];
-	if (self.canPostStory)
-		[kinds addObject:@"story"];
-	[kinds addObject:@"details"];
-	[kinds addObject:@"actions"];
-	if (self.personalChatId)
-		[kinds addObject:@"personal"];
-	if (self.manageRows.count)
-		[kinds addObject:@"manage"];
-	if (self.members.count)
-		[kinds addObject:@"members"];
-	[kinds addObject:@"media"];
-	if (self.userId && self.contact)
-		[kinds addObject:@"delete"];
-	self.sectionKinds = kinds;
-}
-
-- (NSString *)kindForSection:(NSInteger)section {
-	if (section < 0 || section >= (NSInteger)self.sectionKinds.count)
-		return @"media";
-	return self.sectionKinds[section];
 }
 
 @end

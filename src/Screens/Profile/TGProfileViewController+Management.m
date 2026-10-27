@@ -3,7 +3,6 @@
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
-#import "TGProfileRedButtonCell.h"
 #import "TGProfilePermissionsController.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileBoostsController.h"
@@ -148,8 +147,7 @@
 		[rows addObject:@[ TGStr_Stats_Boosts(), @"boosts",
 			TGStr_ChannelBoost_Level([@(self.boostLevel) stringValue]) ]];
 	self.manageRows = rows;
-	[self rebuildSections];
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)appendVideoChatManageRowsTo:(NSMutableArray *)rows {
@@ -785,6 +783,14 @@
 	if (seconds < 3600)
 		return TGStr_GroupInfo_SlowmodeMinutes((long)(seconds / 60));
 	return TGStr_GroupInfo_SlowmodeHours((long)(seconds / 3600));
+}
+
+- (void)openManageAction:(NSString *)action {
+	NSUInteger row = [self.manageRows indexOfObjectPassingTest:^BOOL(NSArray *item, NSUInteger index, BOOL *stop) {
+		return item.count > 1 && [item[1] isEqualToString:action];
+	}];
+	if (row != NSNotFound)
+		[self openManageRow:(NSInteger)row];
 }
 
 - (void)openManageRow:(NSInteger)row {

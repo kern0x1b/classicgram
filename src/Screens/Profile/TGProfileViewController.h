@@ -1,7 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "TGProfileChartView.h"
+#import "TGTableScreenController.h"
 
-@interface TGProfileViewController : UITableViewController
+@interface TGProfileViewController : TGTableScreenController
 
 @property (nonatomic, assign) int64_t threadId;
 @property (nonatomic, copy) void (^onSearchTapped)(void);
