@@ -101,8 +101,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillTextSizeCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return [self fillSoundCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return [self fillToneCell:cell at:indexPath];
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return [self fillAppearanceCell:cell at:indexPath];

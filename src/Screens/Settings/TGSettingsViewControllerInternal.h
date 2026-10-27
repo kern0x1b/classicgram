@@ -13,8 +13,7 @@ enum {
 	TGSettingsPageDataUsage = 104,
 	TGSettingsPageAutoDownloadKind = 105,
 	TGSettingsPageTextSize = 106,
-	TGSettingsPageNotificationSounds = 111,
-	TGSettingsPageNotificationTone = 112
+	TGSettingsPageNotificationSounds = 111
 };
 
 enum {
@@ -350,8 +349,6 @@ NSString *TGSettingsDuration(double seconds);
 - (void)savedTopicsToggled:(UISwitch *)toggle;
 - (void)callsTabToggled:(UISwitch *)toggle;
 - (void)loadSavedSounds;
-- (UITableViewCell *)fillToneCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (void)tapTone:(NSIndexPath *)path;
 - (void)openNotificationTone;
 - (void)tapSound:(NSIndexPath *)path;
 - (void)openExceptionsForScope:(NSString *)scope;

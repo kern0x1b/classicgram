@@ -250,8 +250,6 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_DataUsage_Header();
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds)
 		return TGStr_Notifications_AlertTones();
-	if ((NSInteger)self.page == TGSettingsPageNotificationTone)
-		return TGStr_Notifications_TextTone();
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return TGStr_Settings_Appearance();

@@ -8,6 +8,7 @@
 #import "TGSnackbar.h"
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
+#import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
 #import "TGEmoji.h"
 #import "RootViewController.h"
@@ -241,36 +242,8 @@
 }
 
 - (void)openNotificationTone {
-	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-	next.page = (TGSettingsPage)TGSettingsPageNotificationTone;
+	TGNotificationToneViewController *next = [[TGNotificationToneViewController alloc] init];
 	[self.navigationController pushViewController:next animated:YES];
-}
-
-- (UITableViewCell *)fillToneCell:(UITableViewCell *)cell at:(NSIndexPath *)path {
-	NSArray *ids = [TGNotificationManager builtInToneIds];
-	long long selected = [TGNotificationManager selectedToneId];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	if (path.row == 0) {
-		cell.textLabel.text = TGStr_UserInfo_NotificationsDefault();
-		[self markChecked:![ids containsObject:@(selected)] on:cell];
-		return cell;
-	}
-	NSNumber *toneId = ids[(NSUInteger)path.row - 1];
-	cell.textLabel.text = [TGNotificationManager builtInToneNames][(NSUInteger)path.row - 1];
-	[self markChecked:[toneId longLongValue] == selected on:cell];
-	return cell;
-}
-
-- (void)tapTone:(NSIndexPath *)path {
-	NSArray *ids = [TGNotificationManager builtInToneIds];
-	if (path.row == 0) {
-		[TGNotificationManager setSelectedToneId:-1];
-	} else if ((NSUInteger)path.row - 1 < ids.count) {
-		long long toneId = [ids[(NSUInteger)path.row - 1] longLongValue];
-		[TGNotificationManager setSelectedToneId:toneId];
-		[TGNotificationManager previewToneId:toneId];
-	}
-	[self.tableView reloadData];
 }
 
 - (void)loadSavedSounds {
@@ -348,10 +321,6 @@
 	}
 	if ((NSInteger)self.page == TGSettingsPageNotificationSounds) {
 		[self tapSound:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageNotificationTone) {
-		[self tapTone:indexPath];
 		return;
 	}
 	if ((NSInteger)self.page == TGSettingsPageChatListLayout) {
