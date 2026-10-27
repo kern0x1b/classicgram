@@ -1,5 +1,6 @@
-#import "TGListBackground.h"
 #import "TGPremiumListViewController.h"
+#import "TGPremiumListScreen.h"
+#import "TGTableRow.h"
 #import "TGFriendlyError.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -26,7 +27,7 @@ enum {
 	TGPremiumRowLoadMore
 };
 
-@interface TGPremiumListViewController ()
+@interface TGPremiumListViewController () <TGPremiumListScreenSource>
 @property (nonatomic, assign) NSInteger mode;
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, strong) NSMutableArray *rows;
@@ -39,8 +40,10 @@ enum {
 @implementation TGPremiumListViewController
 
 - (id)initWithMode:(NSInteger)mode chatId:(int64_t)chatId title:(NSString *)title {
-	self = [super initWithStyle:UITableViewStyleGrouped];
+	__block __weak TGPremiumListViewController *source = nil;
+	self = [super initWithBuilder:^{ return TGPremiumListScreenBuild(source); } style:TGPremiumListScreenStyle()];
 	if (self) {
+		source = self;
 		_mode = mode;
 		_chatId = chatId;
 		_rows = [[NSMutableArray alloc] init];
@@ -53,10 +56,6 @@ enum {
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
 	if (self.navigationController.navigationBar)
 		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	[self load];
@@ -78,7 +77,7 @@ enum {
 - (void)finishedWithEmptyText:(NSString *)text {
 	self.loading = NO;
 	self.statusText = self.rows.count ? @"" : text;
-	[self.tableView reloadData];
+	[self refreshScreen];
 }
 
 - (void)load {
@@ -210,7 +209,7 @@ enum {
 					return;
 				NSMutableDictionary *row = weakSelf.rows[index];
 				row[@"title"] = chatTitle;
-				[weakSelf.tableView reloadData];
+				[weakSelf refreshScreen];
 			}];
 		}
 		[weakSelf loadBoostLevelsAfterSlots];
@@ -314,95 +313,44 @@ enum {
 	}];
 }
 
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-	return 1;
+- (NSString *)screenTitle {
+	return self.title;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return self.rows.count ? (NSInteger)self.rows.count : 1;
+- (BOOL)isLoadingWithoutRows {
+	return self.loading && !self.rows.count;
 }
 
-- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (!self.rows.count)
-		return 54;
-	NSDictionary *row = self.rows[indexPath.row];
-	if ([row[@"kind"] integerValue] == TGPremiumRowLevel)
-		return 34;
-	if ([row[@"detail"] length] > 34)
-		return 58;
-	return 44;
+- (NSArray *)rowItems {
+	__weak typeof(self) weakSelf = self;
+	NSMutableArray *items = [NSMutableArray arrayWithCapacity:self.rows.count];
+	[self.rows enumerateObjectsUsingBlock:^(NSDictionary *row, NSUInteger index, BOOL *stop) {
+		NSString *identifier = [NSString stringWithFormat:@"row_%lu", (unsigned long)index];
+		NSInteger kind = [row[@"kind"] integerValue];
+		if (kind == TGPremiumRowLoadMore) {
+			[items addObject:[TGTableRow actionRowWithIdentifier:identifier title:row[@"title"] enabled:YES action:^{
+				[weakSelf load];
+			}]];
+			return;
+		}
+		if (kind == TGPremiumRowLevel) {
+			TGTableRow *level = [TGTableRow subtitleRowWithIdentifier:identifier title:row[@"title"]
+															 subtitle:row[@"detail"] action:nil];
+			[items addObject:[[level styledWithTitleStyle:TGTableTextStyleBold14 detailStyle:TGTableTextStyleDefault
+											  detailLines:1 disclosed:NO] withTitleTone:TGTableRowToneMuted]];
+			return;
+		}
+		BOOL tappable = kind == TGPremiumRowTappable;
+		TGTableRow *item = [TGTableRow subtitleRowWithIdentifier:identifier title:row[@"title"]
+														subtitle:row[@"detail"]
+														  action:tappable ? ^{ [weakSelf tapRow:row identifier:identifier]; } : nil];
+		[items addObject:[item styledWithTitleStyle:TGTableTextStyleRegular16 detailStyle:TGTableTextStyleDefault
+										detailLines:2 disclosed:tappable]];
+	}];
+	return items;
 }
 
-- (UITableViewCell *)tableView:(UITableView *)tableView
-		 cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (!self.rows.count) {
-		static NSString *emptyId = @"TGPremiumListEmpty";
-		UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:emptyId];
-		if (!cell)
-			cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault
-										  reuseIdentifier:emptyId];
-		[[TGTheme shared] styleCell:cell];
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		cell.textLabel.numberOfLines = 0;
-		cell.textLabel.textAlignment = NSTextAlignmentCenter;
-		cell.textLabel.font = [UIFont systemFontOfSize:15];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.textLabel.text = self.loading ? TGStr_Channel_NotificationLoading() : self.statusText;
-		return cell;
-	}
-
-	NSDictionary *row = self.rows[indexPath.row];
-	NSInteger kind = [row[@"kind"] integerValue];
-	BOOL isLevel = kind == TGPremiumRowLevel;
-	NSString *reuseId = isLevel ? @"TGPremiumListLevel" : @"TGPremiumListRow";
-	UITableViewCellStyle style = isLevel ? UITableViewCellStyleDefault : UITableViewCellStyleSubtitle;
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuseId];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:style reuseIdentifier:reuseId];
-	[[TGTheme shared] styleCell:cell];
-	cell.textLabel.numberOfLines = 1;
-	cell.textLabel.textAlignment = TGLocalizedLeadingTextAlignment();
-	cell.textLabel.text = row[@"title"];
-	cell.detailTextLabel.numberOfLines = 2;
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = row[@"detail"];
-
-	if (kind == TGPremiumRowLevel) {
-		cell.textLabel.font = [UIFont boldSystemFontOfSize:14];
-		cell.textLabel.textColor = [[TGTheme shared] secondaryTextColour];
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		return cell;
-	}
-
-	cell.textLabel.font = [UIFont systemFontOfSize:16];
-	cell.textLabel.textColor = kind == TGPremiumRowLoadMore
-		? [[TGTheme shared] accentColour]
-		: [[TGTheme shared] primaryTextColour];
-	cell.accessoryType = kind == TGPremiumRowTappable
-		? UITableViewCellAccessoryDisclosureIndicator
-		: UITableViewCellAccessoryNone;
-	cell.selectionStyle = kind == TGPremiumRowPlain
-		? UITableViewCellSelectionStyleNone
-		: UITableViewCellSelectionStyleBlue;
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-	if (!self.rows.count)
-		return;
-	NSDictionary *row = self.rows[indexPath.row];
-	NSInteger kind = [row[@"kind"] integerValue];
-	if (kind == TGPremiumRowLoadMore) {
-		[self load];
-		return;
-	}
-	if (kind != TGPremiumRowTappable)
-		return;
-
+- (void)tapRow:(NSDictionary *)row identifier:(NSString *)identifier {
 	NSDictionary *payload = row[@"payload"];
 	switch (self.mode) {
 		case TGPremiumListGiftCodes:
@@ -413,7 +361,7 @@ enum {
 			break;
 		case TGPremiumListBoostLevels:
 			if (payload[@"chatId"])
-				[self showSlotActions:payload atIndexPath:indexPath];
+				[self showSlotActions:payload identifier:identifier];
 			break;
 		case TGPremiumListBusiness: {
 			NSString *type = payload[@"type"];
@@ -589,7 +537,7 @@ enum {
 	[[TGClient shared] giveawayInfoForMessage:messageId inChat:chatId completion:received];
 }
 
-- (void)showSlotActions:(NSDictionary *)slot atIndexPath:(NSIndexPath *)indexPath {
+- (void)showSlotActions:(NSDictionary *)slot identifier:(NSString *)identifier {
 	int64_t slotChat = [slot[@"chatId"] longLongValue];
 	if (slotChat == 0)
 		return;
@@ -618,10 +566,7 @@ enum {
 				  [weakSelf copyBoostLinkForChat:weakSelf.sheetChatId];
 		  }
 			   target:self];
-	UITableViewCell *rowCell = [self.tableView cellForRowAtIndexPath:indexPath];
-	CGRect anchorRect = rowCell ? rowCell.frame
-		: CGRectMake(CGRectGetMidX(self.tableView.bounds), CGRectGetMidY(self.tableView.bounds), 1, 1);
-	[sheet tg_showFromRect:anchorRect inView:self.tableView];
+	[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
 }
 
 - (void)pushBoostersForChat:(int64_t)chatId {

@@ -11,7 +11,6 @@ function registry()
         {class = "TGNewContactViewController", kind = "pending"},
         {class = "TGPollComposerViewController", kind = "pending"},
         {class = "TGPollVoteStatisticsViewController", kind = "pending"},
-        {class = "TGPremiumListViewController", kind = "pending"},
         {class = "TGProfileStatisticsController", kind = "pending"},
         {class = "TGProfileViewController", kind = "pending"},
         {class = "TGSavedMessagesViewController", kind = "pending"},
