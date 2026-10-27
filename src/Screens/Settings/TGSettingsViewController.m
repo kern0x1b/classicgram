@@ -242,8 +242,6 @@ NSString *TGSettingsDuration(double seconds) {
 		return TGStr_Preview_SaveToCameraRoll();
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return TGStr_ChatSettings_TextSize();
 	if ((NSInteger)self.page == TGSettingsPageDataUsage)
 		return TGStr_DataUsage_Header();
 	switch (self.page) {

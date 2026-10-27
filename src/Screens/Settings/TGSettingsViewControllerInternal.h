@@ -10,8 +10,7 @@ enum {
 	TGSettingsPageAutosave = 101,
 	TGSettingsPageWallpaper = 102,
 	TGSettingsPageDataUsage = 104,
-	TGSettingsPageAutoDownloadKind = 105,
-	TGSettingsPageTextSize = 106
+	TGSettingsPageAutoDownloadKind = 105
 };
 
 enum {
@@ -410,8 +409,6 @@ NSString *TGSettingsDuration(double seconds);
 											at:(NSIndexPath *)path;
 - (UITableViewCell *)fillStoriesCell:(UITableViewCell *)cell;
 - (UITableViewCell *)fillLanguageCell:(UITableViewCell *)cell at:(NSIndexPath *)path;
-- (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)path;
 - (UITableViewCell *)fillAppearanceCell:(UITableViewCell *)cell at:(NSIndexPath *)indexPath;
 - (UITableViewCell *)fillCallsTabCell:(UITableViewCell *)cell;
 - (UITableViewCell *)fillSavedAsListCell:(UITableViewCell *)cell;

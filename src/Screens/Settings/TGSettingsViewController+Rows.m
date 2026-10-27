@@ -95,8 +95,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 		return [self fillUsageCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return [self fillTextSizeCell:cell at:indexPath];
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			return [self fillAppearanceCell:cell at:indexPath];
@@ -684,19 +682,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
 
 	[self markChecked:([language[@"id"] isKindOfClass:[NSString class]] && [language[@"id"] isEqualToString:self.currentLanguage]) on:cell];
-	return cell;
-}
-
-- (UITableViewCell *)fillTextSizeCell:(UITableViewCell *)cell
-								   at:(NSIndexPath *)path {
-	NSArray *sizes = [TGTheme messageFontSizes];
-	if ((NSUInteger)path.row >= sizes.count)
-		return cell;
-	cell.textLabel.text = [NSString stringWithFormat:@"%.0f %@", [sizes[path.row] floatValue],
-		TGStr_ChatSettings_TextSizeUnits()];
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	[self markChecked:(path.row == (NSInteger)[TGTheme shared].messageFontStep)
-				   on:cell];
 	return cell;
 }
 

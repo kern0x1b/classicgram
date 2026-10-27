@@ -9,6 +9,7 @@
 #import "TGClient+Notifications.h"
 #import "TGNotificationExceptionsViewController.h"
 #import "TGChatListLayoutViewController.h"
+#import "TGTextSizeViewController.h"
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGSettingsViewController.h"
@@ -295,12 +296,6 @@
 	}
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self tapWallpaper:indexPath];
-		return;
-	}
-	if ((NSInteger)self.page == TGSettingsPageTextSize) {
-		if ((NSUInteger)indexPath.row < [TGTheme messageFontSizes].count)
-			[TGTheme shared].messageFontStep = (NSUInteger)indexPath.row;
-		[tableView reloadData];
 		return;
 	}
 
@@ -663,7 +658,8 @@
 
 	if (indexPath.section == 1) {
 		if (indexPath.row == 0) {
-			[self openPage:(TGSettingsPage)TGSettingsPageTextSize];
+			TGTextSizeViewController *next = [[TGTextSizeViewController alloc] init];
+			[self openViewController:next];
 		} else {
 			TGStickersViewController *stickers = [[TGStickersViewController alloc] initWithPage:TGStickersPageRoot];
 			[self openViewController:stickers];

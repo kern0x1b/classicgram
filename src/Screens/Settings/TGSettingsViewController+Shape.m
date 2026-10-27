@@ -136,8 +136,6 @@
 		return TGSettingsUsageSectionCount;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return 1;
 	if (self.page == TGSettingsPageRoot)
 		return ([self showsSuggestions] ? 10 : 9) + (self.tableView.isEditing ? 1 : 0);
 	switch (self.page) {
@@ -165,8 +163,6 @@
 		return [self usageRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return (NSInteger)[TGTheme messageFontSizes].count;
 	switch (self.page) {
 		case TGSettingsPageAppearance:
 			if (section == 0)
@@ -347,8 +343,6 @@
 		return [self usageFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageTextSize)
-		return TGStr_Appearance_TextSizeFooter();
 	if (self.page == TGSettingsPageRoot)
 		return [self rootFooterForSection:section];
 	if (self.page == TGSettingsPageAppearance)
