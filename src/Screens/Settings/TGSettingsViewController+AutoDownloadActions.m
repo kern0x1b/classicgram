@@ -22,6 +22,7 @@
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGSettingsViewControllerInternal.h"
+#import "TGAutoDownloadKindViewController.h"
 
 @implementation TGSettingsViewController (AutoDownloadActions)
 
@@ -32,10 +33,7 @@
 		return;
 	if ((NSUInteger)indexPath.row >= [TGSettingsViewController networkKinds].count)
 		return;
-	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-	next.page = (TGSettingsPage)TGSettingsPageAutoDownloadKind;
-	next.autoDownloadKind = [TGSettingsViewController networkKinds][indexPath.row];
-	[self openViewController:next];
+	[self openViewController:[[TGAutoDownloadKindViewController alloc] initWithNetworkKind:[TGSettingsViewController networkKinds][indexPath.row]]];
 }
 
 @end

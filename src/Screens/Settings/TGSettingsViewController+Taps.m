@@ -278,11 +278,6 @@
 
 - (void)handleSelectionAtIndexPath:(NSIndexPath *)indexPath
 						   inTable:(UITableView *)tableView {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind) {
-		[self tapAutoDownloadKind:indexPath];
-		return;
-	}
-
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload) {
 		[self tapAutoDownload:indexPath];
 		return;

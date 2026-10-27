@@ -363,16 +363,6 @@
 		return;
 	}
 
-	if (sheet.tag >= 170 && sheet.tag <= 178) {
-		[self applyAutoDownloadLimitFromSheet:sheet atIndex:index];
-		return;
-	}
-
-	if (sheet.tag == 179) {
-		[self applyAutoDownloadPresetFromSheetAtIndex:index];
-		return;
-	}
-
 	[self handleUntaggedWallpaperSheet:sheet atIndex:index];
 }
 

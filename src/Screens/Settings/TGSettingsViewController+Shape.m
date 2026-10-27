@@ -57,65 +57,9 @@
 	return names;
 }
 
-- (NSString *)presetNameForNetwork:(NSString *)kind {
-	NSDictionary *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGSettingsPresetDefaultsKey];
-	if ([stored isKindOfClass:[NSDictionary class]] && [stored[kind] isKindOfClass:[NSString class]])
-		return stored[kind];
-	return nil;
-}
-
-- (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind {
-	NSDictionary *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGSettingsPresetDefaultsKey];
-	NSMutableDictionary *next = [stored isKindOfClass:[NSDictionary class]]
-		? [stored mutableCopy]
-		: [NSMutableDictionary dictionary];
-	if (name)
-		next[kind] = name;
-	else
-		[next removeObjectForKey:kind];
-	[[NSUserDefaults standardUserDefaults] setObject:next
-											  forKey:TGSettingsPresetDefaultsKey];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-}
-
-- (NSString *)titleForPresetName:(NSString *)name {
-	if ([name isEqualToString:@"low"])
-		return TGStr_AutoDownloadSettings_DataUsageLow();
-	if ([name isEqualToString:@"high"])
-		return TGStr_AutoDownloadSettings_DataUsageHigh();
-	return TGStr_PhotoEditor_QualityMedium();
-}
-
-- (NSString *)detailForNetwork:(NSString *)kind {
-	NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:kind];
-	if (!mirror)
-		return TGStr_AutoDownloadSettings_NotSet();
-	if (![mirror[@"enabled"] boolValue])
-		return TGStr_PrivacySettings_PasscodeOff();
-
-	NSString *name = [self presetNameForNetwork:kind];
-	if (name)
-		return [self titleForPresetName:name];
-
-	NSMutableArray *on = [NSMutableArray array];
-	if ([mirror[@"maxPhotoSize"] longLongValue] > 0)
-		[on addObject:TGStr_AutoDownloadSettings_Photos()];
-	if ([mirror[@"maxVideoSize"] longLongValue] > 0)
-		[on addObject:TGStr_AutoDownloadSettings_Videos()];
-	if ([mirror[@"maxOtherSize"] longLongValue] > 0)
-		[on addObject:TGStr_AutoDownloadSettings_Files()];
-	if (!on.count)
-		return TGStr_AutoDownloadSettings_Nothing();
-	return [on componentsJoinedByString:@", "];
-}
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return 2;
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return 4;
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return 4;
 	if (self.page == TGSettingsPageRoot)
@@ -135,8 +79,6 @@
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return section == 0 ? (NSInteger)[TGSettingsViewController networkKinds].count : 1;
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [self autoDownloadKindRowsInSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperRowsInSection:section];
 	switch (self.page) {
@@ -222,8 +164,6 @@
 		return section == 0
 			? TGStr_AutoDownloadSettings_DownloadAutomaticallyOn()
 			: TGStr_Calls_TabTitle();
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [self autoDownloadKindHeaderForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		if (section == 1)
 			return TGStr_Wallpaper_BuiltInSection();
@@ -269,8 +209,6 @@
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return [self autoDownloadFooterForSection:section];
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [self autoDownloadKindFooterForSection:section];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self wallpaperFooterForSection:section];
 	if (self.page == TGSettingsPageRoot)

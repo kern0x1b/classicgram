@@ -234,8 +234,6 @@ NSString *TGSettingsDuration(double seconds) {
 - (NSString *)titleForCurrentPage {
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return TGStr_ChatSettings_AutoDownloadEnabled();
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [TGSettingsViewController titleForNetworkKind:self.autoDownloadKind];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return TGStr_Wallpaper_Title();
 	switch (self.page) {

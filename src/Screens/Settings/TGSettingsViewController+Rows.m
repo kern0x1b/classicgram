@@ -25,6 +25,7 @@
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGSettingsViewControllerInternal.h"
+#import "TGAutoDownloadPresets.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGHexColour.h"
@@ -86,8 +87,6 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 
 	if ((NSInteger)self.page == TGSettingsPageAutoDownload)
 		return [self fillAutoDownloadCell:cell at:indexPath];
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind)
-		return [self fillAutoDownloadKindCell:cell at:indexPath];
 	if ((NSInteger)self.page == TGSettingsPageWallpaper)
 		return [self fillWallpaperCell:cell at:indexPath];
 	switch (self.page) {
@@ -703,7 +702,7 @@ static UIView *TGSettingsAccountUnreadBadge(NSInteger count) {
 	if (path.section == 0) {
 		NSString *kind = [TGSettingsViewController networkKinds][path.row];
 		cell.textLabel.text = [TGSettingsViewController networkTitles][path.row];
-		cell.detailTextLabel.text = [self detailForNetwork:kind];
+		cell.detailTextLabel.text = [TGAutoDownloadPresets detailForNetwork:kind];
 		[self markDisclosure:cell];
 		return cell;
 	}

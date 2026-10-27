@@ -7,8 +7,7 @@ extern const CGFloat kHeaderAvatar;
 
 enum {
 	TGSettingsPageAutoDownload = 100,
-	TGSettingsPageWallpaper = 102,
-	TGSettingsPageAutoDownloadKind = 105
+	TGSettingsPageWallpaper = 102
 };
 
 enum {
@@ -105,8 +104,6 @@ NSString *TGSettingsDuration(double seconds);
 @property (nonatomic, assign) BOOL detailPaneShown;
 @property (nonatomic, assign) BOOL topChatsDisabled;
 @property (nonatomic, assign) BOOL topChatsLoaded;
-@property (nonatomic, copy) NSString *autoDownloadKind;
-@property (nonatomic, strong) NSMutableDictionary *autoDownloadValues;
 - (void)openViewController:(UIViewController *)next;
 - (void)updateEditButton;
 - (UIView *)disclosureAccessory;
@@ -168,33 +165,12 @@ NSString *TGSettingsDuration(double seconds);
 
 @interface TGSettingsViewController (AutoDownload)
 
-+ (NSString *)titleForNetworkKind:(NSString *)kind;
 - (UIImage *)blankSwatchOfSize:(CGSize)size;
 + (NSString *)kindOfBackground:(NSDictionary *)background;
 + (NSString *)titleForBackground:(NSDictionary *)background at:(NSInteger)index;
 - (NSInteger)ordinalOfBackgroundAtRow:(NSInteger)row;
 + (NSString *)detailForBackground:(NSDictionary *)background;
 - (void)applyDataSaver:(BOOL)on;
-+ (NSArray *)autoDownloadKindKeys;
-+ (NSArray *)autoDownloadKindTitles;
-+ (NSArray *)autoDownloadPhotoLimits;
-+ (NSArray *)autoDownloadFileLimits;
-+ (NSArray *)autoDownloadLimitsForKey:(NSString *)key;
-+ (NSString *)autoDownloadLimitTitle:(long long)bytes;
-- (void)loadAutoDownloadKindPage;
-- (BOOL)autoDownloadFlagForKey:(NSString *)key;
-- (long long)autoDownloadLimitForKey:(NSString *)key;
-- (void)commitAutoDownloadValuesFrom:(NSDictionary *)previousValues;
-- (NSInteger)autoDownloadKindRowsInSection:(NSInteger)section;
-- (NSString *)autoDownloadKindHeaderForSection:(NSInteger)section;
-- (NSString *)autoDownloadKindFooterForSection:(NSInteger)section;
-- (UITableViewCell *)fillAutoDownloadKindCell:(UITableViewCell *)cell
-										   at:(NSIndexPath *)path;
-- (void)autoDownloadEnabledToggled:(UISwitch *)toggle;
-- (void)autoDownloadPreloadToggled:(UISwitch *)toggle;
-- (void)tapAutoDownloadKind:(NSIndexPath *)path;
-- (void)applyAutoDownloadLimitFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index;
-- (void)applyAutoDownloadPresetFromSheetAtIndex:(NSInteger)index;
 + (NSString *)colourWord:(NSDictionary *)background;
 - (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size;
 - (UIImage *)compositePatternImage:(UIImage *)pattern
@@ -389,9 +365,6 @@ NSString *TGSettingsDuration(double seconds);
 + (NSArray *)networkKinds;
 + (NSArray *)networkTitles;
 + (NSArray *)presetNames;
-- (NSString *)presetNameForNetwork:(NSString *)kind;
-- (void)rememberPreset:(NSString *)name forNetwork:(NSString *)kind;
-- (NSString *)detailForNetwork:(NSString *)kind;
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView;
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section;
 - (NSInteger)wallpaperRowsInSection:(NSInteger)section;

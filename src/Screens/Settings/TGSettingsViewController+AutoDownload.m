@@ -27,6 +27,7 @@
 #import "TGIcons.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGSettingsViewControllerInternal.h"
+#import "TGAutoDownloadPresets.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGWallpaperRowText.h"
 #import "TGHexColour.h"
@@ -43,305 +44,6 @@
 	[defaults removeObjectForKey:TGSettingsLessCallDataKey];
 	[defaults removeObjectForKey:TGSettingsWallpaperBlurKey];
 	[defaults synchronize];
-}
-
-#pragma mark - auto-download, one network at a time
-
-+ (NSArray *)autoDownloadKindKeys {
-	static NSArray *keys = nil;
-	if (!keys)
-		keys = @[ @"maxPhotoSize", @"maxVideoSize", @"maxOtherSize" ];
-	return keys;
-}
-
-+ (NSArray *)autoDownloadKindTitles {
-	return @[ TGStr_AutoDownloadSettings_Photos(),
-		TGStr_AutoDownloadSettings_Videos(),
-		TGStr_AutoDownloadSettings_FilesAndGifs() ];
-}
-
-+ (NSArray *)autoDownloadPreloadKeys {
-	static NSArray *keys = nil;
-	if (!keys)
-		keys = @[ @"preloadLargeVideos", @"preloadStories", @"preloadNextAudio" ];
-	return keys;
-}
-
-+ (NSArray *)autoDownloadPreloadTitles {
-	return @[ TGStr_AutoDownloadSettings_PreloadVideo(),
-		TGStr_Settings_PreloadStories(),
-		TGStr_AutoDownloadSettings_PreloadNextAudioTitle() ];
-}
-
-+ (NSArray *)autoDownloadPhotoLimits {
-	static NSArray *limits = nil;
-	if (!limits)
-		limits = @[ @0, @(102400), @(524288), @(1048576), @(5242880) ];
-	return limits;
-}
-
-+ (NSArray *)autoDownloadFileLimits {
-	static NSArray *limits = nil;
-	if (!limits)
-		limits = @[ @0, @(524288), @(1048576), @(5242880),
-			@(10485760), @(52428800) ];
-	return limits;
-}
-
-+ (NSArray *)autoDownloadLimitsForKey:(NSString *)key {
-	return [key isEqualToString:@"maxPhotoSize"]
-		? [TGSettingsViewController autoDownloadPhotoLimits]
-		: [TGSettingsViewController autoDownloadFileLimits];
-}
-
-+ (NSString *)autoDownloadLimitTitle:(long long)bytes {
-	return bytes <= 0 ? TGStr_PrivacySettings_PasscodeOff() : TGSettingsBytes(bytes);
-}
-
-+ (NSString *)titleForNetworkKind:(NSString *)kind {
-	NSInteger index = [[TGSettingsViewController networkKinds] indexOfObject:kind ?: @""];
-	if (index == NSNotFound)
-		return TGStr_AutoDownloadSettings_Title();
-	return [TGSettingsViewController networkTitles][index];
-}
-
-- (void)loadAutoDownloadKindPage {
-	self.autoDownloadValues = [NSMutableDictionary dictionary];
-	NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:self.autoDownloadKind];
-	if ([mirror isKindOfClass:[NSDictionary class]] && mirror.count) {
-		[self.autoDownloadValues addEntriesFromDictionary:mirror];
-		[self.tableView reloadData];
-		return;
-	}
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autoDownloadPresetNamed:@"medium"
-									completion:^(NSDictionary *preset) {
-										__strong typeof(weakSelf) strongSelf = weakSelf;
-										if (!strongSelf)
-											return;
-										if ([preset isKindOfClass:[NSDictionary class]])
-											[strongSelf.autoDownloadValues addEntriesFromDictionary:preset];
-										[strongSelf.tableView reloadData];
-									}];
-}
-
-- (BOOL)autoDownloadFlagForKey:(NSString *)key {
-	return [self.autoDownloadValues[key] boolValue];
-}
-
-- (long long)autoDownloadLimitForKey:(NSString *)key {
-	return [self.autoDownloadValues[key] longLongValue];
-}
-
-- (void)commitAutoDownloadValuesFrom:(NSDictionary *)previousValues {
-	[self rememberPreset:nil forNetwork:self.autoDownloadKind];
-	[self.tableView reloadData];
-
-	NSDictionary *values = [self.autoDownloadValues copy];
-	NSString *kind = self.autoDownloadKind;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setAutoDownloadSettings:values
-								forNetworkType:kind
-									completion:^(BOOL ok) {
-		if (ok)
-			return;
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.autoDownloadValues = [previousValues mutableCopy];
-		[strongSelf.tableView reloadData];
-		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-						seconds:2
-					   onCommit:nil];
-	}];
-}
-
-- (NSInteger)autoDownloadKindRowsInSection:(NSInteger)section {
-	if (section == 0)
-		return 1;
-	if (section == 1)
-		return (NSInteger)[TGSettingsViewController autoDownloadKindKeys].count;
-	if (section == 2)
-		return (NSInteger)[TGSettingsViewController autoDownloadPreloadKeys].count;
-	return 1;
-}
-
-- (NSString *)autoDownloadKindHeaderForSection:(NSInteger)section {
-	if (section == 1)
-		return TGStr_AutoDownloadSettings_MediaTypes();
-	if (section == 2)
-		return TGStr_AutoDownloadSettings_WhileLoading();
-	return nil;
-}
-
-- (NSString *)autoDownloadKindFooterForSection:(NSInteger)section {
-	if (section == 0)
-		return TGStr_AutoDownloadSettings_OffFooter();
-	if (section == 1)
-		return TGStr_AutoDownloadSettings_MediaTypesFooter();
-	if (section == 2)
-		return TGStr_AutoDownloadSettings_WhileLoadingFooter();
-	return TGStr_AutoDownloadSettings_PresetFooter();
-}
-
-- (UITableViewCell *)fillAutoDownloadKindCell:(UITableViewCell *)cell
-										   at:(NSIndexPath *)path {
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	cell.textLabel.enabled = YES;
-	cell.detailTextLabel.textColor = [[TGTheme shared] cellDetailColour];
-	BOOL on = [self autoDownloadFlagForKey:@"enabled"];
-
-	if (path.section == 0) {
-		cell.textLabel.text = TGStr_ChatSettings_AutoDownloadEnabled();
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		UISwitch *toggle = [[UISwitch alloc] init];
-		toggle.on = on;
-		[toggle addTarget:self action:@selector(autoDownloadEnabledToggled:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		return cell;
-	}
-
-	if (path.section == 1) {
-		NSString *key = [TGSettingsViewController autoDownloadKindKeys][path.row];
-		cell.textLabel.text = [TGSettingsViewController autoDownloadKindTitles][path.row];
-		cell.textLabel.enabled = on;
-		cell.detailTextLabel.text = [TGSettingsViewController
-			autoDownloadLimitTitle:[self autoDownloadLimitForKey:key]];
-		[self markDisclosure:cell];
-		return cell;
-	}
-
-	if (path.section == 2) {
-		NSString *key = [TGSettingsViewController autoDownloadPreloadKeys][path.row];
-		cell.textLabel.text = [TGSettingsViewController autoDownloadPreloadTitles][path.row];
-		cell.textLabel.enabled = on;
-		cell.selectionStyle = UITableViewCellSelectionStyleNone;
-		UISwitch *toggle = [[UISwitch alloc] init];
-		toggle.on = [self autoDownloadFlagForKey:key];
-		toggle.enabled = on;
-		toggle.tag = 100 + path.row;
-		[toggle addTarget:self action:@selector(autoDownloadPreloadToggled:)
-			forControlEvents:UIControlEventValueChanged];
-		cell.accessoryView = toggle;
-		return cell;
-	}
-
-	cell.textLabel.text = TGStr_Settings_UseAPreset();
-	cell.textLabel.font = [UIFont boldSystemFontOfSize:17];
-	[self markDisclosure:cell];
-	return cell;
-}
-
-- (void)autoDownloadEnabledToggled:(UISwitch *)toggle {
-	NSDictionary *previousValues = [self.autoDownloadValues copy];
-	self.autoDownloadValues[@"enabled"] = @(toggle.on);
-	[self commitAutoDownloadValuesFrom:previousValues];
-}
-
-- (void)autoDownloadPreloadToggled:(UISwitch *)toggle {
-	NSArray *keys = [TGSettingsViewController autoDownloadPreloadKeys];
-	NSInteger row = toggle.tag - 100;
-	if (row < 0 || row >= (NSInteger)keys.count)
-		return;
-	NSDictionary *previousValues = [self.autoDownloadValues copy];
-	self.autoDownloadValues[keys[row]] = @(toggle.on);
-	[self commitAutoDownloadValuesFrom:previousValues];
-}
-
-- (void)tapAutoDownloadKind:(NSIndexPath *)path {
-	if (path.section == 3) {
-		NSInteger cancelIndex;
-		UIActionSheet *sheet = [TGActionSheetIndexBuilder
-					sheetWithTitle:[TGSettingsViewController
-									   titleForNetworkKind:self.autoDownloadKind]
-						  delegate:self
-					   otherTitles:@[ TGStr_AutoDownloadSettings_DataUsageLow(),
-						   TGStr_PhotoEditor_QualityMedium(),
-						   TGStr_AutoDownloadSettings_DataUsageHigh() ]
-				  destructiveIndex:-1
-					   cancelTitle:TGStr_Common_Cancel()
-			destructiveButtonIndex:NULL
-				 cancelButtonIndex:&cancelIndex];
-		sheet.tag = 179;
-		[self showSheet:sheet];
-		return;
-	}
-	if (path.section != 1 || ![self autoDownloadFlagForKey:@"enabled"])
-		return;
-	NSString *key = [TGSettingsViewController autoDownloadKindKeys][path.row];
-
-	NSMutableArray *titles = [NSMutableArray array];
-	for (NSNumber *limit in [TGSettingsViewController autoDownloadLimitsForKey:key])
-		[titles addObject:[TGSettingsViewController autoDownloadLimitTitle:limit.longLongValue]];
-	NSInteger cancelIndex;
-	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:[TGSettingsViewController autoDownloadKindTitles][path.row]
-					  delegate:self
-				   otherTitles:titles
-			  destructiveIndex:-1
-				   cancelTitle:TGStr_Common_Cancel()
-		destructiveButtonIndex:NULL
-			 cancelButtonIndex:&cancelIndex];
-	sheet.tag = 170 + (NSInteger)[[TGSettingsViewController autoDownloadKindKeys] indexOfObject:key];
-	[self showSheet:sheet];
-}
-
-- (void)applyAutoDownloadLimitFromSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index {
-	NSInteger row = sheet.tag - 170;
-	NSArray *keys = [TGSettingsViewController autoDownloadKindKeys];
-	if (row < 0 || row >= (NSInteger)keys.count)
-		return;
-	NSString *key = keys[row];
-	NSArray *limits = [TGSettingsViewController autoDownloadLimitsForKey:key];
-	if (index < 0 || index >= (NSInteger)limits.count)
-		return;
-	NSDictionary *previousValues = [self.autoDownloadValues copy];
-	self.autoDownloadValues[key] = limits[index];
-	[self commitAutoDownloadValuesFrom:previousValues];
-}
-
-- (void)applyAutoDownloadPresetFromSheetAtIndex:(NSInteger)index {
-	NSArray *names = [TGSettingsViewController presetNames];
-	if (index < 0 || index >= (NSInteger)names.count)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autoDownloadPresetNamed:names[index]
-									completion:^(NSDictionary *preset) {
-										__strong typeof(weakSelf) strongSelf = weakSelf;
-										if (!strongSelf)
-											return;
-										if (![preset isKindOfClass:[NSDictionary class]])
-											return;
-										NSDictionary *previousValues = [strongSelf.autoDownloadValues copy];
-										NSString *previousPresetName = [strongSelf presetNameForNetwork:strongSelf.autoDownloadKind];
-										id calls = strongSelf.autoDownloadValues[@"useLessDataForCalls"];
-										[strongSelf.autoDownloadValues addEntriesFromDictionary:preset];
-										if (calls)
-											strongSelf.autoDownloadValues[@"useLessDataForCalls"] = calls;
-										[strongSelf rememberPreset:names[index] forNetwork:strongSelf.autoDownloadKind];
-										[strongSelf.tableView reloadData];
-
-										NSDictionary *values = strongSelf.autoDownloadValues;
-										NSString *networkType = strongSelf.autoDownloadKind;
-										[TGSettingsService setAutoDownloadSettings:values
-																	forNetworkType:networkType
-																		completion:^(BOOL ok) {
-											if (ok)
-												return;
-											__strong typeof(weakSelf) innerSelf = weakSelf;
-											if (!innerSelf)
-												return;
-											innerSelf.autoDownloadValues = [previousValues mutableCopy];
-											[innerSelf rememberPreset:previousPresetName forNetwork:innerSelf.autoDownloadKind];
-											[innerSelf.tableView reloadData];
-											[TGSnackbar showInView:innerSelf.view
-															   text:TGStr_Toast_CouldNotChangeAutoDownloadSettings()
-															seconds:2
-														   onCommit:nil];
-										}];
-									}];
 }
 
 + (NSString *)kindOfBackground:(NSDictionary *)background {
@@ -779,7 +481,7 @@
 		[defaults setObject:customSettings forKey:TGSettingsSavedCustomSettingsKey];
 		[defaults synchronize];
 		for (NSString *kind in [TGSettingsViewController networkKinds])
-			[self rememberPreset:@"low" forNetwork:kind];
+			[TGAutoDownloadPresets rememberPreset:@"low" forNetwork:kind];
 		[TGSettingsService applyAutoDownloadPresetNamed:@"low"
 										 toNetworkTypes:[TGSettingsViewController networkKinds]
 											 completion:^(BOOL ok) {
@@ -814,7 +516,7 @@
 			? savedCustom[kind]
 			: nil;
 		if (customSettings) {
-			[self rememberPreset:nil forNetwork:kind];
+			[TGAutoDownloadPresets rememberPreset:nil forNetwork:kind];
 			[TGSettingsService setAutoDownloadSettings:customSettings
 										 forNetworkType:kind
 											 completion:finishOne];
@@ -823,7 +525,7 @@
 		NSString *name = ([saved isKindOfClass:[NSDictionary class]] && [saved[kind] isKindOfClass:[NSString class]])
 			? saved[kind]
 			: @"high";
-		[self rememberPreset:name forNetwork:kind];
+		[TGAutoDownloadPresets rememberPreset:name forNetwork:kind];
 		[TGSettingsService applyAutoDownloadPresetNamed:name
 										 toNetworkTypes:@[ kind ]
 											 completion:finishOne];

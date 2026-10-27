@@ -30,11 +30,6 @@
 #pragma mark - loading
 
 - (void)loadForPage {
-	if ((NSInteger)self.page == TGSettingsPageAutoDownloadKind) {
-		[self loadAutoDownloadKindPage];
-		return;
-	}
-
 	if ((NSInteger)self.page == TGSettingsPageWallpaper) {
 		[self loadWallpaperPage];
 		return;
