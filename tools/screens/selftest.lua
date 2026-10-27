@@ -905,6 +905,15 @@ do
     refuses("a chart needs its points", "device", with_row({id = "chart", kind = "component", slot = "chart", height = 220,
         leftDate = "a", rightDate = "b"}),
         {"row 'chart'", "a chart slot needs points = \"getter\""})
+    local disclosed = accepts("a value row can show a disclosure chevron", "device", with_row({id = "model",
+        kind = "value", title = {key = "Device.Model"}, value = "modelName", disclosure = true}))
+    if disclosed then
+        check(string.find(emit.implementation(disclosed), "styledWithTitleStyle:TGTableTextStyleDefault detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:YES]", 1, true) ~= nil,
+            "a disclosed value row is emitted with its chevron")
+    end
+    refuses("a value row takes no text styles", "device", with_row({id = "model", kind = "value",
+        title = {key = "Device.Model"}, value = "modelName", title_style = "bold17"}),
+        {"row 'model'", "unknown field 'title_style'"})
     refuses("a component is at least as tall as its minimum", "device", with_row({id = "map", kind = "component",
         slot = "location_map", height = 20, latitude = "a", longitude = "b"}),
         {"row 'map'", "height must be a whole number of points, at least 44"})

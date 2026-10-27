@@ -1,7 +1,7 @@
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
-    value = {value = true, copy = true, checked = true, destructive_title = true},
+    value = {value = true, copy = true, checked = true, destructive_title = true, disclosure = true},
     disclosure = {action = true, value = true, destructive_title = true},
     switch = {on = true, action = true, disabled = true},
     action = {action = true, enabled = true},
@@ -698,6 +698,7 @@ local function validate_row(screen_name, row, english, state)
         model.missing = missing
         model.value = register(state.registry, context, selector(context, "value", source, GETTER,
             "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
+        model.styled = styled_of(context, row)
         if row.copy ~= nil then
             if type(row.copy) ~= "boolean" then
                 raise(context .. ": copy must be true or false")
