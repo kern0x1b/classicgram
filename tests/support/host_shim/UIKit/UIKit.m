@@ -588,6 +588,36 @@ void UIGraphicsPopContext(void) {
 
 @end
 
+@implementation UIView (TGHostGestures)
+
+- (void)addGestureRecognizer:(id)recognizer {
+}
+
+@end
+
+@implementation UITapGestureRecognizer
+
+- (instancetype)initWithTarget:(id)target action:(SEL)action {
+	return [super init];
+}
+
+@end
+
+@implementation UIApplication
+
++ (UIApplication *)sharedApplication {
+	static UIApplication *application = nil;
+	if (!application)
+		application = [[UIApplication alloc] init];
+	return application;
+}
+
+- (BOOL)sendAction:(SEL)action to:(id)target from:(id)sender forEvent:(id)event {
+	return NO;
+}
+
+@end
+
 @implementation UIButton
 @end
 

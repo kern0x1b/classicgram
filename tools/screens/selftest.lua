@@ -981,12 +981,16 @@ do
             and string.find(implementation, "headerSlotHeight = 18;", 1, true) ~= nil,
             "a header slot is emitted with its slot data and height")
     end
-    refuses("a header slot needs a section header", "device", (function ()
+    local bare = accepts("a header slot takes a section without header text", "device", (function ()
         local source = base()
         source.sections[1].header = nil
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
         return source
-    end)(), {"section 'hardware'", "a header slot sits below the header text"})
+    end)())
+    if bare then
+        check(string.find(emit.implementation(bare), "headerSlotHeight = 18;", 1, true) ~= nil,
+            "a header slot in a section without header text is emitted with its height")
+    end
     refuses("a header slot names a known slot", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "calendar", height = 18}
@@ -1004,25 +1008,25 @@ do
     end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
     local profiled = accepts("a section header takes a profile slot", "device", (function ()
         local source = base()
-        source.sections[1].header_slot = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", userId = "profileUserId"}
+        source.sections[1].header_slot = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", avatar = "profileAvatar"}
         return source
     end)())
     if profiled then
         local implementation = emit.implementation(profiled)
         check(string.find(implementation, "headerSlotData = [TGTableProfileHeaderData dataWithName:", 1, true) ~= nil
-            and string.find(implementation, " userId:", 1, true) ~= nil
+            and string.find(implementation, " avatar:", 1, true) ~= nil
             and string.find(implementation, "headerSlotHeight = 86;", 1, true) ~= nil,
-            "a profile header slot is emitted with its name, status and user id")
+            "a profile header slot is emitted with its name, status and avatar")
         check(string.find(implementation, '#import "TGTableProfileHeaderData.h"', 1, true) ~= nil,
             "a screen with a profile slot imports its slot data class")
-        check(string.find(emit.header(profiled), "- (int64_t)profileUserId;", 1, true) ~= nil,
-            "the profile user id getter is declared on the data source as an id")
+        check(string.find(emit.header(profiled), "- (UIImage *)profileAvatar;", 1, true) ~= nil,
+            "the profile avatar getter is declared on the data source as an image")
     end
-    refuses("a profile slot needs its user id", "device", (function ()
+    refuses("a profile slot needs its avatar", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "profile", height = 86, name = "a", status = "b"}
         return source
-    end)(), {"section 'hardware' header_slot", "a profile slot needs userId"})
+    end)(), {"section 'hardware' header_slot", "a profile slot needs avatar"})
     local bolded = accepts("a switch row takes a title style", "device", (function ()
         local source = base()
         source.copied = nil
@@ -1874,7 +1878,7 @@ check(string.find(emit.header(hidden_bottom), "- (BOOL)needsJoin;", 1, true) ~= 
 refuses("a bottom button visible getter must name a getter", "device",
     bottom_source({title = "joinTitle", action = "joinPressed", visible = "Join"}), {"visible must name a BOOL getter"})
 
-check(#realScreens == 133, "the one hundred and thirty-three migrated screens are found under screens/ in their area folders")
+check(#realScreens == 134, "the one hundred and thirty-four migrated screens are found under screens/ in their area folders")
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")

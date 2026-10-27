@@ -1,33 +1,10 @@
-#import "TGListBackground.h"
-#import "TGImageDecode.h"
-#import "TGAccountUsernamesViewController.h"
-#import "TGAccountSettingsViewController.h"
-#import "TGLocalization.h"
-#import "TGStrings.h"
-#import "TGNotificationManager.h"
-#import "TGSettingsViewController.h"
-#import "TGEmoji.h"
-#import "RootViewController.h"
-#import "TGTheme.h"
-#import "TGSessionsViewController.h"
-#import "TGDeviceViewController.h"
-#import "TGWebBrowserSettingsViewController.h"
-#import "TGDevice.h"
-#import "TGProxyViewController.h"
-#import "TGPrivacyViewController.h"
-#import "TGPrivacyViewController.h"
-#import "TGTabBar.h"
-#import "TGCapabilities.h"
 #import "TGAccountManager.h"
-#import "TGPhoneFormat.h"
-#import "TGIcons.h"
-#import <QuartzCore/QuartzCore.h>
+#import "TGLocalization.h"
+#import "TGSettingsViewController.h"
 #import "TGSettingsViewControllerInternal.h"
-#import "TGClient+Network.h"
-#import "TGClient+Notifications.h"
+#import "TGStrings.h"
+#import "RootViewController.h"
 
-const CGFloat kHeaderHeight = 86.0f;
-const CGFloat kHeaderAvatar = 70.0f;
 NSString *const TGSettingsPresetDefaultsKey = @"TGAutoDownloadPresetNames";
 NSString *const TGSettingsSavedPresetsKey = @"TGAutoDownloadPresetsBeforeSaver";
 NSString *const TGSettingsSavedCustomSettingsKey = @"TGAutoDownloadCustomSettingsBeforeSaver";
@@ -48,9 +25,11 @@ NSString *const TGSettingsContactRegisteredOption =
 NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 NSString *const TGSettingsWallpaperBlurKey = @"TGWallpaperBlurred";
 NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
+
 BOOL TGSettingsTabletLayout(void) {
 	return [RootViewController isSplitLayoutActive];
 }
+
 BOOL TGSettingsShowInDetailPane(UIViewController *sender,
 	UIViewController *target) {
 	(void)sender;
@@ -58,14 +37,9 @@ BOOL TGSettingsShowInDetailPane(UIViewController *sender,
 		return NO;
 	return [RootViewController pushInDetail:target];
 }
+
 CGFloat TGSettingsScreenWidth(void) {
 	return [UIScreen mainScreen].bounds.size.width;
-}
-CGFloat TGSettingsGroupedInset(CGFloat width) {
-	if (width < 400.0f)
-		return 0.0f;
-	CGFloat content = MIN(width, 678.0f);
-	return (CGFloat)(int)((width - content) / 2.0f);
 }
 NSString *TGSettingsBytes(long long bytes) {
 	if (bytes <= 0)
@@ -94,191 +68,5 @@ NSString *TGSettingsDuration(double seconds) {
 }
 
 @implementation TGSettingsViewController
-
-- (id)init {
-	return [super initWithStyle:UITableViewStyleGrouped];
-}
-
-- (void)dealloc {
-	if (_connectionStateObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_connectionStateObserverToken];
-	if (_accountSignOutFailedObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_accountSignOutFailedObserverToken];
-	if (_accountsChangedObserverToken)
-		[[NSNotificationCenter defaultCenter] removeObserver:_accountsChangedObserverToken];
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	[self applyTheme];
-	TGApplyRTLTableMirroring(self.tableView);
-
-	self.archive = [NSMutableDictionary dictionary];
-	self.suggestions = @[];
-	self.activeProxyId = -1;
-
-	self.title = [self titleForCurrentPage];
-
-	if (self.page == TGSettingsPageRoot) {
-		[self updateEditButton];
-		self.tableView.sectionHeaderHeight = 0;
-		self.tableView.sectionFooterHeight = 0;
-		[self applyBottomBarInset];
-		[self buildHeader];
-		[self buildVersionFooter];
-
-		__weak typeof(self) weakSelf = self;
-		self.connectionStateObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGConnectionStateDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGSettingsViewController *strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-							return;
-						[strongSelf loadProxyStatus];
-					}];
-
-		self.accountSignOutFailedObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGAccountSignOutFailedNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGSettingsViewController *strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-							return;
-						[strongSelf.tableView reloadData];
-						[[[UIAlertView alloc]
-								initWithTitle:nil
-									  message:TGStr_Settings_SignOutFailedMessage()
-									 delegate:nil
-							cancelButtonTitle:TGStr_Common_OK()
-							otherButtonTitles:nil] show];
-					}];
-
-		self.accountsChangedObserverToken = [[NSNotificationCenter defaultCenter]
-			addObserverForName:TGAccountsDidChangeNotification
-						object:nil
-						 queue:[NSOperationQueue mainQueue]
-					usingBlock:^(NSNotification *note) {
-						TGSettingsViewController *strongSelf = weakSelf;
-						if (!strongSelf)
-							return;
-						if (!strongSelf.isViewLoaded || !strongSelf.view.window)
-							return;
-						[strongSelf.tableView reloadData];
-					}];
-	}
-	[self loadForPage];
-}
-
-- (NSString *)titleForCurrentPage {
-	return TGStr_Settings_Title();
-}
-
-- (void)updateEditButton {
-	BOOL editing = self.tableView.isEditing;
-	UIButton *edit = [TGIcons headerButtonWithTitle:(editing ? TGStr_Common_Done() : TGStr_Common_Edit())
-											   bold:editing
-											 target:self
-											 action:@selector(editTapped)];
-	self.navigationItem.rightBarButtonItem =
-		[[UIBarButtonItem alloc] initWithCustomView:edit];
-}
-
-- (void)editTapped {
-	[self.tableView setEditing:!self.tableView.isEditing animated:YES];
-	[self updateEditButton];
-	[self.tableView reloadData];
-}
-
-- (void)applyTheme {
-	self.tableView.backgroundColor = TGGroupedListBackground();
-	self.tableView.backgroundView = nil;
-	self.tableView.opaque = NO;
-	self.tableView.separatorColor = [[TGTheme shared] groupedSeparatorColour];
-	if (self.navigationController.navigationBar)
-		[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
-- (UIView *)disclosureAccessory {
-	UIImage *art = TGLocalizedDirectionalImage([UIImage imageNamed:@"MenuDisclosureIndicator.png"]);
-	if (!art)
-		return nil;
-	UIImage *highlighted = [UIImage imageNamed:@"MenuDisclosureIndicator_Highlighted.png"];
-	UIImageView *view = [[UIImageView alloc] initWithImage:art highlightedImage:highlighted];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	return view;
-}
-
-- (UIView *)checkAccessory {
-	UIImage *art = [UIImage imageNamed:@"ListCheck.png"];
-	if (!art)
-		return nil;
-	UIImage *highlighted = [UIImage imageNamed:@"ListCheck_Highlighted.png"];
-	UIImageView *view = [[UIImageView alloc] initWithImage:art highlightedImage:highlighted];
-	view.frame = CGRectMake(0, 0, art.size.width, art.size.height);
-	return view;
-}
-
-- (void)markDisclosure:(UITableViewCell *)cell {
-	UIView *chevron = [self disclosureAccessory];
-	if (chevron) {
-		cell.accessoryView = chevron;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-	} else {
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-	}
-}
-
-- (void)markChecked:(BOOL)checked on:(UITableViewCell *)cell {
-	cell.textLabel.textColor = checked ? [[TGTheme shared] groupedInfoColour]
-									   : [[TGTheme shared] groupedTitleColour];
-	if (!checked) {
-		cell.accessoryView = nil;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-		return;
-	}
-	UIView *check = [self checkAccessory];
-	if (check) {
-		cell.accessoryView = check;
-		cell.accessoryType = UITableViewCellAccessoryNone;
-	} else {
-		cell.accessoryType = UITableViewCellAccessoryCheckmark;
-	}
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	if (self.page == TGSettingsPageRoot) {
-		[self refreshHeader];
-		[self loadProxyStatus];
-		[self loadPremiumSummary];
-	}
-	[self.tableView reloadData];
-}
-
-- (void)openPage:(TGSettingsPage)page {
-	TGSettingsViewController *next = [[TGSettingsViewController alloc] init];
-	next.page = page;
-	[self openViewController:next];
-}
-
-- (void)openViewController:(UIViewController *)next {
-	if (!next)
-		return;
-	if (self.page == TGSettingsPageRoot && TGSettingsShowInDetailPane(self, next)) {
-		self.detailPaneShown = YES;
-		return;
-	}
-	[self.navigationController pushViewController:next animated:YES];
-}
 
 @end

@@ -742,6 +742,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	UIView *header = [[TGTheme shared] groupedHeaderViewWithTitle:own.header width:width];
 	if (!own.headerSlotData)
 		return header;
+	if (!header)
+		header = [[UIView alloc] init];
 	CGFloat titleHeight = TGTableScreenHeaderHeight(own.header, [self untitledHeaderHeightForSection:section]);
 	UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, titleHeight + own.headerSlotHeight)];
 	container.backgroundColor = [UIColor clearColor];

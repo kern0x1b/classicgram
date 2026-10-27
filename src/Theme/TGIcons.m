@@ -324,10 +324,6 @@ static const NSInteger kTGBackButtonBadgeLabelTag = 894612003;
 	return button;
 }
 
-+ (CGFloat)actionRowHeight {
-	return TGActionRowHeight();
-}
-
 + (void)removeActionButtonFromCell:(UITableViewCell *)cell {
 	UIView *button = [cell.contentView viewWithTag:kTGActionRowButtonTag];
 	if (!button)

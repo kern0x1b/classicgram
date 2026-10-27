@@ -75,7 +75,7 @@ local SLOTS = {
     profile = {data = "TGTableProfileHeaderData", minimum_height = 60, fields = {
         {name = "name", signature = "value"},
         {name = "status", signature = "value"},
-        {name = "userId", signature = "user_id"},
+        {name = "avatar", signature = "image"},
     }},
 }
 local SANITIZERS = {username = "TGTableTextSanitizerUsername"}
@@ -1062,9 +1062,6 @@ local function validate_section(screen_name, section, english, state)
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
     end
     if section.header_slot ~= nil then
-        if model.header == nil then
-            raise(context .. ": a header slot sits below the header text, so the section needs a header")
-        end
         if type(section.header_slot) ~= "table" then
             raise(context .. ": header_slot must be a table with slot, height and the slot's getters")
         end

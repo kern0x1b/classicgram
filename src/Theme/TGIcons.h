@@ -80,7 +80,6 @@ typedef enum {
 							 target:(id)target
 							 action:(SEL)action;
 
-+ (CGFloat)actionRowHeight;
 + (UIButton *)actionButtonInCell:(UITableViewCell *)cell
 						   title:(NSString *)title
 							kind:(TGActionButtonKind)kind
