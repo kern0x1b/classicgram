@@ -2,34 +2,21 @@
 #import "TGSavedMessagesTagsViewController.h"
 #import "TGSavedMessagesTagsScreen.h"
 #import "TGSavedMessagesTagData.h"
+#import "TGSavedMessagesTagFilterViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+SavedMessages.h"
 #import "TGClient+Premium.h"
 #import "TGTheme.h"
-#import "TGDateUtils.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGCustomEmojiCache.h"
-#import "TGChatViewController.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGTableRow.h"
 
-static NSDictionary *TGTagsFlattenMessage(NSDictionary *m) {
-	if (![m isKindOfClass:[NSDictionary class]])
-		return nil;
-	NSString *text = TGSavedPreview(m);
-	return @{
-		@"id" : m[@"id"] ?: @0,
-		@"text" : text,
-		@"date" : m[@"date"] ?: @0,
-	};
-}
-
 static const CGFloat kTagsRowHeight = 51.0f;
-static const NSInteger kTagsMessagePageSize = 50;
 
 static NSString *TGTagsCountString(NSInteger count) {
 	if (count < 1000)
@@ -38,179 +25,6 @@ static NSString *TGTagsCountString(NSInteger count) {
 		return [NSString stringWithFormat:@"%dK", (int)(count / 1000)];
 	return [NSString stringWithFormat:@"%dM", (int)(count / 1000000)];
 }
-
-#pragma mark - the messages of one tag
-
-@interface TGSavedMessagesTagFilterController : UIViewController <UITableViewDataSource, UITableViewDelegate>
-
-@property (nonatomic, strong) NSMutableArray *messages;
-@property (nonatomic, copy) NSString *tagTitle;
-@property (nonatomic, copy) NSString *tagEmoji;
-@property (nonatomic, assign) int64_t tagCustomEmojiId;
-@property (nonatomic, assign) int64_t topicId;
-@property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, assign) BOOL loadingMore;
-@property (nonatomic, assign) BOOL exhausted;
-@property (nonatomic, assign) int64_t fromMessageId;
-
-- (instancetype)initWithTagEmoji:(NSString *)emoji topicId:(int64_t)topicId title:(NSString *)title;
-
-- (instancetype)initWithTagCustomEmojiId:(int64_t)customEmojiId topicId:(int64_t)topicId title:(NSString *)title;
-
-@end
-
-@implementation TGSavedMessagesTagFilterController
-
-- (instancetype)initWithTagEmoji:(NSString *)emoji topicId:(int64_t)topicId title:(NSString *)title {
-	self = [super initWithNibName:nil bundle:nil];
-	if (self) {
-		_messages = [NSMutableArray array];
-		_tagEmoji = [emoji copy];
-		_topicId = topicId;
-		_tagTitle = [title copy];
-	}
-	return self;
-}
-
-- (instancetype)initWithTagCustomEmojiId:(int64_t)customEmojiId topicId:(int64_t)topicId title:(NSString *)title {
-	self = [super initWithNibName:nil bundle:nil];
-	if (self) {
-		_messages = [NSMutableArray array];
-		_tagCustomEmojiId = customEmojiId;
-		_topicId = topicId;
-		_tagTitle = [title copy];
-	}
-	return self;
-}
-
-- (void)fetchNextPage {
-	if (self.loadingMore || self.exhausted)
-		return;
-	self.loadingMore = YES;
-	__weak typeof(self) weakSelf = self;
-	TGClient *client = [TGClient shared];
-	[client searchSavedMessagesWithQuery:@""
-								tagEmoji:self.tagEmoji
-						tagCustomEmojiId:self.tagCustomEmojiId
-								 topicId:self.topicId
-						   fromMessageId:self.fromMessageId
-								   limit:kTagsMessagePageSize
-							  completion:^(NSArray *messages, int64_t nextFromMessageId) {
-								  typeof(self) strongSelf = weakSelf;
-								  if (!strongSelf)
-									  return;
-								  strongSelf.loadingMore = NO;
-								  for (NSDictionary *raw in messages) {
-									  NSDictionary *flat = TGTagsFlattenMessage(raw);
-									  if (flat)
-										  [strongSelf.messages addObject:flat];
-								  }
-								  strongSelf.fromMessageId = nextFromMessageId;
-								  if (messages.count < kTagsMessagePageSize || !strongSelf.fromMessageId)
-									  strongSelf.exhausted = YES;
-								  [strongSelf.tableView reloadData];
-							  }];
-}
-
-- (void)dealloc {
-	_tableView.delegate = nil;
-	_tableView.dataSource = nil;
-}
-
-- (void)viewDidLoad {
-	[super viewDidLoad];
-
-	self.view.backgroundColor = [[TGTheme shared] listBackgroundColour];
-
-	UITableView *table = [UITableView alloc];
-	self.tableView = [table initWithFrame:self.view.bounds
-									style:UITableViewStylePlain];
-	self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-	self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-	self.tableView.backgroundColor = self.view.backgroundColor;
-	self.tableView.rowHeight = kTagsRowHeight;
-	self.tableView.dataSource = self;
-	self.tableView.delegate = self;
-	[self.view addSubview:self.tableView];
-
-	self.title = self.tagTitle.length ? self.tagTitle : TGStr_VoiceOver_MessageSelectionButtonTag();
-	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
-		self.edgesForExtendedLayout = UIRectEdgeNone;
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-	[self fetchNextPage];
-}
-
-- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
-	forRowAtIndexPath:(NSIndexPath *)indexPath {
-	if (indexPath.row >= (NSInteger)self.messages.count - 5)
-		[self fetchNextPage];
-}
-
-- (void)viewWillAppear:(BOOL)animated {
-	[super viewWillAppear:animated];
-	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
-}
-
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-	return (NSInteger)self.messages.count;
-}
-
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"tagMessage"];
-	if (!cell)
-		cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle
-									  reuseIdentifier:@"tagMessage"];
-
-	[[TGTheme shared] styleCell:cell];
-	cell.selectionStyle = UITableViewCellSelectionStyleBlue;
-	cell.accessoryType = UITableViewCellAccessoryNone;
-
-	NSDictionary *message = nil;
-	if (indexPath.row < (NSInteger)self.messages.count)
-		message = self.messages[indexPath.row];
-
-	NSString *text = message[@"text"];
-	if (![text isKindOfClass:[NSString class]] || !text.length)
-		text = @"Media";
-
-	cell.textLabel.font = [UIFont systemFontOfSize:15];
-	cell.textLabel.numberOfLines = 1;
-	cell.textLabel.text = text;
-
-	int date = [message[@"date"] intValue];
-	cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
-	cell.detailTextLabel.textColor = [[TGTheme shared] secondaryTextColour];
-	cell.detailTextLabel.text = date ? [TGDateUtils stringForMessageListDate:date] : @"";
-	return cell;
-}
-
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-	[tableView deselectRowAtIndexPath:indexPath animated:YES];
-
-	if (indexPath.row >= (NSInteger)self.messages.count)
-		return;
-
-	NSDictionary *message = self.messages[indexPath.row];
-	int64_t messageId = [message[@"id"] longLongValue];
-	int64_t chatId = [[TGClient shared] savedMessagesChatId];
-	if (!messageId || !chatId)
-		return;
-
-	TGChatViewController *chat = [[TGChatViewController alloc] init];
-	chat.chatId = chatId;
-	chat.chatTitle = TGStr_Settings_SavedMessages();
-	chat.focusMessageId = messageId;
-	if (self.topicId != 0) {
-		chat.savedTopicId = self.topicId;
-		NSDictionary *topic = [[TGClient shared] cachedSavedMessagesTopic:self.topicId];
-		chat.savedTopicOriginChatId = [topic[@"chatId"] longLongValue];
-		if (self.tagTitle.length)
-			chat.chatTitle = self.tagTitle;
-	}
-	[self.navigationController pushViewController:chat animated:YES];
-}
-
-@end
 
 #pragma mark - the screen
 
@@ -443,13 +257,13 @@ static NSString *TGTagsCountString(NSInteger count) {
 - (void)showMessagesForTagKey:(NSString *)key {
 	NSString *title = [self titleForTagKey:key];
 	NSNumber *customEmojiId = self.customEmojiIds[key];
-	TGSavedMessagesTagFilterController *controller = [TGSavedMessagesTagFilterController alloc];
+	TGSavedMessagesTagFilterViewController *controller = nil;
 	if (customEmojiId)
-		controller = [controller initWithTagCustomEmojiId:[customEmojiId longLongValue]
-												  topicId:self.topicId
-													title:title];
+		controller = [[TGSavedMessagesTagFilterViewController alloc] initWithTagCustomEmojiId:[customEmojiId longLongValue]
+																					  topicId:self.topicId
+																						title:title];
 	else
-		controller = [controller initWithTagEmoji:key topicId:self.topicId title:title];
+		controller = [[TGSavedMessagesTagFilterViewController alloc] initWithTagEmoji:key topicId:self.topicId title:title];
 	[self.navigationController pushViewController:controller animated:YES];
 }
 
