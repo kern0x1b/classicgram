@@ -93,6 +93,7 @@ local host_sources = {
     "../src/Views/TGTableDiskUsageData.m",
     "../src/Views/TGTableFormat.m",
     "../src/Views/TGTableLocationMapCell.m",
+    "../src/Views/TGTableBarItem.m",
     "../src/Views/TGTableLocationMapData.m",
     "../src/Views/TGTableOption.m",
     "../src/Views/TGTableRow.m",
