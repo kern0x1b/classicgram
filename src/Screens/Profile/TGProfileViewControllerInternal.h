@@ -17,6 +17,9 @@ extern const CGFloat kOverlayPagerHeight;
 
 @class TGLottieView;
 @class TGProfileDataSource;
+@class TGUserPresence;
+@class TGEmojiBadge;
+@class TGPeerBadges;
 
 @interface TGProfileViewController () <UIActionSheetDelegate, UIAlertViewDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate,
@@ -120,7 +123,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, strong) NSMutableSet *overlayDownloads;
 @property (nonatomic, strong) NSMutableSet *overlayRequested;
 @property (nonatomic, assign) BOOL overlayZooming;
-@property (nonatomic, strong) NSDictionary *statusInfo;
+@property (nonatomic, strong) TGUserPresence *statusInfo;
 @property (nonatomic, assign) BOOL emojiStatusShown;
 @property (nonatomic, strong) id userProfileObserverToken;
 @property (nonatomic, strong) id userBlockedStateObserverToken;
@@ -179,10 +182,10 @@ extern const CGFloat kOverlayPagerHeight;
 - (void)askStoryCaption;
 - (void)postStoryWithCaption:(NSString *)caption;
 - (void)layoutNameBadge;
-- (NSString *)statusRowValueFor:(NSDictionary *)badge emoji:(NSString *)emoji;
-- (void)applyEmojiStatus:(NSDictionary *)badge;
-- (void)applyBotVerification:(NSDictionary *)badge;
-- (void)applyAccountBadges:(NSDictionary *)badges;
+- (NSString *)statusRowValueFor:(TGEmojiBadge *)badge emoji:(NSString *)emoji;
+- (void)applyEmojiStatus:(TGEmojiBadge *)badge;
+- (void)applyBotVerification:(TGEmojiBadge *)badge;
+- (void)applyAccountBadges:(TGPeerBadges *)badges;
 - (void)refreshAccountBadges;
 - (void)toggleSongPlayback;
 - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag;

@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenBusiness.h"
+#import "TGUserStatusDerivation.h"
 #import "TGStrings.h"
 #import "TGChatPositions.h"
 #import "TGClient+ChatManagement.h"
@@ -1461,7 +1462,7 @@ NSString *TGDraftText(id draftMessage) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGUserStatusInfo(user.rawJSON[@"status"])[@"text"], nil);
+			completion([TGUserPresence presenceForStatus:user.status].text, nil);
 		}];
 }
 

@@ -1,0 +1,178 @@
+#import "tg_chat_derivation_tests.h"
+#import "TDLib.h"
+#import "../../src/TDLibClient/TGChatDerivation.h"
+#import "TGStrings.h"
+
+static TDChat *TGChatDerivationTestChat(NSString *type, NSDictionary *extra) {
+	NSMutableDictionary *json = [@{
+		@"@type" : @"chat",
+		@"id" : @5,
+		@"title" : @"Group",
+		@"type" : @{@"@type" : type, @"supergroup_id" : @9, @"basic_group_id" : @9, @"is_channel" : @NO},
+		@"positions" : @[],
+	} mutableCopy];
+	[json addEntriesFromDictionary:extra];
+	return [TDChat objectWithJSON:json];
+}
+
+TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *group = TGChatDerivationTestChat(@"chatTypeSupergroup", @{});
+	TGTestExpectTrue(&outcome, TGChatIsGroup(group) && !TGChatIsChannel(group) && !TGChatIsPrivate(group),
+		"a supergroup that is not a channel must be a group");
+	TGTestExpectEqualLongLong(&outcome, TGChatSupergroupId(group), 9,
+		"a supergroup must report its supergroup id");
+	TGTestExpectTrue(&outcome, [TGChatNotificationScope(group) isEqualToString:@"groups"],
+		"a group must use the groups notification scope");
+
+	TDChat *channelType = [TDChat objectWithJSON:@{
+		@"@type" : @"chat",
+		@"id" : @6,
+		@"title" : @"Channel",
+		@"type" : @{@"@type" : @"chatTypeSupergroup", @"supergroup_id" : @10, @"is_channel" : @YES},
+		@"positions" : @[],
+	}];
+	TGTestExpectTrue(&outcome, TGChatIsChannel(channelType),
+		"a supergroup marked as channel must be a channel");
+	TGTestExpectTrue(&outcome, [TGChatNotificationScope(channelType) isEqualToString:@"channels"],
+		"a channel must use the channels notification scope");
+
+	TDChat *priv = TGChatDerivationTestChat(@"chatTypePrivate", @{});
+	TGTestExpectTrue(&outcome, TGChatIsPrivate(priv) && !TGChatIsGroup(priv),
+		"a private chat must be private and not a group");
+	TGTestExpectTrue(&outcome, [TGChatNotificationScope(priv) isEqualToString:@"private"],
+		"a private chat must use the private notification scope");
+
+	TDChat *secret = TGChatDerivationTestChat(@"chatTypeSecret", @{});
+	TGTestExpectTrue(&outcome, TGChatIsSecret(secret) && !TGChatIsGroup(secret),
+		"a secret chat must be secret and not a group");
+
+	TDChat *basic = TGChatDerivationTestChat(@"chatTypeBasicGroup", @{});
+	TGTestExpectTrue(&outcome, TGChatIsGroup(basic) && TGChatBasicGroupId(basic) == 9,
+		"a basic group must be a group and report its basic group id");
+
+	return outcome;
+}
+
+TGTestOutcome TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : @{
+		@"@type" : @"chatPhotoInfo",
+		@"small" : @{@"@type" : @"file", @"id" : @77},
+	},
+	});
+	TGTestExpectTrue(&outcome, [TGChatTitle(chat, 5) isEqualToString:TGStr_Settings_SavedMessages()],
+		"the saved messages chat must read the saved messages title");
+	TGTestExpectTrue(&outcome, [TGChatTitle(chat, 6) isEqualToString:@"Group"],
+		"another chat must keep its own title");
+	TGTestExpectTrue(&outcome, [TGChatTitle(chat, 0) isEqualToString:@"Group"],
+		"without a saved chat id nothing is overridden");
+	TGTestExpectTrue(&outcome, TGChatPhotoFileId(chat, 5) == nil,
+		"the saved messages chat must have no photo file");
+	TGTestExpectTrue(&outcome, [TGChatPhotoFileId(chat, 6) isEqualToNumber:@77],
+		"another chat must keep its photo file");
+
+	return outcome;
+}
+
+TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"positions" : @[
+		@{@"@type" : @"chatPosition",
+			@"list" : @{@"@type" : @"chatListMain"},
+			@"order" : @100,
+			@"is_pinned" : @YES},
+		@{@"@type" : @"chatPosition",
+			@"list" : @{@"@type" : @"chatListArchive"},
+			@"order" : @7,
+			@"is_pinned" : @NO},
+	],
+	});
+	TGTestExpectEqualLongLong(&outcome, TGChatMainListOrder(chat), 100,
+		"the main list order must come from the main list position");
+	TGTestExpectTrue(&outcome, TGChatIsPinnedInMain(chat),
+		"the main list position must report its pin");
+	TGTestExpectEqualLongLong(&outcome, TGChatArchiveListOrder(chat), 7,
+		"the archive order must come from the archive position");
+	TGTestExpectTrue(&outcome, !TGChatIsPinnedInArchive(chat),
+		"the archive position must report its own pin");
+
+	TDChat *none = TGChatDerivationTestChat(@"chatTypePrivate", @{});
+	TGTestExpectEqualLongLong(&outcome, TGChatMainListOrder(none), 0,
+		"a chat in no list must have order zero");
+	TGTestExpectTrue(&outcome, !TGChatIsPinnedInMain(none),
+		"a chat in no list must not be pinned");
+
+	return outcome;
+}
+
+TGTestOutcome TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *useDefault = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
+		@"@type" : @"chatNotificationSettings",
+		@"use_default_mute_for" : @YES,
+		@"mute_for" : @0,
+	},
+	});
+	TGTestExpectTrue(&outcome, TGChatIsMuted(useDefault, 60),
+		"a chat on the default must follow a muted scope default");
+	TGTestExpectTrue(&outcome, !TGChatIsMuted(useDefault, 0),
+		"a chat on the default must follow an unmuted scope default");
+
+	TDChat *own = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
+		@"@type" : @"chatNotificationSettings",
+		@"use_default_mute_for" : @NO,
+		@"mute_for" : @30,
+	},
+	});
+	TGTestExpectTrue(&outcome, TGChatIsMuted(own, 0),
+		"a chat with its own mute must be muted whatever the scope default");
+
+	TDChat *unmuted = TGChatDerivationTestChat(@"chatTypeSupergroup", @{@"notification_settings" : @{
+		@"@type" : @"chatNotificationSettings",
+		@"use_default_mute_for" : @NO,
+		@"mute_for" : @0,
+	},
+	});
+	TGTestExpectTrue(&outcome, !TGChatIsMuted(unmuted, 60),
+		"a chat with its own zero mute must not be muted whatever the scope default");
+
+	return outcome;
+}
+
+TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *chat = TGChatDerivationTestChat(@"chatTypePrivate", @{@"photo" : @{
+		@"@type" : @"chatPhotoInfo",
+		@"small" : @{
+			@"@type" : @"file",
+			@"id" : @77,
+			@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"abc"},
+		},
+	},
+		@"draft_message" : @{
+			@"@type" : @"draftMessage",
+			@"content" : @{
+				@"@type" : @"draftMessageContentText",
+				@"text" : @{@"@type" : @"formattedText", @"text" : @"hello"},
+			},
+		},
+	});
+	TGTestExpectTrue(&outcome, [TGChatPhotoKey(chat) isEqualToString:@"abc"],
+		"the photo key must be the remote unique id of the small photo");
+	TGTestExpectTrue(&outcome, [TGChatDraftText(chat) isEqualToString:@"hello"],
+		"the draft text must be the text of a text draft");
+
+	TDChat *plain = TGChatDerivationTestChat(@"chatTypePrivate", @{});
+	TGTestExpectTrue(&outcome, TGChatPhotoKey(plain) == nil && TGChatPhotoFileId(plain, 0) == nil,
+		"a chat without a photo must have no photo key or file");
+	TGTestExpectTrue(&outcome, [TGChatDraftText(plain) isEqualToString:@""],
+		"a chat without a draft must have an empty draft text");
+
+	return outcome;
+}

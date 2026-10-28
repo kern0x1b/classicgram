@@ -3,8 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenChatStateTestScopeTypeMapsGroupsChannelsAndDefault(void);
-TGTestOutcome TGFlattenChatStateTestScopeNameMapsGroupsChannelsAndDefault(void);
 TGTestOutcome TGFlattenChatStateTestScopeForChatFlagsMapsChannelGroupAndPrivate(void);
 TGTestOutcome TGFlattenChatStateTestEffectiveChatMutedUsesScopeDefaultWhenUseDefaultIsTrue(void);
 TGTestOutcome TGFlattenChatStateTestEffectiveChatMutedUsesChatOwnMuteForWhenUseDefaultIsFalse(void);
