@@ -1459,6 +1459,7 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)showMainUI {
 	if (!self.rootViewController) {
+		TGMarkLaunchStage(@"root view controller init begin");
 		self.rootViewController = [[RootViewController alloc] init];
 		TGMarkLaunchStage(@"root view controller created");
 	}

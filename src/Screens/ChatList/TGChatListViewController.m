@@ -139,6 +139,7 @@
 
 	[self installComposeButton];
 	[self updateEditingChrome];
+	TGMarkLaunchStage(@"chat list chrome built");
 
 	[self buildSearchBar];
 	TGMarkLaunchStage(@"chat list search bar built");
