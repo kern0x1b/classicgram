@@ -1,3 +1,7 @@
+#import "TDLib.h"
+#import "TDRegistry.h"
+#import "TGClient+Private.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+ChatManagement.h"
 #import "TGUserDisplayName.h"
 #import "TGClient+SecretChats.h"
@@ -33,6 +37,22 @@
 
 NSString *const TGChatProtectedContentDidChangeNotification =
 	@"TGChatProtectedContentDidChangeNotification";
+
+static TDNotificationSettingsScope *TGScopeObject(NSString *scope) {
+	if ([scope isEqualToString:@"groups"])
+		return [[TDNotificationSettingsScopeGroupChats alloc] init];
+	if ([scope isEqualToString:@"channels"])
+		return [[TDNotificationSettingsScopeChannelChats alloc] init];
+	return [[TDNotificationSettingsScopePrivateChats alloc] init];
+}
+
+static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
+	if (scope.kind == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats)
+		return @"groups";
+	if (scope.kind == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats)
+		return @"channels";
+	return @"private";
+}
 
 @implementation TGClient (ChatState)
 
@@ -82,39 +102,29 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 - (void)loadNotificationScopeDefaults {
 	for (NSString *scope in @[ @"private", @"groups", @"channels" ]) {
 		__weak typeof(self) weakSelf = self;
-		[self request:@{
-			@"@type" : @"getScopeNotificationSettings",
-			@"scope" : @{@"@type" : TGScopeType(scope)},
-		} completion:^(NSDictionary *settings) {
+		[self tdGetScopeNotificationSettingsWithScope:TGScopeObject(scope) completion:^(TDScopeNotificationSettings *settings, TDError *error) {
 			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(settings))
+			if (!strongSelf || error)
 				return;
-			NSNumber *muteFor = [settings[@"mute_for"] isKindOfClass:NSNumber.class]
-				? settings[@"mute_for"]
-				: @(0);
-			[strongSelf storeScopeDefaultMuteFor:muteFor forScope:scope];
+			[strongSelf storeScopeDefaultMuteFor:@(settings.muteFor) forScope:scope];
 		}];
 	}
 }
 
 - (void)applyScopeNotificationSettingsUpdate:(NSDictionary *)update {
-	NSString *scope = TGScopeName(update[@"scope"][@"@type"]);
-	NSDictionary *settings = update[@"notification_settings"];
-	NSNumber *muteFor = [settings[@"mute_for"] isKindOfClass:NSNumber.class]
-		? settings[@"mute_for"]
-		: @(0);
-	[self storeScopeDefaultMuteFor:muteFor forScope:scope];
+	TDUpdateScopeNotificationSettings *typed = [TDUpdateScopeNotificationSettings objectWithJSON:update];
+	[self storeScopeDefaultMuteFor:@(typed.notificationSettings.muteFor) forScope:TGScopeNameOf(typed.scope)];
 }
 
 - (void)accountTtlWithCompletion:(void (^)(BOOL ok, NSInteger days))completion {
-	[self request:@{@"@type" : @"getAccountTtl"} completion:^(NSDictionary *ttl) {
+	[self tdGetAccountTtlWithCompletion:^(TDAccountTtl *ttl, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(ttl)) {
+		if (error) {
 			completion(NO, 0);
 			return;
 		}
-		completion(YES, [ttl[@"days"] integerValue]);
+		completion(YES, ttl.days);
 	}];
 }
 
@@ -128,12 +138,9 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 
 - (void)chatWithUsername:(NSString *)username
 			  completion:(void (^)(int64_t, NSString *))completion {
-	[self request:@{
-		@"@type" : @"searchPublicChat",
-		@"username" : username ?: @"",
-	} completion:^(NSDictionary *chat) {
+	[self tdSearchPublicChatWithUsername:username ?: @"" completion:^(TDChat *chat, TDError *error) {
 		if (completion)
-			completion([chat[@"id"] longLongValue], chat[@"title"]);
+			completion(chat.identifier, chat.title);
 	}];
 }
 
@@ -188,17 +195,11 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 			completion(known);
 		return;
 	}
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			NSNumber *fileId = nil;
-			if (!TGResultIsError(chat)) {
-				NSDictionary *photo = chat[@"photo"];
-				if ([photo isKindOfClass:NSDictionary.class])
-					fileId = photo[@"small"][@"id"];
-			}
-			if (completion)
-				completion([fileId isKindOfClass:NSNumber.class] ? fileId : nil);
-		}];
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		NSNumber *fileId = chat.photo.small ? @(chat.photo.small.identifier) : nil;
+		if (completion)
+			completion(fileId);
+	}];
 }
 
 - (void)userInfo:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
@@ -211,19 +212,15 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 
 - (void)messageCountInChat:(int64_t)chatId filter:(NSString *)filter
 				completion:(void (^)(NSInteger))completion {
-	[self request:@{
-		@"@type" : @"getChatMessageCount",
-		@"chat_id" : @(chatId),
-		@"filter" : @{@"@type" : filter ?: @"searchMessagesFilterEmpty"},
-		@"return_local" : @NO,
-	} completion:^(NSDictionary *result) {
+	TDSearchMessagesFilter *typedFilter = [[TDClassForTypeName(filter ?: @"searchMessagesFilterEmpty") alloc] init];
+	[self tdGetChatMessageCountWithChatId:chatId topicId:nil filter:typedFilter returnLocal:NO completion:^(TDCount *result, TDError *error) {
 		if (!completion)
 			return;
-		if (![result[@"@type"] isEqualToString:@"count"]) {
+		if (!result) {
 			completion(-1);
 			return;
 		}
-		completion(MAX((NSInteger)0, [result[@"count"] integerValue]));
+		completion(MAX((NSInteger)0, result.countValue));
 	}];
 }
 
@@ -244,46 +241,36 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 		return;
 	}
 	if (basicGroupId) {
-		[self request:@{@"@type" : @"getBasicGroupFullInfo",
-			@"basic_group_id" : basicGroupId}
-			completion:^(NSDictionary *full) {
-				if (completion)
-					completion([full[@"members"] count]);
-			}];
+		[self tdGetBasicGroupFullInfoWithBasicGroupId:basicGroupId.longLongValue completion:^(TDBasicGroupFullInfo *full, TDError *error) {
+			if (completion)
+				completion(full.members.count);
+		}];
 		return;
 	}
-	[self request:@{@"@type" : @"getSupergroupFullInfo",
-		@"supergroup_id" : supergroupId}
-		completion:^(NSDictionary *full) {
-			if (completion)
-				completion([full[@"member_count"] integerValue]);
-		}];
+	[self tdGetSupergroupFullInfoWithSupergroupId:supergroupId.longLongValue completion:^(TDSupergroupFullInfo *full, TDError *error) {
+		if (completion)
+			completion(full.memberCount);
+	}];
 }
 
 - (void)resolveMemberCountForChat:(int64_t)chatId
 					   completion:(void (^)(NSInteger count))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			NSDictionary *type = chat[@"type"];
-			NSString *t = type[@"@type"];
-			if ([t isEqualToString:@"chatTypeBasicGroup"]) {
-				[self request:@{@"@type" : @"getBasicGroupFullInfo",
-					@"basic_group_id" : type[@"basic_group_id"]}
-					completion:^(NSDictionary *full) {
-						if (completion)
-							completion([full[@"members"] count]);
-					}];
-			} else if ([t isEqualToString:@"chatTypeSupergroup"]) {
-				[self request:@{@"@type" : @"getSupergroupFullInfo",
-					@"supergroup_id" : type[@"supergroup_id"]}
-					completion:^(NSDictionary *full) {
-						if (completion)
-							completion([full[@"member_count"] integerValue]);
-					}];
-			} else if (completion) {
-				completion(0);
-			}
-		}];
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		TDChatType *type = chat.type;
+		if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			[self tdGetBasicGroupFullInfoWithBasicGroupId:((TDChatTypeBasicGroup *)type).basicGroupId completion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+				if (completion)
+					completion(full.members.count);
+			}];
+		} else if (type.kind == TDChatTypeKindChatTypeSupergroup) {
+			[self tdGetSupergroupFullInfoWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId completion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+				if (completion)
+					completion(full.memberCount);
+			}];
+		} else if (completion) {
+			completion(0);
+		}
+	}];
 }
 
 - (void)ensureUserName:(int64_t)userId completion:(void (^)(void))completion {
@@ -326,23 +313,20 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getSupergroup",
-		@"supergroup_id" : supergroupId}
-		completion:^(NSDictionary *group) {
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || !group[@"id"])
-				return;
-			BOOL isForum = [group[@"is_forum"] boolValue];
-			BOOL isAdministeredDirectMessagesGroup =
-				[group[@"is_administered_direct_messages_group"] boolValue];
-			[strongSelf capSupergroupFlagRegistriesIfNeeded];
-			strongSelf.forumSupergroups[group[@"id"]] = @(isForum);
-			strongSelf.directMessagesSupergroups[group[@"id"]] = @(isAdministeredDirectMessagesGroup);
-			NSMutableDictionary *row = strongSelf.chatsById[chatId];
-			row[@"isForum"] = @(isForum);
-			row[@"isAdministeredDirectMessagesGroup"] = @(isAdministeredDirectMessagesGroup);
-			[strongSelf rebuildChats];
-		}];
+	[self tdGetSupergroupWithSupergroupId:supergroupId.longLongValue completion:^(TDSupergroup *group, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf || !group)
+			return;
+		BOOL isForum = group.isForum;
+		BOOL isAdministeredDirectMessagesGroup = group.isAdministeredDirectMessagesGroup;
+		[strongSelf capSupergroupFlagRegistriesIfNeeded];
+		strongSelf.forumSupergroups[@(group.identifier)] = @(isForum);
+		strongSelf.directMessagesSupergroups[@(group.identifier)] = @(isAdministeredDirectMessagesGroup);
+		NSMutableDictionary *row = strongSelf.chatsById[chatId];
+		row[@"isForum"] = @(isForum);
+		row[@"isAdministeredDirectMessagesGroup"] = @(isAdministeredDirectMessagesGroup);
+		[strongSelf rebuildChats];
+	}];
 }
 
 - (void)applySavedMessagesIdentityTo:(NSMutableDictionary *)info {
@@ -520,28 +504,27 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *chat) {
-			TGClient *strongSelf = weakSelf;
-			long long lastRead = [chat[@"last_read_outbox_message_id"] longLongValue];
-			if (strongSelf && lastRead != 0) {
-				NSMutableDictionary *info = strongSelf.chatsById[@(chatId)];
-				if (!info) {
-					info = [NSMutableDictionary dictionary];
-					info[@"id"] = [NSNumber numberWithLongLong:chatId];
-					strongSelf.chatsById[[NSNumber numberWithLongLong:chatId]] = info;
-				}
-				BOOL changed = ![info[@"lastReadOutboxId"] isEqual:@(lastRead)];
-				info[@"lastReadOutboxId"] = @(lastRead);
-				[strongSelf refreshOutgoingReadStateIn:info];
-				if (changed)
-					[[NSNotificationCenter defaultCenter]
-						postNotificationName:TGChatReadOutboxDidChangeNotification
-									  object:[NSNumber numberWithLongLong:chatId]];
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		long long lastRead = chat.lastReadOutboxMessageId;
+		if (strongSelf && lastRead != 0) {
+			NSMutableDictionary *info = strongSelf.chatsById[@(chatId)];
+			if (!info) {
+				info = [NSMutableDictionary dictionary];
+				info[@"id"] = [NSNumber numberWithLongLong:chatId];
+				strongSelf.chatsById[[NSNumber numberWithLongLong:chatId]] = info;
 			}
-			if (completion)
-				completion(lastRead);
-		}];
+			BOOL changed = ![info[@"lastReadOutboxId"] isEqual:@(lastRead)];
+			info[@"lastReadOutboxId"] = @(lastRead);
+			[strongSelf refreshOutgoingReadStateIn:info];
+			if (changed)
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGChatReadOutboxDidChangeNotification
+								  object:[NSNumber numberWithLongLong:chatId]];
+		}
+		if (completion)
+			completion(lastRead);
+	}];
 }
 
 - (void)refreshOutgoingReadStateIn:(NSMutableDictionary *)info {

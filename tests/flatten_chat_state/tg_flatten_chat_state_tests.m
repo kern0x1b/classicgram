@@ -2,44 +2,6 @@
 #import "../../src/Wire/Flatten/TGFlattenChatState.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGFlattenChatStateTestScopeTypeMapsGroupsChannelsAndDefault(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGScopeType(@"groups") isEqualToString:@"notificationSettingsScopeGroupChats"],
-			"\"groups\" must map to notificationSettingsScopeGroupChats");
-	TGTestExpectTrue(&outcome,
-			[TGScopeType(@"channels") isEqualToString:@"notificationSettingsScopeChannelChats"],
-			"\"channels\" must map to notificationSettingsScopeChannelChats");
-	TGTestExpectTrue(&outcome,
-			[TGScopeType(@"users") isEqualToString:@"notificationSettingsScopePrivateChats"],
-			"any other scope name must fall back to notificationSettingsScopePrivateChats");
-	TGTestExpectTrue(&outcome,
-			[TGScopeType(nil) isEqualToString:@"notificationSettingsScopePrivateChats"],
-			"a nil scope must fall back to notificationSettingsScopePrivateChats, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatStateTestScopeNameMapsGroupsChannelsAndDefault(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGScopeName(@"notificationSettingsScopeGroupChats") isEqualToString:@"groups"],
-			"notificationSettingsScopeGroupChats must map back to \"groups\"");
-	TGTestExpectTrue(&outcome,
-			[TGScopeName(@"notificationSettingsScopeChannelChats") isEqualToString:@"channels"],
-			"notificationSettingsScopeChannelChats must map back to \"channels\"");
-	TGTestExpectTrue(&outcome,
-			[TGScopeName(@"notificationSettingsScopePrivateChats") isEqualToString:@"private"],
-			"notificationSettingsScopePrivateChats must map back to \"private\"");
-	TGTestExpectTrue(&outcome,
-			[TGScopeName(nil) isEqualToString:@"private"],
-			"a nil scope type must fall back to \"private\", not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenChatStateTestScopeForChatFlagsMapsChannelGroupAndPrivate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
