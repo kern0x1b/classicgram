@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1671 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1673 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1671 test case(s), 10076 check(s), 0 failure(s)
+PASSED: 1673 test case(s), 10118 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -148,7 +148,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
   `tests/flatten_gifs/` (4), `tests/flatten_reactions/` (12),
-  `tests/flatten_bots/` (7),
+  `tests/flatten_bots/` (2),
   `tests/flatten_message_content/` (21), `tests/flatten_forums/` (13),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
@@ -174,6 +174,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/web_link_derivation/` (7 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
   kinds and their fields, the login URL and OAuth request infos, the deep link text and the t.me URL kinds, the link
   preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
+- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
+  directions, the start link info, the inline query results and their file identifiers, the verification target and
+  parameters, the user summary, and the callback answer.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.

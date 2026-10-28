@@ -1,4 +1,5 @@
 #import "TGSimilarBotsViewController.h"
+#import "TDError.h"
 #import "TGSimilarBotsDataSource.h"
 #import "TGSimilarBotsScreen.h"
 #import "TGClient.h"
@@ -35,13 +36,13 @@
 	self.source.loadFailed = NO;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] similarBotsFor:self.botUserId completion:^(NSArray *bots, NSInteger total) {
+	[[TGClient shared] similarBotsFor:self.botUserId completion:^(NSArray *bots, NSInteger total, TDError *error) {
 		TGSimilarBotsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.source.loading = NO;
-		strongSelf.source.loadFailed = bots == nil;
-		strongSelf.source.bots = bots ?: @[];
+		strongSelf.source.loadFailed = error != nil;
+		strongSelf.source.bots = error ? @[] : bots;
 		strongSelf.source.total = total;
 		[strongSelf refreshScreen];
 	}];

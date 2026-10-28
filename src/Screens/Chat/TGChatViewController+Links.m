@@ -51,7 +51,7 @@
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:url completion:^(NSDictionary *info) {
+	[[TGClient shared] botStartLinkInfo:url completion:^(NSDictionary *info, TDError *__unused error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

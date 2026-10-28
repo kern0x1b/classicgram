@@ -190,6 +190,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "contact_derivation/tg_contact_derivation_tests.h"
 #import "secret_chat_derivation/tg_secret_chat_derivation_tests.h"
 #import "web_link_derivation/tg_web_link_derivation_tests.h"
+#import "bot_derivation/tg_bot_derivation_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -1709,6 +1710,20 @@ int main(void) {
 						TGWebLinkDerivationTestPageBlocks},
 				{"web_link_derivation_instant_view",
 						TGWebLinkDerivationTestInstantView},
+				{"bot_derivation_bot_info",
+						TGBotDerivationTestBotInfo},
+				{"bot_derivation_admin_rights",
+						TGBotDerivationTestAdminRights},
+				{"bot_derivation_start_link_info",
+						TGBotDerivationTestStartLinkInfo},
+				{"bot_derivation_inline_results",
+						TGBotDerivationTestInlineResults},
+				{"bot_derivation_verification",
+						TGBotDerivationTestVerification},
+				{"bot_derivation_user_summary",
+						TGBotDerivationTestUserSummary},
+				{"bot_derivation_callback_answer",
+						TGBotDerivationTestCallbackAnswer},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",
@@ -1881,20 +1896,10 @@ int main(void) {
 				TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour},
 			{"flatten_app_settings_theme_colours_from_settings_returns_nil_without_usable_fields",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutUsableFields},
-			{"flatten_bots_file_id_of_photo_last_size_wins_over_larger_earlier_size",
-				TGFlattenBotsTestFileIdOfPhotoLastSizeWinsOverLargerEarlierSize},
-			{"flatten_bots_file_id_of_photo_single_size",
-				TGFlattenBotsTestFileIdOfPhotoSingleSize},
-			{"flatten_bots_file_id_of_photo_empty_or_missing_sizes_returns_nil",
-				TGFlattenBotsTestFileIdOfPhotoEmptyOrMissingSizesReturnsNil},
 			{"flatten_bots_markup_composes_from_realistic_payload",
 				TGFlattenBotsTestMarkupComposesFromRealisticPayload},
 			{"flatten_bots_markup_returns_nil_for_non_dictionary_or_missing_keys",
 				TGFlattenBotsTestMarkupReturnsNilForNonDictionaryOrMissingKeys},
-			{"flatten_bots_file_id_of_thumbnail_present_and_absent",
-				TGFlattenBotsTestFileIdOfThumbnailPresentAndAbsent},
-			{"flatten_bots_file_id_of_document_present_and_absent",
-				TGFlattenBotsTestFileIdOfDocumentPresentAndAbsent},
 			{"flatten_business_opening_hours_clamps_minute_zero",
 				TGFlattenBusinessTestOpeningHoursClampsMinuteZero},
 			{"flatten_business_opening_hours_clamps_day_boundary",

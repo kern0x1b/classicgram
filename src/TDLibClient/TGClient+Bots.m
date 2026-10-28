@@ -1,22 +1,69 @@
 #import "TGBotAdminRights.h"
+#import "TGBase64.h"
 #import "TGClient+ChatState.h"
 #import "TGMessageReply.h"
 #import "TGClient+Bots.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGBotDerivation.h"
 #import "TGFlattenBots.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMessageTopic.h"
+#import "TDBotCommands.h"
+#import "TDBotInfo.h"
+#import "TDBasicGroupFullInfo.h"
 #import "TDBotWriteAccessAllowReason.h"
+#import "TDCallbackQueryAnswer.h"
+#import "TDCallbackQueryPayload.h"
+#import "TDCallbackQueryPayloadData.h"
+#import "TDCallbackQueryPayloadDataWithPassword.h"
+#import "TDChat.h"
+#import "TDChatMemberStatus.h"
+#import "TDChatMemberStatusAdministrator.h"
 #import "TDChatType.h"
+#import "TDChatTypeBasicGroup.h"
+#import "TDChatTypePrivate.h"
+#import "TDChatTypeSupergroup.h"
+#import "TDError.h"
 #import "TDInlineKeyboardButtonType.h"
-#import "TDInlineQueryResult.h"
-#import "TDInlineQueryResultsButtonType.h"
+#import "TDInlineQueryResults.h"
 #import "TDInternalLinkType.h"
+#import "TDKeyboardButtonSourceMessage.h"
 #import "TDKeyboardButtonType.h"
+#import "TDMessage.h"
 #import "TDMessageContent.h"
+#import "TDMessageSenderUser.h"
+#import "TDOk.h"
 #import "TDReplyMarkup.h"
+#import "TDSupergroupFullInfo.h"
 #import "TDTargetChat.h"
+#import "TDUser.h"
+#import "TDUserFullInfo.h"
+#import "TDUsers.h"
+#import "TDAddChatMember.h"
+#import "TDAllowBotToSendMessages.h"
+#import "TDCanBotSendMessages.h"
+#import "TDGetBasicGroupFullInfo.h"
+#import "TDGetBotSimilarBots.h"
+#import "TDGetCallbackQueryAnswer.h"
+#import "TDGetChat.h"
+#import "TDGetInlineQueryResults.h"
+#import "TDGetInternalLinkType.h"
+#import "TDGetRecentInlineBots.h"
+#import "TDGetSupergroupFullInfo.h"
+#import "TDGetUser.h"
+#import "TDGetUserFullInfo.h"
+#import "TDOpenBotSimilarBot.h"
+#import "TDRemoveMessageSenderBotVerification.h"
+#import "TDSearchPublicChat.h"
+#import "TDSendBotStartMessage.h"
+#import "TDSendInlineQueryResultMessage.h"
+#import "TDSetChatMemberStatus.h"
+#import "TDSetMessageSenderBotVerification.h"
+#import "TDShareChatWithBot.h"
+#import "TDShareUsersWithBot.h"
+#import "TDUpgradeBasicGroupChatToSupergroupChat.h"
 
 static NSMutableSet *TGBotStartLinksInFlight = nil;
 
@@ -41,12 +88,15 @@ static BOOL TGBotsChatIsForum(TGClient *client, int64_t chatId) {
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
-static NSNumber *TGBInt64(id value) {
-	if ([value isKindOfClass:NSNumber.class])
-		return value;
-	if ([value isKindOfClass:NSString.class])
-		return @([value longLongValue]);
-	return @0;
+static TDError *TGBotsFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
+}
+
+static int64_t TGBotPrivateUserId(TDChat *chat) {
+	TDChatType *type = chat.type;
+	if (!type || type.kind != TDChatTypeKindChatTypePrivate)
+		return 0;
+	return ((TDChatTypePrivate *)type).userId;
 }
 
 @implementation TGClient (Bots)
@@ -248,105 +298,40 @@ static NSNumber *TGBInt64(id value) {
 	 withBotButton:(NSInteger)buttonId
 			inChat:(int64_t)chatId
 		   message:(int64_t)messageId
-		completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"shareUsersWithBot",
-		@"source" : @{@"@type" : @"keyboardButtonSourceMessage",
-			@"chat_id" : @(chatId),
-			@"message_id" : @(messageId)},
-		@"button_id" : @(buttonId),
-		@"shared_user_ids" : userIds ?: @[],
-		@"only_check" : @NO,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+		completion:(void (^)(TDError *))completion {
+	TDKeyboardButtonSourceMessage *source = [[TDKeyboardButtonSourceMessage alloc] initWithChatId:chatId messageId:messageId];
+	[self sendFunction:[[TDShareUsersWithBot alloc] initWithSource:source
+														  buttonId:(int32_t)buttonId
+													 sharedUserIds:userIds ?: @[]
+														 onlyCheck:NO]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)shareChat:(int64_t)sharedChatId
 	withBotButton:(NSInteger)buttonId
 		   inChat:(int64_t)chatId
 		  message:(int64_t)messageId
-	   completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"shareChatWithBot",
-		@"source" : @{@"@type" : @"keyboardButtonSourceMessage",
-			@"chat_id" : @(chatId),
-			@"message_id" : @(messageId)},
-		@"button_id" : @(buttonId),
-		@"shared_chat_id" : @(sharedChatId),
-		@"only_check" : @NO,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	   completion:(void (^)(TDError *))completion {
+	TDKeyboardButtonSourceMessage *source = [[TDKeyboardButtonSourceMessage alloc] initWithChatId:chatId messageId:messageId];
+	[self sendFunction:[[TDShareChatWithBot alloc] initWithSource:source
+														 buttonId:(int32_t)buttonId
+													 sharedChatId:sharedChatId
+														onlyCheck:NO]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - callback buttons
 
-- (void)tgb_callbackWithPayload:(NSDictionary *)payload
-						 inChat:(int64_t)chatId
-						message:(int64_t)messageId
-					 completion:(void (^)(NSDictionary *, NSString *))completion {
-	if (!payload) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-
-	[self request:@{
-		@"@type" : @"getCallbackQueryAnswer",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"payload" : payload,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGResultErrorMessage(result));
-			return;
-		}
-		completion(@{
-			@"text" : TGBString(result[@"text"]),
-			@"showAlert" : TGBNumber(result[@"show_alert"]),
-			@"url" : TGBString(result[@"url"]),
-		}, nil);
-	}];
-}
-
-- (NSDictionary *)tgb_payloadForButton:(NSDictionary *)button password:(NSString *)password {
-	NSDictionary *b = TGBDict(button);
-	NSString *kind = TGBString(b[@"kind"]);
-
-	if ([kind isEqualToString:@"callbackGame"])
-		return nil;
-
-	NSString *data = TGBString(b[@"data"]);
-	if (data.length == 0)
-		return nil;
-
-	if (password.length > 0)
-		return @{@"@type" : @"callbackQueryPayloadDataWithPassword",
-			@"password" : password,
-			@"data" : data};
-
-	return @{@"@type" : @"callbackQueryPayloadData", @"data" : data};
-}
-
 - (void)pressCallbackButton:(NSDictionary *)button
 					 inChat:(int64_t)chatId
 					message:(int64_t)messageId
-				 completion:(void (^)(NSDictionary *, NSString *))completion {
+				 completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self pressCallbackButton:button inChat:chatId message:messageId
 					 password:nil
 				   completion:completion];
@@ -356,145 +341,157 @@ static NSNumber *TGBInt64(id value) {
 					 inChat:(int64_t)chatId
 					message:(int64_t)messageId
 				   password:(NSString *)password
-				 completion:(void (^)(NSDictionary *, NSString *))completion {
-	[self tgb_callbackWithPayload:[self tgb_payloadForButton:button password:password]
-						   inChat:chatId
-						  message:messageId
-					   completion:completion];
+				 completion:(void (^)(NSDictionary *, TDError *))completion {
+	NSDictionary *b = TGBDict(button);
+	NSString *kind = TGBString(b[@"kind"]);
+	NSString *data = TGBString(b[@"data"]);
+	if ([kind isEqualToString:@"callbackGame"] || data.length == 0) {
+		if (completion)
+			completion(nil, nil);
+		return;
+	}
+
+	NSData *bytes = TGBase64Decode(data);
+	if (!bytes) {
+		if (completion)
+			completion(nil, TGBotsFailure(@"invalidCallbackData"));
+		return;
+	}
+
+	TDCallbackQueryPayload *payload = password.length > 0
+		? [[TDCallbackQueryPayloadDataWithPassword alloc] initWithPassword:password data:bytes]
+		: [[TDCallbackQueryPayloadData alloc] initWithData:bytes];
+	[self sendFunction:[[TDGetCallbackQueryAnswer alloc] initWithChatId:chatId messageId:messageId payload:payload]
+		typedCompletion:^(TDCallbackQueryAnswer *answer, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGBotCallbackAnswer(answer), nil);
+		}];
 }
 
 #pragma mark - bot profile and commands
 
-- (NSArray *)tgb_commandsFromCommandList:(NSArray *)list {
+- (NSArray *)tgb_commandGroups:(NSArray<TDBotCommands *> *)groups {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGBArray(list)) {
-		NSDictionary *command = TGBDict(entry);
-		if (!command)
+	for (TDBotCommands *group in groups) {
+		NSArray *commands = TGBotCommandsFromList(group.commands);
+		if (!group.botUserId || !commands.count)
 			continue;
 		[out addObject:@{
-			@"command" : TGBString(command[@"command"]),
-			@"description" : TGBString(command[@"description"]),
-			@"isEphemeral" : TGBNumber(command[@"is_ephemeral"]),
-		}];
-	}
-	return out;
-}
-
-- (NSArray *)tgb_commandsFromBotInfo:(NSDictionary *)botInfo {
-	return [self tgb_commandsFromCommandList:TGBDict(botInfo)[@"commands"]];
-}
-
-- (NSArray *)tgb_botCommandGroupsFromFullInfo:(NSDictionary *)full {
-	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGBArray(TGBDict(full)[@"bot_commands"])) {
-		NSDictionary *group = TGBDict(entry);
-		if (!group)
-			continue;
-		int64_t botUserId = [TGBInt64(group[@"bot_user_id"]) longLongValue];
-		NSArray *commands = [self tgb_commandsFromCommandList:group[@"commands"]];
-		if (!botUserId || !commands.count)
-			continue;
-		[out addObject:@{
-			@"botUserId" : @(botUserId),
-			@"name" : ([self nameForUserId:botUserId] ?: TGStr_Attachment_Bot()),
+			@"botUserId" : @(group.botUserId),
+			@"name" : ([self nameForUserId:group.botUserId] ?: TGStr_Attachment_Bot()),
 			@"commands" : commands,
 		}];
 	}
 	return out;
 }
 
-- (void)tgb_botCommandsForBasicGroupId:(NSNumber *)basicGroupId
-							 completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getBasicGroupFullInfo", @"basic_group_id" : basicGroupId}
-		completion:^(NSDictionary *full) {
-			if (completion)
-				completion([weakSelf tgb_botCommandGroupsFromFullInfo:full]);
+- (void)tgb_botCommandsForBasicGroupId:(int64_t)basicGroupId
+							completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetBasicGroupFullInfo alloc] initWithBasicGroupId:basicGroupId]
+		typedCompletion:^(TDBasicGroupFullInfo *full, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion([self tgb_commandGroups:full.botCommands], nil);
 		}];
 }
 
-- (void)tgb_botCommandsForSupergroupId:(NSNumber *)supergroupId
-							 completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getSupergroupFullInfo", @"supergroup_id" : supergroupId}
-		completion:^(NSDictionary *full) {
-			if (completion)
-				completion([weakSelf tgb_botCommandGroupsFromFullInfo:full]);
+- (void)tgb_botCommandsForSupergroupId:(int64_t)supergroupId
+							completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:supergroupId]
+		typedCompletion:^(TDSupergroupFullInfo *full, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion([self tgb_commandGroups:full.botCommands], nil);
 		}];
 }
 
-- (void)botCommandsInGroup:(int64_t)chatId completion:(void (^)(NSArray *bots))completion {
+- (void)botCommandsInGroup:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
 	NSDictionary *known = self.chatsById[@(chatId)];
 	NSNumber *basicGroupId = known[@"basicGroupId"];
 	NSNumber *supergroupId = known[@"supergroupId"];
 	if (basicGroupId) {
-		[self tgb_botCommandsForBasicGroupId:basicGroupId completion:completion];
+		[self tgb_botCommandsForBasicGroupId:basicGroupId.longLongValue completion:completion];
 		return;
 	}
 	if (supergroupId) {
-		[self tgb_botCommandsForSupergroupId:supergroupId completion:completion];
+		[self tgb_botCommandsForSupergroupId:supergroupId.longLongValue completion:completion];
 		return;
 	}
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			NSDictionary *type = TGBDict(chat[@"type"]);
-			NSString *t = TGBString(type[@"@type"]);
-			if (TDChatTypeKindForTypeName(t) == TDChatTypeKindChatTypeBasicGroup) {
-				[strongSelf tgb_botCommandsForBasicGroupId:type[@"basic_group_id"] completion:completion];
-			} else if (TDChatTypeKindForTypeName(t) == TDChatTypeKindChatTypeSupergroup) {
-				[strongSelf tgb_botCommandsForSupergroupId:type[@"supergroup_id"] completion:completion];
-			} else if (completion) {
-				completion(@[]);
-			}
-		}];
-}
-
-- (void)botInfoForUser:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
-			NSDictionary *botInfo = TGBDict(TGBDict(full)[@"bot_info"]);
-			if (!botInfo) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *menu = TGBDict(botInfo[@"menu_button"]);
-			completion(@{
-				@"description" : TGBString(botInfo[@"description"]),
-				@"shortDescription" : TGBString(botInfo[@"short_description"]),
-				@"commands" : [self tgb_commandsFromBotInfo:botInfo],
-				@"menuButtonText" : TGBString(menu[@"text"]),
-				@"menuButtonUrl" : TGBString(menu[@"url"]),
-			});
+			TDChatType *type = chat.type;
+			if (type && type.kind == TDChatTypeKindChatTypeBasicGroup) {
+				[self tgb_botCommandsForBasicGroupId:((TDChatTypeBasicGroup *)type).basicGroupId completion:completion];
+			} else if (type && type.kind == TDChatTypeKindChatTypeSupergroup) {
+				[self tgb_botCommandsForSupergroupId:((TDChatTypeSupergroup *)type).supergroupId completion:completion];
+			} else {
+				completion(@[], nil);
+			}
 		}];
 }
 
-- (void)botCommandsForUser:(int64_t)userId completion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
-			if (completion)
-				completion([self tgb_commandsFromBotInfo:TGBDict(TGBDict(full)[@"bot_info"])]);
+- (void)botInfoForUser:(int64_t)userId completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGBotInfoFromFullInfo(full), nil);
+		}];
+}
+
+- (void)botCommandsForUser:(int64_t)userId completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGBotCommandsFromList(full.botInfo.commands), nil);
 		}];
 }
 
 - (void)botCommandsForUser:(int64_t)userId
 			matchingPrefix:(NSString *)prefix
-				completion:(void (^)(NSArray *))completion {
+				completion:(void (^)(NSArray *, TDError *))completion {
 	NSString *needle = prefix ?: @"";
 	if ([needle hasPrefix:@"/"])
 		needle = [needle substringFromIndex:1];
 	needle = [needle lowercaseString];
 
-	[self botCommandsForUser:userId completion:^(NSArray *commands) {
+	[self botCommandsForUser:userId completion:^(NSArray *commands, TDError *error) {
 		if (!completion)
 			return;
+		if (error) {
+			completion(nil, error);
+			return;
+		}
 		if (needle.length == 0) {
-			completion(commands);
+			completion(commands, nil);
 			return;
 		}
 		NSMutableArray *out = [NSMutableArray array];
@@ -502,28 +499,22 @@ static NSNumber *TGBInt64(id value) {
 			if ([[TGBString(command[@"command"]) lowercaseString] hasPrefix:needle])
 				[out addObject:command];
 		}
-		completion(out);
+		completion(out, nil);
 	}];
 }
 
-- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
+- (void)menuButtonForBot:(int64_t)userId completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self request:@{@"@type" : @"getMenuButton", @"user_id" : @(userId)}
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;
 			if (TGResultIsError(result)) {
-				completion(nil);
+				completion(nil, TGBotsFailure(TGResultErrorMessage(result)));
 				return;
 			}
 			completion(@{@"text" : TGBString(result[@"text"]),
-				@"url" : TGBString(result[@"url"])});
+				@"url" : TGBString(result[@"url"])}, nil);
 		}];
-}
-
-static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
-	NSMutableDictionary *out = [TGBotAdminRightsNormalised(rights) mutableCopy];
-	out[@"@type"] = @"chatAdministratorRights";
-	return [out copy];
 }
 
 #pragma mark - starting a bot
@@ -531,49 +522,29 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 - (void)startBot:(int64_t)botUserId
 		  inChat:(int64_t)chatId
 	   parameter:(NSString *)parameter
-	  completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"sendBotStartMessage",
-		@"bot_user_id" : @(botUserId),
-		@"chat_id" : @(chatId),
-		@"parameter" : parameter ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSendBotStartMessage alloc] initWithBotUserId:botUserId chatId:chatId parameter:parameter ?: @""]
+		typedCompletion:^(TDMessage *message, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
-- (void)botStartLinkInfo:(NSString *)link completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getInternalLinkType", @"link" : link ?: @""}
-		completion:^(NSDictionary *result) {
+- (void)botStartLinkInfo:(NSString *)link completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetInternalLinkType alloc] initWithLink:link ?: @""]
+		typedCompletion:^(TDInternalLinkType *type, TDError *error) {
 			if (!completion)
 				return;
-			NSString *kind = TGBString(TGBDict(result)[@"@type"]);
-			BOOL inGroup = TDInternalLinkTypeKindForTypeName(kind) == TDInternalLinkTypeKindInternalLinkTypeBotStartInGroup;
-			BOOL inChannel = TDInternalLinkTypeKindForTypeName(kind) == TDInternalLinkTypeKindInternalLinkTypeBotAddToChannel;
-			if (!inGroup && !inChannel && TDInternalLinkTypeKindForTypeName(kind) != TDInternalLinkTypeKindInternalLinkTypeBotStart) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			BOOL autostart = [TGBNumber(result[@"autostart"]) boolValue];
-			completion(@{
-				@"username" : TGBString(result[@"bot_username"]),
-				@"parameter" : TGBString(result[@"start_parameter"]),
-				@"inGroup" : inGroup ? @YES : @NO,
-				@"inChannel" : inChannel ? @YES : @NO,
-				@"administratorRights" : TGBDict(result[@"administrator_rights"]) ?: @{},
-				@"autostart" : autostart ? @YES : @NO,
-			});
+			completion(TGBotStartLinkInfo(type), nil);
 		}];
 }
 
 - (void)chatsAcceptingBots:(BOOL)channelsOnly
-				completion:(void (^)(NSArray *chats))completion {
+				completion:(void (^)(NSArray *))completion {
 	if (!completion)
 		return;
 
@@ -602,10 +573,10 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 			toChat:(int64_t)chatId
 	administratorRights:(NSDictionary *)rights
 		 parameter:(NSString *)parameter
-		completion:(void (^)(int64_t, NSString *))completion {
+		completion:(void (^)(int64_t, TDError *))completion {
 	if (botUserId == 0 || chatId == 0) {
 		if (completion)
-			completion(0, @"notFound");
+			completion(0, TGBotsFailure(@"notFound"));
 		return;
 	}
 
@@ -614,11 +585,11 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 
 	void (^start)(int64_t) = ^(int64_t targetChatId) {
 		[self startBot:botUserId inChat:targetChatId parameter:startParameter
-			completion:^(BOOL ok, NSString *errorMessage) {
+			completion:^(TDError *error) {
 				if (!completion)
 					return;
-				if (!ok) {
-					completion(0, errorMessage.length ? errorMessage : @"sendFailed");
+				if (error) {
+					completion(0, error);
 					return;
 				}
 				completion(targetChatId, nil);
@@ -626,16 +597,15 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 	};
 
 	void (^promote)(int64_t) = ^(int64_t targetChatId) {
-		[self request:@{@"@type" : @"setChatMemberStatus",
-			@"chat_id" : @(targetChatId),
-			@"member_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @(botUserId)},
-			@"status" : @{@"@type" : @"chatMemberStatusAdministrator",
-				@"can_be_edited" : @NO,
-				@"rights" : TGBotAdminRightsForRequest(rights)}}
-			completion:^(NSDictionary *result) {
-				if (TGResultIsError(result)) {
+		TDChatMemberStatusAdministrator *status = [[TDChatMemberStatusAdministrator alloc] initWithCanBeEdited:NO
+																										rights:TGBotAdminRightsRequest(rights)];
+		[self sendFunction:[[TDSetChatMemberStatus alloc] initWithChatId:targetChatId
+																memberId:[[TDMessageSenderUser alloc] initWithUserId:botUserId]
+																  status:status]
+			typedCompletion:^(TDOk *result, TDError *error) {
+				if (error) {
 					if (completion)
-						completion(0, TGResultErrorMessage(result));
+						completion(0, error);
 					return;
 				}
 				start(targetChatId);
@@ -643,14 +613,11 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 	};
 
 	if (!wantsRights) {
-		[self request:@{@"@type" : @"addChatMember",
-			@"chat_id" : @(chatId),
-			@"user_id" : @(botUserId),
-			@"forward_limit" : @(0)}
-			completion:^(NSDictionary *result) {
-				if (TGResultIsError(result)) {
+		[self sendFunction:[[TDAddChatMember alloc] initWithChatId:chatId userId:botUserId forwardLimit:0]
+			typedCompletion:^(TDOk *result, TDError *error) {
+				if (error) {
 					if (completion)
-						completion(0, TGResultErrorMessage(result));
+						completion(0, error);
 					return;
 				}
 				start(chatId);
@@ -664,19 +631,18 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		return;
 	}
 
-	[self request:@{@"@type" : @"upgradeBasicGroupChatToSupergroupChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *upgraded) {
-			if (TGResultIsError(upgraded)) {
+	[self sendFunction:[[TDUpgradeBasicGroupChatToSupergroupChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *upgraded, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(0, TGResultErrorMessage(upgraded));
+					completion(0, error);
 				return;
 			}
-			int64_t upgradedChatId = [TGBNumber(upgraded[@"id"]) longLongValue];
-			promote(upgradedChatId != 0 ? upgradedChatId : chatId);
+			promote(upgraded.identifier);
 		}];
 }
 
-- (void)openBotStartLink:(NSString *)link completion:(void (^)(int64_t, NSString *))completion {
+- (void)openBotStartLink:(NSString *)link completion:(void (^)(int64_t, TDError *))completion {
 	if (!link.length)
 		return;
 	if (!TGBotStartLinksInFlight)
@@ -685,39 +651,42 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		return;
 	[TGBotStartLinksInFlight addObject:link];
 
-	void (^finish)(int64_t, NSString *) = ^(int64_t openedChatId, NSString *errorCode) {
+	void (^finish)(int64_t, TDError *) = ^(int64_t openedChatId, TDError *error) {
 		[TGBotStartLinksInFlight removeObject:link];
 		if (completion)
-			completion(openedChatId, errorCode);
+			completion(openedChatId, error);
 	};
 
-	[self botStartLinkInfo:link completion:^(NSDictionary *info) {
+	[self botStartLinkInfo:link completion:^(NSDictionary *info, TDError *error) {
+		if (error) {
+			finish(0, error);
+			return;
+		}
 		if (!info) {
-			finish(0, @"notFound");
+			finish(0, TGBotsFailure(@"notFound"));
 			return;
 		}
 		if ([info[@"inGroup"] boolValue] || [info[@"inChannel"] boolValue]) {
-			finish(0, @"pickChat");
+			finish(0, TGBotsFailure(@"pickChat"));
 			return;
 		}
 		NSString *parameter = TGBString(info[@"parameter"]);
-		[self request:@{@"@type" : @"searchPublicChat",
-			@"username" : TGBString(info[@"username"])}
-			completion:^(NSDictionary *chat) {
-				if (TGResultIsError(chat)) {
-					finish(0, @"notFound");
+		[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:TGBString(info[@"username"])]
+			typedCompletion:^(TDChat *chat, TDError *searchError) {
+				if (searchError) {
+					finish(0, TGBotsFailure(@"notFound"));
 					return;
 				}
-				int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
-				int64_t botUserId = [TGBNumber(TGBDict(chat[@"type"])[@"user_id"]) longLongValue];
+				int64_t chatId = chat.identifier;
+				int64_t botUserId = TGBotPrivateUserId(chat);
 				if (chatId == 0 || botUserId == 0) {
-					finish(0, @"notFound");
+					finish(0, TGBotsFailure(@"notFound"));
 					return;
 				}
 				[self startBot:botUserId inChat:chatId parameter:parameter
-					completion:^(BOOL ok, NSString *errorMessage) {
-						if (!ok) {
-							finish(0, errorMessage.length ? errorMessage : @"sendFailed");
+					completion:^(TDError *startError) {
+						if (startError) {
+							finish(0, startError);
 							return;
 						}
 						finish(chatId, nil);
@@ -732,167 +701,43 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 
 #pragma mark - write access
 
-- (void)canBotSendMessages:(int64_t)botUserId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"canBotSendMessages", @"bot_user_id" : @(botUserId)}
-		completion:^(NSDictionary *result) {
+- (void)canBotSendMessages:(int64_t)botUserId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCanBotSendMessages alloc] initWithBotUserId:botUserId]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
-- (void)allowBotToSendMessages:(int64_t)botUserId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"allowBotToSendMessages", @"bot_user_id" : @(botUserId)}
-		completion:^(NSDictionary *result) {
+- (void)allowBotToSendMessages:(int64_t)botUserId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDAllowBotToSendMessages alloc] initWithBotUserId:botUserId]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
 #pragma mark - inline queries
 
-- (NSDictionary *)tgb_inlineResult:(NSDictionary *)raw {
-	NSDictionary *result = TGBDict(raw);
-	if (!result)
-		return nil;
-
-	NSString *type = TGBString(result[@"@type"]);
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"id"] = TGBString(result[@"id"]);
-	out[@"title"] = TGBString(result[@"title"]);
-	out[@"description"] = TGBString(result[@"description"]);
-	out[@"kind"] = @"article";
-
-	NSNumber *thumbId = TGBFileIdOfThumbnail(result);
-	NSNumber *fileId = nil;
-
-	switch (TDInlineQueryResultKindForTypeName(type)) {
-		case TDInlineQueryResultKindInlineQueryResultArticle: {
-			out[@"url"] = TGBString(result[@"url"]);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultPhoto: {
-			out[@"kind"] = @"photo";
-			NSDictionary *photo = TGBDict(result[@"photo"]);
-			fileId = TGBFileIdOfPhoto(photo);
-			if (!thumbId)
-				thumbId = fileId;
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultSticker: {
-			out[@"kind"] = @"sticker";
-			NSDictionary *sticker = TGBDict(result[@"sticker"]);
-			fileId = TGBFileIdOfDocument(sticker, @"sticker");
-			thumbId = TGBFileIdOfThumbnail(sticker) ?: fileId;
-			out[@"title"] = TGBString(sticker[@"emoji"]);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultAnimation: {
-			out[@"kind"] = @"animation";
-			NSDictionary *animation = TGBDict(result[@"animation"]);
-			fileId = TGBFileIdOfDocument(animation, @"animation");
-			thumbId = TGBFileIdOfThumbnail(animation);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVideo: {
-			out[@"kind"] = @"video";
-			NSDictionary *video = TGBDict(result[@"video"]);
-			fileId = TGBFileIdOfDocument(video, @"video");
-			thumbId = TGBFileIdOfThumbnail(video);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultAudio: {
-			out[@"kind"] = @"audio";
-			NSDictionary *audio = TGBDict(result[@"audio"]);
-			fileId = TGBFileIdOfDocument(audio, @"audio");
-			out[@"title"] = TGBString(audio[@"title"]);
-			out[@"description"] = TGBString(audio[@"performer"]);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVoiceNote: {
-			out[@"kind"] = @"voiceNote";
-			fileId = TGBFileIdOfDocument(TGBDict(result[@"voice_note"]), @"voice");
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultDocument: {
-			out[@"kind"] = @"document";
-			NSDictionary *document = TGBDict(result[@"document"]);
-			fileId = TGBFileIdOfDocument(document, @"document");
-			thumbId = TGBFileIdOfThumbnail(document);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultLocation: {
-			out[@"kind"] = @"location";
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultVenue: {
-			out[@"kind"] = @"venue";
-			NSDictionary *venue = TGBDict(result[@"venue"]);
-			out[@"title"] = TGBString(venue[@"title"]);
-			out[@"description"] = TGBString(venue[@"address"]);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultContact: {
-			out[@"kind"] = @"contact";
-			NSDictionary *contact = TGBDict(result[@"contact"]);
-			out[@"title"] = [NSString stringWithFormat:@"%@ %@",
-				TGBString(contact[@"first_name"]), TGBString(contact[@"last_name"])];
-			out[@"description"] = TGBString(contact[@"phone_number"]);
-			break;
-		}
-		case TDInlineQueryResultKindInlineQueryResultGame: {
-			out[@"kind"] = @"game";
-			NSDictionary *game = TGBDict(result[@"game"]);
-			out[@"title"] = TGBString(game[@"title"]);
-			out[@"description"] = TGBString(game[@"description"]);
-			thumbId = TGBFileIdOfPhoto(TGBDict(game[@"photo"]));
-			break;
-		}
-		default:
-			break;
-	}
-
-	if (thumbId)
-		out[@"thumbId"] = thumbId;
-	if (fileId)
-		out[@"fileId"] = fileId;
-	return out;
-}
-
 - (void)inlineQueryToBot:(int64_t)botUserId
 				  inChat:(int64_t)chatId
 				   query:(NSString *)query
 				  offset:(NSString *)offset
-			  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getInlineQueryResults",
-		@"bot_user_id" : @(botUserId),
-		@"chat_id" : @(chatId),
-		@"query" : query ?: @"",
-		@"offset" : offset ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *results = [NSMutableArray array];
-		for (id entry in TGBArray(result[@"results"])) {
-			NSDictionary *flat = [self tgb_inlineResult:entry];
-			if (flat)
-				[results addObject:flat];
-		}
-		NSDictionary *button = TGBDict(result[@"button"]);
-		NSDictionary *buttonType = TGBDict(button[@"type"]);
-		BOOL startBot = TDInlineQueryResultsButtonTypeKindForTypeName(TGBString(buttonType[@"@type"])) == TDInlineQueryResultsButtonTypeKindInlineQueryResultsButtonTypeStartBot;
-		completion(@{
-			@"queryId" : TGBInt64(result[@"inline_query_id"]),
-			@"nextOffset" : TGBString(result[@"next_offset"]),
-			@"buttonText" : startBot ? TGBString(button[@"text"]) : @"",
-			@"buttonParameter" : startBot ? TGBString(buttonType[@"parameter"]) : @"",
-			@"results" : results,
-		});
-	}];
+			  completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetInlineQueryResults alloc] initWithBotUserId:botUserId
+																   chatId:chatId
+															 userLocation:nil
+																	query:query ?: @""
+																   offset:offset ?: @""]
+		typedCompletion:^(TDInlineQueryResults *results, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGBotInlineQueryResults(results), nil);
+		}];
 }
 
 - (void)sendInlineResult:(NSString *)resultId
@@ -925,11 +770,11 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 
 #pragma mark - users
 
-- (void)tgb_usersForIds:(NSArray *)userIds completion:(void (^)(NSArray *))completion {
-	NSArray *ids = TGBArray(userIds) ?: @[];
+- (void)tgb_usersForIds:(NSArray<NSNumber *> *)userIds completion:(void (^)(NSArray *, TDError *))completion {
+	NSArray *ids = userIds ?: @[];
 	if (ids.count == 0) {
 		if (completion)
-			completion(@[]);
+			completion(@[], nil);
 		return;
 	}
 
@@ -938,95 +783,87 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 		[out addObject:[NSNull null]];
 
 	__block NSUInteger remaining = ids.count;
+	__block TDError *firstError = nil;
 	for (NSInteger i = 0; i < ids.count; i++) {
 		NSInteger index = i;
-		[self request:@{@"@type" : @"getUser", @"user_id" : ids[i]}
-			completion:^(NSDictionary *user) {
-				if (!TGResultIsError(user)) {
-					NSString *username = TGBString(
-						[TGBArray(TGBDict(user[@"usernames"])[@"active_usernames"]) firstObject]);
-					NSString *name = [NSString stringWithFormat:@"%@ %@",
-						TGBString(user[@"first_name"]), TGBString(user[@"last_name"])];
-					out[index] = @{
-						@"id" : TGBNumber(user[@"id"]),
-						@"name" : [name stringByTrimmingCharactersInSet:
-								[NSCharacterSet whitespaceCharacterSet]],
-						@"username" : username,
-					};
-				}
+		[self sendFunction:[[TDGetUser alloc] initWithUserId:[ids[i] longLongValue]]
+			typedCompletion:^(TDUser *user, TDError *error) {
+				if (error && !firstError)
+					firstError = error;
+				if (!error)
+					out[index] = TGBotUserSummary(user);
 				if (--remaining > 0)
 					return;
-				NSMutableArray *clean = [NSMutableArray array];
-				for (id entry in out) {
-					if ([entry isKindOfClass:NSDictionary.class])
-						[clean addObject:entry];
+				if (!completion)
+					return;
+				if (firstError) {
+					completion(nil, firstError);
+					return;
 				}
-				if (completion)
-					completion(clean);
+				completion([out copy], nil);
 			}];
 	}
 }
 
-- (void)recentInlineBotsWithCompletion:(void (^)(NSArray *, BOOL))completion {
-	[self request:@{@"@type" : @"getRecentInlineBots"}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
+- (void)recentInlineBotsWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetRecentInlineBots alloc] init]
+		typedCompletion:^(TDUsers *users, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(@[], YES);
+					completion(nil, error);
 				return;
 			}
-			[self tgb_usersForIds:result[@"user_ids"] completion:^(NSArray *users) {
+			[self tgb_usersForIds:users.userIds completion:^(NSArray *bots, TDError *usersError) {
 				if (completion)
-					completion(users ?: @[], NO);
+					completion(bots, usersError);
 			}];
 		}];
 }
 
 - (void)similarBotsFor:(int64_t)botUserId
-			completion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:@{@"@type" : @"getBotSimilarBots", @"bot_user_id" : @(botUserId)}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
+			completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetBotSimilarBots alloc] initWithBotUserId:botUserId]
+		typedCompletion:^(TDUsers *users, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(nil, 0);
+					completion(nil, 0, error);
 				return;
 			}
-			NSInteger total = [TGBNumber(result[@"total_count"]) integerValue];
-			[self tgb_usersForIds:result[@"user_ids"] completion:^(NSArray *bots) {
+			[self tgb_usersForIds:users.userIds completion:^(NSArray *bots, TDError *usersError) {
 				if (completion)
-					completion(bots, total > 0 ? total : (NSInteger)bots.count);
+					completion(bots, users.totalCount, usersError);
 			}];
 		}];
 }
 
 - (void)openSimilarBot:(int64_t)openedBotUserId fromBot:(int64_t)botUserId {
-	[self send:@{
-		@"@type" : @"openBotSimilarBot",
-		@"bot_user_id" : @(botUserId),
-		@"opened_bot_user_id" : @(openedBotUserId),
-	}];
+	[self sendFunction:[[TDOpenBotSimilarBot alloc] initWithBotUserId:botUserId openedBotUserId:openedBotUserId]
+		typedCompletion:nil];
 }
 
 #pragma mark - message decoration
 
-- (void)viaBotForMessage:(NSDictionary *)message completion:(void (^)(NSString *))completion {
+- (void)viaBotForMessage:(NSDictionary *)message completion:(void (^)(NSString *, TDError *))completion {
 	NSDictionary *m = TGBDict(message);
 	NSNumber *botId = [m[@"via_bot_user_id"] isKindOfClass:NSNumber.class]
 		? m[@"via_bot_user_id"]
 		: m[@"viaBotId"];
 	if (![botId isKindOfClass:NSNumber.class] || [botId longLongValue] == 0) {
 		if (completion)
-			completion(nil);
+			completion(nil, nil);
 		return;
 	}
 
-	[self request:@{@"@type" : @"getUser", @"user_id" : botId}
-		completion:^(NSDictionary *user) {
+	[self sendFunction:[[TDGetUser alloc] initWithUserId:[botId longLongValue]]
+		typedCompletion:^(TDUser *user, TDError *error) {
 			if (!completion)
 				return;
-			NSString *username = TGBString(
-				[TGBArray(TGBDict(user[@"usernames"])[@"active_usernames"]) firstObject]);
-			completion(username.length > 0 ? username : nil);
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			NSString *username = TGBotUsername(user);
+			completion(username.length > 0 ? username : nil, nil);
 		}];
 }
 
@@ -1079,98 +916,69 @@ static NSDictionary *TGBotAdminRightsForRequest(NSDictionary *rights) {
 #pragma mark - verification granting
 
 - (void)botVerificationParametersForBotUserId:(int64_t)botUserId
-								   completion:(void (^)(NSDictionary *))completion {
+								   completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(botUserId)}
-		completion:^(NSDictionary *full) {
-			if (TGResultIsError(full)) {
-				completion(nil);
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:botUserId]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *botInfo = TGBDict(full[@"bot_info"]);
-			NSDictionary *parameters = TGBDict(botInfo[@"verification_parameters"]);
-			if (!parameters) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *defaultDescription = TGBDict(parameters[@"default_custom_description"]);
-			completion(@{
-				@"organizationName" : TGBString(parameters[@"organization_name"]),
-				@"canSetCustomDescription" : @([parameters[@"can_set_custom_description"] boolValue]),
-				@"defaultCustomDescription" : TGBString(defaultDescription[@"text"]),
-			});
+			completion(TGBotVerificationParameters(full.botInfo.verificationParameters), nil);
 		}];
 }
 
 - (void)resolveBotVerificationTargetForUsername:(NSString *)username
-									  completion:(void (^)(BOOL found, BOOL isChat, int64_t targetId, NSString *displayName))completion {
+									 completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!completion)
 		return;
-	NSString *name = username;
+	NSString *name = username ?: @"";
 	while ([name hasPrefix:@"@"])
 		name = [name substringFromIndex:1];
 	if (!name.length) {
-		completion(NO, NO, 0, nil);
+		completion(nil, TGBotsFailure(@"notFound"));
 		return;
 	}
-	[self request:@{@"@type" : @"searchPublicChat", @"username" : name}
-		completion:^(NSDictionary *chat) {
-			if (TGResultIsError(chat)) {
-				completion(NO, NO, 0, nil);
+	[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:name]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSString *title = TGBString(chat[@"title"]);
-			NSDictionary *type = TGBDict(chat[@"type"]);
-			NSString *kind = type[@"@type"];
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate) {
-				int64_t userId = [TGBNumber(type[@"user_id"]) longLongValue];
-				completion(userId != 0, NO, userId, title);
+			NSDictionary *target = TGBotVerificationTarget(chat);
+			if (!target) {
+				completion(nil, TGBotsFailure(@"notFound"));
 				return;
 			}
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup || TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
-				int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
-				completion(chatId != 0, YES, chatId, title);
-				return;
-			}
-			completion(NO, NO, 0, nil);
+			completion(target, nil);
 		}];
-}
-
-- (NSDictionary *)tgb_messageSenderForTargetId:(int64_t)targetId isChat:(BOOL)targetIsChat {
-	return targetIsChat
-		? @{@"@type" : @"messageSenderChat", @"chat_id" : @(targetId)}
-		: @{@"@type" : @"messageSenderUser", @"user_id" : @(targetId)};
 }
 
 - (void)grantBotVerification:(int64_t)botUserId
 				  toTargetId:(int64_t)targetId
 				targetIsChat:(BOOL)targetIsChat
 		   customDescription:(NSString *)customDescription
-				  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setMessageSenderBotVerification",
-		@"bot_user_id" : @(botUserId),
-		@"verified_id" : [self tgb_messageSenderForTargetId:targetId isChat:targetIsChat],
-		@"custom_description" : customDescription ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetMessageSenderBotVerification alloc] initWithBotUserId:botUserId
+																	   verifiedId:TGBotVerifiedSender(targetId, targetIsChat)
+															   customDescription:customDescription ?: @""]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)revokeBotVerification:(int64_t)botUserId
 				fromTargetId:(int64_t)targetId
 				targetIsChat:(BOOL)targetIsChat
-				   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"removeMessageSenderBotVerification",
-		@"bot_user_id" : @(botUserId),
-		@"verified_id" : [self tgb_messageSenderForTargetId:targetId isChat:targetIsChat],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				   completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRemoveMessageSenderBotVerification alloc] initWithBotUserId:botUserId
+																		  verifiedId:TGBotVerifiedSender(targetId, targetIsChat)]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 @end

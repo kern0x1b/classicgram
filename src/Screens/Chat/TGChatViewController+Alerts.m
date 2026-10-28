@@ -1,4 +1,5 @@
 #import "TGBotAddToChat.h"
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
@@ -44,12 +45,12 @@
 									inChat:self.chatId
 								   message:self.botButtonsMessageId
 								  password:(password ?: @"")
-		completion:^(NSDictionary *answer, NSString *errorMessage) {
+		completion:^(NSDictionary *answer, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			if (!answer) {
-				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 				return;
 			}
 			[strongSelf showCallbackAnswer:answer];
@@ -61,11 +62,11 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client allowBotToSendMessages:[self botChatUserId] completion:^(BOOL ok) {
+	[client allowBotToSendMessages:[self botChatUserId] completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showAlertTitle:@"" message:TGStr_Login_UnknownError()];
 			return;
 		}
@@ -97,7 +98,7 @@
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self
-						completion:^(int64_t addedChatId, NSString *addError) {
+						completion:^(int64_t addedChatId, TDError *addError) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
@@ -105,11 +106,11 @@
 								[strongSelf openChatId:addedChatId title:@"" isGroup:YES];
 								return;
 							}
-							if (!addError.length || [addError isEqualToString:@"cancelled"])
+							if (!addError)
 								return;
-							NSString *message = [addError isEqualToString:@"noChats"]
+							NSString *message = [addError.message isEqualToString:@"noChats"]
 								? TGStr_Bot_AddToChatNoChats()
-								: TGFriendlyErrorText(addError, TGStr_Login_UnknownError());
+								: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
 							[TGSnackbar showInView:strongSelf.view text:message seconds:3 onCommit:nil];
 						}];
 }
@@ -118,7 +119,7 @@
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t openedChatId, NSString *errorCode) {
+	[[TGClient shared] openBotStartLink:link completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -126,19 +127,19 @@
 			[strongSelf openChatId:openedChatId title:@"Bot" isGroup:NO];
 			return;
 		}
-		if ([errorCode isEqualToString:@"pickChat"]) {
+		if ([error.message isEqualToString:@"pickChat"]) {
 			[strongSelf addBotFromLink:link];
 			return;
 		}
-		if ([errorCode isEqualToString:@"unsupported"]) {
+		if ([error.message isEqualToString:@"unsupported"]) {
 			[TGSnackbar showInView:strongSelf.view text:TGStr_Toast_CouldNotOpenLink() seconds:2 onCommit:nil];
 			return;
 		}
-		if ([errorCode isEqualToString:@"notFound"]) {
+		if ([error.message isEqualToString:@"notFound"]) {
 			[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 			return;
 		}
-		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError())];
+		[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 	}];
 }
 

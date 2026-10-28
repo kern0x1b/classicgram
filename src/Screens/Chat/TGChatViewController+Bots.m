@@ -35,9 +35,11 @@
 	if (!botId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info) {
+	[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
+			return;
+		if (error)
 			return;
 		strongSelf.chatIsWithBot = (info != nil);
 		strongSelf.chatCanReceiveGift = (info == nil);
@@ -60,11 +62,12 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botCommandsInGroup:chatId completion:^(NSArray *bots) {
+	[[TGClient shared] botCommandsInGroup:chatId completion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.groupBotCommandGroups = bots ?: @[];
+		if (!error)
+			strongSelf.groupBotCommandGroups = bots;
 	}];
 }
 
@@ -72,11 +75,11 @@
 	if (self.recentInlineBotList)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] recentInlineBotsWithCompletion:^(NSArray *bots, BOOL failed) {
+	[[TGClient shared] recentInlineBotsWithCompletion:^(NSArray *bots, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.recentInlineBotList || failed)
+		if (!strongSelf || strongSelf.recentInlineBotList || error)
 			return;
-		strongSelf.recentInlineBotList = bots ?: @[];
+		strongSelf.recentInlineBotList = bots;
 	}];
 }
 
@@ -85,7 +88,7 @@
 	if (!botId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canBotSendMessages:botId completion:^(BOOL allowed) {
+	[[TGClient shared] canBotSendMessages:botId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -99,7 +102,7 @@
 			TGStr_Chat_BotMenuButton(),
 			TGStr_Chat_StartBot(),
 			TGStr_PeerInfo_PaneRecommendedBots(), nil];
-		if (!allowed)
+		if (error)
 			[sheet addButtonWithTitle:TGStr_Chat_AllowMessagesFromThisBot()];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
 		sheet.tag = kBotMenuSheetTag;
@@ -115,10 +118,14 @@
 
 	if ([chosen isEqualToString:TGStr_Chat_Commands()]) {
 		NSString *typed = [self composerText];
-		void (^show)(NSArray *) = ^(NSArray *commands) {
+		void (^show)(NSArray *, TDError *) = ^(NSArray *commands, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
 			[strongSelf tgb_presentBotCommandsList:commands];
 		};
 		if ([typed hasPrefix:@"/"] && typed.length > 1)
@@ -130,10 +137,14 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Bot_DescriptionTitle()]) {
-		[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info) {
+		[[TGClient shared] botInfoForUser:botId completion:^(NSDictionary *info, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
 			if (!info)
 				return;
 			NSString *description = info[@"description"];
@@ -150,10 +161,14 @@
 	}
 
 	if ([chosen isEqualToString:TGStr_Chat_BotMenuButton()]) {
-		[[TGClient shared] menuButtonForBot:botId completion:^(NSDictionary *button) {
+		[[TGClient shared] menuButtonForBot:botId completion:^(NSDictionary *button, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+				return;
+			}
 			NSString *url = button[@"url"];
 			if (!url.length) {
 				[strongSelf runBotMenu:TGStr_Chat_Commands()];
@@ -166,12 +181,12 @@
 
 	if ([chosen isEqualToString:TGStr_Chat_StartBot()]) {
 		[[TGClient shared] startBot:botId inChat:self.chatId parameter:nil
-			completion:^(BOOL ok, NSString *errorMessage) {
+			completion:^(TDError *error) {
 				TGChatViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				if (!ok) {
-					[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
+				if (error) {
+					[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 					return;
 				}
 				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
@@ -430,12 +445,12 @@
 		[[TGClient shared] pressCallbackButton:button
 										inChat:self.chatId
 									   message:messageId
-									completion:^(NSDictionary *answer, NSString *errorMessage) {
+									completion:^(NSDictionary *answer, TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
 										if (!answer) {
-											[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
+											[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 											return;
 										}
 										[strongSelf showCallbackAnswer:answer];
@@ -641,12 +656,12 @@
 	NSString *kind = self.sharePickerKind;
 	self.sharePickerKind = nil;
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(BOOL, NSString *) = ^(BOOL ok, NSString *errorMessage) {
+	void (^completion)(TDError *) = ^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
-			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
@@ -677,7 +692,7 @@
 		self.inlineQueryLoadingMore = YES;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] inlineQueryToBot:botId inChat:self.chatId query:(query ?: @"") offset:offset
-		completion:^(NSDictionary *results) {
+		completion:^(NSDictionary *results, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -685,7 +700,7 @@
 				strongSelf.inlineQueryLoadingMore = NO;
 			if (generation != strongSelf.inlineQueryGeneration)
 				return;
-			if (!results) {
+			if (error) {
 				if (!isLoadMore)
 					[strongSelf clearInlineBotQuery];
 				return;
