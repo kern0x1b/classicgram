@@ -42,7 +42,7 @@ function description()
                                 button = {key = "Conversation.ClearCache"},
                             },
                             on_success = {"reload", "alert"},
-                            on_failure = {},
+                            on_failure = {"reload", "alert"},
                             alert = {source = "clearResultText"},
                         },
                     },

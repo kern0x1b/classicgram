@@ -369,7 +369,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshScreenIfAttached];
 }
 
-- (void)finishWorkWithFreed:(long long)freed {
+- (void)finishWorkWithFreed:(long long)freed error:(TDError *)error {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
 											 selector:@selector(clearTimedOut)
 											   object:nil];
@@ -378,9 +378,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshDetail];
 	[self refreshScreenIfAttached];
 
-	NSString *message = freed > 0
-		? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
-		: TGStr_Storage_NothingToClear();
+	NSString *message = TGStorageClearResultText(freed, error);
 	UIAlertView *alert = [[UIAlertView alloc]
 			initWithTitle:TGStr_Cache_Title()
 				  message:message
@@ -398,11 +396,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[TGStorageService applyCachePolicyMaxBytes:[self policyMaxBytes]
 									ttlSeconds:[self policyTTLSeconds]
 							   excludedChatIds:[self policyExcludedChatIds]
-									completion:^(long long freed) {
+									completion:^(long long freed, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										if (!strongSelf || !strongSelf.working)
 											return;
-										[strongSelf finishWorkWithFreed:freed];
+										[strongSelf finishWorkWithFreed:freed error:error];
 									}];
 }
 
@@ -411,11 +409,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService clearCacheCategories:fileTypes completion:^(long long freed) {
+	[TGStorageService clearCacheCategories:fileTypes completion:^(long long freed, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.working)
 			return;
-		[strongSelf finishWorkWithFreed:freed];
+		[strongSelf finishWorkWithFreed:freed error:error];
 	}];
 }
 
@@ -425,11 +423,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 
 	__weak typeof(self) weakSelf = self;
 	[self purgeLocalThumbnailsWithCompletion:^(long long localFreed) {
-		[TGStorageService clearAllCacheWithCompletion:^(long long freed) {
+		[TGStorageService clearAllCacheWithCompletion:^(long long freed, TDError *error) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf || !strongSelf.working)
 				return;
-			[strongSelf finishWorkWithFreed:freed + localFreed];
+			[strongSelf finishWorkWithFreed:freed + localFreed error:error];
 		}];
 	}];
 }

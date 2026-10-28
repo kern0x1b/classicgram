@@ -1,6 +1,8 @@
 #import "TGClient.h"
 #import "TGClientAuthenticating.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGFreezeStateDidChangeNotification;
@@ -191,7 +193,7 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 - (void)logOutWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
 
 - (void)setUsername:(NSString *)username completion:(void (^ _Nullable)(BOOL ok))completion;
-- (void)clearLocalDatabaseWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)clearLocalDatabaseWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)giftsForUser:(int64_t)userId completion:(void (^ _Nullable)(NSArray *gifts))completion;
 - (void)premiumStateWithCompletion:(void (^ _Nullable)(NSString *state))completion;

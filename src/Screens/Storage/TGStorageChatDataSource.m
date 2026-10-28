@@ -2,6 +2,7 @@
 #import "TGByteFormat.h"
 #import "TGDevice.h"
 #import "TGStorageKindName.h"
+#import "TGStorageClearing.h"
 #import "TGStorageService.h"
 #import "TGStorageUsage.h"
 #import "TGStrings.h"
@@ -18,7 +19,7 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 @property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) BOOL working;
 @property (nonatomic, strong) NSArray *typeSizes;
-@property (nonatomic, assign) long long freed;
+@property (nonatomic, copy) NSString *clearResult;
 @end
 
 @implementation TGStorageChatDataSource
@@ -127,9 +128,7 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 }
 
 - (NSString *)clearResultText {
-	if (self.freed > 0)
-		return TGStr_ClearCache_Success(TGMediaFormatBytes(self.freed), [TGDevice modelName] ?: @"device");
-	return TGStr_Storage_NothingToClear();
+	return self.clearResult;
 }
 
 - (void)clearCacheWithCompletion:(void (^)(BOOL success))completion {
@@ -139,19 +138,19 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 
 	__weak typeof(self) weakSelf = self;
 	[TGStorageService clearCacheForChat:self.chatId
-							 completion:^(long long freed) {
+							 completion:^(long long freed, TDError *error) {
 								 TGStorageChatDataSource *strongSelf = weakSelf;
 								 if (!strongSelf || !strongSelf.working)
 									 return;
 								 [NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(clearTimedOut) object:nil];
 								 strongSelf.working = NO;
-								 strongSelf.bytes = 0;
-								 strongSelf.files = 0;
-								 strongSelf.typeSizes = @[];
-								 strongSelf.freed = freed;
+								 strongSelf.bytes = error ? strongSelf.bytes : 0;
+								 strongSelf.files = error ? strongSelf.files : 0;
+								 strongSelf.typeSizes = error ? strongSelf.typeSizes : @[];
+								 strongSelf.clearResult = TGStorageClearResultText(freed, error);
 								 if (strongSelf.didChange)
 									 strongSelf.didChange();
-								 completion(YES);
+								 completion(error == nil);
 								 [strongSelf reload];
 							 }];
 }

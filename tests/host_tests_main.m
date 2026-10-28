@@ -1542,6 +1542,8 @@ int main(void) {
 				TGStorageClearingTestUserMediaIsTheSevenUserMediaTypes},
 			{"storage_clearing_all_file_types_adds_the_four_cache_only_types",
 				TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes},
+			{"storage_clearing_a_failed_clear_is_never_nothing_to_clear",
+				TGStorageClearingTestAFailedClearIsNeverNothingToClear},
 			{"td_decode_storage_statistics_fast_reads_every_size",
 				TGTDDecodeTestStorageStatisticsFastReadsEverySize},
 			{"td_decode_storage_statistics_keeps_every_chat_identifier_exact",

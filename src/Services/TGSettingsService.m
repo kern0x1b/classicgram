@@ -127,7 +127,7 @@
 	[[TGClient shared] logOutWithCompletion:completion];
 }
 
-+ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed))completion {
++ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearLocalDatabaseWithCompletion:completion];
 }
 

@@ -4,6 +4,7 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAutosaveViewController.h"
 #import "TGByteFormat.h"
+#import "TGStorageClearing.h"
 #import "TGContactsService.h"
 #import "TGDataUsageViewController.h"
 #import "TGDevice.h"
@@ -321,10 +322,8 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmedClearLocalDatabase {
-	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed) {
-		NSString *message = freed > 0
-			? TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device")
-			: TGStr_Storage_NothingToClear();
+	[TGSettingsService clearLocalDatabaseWithCompletion:^(long long freed, TDError *error) {
+		NSString *message = TGStorageClearResultText(freed, error);
 		UIAlertView *alert = [[UIAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
 					  message:message

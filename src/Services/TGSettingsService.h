@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 #import "TGClient.h"
 
+@class TDError;
+
 @interface TGSettingsService : NSObject
 
 + (NSDictionary *)me;
@@ -50,7 +52,7 @@
 
 + (void)logOutWithCompletion:(void (^)(BOOL ok))completion;
 
-+ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed))completion;
++ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)premiumStateWithCompletion:(void (^)(NSString *state))completion;
 

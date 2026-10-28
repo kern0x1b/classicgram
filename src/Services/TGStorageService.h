@@ -27,17 +27,17 @@
 + (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray *)excludedChatIds
-					  completion:(void (^)(long long freed))completion;
+					  completion:(void (^)(long long freed, TDError *error))completion;
 
-+ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed))completion;
++ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
-				  completion:(void (^)(long long freed))completion;
+				  completion:(void (^)(long long freed, TDError *error))completion;
 
-+ (void)clearAllCacheWithCompletion:(void (^)(long long freed))completion;
++ (void)clearAllCacheWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^)(long long freed))completion;
+			   completion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
 									   completion:(void (^)(BOOL ok))completion;

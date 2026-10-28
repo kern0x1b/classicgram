@@ -68,7 +68,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 					fileTypes:(NSArray<TDFileType *> *)fileTypes
 					  chatIds:(NSArray<NSNumber *> *)chatIds
 			  excludedChatIds:(NSArray<NSNumber *> *)excludedChatIds
-				   completion:(void (^)(long long freed))completion;
+				   completion:(void (^)(long long, TDError *))completion;
 - (NSDictionary *)flattenAutosave:(id)value;
 - (void)storeAutosaveSettings:(NSDictionary *)settings forScope:(NSString *)scope;
 @end
@@ -94,7 +94,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 					fileTypes:(NSArray<TDFileType *> *)fileTypes
 					  chatIds:(NSArray<NSNumber *> *)chatIds
 			  excludedChatIds:(NSArray<NSNumber *> *)excludedChatIds
-				   completion:(void (^)(long long))completion {
+				   completion:(void (^)(long long, TDError *))completion {
 	[self sendFunction:[[TDOptimizeStorage alloc] initWithSize:maxBytes
 														   ttl:(int32_t)ttlSeconds
 														 count:-1
@@ -106,15 +106,15 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 													 chatLimit:0]
 		typedCompletion:^(TDStorageStatistics *statistics, TDError *error) {
 			if (completion)
-				completion(statistics ? TGStorageFreedBytes(statistics) : 0);
+				completion(error ? 0 : TGStorageFreedBytes(statistics), error);
 		}];
 }
 
 - (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
-				  completion:(void (^)(long long))completion {
+				  completion:(void (^)(long long, TDError *))completion {
 	if (!fileTypes.count) {
 		if (completion)
-			completion(0);
+			completion(0, nil);
 		return;
 	}
 	[self optimizeStorageToSize:0
@@ -126,7 +126,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 					 completion:completion];
 }
 
-- (void)clearAllCacheWithCompletion:(void (^)(long long))completion {
+- (void)clearAllCacheWithCompletion:(void (^)(long long, TDError *))completion {
 	[self optimizeStorageToSize:0
 					 ttlSeconds:0
 		   immunityDelaySeconds:0
@@ -137,7 +137,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 }
 
 - (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^)(long long))completion {
+			   completion:(void (^)(long long, TDError *))completion {
 	[self optimizeStorageToSize:0
 					 ttlSeconds:0
 		   immunityDelaySeconds:0
@@ -150,11 +150,11 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 - (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray *)excludedChatIds
-					  completion:(void (^)(long long))completion {
+					  completion:(void (^)(long long, TDError *))completion {
 	TGStorageCachePolicyEffectiveLimits limits = TGStorageCachePolicyEffectiveLimitsForPolicy(maxBytes, ttlSeconds);
 	if (!limits.shouldRun) {
 		if (completion)
-			completion(0);
+			completion(0, nil);
 		return;
 	}
 	[self optimizeStorageToSize:limits.effectiveMaxBytes
@@ -571,7 +571,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	[defaults synchronize];
 }
 
-- (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long))completion {
+- (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long, TDError *))completion {
 	NSDictionary *policy = [self cachePolicy];
 	[self applyCachePolicyMaxBytes:[policy[@"maxBytes"] longLongValue]
 						ttlSeconds:[policy[@"ttlSeconds"] integerValue]
@@ -579,13 +579,13 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 						completion:completion];
 }
 
-- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long))completion {
+- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long, TDError *))completion {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	NSTimeInterval last = [defaults doubleForKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
 	if (last > 0 && now - last < kStorageCachePolicyReapplyInterval) {
 		if (completion)
-			completion(0);
+			completion(0, nil);
 		return;
 	}
 	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];

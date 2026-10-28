@@ -21,17 +21,17 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - clearing
 
 - (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
-				  completion:(void (^ _Nullable)(long long freed))completion;
+				  completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
-- (void)clearAllCacheWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)clearAllCacheWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^ _Nullable)(long long freed))completion;
+			   completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray * _Nullable)excludedChatIds
-					  completion:(void (^ _Nullable)(long long freed))completion;
+					  completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)deleteCachedFile:(long long)fileId;
 
@@ -92,9 +92,9 @@ NS_ASSUME_NONNULL_BEGIN
 					ttlSeconds:(NSInteger)ttlSeconds
 			   excludedChatIds:(NSArray * _Nullable)excludedChatIds;
 
-- (void)applyPersistedCachePolicyWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)applyPersistedCachePolicyWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
-- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 #pragma mark - autosave
 

@@ -1,6 +1,9 @@
 #import "tg_storage_clearing_tests.h"
 #import "../../src/Utilities/TGStorageClearing.h"
 #import "TDStorageStatistics.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
+#import "TGStrings.h"
 
 TGTestOutcome TGStorageClearingTestFreedBytesSumsEveryFileTypeAcrossEveryChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -111,6 +114,25 @@ TGTestOutcome TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes(void) {
 
 	TGTestExpectTrue(&outcome, [kinds isEqualToArray:expected],
 			"a full clear covers the user media types plus stickers, wallpapers, thumbnails and profile photos");
+
+	return outcome;
+}
+
+TGTestOutcome TGStorageClearingTestAFailedClearIsNeverNothingToClear(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDError *error = [TDError objectWithJSON:@{@"@type" : @"error", @"code" : @(400), @"message" : @"Bad Request"}];
+	NSString *failure = TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish());
+
+	TGTestExpectTrue(&outcome, [TGStorageClearResultText(0, error) isEqualToString:failure],
+			"a failed clear that freed nothing reports the failure, not nothing to clear");
+	TGTestExpectTrue(&outcome, [TGStorageClearResultText(4096, error) isEqualToString:failure],
+			"a failed clear reports the failure even when some bytes were reported with it");
+	TGTestExpectTrue(&outcome, [TGStorageClearResultText(0, nil) isEqualToString:TGStr_Storage_NothingToClear()],
+			"nothing to clear is reported only when TDLib freed zero bytes without an error");
+	NSString *success = TGStorageClearResultText(4096, nil);
+	TGTestExpectTrue(&outcome, ![success isEqualToString:TGStr_Storage_NothingToClear()] && ![success isEqualToString:failure],
+			"bytes freed without an error are reported as the success text");
 
 	return outcome;
 }

@@ -27,6 +27,19 @@
 #import "TDStorageStatistics.h"
 #import "TDStorageStatisticsByChat.h"
 #import "TDStorageStatisticsByFileType.h"
+#import "TDError.h"
+#import "TGByteFormat.h"
+#import "TGDevice.h"
+#import "TGFriendlyError.h"
+#import "TGStrings.h"
+
+NSString *TGStorageClearResultText(long long freed, TDError *error) {
+	if (error)
+		return TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish());
+	if (freed > 0)
+		return TGStr_ClearCache_Success(TGMediaFormatBytes(freed), [TGDevice modelName] ?: @"device");
+	return TGStr_Storage_NothingToClear();
+}
 
 TDFileType *TGStorageFileTypeObject(TDFileTypeKind kind) {
 	switch (kind) {

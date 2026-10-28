@@ -36,28 +36,28 @@
 + (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray *)excludedChatIds
-					  completion:(void (^)(long long freed))completion {
+					  completion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] applyCachePolicyMaxBytes:maxBytes
 									 ttlSeconds:ttlSeconds
 								excludedChatIds:excludedChatIds
 									 completion:completion];
 }
 
-+ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed))completion {
++ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] applyPersistedCachePolicyWithCompletion:completion];
 }
 
 + (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
-				  completion:(void (^)(long long freed))completion {
+				  completion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearCacheCategories:fileTypes completion:completion];
 }
 
-+ (void)clearAllCacheWithCompletion:(void (^)(long long freed))completion {
++ (void)clearAllCacheWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearAllCacheWithCompletion:completion];
 }
 
 + (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^)(long long freed))completion {
+			   completion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearCacheForChat:chatId completion:completion];
 }
 

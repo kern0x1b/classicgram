@@ -8,5 +8,6 @@ TGTestOutcome TGStorageClearingTestFreedBytesIsZeroWithoutChats(void);
 TGTestOutcome TGStorageClearingTestEveryFileTypeKindBuildsItsOwnObject(void);
 TGTestOutcome TGStorageClearingTestUserMediaIsTheSevenUserMediaTypes(void);
 TGTestOutcome TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes(void);
+TGTestOutcome TGStorageClearingTestAFailedClearIsNeverNothingToClear(void);
 
 #endif

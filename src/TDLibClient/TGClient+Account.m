@@ -1076,7 +1076,7 @@ static NSDictionary *TGAccountFlattenUser(NSDictionary *user) {
 		}];
 }
 
-- (void)clearLocalDatabaseWithCompletion:(void (^)(long long))completion {
+- (void)clearLocalDatabaseWithCompletion:(void (^)(long long, TDError *))completion {
 	[self.chatsById removeAllObjects];
 	[self rebuildChats];
 	[self clearAllCacheWithCompletion:completion];
