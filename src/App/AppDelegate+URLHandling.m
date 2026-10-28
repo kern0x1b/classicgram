@@ -258,19 +258,23 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatBoostLinkURL:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic) {
+	[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error || !chatId) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
 		int64_t resolvedChatId = [chatId longLongValue];
-		[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel) {
+		[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
+			if (channelError) {
+				[innerSelf showLinkCouldNotBeOpenedToast];
+				return;
+			}
 			TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 			boosts.chatId = resolvedChatId;
 			boosts.channel = isChannel;

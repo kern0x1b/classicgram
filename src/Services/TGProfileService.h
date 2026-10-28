@@ -82,19 +82,19 @@
 			  completion:(void (^)(NSInteger count, TDError *error))completion;
 
 + (void)canGetStatisticsForChat:(int64_t)chatId
-					 completion:(void (^)(BOOL canGet))completion;
+					 completion:(void (^)(BOOL canGet, TDError *error))completion;
 
 + (void)managementInfoForChat:(int64_t)chatId
 				   completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status))completion;
+				completion:(void (^)(NSDictionary *status, TDError *error))completion;
 
 + (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^)(NSDictionary *info))completion;
+					  completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)discussionGroupForChannel:(int64_t)chatId
-					   completion:(void (^)(NSNumber *linkedChatId))completion;
+					   completion:(void (^)(NSNumber *linkedChatId, TDError *error))completion;
 
 + (void)administratorsInGroup:(int64_t)chatId
 				   completion:(void (^)(NSArray *admins, TDError *error))completion;
@@ -122,14 +122,14 @@
 + (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
 				 showAuthorProfiles:(BOOL)showAuthorProfiles
-						 completion:(void (^)(BOOL ok))completion;
+						 completion:(void (^)(TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId
 	allHistoryAvailable:(BOOL)available
 			 completion:(void (^)(TDError *error))completion;
 
 + (void)isAllHistoryAvailableForChat:(int64_t)chatId
-						  completion:(void (^)(BOOL available))completion;
+						  completion:(void (^)(BOOL available, TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId
 	hiddenMembers:(BOOL)hidden
@@ -146,14 +146,14 @@
 + (void)forumTopicRowsForChat:(int64_t)chatId
 				   completion:(void (^)(NSArray *topics, TDError *error))completion;
 
-+ (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats))completion;
++ (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
-				completion:(void (^)(BOOL ok, NSString *errorMessage))completion;
+				completion:(void (^)(TDError *error))completion;
 
 + (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^)(NSArray *chats, NSInteger totalCount))completion;
+				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion;
 
 + (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
@@ -50,13 +51,17 @@
 	[[TGClient shared] statisticsForMessage:self.messageId
 									  inChat:self.chatId
 									  isDark:NO
-								  completion:^(NSArray *graphs) {
+								  completion:^(NSArray *graphs, TDError *error) {
 									  typeof(self) strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
 									  [strongSelf->_spinner stopAnimating];
 									  [strongSelf->_spinner removeFromSuperview];
-									  NSArray *list = [graphs isKindOfClass:[NSArray class]] ? graphs : @[];
+									  if (error) {
+		[strongSelf showEmpty];
+		return;
+	}
+	NSArray *list = [graphs isKindOfClass:[NSArray class]] ? graphs : @[];
 									  if (!list.count) {
 										  [strongSelf showEmpty];
 										  return;
@@ -126,14 +131,14 @@
 	[[TGClient shared] statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
-									completion:^(NSDictionary *loaded) {
+									completion:^(NSDictionary *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
 										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]]
 											? TGProfileText(loaded[@"json"])
 											: nil;
-										NSString *loadedError = [loaded isKindOfClass:[NSDictionary class]]
+										NSString *loadedError = error ? TGProfileText(error.message) : [loaded isKindOfClass:[NSDictionary class]]
 											? TGProfileText(loaded[@"error"])
 											: nil;
 										if (loadedJson) {

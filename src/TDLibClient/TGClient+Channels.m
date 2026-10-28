@@ -1,97 +1,116 @@
+#import "TDError.h"
+#import "TDOk.h"
+#import "TDChat.h"
+#import "TDChatType.h"
+#import "TDChatTypeSupergroup.h"
+#import "TDChatPhotoInfo.h"
+#import "TDFile.h"
+#import "TDChats.h"
+#import "TDSupergroup.h"
+#import "TDSupergroupFullInfo.h"
+#import "TDChatStatistics.h"
+#import "TDStatisticalGraph.h"
+#import "TDStatisticalGraphError.h"
+#import "TDMessageStatistics.h"
+#import "TDPollVoteStatistics.h"
+#import "TDChatBoostStatus.h"
+#import "TDChatBoostSlots.h"
+#import "TDChatBoostLink.h"
+#import "TDChatBoostLinkInfo.h"
+#import "TDFoundChatBoosts.h"
+#import "TDChatBoostLevelFeatures.h"
+#import "TDChatBoostFeatures.h"
+#import "TDGetChat.h"
+#import "TDGetSupergroup.h"
+#import "TDGetSupergroupFullInfo.h"
+#import "TDToggleSupergroupSignMessages.h"
+#import "TDSetChatDiscussionGroup.h"
+#import "TDGetSuitableDiscussionChats.h"
+#import "TDGetChatStatistics.h"
+#import "TDGetStatisticalGraph.h"
+#import "TDGetMessageStatistics.h"
+#import "TDGetPollVoteStatistics.h"
+#import "TDGetChatBoostStatus.h"
+#import "TDGetAvailableChatBoostSlots.h"
+#import "TDBoostChat.h"
+#import "TDGetChatBoostLink.h"
+#import "TDGetChatBoostLinkInfo.h"
+#import "TDGetChatBoosts.h"
+#import "TDGetChatBoostLevelFeatures.h"
+#import "TDGetChatBoostFeatures.h"
+#import "TDGetChatSimilarChats.h"
+#import "TDOpenChatSimilarChat.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGClient+Channels.h"
+#import "TGChannelsDerivation.h"
 #import "TGFlattenChannels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-static NSNumber *TGChNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @(0);
-}
-
-static NSString *TGChString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSArray *TGChArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
-static NSDictionary *TGChDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
+static TDError *TGChFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
 }
 
 @implementation TGClient (Channels)
 
 #pragma mark - Shared plumbing
 
-- (void)tgch_supergroupIdForChat:(int64_t)chatId
-					  completion:(void (^)(NSNumber *supergroupId, BOOL isChannel))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSDictionary *type = TGResultIsError(result) ? nil : TGChDict(result[@"type"]);
-			if (!type || ![TGChString(type[@"@type"]) isEqualToString:@"chatTypeSupergroup"]) {
-				completion(nil, NO);
-				return;
-			}
-			completion(TGChNumber(type[@"supergroup_id"]),
-				[TGChNumber(type[@"is_channel"]) boolValue]);
-		}];
-}
-
-- (void)tgch_supergroupFullInfoForChat:(int64_t)chatId
-							completion:(void (^)(NSDictionary *full))completion {
-	[self tgch_supergroupIdForChat:chatId completion:^(NSNumber *supergroupId, BOOL isChannel) {
-		if (!supergroupId) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		[self request:@{@"@type" : @"getSupergroupFullInfo",
-			@"supergroup_id" : supergroupId}
-			completion:^(NSDictionary *result) {
-				if (!completion)
-					return;
-				completion(TGResultIsError(result) ? nil : result);
-			}];
+- (void)tgch_chatType:(int64_t)chatId completion:(void (^)(TDChatType *type, TDError *error))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
+		completion(chat.type, error);
 	}];
 }
 
-- (void)tgch_send:(NSDictionary *)request completion:(void (^)(BOOL ok))completion {
-	[self request:request completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
+- (void)tgch_supergroupOfChat:(int64_t)chatId
+				   completion:(void (^)(TDChatTypeSupergroup *type, TDError *error))completion {
+	[self tgch_chatType:chatId completion:^(TDChatType *type, TDError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		if (type.kind != TDChatTypeKindChatTypeSupergroup) {
+			completion(nil, TGChFailure(@"Chat is not a supergroup"));
+			return;
+		}
+		completion((TDChatTypeSupergroup *)type, nil);
+	}];
+}
+
+- (void)tgch_supergroupFullInfoForChat:(int64_t)chatId
+							completion:(void (^)(TDSupergroupFullInfo *full, TDError *error))completion {
+	[self tgch_supergroupOfChat:chatId completion:^(TDChatTypeSupergroup *type, TDError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:type.supergroupId]
+			typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+				completion(full, fullError);
+			}];
 	}];
 }
 
 #pragma mark - Signatures
 
 - (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^)(NSDictionary *info))completion {
-	[self tgch_supergroupIdForChat:chatId completion:^(NSNumber *supergroupId, BOOL isChannel) {
-		if (!supergroupId) {
+					  completion:(void (^)(NSDictionary *info, TDError *error))completion {
+	[self tgch_supergroupOfChat:chatId completion:^(TDChatTypeSupergroup *type, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(nil);
+				completion(nil, error);
 			return;
 		}
-		[self request:@{@"@type" : @"getSupergroup", @"supergroup_id" : supergroupId}
-			completion:^(NSDictionary *result) {
+		[self sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:type.supergroupId]
+			typedCompletion:^(TDSupergroup *group, TDError *groupError) {
 				if (!completion)
 					return;
-				if (TGResultIsError(result)) {
-					completion(nil);
+				if (groupError) {
+					completion(nil, groupError);
 					return;
 				}
-				completion(@{
-					@"supergroup_id" : supergroupId,
-					@"is_channel" : TGChNumber(result[@"is_channel"]),
-					@"sign_messages" : TGChNumber(result[@"sign_messages"]),
-					@"show_message_sender" : TGChNumber(result[@"show_message_sender"]),
-					@"has_linked_chat" : TGChNumber(result[@"has_linked_chat"]),
-					@"boost_level" : TGChNumber(result[@"boost_level"]),
-				});
+				completion(TGChannelsSignatureInfo(group), nil);
 			}];
 	}];
 }
@@ -99,163 +118,170 @@ static NSDictionary *TGChDict(id value) {
 - (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
 				 showAuthorProfiles:(BOOL)showAuthorProfiles
-						 completion:(void (^)(BOOL ok))completion {
-	[self tgch_supergroupIdForChat:chatId completion:^(NSNumber *supergroupId, BOOL isChannel) {
-		if (!supergroupId) {
+						 completion:(void (^)(TDError *error))completion {
+	[self tgch_supergroupOfChat:chatId completion:^(TDChatTypeSupergroup *type, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		[self tgch_send:@{
-			@"@type" : @"toggleSupergroupSignMessages",
-			@"supergroup_id" : supergroupId,
-			@"sign_messages" : @(sign),
-			@"show_message_sender" : @(sign && showAuthorProfiles),
-		}
-			 completion:completion];
+		[self sendFunction:[[TDToggleSupergroupSignMessages alloc] initWithSupergroupId:type.supergroupId
+																			 signMessages:sign
+																		showMessageSender:sign && showAuthorProfiles]
+			typedCompletion:^(TDOk *result, TDError *toggleError) {
+				if (completion)
+					completion(toggleError);
+			}];
 	}];
 }
 
 #pragma mark - Discussion group
 
 - (void)discussionGroupForChannel:(int64_t)chatId
-					   completion:(void (^)(NSNumber *linkedChatId))completion {
-	[self tgch_supergroupFullInfoForChat:chatId completion:^(NSDictionary *full) {
+					   completion:(void (^)(NSNumber *linkedChatId, TDError *error))completion {
+	[self tgch_supergroupFullInfoForChat:chatId completion:^(TDSupergroupFullInfo *full, TDError *error) {
 		if (!completion)
 			return;
-		NSNumber *linked = full ? TGChNumber(full[@"linked_chat_id"]) : nil;
-		completion([linked longLongValue] != 0 ? linked : nil);
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		completion(full.linkedChatId != 0 ? @(full.linkedChatId) : nil, nil);
 	}];
 }
 
-- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats))completion {
-	[self request:@{@"@type" : @"getSuitableDiscussionChats"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSArray *ids = TGResultIsError(result) ? nil : TGChArray(result[@"chat_ids"]);
-			if (!ids) {
-				completion(nil);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			__block NSUInteger pending = ids.count;
-			if (pending == 0) {
-				completion(out);
-				return;
-			}
-			for (id rawId in ids) {
-				NSNumber *cid = TGChNumber(rawId);
-				[self request:@{@"@type" : @"getChat", @"chat_id" : cid}
-					completion:^(NSDictionary *chat) {
-						void (^next)(void) = ^{
-							if (--pending == 0)
-								completion(out);
-						};
-						if (TGResultIsError(chat)) {
-							next();
-							return;
-						}
-						NSDictionary *type = TGChDict(chat[@"type"]);
-						NSString *kind = TGChString(type[@"@type"]);
-						NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithDictionary:@{
-							@"id" : cid,
-							@"title" : TGChString(chat[@"title"]),
-						}];
-						if ([kind isEqualToString:@"chatTypeBasicGroup"]) {
-							entry[@"ineligibility"] = @"needsUpgrade";
-							[out addObject:entry];
-							next();
-							return;
-						}
-						if (![kind isEqualToString:@"chatTypeSupergroup"]) {
-							next();
-							return;
-						}
-						NSNumber *supergroupId = TGChNumber(type[@"supergroup_id"]);
-						[self request:@{@"@type" : @"getSupergroupFullInfo",
-							@"supergroup_id" : supergroupId}
-							completion:^(NSDictionary *full) {
-								BOOL historyAvailable = !TGResultIsError(full) &&
-									[TGChNumber(full[@"is_all_history_available"]) boolValue];
-								if (!historyAvailable)
-									entry[@"ineligibility"] = @"needsHistoryToggle";
-								[out addObject:entry];
-								next();
-							}];
-					}];
-			}
+- (void)tgch_discussionCandidateForChat:(int64_t)chatId
+							 completion:(void (^)(NSDictionary *entry, TDError *error))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		TDChatType *type = chat.type;
+		if (type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			completion(@{@"id" : @(chatId), @"title" : chat.title, @"ineligibility" : @"needsUpgrade"}, nil);
+			return;
+		}
+		if (type.kind != TDChatTypeKindChatTypeSupergroup) {
+			completion(nil, nil);
+			return;
+		}
+		NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithDictionary:@{
+			@"id" : @(chatId),
+			@"title" : chat.title,
 		}];
+		[self sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId]
+			typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+				if (fullError) {
+					completion(nil, fullError);
+					return;
+				}
+				if (!full.isAllHistoryAvailable)
+					entry[@"ineligibility"] = @"needsHistoryToggle";
+				completion(entry, nil);
+			}];
+	}];
+}
+
+- (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
+	[self sendFunction:[[TDGetSuitableDiscussionChats alloc] init] typedCompletion:^(TDChats *result, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(nil, error);
+			return;
+		}
+		NSArray<NSNumber *> *ids = result.chatIds;
+		if (!ids.count) {
+			if (completion)
+				completion(@[], nil);
+			return;
+		}
+		NSMutableArray *candidates = [NSMutableArray arrayWithCapacity:ids.count];
+		for (NSUInteger i = 0; i < ids.count; i++)
+			[candidates addObject:[NSNull null]];
+		__block NSUInteger pending = ids.count;
+		__block TDError *firstError = nil;
+		for (NSUInteger i = 0; i < ids.count; i++) {
+			NSUInteger index = i;
+			[self tgch_discussionCandidateForChat:ids[i].longLongValue
+									   completion:^(NSDictionary *entry, TDError *candidateError) {
+				if (candidateError)
+					firstError = firstError ?: candidateError;
+				else if (entry)
+					candidates[index] = entry;
+				if (--pending > 0 || !completion)
+					return;
+				if (firstError) {
+					completion(nil, firstError);
+					return;
+				}
+				NSMutableArray *out = [NSMutableArray array];
+				for (id entry in candidates)
+					if ([entry isKindOfClass:NSDictionary.class])
+						[out addObject:entry];
+				completion(out, nil);
+			}];
+		}
+	}];
 }
 
 - (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
-				completion:(void (^)(BOOL ok, NSString *errorMessage))completion {
-	[self request:@{
-		@"@type" : @"setChatDiscussionGroup",
-		@"chat_id" : @(chatId),
-		@"discussion_chat_id" : @(discussionChatId),
-	}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(NO, TGResultErrorMessage(result));
-				return;
-			}
-			completion(YES, nil);
+				completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetChatDiscussionGroup alloc] initWithChatId:chatId discussionChatId:discussionChatId]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
 		}];
 }
 
 - (void)isAllHistoryAvailableForChat:(int64_t)chatId
-						  completion:(void (^)(BOOL available))completion {
-	[self tgch_supergroupFullInfoForChat:chatId completion:^(NSDictionary *full) {
+						  completion:(void (^)(BOOL available, TDError *error))completion {
+	[self tgch_supergroupFullInfoForChat:chatId completion:^(TDSupergroupFullInfo *full, TDError *error) {
 		if (completion)
-			completion(full && [TGChNumber(full[@"is_all_history_available"]) boolValue]);
+			completion(full.isAllHistoryAvailable, error);
 	}];
 }
 
 #pragma mark - Statistics
 
 - (void)canGetStatisticsForChat:(int64_t)chatId
-					 completion:(void (^)(BOOL canGet))completion {
-	[self tgch_supergroupFullInfoForChat:chatId completion:^(NSDictionary *full) {
+					 completion:(void (^)(BOOL canGet, TDError *error))completion {
+	[self tgch_supergroupFullInfoForChat:chatId completion:^(TDSupergroupFullInfo *full, TDError *error) {
 		if (completion)
-			completion(full && [TGChNumber(full[@"can_get_statistics"]) boolValue]);
+			completion(full.canGetStatistics, error);
 	}];
 }
 
 - (void)statisticsForChat:(int64_t)chatId
 				   isDark:(BOOL)isDark
-			   completion:(void (^)(NSDictionary *stats, NSString *errorMessage))completion {
-	[self request:@{@"@type" : @"getChatStatistics",
-		@"chat_id" : @(chatId),
-		@"is_dark" : @(isDark)}
-		completion:^(NSDictionary *result) {
+			   completion:(void (^)(NSDictionary *stats, TDError *error))completion {
+	[self sendFunction:[[TDGetChatStatistics alloc] initWithChatId:chatId isDark:isDark]
+		typedCompletion:^(TDChatStatistics *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGResultErrorMessage(result));
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSString *type = TGChString(result[@"@type"]);
-			BOOL isChannel = [type isEqualToString:@"chatStatisticsChannel"];
-			if (!isChannel && ![type isEqualToString:@"chatStatisticsSupergroup"]) {
-				completion(nil, TGStr_Stats_LoadFailed());
+			BOOL isChannel = result.kind == TDChatStatisticsKindChatStatisticsChannel;
+			if (!isChannel && result.kind != TDChatStatisticsKindChatStatisticsSupergroup) {
+				completion(nil, TGChFailure(TGStr_Stats_LoadFailed()));
 				return;
 			}
+			NSDictionary *json = result.rawJSON;
 			NSMutableDictionary *out = [NSMutableDictionary dictionary];
 			out[@"kind"] = isChannel ? @"channel" : @"supergroup";
 
-			NSDictionary *period = TGChDict(result[@"period"]);
+			NSDictionary *period = TGChannelsDict(json[@"period"]);
 			if (period)
-				out[@"period"] = @{@"start_date" : TGChNumber(period[@"start_date"]),
-					@"end_date" : TGChNumber(period[@"end_date"])};
+				out[@"period"] = @{@"start_date" : TGChannelsNumber(period[@"start_date"]),
+					@"end_date" : TGChannelsNumber(period[@"end_date"])};
 
 			NSMutableArray *values = [NSMutableArray array];
 			NSMutableArray *graphs = [NSMutableArray array];
 			if (isChannel) {
-				TGChAddValues(values, result, @[
+				TGChAddValues(values, json, @[
 					@"member_count", TGStr_Stats_Followers(),
 					@"mean_message_view_count", TGStr_Stats_MeanViews(),
 					@"mean_message_share_count", TGStr_Stats_MeanShares(),
@@ -267,11 +293,11 @@ static NSDictionary *TGChDict(id value) {
 				[values addObject:@{
 					@"key" : @"enabled_notifications_percentage",
 					@"title" : TGStr_Stats_Notifications(),
-					@"value" : TGChNumber(result[@"enabled_notifications_percentage"]),
+					@"value" : TGChannelsNumber(json[@"enabled_notifications_percentage"]),
 					@"previous" : @(0),
 					@"growth" : @(0)
 				}];
-				TGChAddGraphs(graphs, result, @[
+				TGChAddGraphs(graphs, json, @[
 					@"member_count_graph", TGStr_Stats_Growth(),
 					@"join_graph", TGStr_Stats_Followers(),
 					@"mute_graph", TGStr_Stats_Notifications(),
@@ -287,28 +313,28 @@ static NSDictionary *TGChDict(id value) {
 				]);
 
 				NSMutableArray *recent = [NSMutableArray array];
-				for (id rawInfo in TGChArray(result[@"recent_interactions"]) ?: @[]) {
-					NSDictionary *info = TGChDict(rawInfo);
+				for (id rawInfo in TGChannelsArray(json[@"recent_interactions"]) ?: @[]) {
+					NSDictionary *info = TGChannelsDict(rawInfo);
 					if (!info)
 						continue;
-					NSDictionary *object = TGChDict(info[@"object_type"]);
+					NSDictionary *object = TGChannelsDict(info[@"object_type"]);
 					[recent addObject:@{
-						@"message_id" : TGChNumber(object[@"message_id"]),
-						@"story_id" : TGChNumber(object[@"story_id"]),
-						@"view_count" : TGChNumber(info[@"view_count"]),
-						@"forward_count" : TGChNumber(info[@"forward_count"]),
-						@"reaction_count" : TGChNumber(info[@"reaction_count"])
+						@"message_id" : TGChannelsNumber(object[@"message_id"]),
+						@"story_id" : TGChannelsNumber(object[@"story_id"]),
+						@"view_count" : TGChannelsNumber(info[@"view_count"]),
+						@"forward_count" : TGChannelsNumber(info[@"forward_count"]),
+						@"reaction_count" : TGChannelsNumber(info[@"reaction_count"])
 					}];
 				}
 				out[@"recent_interactions"] = recent;
 			} else {
-				TGChAddValues(values, result, @[
+				TGChAddValues(values, json, @[
 					@"member_count", TGStr_Stats_Members(),
 					@"message_count", TGStr_Stats_Messages(),
 					@"viewer_count", TGStr_Stats_ViewingMembers(),
 					@"sender_count", TGStr_Stats_PostingMembers()
 				]);
-				TGChAddGraphs(graphs, result, @[
+				TGChAddGraphs(graphs, json, @[
 					@"member_count_graph", TGStr_Stats_Growth(),
 					@"join_graph", TGStr_Stats_NewMembers(),
 					@"join_by_source_graph", TGStr_Stats_NewMembersBySource(),
@@ -320,46 +346,46 @@ static NSDictionary *TGChDict(id value) {
 				]);
 
 				NSMutableArray *senders = [NSMutableArray array];
-				for (id raw in TGChArray(result[@"top_senders"]) ?: @[]) {
-					NSDictionary *info = TGChDict(raw);
+				for (id raw in TGChannelsArray(json[@"top_senders"]) ?: @[]) {
+					NSDictionary *info = TGChannelsDict(raw);
 					if (!info)
 						continue;
-					NSNumber *userId = TGChNumber(info[@"user_id"]);
+					NSNumber *userId = TGChannelsNumber(info[@"user_id"]);
 					[senders addObject:@{
 						@"user_id" : userId,
 						@"name" : [self nameForUserId:[userId longLongValue]] ?: @"",
-						@"sent_message_count" : TGChNumber(info[@"sent_message_count"]),
-						@"average_character_count" : TGChNumber(info[@"average_character_count"])
+						@"sent_message_count" : TGChannelsNumber(info[@"sent_message_count"]),
+						@"average_character_count" : TGChannelsNumber(info[@"average_character_count"])
 					}];
 				}
 				out[@"top_senders"] = senders;
 
 				NSMutableArray *admins = [NSMutableArray array];
-				for (id raw in TGChArray(result[@"top_administrators"]) ?: @[]) {
-					NSDictionary *info = TGChDict(raw);
+				for (id raw in TGChannelsArray(json[@"top_administrators"]) ?: @[]) {
+					NSDictionary *info = TGChannelsDict(raw);
 					if (!info)
 						continue;
-					NSNumber *userId = TGChNumber(info[@"user_id"]);
+					NSNumber *userId = TGChannelsNumber(info[@"user_id"]);
 					[admins addObject:@{
 						@"user_id" : userId,
 						@"name" : [self nameForUserId:[userId longLongValue]] ?: @"",
-						@"deleted_message_count" : TGChNumber(info[@"deleted_message_count"]),
-						@"banned_user_count" : TGChNumber(info[@"banned_user_count"]),
-						@"restricted_user_count" : TGChNumber(info[@"restricted_user_count"])
+						@"deleted_message_count" : TGChannelsNumber(info[@"deleted_message_count"]),
+						@"banned_user_count" : TGChannelsNumber(info[@"banned_user_count"]),
+						@"restricted_user_count" : TGChannelsNumber(info[@"restricted_user_count"])
 					}];
 				}
 				out[@"top_administrators"] = admins;
 
 				NSMutableArray *inviters = [NSMutableArray array];
-				for (id raw in TGChArray(result[@"top_inviters"]) ?: @[]) {
-					NSDictionary *info = TGChDict(raw);
+				for (id raw in TGChannelsArray(json[@"top_inviters"]) ?: @[]) {
+					NSDictionary *info = TGChannelsDict(raw);
 					if (!info)
 						continue;
-					NSNumber *userId = TGChNumber(info[@"user_id"]);
+					NSNumber *userId = TGChannelsNumber(info[@"user_id"]);
 					[inviters addObject:@{
 						@"user_id" : userId,
 						@"name" : [self nameForUserId:[userId longLongValue]] ?: @"",
-						@"added_member_count" : TGChNumber(info[@"added_member_count"])
+						@"added_member_count" : TGChannelsNumber(info[@"added_member_count"])
 					}];
 				}
 				out[@"top_inviters"] = inviters;
@@ -373,243 +399,200 @@ static NSDictionary *TGChDict(id value) {
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
-					 completion:(void (^)(NSDictionary *graph))completion {
-	if (![token isKindOfClass:NSString.class] || token.length == 0) {
+					 completion:(void (^)(NSDictionary *graph, TDError *error))completion {
+	if (token.length == 0) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGChFailure(@"Statistics token is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"getStatisticalGraph",
-		@"chat_id" : @(chatId),
-		@"token" : token,
-		@"x" : @(x)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetStatisticalGraph alloc] initWithChatId:chatId token:token x:x]
+		typedCompletion:^(TDStatisticalGraph *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion(TGChGraph(@"graph", @"", result));
+			if (result.kind == TDStatisticalGraphKindStatisticalGraphError) {
+				completion(nil, TGChFailure(((TDStatisticalGraphError *)result).errorMessage));
+				return;
+			}
+			completion(TGChGraph(@"graph", @"", result.rawJSON), nil);
 		}];
 }
 
 - (void)statisticsForMessage:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					  isDark:(BOOL)isDark
-				  completion:(void (^)(NSArray *graphs))completion {
-	[self request:@{@"@type" : @"getMessageStatistics",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"is_dark" : @(isDark)}
-		completion:^(NSDictionary *result) {
+				  completion:(void (^)(NSArray *graphs, TDError *error))completion {
+	[self sendFunction:[[TDGetMessageStatistics alloc] initWithChatId:chatId messageId:messageId isDark:isDark]
+		typedCompletion:^(TDMessageStatistics *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
 			NSMutableArray *graphs = [NSMutableArray array];
-			TGChAddGraphs(graphs, result, @[
+			TGChAddGraphs(graphs, result.rawJSON, @[
 				@"message_interaction_graph", TGStr_Stats_Interactions(),
 				@"message_reaction_graph", TGStr_Stats_Reactions()
 			]);
-			completion(graphs);
+			completion(graphs, nil);
 		}];
 }
 
 - (void)pollVoteStatisticsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark
-						  completion:(void (^)(NSDictionary *graph))completion {
-	[self request:@{@"@type" : @"getPollVoteStatistics",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"is_dark" : @(isDark)}
-		completion:^(NSDictionary *result) {
+						  completion:(void (^)(NSDictionary *graph, TDError *error))completion {
+	[self sendFunction:[[TDGetPollVoteStatistics alloc] initWithChatId:chatId messageId:messageId isDark:isDark]
+		typedCompletion:^(TDPollVoteStatistics *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *graph = TGChGraph(@"vote_graph", TGStr_Stats_VotesOverTime(), result[@"vote_graph"]);
-			completion(graph[@"json"] ? graph : nil);
+			NSDictionary *graph = TGChGraph(@"vote_graph", TGStr_Stats_VotesOverTime(), result.rawJSON[@"vote_graph"]);
+			completion(graph[@"json"] ? graph : nil, nil);
 		}];
 }
 
 #pragma mark - Boosts
 
-- (NSArray *)tgch_flattenPrepaidGiveaways:(NSDictionary *)result {
-	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in TGChArray(result[@"prepaid_giveaways"]) ?: @[]) {
-		NSDictionary *giveaway = TGChDict(raw);
-		if (!giveaway)
-			continue;
-		NSDictionary *prize = TGChDict(giveaway[@"prize"]);
-		[out addObject:@{
-			@"id" : TGChNumber(giveaway[@"id"]),
-			@"winner_count" : TGChNumber(giveaway[@"winner_count"]),
-			@"boost_count" : TGChNumber(giveaway[@"boost_count"]),
-			@"payment_date" : TGChNumber(giveaway[@"payment_date"]),
-			@"prize_months" : TGChNumber(prize[@"month_count"]),
-			@"prize_stars" : TGChNumber(prize[@"star_count"]),
-		}];
-	}
-	return out;
-}
-
 - (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status))completion {
-	[self request:@{@"@type" : @"getChatBoostStatus", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
+				completion:(void (^)(NSDictionary *status, TDError *error))completion {
+	[self sendFunction:[[TDGetChatBoostStatus alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChatBoostStatus *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSArray *applied = TGChArray(result[@"applied_slot_ids"]) ?: @[];
+			NSDictionary *json = result.rawJSON;
+			NSArray *applied = TGChannelsArray(json[@"applied_slot_ids"]) ?: @[];
 			completion(@{
-				@"boost_url" : TGChString(result[@"boost_url"]),
-				@"level" : TGChNumber(result[@"level"]),
-				@"boost_count" : TGChNumber(result[@"boost_count"]),
-				@"gift_code_boost_count" : TGChNumber(result[@"gift_code_boost_count"]),
-				@"current_level_boost_count" : TGChNumber(result[@"current_level_boost_count"]),
-				@"next_level_boost_count" : TGChNumber(result[@"next_level_boost_count"]),
-				@"premium_member_count" : TGChNumber(result[@"premium_member_count"]),
-				@"premium_member_percentage" : TGChNumber(result[@"premium_member_percentage"]),
+				@"boost_url" : TGChannelsString(json[@"boost_url"]),
+				@"level" : TGChannelsNumber(json[@"level"]),
+				@"boost_count" : TGChannelsNumber(json[@"boost_count"]),
+				@"gift_code_boost_count" : TGChannelsNumber(json[@"gift_code_boost_count"]),
+				@"current_level_boost_count" : TGChannelsNumber(json[@"current_level_boost_count"]),
+				@"next_level_boost_count" : TGChannelsNumber(json[@"next_level_boost_count"]),
+				@"premium_member_count" : TGChannelsNumber(json[@"premium_member_count"]),
+				@"premium_member_percentage" : TGChannelsNumber(json[@"premium_member_percentage"]),
 				@"applied_slot_ids" : applied,
 				@"is_boosted" : @(applied.count > 0),
-				@"prepaid_giveaways" : [self tgch_flattenPrepaidGiveaways:result],
-			});
+				@"prepaid_giveaways" : TGChannelsFlattenPrepaidGiveaways(json),
+			}, nil);
 		}];
 }
 
-- (NSArray *)tgch_flattenSlots:(NSDictionary *)result {
-	NSArray *slots = TGChArray(result[@"slots"]);
-	if (!slots)
-		return nil;
-	NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in slots) {
-		NSDictionary *slot = TGChDict(raw);
-		if (!slot)
-			continue;
-		NSNumber *boostedChatId = TGChNumber(slot[@"currently_boosted_chat_id"]);
-		NSNumber *cooldown = TGChNumber(slot[@"cooldown_until_date"]);
-		NSDictionary *categorized = TGChBoostSlot([boostedChatId longLongValue], [cooldown longLongValue], now);
-		NSMutableDictionary *flattened = [@{
-			@"slot_id" : TGChNumber(slot[@"slot_id"]),
-			@"currently_boosted_chat_id" : boostedChatId,
-			@"start_date" : TGChNumber(slot[@"start_date"]),
-			@"expiration_date" : TGChNumber(slot[@"expiration_date"]),
-			@"cooldown_until_date" : cooldown,
-		} mutableCopy];
-		[flattened addEntriesFromDictionary:categorized];
-		[out addObject:flattened];
-	}
-	return out;
-}
-
-- (void)channelBoostSlotsWithCompletion:(void (^)(NSArray *slots))completion {
-	[self request:@{@"@type" : @"getAvailableChatBoostSlots"}
-		completion:^(NSDictionary *result) {
+- (void)channelBoostSlotsWithCompletion:(void (^)(NSArray *slots, TDError *error))completion {
+	[self sendFunction:[[TDGetAvailableChatBoostSlots alloc] init]
+		typedCompletion:^(TDChatBoostSlots *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? nil : [self tgch_flattenSlots:result]);
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGChannelsFlattenBoostSlots(result.rawJSON, [[NSDate date] timeIntervalSince1970]), nil);
 		}];
 }
 
 - (void)boostChat:(int64_t)chatId
 	  withSlotIds:(NSArray *)slotIds
-	   completion:(void (^)(NSArray *slots))completion {
-	NSMutableArray *ids = [NSMutableArray array];
+	   completion:(void (^)(NSArray *slots, TDError *error))completion {
+	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
 	for (id raw in ([slotIds isKindOfClass:NSArray.class] ? slotIds : @[]))
 		if ([raw isKindOfClass:NSNumber.class])
 			[ids addObject:raw];
-	[self request:@{@"@type" : @"boostChat",
-		@"chat_id" : @(chatId),
-		@"slot_ids" : ids}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDBoostChat alloc] initWithChatId:chatId slotIds:ids]
+		typedCompletion:^(TDChatBoostSlots *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? nil : [self tgch_flattenSlots:result]);
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGChannelsFlattenBoostSlots(result.rawJSON, [[NSDate date] timeIntervalSince1970]), nil);
 		}];
 }
 
 - (void)boostLinkForChat:(int64_t)chatId
-			  completion:(void (^)(NSString *link, BOOL isPublic))completion {
-	[self request:@{@"@type" : @"getChatBoostLink", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
+			  completion:(void (^)(NSString *link, BOOL isPublic, TDError *error))completion {
+	[self sendFunction:[[TDGetChatBoostLink alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChatBoostLink *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil, NO);
+			if (error) {
+				completion(nil, NO, error);
 				return;
 			}
-			NSString *link = TGChString(result[@"link"]);
-			completion(link.length ? link : nil, [TGChNumber(result[@"is_public"]) boolValue]);
+			completion(result.link.length ? result.link : nil, result.isPublic, nil);
 		}];
 }
 
 - (void)resolveBoostLink:(NSString *)url
-			  completion:(void (^)(NSNumber *chatId, BOOL isPublic))completion {
-	if (![url isKindOfClass:NSString.class] || url.length == 0) {
+			  completion:(void (^)(NSNumber *chatId, BOOL isPublic, TDError *error))completion {
+	if (url.length == 0) {
 		if (completion)
-			completion(nil, NO);
+			completion(nil, NO, TGChFailure(@"Boost link is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"getChatBoostLinkInfo", @"url" : url}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetChatBoostLinkInfo alloc] initWithUrl:url]
+		typedCompletion:^(TDChatBoostLinkInfo *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil, NO);
+			if (error) {
+				completion(nil, NO, error);
 				return;
 			}
-			NSNumber *chatId = TGChNumber(result[@"chat_id"]);
-			completion([chatId longLongValue] != 0 ? chatId : nil,
-				[TGChNumber(result[@"is_public"]) boolValue]);
+			completion(result.chatId != 0 ? @(result.chatId) : nil, result.isPublic, nil);
 		}];
 }
 
-- (void)isChannelChat:(int64_t)chatId completion:(void (^)(BOOL isChannel))completion {
-	[self tgch_supergroupIdForChat:chatId completion:^(NSNumber *supergroupId, BOOL isChannel) {
-		if (completion)
-			completion(isChannel);
+- (void)isChannelChat:(int64_t)chatId completion:(void (^)(BOOL isChannel, TDError *error))completion {
+	[self tgch_chatType:chatId completion:^(TDChatType *type, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(NO, error);
+			return;
+		}
+		BOOL isChannel = type.kind == TDChatTypeKindChatTypeSupergroup && ((TDChatTypeSupergroup *)type).isChannel;
+		completion(isChannel, nil);
 	}];
 }
 
 - (NSArray *)tgch_flattenBoosts:(NSDictionary *)result {
-	NSArray *boosts = TGChArray(result[@"boosts"]);
-	if (!boosts)
-		return nil;
 	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in boosts) {
-		NSDictionary *boost = TGChDict(raw);
+	for (id raw in TGChannelsArray(result[@"boosts"]) ?: @[]) {
+		NSDictionary *boost = TGChannelsDict(raw);
 		if (!boost)
 			continue;
-		NSDictionary *source = TGChDict(boost[@"source"]);
-		NSString *sourceType = TGChString(source[@"@type"]);
+		NSDictionary *source = TGChannelsDict(boost[@"source"]);
+		NSString *sourceType = TGChannelsString(source[@"@type"]);
 		NSString *kind = @"premium";
 		if ([sourceType isEqualToString:@"chatBoostSourceGiftCode"])
 			kind = @"gift_code";
 		else if ([sourceType isEqualToString:@"chatBoostSourceGiveaway"])
 			kind = @"giveaway";
-		NSNumber *userId = TGChNumber(source[@"user_id"]);
+		NSNumber *userId = TGChannelsNumber(source[@"user_id"]);
 		[out addObject:@{
-			@"id" : TGChString(boost[@"id"]),
-			@"count" : TGChNumber(boost[@"count"]),
+			@"id" : TGChannelsString(boost[@"id"]),
+			@"count" : TGChannelsNumber(boost[@"count"]),
 			@"source" : kind,
 			@"user_id" : userId,
 			@"name" : [self nameForUserId:[userId longLongValue]] ?: @"",
-			@"gift_code" : TGChString(source[@"gift_code"]),
-			@"star_count" : TGChNumber(source[@"star_count"]),
-			@"giveaway_message_id" : TGChNumber(source[@"giveaway_message_id"]),
-			@"is_unclaimed" : TGChNumber(source[@"is_unclaimed"]),
-			@"start_date" : TGChNumber(boost[@"start_date"]),
-			@"expiration_date" : TGChNumber(boost[@"expiration_date"]),
+			@"gift_code" : TGChannelsString(source[@"gift_code"]),
+			@"star_count" : TGChannelsNumber(source[@"star_count"]),
+			@"giveaway_message_id" : TGChannelsNumber(source[@"giveaway_message_id"]),
+			@"is_unclaimed" : TGChannelsNumber(source[@"is_unclaimed"]),
+			@"start_date" : TGChannelsNumber(boost[@"start_date"]),
+			@"expiration_date" : TGChannelsNumber(boost[@"expiration_date"]),
 		}];
 	}
 	return out;
@@ -619,68 +602,52 @@ static NSDictionary *TGChDict(id value) {
 		onlyGiftCodes:(BOOL)onlyGiftCodes
 			   offset:(NSString *)offset
 				limit:(NSInteger)limit
-		   completion:(void (^)(NSArray *boosts, NSString *nextOffset, NSInteger totalCount))completion {
+		   completion:(void (^)(NSArray *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error))completion {
 	NSString *from = [offset isKindOfClass:NSString.class] ? offset : @"";
-	[self request:@{@"@type" : @"getChatBoosts",
-		@"chat_id" : @(chatId),
-		@"only_gift_codes" : @(onlyGiftCodes),
-		@"offset" : from,
-		@"limit" : @(limit > 0 ? limit : 50)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetChatBoosts alloc] initWithChatId:chatId
+												 onlyGiftCodes:onlyGiftCodes
+														offset:from
+														 limit:(int32_t)(limit > 0 ? limit : 50)]
+		typedCompletion:^(TDFoundChatBoosts *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil, @"", 0);
+			if (error) {
+				completion(nil, nil, 0, error);
 				return;
 			}
-			completion([self tgch_flattenBoosts:result],
-				TGChString(result[@"next_offset"]),
-				(NSInteger)[TGChNumber(result[@"total_count"]) integerValue]);
+			completion([self tgch_flattenBoosts:result.rawJSON], result.nextOffset, result.totalCount, nil);
 		}];
-}
-
-- (NSDictionary *)tgch_flattenLevelFeatures:(NSDictionary *)level {
-	if (![level isKindOfClass:NSDictionary.class])
-		return nil;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	NSArray *keys = @[ @"level", @"story_per_day_count", @"custom_emoji_reaction_count",
-		@"title_color_count", @"profile_accent_color_count",
-		@"accent_color_count", @"chat_theme_background_count",
-		@"can_set_profile_background_custom_emoji",
-		@"can_set_background_custom_emoji", @"can_set_emoji_status",
-		@"can_set_custom_background", @"can_set_custom_emoji_sticker_set",
-		@"can_enable_automatic_translation", @"can_recognize_speech" ];
-	for (NSString *key in keys)
-		out[key] = TGChNumber(level[key]);
-	return out;
 }
 
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level
-						  completion:(void (^)(NSDictionary *features))completion {
-	[self request:@{@"@type" : @"getChatBoostLevelFeatures",
-		@"is_channel" : @(isChannel),
-		@"level" : @(level)}
-		completion:^(NSDictionary *result) {
+						  completion:(void (^)(NSDictionary *features, TDError *error))completion {
+	[self sendFunction:[[TDGetChatBoostLevelFeatures alloc] initWithIsChannel:isChannel level:(int32_t)level]
+		typedCompletion:^(TDChatBoostLevelFeatures *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? nil : [self tgch_flattenLevelFeatures:result]);
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGChannelsFlattenLevelFeatures(result.rawJSON), nil);
 		}];
 }
 
 - (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
-							  completion:(void (^)(NSArray *levels, NSDictionary *minimums))completion {
-	[self request:@{@"@type" : @"getChatBoostFeatures", @"is_channel" : @(isChannel)}
-		completion:^(NSDictionary *result) {
+							  completion:(void (^)(NSArray *levels, NSDictionary *minimums, TDError *error))completion {
+	[self sendFunction:[[TDGetChatBoostFeatures alloc] initWithIsChannel:isChannel]
+		typedCompletion:^(TDChatBoostFeatures *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil, nil);
+			if (error) {
+				completion(nil, nil, error);
 				return;
 			}
+			NSDictionary *json = result.rawJSON;
 			NSMutableArray *levels = [NSMutableArray array];
-			for (id raw in TGChArray(result[@"features"]) ?: @[]) {
-				NSDictionary *flat = [self tgch_flattenLevelFeatures:TGChDict(raw)];
+			for (id raw in TGChannelsArray(json[@"features"]) ?: @[]) {
+				NSDictionary *flat = TGChannelsFlattenLevelFeatures(TGChannelsDict(raw));
 				if (flat)
 					[levels addObject:flat];
 			}
@@ -694,65 +661,57 @@ static NSDictionary *TGChDict(id value) {
 				@"min_automatic_translation_boost_level",
 				@"min_speech_recognition_boost_level" ];
 			for (NSString *key in keys)
-				minimums[key] = TGChNumber(result[key]);
-			completion(levels, minimums);
+				minimums[key] = TGChannelsNumber(json[key]);
+			completion(levels, minimums, nil);
 		}];
 }
 
 #pragma mark - similar channels
 
 - (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:@{@"@type" : @"getChatSimilarChats", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
+				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion {
+	[self sendFunction:[[TDGetChatSimilarChats alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChats *result, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(nil, 0);
+					completion(nil, 0, error);
 				return;
 			}
-			NSArray *ids = TGChArray(result[@"chat_ids"]) ?: @[];
-			NSInteger total = [TGChNumber(result[@"total_count"]) integerValue];
+			NSArray<NSNumber *> *ids = result.chatIds;
+			NSInteger total = result.totalCount;
 			if (!ids.count) {
 				if (completion)
-					completion(@[], total);
+					completion(@[], total, nil);
 				return;
 			}
 			NSMutableArray *chats = [NSMutableArray arrayWithCapacity:ids.count];
-			for (NSInteger i = 0; i < ids.count; i++)
+			for (NSUInteger i = 0; i < ids.count; i++)
 				[chats addObject:[NSNull null]];
-			__block NSInteger remaining = (NSInteger)ids.count;
-			for (NSInteger i = 0; i < ids.count; i++) {
-				NSNumber *targetId = ids[i];
-				NSInteger index = i;
-				[self request:@{@"@type" : @"getChat", @"chat_id" : targetId}
-					completion:^(NSDictionary *chat) {
-						if (!TGResultIsError(chat)) {
-							NSDictionary *photo = TGChDict(chat[@"photo"]);
-							chats[index] = @{
-								@"id" : chat[@"id"] ?: targetId,
-								@"title" : TGChString(chat[@"title"]),
-								@"photoFileId" : TGChDict(photo[@"small"])[@"id"] ?: @0,
-							};
+			__block NSUInteger remaining = ids.count;
+			__block TDError *firstError = nil;
+			for (NSUInteger i = 0; i < ids.count; i++) {
+				NSUInteger index = i;
+				[self sendFunction:[[TDGetChat alloc] initWithChatId:ids[i].longLongValue]
+					typedCompletion:^(TDChat *chat, TDError *chatError) {
+						if (chatError)
+							firstError = firstError ?: chatError;
+						else
+							chats[index] = TGChannelsSimilarChatEntry(chat);
+						if (--remaining > 0 || !completion)
+							return;
+						if (firstError) {
+							completion(@[], total, firstError);
+							return;
 						}
-						remaining--;
-						if (remaining <= 0 && completion) {
-							NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:chats.count];
-							for (id entry in chats)
-								if ([entry isKindOfClass:NSDictionary.class])
-									[cleaned addObject:entry];
-							completion(cleaned, total > 0 ? total : (NSInteger)cleaned.count);
-						}
+						completion(chats, total > 0 ? total : (NSInteger)chats.count, nil);
 					}];
 			}
 		}];
 }
 
 - (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
-	[self send:@{
-		@"@type" : @"openChatSimilarChat",
-		@"chat_id" : @(chatId),
-		@"opened_chat_id" : @(openedChatId),
-	}];
+	[self sendFunction:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]
+		typedCompletion:nil];
 }
 
 @end

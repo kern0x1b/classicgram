@@ -117,6 +117,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
+#import "channels_derivation/tg_channels_derivation_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
@@ -1431,6 +1432,28 @@ int main(void) {
 				TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObject},
 			{"groups_derivation_missing_flags_encode_as_nothing_allowed",
 				TGGroupsDerivationTestMissingFlagsEncodeAsNothingAllowed},
+			{"channels_derivation_decodes_chat_statistics_kind_from_wire",
+				TGChannelsDerivationTestDecodesChatStatisticsKindFromWire},
+			{"channels_derivation_decodes_statistical_graph_error_message",
+				TGChannelsDerivationTestDecodesStatisticalGraphErrorMessage},
+			{"channels_derivation_decodes_chats_ids_and_total",
+				TGChannelsDerivationTestDecodesChatsIdsAndTotal},
+			{"channels_derivation_decodes_boost_link_and_link_info",
+				TGChannelsDerivationTestDecodesBoostLinkAndLinkInfo},
+			{"channels_derivation_signature_info_reads_supergroup_flags",
+				TGChannelsDerivationTestSignatureInfoReadsSupergroupFlags},
+			{"channels_derivation_similar_chat_entry_reads_identifier_title_and_photo",
+				TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto},
+			{"channels_derivation_similar_chat_entry_without_photo_has_zero_file_id",
+				TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId},
+			{"channels_derivation_boost_slots_categorize_by_boost_and_cooldown",
+				TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown},
+			{"channels_derivation_prepaid_giveaways_skip_non_dictionary_entries",
+				TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries},
+			{"channels_derivation_level_features_read_integers_and_reject_non_dictionary",
+				TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDictionary},
+			{"channels_derivation_readers_reject_wrong_wire_types",
+				TGChannelsDerivationTestReadersRejectWrongWireTypes},
 			{"typed_requests_every_migrated_site_sends_its_legacy_dictionary",
 				TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary},
 			{"typed_requests_missing_entity_offset_is_sent_as_its_default",

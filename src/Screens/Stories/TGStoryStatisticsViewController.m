@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
 #import "TGLocalization.h"
@@ -101,9 +102,9 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] statisticalGraphForChat:self.chatId token:token zoomAtX:0
-									completion:^(NSDictionary *loaded) {
+									completion:^(NSDictionary *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
-										if (!strongSelf || ![loaded[@"json"] isKindOfClass:[NSString class]])
+										if (!strongSelf || error || ![loaded[@"json"] isKindOfClass:[NSString class]])
 											return;
 										TGStoryChartView *chart = strongSelf->_charts[graph[@"key"]];
 										if (!chart)

@@ -512,14 +512,14 @@
 		if (!url.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic) {
+		[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
 			typeof(self) strongSelf = weakSelf;
-			if (!strongSelf || !chatId)
+			if (!strongSelf || error || !chatId)
 				return;
 			int64_t resolvedChatId = [chatId longLongValue];
-			[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel) {
+			[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
 				typeof(self) innerSelf = weakSelf;
-				if (!innerSelf)
+				if (!innerSelf || channelError)
 					return;
 				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 				boosts.chatId = resolvedChatId;

@@ -109,11 +109,15 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 
 #pragma mark - loading
 
+- (void)showLoadError {
+	[[[UIAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+}
+
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] statisticsForChat:self.chatId
 								  isDark:NO
-							  completion:^(NSDictionary *stats, NSString *errorMessage) {
+							  completion:^(NSDictionary *stats, TDError *error) {
 								  weakSelf.loaded = YES;
 								  if ([stats isKindOfClass:[NSDictionary class]]) {
 									  weakSelf.loadError = nil;
@@ -130,14 +134,18 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 									  id recentInteractions = stats[@"recent_interactions"];
 									  weakSelf.recentInteractions = [recentInteractions isKindOfClass:[NSArray class]] ? recentInteractions : @[];
 								  } else {
-									  weakSelf.loadError = errorMessage.length ? errorMessage : TGStr_Stats_LoadFailed();
+									  weakSelf.loadError = error.message.length ? error.message : TGStr_Stats_LoadFailed();
 								  }
 								  [weakSelf loadGraphs];
 								  [weakSelf refreshScreen];
 							  }];
 
-	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status) {
-		if ([status isKindOfClass:[NSDictionary class]])
+	[[TGClient shared] boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
+		if (error) {
+		[weakSelf showLoadError];
+		return;
+	}
+	if ([status isKindOfClass:[NSDictionary class]])
 			weakSelf.boostStatus = status;
 		[weakSelf refreshScreen];
 	}];
@@ -145,8 +153,12 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 					   onlyGiftCodes:NO
 							  offset:@""
 							   limit:20
-						  completion:^(NSArray *boosts, NSString *nextOffset, NSInteger totalCount) {
-							  weakSelf.boosters = [boosts isKindOfClass:[NSArray class]] ? boosts : @[];
+						  completion:^(NSArray *boosts, NSString *nextOffset, NSInteger totalCount, TDError *error) {
+							  if (error) {
+		[weakSelf showLoadError];
+		return;
+	}
+	weakSelf.boosters = [boosts isKindOfClass:[NSArray class]] ? boosts : @[];
 							  [weakSelf refreshScreen];
 						  }];
 }
@@ -180,8 +192,8 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	[[TGClient shared] statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
-									completion:^(NSDictionary *loaded) {
-										NSString *loadedError = [loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"error"]) : nil;
+									completion:^(NSDictionary *loaded, TDError *error) {
+										NSString *loadedError = error ? TGProfileText(error.message) : ([loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"error"]) : nil);
 										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]] ? TGProfileText(loaded[@"json"]) : nil;
 										NSDictionary *points = loadedJson ? [weakSelf pointsFromGraphJson:loadedJson] : nil;
 										NSString *finalError = loadedError ?: (points ? nil : TGStr_Stats_Graph_LoadFailed());

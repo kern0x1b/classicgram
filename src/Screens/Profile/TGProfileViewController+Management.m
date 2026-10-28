@@ -292,8 +292,8 @@
 	}];
 	[self loadAdministrationSummary];
 
-	[TGProfileService canGetStatisticsForChat:self.chatId completion:^(BOOL canGet) {
-		if (!canGet)
+	[TGProfileService canGetStatisticsForChat:self.chatId completion:^(BOOL canGet, TDError *error) {
+		if (error || !canGet)
 			return;
 		weakSelf.canGetStatistics = YES;
 		[weakSelf rebuildManageRows];
@@ -336,8 +336,8 @@
 
 - (void)loadBoostSummary {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status) {
-		if (![status isKindOfClass:[NSDictionary class]])
+	[TGProfileService boostStatusForChat:self.chatId completion:^(NSDictionary *status, TDError *error) {
+		if (error || ![status isKindOfClass:[NSDictionary class]])
 			return;
 		weakSelf.boostsKnown = YES;
 		weakSelf.boostLevel = [status[@"level"] isKindOfClass:[NSNumber class]]
@@ -350,8 +350,8 @@
 - (void)loadChannelSignatures {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService channelSignaturesForChat:self.chatId
-									completion:^(NSDictionary *info) {
-										if (![info isKindOfClass:[NSDictionary class]])
+									completion:^(NSDictionary *info, TDError *error) {
+										if (error || ![info isKindOfClass:[NSDictionary class]])
 											return;
 										weakSelf.signaturesKnown = YES;
 										weakSelf.signMessages = TGProfileBool(info[@"sign_messages"]);
@@ -362,7 +362,9 @@
 
 - (void)loadDiscussionGroupLink {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService discussionGroupForChannel:self.chatId completion:^(NSNumber *linkedChatId) {
+	[TGProfileService discussionGroupForChannel:self.chatId completion:^(NSNumber *linkedChatId, TDError *error) {
+		if (error)
+			return;
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -504,13 +506,13 @@
 	else
 		sign = !sign;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChannelSignaturesForChat:self.chatId signMessages:sign showAuthorProfiles:authors completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService setChannelSignaturesForChat:self.chatId signMessages:sign showAuthorProfiles:authors completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.signMessages = sign;
 			weakSelf.showAuthorProfiles = authors;
 			[weakSelf rebuildManageRows];
 		}
-		[weakSelf showToast:(ok ? TGStr_Toast_SignaturesUpdated() : TGStr_Toast_CouldNotChangeSignatures())];
+		[weakSelf showToast:(!error ? TGStr_Toast_SignaturesUpdated() : TGStr_Toast_CouldNotChangeSignatures())];
 	}];
 }
 
@@ -522,8 +524,8 @@
 		if (!error) {
 			weakSelf.historyAvailable = available;
 			[weakSelf rebuildManageRows];
-			[TGProfileService isAllHistoryAvailableForChat:weakSelf.chatId completion:^(BOOL actual) {
-				if (actual == weakSelf.historyAvailable)
+			[TGProfileService isAllHistoryAvailableForChat:weakSelf.chatId completion:^(BOOL actual, TDError *error) {
+				if (error || actual == weakSelf.historyAvailable)
 					return;
 				weakSelf.historyAvailable = actual;
 				[weakSelf rebuildManageRows];
@@ -663,7 +665,11 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray *chats) {
+	[TGProfileService suitableDiscussionChatsWithCompletion:^(NSArray *chats, TDError *error) {
+		if (error) {
+			[weakSelf showToast:TGStr_Login_UnknownError()];
+			return;
+		}
 		NSMutableArray *usable = [NSMutableArray array];
 		if (![chats isKindOfClass:[NSArray class]])
 			chats = @[];
@@ -702,8 +708,8 @@
 
 - (void)linkDiscussionChat:(int64_t)discussionChatId {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setDiscussionGroup:discussionChatId forChannel:self.chatId completion:^(BOOL ok, NSString *errorMessage) {
-		if (ok) {
+	[TGProfileService setDiscussionGroup:discussionChatId forChannel:self.chatId completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.discussionChatId = discussionChatId;
 			weakSelf.discussionTitle = nil;
 			[weakSelf rebuildManageRows];
@@ -715,8 +721,8 @@
 			}
 		}
 		NSString *changed = discussionChatId ? TGStr_Toast_DiscussionGroupLinked() : TGStr_Toast_DiscussionGroupRemoved();
-		NSString *failure = TGFriendlyErrorText(errorMessage, TGStr_Toast_CouldNotChangeDiscussionGroup());
-		[weakSelf showToast:(ok ? changed : failure)];
+		NSString *failure = TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotChangeDiscussionGroup());
+		[weakSelf showToast:(!error ? changed : failure)];
 	}];
 }
 
@@ -742,11 +748,11 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray *chats, NSInteger total) {
+	[TGProfileService similarChatsForChat:self.chatId completion:^(NSArray *chats, NSInteger total, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chats) {
+		if (error) {
 			[strongSelf showToast:TGStr_Toast_SimilarChannelsLoadFailed()];
 			return;
 		}

@@ -148,7 +148,7 @@
 }
 
 + (void)canGetStatisticsForChat:(int64_t)chatId
-					 completion:(void (^)(BOOL canGet))completion {
+					 completion:(void (^)(BOOL canGet, TDError *error))completion {
 	[[TGClient shared] canGetStatisticsForChat:chatId completion:completion];
 }
 
@@ -158,17 +158,17 @@
 }
 
 + (void)boostStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status))completion {
+				completion:(void (^)(NSDictionary *status, TDError *error))completion {
 	[[TGClient shared] boostStatusForChat:chatId completion:completion];
 }
 
 + (void)channelSignaturesForChat:(int64_t)chatId
-					  completion:(void (^)(NSDictionary *info))completion {
+					  completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	[[TGClient shared] channelSignaturesForChat:chatId completion:completion];
 }
 
 + (void)discussionGroupForChannel:(int64_t)chatId
-					   completion:(void (^)(NSNumber *linkedChatId))completion {
+					   completion:(void (^)(NSNumber *linkedChatId, TDError *error))completion {
 	[[TGClient shared] discussionGroupForChannel:chatId completion:completion];
 }
 
@@ -212,7 +212,7 @@
 + (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
 				 showAuthorProfiles:(BOOL)showAuthorProfiles
-						 completion:(void (^)(BOOL ok))completion {
+						 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChannelSignaturesForChat:chatId signMessages:sign
 								showAuthorProfiles:showAuthorProfiles
 										completion:completion];
@@ -225,7 +225,7 @@
 }
 
 + (void)isAllHistoryAvailableForChat:(int64_t)chatId
-						  completion:(void (^)(BOOL available))completion {
+						  completion:(void (^)(BOOL available, TDError *error))completion {
 	[[TGClient shared] isAllHistoryAvailableForChat:chatId completion:completion];
 }
 
@@ -252,18 +252,18 @@
 	[[TGClient shared] forumTopicRowsForChat:chatId completion:completion];
 }
 
-+ (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats))completion {
++ (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] suitableDiscussionChatsWithCompletion:completion];
 }
 
 + (void)setDiscussionGroup:(int64_t)discussionChatId
 				forChannel:(int64_t)chatId
-				completion:(void (^)(BOOL ok, NSString *errorMessage))completion {
+				completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setDiscussionGroup:discussionChatId forChannel:chatId completion:completion];
 }
 
 + (void)similarChatsForChat:(int64_t)chatId
-				 completion:(void (^)(NSArray *chats, NSInteger totalCount))completion {
+				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] similarChatsForChat:chatId completion:completion];
 }
 
