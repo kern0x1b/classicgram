@@ -18,7 +18,9 @@
 #import <QuartzCore/QuartzCore.h>
 #import "UIView+SafeTint.h"
 #import "UIButton+TGScopeButtonStyle.h"
+#import "TDLib.h"
 #import "TGFlattenSavedMessages.h"
+#import "TGSavedMessagesText.h"
 
 @implementation TGSearchViewController (ScopeBar)
 
@@ -385,28 +387,15 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] savedMessagesTagsForTopic:0 completion:^(NSArray *tags) {
+	[[TGClient shared] savedMessagesTagsForTopic:0 completion:^(NSArray<TDSavedMessagesTag *> *tags) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || ![strongSelf scopeIsSavedMessages])
 			return;
 		NSMutableArray *clean = [NSMutableArray array];
-		for (NSDictionary *entry in tags) {
-			if (![entry isKindOfClass:NSDictionary.class])
+		for (TDSavedMessagesTag *tag in tags) {
+			if (!TGSavedTagEmoji(tag).length && !TGSavedTagCustomEmojiId(tag))
 				continue;
-			NSDictionary *tag = [entry[@"tag"] isKindOfClass:NSDictionary.class] ? entry[@"tag"] : nil;
-			NSString *emoji = [tag[@"emoji"] isKindOfClass:NSString.class] ? tag[@"emoji"] : nil;
-			NSNumber *customEmojiId = emoji.length ? nil : TGSavedTagCustomEmojiId(tag);
-			if (!emoji.length && !customEmojiId)
-				continue;
-			NSString *label = [entry[@"label"] isKindOfClass:NSString.class] ? entry[@"label"] : @"";
-			NSNumber *count = [entry[@"count"] isKindOfClass:NSNumber.class] ? entry[@"count"] : @0;
-			NSMutableDictionary *cleanEntry = [NSMutableDictionary dictionaryWithDictionary:
-					@{@"label" : label, @"count" : count}];
-			if (customEmojiId)
-				cleanEntry[@"customEmojiId"] = customEmojiId;
-			else
-				cleanEntry[@"emoji"] = emoji;
-			[clean addObject:cleanEntry];
+			[clean addObject:tag];
 		}
 		strongSelf.savedTags = clean;
 		[strongSelf rebuildTagStrip];
@@ -427,17 +416,17 @@
 	self.tagStrip.hidden = NO;
 	CGFloat x = 6;
 	for (NSInteger i = 0; i < self.savedTags.count; i++) {
-		NSDictionary *tag = self.savedTags[i];
-		NSString *emoji = [tag[@"emoji"] isKindOfClass:NSString.class] ? tag[@"emoji"] : nil;
-		NSNumber *customEmojiId = [tag[@"customEmojiId"] isKindOfClass:NSNumber.class] ? tag[@"customEmojiId"] : nil;
-		NSString *label = [tag[@"label"] isKindOfClass:NSString.class] ? tag[@"label"] : @"";
+		TDSavedMessagesTag *tag = self.savedTags[i];
+		NSString *emoji = TGSavedTagEmoji(tag);
+		int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
+		NSString *label = tag.label ?: @"";
 		NSString *title = customEmojiId
 			? label
 			: (label.length ? [NSString stringWithFormat:@"%@ %@", emoji, label] : emoji);
-		if ([tag[@"count"] integerValue] > 0)
+		if (tag.countValue > 0)
 			title = title.length
-				? [NSString stringWithFormat:@"%@ %@", title, tag[@"count"]]
-				: [tag[@"count"] stringValue];
+				? [NSString stringWithFormat:@"%@ %d", title, tag.countValue]
+				: [NSString stringWithFormat:@"%d", tag.countValue];
 
 		UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
 		button.tag = (NSInteger)i;
@@ -445,9 +434,9 @@
 		[button setTitle:title forState:UIControlStateNormal];
 		CGFloat iconWidth = 0;
 		if (customEmojiId) {
-			UIImage *customImage = TGCustomEmojiCachedImage([customEmojiId longLongValue]);
+			UIImage *customImage = TGCustomEmojiCachedImage(customEmojiId);
 			if (!customImage)
-				TGCustomEmojiRequestImage([customEmojiId longLongValue]);
+				TGCustomEmojiRequestImage(customEmojiId);
 			[button setImage:customImage forState:UIControlStateNormal];
 			iconWidth = customImage ? 20 : 0;
 		}
@@ -464,28 +453,28 @@
 	self.tagStrip.contentSize = CGSizeMake(x, kSearchTagStripHeight);
 }
 
-- (BOOL)tagIsSelected:(NSDictionary *)tag {
-	NSNumber *customEmojiId = [tag[@"customEmojiId"] isKindOfClass:NSNumber.class] ? tag[@"customEmojiId"] : nil;
+- (BOOL)tagIsSelected:(TDSavedMessagesTag *)tag {
+	int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
 	if (customEmojiId)
-		return _tagCustomEmojiId == [customEmojiId longLongValue];
-	return [_tagEmoji isEqualToString:tag[@"emoji"]];
+		return _tagCustomEmojiId == customEmojiId;
+	return [_tagEmoji isEqualToString:TGSavedTagEmoji(tag)];
 }
 
 - (void)tagTapped:(UIButton *)button {
 	if (button.tag >= (NSInteger)self.savedTags.count)
 		return;
-	NSDictionary *tag = self.savedTags[button.tag];
-	NSNumber *customEmojiId = [tag[@"customEmojiId"] isKindOfClass:NSNumber.class] ? tag[@"customEmojiId"] : nil;
+	TDSavedMessagesTag *tag = self.savedTags[button.tag];
+	int64_t customEmojiId = TGSavedTagCustomEmojiId(tag);
 	if (customEmojiId) {
-		_tagCustomEmojiId = (_tagCustomEmojiId == [customEmojiId longLongValue]) ? 0 : [customEmojiId longLongValue];
+		_tagCustomEmojiId = (_tagCustomEmojiId == customEmojiId) ? 0 : customEmojiId;
 		_tagEmoji = nil;
 	} else {
-		NSString *emoji = tag[@"emoji"];
+		NSString *emoji = TGSavedTagEmoji(tag);
 		_tagEmoji = [_tagEmoji isEqualToString:emoji] ? nil : emoji;
 		_tagCustomEmojiId = 0;
 	}
 	for (UIButton *other in self.tagButtons) {
-		NSDictionary *otherTag = self.savedTags[other.tag];
+		TDSavedMessagesTag *otherTag = self.savedTags[other.tag];
 		[other tg_styleAsScopeButtonSelected:[self tagIsSelected:otherTag]];
 	}
 	[self restartSearch];
@@ -500,20 +489,18 @@
 	[self restartSearch];
 }
 
-- (NSArray *)flattenSavedMessages:(NSArray *)messages {
+- (NSArray *)flattenSavedMessages:(NSArray<TDMessage *> *)messages {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *text = TGSavedPreview(m);
-		int64_t chatId = [m[@"chat_id"] longLongValue];
+	for (TDMessage *m in messages) {
+		NSString *text = TGSavedPreview(m.jsonRepresentation);
+		int64_t chatId = m.chatId;
 		if (!chatId)
 			chatId = _scopedChatId;
 		[rows addObject:@{@"chatId" : @(chatId),
 			@"chatTitle" : (_scopedChatTitle ?: @""),
 			@"senderName" : @"",
 			@"text" : text,
-			@"date" : (m[@"date"] ?: @0)}];
+			@"date" : @(m.date)}];
 	}
 	return rows;
 }
@@ -526,7 +513,7 @@
 											topicId:0
 									  fromMessageId:_messagesFromId
 											  limit:40
-										 completion:^(NSArray *messages, int64_t nextFromMessageId) {
+										 completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
 											 TGSearchViewController *strongSelf = weakSelf;
 											 if (!strongSelf || generation != strongSelf->_generation)
 												 return;

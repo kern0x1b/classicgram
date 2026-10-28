@@ -2,6 +2,7 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDLib.h"
 
 static NSString *TGConnectedWebsitesDateText(long long stamp) {
 	if (stamp <= 0)
@@ -11,30 +12,24 @@ static NSString *TGConnectedWebsitesDateText(long long stamp) {
 
 @implementation TGConnectedWebsitesItemBuilder
 
-+ (TGConnectedWebsitesItem *)itemFromSite:(NSDictionary *)site {
-	id botName = site[@"botName"];
-	id domain = site[@"domain"];
-	NSString *titleText = [botName isKindOfClass:[NSString class]] && [botName length]
-		? botName
-		: ([domain isKindOfClass:[NSString class]] ? domain : TGStr_Privacy_Website());
++ (TGConnectedWebsitesItem *)itemFromSite:(TDConnectedWebsite *)site botName:(NSString *)botName {
+	NSString *titleText = botName.length ? botName : (site.domainName.length ? site.domainName : TGStr_Privacy_Website());
 
 	NSMutableArray *firstLine = [NSMutableArray array];
-	for (NSString *key in [NSArray arrayWithObjects:@"domain", @"browser", @"platform", nil]) {
-		id value = site[key];
-		if ([value isKindOfClass:[NSString class]] && [value length])
+	for (NSString *value in @[ site.domainName, site.browser, site.platform ]) {
+		if (value.length)
 			[firstLine addObject:value];
 	}
 	NSMutableArray *secondLine = [NSMutableArray array];
-	for (NSString *key in [NSArray arrayWithObjects:@"ip", @"location", nil]) {
-		id value = site[key];
-		if ([value isKindOfClass:[NSString class]] && [value length])
+	for (NSString *value in @[ site.ipAddress, site.location ]) {
+		if (value.length)
 			[secondLine addObject:value];
 	}
-	NSString *loginDateText = TGConnectedWebsitesDateText([site[@"loginDate"] longLongValue]);
+	NSString *loginDateText = TGConnectedWebsitesDateText(site.logInDate);
 	if (loginDateText.length)
 		[secondLine addObject:[NSString stringWithFormat:@"%@ %@",
 				TGStr_AuthSessions_LoggedInAt(), loginDateText]];
-	NSString *lastActiveText = TGConnectedWebsitesDateText([site[@"lastActive"] longLongValue]);
+	NSString *lastActiveText = TGConnectedWebsitesDateText(site.lastActiveDate);
 	if (lastActiveText.length)
 		[secondLine addObject:[NSString stringWithFormat:@"%@ %@",
 				TGStr_AuthSessions_LastActiveAt(), lastActiveText]];
@@ -45,10 +40,7 @@ static NSString *TGConnectedWebsitesDateText(long long stamp) {
 		[lines addObject:[secondLine componentsJoinedByString:@", "]];
 	NSString *detailText = [lines componentsJoinedByString:@"\n"];
 
-	id siteId = site[@"id"];
-	int64_t resolvedSiteId = [siteId isKindOfClass:[NSNumber class]] ? [siteId longLongValue] : 0;
-
-	return [[TGConnectedWebsitesItem alloc] initWithSiteId:resolvedSiteId
+	return [[TGConnectedWebsitesItem alloc] initWithSiteId:site.identifier
 												 titleText:titleText
 												detailText:detailText];
 }

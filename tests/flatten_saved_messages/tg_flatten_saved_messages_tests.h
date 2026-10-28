@@ -3,12 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesMyNotesWithoutDraft(void);
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesMyNotesWithDraft(void);
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesAuthorHiddenWithoutDraft(void);
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesAuthorHiddenWithDraft(void);
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesFromChatWithoutDraft(void);
-TGTestOutcome TGFlattenSavedMessagesTestFlattenTopicClassifiesFromChatWithDraft(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForPhoto(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForVideo(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForVideoNote(void);
@@ -22,7 +16,6 @@ TGTestOutcome TGFlattenSavedMessagesTestPreviewForVenue(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForContact(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForPoll(void);
 TGTestOutcome TGFlattenSavedMessagesTestPreviewFallsBackForUnknownKind(void);
-TGTestOutcome TGFlattenSavedMessagesTestTagCustomEmojiIdAcceptsBothWireShapes(void);
 TGTestOutcome TGFlattenSavedMessagesTestTopicRowsNameEveryKind(void);
 
 #endif

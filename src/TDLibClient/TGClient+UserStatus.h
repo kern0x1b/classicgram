@@ -34,9 +34,6 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 - (void)emojiStatusForChat:(int64_t)chatId
 				completion:(void (^ _Nullable)(NSDictionary *status))completion;
 
-- (void)customEmojiIconsForIds:(NSArray *)ids
-					completion:(void (^ _Nullable)(NSDictionary *iconsById))completion;
-
 #pragma mark - bot verification badge
 
 - (void)botVerificationForUser:(int64_t)userId

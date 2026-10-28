@@ -5,6 +5,7 @@
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGClient+Privacy.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 #import "TGSecurityStepViewController.h"
 #import "TGRichText.h"
@@ -119,15 +120,15 @@ static void TGTermsOfServiceComplain(NSString *message) {
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(NSDictionary *state) {
+	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![state isKindOfClass:[NSDictionary class]]) {
+		if (!state) {
 			TGTermsOfServiceComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 			return;
 		}
-		if ([state[@"hasPassword"] boolValue]) {
+		if (state.hasPassword) {
 			[strongSelf askAccountDeletionPassword];
 			return;
 		}

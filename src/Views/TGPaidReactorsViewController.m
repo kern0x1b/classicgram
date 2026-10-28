@@ -3,6 +3,7 @@
 #import "TGTableRow.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGPaidReactors.h"
+#import "TGReactionModels.h"
 #import "TGReactionService.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -72,12 +73,10 @@
 
 - (NSArray *)reactorRows {
 	NSMutableArray *result = [NSMutableArray array];
-	[self.rows enumerateObjectsUsingBlock:^(NSDictionary *row, NSUInteger index, BOOL *stop) {
-		NSString *name = [row objectForKey:@"name"];
-		if (![name isKindOfClass:[NSString class]] || name.length == 0)
-			name = TGStr_Reactions_UnknownReactor();
-		NSString *stars = TGPaidReactorsStarText([[row objectForKey:@"stars"] integerValue]);
-		int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
+	[self.rows enumerateObjectsUsingBlock:^(TGReactionReactor *row, NSUInteger index, BOOL *stop) {
+		NSString *name = row.name.length ? row.name : TGStr_Reactions_UnknownReactor();
+		NSString *stars = TGPaidReactorsStarText(row.stars);
+		int64_t senderId = row.senderId;
 		NSString *identifier = [NSString stringWithFormat:@"reactor.%lu", (unsigned long)index];
 		TGTableRow *tableRow = nil;
 		if (senderId > 0)

@@ -29,7 +29,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] loadSavedMessagesTopicsWithLimit:kSavedTopicPage
-											 completion:^(NSArray *topics) {
+											 completion:^(NSArray<TDSavedMessagesTopic *> *topics) {
 												 TGSavedMessagesDataSource *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
@@ -50,18 +50,18 @@
 	NSMutableArray *clean = [NSMutableArray array];
 	if ([topics isKindOfClass:NSArray.class]) {
 		for (id topic in topics) {
-			if ([topic isKindOfClass:NSDictionary.class])
+			if ([topic isKindOfClass:TDSavedMessagesTopic.class])
 				[clean addObject:topic];
 		}
 	}
 
 	NSMutableArray *ordered = [NSMutableArray arrayWithCapacity:clean.count];
-	for (NSDictionary *topic in clean) {
-		if ([topic[@"isPinned"] boolValue])
+	for (TDSavedMessagesTopic *topic in clean) {
+		if (topic.isPinned)
 			[ordered addObject:topic];
 	}
-	for (NSDictionary *topic in clean) {
-		if (![topic[@"isPinned"] boolValue])
+	for (TDSavedMessagesTopic *topic in clean) {
+		if (!topic.isPinned)
 			[ordered addObject:topic];
 	}
 
@@ -102,11 +102,11 @@
 
 - (void)fetchMissingAvatars {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *topic in self.topics) {
+	for (TDSavedMessagesTopic *topic in self.topics) {
 		NSString *kind = TGSavedTopicKind(topic);
 		if ([kind isEqualToString:@"myNotes"] || [kind isEqualToString:@"authorHidden"])
 			continue;
-		int64_t chatId = [topic[@"chatId"] longLongValue];
+		int64_t chatId = TGSavedOriginChatId(topic);
 		if (!chatId)
 			continue;
 
@@ -133,33 +133,33 @@
 	}
 }
 
-- (UIImage *)avatarForTopic:(NSDictionary *)topic {
+- (UIImage *)avatarForTopic:(TDSavedMessagesTopic *)topic {
 	NSString *kind = TGSavedTopicKind(topic);
 	if ([kind isEqualToString:@"myNotes"] || [kind isEqualToString:@"authorHidden"])
 		return [self specialImageForKey:kind];
 
-	int64_t chatId = [topic[@"chatId"] longLongValue];
+	int64_t chatId = TGSavedOriginChatId(topic);
 	if (!chatId)
 		return nil;
 	NSNumber *fileId = self.chatFileIds[@(chatId)] ?: [[TGClient shared] photoFileIdForChat:chatId];
 	return fileId ? self.avatars[fileId] : nil;
 }
 
-- (NSString *)previewForTopic:(NSDictionary *)topic {
-	NSString *draft = topic[@"draft"];
-	NSString *text = topic[@"text"];
-	if ([draft isKindOfClass:NSString.class] && draft.length)
+- (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic {
+	NSString *draft = [[TGClient shared] draftTextForSavedMessagesTopic:topic];
+	NSString *text = [[TGClient shared] previewForSavedMessagesTopic:topic];
+	if (draft.length)
 		return TGSingleLinePreviewText([NSString stringWithFormat:@"%@ %@", TGStr_DialogList_Draft(), draft]);
-	if ([text isKindOfClass:NSString.class] && text.length)
-		return TGSingleLinePreviewText([topic[@"outgoing"] boolValue]
-			? [NSString stringWithFormat:@"%@: %@", TGStr_DialogList_You(), text]
-			: text);
+	if (text.length)
+		return TGSingleLinePreviewText(topic.lastMessage.isOutgoing
+				? [NSString stringWithFormat:@"%@: %@", TGStr_DialogList_You(), text]
+				: text);
 	return nil;
 }
 
 - (NSArray *)topicsMatchingQuery:(NSString *)query {
 	NSMutableArray *hits = [NSMutableArray array];
-	for (NSDictionary *topic in self.topics) {
+	for (TDSavedMessagesTopic *topic in self.topics) {
 		NSString *title = TGSavedTopicTitle(topic);
 		if ([title rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound)
 			[hits addObject:topic];
@@ -169,8 +169,8 @@
 
 - (NSInteger)pinnedCount {
 	NSInteger count = 0;
-	for (NSDictionary *topic in self.topics) {
-		if ([topic[@"isPinned"] boolValue])
+	for (TDSavedMessagesTopic *topic in self.topics) {
+		if (topic.isPinned)
 			count++;
 		else
 			break;
@@ -199,12 +199,11 @@
 	self.orderDirty = NO;
 
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *topic in self.topics) {
-		if (![topic[@"isPinned"] boolValue])
+	for (TDSavedMessagesTopic *topic in self.topics) {
+		if (!topic.isPinned)
 			break;
-		int64_t topicId = [topic[@"id"] longLongValue];
-		if (topicId)
-			[ids addObject:@(topicId)];
+		if (topic.identifier)
+			[ids addObject:@(topic.identifier)];
 	}
 	if (ids.count < 2) {
 		[self applyCachedTopics];
@@ -228,7 +227,7 @@
 		return;
 
 	NSMutableArray *ordered = [self.topics mutableCopy];
-	NSDictionary *topic = ordered[from];
+	TDSavedMessagesTopic *topic = ordered[from];
 	[ordered removeObjectAtIndex:from];
 	NSInteger target = MIN(MAX(to, 0), pinned - 1);
 	[ordered insertObject:topic atIndex:target];
@@ -236,12 +235,12 @@
 	self.orderDirty = YES;
 }
 
-- (void)showTopicMenuForTopic:(NSDictionary *)topic identifier:(NSString *)identifier {
+- (void)showTopicMenuForTopic:(TDSavedMessagesTopic *)topic identifier:(NSString *)identifier {
 	if (self.reordering)
 		return;
 	self.actionTopic = topic;
 
-	BOOL pinned = [topic[@"isPinned"] boolValue];
+	BOOL pinned = topic.isPinned;
 
 	NSMutableArray *items = [NSMutableArray array];
 	NSMutableArray *keys = [NSMutableArray array];
@@ -279,15 +278,15 @@
 }
 
 - (void)runTopicAction:(NSString *)key {
-	NSDictionary *topic = self.actionTopic;
+	TDSavedMessagesTopic *topic = self.actionTopic;
 	if (!topic)
 		return;
 
-	int64_t topicId = [topic[@"id"] longLongValue];
+	int64_t topicId = topic.identifier;
 	__weak typeof(self) weakSelf = self;
 
 	if ([key isEqualToString:@"pin"]) {
-		BOOL pin = ![topic[@"isPinned"] boolValue];
+		BOOL pin = !topic.isPinned;
 		self.actionTopic = nil;
 		[[TGClient shared] setSavedMessagesTopic:topicId pinned:pin completion:^(BOOL ok) {
 			TGSavedMessagesDataSource *strongSelf = weakSelf;
@@ -326,11 +325,11 @@
 	}
 }
 
-- (void)openTopic:(NSDictionary *)topic {
+- (void)openTopic:(TDSavedMessagesTopic *)topic {
 	if (self.reordering)
 		return;
 
-	int64_t topicId = [topic[@"id"] longLongValue];
+	int64_t topicId = topic.identifier;
 	int64_t chatId = [[TGClient shared] savedMessagesChatId];
 	if (!topicId || !chatId)
 		return;
@@ -338,7 +337,7 @@
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
 	vc.savedTopicId = topicId;
-	vc.savedTopicOriginChatId = [topic[@"chatId"] longLongValue];
+	vc.savedTopicOriginChatId = TGSavedOriginChatId(topic);
 	vc.chatTitle = TGSavedTopicTitle(topic);
 	[self presentSavedChat:vc];
 }

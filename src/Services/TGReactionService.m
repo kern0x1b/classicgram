@@ -4,7 +4,7 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SavedMessages.h"
-#import "TGFlattenReactions.h"
+#import "TGReactionModels.h"
 
 @implementation TGReactionService
 
@@ -13,7 +13,7 @@
 }
 
 + (NSString *)savedMessagesTagLabelForEmoji:(NSString *)emoji inChat:(int64_t)chatId {
-	if (!TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]))
+	if (!chatId || chatId != [[TGClient shared] savedMessagesChatId])
 		return nil;
 	return [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:emoji customEmojiId:0];
 }
@@ -56,7 +56,7 @@
 
 + (void)availableReactionsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *info))completion {
+						  completion:(void (^)(TGReactionAvailability *availability))completion {
 	[[TGClient shared] availableReactionsForMessage:messageId inChat:chatId completion:completion];
 }
 
@@ -98,8 +98,8 @@
 	[[TGClient shared] paidReactorsForMessage:messageId inChat:chatId completion:completion];
 }
 
-+ (NSArray *)resolvedReactorRows:(NSArray *)rows {
-	return [TGClient resolvedChips:rows];
++ (NSArray *)resolvedReactors:(NSArray *)reactors {
+	return [TGClient resolvedReactors:reactors];
 }
 
 + (id)addCustomEmojiResolvedObserver:(void (^)(void))handler {
