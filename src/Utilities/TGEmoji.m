@@ -587,7 +587,9 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	TGWaitForTextWarm();
 	CFAbsoluteTime warmed = CFAbsoluteTimeGetCurrent();
 	NSMutableArray *paragraphs = nil;
-	if (text.length && TGEmojiTextCarriesSymbols(text)) {
+	BOOL carriesSymbols = text.length && TGEmojiTextCarriesSymbols(text);
+	CFAbsoluteTime scanned = CFAbsoluteTimeGetCurrent();
+	if (carriesSymbols) {
 		paragraphs = [NSMutableArray array];
 		if (!TGEmojiWalk(text, font, [UIColor blackColor], nil, paragraphs))
 			paragraphs = nil;
@@ -595,10 +597,13 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	CFAbsoluteTime walked = CFAbsoluteTimeGetCurrent();
 	if (!paragraphs.count) {
 		CGSize plain = [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
-		double spent = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
-		if (spent > 3.0 && [NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiPlainLogs, 1) < 8)
-			NSLog(@"PERF emoji plain measure: %.1f ms, %lu chars, symbols %d",
-				spent, (unsigned long)text.length, TGEmojiTextCarriesSymbols(text) ? 1 : 0);
+		CFAbsoluteTime sized = CFAbsoluteTimeGetCurrent();
+		if ((sized - started) * 1000.0 > 3.0 && [NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiPlainLogs, 1) < 8)
+			NSLog(@"PERF emoji plain measure: %.1f ms (warm wait %.1f, scan %.1f, walk %.1f, sizing %.1f), %lu chars, symbols %d, font %@ %.1f, limit %.0f x %.0f, mode %ld, lines %ld",
+				(sized - started) * 1000.0, (warmed - started) * 1000.0, (scanned - warmed) * 1000.0,
+				(walked - scanned) * 1000.0, (sized - walked) * 1000.0,
+				(unsigned long)text.length, carriesSymbols ? 1 : 0, font.fontName, font.pointSize,
+				limit.width, limit.height, (long)mode, (long)maxLines);
 		return plain;
 	}
 
@@ -919,8 +924,9 @@ void TGEmojiWarmTextLayout(NSString *sample, UIFont *font) {
 		}
 		CFAbsoluteTime plainStarted = CFAbsoluteTimeGetCurrent();
 		[sample sizeWithFont:font constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
-		NSLog(@"PERF emoji plain warm: %.1f ms, %lu chars",
-			(CFAbsoluteTimeGetCurrent() - plainStarted) * 1000.0, (unsigned long)sample.length);
+		NSLog(@"PERF emoji plain warm: %.1f ms, %lu chars, font %@ %.1f, limit %.0f x %.0f, mode %ld",
+			(CFAbsoluteTimeGetCurrent() - plainStarted) * 1000.0, (unsigned long)sample.length,
+			font.fontName, font.pointSize, 10000.0, 40.0, (long)NSLineBreakByWordWrapping);
 		TGEmojiMeasure(sample, font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1);
 		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 1);
 		TGEmojiTextDraw(sample, font, ink, CGRectMake(0, 0, 200, 40), NSTextAlignmentLeft, 1);
