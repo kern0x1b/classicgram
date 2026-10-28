@@ -41,6 +41,8 @@ NSArray *TGReplyArray(id value);
 NSString *TGReplyString(id value);
 NSArray *TGChatRows(id value);
 
+void TGChatListPrefetchFirstAvatars(NSArray *chats);
+
 UIImage *TGDialogListBadgeImage(BOOL highlighted);
 UIImage *TGDialogListPinBadgeImage(BOOL highlighted);
 UIImage *TGDialogListMentionBadgeImage(BOOL highlighted);

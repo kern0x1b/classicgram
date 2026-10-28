@@ -192,6 +192,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 - (NSNumber *)avatarFileIdForKey:(NSString *)avatarKey;
 - (void)startAvatarLoadForKey:(NSString *)avatarKey;
 - (void)loadCachedAvatarsForFirstFrame;
+- (void)applyPrefetchedAvatars:(NSSet *)avatarKeys;
 - (void)downloadAvatarForKey:(NSString *)avatarKey;
 - (void)avatarFailed:(NSString *)avatarKey;
 - (void)fetchMissingAvatars;
