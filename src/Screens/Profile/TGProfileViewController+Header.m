@@ -474,7 +474,7 @@
 				}];
 
 	[TGProfileService profileAudiosForUser:self.userId offset:0 limit:1
-								completion:^(NSArray *audios, BOOL failed) {
+								completion:^(NSArray *audios, TDError *error) {
 									TGProfileViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;

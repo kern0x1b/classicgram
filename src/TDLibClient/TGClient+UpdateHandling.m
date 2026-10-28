@@ -51,8 +51,15 @@
 #import "TDUpdate.h"
 #import "TDUpdateCall.h"
 #import "TDUpdateAutosaveSettings.h"
+#import "TDUpdateAgeVerificationParameters.h"
+#import "TDUpdateFreezeState.h"
+#import "TDUpdateTermsOfService.h"
 #import "TDUpdateReactionNotificationSettings.h"
 #import "TDAuthorizationState.h"
+#import "TDAuthorizationStateWaitEmailCode.h"
+#import "TDAuthorizationStateWaitPassword.h"
+#import "TDAuthorizationStateWaitPremiumPurchase.h"
+#import "TDEmailAddressAuthenticationCodeInfo.h"
 #import "TDRegistry.h"
 #import "TDError.h"
 #import "TDUser.h"
@@ -402,7 +409,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupAuthorizationState:
-			[self handleAuthState:obj[@"authorization_state"]];
+			[self handleAuthState:[TDAuthorizationState objectWithJSON:obj[@"authorization_state"]]];
 			break;
 		case TGUpdateGroupReactionNotificationSettings:
 			[self applyReactionNotificationSettingsUpdate:[TDUpdateReactionNotificationSettings objectWithJSON:obj]];
@@ -763,10 +770,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateWebBrowserSettings:obj];
 			break;
 		case TGUpdateGroupFreezeState:
-			[self handleUpdateFreezeState:obj];
+			[self handleUpdateFreezeState:[TDUpdateFreezeState objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupAgeVerificationParameters:
-			[self handleUpdateAgeVerificationParameters:obj];
+			[self handleUpdateAgeVerificationParameters:[TDUpdateAgeVerificationParameters objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupSpeechRecognitionTrial:
 			[self handleUpdateSpeechRecognitionTrial:obj];
@@ -775,7 +782,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUnconfirmedSession:obj];
 			break;
 		case TGUpdateGroupTermsOfService:
-			[self handleUpdateTermsOfService:obj];
+			[self handleUpdateTermsOfService:[TDUpdateTermsOfService objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupOption:
 			[self handleUpdateOption:obj];
@@ -1409,13 +1416,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 					userInfo:info];
 }
 
-- (void)handleAuthState:(NSDictionary *)state {
-	NSString *type = state[@"@type"];
-	NSLog(@"TGClient: auth state %@", type);
+- (void)handleAuthState:(TDAuthorizationState *)state {
+	NSLog(@"TGClient: auth state %@", NSStringFromClass(state.class));
 
 	TGAuthState s = TGAuthStateUnknown;
 
-	switch (TDAuthorizationStateKindForTypeName(type)) {
+	switch (state.kind) {
 		default:
 			return;
 		case TDAuthorizationStateKindAuthorizationStateWaitTdlibParameters:
@@ -1423,9 +1429,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self flushPreInitRequests];
 			return;
 		case TDAuthorizationStateKindAuthorizationStateWaitPremiumPurchase: {
-			NSString *supportEmail = [state[@"support_email_address"] isKindOfClass:NSString.class]
-				? state[@"support_email_address"]
-				: @"";
+			NSString *supportEmail = ((TDAuthorizationStateWaitPremiumPurchase *)state).supportEmailAddress;
 			NSString *message = supportEmail.length
 				? TGStr_Login_PremiumPurchaseRequiredWithEmail(supportEmail)
 				: TGStr_Login_PremiumPurchaseRequired();
@@ -1439,36 +1443,23 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		case TDAuthorizationStateKindAuthorizationStateWaitPhoneNumber:
 			s = TGAuthStateWaitPhoneNumber;
 			break;
-		case TDAuthorizationStateKindAuthorizationStateWaitCode: {
+		case TDAuthorizationStateKindAuthorizationStateWaitCode:
 			s = TGAuthStateWaitCode;
-			NSDictionary *waitCodeInfo = TGAccountCodeInfoDict(state[@"code_info"]);
-			NSLog(@"TGClient: code info type=%@ length=%@ timeout=%@",
-				waitCodeInfo[@"type"], waitCodeInfo[@"length"], waitCodeInfo[@"timeout"]);
 			break;
-		}
 		case TDAuthorizationStateKindAuthorizationStateWaitEmailAddress:
 			s = TGAuthStateWaitEmailAddress;
 			break;
 		case TDAuthorizationStateKindAuthorizationStateWaitEmailCode: {
 			s = TGAuthStateWaitEmailCode;
-			NSDictionary *codeInfo = state[@"code_info"];
-			NSString *pattern = [codeInfo[@"email_address_pattern"] isKindOfClass:NSString.class]
-				? codeInfo[@"email_address_pattern"]
-				: @"";
-			self.pendingEmailAddressPattern = pattern;
+			self.pendingEmailAddressPattern = ((TDAuthorizationStateWaitEmailCode *)state).codeInfo.emailAddressPattern;
 			break;
 		}
 		case TDAuthorizationStateKindAuthorizationStateWaitPassword: {
 			s = TGAuthStateWaitPassword;
-			NSString *hint = [state[@"password_hint"] isKindOfClass:NSString.class]
-				? state[@"password_hint"]
-				: @"";
-			self.pendingPasswordHint = hint;
-			self.pendingHasRecoveryEmail = [state[@"has_recovery_email_address"] boolValue];
-			NSString *recoveryPattern = [state[@"recovery_email_address_pattern"] isKindOfClass:NSString.class]
-				? state[@"recovery_email_address_pattern"]
-				: @"";
-			self.pendingRecoveryEmailPattern = recoveryPattern;
+			TDAuthorizationStateWaitPassword *password = (TDAuthorizationStateWaitPassword *)state;
+			self.pendingPasswordHint = password.passwordHint;
+			self.pendingHasRecoveryEmail = password.hasRecoveryEmailAddress;
+			self.pendingRecoveryEmailPattern = password.recoveryEmailAddressPattern;
 			break;
 		}
 		case TDAuthorizationStateKindAuthorizationStateWaitRegistration:

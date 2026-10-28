@@ -1,4 +1,6 @@
 #import "TGPrivacyViewController.h"
+#import "TDEmailAddressAuthenticationCodeInfo.h"
+#import "TDError.h"
 #import "TGFlattenNetwork.h"
 #import "TGPrivacyScreen.h"
 #import "TGAlertView.h"
@@ -187,9 +189,9 @@
 	self.accountTtlDays = days;
 	self.accountTtlLoaded = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setAccountTtlDays:days completion:^(BOOL ok) {
+	[[TGClient shared] setAccountTtlDays:days completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (ok || !strongSelf)
+		if (!error || !strongSelf)
 			return;
 		strongSelf.accountTtlDays = previousDays;
 		strongSelf.accountTtlLoaded = previouslyLoaded;
@@ -365,8 +367,8 @@
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
 	[[TGClient shared] deleteAccountWithReason:@"Deleted from Settings"
 									  password:password
-									completion:^(BOOL ok) {
-		if (ok)
+									completion:^(TDError *error) {
+		if (!error)
 			return;
 		if (step)
 			[step refuseWithMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()];
@@ -393,16 +395,16 @@
 		}
 		[sender setBusy:YES];
 		[[TGClient shared] setLoginEmailAddress:text
-									 completion:^(NSString *pattern, NSInteger codeLength) {
+									 completion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf)
 											 return;
-										 if (![pattern isKindOfClass:[NSString class]] || !pattern.length) {
+										 if (error || !info.emailAddressPattern.length) {
 											 [sender refuseWithMessage:TGStr_Login_EmailNotAllowedError()];
 											 return;
 										 }
 										 [sender setBusy:NO];
-										 [strongSelf askLoginEmailCodeSentTo:pattern length:codeLength];
+										 [strongSelf askLoginEmailCodeSentTo:info.emailAddressPattern length:info.length];
 									 }];
 	};
 	[self.navigationController pushViewController:step animated:YES];
@@ -425,11 +427,11 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkLoginEmailAddressCode:text completion:^(BOOL ok) {
+		[[TGClient shared] checkLoginEmailAddressCode:text completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[sender refuseWithMessage:TGStr_Login_WrongCodeError()];
 				return;
 			}
@@ -439,8 +441,8 @@
 	};
 	step.onSkip = ^{
 		[[TGClient shared] resendLoginEmailAddressCodeWithCompletion:
-				^(NSString *newPattern, NSInteger newLength) {
-					TGPrivacyComplain([newPattern isKindOfClass:[NSString class]] && [newPattern length]
+				^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+					TGPrivacyComplain(!error && info.emailAddressPattern.length
 							? TGStr_TwoStepAuth_SetupResendEmailCodeAlert()
 							: TGStr_PrivacySettings_CodeCouldNotBeSentAgain());
 				}];

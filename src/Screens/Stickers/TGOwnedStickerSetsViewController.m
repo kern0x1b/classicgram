@@ -42,7 +42,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService accountInfoWithCompletion:^(NSDictionary *account) {
+	[TGAccountInfoService accountInfoWithCompletion:^(NSDictionary *account, TDError *error) {
 		weakSelf.userId = [account[@"id"] longLongValue];
 	}];
 }

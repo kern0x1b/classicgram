@@ -1,4 +1,6 @@
 #import "TGAppLanguageViewController.h"
+#import "TDText.h"
+#import "TDError.h"
 #import "TGAppLanguageScreen.h"
 #import "TGInAppNotificationPreferences.h"
 #import "TGListLoadFailure.h"
@@ -50,14 +52,15 @@
 		strongSelf.languagesLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[TGSettingsService guessedCountryCodeWithCompletion:^(NSString *countryCode) {
+	[TGSettingsService guessedCountryCodeWithCompletion:^(TDText *text, TDError *error) {
+		NSString *countryCode = error ? nil : text.text;
 		if (!countryCode.length)
 			return;
-		[TGSettingsService preferredLanguageForCountry:countryCode completion:^(NSString *languageCode) {
+		[TGSettingsService preferredLanguageForCountry:countryCode completion:^(TDText *languageText, TDError *languageError) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			strongSelf.suggestedLanguage = [languageCode isKindOfClass:[NSString class]] ? languageCode : nil;
+			strongSelf.suggestedLanguage = languageError ? nil : languageText.text;
 			[strongSelf refreshScreen];
 		}];
 	}];

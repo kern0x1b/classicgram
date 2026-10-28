@@ -12,6 +12,10 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGClient+Translation.h"
+#import "TGFlattenAccount.h"
+#import "TDAudios.h"
+#import "TDError.h"
+#import "TDReceivedGifts.h"
 
 @implementation TGProfileService
 
@@ -308,12 +312,19 @@
 + (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *audios, BOOL failed))completion {
-	[[TGClient shared] profileAudiosForUser:userId offset:offset limit:limit completion:completion];
+				  completion:(void (^)(NSArray *audios, TDError *error))completion {
+	[[TGClient shared] profileAudiosForUser:userId offset:offset limit:limit
+								 completion:^(TDAudios *audios, TDError *error) {
+									 if (completion)
+										 completion(error ? nil : TGAccountProfileAudioRows(audios), error);
+								 }];
 }
 
-+ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *gifts))completion {
-	[[TGClient shared] giftsForUser:userId completion:completion];
++ (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *gifts, TDError *error))completion {
+	[[TGClient shared] giftsForUser:userId completion:^(TDReceivedGifts *gifts, TDError *error) {
+		if (completion)
+			completion(error ? nil : TGAccountGiftRows(gifts), error);
+	}];
 }
 
 + (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info))completion {

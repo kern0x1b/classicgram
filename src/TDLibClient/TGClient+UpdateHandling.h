@@ -1,6 +1,8 @@
 #import "TGClient.h"
 #import "TGUpdateRoute.h"
 
+@class TDAuthorizationState;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (UpdateHandling)
@@ -34,7 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateUserStatus:(NSDictionary *)obj;
 - (void)handleUpdateChatFolders:(NSDictionary *)obj;
 - (void)handleErrorObject:(NSDictionary *)obj;
-- (void)handleAuthState:(NSDictionary *)state;
+- (void)handleAuthState:(TDAuthorizationState *)state;
 - (void)flushPreInitRequests;
 - (void)sendTdlibParameters;
 

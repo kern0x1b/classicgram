@@ -5,6 +5,16 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
+#import "TGFlattenAccount.h"
+#import "TDAuthenticationCodeInfo.h"
+#import "TDAuthenticationCodeType.h"
+#import "TDAuthorizationStateWaitEmailCode.h"
+#import "TDEmailAddressAuthenticationCodeInfo.h"
+#import "TDEmailAddressResetState.h"
+#import "TDEmailAddressResetStatePending.h"
+#import "TDError.h"
+#import "TDTermsOfService.h"
+#import "TDFormattedText.h"
 #import "TGActionSheet.h"
 #import "TGAccountManager.h"
 #import "TGBackspaceTextField.h"
@@ -59,9 +69,9 @@
 	[self finishStepTransitionFocusingInput];
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService authenticationCodeInfoWithCompletion:^(NSDictionary *info) {
+	[TGLoginService authenticationCodeInfoWithCompletion:^(TDAuthenticationCodeInfo *info, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode || info == nil)
+		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode || error)
 			return;
 		[strongSelf applyCodeInfo:info];
 	}];
@@ -81,10 +91,10 @@
 	self.noticeLabel.text = isPhrase ? TGStr_Login_EnterPhraseText(self.savedPhoneNumber ?: @"") : TGStr_Login_EnterWordText(self.savedPhoneNumber ?: @"");
 }
 
-- (void)applyCodeInfo:(NSDictionary *)info {
-	NSString *type = [info objectForKey:@"type"];
-	BOOL isWordCode = [type isKindOfClass:[NSString class]] && [type isEqualToString:@"authenticationCodeTypeSmsWord"];
-	BOOL isPhraseCode = [type isKindOfClass:[NSString class]] && [type isEqualToString:@"authenticationCodeTypeSmsPhrase"];
+- (void)applyCodeInfo:(TDAuthenticationCodeInfo *)info {
+	TDAuthenticationCodeType *type = info.type;
+	BOOL isWordCode = type.kind == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsWord;
+	BOOL isPhraseCode = type.kind == TDAuthenticationCodeTypeKindAuthenticationCodeTypeSmsPhrase;
 
 	if (isWordCode || isPhraseCode) {
 		[self applyTextCodeType:isPhraseCode];
@@ -97,27 +107,24 @@
 			[self.inputField reloadInputViews];
 	}
 
-	NSNumber *length = [info objectForKey:@"length"];
-	NSInteger reportedLength = [length isKindOfClass:[NSNumber class]] ? [length integerValue] : 0;
+	NSInteger reportedLength = TGAccountCodeLength(type);
 	self.expectedCodeLength = reportedLength > 0 ? reportedLength : 5;
 
-	NSString *description = [info objectForKey:@"description"];
-	if (!self.codeIsText && [description isKindOfClass:[NSString class]] && description.length > 0)
+	NSString *description = TGAccountCodeDescription(type, info.phoneNumber);
+	if (!self.codeIsText && description.length > 0)
 		self.noticeLabel.text = description;
 
-	NSString *nextType = [info objectForKey:@"nextType"];
-	self.nextCodeType = [nextType isKindOfClass:[NSString class]] ? nextType : nil;
+	self.nextCodeType = info.nextType;
 
-	NSString *nextDescription = [info objectForKey:@"nextDescription"];
-	if ([nextDescription isKindOfClass:[NSString class]] && nextDescription.length > 0) {
+	NSString *nextDescription = TGAccountNextTitle(info.nextType);
+	if (nextDescription.length > 0) {
 		self.nextCodeTypeTitle = nextDescription;
 		[self setLoginButton:self.resendButton title:nextDescription];
 	}
 
-	NSNumber *timeout = [info objectForKey:@"timeout"];
-	if ([timeout isKindOfClass:[NSNumber class]] && [timeout intValue] > 0) {
+	if (info.timeout > 0) {
 		[self stopResendCountdown];
-		self.resendSeconds = [timeout integerValue];
+		self.resendSeconds = info.timeout;
 		self.callRequestState = 0;
 		self.timeoutLabel.alpha = 1.0f;
 		[self startResendTimer];
@@ -148,25 +155,21 @@
 	[self finishStepTransitionFocusingInput];
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService registrationTermsWithCompletion:^(NSDictionary *terms) {
+	[TGLoginService registrationTermsWithCompletion:^(TDTermsOfService *terms, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepRegistration || terms == nil)
+		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepRegistration || error)
 			return;
 		[strongSelf applyRegistrationTerms:terms];
 	}];
 }
 
-- (void)applyRegistrationTerms:(NSDictionary *)terms {
-	NSString *text = [terms objectForKey:@"text"];
-	if (![text isKindOfClass:[NSString class]])
-		text = @"";
+- (void)applyRegistrationTerms:(TDTermsOfService *)terms {
+	NSString *text = terms.text.text ?: @"";
 	self.termsText = text;
 
-	NSNumber *minAge = [terms objectForKey:@"minUserAge"];
-	self.termsMinUserAge = [minAge isKindOfClass:[NSNumber class]] ? [minAge integerValue] : 0;
+	self.termsMinUserAge = terms.minUserAge;
 
-	NSNumber *showPopup = [terms objectForKey:@"showPopup"];
-	if (![showPopup isKindOfClass:[NSNumber class]] || ![showPopup boolValue])
+	if (!terms.showPopup)
 		return;
 
 	NSMutableString *message = [NSMutableString string];
@@ -292,26 +295,23 @@
 	[self finishStepTransitionFocusingInput];
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService authenticationEmailStateWithCompletion:^(NSDictionary *info) {
+	[TGLoginService authenticationEmailStateWithCompletion:^(TDAuthorizationStateWaitEmailCode *state, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepEmailCode || info == nil)
+		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepEmailCode || error)
 			return;
-		[strongSelf applyEmailState:info];
+		[strongSelf applyEmailState:state];
 	}];
 }
 
-- (void)applyEmailState:(NSDictionary *)info {
-	NSString *resetState = [info objectForKey:@"resetState"];
-	if (![resetState isKindOfClass:[NSString class]])
-		resetState = @"";
+- (void)applyEmailState:(TDAuthorizationStateWaitEmailCode *)state {
+	TDEmailAddressResetState *resetState = state.emailAddressResetState;
 
-	if ([resetState isEqualToString:@"pending"]) {
-		NSNumber *resetIn = [info objectForKey:@"resetIn"];
+	if (resetState.kind == TDEmailAddressResetStateKindEmailAddressResetStatePending) {
 		[self stopResendCountdown];
-		self.resendSeconds = [resetIn isKindOfClass:[NSNumber class]] ? [resetIn integerValue] : 0;
+		self.resendSeconds = ((TDEmailAddressResetStatePending *)resetState).resetIn;
 		if (self.resendSeconds > 0)
 			[self startResendTimer];
-	} else if ([resetState isEqualToString:@"available"]) {
+	} else if (resetState.kind == TDEmailAddressResetStateKindEmailAddressResetStateAvailable) {
 		[self stopResendCountdown];
 	} else {
 		[self stopResendCountdown];
@@ -401,24 +401,24 @@
 	__weak TGLoginViewController *weakSelf = self;
 
 	if (self.currentStep == TGLoginStepCode) {
-		[TGLoginService reportAuthenticationCodeMissing:nil completion:^(BOOL ok) {
+		[TGLoginService reportAuthenticationCodeMissing:nil completion:^(TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
-			[strongSelf showLoginAlert:ok ? TGStr_Login_CodeMissingReportedMessage()
-								  : TGStr_Login_CodeMissingReportFailedMessage()];
+			[strongSelf showLoginAlert:error ? TGStr_Login_CodeMissingReportFailedMessage()
+								  : TGStr_Login_CodeMissingReportedMessage()];
 		}];
 		return;
 	}
 
 	if (self.currentStep == TGLoginStepPassword) {
 		[self setBusy:YES];
-		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(BOOL ok) {
+		[TGLoginService requestAuthenticationPasswordRecoveryWithCompletion:^(TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
 			[strongSelf setBusy:NO];
-			if (!ok) {
+			if (error) {
 				[strongSelf showPasswordResetOptions];
 				return;
 			}
@@ -471,12 +471,12 @@
 - (void)deleteAccountNow {
 	[self setBusy:YES];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService deleteAccountWithReason:@"Forgot password" password:nil completion:^(BOOL ok) {
+	[TGLoginService deleteAccountWithReason:@"Forgot password" password:nil completion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (ok)
+		if (!error)
 			[strongSelf showPhoneStep];
 		else
 			[strongSelf showLoginAlert:TGStr_DeleteAccount_CouldNotBeDeletedMessage()];

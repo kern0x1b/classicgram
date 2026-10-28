@@ -5,6 +5,11 @@
 #import "TGActionSheet.h"
 #import "TGResendCountdown.h"
 
+@class TDAuthenticationCodeInfo;
+@class TDAuthenticationCodeType;
+@class TDAuthorizationStateWaitEmailCode;
+@class TDTermsOfService;
+
 typedef NS_ENUM(NSInteger, TGLoginStep) {
 	TGLoginStepPhone,
 	TGLoginStepCode,
@@ -61,7 +66,7 @@ static const NSInteger kLoginExistingAccountAlertTag = 92;
 @property (nonatomic, copy) NSString *verifiedRecoveryCode;
 @property (nonatomic, copy) NSString *pendingNewPassword;
 @property (nonatomic, copy) NSString *nextCodeTypeTitle;
-@property (nonatomic, copy) NSString *nextCodeType;
+@property (nonatomic, strong, nullable) TDAuthenticationCodeType *nextCodeType;
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, strong) TGResendCountdown *resendCountdown;
 @property (nonatomic, assign) NSInteger resendSeconds;
@@ -267,11 +272,11 @@ static inline void tgStylePlaceholder(UITextField *field, UIFont *font, UIColor 
 
 - (void)applyTextCodeType:(BOOL)isPhrase;
 
-- (void)applyCodeInfo:(NSDictionary *)info;
+- (void)applyCodeInfo:(TDAuthenticationCodeInfo *)info;
 
 - (void)showRegistrationStep;
 
-- (void)applyRegistrationTerms:(NSDictionary *)terms;
+- (void)applyRegistrationTerms:(TDTermsOfService *)terms;
 
 - (void)lastNameBackgroundTapped;
 
@@ -285,7 +290,7 @@ static inline void tgStylePlaceholder(UITextField *field, UIFont *font, UIColor 
 
 - (void)showEmailCodeStepWithPattern:(NSString *)pattern;
 
-- (void)applyEmailState:(NSDictionary *)info;
+- (void)applyEmailState:(TDAuthorizationStateWaitEmailCode *)state;
 
 - (void)showRecoveryCodeStep;
 

@@ -661,7 +661,7 @@
 
 	if ([section isEqualToString:@"qrCode"]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
+		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !url.length)
 				return;

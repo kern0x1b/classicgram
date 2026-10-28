@@ -5,6 +5,7 @@
 
 @class TDAddedProxy;
 @class TDError;
+@class TDText;
 @class TDOptionValue;
 @class TDScopeNotificationSettings;
 @class TGScopeNotificationDraft;
@@ -50,24 +51,24 @@
 
 + (void)setLanguage:(NSString *)packId;
 
-+ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(BOOL ok))completion;
++ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *error))completion;
 
 + (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion;
 
 + (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(NSString *countryCode))completion;
++ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion;
 
 + (void)preferredLanguageForCountry:(NSString *)countryCode
-						 completion:(void (^)(NSString *languageCode))completion;
+						 completion:(void (^)(TDText *text, TDError *error))completion;
 
-+ (void)logOutWithCompletion:(void (^)(BOOL ok))completion;
++ (void)logOutWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
-+ (void)premiumStateWithCompletion:(void (^)(NSString *state))completion;
++ (void)premiumStateWithCompletion:(void (^)(NSString *state, TDError *error))completion;
 
-+ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(BOOL ok))completion;
++ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *error))completion;
 
 + (void)languagePacksWithCompletion:(void (^)(NSArray *packs, NSString *current, BOOL failed))completion;
 

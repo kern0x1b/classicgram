@@ -5,6 +5,10 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
+#import "TDError.h"
+#import "TDPhoneNumberInfo.h"
+#import "TDCountryInfo.h"
+#import "TDText.h"
 #import "TGActionSheet.h"
 #import "TGQRImage.h"
 #import "TGAccountManager.h"
@@ -32,7 +36,8 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.didPrefillGuessedCountry = YES;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService guessedCountryCodeWithCompletion:^(NSString *countryCode) {
+	[TGLoginService guessedCountryCodeWithCompletion:^(TDText *text, TDError *error) {
+		NSString *countryCode = error ? nil : text.text;
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
@@ -69,18 +74,18 @@ static inline NSDictionary *tgDialCodes(void) {
 	self.lastQueriedPhonePrefix = prefix;
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService phoneNumberInfo:prefix completion:^(NSDictionary *info) {
+	[TGLoginService phoneNumberInfo:prefix completion:^(TDPhoneNumberInfo *info, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepPhone)
 			return;
 		if (![prefix isEqualToString:strongSelf.lastQueriedPhonePrefix])
 			return;
 
-		NSString *callingCode = [info objectForKey:@"callingCode"];
+		NSString *callingCode = error ? nil : info.countryCallingCode;
 		if ([callingCode isKindOfClass:[NSString class]] && callingCode.length > 0 && ![callingCode isEqualToString:[strongSelf digitsOnly:strongSelf.countryCodeField.text]])
 			return;
 
-		NSString *countryName = [info objectForKey:@"countryName"];
+		NSString *countryName = error ? nil : info.country.name;
 		if ([countryName isKindOfClass:[NSString class]] && countryName.length > 0)
 			[strongSelf setMatchedCountryTitle:countryName];
 		else

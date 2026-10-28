@@ -5,6 +5,9 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
+#import "TDAuthenticationCodeInfo.h"
+#import "TDAuthenticationCodeType.h"
+#import "TDError.h"
 #import "TGActionSheet.h"
 #import "TGAccountManager.h"
 #import "TGBackspaceTextField.h"
@@ -82,9 +85,9 @@
 
 - (void)logOutAndReturnToPhoneStep {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService logOutWithCompletion:^(BOOL ok) {
+	[TGLoginService logOutWithCompletion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || ok)
+		if (strongSelf == nil || !error)
 			return;
 		[strongSelf showLoginAlert:TGStr_Login_StartOverFailedMessage()];
 	}];
@@ -107,21 +110,23 @@
 }
 
 - (BOOL)nextCodeTypeIsCall {
-	NSString *type = self.nextCodeType;
-	if (![type isKindOfClass:[NSString class]])
-		return NO;
-	return [type isEqualToString:@"authenticationCodeTypeCall"]
-		|| [type isEqualToString:@"authenticationCodeTypeFlashCall"]
-		|| [type isEqualToString:@"authenticationCodeTypeMissedCall"];
+	switch (self.nextCodeType.kind) {
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeCall:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeFlashCall:
+		case TDAuthenticationCodeTypeKindAuthenticationCodeTypeMissedCall:
+			return YES;
+		default:
+			return NO;
+	}
 }
 
 - (void)beginSilentResend {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(NSDictionary *info, NSInteger retryAfterSeconds) {
+	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(TDAuthenticationCodeInfo *info, TDError *error, NSInteger retryAfterSeconds) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode)
 			return;
-		if (info == nil) {
+		if (error) {
 			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_ResendCodeFailedMessage()
 													  forRetryAfterSeconds:retryAfterSeconds]];
 			if (retryAfterSeconds >= 0)
@@ -145,11 +150,11 @@
 	} completion:nil];
 
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(NSDictionary *info, NSInteger retryAfterSeconds) {
+	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(TDAuthenticationCodeInfo *info, TDError *error, NSInteger retryAfterSeconds) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode)
 			return;
-		if (info == nil) {
+		if (error) {
 			[strongSelf failCallRequestWithRetryAfterSeconds:retryAfterSeconds];
 			return;
 		}
@@ -251,12 +256,12 @@
 
 	if (self.currentStep == TGLoginStepEmailCode) {
 		[self setBusy:YES];
-		[TGLoginService resetAuthenticationEmailAddressWithCompletion:^(BOOL ok) {
+		[TGLoginService resetAuthenticationEmailAddressWithCompletion:^(TDError *error) {
 			TGLoginViewController *strongSelf = weakSelf;
 			if (strongSelf == nil)
 				return;
 			[strongSelf setBusy:NO];
-			if (ok)
+			if (!error)
 				[strongSelf showEmailStep];
 			else
 				[strongSelf showLoginAlert:TGStr_Login_EmailResetFailedMessage()];
@@ -267,11 +272,11 @@
 	if (self.currentStep != TGLoginStepCode)
 		return;
 
-	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(NSDictionary *info, NSInteger retryAfterSeconds) {
+	[TGLoginService resendAuthenticationCodeWithFailureMessage:nil completion:^(TDAuthenticationCodeInfo *info, TDError *error, NSInteger retryAfterSeconds) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.currentStep != TGLoginStepCode)
 			return;
-		if (info == nil) {
+		if (error) {
 			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_ResendCodeFailedMessage()
 													  forRetryAfterSeconds:retryAfterSeconds]];
 			if (retryAfterSeconds >= 0)

@@ -3,6 +3,9 @@
 #import "TGCountryPickerRowData.h"
 #import "TGStringTruncation.h"
 #import "TGClient+Account.h"
+#import "TDCountries.h"
+#import "TDCountryInfo.h"
+#import "TDError.h"
 #import "TGTheme.h"
 #import "TGTableRow.h"
 #import "TGTableSection.h"
@@ -94,31 +97,33 @@ static NSArray *TGPhoneCountries(void) {
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] countriesWithCompletion:^(NSArray *known) {
+	[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *error) {
+		if (error)
+			return;
 		NSMutableArray *countries = [NSMutableArray array];
-		for (NSDictionary *c in known) {
-			if (![c isKindOfClass:NSDictionary.class])
+		for (TDCountryInfo *c in known.countries) {
+			if (c.isHidden)
 				continue;
-			NSString *iso = [c[@"code"] isKindOfClass:NSString.class] ? c[@"code"] : @"";
+			NSString *iso = c.countryCode ?: @"";
 			if ([iso isEqualToString:@"FT"])
 				continue;
-			NSString *name = c[@"name"];
-			if (![name isKindOfClass:NSString.class] || !name.length) {
+			NSString *name = c.name;
+			if (!name.length) {
 				name = iso.length ? [[NSLocale currentLocale] displayNameForKey:NSLocaleCountryCode value:iso] : nil;
 				if (!name.length)
 					continue;
 			}
-			NSString *flag = c[@"flag"];
-			if (![flag isKindOfClass:NSString.class] || !flag.length)
+			NSString *flag = c.flagEmoji;
+			if (!flag.length)
 				flag = TGFlagEmojiForCountryCode(iso);
-			NSString *englishName = c[@"englishName"];
-			if (![englishName isKindOfClass:NSString.class] || !englishName.length)
+			NSString *englishName = c.englishName;
+			if (!englishName.length)
 				englishName = name;
-			NSArray *codes = c[@"callingCodes"];
-			if (![codes isKindOfClass:NSArray.class] || !codes.count)
+			NSArray<NSString *> *codes = c.callingCodes;
+			if (!codes.count)
 				continue;
-			for (id code in codes) {
-				if (![code isKindOfClass:NSString.class] || ![(NSString *)code length])
+			for (NSString *code in codes) {
+				if (!code.length)
 					continue;
 				[countries addObject:@[ name, flag, [@"+" stringByAppendingString:code], iso, englishName ]];
 			}

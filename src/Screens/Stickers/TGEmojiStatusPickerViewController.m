@@ -1,4 +1,7 @@
 #import "TGEmojiStatusPickerViewController.h"
+#import "TGFlattenAccount.h"
+#import "TDUser.h"
+#import "TDError.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
@@ -120,7 +123,8 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(NSDictionary *account) {
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+		NSDictionary *account = TGAccountUserRow(user);
 		int64_t myUserId = [account[@"id"] longLongValue];
 		[[TGClient shared] emojiStatusForUser:myUserId completion:^(NSDictionary *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;

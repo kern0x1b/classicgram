@@ -1,4 +1,16 @@
 #import "TGSnackbar.h"
+#import "TGFlattenAccount.h"
+#import "TDAuthenticationCodeInfo.h"
+#import "TDChatPhotos.h"
+#import "TDCountries.h"
+#import "TDCountryInfo.h"
+#import "TDEmailAddressAuthenticationCodeInfo.h"
+#import "TDError.h"
+#import "TDPhoneNumberInfo.h"
+#import "TDText.h"
+#import "TDUser.h"
+#import "TDUserFullInfo.h"
+#import "TDUsernames.h"
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
 #import "TGActionSheet.h"
@@ -141,11 +153,11 @@
 
 - (void)reloadEmojiStatus {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(NSDictionary *account) {
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t myUserId = [account[@"id"] longLongValue];
+		int64_t myUserId = user.identifier;
 		[[TGClient shared] emojiStatusForUser:myUserId completion:^(NSDictionary *status) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
@@ -161,7 +173,8 @@
 
 - (void)reloadAccountInfo {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(NSDictionary *info) {
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+		NSDictionary *info = TGAccountUserRow(user);
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -174,21 +187,15 @@
 			: nil;
 		if (!phone.length)
 			return;
-		[[TGClient shared] phoneNumberInfo:phone completion:^(NSDictionary *number) {
+		[[TGClient shared] phoneNumberInfo:phone completion:^(TDPhoneNumberInfo *number, TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (![number isKindOfClass:[NSDictionary class]])
+			if (error)
 				return;
-			NSString *formatted = [number[@"formatted"] isKindOfClass:[NSString class]]
-				? number[@"formatted"]
-				: phone;
-			NSString *country = [number[@"countryName"] isKindOfClass:[NSString class]]
-				? number[@"countryName"]
-				: nil;
-			NSString *calling = [number[@"callingCode"] isKindOfClass:[NSString class]]
-				? number[@"callingCode"]
-				: nil;
+			NSString *formatted = number.formattedPhoneNumber ?: phone;
+			NSString *country = number.country.name;
+			NSString *calling = number.countryCallingCode;
 			NSString *dialled = calling.length
 				? [NSString stringWithFormat:@"+%@ %@", calling, formatted]
 				: [NSString stringWithFormat:@"+%@", formatted];
@@ -202,7 +209,8 @@
 
 - (void)reloadProfileFields {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profileInfoWithCompletion:^(NSDictionary *info) {
+	[[TGClient shared] profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
+		NSDictionary *info = TGAccountProfileRow(user, fullInfo);
 		if (![info isKindOfClass:[NSDictionary class]])
 			return;
 		NSInteger day = [info[@"birthdayDay"] integerValue];
@@ -234,7 +242,8 @@
 
 - (void)reloadUsernames {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] usernamesWithCompletion:^(NSDictionary *info) {
+	[[TGClient shared] usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
+		NSDictionary *info = error ? nil : TGAccountUsernamesRow(usernames);
 		weakSelf.usernames = [info isKindOfClass:[NSDictionary class]] ? info : nil;
 		[weakSelf refreshScreen];
 	}];
@@ -242,7 +251,7 @@
 
 - (void)reloadPublicLink {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
+	[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 		weakSelf.publicLink = [url isKindOfClass:[NSString class]] ? url : nil;
 		weakSelf.publicLinkExpiry = expiresIn;
 		[weakSelf refreshScreen];
@@ -251,9 +260,10 @@
 
 - (void)reloadPhotos {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] profilePhotosWithCompletion:^(NSArray *photos, BOOL failed) {
+	[[TGClient shared] profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
+		BOOL failed = error != nil;
 		if (!failed)
-			weakSelf.photos = [photos isKindOfClass:[NSArray class]] ? photos : @[];
+			weakSelf.photos = TGAccountProfilePhotoRows(photos);
 		weakSelf.photosLoaded = !failed;
 		weakSelf.photosFailed = failed;
 		[weakSelf refreshScreen];
@@ -511,22 +521,19 @@
 
 - (void)beginChangeNumber {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] guessedCountryCodeWithCompletion:^(NSString *countryCode) {
+	[[TGClient shared] guessedCountryCodeWithCompletion:^(TDText *guessed, TDError *error) {
+		NSString *countryCode = error ? nil : guessed.text;
 		if (!countryCode.length) {
 			[weakSelf askForNewNumberPrefilled:@"+"];
 			return;
 		}
-		[[TGClient shared] countriesWithCompletion:^(NSArray *countries) {
+		[[TGClient shared] countriesWithCompletion:^(TDCountries *known, TDError *countriesError) {
 			NSString *prefill = @"+";
-			for (NSDictionary *country in countries) {
-				if (![country isKindOfClass:[NSDictionary class]])
+			for (TDCountryInfo *country in known.countries) {
+				if (![country.countryCode isEqualToString:countryCode])
 					continue;
-				if (![country[@"code"] isKindOfClass:[NSString class]] || ![country[@"code"] isEqualToString:countryCode])
-					continue;
-				NSArray *calling = [country[@"callingCodes"] isKindOfClass:[NSArray class]]
-					? country[@"callingCodes"]
-					: nil;
-				if (calling.count && [calling[0] isKindOfClass:[NSString class]])
+				NSArray<NSString *> *calling = country.callingCodes;
+				if (calling.count)
 					prefill = [NSString stringWithFormat:@"+%@", calling[0]];
 				break;
 			}
@@ -664,8 +671,8 @@
 	NSString *last = space.location == NSNotFound
 		? @""
 		: [typed substringFromIndex:space.location + 1];
-	[[TGClient shared] setFirstName:first lastName:last completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setFirstName:first lastName:last completion:^(TDError *error) {
+		if (!error)
 			[weakSelf reload];
 		else
 			[weakSelf reportResult:NO title:TGStr_EditProfile_Title() success:nil
@@ -678,25 +685,22 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client sendChangePhoneNumberCode:typed completion:^(NSDictionary *info, NSString *errorMessage) {
-		if (![info isKindOfClass:[NSDictionary class]]) {
-			NSString *failure = TGFriendlyErrorText(errorMessage, TGStr_Settings_ThatNumberWasRefused());
-			if ([errorMessage isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
+	[client sendChangePhoneNumberCode:typed completion:^(TDAuthenticationCodeInfo *info, TDError *error) {
+		if (error) {
+			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Settings_ThatNumberWasRefused());
+			if ([error.message isEqualToString:@"PHONE_NUMBER_OCCUPIED"])
 				failure = TGStr_Settings_PhoneNumberOccupied();
-			else if ([errorMessage isEqualToString:@"PHONE_NUMBER_INVALID"])
+			else if ([error.message isEqualToString:@"PHONE_NUMBER_INVALID"])
 				failure = TGStr_Settings_PhoneNumberInvalid();
 			[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
 						   failure:failure];
 			return;
 		}
-		NSString *text = [info[@"description"] isKindOfClass:[NSString class]]
-			? info[@"description"]
-			: nil;
+		NSString *text = TGAccountCodeDescription(info.type, info.phoneNumber);
+		NSString *nextTitle = TGAccountNextTitle(info.nextType);
 		weakSelf.numberCodeDescription = text;
-		weakSelf.numberCodeNextTitle = [info[@"nextDescription"] isKindOfClass:[NSString class]]
-			? info[@"nextDescription"]
-			: nil;
-		[weakSelf beginNumberCodeCountdownWithSeconds:[info[@"timeout"] integerValue]];
+		weakSelf.numberCodeNextTitle = nextTitle.length ? nextTitle : nil;
+		[weakSelf beginNumberCodeCountdownWithSeconds:info.timeout];
 		[weakSelf askForCodeWithTag:3 description:text allowResend:weakSelf.numberCodeResendSeconds <= 0];
 	}];
 }
@@ -712,37 +716,34 @@
 			return;
 		}
 		[[TGClient shared] resendChangePhoneNumberCodeWithCompletion:
-				^(NSDictionary *info) {
-					if (![info isKindOfClass:[NSDictionary class]]) {
+				^(TDAuthenticationCodeInfo *info, TDError *error) {
+					if (error) {
 						[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
 									   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
 						return;
 					}
-					NSString *text = [info[@"description"] isKindOfClass:[NSString class]]
-						? info[@"description"]
-						: nil;
+					NSString *text = TGAccountCodeDescription(info.type, info.phoneNumber);
+					NSString *nextTitle = TGAccountNextTitle(info.nextType);
 					weakSelf.numberCodeDescription = text;
-					weakSelf.numberCodeNextTitle = [info[@"nextDescription"] isKindOfClass:[NSString class]]
-						? info[@"nextDescription"]
-						: nil;
-					[weakSelf beginNumberCodeCountdownWithSeconds:[info[@"timeout"] integerValue]];
+					weakSelf.numberCodeNextTitle = nextTitle.length ? nextTitle : nil;
+					[weakSelf beginNumberCodeCountdownWithSeconds:info.timeout];
 					[weakSelf askForCodeWithTag:3 description:text allowResend:weakSelf.numberCodeResendSeconds <= 0];
 				}];
 		return;
 	}
 	if ([title isEqualToString:TGStr_Login_HaveNotReceivedCodeInternal()]) {
 		TGClient *client = [TGClient shared];
-		[client reportChangePhoneNumberCodeMissing:nil completion:^(BOOL ok, NSString *errorMessage) {
-			[weakSelf reportResult:ok title:TGStr_Settings_PhoneNumber()
+		[client reportChangePhoneNumberCodeMissing:nil completion:^(TDError *error) {
+			[weakSelf reportResult:!error title:TGStr_Settings_PhoneNumber()
 						   success:TGStr_Settings_TelegramWasToldTheCodeNeverArrived()
-						   failure:TGFriendlyErrorText(errorMessage, TGStr_Settings_TelegramWouldNotTakeThatReport())];
+						   failure:TGFriendlyErrorText(error.message, TGStr_Settings_TelegramWouldNotTakeThatReport())];
 		}];
 		return;
 	}
 	if (!typed.length)
 		return;
-	[[TGClient shared] checkChangePhoneNumberCode:typed completion:^(BOOL ok, NSString *errorMessage) {
-		if (ok) {
+	[[TGClient shared] checkChangePhoneNumberCode:typed completion:^(TDError *error) {
+		if (!error) {
 			[weakSelf stopNumberCodeCountdown];
 			[weakSelf reload];
 			[weakSelf reportResult:YES title:TGStr_Settings_PhoneNumber()
@@ -751,7 +752,7 @@
 			return;
 		}
 		[weakSelf reportResult:NO title:TGStr_Settings_PhoneNumber() success:nil
-					   failure:TGFriendlyErrorText(errorMessage, TGStr_Settings_ThatCodeWasNotAccepted())];
+					   failure:TGFriendlyErrorText(error.message, TGStr_Settings_ThatCodeWasNotAccepted())];
 	}];
 }
 
@@ -759,7 +760,9 @@
 	if (!typed.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	void (^sent)(NSString *, NSInteger) = ^(NSString *pattern, NSInteger length) {
+	void (^sent)(TDEmailAddressAuthenticationCodeInfo *, TDError *) = ^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		NSString *pattern = error ? nil : info.emailAddressPattern;
+		NSInteger length = info.length;
 		if (!pattern.length) {
 			[weakSelf reportResult:NO title:TGStr_CheckoutInfo_ReceiverInfoEmail() success:nil
 						   failure:TGStr_Settings_ThatAddressWasRefused()];
@@ -780,7 +783,9 @@
 					 atIndex:(NSInteger)buttonIndex {
 	__weak typeof(self) weakSelf = self;
 	NSString *title = [alertView buttonTitleAtIndex:buttonIndex];
-	void (^sent)(NSString *, NSInteger) = ^(NSString *pattern, NSInteger length) {
+	void (^sent)(TDEmailAddressAuthenticationCodeInfo *, TDError *) = ^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		NSString *pattern = error ? nil : info.emailAddressPattern;
+		NSInteger length = info.length;
 		if (!pattern.length) {
 			[weakSelf reportResult:NO title:TGStr_CheckoutInfo_ReceiverInfoEmail() success:nil
 						   failure:TGStr_PrivacySettings_CodeCouldNotBeSentAgain()];
@@ -798,8 +803,8 @@
 	}
 	if (!typed.length)
 		return;
-	void (^checked)(BOOL) = ^(BOOL ok) {
-		[weakSelf reportResult:ok title:TGStr_CheckoutInfo_ReceiverInfoEmail()
+	void (^checked)(TDError *) = ^(TDError *error) {
+		[weakSelf reportResult:!error title:TGStr_CheckoutInfo_ReceiverInfoEmail()
 					   success:TGStr_Settings_TheAddressIsConfirmed()
 					   failure:TGStr_Settings_ThatCodeWasNotAccepted()];
 	};
@@ -910,8 +915,8 @@
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client setBirthdateDay:parts.day month:parts.month year:(hideYear ? 0 : parts.year)
-				 completion:^(BOOL ok) {
-					 if (ok)
+				 completion:^(TDError *error) {
+					 if (!error)
 						 [weakSelf reload];
 					 else
 						 [weakSelf reportResult:NO title:TGStr_Settings_Birthday() success:nil
@@ -960,8 +965,8 @@
 		return;
 	}
 	long long currentPhotoId = [self.photos.firstObject[@"id"] longLongValue];
-	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(TDError *error) {
+		if (!error)
 			[weakSelf reload];
 		else
 			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
@@ -975,8 +980,8 @@
 		[self showBirthdayDatePickerSheet];
 		return;
 	}
-	[[TGClient shared] clearBirthdateWithCompletion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] clearBirthdateWithCompletion:^(TDError *error) {
+		if (!error)
 			[weakSelf reload];
 		else
 			[weakSelf reportResult:NO title:TGStr_Settings_Birthday() success:nil
@@ -991,8 +996,8 @@
 		NSDictionary *chat = self.chatPicks[index];
 		chatId = [chat[@"id"] longLongValue];
 	}
-	[[TGClient shared] setPersonalChat:chatId completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setPersonalChat:chatId completion:^(TDError *error) {
+		if (!error)
 			[weakSelf reload];
 		else
 			[weakSelf reportResult:NO title:TGStr_Settings_PersonalChannelItem() success:nil
@@ -1073,9 +1078,9 @@
 	BOOL asPublic = self.pickingPublicPhoto;
 	self.pickingPublicPhoto = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setProfilePhotoAtPath:path public:asPublic completion:^(BOOL ok) {
+	[[TGClient shared] setProfilePhotoAtPath:path public:asPublic completion:^(TDError *error) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-		if (!ok) {
+		if (error) {
 			[weakSelf reportResult:NO title:TGStr_Privacy_ProfilePhoto() success:nil
 						   failure:TGStr_Settings_TelegramWouldNotTakeThatPicture()];
 			return;

@@ -103,7 +103,7 @@
 	[[TGClient shared] setLanguage:packId];
 }
 
-+ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(BOOL ok))completion {
++ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setAccountTtlDays:days completion:completion];
 }
 
@@ -115,16 +115,16 @@
 	[[TGClient shared] archiveSettingsWithCompletion:completion];
 }
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(NSString *countryCode))completion {
++ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion {
 	[[TGClient shared] guessedCountryCodeWithCompletion:completion];
 }
 
 + (void)preferredLanguageForCountry:(NSString *)countryCode
-						 completion:(void (^)(NSString *languageCode))completion {
+						 completion:(void (^)(TDText *text, TDError *error))completion {
 	[[TGClient shared] preferredLanguageForCountry:countryCode completion:completion];
 }
 
-+ (void)logOutWithCompletion:(void (^)(BOOL ok))completion {
++ (void)logOutWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] logOutWithCompletion:completion];
 }
 
@@ -132,11 +132,11 @@
 	[[TGClient shared] clearLocalDatabaseWithCompletion:completion];
 }
 
-+ (void)premiumStateWithCompletion:(void (^)(NSString *state))completion {
++ (void)premiumStateWithCompletion:(void (^)(NSString *state, TDError *error))completion {
 	[[TGClient shared] premiumStateWithCompletion:completion];
 }
 
-+ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(BOOL ok))completion {
++ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setProfilePhotoAtPath:path completion:completion];
 }
 

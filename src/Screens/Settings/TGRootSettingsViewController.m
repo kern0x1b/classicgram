@@ -314,9 +314,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!jpeg || ![jpeg writeToFile:path atomically:YES])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setProfilePhotoAtPath:path completion:^(BOOL ok) {
+	[TGSettingsService setProfilePhotoAtPath:path completion:^(TDError *error) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-		if (!ok)
+		if (error)
 			return;
 		weakSelf.accountPhoto = nil;
 		[weakSelf loadAccountPhoto];
@@ -410,7 +410,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmedLogOut {
-	[TGSettingsService logOutWithCompletion:^(BOOL ok) {
+	[TGSettingsService logOutWithCompletion:^(TDError *error) {
 		[TGSettingsService forgetAutoDownloadSettingsMirror];
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];
@@ -531,7 +531,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)loadPremiumSummary {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService premiumStateWithCompletion:^(NSString *summary) {
+	[TGSettingsService premiumStateWithCompletion:^(NSString *summary, TDError *error) {
 		weakSelf.premiumSummary = [summary isKindOfClass:[NSString class]]
 			? summary
 			: nil;

@@ -3,6 +3,7 @@
 #import "TGClient.h"
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
+#import "TDError.h"
 #import "TGBackgroundSession.h"
 #import "TGIcons.h"
 #import "TGRemoteImageView.h"
@@ -456,8 +457,8 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 
 	if ([host isEqualToString:@"signup"] && arg.length) {
-		[[TGClient shared] registerWithFirstName:arg lastName:nil completion:^(BOOL ok) {
-			NSLog(@"signup %@ ok=%d", arg, ok);
+		[[TGClient shared] registerWithFirstName:arg lastName:nil completion:^(TDError *error) {
+			NSLog(@"signup %@ error=%@", arg, error.message ?: @"none");
 		}];
 		return YES;
 	}
