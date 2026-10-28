@@ -45,6 +45,12 @@
 #import "TDSearchPublicMessagesByTag.h"
 #import "TDSearchPublicPosts.h"
 #import "TDSearchSecretMessages.h"
+#import "TDFormattedText.h"
+#import "TDFoundPosition.h"
+#import "TDFoundPositions.h"
+#import "TDGetMessage.h"
+#import "TDSearchQuote.h"
+#import "TDSearchStringsByPrefix.h"
 #import "TDMessageSender.h"
 #import "TDSearchMessagesFilter.h"
 #import "TDSearchMessagesFilterAnimation.h"
@@ -197,12 +203,6 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			[out addObject:row];
 	}
 	return out;
-}
-
-- (NSDictionary *)tgs_filterObject:(NSString *)filter {
-	if (![filter isKindOfClass:NSString.class] || !filter.length)
-		return [NSDictionary dictionaryWithObject:@"searchMessagesFilterEmpty" forKey:@"@type"];
-	return [NSDictionary dictionaryWithObject:filter forKey:@"@type"];
 }
 
 - (NSString *)tgs_string:(id)value {
@@ -685,61 +685,35 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		  matchingPrefix:(NSString *)query
 				   limit:(NSInteger)limit
 			  completion:(void (^)(NSArray *))completion {
-	NSMutableArray *safe = [NSMutableArray array];
-	if ([strings isKindOfClass:NSArray.class])
-		for (id s in strings)
-			[safe addObject:[s isKindOfClass:NSString.class] ? s : @""];
-
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchStringsByPrefix", @"@type",
-					  safe, @"strings",
-					  [self tgs_string:query], @"query",
-					  [NSNumber numberWithInteger:limit > 0 ? limit : (NSInteger)safe.count], @"limit",
-					  [NSNumber numberWithBool:NO], @"return_none_for_empty_query", nil]
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSArray *positions = [result isKindOfClass:NSDictionary.class]
-				? result[@"positions"]
-				: nil;
-			if (![positions isKindOfClass:NSArray.class]) {
-				completion([NSArray array]);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id p in positions)
-				if ([p isKindOfClass:NSNumber.class])
-					[out addObject:p];
-			completion(out);
-		}];
+	TDSearchStringsByPrefix *request = [[TDSearchStringsByPrefix alloc] initWithStrings:strings
+																				  query:[self tgs_string:query]
+																				  limit:(int32_t)limit
+																returnNoneForEmptyQuery:NO];
+	[self sendFunction:request typedCompletion:^(TDFoundPositions *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion([NSArray array]);
+			return;
+		}
+		completion(result.positions);
+	}];
 }
 
 - (void)positionOfQuote:(NSString *)quote
 				 inText:(NSString *)text
 			 completion:(void (^)(NSInteger))completion {
-	NSDictionary *textObject = [NSDictionary dictionaryWithObjectsAndKeys:
-			@"formattedText", @"@type",
-		[self tgs_string:text], @"text",
-		[NSArray array], @"entities", nil];
-	NSDictionary *quoteObject = [NSDictionary dictionaryWithObjectsAndKeys:
-			@"formattedText", @"@type",
-		[self tgs_string:quote], @"text",
-		[NSArray array], @"entities", nil];
-
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchQuote", @"@type",
-					  textObject, @"text",
-					  quoteObject, @"quote",
-					  [NSNumber numberWithInt:0], @"quote_position", nil]
-		completion:^(NSDictionary *result) {
+	TDFormattedText *textObject = [[TDFormattedText alloc] initWithText:[self tgs_string:text] entities:@[]];
+	TDFormattedText *quoteObject = [[TDFormattedText alloc] initWithText:[self tgs_string:quote] entities:@[]];
+	[self sendFunction:[[TDSearchQuote alloc] initWithText:textObject quote:quoteObject quotePosition:0]
+		typedCompletion:^(TDFoundPosition *result, TDError *error) {
 			if (!completion)
 				return;
-			if (![result isKindOfClass:NSDictionary.class] ||
-				![result[@"@type"] isEqualToString:@"foundPosition"]) {
+			if (error) {
 				completion(-1);
 				return;
 			}
-			completion([result[@"position"] integerValue]);
+			completion(result.position);
 		}];
 }
 
@@ -750,39 +724,36 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 			fromMessageId:(int64_t)fromMessageId
 					limit:(NSInteger)limit
 			   completion:(void (^)(NSDictionary *page, int64_t nextFromMessageId))completion {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"searchChatMessages",
-		@"chat_id" : @(chatId),
-		@"query" : query ?: @"",
-		@"from_message_id" : @(fromMessageId),
-		@"offset" : @(0),
-		@"limit" : @(limit),
-		@"filter" : @{@"@type" : filterName ?: @"searchMessagesFilterEmpty"},
-	} mutableCopy];
-	NSDictionary *topic = TGTopicDictionary(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
+	TDMessageTopic *topic = TGSearchTopic(topicId, 0, 0, TGSearchChatIsForum(self, chatId));
+	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
+																		  topicId:topic
+																			query:[self tgs_string:query]
+																		 senderId:nil
+																	fromMessageId:fromMessageId
+																		   offset:0
+																			limit:(int32_t)limit
+																		   filter:TGSearchFilterOrEmpty(filterName)];
+	[self sendFunction:request typedCompletion:^(TDFoundChatMessages *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(nil, 0);
 			return;
 		}
-		completion(result, [result[@"next_from_message_id"] longLongValue]);
+		NSMutableArray *raw = [NSMutableArray array];
+		for (TDMessage *message in result.messages)
+			[raw addObject:message.rawJSON];
+		completion(@{@"messages" : raw}, result.nextFromMessageId);
 	}];
 }
 
 - (void)rawMessageWithId:(int64_t)messageId
 				  inChat:(int64_t)chatId
 			  completion:(void (^)(NSDictionary *rawMessage))completion {
-	[self request:@{@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (completion)
-				completion(TGResultIsError(result) ? nil : result);
+				completion(error ? nil : message.rawJSON);
 		}];
 }
 
