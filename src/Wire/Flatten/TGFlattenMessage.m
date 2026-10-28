@@ -1831,55 +1831,50 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			break;
 	}
 
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
+	TDMessageForwardInfo *forwardInfo = typedMessage.forwardInfo;
+	TDMessageOrigin *origin = forwardInfo.origin;
 	NSString *forwardFrom = nil;
-	NSDictionary *forwardInfo = TGFlattenDictOf(m)[@"forward_info"];
-	NSDictionary *origin = TGFlattenDictOf(forwardInfo)[@"origin"];
-	NSString *originType = TGFlattenStringOf(TGFlattenDictOf(origin)[@"@type"]);
 	int64_t forwardUserId = 0;
 	int64_t forwardChatId = 0;
 	int64_t forwardMessageId = 0;
 	BOOL forwardIsChannel = NO;
 	BOOL forwardIsHiddenUser = NO;
-	switch (TDMessageOriginKindForTypeName(originType)) {
+	switch (origin.kind) {
 		case TDMessageOriginKindMessageOriginUser: {
-			forwardUserId = TGFlattenLongLong(TGFlattenDictOf(origin)[@"sender_user_id"]);
+			forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
 			forwardFrom = (context.userName ? context.userName(forwardUserId) : nil)
 				?: TGStr_Notification_ForwardFromUnknownUser();
 			break;
 		}
 		case TDMessageOriginKindMessageOriginHiddenUser: {
-			forwardFrom = TGFlattenDictOf(origin)[@"sender_name"];
+			forwardFrom = ((TDMessageOriginHiddenUser *)origin).senderName;
 			forwardIsHiddenUser = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChannel: {
-			NSString *signature = TGFlattenStringOf(TGFlattenDictOf(origin)[@"author_signature"]);
-			forwardFrom = TGFlattenLength(signature)
-				? signature
-				: TGStr_Notification_ForwardFromUnknownChannel();
-			forwardChatId = TGFlattenLongLong(TGFlattenDictOf(origin)[@"chat_id"]);
-			forwardMessageId = TGFlattenLongLong(TGFlattenDictOf(origin)[@"message_id"]);
+			TDMessageOriginChannel *channel = (TDMessageOriginChannel *)origin;
+			forwardFrom = channel.authorSignature.length ? channel.authorSignature : TGStr_Notification_ForwardFromUnknownChannel();
+			forwardChatId = channel.chatId;
+			forwardMessageId = channel.messageId;
 			forwardIsChannel = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChat: {
-			forwardFrom = TGFlattenDictOf(origin)[@"author_signature"]
-				?: TGStr_Notification_ForwardFromUnknownChat();
-			forwardChatId = TGFlattenLongLong(TGFlattenDictOf(origin)[@"sender_chat_id"]);
+			TDMessageOriginChat *chat = (TDMessageOriginChat *)origin;
+			forwardFrom = chat.authorSignature.length ? chat.authorSignature : TGStr_Notification_ForwardFromUnknownChat();
+			forwardChatId = chat.senderChatId;
 			break;
 		}
 		case TDMessageOriginKindUnknown:
 			break;
 	}
 
-	NSDictionary *forwardSource = TGFlattenDictOf(forwardInfo)[@"source"];
-	if ([forwardSource isKindOfClass:NSDictionary.class] && !forwardMessageId) {
-		int64_t sourceChat = TGFlattenLongLong(TGFlattenDictOf(forwardSource)[@"chat_id"]);
-		int64_t sourceMessage = TGFlattenLongLong(TGFlattenDictOf(forwardSource)[@"message_id"]);
-		if (sourceChat && sourceMessage &&
-			(!forwardChatId || forwardChatId == sourceChat)) {
-			forwardChatId = sourceChat;
-			forwardMessageId = sourceMessage;
+	TDForwardSource *forwardSource = forwardInfo.source;
+	if (forwardSource && !forwardMessageId) {
+		if (forwardSource.chatId && forwardSource.messageId && (!forwardChatId || forwardChatId == forwardSource.chatId)) {
+			forwardChatId = forwardSource.chatId;
+			forwardMessageId = forwardSource.messageId;
 		}
 	}
 
@@ -1902,7 +1897,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		emptyWaveform = [NSData data];
 
 	NSArray *reactionChips = TGReactionChips(context, m);
-	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	TDMessageReplyInfo *replyInfo = typedMessage.interactionInfo.replyInfo;
 	NSMutableArray *commentReplierIds = [NSMutableArray array];
 	for (TDMessageSender *sender in replyInfo.recentReplierIds) {
