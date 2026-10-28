@@ -32,7 +32,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenMessageContent.m",
     "../src/Wire/Flatten/TGFlattenMessages.m",
     "../src/Wire/Flatten/TGFlattenSavedMessages.m",
-    "../src/Wire/Flatten/TGFlattenSearch.m",
+    "../src/TDLibClient/TGSearchDerivation.m",
     "../src/Wire/Flatten/TGMediaPreviewName.m",
     "../src/Wire/Flatten/TGServiceSharedLine.m",
     "../src/App/TGLaunchScreenChoice.m",

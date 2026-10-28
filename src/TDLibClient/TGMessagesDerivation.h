@@ -4,6 +4,7 @@
 @class TDInputChecklistTask;
 @class TDInputMessageReplyTo;
 @class TDInputMessageText;
+@class TDMessageContent;
 @class TDMessageSchedulingState;
 @class TDTextEntity;
 
@@ -20,5 +21,7 @@ TDInputMessageReplyTo *_Nullable TGMessagesReplyTo(int64_t replyToId, NSString *
 	NSArray *_Nullable wireQuoteEntities, NSInteger quotePosition);
 NSArray<TDInputChecklistTask *> * _Nullable TGMessagesInputChecklistTasks(NSArray *tasks);
 TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInterval sendDate);
+TDFormattedText *_Nullable TGMessageContentText(TDMessageContent *_Nullable content);
+TDFormattedText *_Nullable TGMessageContentCaption(TDMessageContent *_Nullable content);
 
 NS_ASSUME_NONNULL_END

@@ -7,7 +7,8 @@
 #import "TGFlattenForums.h"
 #import "TDForumTopic.h"
 #import "TGFlattenSavedMessages.h"
-#import "TGFlattenSearch.h"
+#import "TDLib.h"
+#import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGDisappearingMedia.h"
@@ -153,10 +154,10 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGSavedPreview(m));
 			break;
 		case 17:
-			TGEquivAppend(out, TGSearchTextForContent(m[@"content"]));
+			TGEquivAppend(out, TGSearchTextForContent([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 18:
-			TGEquivAppend(out, TGSearchPhotoIdForContent(m[@"content"]));
+			TGEquivAppend(out, TGSearchPhotoIdForContent([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 19:
 			TGEquivAppend(out, TGChatListOutgoingState(m, YES));

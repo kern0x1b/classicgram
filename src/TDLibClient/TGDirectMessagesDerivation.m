@@ -2,53 +2,12 @@
 #import "TDLib.h"
 #import "TGDisappearingMedia.h"
 #import "TGFlattenMessage.h"
+#import "TGMessagesDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
 static NSString *TGDMNonEmpty(NSString *value) {
 	return value.length ? value : nil;
-}
-
-static TDFormattedText *TGDMTextOf(TDMessageContent *content) {
-	switch (content.kind) {
-		case TDMessageContentKindMessageText:
-			return ((TDMessageText *)content).text;
-		case TDMessageContentKindMessagePollOptionAdded:
-			return ((TDMessagePollOptionAdded *)content).text;
-		case TDMessageContentKindMessagePollOptionDeleted:
-			return ((TDMessagePollOptionDeleted *)content).text;
-		case TDMessageContentKindMessageGiftedPremium:
-			return ((TDMessageGiftedPremium *)content).text;
-		case TDMessageContentKindMessagePremiumGiftCode:
-			return ((TDMessagePremiumGiftCode *)content).text;
-		case TDMessageContentKindMessageGift:
-			return ((TDMessageGift *)content).text;
-		case TDMessageContentKindMessageUpgradedGift:
-			return ((TDMessageUpgradedGift *)content).text;
-		default:
-			return nil;
-	}
-}
-
-static TDFormattedText *TGDMCaptionOf(TDMessageContent *content) {
-	switch (content.kind) {
-		case TDMessageContentKindMessageAnimation:
-			return ((TDMessageAnimation *)content).caption;
-		case TDMessageContentKindMessageAudio:
-			return ((TDMessageAudio *)content).caption;
-		case TDMessageContentKindMessageDocument:
-			return ((TDMessageDocument *)content).caption;
-		case TDMessageContentKindMessagePaidMedia:
-			return ((TDMessagePaidMedia *)content).caption;
-		case TDMessageContentKindMessagePhoto:
-			return ((TDMessagePhoto *)content).caption;
-		case TDMessageContentKindMessageVideo:
-			return ((TDMessageVideo *)content).caption;
-		case TDMessageContentKindMessageVoiceNote:
-			return ((TDMessageVoiceNote *)content).caption;
-		default:
-			return nil;
-	}
 }
 
 static NSString *TGDMMediaName(TDMessageContent *content) {
@@ -78,10 +37,10 @@ NSString *TGDirectMessagesPreviewText(TDMessage *message) {
 		if (disappearing)
 			return disappearing;
 	}
-	NSString *text = TGDMTextOf(content).text;
+	NSString *text = TGMessageContentText(content).text;
 	if (text.length)
 		return text;
-	NSString *caption = TGDMCaptionOf(content).text;
+	NSString *caption = TGMessageContentCaption(content).text;
 	if (caption.length)
 		return caption;
 	switch (content.kind) {
