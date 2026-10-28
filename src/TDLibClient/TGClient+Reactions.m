@@ -8,6 +8,7 @@
 #import "TGClient+Premium.h"
 #import "TGClient+SavedMessages.h"
 #import "TGFlattenReactions.h"
+#import "TGMessageModel.h"
 #import "TGMessageTopic.h"
 #import "TGReactionModels.h"
 #import "TGAccountManager.h"
@@ -433,7 +434,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	if ([ready isKindOfClass:NSArray.class])
 		return ready;
 
-	return [self reactionChipsFromInteractionInfo:message[@"interaction_info"] chatId:chatId];
+	return TGReactionChipsFromInfo(TGMessageModel(message).interactionInfo, chatId);
 }
 
 + (NSArray *)resolvedChips:(NSArray *)chips {
