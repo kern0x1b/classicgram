@@ -33,7 +33,6 @@ NSArray *TGFlattenEntities(id raw);
 NSString *_Nullable TGMessageContentKindLabel(NSDictionary *_Nullable content);
 NSString *_Nullable TGMessageKindLabel(NSString *_Nullable kind);
 
-NSNumber *TGPollQuizCorrectOptionId(id rawCorrectOptionIds);
 BOOL TGMessageIsScheduled(NSDictionary *message);
 
 NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);

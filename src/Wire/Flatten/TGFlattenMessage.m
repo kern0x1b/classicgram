@@ -963,68 +963,41 @@ NSArray *TGFlattenEntities(id raw) {
 	return out;
 }
 
-NSNumber *TGPollQuizCorrectOptionId(id rawCorrectOptionIds) {
-	if (![rawCorrectOptionIds isKindOfClass:NSArray.class])
-		return @(-1);
-	NSArray *ids = rawCorrectOptionIds;
-	if ([TGFlattenCollectionOf(ids) count] == 0)
-		return @(-1);
-	id first = ids[0];
-	return [first isKindOfClass:NSNumber.class] ? first : @(-1);
-}
-
 NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *content) {
-	if (![poll isKindOfClass:NSDictionary.class])
+	TDPoll *typed = [TDPoll objectWithJSON:poll];
+	if (!typed)
 		return @{};
 
-	NSArray *rawOptions = [TGFlattenDictOf(poll)[@"options"] isKindOfClass:NSArray.class] ? TGFlattenDictOf(poll)[@"options"] : @[];
-	NSMutableArray *options = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(rawOptions) count]];
-	for (NSDictionary *option in TGFlattenCollectionOf(rawOptions)) {
-		if (![option isKindOfClass:NSDictionary.class])
-			continue;
-		id optionText = TGFlattenDictOf(option)[@"text"];
-		if ([optionText isKindOfClass:NSDictionary.class])
-			optionText = @{@"text" : TGFlattenDictOf(optionText)[@"text"] ?: @""};
+	NSMutableArray *options = [NSMutableArray arrayWithCapacity:typed.options.count];
+	for (TDPollOption *option in typed.options) {
 		[options addObject:@{
-			@"id" : TGFlattenDictOf(option)[@"id"] ?: @"",
-			@"text" : optionText ?: @"",
-			@"vote_percentage" : TGFlattenDictOf(option)[@"vote_percentage"] ?: @0,
-			@"voter_count" : TGFlattenDictOf(option)[@"voter_count"] ?: @0,
-			@"is_chosen" : TGFlattenDictOf(option)[@"is_chosen"] ?: @NO,
+			@"id" : option.identifier,
+			@"text" : option.text ? @{@"text" : option.text.text} : @"",
+			@"vote_percentage" : @(option.votePercentage),
+			@"voter_count" : @(option.voterCount),
+			@"is_chosen" : @(option.isChosen),
 		}];
 	}
 
-	NSDictionary *pollType = [TGFlattenDictOf(poll)[@"type"] isKindOfClass:NSDictionary.class] ? TGFlattenDictOf(poll)[@"type"] : nil;
-	BOOL isQuiz = TDPollTypeKindForTypeName(TGFlattenDictOf(pollType)[@"@type"]) == TDPollTypeKindPollTypeQuiz;
-	NSNumber *correctOptionId = isQuiz
-		? TGPollQuizCorrectOptionId(TGFlattenDictOf(pollType)[@"correct_option_ids"])
-		: @(-1);
-	id explanation = TGFlattenDictOf(pollType)[@"explanation"];
-	NSString *explanationText = [explanation isKindOfClass:NSDictionary.class]
-		? (TGFlattenDictOf(explanation)[@"text"] ?: @"")
-		: @"";
-	NSArray *explanationEntities = [explanation isKindOfClass:NSDictionary.class]
-		? TGFlattenEntities(TGFlattenDictOf(explanation)[@"entities"])
-		: @[];
-
-	id pollQuestionText = TGFlattenDictOf(TGFlattenDictOf(poll)[@"question"])[@"text"] ?: TGFlattenDictOf(poll)[@"question"];
-	id pollQuestion = pollQuestionText ?: TGStr_Watch_Message_Poll();
+	BOOL isQuiz = typed.type.kind == TDPollTypeKindPollTypeQuiz;
+	TDPollTypeQuiz *quiz = isQuiz ? (TDPollTypeQuiz *)typed.type : nil;
+	NSDictionary *rawExplanation = TGFlattenDictOf(TGFlattenDictOf(poll)[@"type"])[@"explanation"];
 
 	return @{
-		@"pollId" : @(TGTDLibInt64(TGFlattenDictOf(poll)[@"id"])),
+		@"pollId" : @(typed.identifier),
 		@"pollOptions" : options,
-		@"pollQuestion" : pollQuestion,
-		@"pollTotal" : TGFlattenDictOf(poll)[@"total_voter_count"] ?: @0,
-		@"pollClosed" : TGFlattenDictOf(poll)[@"is_closed"] ?: @NO,
-		@"pollAnonymous" : TGFlattenDictOf(poll)[@"is_anonymous"] ?: @YES,
-		@"pollCanGetVoters" : TGFlattenDictOf(poll)[@"can_get_voters"] ?: @NO,
+		@"pollQuestion" : typed.question.text ?: TGStr_Watch_Message_Poll(),
+		@"pollTotal" : @(typed.totalVoterCount),
+		@"pollClosed" : @(typed.isClosed),
+		@"pollAnonymous" : @(typed.isAnonymous),
+		@"pollCanGetVoters" : @(typed.canGetVoters),
 		@"pollCanAddOption" : TGFlattenDictOf(content)[@"can_add_option"] ?: @NO,
 		@"pollIsQuiz" : @(isQuiz),
-		@"pollAllowsMultipleAnswers" : TGFlattenDictOf(poll)[@"allows_multiple_answers"] ?: @NO,
-		@"pollAllowsRevoting" : TGFlattenDictOf(poll)[@"allows_revoting"] ?: @NO,
-		@"pollCorrectOptionId" : correctOptionId,
-		@"pollExplanation" : explanationText,
-		@"pollExplanationEntities" : explanationEntities,
+		@"pollAllowsMultipleAnswers" : @(typed.allowsMultipleAnswers),
+		@"pollAllowsRevoting" : @(typed.allowsRevoting),
+		@"pollCorrectOptionId" : quiz.correctOptionIds.firstObject ?: @(-1),
+		@"pollExplanation" : quiz.explanation.text ?: @"",
+		@"pollExplanationEntities" : TGFlattenEntities(TGFlattenDictOf(rawExplanation)[@"entities"]),
 	};
 }
 
