@@ -5,6 +5,8 @@
 #import "TGChatViewController.h"
 #import "TGClient+DirectMessages.h"
 #import "TGClient+Notifications.h"
+#import "TDLib.h"
+#import "TGDirectMessagesDerivation.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGTableRow.h"
 #import "TGActionSheet.h"
@@ -16,11 +18,16 @@ static NSString *TGDMTopicDate(NSTimeInterval unix) {
 	return [TGDateUtils stringForMessageListDate:(int)unix] ?: @"";
 }
 
-static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
-	int64_t senderChatId = [topic[@"senderChatId"] longLongValue];
+static NSString *TGDMTopicPartnerName(TDDirectMessagesChatTopic *topic) {
+	TDMessageSender *sender = topic.senderId;
+	int64_t senderChatId = [sender isKindOfClass:TDMessageSenderChat.class]
+		? ((TDMessageSenderChat *)sender).chatId
+		: 0;
 	if (senderChatId)
 		return [[TGClient shared] titleForChatId:senderChatId];
-	int64_t senderUserId = [topic[@"senderUserId"] longLongValue];
+	int64_t senderUserId = [sender isKindOfClass:TDMessageSenderUser.class]
+		? ((TDMessageSenderUser *)sender).userId
+		: 0;
 	return [TGUserDisplayNameStore nameForUserId:senderUserId];
 }
 
@@ -101,19 +108,19 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 - (NSArray *)topicRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.topics enumerateObjectsUsingBlock:^(NSDictionary *topic, NSUInteger index, BOOL *stop) {
+	[self.topics enumerateObjectsUsingBlock:^(TDDirectMessagesChatTopic *topic, NSUInteger index, BOOL *stop) {
 		NSString *name = TGDMTopicPartnerName(topic);
 		if (!name.length)
 			name = TGStr_Community_Request_UnknownRequester();
 
-		NSInteger unread = [topic[@"unread"] integerValue];
-		BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue];
+		NSInteger unread = topic.unreadCount;
+		BOOL markedUnread = topic.isMarkedAsUnread;
 		NSString *title = (unread > 0 || markedUnread)
 			? [NSString stringWithFormat:@"%@ (%ld)", name, (long)MAX(unread, 1)]
 			: name;
 
-		NSString *preview = topic[@"text"];
-		NSString *date = TGDMTopicDate([topic[@"date"] doubleValue]);
+		NSString *preview = TGDirectMessagesPreviewText(topic.lastMessage);
+		NSString *date = TGDMTopicDate(topic.lastMessage.date);
 		NSString *subtitle = preview.length && date.length
 			? [NSString stringWithFormat:@"%@ · %@", preview, date]
 			: (preview.length ? preview : date);
@@ -134,8 +141,8 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	return rows;
 }
 
-- (void)openTopic:(NSDictionary *)topic {
-	int64_t topicId = [topic[@"topicId"] longLongValue];
+- (void)openTopic:(TDDirectMessagesChatTopic *)topic {
+	int64_t topicId = topic.identifier;
 	if (topicId == 0)
 		return;
 
@@ -147,16 +154,15 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 	vc.group = NO;
 	[self.navigationController pushViewController:vc animated:YES];
 
-	if ([topic[@"unread"] integerValue] > 0 || [topic[@"isMarkedAsUnread"] boolValue])
+	if (topic.unreadCount > 0 || topic.isMarkedAsUnread)
 		[[TGClient shared] setDirectMessagesTopicInChat:self.chatId topic:topicId
 										 markedAsUnread:NO
 											 completion:nil];
 }
 
-- (void)presentMenuForTopic:(NSDictionary *)topic atIndexPath:(NSIndexPath *)indexPath {
-	BOOL canSendUnpaid = [topic[@"canSendUnpaidMessages"] boolValue];
-	BOOL markedUnread = [topic[@"isMarkedAsUnread"] boolValue] ||
-		[topic[@"unread"] integerValue] > 0;
+- (void)presentMenuForTopic:(TDDirectMessagesChatTopic *)topic atIndexPath:(NSIndexPath *)indexPath {
+	BOOL canSendUnpaid = topic.canSendUnpaidMessages;
+	BOOL markedUnread = topic.isMarkedAsUnread || topic.unreadCount > 0;
 
 	NSString *readTitle = markedUnread
 		? TGStr_ChatList_Context_MarkAsRead()
@@ -186,20 +192,19 @@ static NSString *TGDMTopicPartnerName(NSDictionary *topic) {
 			  strongSelf.currentActionSheet = nil;
 			  if (!strongSelf)
 				  return;
-			  int64_t topicId = [topic[@"topicId"] longLongValue];
+			  int64_t topicId = topic.identifier;
 			  if (!topicId || [action isEqualToString:@"cancel"])
 				  return;
 
 			  TGClient *client = [TGClient shared];
 			  if ([action isEqualToString:@"toggleRead"]) {
-				  BOOL nowUnread = ![topic[@"isMarkedAsUnread"] boolValue] &&
-					  [topic[@"unread"] integerValue] == 0;
+				  BOOL nowUnread = !topic.isMarkedAsUnread && topic.unreadCount == 0;
 				  [client setDirectMessagesTopicInChat:strongSelf.chatId
 												 topic:topicId
 										markedAsUnread:nowUnread
 											completion:nil];
 			  } else if ([action isEqualToString:@"toggleUnpaid"]) {
-				  BOOL nowCanSendUnpaid = ![topic[@"canSendUnpaidMessages"] boolValue];
+				  BOOL nowCanSendUnpaid = !topic.canSendUnpaidMessages;
 				  [client
 					  toggleDirectMessagesTopicInChat:strongSelf.chatId
 												topic:topicId

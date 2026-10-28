@@ -6,7 +6,6 @@
 #import "TGFlattenFiles.h"
 #import "TGFlattenForums.h"
 #import "TDForumTopic.h"
-#import "TGFlattenDirectMessages.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGFlattenSearch.h"
 #import "TGServiceSharedLine.h"
@@ -143,9 +142,6 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 		case 14:
 			TGEquivAppend(out, TGForumsMessagePreview(m));
 			break;
-		case 15:
-			TGEquivAppend(out, TGDMPreview(m));
-			break;
 		case 16:
 			TGEquivAppend(out, TGSavedPreview(m));
 			break;
@@ -157,9 +153,6 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			break;
 		case 19:
 			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
-			break;
-		case 20:
-			TGEquivAppend(out, TGDMFlattenTopic(m));
 			break;
 		case 21:
 			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));

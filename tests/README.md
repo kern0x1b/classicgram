@@ -150,7 +150,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_reactions/` (12),
   `tests/flatten_bots/` (2),
   `tests/flatten_message_content/` (21), `tests/flatten_forums/` (20),
-  `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
+  `tests/flatten_saved_messages/` (21) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
@@ -158,6 +158,8 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
 - `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
   minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
+- `tests/direct_messages/` (18 cases) exercises `TGDirectMessagesPreviewText`, the preview of a direct-messages topic's
+  last message read from `TDMessage`, and the typed decode of a topic payload.
 - `tests/stickers/` (7 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
   results and sticker file identifiers.
