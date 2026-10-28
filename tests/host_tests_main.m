@@ -261,6 +261,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_stickers/tg_flatten_stickers_tests.h"
 #import "user_status/tg_user_status_tests.h"
 #import "tdlib_copy/tg_tdlib_copy_tests.h"
+#import "chat_derivation/tg_chat_derivation_tests.h"
 #import "phone_strip/tg_phone_strip_tests.h"
 #import "flatten_chat_state/tg_flatten_chat_state_tests.h"
 #import "flatten_files/tg_flatten_files_tests.h"
@@ -2636,6 +2637,16 @@ int main(void) {
 				TGTDLibCopyTestWithObjectReplacesOnlyThatProperty},
 			{"tdlib_copy_with_bool_and_string_leave_the_original_unchanged",
 				TGTDLibCopyTestWithBoolAndStringLeaveTheOriginalUnchanged},
+			{"chat_derivation_kinds_follow_the_chat_type",
+				TGChatDerivationTestKindsFollowTheChatType},
+			{"chat_derivation_saved_messages_overrides_title_and_photo",
+				TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto},
+			{"chat_derivation_order_and_pin_follow_the_chat_list",
+				TGChatDerivationTestOrderAndPinFollowTheChatList},
+			{"chat_derivation_mute_uses_the_chat_or_the_scope_default",
+				TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault},
+			{"chat_derivation_photo_and_draft_are_read",
+				TGChatDerivationTestPhotoAndDraftAreRead},
 			{"phone_strip_keeps_only_digits_from_letters_spaces_and_dashes",
 				TGPhoneStripTestKeepsOnlyDigitsFromLettersSpacesAndDashes},
 			{"phone_strip_keeps_leading_plus",
