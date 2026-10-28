@@ -3,25 +3,6 @@
 #import "../../src/TDLibClient/TGClient+Notifications.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGNotifScopeType(@"groups") isEqualToString:@"notificationSettingsScopeGroupChats"],
-			"\"groups\" must map to notificationSettingsScopeGroupChats");
-	TGTestExpectTrue(&outcome,
-			[TGNotifScopeType(@"channels") isEqualToString:@"notificationSettingsScopeChannelChats"],
-			"\"channels\" must map to notificationSettingsScopeChannelChats");
-	TGTestExpectTrue(&outcome,
-			[TGNotifScopeType(@"users") isEqualToString:@"notificationSettingsScopePrivateChats"],
-			"any other scope name must fall back to notificationSettingsScopePrivateChats");
-	TGTestExpectTrue(&outcome,
-			[TGNotifScopeType(nil) isEqualToString:@"notificationSettingsScopePrivateChats"],
-			"a nil scope must fall back to notificationSettingsScopePrivateChats, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

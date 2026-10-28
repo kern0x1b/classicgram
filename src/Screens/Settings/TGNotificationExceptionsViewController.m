@@ -60,23 +60,26 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	[self loadExceptions];
 }
 
-- (void)loadExceptions {
-	__weak typeof(self) weakSelf = self;
-	void (^received)(NSArray *, BOOL) = ^(NSArray *chats, BOOL failed) {
-		weakSelf.exceptionsFailed = failed;
-		if (!failed)
-			weakSelf.exceptions = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		weakSelf.exceptionsLoaded = YES;
-		[weakSelf refreshScreen];
-	};
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope])
-		[TGSettingsService storyNotificationExceptionsWithCompletion:received];
-	else
-		[TGSettingsService notificationExceptionsForScope:self.exceptionsScope
-											 compareSound:YES
-											   completion:received];
+- (void)receivedExceptions:(NSArray *)chats failed:(BOOL)failed {
+	self.exceptionsFailed = failed;
+	if (!failed)
+		self.exceptions = chats;
+	self.exceptionsLoaded = YES;
+	[self refreshScreen];
 }
 
+- (void)loadExceptions {
+	__weak typeof(self) weakSelf = self;
+	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
+		[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
+			[weakSelf receivedExceptions:chats failed:failed];
+		}];
+		return;
+	}
+	[TGSettingsService notificationExceptionsForScope:self.exceptionsScope compareSound:YES completion:^(NSArray *chats, TDError *error) {
+		[weakSelf receivedExceptions:chats failed:error != nil];
+	}];
+}
 - (NSString *)screenTitle {
 	return [self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]
 		? TGStr_Settings_StoryExceptionsTitle()
@@ -181,13 +184,21 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	if (alertView.tag != 407 || buttonIndex == alertView.cancelButtonIndex)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearNotificationExceptionsForScope:self.exceptionsScope
-												completion:^(NSInteger resetCount) {
-													(void)resetCount;
-													weakSelf.exceptions = @[];
-													weakSelf.exceptionsLoaded = YES;
-													[weakSelf refreshScreen];
-												}];
+	[TGSettingsService clearNotificationExceptionsForScope:self.exceptionsScope completion:^(TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGStr_Toast_CouldNotChangeNotificationSettings()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		strongSelf.exceptions = @[];
+		strongSelf.exceptionsLoaded = YES;
+		[strongSelf refreshScreen];
+	}];
 }
 
 - (void)showNotificationOptionsForExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {

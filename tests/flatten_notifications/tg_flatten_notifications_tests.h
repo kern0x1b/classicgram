@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault(void);
 TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero(void);
 
 #endif

@@ -167,12 +167,12 @@
 
 + (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^)(NSArray *chats, BOOL failed))completion;
+							completion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(NSInteger resetCount))completion;
+								 completion:(void (^)(TDError *error))completion;
 
-+ (void)resetAllNotificationSettingsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)resetAllNotificationSettingsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource

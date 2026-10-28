@@ -155,11 +155,10 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			weakSelf.scopeSettings[scope] = settings;
 			[weakSelf refreshScreen];
 		}];
-		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, BOOL failed) {
-			if (failed)
+		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, TDError *error) {
+			if (error)
 				return;
-			weakSelf.exceptionCounts[scope] =
-				@([chats isKindOfClass:[NSArray class]] ? chats.count : 0);
+			weakSelf.exceptionCounts[scope] = @(chats.count);
 			[weakSelf refreshScreen];
 		}];
 	}
@@ -566,8 +565,8 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 
 - (void)confirmedResetAllNotificationSettings {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetAllNotificationSettingsWithCompletion:^(BOOL ok) {
-		if (!ok)
+	[TGSettingsService resetAllNotificationSettingsWithCompletion:^(TDError *error) {
+		if (error)
 			return;
 		[weakSelf.scopeSettings removeAllObjects];
 		[weakSelf.exceptionCounts removeAllObjects];

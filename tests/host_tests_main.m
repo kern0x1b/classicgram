@@ -2202,8 +2202,6 @@ int main(void) {
 				TGFlattenNetworkTestAddedProxyDictReturnsNilForNonDictionaryInput},
 			{"flatten_network_proxy_round_trips_through_both_directions_for_each_kind",
 				TGFlattenNetworkTestProxyRoundTripsThroughBothDirectionsForEachKind},
-			{"flatten_notifications_scope_type_maps_groups_channels_and_default",
-				TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault},
 			{"flatten_notifications_pick_prefers_changes_over_current_and_falls_back_to_zero",
 				TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero},
 			{"chat_notification_draft_decode_reads_every_field_from_tdlib_json",

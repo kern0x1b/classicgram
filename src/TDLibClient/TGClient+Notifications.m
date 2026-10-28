@@ -20,10 +20,13 @@
 #import "TGClient+TypedAnswer.h"
 #import "TDChat.h"
 #import "TDChatNotificationSettings.h"
+#import "TDChats.h"
 #import "TDError.h"
 #import "TDGetChat.h"
+#import "TDGetChatNotificationSettingsExceptions.h"
 #import "TDGetScopeNotificationSettings.h"
 #import "TDOk.h"
+#import "TDResetAllNotificationSettings.h"
 #import "TDSetChatNotificationSettings.h"
 #import "TDSetReactionNotificationSettings.h"
 #import "TDSetScopeNotificationSettings.h"
@@ -292,87 +295,111 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 
 - (void)exceptionChatIdsForScope:(NSString *)scope
 					compareSound:(BOOL)compareSound
-					  completion:(void (^)(NSArray *, BOOL))completion {
-	NSMutableDictionary *query = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"getChatNotificationSettingsExceptions",
-		@"compare_sound" : @(compareSound),
-	}];
-	query[@"scope"] = scope.length ? (id) @{@"@type" : TGNotifScopeType(scope)} : (id)[NSNull null];
-
-	[self request:query completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array], YES);
+					  completion:(void (^)(NSArray *chatIds, TDError *error))completion {
+	TDNotificationSettingsScope *typed = nil;
+	if (scope.length) {
+		typed = TGNotificationSettingsScopeNamed(scope);
+		if (!typed) {
+			if (completion)
+				completion(@[], TGNotificationScopeFailure(scope, @"is unknown"));
 			return;
 		}
-		NSArray *ids = result[@"chat_ids"];
-		completion([ids isKindOfClass:[NSArray class]] ? ids : [NSArray array], NO);
-	}];
+	}
+	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(@[], error);
+				return;
+			}
+			completion(chats.chatIds, nil);
+		}];
 }
 
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^)(NSArray *, BOOL))completion {
+							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	void (^collectRows)(NSArray *, BOOL) = ^(NSArray *chatIds, BOOL failed) {
-		if (!completion)
-			return;
-		if (!chatIds.count) {
-			completion([NSArray array], failed);
+	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(@[], error);
 			return;
 		}
-
 		NSMutableArray *rows = [NSMutableArray array];
 		__block NSUInteger pending = chatIds.count;
+		__block TDError *firstError = nil;
+		if (!pending) {
+			if (completion)
+				completion(rows, nil);
+			return;
+		}
 		for (NSNumber *chatId in chatIds) {
-			if (![chatId isKindOfClass:[NSNumber class]]) {
-				if (--pending == 0)
-					completion(rows, NO);
-				continue;
-			}
 			[weakSelf sendFunction:[[TDGetChat alloc] initWithChatId:chatId.longLongValue]
-				   typedCompletion:^(TDChat *chat, TDError *error) {
-					   TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
-					   if (!error && draft) {
-						   [rows addObject:@{
-							   @"id" : chatId,
-							   @"title" : chat.title,
-							   @"muted" : @(draft.muted),
-							   @"muteFor" : @(draft.muteFor),
-							   @"showPreview" : @(draft.showPreview),
-							   @"customSound" : @(!draft.useDefaultSound),
-						   }];
-					   }
-					   if (--pending == 0)
-						   completion(rows, NO);
-				   }];
+				typedCompletion:^(TDChat *chat, TDError *chatError) {
+					if (!firstError && chatError)
+						firstError = chatError;
+					TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
+					if (!firstError && !draft)
+						firstError = TGChatNotificationSettingsMissingError(chatId.longLongValue);
+					if (!firstError)
+						[rows addObject:@{
+							@"id" : chatId,
+							@"title" : chat.title,
+							@"muted" : @(draft.muted),
+							@"muteFor" : @(draft.muteFor),
+							@"showPreview" : @(draft.showPreview),
+							@"customSound" : @(!draft.useDefaultSound),
+						}];
+					if (--pending)
+						return;
+					if (!completion)
+						return;
+					if (firstError) {
+						completion(@[], firstError);
+						return;
+					}
+					completion(rows, nil);
+				}];
 		}
-	};
-	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:collectRows];
-}
-
-- (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(NSInteger))completion {
-	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:YES completion:^(NSArray *chatIds, BOOL failed) {
-		NSInteger reset = 0;
-		for (NSNumber *chatId in chatIds) {
-			if (![chatId isKindOfClass:[NSNumber class]])
-				continue;
-			[weakSelf resetNotificationSettingsForChat:chatId.longLongValue];
-			reset++;
-		}
-		if (completion)
-			completion(reset);
 	}];
 }
 
-- (void)resetAllNotificationSettingsWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"resetAllNotificationSettings"}
-		completion:^(NSDictionary *result) {
+- (void)clearNotificationExceptionsForScope:(NSString *)scope
+								 completion:(nullable void (^)(TDError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self exceptionChatIdsForScope:scope compareSound:YES completion:^(NSArray *chatIds, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
+			return;
+		}
+		__block NSUInteger pending = chatIds.count;
+		__block TDError *firstError = nil;
+		if (!pending) {
+			if (completion)
+				completion(nil);
+			return;
+		}
+		for (NSNumber *chatId in chatIds) {
+			[weakSelf resetNotificationSettingsForChat:chatId.longLongValue completion:^(TDError *resetError) {
+				if (!firstError && resetError)
+					firstError = resetError;
+				if (--pending)
+					return;
+				if (completion)
+					completion(firstError);
+			}];
+		}
+	}];
+}
+
+- (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDResetAllNotificationSettings alloc] init]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
 		}];
 }
 
