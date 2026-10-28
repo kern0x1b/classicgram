@@ -246,6 +246,16 @@ void TGRegionReport(NSString *tag) {
 	}
 }
 
+static double TGLaunchElapsedMs(void) {
+	if (TGLaunchStarted <= 0)
+		TGLaunchStarted = [NSDate timeIntervalSinceReferenceDate];
+	return ([NSDate timeIntervalSinceReferenceDate] - TGLaunchStarted) * 1000.0;
+}
+
+static NSString *TGThreadTag(void) {
+	return [NSThread isMainThread] ? @"main" : @"background";
+}
+
 void TGMemMark(NSString *tag) {
 	vm_address_t *zones = NULL;
 	unsigned int count = 0;
@@ -261,8 +271,8 @@ void TGMemMark(NSString *tag) {
 			inUse += stats.size_in_use;
 		}
 	}
-	NSLog(@"PERF mem %@ rss=%.2f MB peak=%.2f MB heap=%.2f MB cpu=%.2f s threads=%u",
-		tag, TGResidentBytes() / 1048576.0, TGResidentPeak / 1048576.0,
+	NSLog(@"PERF mem %@ at +%.0f ms on %@ rss=%.2f MB peak=%.2f MB heap=%.2f MB cpu=%.2f s threads=%u",
+		tag, TGLaunchElapsedMs(), TGThreadTag(), TGResidentBytes() / 1048576.0, TGResidentPeak / 1048576.0,
 		inUse / 1048576.0, TGProcessCPUSeconds(), TGThreadCount());
 }
 
@@ -766,10 +776,6 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		[TGLocalization shared];
-		TGMarkLaunchStage(@"localization loaded in background");
-	});
 	TGWarmChatCellTitleLayout();
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
@@ -1309,7 +1315,11 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		if (![tg start])
+		TGMarkLaunchStage([NSString stringWithFormat:@"tdlib start begin on %@", TGThreadTag()]);
+		BOOL started = [tg start];
+		TGMarkLaunchStage([NSString stringWithFormat:@"tdlib start %@ on %@",
+			started ? @"end" : @"failed", TGThreadTag()]);
+		if (!started)
 			NSLog(@"TDLib unavailable - libtdjson.dylib missing or unloadable");
 	});
 }
