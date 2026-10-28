@@ -711,8 +711,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setChat:self.chatId
 				muteForSeconds:(muted ? kNotificationMuteForever : 0)
-					completion:^(BOOL ok) {
-		if (ok)
+					completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)

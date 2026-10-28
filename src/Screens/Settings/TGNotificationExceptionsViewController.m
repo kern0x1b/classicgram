@@ -1,6 +1,7 @@
 #import "TGNotificationExceptionsViewController.h"
 #import "TGNotificationExceptionsScreen.h"
 #import "TGClient+Notifications.h"
+#import "TGChatNotificationDraft.h"
 #import "TGSettingsService.h"
 #import "TGPopupMenu.h"
 #import "TGSnackbar.h"
@@ -191,16 +192,16 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 - (void)showNotificationOptionsForExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(NSDictionary *reply) {
+	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+		(void)error;
 		TGNotificationExceptionsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSDictionary *settings = [reply isKindOfClass:[NSDictionary class]] ? reply : nil;
-		if (!settings)
+		if (!draft)
 			return;
 
-		BOOL muted = [settings[@"muted"] boolValue];
-		BOOL preview = [settings[@"showPreview"] boolValue];
+		BOOL muted = draft.muted;
+		BOOL preview = draft.showPreview;
 
 		NSArray *items = @[
 			@{@"title" : muted ? TGStr_ChatList_Context_Unmute() : TGStr_ChatList_Context_Mute()},
@@ -238,8 +239,8 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 - (void)showMuteDurationsForExceptionChat:(int64_t)chatId muted:(BOOL)muted {
 	__weak typeof(self) weakSelf = self;
 	if (muted) {
-		[[TGClient shared] setChat:chatId muteForSeconds:0 completion:^(BOOL ok) {
-			if (ok)
+		[[TGClient shared] setChat:chatId muteForSeconds:0 completion:^(TDError *error) {
+			if (!error)
 				return;
 			TGNotificationExceptionsViewController *strongSelf = weakSelf;
 			[strongSelf reportExceptionSettingCouldNotBeChanged];
@@ -263,8 +264,8 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 						  return;
 					  [[TGClient shared] setChat:chatId
 								  muteForSeconds:[seconds[choice] integerValue]
-									  completion:^(BOOL ok) {
-						  if (ok)
+									  completion:^(TDError *error) {
+						  if (!error)
 							  return;
 						  TGNotificationExceptionsViewController *innerSelf = weakSelf;
 						  [innerSelf reportExceptionSettingCouldNotBeChanged];
@@ -275,10 +276,12 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 - (void)togglePreviewForExceptionChat:(int64_t)chatId currentlyOn:(BOOL)preview {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] updateChat:chatId
-						   values:@{@"showPreview" : @(!preview),
-							   @"useDefaultShowPreview" : @NO}
-					   completion:^(BOOL ok) {
-		if (ok)
+							 edit:^(TGChatNotificationDraft *draft) {
+								 draft.showPreview = !preview;
+								 draft.useDefaultShowPreview = NO;
+							 }
+					   completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGNotificationExceptionsViewController *strongSelf = weakSelf;
 		[strongSelf reportExceptionSettingCouldNotBeChanged];
@@ -312,8 +315,8 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService resetNotificationSettingsForChat:chatId
-											  completion:^(BOOL ok) {
-		if (ok)
+											  completion:^(TDError *error) {
+		if (!error)
 			return;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)

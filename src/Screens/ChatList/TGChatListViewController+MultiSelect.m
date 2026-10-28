@@ -195,9 +195,9 @@
 					  for (NSNumber *chatId in ids) {
 						  [[TGClient shared] setChat:[chatId longLongValue]
 									  muteForSeconds:value
-										  completion:^(BOOL ok) {
+										  completion:^(TDError *error) {
 							  TGChatListViewController *innerSelf = weakSelf;
-							  if (ok && innerSelf)
+							  if (!error && innerSelf)
 								  innerSelf.muteRemaining[chatId] = @(value);
 							  else
 								  anyFailed = YES;

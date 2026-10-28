@@ -137,9 +137,7 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 }
 
 - (void)setChat:(int64_t)chatId muted:(BOOL)muted {
-	[self updateChat:chatId
-			  values:@{@"muteFor" : @(muted ? kNotificationMuteForever : 0), @"useDefaultMuteFor" : @NO}
-		  completion:nil];
+	[self setChat:chatId muteForSeconds:(muted ? kNotificationMuteForever : 0) completion:nil];
 }
 
 - (NSNumber *)photoFileIdForChat:(int64_t)chatId {

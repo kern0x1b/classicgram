@@ -190,10 +190,8 @@
 + (void)updateArchiveChatListSettings:(NSDictionary *)changes
 						   completion:(void (^)(BOOL ok))completion;
 
-+ (void)resetNotificationSettingsForChat:(int64_t)chatId;
-
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion;
+							   completion:(void (^)(TDError *error))completion;
 
 + (void)updateScope:(NSString *)scope
 			 values:(NSDictionary *)changes

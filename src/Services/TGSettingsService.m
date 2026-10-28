@@ -367,12 +367,8 @@
 	[[TGClient shared] updateArchiveChatListSettings:changes completion:completion];
 }
 
-+ (void)resetNotificationSettingsForChat:(int64_t)chatId {
-	[[TGClient shared] resetNotificationSettingsForChat:chatId];
-}
-
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion {
+							   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNotificationSettingsForChat:chatId completion:completion];
 }
 
