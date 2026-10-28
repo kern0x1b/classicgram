@@ -16,12 +16,6 @@ static NSDictionary *TGTrDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-NSDictionary *TGTrFormattedText(NSString *text, NSArray *entities) {
-	return @{@"@type" : @"formattedText",
-		@"text" : text ?: @"",
-		@"entities" : entities ?: @[]};
-}
-
 NSDictionary *TGTrPack(id raw) {
 	NSDictionary *p = TGTrDict(raw);
 	if (!TGFlattenLength(TGTrString(TGFlattenDictOf(p)[@"id"])))

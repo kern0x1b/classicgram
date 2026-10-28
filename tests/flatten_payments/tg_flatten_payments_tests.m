@@ -111,34 +111,6 @@ TGTestOutcome TGFlattenPaymentsTestStarsReturnsZeroForUnrecognisedInput(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenPaymentsTestStarsNanosFromDictionaryRepresentation(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome,
-			TGPayStarsNanos(@{@"star_count" : @12, @"nanostar_count" : @250000000}), 250000000,
-			"a starAmount dictionary must yield its nanostar_count as the fractional remainder");
-	TGTestExpectEqualLongLong(&outcome,
-			TGPayStarsNanos(@{@"star_count" : @-3, @"nanostar_count" : @-500000000}), -500000000,
-			"a negative starAmount must keep the sign of its nanostar_count, matching the negative star_count");
-	TGTestExpectEqualLongLong(&outcome, TGPayStarsNanos(@{@"star_count" : @5}), 0,
-			"a starAmount dictionary with no nanostar_count field must yield zero, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenPaymentsTestStarsNanosReturnsZeroForUnrecognisedInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome, TGPayStarsNanos(nil), 0,
-			"a nil star amount must yield zero nanostars, not crash");
-	TGTestExpectEqualLongLong(&outcome, TGPayStarsNanos(@500), 0,
-			"a bare NSNumber star amount carries no fractional part, so it must yield zero nanostars");
-	TGTestExpectEqualLongLong(&outcome, TGPayStarsNanos(@"not a dictionary"), 0,
-			"a string star amount must yield zero nanostars, since it is not a dictionary");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenPaymentsTestPhotoFileIdPicksWidestOfMultipleSizes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

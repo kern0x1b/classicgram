@@ -71,7 +71,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateText(void) {
 	NSString *tone = @"formal";
 	return @{
 		@"@type" : @"translateText",
-		@"text" : TGTrFormattedText(text, entities),
+		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};
@@ -84,7 +84,7 @@ static NSDictionary *TGTypedRequestsLegacyTranslateTextWithoutEntities(void) {
 	NSString *tone = nil;
 	return @{
 		@"@type" : @"translateText",
-		@"text" : TGTrFormattedText(text, entities),
+		@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @"", @"entities" : entities ?: @[]},
 		@"to_language_code" : languageCode.length ? languageCode : @"en",
 		@"tone" : tone ?: @"",
 	};

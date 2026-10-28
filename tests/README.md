@@ -37,7 +37,7 @@ per content name (three seeded variants each), an object for every constructor o
 and constructor with that constructor forced into every position of its type, plus 1000 seeded
 mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
 commit's copies of the changed `src/` files, the new one linked from the objects in the host object
-directory. Each input gets 35 probes (`tests/flatten_equivalence/`), one per exported function the
+directory. Each input gets 31 probes (`tests/flatten_equivalence/`), one per exported function the
 Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
 marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
 Every other probe must match exactly. The run fails when the new build raises in any probe, when a
@@ -144,7 +144,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
 
 - `tests/flatten_business/` (14), `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
   `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
-  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
+  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (9),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/flatten_history/` (8),
   `tests/flatten_reactions/` (12),
@@ -190,14 +190,14 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
-- `tests/flatten_files/` (18 cases) extracts `TGFilesDataFromBase64`, `TGFileInfo`, and
-  `TGFileOfMessageContent` from `TGClient+Files.m`, plus two instance methods
+- `tests/flatten_files/` (12 cases) extracts `TGFilesDataFromBase64` and `TGFileInfo` from
+  `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
 - `tests/flatten_groups/` (25 cases) extracts eleven functions plus two converted instance methods
   (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
   (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
-- `tests/flatten_translation/` (18 cases) extracts six functions from `TGClient+Translation.m`,
+- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
   including one (`TGTrTranscript`) that reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency

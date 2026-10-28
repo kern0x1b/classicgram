@@ -23,6 +23,7 @@ local host_sources = {
     "../src/TDLibClient/TGMessagesDerivation.m",
     "../src/Wire/Flatten/TGServiceNotificationAlert.m",
     "../src/Wire/Flatten/TGFlattenMessage.m",
+    "../src/Wire/Message/TGMessageModel.m",
     "../src/Wire/Flatten/TGDisappearingMedia.m",
     "../src/Wire/Flatten/TGFlattenDirectMessages.m",
     "../src/Wire/Flatten/TGFlattenFiles.m",
@@ -597,6 +598,7 @@ local host_includes = {
     "../src/Views/Cells",
     "../src/Wire/Types",
     "../src/Wire/Flatten",
+    "../src/Wire/Message",
     "../src/Screens/Chat/Items",
     "../src/Screens/Chat/Layout",
     "../src/Screens/Chat/Cells",
@@ -684,8 +686,8 @@ target("fuzz-flatten-message")
     set_kind("binary")
     set_default(false)
     set_targetdir("$(builddir)/host-tests")
-    add_files("../src/Wire/Flatten/TGFlattenMessage.m", "support/tg_flatten_message_fixture.m", "fuzz/tg_flatten_message_fuzz.m")
-    add_includedirs("../src/Wire/Flatten", "../src/TDLibClient")
+    add_files("../src/Wire/Flatten/TGFlattenMessage.m", "../src/Wire/Message/TGMessageModel.m", "support/tg_flatten_message_fixture.m", "fuzz/tg_flatten_message_fuzz.m")
+    add_includedirs("../src/Wire/Flatten", "../src/Wire/Message", "../src/TDLibClient")
     add_mflags("-fobjc-arc", "-fsanitize=fuzzer,address,undefined", "-Wall", "-Wno-unused-parameter")
     add_ldflags("-fsanitize=fuzzer,address,undefined")
     add_frameworks("Foundation", "CoreGraphics")
