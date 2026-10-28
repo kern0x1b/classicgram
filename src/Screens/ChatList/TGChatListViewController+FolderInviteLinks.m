@@ -466,7 +466,8 @@
 }
 
 - (void)reload {
-	static BOOL firstScreenMarked = NO;
+	static BOOL firstScreenBuilt = NO;
+	static const NSInteger kFirstScreenExtraRows = 4;
 	if (self.interactiveMoveInProgress) {
 		self.reloadPendingAfterInteractiveMove = YES;
 		return;
@@ -508,16 +509,37 @@
 
 	self.chats = TGChatRows([TGClient shared].chats);
 	self.loadingMore = NO;
+	BOOL firstScreen = !firstScreenBuilt;
+	firstScreenBuilt = YES;
+	NSInteger rowLimit = (NSInteger)ceil([UIScreen mainScreen].bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
+	BOOL windowed = firstScreen && (NSInteger)self.chats.count > rowLimit;
+	if (windowed)
+		self.firstScreenRowLimit = rowLimit;
 	if (!self.showsArchive) {
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
 	CFAbsoluteTime screenStarted = CFAbsoluteTimeGetCurrent();
 	[self refreshScreen];
-	if (!firstScreenMarked) {
-		firstScreenMarked = YES;
+	if (firstScreen) {
 		TGMarkLaunchStage([NSString stringWithFormat:@"first chat screen built: %lu rows in %.1f ms",
-			(unsigned long)self.chats.count, (CFAbsoluteTimeGetCurrent() - screenStarted) * 1000.0]);
+			(unsigned long)(windowed ? rowLimit : (NSInteger)self.chats.count),
+			(CFAbsoluteTimeGetCurrent() - screenStarted) * 1000.0]);
+	}
+	if (windowed) {
+		__weak typeof(self) weakSelf = self;
+		[CATransaction begin];
+		[CATransaction setCompletionBlock:^{
+			TGChatListViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			strongSelf.firstScreenRowLimit = 0;
+			CFAbsoluteTime fullStarted = CFAbsoluteTimeGetCurrent();
+			[strongSelf refreshScreen];
+			TGMarkLaunchStage([NSString stringWithFormat:@"full chat screen built: %lu rows in %.1f ms",
+				(unsigned long)strongSelf.chats.count, (CFAbsoluteTimeGetCurrent() - fullStarted) * 1000.0]);
+		}];
+		[CATransaction commit];
 	}
 	[self pinHeaderIfSearchBarClipped];
 	[self refreshUnreadCounters];
