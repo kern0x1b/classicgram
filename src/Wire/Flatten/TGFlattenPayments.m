@@ -8,10 +8,6 @@ static NSDictionary *TGFPDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSArray *TGFPArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];
-}
-
 static NSString *TGFPString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
@@ -48,20 +44,6 @@ long long TGPayStars(id starAmount) {
 	if (amount)
 		return TGFlattenLongLong(TGFlattenDictOf(amount)[@"star_count"]);
 	return [starAmount isKindOfClass:NSNumber.class] ? TGFlattenLongLong(starAmount) : 0;
-}
-
-NSNumber *TGPayPhotoFileId(id photo) {
-	NSArray *sizes = TGFPArray(TGFlattenDictOf(TGFPDict(photo))[@"sizes"]);
-	NSDictionary *best = nil;
-	for (id entry in TGFlattenCollectionOf(sizes)) {
-		NSDictionary *size = TGFPDict(entry);
-		if (!size)
-			continue;
-		if (!best || TGFlattenIntValue(TGFlattenDictOf(size)[@"width"]) > TGFlattenIntValue(TGFlattenDictOf(best)[@"width"]))
-			best = size;
-	}
-	NSNumber *fileId = TGFlattenDictOf(TGFPDict(TGFlattenDictOf(best)[@"photo"]))[@"id"];
-	return [fileId isKindOfClass:NSNumber.class] ? fileId : nil;
 }
 
 NSString *TGPayShortType(NSString *type, NSString *prefix) {

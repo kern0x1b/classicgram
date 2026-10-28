@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1687 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1684 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1687 test case(s), 10175 check(s), 0 failure(s)
+PASSED: 1684 test case(s), 10168 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -144,7 +144,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
 
 - `tests/flatten_business/` (14), `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
   `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
-  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (9),
+  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
   `tests/flatten_reactions/` (12),
