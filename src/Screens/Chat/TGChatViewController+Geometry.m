@@ -1,5 +1,7 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGClient+Contacts.h"
+#import "TGMessageModel.h"
 #import "TGQuoteBodyText.h"
 #import "TGDurationText.h"
 #import "TGDateUtils.h"
@@ -674,30 +676,23 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 }
 
 - (NSString *)suggestedPostLineFor:(NSDictionary *)m {
-	NSString *state = [m[@"suggestedPostState"] isKindOfClass:NSString.class]
-		? m[@"suggestedPostState"]
-		: nil;
-	if (!state.length)
-		return nil;
-
-	NSString *label = [state isEqualToString:@"pending"]
+	TDSuggestedPostInfo *info = TGMessageModel(m).suggestedPostInfo;
+	TDSuggestedPostStateKind state = info.state.kind;
+	NSString *label = state == TDSuggestedPostStateKindSuggestedPostStatePending
 		? TGStr_Chat_SuggestedPostAwaitingApproval()
-		: [state isEqualToString:@"approved"] ? TGStr_Chat_SuggestedPostApproved()
-		: [state isEqualToString:@"declined"] ? TGStr_Chat_SuggestedPostDeclined()
-											  : nil;
+		: state == TDSuggestedPostStateKindSuggestedPostStateApproved ? TGStr_Chat_SuggestedPostApproved()
+		: state == TDSuggestedPostStateKindSuggestedPostStateDeclined ? TGStr_Chat_SuggestedPostDeclined()
+																	  : nil;
 	if (!label)
 		return nil;
 
-	NSString *price = [m[@"suggestedPostPrice"] isKindOfClass:NSString.class]
-		? m[@"suggestedPostPrice"]
-		: nil;
+	NSString *price = TGMessageSuggestedPostPrice(m);
 	NSMutableString *line = [label mutableCopy];
 	if (price.length)
 		[line appendFormat:@" - %@", price];
 
-	long long sendDate = [m[@"suggestedPostSendDate"] longLongValue];
-	if (sendDate > 0) {
-		[line appendString:TGStr_Chat_SuggestedPostSendsFormat([TGDateUtils stringForDateAndTime:(int)sendDate])];
+	if (info.sendDate > 0) {
+		[line appendString:TGStr_Chat_SuggestedPostSendsFormat([TGDateUtils stringForDateAndTime:info.sendDate])];
 	}
 	return line;
 }

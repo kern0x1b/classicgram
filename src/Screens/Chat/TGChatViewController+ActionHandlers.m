@@ -2,6 +2,7 @@
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGFlattenNetwork.h"
+#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
@@ -228,13 +229,13 @@
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
 		NSString *senderName = [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
-		[self confirmApproveSuggestedPost:messageId price:m[@"suggestedPostPrice"] senderName:senderName];
+		[self confirmApproveSuggestedPost:messageId price:TGMessageSuggestedPostPrice(m) senderName:senderName];
 
 	} else if ([action isEqualToString:TGMessageActionDeclinePost]) {
 		[self showDeclineSuggestedPostPrompt:messageId];
 
 	} else if ([action isEqualToString:TGMessageActionSuggestPost]) {
-		[self beginSuggestPostForMessageId:messageId currentPrice:m[@"suggestedPostPrice"]];
+		[self beginSuggestPostForMessageId:messageId currentPrice:TGMessageSuggestedPostPrice(m)];
 	}
 	self.actionMessage = nil;
 }
@@ -423,7 +424,7 @@
 }
 
 - (void)deleteMessage:(NSDictionary *)m forEveryone:(BOOL)forEveryone {
-	BOOL isPaidSuggestedPost = [m[@"isPaidStarSuggestedPost"] boolValue] || [m[@"isPaidGramSuggestedPost"] boolValue];
+	BOOL isPaidSuggestedPost = TGMessageModel(m).isPaidStarSuggestedPost || TGMessageModel(m).isPaidGramSuggestedPost;
 	if (!isPaidSuggestedPost) {
 		[self performDeleteMessage:m forEveryone:forEveryone];
 		return;

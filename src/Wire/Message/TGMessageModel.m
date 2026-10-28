@@ -34,3 +34,12 @@ NSNumber *TGMessageBackgroundId(id message) {
 BOOL TGMessageBackgroundOnlyForSelf(id message) {
 	return TGMessageBackgroundChange(message).onlyForSelf;
 }
+
+NSString *TGMessageSuggestedPostPrice(id message) {
+	TDSuggestedPostPrice *price = TGMessageModel(message).suggestedPostInfo.price;
+	if (price.kind == TDSuggestedPostPriceKindSuggestedPostPriceStar)
+		return [NSString stringWithFormat:@"%lld stars", ((TDSuggestedPostPriceStar *)price).starCount];
+	if (price.kind == TDSuggestedPostPriceKindSuggestedPostPriceGram)
+		return [NSString stringWithFormat:@"%.2f TON", ((TDSuggestedPostPriceGram *)price).gramCentCount / 100.0];
+	return @"";
+}

@@ -1987,50 +1987,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSTimeInterval destructAt = TGDestructDeadlineFromRemaining(destructInRaw,
 		[NSDate timeIntervalSinceReferenceDate]);
 
-	NSDictionary *suggestedPost = [TGFlattenDictOf(m)[@"suggested_post_info"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"suggested_post_info"]
-		: nil;
-	NSString *suggestedPostPrice = @"";
-	NSString *suggestedPostState = @"";
-	long long suggestedPostSendDate = 0;
-	if (suggestedPost) {
-		suggestedPostSendDate = TGFlattenLongLong(TGFlattenDictOf(suggestedPost)[@"send_date"]);
-		NSDictionary *price = [TGFlattenDictOf(suggestedPost)[@"price"] isKindOfClass:NSDictionary.class]
-			? TGFlattenDictOf(suggestedPost)[@"price"]
-			: nil;
-		NSString *priceType = [TGFlattenDictOf(price)[@"@type"] isKindOfClass:NSString.class]
-			? TGFlattenDictOf(price)[@"@type"]
-			: @"";
-		switch (TDSuggestedPostPriceKindForTypeName(priceType)) {
-			case TDSuggestedPostPriceKindSuggestedPostPriceStar:
-				suggestedPostPrice = [NSString stringWithFormat:@"%@ stars",
-					TGFlattenDictOf(price)[@"star_count"] ?: @0];
-				break;
-			case TDSuggestedPostPriceKindSuggestedPostPriceGram:
-				suggestedPostPrice = [NSString stringWithFormat:@"%.2f TON",
-					TGFlattenDouble(TGFlattenDictOf(price)[@"gram_cent_count"]) / 100.0];
-				break;
-			case TDSuggestedPostPriceKindUnknown:
-				break;
-		}
-		NSString *stateType = [TGFlattenDictOf(TGFlattenDictOf(suggestedPost)[@"state"])[@"@type"] isKindOfClass:NSString.class]
-			? TGFlattenDictOf(TGFlattenDictOf(suggestedPost)[@"state"])[@"@type"]
-			: @"";
-		switch (TDSuggestedPostStateKindForTypeName(stateType)) {
-			case TDSuggestedPostStateKindSuggestedPostStatePending:
-				suggestedPostState = @"pending";
-				break;
-			case TDSuggestedPostStateKindSuggestedPostStateApproved:
-				suggestedPostState = @"approved";
-				break;
-			case TDSuggestedPostStateKindSuggestedPostStateDeclined:
-				suggestedPostState = @"declined";
-				break;
-			case TDSuggestedPostStateKindUnknown:
-				break;
-		}
-	}
-
 	BOOL hasSensitiveContent = TGFlattenBool(TGFlattenDictOf(restrictionInfo)[@"has_sensitive_content"]) &&
 		!context.ignoresSensitiveContentRestrictions;
 	BOOL hasSpoiler = TGFlattenBool(TGFlattenDictOf(content)[@"has_spoiler"]) || hasSensitiveContent;
@@ -2170,11 +2126,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"invoicePaid" : @(invoicePaid),
 		@"paidMediaUnlocked" : @(paidMediaUnlocked),
 		@"paidMediaStarCount" : paidMediaStarCount,
-		@"suggestedPostPrice" : suggestedPostPrice,
-		@"suggestedPostState" : suggestedPostState,
-		@"suggestedPostSendDate" : @(suggestedPostSendDate),
-		@"isPaidStarSuggestedPost" : @(TGFlattenBool(TGFlattenDictOf(m)[@"is_paid_star_suggested_post"])),
-		@"isPaidGramSuggestedPost" : @(TGFlattenBool(TGFlattenDictOf(m)[@"is_paid_gram_suggested_post"])),
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),
