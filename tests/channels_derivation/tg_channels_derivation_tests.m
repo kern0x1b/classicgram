@@ -10,6 +10,7 @@
 #import "TDStatisticalGraphError.h"
 #import "TDChatBoostLink.h"
 #import "TDChatBoostLinkInfo.h"
+#import "TDChatBoostStatus.h"
 #import "TDChatBoostSlots.h"
 #import "TDChatBoostLevelFeatures.h"
 #import "TDSupergroup.h"
@@ -162,7 +163,7 @@ TGTestOutcome TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown(voi
 				@"start_date" : @12, @"expiration_date" : @22, @"cooldown_until_date" : @500},
 		],
 	}];
-	NSArray *flattened = TGChannelsFlattenBoostSlots(slots.rawJSON, 1000);
+	NSArray *flattened = TGChannelsFlattenBoostSlots(slots.slots, 1000);
 	TGTestExpectEqualInteger(&outcome, flattened.count, 3, "every well-formed slot must be flattened");
 
 	NSDictionary *free = flattened[0];
@@ -190,18 +191,21 @@ TGTestOutcome TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown(voi
 TGTestOutcome TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *giveaways = TGChannelsFlattenPrepaidGiveaways(@{
+	TDChatBoostStatus *status = [TDChatBoostStatus objectWithJSON:@{
+		@"@type" : @"chatBoostStatus",
 		@"prepaid_giveaways" : @[
 			@{
+				@"@type" : @"prepaidGiveaway",
 				@"id" : @7,
 				@"winner_count" : @3,
 				@"boost_count" : @5,
 				@"payment_date" : @100,
-				@"prize" : @{@"month_count" : @3, @"star_count" : @0},
+				@"prize" : @{@"@type" : @"giveawayPrizePremium", @"month_count" : @3, @"star_count" : @0},
 			},
 			@"not a giveaway",
 		],
-	});
+	}];
+	NSArray *giveaways = TGChannelsFlattenPrepaidGiveaways(status.prepaidGiveaways);
 	TGTestExpectEqualInteger(&outcome, giveaways.count, 1, "a non-dictionary entry must be skipped");
 
 	NSDictionary *giveaway = giveaways.firstObject;
@@ -223,28 +227,14 @@ TGTestOutcome TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDicti
 		@"can_set_emoji_status" : @YES,
 		@"can_recognize_speech" : @NO,
 	}];
-	NSDictionary *flat = TGChannelsFlattenLevelFeatures(features.rawJSON);
+	NSDictionary *flat = TGChannelsFlattenLevelFeatures(features);
 
 	TGTestExpectEqualInteger(&outcome, [flat[@"level"] integerValue], 2, "the level must be read as an int32");
 	TGTestExpectEqualInteger(&outcome, [flat[@"story_per_day_count"] integerValue], 3, "story_per_day_count must be read");
 	TGTestExpectEqualInteger(&outcome, [flat[@"can_set_emoji_status"] boolValue], YES,
 			"a boolean feature must keep its value");
-	TGTestExpectTrue(&outcome, TGChannelsFlattenLevelFeatures(@"not a dictionary") == nil,
-			"a non-dictionary level must produce no features");
-
-	return outcome;
-}
-
-TGTestOutcome TGChannelsDerivationTestReadersRejectWrongWireTypes(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGChannelsArray(@{}) == nil, "an array reader must reject a dictionary");
-	TGTestExpectTrue(&outcome, TGChannelsDict(@[]) == nil, "a dictionary reader must reject an array");
-	TGTestExpectEqualInteger(&outcome, TGChannelsNumber(@"12").integerValue, 0,
-			"a number reader must fall back to zero for a string");
-	TGTestExpectTrue(&outcome, [TGChannelsString(@5) isEqualToString:@""],
-			"a string reader must fall back to the empty string for a number");
-	TGTestExpectEqualInteger(&outcome, TGChannelsNumber(@9).integerValue, 9, "a number reader must keep a number");
+	TGTestExpectTrue(&outcome, TGChannelsFlattenLevelFeatures(nil) == nil,
+			"a missing level must produce no features");
 
 	return outcome;
 }

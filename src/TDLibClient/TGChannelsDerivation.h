@@ -1,19 +1,23 @@
 #import <Foundation/Foundation.h>
 
 @class TDChat;
+@class TDChatBoostLevelFeatures;
+@class TDChatBoostSlot;
+@class TDPrepaidGiveaway;
+@class TDStatisticalGraph;
+@class TDStatisticalValue;
 @class TDSupergroup;
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSNumber *TGChannelsNumber(id _Nullable value);
-NSString *TGChannelsString(id _Nullable value);
-NSArray * _Nullable TGChannelsArray(id _Nullable value);
-NSDictionary * _Nullable TGChannelsDict(id _Nullable value);
-
 NSDictionary *TGChannelsSignatureInfo(TDSupergroup *group);
 NSDictionary *TGChannelsSimilarChatEntry(TDChat *chat);
-NSArray *TGChannelsFlattenPrepaidGiveaways(NSDictionary *result);
-NSArray *TGChannelsFlattenBoostSlots(NSDictionary *result, NSTimeInterval now);
-NSDictionary * _Nullable TGChannelsFlattenLevelFeatures(id _Nullable level);
+NSDictionary * _Nullable TGChannelsValue(NSString *key, NSString *title, TDStatisticalValue * _Nullable value);
+NSDictionary * _Nullable TGChannelsGraph(NSString *key, NSString *title, TDStatisticalGraph * _Nullable graph);
+void TGChannelsAddValue(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalValue * _Nullable value);
+void TGChannelsAddGraph(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalGraph * _Nullable graph);
+NSArray *TGChannelsFlattenPrepaidGiveaways(NSArray<TDPrepaidGiveaway *> * _Nullable giveaways);
+NSArray *TGChannelsFlattenBoostSlots(NSArray<TDChatBoostSlot *> * _Nullable slots, NSTimeInterval now);
+NSDictionary * _Nullable TGChannelsFlattenLevelFeatures(TDChatBoostLevelFeatures * _Nullable level);
 
 NS_ASSUME_NONNULL_END

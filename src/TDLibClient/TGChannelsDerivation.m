@@ -1,25 +1,19 @@
 #import "TGChannelsDerivation.h"
 #import "TDChat.h"
+#import "TDChatBoostLevelFeatures.h"
+#import "TDChatBoostSlot.h"
 #import "TDChatPhotoInfo.h"
 #import "TDFile.h"
+#import "TDGiveawayPrizePremium.h"
+#import "TDGiveawayPrizeStars.h"
+#import "TDPrepaidGiveaway.h"
+#import "TDStatisticalGraph.h"
+#import "TDStatisticalGraphAsync.h"
+#import "TDStatisticalGraphData.h"
+#import "TDStatisticalGraphError.h"
+#import "TDStatisticalValue.h"
 #import "TDSupergroup.h"
 #import "TGFlattenChannels.h"
-
-NSNumber *TGChannelsNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : @(0);
-}
-
-NSString *TGChannelsString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-NSArray *TGChannelsArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
-NSDictionary *TGChannelsDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
 
 NSDictionary *TGChannelsSignatureInfo(TDSupergroup *group) {
 	return @{
@@ -40,59 +34,113 @@ NSDictionary *TGChannelsSimilarChatEntry(TDChat *chat) {
 	};
 }
 
-NSArray *TGChannelsFlattenPrepaidGiveaways(NSDictionary *result) {
+NSDictionary *TGChannelsValue(NSString *key, NSString *title, TDStatisticalValue *value) {
+	if (!value)
+		return nil;
+	return @{
+		@"key" : key,
+		@"title" : title,
+		@"value" : @(value.value),
+		@"previous" : @(value.previousValue),
+		@"growth" : @(value.growthRatePercentage),
+	};
+}
+
+NSDictionary *TGChannelsGraph(NSString *key, NSString *title, TDStatisticalGraph *graph) {
+	if (!graph)
+		return nil;
+	if (graph.kind == TDStatisticalGraphKindStatisticalGraphData) {
+		TDStatisticalGraphData *data = (TDStatisticalGraphData *)graph;
+		return @{
+			@"key" : key,
+			@"title" : title,
+			@"json" : data.jsonData ?: @"",
+			@"zoom_token" : data.zoomToken ?: @"",
+		};
+	}
+	if (graph.kind == TDStatisticalGraphKindStatisticalGraphAsync) {
+		return @{
+			@"key" : key,
+			@"title" : title,
+			@"token" : ((TDStatisticalGraphAsync *)graph).token ?: @"",
+		};
+	}
+	if (graph.kind == TDStatisticalGraphKindStatisticalGraphError) {
+		return @{
+			@"key" : key,
+			@"title" : title,
+			@"error" : ((TDStatisticalGraphError *)graph).errorMessage ?: @"",
+		};
+	}
+	return nil;
+}
+
+void TGChannelsAddValue(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalValue *value) {
+	NSDictionary *v = TGChannelsValue(key, title, value);
+	if (v)
+		[out addObject:v];
+}
+
+void TGChannelsAddGraph(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalGraph *graph) {
+	NSDictionary *g = TGChannelsGraph(key, title, graph);
+	if (g)
+		[out addObject:g];
+}
+
+NSArray *TGChannelsFlattenPrepaidGiveaways(NSArray<TDPrepaidGiveaway *> *giveaways) {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in TGChannelsArray(result[@"prepaid_giveaways"]) ?: @[]) {
-		NSDictionary *giveaway = TGChannelsDict(raw);
-		if (!giveaway)
-			continue;
-		NSDictionary *prize = TGChannelsDict(giveaway[@"prize"]);
+	for (TDPrepaidGiveaway *giveaway in giveaways) {
+		NSNumber *months = @(0);
+		NSNumber *stars = @(0);
+		if ([giveaway.prize isKindOfClass:TDGiveawayPrizePremium.class])
+			months = @(((TDGiveawayPrizePremium *)giveaway.prize).monthCount);
+		if ([giveaway.prize isKindOfClass:TDGiveawayPrizeStars.class])
+			stars = @(((TDGiveawayPrizeStars *)giveaway.prize).starCount);
 		[out addObject:@{
-			@"id" : TGChannelsNumber(giveaway[@"id"]),
-			@"winner_count" : TGChannelsNumber(giveaway[@"winner_count"]),
-			@"boost_count" : TGChannelsNumber(giveaway[@"boost_count"]),
-			@"payment_date" : TGChannelsNumber(giveaway[@"payment_date"]),
-			@"prize_months" : TGChannelsNumber(prize[@"month_count"]),
-			@"prize_stars" : TGChannelsNumber(prize[@"star_count"]),
+			@"id" : @(giveaway.identifier),
+			@"winner_count" : @(giveaway.winnerCount),
+			@"boost_count" : @(giveaway.boostCount),
+			@"payment_date" : @(giveaway.paymentDate),
+			@"prize_months" : months,
+			@"prize_stars" : stars,
 		}];
 	}
 	return out;
 }
 
-NSArray *TGChannelsFlattenBoostSlots(NSDictionary *result, NSTimeInterval now) {
+NSArray *TGChannelsFlattenBoostSlots(NSArray<TDChatBoostSlot *> *slots, NSTimeInterval now) {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id raw in TGChannelsArray(result[@"slots"]) ?: @[]) {
-		NSDictionary *slot = TGChannelsDict(raw);
-		if (!slot)
-			continue;
-		NSNumber *boostedChatId = TGChannelsNumber(slot[@"currently_boosted_chat_id"]);
-		NSNumber *cooldown = TGChannelsNumber(slot[@"cooldown_until_date"]);
-		NSDictionary *categorized = TGChBoostSlot([boostedChatId longLongValue], [cooldown longLongValue], now);
+	for (TDChatBoostSlot *slot in slots) {
 		NSMutableDictionary *flattened = [@{
-			@"slot_id" : TGChannelsNumber(slot[@"slot_id"]),
-			@"currently_boosted_chat_id" : boostedChatId,
-			@"start_date" : TGChannelsNumber(slot[@"start_date"]),
-			@"expiration_date" : TGChannelsNumber(slot[@"expiration_date"]),
-			@"cooldown_until_date" : cooldown,
+			@"slot_id" : @(slot.slotId),
+			@"currently_boosted_chat_id" : @(slot.currentlyBoostedChatId),
+			@"start_date" : @(slot.startDate),
+			@"expiration_date" : @(slot.expirationDate),
+			@"cooldown_until_date" : @(slot.cooldownUntilDate),
 		} mutableCopy];
-		[flattened addEntriesFromDictionary:categorized];
+		[flattened addEntriesFromDictionary:TGChBoostSlot(slot.currentlyBoostedChatId, slot.cooldownUntilDate, now)];
 		[out addObject:flattened];
 	}
 	return out;
 }
 
-NSDictionary *TGChannelsFlattenLevelFeatures(id level) {
-	if (![level isKindOfClass:NSDictionary.class])
+NSDictionary *TGChannelsFlattenLevelFeatures(TDChatBoostLevelFeatures *level) {
+	if (!level)
 		return nil;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	NSArray *keys = @[ @"level", @"story_per_day_count", @"custom_emoji_reaction_count",
-		@"title_color_count", @"profile_accent_color_count",
-		@"accent_color_count", @"chat_theme_background_count",
-		@"can_set_profile_background_custom_emoji",
-		@"can_set_background_custom_emoji", @"can_set_emoji_status",
-		@"can_set_custom_background", @"can_set_custom_emoji_sticker_set",
-		@"can_enable_automatic_translation", @"can_recognize_speech" ];
-	for (NSString *key in keys)
-		out[key] = TGChannelsNumber(level[key]);
-	return out;
+	return @{
+		@"level" : @(level.level),
+		@"story_per_day_count" : @(level.storyPerDayCount),
+		@"custom_emoji_reaction_count" : @(level.customEmojiReactionCount),
+		@"title_color_count" : @(level.titleColorCount),
+		@"profile_accent_color_count" : @(level.profileAccentColorCount),
+		@"accent_color_count" : @(level.accentColorCount),
+		@"chat_theme_background_count" : @(level.chatThemeBackgroundCount),
+		@"can_set_profile_background_custom_emoji" : @(level.canSetProfileBackgroundCustomEmoji),
+		@"can_set_background_custom_emoji" : @(level.canSetBackgroundCustomEmoji),
+		@"can_set_emoji_status" : @(level.canSetEmojiStatus),
+		@"can_set_custom_background" : @(level.canSetCustomBackground),
+		@"can_set_custom_emoji_sticker_set" : @(level.canSetCustomEmojiStickerSet),
+		@"can_enable_automatic_translation" : @(level.canEnableAutomaticTranslation),
+		@"can_recognize_speech" : @(level.canRecognizeSpeech),
+	};
 }
