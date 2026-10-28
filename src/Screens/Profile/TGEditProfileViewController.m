@@ -1,6 +1,6 @@
 #import "TDLib.h"
 #import "TGClient+Network.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGEditProfileViewController.h"
 #import "TGEditProfileScreen.h"
 #import "TGEditProfileHintData.h"

@@ -228,7 +228,7 @@ local host_sources = {
     "../src/Screens/Settings/TGProxyLinkInText.m",
     "../src/Wire/Flatten/TGFlattenBusiness.m",
     "../src/Wire/Flatten/TGFlattenAppSettings.m",
-    "../src/Wire/Flatten/TGFlattenNetwork.m",
+    "../src/TDLibClient/TGNetworkDerivation.m",
     "../src/Wire/Flatten/TGFlattenUserStatus.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/TDLibClient/TGPaymentsDerivation.m",

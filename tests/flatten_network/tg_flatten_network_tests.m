@@ -1,5 +1,5 @@
 #import "tg_flatten_network_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TDNetworkType.h"
 #import "TDOptionValueEmpty.h"
 #import "TDOptionValueString.h"

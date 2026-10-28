@@ -1,6 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Notifications.h"

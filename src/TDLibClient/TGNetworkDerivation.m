@@ -1,4 +1,4 @@
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TDLib.h"
 
 TDNetworkType *TGNetworkTypeForKind(NSString *kind) {

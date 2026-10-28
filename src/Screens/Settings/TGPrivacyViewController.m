@@ -1,6 +1,6 @@
 #import "TGPrivacyViewController.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGPrivacyScreen.h"
 #import "TGAlertView.h"
 #import "TGClient+ChatState.h"
