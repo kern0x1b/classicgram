@@ -894,7 +894,11 @@ static void TGWatchForIncomingCalls(void) {
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		[self startTDLib];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
+			dispatch_get_main_queue(), ^{
+				TGMarkLaunchStage(@"tdlib start after 2 s (experiment)");
+				[self startTDLib];
+			});
 	}
 	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
