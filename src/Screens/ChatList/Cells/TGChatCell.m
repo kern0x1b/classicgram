@@ -21,6 +21,16 @@ static void TGChatCellMarkPart(NSString *part, CFAbsoluteTime *since) {
 	*since = now;
 }
 
+void TGWarmChatCellImages(void) {
+	@autoreleasepool {
+		for (NSString *name in @[ @"DialogList_Muted.png", @"PremiumStar.png", @"DialogListPending.png",
+				@"DialogListPending_Highlighted.png", @"DialogErrorBadge.png", @"DialogErrorBadge_Highlighted.png",
+				@"DialogListGroupChatIcon.png", @"DialogListArrow.png", @"DialogListArrow_Highlighted.png",
+				@"DialogListCell.png", @"DialogListCellHighlighted.png" ])
+			[UIImage imageNamed:name];
+	}
+}
+
 static TGChatRowFontCache *TGChatRowFonts(void) {
 	static TGChatRowFontCache *cache = nil;
 	static dispatch_once_t once;
@@ -162,6 +172,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 }
 
 - (void)buildRowIcons {
+	CFAbsoluteTime since = CFAbsoluteTimeGetCurrent();
 	self.onlineDot = [[UIView alloc] initWithFrame:
 			CGRectMake(kAvatarLeft + kAvatar - 10, 8 + kAvatar - 10, 14, 14)];
 	self.onlineDot.backgroundColor = [[TGTheme shared] onlineColour];
@@ -188,6 +199,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 										   highlightedImage:TGDialogListReactionBadgeImage(YES)];
 	self.reactionBadge.hidden = YES;
 	[self.contentView addSubview:self.reactionBadge];
+	TGChatCellMarkPart(@"row icons: dots, tick, badges", &since);
 
 	self.muteIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DialogList_Muted.png"]];
 	self.muteIcon.hidden = YES;
@@ -202,6 +214,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	self.credibilityLabel.backgroundColor = [UIColor clearColor];
 	self.credibilityLabel.hidden = YES;
 	[self.contentView addSubview:self.credibilityLabel];
+	TGChatCellMarkPart(@"row icons: mute, premium, credibility", &since);
 
 	self.pendingIndicator = [[UIImageView alloc]
 		   initWithImage:[UIImage imageNamed:@"DialogListPending.png"]
@@ -227,10 +240,12 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	self.folderTag.layer.masksToBounds = YES;
 	self.folderTag.hidden = YES;
 	[self.contentView addSubview:self.folderTag];
+	TGChatCellMarkPart(@"row icons: pending, error, group, folder", &since);
 
 	self.arrow = [[UIImageView alloc] initWithImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow.png"])
 								   highlightedImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow_Highlighted.png"])];
 	[self.contentView addSubview:self.arrow];
+	TGChatCellMarkPart(@"row icons: arrow", &since);
 }
 
 - (void)buildPlates {
