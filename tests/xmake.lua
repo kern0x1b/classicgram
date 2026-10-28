@@ -240,7 +240,6 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenReactions.m",
     "../src/Utilities/TGPhoneFormat.m",
     "../src/Wire/Flatten/TGFlattenChatState.m",
-    "../src/Wire/Flatten/TGFlattenGroups.m",
     "../src/Wire/Flatten/TGFlattenTranslation.m",
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",

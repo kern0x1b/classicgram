@@ -1,7 +1,6 @@
 #import "tg_groups_derivation_tests.h"
 #import <Foundation/Foundation.h>
 #import "TGGroupsDerivation.h"
-#import "TGFlattenGroups.h"
 #import "TDChat.h"
 #import "TDChatPermissions.h"
 #import "TDChatMemberStatus.h"
@@ -355,7 +354,7 @@ TGTestOutcome TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObjec
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *key in TGAdminRightKeys())
+	for (NSString *key in TGGroupsAdministratorRightKeys())
 		flags[key] = @YES;
 	flags[@"can_restrict_members"] = @NO;
 

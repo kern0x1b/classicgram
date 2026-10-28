@@ -6,7 +6,6 @@
 #import "TGClient+Groups.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenGroups.h"
 #import "TGGroupsDerivation.h"
 
 static TDError *TGGroupsFailure(NSString *message) {
@@ -48,7 +47,7 @@ static NSString *TGString(id value) {
 	int64_t userId = [identity[@"userId"] longLongValue];
 	int64_t chatId = [identity[@"chatId"] longLongValue];
 	TDChatMemberStatus *status = member.status;
-	NSString *name = TGStatusName(status.typeName);
+	NSString *name = TGGroupsStatusName(status);
 
 	NSInteger untilDate = 0;
 	NSDictionary *rights = nil;
@@ -85,8 +84,8 @@ static NSString *TGString(id value) {
 		@"inviterUserId" : @(member.inviterUserId),
 		@"joinedDate" : @(member.joinedChatDate),
 		@"canBeEdited" : @(canBeEdited),
-		@"rights" : rights ? TGReadFlags(rights, TGAdminRightKeys()) : @{},
-		@"permissions" : permissions ? TGReadFlags(permissions, [TDChatPermissions flagNames]) : @{},
+		@"rights" : rights ?: @{},
+		@"permissions" : permissions ?: @{},
 		@"presenceText" : TGString(presence[@"text"]),
 		@"presenceIsOnline" : @([presence[@"isOnline"] boolValue]),
 	};
@@ -492,7 +491,7 @@ static NSString *TGString(id value) {
 }
 
 - (NSArray *)administratorRightKeys {
-	return TGAdminRightKeys();
+	return TGGroupsAdministratorRightKeys();
 }
 
 - (NSArray *)memberPermissionKeys {
@@ -512,7 +511,7 @@ static NSString *TGString(id value) {
 				return;
 			}
 			TDChatMemberStatus *status = member.status;
-			NSArray *keys = TGAdminRightKeys();
+			NSArray *keys = TGGroupsAdministratorRightKeys();
 			NSMutableDictionary *rights = [NSMutableDictionary dictionaryWithCapacity:keys.count];
 			BOOL canBeEdited = NO;
 			if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
@@ -529,7 +528,7 @@ static NSString *TGString(id value) {
 				for (NSString *key in keys)
 					rights[key] = @NO;
 			}
-			completion(rights, TGStatusName(status.typeName), canBeEdited, member.tag, nil);
+			completion(rights, TGGroupsStatusName(status), canBeEdited, member.tag, nil);
 		}];
 }
 
@@ -547,7 +546,7 @@ static NSString *TGString(id value) {
 			}
 			NSDictionary *restriction = TGGroupsMemberRestriction(member.status);
 			if (![restriction[@"usesChatDefaults"] boolValue]) {
-				completion(TGReadFlags(TGDict(restriction[@"permissions"]), [TDChatPermissions flagNames]),
+				completion(TGDict(restriction[@"permissions"]) ?: @{},
 					[restriction[@"isRestricted"] boolValue],
 					[restriction[@"untilDate"] integerValue], nil);
 				return;
@@ -785,7 +784,7 @@ static NSString *TGString(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion(TGReadFlags([chat.permissions flagDictionary] ?: @{}, [TDChatPermissions flagNames]), nil);
+		completion([chat.permissions flagDictionary] ?: @{}, nil);
 	}];
 }
 
