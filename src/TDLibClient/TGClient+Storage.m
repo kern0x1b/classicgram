@@ -1,5 +1,4 @@
 #import "TGClient+Storage.h"
-#import "TGFlattenSavedMessages.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TDGetStorageStatistics.h"
@@ -8,9 +7,16 @@
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatState.h"
 #import "TGLocalization.h"
-#import "TGStrings.h"
 #import "TGStorageCachePolicyLimits.h"
 #import "TGAccountManager.h"
+#import "TDCancelDownloadFile.h"
+#import "TDRemoveAllFilesFromDownloads.h"
+#import "TDToggleDownloadIsPaused.h"
+#import "TDRemoveFileFromDownloads.h"
+#import "TDToggleAllDownloadsArePaused.h"
+#import "TDSearchFileDownloads.h"
+#import "TDFoundFileDownloads.h"
+#import "TDDownloadedFileCounts.h"
 
 static NSArray *TGStorageUserMediaTypes(void) {
 	return [NSArray arrayWithObjects:
@@ -76,8 +82,6 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 					  chatIds:(NSArray *)chatIds
 			  excludedChatIds:(NSArray *)excludedChatIds
 				   completion:(void (^)(long long freed))completion;
-- (NSString *)nameOfDownloadedFileInMessage:(NSDictionary *)message fileId:(long long)fileId;
-- (NSDictionary *)fileInMessage:(NSDictionary *)message withId:(long long)fileId;
 - (NSDictionary *)flattenAutosave:(id)value;
 - (void)storeAutosaveSettings:(NSDictionary *)settings forScope:(NSString *)scope;
 @end
@@ -198,146 +202,46 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 #pragma mark - downloads
 
 - (void)cancelDownloadFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending {
-	[self send:@{
-		@"@type" : @"cancelDownloadFile",
-		@"file_id" : @(fileId),
-		@"only_if_pending" : @(onlyIfPending),
-	}];
+	[self sendFunction:[[TDCancelDownloadFile alloc] initWithFileId:(int32_t)fileId onlyIfPending:onlyIfPending]
+		typedCompletion:nil];
 }
 
 - (void)clearDownloadsOnlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
 				 deleteFromCache:(BOOL)deleteFromCache {
-	[self send:@{
-		@"@type" : @"removeAllFilesFromDownloads",
-		@"only_active" : @(onlyActive),
-		@"only_completed" : @(onlyCompleted),
-		@"delete_from_cache" : @(deleteFromCache),
-	}];
+	[self sendFunction:[[TDRemoveAllFilesFromDownloads alloc] initWithOnlyActive:onlyActive
+																   onlyCompleted:onlyCompleted
+																 deleteFromCache:deleteFromCache]
+		typedCompletion:nil];
 }
 
 - (void)setDownloadPaused:(BOOL)paused forFile:(long long)fileId {
-	[self send:@{
-		@"@type" : @"toggleDownloadIsPaused",
-		@"file_id" : @(fileId),
-		@"is_paused" : @(paused),
-	}];
+	[self sendFunction:[[TDToggleDownloadIsPaused alloc] initWithFileId:(int32_t)fileId isPaused:paused]
+		typedCompletion:nil];
 }
 
 - (void)removeFileFromDownloads:(long long)fileId deleteFromCache:(BOOL)deleteFromCache {
-	[self send:@{
-		@"@type" : @"removeFileFromDownloads",
-		@"file_id" : @(fileId),
-		@"delete_from_cache" : @(deleteFromCache),
-	}];
+	[self sendFunction:[[TDRemoveFileFromDownloads alloc] initWithFileId:(int32_t)fileId deleteFromCache:deleteFromCache]
+		typedCompletion:nil];
 }
 
 - (void)setAllDownloadsPaused:(BOOL)paused {
-	[self send:@{
-		@"@type" : @"toggleAllDownloadsArePaused",
-		@"are_paused" : @(paused),
-	}];
-}
-
-- (NSString *)nameOfDownloadedFileInMessage:(NSDictionary *)message fileId:(long long)fileId {
-	NSDictionary *content = TGStorageDictionary(message[@"content"]);
-	NSArray *holders = [NSArray arrayWithObjects:@"document", @"audio", @"video",
-		@"animation", @"voice_note", @"video_note", nil];
-	for (NSString *key in holders) {
-		NSDictionary *holder = TGStorageDictionary(content[key]);
-		if (!holder)
-			continue;
-		NSString *name = holder[@"file_name"];
-		if ([name isKindOfClass:[NSString class]] && name.length)
-			return name;
-		NSString *title = holder[@"title"];
-		if ([title isKindOfClass:[NSString class]] && title.length)
-			return title;
-	}
-	NSString *preview = TGSavedPreview(@{@"content" : content ?: @{}});
-	if (preview.length)
-		return preview;
-	return TGStr_Storage_FileNumbered(fileId);
-}
-
-- (NSDictionary *)fileInMessage:(NSDictionary *)message withId:(long long)fileId {
-	NSDictionary *content = TGStorageDictionary(message[@"content"]);
-	NSArray *holders = [NSArray arrayWithObjects:@"document", @"audio", @"video",
-		@"animation", @"voice_note", @"video_note", @"sticker", nil];
-	for (NSString *key in holders) {
-		NSDictionary *holder = TGStorageDictionary(content[key]);
-		NSDictionary *file = TGStorageDictionary(holder[key]) ?: TGStorageDictionary(holder[@"document"]) ?
-			: TGStorageDictionary(holder[@"video"])														  ?
-			: TGStorageDictionary(holder[@"audio"])														  ?
-			: TGStorageDictionary(holder[@"voice"])														  ?
-			: TGStorageDictionary(holder[@"animation"])													  ?
-																										  : TGStorageDictionary(holder[@"sticker"]);
-		if (file && [file[@"id"] longLongValue] == fileId)
-			return file;
-	}
-	for (id size in TGStorageArray(TGStorageDictionary(content[@"photo"])[@"sizes"])) {
-		NSDictionary *file = TGStorageDictionary(TGStorageDictionary(size)[@"photo"]);
-		if (file && [file[@"id"] longLongValue] == fileId)
-			return file;
-	}
-	return nil;
+	[self sendFunction:[[TDToggleAllDownloadsArePaused alloc] initWithArePaused:paused]
+		typedCompletion:nil];
 }
 
 - (void)downloadsWithQuery:(NSString *)query
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *, NSDictionary *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"searchFileDownloads",
-		@"query" : query ?: @"",
-		@"only_active" : @(onlyActive),
-		@"only_completed" : @(onlyCompleted),
-		@"offset" : offset ?: @"",
-		@"limit" : @(limit > 0 ? limit : 20),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGStorageFailed(result)) {
-			completion([NSArray array], @{@"active" : @0,
-				@"paused" : @0,
-				@"completed" : @0},
-				@"");
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGStorageArray(result[@"files"])) {
-			NSDictionary *download = TGStorageDictionary(entry);
-			if (!download)
-				continue;
-			long long fileId = [download[@"file_id"] longLongValue];
-			NSDictionary *message = TGStorageDictionary(download[@"message"]);
-			NSDictionary *file = [self fileInMessage:message withId:fileId];
-			NSDictionary *local = TGStorageDictionary(file[@"local"]);
-			NSInteger complete = [download[@"complete_date"] integerValue];
-			[out addObject:@{
-				@"fileId" : @(fileId),
-				@"chatId" : message[@"chat_id"] ?: @0,
-				@"messageId" : message[@"id"] ?: @0,
-				@"name" : [self nameOfDownloadedFileInMessage:message fileId:fileId],
-				@"size" : file[@"size"] ?: @0,
-				@"downloaded" : local[@"downloaded_size"] ?: @0,
-				@"isPaused" : download[@"is_paused"] ?: @NO,
-				@"isComplete" : @(complete != 0),
-				@"date" : download[@"add_date"] ?: @0,
-			}];
-		}
-		NSDictionary *totals = TGStorageDictionary(result[@"total_counts"]);
-		NSDictionary *counts = @{
-			@"active" : totals[@"active_count"] ?: @0,
-			@"paused" : totals[@"paused_count"] ?: @0,
-			@"completed" : totals[@"completed_count"] ?: @0,
-		};
-		NSString *next = result[@"next_offset"];
-		completion(out, counts,
-			[next isKindOfClass:[NSString class]] ? next : @"");
-	}];
+					 limit:(int32_t)limit
+				completion:(void (^ _Nullable)(TDFoundFileDownloads * _Nullable found, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:query
+														 onlyActive:onlyActive
+													  onlyCompleted:onlyCompleted
+															 offset:offset
+															  limit:limit]
+		typedCompletion:completion];
 }
 
 #pragma mark - network usage
@@ -764,24 +668,12 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - download totals
 
-- (void)downloadTotalsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"searchFileDownloads",
-		@"query" : @"",
-		@"only_active" : @NO,
-		@"only_completed" : @NO,
-		@"offset" : @"",
-		@"limit" : @(1),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSDictionary *totals = TGStorageFailed(result) ? nil : TGStorageDictionary(result[@"total_counts"]);
-		completion(@{
-			@"active" : totals[@"active_count"] ?: @0,
-			@"paused" : totals[@"paused_count"] ?: @0,
-			@"completed" : totals[@"completed_count"] ?: @0,
-		});
-	}];
+- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:@"" onlyActive:NO onlyCompleted:NO offset:@"" limit:1]
+		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
+			if (completion)
+				completion(found.totalCounts, error);
+		}];
 }
 
 @end

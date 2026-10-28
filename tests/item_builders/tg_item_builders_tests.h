@@ -3,8 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas(void);
-TGTestOutcome TGItemBuildersTestStorageDownloadsDetailReadsProgressCompletionAndPause(void);
 TGTestOutcome TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsite(void);
 TGTestOutcome TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatApply(void);
 TGTestOutcome TGItemBuildersTestPrivacyContactPickerComposesAName(void);

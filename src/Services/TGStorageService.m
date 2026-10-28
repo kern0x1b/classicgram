@@ -17,7 +17,7 @@
 	[[TGClient shared] titlesForChatIds:chatIds completion:completion];
 }
 
-+ (void)downloadTotalsWithCompletion:(void (^)(NSDictionary *counts))completion {
++ (void)downloadTotalsWithCompletion:(void (^)(TDDownloadedFileCounts *counts, TDError *error))completion {
 	[[TGClient shared] downloadTotalsWithCompletion:completion];
 }
 
@@ -90,9 +90,9 @@
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *files, NSDictionary *counts,
-							   NSString *nextOffset))completion {
+					 limit:(int32_t)limit
+				completion:(void (^)(TDFoundFileDownloads *found,
+							   TDError *error))completion {
 	[[TGClient shared] downloadsWithQuery:query
 							   onlyActive:onlyActive
 							onlyCompleted:onlyCompleted

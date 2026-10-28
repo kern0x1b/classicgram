@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStorageDownloadsViewController.h"
+#import "TDDownloadedFileCounts.h"
 
 @implementation TGMediaViewController (Loading)
 
@@ -248,19 +249,19 @@
 	[[TGClient shared] searchDownloadsWithQuery:@""
 									 onlyActive:NO
 								  onlyCompleted:NO
-										 offset:nil
+										 offset:@""
 										  limit:1
-									 completion:^(NSDictionary *page) {
+									 completion:^(TDDownloadedFileCounts *page) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || !strongSelf.isViewLoaded)
 											 return;
 
-										 NSInteger active = [page[@"activeCount"] integerValue];
-										 NSInteger paused = [page[@"pausedCount"] integerValue];
-										 NSInteger completed = [page[@"completedCount"] integerValue];
+										 NSInteger active = page.activeCount;
+										 NSInteger paused = page.pausedCount;
+										 NSInteger completed = page.completedCount;
 										 NSInteger total = active + paused + completed;
 
-										 if (total == 0) {
+										 if (!page || total == 0) {
 											 strongSelf.bannerVisible = NO;
 											 [strongSelf refreshScreen];
 											 return;

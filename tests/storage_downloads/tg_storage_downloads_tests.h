@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_STORAGE_DOWNLOADS_TESTS_H
+#define TG_HOST_TESTS_STORAGE_DOWNLOADS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStorageDownloadsTestDecodesTheDownloadList(void);
+TGTestOutcome TGStorageDownloadsTestDocumentIsNamedByItsFile(void);
+TGTestOutcome TGStorageDownloadsTestAudioFallsBackToItsTitle(void);
+TGTestOutcome TGStorageDownloadsTestPhotoFileIsFoundAmongItsSizes(void);
+TGTestOutcome TGStorageDownloadsTestAFileNotInTheMessageIsUnsized(void);
+TGTestOutcome TGStorageDownloadsTestAnUnlistedContentNamesNothing(void);
+TGTestOutcome TGStorageDownloadsTestCompletedEntryReportsItsSize(void);
+TGTestOutcome TGStorageDownloadsTestDetailReadsProgressCompletionAndPause(void);
+TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenNumbered(void);
+TGTestOutcome TGStorageDownloadsTestListMembershipDecidesTheReload(void);
+
+#endif

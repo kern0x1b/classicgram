@@ -3,6 +3,8 @@
 @class TDStorageStatisticsFast;
 @class TDStorageStatistics;
 @class TDError;
+@class TDDownloadedFileCounts;
+@class TDFoundFileDownloads;
 
 @interface TGStorageService : NSObject
 
@@ -13,7 +15,7 @@
 
 + (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion;
 
-+ (void)downloadTotalsWithCompletion:(void (^)(NSDictionary *counts))completion;
++ (void)downloadTotalsWithCompletion:(void (^)(TDDownloadedFileCounts *counts, TDError *error))completion;
 
 + (NSDictionary *)cachePolicy;
 
@@ -52,9 +54,9 @@
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *files, NSDictionary *counts,
-							   NSString *nextOffset))completion;
+					 limit:(int32_t)limit
+				completion:(void (^)(TDFoundFileDownloads *found,
+							   TDError *error))completion;
 
 + (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory

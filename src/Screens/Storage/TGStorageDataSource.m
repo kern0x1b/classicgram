@@ -4,6 +4,7 @@
 #import "TGTableRow.h"
 #import "TGStorageChatViewController.h"
 #import "TGStorageDownloadsViewController.h"
+#import "TDDownloadedFileCounts.h"
 #import "TGStorageKindName.h"
 #import "TGStorageService.h"
 #import "TGStorageChatTitle.h"
@@ -127,7 +128,8 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 @property (nonatomic, strong) NSArray *pendingKinds;
 @property (nonatomic, assign) TGStorageAction pendingAction;
 @property (nonatomic, copy) NSString *pendingTitle;
-@property (nonatomic, strong) NSDictionary *downloadCounts;
+@property (nonatomic, strong) TDDownloadedFileCounts *downloadCounts;
+@property (nonatomic, assign) BOOL downloadsFailed;
 @property (nonatomic, assign) BOOL statisticsFailed;
 @property (nonatomic, assign) BOOL detailFailed;
 @property (nonatomic, assign) BOOL unavailableTitleLogged;
@@ -175,10 +177,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[strongSelf refreshScreenIfAttached];
 	}];
 
-	[TGStorageService downloadTotalsWithCompletion:^(NSDictionary *counts) {
+	[TGStorageService downloadTotalsWithCompletion:^(TDDownloadedFileCounts *counts, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf || !counts)
+		if (!strongSelf)
 			return;
+		strongSelf.downloadsFailed = !counts;
 		strongSelf.downloadCounts = counts;
 		[strongSelf refreshScreenIfAttached];
 	}];
@@ -664,7 +667,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (BOOL)showsRetry {
-	return self.statisticsFailed || self.detailFailed;
+	return self.statisticsFailed || self.detailFailed || self.downloadsFailed;
 }
 
 - (void)retryPressed {
@@ -672,6 +675,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	self.detailLoaded = NO;
 	self.statisticsFailed = NO;
 	self.detailFailed = NO;
+	self.downloadsFailed = NO;
 	[self refreshScreenIfAttached];
 	[self refresh];
 	[self refreshDetail];
@@ -774,11 +778,13 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (NSString *)downloadsDetailText {
+	if (self.downloadsFailed)
+		return TGStr_Settings_ValueUnavailable();
 	if (!self.downloadCounts)
 		return @"";
-	NSInteger active = [[self.downloadCounts objectForKey:@"active"] integerValue];
-	NSInteger paused = [[self.downloadCounts objectForKey:@"paused"] integerValue];
-	NSInteger completed = [[self.downloadCounts objectForKey:@"completed"] integerValue];
+	NSInteger active = self.downloadCounts.activeCount;
+	NSInteger paused = self.downloadCounts.pausedCount;
+	NSInteger completed = self.downloadCounts.completedCount;
 	if (active + paused + completed == 0)
 		return TGStr_Storage_DownloadsNone();
 	NSString *done = TGStr_Storage_DownloadsCompletedCount(completed);

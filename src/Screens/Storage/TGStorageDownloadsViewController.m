@@ -9,10 +9,14 @@
 #import "TGClient.h"
 #import "TGStorageInternal.h"
 #import "TGStorageDownloadsText.h"
+#import "TGStorageDownloadEntry.h"
 #import "TGDownloadsUpdate.h"
+#import "TDDownloadedFileCounts.h"
+#import "TDFileDownload.h"
+#import "TDFoundFileDownloads.h"
 
 static const NSInteger kDownloadNameRequestsPerPass = 24;
-static const NSInteger kDownloadsPageSize = 24;
+static const int32_t kDownloadsPageSize = 24;
 
 enum {
 	TGStorageDownloadActionCancel = 1,
@@ -27,13 +31,14 @@ enum {
 
 @interface TGStorageDownloadsViewController () <TGStorageDownloadsScreenSource>
 @property (nonatomic, strong) NSMutableArray *entries;
-@property (nonatomic, strong) NSDictionary *counts;
+@property (nonatomic, strong) TDDownloadedFileCounts *counts;
 @property (nonatomic, copy) NSString *nextOffset;
 @property (nonatomic, strong) NSMutableDictionary *suggestedNames;
 @property (nonatomic, strong) NSMutableArray *pendingActions;
 @property (nonatomic, assign) NSInteger pendingIndex;
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL loadFailed;
 @property (nonatomic, assign) NSInteger generation;
 @property (nonatomic, strong) id downloadsObserverToken;
 @property (nonatomic, strong) id fileStateObserverToken;
@@ -79,14 +84,14 @@ enum {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		long long fileId = [note.userInfo[TGFileStateFileIdKey] longLongValue];
-		if (TGDownloadsListShowsFileId(strongSelf.entries, fileId))
+		int32_t fileId = (int32_t)[note.userInfo[TGFileStateFileIdKey] longLongValue];
+		if (TGStorageDownloadsListShowsFileId(strongSelf.entries, fileId))
 			[strongSelf reloadSoon];
 	}];
 }
 
 - (BOOL)anyActiveDownloads {
-	return [[self.counts objectForKey:@"active"] integerValue] > 0;
+	return self.counts.activeCount > 0;
 }
 
 - (NSString *)screenTitle {
@@ -110,8 +115,7 @@ enum {
 }
 
 - (NSString *)downloadsHeader {
-	BOOL anyActive = [[self.counts objectForKey:@"active"] integerValue] > 0
-		|| [[self.counts objectForKey:@"paused"] integerValue] > 0;
+	BOOL anyActive = self.counts.activeCount > 0 || self.counts.pausedCount > 0;
 	return anyActive ? TGStr_DownloadList_DownloadingHeader() : TGStr_DownloadList_DownloadedHeader();
 }
 
@@ -136,7 +140,8 @@ enum {
 	self.nextOffset = nil;
 	self.loaded = NO;
 	self.loading = NO;
-	[self loadPageFromOffset:nil];
+	self.loadFailed = NO;
+	[self loadPageFromOffset:@""];
 }
 
 - (void)reloadSoon {
@@ -144,6 +149,10 @@ enum {
 											 selector:@selector(reload)
 											   object:nil];
 	[self performSelector:@selector(reload) withObject:nil afterDelay:0.7];
+}
+
+- (void)retryPressed {
+	[self reload];
 }
 
 - (void)loadPageFromOffset:(NSString *)offset {
@@ -154,24 +163,26 @@ enum {
 
 	NSInteger generation = self.generation;
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService downloadsWithQuery:nil
+	[TGStorageService downloadsWithQuery:@""
 							  onlyActive:NO
 						   onlyCompleted:NO
 								  offset:offset
 								   limit:kDownloadsPageSize
-							  completion:^(NSArray *files, NSDictionary *counts,
-								  NSString *nextOffset) {
+							  completion:^(TDFoundFileDownloads *found, TDError *error) {
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.generation != generation)
 									  return;
 								  strongSelf.loading = NO;
 								  strongSelf.loaded = YES;
-								  strongSelf.counts = counts;
-								  strongSelf.nextOffset = nextOffset.length ? nextOffset : nil;
-								  for (NSDictionary *entry in files) {
-									  if ([entry isKindOfClass:[NSDictionary class]])
-										  [strongSelf.entries addObject:entry];
+								  if (!found || !found.totalCounts) {
+									  strongSelf.loadFailed = YES;
+									  [strongSelf refreshScreen];
+									  return;
 								  }
+								  strongSelf.counts = found.totalCounts;
+								  strongSelf.nextOffset = found.nextOffset;
+								  for (TDFileDownload *download in found.files)
+									  [strongSelf.entries addObject:[TGStorageDownloadEntry entryWithDownload:download]];
 								  [strongSelf refreshScreen];
 								  [strongSelf fetchMissingNames];
 							  }];
@@ -184,18 +195,17 @@ enum {
 		return;
 	NSInteger asked = 0;
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.entries) {
+	for (TGStorageDownloadEntry *entry in self.entries) {
 		if (asked >= kDownloadNameRequestsPerPass)
 			break;
-		NSString *name = [entry objectForKey:@"name"];
-		if ([name isKindOfClass:[NSString class]] && name.length)
+		if (entry.name.length)
 			continue;
-		NSNumber *key = [entry objectForKey:@"fileId"];
-		if (!key || [self.suggestedNames objectForKey:key])
+		NSNumber *key = @(entry.fileId);
+		if ([self.suggestedNames objectForKey:key])
 			continue;
 		[self.suggestedNames setObject:@"" forKey:key];
 		asked++;
-		[TGStorageService suggestedFileNameForFile:[key integerValue]
+		[TGStorageService suggestedFileNameForFile:entry.fileId
 									   inDirectory:directory
 										completion:^(NSString *suggested) {
 											typeof(self) strongSelf = weakSelf;
@@ -219,13 +229,13 @@ enum {
 - (NSArray *)entryRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.entries enumerateObjectsUsingBlock:^(NSDictionary *entry, NSUInteger index, BOOL *stop) {
+	[self.entries enumerateObjectsUsingBlock:^(TGStorageDownloadEntry *entry, NSUInteger index, BOOL *stop) {
 		NSString *title = [TGStorageDownloadsText titleForEntry:entry suggestedNames:self.suggestedNames];
 		NSString *detail = [TGStorageDownloadsText detailForEntry:entry];
 		NSString *identifier = [NSString stringWithFormat:@"entry.%lu", (unsigned long)index];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
-													   title:title ?: @""
-													  detail:detail ?: @""
+													   title:title
+													  detail:detail
 													copyable:NO];
 		row.titleStyle = TGTableTextStyleBold17;
 		row.detailStyle = TGTableTextStyleRegular16;
@@ -244,14 +254,13 @@ enum {
 }
 
 - (void)presentSheetForIndex:(NSInteger)index {
-	NSDictionary *entry = [self.entries objectAtIndex:index];
-	BOOL complete = [[entry objectForKey:@"isComplete"] boolValue];
+	TGStorageDownloadEntry *entry = [self.entries objectAtIndex:index];
 
 	self.pendingIndex = index;
 	NSArray *titles;
 	NSArray *actions;
 	NSInteger destructiveIndex;
-	if (!complete) {
+	if (!entry.isComplete) {
 		titles = @[ TGStr_DownloadList_CancelDownloading(),
 			TGStr_DownloadList_RemoveFileAlertRemove() ];
 		actions = @[ @(TGStorageDownloadActionCancel), @(TGStorageDownloadActionRemove) ];
@@ -325,8 +334,8 @@ enum {
 		return;
 
 	NSInteger index = self.pendingIndex;
-	NSDictionary *entry = [self.entries objectAtIndex:index];
-	long long fileId = [[entry objectForKey:@"fileId"] longLongValue];
+	TGStorageDownloadEntry *entry = [self.entries objectAtIndex:index];
+	int32_t fileId = entry.fileId;
 	NSInteger action = [[self.pendingActions objectAtIndex:buttonIndex] integerValue];
 	self.pendingIndex = -1;
 

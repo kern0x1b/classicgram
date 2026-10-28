@@ -46,22 +46,6 @@ TGTestOutcome TGDownloadsUpdateTestAnotherUpdateCarriesNoSummary(void) {
 	return outcome;
 }
 
-TGTestOutcome TGDownloadsUpdateTestListMembershipDecidesTheReload(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *entries = @[ @{@"fileId" : @41}, @{@"fileId" : @42} ];
-
-	TGTestExpectTrue(&outcome, TGDownloadsListShowsFileId(entries, 42),
-			"a file the list shows makes the screen reload");
-	TGTestExpectTrue(&outcome, !TGDownloadsListShowsFileId(entries, 77),
-			"a file the list does not show must not, or every photo downloading in a chat "
-			"would reload this screen");
-	TGTestExpectTrue(&outcome, !TGDownloadsListShowsFileId(entries, 0),
-			"and neither does a file with no id at all");
-
-	return outcome;
-}
-
 TGTestOutcome TGDownloadsUpdateTestMissingInputIsHandled(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -69,10 +53,6 @@ TGTestOutcome TGDownloadsUpdateTestMissingInputIsHandled(void) {
 			"a missing update carries no summary");
 	TGTestExpectTrue(&outcome, TGDownloadsSummaryFromUpdate((id)@"updateFileDownloads") == nil,
 			"and neither does something that is not an update at all");
-	TGTestExpectTrue(&outcome, !TGDownloadsListShowsFileId(nil, 42),
-			"an empty screen shows no file");
-	TGTestExpectTrue(&outcome, !TGDownloadsListShowsFileId(@[ (id)@"row" ], 42),
-			"and a malformed row is not a file either");
 
 	return outcome;
 }

@@ -211,6 +211,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "storage_chat_titles/tg_storage_chat_titles_tests.h"
 #import "storage_kind_name/tg_storage_kind_name_tests.h"
 #import "storage_usage/tg_storage_usage_tests.h"
+#import "storage_downloads/tg_storage_downloads_tests.h"
 #import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
@@ -692,8 +693,6 @@ int main(void) {
 				TGDownloadsUpdateTestSummaryReadsTheTotals},
 			{"downloads_update_another_update_carries_no_summary",
 				TGDownloadsUpdateTestAnotherUpdateCarriesNoSummary},
-			{"downloads_update_list_membership_decides_the_reload",
-				TGDownloadsUpdateTestListMembershipDecidesTheReload},
 			{"downloads_update_missing_input_is_handled",
 				TGDownloadsUpdateTestMissingInputIsHandled},
 			{"poll_update_merge_votes_reach_the_message_that_shows_the_poll",
@@ -1300,10 +1299,6 @@ int main(void) {
 				TGWallpaperRowTextTestTitleNumbersPatternsAndPhotographsFromOne},
 			{"wallpaper_row_text_detail_joins_only_the_parts_that_apply",
 				TGWallpaperRowTextTestDetailJoinsOnlyThePartsThatApply},
-			{"item_builders_storage_downloads_names_a_file_from_the_best_source_it_has",
-				TGItemBuildersTestStorageDownloadsNamesAFileFromTheBestSourceItHas},
-			{"item_builders_storage_downloads_detail_reads_progress_completion_and_pause",
-				TGItemBuildersTestStorageDownloadsDetailReadsProgressCompletionAndPause},
 			{"item_builders_connected_websites_title_falls_back_to_domain_then_website",
 				TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsite},
 			{"item_builders_connected_websites_detail_joins_only_the_parts_that_apply",
@@ -1542,6 +1537,26 @@ int main(void) {
 				TGTDDecodeTestUnknownFileTypeIsAnUnknownObjectNotAGuess},
 			{"td_decode_sessions_read_the_identifier_exactly",
 				TGTDDecodeTestSessionsReadTheIdentifierExactly},
+			{"storage_downloads_decodes_the_download_list",
+				TGStorageDownloadsTestDecodesTheDownloadList},
+			{"storage_downloads_a_document_is_named_by_its_file",
+				TGStorageDownloadsTestDocumentIsNamedByItsFile},
+			{"storage_downloads_an_audio_falls_back_to_its_title",
+				TGStorageDownloadsTestAudioFallsBackToItsTitle},
+			{"storage_downloads_a_photo_file_is_found_among_its_sizes",
+				TGStorageDownloadsTestPhotoFileIsFoundAmongItsSizes},
+			{"storage_downloads_a_file_not_in_the_message_is_unsized",
+				TGStorageDownloadsTestAFileNotInTheMessageIsUnsized},
+			{"storage_downloads_an_unlisted_content_names_nothing",
+				TGStorageDownloadsTestAnUnlistedContentNamesNothing},
+			{"storage_downloads_a_completed_entry_reports_its_size",
+				TGStorageDownloadsTestCompletedEntryReportsItsSize},
+			{"storage_downloads_detail_reads_progress_completion_and_pause",
+				TGStorageDownloadsTestDetailReadsProgressCompletionAndPause},
+			{"storage_downloads_the_title_falls_back_to_suggested_then_numbered",
+				TGStorageDownloadsTestTitleFallsBackToSuggestedThenNumbered},
+			{"storage_downloads_list_membership_decides_the_reload",
+				TGStorageDownloadsTestListMembershipDecidesTheReload},
 			{"message_layout_cache_a_second_look_is_the_same_layout",
 					TGMessageLayoutCacheTestASecondLookIsTheSameLayout},
 			{"message_layout_cache_a_full_cache_keeps_what_was_read_last",

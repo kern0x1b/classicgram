@@ -21,15 +21,3 @@ NSDictionary *TGDownloadsSummaryFromUpdate(NSDictionary *update) {
 		@"downloadedSize" : TGDownloadsNumber(TGFlattenDictOf(update)[@"downloaded_size"]),
 	};
 }
-
-BOOL TGDownloadsListShowsFileId(NSArray *entries, long long fileId) {
-	if (![entries isKindOfClass:[NSArray class]] || !fileId)
-		return NO;
-	for (NSDictionary *entry in TGFlattenCollectionOf(entries)) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		if (TGFlattenLongLong(TGFlattenDictOf(entry)[@"fileId"]) == fileId)
-			return YES;
-	}
-	return NO;
-}

@@ -3,6 +3,8 @@
 @class TDStorageStatisticsFast;
 @class TDStorageStatistics;
 @class TDError;
+@class TDDownloadedFileCounts;
+@class TDFoundFileDownloads;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -57,11 +59,10 @@ NS_ASSUME_NONNULL_BEGIN
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^ _Nullable)(NSArray *files, NSDictionary *counts,
-							   NSString *nextOffset))completion;
+					 limit:(int32_t)limit
+				completion:(void (^ _Nullable)(TDFoundFileDownloads * _Nullable found, TDError * _Nullable error))completion;
 
-- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(NSDictionary *counts))completion;
+- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
 
 #pragma mark - network usage
 
