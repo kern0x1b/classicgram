@@ -1,17 +1,5 @@
 #import "TGFlattenNetwork.h"
-#import "TDNetworkTypeMobile.h"
-#import "TDNetworkTypeMobileRoaming.h"
-#import "TDNetworkTypeNone.h"
-#import "TDNetworkTypeOther.h"
-#import "TDNetworkTypeWiFi.h"
-#import "TDOptionValue.h"
-#import "TDOptionValueBoolean.h"
-#import "TDOptionValueInteger.h"
-#import "TDProxy.h"
-#import "TDProxyType.h"
-#import "TDProxyTypeHttp.h"
-#import "TDProxyTypeMtproto.h"
-#import "TDProxyTypeSocks5.h"
+#import "TDLib.h"
 
 TDNetworkType *TGNetworkTypeForKind(NSString *kind) {
 	NSString *name = [kind lowercaseString];

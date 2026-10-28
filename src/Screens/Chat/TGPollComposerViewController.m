@@ -1,6 +1,5 @@
 #import "TGPollComposerViewController.h"
-#import "TDError.h"
-#import "TDOptionValue.h"
+#import "TDLib.h"
 #import "TGFlattenNetwork.h"
 #import "TGPollComposerScreen.h"
 

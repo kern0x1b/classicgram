@@ -1,6 +1,5 @@
 #import "TGAppLanguageViewController.h"
-#import "TDText.h"
-#import "TDError.h"
+#import "TDLib.h"
 #import "TGAppLanguageScreen.h"
 #import "TGInAppNotificationPreferences.h"
 #import "TGListLoadFailure.h"

@@ -1,5 +1,4 @@
-#import "TDError.h"
-#import "TDFormattedText.h"
+#import "TDLib.h"
 #import "TGClient+Network.h"
 #import "TGFlattenNetwork.h"
 #import "TGEditProfileViewController.h"

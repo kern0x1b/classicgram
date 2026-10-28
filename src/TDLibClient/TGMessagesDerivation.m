@@ -1,8 +1,5 @@
 #import "TGMessagesDerivation.h"
-#import "TDFormattedText.h"
-#import "TDInputChecklistTask.h"
-#import "TDMessageSchedulingStateSendAtDate.h"
-#import "TDMessageSchedulingStateSendWhenOnline.h"
+#import "TDLib.h"
 
 BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 	for (id message in messages) {

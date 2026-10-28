@@ -1,8 +1,7 @@
 #import "TGFlattenReactions.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDReactionUnavailabilityReason.h"
-#import "TDMessageSender.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 
 NSString *TGReactionUnavailability(NSDictionary *reason) {

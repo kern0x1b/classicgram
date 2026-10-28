@@ -6,20 +6,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGFlattenPayments.h"
 #import "TGAccountManager.h"
-#import "TDError.h"
-#import "TDGetStarTransactions.h"
-#import "TDStarTransactions.h"
-#import "TDMessageSenderUser.h"
-#import "TDCanSendGiftResult.h"
-#import "TDGiftResaleResult.h"
-#import "TDMessageSender.h"
-#import "TDPaidReactionType.h"
-#import "TDPaymentFormType.h"
-#import "TDPaymentProvider.h"
-#import "TDPaymentReceiptType.h"
-#import "TDRevenueWithdrawalState.h"
-#import "TDSentGift.h"
-#import "TDStarSubscriptionType.h"
+#import "TDLib.h"
 
 static NSArray *TGPayArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];

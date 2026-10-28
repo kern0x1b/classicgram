@@ -70,6 +70,7 @@ function main()
     expect(model.property_name("default") == "defaultValue", "a C keyword must be renamed")
     expect(model.property_name("description") == "descriptionValue", "an NSObject method name must be renamed")
     expect(model.property_name("kind") == "kindValue", "the generated kind property must not be shadowed")
+    expect(model.property_name("count") == "countValue", "a count property must not collide with the Foundation count method under an umbrella import")
     expect(model.property_name("newer") == "newer", "a word that merely starts with new must be kept")
 
     local nested = model.parse_type("vector<vector<int32>>")

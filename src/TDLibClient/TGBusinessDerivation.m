@@ -1,22 +1,6 @@
 #import "TGBusinessDerivation.h"
 #import "TGFlattenValues.h"
-#import "TDBusinessAwayMessageSchedule.h"
-#import "TDBusinessAwayMessageScheduleAlways.h"
-#import "TDBusinessAwayMessageScheduleCustom.h"
-#import "TDBusinessAwayMessageScheduleOutsideOfOpeningHours.h"
-#import "TDBusinessAwayMessageSettings.h"
-#import "TDBusinessBotRights.h"
-#import "TDBusinessConnectedBot.h"
-#import "TDBusinessGreetingMessageSettings.h"
-#import "TDBusinessLocation.h"
-#import "TDBusinessOpeningHours.h"
-#import "TDBusinessOpeningHoursInterval.h"
-#import "TDBusinessRecipients.h"
-#import "TDInputBusinessStartPage.h"
-#import "TDInputFile.h"
-#import "TDInputFileId.h"
-#import "TDInputFileRemote.h"
-#import "TDLocation.h"
+#import "TDLib.h"
 
 TDBusinessRecipients *TGBusinessRecipientsInput(NSDictionary *recipients) {
 	if (!recipients)

@@ -6,7 +6,7 @@ local RESERVED = {}
 for word in ([[auto break case char const continue default do double else enum extern float for goto if inline int long register restrict
     return short signed sizeof static struct switch typedef union unsigned void volatile while bool nil Nil id self super in out inout bycopy byref oneway
     description hash class superclass debugDescription isa zone retain release autorelease retainCount copy mutableCopy isProxy
-    kind typeName rawJSON isUnknown jsonRepresentation init new alloc dealloc]]):gmatch("%S+") do
+    kind typeName rawJSON isUnknown jsonRepresentation init new alloc dealloc count]]):gmatch("%S+") do
     RESERVED[word] = true
 end
 

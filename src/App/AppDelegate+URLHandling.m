@@ -1,6 +1,5 @@
-#import "TDError.h"
+#import "TDLib.h"
 #import "AppDelegate+Private.h"
-#import "TDProxy.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"

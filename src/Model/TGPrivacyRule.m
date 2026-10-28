@@ -1,17 +1,5 @@
 #import "TGPrivacyRule.h"
-#import "TDUserPrivacySettingRules.h"
-#import "TDUserPrivacySettingRule.h"
-#import "TDUserPrivacySettingRuleAllowAll.h"
-#import "TDUserPrivacySettingRuleAllowBots.h"
-#import "TDUserPrivacySettingRuleAllowChatMembers.h"
-#import "TDUserPrivacySettingRuleAllowContacts.h"
-#import "TDUserPrivacySettingRuleAllowPremiumUsers.h"
-#import "TDUserPrivacySettingRuleAllowUsers.h"
-#import "TDUserPrivacySettingRuleRestrictAll.h"
-#import "TDUserPrivacySettingRuleRestrictBots.h"
-#import "TDUserPrivacySettingRuleRestrictChatMembers.h"
-#import "TDUserPrivacySettingRuleRestrictContacts.h"
-#import "TDUserPrivacySettingRuleRestrictUsers.h"
+#import "TDLib.h"
 
 static NSArray<NSNumber *> *TGPrivacyExceptionKinds(void) {
 	return @[

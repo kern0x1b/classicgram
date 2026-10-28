@@ -1,4 +1,4 @@
-#import "TDError.h"
+#import "TDLib.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Messages.h"
 #import "TGClient+ChatState.h"
@@ -13,9 +13,6 @@
 #import "TGClient+Account.h"
 #import "TGClient+Translation.h"
 #import "TGFlattenAccount.h"
-#import "TDAudios.h"
-#import "TDError.h"
-#import "TDReceivedGifts.h"
 
 @implementation TGProfileService
 

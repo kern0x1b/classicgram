@@ -1,6 +1,5 @@
 #import "TGContactDerivation.h"
-#import "TDAcceptedGiftTypes.h"
-#import "TDBlockList.h"
+#import "TDLib.h"
 
 NSString *TGContactUsernameStatus(TDCheckChatUsernameResultKind kind) {
 	switch (kind) {

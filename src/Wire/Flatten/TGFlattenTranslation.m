@@ -2,8 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"
-#import "TDLanguagePackStringValue.h"
-#import "TDSpeechRecognitionResult.h"
+#import "TDLib.h"
 
 static NSString *TGTrString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";

@@ -8,9 +8,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTableScreenController.h"
-#import "TDError.h"
-#import "TDStorageStatistics.h"
-#import "TDStorageStatisticsByChat.h"
+#import "TDLib.h"
 
 static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 

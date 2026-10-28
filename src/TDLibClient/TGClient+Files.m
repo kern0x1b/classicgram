@@ -3,25 +3,7 @@
 #import "TGClient+Files.h"
 #import "TGFlattenFiles.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDGetFile.h"
-#import "TDGetRemoteFile.h"
-#import "TDDownloadFile.h"
-#import "TDCancelDownloadFile.h"
-#import "TDGetSuggestedFileName.h"
-#import "TDGetFileDownloadedPrefixSize.h"
-#import "TDReadFilePart.h"
-#import "TDGetFileExtension.h"
-#import "TDListenToAudio.h"
-#import "TDFile.h"
-#import "TDFileType.h"
-#import "TDFileDownloadedPrefixSize.h"
-#import "TDLocalFile.h"
-#import "TDData.h"
-#import "TDText.h"
-#import "TDSearchFileDownloads.h"
-#import "TDFoundFileDownloads.h"
-#import "TDDownloadedFileCounts.h"
-#import "TDError.h"
+#import "TDLib.h"
 
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
@@ -212,7 +194,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 	}
 	if (offset < 0)
 		offset = 0;
-	[self sendFunction:[[TDReadFilePart alloc] initWithFileId:(int32_t)fileId offset:offset count:count]
+	[self sendFunction:[[TDReadFilePart alloc] initWithFileId:(int32_t)fileId offset:offset countValue:count]
 		typedCompletion:^(TDData *part, TDError *error) {
 			if (!completion)
 				return;

@@ -3,11 +3,9 @@
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGMediaPreviewName.h"
 #import "TGFlattenValues.h"
-#import "TDReactionType.h"
-#import "TDSavedMessagesTopicType.h"
 
 NSString *TGSavedPreview(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])

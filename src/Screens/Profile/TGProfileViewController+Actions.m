@@ -1,5 +1,4 @@
-#import "TDError.h"
-#import "TDReportOption.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"

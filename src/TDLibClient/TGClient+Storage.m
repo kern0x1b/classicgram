@@ -1,40 +1,11 @@
 #import "TGClient+Storage.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDGetStorageStatistics.h"
-#import "TDGetStorageStatisticsFast.h"
+#import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
 #import "TGStorageCachePolicyLimits.h"
 #import "TGAccountManager.h"
-#import "TDCancelDownloadFile.h"
-#import "TDRemoveAllFilesFromDownloads.h"
-#import "TDToggleDownloadIsPaused.h"
-#import "TDRemoveFileFromDownloads.h"
-#import "TDToggleAllDownloadsArePaused.h"
-#import "TDSearchFileDownloads.h"
-#import "TDFoundFileDownloads.h"
-#import "TDDownloadedFileCounts.h"
-#import "TDOptimizeStorage.h"
-#import "TDGetNetworkStatistics.h"
-#import "TDDeleteFile.h"
-#import "TDGetAutosaveSettings.h"
-#import "TDSetAutosaveSettings.h"
-#import "TDClearAutosaveSettingsExceptions.h"
-#import "TDAutosaveSettings.h"
-#import "TDAutosaveSettingsException.h"
-#import "TDScopeAutosaveSettings.h"
-#import "TDUpdateAutosaveSettings.h"
-#import "TDAutosaveSettingsScopeChat.h"
-#import "TDAutosaveSettingsScopePrivateChats.h"
-#import "TDAutosaveSettingsScopeGroupChats.h"
-#import "TDAutosaveSettingsScopeChannelChats.h"
-#import "TDOk.h"
-#import "TDSetAutoDownloadSettings.h"
-#import "TDGetAutoDownloadSettingsPresets.h"
-#import "TDAutoDownloadSettings.h"
-#import "TDAutoDownloadSettingsPresets.h"
-#import "TDNetworkType.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
@@ -127,7 +98,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 				   completion:(void (^)(long long, TDError *))completion {
 	[self sendFunction:[[TDOptimizeStorage alloc] initWithSize:maxBytes
 														   ttl:(int32_t)ttlSeconds
-														 count:-1
+														 countValue:-1
 												 immunityDelay:(int32_t)immunityDelaySeconds
 													 fileTypes:fileTypes
 													   chatIds:chatIds

@@ -1,8 +1,7 @@
 #import "TGFlattenFiles.h"
 #import "TGBase64.h"
-#import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
-#import "TDThumbnailFormat.h"
 
 static NSArray *TGFilesArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;

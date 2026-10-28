@@ -11,9 +11,7 @@
 #import "TGSessionText.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
-#import "TDError.h"
-#import "TDSession.h"
-#import "TDSessions.h"
+#import "TDLib.h"
 
 @interface TGSessionsDataSource ()
 

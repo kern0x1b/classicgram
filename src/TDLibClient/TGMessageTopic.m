@@ -1,9 +1,5 @@
 #import "TGMessageTopic.h"
-#import "TDMessageTopic.h"
-#import "TDMessageTopicDirectMessages.h"
-#import "TDMessageTopicForum.h"
-#import "TDMessageTopicSavedMessages.h"
-#import "TDMessageTopicThread.h"
+#import "TDLib.h"
 
 TDMessageTopic *TGTopicMessageTopic(int64_t threadId, int64_t directMessagesTopicId,
 	int64_t savedTopicId, BOOL chatIsForum) {

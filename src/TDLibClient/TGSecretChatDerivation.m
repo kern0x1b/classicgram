@@ -1,7 +1,5 @@
 #import "TGSecretChatDerivation.h"
-#import "TDChatType.h"
-#import "TDChatTypeSecret.h"
-#import "TDSecretChat.h"
+#import "TDLib.h"
 
 NSString *_Nullable TGSecretChatStateName(TDSecretChatStateKind kind) {
 	switch (kind) {

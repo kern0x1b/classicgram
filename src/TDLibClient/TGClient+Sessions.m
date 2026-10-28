@@ -1,16 +1,6 @@
 #import "TGClient+Sessions.h"
 #import "TGClient+TypedAnswer.h"
-#import "TDConfirmQrCodeAuthentication.h"
-#import "TDConfirmSession.h"
-#import "TDError.h"
-#import "TDGetActiveSessions.h"
-#import "TDSession.h"
-#import "TDSessions.h"
-#import "TDSetInactiveSessionTtl.h"
-#import "TDTerminateAllOtherSessions.h"
-#import "TDTerminateSession.h"
-#import "TDToggleSessionCanAcceptCalls.h"
-#import "TDToggleSessionCanAcceptSecretChats.h"
+#import "TDLib.h"
 
 NSString *const TGUnconfirmedSessionDidChangeNotification = @"TGUnconfirmedSessionDidChangeNotification";
 

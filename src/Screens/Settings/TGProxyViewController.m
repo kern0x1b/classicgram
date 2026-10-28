@@ -11,11 +11,7 @@
 #import "TGAlertView.h"
 #import "TGQRViewController.h"
 #import "TGProxyLinkInText.h"
-#import "TDAddedProxies.h"
-#import "TDAddedProxy.h"
-#import "TDError.h"
-#import "TDProxy.h"
-#import "TDSeconds.h"
+#import "TDLib.h"
 #import "TGFlattenNetwork.h"
 
 static NSString *TGProxyTypeTitle(NSString *type) {

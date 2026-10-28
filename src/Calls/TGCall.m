@@ -6,14 +6,7 @@
 #import "TGCallsEngineSession.h"
 #import "TGVideoCapture.h"
 #import "TGVideoFrameView.h"
-#import "TDCall.h"
-#import "TDCallDiscardReason.h"
-#import "TDCallProtocol.h"
-#import "TDCallState.h"
-#import "TDCallStateDiscarded.h"
-#import "TDCallStateError.h"
-#import "TDCallStateReady.h"
-#import "TDError.h"
+#import "TDLib.h"
 #import <AVFoundation/AVFoundation.h>
 #import <dlfcn.h>
 

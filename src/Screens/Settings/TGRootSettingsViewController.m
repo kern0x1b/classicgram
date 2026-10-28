@@ -1,12 +1,9 @@
 #import "TGRootSettingsViewController.h"
-#import "TDAddedProxy.h"
-#import "TDError.h"
-#import "TDProxy.h"
+#import "TDLib.h"
 #import "TGFlattenNetwork.h"
 
 #import "TGAccountManager.h"
 #import "TGAccountSettingsViewController.h"
-#import "TDArchiveChatListSettings.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGAppLanguageViewController.h"

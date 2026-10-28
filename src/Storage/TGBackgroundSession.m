@@ -1,8 +1,7 @@
 #import "TGBackgroundSession.h"
 #import "TGClient+Private.h"
 #import "TGClient+Network.h"
-#import "TDError.h"
-#import "TDSeconds.h"
+#import "TDLib.h"
 #import "TGReachabilityMonitor.h"
 
 #include <dlfcn.h>

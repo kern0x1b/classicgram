@@ -6,8 +6,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
-#import "TDError.h"
-#import "TDError.h"
+#import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 

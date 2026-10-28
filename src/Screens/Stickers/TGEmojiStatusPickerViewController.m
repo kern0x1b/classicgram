@@ -1,7 +1,6 @@
 #import "TGEmojiStatusPickerViewController.h"
 #import "TGFlattenAccount.h"
-#import "TDUser.h"
-#import "TDError.h"
+#import "TDLib.h"
 #import "TGEmojiStatusPickerScreen.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"

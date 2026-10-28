@@ -1,5 +1,4 @@
-#import "TDCheckChatUsernameResult.h"
-#import "TDError.h"
+#import "TDLib.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGGroupPublicLinkScreen.h"
 #import "TGTableRow.h"

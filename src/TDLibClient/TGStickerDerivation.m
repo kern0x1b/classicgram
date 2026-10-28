@@ -1,16 +1,5 @@
 #import "TGStickerDerivation.h"
-#import "TDOutline.h"
-#import "TDClosedVectorPath.h"
-#import "TDVectorPathCommand.h"
-#import "TDVectorPathCommandLine.h"
-#import "TDVectorPathCommandCubicBezierCurve.h"
-#import "TDPoint.h"
-#import "TDSticker.h"
-#import "TDEmojiCategory.h"
-#import "TDEmojiCategorySource.h"
-#import "TDEmojiCategorySourceSearch.h"
-#import "TDEmojiKeywords.h"
-#import "TDEmojiKeyword.h"
+#import "TDLib.h"
 #import "TGFlattenStickers.h"
 
 NSArray *TGStickerOutlinePaths(TDOutline *outline) {

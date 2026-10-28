@@ -9,9 +9,7 @@
 #import "TGFlattenReactions.h"
 #import "TGMessageTopic.h"
 #import "TGAccountManager.h"
-#import "TDChatAvailableReactions.h"
-#import "TDMessageEffectType.h"
-#import "TDReactionType.h"
+#import "TDLib.h"
 
 static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];

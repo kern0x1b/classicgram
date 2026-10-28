@@ -3,8 +3,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGGroupCallInfo.h"
-#import "TDGetGroupCall.h"
-#import "TDGroupCall.h"
+#import "TDLib.h"
 
 @implementation TGClient (GroupCalls)
 

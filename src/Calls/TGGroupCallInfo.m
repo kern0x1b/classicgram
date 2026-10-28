@@ -1,9 +1,5 @@
 #import "TGGroupCallInfo.h"
-#import "TDGroupCall.h"
-#import "TDGroupCallRecentSpeaker.h"
-#import "TDMessageSender.h"
-#import "TDMessageSenderChat.h"
-#import "TDMessageSenderUser.h"
+#import "TDLib.h"
 
 @implementation TGGroupCallSpeaker
 

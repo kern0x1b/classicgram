@@ -1,15 +1,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+UpgradedGifts.h"
-#import "TDError.h"
-#import "TDGetUpgradedGift.h"
-#import "TDGetUpgradedGiftValueInfo.h"
-#import "TDUpgradedGift.h"
-#import "TDUpgradedGiftBackdrop.h"
-#import "TDUpgradedGiftModel.h"
-#import "TDUpgradedGiftSymbol.h"
-#import "TDUpgradedGiftValueInfo.h"
-#import "TDGiftResaleParameters.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 
 static TDError *TGUpgradedGiftFailure(NSString *message) {

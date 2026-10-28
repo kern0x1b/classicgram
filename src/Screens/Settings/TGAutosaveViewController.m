@@ -5,11 +5,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
-#import "TDAutosaveSettings.h"
-#import "TDAutosaveSettingsException.h"
-#import "TDAutosaveSettingsScope.h"
-#import "TDError.h"
-#import "TDScopeAutosaveSettings.h"
+#import "TDLib.h"
 
 static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 

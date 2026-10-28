@@ -47,7 +47,7 @@ TGTestOutcome TGTDDecodeTestStorageStatisticsKeepsEveryChatIdentifierExact(void)
 	TGTestExpectEqualLongLong(&outcome, first.chatId, 9007199254740993LL,
 			"a chat identifier that TDLib sends as a string past 2^53 is read digit for digit");
 	TGTestExpectEqualLongLong(&outcome, first.size, 200, "a chat's size is read");
-	TGTestExpectEqualInteger(&outcome, first.count, 2, "a chat's file count is read");
+	TGTestExpectEqualInteger(&outcome, first.countValue, 2, "a chat's file count is read");
 
 	return outcome;
 }

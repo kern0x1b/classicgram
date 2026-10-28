@@ -12,16 +12,7 @@
 #import "TGSnackbar.h"
 #import "TGLazyFramework.h"
 #import "TGReactionPickerView.h"
-#import "TDInputStoryArea.h"
-#import "TDInputStoryAreaType.h"
-#import "TDInputStoryAreaTypeLink.h"
-#import "TDInputStoryAreaTypeLocation.h"
-#import "TDInputStoryAreaTypeMessage.h"
-#import "TDInputStoryAreaTypeSuggestedReaction.h"
-#import "TDLocation.h"
-#import "TDReactionType.h"
-#import "TDReactionTypeEmoji.h"
-#import "TDStoryAreaPosition.h"
+#import "TDLib.h"
 
 #import <CoreLocation/CoreLocation.h>
 

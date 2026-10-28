@@ -3,17 +3,7 @@
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDMessageContent.h"
-#import "TDMessageSender.h"
-#import "TDForumTopic.h"
-#import "TDForumTopicIcon.h"
-#import "TDForumTopicInfo.h"
-#import "TDMessage.h"
-#import "TDMessageSenderChat.h"
-#import "TDMessageSenderUser.h"
-#import "TDChatNotificationSettings.h"
-#import "TDNotificationType.h"
-#import "TDMessageTopic.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 
 NSString *TGForumsMessagePreview(NSDictionary *message) {

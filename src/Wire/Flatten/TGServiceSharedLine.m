@@ -1,9 +1,8 @@
 #import "TGServiceSharedLine.h"
-#import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"
-#import "TDBotWriteAccessAllowReason.h"
 
 static NSString *TGSharedLineString(id value) {
 	return [value isKindOfClass:[NSString class]] && [value length] ? value : nil;

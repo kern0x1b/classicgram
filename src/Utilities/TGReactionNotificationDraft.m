@@ -1,8 +1,5 @@
 #import "TGReactionNotificationDraft.h"
-#import "TDReactionNotificationSettings.h"
-#import "TDReactionNotificationSourceAll.h"
-#import "TDReactionNotificationSourceContacts.h"
-#import "TDReactionNotificationSourceNone.h"
+#import "TDLib.h"
 
 static TDReactionNotificationSource *TGReactionNotificationSourceObject(TDReactionNotificationSourceKind kind) {
 	switch (kind) {

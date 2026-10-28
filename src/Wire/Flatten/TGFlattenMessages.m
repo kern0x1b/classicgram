@@ -4,10 +4,7 @@
 #import "TGResultIsError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDMessageContent.h"
-#import "TDMessageSender.h"
-#import "TDMessageSendingState.h"
-#import "TDTextEntityType.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 #import <math.h>
 

@@ -1,8 +1,6 @@
 #import "TGFlattenStickers.h"
 #import "TGFlattenValues.h"
-#import "TDStickerFormat.h"
-#import "TDStickerFullType.h"
-#import "TDStickerType.h"
+#import "TDLib.h"
 
 static NSArray *TGStickerArray(id value) {
 	return [value isKindOfClass:[NSArray class]] ? value : nil;

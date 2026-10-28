@@ -1,18 +1,5 @@
 #import "TGFlattenAppSettings.h"
-#import "TDBackground.h"
-#import "TDBackgroundFill.h"
-#import "TDBackgroundFillFreeformGradient.h"
-#import "TDBackgroundFillGradient.h"
-#import "TDBackgroundFillSolid.h"
-#import "TDBackgroundType.h"
-#import "TDBackgroundTypeFill.h"
-#import "TDBackgroundTypePattern.h"
-#import "TDBackgroundTypeWallpaper.h"
-#import "TDDocument.h"
-#import "TDFile.h"
-#import "TDThemeSettings.h"
-#import "TDThumbnail.h"
-#import "TDWebDomainException.h"
+#import "TDLib.h"
 
 void TGASApplyFill(NSMutableDictionary *out, TDBackgroundFill *fill) {
 	switch (fill.kind) {

@@ -10,10 +10,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
-#import "TDMessageContent.h"
-#import "TDMessageSender.h"
-#import "TDStickerFormat.h"
-#import "TDStoryContent.h"
+#import "TDLib.h"
 
 static NSDictionary *TGMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;

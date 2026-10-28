@@ -3,8 +3,7 @@
 #import "TGStrings.h"
 #import "TGDateUtils.h"
 #import "TGFlattenValues.h"
-#import "TDStickerFormat.h"
-#import "TDUserStatus.h"
+#import "TDLib.h"
 
 static NSDictionary *TGFUSDict(id value) {
 	if (![value isKindOfClass:[NSDictionary class]])

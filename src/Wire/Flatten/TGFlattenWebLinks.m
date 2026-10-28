@@ -1,8 +1,7 @@
 #import "TGFlattenWebLinks.h"
 #import "TGStringTruncation.h"
 #import "TGFlattenValues.h"
-#import "TDPageBlock.h"
-#import "TDRichText.h"
+#import "TDLib.h"
 
 static NSString *TGWLString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
