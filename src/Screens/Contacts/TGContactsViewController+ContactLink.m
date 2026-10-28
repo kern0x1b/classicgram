@@ -69,7 +69,7 @@
 			[strongSelf reloadTableSoon];
 			return;
 		}
-		[[TGClient shared] publicLinkForUsername:pick completion:^(NSString *link) {
+		[[TGClient shared] publicLinkForUsername:pick completion:^(NSString *link, TDError *error) {
 			TGContactsViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

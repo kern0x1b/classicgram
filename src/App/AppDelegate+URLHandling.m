@@ -85,7 +85,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -325,7 +325,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleStickerSetLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -374,7 +374,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleLanguagePackLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

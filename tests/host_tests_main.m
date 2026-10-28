@@ -189,6 +189,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "business_derivation/tg_business_derivation_tests.h"
 #import "contact_derivation/tg_contact_derivation_tests.h"
 #import "secret_chat_derivation/tg_secret_chat_derivation_tests.h"
+#import "web_link_derivation/tg_web_link_derivation_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -1694,6 +1695,20 @@ int main(void) {
 						TGSecretChatDerivationTestInfoFromSecretChat},
 				{"secret_chat_derivation_key_grid_cells",
 						TGSecretChatDerivationTestKeyGridCells},
+				{"web_link_derivation_internal_link_kinds",
+						TGWebLinkDerivationTestInternalLinkKinds},
+				{"web_link_derivation_login_url_info",
+						TGWebLinkDerivationTestLoginUrlInfo},
+				{"web_link_derivation_oauth_info",
+						TGWebLinkDerivationTestOauthInfo},
+				{"web_link_derivation_tme_urls",
+						TGWebLinkDerivationTestTMeUrls},
+				{"web_link_derivation_link_preview",
+						TGWebLinkDerivationTestLinkPreview},
+				{"web_link_derivation_page_blocks",
+						TGWebLinkDerivationTestPageBlocks},
+				{"web_link_derivation_instant_view",
+						TGWebLinkDerivationTestInstantView},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",

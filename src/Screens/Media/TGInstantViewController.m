@@ -178,7 +178,7 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] instantViewForUrl:self.url completion:^(NSDictionary *view) {
+	[[TGClient shared] instantViewForUrl:self.url completion:^(NSDictionary *view, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -638,7 +638,7 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 	if ([kind isEqualToString:@"mention"]) {
 		NSString *username = value.length > 1 ? [value substringFromIndex:1] : value;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkForUsername:username completion:^(NSString *publicLink) {
+		[[TGClient shared] publicLinkForUsername:username completion:^(NSString *publicLink, TDError *error) {
 			TGInstantViewController *strongSelf = weakSelf;
 			if (!strongSelf || !publicLink.length)
 				return;

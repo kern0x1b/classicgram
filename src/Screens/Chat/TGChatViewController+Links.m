@@ -307,7 +307,7 @@
 	if (![mention isKindOfClass:NSString.class] || !mention.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:mention completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:mention completion:^(NSString *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -322,7 +322,7 @@
 
 - (void)resolveAndOpenLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:url completion:^(NSDictionary *link) {
+	[[TGClient shared] resolveLink:url completion:^(NSDictionary *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -678,7 +678,7 @@
 
 - (void)presentOauthLoginForUrl:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(NSDictionary *info) {
+	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -720,11 +720,11 @@
 				  [[TGClient shared] declineOauthRequestForUrl:url];
 				  return;
 			  }
-			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(BOOL ok) {
+			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(TDError *error) {
 				  TGChatViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;
-				  if (!ok) {
+				  if (error) {
 					  [[TGClient shared] declineOauthRequestForUrl:url];
 					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
 					  return;
@@ -773,7 +773,7 @@
 									 matchCode:matchCode ?: @""
 							  allowWriteAccess:allowWrite
 						allowPhoneNumberAccess:allowPhone
-									completion:^(NSString *openUrl) {
+									completion:^(NSString *openUrl, TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
@@ -788,7 +788,7 @@
 
 - (void)explainUnsupportedLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deepLinkInfoForUrl:url completion:^(NSString *text, BOOL needsUpdate) {
+	[[TGClient shared] deepLinkInfoForUrl:url completion:^(NSString *text, BOOL needsUpdate, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -850,7 +850,7 @@
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] externalLinkInfoForUrl:url completion:^(NSDictionary *info) {
+	[[TGClient shared] externalLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -880,7 +880,7 @@
 - (void)openExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] externalLinkForUrl:url allowWriteAccess:NO
-							   completion:^(NSString *opened) {
+							   completion:^(NSString *opened, TDError *error) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -922,7 +922,7 @@
 	int64_t messageId = [m[@"id"] longLongValue];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
-									  completion:^(NSArray *fullBlocks, BOOL isRtl) {
+									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {
 										  TGChatViewController *strongSelf = weakSelf;
 										  if (!strongSelf)
 											  return;

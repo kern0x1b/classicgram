@@ -102,7 +102,7 @@
 			completion(nil, NO, nil);
 		return;
 	}
-	[[TGClient shared] resolveLink:payload completion:^(NSDictionary *link) {
+	[[TGClient shared] resolveLink:payload completion:^(NSDictionary *link, TDError *error) {
 		NSString *kind = link[@"kind"];
 		if ([kind isEqualToString:@"userToken"]) {
 			NSString *token = link[@"token"];

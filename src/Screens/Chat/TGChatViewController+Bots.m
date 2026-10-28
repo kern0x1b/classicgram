@@ -460,7 +460,7 @@
 	[[TGClient shared] loginUrlInfoForButton:buttonId
 									inMessage:messageId
 									   inChat:chatId
-								   completion:^(NSDictionary *info) {
+								   completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -507,7 +507,7 @@
 										  inMessage:messageId
 											 inChat:chatId
 								   allowWriteAccess:allowWrite
-										 completion:^(NSString *url) {
+										 completion:^(NSString *url, TDError *error) {
 				  TGChatViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;

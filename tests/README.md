@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1664 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1671 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1664 test case(s), 10022 check(s), 0 failure(s)
+PASSED: 1671 test case(s), 10076 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -171,6 +171,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
   peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
   cells cut from a key hash.
+- `tests/web_link_derivation/` (7 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+  kinds and their fields, the login URL and OAuth request infos, the deep link text and the t.me URL kinds, the link
+  preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.

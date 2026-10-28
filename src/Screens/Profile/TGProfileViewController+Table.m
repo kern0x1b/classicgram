@@ -168,7 +168,7 @@
 		return;
 	NSString *caption = TGStr_Profile_ScanCodeToOpenFormat(username);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.navigationController)
 			return;
@@ -255,7 +255,7 @@
 	if (!username.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf && link.length)
 			[TGWebViewController openURLString:link fromViewController:strongSelf];

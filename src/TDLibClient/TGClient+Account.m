@@ -810,7 +810,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 			completion(url.length ? url : nil, expiresIn);
 			return;
 		}
-		[self publicLinkForUsername:username completion:^(NSString *httpLink) {
+		[self publicLinkForUsername:username completion:^(NSString *httpLink, TDError *error) {
 			completion(httpLink.length ? httpLink : url, expiresIn);
 		}];
 	}];
