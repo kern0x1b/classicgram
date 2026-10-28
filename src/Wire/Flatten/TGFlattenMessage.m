@@ -1062,30 +1062,23 @@ NSString *TGMessageKindLabel(NSString *kind) {
 	return TGMessageContentKindLabel(@{@"@type" : kind});
 }
 
-static NSString *TGReplyOriginName(TGFlattenContext *context, NSDictionary *origin) {
-	NSString *kind = [TGFlattenDictOf(origin)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(origin)[@"@type"]
-		: @"";
-	switch (TDMessageOriginKindForTypeName(kind)) {
+static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *origin) {
+	NSString *signature = nil;
+	switch (origin.kind) {
 		case TDMessageOriginKindMessageOriginUser:
-			return context.userName
-				? context.userName(TGFlattenLongLong(TGFlattenDictOf(origin)[@"sender_user_id"]))
-				: nil;
+			return context.userName ? context.userName(((TDMessageOriginUser *)origin).senderUserId) : nil;
 		case TDMessageOriginKindMessageOriginHiddenUser:
-			return [TGFlattenDictOf(origin)[@"sender_name"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(origin)[@"sender_name"]
-				: nil;
+			return ((TDMessageOriginHiddenUser *)origin).senderName;
 		case TDMessageOriginKindMessageOriginChannel:
-		case TDMessageOriginKindMessageOriginChat: {
-			NSString *signature = TGFlattenDictOf(origin)[@"author_signature"];
-			return [signature isKindOfClass:NSString.class] && TGFlattenLength(signature)
-				? signature
-				: nil;
-		}
+			signature = ((TDMessageOriginChannel *)origin).authorSignature;
+			break;
+		case TDMessageOriginKindMessageOriginChat:
+			signature = ((TDMessageOriginChat *)origin).authorSignature;
+			break;
 		case TDMessageOriginKindUnknown:
 			break;
 	}
-	return nil;
+	return signature.length ? signature : nil;
 }
 
 static NSString *TGRichBlockPlainText(NSDictionary *block) {
@@ -1763,6 +1756,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenEntities(TGFlattenDictOf(formatted)[@"entities"])
 		: @[];
 
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
+	TDMessageReplyTo *typedReplyTo = typedMessage.replyTo;
 	NSDictionary *replyTo = TGFlattenDictOf(m)[@"reply_to"];
 	NSNumber *replyId = nil;
 	int64_t replyChatId = 0;
@@ -1771,23 +1766,16 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *replyKindLabel = nil;
 	NSString *replyAuthor = nil;
 	BOOL replyIsFragment = NO;
-	switch (TDMessageReplyToKindForTypeName(TGFlattenDictOf(replyTo)[@"@type"])) {
+	switch (typedReplyTo.kind) {
 		case TDMessageReplyToKindMessageReplyToMessage: {
-			replyId = TGFlattenDictOf(replyTo)[@"message_id"];
-			replyChatId = TGFlattenLongLong(TGFlattenDictOf(replyTo)[@"chat_id"]);
+			TDMessageReplyToMessage *reply = (TDMessageReplyToMessage *)typedReplyTo;
+			replyId = reply.messageId ? @(reply.messageId) : nil;
+			replyChatId = reply.chatId;
 
-			NSDictionary *quote = [TGFlattenDictOf(replyTo)[@"quote"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(replyTo)[@"quote"]
-				: nil;
-			NSDictionary *quoted = [TGFlattenDictOf(quote)[@"text"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(quote)[@"text"]
-				: nil;
-			replyText = [TGFlattenDictOf(quoted)[@"text"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(quoted)[@"text"]
-				: ([TGFlattenDictOf(quote)[@"text"] isKindOfClass:NSString.class] ? TGFlattenDictOf(quote)[@"text"] : nil);
+			replyText = reply.quote.text.text;
 			if (TGFlattenLength(replyText)) {
-				replyEntities = TGFlattenEntities(TGFlattenDictOf(quoted)[@"entities"]);
-				replyIsFragment = TGFlattenBool(TGFlattenDictOf(quote)[@"is_manual"]);
+				replyEntities = TGFlattenEntities(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(replyTo)[@"quote"])[@"text"])[@"entities"]);
+				replyIsFragment = reply.quote.isManual;
 			}
 
 			NSDictionary *replyContent = [TGFlattenDictOf(replyTo)[@"content"] isKindOfClass:NSDictionary.class]
@@ -1811,27 +1799,21 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					}
 				}
 			}
-			replyAuthor = TGReplyOriginName(context,
-				[TGFlattenDictOf(replyTo)[@"origin"] isKindOfClass:NSDictionary.class]
-					? TGFlattenDictOf(replyTo)[@"origin"]
-					: nil);
+			replyAuthor = TGReplyOriginName(context, reply.origin);
 			break;
 		}
 		case TDMessageReplyToKindMessageReplyToStory: {
-			replyId = [TGFlattenDictOf(replyTo)[@"story_id"] isKindOfClass:NSNumber.class]
-				? TGFlattenDictOf(replyTo)[@"story_id"]
-				: nil;
+			TDMessageReplyToStory *story = (TDMessageReplyToStory *)typedReplyTo;
+			replyId = @(story.storyId);
 			replyKindLabel = TGStr_Message_ReplyToStory();
 			replyText = replyKindLabel;
-			replyAuthor = TGServiceTitleForChat(context,
-				TGFlattenLongLong(TGFlattenDictOf(replyTo)[@"story_poster_chat_id"]));
+			replyAuthor = TGServiceTitleForChat(context, story.storyPosterChatId);
 			break;
 		}
 		case TDMessageReplyToKindUnknown:
 			break;
 	}
 
-	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	TDMessageForwardInfo *forwardInfo = typedMessage.forwardInfo;
 	TDMessageOrigin *origin = forwardInfo.origin;
 	NSString *forwardFrom = nil;
