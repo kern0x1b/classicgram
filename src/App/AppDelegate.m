@@ -750,8 +750,6 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
-			TGWarmChatCellSnapshotText([TGClient shared].chats);
-			TGProbeChatCellSnapshotOnMain([TGClient shared].chats);
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
