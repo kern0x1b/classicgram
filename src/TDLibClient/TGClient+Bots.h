@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDMessage;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -8,9 +9,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - keyboards
 
-- (NSArray *)inlineKeyboardRowsForMessage:(NSDictionary *)message;
+- (NSArray *)inlineKeyboardRowsForMessage:(TDMessage *_Nullable)message;
 
-- (NSDictionary *)replyKeyboardForMessage:(NSDictionary *)message;
+- (NSDictionary *)replyKeyboardForMessage:(TDMessage *_Nullable)message;
 
 - (void)shareUsers:(NSArray *)userIds
 	 withBotButton:(NSInteger)buttonId

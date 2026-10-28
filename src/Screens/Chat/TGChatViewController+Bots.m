@@ -8,6 +8,7 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Bots.h"
+#import "TGMessageModel.h"
 #import "TGClient+Search.h"
 #import "TGClient+WebLinks.h"
 #import "TGLocalization.h"
@@ -286,12 +287,12 @@
 
 - (NSArray *)botButtonsForMessage:(NSDictionary *)m {
 	NSMutableArray *flat = [NSMutableArray array];
-	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:m])
+	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:TGMessageModel(m)])
 		for (NSDictionary *button in row)
 			if ([button isKindOfClass:NSDictionary.class])
 				[flat addObject:button];
 
-	NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:m];
+	NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
 	for (NSArray *row in replyKeyboard[@"rows"]) {
 		for (NSDictionary *button in row) {
 			if (![button isKindOfClass:NSDictionary.class])
@@ -312,7 +313,7 @@
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
 	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
-	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:m][@"placeholder"];
+	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)][@"placeholder"];
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;
 	[self.input becomeFirstResponder];
@@ -322,7 +323,7 @@
 - (BOOL)offerBotButtonsForRow:(NSInteger)row message:(NSDictionary *)m {
 	NSArray *buttons = [self botButtonsForMessage:m];
 	if (!buttons.count) {
-		NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:m];
+		NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
 		if ([replyKeyboard[@"mode"] isEqualToString:@"forceReply"])
 			return [self tgb_beginForceReplyToMessage:m];
 		return NO;

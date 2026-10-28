@@ -8,7 +8,6 @@
 #import "TGClient+TDSenders.h"
 #import "TGMessagesDerivation.h"
 #import "TGBotDerivation.h"
-#import "TGFlattenBots.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGMessageTopic.h"
@@ -52,43 +51,39 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 
 #pragma mark - keyboards
 
-- (NSDictionary *)tgb_inlineButton:(NSDictionary *)raw {
-	NSDictionary *button = TGBDict(raw);
-	if (!button)
-		return nil;
-
-	NSDictionary *type = TGBDict(button[@"type"]);
-	TDInlineKeyboardButtonType *typedType = [TDInlineKeyboardButtonType objectWithJSON:type];
+- (NSDictionary *)tgb_inlineButton:(TDInlineKeyboardButton *)button {
+	TDInlineKeyboardButtonType *type = button.type;
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"text"] = TGBString(button[@"text"]);
+	out[@"text"] = button.text;
 	out[@"kind"] = @"unsupported";
 
-	switch (typedType.kind) {
+	switch (type.kind) {
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUrl: {
 			out[@"kind"] = @"url";
-			out[@"url"] = TGBString(type[@"url"]);
+			out[@"url"] = ((TDInlineKeyboardButtonTypeUrl *)type).url;
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeLoginUrl: {
+			TDInlineKeyboardButtonTypeLoginUrl *login = (TDInlineKeyboardButtonTypeLoginUrl *)type;
 			out[@"kind"] = @"loginUrl";
-			out[@"url"] = TGBString(type[@"url"]);
-			out[@"buttonId"] = TGBNumber(type[@"id"]);
-			out[@"forwardText"] = TGBString(type[@"forward_text"]);
+			out[@"url"] = login.url;
+			out[@"buttonId"] = @(login.identifier);
+			out[@"forwardText"] = login.forwardText;
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeWebApp: {
 			out[@"kind"] = @"webApp";
-			out[@"url"] = TGBString(type[@"url"]);
+			out[@"url"] = ((TDInlineKeyboardButtonTypeWebApp *)type).url;
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallback: {
 			out[@"kind"] = @"callback";
-			out[@"data"] = TGBString(type[@"data"]);
+			out[@"data"] = TGBase64Encode(((TDInlineKeyboardButtonTypeCallback *)type).data);
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallbackWithPassword: {
 			out[@"kind"] = @"callbackWithPassword";
-			out[@"data"] = TGBString(type[@"data"]);
+			out[@"data"] = TGBase64Encode(((TDInlineKeyboardButtonTypeCallbackWithPassword *)type).data);
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCallbackGame: {
@@ -96,9 +91,10 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeSwitchInline: {
+			TDInlineKeyboardButtonTypeSwitchInline *switchInline = (TDInlineKeyboardButtonTypeSwitchInline *)type;
 			out[@"kind"] = @"switchInline";
-			out[@"query"] = TGBString(type[@"query"]);
-			TDTargetChatKind targetKind = [TDTargetChat objectWithJSON:TGBDict(type[@"target_chat"])].kind;
+			out[@"query"] = switchInline.query;
+			TDTargetChatKind targetKind = switchInline.targetChat.kind;
 			if (targetKind == TDTargetChatKindTargetChatCurrent)
 				out[@"target"] = @"current";
 			else if (targetKind == TDTargetChatKindTargetChatInternalLink)
@@ -109,12 +105,12 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUser: {
 			out[@"kind"] = @"user";
-			out[@"userId"] = TGBNumber(type[@"user_id"]);
+			out[@"userId"] = @(((TDInlineKeyboardButtonTypeUser *)type).userId);
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeCopyText: {
 			out[@"kind"] = @"copyText";
-			out[@"copyText"] = TGBString(type[@"text"]);
+			out[@"copyText"] = ((TDInlineKeyboardButtonTypeCopyText *)type).text;
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeBuy: {
@@ -128,37 +124,29 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	return out;
 }
 
-- (NSArray *)inlineKeyboardRowsForMessage:(NSDictionary *)message {
-	NSDictionary *markup = TGBMarkup(message);
-	if ([TDReplyMarkup objectWithJSON:markup].kind != TDReplyMarkupKindReplyMarkupInlineKeyboard)
+- (NSArray *)inlineKeyboardRowsForMessage:(TDMessage *)message {
+	TDReplyMarkup *markup = message.replyMarkup;
+	if (markup.kind != TDReplyMarkupKindReplyMarkupInlineKeyboard)
 		return nil;
 
 	NSMutableArray *rows = [NSMutableArray array];
-	for (id rawRow in TGBArray(markup[@"rows"])) {
+	for (NSArray<TDInlineKeyboardButton *> *typedRow in ((TDReplyMarkupInlineKeyboard *)markup).rows) {
 		NSMutableArray *row = [NSMutableArray array];
-		for (id rawButton in TGBArray(rawRow)) {
-			NSDictionary *button = [self tgb_inlineButton:rawButton];
-			if (button)
-				[row addObject:button];
-		}
+		for (TDInlineKeyboardButton *button in typedRow)
+			[row addObject:[self tgb_inlineButton:button]];
 		if (row.count > 0)
 			[rows addObject:row];
 	}
 	return rows.count > 0 ? rows : nil;
 }
 
-- (NSDictionary *)tgb_replyButton:(NSDictionary *)raw {
-	NSDictionary *button = TGBDict(raw);
-	if (!button)
-		return nil;
-
-	NSDictionary *type = TGBDict(button[@"type"]);
-	TDKeyboardButtonType *typedType = [TDKeyboardButtonType objectWithJSON:type];
+- (NSDictionary *)tgb_replyButton:(TDKeyboardButton *)button {
+	TDKeyboardButtonType *type = button.type;
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"text"] = TGBString(button[@"text"]);
+	out[@"text"] = button.text;
 	out[@"kind"] = @"unsupported";
 
-	switch (typedType.kind) {
+	switch (type.kind) {
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeText: {
 			out[@"kind"] = @"text";
 			break;
@@ -172,32 +160,31 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 			break;
 		}
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestPoll: {
+			TDKeyboardButtonTypeRequestPoll *poll = (TDKeyboardButtonTypeRequestPoll *)type;
 			out[@"kind"] = @"requestPoll";
-			out[@"forceQuiz"] = TGBNumber(type[@"force_quiz"]);
-			out[@"forceRegular"] = TGBNumber(type[@"force_regular"]);
+			out[@"forceQuiz"] = @(poll.forceQuiz);
+			out[@"forceRegular"] = @(poll.forceRegular);
 			break;
 		}
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestUsers: {
+			TDKeyboardButtonTypeRequestUsers *users = (TDKeyboardButtonTypeRequestUsers *)type;
 			out[@"kind"] = @"requestUsers";
-			out[@"buttonId"] = TGBNumber(type[@"id"]);
-			out[@"maxQuantity"] = TGBNumber(type[@"max_quantity"]);
-			out[@"userIsBot"] = [TGBNumber(type[@"restrict_user_is_bot"]) boolValue]
-				? TGBNumber(type[@"user_is_bot"])
-				: @NO;
-			out[@"userIsPremium"] = [TGBNumber(type[@"restrict_user_is_premium"]) boolValue]
-				? TGBNumber(type[@"user_is_premium"])
-				: @NO;
+			out[@"buttonId"] = @(users.identifier);
+			out[@"maxQuantity"] = @(users.maxQuantity);
+			out[@"userIsBot"] = users.restrictUserIsBot ? @(users.userIsBot) : @NO;
+			out[@"userIsPremium"] = users.restrictUserIsPremium ? @(users.userIsPremium) : @NO;
 			break;
 		}
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeRequestChat: {
+			TDKeyboardButtonTypeRequestChat *chat = (TDKeyboardButtonTypeRequestChat *)type;
 			out[@"kind"] = @"requestChat";
-			out[@"buttonId"] = TGBNumber(type[@"id"]);
-			out[@"chatIsChannel"] = TGBNumber(type[@"chat_is_channel"]);
+			out[@"buttonId"] = @(chat.identifier);
+			out[@"chatIsChannel"] = @(chat.chatIsChannel);
 			break;
 		}
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeWebApp: {
 			out[@"kind"] = @"webApp";
-			out[@"url"] = TGBString(type[@"url"]);
+			out[@"url"] = ((TDKeyboardButtonTypeWebApp *)type).url;
 			break;
 		}
 		default:
@@ -207,27 +194,25 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	return out;
 }
 
-- (NSDictionary *)replyKeyboardForMessage:(NSDictionary *)message {
-	NSDictionary *markup = TGBMarkup(message);
-	TDReplyMarkupKind kind = [TDReplyMarkup objectWithJSON:markup].kind;
+- (NSDictionary *)replyKeyboardForMessage:(TDMessage *)message {
+	TDReplyMarkup *markup = message.replyMarkup;
+	TDReplyMarkupKind kind = markup.kind;
 
 	if (kind == TDReplyMarkupKindReplyMarkupRemoveKeyboard)
 		return @{@"mode" : @"remove", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : @""};
 
 	if (kind == TDReplyMarkupKindReplyMarkupForceReply)
-		return @{@"mode" : @"forceReply", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : TGBString(markup[@"input_field_placeholder"])};
+		return @{@"mode" : @"forceReply", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : ((TDReplyMarkupForceReply *)markup).inputFieldPlaceholder};
 
 	if (kind != TDReplyMarkupKindReplyMarkupShowKeyboard)
 		return nil;
 
+	TDReplyMarkupShowKeyboard *show = (TDReplyMarkupShowKeyboard *)markup;
 	NSMutableArray *rows = [NSMutableArray array];
-	for (id rawRow in TGBArray(markup[@"rows"])) {
+	for (NSArray<TDKeyboardButton *> *typedRow in show.rows) {
 		NSMutableArray *row = [NSMutableArray array];
-		for (id rawButton in TGBArray(rawRow)) {
-			NSDictionary *button = [self tgb_replyButton:rawButton];
-			if (button)
-				[row addObject:button];
-		}
+		for (TDKeyboardButton *button in typedRow)
+			[row addObject:[self tgb_replyButton:button]];
 		if (row.count > 0)
 			[rows addObject:row];
 	}
@@ -235,10 +220,10 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	return @{
 		@"mode" : @"show",
 		@"rows" : rows,
-		@"resize" : TGBNumber(markup[@"resize_keyboard"]),
-		@"oneTime" : TGBNumber(markup[@"one_time"]),
-		@"persistent" : TGBNumber(markup[@"is_persistent"]),
-		@"placeholder" : TGBString(markup[@"input_field_placeholder"]),
+		@"resize" : @(show.resizeKeyboard),
+		@"oneTime" : @(show.oneTime),
+		@"persistent" : @(show.isPersistent),
+		@"placeholder" : show.inputFieldPlaceholder,
 	};
 }
 
