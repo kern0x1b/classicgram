@@ -583,17 +583,30 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 	return lines;
 }
 
-NSString *TGEmojiSymbolSummary(NSString *text) {
-	NSUInteger units = 0;
-	NSUInteger selectors = 0;
+static void TGEmojiSymbolTally(NSString *text, NSUInteger *units, NSUInteger *selectors) {
+	*units = 0;
+	*selectors = 0;
 	for (NSUInteger i = 0; i < text.length; i++) {
 		unichar unit = [text characterAtIndex:i];
 		if (unit < 0x80 || (unit >= 0x0400 && unit <= 0x04FF))
 			continue;
-		units++;
+		(*units)++;
 		if (unit == 0xFE0E || unit == 0xFE0F)
-			selectors++;
+			(*selectors)++;
 	}
+}
+
+NSUInteger TGEmojiSymbolCount(NSString *text) {
+	NSUInteger units = 0;
+	NSUInteger selectors = 0;
+	TGEmojiSymbolTally(text, &units, &selectors);
+	return units;
+}
+
+NSString *TGEmojiSymbolSummary(NSString *text) {
+	NSUInteger units = 0;
+	NSUInteger selectors = 0;
+	TGEmojiSymbolTally(text, &units, &selectors);
 	return [NSString stringWithFormat:@"%lu units, %lu variation selectors", (unsigned long)units, (unsigned long)selectors];
 }
 
