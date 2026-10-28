@@ -13,6 +13,107 @@
 #import "TDUsernames.h"
 #import "TDRestrictionInfo.h"
 #import "TDProfileTab.h"
+#import "TDMessageSender.h"
+#import "TDMessageSenderUser.h"
+#import "TDMessageSenderChat.h"
+#import "TDChatMemberStatusRestricted.h"
+#import "TDChatMemberStatusBanned.h"
+#import "TDSupergroupMembersFilterAdministrators.h"
+#import "TDSupergroupMembersFilterRestricted.h"
+#import "TDSupergroupMembersFilterBanned.h"
+#import "TDSupergroupMembersFilterBots.h"
+#import "TDSupergroupMembersFilterContacts.h"
+#import "TDSupergroupMembersFilterSearch.h"
+#import "TDSupergroupMembersFilterRecent.h"
+#import "TDChatMembersFilterAdministrators.h"
+#import "TDChatMembersFilterRestricted.h"
+#import "TDChatMembersFilterBanned.h"
+#import "TDChatMembersFilterBots.h"
+#import "TDChatMembersFilterContacts.h"
+#import "TDChatMembersFilterMembers.h"
+
+NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
+	BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
+	return @{
+		@"isChat" : @(isChat),
+		@"userId" : @(isChat ? 0 : ((TDMessageSenderUser *)sender).userId),
+		@"chatId" : @(isChat ? ((TDMessageSenderChat *)sender).chatId : 0),
+	};
+}
+
+NSDictionary *TGGroupsMemberRestriction(TDChatMemberStatus *status) {
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
+		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
+		return @{
+			@"usesChatDefaults" : @NO,
+			@"isRestricted" : @YES,
+			@"untilDate" : @(restricted.restrictedUntilDate),
+			@"permissions" : restricted.permissions.rawJSON ?: @{},
+		};
+	}
+	if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned)
+		return @{
+			@"usesChatDefaults" : @NO,
+			@"isRestricted" : @YES,
+			@"untilDate" : @(((TDChatMemberStatusBanned *)status).bannedUntilDate),
+			@"permissions" : @{},
+		};
+	return @{
+		@"usesChatDefaults" : @YES,
+		@"isRestricted" : @NO,
+		@"untilDate" : @0,
+		@"permissions" : @{},
+	};
+}
+
+NSDictionary *TGGroupsInviteLinkInfo(TDChatInviteLink *link) {
+	if (!link)
+		return nil;
+	return @{
+		@"link" : link.inviteLink ?: @"",
+		@"name" : link.name ?: @"",
+		@"creatorUserId" : @(link.creatorUserId),
+		@"date" : @(link.date),
+		@"expirationDate" : @(link.expirationDate),
+		@"memberLimit" : @(link.memberLimit),
+		@"memberCount" : @(link.memberCount),
+		@"pendingJoinRequestCount" : @(link.pendingJoinRequestCount),
+		@"createsJoinRequest" : @(link.createsJoinRequest),
+		@"isPrimary" : @(link.isPrimary),
+		@"isRevoked" : @(link.isRevoked),
+	};
+}
+
+TDSupergroupMembersFilter *TGGroupsSupergroupMembersFilter(NSString *filter, NSString *query) {
+	NSString *text = query ?: @"";
+	if ([filter isEqualToString:@"administrators"])
+		return [[TDSupergroupMembersFilterAdministrators alloc] init];
+	if ([filter isEqualToString:@"restricted"])
+		return [[TDSupergroupMembersFilterRestricted alloc] initWithQuery:text];
+	if ([filter isEqualToString:@"banned"])
+		return [[TDSupergroupMembersFilterBanned alloc] initWithQuery:text];
+	if ([filter isEqualToString:@"bots"])
+		return [[TDSupergroupMembersFilterBots alloc] init];
+	if ([filter isEqualToString:@"contacts"])
+		return [[TDSupergroupMembersFilterContacts alloc] initWithQuery:text];
+	if (text.length)
+		return [[TDSupergroupMembersFilterSearch alloc] initWithQuery:text];
+	return [[TDSupergroupMembersFilterRecent alloc] init];
+}
+
+TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter) {
+	if ([filter isEqualToString:@"administrators"])
+		return [[TDChatMembersFilterAdministrators alloc] init];
+	if ([filter isEqualToString:@"restricted"])
+		return [[TDChatMembersFilterRestricted alloc] init];
+	if ([filter isEqualToString:@"banned"])
+		return [[TDChatMembersFilterBanned alloc] init];
+	if ([filter isEqualToString:@"bots"])
+		return [[TDChatMembersFilterBots alloc] init];
+	if ([filter isEqualToString:@"contacts"])
+		return [[TDChatMembersFilterContacts alloc] init];
+	return [[TDChatMembersFilterMembers alloc] init];
+}
 
 TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags) {
 	return [TDChatPermissions objectWithJSON:TGBuildFlags(flags ?: @{}, TGPermissionKeys(), @"chatPermissions")];
@@ -114,7 +215,7 @@ NSDictionary *TGGroupsSupergroupInfo(int64_t chatId, TDChat *chat, TDSupergroup 
 		@"unrestrictBoostCount" : @(full.unrestrictBoostCount),
 		@"hasRestrictedSendPermissions" : @(TGGroupsChatPermissionsRestricted(chat.permissions)),
 		@"hasAutomaticTranslation" : @(group.hasAutomaticTranslation),
-		@"mainProfileTab" : TGGroupProfileTabName(full.mainProfileTab.rawJSON),
+		@"mainProfileTab" : TGGroupProfileTabName(full.mainProfileTab.typeName),
 		@"activeUsernames" : group.usernames.activeUsernames ?: @[],
 		@"disabledUsernames" : group.usernames.disabledUsernames ?: @[],
 		@"editableUsername" : group.usernames.editableUsername ?: @"",

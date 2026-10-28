@@ -2,17 +2,12 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSString *TGGroupProfileTabName(id _Nullable tab);
-NSDictionary *TGFlattenMemberIdentity(NSDictionary * _Nullable memberId);
+NSString *TGGroupProfileTabName(NSString * _Nullable type);
 NSArray *TGPermissionKeys(void);
 NSArray *TGAdminRightKeys(void);
 NSDictionary *TGBuildFlags(NSDictionary * _Nullable source, NSArray *keys, NSString *type);
 NSDictionary *TGReadFlags(NSDictionary * _Nullable source, NSArray *keys);
 NSString *TGStatusName(NSString * _Nullable type);
-NSDictionary *TGFlattenMemberRestriction(id _Nullable status);
-NSDictionary *TGSupergroupFilter(NSString * _Nullable filter, NSString * _Nullable query);
-NSDictionary *TGChatMembersFilter(NSString * _Nullable filter);
-NSDictionary * _Nullable TGFlattenInviteLink(NSDictionary * _Nullable link);
 NSString *TGTitleForAdministratorRightKey(NSString * _Nullable key);
 NSString *TGTitleForMemberPermissionKey(NSString * _Nullable key);
 NSDictionary *TGMentionCandidate(int64_t userId, NSString * _Nullable username,

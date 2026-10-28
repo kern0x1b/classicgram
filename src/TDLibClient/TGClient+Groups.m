@@ -31,7 +31,6 @@
 #import "TDChatMemberStatusLeft.h"
 #import "TDChatMemberStatusMember.h"
 #import "TDChatMemberStatusRestricted.h"
-#import "TDChatMembersFilter.h"
 #import "TDChatPermissions.h"
 #import "TDChatType.h"
 #import "TDChatTypeBasicGroup.h"
@@ -84,7 +83,6 @@
 #import "TDStickerSet.h"
 #import "TDSupergroup.h"
 #import "TDSupergroupFullInfo.h"
-#import "TDSupergroupMembersFilter.h"
 #import "TDToggleSupergroupHasAggressiveAntiSpamEnabled.h"
 #import "TDToggleSupergroupHasAutomaticTranslation.h"
 #import "TDToggleSupergroupHasHiddenMembers.h"
@@ -150,7 +148,7 @@ static NSString *TGString(id value) {
 #pragma mark - shared plumbing
 
 - (NSDictionary *)grp_flattenMember:(TDChatMember *)member {
-	NSDictionary *identity = TGFlattenMemberIdentity(member.memberId.rawJSON);
+	NSDictionary *identity = TGGroupsMemberIdentity(member.memberId);
 	BOOL isChat = [identity[@"isChat"] boolValue];
 	int64_t userId = [identity[@"userId"] longLongValue];
 	int64_t chatId = [identity[@"chatId"] longLongValue];
@@ -270,7 +268,7 @@ static NSString *TGString(id value) {
 			completion(nil, error);
 			return;
 		}
-		NSDictionary *flat = TGFlattenInviteLink(link.rawJSON);
+		NSDictionary *flat = TGGroupsInviteLinkInfo(link);
 		if (!flat) {
 			completion(nil, TGGroupsFailure(@"Invite link is missing"));
 			return;
@@ -417,7 +415,7 @@ static NSString *TGString(id value) {
 		if (chat.type.kind == TDChatTypeKindChatTypeSupergroup) {
 			int64_t supergroupId = ((TDChatTypeSupergroup *)chat.type).supergroupId;
 			[self sendFunction:[[TDGetSupergroupMembers alloc] initWithSupergroupId:supergroupId
-				filter:[TDSupergroupMembersFilter objectWithJSON:TGSupergroupFilter(filter, nil)]
+				filter:TGGroupsSupergroupMembersFilter(filter, nil)
 				offset:(int32_t)offset limit:(int32_t)wanted]
 				typedCompletion:^(TDChatMembers *result, TDError *membersError) {
 					if (!completion)
@@ -474,7 +472,7 @@ static NSString *TGString(id value) {
 					   limit:(NSInteger)limit
 				  completion:(void (^)(NSArray *members, TDError *error))completion {
 	[self sendFunction:[[TDSearchChatMembers alloc] initWithChatId:chatId query:query ?: @""
-		limit:(int32_t)(limit > 0 ? limit : 50) filter:[TDChatMembersFilter objectWithJSON:TGChatMembersFilter(filter)]]
+		limit:(int32_t)(limit > 0 ? limit : 50) filter:TGGroupsChatMembersFilter(filter)]
 		typedCompletion:^(TDChatMembers *result, TDError *error) {
 			if (!completion)
 				return;
@@ -652,7 +650,7 @@ static NSString *TGString(id value) {
 				completion(nil, NO, 0, error);
 				return;
 			}
-			NSDictionary *restriction = TGFlattenMemberRestriction(member.status.rawJSON);
+			NSDictionary *restriction = TGGroupsMemberRestriction(member.status);
 			if (![restriction[@"usesChatDefaults"] boolValue]) {
 				completion(TGReadFlags(TGDict(restriction[@"permissions"]), TGPermissionKeys()),
 					[restriction[@"isRestricted"] boolValue],

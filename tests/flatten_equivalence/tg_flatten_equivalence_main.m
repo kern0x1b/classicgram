@@ -171,36 +171,30 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));
 			break;
 		case 24:
-			TGEquivAppend(out, TGFlattenMemberIdentity(m));
-			break;
-		case 25:
 			TGEquivAppend(out, TGStatusName(m[@"@type"]));
 			break;
-		case 26:
-			TGEquivAppend(out, TGFlattenMemberRestriction(m));
-			break;
-		case 27:
+		case 25:
 			TGEquivAppend(out, TGSendFailureMessage(m, NO));
 			break;
-		case 28:
+		case 26:
 			TGEquivAppend(out, TGCustomEmojiRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
-		case 29:
+		case 27:
 			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
-		case 30:
+		case 28:
 			TGEquivAppend(out, TGReactionUnavailability(m));
 			break;
-		case 31:
+		case 29:
 			TGEquivAppend(out, @(TGReactionSenderId(m)));
 			break;
-		case 32:
+		case 30:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
 			break;
-		case 33:
+		case 31:
 			TGEquivAppend(out, TGServiceCallTitle(m, NO));
 			break;
-		case 34:
+		case 32:
 			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
@@ -210,7 +204,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 35;
+static const NSInteger TGEquivProbeCount = 33;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {
