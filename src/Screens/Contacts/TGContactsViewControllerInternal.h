@@ -4,6 +4,7 @@
 #import "TGContactsScreen.h"
 #import "TGContactName.h"
 #import "TGContactRowMetrics.h"
+#import "TGUserStatusDerivation.h"
 
 @class TGContactsProgressWindow;
 @class TGContactRowData;
@@ -117,13 +118,13 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 
 @interface TGContactsViewController (Badges)
 
-- (NSNumber *)fileIdForEmojiStatusIcon:(NSDictionary *)icon;
-- (NSDictionary *)cachedBadgesForUserId:(NSNumber *)userId;
-- (NSDictionary *)cachedEmojiStatusForUserId:(NSNumber *)userId;
-- (UIImage *)cachedEmojiStatusImageForIcon:(NSDictionary *)icon;
+- (NSNumber *)fileIdForEmojiStatusIcon:(TGEmojiBadge *)icon;
+- (TGPeerBadges *)cachedBadgesForUserId:(NSNumber *)userId;
+- (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId;
+- (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
 - (void)loadBadgesForUser:(NSDictionary *)u;
 - (void)loadEmojiStatusForUser:(NSDictionary *)u;
-- (void)loadEmojiStatusImageForIcon:(NSDictionary *)icon;
+- (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon;
 
 @end
 

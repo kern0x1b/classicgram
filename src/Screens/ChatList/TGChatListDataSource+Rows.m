@@ -109,7 +109,7 @@ static void TGChatListApplyPreview(TGChatListRowData *data, NSDictionary *chat, 
 	data.group = [chat[@"isGroup"] boolValue];
 
 	data.premium = [client cachedPremiumForChatId:chatId];
-	NSDictionary *credibility = [client cachedCredibilityForChatId:chatId];
+	TGPeerBadges *credibility = [client cachedCredibilityForChatId:chatId];
 	data.credibilityText = TGChatTitleCredibilityMark(credibility);
 	data.credibilityWarning = TGChatTitleCredibilityMarkIsWarning(credibility);
 	NSDictionary *tag = [client primaryFolderTagForChatId:chatId];

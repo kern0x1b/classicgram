@@ -164,7 +164,7 @@
 }
 
 + (void)badgesForUser:(int64_t)userId
-		   completion:(void (^)(NSDictionary *badges))completion {
+		   completion:(void (^)(TGPeerBadges *badges))completion {
 	[[TGClient shared] badgesForUser:userId completion:completion];
 }
 
@@ -235,32 +235,32 @@
 }
 
 + (void)emojiStatusForUser:(int64_t)userId
-				completion:(void (^)(NSDictionary *status))completion {
+				completion:(void (^)(TGEmojiBadge *badge))completion {
 	[[TGClient shared] emojiStatusForUser:userId completion:completion];
 }
 
 + (void)emojiStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status))completion {
+				completion:(void (^)(TGEmojiBadge *badge))completion {
 	[[TGClient shared] emojiStatusForChat:chatId completion:completion];
 }
 
 + (void)botVerificationForUser:(int64_t)userId
-					completion:(void (^)(NSDictionary *badge))completion {
+					completion:(void (^)(TGEmojiBadge *badge))completion {
 	[[TGClient shared] botVerificationForUser:userId completion:completion];
 }
 
 + (void)botVerificationForChat:(int64_t)chatId
-					completion:(void (^)(NSDictionary *badge))completion {
+					completion:(void (^)(TGEmojiBadge *badge))completion {
 	[[TGClient shared] botVerificationForChat:chatId completion:completion];
 }
 
 + (void)badgesForChat:(int64_t)chatId
-		   completion:(void (^)(NSDictionary *badges))completion {
+		   completion:(void (^)(TGPeerBadges *badges))completion {
 	[[TGClient shared] badgesForChat:chatId completion:completion];
 }
 
 + (void)statusInfoForUser:(int64_t)userId
-			   completion:(void (^)(NSDictionary *info))completion {
+			   completion:(void (^)(TGUserPresence *presence))completion {
 	[[TGClient shared] statusInfoForUser:userId completion:completion];
 }
 
@@ -268,10 +268,6 @@
 					   completion:(void (^)(NSString *text, NSInteger members,
 									  NSInteger online))completion {
 	[[TGClient shared] groupOnlineSummaryForChat:chatId completion:completion];
-}
-
-+ (NSString *)hiddenStatusHintForStatusInfo:(NSDictionary *)info {
-	return [TGClient hiddenStatusHintForStatusInfo:info];
 }
 
 + (NSString *)userStatusDidChangeNotificationName {

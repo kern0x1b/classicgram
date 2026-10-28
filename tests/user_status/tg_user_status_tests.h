@@ -1,0 +1,28 @@
+#ifndef TG_HOST_TESTS_USER_STATUS_TESTS_H
+#define TG_HOST_TESTS_USER_STATUS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGUserStatusTestEmojiBadgeCarriesScalarFields(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeNilGiftTitleAndStickerFallBackToEmptyStrings(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeNilStickerHasNoFileIds(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeFileIdsComeFromThumbnailAndSticker(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeTgsFormatIsTgs(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeWebmFormatIsNotTgs(void);
+TGTestOutcome TGUserStatusTestEmojiBadgeStaticFormatIsNotTgs(void);
+TGTestOutcome TGUserStatusTestLastSeenNonPositiveIsLongTimeAgo(void);
+TGTestOutcome TGUserStatusTestLastSeenNowContainsTodayLabelAndTime(void);
+TGTestOutcome TGUserStatusTestLastSeenYesterdayContainsYesterdayLabel(void);
+TGTestOutcome TGUserStatusTestLastSeenWithinWeekUsesWeekdayName(void);
+TGTestOutcome TGUserStatusTestLastSeenOlderThanWeekUsesDateFormat(void);
+TGTestOutcome TGUserStatusTestMergeOrdersThemedBeforeRecentBeforeDefault(void);
+TGTestOutcome TGUserStatusTestMergeDedupesAcrossTiers(void);
+TGTestOutcome TGUserStatusTestMergeDropsZeroIds(void);
+TGTestOutcome TGUserStatusTestMergeCapsAtLimit(void);
+TGTestOutcome TGUserStatusTestMergeTreatsNilArraysAsEmpty(void);
+TGTestOutcome TGUserStatusTestPresenceForMissingOrEmptyHasNoFabricatedText(void);
+TGTestOutcome TGUserStatusTestPresenceForOnlineIsUnaffected(void);
+TGTestOutcome TGUserStatusTestPresenceForOfflineCarriesWasOnline(void);
+TGTestOutcome TGUserStatusTestPresenceForRecentlyCarriesHiddenFlag(void);
+
+#endif

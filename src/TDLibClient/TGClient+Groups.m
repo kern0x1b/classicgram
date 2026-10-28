@@ -8,6 +8,7 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGFlattenGroups.h"
 #import "TGGroupsDerivation.h"
+#import "TGUserStatusDerivation.h"
 
 static TDError *TGGroupsFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
@@ -69,7 +70,7 @@ static NSString *TGString(id value) {
 	}
 
 	NSDictionary *userRecord = isChat ? nil : TGDict(self.userRecordsById[@(userId)]);
-	NSDictionary *presence = userRecord ? TGUserStatusInfo(TGDict(userRecord[@"status"])) : nil;
+	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:userRecord[@"status"]]] : nil;
 	NSString *displayName = isChat ? ([self cachedTitleForChatId:chatId] ?: @"")
 									: ([self nameForUserId:userId] ?: @"");
 	return @{
@@ -87,8 +88,8 @@ static NSString *TGString(id value) {
 		@"canBeEdited" : @(canBeEdited),
 		@"rights" : rights ? TGReadFlags(rights, TGAdminRightKeys()) : @{},
 		@"permissions" : permissions ? TGReadFlags(permissions, [TDChatPermissions flagNames]) : @{},
-		@"presenceText" : TGString(presence[@"text"]),
-		@"presenceIsOnline" : @([presence[@"isOnline"] boolValue]),
+		@"presenceText" : TGString(presence.text),
+		@"presenceIsOnline" : @(presence.isOnline),
 	};
 }
 

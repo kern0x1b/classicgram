@@ -5,6 +5,7 @@
 #import "TGChatListPreviewAuthor.h"
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenChatState.h"
+#import "TGUserStatusDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Network.h"
@@ -152,7 +153,7 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 	return self.chatsById[@(chatId)];
 }
 
-- (NSDictionary *)cachedCredibilityForChatId:(int64_t)chatId {
+- (TGPeerBadges *)cachedCredibilityForChatId:(int64_t)chatId {
 	NSDictionary *info = self.chatsById[@(chatId)];
 	NSDictionary *source = info;
 	if ([info[@"isPrivate"] boolValue]) {
@@ -160,19 +161,17 @@ NSString *const TGChatProtectedContentDidChangeNotification =
 		NSDictionary *verification = user[@"verification_status"];
 		if (![verification isKindOfClass:NSDictionary.class])
 			return nil;
-		return @{
-			@"isVerified" : @([verification[@"is_verified"] boolValue]),
-			@"isScam" : @([verification[@"is_scam"] boolValue]),
-			@"isFake" : @([verification[@"is_fake"] boolValue]),
-		};
+		return [TGPeerBadges badgesWithVerified:[verification[@"is_verified"] boolValue]
+										   scam:[verification[@"is_scam"] boolValue]
+										   fake:[verification[@"is_fake"] boolValue]
+										premium:NO];
 	}
 	if (!source)
 		return nil;
-	return @{
-		@"isVerified" : @([source[@"isVerified"] boolValue]),
-		@"isScam" : @([source[@"isScam"] boolValue]),
-		@"isFake" : @([source[@"isFake"] boolValue]),
-	};
+	return [TGPeerBadges badgesWithVerified:[source[@"isVerified"] boolValue]
+									   scam:[source[@"isScam"] boolValue]
+									   fake:[source[@"isFake"] boolValue]
+									premium:NO];
 }
 
 - (BOOL)cachedPremiumForChatId:(int64_t)chatId {

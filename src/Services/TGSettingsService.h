@@ -4,7 +4,9 @@
 #import "TDAutosaveSettingsScope.h"
 
 @class TDAddedProxy;
+@class TDChat;
 @class TDError;
+@class TDUser;
 @class TDText;
 @class TDOptionValue;
 @class TDScopeNotificationSettings;
@@ -206,9 +208,9 @@
 + (NSInteger)notificationMuteForever;
 
 + (void)accentColorsForChat:(int64_t)chatId
-				 completion:(void (^)(NSDictionary *colors))completion;
+				 completion:(void (^)(TDChat *chat))completion;
 
-+ (void)myAccentColorsWithCompletion:(void (^)(NSDictionary *colors))completion;
++ (void)myAccentColorsWithCompletion:(void (^)(TDUser *me))completion;
 
 + (NSNumber *)rgbForAccentColorId:(NSInteger)colorId;
 

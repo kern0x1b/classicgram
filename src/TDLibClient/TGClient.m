@@ -52,8 +52,6 @@ extern void TGResetActiveChatThemeCachesForAccountSwitch(void);
 #include <dlfcn.h>
 #include "api_id.h"
 
-NSDictionary *TGUserStatusInfo(NSDictionary *status);
-
 NSString *TGSavedMessagesChatIdKey(void) {
 	return [TGAccountManager defaultsKey:@"TGSavedMessagesChatId"];
 }
@@ -778,94 +776,6 @@ NSString *const TGPollDataKey = @"poll";
 NSString *const TGMessageChatIdKey = @"chatId";
 NSString *const TGMessageDataKey = @"message";
 NSString *const TGMessageDeletedIdKey = @"deletedId";
-
-NSDictionary *TGUserStatusInfo(NSDictionary *status) {
-	NSString *type = status[@"@type"];
-	if ([type isEqualToString:@"userStatusOnline"])
-		return @{@"isOnline" : @YES,
-			@"text" : TGStr_Presence_online(),
-			@"rank" : @(4000000000LL),
-			@"expires" : @([status[@"expires"] doubleValue])};
-	if ([type isEqualToString:@"userStatusOffline"]) {
-		int64_t wasOnline = [status[@"was_online"] longLongValue];
-		NSDate *date = [NSDate dateWithTimeIntervalSince1970:wasOnline];
-		NSDate *now = [NSDate date];
-
-		static NSCalendar *cal = nil;
-		static NSDateFormatter *timeFmt = nil;
-		static NSDateFormatter *dayFmt = nil;
-		static NSDateFormatter *dateFmt = nil;
-		if (!cal) {
-			cal = [NSCalendar currentCalendar];
-			timeFmt = [NSDateFormatter new];
-			timeFmt.dateFormat = @"HH:mm";
-			dayFmt = [NSDateFormatter new];
-			dayFmt.dateFormat = @"EEEE";
-			dateFmt = [NSDateFormatter new];
-			dateFmt.dateFormat = @"dd.MM.yyyy";
-		}
-
-		static NSMutableDictionary *phrases = nil;
-		static NSDate *phrasesExpire = nil;
-		if (!phrases)
-			phrases = [NSMutableDictionary dictionary];
-		if (!phrasesExpire || [now compare:phrasesExpire] != NSOrderedAscending) {
-			NSUInteger midnightUnits = NSCalendarUnitYear | NSCalendarUnitMonth |
-				NSCalendarUnitDay;
-			NSDate *midnight = [cal dateFromComponents:
-					[cal components:midnightUnits fromDate:now]];
-			NSDateComponents *oneDay = [[NSDateComponents alloc] init];
-			oneDay.day = 1;
-			phrasesExpire = [cal dateByAddingComponents:oneDay toDate:midnight options:0];
-			[phrases removeAllObjects];
-		}
-		NSDictionary *remembered = phrases[@(wasOnline)];
-		if (remembered)
-			return remembered;
-
-		NSString *time = [timeFmt stringFromDate:date];
-
-		NSUInteger dayUnits = NSCalendarUnitYear | NSCalendarUnitMonth | NSCalendarUnitDay;
-		NSDate *dateOnly = [cal dateFromComponents:[cal components:dayUnits fromDate:date]];
-		NSDate *nowOnly = [cal dateFromComponents:[cal components:dayUnits fromDate:now]];
-		NSInteger dayDelta = [cal components:NSCalendarUnitDay
-									fromDate:dateOnly
-									  toDate:nowOnly
-									 options:0]
-								 .day;
-
-		NSString *lastSeenText;
-		if (dayDelta == 0) {
-			lastSeenText = TGStr_LastSeen_TodayAt(time);
-		} else if (dayDelta == 1) {
-			lastSeenText = TGStr_LastSeen_YesterdayAt(time);
-		} else if (dayDelta > 1 && dayDelta < 7) {
-			lastSeenText = TGStr_Presence_LastSeenOnWeekdayAt([dayFmt stringFromDate:date], time);
-		} else {
-			lastSeenText = TGStr_Presence_LastSeenOnDateAt([dateFmt stringFromDate:date], time);
-		}
-		NSDictionary *info = @{@"isOnline" : @NO,
-			@"text" : lastSeenText,
-			@"rank" : @(wasOnline)};
-		phrases[@(wasOnline)] = info;
-		return info;
-	}
-	if ([type isEqualToString:@"userStatusRecently"])
-		return @{@"isOnline" : @NO,
-			@"text" : TGStr_LastSeen_Lately(),
-			@"rank" : @(3)};
-	if ([type isEqualToString:@"userStatusLastWeek"])
-		return @{@"isOnline" : @NO,
-			@"text" : TGStr_LastSeen_WithinAWeek(),
-			@"rank" : @(2)};
-	if ([type isEqualToString:@"userStatusLastMonth"])
-		return @{@"isOnline" : @NO,
-			@"text" : TGStr_LastSeen_WithinAMonth(),
-			@"rank" : @(1)};
-	return @{@"isOnline" : @NO,
-		@"text" : TGStr_LastSeen_ALongTimeAgo(),
-		@"rank" : @(0)};
-}
 
 TGFlattenContext *TGCurrentFlattenContext(void) {
 	static TGFlattenContext *context = nil;

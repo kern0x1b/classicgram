@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TGEmojiBadge;
+@class TGPeerBadges;
+@class TGUserPresence;
 
 @interface TGContactsService : NSObject
 
@@ -74,7 +77,7 @@
 			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion;
 
 + (void)badgesForUser:(int64_t)userId
-		   completion:(void (^)(NSDictionary *badges))completion;
+		   completion:(void (^)(TGPeerBadges *badges))completion;
 
 + (int)secretChatIdForChat:(int64_t)chatId;
 
@@ -115,28 +118,26 @@
 					completion:(void (^)(TDError *error))completion;
 
 + (void)emojiStatusForUser:(int64_t)userId
-				completion:(void (^)(NSDictionary *status))completion;
+				completion:(void (^)(TGEmojiBadge *badge))completion;
 
 + (void)emojiStatusForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *status))completion;
+				completion:(void (^)(TGEmojiBadge *badge))completion;
 
 + (void)botVerificationForUser:(int64_t)userId
-					completion:(void (^)(NSDictionary *badge))completion;
+					completion:(void (^)(TGEmojiBadge *badge))completion;
 
 + (void)botVerificationForChat:(int64_t)chatId
-					completion:(void (^)(NSDictionary *badge))completion;
+					completion:(void (^)(TGEmojiBadge *badge))completion;
 
 + (void)badgesForChat:(int64_t)chatId
-		   completion:(void (^)(NSDictionary *badges))completion;
+		   completion:(void (^)(TGPeerBadges *badges))completion;
 
 + (void)statusInfoForUser:(int64_t)userId
-			   completion:(void (^)(NSDictionary *info))completion;
+			   completion:(void (^)(TGUserPresence *presence))completion;
 
 + (void)groupOnlineSummaryForChat:(int64_t)chatId
 					   completion:(void (^)(NSString *text, NSInteger members,
 									  NSInteger online))completion;
-
-+ (NSString *)hiddenStatusHintForStatusInfo:(NSDictionary *)info;
 
 + (NSString *)userStatusDidChangeNotificationName;
 

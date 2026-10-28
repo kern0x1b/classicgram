@@ -1,4 +1,8 @@
 #import "TGClient.h"
+#import "TGUserStatusDerivation.h"
+
+@class TDChat;
+@class TDUser;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,12 +18,10 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 
 #pragma mark - last seen
 
-+ (NSDictionary *)statusInfoForUserStatus:(nullable NSDictionary *)status;
-
 - (void)statusInfoForUser:(int64_t)userId
-			   completion:(void (^ _Nullable)(NSDictionary *info))completion;
+			   completion:(void (^ _Nullable)(TGUserPresence *_Nullable presence))completion;
 
-+ (nullable NSString *)hiddenStatusHintForStatusInfo:(NSDictionary *)info;
+- (nullable TGUserPresence *)cachedPresenceForUserId:(int64_t)userId;
 
 - (void)setSelfOnline:(BOOL)online;
 
@@ -29,26 +31,26 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 #pragma mark - emoji status
 
 - (void)emojiStatusForUser:(int64_t)userId
-				completion:(void (^ _Nullable)(NSDictionary *status))completion;
+				completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
 
 - (void)emojiStatusForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *status))completion;
+				completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
 
-- (void)customEmojiIconsForIds:(NSArray *)ids
-					completion:(void (^ _Nullable)(NSDictionary *iconsById))completion;
+- (void)customEmojiIconsForIds:(NSArray<NSNumber *> *)ids
+					completion:(void (^ _Nullable)(NSDictionary<NSNumber *, TGEmojiBadge *> *iconsById))completion;
 
 #pragma mark - bot verification badge
 
 - (void)botVerificationForUser:(int64_t)userId
-					completion:(void (^ _Nullable)(NSDictionary *badge))completion;
+					completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
 
 - (void)botVerificationForChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(NSDictionary *badge))completion;
+					completion:(void (^ _Nullable)(TGEmojiBadge *_Nullable badge))completion;
 
-- (void)pickableEmojiStatusIconsWithCompletion:(void (^ _Nullable)(NSArray *icons))completion;
+- (void)pickableEmojiStatusIconsWithCompletion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons))completion;
 
 - (void)pickableChatEmojiStatusIconsForChat:(int64_t)chatId
-								  completion:(void (^ _Nullable)(NSArray *icons))completion;
+								  completion:(void (^ _Nullable)(NSArray<TGEmojiBadge *> *icons))completion;
 
 - (void)setMyEmojiStatusCustomEmojiId:(int64_t)customEmojiId
 					   expirationDate:(int32_t)expirationDate
@@ -62,17 +64,17 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 #pragma mark - badges
 
 - (void)badgesForUser:(int64_t)userId
-		   completion:(void (^ _Nullable)(NSDictionary *badges))completion;
+		   completion:(void (^ _Nullable)(TGPeerBadges *badges))completion;
 
 - (void)badgesForChat:(int64_t)chatId
-		   completion:(void (^ _Nullable)(NSDictionary *badges))completion;
+		   completion:(void (^ _Nullable)(TGPeerBadges *badges))completion;
 
 #pragma mark - accent colours
 
 - (void)accentColorsForChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(NSDictionary *colors))completion;
+				 completion:(void (^ _Nullable)(TDChat *_Nullable chat))completion;
 
-- (void)myAccentColorsWithCompletion:(void (^ _Nullable)(NSDictionary *colors))completion;
+- (void)myAccentColorsWithCompletion:(void (^ _Nullable)(TDUser *_Nullable me))completion;
 
 + (NSNumber *)rgbForAccentColorId:(NSInteger)colorId;
 

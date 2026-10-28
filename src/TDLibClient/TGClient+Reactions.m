@@ -51,13 +51,13 @@ static NSString *TGReactionCustomEmojiKey(NSDictionary *type) {
 	return nil;
 }
 
-static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(NSDictionary *icon)) {
+static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(TGEmojiBadge *icon)) {
 	if (!key.length) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	NSDictionary *known = TGReactionCustomEmojiIconCache[key];
+	TGEmojiBadge *known = TGReactionCustomEmojiIconCache[key];
 	if (known) {
 		if (completion)
 			completion(known);
@@ -80,11 +80,11 @@ static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(N
 		return;
 	[TGReactionCustomEmojiPending addObject:key];
 
-	[[TGClient shared] customEmojiIconsForIds:@[ key ] completion:^(NSDictionary *icons) {
-		NSDictionary *resolved = [icons isKindOfClass:NSDictionary.class] ? icons[key] : nil;
+	[[TGClient shared] customEmojiIconsForIds:@[ @(key.longLongValue) ] completion:^(NSDictionary<NSNumber *, TGEmojiBadge *> *icons) {
+		TGEmojiBadge *resolved = icons[@(key.longLongValue)];
 		BOOL learned = NO;
-		if ([resolved isKindOfClass:NSDictionary.class]) {
-			NSString *emoji = resolved[@"emoji"];
+		if (resolved) {
+			NSString *emoji = resolved.emoji;
 			if ([emoji isKindOfClass:NSString.class] && emoji.length) {
 				if (!TGReactionCustomEmojiCache)
 					TGReactionCustomEmojiCache = [NSMutableDictionary dictionary];
@@ -98,7 +98,7 @@ static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(N
 		[TGReactionCustomEmojiPending removeObject:key];
 		NSArray *waiters = TGReactionCustomEmojiIconCallbacks[key];
 		[TGReactionCustomEmojiIconCallbacks removeObjectForKey:key];
-		for (void (^waiter)(NSDictionary *) in waiters)
+		for (void (^waiter)(TGEmojiBadge *) in waiters)
 			waiter(resolved);
 		if (learned)
 			[[NSNotificationCenter defaultCenter]
@@ -737,20 +737,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	TGReactionResolveCustomEmojiIcon(customEmojiId, ^(NSDictionary *icon) {
+	TGReactionResolveCustomEmojiIcon(customEmojiId, ^(TGEmojiBadge *icon) {
 		TGClient *strongSelf = weakSelf;
-		NSNumber *fileId = nil;
-		if ([icon isKindOfClass:NSDictionary.class]) {
-			if ([icon[@"thumbFileId"] isKindOfClass:NSNumber.class])
-				fileId = icon[@"thumbFileId"];
-			else if ([icon[@"stickerFileId"] isKindOfClass:NSNumber.class])
-				fileId = icon[@"stickerFileId"];
-		}
+		int64_t fileId = icon.thumbFileId ?: icon.stickerFileId;
 		if (!strongSelf || !fileId) {
 			completion(nil);
 			return;
 		}
-		[strongSelf downloadFile:[fileId longLongValue] completion:completion];
+		[strongSelf downloadFile:fileId completion:completion];
 	});
 }
 

@@ -3,6 +3,7 @@
 #import "TGClient+Contacts.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGContactDerivation.h"
+#import "TGUserStatusDerivation.h"
 #import "TGPerfLogging.h"
 #import "TGFlattenContacts.h"
 #import "TGLocalization.h"
@@ -30,11 +31,11 @@ static NSDictionary *TGContactFlatUserRecord(NSDictionary *wire) {
 	NSDictionary *flat = TGFlatUser(wire);
 	if (!flat)
 		return nil;
-	NSDictionary *status = TGUserStatusInfo(wire[@"status"]);
+	TGUserPresence *status = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:wire[@"status"]]];
 	NSMutableDictionary *merged = [flat mutableCopy];
-	merged[@"isOnline"] = status[@"isOnline"];
-	merged[@"statusText"] = status[@"text"];
-	merged[@"statusRank"] = status[@"rank"];
+	merged[@"isOnline"] = @(status.isOnline);
+	merged[@"statusText"] = status.text;
+	merged[@"statusRank"] = @(status.rank);
 	return merged;
 }
 
@@ -665,7 +666,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 #pragma mark - moved from TGClient.m core
 
 - (NSDictionary *)contactRowFromUser:(NSDictionary *)u {
-	NSDictionary *status = TGUserStatusInfo(u[@"status"]);
+	TGUserPresence *status = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:u[@"status"]]];
 	NSDictionary *photo = TGDict(TGDict(u[@"profile_photo"])[@"small"]);
 	return @{
 		@"id" : u[@"id"] ?: @(0),
@@ -675,9 +676,9 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		@"username" : TGActiveUsername(u) ?: @"",
 		@"photoFileId" : photo[@"id"] ?: [NSNull null],
 		@"photoUniqueId" : TGDict(photo[@"remote"])[@"unique_id"] ?: [NSNull null],
-		@"isOnline" : status[@"isOnline"],
-		@"statusText" : status[@"text"],
-		@"statusRank" : status[@"rank"],
+		@"isOnline" : @(status.isOnline),
+		@"statusText" : status.text,
+		@"statusRank" : @(status.rank),
 	};
 }
 
