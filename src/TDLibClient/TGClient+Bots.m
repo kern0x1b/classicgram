@@ -58,12 +58,12 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return nil;
 
 	NSDictionary *type = TGBDict(button[@"type"]);
-	NSString *kindName = TGBString(type[@"@type"]);
+	TDInlineKeyboardButtonType *typedType = [TDInlineKeyboardButtonType objectWithJSON:type];
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	out[@"text"] = TGBString(button[@"text"]);
 	out[@"kind"] = @"unsupported";
 
-	switch (TDInlineKeyboardButtonTypeKindForTypeName(kindName)) {
+	switch (typedType.kind) {
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeUrl: {
 			out[@"kind"] = @"url";
 			out[@"url"] = TGBString(type[@"url"]);
@@ -96,10 +96,9 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 			break;
 		}
 		case TDInlineKeyboardButtonTypeKindInlineKeyboardButtonTypeSwitchInline: {
-			NSString *target = TGBString(TGBDict(type[@"target_chat"])[@"@type"]);
 			out[@"kind"] = @"switchInline";
 			out[@"query"] = TGBString(type[@"query"]);
-			TDTargetChatKind targetKind = TDTargetChatKindForTypeName(target);
+			TDTargetChatKind targetKind = [TDTargetChat objectWithJSON:TGBDict(type[@"target_chat"])].kind;
 			if (targetKind == TDTargetChatKindTargetChatCurrent)
 				out[@"target"] = @"current";
 			else if (targetKind == TDTargetChatKindTargetChatInternalLink)
@@ -131,7 +130,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 
 - (NSArray *)inlineKeyboardRowsForMessage:(NSDictionary *)message {
 	NSDictionary *markup = TGBMarkup(message);
-	if (TDReplyMarkupKindForTypeName(TGBString(markup[@"@type"])) != TDReplyMarkupKindReplyMarkupInlineKeyboard)
+	if ([TDReplyMarkup objectWithJSON:markup].kind != TDReplyMarkupKindReplyMarkupInlineKeyboard)
 		return nil;
 
 	NSMutableArray *rows = [NSMutableArray array];
@@ -154,12 +153,12 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return nil;
 
 	NSDictionary *type = TGBDict(button[@"type"]);
-	NSString *kindName = TGBString(type[@"@type"]);
+	TDKeyboardButtonType *typedType = [TDKeyboardButtonType objectWithJSON:type];
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	out[@"text"] = TGBString(button[@"text"]);
 	out[@"kind"] = @"unsupported";
 
-	switch (TDKeyboardButtonTypeKindForTypeName(kindName)) {
+	switch (typedType.kind) {
 		case TDKeyboardButtonTypeKindKeyboardButtonTypeText: {
 			out[@"kind"] = @"text";
 			break;
@@ -210,15 +209,15 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 
 - (NSDictionary *)replyKeyboardForMessage:(NSDictionary *)message {
 	NSDictionary *markup = TGBMarkup(message);
-	NSString *kind = TGBString(markup[@"@type"]);
+	TDReplyMarkupKind kind = [TDReplyMarkup objectWithJSON:markup].kind;
 
-	if (TDReplyMarkupKindForTypeName(kind) == TDReplyMarkupKindReplyMarkupRemoveKeyboard)
+	if (kind == TDReplyMarkupKindReplyMarkupRemoveKeyboard)
 		return @{@"mode" : @"remove", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : @""};
 
-	if (TDReplyMarkupKindForTypeName(kind) == TDReplyMarkupKindReplyMarkupForceReply)
+	if (kind == TDReplyMarkupKindReplyMarkupForceReply)
 		return @{@"mode" : @"forceReply", @"rows" : @[], @"resize" : @NO, @"oneTime" : @NO, @"persistent" : @NO, @"placeholder" : TGBString(markup[@"input_field_placeholder"])};
 
-	if (TDReplyMarkupKindForTypeName(kind) != TDReplyMarkupKindReplyMarkupShowKeyboard)
+	if (kind != TDReplyMarkupKindReplyMarkupShowKeyboard)
 		return nil;
 
 	NSMutableArray *rows = [NSMutableArray array];
@@ -501,10 +500,10 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	for (id key in self.chatsById) {
 		NSDictionary *chat = TGBDict(self.chatsById[key]);
 		NSDictionary *type = TGBDict(chat[@"type"]);
-		NSString *kind = TGBString(type[@"@type"]);
-		BOOL supergroup = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup;
+		TDChatTypeKind kind = [TDChatType objectWithJSON:type].kind;
+		BOOL supergroup = kind == TDChatTypeKindChatTypeSupergroup;
 		BOOL channel = supergroup && [TGBNumber(type[@"is_channel"]) boolValue];
-		BOOL basicGroup = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup;
+		BOOL basicGroup = kind == TDChatTypeKindChatTypeBasicGroup;
 		if (channelsOnly ? !channel : !(basicGroup || (supergroup && !channel)))
 			continue;
 		int64_t chatId = [TGBNumber(chat[@"id"]) longLongValue];
@@ -574,8 +573,8 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return;
 	}
 
-	NSString *chatKind = TGBString(TGBDict(TGBDict(self.chatsById[@(chatId)])[@"type"])[@"@type"]);
-	if (TDChatTypeKindForTypeName(chatKind) != TDChatTypeKindChatTypeBasicGroup) {
+	TDChatTypeKind chatKind = [TDChatType objectWithJSON:TGBDict(TGBDict(self.chatsById[@(chatId)])[@"type"])].kind;
+	if (chatKind != TDChatTypeKindChatTypeBasicGroup) {
 		promote(chatId);
 		return;
 	}
@@ -802,18 +801,18 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 - (NSString *)botServiceTextForMessage:(NSDictionary *)message {
 	NSDictionary *m = TGBDict(message);
 	NSDictionary *content = TGBDict(m[@"content"]) ?: m;
-	NSString *type = TGBString(content[@"@type"]);
+	TDMessageContentKind type = [TDMessageContent objectWithJSON:TGBDict(m[@"content"])].kind;
 
-	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageBotWriteAccessAllowed) {
-		NSString *reason = TGBString(TGBDict(content[@"reason"])[@"@type"]);
-		if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
+	if (type == TDMessageContentKindMessageBotWriteAccessAllowed) {
+		TDBotWriteAccessAllowReasonKind reason = [TDBotWriteAccessAllowReason objectWithJSON:TGBDict(content[@"reason"])].kind;
+		if (reason == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp) {
 			NSString *appTitle = TGBString(TGBDict(TGBDict(content[@"reason"])[@"web_app"])[@"title"]);
 			return TGStr_AuthSessions_MessageApp(appTitle);
 		}
 		return TGStr_Notification_BotWriteAllowedRequest();
 	}
 
-	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageUsersShared) {
+	if (type == TDMessageContentKindMessageUsersShared) {
 		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
 		NSMutableArray *names = [NSMutableArray array];
 		for (NSDictionary *rawUser in TGBArray(content[@"users"])) {
@@ -830,14 +829,14 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 		return TGStr_Notification_RequestedPeerMultiple(joined, botName);
 	}
 
-	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageChatShared) {
+	if (type == TDMessageContentKindMessageChatShared) {
 		NSString *botName = TGBString(TGBDict(self.chatsById[m[@"chat_id"]])[@"title"]);
 		NSString *sharedChatTitle = TGBString(TGBDict(content[@"chat"])[@"title"]);
 		return TGStr_Notification_RequestedPeer(sharedChatTitle, botName);
 	}
 
-	if (TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataSent ||
-		TDMessageContentKindForTypeName(type) == TDMessageContentKindMessageWebAppDataReceived) {
+	if (type == TDMessageContentKindMessageWebAppDataSent ||
+		type == TDMessageContentKindMessageWebAppDataReceived) {
 		NSString *buttonText = TGBString(content[@"button_text"]);
 		return TGStr_Notification_WebAppSentData(buttonText);
 	}
