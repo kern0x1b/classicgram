@@ -1,5 +1,6 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
@@ -20,7 +21,7 @@
 		[self.spinner startAnimating];
 	}
 
-	self.nextOffset = nil;
+	self.nextPage = nil;
 	self.reachedEnd = NO;
 
 	__weak typeof(self) weakSelf = self;
@@ -30,7 +31,7 @@
 						  offsetMessageId:0
 							offsetTopicId:0
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
+							   completion:^(NSArray *topics, TDForumTopics *page, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -41,14 +42,13 @@
 									   [strongSelf.refreshControl endRefreshing];
 
 								   if (error) {
-										[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-										return;
+									   [strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   return;
 								   }
 								   strongSelf.totalCount = totalCount;
-								   strongSelf.nextOffset = nextOffset;
-								   NSArray *clean = [strongSelf cleanedTopics:topics];
-								   strongSelf.reachedEnd = (clean.count == 0 || nextOffset == nil);
-								   strongSelf.topics = [strongSelf orderedTopics:clean];
+								   strongSelf.nextPage = page;
+								   strongSelf.reachedEnd = (topics.count == 0 || page == nil);
+								   strongSelf.topics = [strongSelf orderedTopics:topics];
 
 								   [strongSelf rebuildTopicRows];
 								   [strongSelf refreshScreen];
@@ -60,49 +60,45 @@
 - (void)loadNextPage {
 	if (self.loading || self.loadingMore || self.reordering || self.reachedEnd || self.searchResults)
 		return;
-	NSDictionary *offset = self.nextOffset;
-	if (![offset isKindOfClass:NSDictionary.class]) {
+	TDForumTopics *offset = self.nextPage;
+	if (!offset) {
 		self.reachedEnd = YES;
 		[self refreshScreen];
 		return;
 	}
 
 	self.loadingMore = YES;
-	NSInteger offsetDate = TGTopicInteger(offset, @"date");
-	int64_t offsetMessageId = TGTopicLongLong(offset, @"messageId");
-	int32_t offsetTopicId = (int32_t)TGTopicInteger(offset, @"topicId");
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] forumTopicsForChat:self.chatId
 									query:nil
-							   offsetDate:offsetDate
-						  offsetMessageId:offsetMessageId
-							offsetTopicId:offsetTopicId
+							   offsetDate:offset.nextOffsetDate
+						  offsetMessageId:offset.nextOffsetMessageId
+							offsetTopicId:offset.nextOffsetForumTopicId
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
+							   completion:^(NSArray *topics, TDForumTopics *page, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
 								   strongSelf.loadingMore = NO;
 								   if (error) {
-										[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-										return;
+									   [strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   return;
 								   }
 
-								   NSArray *page = [strongSelf cleanedTopics:topics];
-								   if (page.count == 0 || nextOffset == nil)
+								   if (topics.count == 0 || page == nil)
 									   strongSelf.reachedEnd = YES;
-								   if (page.count > 0) {
+								   if (topics.count > 0) {
 									   if (totalCount > 0)
 										   strongSelf.totalCount = totalCount;
-									   strongSelf.nextOffset = nextOffset;
+									   strongSelf.nextPage = page;
 
 									   NSMutableSet *known = [NSMutableSet set];
-									   for (NSDictionary *topic in strongSelf.topics)
+									   for (TDForumTopic *topic in strongSelf.topics)
 										   [known addObject:@([strongSelf topicIdOf:topic])];
 
 									   NSMutableArray *combined = [strongSelf.topics mutableCopy];
-									   for (NSDictionary *topic in page) {
+									   for (TDForumTopic *topic in topics) {
 										   NSNumber *identifier = @([strongSelf topicIdOf:topic]);
 										   if ([known containsObject:identifier])
 											   continue;
@@ -119,25 +115,14 @@
 							   }];
 }
 
-- (NSArray *)cleanedTopics:(NSArray *)topics {
-	NSMutableArray *clean = [NSMutableArray array];
-	if ([topics isKindOfClass:NSArray.class]) {
-		for (id topic in topics) {
-			if ([topic isKindOfClass:NSDictionary.class])
-				[clean addObject:topic];
-		}
-	}
-	return clean;
-}
-
 - (NSArray *)orderedTopics:(NSArray *)topics {
 	NSMutableArray *ordered = [NSMutableArray arrayWithCapacity:topics.count];
-	for (NSDictionary *topic in topics) {
-		if (TGTopicFlag(topic, @"isPinned"))
+	for (TDForumTopic *topic in topics) {
+		if (topic.isPinned)
 			[ordered addObject:topic];
 	}
-	for (NSDictionary *topic in topics) {
-		if (!TGTopicFlag(topic, @"isPinned"))
+	for (TDForumTopic *topic in topics) {
+		if (!topic.isPinned)
 			[ordered addObject:topic];
 	}
 	return ordered;

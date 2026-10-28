@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TGGifEntry;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Gifs)
@@ -26,13 +28,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - sending
 
-- (void)sendGif:(NSDictionary *)gif
-		 toChat:(int64_t)chatId
-		 thread:(int64_t)threadId
-directMessagesTopic:(int64_t)directMessagesTopicId
-	 savedTopic:(int64_t)savedTopicId
-		replyTo:(int64_t)replyToId
-		options:(NSDictionary *)options;
+- (void)sendGif:(TGGifEntry *)gif
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+				replyTo:(int64_t)replyToId
+				options:(NSDictionary *)options;
 
 @end
 

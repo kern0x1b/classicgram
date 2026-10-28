@@ -113,12 +113,12 @@
 	[TGStickerCatalogService trendingStickerSetsWithOffset:0 limit:kStickerPanelTrendingLimit completion:trendingCompletion];
 }
 
-- (NSMutableDictionary *)sectionForSet:(NSDictionary *)set kind:(NSInteger)kind {
-	NSInteger count = [set[@"count"] integerValue];
+- (NSMutableDictionary *)sectionForSet:(TDStickerSetInfo *)set kind:(NSInteger)kind {
+	NSInteger count = set.size;
 	if (count <= 0)
 		return nil;
 
-	NSString *title = set[@"title"];
+	NSString *title = set.title;
 	if (title.length == 0)
 		title = (kind == kStickerSectionEmojiSet)
 				? TGStr_EmojiInput_PanelTitleEmoji()
@@ -126,24 +126,22 @@
 
 	NSMutableDictionary *section = [[NSMutableDictionary alloc] initWithObjectsAndKeys:
 			@(kind), @"kind",
-			title, @"title",
-			title, @"tabTitle",
-			set[@"id"], @"setId",
-			@(count), @"count", nil];
+		title, @"title",
+		title, @"tabTitle",
+		@(set.identifier), @"setId",
+		@(count), @"count", nil];
 
-	NSString *name = set[@"name"];
+	NSString *name = set.name;
 	if (name.length > 0)
 		section[@"name"] = name;
 
-	if ((kind == kStickerSectionTrending || kind == kStickerSectionPublicSet) &&
-		![set[@"installed"] boolValue])
+	if ((kind == kStickerSectionTrending || kind == kStickerSectionPublicSet) && !set.isInstalled)
 		section[@"canInstall"] = @YES;
 
-	long long thumbId = [set[@"thumbId"] longLongValue];
-	NSString *thumbUniqueId = set[@"thumbUniqueId"];
+	long long thumbId = TGStickerThumbnailFileId(set.thumbnail);
+	NSString *thumbUniqueId = TGStickerThumbnailUniqueId(set.thumbnail);
 	if (thumbId == 0){
-		NSArray *covers = set[@"covers"];
-		NSDictionary *cover = covers.count > 0 ? covers[0] : nil;
+		TDSticker *cover = set.covers.firstObject;
 		if (cover != nil){
 			thumbId = [self drawableFileIdForSticker:cover];
 			thumbUniqueId = [self drawableUniqueIdForSticker:cover];
@@ -190,15 +188,15 @@
 				@(favourites.count), @"count", nil]];
 	}
 
-	for (NSDictionary *set in sets){
-		if ([set[@"isEmoji"] boolValue])
+	for (TDStickerSetInfo *set in sets) {
+		if (set.stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji)
 			continue;
 		NSMutableDictionary *section = [self sectionForSet:set kind:kStickerSectionSet];
 		if (section != nil)
 			[self.allSections addObject:section];
 	}
 
-	for (NSDictionary *set in emojiSets){
+	for (TDStickerSetInfo *set in emojiSets) {
 		NSMutableDictionary *section = [self sectionForSet:set kind:kStickerSectionEmojiSet];
 		if (section != nil)
 			[self.allSections addObject:section];
@@ -211,11 +209,11 @@
 			[knownIds addObject:setId];
 	}
 
-	for (NSDictionary *set in trending){
-		NSNumber *setId = set[@"id"];
-		if (setId == nil || [knownIds containsObject:setId])
+	for (TDStickerSetInfo *set in trending) {
+		NSNumber *setId = @(set.identifier);
+		if ([knownIds containsObject:setId])
 			continue;
-		if ([set[@"installed"] boolValue] || [set[@"isEmoji"] boolValue])
+		if (set.isInstalled || set.stickerType.kind == TDStickerTypeKindStickerTypeCustomEmoji)
 			continue;
 		NSMutableDictionary *section = [self sectionForSet:set kind:kStickerSectionTrending];
 		if (section == nil)

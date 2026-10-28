@@ -4,6 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSettingsService.h"
+#import "TDLib.h"
 
 static void TGColourComplain(NSString *message) {
 	UIAlertView *alert =
@@ -95,21 +96,25 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	void (^apply)(NSDictionary *) = ^(NSDictionary *colors) {
+	void (^apply)(BOOL, NSInteger, NSInteger) = ^(BOOL known, NSInteger colorId, NSInteger profileColorId) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
-		if ([colors isKindOfClass:[NSDictionary class]]) {
-			strongSelf.accentColorId = [colors[@"colorId"] integerValue];
-			strongSelf.profileColorId = [colors[@"profileColorId"] integerValue];
+		if (known) {
+			strongSelf.accentColorId = colorId;
+			strongSelf.profileColorId = profileColorId;
 		}
 		[strongSelf refreshScreen];
 	};
 	if (self.chatId)
-		[TGSettingsService accentColorsForChat:self.chatId completion:apply];
+		[TGSettingsService accentColorsForChat:self.chatId completion:^(TDChat *chat) {
+			apply(chat != nil, chat.accentColorId, chat.profileAccentColorId);
+		}];
 	else
-		[TGSettingsService myAccentColorsWithCompletion:apply];
+		[TGSettingsService myAccentColorsWithCompletion:^(TDUser *me) {
+			apply(me != nil, me.accentColorId, me.profileAccentColorId);
+		}];
 }
 
 - (NSString *)screenTitle {

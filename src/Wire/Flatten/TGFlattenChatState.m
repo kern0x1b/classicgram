@@ -1,22 +1,5 @@
 #import "TGFlattenChatState.h"
 #import "TGFlattenValues.h"
-#import "TDNotificationSettingsScope.h"
-
-NSString *TGScopeType(NSString *scope) {
-	if ([TGFlattenStringOf(scope) isEqualToString:@"groups"])
-		return @"notificationSettingsScopeGroupChats";
-	if ([TGFlattenStringOf(scope) isEqualToString:@"channels"])
-		return @"notificationSettingsScopeChannelChats";
-	return @"notificationSettingsScopePrivateChats";
-}
-
-NSString *TGScopeName(NSString *scopeType) {
-	if (TDNotificationSettingsScopeKindForTypeName(scopeType) == TDNotificationSettingsScopeKindNotificationSettingsScopeGroupChats)
-		return @"groups";
-	if (TDNotificationSettingsScopeKindForTypeName(scopeType) == TDNotificationSettingsScopeKindNotificationSettingsScopeChannelChats)
-		return @"channels";
-	return @"private";
-}
 
 NSString *TGScopeForChatFlags(BOOL isChannel, BOOL isGroup) {
 	if (isChannel)

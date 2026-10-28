@@ -5,6 +5,9 @@
 #import "TGStickerCatalogService.h"
 
 @class TGStickersDataSource;
+@class TDSticker;
+@class TDStickerSet;
+@class TDStickerSetInfo;
 
 extern const CGFloat kStickersSearchBarHeight;
 
@@ -74,13 +77,13 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL exhausted;
-@property (nonatomic, assign) BOOL installedHere;
+@property (nonatomic, strong) NSNumber *installedOverride;
 @property (nonatomic, assign) BOOL setRequestPending;
 @property (nonatomic, strong) NSMutableSet *pendingInstallIds;
 
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, strong) NSDictionary *actionSheetSet;
-@property (nonatomic, strong) NSDictionary *actionSheetSticker;
+@property (nonatomic, strong) TDStickerSetInfo *actionSheetSet;
+@property (nonatomic, strong) TDSticker *actionSheetSticker;
 
 @property (nonatomic, strong) NSString *searchText;
 @property (nonatomic, strong) NSMutableArray *setsBeforeSearch;
@@ -148,9 +151,9 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (UIImage *)thumbnailForFileId:(long long)thumbId uniqueId:(NSString *)uniqueId side:(CGFloat)side;
 - (UIImage *)imageForSource:(TGStickerCoverSource *)source side:(CGFloat)side;
 - (UIImage *)renderOutlinePaths:(NSArray *)paths width:(CGFloat)width height:(CGFloat)height side:(CGFloat)side;
-- (UIImage *)outlineForSticker:(NSDictionary *)sticker side:(CGFloat)side;
-- (UIImage *)coverForSet:(NSDictionary *)set;
-- (UIImage *)initialsCoverForSet:(NSDictionary *)set;
+- (UIImage *)outlineForSticker:(TDSticker *)sticker side:(CGFloat)side;
+- (UIImage *)coverForSet:(TDStickerSetInfo *)set;
+- (UIImage *)initialsCoverForSet:(TDStickerSetInfo *)set;
 - (NSInteger)gridColumns;
 @end
 
@@ -158,19 +161,19 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)presentSheetWithTitle:(NSString *)title actions:(NSArray *)actions;
 - (void)performAction:(NSString *)action;
 - (void)showAlertWithTitle:(NSString *)title message:(NSString *)message;
-- (void)copyLinkForSet:(NSDictionary *)set;
-- (void)shareLinkForSet:(NSDictionary *)set;
+- (void)copyLinkForSetWithId:(int64_t)identifier;
+- (void)shareLinkForSetWithId:(int64_t)identifier;
 - (void)setCurrentStickerFavourite:(BOOL)favourite;
 - (void)removeCurrentRecent;
 - (void)applySuggestMode:(TGStickerSuggestMode)mode;
 - (void)presentSuggestModeSheet;
 - (void)loopAnimatedChanged:(BOOL)on;
 - (void)largeEmojiChanged:(BOOL)on;
-- (void)archiveSet:(NSDictionary *)set;
-- (void)uninstallSet:(NSDictionary *)set;
-- (void)installSet:(NSDictionary *)set;
+- (void)archiveSet:(TDStickerSetInfo *)set;
+- (void)uninstallSet:(TDStickerSetInfo *)set;
+- (void)installSet:(TDStickerSetInfo *)set;
 - (void)removeArchivedRow:(NSInteger)row;
-- (void)restoreArchivedSet:(NSDictionary *)set;
+- (void)restoreArchivedSet:(TDStickerSetInfo *)set;
 - (void)applyCurrentSetInstalled:(BOOL)installed;
 - (void)toggleCurrentSet;
 - (void)shareCurrentSet;
@@ -190,6 +193,6 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)openPage:(TGStickersPage)page;
 - (void)openOwnedSets;
 - (void)openEmojiKeywords;
-- (void)openSet:(NSDictionary *)set;
-- (void)previewedSet:(NSDictionary *)set becameInstalled:(BOOL)installed;
+- (void)openSet:(TDStickerSetInfo *)set;
+- (void)previewedSet:(TDStickerSetInfo *)set becameInstalled:(BOOL)installed;
 @end

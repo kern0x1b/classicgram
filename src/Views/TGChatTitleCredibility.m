@@ -2,30 +2,23 @@
 
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGUserStatusDerivation.h"
 
 static const CGFloat kMarkTopOffset = 3.0f;
 static const CGFloat kCredibilityGap = 4.0f;
 
-static BOOL TGChatTitleBool(id value) {
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
-}
-
-NSString *TGChatTitleCredibilityMark(NSDictionary *badges) {
-	if (![badges isKindOfClass:NSDictionary.class])
-		return nil;
-	if (TGChatTitleBool(badges[@"isScam"]))
+NSString *TGChatTitleCredibilityMark(TGPeerBadges *badges) {
+	if (badges.isScam)
 		return [TGStr_Message_ScamAccount() uppercaseString];
-	if (TGChatTitleBool(badges[@"isFake"]))
+	if (badges.isFake)
 		return [TGStr_Message_FakeAccount() uppercaseString];
-	if (TGChatTitleBool(badges[@"isVerified"]))
+	if (badges.isVerified)
 		return @"✓";
 	return nil;
 }
 
-BOOL TGChatTitleCredibilityMarkIsWarning(NSDictionary *badges) {
-	if (![badges isKindOfClass:NSDictionary.class])
-		return NO;
-	return TGChatTitleBool(badges[@"isScam"]) || TGChatTitleBool(badges[@"isFake"]);
+BOOL TGChatTitleCredibilityMarkIsWarning(TGPeerBadges *badges) {
+	return badges.isScam || badges.isFake;
 }
 
 CGFloat TGChatTitleCredibilityRoom(CGFloat markWidth) {

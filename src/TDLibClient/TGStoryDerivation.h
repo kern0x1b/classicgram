@@ -30,5 +30,7 @@ NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories);
 NSDictionary *_Nullable TGStoryAlbumPresentation(TDStoryAlbum *_Nullable album);
 int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
 NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
+NSString *TGStoryErrorText(NSString *_Nullable message);
+NSString *TGStoryLimitReason(NSString *_Nullable type);
 
 NS_ASSUME_NONNULL_END

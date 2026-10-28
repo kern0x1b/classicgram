@@ -72,7 +72,7 @@ diff as a patch outside the repository first. Leaving finished work parked in a 
 next person opens the repository and sees the old tree.
 
 A `git worktree add` does not carry over untracked files. The one a build needs is
-`src/Resources/Config/tg_config.h`; `scripts/worktree-prepare.sh`, run from inside the new
+`src/Resources/Config/tg_config.h`; `xmake lua scripts/worktree-prepare.lua`, run from inside the new
 worktree, copies it from the main checkout and skips it if it is already there. Everything else a
 build uses lives in the package store of the pinned xmake (`XMAKE_GLOBALDIR`), which every worktree on the machine
 shares, so a first build in a new worktree reuses what was already built instead of rebuilding it.
@@ -100,62 +100,28 @@ their own line, closing with `{` several lines down) — a scan that ignores thi
 real duplicate method bodies left behind by a refactor, because the first lines differed enough to
 look unique while the full joined selector was identical.
 
-Join each signature to the line containing its `{` (or `;` for a bare declaration) before
-comparing:
-
-```python
-import re, sys
-
-def signatures(path):
-    lines = open(path, encoding="utf-8", errors="replace").read().split("\n")
-    out, i = [], 0
-    while i < len(lines):
-        if re.match(r'^[-+]\s*\(', lines[i]):
-            j = i
-            while '{' not in lines[j] and ';' not in lines[j] and j + 1 < len(lines):
-                j += 1
-            joined = ' '.join(l.split('{')[0].split(';')[0] for l in lines[i:j+1])
-            out.append((re.sub(r'\s+', ' ', joined).strip(), i + 1))
-            i = j
-        i += 1
-    return out
-
-seen = {}
-for path in sys.argv[1:]:
-    for sig, lineno in signatures(path):
-        seen.setdefault(sig, []).append((path, lineno))
-for sig, hits in seen.items():
-    if len(hits) > 1:
-        print(sig)
-        for p, l in hits:
-            print(f"  {p}:{l}")
-```
-
-Run it across a class's primary file plus all of its category files together (they share one
-`@implementation ClassName`, so a duplicate between them is a real duplicate, not an override):
-
-```
-python3 -c "$(cat above)" src/Screens/Chat/TGChatViewController.m src/Screens/Chat/TGChatViewController+*.m
-```
+The `duplicate-selectors` check joins each signature to the line containing its `{` (or `;` for a
+bare declaration) before comparing, over every `src/**.m` file in one pass. Run it alone with
+`xmake check -P . check-duplicate-selectors`; its baseline is `scripts/baselines/duplicate-selectors.txt`.
 
 Run this after any refactor that moves methods between files — a split, a merge, a category
 extraction — before considering the refactor done.
 
 ## Lint checks
 
-Every source check is one module in `scripts/tglint/`, run through one entry point:
-`python3 scripts/lint.py CHECK [ARGS...]`. `scripts/lint.py --list` names them all, and
-`scripts/lint.py --self-test` runs every check's own self-test; the build runs that as the
-`lint-self-tests` check. A check's `main(args)` returns its exit code. `scripts/tglint/tree.py` holds
+Every source check is one module in `tools/lint/`, run through one entry point:
+`xmake lua tools/lint/lint.lua CHECK [ARGS...]`. `xmake lua tools/lint/lint.lua --list` names them all, and
+`xmake lua tools/lint/lint.lua --self-test` runs every check's own self-test; the build runs that as the
+`lint-self-tests` check. A check's `main(args)` returns its exit code. `tools/lint/tree.lua` holds
 what the checks share: walking `src/` in sorted order (skipping `Resources` unless told otherwise),
 reading a file, the line number of an offset, the English string table, baseline files, the
 installed `td_api.tl`, and the usual `path:line reason` report. A new check is a new module there,
 plus one `check(...)` line in `xmake.lua`; it reuses `tree` rather than walking the tree itself.
-`scripts/lint-header-standalone.sh` and `scripts/check-bubble-geometry.py` stay separate tools.
+`scripts/lint-header-standalone.lua` and `scripts/check-bubble-geometry.lua` stay separate tools.
 
 ## Layer linter
 
-`scripts/lint.py layer-imports` walks `src/` and checks three independent rules, each with its own
+`xmake lua tools/lint/lint.lua layer-imports` walks `src/` and checks three independent rules, each with its own
 baseline:
 
 - **`rank`** — a rank per top-level package (`Model` < `Layout`/`Theme`/`Utilities` < `Views` <
@@ -173,7 +139,7 @@ baseline:
   size of that problem.
 
 ```
-python3 scripts/lint.py layer-imports \
+xmake lua tools/lint/lint.lua layer-imports \
   --baseline-rank scripts/baselines/layer-rank.txt \
   --baseline-screen-wall scripts/baselines/layer-screen-wall.txt \
   --baseline-tdlib-schema scripts/baselines/tdlib-schema.txt
@@ -186,12 +152,12 @@ to hide it.
 
 ## Comment check
 
-`scripts/lint.py source-comments` is a real tokenizer (it tracks string/char-literal state, so it will
+`xmake lua tools/lint/lint.lua source-comments` is a real tokenizer (it tracks string/char-literal state, so it will
 not false-positive on a `telegramdev://` URL scheme string or an `http://` literal the way a plain
 `//` grep would):
 
 ```
-python3 scripts/lint.py source-comments --check src
+xmake lua tools/lint/lint.lua source-comments --check src
 ```
 
 Exits `1` and prints every offending file if any `.m`/`.h`/`.c`/`.mm` file under the given path

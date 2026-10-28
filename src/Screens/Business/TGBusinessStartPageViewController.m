@@ -5,13 +5,14 @@
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGBusinessStartPageStickerPickerViewController.h"
+#import "TDLib.h"
 #import "TGSnackbar.h"
 
 @interface TGBusinessStartPageViewController () <TGBusinessStartPageScreenSource>
 
 @property (nonatomic, copy) NSString *titleText;
 @property (nonatomic, copy) NSString *messageText;
-@property (nonatomic, strong) NSDictionary *sticker;
+@property (nonatomic, strong) TDSticker *sticker;
 
 @end
 
@@ -43,7 +44,7 @@
 		strongSelf.titleText = [page[@"title"] isKindOfClass:NSString.class] ? page[@"title"] : @"";
 		strongSelf.messageText = [page[@"message"] isKindOfClass:NSString.class] ? page[@"message"] : @"";
 		id sticker = page[@"sticker"];
-		strongSelf.sticker = [sticker isKindOfClass:NSDictionary.class] ? sticker : nil;
+		strongSelf.sticker = [sticker isKindOfClass:NSDictionary.class] ? [TDSticker objectWithJSON:sticker] : nil;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -53,14 +54,14 @@
 }
 
 - (NSString *)stickerText {
-	NSString *emoji = [self.sticker[@"emoji"] isKindOfClass:NSString.class] ? self.sticker[@"emoji"] : nil;
+	NSString *emoji = self.sticker.emoji;
 	return emoji.length ? emoji : TGStr_GroupInfo_SharedMediaNone();
 }
 
 - (void)pickSticker {
 	TGBusinessStartPageStickerPickerViewController *picker = [[TGBusinessStartPageStickerPickerViewController alloc] init];
 	__weak typeof(self) weakSelf = self;
-	picker.onPicked = ^(NSDictionary *sticker) {
+	picker.onPicked = ^(TDSticker *sticker) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

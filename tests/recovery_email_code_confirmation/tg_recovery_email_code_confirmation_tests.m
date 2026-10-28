@@ -1,11 +1,12 @@
 #import "tg_recovery_email_code_confirmation_tests.h"
 #import "../../src/Screens/Settings/TGRecoveryEmailCodeConfirmation.h"
+#import "TDLib.h"
 
-TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonDictionaryStateIsNotConfirmed(void) {
+TGTestOutcome TGRecoveryEmailCodeConfirmationTestNilStateIsNotConfirmed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, !TGRecoveryEmailCodeWasConfirmed((NSDictionary *)@"not a dictionary"),
-			"a non-dictionary state (the genuine-error case) must never be read as a confirmed code");
+	TGTestExpectTrue(&outcome, !TGRecoveryEmailCodeWasConfirmed(nil),
+		"a missing state (the genuine-error case) must never be read as a confirmed code");
 
 	return outcome;
 }
@@ -13,9 +14,9 @@ TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonDictionaryStateIsNotConfirme
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestMissingPatternIsConfirmed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{ @"hasRecoveryEmail" : @YES };
+	TDPasswordState *state = [[TDPasswordState alloc] initWithJSON:@{@"has_recovery_email_address" : @YES}];
 	TGTestExpectTrue(&outcome, TGRecoveryEmailCodeWasConfirmed(state),
-			"a state with no recoveryEmailPattern at all means TDLib's recovery_email_address_code_info is null, so the code was accepted");
+		"a state with no recovery_email_address_code_info means TDLib's recovery_email_address_code_info is null, so the code was accepted");
 
 	return outcome;
 }
@@ -23,19 +24,11 @@ TGTestOutcome TGRecoveryEmailCodeConfirmationTestMissingPatternIsConfirmed(void)
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestEmptyPatternIsConfirmed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{ @"recoveryEmailPattern" : @"" };
+	TDPasswordState *state = [[TDPasswordState alloc] initWithJSON:@{
+		@"recovery_email_address_code_info" : @{@"@type" : @"emailAddressAuthenticationCodeInfo", @"email_address_pattern" : @""},
+	}];
 	TGTestExpectTrue(&outcome, TGRecoveryEmailCodeWasConfirmed(state),
-			"an empty recoveryEmailPattern is TGPrivacyPasswordState's flattening of a null recovery_email_address_code_info, meaning confirmed");
-
-	return outcome;
-}
-
-TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonStringPatternIsConfirmed(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *state = @{ @"recoveryEmailPattern" : [NSNull null] };
-	TGTestExpectTrue(&outcome, TGRecoveryEmailCodeWasConfirmed(state),
-			"a non-string recoveryEmailPattern must be treated the same as no pattern at all");
+		"an empty email_address_pattern is the typed reading of a null recovery_email_address_code_info, meaning confirmed");
 
 	return outcome;
 }
@@ -43,10 +36,12 @@ TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonStringPatternIsConfirmed(voi
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonEmptyPatternIsNotConfirmed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *state = @{ @"recoveryEmailPattern" : @"jo***@example.com" };
+	TDPasswordState *state = [[TDPasswordState alloc] initWithJSON:@{
+		@"recovery_email_address_code_info" : @{@"@type" : @"emailAddressAuthenticationCodeInfo", @"email_address_pattern" : @"jo***@example.com"},
+	}];
 	TGTestExpectTrue(&outcome, !TGRecoveryEmailCodeWasConfirmed(state),
-			"a still-populated recoveryEmailPattern means TDLib's PasswordState.recovery_email_address_code_info is still non-null, "
-			"which per td_api.tl means the wrong or expired code was silently kept pending by account_confirmPasswordEmail, not accepted");
+		"a still-populated email_address_pattern means TDLib's PasswordState.recovery_email_address_code_info is still non-null, "
+		"which per td_api.tl means the wrong or expired code was silently kept pending by account_confirmPasswordEmail, not accepted");
 
 	return outcome;
 }

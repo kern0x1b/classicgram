@@ -292,7 +292,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		if (userId && name.length) {
 			[self capUserRegistriesIfNeeded];
 			self.usersById[@(userId)] = name;
-			self.userRecordsById[@(userId)] = result;
+			self.userRecordsById[@(userId)] = [[TDUser alloc] initWithJSON:result];
 		}
 		completion(name.length ? name : nil, userId);
 	}];

@@ -1,17 +1,26 @@
 #import "tg_flatten_search_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenSearch.h"
+#import "../../src/TDLibClient/TGSearchDerivation.h"
+#import "TDMessageContent.h"
 #import <Foundation/Foundation.h>
+
+static NSString *TGSearchTextOfJSON(NSDictionary *content) {
+	return TGSearchTextForContent([TDMessageContent objectWithJSON:content]);
+}
+
+static NSNumber *TGSearchPhotoIdOfJSON(NSDictionary *content) {
+	return TGSearchPhotoIdForContent([TDMessageContent objectWithJSON:content]);
+}
 
 TGTestOutcome TGFlattenSearchTestTextForContentPrefersMessageText(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *content = @{
-		@"@type" : @"messagePhoto",
+		@"@type" : @"messageText",
 		@"text" : @{@"@type" : @"formattedText", @"text" : @"hello world"},
 	};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(content) isEqualToString:@"hello world"],
-			"a content dict carrying a formattedText 'text' must return that text verbatim, regardless of its @type");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(content) isEqualToString:@"hello world"],
+		"a content dict carrying a formattedText 'text' must return that text verbatim, regardless of its @type");
 
 	return outcome;
 }
@@ -24,8 +33,8 @@ TGTestOutcome TGFlattenSearchTestTextForContentPrefersNonEmptyCaption(void) {
 		@"caption" : @{@"@type" : @"formattedText", @"text" : @"a caption"},
 	};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(content) isEqualToString:@"a caption"],
-			"a non-empty caption must take priority over the type-specific fallback text");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(content) isEqualToString:@"a caption"],
+		"a non-empty caption must take priority over the type-specific fallback text");
 
 	return outcome;
 }
@@ -38,8 +47,8 @@ TGTestOutcome TGFlattenSearchTestTextForContentIgnoresEmptyCaption(void) {
 		@"caption" : @{@"@type" : @"formattedText", @"text" : @""},
 	};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(content) isEqualToString:@"Photo"],
-			"an empty caption must not suppress the type-specific fallback text");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(content) isEqualToString:@"Photo"],
+		"an empty caption must not suppress the type-specific fallback text");
 
 	return outcome;
 }
@@ -48,38 +57,38 @@ TGTestOutcome TGFlattenSearchTestTextForContentCoversMediaKindsWithoutCaption(vo
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messagePhoto"}) isEqualToString:@"Photo"],
-			"messagePhoto with no text or caption must fall back to 'Photo'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messagePhoto"}) isEqualToString:@"Photo"],
+		"messagePhoto with no text or caption must fall back to 'Photo'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageVideo"}) isEqualToString:@"Video"],
-			"messageVideo with no text or caption must fall back to 'Video'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageVideo"}) isEqualToString:@"Video"],
+		"messageVideo with no text or caption must fall back to 'Video'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageVideoNote"}) isEqualToString:@"Video Message"],
-			"messageVideoNote with no text or caption must fall back to 'Video Message'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageVideoNote"}) isEqualToString:@"Video Message"],
+		"messageVideoNote with no text or caption must fall back to 'Video Message'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageVoiceNote"}) isEqualToString:@"Voice message"],
-			"messageVoiceNote with no text or caption must fall back to 'Voice message'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageVoiceNote"}) isEqualToString:@"Voice message"],
+		"messageVoiceNote with no text or caption must fall back to 'Voice message'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageAnimation"}) isEqualToString:@"GIF"],
-			"messageAnimation with no text or caption must fall back to 'GIF'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageAnimation"}) isEqualToString:@"GIF"],
+		"messageAnimation with no text or caption must fall back to 'GIF'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageSticker"}) isEqualToString:@"Sticker"],
-			"messageSticker with no text or caption must fall back to 'Sticker'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageSticker"}) isEqualToString:@"Sticker"],
+		"messageSticker with no text or caption must fall back to 'Sticker'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageLocation"}) isEqualToString:@"Location"],
-			"messageLocation with no text or caption must fall back to 'Location'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageLocation"}) isEqualToString:@"Location"],
+		"messageLocation with no text or caption must fall back to 'Location'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageLiveLocation"}) isEqualToString:@"Live location"],
-			"messageLiveLocation with no text or caption must fall back to 'Live location'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageLiveLocation"}) isEqualToString:@"Live location"],
+		"messageLiveLocation with no text or caption must fall back to 'Live location'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageContact"}) isEqualToString:@"Contact"],
-			"messageContact with no text or caption must fall back to 'Contact'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageContact"}) isEqualToString:@"Contact"],
+		"messageContact with no text or caption must fall back to 'Contact'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messagePoll"}) isEqualToString:@"Poll"],
-			"messagePoll with no text or caption must fall back to 'Poll'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messagePoll"}) isEqualToString:@"Poll"],
+		"messagePoll with no text or caption must fall back to 'Poll'");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageCall"}) isEqualToString:@"Call"],
-			"messageCall with no text or caption must fall back to 'Call'");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageCall"}) isEqualToString:@"Call"],
+		"messageCall with no text or caption must fall back to 'Call'");
 
 	return outcome;
 }
@@ -96,10 +105,10 @@ TGTestOutcome TGFlattenSearchTestTextForContentDocumentUsesFileNameOrFallback(vo
 		@"document" : @{@"@type" : @"document", @"file_name" : @""},
 	};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(named) isEqualToString:@"report.pdf"],
-			"messageDocument with a non-empty file_name must return that file name");
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(unnamed) isEqualToString:@"File"],
-			"messageDocument with an empty file_name must fall back to 'File'");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(named) isEqualToString:@"report.pdf"],
+		"messageDocument with a non-empty file_name must return that file name");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(unnamed) isEqualToString:@"File"],
+		"messageDocument with an empty file_name must fall back to 'File'");
 
 	return outcome;
 }
@@ -116,10 +125,10 @@ TGTestOutcome TGFlattenSearchTestTextForContentAudioUsesTitleOrFallback(void) {
 		@"audio" : @{@"@type" : @"audio", @"title" : @""},
 	};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(titled) isEqualToString:@"Song Name"],
-			"messageAudio with a non-empty title must return that title");
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(untitled) isEqualToString:@"Audio"],
-			"messageAudio with an empty title must fall back to 'Audio'");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(titled) isEqualToString:@"Song Name"],
+		"messageAudio with a non-empty title must return that title");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(untitled) isEqualToString:@"Audio"],
+		"messageAudio with an empty title must fall back to 'Audio'");
 
 	return outcome;
 }
@@ -129,14 +138,15 @@ TGTestOutcome TGFlattenSearchTestTextForContentFallsBackForUnknownKind(void) {
 
 	NSDictionary *content = @{@"@type" : @"messageSomethingTelegramAddedLater"};
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(content) isEqualToString:@""],
-			"a content @type this build has never heard of flattens to an empty string rather "
-			"than crashing or inventing a name for it");
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(content) isEqualToString:@""],
+		"a content @type this build has never heard of flattens to an empty string rather "
+		"than crashing or inventing a name for it");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageUnsupported"})
-					rangeOfString:@"not supported"].location != NSNotFound,
-			"a message TDLib itself calls unsupported says so in the row, where the search "
-			"result used to be a blank line");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageUnsupported"})
+			rangeOfString:@"not supported"]
+				.location != NSNotFound,
+		"a message TDLib itself calls unsupported says so in the row, where the search "
+		"result used to be a blank line");
 
 	return outcome;
 }
@@ -144,11 +154,11 @@ TGTestOutcome TGFlattenSearchTestTextForContentFallsBackForUnknownKind(void) {
 TGTestOutcome TGFlattenSearchTestTextForContentFallsBackForNonDictionaryInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGSearchTextForContent(nil) isEqualToString:@""],
+	TGTestExpectTrue(&outcome, [TGSearchTextOfJSON(nil) isEqualToString:@""],
 			"a nil content must flatten to an empty string, not crash");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent((NSDictionary *)@"not a dictionary") isEqualToString:@""],
-			"a non-dictionary content must flatten to an empty string, not crash");
+		[TGSearchTextOfJSON((NSDictionary *)@"not a dictionary") isEqualToString:@""],
+		"a non-dictionary content must flatten to an empty string, not crash");
 
 	return outcome;
 }
@@ -159,14 +169,15 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentMessagePhotoReturnsLargestSize
 	NSDictionary *content = @{
 		@"@type" : @"messagePhoto",
 		@"photo" : @{
+			@"@type" : @"photo",
 			@"sizes" : @[
-				@{@"photo" : @{@"id" : @101}},
-				@{@"photo" : @{@"id" : @202}},
+				@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @101}},
+				@{@"@type" : @"photoSize", @"photo" : @{@"@type" : @"file", @"id" : @202}},
 			],
 		},
 	};
 
-	NSNumber *photoId = TGSearchPhotoIdForContent(content);
+	NSNumber *photoId = TGSearchPhotoIdOfJSON(content);
 
 	TGTestExpectTrue(&outcome, photoId != nil,
 			"messagePhoto with non-empty sizes must resolve a photo id, not nil");
@@ -184,7 +195,7 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentMessagePhotoReturnsNilWhenNoSi
 		@"photo" : @{@"sizes" : @[]},
 	};
 
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent(content) == nil,
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON(content) == nil,
 			"messagePhoto with an empty sizes array must resolve to nil, not crash");
 
 	return outcome;
@@ -195,34 +206,34 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentThumbnailKinds(void) {
 
 	NSDictionary *video = @{
 		@"@type" : @"messageVideo",
-		@"video" : @{@"thumbnail" : @{@"file" : @{@"id" : @11}}},
+		@"video" : @{@"@type" : @"video", @"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @11}}},
 	};
 	NSDictionary *videoNote = @{
 		@"@type" : @"messageVideoNote",
-		@"video_note" : @{@"thumbnail" : @{@"file" : @{@"id" : @12}}},
+		@"video_note" : @{@"@type" : @"videoNote", @"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @12}}},
 	};
 	NSDictionary *animation = @{
 		@"@type" : @"messageAnimation",
-		@"animation" : @{@"thumbnail" : @{@"file" : @{@"id" : @13}}},
+		@"animation" : @{@"@type" : @"animation", @"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @13}}},
 	};
 	NSDictionary *document = @{
 		@"@type" : @"messageDocument",
-		@"document" : @{@"thumbnail" : @{@"file" : @{@"id" : @14}}},
+		@"document" : @{@"@type" : @"document", @"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @14}}},
 	};
 	NSDictionary *sticker = @{
 		@"@type" : @"messageSticker",
-		@"sticker" : @{@"thumbnail" : @{@"file" : @{@"id" : @15}}},
+		@"sticker" : @{@"@type" : @"sticker", @"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @15}}},
 	};
 
-	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdForContent(video) longLongValue], 11,
-			"messageVideo must resolve its photo id from video.thumbnail.file.id");
-	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdForContent(videoNote) longLongValue], 12,
-			"messageVideoNote must resolve its photo id from video_note.thumbnail.file.id");
-	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdForContent(animation) longLongValue], 13,
-			"messageAnimation must resolve its photo id from animation.thumbnail.file.id");
-	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdForContent(document) longLongValue], 14,
-			"messageDocument must resolve its photo id from document.thumbnail.file.id");
-	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdForContent(sticker) longLongValue], 15,
+	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdOfJSON(video) longLongValue], 11,
+		"messageVideo must resolve its photo id from video.thumbnail.file.id");
+	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdOfJSON(videoNote) longLongValue], 12,
+		"messageVideoNote must resolve its photo id from video_note.thumbnail.file.id");
+	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdOfJSON(animation) longLongValue], 13,
+		"messageAnimation must resolve its photo id from animation.thumbnail.file.id");
+	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdOfJSON(document) longLongValue], 14,
+		"messageDocument must resolve its photo id from document.thumbnail.file.id");
+	TGTestExpectEqualLongLong(&outcome, [TGSearchPhotoIdOfJSON(sticker) longLongValue], 15,
 			"messageSticker must resolve its photo id from sticker.thumbnail.file.id");
 
 	return outcome;
@@ -239,9 +250,9 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentReturnsNilWhenThumbnailMissing
 		@"@type" : @"messageVideo",
 	};
 
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent(noThumbnail) == nil,
-			"a video with no thumbnail dict must resolve to nil, not crash");
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent(noMedia) == nil,
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON(noThumbnail) == nil,
+		"a video with no thumbnail dict must resolve to nil, not crash");
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON(noMedia) == nil,
 			"a video content with no video dict at all must resolve to nil, not crash");
 
 	return outcome;
@@ -255,7 +266,7 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentReturnsNilForKindWithoutPhotoK
 		@"voice_note" : @{@"thumbnail" : @{@"file" : @{@"id" : @99}}},
 	};
 
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent(content) == nil,
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON(content) == nil,
 			"messageVoiceNote has no photo-bearing key in the dispatcher, so it must resolve to nil even with a thumbnail present");
 
 	return outcome;
@@ -264,9 +275,9 @@ TGTestOutcome TGFlattenSearchTestPhotoIdForContentReturnsNilForKindWithoutPhotoK
 TGTestOutcome TGFlattenSearchTestPhotoIdForContentReturnsNilForNonDictionaryInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent(nil) == nil,
-			"a nil content must resolve to nil, not crash");
-	TGTestExpectTrue(&outcome, TGSearchPhotoIdForContent((NSDictionary *)@42) == nil,
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON(nil) == nil,
+		"a nil content must resolve to nil, not crash");
+	TGTestExpectTrue(&outcome, TGSearchPhotoIdOfJSON((NSDictionary *)@42) == nil,
 			"a non-dictionary content must resolve to nil, not crash");
 
 	return outcome;
@@ -276,26 +287,28 @@ TGTestOutcome TGFlattenSearchTestRowsNameTheKindsTheyCannotQuote(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageChecklist"})
-					isEqualToString:@"Checklist"],
-			"a checklist names itself in a search row, where the row used to be blank");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageChecklist"})
+			isEqualToString:@"Checklist"],
+		"a checklist names itself in a search row, where the row used to be blank");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messagePaidMedia"})
-					isEqualToString:@"Paid media"],
-			"and so does a paid post");
+		[TGSearchTextOfJSON(@{@"@type" : @"messagePaidMedia"})
+			isEqualToString:@"Paid media"],
+		"and so does a paid post");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageExpiredPhoto"})
-					isEqualToString:@"Photo has expired"],
-			"and an expired photo");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageExpiredPhoto"})
+			isEqualToString:@"Photo has expired"],
+		"and an expired photo");
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(@{@"@type" : @"messageGroupCall", @"was_missed" : @NO})
-					isEqualToString:@"Incoming Group Call"],
-			"and a group call, in the words the chat uses for it");
+		[TGSearchTextOfJSON(@{@"@type" : @"messageGroupCall",
+			@"was_missed" : @NO})
+			isEqualToString:@"Incoming Group Call"],
+		"and a group call, in the words the chat uses for it");
 
-	NSDictionary *secretPhoto = @{@"@type" : @"messagePhoto", @"is_secret" : @YES,
+	NSDictionary *secretPhoto = @{@"@type" : @"messagePhoto",
+		@"is_secret" : @YES,
 		@"caption" : @{@"text" : @"the words meant to be seen once"}};
 	TGTestExpectTrue(&outcome,
-			[TGSearchTextForContent(secretPhoto) isEqualToString:@"Disappearing Photo"],
+			[TGSearchTextOfJSON(secretPhoto) isEqualToString:@"Disappearing Photo"],
 			"a disappearing photo names itself in search too, rather than handing its caption "
 			"to a list of results anyone can scroll");
 

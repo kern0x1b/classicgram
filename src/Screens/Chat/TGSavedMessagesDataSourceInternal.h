@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGSavedMessagesDataSource.h"
 #import "TGSavedMessagesViewController.h"
 
@@ -14,12 +15,12 @@ extern const NSInteger kSavedReminderMenuSheetTag;
 
 NSArray *TGSavedScopeTitles(void);
 NSString *TGSavedDate(NSTimeInterval unix);
-NSString *TGSavedTopicTitle(NSDictionary *topic);
+NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic);
 
 @interface TGSavedMessagesDataSource () <UIActionSheetDelegate, UIAlertViewDelegate>
 
-@property (nonatomic, strong) NSArray *topics;
-@property (nonatomic, strong) NSArray *topicHits;
+@property (nonatomic, strong) NSArray<TDSavedMessagesTopic *> *topics;
+@property (nonatomic, strong) NSArray<TDSavedMessagesTopic *> *topicHits;
 @property (nonatomic, strong) NSArray *messageHits;
 @property (nonatomic, copy) NSString *query;
 @property (nonatomic, assign) NSUInteger searchToken;
@@ -37,7 +38,7 @@ NSString *TGSavedTopicTitle(NSDictionary *topic);
 @property (nonatomic, strong) NSMutableSet *avatarChatIdsRequested;
 @property (nonatomic, strong) NSMutableDictionary *chatFileIds;
 @property (nonatomic, strong) NSMutableDictionary *specialAvatars;
-@property (nonatomic, strong) NSDictionary *actionTopic;
+@property (nonatomic, strong) TDSavedMessagesTopic *actionTopic;
 @property (nonatomic, strong) NSDictionary *actionReminder;
 @property (nonatomic, assign) int64_t rangeTopicId;
 @property (nonatomic, assign) NSInteger rangeMinDate;
@@ -56,17 +57,17 @@ NSString *TGSavedTopicTitle(NSDictionary *topic);
 - (BOOL)topicsCanLoadMore;
 - (void)reloadTopics;
 - (void)applyCachedTopics;
-- (void)applyTopics:(NSArray *)topics;
+- (void)applyTopics:(NSArray<TDSavedMessagesTopic *> *)topics;
 - (NSArray *)topicsMatchingQuery:(NSString *)query;
 - (NSInteger)pinnedCount;
 - (void)beginReordering;
 - (void)finishReordering;
 - (void)moveTopicFrom:(NSInteger)from to:(NSInteger)to;
-- (UIImage *)avatarForTopic:(NSDictionary *)topic;
-- (NSString *)previewForTopic:(NSDictionary *)topic;
-- (void)showTopicMenuForTopic:(NSDictionary *)topic identifier:(NSString *)identifier;
+- (UIImage *)avatarForTopic:(TDSavedMessagesTopic *)topic;
+- (NSString *)previewForTopic:(TDSavedMessagesTopic *)topic;
+- (void)showTopicMenuForTopic:(TDSavedMessagesTopic *)topic identifier:(NSString *)identifier;
 - (void)runTopicAction:(NSString *)key;
-- (void)openTopic:(NSDictionary *)topic;
+- (void)openTopic:(TDSavedMessagesTopic *)topic;
 
 @end
 

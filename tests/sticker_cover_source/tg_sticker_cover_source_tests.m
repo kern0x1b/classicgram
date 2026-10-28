@@ -1,25 +1,72 @@
 #import "tg_sticker_cover_source_tests.h"
 
+#import "TDSticker.h"
+#import "TDStickerSetInfo.h"
 #import "../../src/Screens/Stickers/TGStickerCoverSource.h"
 
 #import <Foundation/Foundation.h>
 
-static NSDictionary *TGStickerCoverSourceTestStill(long long fileId) {
-	return @{ @"fileId" : @(fileId),
-		@"uniqueId" : @"still-unique",
-		@"isAnimated" : @NO,
-		@"isVideo" : @NO,
-		@"thumbId" : @(fileId + 1000),
-		@"thumbUniqueId" : @"still-thumb-unique" };
+static NSDictionary *TGStickerCoverSourceTestStickerJSON(NSString *format, long long fileId, long long thumbId) {
+	BOOL still = [format isEqualToString:@"stickerFormatWebp"];
+	NSMutableDictionary *json = [@{
+		@"@type" : @"sticker",
+		@"id" : @(fileId),
+		@"set_id" : @1,
+		@"format" : @{@"@type" : format},
+		@"sticker" : @{
+			@"@type" : @"file",
+			@"id" : @(fileId),
+			@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : still ? @"still-unique" : @"video-unique"},
+		},
+	} mutableCopy];
+	if (thumbId > 0)
+		json[@"thumbnail"] = @{
+			@"@type" : @"thumbnail",
+			@"width" : @100,
+			@"height" : @100,
+			@"file" : @{
+				@"@type" : @"file",
+				@"id" : @(thumbId),
+				@"remote" : @{@"@type" : @"remoteFile",
+					@"unique_id" : still ? @"still-thumb-unique" : @"video-thumb-unique"},
+			},
+		};
+	return json;
 }
 
-static NSDictionary *TGStickerCoverSourceTestVideo(long long fileId, long long thumbId) {
-	return @{ @"fileId" : @(fileId),
-		@"uniqueId" : @"video-unique",
-		@"isAnimated" : @NO,
-		@"isVideo" : @YES,
-		@"thumbId" : @(thumbId),
-		@"thumbUniqueId" : thumbId > 0 ? @"video-thumb-unique" : @"" };
+static TDSticker *TGStickerCoverSourceTestSticker(NSString *format, long long fileId, long long thumbId) {
+	return [TDSticker objectWithJSON:TGStickerCoverSourceTestStickerJSON(format, fileId, thumbId)];
+}
+
+static TDSticker *TGStickerCoverSourceTestStill(long long fileId) {
+	return TGStickerCoverSourceTestSticker(@"stickerFormatWebp", fileId, fileId + 1000);
+}
+
+static TDSticker *TGStickerCoverSourceTestVideo(long long fileId, long long thumbId) {
+	return TGStickerCoverSourceTestSticker(@"stickerFormatWebm", fileId, thumbId);
+}
+
+static TDStickerSetInfo *TGStickerCoverSourceTestSet(long long thumbId, NSArray<NSDictionary *> *covers) {
+	NSMutableDictionary *json = [@{
+		@"@type" : @"stickerSetInfo",
+		@"id" : @90,
+		@"title" : @"Set",
+		@"name" : @"set",
+		@"size" : @(covers.count),
+		@"covers" : covers,
+	} mutableCopy];
+	if (thumbId > 0)
+		json[@"thumbnail"] = @{
+			@"@type" : @"thumbnail",
+			@"width" : @100,
+			@"height" : @100,
+			@"file" : @{
+				@"@type" : @"file",
+				@"id" : @(thumbId),
+				@"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"set-thumb-unique"},
+			},
+		};
+	return [TDStickerSetInfo objectWithJSON:json];
 }
 
 TGTestOutcome TGStickerCoverSourceTestStillStickerUsesItsOwnFile(void) {
@@ -52,10 +99,7 @@ TGTestOutcome TGStickerCoverSourceTestAnimatedAndVideoUseTheirThumbnail(void) {
 	TGTestExpectTrue(&outcome, [video.uniqueId isEqualToString:@"video-thumb-unique"],
 			"and the thumbnail's unique id is what the thumbnail cache is keyed by");
 
-	NSMutableDictionary *animated =
-		[TGStickerCoverSourceTestVideo(13, 14) mutableCopy];
-	animated[@"isVideo"] = @NO;
-	animated[@"isAnimated"] = @YES;
+	TDSticker *animated = TGStickerCoverSourceTestSticker(@"stickerFormatTgs", 13, 14);
 	TGTestExpectEqualInteger(&outcome,
 			[TGStickerCoverSource sourceForSticker:animated].kind, TGStickerCoverKindThumbnail,
 			"a tgs sticker takes the same path");
@@ -71,10 +115,11 @@ TGTestOutcome TGStickerCoverSourceTestAnimatedAndVideoUseTheirThumbnail(void) {
 TGTestOutcome TGStickerCoverSourceTestSetPrefersAStillCover(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *set = @{ @"thumbId" : @90,
-		@"thumbUniqueId" : @"set-thumb-unique",
-		@"covers" : @[ TGStickerCoverSourceTestVideo(21, 22), TGStickerCoverSourceTestStill(23) ] };
-	TGStickerCoverSource *source = [TGStickerCoverSource sourceForSet:set];
+	TDStickerSetInfo *set = TGStickerCoverSourceTestSet(90, @[
+		TGStickerCoverSourceTestStickerJSON(@"stickerFormatWebm", 21, 22),
+		TGStickerCoverSourceTestStickerJSON(@"stickerFormatWebp", 23, 1023),
+	]);
+	TGStickerCoverSource *source = [TGStickerCoverSource sourceForSetInfo:set];
 	TGTestExpectEqualInteger(&outcome, source.kind, TGStickerCoverKindSticker,
 			"a set with a still cover draws that cover");
 	TGTestExpectEqualLongLong(&outcome, source.fileId, 23,
@@ -86,26 +131,26 @@ TGTestOutcome TGStickerCoverSourceTestSetPrefersAStillCover(void) {
 TGTestOutcome TGStickerCoverSourceTestSetFallsBackToThumbnails(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *own = @{ @"thumbId" : @90,
-		@"thumbUniqueId" : @"set-thumb-unique",
-		@"covers" : @[ TGStickerCoverSourceTestVideo(21, 22) ] };
-	TGStickerCoverSource *source = [TGStickerCoverSource sourceForSet:own];
+	TDStickerSetInfo *own = TGStickerCoverSourceTestSet(90, @[
+		TGStickerCoverSourceTestStickerJSON(@"stickerFormatWebm", 21, 22),
+	]);
+	TGStickerCoverSource *source = [TGStickerCoverSource sourceForSetInfo:own];
 	TGTestExpectEqualInteger(&outcome, source.kind, TGStickerCoverKindThumbnail,
 			"a set of video stickers draws a thumbnail rather than the initials avatar");
 	TGTestExpectEqualLongLong(&outcome, source.fileId, 90,
 			"the set's own thumbnail wins over its covers'");
 
-	NSDictionary *borrowed = @{ @"thumbId" : @0,
-		@"thumbUniqueId" : @"",
-		@"covers" : @[ TGStickerCoverSourceTestVideo(21, 22) ] };
-	TGStickerCoverSource *fallback = [TGStickerCoverSource sourceForSet:borrowed];
+	TDStickerSetInfo *borrowed = TGStickerCoverSourceTestSet(0, @[
+		TGStickerCoverSourceTestStickerJSON(@"stickerFormatWebm", 21, 22),
+	]);
+	TGStickerCoverSource *fallback = [TGStickerCoverSource sourceForSetInfo:borrowed];
 	TGTestExpectEqualLongLong(&outcome, fallback.fileId, 22,
 			"a set with no thumbnail of its own borrows its first cover's");
 
-	NSDictionary *bare = @{ @"thumbId" : @0, @"thumbUniqueId" : @"", @"covers" : @[] };
-	TGTestExpectEqualInteger(&outcome, [TGStickerCoverSource sourceForSet:bare].kind,
-			TGStickerCoverKindNone,
-			"a set with nothing to draw names no source");
+	TDStickerSetInfo *bare = TGStickerCoverSourceTestSet(0, @[]);
+	TGTestExpectEqualInteger(&outcome, [TGStickerCoverSource sourceForSetInfo:bare].kind,
+		TGStickerCoverKindNone,
+		"a set with nothing to draw names no source");
 
 	return outcome;
 }

@@ -1,38 +1,23 @@
 #import "TGPaidReactors.h"
-
-static NSInteger TGPaidReactorStars(NSDictionary *reactor) {
-	id stars = reactor[@"stars"];
-	return [stars respondsToSelector:@selector(integerValue)] ? [stars integerValue] : 0;
-}
-
-static NSString *TGPaidReactorName(NSDictionary *reactor) {
-	NSString *name = reactor[@"name"];
-	return [name isKindOfClass:NSString.class] ? name : @"";
-}
+#import "TGReactionModels.h"
 
 NSArray *TGPaidReactorsRanked(NSArray *reactors) {
 	if (![reactors isKindOfClass:NSArray.class])
 		return @[];
 
 	NSMutableArray *usable = [NSMutableArray array];
-	for (id raw in reactors) {
-		if (![raw isKindOfClass:NSDictionary.class])
+	for (TGReactionReactor *reactor in reactors) {
+		if (![reactor isKindOfClass:TGReactionReactor.class] || reactor.stars <= 0)
 			continue;
-		if (TGPaidReactorStars(raw) <= 0)
-			continue;
-		[usable addObject:raw];
+		[usable addObject:reactor];
 	}
 
-	[usable sortUsingComparator:^NSComparisonResult(NSDictionary *left, NSDictionary *right) {
-		NSInteger leftStars = TGPaidReactorStars(left);
-		NSInteger rightStars = TGPaidReactorStars(right);
-		if (leftStars != rightStars)
-			return leftStars > rightStars ? NSOrderedAscending : NSOrderedDescending;
-		BOOL leftAnonymous = [left[@"isAnonymous"] boolValue];
-		BOOL rightAnonymous = [right[@"isAnonymous"] boolValue];
-		if (leftAnonymous != rightAnonymous)
-			return leftAnonymous ? NSOrderedDescending : NSOrderedAscending;
-		return [TGPaidReactorName(left) localizedCaseInsensitiveCompare:TGPaidReactorName(right)];
+	[usable sortUsingComparator:^NSComparisonResult(TGReactionReactor *left, TGReactionReactor *right) {
+		if (left.stars != right.stars)
+			return left.stars > right.stars ? NSOrderedAscending : NSOrderedDescending;
+		if (left.isAnonymous != right.isAnonymous)
+			return left.isAnonymous ? NSOrderedDescending : NSOrderedAscending;
+		return [left.name localizedCaseInsensitiveCompare:right.name];
 	}];
 	return [usable copy];
 }
@@ -41,12 +26,9 @@ NSInteger TGPaidReactorsTotalStars(NSArray *reactors) {
 	if (![reactors isKindOfClass:NSArray.class])
 		return 0;
 	NSInteger total = 0;
-	for (id raw in reactors) {
-		if (![raw isKindOfClass:NSDictionary.class])
-			continue;
-		NSInteger stars = TGPaidReactorStars(raw);
-		if (stars > 0)
-			total += stars;
+	for (TGReactionReactor *reactor in reactors) {
+		if ([reactor isKindOfClass:TGReactionReactor.class] && reactor.stars > 0)
+			total += reactor.stars;
 	}
 	return total;
 }

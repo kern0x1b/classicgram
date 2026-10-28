@@ -1,35 +1,18 @@
-# Build directory and auxiliary build files
+# Build directory
 build/
-build-aux/
-aclocal.m4
-configure
-COPYING
-INSTALL
 
 # Certificates and local configs
 certificates
-configure_ios.sh
 src/Resources/Config/tg_config.h
 .vim*
 *~
 
 # Build artifacts
 *.o
-*.lo
-*.la
 build/**/*.a
 *.dylib
-*.Plo
-*.Tpo
 *.app
 *.ipa
-.deps/
-.libs/
-autom4te.cache/
-config.log
-config.status
-config.cache
-Makefile.in
 
 .DS_Store
 /.zsign_cache
@@ -37,7 +20,6 @@ Makefile.in
 # local-only reference material, never committed
 design-reference/
 scratch/
-*.o
 
 # internal working material — never committed, lives on disk only
 .claude/screenshots/

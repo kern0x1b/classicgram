@@ -1,5 +1,4 @@
 #import "tg_flatten_story_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenStory.h"
 #import <Foundation/Foundation.h>
 #import "../../src/TDLibClient/TGStoryDerivation.h"
 #import "TDStory.h"

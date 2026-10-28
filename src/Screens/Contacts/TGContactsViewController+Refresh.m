@@ -1,4 +1,5 @@
 #import "TGContactsViewControllerInternal.h"
+#import "TGClient+UserStatus.h"
 
 @implementation TGContactsViewController (Refresh)
 
@@ -25,8 +26,8 @@
 
 - (void)userStatusChanged:(NSNotification *)note {
 	int64_t userId = [note.userInfo[@"userId"] longLongValue];
-	NSDictionary *status = note.userInfo[@"status"];
-	if (![status isKindOfClass:NSDictionary.class])
+	TGUserPresence *presence = [[TGClient shared] cachedPresenceForUserId:userId];
+	if (!presence)
 		return;
 	NSMutableArray *updated = [self.users mutableCopy];
 	for (NSInteger i = 0; i < updated.count; i++) {
@@ -34,9 +35,9 @@
 		if ([u[@"id"] longLongValue] != userId)
 			continue;
 		NSMutableDictionary *next = [u mutableCopy];
-		next[@"isOnline"] = status[@"isOnline"] ?: @(NO);
-		next[@"statusText"] = status[@"text"] ?: @"";
-		next[@"statusRank"] = status[@"rank"] ?: @(0);
+		next[@"isOnline"] = @(presence.isOnline);
+		next[@"statusText"] = presence.text;
+		next[@"statusRank"] = @(presence.rank);
 		updated[i] = next;
 		break;
 	}

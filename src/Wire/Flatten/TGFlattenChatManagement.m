@@ -1,7 +1,7 @@
 #import "TGFlattenChatManagement.h"
 #import "TDLib.h"
 #import "TGDateUtils.h"
-#import "TGFlattenForums.h"
+#import "TGForumsDerivation.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import <math.h>
@@ -323,14 +323,14 @@ NSString *TGCMEventText(TDChatEventAction *action, NSString *who, NSString *targ
 	switch (action.kind) {
 		case TDChatEventActionKindChatEventMessageEdited: {
 			TDChatEventMessageEdited *event = (TDChatEventMessageEdited *)action;
-			NSString *oldText = TGForumsMessagePreview(event.oldMessage.rawJSON);
-			NSString *newText = TGForumsMessagePreview(event.tdNewMessage.rawJSON);
+			NSString *oldText = TGForumsMessagePreview(event.oldMessage);
+			NSString *newText = TGForumsMessagePreview(event.tdNewMessage);
 			if (oldText.length && newText.length && ![oldText isEqualToString:newText])
 				return TGStr_ChatEvents_EditedAMessageFromTo(who, oldText, newText);
 			return TGStr_ChatEvents_EditedAMessage(who);
 		}
 		case TDChatEventActionKindChatEventMessageDeleted: {
-			NSString *text = TGForumsMessagePreview(((TDChatEventMessageDeleted *)action).message.rawJSON);
+			NSString *text = TGForumsMessagePreview(((TDChatEventMessageDeleted *)action).message);
 			if (text.length)
 				return TGStr_ChatEvents_DeletedAMessageWithText(who, text);
 			return TGStr_ChatEvents_DeletedAMessage(who);

@@ -9,7 +9,7 @@
 #import "TGBase64.h"
 #import "TGClient+MessageContent.h"
 #import "TGFlattenMessages.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGFlattenTranslation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"

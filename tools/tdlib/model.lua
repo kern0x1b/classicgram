@@ -154,6 +154,11 @@ function select_roots(model, options)
         end
     end
     mark_type(model, decode, "error")
+    if options.encode_all then
+        for name in pairs(decode) do
+            mark_ctor(model, encode, parsed.by_name[name])
+        end
+    end
     model.decode = decode
     model.encode = encode
     model.functions = functions

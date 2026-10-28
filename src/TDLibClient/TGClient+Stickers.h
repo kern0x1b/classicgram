@@ -2,6 +2,8 @@
 
 @class TDCheckStickerSetNameResult;
 @class TDError;
+@class TDNewSticker;
+@class TDStickerSet;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -21,9 +23,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)markTrendingStickerSetsViewed:(NSArray *)setIds;
 
-- (void)stickerSetWithId:(int64_t)setId completion:(void (^ _Nullable)(NSDictionary *set))completion;
+- (void)stickerSetWithId:(int64_t)setId completion:(void (^_Nullable)(TDStickerSet *_Nullable set))completion;
 
-- (void)stickerSetWithName:(NSString *)name completion:(void (^ _Nullable)(NSDictionary *set))completion;
+- (void)stickerSetWithName:(NSString *)name completion:(void (^_Nullable)(TDStickerSet *_Nullable set))completion;
 
 - (void)installStickerSet:(int64_t)setId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
@@ -143,8 +145,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
-					   stickers:(NSArray *)stickers
-					 completion:(void (^ _Nullable)(NSDictionary *set, TDError * _Nullable error))completion;
+					   stickers:(NSArray<TDNewSticker *> *)stickers
+					 completion:(void (^_Nullable)(TDStickerSet *_Nullable set, TDError *_Nullable error))completion;
 
 - (void)addStickerForUser:(int64_t)userId
 			   toSetNamed:(NSString *)name

@@ -10,6 +10,8 @@
 #import "TGReusableView.h"
 #import "UIView+SafeTint.h"
 #import "TGStickerTile.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 
 extern const CGFloat kStickerPanelKeyBarHeight;
 extern const CGFloat kStickerPanelKeyHeight;
@@ -81,7 +83,7 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 @property (nonatomic, strong) NSMutableArray *sections;
 @property (nonatomic, strong) NSMutableArray *searchSections;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, strong) NSDictionary *menuSticker;
+@property (nonatomic, strong) TDSticker *menuSticker;
 @property (nonatomic, assign) NSInteger menuSectionIndex;
 @property (nonatomic, assign) BOOL menuStickerFavourite;
 @property (nonatomic, strong) NSMutableDictionary *visibleTiles;
@@ -151,7 +153,7 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
 - (void)reloadShowingSpinner:(BOOL)showSpinner;
 
-- (NSMutableDictionary *)sectionForSet:(NSDictionary *)set kind:(NSInteger)kind;
+- (NSMutableDictionary *)sectionForSet:(TDStickerSetInfo *)set kind:(NSInteger)kind;
 
 - (void)buildSectionsWithRecent:(NSArray *)recent
 					 favourites:(NSArray *)favourites
@@ -228,11 +230,11 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
 - (void)purgeDistantSectionsAggressively:(BOOL)aggressive;
 
-- (void)configureTile:(TGStickerTile *)tile withSticker:(NSDictionary *)sticker;
+- (void)configureTile:(TGStickerTile *)tile withSticker:(TDSticker *)sticker;
 
-- (long long)drawableFileIdForSticker:(NSDictionary *)sticker;
+- (long long)drawableFileIdForSticker:(TDSticker *)sticker;
 
-- (NSString *)drawableUniqueIdForSticker:(NSDictionary *)sticker;
+- (NSString *)drawableUniqueIdForSticker:(TDSticker *)sticker;
 
 - (void)rebuildTabs;
 
@@ -266,7 +268,7 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
 - (void)layoutPreview;
 
-- (void)showPreviewForSticker:(NSDictionary *)sticker;
+- (void)showPreviewForSticker:(TDSticker *)sticker;
 
 - (void)hidePreview;
 
@@ -274,13 +276,13 @@ extern const NSTimeInterval kStickerPanelSnapshotLifetime;
 
 - (NSInteger)sectionIndexForSetId:(NSNumber *)setId;
 
-- (void)presentMenuForSticker:(NSDictionary *)sticker
+- (void)presentMenuForSticker:(TDSticker *)sticker
 				 sectionIndex:(NSInteger)sectionIndex
 					favourite:(BOOL)favourite;
 
 - (void)performStickerMenuAction:(NSString *)action;
 
-- (void)removeRecentSticker:(NSDictionary *)sticker;
+- (void)removeRecentSticker:(TDSticker *)sticker;
 
 - (void)refreshFavourites;
 

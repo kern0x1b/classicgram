@@ -11,19 +11,9 @@ trim_trailing_whitespace = true
 [*.{m,mm,h,c,cpp,cc}]
 indent_style = tab
 
-[Makefile]
-indent_style = tab
-
 [*.{yml,yaml,json}]
 indent_style = space
 indent_size = 2
-
-[*.py]
-indent_style = space
-indent_size = 4
-
-[*.sh]
-indent_style = tab
 
 # Markdown keeps trailing whitespace (two spaces = hard line break).
 [*.md]

@@ -16,6 +16,7 @@
 #import "TGMessageActionsSheet.h"
 #import "TGTextSelectionOverlay.h"
 #import "TGClient+Reactions.h"
+#import "TGReactionModels.h"
 #import "TGQuotePickerViewController.h"
 #import "TGAlertView.h"
 #import <MobileCoreServices/MobileCoreServices.h>
@@ -287,21 +288,17 @@
 		return;
 	[self.quickReactionRequestsInFlight addObject:requestKey];
 	__weak typeof(self) weakSelf = self;
-	[client availableReactionsForMessage:messageId inChat:self.chatId completion:^(NSDictionary *info) {
+	[client availableReactionsForMessage:messageId inChat:self.chatId completion:^(TGReactionAvailability *availability) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *reason = [info[@"reason"] isKindOfClass:NSString.class]
-			? info[@"reason"]
-			: @"";
+		NSString *reason = availability.reason ?: @"";
 		if (reason.length) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			[strongSelf showAlertTitle:@"" message:reason];
 			return;
 		}
-		NSArray *allowed = [info[@"allEmoji"] isKindOfClass:NSArray.class]
-			? info[@"allEmoji"]
-			: nil;
+		NSArray *allowed = availability.emoji;
 		if (allowed.count == 0) {
 			[strongSelf.quickReactionRequestsInFlight removeObject:requestKey];
 			UIView *host = strongSelf.navigationController.view ?: strongSelf.view;

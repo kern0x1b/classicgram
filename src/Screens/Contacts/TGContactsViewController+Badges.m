@@ -2,18 +2,20 @@
 #import "TGContactsService.h"
 #import "TGFileDownloadService.h"
 #import "TGImageDecode.h"
+#import "TGUserStatusDerivation.h"
 
 @implementation TGContactsViewController (Badges)
 
-- (NSDictionary *)cachedBadgesForUserId:(NSNumber *)userId {
+- (TGPeerBadges *)cachedBadgesForUserId:(NSNumber *)userId {
 	return userId ? self.badges[userId] : nil;
 }
 
-- (NSDictionary *)cachedEmojiStatusForUserId:(NSNumber *)userId {
-	return userId ? self.emojiStatusIcons[userId] : nil;
+- (TGEmojiBadge *)cachedEmojiStatusForUserId:(NSNumber *)userId {
+	id icon = userId ? self.emojiStatusIcons[userId] : nil;
+	return [icon isKindOfClass:TGEmojiBadge.class] ? icon : nil;
 }
 
-- (UIImage *)cachedEmojiStatusImageForIcon:(NSDictionary *)icon {
+- (UIImage *)cachedEmojiStatusImageForIcon:(TGEmojiBadge *)icon {
 	NSNumber *fileId = [self fileIdForEmojiStatusIcon:icon];
 	return fileId ? [self.emojiStatusImages objectForKey:fileId] : nil;
 }
@@ -26,13 +28,12 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService badgesForUser:userId.longLongValue
-						  completion:^(NSDictionary *badges) {
+						  completion:^(TGPeerBadges *badges) {
 							  TGContactsViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
-							  NSDictionary *stored = [badges isKindOfClass:NSDictionary.class] ? badges : @{};
-							  strongSelf.badges[userId] = stored;
-							  if ([stored[@"isPremium"] boolValue])
+							  strongSelf.badges[userId] = badges;
+							  if (badges.isPremium)
 								  [strongSelf loadEmojiStatusForUser:u];
 							  [strongSelf reloadTableSoon];
 						  }];
@@ -46,19 +47,18 @@
 
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService emojiStatusForUser:userId.longLongValue
-							   completion:^(NSDictionary *status) {
+							   completion:^(TGEmojiBadge *icon) {
 								   TGContactsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   NSDictionary *icon = [status isKindOfClass:NSDictionary.class] ? status : @{};
-								   strongSelf.emojiStatusIcons[userId] = icon;
-								   if (icon.count)
+								   strongSelf.emojiStatusIcons[userId] = icon ?: NSNull.null;
+								   if (icon)
 									   [strongSelf loadEmojiStatusImageForIcon:icon];
 								   [strongSelf reloadTableSoon];
 							   }];
 }
 
-- (void)loadEmojiStatusImageForIcon:(NSDictionary *)icon {
+- (void)loadEmojiStatusImageForIcon:(TGEmojiBadge *)icon {
 	NSNumber *fileId = [self fileIdForEmojiStatusIcon:icon];
 	if (!fileId || [self.emojiStatusImages objectForKey:fileId] || [self.emojiStatusImagesRequested containsObject:fileId])
 		return;
@@ -81,11 +81,9 @@
 	}];
 }
 
-- (NSNumber *)fileIdForEmojiStatusIcon:(NSDictionary *)icon {
-	NSNumber *thumb = [icon[@"thumbFileId"] isKindOfClass:NSNumber.class] ? icon[@"thumbFileId"] : nil;
-	if (thumb)
-		return thumb;
-	return [icon[@"stickerFileId"] isKindOfClass:NSNumber.class] ? icon[@"stickerFileId"] : nil;
+- (NSNumber *)fileIdForEmojiStatusIcon:(TGEmojiBadge *)icon {
+	int64_t fileId = icon.thumbFileId ?: icon.stickerFileId;
+	return fileId ? @(fileId) : nil;
 }
 
 @end

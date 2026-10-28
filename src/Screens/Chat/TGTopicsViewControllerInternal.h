@@ -17,6 +17,9 @@
 #import "TGTopicInfoController.h"
 #import "TGTopicComposeController.h"
 
+@class TDForumTopic;
+@class TDForumTopics;
+
 @interface TGTopicsViewController () <UIAlertViewDelegate>
 
 @property (nonatomic, strong) NSArray *topics;
@@ -32,7 +35,7 @@
 @property (nonatomic, copy) NSString *pendingName;
 @property (nonatomic, strong) TGPlaceholderView *emptyContainer;
 @property (nonatomic, strong) UILabel *subtitleLabel;
-@property (nonatomic, strong) NSDictionary *nextOffset;
+@property (nonatomic, strong) TDForumTopics *nextPage;
 @property (nonatomic, assign) NSInteger totalCount;
 @property (nonatomic, assign) BOOL loadingMore;
 @property (nonatomic, assign) BOOL reachedEnd;
@@ -40,7 +43,7 @@
 @property (nonatomic, assign) BOOL loading;
 @property (nonatomic, assign) BOOL loadedOnce;
 @property (nonatomic, strong) NSArray *iconChoices;
-@property (nonatomic, strong) NSDictionary *actionTopic;
+@property (nonatomic, strong) TDForumTopic *actionTopic;
 @property (nonatomic, assign) BOOL deletingTopic;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) CGPoint menuPoint;
@@ -68,7 +71,6 @@
 
 - (void)loadFirstPage;
 - (void)loadNextPage;
-- (NSArray *)cleanedTopics:(NSArray *)topics;
 - (NSArray *)orderedTopics:(NSArray *)topics;
 
 @end
@@ -84,9 +86,9 @@
 @interface TGTopicsViewController (Rows)
 
 - (void)rebuildTopicRows;
-- (TGTableRow *)rowForTopic:(NSDictionary *)topic;
-- (UIImage *)avatarForTopic:(NSDictionary *)topic topicId:(int32_t)topicId;
-- (void)openTopic:(NSDictionary *)topic;
+- (TGTableRow *)rowForTopic:(TDForumTopic *)topic;
+- (UIImage *)avatarForTopic:(TDForumTopic *)topic;
+- (void)openTopic:(TDForumTopic *)topic;
 
 @end
 
@@ -103,14 +105,14 @@
 
 @interface TGTopicsViewController (TopicActions)
 
-- (int32_t)topicIdOf:(NSDictionary *)topic;
+- (int32_t)topicIdOf:(TDForumTopic *)topic;
 - (void)showError:(NSString *)message;
-- (BOOL)topicIsMuted:(NSDictionary *)topic;
+- (BOOL)topicIsMuted:(TDForumTopic *)topic;
 - (NSInteger)pinnedCount;
-- (void)showMenuForTopic:(NSDictionary *)topic topicId:(int32_t)topicId;
-- (void)appendMenuItemsForTopic:(NSDictionary *)topic intoItems:(NSMutableArray *)items keys:(NSMutableArray *)keys;
+- (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;
+- (void)appendMenuItemsForTopic:(TDForumTopic *)topic intoItems:(NSMutableArray *)items keys:(NSMutableArray *)keys;
 - (void)runTopicAction:(NSString *)key;
-- (void)openTopicInfoForTopic:(NSDictionary *)topic topicId:(int32_t)topicId;
+- (void)openTopicInfoForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId;
 - (void)showPinLimitReachedAlert;
 - (void)setTopic:(int32_t)topicId pinned:(BOOL)pin;
 - (void)setTopic:(int32_t)topicId closed:(BOOL)close;
@@ -119,7 +121,7 @@
 - (void)copyLinkForTopic:(int32_t)topicId;
 - (void)setGeneralTopicHidden:(BOOL)hide;
 - (void)showMuteDurationsForTopic:(int32_t)topicId;
-- (void)confirmDeleteTopic:(NSDictionary *)topic;
+- (void)confirmDeleteTopic:(TDForumTopic *)topic;
 - (void)deleteTopic:(int32_t)topicId;
 
 @end
@@ -127,7 +129,7 @@
 @interface TGTopicsViewController (CreateAndRename)
 
 - (void)beginCreatingTopic;
-- (void)askTopicNameForEdit:(NSDictionary *)topic;
+- (void)askTopicNameForEdit:(TDForumTopic *)topic;
 - (NSArray *)availableIconChoices;
 - (void)chooseIconForPendingName;
 - (void)chooseIconForName:(NSString *)name editing:(BOOL)editing;
@@ -140,7 +142,7 @@
 @interface TGTopicsViewController (Rights)
 
 - (void)loadRights;
-- (BOOL)canEditTopic:(NSDictionary *)topic;
-- (BOOL)canDeleteTopic:(NSDictionary *)topic;
+- (BOOL)canEditTopic:(TDForumTopic *)topic;
+- (BOOL)canDeleteTopic:(TDForumTopic *)topic;
 
 @end

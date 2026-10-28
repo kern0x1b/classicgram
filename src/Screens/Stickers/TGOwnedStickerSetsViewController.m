@@ -2,6 +2,8 @@
 #import "TGOwnedSetsScreen.h"
 #import "TGOwnedSetPageMerge.h"
 #import "TGStickerCatalogService.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 #import "TGAccountInfoService.h"
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerThumbnailCache.h"
@@ -78,10 +80,10 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
-- (void)openSet:(NSDictionary *)set {
+- (void)openSet:(TDStickerSetInfo *)set {
 	TGStickerSetEditorViewController *editor = [[TGStickerSetEditorViewController alloc] init];
 	editor.userId = self.userId;
-	editor.set = set;
+	editor.setInfo = set;
 	[self.navigationController pushViewController:editor animated:YES];
 }
 
@@ -99,15 +101,14 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	});
 }
 
-- (UIImage *)coverForSet:(NSDictionary *)set {
-	NSString *title = set[@"title"];
+- (UIImage *)coverForSet:(TDStickerSetInfo *)set {
+	NSString *title = set.title;
 	NSString *initials = title.length ? [TGSafeFirstCharacter(title) uppercaseString] : @"?";
 	UIImage *placeholder = [TGIcons avatarWithInitials:initials size:kCoverSide
-											  colourId:[set[@"id"] longLongValue]];
-	NSArray *covers = set[@"covers"];
-	NSDictionary *cover = covers.count ? covers[0] : nil;
-	long long thumbId = [cover[@"thumbId"] longLongValue];
-	NSString *uniqueId = thumbId ? cover[@"thumbUniqueId"] : cover[@"uniqueId"];
+											  colourId:set.identifier];
+	TDSticker *cover = set.covers.firstObject;
+	long long thumbId = TGStickerThumbId(cover);
+	NSString *uniqueId = thumbId ? TGStickerThumbUniqueId(cover) : TGStickerUniqueId(cover);
 	if (!uniqueId.length)
 		return placeholder;
 	UIImage *cached = [TGStickerThumbnailCache cachedThumbnailForUniqueId:uniqueId side:kCoverSide];
@@ -115,7 +116,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 		return cached;
 	if (![self.thumbnailsRequested containsObject:uniqueId]) {
 		[self.thumbnailsRequested addObject:uniqueId];
-		long long fileId = thumbId ?: [cover[@"fileId"] longLongValue];
+		long long fileId = thumbId ?: TGStickerFileId(cover);
 		__weak typeof(self) weakSelf = self;
 		[TGStickerThumbnailCache thumbnailForFileId:fileId
 										   uniqueId:uniqueId
@@ -132,12 +133,12 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	return placeholder;
 }
 
-- (TGTableRow *)rowForSet:(NSDictionary *)set {
+- (TGTableRow *)rowForSet:(TDStickerSetInfo *)set {
 	__weak typeof(self) weakSelf = self;
-	NSString *identifier = [NSString stringWithFormat:@"set.%lld", [set[@"id"] longLongValue]];
-	NSString *subtitle = TGStr_StickerPack_StickerCount([set[@"count"] integerValue]);
+	NSString *identifier = [NSString stringWithFormat:@"set.%lld", set.identifier];
+	NSString *subtitle = TGStr_StickerPack_StickerCount(set.size);
 	return [TGTableRow imageRowWithIdentifier:identifier
-										title:set[@"title"] ?: @""
+										title:set.title ?: @""
 									 subtitle:subtitle
 										image:[self coverForSet:set]
 									   action:^{ [weakSelf openSet:set]; }];
@@ -153,7 +154,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 
 - (NSArray *)setRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *set in self.sets)
+	for (TDStickerSetInfo *set in self.sets)
 		[rows addObject:[self rowForSet:set]];
 	return rows;
 }
@@ -173,8 +174,8 @@ static const NSInteger kOwnedSetsPageSize = 100;
 - (void)loadMoreSets {
 	if (self.loadingMore || self.exhausted || !self.sets.count)
 		return;
-	NSDictionary *last = [self.sets lastObject];
-	int64_t offsetSetId = [last[@"id"] longLongValue];
+	TDStickerSetInfo *last = [self.sets lastObject];
+	int64_t offsetSetId = last.identifier;
 	if (!offsetSetId) {
 		self.exhausted = YES;
 		return;

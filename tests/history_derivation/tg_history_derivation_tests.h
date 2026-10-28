@@ -1,0 +1,15 @@
+#ifndef TG_HOST_TESTS_HISTORY_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_HISTORY_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGHistoryDerivationTestMergeMessagesDedupsOverlappingIdsKeepingFirstArrayVersion(void);
+TGTestOutcome TGHistoryDerivationTestMergeMessagesUnionsNonOverlappingIds(void);
+TGTestOutcome TGHistoryDerivationTestMergeMessagesHandlesOneEmptyArray(void);
+TGTestOutcome TGHistoryDerivationTestMergeMessagesHandlesBothEmptyArrays(void);
+TGTestOutcome TGHistoryDerivationTestOldestFirstReversesWithoutLimit(void);
+TGTestOutcome TGHistoryDerivationTestOldestFirstLeavesArrayUnderLimitAlone(void);
+TGTestOutcome TGHistoryDerivationTestOldestFirstAtExactlyTheLimit(void);
+TGTestOutcome TGHistoryDerivationTestOldestFirstPastTheLimit(void);
+
+#endif

@@ -1,13 +1,15 @@
 #import "TGClient+ChatManagement.h"
 #import "TDError.h"
 #import "TGClient+SavedMessages.h"
-#import "TGMessageTopic.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Messages.h"
+#import "TGClient+TDSenders.h"
 #import "TGFlattenSavedMessages.h"
-#import "TGFlattenReactions.h"
 #import "TGSavedMessagesRoute.h"
+#import "TGStrings.h"
+#import "TGLocalization.h"
+#import "TDLib.h"
 #import <objc/runtime.h>
 
 static NSMutableDictionary *TGSavedTopics(void) {
@@ -30,8 +32,16 @@ static NSMutableDictionary *TGSavedTagLabels(void) {
 	return labels;
 }
 
+static NSString *TGSavedTagLookupKey(NSString *emoji, int64_t customEmojiId) {
+	if (emoji.length)
+		return emoji;
+	if (customEmojiId)
+		return [NSString stringWithFormat:@"custom:%lld", customEmojiId];
+	return nil;
+}
+
 static void TGSavedSetTagLabelCache(NSString *emoji, int64_t customEmojiId, NSString *label) {
-	NSString *key = TGSavedMessagesTagLookupKey(emoji, customEmojiId);
+	NSString *key = TGSavedTagLookupKey(emoji, customEmojiId);
 	if (!key)
 		return;
 	if (label.length)
@@ -40,19 +50,17 @@ static void TGSavedSetTagLabelCache(NSString *emoji, int64_t customEmojiId, NSSt
 		[TGSavedTagLabels() removeObjectForKey:key];
 }
 
-static void TGSavedUpdateTagLabelsCache(NSArray *rawTags, int64_t topicId) {
+static void TGSavedUpdateTagLabelsCache(NSArray<TDSavedMessagesTag *> *tags, int64_t topicId) {
 	if (topicId != 0)
 		return;
-	if (![rawTags isKindOfClass:NSArray.class])
-		return;
-	for (NSDictionary *entry in rawTags) {
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *tag = [entry[@"tag"] isKindOfClass:NSDictionary.class] ? entry[@"tag"] : nil;
-		NSString *emoji = [tag[@"emoji"] isKindOfClass:NSString.class] ? tag[@"emoji"] : nil;
-		NSNumber *customEmojiId = emoji.length ? nil : TGSavedTagCustomEmojiId(tag);
-		NSString *label = [entry[@"label"] isKindOfClass:NSString.class] ? entry[@"label"] : @"";
-		TGSavedSetTagLabelCache(emoji, [customEmojiId longLongValue], label);
+	for (TDSavedMessagesTag *entry in tags) {
+		NSString *emoji = nil;
+		int64_t customEmojiId = 0;
+		if ([entry.tag isKindOfClass:TDReactionTypeEmoji.class])
+			emoji = ((TDReactionTypeEmoji *)entry.tag).emoji;
+		else if ([entry.tag isKindOfClass:TDReactionTypeCustomEmoji.class])
+			customEmojiId = ((TDReactionTypeCustomEmoji *)entry.tag).customEmojiId;
+		TGSavedSetTagLabelCache(emoji, customEmojiId, entry.label);
 	}
 }
 
@@ -63,53 +71,41 @@ static NSMutableSet *TGSavedTitleLookups(void) {
 	return pending;
 }
 
-static void TGSavedResolveTopicTitle(NSDictionary *flat) {
-	if (![flat isKindOfClass:NSDictionary.class])
-		return;
-	NSString *title = flat[@"title"];
-	if ([title isKindOfClass:NSString.class] && title.length)
-		return;
-	int64_t chatId = [flat[@"chatId"] longLongValue];
+int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic) {
+	TDSavedMessagesTopicType *type = topic.type;
+	if ([type isKindOfClass:TDSavedMessagesTopicTypeSavedFromChat.class])
+		return ((TDSavedMessagesTopicTypeSavedFromChat *)type).chatId;
+	return 0;
+}
+
+static void TGSavedResolveTopicTitle(TDSavedMessagesTopic *topic) {
+	int64_t chatId = TGSavedOriginChatId(topic);
 	if (chatId == 0)
 		return;
-
-	id topicId = flat[@"id"];
-	if (![topicId isKindOfClass:NSNumber.class])
-		return;
+	NSNumber *topicId = @(topic.identifier);
 	if ([TGSavedTitleLookups() containsObject:topicId])
 		return;
 	[TGSavedTitleLookups() addObject:topicId];
-
 	[[TGClient shared] titleForChatId:chatId completion:^(NSString *resolved, TDError *error) {
 		[TGSavedTitleLookups() removeObject:topicId];
-		if (error || ![resolved isKindOfClass:NSString.class] || !resolved.length)
+		if (error || !resolved.length)
 			return;
-		NSDictionary *current = [TGSavedTopics() objectForKey:topicId];
-		if (![current isKindOfClass:NSDictionary.class])
-			return;
-		NSString *existing = current[@"title"];
-		if ([existing isKindOfClass:NSString.class] && existing.length)
-			return;
-		NSMutableDictionary *updated = [current mutableCopy];
-		[updated setObject:resolved forKey:@"title"];
-		[TGSavedTopics() setObject:updated forKey:topicId];
 		if (TGSavedTopicsChanged)
 			TGSavedTopicsChanged();
 	}];
 }
 
-static NSDictionary *TGSavedReactionType(NSString *emoji) {
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			@"reactionTypeEmoji", @"@type",
-		emoji ?: @"", @"emoji",
-		nil];
+static TDReactionType *TGSavedReactionType(NSString *emoji) {
+	return [[TDReactionTypeEmoji alloc] initWithEmoji:emoji ?: @""];
 }
 
-static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			@"reactionTypeCustomEmoji", @"@type",
-		@(customEmojiId), @"custom_emoji_id",
-		nil];
+static TDReactionType *TGSavedCustomEmojiReactionType(long long customEmojiId) {
+	return [[TDReactionTypeCustomEmoji alloc] initWithCustomEmojiId:customEmojiId];
+}
+
+static void TGSavedReportFailure(TDError *error, NSString *operation) {
+	if (error)
+		NSLog(@"TGClient: %@ failed: %@", operation, error.message);
 }
 
 @interface TGClient (SavedMessagesSwizzle)
@@ -130,41 +126,33 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 	if ([obj isKindOfClass:NSDictionary.class] && ![obj[@"@extra"] isKindOfClass:NSString.class]) {
 		switch (TGSavedMessagesUpdateForTypeName(obj[@"@type"])) {
 			case TGSavedMessagesUpdateTopic: {
-				NSDictionary *flat = TGSavedFlattenTopic(obj[@"topic"], ^NSString *(int64_t chatId) {
-					return [[TGClient shared] cachedTitleForChatId:chatId];
-				});
-				if (flat) {
-					BOOL isEmptyAndUnpinned = [flat[@"order"] longLongValue] == 0 &&
-						![flat[@"isPinned"] boolValue];
+				TDSavedMessagesTopic *topic = [TDUpdateSavedMessagesTopic objectWithJSON:obj].topic;
+				if (topic) {
+					BOOL isEmptyAndUnpinned = topic.order == 0 && !topic.isPinned;
 					if (isEmptyAndUnpinned)
-						[TGSavedTopics() removeObjectForKey:flat[@"id"]];
+						[TGSavedTopics() removeObjectForKey:@(topic.identifier)];
 					else
-						[TGSavedTopics() setObject:flat forKey:flat[@"id"]];
+						[TGSavedTopics() setObject:topic forKey:@(topic.identifier)];
 					if (TGSavedTopicsChanged)
 						TGSavedTopicsChanged();
 					if (!isEmptyAndUnpinned)
-						TGSavedResolveTopicTitle(flat);
+						TGSavedResolveTopicTitle(topic);
 				}
 				break;
 			}
 			case TGSavedMessagesUpdateTopicCount: {
-				NSNumber *count = obj[@"topic_count"];
-				if ([count isKindOfClass:NSNumber.class])
-					TGSavedTopicCount = [count integerValue];
+				TGSavedTopicCount = [TDUpdateSavedMessagesTopicCount objectWithJSON:obj].topicCount;
 				if (TGSavedTopicsChanged)
 					TGSavedTopicsChanged();
 				break;
 			}
 			case TGSavedMessagesUpdateTags: {
-				NSDictionary *tagsBox = [obj[@"tags"] isKindOfClass:NSDictionary.class] ? obj[@"tags"] : nil;
-				NSNumber *topicId = obj[@"saved_messages_topic_id"];
-				TGSavedUpdateTagLabelsCache(tagsBox[@"tags"],
-					[topicId isKindOfClass:NSNumber.class] ? topicId.longLongValue : 0);
+				TDUpdateSavedMessagesTags *update = [TDUpdateSavedMessagesTags objectWithJSON:obj];
+				TGSavedUpdateTagLabelsCache(update.tags.tags, update.savedMessagesTopicId);
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGSavedMessagesTagsDidChangeNotification
 								  object:self
-								userInfo:@{TGSavedMessagesTagsTopicIdKey :
-										([topicId isKindOfClass:NSNumber.class] ? topicId : @0)}];
+								userInfo:@{TGSavedMessagesTagsTopicIdKey : @(update.savedMessagesTopicId)}];
 				break;
 			}
 			case TGSavedMessagesUpdateNone:
@@ -174,35 +162,46 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 	[self tgsm_handleUpdate:obj];
 }
 
-- (void)runSavedOk:(NSDictionary *)request completion:(void (^)(BOOL))completion {
-	[self request:request completion:^(NSDictionary *result) {
-		BOOL ok = ![result[@"@type"] isEqualToString:@"error"];
-		if (!ok)
-			NSLog(@"TGClient: %@ failed: %@", request[@"@type"], result[@"message"]);
-		if (completion)
-			completion(ok);
-	}];
-}
-
 #pragma mark - topics list
 
-- (NSArray *)cachedSavedMessagesTopics {
+- (NSArray<TDSavedMessagesTopic *> *)cachedSavedMessagesTopics {
 	NSArray *all = [TGSavedTopics() allValues];
-	return [all sortedArrayUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-		BOOL pinnedA = [a[@"isPinned"] boolValue];
-		BOOL pinnedB = [b[@"isPinned"] boolValue];
-		if (pinnedA != pinnedB)
-			return pinnedA ? NSOrderedAscending : NSOrderedDescending;
-		long long orderA = [a[@"order"] longLongValue];
-		long long orderB = [b[@"order"] longLongValue];
-		if (orderA == orderB)
+	return [all sortedArrayUsingComparator:^NSComparisonResult(TDSavedMessagesTopic *a, TDSavedMessagesTopic *b) {
+		if (a.isPinned != b.isPinned)
+			return a.isPinned ? NSOrderedAscending : NSOrderedDescending;
+		if (a.order == b.order)
 			return NSOrderedSame;
-		return orderA > orderB ? NSOrderedAscending : NSOrderedDescending;
+		return a.order > b.order ? NSOrderedAscending : NSOrderedDescending;
 	}];
 }
 
-- (NSDictionary *)cachedSavedMessagesTopic:(int64_t)topicId {
+- (TDSavedMessagesTopic *)cachedSavedMessagesTopic:(int64_t)topicId {
 	return [TGSavedTopics() objectForKey:@(topicId)];
+}
+
+- (NSString *)titleForSavedMessagesTopic:(TDSavedMessagesTopic *)topic {
+	switch (topic.type.kind) {
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeMyNotes:
+			return TGStr_DialogList_MyNotes();
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
+			return TGStr_ChatList_AuthorHidden();
+		default: {
+			int64_t chatId = TGSavedOriginChatId(topic);
+			NSString *known = chatId ? [self cachedTitleForChatId:chatId] : nil;
+			return known.length ? known : @"";
+		}
+	}
+}
+
+- (NSString *)previewForSavedMessagesTopic:(TDSavedMessagesTopic *)topic {
+	return TGSavedPreview(topic.lastMessage.jsonRepresentation) ?: @"";
+}
+
+- (NSString *)draftTextForSavedMessagesTopic:(TDSavedMessagesTopic *)topic {
+	TDDraftMessageContent *content = topic.draftMessage.content;
+	if (![content isKindOfClass:TDDraftMessageContentText.class])
+		return @"";
+	return ((TDDraftMessageContentText *)content).text.text ?: @"";
 }
 
 - (NSInteger)savedMessagesTopicCount {
@@ -219,16 +218,12 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 }
 
 - (void)loadSavedMessagesTopicsWithLimit:(NSInteger)limit
-							  completion:(void (^)(NSArray *))completion {
+							  completion:(void (^)(NSArray<TDSavedMessagesTopic *> *topics))completion {
 	if (limit <= 0)
 		limit = 100;
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"loadSavedMessagesTopics",
-		@"limit" : @(limit),
-	} completion:^(NSDictionary *result) {
-		if ([result[@"@type"] isEqualToString:@"error"])
-			NSLog(@"TGClient: loadSavedMessagesTopics -> %@", result[@"message"]);
+	[self tdLoadSavedMessagesTopicsWithLimit:(int32_t)limit completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"loadSavedMessagesTopics");
 		if (!completion)
 			return;
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
@@ -239,47 +234,42 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 	}];
 }
 
-#pragma mark - topic history
-
 #pragma mark - pinning topics
 
 - (void)setSavedMessagesTopic:(int64_t)topicId
 					   pinned:(BOOL)pinned
 				   completion:(void (^)(BOOL))completion {
-	[self runSavedOk:@{
-		@"@type" : @"toggleSavedMessagesTopicIsPinned",
-		@"saved_messages_topic_id" : @(topicId),
-		@"is_pinned" : @(pinned),
-	}
-		  completion:completion];
+	[self tdToggleSavedMessagesTopicIsPinnedWithSavedMessagesTopicId:topicId isPinned:pinned completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"toggleSavedMessagesTopicIsPinned");
+		if (completion)
+			completion(!error);
+	}];
 }
 
 - (void)setPinnedSavedMessagesTopics:(NSArray *)topicIds
 						  completion:(void (^)(BOOL))completion {
-	NSMutableArray *ids = [NSMutableArray array];
+	NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
 	for (id value in topicIds) {
 		if ([value isKindOfClass:NSNumber.class])
 			[ids addObject:value];
 	}
-	[self runSavedOk:@{
-		@"@type" : @"setPinnedSavedMessagesTopics",
-		@"saved_messages_topic_ids" : ids,
-	}
-		  completion:completion];
+	[self tdSetPinnedSavedMessagesTopicsWithSavedMessagesTopicIds:ids completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"setPinnedSavedMessagesTopics");
+		if (completion)
+			completion(!error);
+	}];
 }
 
 #pragma mark - deleting
 
 - (void)deleteSavedMessagesTopic:(int64_t)topicId
 					  completion:(void (^)(BOOL))completion {
-	[self runSavedOk:@{
-		@"@type" : @"deleteSavedMessagesTopicHistory",
-		@"saved_messages_topic_id" : @(topicId),
-	} completion:^(BOOL ok) {
-		if (ok)
+	[self tdDeleteSavedMessagesTopicHistoryWithSavedMessagesTopicId:topicId completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"deleteSavedMessagesTopicHistory");
+		if (!error)
 			[TGSavedTopics() removeObjectForKey:@(topicId)];
 		if (completion)
-			completion(ok);
+			completion(!error);
 	}];
 }
 
@@ -287,13 +277,11 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 					messagesFrom:(NSInteger)minDate
 							  to:(NSInteger)maxDate
 					  completion:(void (^)(BOOL))completion {
-	[self runSavedOk:@{
-		@"@type" : @"deleteSavedMessagesTopicMessagesByDate",
-		@"saved_messages_topic_id" : @(topicId),
-		@"min_date" : @(minDate),
-		@"max_date" : @(maxDate),
-	}
-		  completion:completion];
+	[self tdDeleteSavedMessagesTopicMessagesByDateWithSavedMessagesTopicId:topicId minDate:(int32_t)minDate maxDate:(int32_t)maxDate completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"deleteSavedMessagesTopicMessagesByDate");
+		if (completion)
+			completion(!error);
+	}];
 }
 
 #pragma mark - tags
@@ -301,38 +289,30 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 - (void)setSavedMessagesTagLabel:(NSString *)label
 						forEmoji:(NSString *)emoji
 					  completion:(void (^)(BOOL))completion {
-	[self runSavedOk:@{
-		@"@type" : @"setSavedMessagesTagLabel",
-		@"tag" : TGSavedReactionType(emoji),
-		@"label" : label ?: @"",
-	}
-		  completion:^(BOOL ok) {
-			  if (ok)
-				  TGSavedSetTagLabelCache(emoji, 0, label);
-			  if (completion)
-				  completion(ok);
-		  }];
+	[self tdSetSavedMessagesTagLabelWithTag:TGSavedReactionType(emoji) label:label ?: @"" completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"setSavedMessagesTagLabel");
+		if (!error)
+			TGSavedSetTagLabelCache(emoji, 0, label);
+		if (completion)
+			completion(!error);
+	}];
 }
 
 - (void)setSavedMessagesTagLabel:(NSString *)label
 				forCustomEmojiId:(long long)customEmojiId
 					  completion:(void (^)(BOOL))completion {
-	[self runSavedOk:@{
-		@"@type" : @"setSavedMessagesTagLabel",
-		@"tag" : TGSavedCustomEmojiReactionType(customEmojiId),
-		@"label" : label ?: @"",
-	}
-		  completion:^(BOOL ok) {
-			  if (ok)
-				  TGSavedSetTagLabelCache(nil, customEmojiId, label);
-			  if (completion)
-				  completion(ok);
-		  }];
+	[self tdSetSavedMessagesTagLabelWithTag:TGSavedCustomEmojiReactionType(customEmojiId) label:label ?: @"" completion:^(TDOk *ok, TDError *error) {
+		TGSavedReportFailure(error, @"setSavedMessagesTagLabel");
+		if (!error)
+			TGSavedSetTagLabelCache(nil, customEmojiId, label);
+		if (completion)
+			completion(!error);
+	}];
 }
 
 - (NSString *)cachedSavedMessagesTagLabelForEmoji:(NSString *)emoji
 									 customEmojiId:(int64_t)customEmojiId {
-	NSString *key = TGSavedMessagesTagLookupKey(emoji, customEmojiId);
+	NSString *key = TGSavedTagLookupKey(emoji, customEmojiId);
 	if (!key)
 		return nil;
 	NSString *label = [TGSavedTagLabels() objectForKey:key];
@@ -379,37 +359,37 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 - (void)setSavedMessagesTopic:(int64_t)topicId
 					draftText:(NSString *)text
 				   completion:(void (^)(BOOL))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"setChatDraftMessage",
-		@"chat_id" : @([self savedMessagesChatId]),
-		@"topic_id" : TGTopicDictionary(0, 0, topicId, NO),
-	}];
+	TDDraftMessage *draft = nil;
 	if (text.length) {
-		[request setObject:@{
-			@"@type" : @"draftMessage",
-			@"date" : @((NSInteger)[[NSDate date] timeIntervalSince1970]),
-			@"content" : @{
-				@"@type" : @"draftMessageContentText",
-				@"text" : @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]},
-			},
-		}
-					forKey:@"draft_message"];
+		TDDraftMessageContentText *content = [[TDDraftMessageContentText alloc]
+				  initWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
+			linkPreviewOptions:nil];
+		draft = [[TDDraftMessage alloc] initWithReplyTo:nil
+												   date:(int32_t)[[NSDate date] timeIntervalSince1970]
+												content:content
+											   effectId:0
+									  suggestedPostInfo:nil];
 	}
-	[self runSavedOk:request completion:completion];
+	[self tdSetChatDraftMessageWithChatId:[self savedMessagesChatId]
+								  topicId:[[TDMessageTopicSavedMessages alloc] initWithSavedMessagesTopicId:topicId]
+							 draftMessage:draft
+							   completion:^(TDOk *ok, TDError *error) {
+								   TGSavedReportFailure(error, @"setChatDraftMessage");
+								   if (completion)
+									   completion(!error);
+							   }];
 }
 
 #pragma mark - links
 
 - (void)savedMessagesTagsForTopic:(int64_t)topicId
-					   completion:(void (^)(NSArray *tags))completion {
-	[self request:@{@"@type" : @"getSavedMessagesTags",
-		@"saved_messages_topic_id" : @(topicId)}
-		completion:^(NSDictionary *result) {
-			NSArray *tags = [result[@"tags"] isKindOfClass:NSArray.class] ? result[@"tags"] : @[];
-			TGSavedUpdateTagLabelsCache(tags, topicId);
-			if (completion)
-				completion(tags);
-		}];
+					   completion:(void (^)(NSArray<TDSavedMessagesTag *> *tags))completion {
+	[self tdGetSavedMessagesTagsWithSavedMessagesTopicId:topicId completion:^(TDSavedMessagesTags *result, TDError *error) {
+		NSArray *tags = result.tags ?: @[];
+		TGSavedUpdateTagLabelsCache(tags, topicId);
+		if (completion)
+			completion(tags);
+	}];
 }
 
 - (void)searchSavedMessagesWithQuery:(NSString *)query
@@ -418,27 +398,27 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 							 topicId:(int64_t)topicId
 					   fromMessageId:(int64_t)fromMessageId
 							   limit:(NSInteger)limit
-						  completion:(void (^)(NSArray *messages, int64_t nextFromMessageId))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionaryWithDictionary:
-			@{@"@type" : @"searchSavedMessages",
-				@"saved_messages_topic_id" : @(topicId),
-				@"query" : (query ?: @""),
-				@"from_message_id" : @(fromMessageId),
-				@"offset" : @0,
-				@"limit" : @(limit)}];
+						  completion:(void (^)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion {
+	TDReactionType *tag = nil;
 	if (tagCustomEmojiId)
-		request[@"tag"] = TGSavedCustomEmojiReactionType(tagCustomEmojiId);
+		tag = TGSavedCustomEmojiReactionType(tagCustomEmojiId);
 	else if (tagEmoji.length)
-		request[@"tag"] = @{@"@type" : @"reactionTypeEmoji", @"emoji" : tagEmoji};
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSArray *messages = [result[@"messages"] isKindOfClass:NSArray.class]
-			? result[@"messages"]
-			: @[];
-		completion(messages, [result[@"next_from_message_id"] longLongValue]);
-	}];
+		tag = TGSavedReactionType(tagEmoji);
+	[self tdSearchSavedMessagesWithSavedMessagesTopicId:topicId
+													tag:tag
+												  query:query ?: @""
+										  fromMessageId:fromMessageId
+												 offset:0
+												  limit:(int32_t)limit
+											 completion:^(TDFoundChatMessages *result, TDError *error) {
+												 if (!completion)
+													 return;
+												 if (error) {
+													 completion(@[], 0);
+													 return;
+												 }
+												 completion(result.messages, result.nextFromMessageId);
+											 }];
 }
 
 #pragma mark - account switch

@@ -384,11 +384,11 @@
 }
 
 + (void)accentColorsForChat:(int64_t)chatId
-				 completion:(void (^)(NSDictionary *colors))completion {
+				 completion:(void (^)(TDChat *chat))completion {
 	[[TGClient shared] accentColorsForChat:chatId completion:completion];
 }
 
-+ (void)myAccentColorsWithCompletion:(void (^)(NSDictionary *colors))completion {
++ (void)myAccentColorsWithCompletion:(void (^)(TDUser *me))completion {
 	[[TGClient shared] myAccentColorsWithCompletion:completion];
 }
 

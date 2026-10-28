@@ -15,6 +15,8 @@
 #import "TGClient+Files.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Network.h"
+#import "TGPremiumDerivation.h"
+#import "TDLib.h"
 #import "TGAlertView.h"
 
 static const CGFloat kPremiumHeaderHeight = 86.0f;
@@ -322,9 +324,8 @@ NSString *TGPremiumDateText(id value) {
 	return [NSString stringWithFormat:@"%.0f MB", mb];
 }
 
-- (BOOL)featureIsSupported:(NSDictionary *)feature {
-	id supported = feature[@"supported"];
-	return ![supported isKindOfClass:[NSNumber class]] || [supported boolValue];
+- (BOOL)featureIsSupported:(TDPremiumFeature *)feature {
+	return TGPremiumFeatureSupported(TGPremiumFeatureTag(feature));
 }
 
 - (NSArray *)accountRows {
@@ -363,18 +364,14 @@ NSString *TGPremiumDateText(id value) {
 		return [self loadingRows];
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.limits enumerateObjectsUsingBlock:^(id rawLimit, NSUInteger index, BOOL *stop) {
+	[self.limits enumerateObjectsUsingBlock:^(TDPremiumLimit *limit, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"limit.%lu", (unsigned long)index];
-		if (![rawLimit isKindOfClass:[NSDictionary class]]) {
-			[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:@"-" detail:@"" copyable:NO]];
-			return;
-		}
-		NSDictionary *limit = rawLimit;
-		NSString *title = limit[@"title"];
-		NSString *name = [title isKindOfClass:[NSString class]] && title.length ? title : limit[@"type"];
+		NSString *tag = TGPremiumLimitTag(limit);
+		NSString *title = TGPremiumLimitTitle(tag);
+		NSString *name = title.length ? title : tag;
 		NSString *comparison = [NSString stringWithFormat:@"%@ → %@",
-			[weakSelf formattedNumber:limit[@"default"]],
-			[weakSelf formattedNumber:limit[@"premium"]]];
+			[weakSelf formattedNumber:@(limit.defaultValue)],
+			[weakSelf formattedNumber:@(limit.premiumValue)]];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier
 													   title:name ?: @""
 													  detail:comparison
@@ -390,15 +387,11 @@ NSString *TGPremiumDateText(id value) {
 		return [self loadingRows];
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.features enumerateObjectsUsingBlock:^(id rawFeature, NSUInteger index, BOOL *stop) {
+	[self.features enumerateObjectsUsingBlock:^(TDPremiumFeature *feature, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"feature.%lu", (unsigned long)index];
-		if (![rawFeature isKindOfClass:[NSDictionary class]]) {
-			[rows addObject:[TGTableRow valueRowWithIdentifier:identifier title:@"-" detail:@"" copyable:NO]];
-			return;
-		}
-		NSDictionary *feature = rawFeature;
-		NSString *title = feature[@"title"];
-		NSString *name = [title isKindOfClass:[NSString class]] && title.length ? title : feature[@"type"];
+		NSString *tag = TGPremiumFeatureTag(feature);
+		NSString *title = TGPremiumFeatureTitle(tag);
+		NSString *name = title.length ? title : tag;
 		if (![weakSelf featureIsSupported:feature]) {
 			TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 															  title:name ?: @""
@@ -408,10 +401,10 @@ NSString *TGPremiumDateText(id value) {
 			[rows addObject:row];
 			return;
 		}
-		NSString *subtitle = feature[@"subtitle"];
+		NSString *subtitle = TGPremiumFeatureSubtitle(tag);
 		[rows addObject:[TGTableRow subtitleRowWithIdentifier:identifier
 														title:name ?: @""
-													 subtitle:[subtitle isKindOfClass:[NSString class]] ? subtitle : @""
+													 subtitle:subtitle
 													   action:^{ [weakSelf openFeature:feature]; }]];
 	}];
 	[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"feature.business"
@@ -474,15 +467,15 @@ NSString *TGPremiumDateText(id value) {
 
 #pragma mark - actions
 
-- (void)openFeature:(NSDictionary *)feature {
-	NSString *type = feature[@"type"];
-	if ([type isKindOfClass:[NSString class]] && type.length)
-		[[TGClient shared] viewPremiumFeature:type];
-	NSString *subtitle = feature[@"subtitle"];
-	if (![subtitle isKindOfClass:[NSString class]] || !subtitle.length)
+- (void)openFeature:(TDPremiumFeature *)feature {
+	NSString *tag = TGPremiumFeatureTag(feature);
+	if (tag.length)
+		[[TGClient shared] viewPremiumFeature:tag];
+	NSString *subtitle = TGPremiumFeatureSubtitle(tag);
+	if (!subtitle.length)
 		return;
 	TGAlertView *alert = [TGAlertView alloc];
-	alert = [alert initWithTitle:feature[@"title"]
+	alert = [alert initWithTitle:TGPremiumFeatureTitle(tag)
 						 message:subtitle
 			   cancelButtonTitle:TGStr_Common_OK()
 				   okButtonTitle:nil
@@ -498,15 +491,17 @@ NSString *TGPremiumDateText(id value) {
 	[self.navigationController pushViewController:list animated:YES];
 }
 
-- (void)showLimitDetail:(NSDictionary *)limit {
-	NSString *type = [limit[@"type"] isKindOfClass:[NSString class]] ? limit[@"type"] : @"";
-	NSString *title = [limit[@"title"] isKindOfClass:[NSString class]] && [limit[@"title"] length] ? limit[@"title"] : type;
+- (void)showLimitDetail:(TDPremiumLimit *)limit {
+	NSString *type = TGPremiumLimitTag(limit);
+	NSString *title = TGPremiumLimitTitle(type);
+	if (!title.length)
+		title = type;
 	if (!type.length)
 		return;
 	BOOL premium = [[TGClient shared] isPremiumAccount];
-	[[TGClient shared] premiumLimit:type completion:^(NSDictionary *fresh, TDError *error) {
-		NSDictionary *shown = error == nil ? fresh : limit;
-		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)[shown[@"default"] integerValue], (int)[shown[@"premium"] integerValue], (int)[shown[premium ? @"premium" : @"default"] integerValue]);
+	[[TGClient shared] premiumLimit:type completion:^(TDPremiumLimit *fresh, TDError *error) {
+		TDPremiumLimit *shown = error == nil ? fresh : limit;
+		NSString *message = TGStr_Premium_WithoutPremiumWithPremiumThisAccount((int)shown.defaultValue, (int)shown.premiumValue, (int)(premium ? shown.premiumValue : shown.defaultValue));
 		TGAlertView *alert = [TGAlertView alloc];
 		alert = [alert initWithTitle:title
 							 message:message

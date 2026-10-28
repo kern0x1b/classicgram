@@ -303,13 +303,13 @@
 		return;
 	}
 
-	NSDictionary *topic = self.actionTopic;
+	TDSavedMessagesTopic *topic = self.actionTopic;
 	self.actionTopic = nil;
 
 	if (alertView.tag != kSavedDeleteAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
 
-	int64_t topicId = [topic[@"id"] longLongValue];
+	int64_t topicId = topic.identifier;
 	if (!topicId)
 		return;
 

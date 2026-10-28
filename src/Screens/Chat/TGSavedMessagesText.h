@@ -1,8 +1,13 @@
 #import <Foundation/Foundation.h>
 
+@class TDSavedMessagesTag;
+@class TDSavedMessagesTopic;
+
 NSString *TGSavedFilterForScope(NSInteger scope);
 NSString *TGSavedEmptyTitleForScope(NSInteger scope);
 NSString *TGSavedEmptyTextForScope(NSInteger scope);
 NSString *TGSavedKindLabel(NSString *kind);
 NSString *TGSavedShortText(NSDictionary *message, NSUInteger limit);
-NSString *TGSavedTopicKind(NSDictionary *topic);
+NSString *TGSavedTopicKind(TDSavedMessagesTopic *topic);
+NSString *TGSavedTagEmoji(TDSavedMessagesTag *tag);
+int64_t TGSavedTagCustomEmojiId(TDSavedMessagesTag *tag);

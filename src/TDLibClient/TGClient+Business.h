@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TDFormattedText;
+@class TDSticker;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -27,8 +28,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(nullable NSDictionary *)sticker
-					   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+						  sticker:(nullable TDSticker *)sticker
+					   completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 - (void)businessChatLinksWithCompletion:(void (^ _Nullable)(NSArray * _Nullable links, TDError * _Nullable error))completion;
 
