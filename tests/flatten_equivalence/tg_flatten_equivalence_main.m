@@ -156,7 +156,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGSearchPhotoIdForContent(m[@"content"]));
 			break;
 		case 19:
-			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
+			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 20:
 			TGEquivAppend(out, TGDMFlattenTopic(m));

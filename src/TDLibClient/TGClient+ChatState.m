@@ -456,7 +456,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	info[@"lastMessageId"] = last[@"id"] ?: @(0);
 
 	BOOL hasReader = ![info[@"isSaved"] boolValue] && ![info[@"isChannel"] boolValue];
-	NSDictionary *state = TGChatListOutgoingState(last, hasReader);
+	NSDictionary *state = TGChatListOutgoingState(last ? [TDMessage objectWithJSON:last] : nil, hasReader);
 	info[@"outgoing"] = state[@"outgoing"];
 	info[@"sendPending"] = state[@"pending"];
 	info[@"sendFailed"] = state[@"failed"];
