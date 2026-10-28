@@ -7,9 +7,11 @@ function description()
             {
                 id = "summary",
                 header = {key = "Storage.CachedInThisChat"},
+                status = {failed = "loadFailed", failed_text = {key = "Stats.LoadFailed"}},
                 rows = {
-                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText"},
-                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "fileCountText"},
+                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText", visible = "showsStatistics"},
+                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "fileCountText", visible = "showsStatistics"},
+                    {id = "retry", kind = "action", title = {key = "Common.Retry"}, visible = "loadFailed", action = "retry"},
                 },
             },
             {

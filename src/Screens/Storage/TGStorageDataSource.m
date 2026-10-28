@@ -128,6 +128,9 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 @property (nonatomic, assign) TGStorageAction pendingAction;
 @property (nonatomic, copy) NSString *pendingTitle;
 @property (nonatomic, strong) NSDictionary *downloadCounts;
+@property (nonatomic, assign) BOOL statisticsFailed;
+@property (nonatomic, assign) BOOL detailFailed;
+@property (nonatomic, assign) BOOL unavailableTitleLogged;
 
 @end
 
@@ -167,8 +170,8 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(statsTimedOut) object:nil];
 		strongSelf.refreshing = NO;
 		strongSelf.loaded = YES;
-		if (statistics)
-			strongSelf.storage = statistics;
+		strongSelf.storage = statistics;
+		strongSelf.statisticsFailed = !statistics;
 		[strongSelf refreshScreenIfAttached];
 	}];
 
@@ -188,6 +191,9 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		return;
 	self.refreshing = NO;
 	self.working = NO;
+	self.loaded = YES;
+	self.storage = nil;
+	self.statisticsFailed = YES;
 	[self refreshScreenIfAttached];
 }
 
@@ -214,6 +220,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		if (!strongSelf)
 			return;
 		[NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(detailTimedOut) object:nil];
+		if (!statistics) {
+			[strongSelf finishDetailFailed];
+			return;
+		}
 		NSArray *chats = TGStorageLargestChats(statistics.byChat, 24);
 		NSMutableArray *chatIds = [NSMutableArray array];
 		for (TDStorageStatisticsByChat *chat in chats) {
@@ -228,6 +238,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 			innerSelf.chatEntries = [innerSelf chatEntriesFrom:chats titles:titles];
 			innerSelf.detailLoading = NO;
 			innerSelf.detailLoaded = YES;
+			innerSelf.detailFailed = NO;
 			[innerSelf refreshScreenIfAttached];
 		}];
 	}];
@@ -238,8 +249,15 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (void)detailTimedOut {
 	if (!self.detailLoading)
 		return;
+	[self finishDetailFailed];
+}
+
+- (void)finishDetailFailed {
 	self.detailLoading = NO;
 	self.detailLoaded = YES;
+	self.detailFailed = YES;
+	self.typeEntries = @[];
+	self.chatEntries = @[];
 	[self refreshScreenIfAttached];
 }
 
@@ -270,8 +288,13 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 - (NSArray *)chatEntriesFrom:(NSArray *)chats titles:(NSDictionary *)titles {
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDStorageStatisticsByChat *chat in chats) {
+		TGStorageChatTitleState state = TGStorageChatTitleStateFor(chat.chatId, titles);
+		if (state == TGStorageChatTitleStateUnavailable && !self.unavailableTitleLogged) {
+			self.unavailableTitleLogged = YES;
+			NSLog(@"storage: a chat in the storage statistics has no title from the lookup and is shown as unavailable");
+		}
 		[rows addObject:@{@"chatId" : @(chat.chatId),
-			@"title" : TGStorageChatRowTitle(chat.chatId, titles),
+			@"title" : TGStorageChatTitleText(state, titles[@(chat.chatId)]),
 			@"size" : @(chat.size)}];
 	}
 	return rows;
@@ -295,11 +318,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (BOOL)cacheIsEmpty {
-	return self.loaded && self.storage.filesSize <= 0 && self.storage.fileCount <= 0;
+	return self.storage != nil && self.storage.filesSize <= 0 && self.storage.fileCount <= 0;
 }
 
 - (BOOL)canClear {
-	return self.loaded && !self.working && ![self cacheIsEmpty];
+	return self.storage != nil && !self.working && ![self cacheIsEmpty];
 }
 
 - (long long)storageTotalBytes {
@@ -611,6 +634,8 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (long long)diskMine {
+	if (!self.storage)
+		return -1;
 	return [self telegramBytesOnDisk];
 }
 
@@ -619,10 +644,14 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (NSString *)sizeText {
+	if (!self.storage)
+		return @"";
 	return [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.storage.filesSize);
 }
 
 - (NSString *)filesText {
+	if (!self.storage)
+		return @"";
 	return [NSString stringWithFormat:@"%ld", (long)self.storage.fileCount];
 }
 
@@ -630,7 +659,27 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return self.storage != nil;
 }
 
+- (BOOL)showsStatistics {
+	return !self.statisticsFailed;
+}
+
+- (BOOL)showsRetry {
+	return self.statisticsFailed || self.detailFailed;
+}
+
+- (void)retryPressed {
+	self.loaded = NO;
+	self.detailLoaded = NO;
+	self.statisticsFailed = NO;
+	self.detailFailed = NO;
+	[self refreshScreenIfAttached];
+	[self refresh];
+	[self refreshDetail];
+}
+
 - (NSString *)totalText {
+	if (!self.storage)
+		return @"";
 	return TGMediaFormatBytes([self storageTotalBytes]);
 }
 
@@ -645,6 +694,8 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (NSArray *)typeRows {
+	if (self.detailFailed)
+		return @[];
 	if (!self.detailLoaded)
 		return @[ [self placeholderRowWithIdentifier:@"types_indexing" title:TGStr_Cache_Indexing() busy:YES] ];
 	if (!self.typeEntries.count)
@@ -671,10 +722,12 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (BOOL)showsChatSection {
-	return !self.detailLoaded || self.chatEntries.count > 0;
+	return !self.detailLoaded || self.detailFailed || self.chatEntries.count > 0;
 }
 
 - (NSArray *)chatRows {
+	if (self.detailFailed)
+		return @[];
 	if (!self.detailLoaded)
 		return @[ [self placeholderRowWithIdentifier:@"chats_indexing" title:TGStr_Cache_Indexing() busy:YES] ];
 	NSMutableArray *rows = [NSMutableArray array];

@@ -40,9 +40,8 @@ NSDictionary *TGStorageSizesByFileTypeAcrossChats(NSArray *chats) {
 	NSMutableDictionary *sizes = [NSMutableDictionary dictionary];
 	for (TDStorageStatisticsByChat *chat in chats) {
 		for (TDStorageStatisticsByFileType *byType in chat.byFileType) {
-			if (!byType.fileType)
-				continue;
-			NSString *name = TGStorageFileTypeName(byType.fileType.kind);
+			TDFileTypeKind kind = byType.fileType ? byType.fileType.kind : TDFileTypeKindUnknown;
+			NSString *name = TGStorageFileTypeName(kind);
 			NSDictionary *have = sizes[name];
 			sizes[name] = @{@"size" : @([have[@"size"] longLongValue] + byType.size),
 				@"count" : @([have[@"count"] integerValue] + byType.count)};

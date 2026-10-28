@@ -4,6 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGStorageChatTitlesTestNamesAChatByItsResolvedTitle(void);
-TGTestOutcome TGStorageChatTitlesTestFallsBackWhenTheTitleIsEmpty(void);
+TGTestOutcome TGStorageChatTitlesTestMarksAChatWithoutATitleUnavailable(void);
 
 #endif

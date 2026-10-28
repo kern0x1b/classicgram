@@ -210,6 +210,8 @@ static void TGInstallFatalSignalReporting(void) {
 #import "message_layout_cache/tg_message_layout_cache_tests.h"
 #import "storage_chat_titles/tg_storage_chat_titles_tests.h"
 #import "storage_kind_name/tg_storage_kind_name_tests.h"
+#import "storage_usage/tg_storage_usage_tests.h"
+#import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
 #import "message_reply/tg_message_reply_tests.h"
@@ -1520,8 +1522,26 @@ int main(void) {
 				TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas},
 			{"storage_chat_titles_names_a_chat_by_its_resolved_title",
 				TGStorageChatTitlesTestNamesAChatByItsResolvedTitle},
-			{"storage_chat_titles_falls_back_when_the_title_is_empty",
-				TGStorageChatTitlesTestFallsBackWhenTheTitleIsEmpty},
+			{"storage_chat_titles_marks_a_chat_without_a_title_unavailable",
+				TGStorageChatTitlesTestMarksAChatWithoutATitleUnavailable},
+			{"storage_usage_names_every_file_type_the_schema_has",
+				TGStorageUsageTestNamesEveryFileTypeTheSchemaHas},
+			{"storage_usage_adds_sizes_up_across_chats",
+				TGStorageUsageTestSizesAddUpAcrossChats},
+			{"storage_usage_sorts_the_largest_chats_and_caps_them",
+				TGStorageUsageTestLargestChatsAreSortedAndCapped},
+			{"storage_usage_finds_only_the_chat_asked_for",
+				TGStorageUsageTestChatUsageFindsOnlyThatChat},
+			{"td_decode_storage_statistics_fast_reads_every_size",
+				TGTDDecodeTestStorageStatisticsFastReadsEverySize},
+			{"td_decode_storage_statistics_keeps_every_chat_identifier_exact",
+				TGTDDecodeTestStorageStatisticsKeepsEveryChatIdentifierExact},
+			{"td_decode_storage_statistics_refuses_another_constructor",
+				TGTDDecodeTestStorageStatisticsRefusesAnotherConstructor},
+			{"td_decode_unknown_file_type_is_an_unknown_object_not_a_guess",
+				TGTDDecodeTestUnknownFileTypeIsAnUnknownObjectNotAGuess},
+			{"td_decode_sessions_read_the_identifier_exactly",
+				TGTDDecodeTestSessionsReadTheIdentifierExactly},
 			{"message_layout_cache_a_second_look_is_the_same_layout",
 					TGMessageLayoutCacheTestASecondLookIsTheSameLayout},
 			{"message_layout_cache_a_full_cache_keeps_what_was_read_last",

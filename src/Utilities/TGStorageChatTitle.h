@@ -1,3 +1,10 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGStorageChatRowTitle(int64_t chatId, NSDictionary *titles);
+typedef NS_ENUM(NSInteger, TGStorageChatTitleState) {
+	TGStorageChatTitleStateOtherFiles = 0,
+	TGStorageChatTitleStateNamed,
+	TGStorageChatTitleStateUnavailable
+};
+
+TGStorageChatTitleState TGStorageChatTitleStateFor(int64_t chatId, NSDictionary *titles);
+NSString *TGStorageChatTitleText(TGStorageChatTitleState state, NSString *title);
