@@ -1,6 +1,7 @@
 #import "tg_user_status_tests.h"
 #import "TDLib.h"
 #import "../../src/TDLibClient/TGUserStatusDerivation.h"
+#import "TGStrings.h"
 #import <Foundation/Foundation.h>
 #import <time.h>
 
@@ -319,24 +320,54 @@ TGTestOutcome TGUserStatusTestMergeTreatsNilArraysAsEmpty(void) {
 	return outcome;
 }
 
-TGTestOutcome TGUserStatusTestPresenceForMissingOrEmptyHasNoFabricatedText(void) {
+TGTestOutcome TGUserStatusTestPresenceForEmptyIsLongTimeAgo(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGUserPresence *missing = [TGUserPresence presenceForStatus:nil];
-	TGTestExpectTrue(&outcome, [missing.text isEqualToString:@""],
-			"a missing status must not be shown as a fabricated 'last seen a long time ago' timestamp");
-
 	TGUserPresence *empty = TGUserStatusTestPresence(@{@"@type" : @"userStatusEmpty"});
-	TGTestExpectTrue(&outcome, [empty.text isEqualToString:@""],
-			"userStatusEmpty means the server supplied no status at all, so it must not be shown as a fabricated timestamp");
+	TGTestExpectTrue(&outcome, [empty.text isEqualToString:@"last seen a long time ago"],
+			"userStatusEmpty is TDLib's defined 'long time ago' state and must read as such in every client");
 	TGTestExpectTrue(&outcome, empty.isOnline == NO,
 			"a status carrying no information at all cannot be reported as online");
 	TGTestExpectEqualLongLong(&outcome, empty.wasOnline, 0,
 			"a status carrying no information at all cannot carry a last-online timestamp");
 
+	return outcome;
+}
+
+TGTestOutcome TGUserStatusTestPresenceForMissingAndUnknownIsEmpty(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGUserPresence *missing = [TGUserPresence presenceForStatus:nil];
+	TGTestExpectTrue(&outcome, [missing.text isEqualToString:@""],
+			"a missing status must not be shown as a fabricated timestamp");
+
 	TGUserPresence *future = TGUserStatusTestPresence(@{@"@type" : @"userStatusSomethingFutureTDLibAdds"});
 	TGTestExpectTrue(&outcome, [future.text isEqualToString:@""],
-			"a status type this client does not yet recognize must not fabricate a plausible-looking timestamp either");
+			"a status type this client does not yet recognize is a declared unsupported state and reads as empty text");
+	TGTestExpectTrue(&outcome, future.isOnline == NO,
+			"an unsupported status cannot be reported as online");
+
+	return outcome;
+}
+
+TGTestOutcome TGUserStatusTestPresenceForLastWeekAndLastMonthAreApproximate(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGUserPresence *week = TGUserStatusTestPresence(@{@"@type" : @"userStatusLastWeek", @"by_my_privacy_settings" : @NO});
+	TGTestExpectTrue(&outcome, [week.text isEqualToString:TGStr_LastSeen_WithinAWeek()],
+			"userStatusLastWeek must read as within-a-week");
+	TGTestExpectTrue(&outcome, week.isApproximate == YES,
+			"userStatusLastWeek is approximate, not an exact time");
+
+	TGUserPresence *month = TGUserStatusTestPresence(@{@"@type" : @"userStatusLastMonth", @"by_my_privacy_settings" : @YES});
+	TGTestExpectTrue(&outcome, [month.text isEqualToString:TGStr_LastSeen_WithinAMonth()],
+			"userStatusLastMonth must read as within-a-month");
+	TGTestExpectTrue(&outcome, month.isApproximate == YES && month.hiddenByMyPrivacy == YES,
+			"userStatusLastMonth is approximate and carries the privacy flag");
+
+	TGUserPresence *recently = TGUserStatusTestPresence(@{@"@type" : @"userStatusRecently", @"by_my_privacy_settings" : @NO});
+	TGTestExpectTrue(&outcome, [recently.text isEqualToString:TGStr_LastSeen_Lately()],
+			"userStatusRecently must read as lately");
 
 	return outcome;
 }

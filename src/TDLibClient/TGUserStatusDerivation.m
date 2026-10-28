@@ -62,8 +62,10 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 + (instancetype)presenceForStatus:(TDUserStatus *)status {
 	TGUserPresence *info = [[self alloc] init];
 	info->_text = @"";
-	if (!status)
+	if (!status) {
+		NSLog(@"TGUserPresence: no status supplied");
 		return info;
+	}
 	switch (status.kind) {
 		case TDUserStatusKindUserStatusOnline:
 			info->_text = TGStr_Presence_online();
@@ -94,8 +96,11 @@ static NSString *TGUserStatusLastSeenText(int32_t wasOnline) {
 			info->_isApproximate = YES;
 			info->_hiddenByMyPrivacy = ((TDUserStatusLastMonth *)status).byMyPrivacySettings;
 			break;
-		case TDUserStatusKindUnknown:
 		case TDUserStatusKindUserStatusEmpty:
+			info->_text = TGStr_LastSeen_ALongTimeAgo();
+			break;
+		case TDUserStatusKindUnknown:
+			NSLog(@"TGUserPresence: unsupported status type");
 			break;
 	}
 	return info;
