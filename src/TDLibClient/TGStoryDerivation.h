@@ -6,6 +6,10 @@
 @class TDStatisticalGraph;
 @class TDStoryList;
 @class TDStoryPrivacySettings;
+@class TDStory;
+@class TDStoryAlbum;
+@class TDStoryArea;
+@class TDReactionType;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -20,5 +24,11 @@ TDInputStoryArea *_Nullable TGStoryInputArea(NSString *_Nullable kind,
 	double latitude, double longitude, NSString *_Nullable url,
 	int64_t chatId, int64_t messageId, NSString *_Nullable reactionEmoji);
 NSDictionary *_Nullable TGStoryGraphEntry(NSString *key, NSString *title, TDStatisticalGraph *_Nullable graph);
+NSDictionary *_Nullable TGStoryPresentation(TDStory *_Nullable story);
+NSDictionary *TGStoryAreaPresentation(TDStoryArea *_Nullable area);
+NSArray *TGStoriesPresentation(NSArray<TDStory *> *stories);
+NSDictionary *_Nullable TGStoryAlbumPresentation(TDStoryAlbum *_Nullable album);
+int64_t TGStorySenderIdOf(TDMessageSender *_Nullable sender);
+NSString *TGStoryReactionEmojiOf(TDReactionType *_Nullable type);
 
 NS_ASSUME_NONNULL_END

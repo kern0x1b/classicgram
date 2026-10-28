@@ -195,27 +195,12 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, @(TGReactionSenderId(m)));
 			break;
 		case 32:
-			TGEquivAppend(out, TGStoryPrivacyName(m));
-			break;
-		case 33:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
 			break;
-		case 34:
-			TGEquivAppend(out, @(TGStorySenderId(m)));
-			break;
-		case 35:
-			TGEquivAppend(out, TGStoryFlattened(m));
-			break;
-		case 36:
-			TGEquivAppend(out, TGStoriesFlattened(@[m]));
-			break;
-		case 37:
-			TGEquivAppend(out, TGStoryAreaFlattened(m));
-			break;
-		case 38:
+		case 33:
 			TGEquivAppend(out, TGServiceCallTitle(m, NO));
 			break;
-		case 39:
+		case 34:
 			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
@@ -225,7 +210,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 40;
+static const NSInteger TGEquivProbeCount = 35;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {

@@ -11,7 +11,6 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void);
 TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void);
 TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void);
 TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void);
-TGTestOutcome TGFlattenStoryTestAreaNilRawReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);

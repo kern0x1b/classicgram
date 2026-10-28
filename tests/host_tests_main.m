@@ -871,8 +871,6 @@ int main(void) {
 				TGFlattenStoryTestAreaFlattensUpgradedGift},
 			{"flatten_story_area_unknown_type_falls_through_safely",
 				TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely},
-			{"flatten_story_area_nil_raw_returns_nil",
-				TGFlattenStoryTestAreaNilRawReturnsNil},
 			{"flatten_story_flattens_photo_story",
 				TGFlattenStoryTestFlattensPhotoStory},
 			{"flatten_story_flattens_video_story",

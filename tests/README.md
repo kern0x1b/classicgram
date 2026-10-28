@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1701 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1700 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1701 test case(s), 10256 check(s), 0 failure(s)
+PASSED: 1700 test case(s), 10254 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -37,7 +37,7 @@ per content name (three seeded variants each), an object for every constructor o
 and constructor with that constructor forced into every position of its type, plus 1000 seeded
 mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
 commit's copies of the changed `src/` files, the new one linked from the objects in the host object
-directory. Each input gets 40 probes (`tests/flatten_equivalence/`), one per exported function the
+directory. Each input gets 35 probes (`tests/flatten_equivalence/`), one per exported function the
 Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
 marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
 Every other probe must match exactly. The run fails when the new build raises in any probe, when a

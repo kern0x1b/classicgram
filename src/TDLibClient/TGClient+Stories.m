@@ -14,6 +14,11 @@
 #import "TGAccountManager.h"
 #import "TGFlattenStory.h"
 #import "TGStoryDerivation.h"
+#import "TDStory.h"
+#import "TDStoryInteractionTypeView.h"
+#import "TDReportStoryResultOptionRequired.h"
+#import "TDReportStoryResultTextRequired.h"
+#import "TDReportOption.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -179,13 +184,6 @@ static NSArray *TGStoryIdList(NSArray *ids) {
 	return out;
 }
 
-static NSArray *TGStoryRawObjects(NSArray *objects) {
-	NSMutableArray *raw = [NSMutableArray array];
-	for (TDObject *object in objects)
-		[raw addObject:object.rawJSON];
-	return raw;
-}
-
 static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 	if (!client || senderId == 0)
 		return @"";
@@ -348,7 +346,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			return;
 		if (_progress)
 			_progress(1.0f);
-		[self finishWithStory:TGStoryFlattened(update[@"story"]) error:nil];
+		[self finishWithStory:TGStoryPresentation([TDStory objectWithJSON:update[@"story"]]) error:nil];
 		return;
 	}
 
@@ -378,7 +376,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			[TGStoryNumber(story[@"poster_chat_id"]) longLongValue] != _chatId)
 			return;
 		if (![story[@"is_being_posted"] boolValue])
-			[self finishWithStory:TGStoryFlattened(story) error:nil];
+			[self finishWithStory:TGStoryPresentation([TDStory objectWithJSON:story]) error:nil];
 	}
 }
 
@@ -480,7 +478,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGStoryFlattened(story.rawJSON), nil);
+			completion(TGStoryPresentation(story), nil);
 		}];
 }
 
@@ -516,7 +514,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			NSArray *groups = @[ result.topReactions, result.recentReactions, result.popularReactions ];
 			for (NSArray *group in groups) {
 				for (TDAvailableReaction *entry in group) {
-					NSString *emoji = TGStoryReactionEmoji(entry.type.rawJSON);
+					NSString *emoji = TGStoryReactionEmojiOf(entry.type);
 					if (!emoji.length || [out containsObject:emoji])
 						continue;
 					[out addObject:emoji];
@@ -546,7 +544,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 - (NSArray *)flattenedStoryInteractions:(NSArray<TDStoryInteraction *> *)interactions {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDStoryInteraction *one in interactions) {
-		int64_t actorId = TGStorySenderId(one.actorId.rawJSON);
+		int64_t actorId = TGStorySenderIdOf(one.actorId);
 		NSString *kind = @"view";
 		switch (one.type.kind) {
 			case TDStoryInteractionTypeKindStoryInteractionTypeForward:
@@ -558,12 +556,13 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			default:
 				break;
 		}
-		NSDictionary *typeRaw = one.type.rawJSON;
+		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]
+			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType : nil;
 		[out addObject:@{
 			@"id" : @(actorId),
 			@"name" : TGStorySenderName(self, actorId),
 			@"date" : @(one.interactionDate),
-			@"emoji" : TGStoryReactionEmoji(TGStoryDict(typeRaw[@"chosen_reaction_type"])),
+			@"emoji" : TGStoryReactionEmojiOf(reaction),
 			@"kind" : kind,
 			@"blocked" : @(one.blockList != nil),
 		}];
@@ -673,7 +672,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDPublicForward *forward in result.forwards) {
 				if (forward.kind == TDPublicForwardKindPublicForwardStory) {
-					NSDictionary *story = TGStoryFlattened(((TDPublicForwardStory *)forward).story.rawJSON);
+					NSDictionary *story = TGStoryPresentation(((TDPublicForwardStory *)forward).story);
 					if (!story)
 						continue;
 					[out addObject:@{
@@ -793,7 +792,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				if (progress)
 					progress(1.0f);
 				if (completion)
-					completion(TGStoryFlattened(temporary.rawJSON), nil);
+					completion(TGStoryPresentation(temporary), nil);
 				return;
 			}
 			[TGStoryPostWatcher watchChat:chatId
@@ -906,7 +905,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					completion(nil, error);
 					return;
 				}
-				completion(TGStoryFlattened(story.rawJSON), nil);
+				completion(TGStoryPresentation(story), nil);
 			}];
 	}];
 }
@@ -1068,7 +1067,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDMessageSender *sender in result.senders) {
-				int64_t senderId = TGStorySenderId(sender.rawJSON);
+				int64_t senderId = TGStorySenderIdOf(sender);
 				if (!senderId)
 					continue;
 				BOOL isChat = sender.kind == TDMessageSenderKindMessageSenderChat;
@@ -1123,7 +1122,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesFlattened(TGStoryRawObjects(result.stories)), result.totalCount, nil);
+			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
 		}];
 }
 
@@ -1141,7 +1140,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				completion(nil, nil, 0, error);
 				return;
 			}
-			completion(TGStoriesFlattened(TGStoryRawObjects(result.stories)),
+			completion(TGStoriesPresentation(result.stories),
 				result.pinnedStoryIds, result.totalCount, nil);
 		}];
 }
@@ -1190,7 +1189,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDStoryAlbum *album in result.albums) {
-				NSDictionary *flat = TGStoryAlbumFlattened(album.rawJSON);
+				NSDictionary *flat = TGStoryAlbumPresentation(album);
 				if (flat)
 					[out addObject:flat];
 			}
@@ -1207,7 +1206,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		completion(nil, error);
 		return;
 	}
-	NSDictionary *flat = TGStoryAlbumFlattened(album.rawJSON);
+	NSDictionary *flat = TGStoryAlbumPresentation(album);
 	if (!flat) {
 		completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
 		return;
@@ -1283,7 +1282,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				completion(nil, 0, error);
 				return;
 			}
-			completion(TGStoriesFlattened(TGStoryRawObjects(result.stories)), result.totalCount, nil);
+			completion(TGStoriesPresentation(result.stories), result.totalCount, nil);
 		}];
 }
 
@@ -1334,7 +1333,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		completion(nil, nil, 0, error);
 		return;
 	}
-	completion(TGStoriesFlattened(TGStoryRawObjects(result.stories)), result.nextOffset, result.totalCount, nil);
+	completion(TGStoriesPresentation(result.stories), result.nextOffset, result.totalCount, nil);
 }
 
 - (void)searchStoriesWithTag:(NSString *)tag
@@ -1490,34 +1489,32 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *payload = result.rawJSON;
 			if (result.kind == TDReportStoryResultKindReportStoryResultOk) {
 				completion(@{@"status" : @"ok"}, nil);
 				return;
 			}
 			if (result.kind == TDReportStoryResultKindReportStoryResultOptionRequired) {
+				TDReportStoryResultOptionRequired *required = (TDReportStoryResultOptionRequired *)result;
 				NSMutableArray *options = [NSMutableArray array];
-				for (NSDictionary *entry in TGStoryArray(payload[@"options"])) {
-					NSDictionary *option = TGStoryDict(entry);
-					if (!option)
-						continue;
+				for (TDReportOption *option in required.options) {
 					[options addObject:@{
-						@"id" : TGStoryString(option[@"id"]),
-						@"text" : TGStoryString(option[@"text"]),
+						@"id" : TGBase64Encode(option.identifier),
+						@"text" : option.text ?: @"",
 					}];
 				}
 				completion(@{
 					@"status" : @"option",
-					@"title" : TGStoryString(payload[@"title"]),
+					@"title" : required.title ?: @"",
 					@"options" : options,
 				}, nil);
 				return;
 			}
 			if (result.kind == TDReportStoryResultKindReportStoryResultTextRequired) {
+				TDReportStoryResultTextRequired *textRequired = (TDReportStoryResultTextRequired *)result;
 				completion(@{
 					@"status" : @"text",
-					@"optionId" : TGStoryString(payload[@"option_id"]),
-					@"optional" : @([payload[@"is_optional"] boolValue]),
+					@"optionId" : TGBase64Encode(textRequired.optionId),
+					@"optional" : @(textRequired.isOptional),
 				}, nil);
 				return;
 			}
@@ -1544,10 +1541,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					completion(TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
 				return;
 			}
-			NSMutableDictionary *settings = [chat.notificationSettings.rawJSON mutableCopy];
-			settings[@"use_default_mute_stories"] = @NO;
-			settings[@"mute_stories"] = @(muted);
-			TDChatNotificationSettings *updated = [TDChatNotificationSettings objectWithJSON:settings];
+			TDChatNotificationSettings *current = chat.notificationSettings;
+			TDChatNotificationSettings *updated = [[TDChatNotificationSettings alloc] initWithUseDefaultMuteFor:current.useDefaultMuteFor muteFor:current.muteFor useDefaultSound:current.useDefaultSound soundId:current.soundId useDefaultShowPreview:current.useDefaultShowPreview showPreview:current.showPreview useDefaultMuteStories:NO muteStories:muted useDefaultStorySound:current.useDefaultStorySound storySoundId:current.storySoundId useDefaultShowStoryPoster:current.useDefaultShowStoryPoster showStoryPoster:current.showStoryPoster useDefaultDisablePinnedMessageNotifications:current.useDefaultDisablePinnedMessageNotifications disablePinnedMessageNotifications:current.disablePinnedMessageNotifications useDefaultDisableMentionNotifications:current.useDefaultDisableMentionNotifications disableMentionNotifications:current.disableMentionNotifications];
 			[self sendFunction:[[TDSetChatNotificationSettings alloc] initWithChatId:chatId
 																notificationSettings:updated]
 				typedCompletion:^(__unused TDOk *ok, TDError *setError) {
