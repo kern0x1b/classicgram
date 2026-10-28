@@ -1,5 +1,7 @@
 #import "TGTopicRowData.h"
 
+#import "TDLib.h"
+#import "TGForumsDerivation.h"
 #import "TGTopicCell.h"
 #import "TGTopicsHelpers.h"
 #import "TGLocalization.h"
@@ -7,18 +9,19 @@
 
 @implementation TGTopicRowData
 
-+ (instancetype)dataForTopic:(NSDictionary *)topic topicId:(int32_t)topicId avatar:(UIImage *)avatar {
++ (instancetype)dataForTopic:(TDForumTopic *)topic avatar:(UIImage *)avatar {
 	TGTopicRowData *data = [[self alloc] init];
-	NSInteger unread = TGTopicInteger(topic, @"unread");
-	NSInteger mentions = TGTopicInteger(topic, @"unreadMentions");
-	NSInteger reactions = TGTopicInteger(topic, @"unreadReactions");
-	NSString *name = TGTopicString(topic, @"name");
-	NSString *text = TGTopicString(topic, @"text");
-	BOOL closed = TGTopicFlag(topic, @"isClosed");
-	BOOL hidden = TGTopicFlag(topic, @"isHidden");
-	BOOL isGeneral = TGTopicFlag(topic, @"isGeneral");
+	TDForumTopicInfo *info = topic.info;
+	NSInteger unread = topic.unreadCount;
+	NSInteger mentions = topic.unreadMentionCount;
+	NSInteger reactions = topic.unreadReactionCount;
+	NSString *name = info.name;
+	NSString *text = TGForumsMessagePreview(topic.lastMessage);
+	BOOL closed = info.isClosed;
+	BOOL hidden = info.isHidden;
+	BOOL isGeneral = info.isGeneral;
 
-	data->_topicId = topicId;
+	data->_topicId = info.forumTopicId;
 	data->_title = name.length ? name : TGStr_Topics_DefaultName();
 	if (isGeneral && hidden) {
 		data->_preview = text.length ? TGStr_PeerInfo_HiddenCommunityStatus(text) : TGStr_Topics_Hidden();
@@ -30,7 +33,7 @@
 	} else {
 		data->_preview = text;
 	}
-	data->_date = TGTopicDate(TGTopicDouble(topic, @"date"));
+	data->_date = TGTopicDate(topic.lastMessage.date);
 
 	if (unread > 0)
 		data->_badgeText = unread < 1000
@@ -41,8 +44,8 @@
 	else if (reactions > 0)
 		data->_badgeText = @"♥";
 
-	data->_pinned = TGTopicFlag(topic, @"isPinned") && unread <= 0 && mentions <= 0 && reactions <= 0;
-	data->_muted = TGTopicInteger(topic, @"muteFor") > 0;
+	data->_pinned = topic.isPinned && unread <= 0 && mentions <= 0 && reactions <= 0;
+	data->_muted = topic.notificationSettings.muteFor > 0;
 	data->_avatar = avatar;
 	return data;
 }

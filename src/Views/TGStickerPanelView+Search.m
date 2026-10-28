@@ -224,10 +224,10 @@
 			return;
 		if ([strongSelf searchStillCurrent:query generation:generation searchGeneration:searchGeneration]) {
 			NSInteger added = 0;
-			for (NSDictionary *set in sets) {
+			for (TDStickerSetInfo *set in sets) {
 				if (added >= 6)
 					break;
-				NSNumber *setId = set[@"id"];
+				NSNumber *setId = @(set.identifier);
 				if ([strongSelf knowsSetId:setId])
 					continue;
 				NSMutableDictionary *section = [strongSelf sectionForSet:set kind:kStickerSectionPublicSet];
@@ -269,11 +269,8 @@
 		if (strongSelf.generation == generation && strongSelf.searchGeneration == searchGeneration &&
 			sets.count > 0 && [strongSelf.searchQuery isEqualToString:query]) {
 			NSMutableSet *ids = [[NSMutableSet alloc] init];
-			for (NSDictionary *set in sets) {
-				NSNumber *setId = set[@"id"];
-				if (setId != nil)
-					[ids addObject:setId];
-			}
+			for (TDStickerSetInfo *set in sets)
+				[ids addObject:@(set.identifier)];
 
 			BOOL changed = NO;
 			for (NSMutableDictionary *section in strongSelf.allSections) {

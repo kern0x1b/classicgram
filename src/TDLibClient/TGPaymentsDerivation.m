@@ -1,19 +1,10 @@
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFlattenValues.h"
 #import <math.h>
 
-static NSDictionary *TGFPDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSArray *TGFPArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];
-}
-
-static NSString *TGFPString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
+static long long TGPayLongLong(id value) {
+	return [value respondsToSelector:@selector(longLongValue)] ? [value longLongValue] : 0;
 }
 
 static NSInteger TGPayCurrencyExponent(NSString *currencyCode) {
@@ -22,10 +13,10 @@ static NSInteger TGPayCurrencyExponent(NSString *currencyCode) {
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
 		zeroExponentCurrencies = [NSSet setWithObjects:
-			@"BIF", @"CLP", @"DJF", @"GNF", @"ISK", @"JPY", @"KMF", @"KRW",
+				@"BIF", @"CLP", @"DJF", @"GNF", @"ISK", @"JPY", @"KMF", @"KRW",
 			@"MGA", @"PYG", @"RWF", @"UGX", @"VND", @"VUV", @"XAF", @"XOF", @"XPF", nil];
 		threeExponentCurrencies = [NSSet setWithObjects:
-			@"BHD", @"IQD", @"JOD", @"KWD", @"LYD", @"OMR", @"TND", nil];
+				@"BHD", @"IQD", @"JOD", @"KWD", @"LYD", @"OMR", @"TND", nil];
 	});
 	NSString *code = [currencyCode isKindOfClass:NSString.class] ? currencyCode.uppercaseString : @"";
 	if ([zeroExponentCurrencies containsObject:code])
@@ -43,24 +34,12 @@ NSString *TGPayDecimalAmount(long long minorUnitsAmount, NSString *currencyCode)
 		minorUnitsAmount / pow(10.0, exponent)];
 }
 
-NSNumber *TGPayPhotoFileId(id photo) {
-	NSArray *sizes = TGFPArray(TGFlattenDictOf(TGFPDict(photo))[@"sizes"]);
-	NSDictionary *best = nil;
-	for (id entry in TGFlattenCollectionOf(sizes)) {
-		NSDictionary *size = TGFPDict(entry);
-		if (!size)
-			continue;
-		if (!best || TGFlattenIntValue(TGFlattenDictOf(size)[@"width"]) > TGFlattenIntValue(TGFlattenDictOf(best)[@"width"]))
-			best = size;
-	}
-	NSNumber *fileId = TGFlattenDictOf(TGFPDict(TGFlattenDictOf(best)[@"photo"]))[@"id"];
-	return [fileId isKindOfClass:NSNumber.class] ? fileId : nil;
-}
-
 NSString *TGPayShortType(NSString *type, NSString *prefix) {
-	if (![type isKindOfClass:NSString.class] || ![type hasPrefix:prefix])
-		return TGFPString(type);
-	return [type substringFromIndex:TGFlattenLength(prefix)];
+	if (![type isKindOfClass:NSString.class])
+		return @"";
+	if (![type hasPrefix:prefix])
+		return type;
+	return [type substringFromIndex:prefix.length];
 }
 
 NSString *TGPayHumanType(NSString *shortType) {

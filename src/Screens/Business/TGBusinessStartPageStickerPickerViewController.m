@@ -1,8 +1,10 @@
 #import "TGBusinessStartPageStickerPickerViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TGStickerDerivation.h"
 #import "TGStickerPanelView.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 
 @interface TGBusinessStartPageStickerPickerViewController ()
@@ -34,18 +36,18 @@
 	[self.view addSubview:self.panel];
 
 	__weak typeof(self) weakSelf = self;
-	self.panel.onStickerPicked = ^(NSDictionary *sticker) {
+	self.panel.onStickerPicked = ^(TDSticker *sticker) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([sticker[@"customEmojiId"] longLongValue] != 0) {
+		if (TGStickerCustomEmojiId(sticker) != 0) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Business_Intro_StickerMustNotBeEmoji()
 						   seconds:2
 						  onCommit:nil];
 			return;
 		}
-		void (^picked)(NSDictionary *) = strongSelf.onPicked;
+		void (^picked)(TDSticker *) = strongSelf.onPicked;
 		if (picked)
 			picked(sticker);
 		[strongSelf.navigationController popViewControllerAnimated:YES];

@@ -36,7 +36,7 @@
 
 + (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(NSDictionary *)sticker
+						  sticker:(TDSticker *)sticker
 					   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessStartPageTitle:title message:message sticker:sticker completion:completion];
 }

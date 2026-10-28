@@ -4,7 +4,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+UpgradedGifts.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGFriendlyError.h"
 #import "TGSnackbar.h"
 #import "TDError.h"

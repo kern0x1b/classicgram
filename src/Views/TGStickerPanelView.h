@@ -1,8 +1,10 @@
 #import <UIKit/UIKit.h>
 
+@class TDSticker;
+
 @interface TGStickerPanelView : UIView
 
-@property (nonatomic, copy) void (^onStickerPicked)(NSDictionary *sticker);
+@property (nonatomic, copy) void (^onStickerPicked)(TDSticker *sticker);
 
 @property (nonatomic, copy) void (^onCloseRequested)(void);
 

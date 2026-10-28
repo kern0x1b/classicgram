@@ -1,6 +1,48 @@
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
 
+TDFormattedText *TGMessageContentText(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessageText:
+			return ((TDMessageText *)content).text;
+		case TDMessageContentKindMessagePollOptionAdded:
+			return ((TDMessagePollOptionAdded *)content).text;
+		case TDMessageContentKindMessagePollOptionDeleted:
+			return ((TDMessagePollOptionDeleted *)content).text;
+		case TDMessageContentKindMessageGiftedPremium:
+			return ((TDMessageGiftedPremium *)content).text;
+		case TDMessageContentKindMessagePremiumGiftCode:
+			return ((TDMessagePremiumGiftCode *)content).text;
+		case TDMessageContentKindMessageGift:
+			return ((TDMessageGift *)content).text;
+		case TDMessageContentKindMessageUpgradedGift:
+			return ((TDMessageUpgradedGift *)content).text;
+		default:
+			return nil;
+	}
+}
+
+TDFormattedText *TGMessageContentCaption(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).caption;
+		case TDMessageContentKindMessageAudio:
+			return ((TDMessageAudio *)content).caption;
+		case TDMessageContentKindMessageDocument:
+			return ((TDMessageDocument *)content).caption;
+		case TDMessageContentKindMessagePaidMedia:
+			return ((TDMessagePaidMedia *)content).caption;
+		case TDMessageContentKindMessagePhoto:
+			return ((TDMessagePhoto *)content).caption;
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).caption;
+		case TDMessageContentKindMessageVoiceNote:
+			return ((TDMessageVoiceNote *)content).caption;
+		default:
+			return nil;
+	}
+}
+
 BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 	for (id message in messages) {
 		if (![message isKindOfClass:NSDictionary.class])

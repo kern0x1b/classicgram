@@ -1,38 +1,20 @@
 #import "TGOwnedSetPageMerge.h"
+#import "TDLib.h"
 
-static NSString *TGOwnedSetKey(id set) {
-	if (![set isKindOfClass:[NSDictionary class]])
-		return nil;
-	id identifier = ((NSDictionary *)set)[@"id"];
-	if ([identifier isKindOfClass:[NSString class]] && ((NSString *)identifier).length)
-		return identifier;
-	if ([identifier isKindOfClass:[NSNumber class]])
-		return [identifier stringValue];
-	return nil;
-}
-
-NSArray *TGOwnedSetsWithPageAppended(NSArray *existing, NSArray *page) {
+NSArray *TGOwnedSetsWithPageAppended(NSArray *_Nullable existing, NSArray *page) {
 	if (![page isKindOfClass:[NSArray class]] || !page.count)
 		return nil;
 	NSArray *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
 
 	NSMutableSet *known = [NSMutableSet set];
-	for (id set in kept) {
-		NSString *key = TGOwnedSetKey(set);
-		if (key)
-			[known addObject:key];
-	}
+	for (TDStickerSetInfo *set in kept)
+		[known addObject:@(set.identifier)];
 
 	NSMutableArray *fresh = [NSMutableArray array];
-	for (id set in page) {
-		if (![set isKindOfClass:[NSDictionary class]])
+	for (TDStickerSetInfo *set in page) {
+		if ([known containsObject:@(set.identifier)])
 			continue;
-		NSString *key = TGOwnedSetKey(set);
-		if (key) {
-			if ([known containsObject:key])
-				continue;
-			[known addObject:key];
-		}
+		[known addObject:@(set.identifier)];
 		[fresh addObject:set];
 	}
 	if (!fresh.count)

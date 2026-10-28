@@ -10,7 +10,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 @implementation TGStarsViewController (Taps)
 
 - (NSArray *)pairsForTransaction:(NSDictionary *)transaction {

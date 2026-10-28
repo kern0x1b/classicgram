@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -41,16 +42,16 @@
 	}];
 }
 
-- (BOOL)canEditTopic:(NSDictionary *)topic {
+- (BOOL)canEditTopic:(TDForumTopic *)topic {
 	if (self.canManageTopics)
 		return YES;
-	return TGTopicFlag(topic, @"isOutgoing");
+	return topic.info.isOutgoing;
 }
 
-- (BOOL)canDeleteTopic:(NSDictionary *)topic {
+- (BOOL)canDeleteTopic:(TDForumTopic *)topic {
 	if (self.canDeleteTopics)
 		return YES;
-	return TGTopicFlag(topic, @"isOutgoing");
+	return topic.info.isOutgoing;
 }
 
 @end

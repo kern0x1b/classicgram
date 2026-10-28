@@ -4,6 +4,10 @@
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
 #import "TDError.h"
+#import "TDStickerSetInfo.h"
+#import "TDStickerSet.h"
+#import "TDSticker.h"
+#import "TGStickerDerivation.h"
 #import "TGHexColour.h"
 #import "TGIcons.h"
 #import "TGStrings.h"
@@ -185,8 +189,8 @@
 		if (!strongSelf || !sets)
 			return;
 		NSInteger unseen = 0;
-		for (NSDictionary *set in sets)
-			if (![set[@"viewed"] boolValue])
+		for (TDStickerSetInfo *set in sets)
+			if (!set.isViewed)
 				unseen++;
 		strongSelf.trendingNewCount = unseen;
 		[strongSelf refreshScreen];
@@ -299,12 +303,11 @@
 						   }
 
 						   NSMutableSet *known = [NSMutableSet set];
-						   for (NSDictionary *existing in strongSelf.sets)
-							   if (existing[@"id"])
-								   [known addObject:existing[@"id"]];
+						   for (TDStickerSetInfo *existing in strongSelf.sets)
+							   [known addObject:@(existing.identifier)];
 						   NSMutableArray *fresh = [NSMutableArray array];
-						   for (NSDictionary *set in sets)
-							   if (!set[@"id"] || ![known containsObject:set[@"id"]])
+						   for (TDStickerSetInfo *set in sets)
+							   if (![known containsObject:@(set.identifier)])
 								   [fresh addObject:set];
 
 						   strongSelf.trendingOffset += (NSInteger)sets.count;
@@ -325,9 +328,9 @@
 
 - (void)markSetsViewed:(NSArray *)sets {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *set in sets)
-		if (![set[@"viewed"] boolValue] && set[@"id"])
-			[ids addObject:set[@"id"]];
+	for (TDStickerSetInfo *set in sets)
+		if (!set.isViewed)
+			[ids addObject:@(set.identifier)];
 	if (ids.count)
 		[[TGClient shared] markTrendingStickerSetsViewed:ids];
 }
@@ -360,7 +363,7 @@
 	if (self.loadingMore || self.exhausted || self.sets.count == 0)
 		return;
 	self.loadingMore = YES;
-	int64_t last = [[self.sets lastObject][@"id"] longLongValue];
+	int64_t last = ((TDStickerSetInfo *)self.sets.lastObject).identifier;
 
 	__weak typeof(self) weakSelf = self;
 	[self fetchArchivedFromSetId:last completion:^(NSArray *sets, NSInteger total, TDError *error) {
@@ -398,7 +401,7 @@
 }
 
 - (void)reloadSet {
-	int64_t identifier = self.setId ?: [self.set[@"id"] longLongValue];
+	int64_t identifier = self.setId ?: (self.set ? self.set.identifier : self.setInfo.identifier);
 	if (identifier == 0) {
 		self.loaded = YES;
 		[self refreshScreen];
@@ -406,7 +409,7 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetWithId:identifier completion:^(NSDictionary *set) {
+	[[TGClient shared] stickerSetWithId:identifier completion:^(TDStickerSet *set) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -415,11 +418,8 @@
 			[strongSelf refreshScreen];
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:set];
-		if (strongSelf.installedHere)
-			merged[@"installed"] = @YES;
-		strongSelf.set = merged;
-		strongSelf.stickers = set[@"stickers"];
+		strongSelf.set = set;
+		strongSelf.stickers = set.stickers;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -616,8 +616,8 @@
 	return result;
 }
 
-- (UIImage *)outlineForSticker:(NSDictionary *)sticker side:(CGFloat)side {
-	long long fileId = [sticker[@"fileId"] longLongValue];
+- (UIImage *)outlineForSticker:(TDSticker *)sticker side:(CGFloat)side {
+	long long fileId = TGStickerFileId(sticker);
 	if (fileId == 0)
 		return nil;
 
@@ -629,8 +629,8 @@
 		return nil;
 	[self.coversInFlight addObject:key];
 
-	CGFloat width = [sticker[@"width"] doubleValue];
-	CGFloat height = [sticker[@"height"] doubleValue];
+	CGFloat width = sticker.width;
+	CGFloat height = sticker.height;
 	if (width <= 0 || height <= 0) {
 		width = 512;
 		height = 512;
@@ -651,18 +651,18 @@
 	return nil;
 }
 
-- (UIImage *)coverForSet:(NSDictionary *)set {
-	return [self imageForSource:[TGStickerCoverSource sourceForSet:set] side:kCoverSide];
+- (UIImage *)coverForSet:(TDStickerSetInfo *)set {
+	return [self imageForSource:[TGStickerCoverSource sourceForSetInfo:set] side:kCoverSide];
 }
 
-- (UIImage *)initialsCoverForSet:(NSDictionary *)set {
-	NSString *key = [NSString stringWithFormat:@"avatar-%@", set[@"id"]];
+- (UIImage *)initialsCoverForSet:(TDStickerSetInfo *)set {
+	NSString *key = [NSString stringWithFormat:@"avatar-%lld", set.identifier];
 	UIImage *cached = self.covers[key];
 	if (cached)
 		return cached;
-	NSString *title = set[@"title"];
+	NSString *title = set.title;
 	NSString *initials = title.length ? [TGSafeFirstCharacter(title) uppercaseString] : @"?";
-	UIImage *image = [TGIcons avatarWithInitials:initials size:kCoverSide colourId:[set[@"id"] longLongValue]];
+	UIImage *image = [TGIcons avatarWithInitials:initials size:kCoverSide colourId:set.identifier];
 	[self storeCover:image forKey:key];
 	return image;
 }

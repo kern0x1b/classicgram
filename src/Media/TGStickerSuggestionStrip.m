@@ -1,8 +1,10 @@
 #import "TGStickerSuggestionStrip.h"
 
 #import "TGStickerCatalogService.h"
+#import "TGStickerDerivation.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGTheme.h"
+#import "TDLib.h"
 
 static const CGFloat kStickerSuggestionHeight = 78.0f;
 static const CGFloat kStickerSuggestionTileSide = 62.0f;
@@ -150,7 +152,7 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 @interface TGStickerSuggestionTile : UIControl
 
 @property (nonatomic, strong) UIImageView *imageView;
-@property (nonatomic, strong) NSDictionary *sticker;
+@property (nonatomic, strong) TDSticker *sticker;
 @property (nonatomic, strong) id imageToken;
 
 @end
@@ -328,10 +330,8 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 
 - (void)showStickers:(NSArray *)stickers {
 	[self.stickers removeAllObjects];
-	for (NSDictionary *sticker in stickers) {
-		if (![sticker isKindOfClass:[NSDictionary class]])
-			continue;
-		if ([sticker[@"isVideo"] boolValue] && [sticker[@"thumbId"] longLongValue] <= 0)
+	for (TDSticker *sticker in stickers) {
+		if (TGStickerIsVideo(sticker) && TGStickerThumbId(sticker) <= 0)
 			continue;
 		[self.stickers addObject:sticker];
 	}
@@ -347,7 +347,7 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 	[self.tiles removeAllObjects];
 
 	NSInteger index = 0;
-	for (NSDictionary *sticker in self.stickers) {
+	for (TDSticker *sticker in self.stickers) {
 		TGStickerSuggestionTile *tile = [[TGStickerSuggestionTile alloc]
 			initWithFrame:CGRectZero];
 		tile.sticker = sticker;
@@ -362,13 +362,12 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 }
 
 - (void)loadThumbnailForTile:(TGStickerSuggestionTile *)tile {
-	NSDictionary *sticker = tile.sticker;
-	NSNumber *thumbId = sticker[@"thumbId"];
-	NSString *uniqueId = sticker[@"thumbUniqueId"];
-	long long fileId = [thumbId longLongValue];
-	if (fileId <= 0 && ![sticker[@"isAnimated"] boolValue] && ![sticker[@"isVideo"] boolValue]) {
-		fileId = [sticker[@"fileId"] longLongValue];
-		uniqueId = sticker[@"uniqueId"];
+	TDSticker *sticker = tile.sticker;
+	long long fileId = TGStickerThumbId(sticker);
+	NSString *uniqueId = TGStickerThumbUniqueId(sticker);
+	if (fileId <= 0 && !TGStickerIsAnimated(sticker) && !TGStickerIsVideo(sticker)) {
+		fileId = TGStickerFileId(sticker);
+		uniqueId = TGStickerUniqueId(sticker);
 	}
 	if (fileId <= 0)
 		return;
@@ -404,10 +403,10 @@ static BOOL TGStickerSuggestionExtractQuery(NSString *text, NSString **outQuery)
 }
 
 - (void)tileTapped:(TGStickerSuggestionTile *)tile {
-	NSDictionary *sticker = tile.sticker;
+	TDSticker *sticker = tile.sticker;
 	if (sticker == nil)
 		return;
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	long long fileId = TGStickerFileId(sticker);
 	if (fileId != 0)
 		[TGStickerCatalogService addRecentStickerWithFileId:fileId];
 	[self clear];

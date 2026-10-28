@@ -1,5 +1,7 @@
 #import "TGStoryDerivation.h"
 #import "TDLib.h"
+#import "TGLocalization.h"
+#import "TGStrings.h"
 
 static NSString *TGStoryDerivationText(NSString *value) {
 	if (value)
@@ -361,4 +363,60 @@ NSDictionary *TGStoryAlbumPresentation(TDStoryAlbum *album) {
 		@"id" : @(album.identifier),
 		@"name" : album.name ?: @"",
 	};
+}
+
+NSString *TGStoryLimitReason(NSString *type) {
+	switch (TDCanPostStoryResultKindForTypeName(type)) {
+		case TDCanPostStoryResultKindCanPostStoryResultPremiumNeeded:
+			return TGStr_Story_PostError_PremiumNeeded();
+		case TDCanPostStoryResultKindCanPostStoryResultBoostNeeded:
+			return TGStr_Story_PostError_BoostNeeded();
+		case TDCanPostStoryResultKindCanPostStoryResultActiveStoryLimitExceeded:
+			return TGStr_Story_PostError_ActiveLimitExceeded();
+		case TDCanPostStoryResultKindCanPostStoryResultWeeklyLimitExceeded:
+			return TGStr_Story_PostError_WeeklyLimitReached();
+		case TDCanPostStoryResultKindCanPostStoryResultMonthlyLimitExceeded:
+			return TGStr_Story_PostError_MonthlyLimitReached();
+		case TDCanPostStoryResultKindCanPostStoryResultLiveStoryIsActive:
+			return TGStr_Story_PostError_LiveStoryActive();
+		default:
+			return TGStr_Story_PostError_CannotPostNow();
+	}
+}
+
+static NSString *TGStoryFloodWaitDurationText(NSInteger seconds) {
+	if (seconds > 3600)
+		return [NSString stringWithFormat:@"%ld hours", (long)(seconds / 3600)];
+	if (seconds > 60)
+		return [NSString stringWithFormat:@"%ld minutes", (long)(seconds / 60)];
+	return [NSString stringWithFormat:@"%ld seconds", (long)seconds];
+}
+
+NSString *TGStoryErrorText(NSString *message) {
+	if (!message.length)
+		return TGStr_Stories_TheStoryCouldNotBePosted();
+	if ([message hasPrefix:@"FLOOD_WAIT_"])
+		return TGStr_Story_PostError_TooManyAttemptsFormat(TGStoryFloodWaitDurationText([message substringFromIndex:11].integerValue));
+	if ([message hasPrefix:@"STORY_SEND_FLOOD_WEEKLY_"])
+		return TGStr_Story_PostError_WeeklyLimitReached();
+	if ([message hasPrefix:@"STORY_SEND_FLOOD_MONTHLY_"])
+		return TGStr_Story_PostError_MonthlyLimitReached();
+	if ([message isEqualToString:@"STORIES_TOO_MUCH"])
+		return TGStr_Story_PostError_ActiveLimitExceeded();
+	if ([message isEqualToString:@"PREMIUM_ACCOUNT_REQUIRED"])
+		return TGStr_Story_PostError_PremiumAccountRequired();
+	if ([message isEqualToString:@"STORY_PERIOD_INVALID"])
+		return TGStr_Story_PostError_PeriodInvalid();
+	if ([message isEqualToString:@"BOOSTS_REQUIRED"])
+		return TGStr_Story_PostError_BoostNeeded();
+	if ([message isEqualToString:@"CHAT_ADMIN_REQUIRED"] || [message isEqualToString:@"CHAT_WRITE_FORBIDDEN"])
+		return TGStr_Story_PostError_NotAllowed();
+	if ([message isEqualToString:@"MEDIA_EMPTY"] || [message isEqualToString:@"PHOTO_INVALID_DIMENSIONS"] ||
+		[message isEqualToString:@"PHOTO_EXT_INVALID"])
+		return TGStr_Story_PostError_PhotoRejected();
+	if ([message isEqualToString:@"VIDEO_FILE_INVALID"] || [message hasPrefix:@"VIDEO_"])
+		return TGStr_Story_PostError_VideoRejected();
+	if ([message isEqualToString:@"Request timeout"] || [message isEqualToString:@"Request aborted"])
+		return TGStr_Story_PostError_ConnectionDropped();
+	return message;
 }

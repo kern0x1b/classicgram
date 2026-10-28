@@ -12,12 +12,14 @@
 #import "TGStickerFavouriteAction.h"
 #import "TGForwardPicker.h"
 #import "TGFriendlyError.h"
+#import "TGStickerDerivation.h"
 #import "TDError.h"
+#import "TDLib.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
-	for (NSDictionary *set in sets) {
-		if ([set[@"id"] longLongValue] == identifier)
+	for (TDStickerSetInfo *set in sets) {
+		if (set.identifier == identifier)
 			return index;
 		index++;
 	}
@@ -45,7 +47,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)performAction:(NSString *)action {
-	NSDictionary *set = self.actionSheetSet;
+	TDStickerSetInfo *set = self.actionSheetSet;
 	self.actionSheetSet = nil;
 
 	if ([action isEqualToString:@"archiveSet"] && set)
@@ -67,9 +69,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	else if ([action isEqualToString:@"suggestNone"])
 		[self applySuggestMode:TGStickerSuggestModeNone];
 	else if ([action isEqualToString:@"copyLink"] && set)
-		[self copyLinkForSet:set];
+		[self copyLinkForSetWithId:set.identifier];
 	else if ([action isEqualToString:@"shareSet"] && set)
-		[self shareLinkForSet:set];
+		[self shareLinkForSetWithId:set.identifier];
 	else if ([action isEqualToString:@"favouriteSticker"])
 		[self setCurrentStickerFavourite:YES];
 	else if ([action isEqualToString:@"unfavouriteSticker"])
@@ -86,8 +88,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[alert show];
 }
 
-- (void)copyLinkForSet:(NSDictionary *)set {
-	int64_t identifier = [set[@"id"] longLongValue];
+- (void)copyLinkForSetWithId:(int64_t)identifier {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -107,8 +108,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}];
 }
 
-- (void)shareLinkForSet:(NSDictionary *)set {
-	int64_t identifier = [set[@"id"] longLongValue];
+- (void)shareLinkForSetWithId:(int64_t)identifier {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -139,9 +139,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)setCurrentStickerFavourite:(BOOL)favourite {
-	NSDictionary *sticker = self.actionSheetSticker;
+	TDSticker *sticker = self.actionSheetSticker;
 	self.actionSheetSticker = nil;
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	long long fileId = TGStickerFileId(sticker);
 	if (fileId == 0)
 		return;
 
@@ -170,11 +170,11 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)removeCurrentRecent {
-	NSDictionary *sticker = self.actionSheetSticker;
+	TDSticker *sticker = self.actionSheetSticker;
 	self.actionSheetSticker = nil;
 	if (!sticker)
 		return;
-	[[TGClient shared] removeRecentStickerWithFileId:[sticker[@"fileId"] longLongValue]];
+	[[TGClient shared] removeRecentStickerWithFileId:TGStickerFileId(sticker)];
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.stickers];
 	[remaining removeObject:sticker];
@@ -217,7 +217,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 - (void)presentSetSheetAtIndex:(NSInteger)index {
 	if (index >= (NSInteger)self.sets.count)
 		return;
-	NSDictionary *set = self.sets[index];
+	TDStickerSetInfo *set = self.sets[index];
 	self.actionSheetSet = set;
 
 	TGActionSheetAction *cancelAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
@@ -231,7 +231,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 												  type:TGActionSheetActionTypeDestructive],
 			cancelAction
 		];
-		[self presentSheetWithTitle:set[@"title"] actions:archivedActions];
+		[self presentSheetWithTitle:set.title actions:archivedActions];
 		return;
 	}
 
@@ -243,13 +243,13 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 											  type:TGActionSheetActionTypeDestructive],
 		cancelAction
 	];
-	[self presentSheetWithTitle:set[@"title"] actions:actions];
+	[self presentSheetWithTitle:set.title actions:actions];
 }
 
 - (void)presentTileSheetForFileId:(long long)fileId {
-	NSDictionary *sticker = nil;
-	for (NSDictionary *candidate in self.stickers) {
-		if ([candidate[@"fileId"] longLongValue] == fileId) {
+	TDSticker *sticker = nil;
+	for (TDSticker *candidate in self.stickers) {
+		if (TGStickerFileId(candidate) == fileId) {
 			sticker = candidate;
 			break;
 		}
@@ -296,7 +296,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 											type:TGActionSheetActionTypeDestructive]];
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel() action:@"cancel"
 																 type:TGActionSheetActionTypeCancel]];
-		[strongSelf presentSheetWithTitle:sticker[@"emoji"] actions:actions];
+		[strongSelf presentSheetWithTitle:sticker.emoji actions:actions];
 	}];
 }
 
@@ -313,14 +313,14 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 #pragma mark - acts
 
-- (void)archiveSet:(NSDictionary *)set {
+- (void)archiveSet:(TDStickerSetInfo *)set {
 	NSInteger index = [self.sets indexOfObject:set];
 	if (index == NSNotFound)
 		return;
 	[self.sets removeObjectAtIndex:index];
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveStickerSet:[set[@"id"] longLongValue] completion:^(TDError *error) {
+	[[TGClient shared] archiveStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -340,7 +340,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self refreshScreen];
 }
 
-- (void)uninstallSet:(NSDictionary *)set {
+- (void)uninstallSet:(TDStickerSetInfo *)set {
 	NSInteger index = [self.sets indexOfObject:set];
 	if (index == NSNotFound)
 		return;
@@ -352,7 +352,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self refreshScreen];
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] uninstallStickerSet:[set[@"id"] longLongValue] completion:^(TDError *error) {
+	[[TGClient shared] uninstallStickerSet:set.identifier completion:^(TDError *error) {
 		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
@@ -370,8 +370,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	}];
 }
 
-- (void)installSet:(NSDictionary *)set {
-	long long identifier = [set[@"id"] longLongValue];
+- (void)installSet:(TDStickerSetInfo *)set {
+	long long identifier = set.identifier;
 	if ([self.pendingInstallIds containsObject:@(identifier)])
 		return;
 	[self.pendingInstallIds addObject:@(identifier)];
@@ -401,11 +401,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 			[strongSelf removeArchivedRow:row];
 			return;
 		}
-		NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:strongSelf.sets[row]];
-		updated[@"installed"] = @YES;
-		updated[@"archived"] = @NO;
-		strongSelf.sets[row] = updated;
-		[strongSelf refreshScreen];
+		[strongSelf reload];
 	}];
 }
 
@@ -422,24 +418,19 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self refreshScreen];
 }
 
-- (void)restoreArchivedSet:(NSDictionary *)set {
+- (void)restoreArchivedSet:(TDStickerSetInfo *)set {
 	[self installSet:set];
 }
 
 - (void)applyCurrentSetInstalled:(BOOL)installed {
-	self.installedHere = installed;
-	NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:self.set];
-	updated[@"installed"] = installed ? @YES : @NO;
-	if (installed)
-		updated[@"archived"] = @NO;
-	self.set = updated;
+	self.installedOverride = @(installed);
 	[self refreshScreen];
 	if (self.setStateChanged)
 		self.setStateChanged(installed);
 }
 
 - (void)toggleCurrentSet {
-	int64_t identifier = self.setId ?: [self.set[@"id"] longLongValue];
+	int64_t identifier = self.setId ?: (self.set ? self.set.identifier : self.setInfo.identifier);
 	if (identifier == 0 || self.setRequestPending)
 		return;
 	BOOL installed = [self currentSetInstalled];
@@ -469,7 +460,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 - (void)shareCurrentSet {
 	if (self.set)
-		[self shareLinkForSet:self.set];
+		[self shareLinkForSetWithId:self.set.identifier];
 }
 
 - (void)editCurrentSet {
@@ -490,12 +481,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 }
 
 - (void)removeCurrentFavourite {
-	NSDictionary *sticker = self.actionSheetSticker;
+	TDSticker *sticker = self.actionSheetSticker;
 	self.actionSheetSticker = nil;
 	if (!sticker)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeFavoriteStickerWithFileId:[sticker[@"fileId"] longLongValue] completion:^(TDError *error) {
+	[[TGClient shared] removeFavoriteStickerWithFileId:TGStickerFileId(sticker) completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !error)
 			return;
@@ -525,7 +516,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 - (void)moveSetFromIndex:(NSInteger)from toIndex:(NSInteger)to {
 	if (from >= (NSInteger)self.sets.count)
 		return;
-	NSDictionary *moved = self.sets[from];
+	TDStickerSetInfo *moved = self.sets[from];
 	[self.sets removeObjectAtIndex:from];
 	NSInteger target = MIN(to, (NSInteger)self.sets.count);
 	[self.sets insertObject:moved atIndex:target];
@@ -540,9 +531,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		return;
 
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *set in self.sets)
-		if (set[@"id"])
-			[ids addObject:set[@"id"]];
+	for (TDStickerSetInfo *set in self.sets)
+		[ids addObject:@(set.identifier)];
 	if (ids.count == 0)
 		return;
 
@@ -647,10 +637,10 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self.navigationController pushViewController:[[TGStickerEmojiKeywordsViewController alloc] init] animated:YES];
 }
 
-- (void)openSet:(NSDictionary *)set {
+- (void)openSet:(TDStickerSetInfo *)set {
 	TGStickersViewController *next = [[TGStickersViewController alloc] initWithPage:TGStickersPageSet];
-	next.set = set;
-	next.setId = [set[@"id"] longLongValue];
+	next.setInfo = set;
+	next.setId = set.identifier;
 
 	if ([self isTrendingPage] || [self isArchivePage]) {
 		__weak typeof(self) weakSelf = self;
@@ -664,7 +654,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self.navigationController pushViewController:next animated:YES];
 }
 
-- (void)previewedSet:(NSDictionary *)set becameInstalled:(BOOL)installed {
+- (void)previewedSet:(TDStickerSetInfo *)set becameInstalled:(BOOL)installed {
 	NSInteger index = [self.sets indexOfObject:set];
 	if (index == NSNotFound)
 		return;
@@ -673,11 +663,7 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 			[self removeArchivedRow:index];
 		return;
 	}
-	NSMutableDictionary *updated = [NSMutableDictionary dictionaryWithDictionary:set];
-	updated[@"installed"] = installed ? @YES : @NO;
-	updated[@"archived"] = @NO;
-	self.sets[index] = updated;
-	[self refreshScreen];
+	[self reload];
 }
 
 @end

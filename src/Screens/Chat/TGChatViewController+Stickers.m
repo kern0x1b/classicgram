@@ -4,6 +4,11 @@
 #import "TGClient.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Premium.h"
+#import "TDAnimation.h"
+#import "TDFile.h"
+#import "TDLib.h"
+#import "TGStickerDerivation.h"
+#import "TGGifEntry.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStickerPanelView.h"
@@ -36,18 +41,18 @@
 		UIViewAutoresizingFlexibleTopMargin;
 
 	__weak typeof(self) weakSelf = self;
-	panel.onStickerPicked = ^(NSDictionary *sticker) {
+	panel.onStickerPicked = ^(TDSticker *sticker) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([sticker[@"customEmojiId"] longLongValue] != 0) {
+		if (TGStickerCustomEmojiId(sticker) != 0) {
 			if (![[TGClient shared] isPremiumAccount]) {
 				[strongSelf showAlertTitle:@""
 									message:TGStr_EmojiInput_PremiumEmojiToast_Text()];
 				return;
 			}
-			NSString *glyph = sticker[@"emoji"];
-			if ([glyph isKindOfClass:NSString.class] && glyph.length > 0) {
+			NSString *glyph = sticker.emoji;
+			if (glyph.length > 0) {
 				NSString *current = strongSelf.input.text ?: @"";
 				NSRange caret = strongSelf.input.selectedRange;
 				if (caret.location > current.length)
@@ -59,7 +64,7 @@
 				[strongSelf.pendingCustomEmojiRuns addObject:@{
 					@"range" : [NSValue valueWithRange:
 							NSMakeRange(caret.location, glyph.length)],
-					@"customEmojiId" : sticker[@"customEmojiId"],
+					@"customEmojiId" : @(TGStickerCustomEmojiId(sticker)),
 					@"glyph" : glyph,
 				}];
 				NSString *replaced = [current stringByReplacingCharactersInRange:caret withString:glyph];
@@ -69,14 +74,14 @@
 			}
 			return;
 		}
-		NSNumber *fileId = sticker[@"fileId"];
-		if (![fileId isKindOfClass:NSNumber.class])
+		long long fileId = TGStickerFileId(sticker);
+		if (fileId == 0)
 			return;
 		if (strongSelf.postingBlocked)
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		[[TGClient shared] sendStickerWithFileId:fileId.longLongValue
+		[[TGClient shared] sendStickerWithFileId:fileId
 										  toChat:strongSelf.chatId
 										  thread:strongSelf.threadId
 									  savedTopic:strongSelf.savedTopicId
@@ -139,13 +144,13 @@
 
 	TGGifPickerViewController *picker = [[TGGifPickerViewController alloc] init];
 	__weak typeof(self) weakSelf = self;
-	picker.onPicked = ^(NSDictionary *gif) {
+	picker.onPicked = ^(TGGifEntry *gif) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.postingBlocked)
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		long long fileId = [gif[@"fileId"] longLongValue];
+		long long fileId = gif.animation.animation.identifier;
 		if (fileId != 0)
 			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
 		[[TGClient shared] sendGif:gif

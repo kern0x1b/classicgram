@@ -37,7 +37,7 @@
 										if (error)
 											[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 										else
-											strongSelf.searchResults = [strongSelf cleanedTopics:topics];
+											strongSelf.searchResults = topics;
 										[strongSelf rebuildTopicRows];
 										[strongSelf updateEmptyState];
 										[strongSelf refreshScreen];

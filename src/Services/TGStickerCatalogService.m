@@ -75,11 +75,11 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 	[[TGClient shared] markTrendingStickerSetsViewed:setIds];
 }
 
-+ (void)stickerSetWithId:(int64_t)setId completion:(void (^)(NSDictionary *set))completion {
++ (void)stickerSetWithId:(int64_t)setId completion:(void (^)(TDStickerSet *set))completion {
 	[[TGClient shared] stickerSetWithId:setId completion:completion];
 }
 
-+ (void)stickerSetWithName:(NSString *)name completion:(void (^)(NSDictionary *set))completion {
++ (void)stickerSetWithName:(NSString *)name completion:(void (^)(TDStickerSet *set))completion {
 	[[TGClient shared] stickerSetWithName:name completion:completion];
 }
 

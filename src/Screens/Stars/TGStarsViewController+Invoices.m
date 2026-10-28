@@ -14,7 +14,7 @@
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGPaymentWebViewController.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 @implementation TGStarsViewController (Invoices)
 
 - (NSArray *)pairsForPaymentForm:(NSDictionary *)form {

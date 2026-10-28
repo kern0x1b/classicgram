@@ -8,6 +8,7 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
+#import "TDLib.h"
 #import "TGSnackbar.h"
 
 @interface TGTopicInfoController ()
@@ -76,7 +77,7 @@
 - (void)loadTopic {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] forumTopic:self.topicId inChat:self.chatId
-					   completion:^(NSDictionary *topic, TDError *error) {
+					   completion:^(TDForumTopic *topic, TDError *error) {
 						   TGTopicInfoController *strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
@@ -88,7 +89,7 @@
 							   return;
 						   }
 						   strongSelf.source.topic = topic;
-						   NSString *name = TGTopicString(topic, @"name");
+						   NSString *name = topic.info.name;
 						   if (name.length)
 							   strongSelf.topicName = name;
 						   [strongSelf syncSource];
@@ -114,14 +115,7 @@
 								   onCommit:nil];
 							   return;
 						  }
-						  NSMutableArray *clean = [NSMutableArray array];
-						  if ([messages isKindOfClass:NSArray.class]) {
-							  for (id message in messages) {
-								  if ([message isKindOfClass:NSDictionary.class])
-									  [clean addObject:message];
-							  }
-						  }
-						  strongSelf.source.recent = clean;
+						  strongSelf.source.recent = messages;
 						  [strongSelf refreshScreen];
 					  }];
 }

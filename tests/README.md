@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1699 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1672 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1699 test case(s), 10249 check(s), 0 failure(s)
+PASSED: 1672 test case(s), 10138 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -143,21 +143,24 @@ category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits 
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
 - `tests/flatten_business/` (14), `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
-  `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
-  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (9),
+  `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
+  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
-  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/flatten_history/` (8),
-  `tests/flatten_gifs/` (4),
-  `tests/flatten_message_content/` (21), `tests/flatten_forums/` (20),
-  `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
+  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
+  `tests/flatten_message_content/` (21), `tests/forums_derivation/` (18),
+  `tests/flatten_saved_messages/` (21) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
-- `tests/stickers/` (7 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
+- `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
+  minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
+- `tests/direct_messages/` (18 cases) exercises `TGDirectMessagesPreviewText`, the preview of a direct-messages topic's
+  last message read from `TDMessage`, and the typed decode of a topic payload.
+- `tests/stickers/` (9 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
-  results and sticker file identifiers.
+  results, sticker file identifiers, the sticker format helpers, and the thumbnail and custom emoji ids of a typed sticker.
 - `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
 - `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level

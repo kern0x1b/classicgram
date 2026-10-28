@@ -5,6 +5,7 @@
 #import "TGFriendlyError.h"
 #import "TDLib.h"
 #import "TGClient+Stickers.h"
+#import "TGStickerDerivation.h"
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGTheme.h"
@@ -44,10 +45,30 @@ static const NSInteger kSheetStickerActions = 20;
 
 @end
 
+static BOOL TGStickerSetEditorIsPending(id item) {
+	return [item isKindOfClass:TDNewSticker.class];
+}
+
+static NSString *TGStickerSetEditorPendingPath(id item) {
+	return ((TDInputFileLocal *)((TDNewSticker *)item).sticker).path;
+}
+
+static long long TGStickerSetEditorFileId(id item) {
+	return TGStickerSetEditorIsPending(item) ? 0 : TGStickerFileId(item);
+}
+
 @implementation TGStickerSetEditorViewController
 
+- (NSString *)currentSetName {
+	return self.set ? self.set.name : self.setInfo.name;
+}
+
+- (NSString *)currentSetTitle {
+	return self.set ? self.set.title : self.setInfo.title;
+}
+
 - (BOOL)isCreated {
-	return [self.set[@"name"] length] > 0;
+	return [self currentSetName].length > 0;
 }
 
 - (instancetype)init {
@@ -61,11 +82,8 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)viewDidLoad {
-	if ([self isCreated]) {
-		NSArray *stickers = self.set[@"stickers"];
-		if (stickers.count)
-			[self.stickers addObjectsFromArray:stickers];
-	}
+	if ([self isCreated] && self.set.stickers.count)
+		[self.stickers addObjectsFromArray:self.set.stickers];
 	[super viewDidLoad];
 	[[TGTheme shared] styleNavigationBar:self.navigationController.navigationBar];
 	if ([self isCreated])
@@ -74,7 +92,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (NSString *)screenTitle {
 	if ([self isCreated])
-		return self.set[@"title"] ?: @"";
+		return [self currentSetTitle] ?: @"";
 	return TGStr_MediaEditor_CreateNewPack();
 }
 
@@ -97,17 +115,17 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)refreshFromServer {
-	NSString *name = self.set[@"name"];
+	NSString *name = [self currentSetName];
 	if (!name.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetWithName:name completion:^(NSDictionary *set) {
+	[[TGClient shared] stickerSetWithName:name completion:^(TDStickerSet *set) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !set)
 			return;
 		strongSelf.set = set;
-		strongSelf.title = set[@"title"];
-		strongSelf.stickers = [(set[@"stickers"] ?: @[]) mutableCopy];
+		strongSelf.title = set.title;
+		strongSelf.stickers = [set.stickers mutableCopy];
 		[strongSelf refreshScreen];
 	}];
 }
@@ -118,12 +136,12 @@ static const NSInteger kSheetStickerActions = 20;
 	if (![self isCreated])
 		return @[];
 	TGTableRow *title = [TGTableRow valueRowWithIdentifier:@"title"
-													title:TGStr_Stickers_PackTitle()
-												   detail:self.set[@"title"] ?: @""
-												 copyable:NO];
+													 title:TGStr_Stickers_PackTitle()
+													detail:[self currentSetTitle] ?: @""
+												  copyable:NO];
 	TGTableRow *link = [TGTableRow valueRowWithIdentifier:@"name"
 													title:TGStr_Channel_Edit_LinkItem()
-												   detail:[NSString stringWithFormat:@"t.me/addstickers/%@", self.set[@"name"] ?: @""]
+												   detail:[NSString stringWithFormat:@"t.me/addstickers/%@", [self currentSetName] ?: @""]
 												 copyable:NO];
 	return @[title, link];
 }
@@ -132,13 +150,17 @@ static const NSInteger kSheetStickerActions = 20;
 	NSMutableArray *rows = [[NSMutableArray alloc] init];
 	__weak typeof(self) weakSelf = self;
 	for (NSUInteger index = 0; index < self.stickers.count; index++) {
-		NSDictionary *sticker = self.stickers[index];
+		id item = self.stickers[index];
 		TGStickerRowData *data = [[TGStickerRowData alloc] init];
-		data.emoji = [sticker[@"emoji"] isKindOfClass:NSString.class] ? sticker[@"emoji"] : @"";
-		data.pending = [sticker[@"pending"] boolValue];
-		data.path = sticker[@"path"];
-		data.uniqueId = sticker[@"uniqueId"];
-		data.thumbFileId = [sticker[@"thumbId"] longLongValue] ?: [sticker[@"fileId"] longLongValue];
+		if (TGStickerSetEditorIsPending(item)) {
+			data.emoji = ((TDNewSticker *)item).emojis;
+			data.pending = YES;
+			data.path = TGStickerSetEditorPendingPath(item);
+		} else {
+			data.emoji = ((TDSticker *)item).emoji;
+			data.uniqueId = TGStickerUniqueId(item);
+			data.thumbFileId = TGStickerThumbId(item) ?: TGStickerFileId(item);
+		}
 
 		NSString *identifier = [NSString stringWithFormat:@"sticker.%lu", (unsigned long)index];
 		TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier
@@ -162,7 +184,7 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (void)moveSticker:(NSInteger)from to:(NSInteger)to {
 	NSInteger count = (NSInteger)self.stickers.count;
-	if (from < 0 || from >= count || [self.stickers[from][@"pending"] boolValue]) {
+	if (from < 0 || from >= count || TGStickerSetEditorIsPending(self.stickers[from])) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[self refreshScreen];
 		});
@@ -170,11 +192,11 @@ static const NSInteger kSheetStickerActions = 20;
 	}
 	if (to >= count)
 		to = count - 1;
-	NSDictionary *moved = self.stickers[from];
+	id moved = self.stickers[from];
 	[self.stickers removeObjectAtIndex:from];
 	[self.stickers insertObject:moved atIndex:to];
 
-	long long fileId = [moved[@"fileId"] longLongValue];
+	long long fileId = TGStickerSetEditorFileId(moved);
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -224,8 +246,8 @@ static const NSInteger kSheetStickerActions = 20;
 	if (self.busy || self.stickers.count == 0)
 		return;
 	NSArray *pendingStickers = [self.stickers copy];
-	for (NSDictionary *pending in pendingStickers) {
-		if (![pending[@"path"] length])
+	for (id pending in pendingStickers) {
+		if (![TGStickerSetEditorPendingPath(pending) length])
 			return;
 	}
 
@@ -237,7 +259,7 @@ static const NSInteger kSheetStickerActions = 20;
 							  title:title
 							   name:name
 						   stickers:pendingStickers
-						 completion:^(NSDictionary *set, TDError *error) {
+						 completion:^(TDStickerSet *set, TDError *error) {
 							 __strong typeof(weakSelf) strongSelf = weakSelf;
 							 if (!strongSelf)
 								 return;
@@ -248,13 +270,13 @@ static const NSInteger kSheetStickerActions = 20;
 								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								 return;
 							 }
-							 for (NSDictionary *pending in pendingStickers)
-								 [[NSFileManager defaultManager] removeItemAtPath:pending[@"path"] error:NULL];
+							 for (id pending in pendingStickers)
+								 [[NSFileManager defaultManager] removeItemAtPath:TGStickerSetEditorPendingPath(pending) error:NULL];
 							 strongSelf.pendingTitle = nil;
 							 strongSelf.pendingName = nil;
 							 strongSelf.set = set;
-							 strongSelf.title = set[@"title"];
-							 strongSelf.stickers = [(set[@"stickers"] ?: @[]) mutableCopy];
+							 strongSelf.title = set.title;
+							 strongSelf.stickers = [set.stickers mutableCopy];
 							 [strongSelf refreshScreen];
 						 }];
 }
@@ -263,8 +285,8 @@ static const NSInteger kSheetStickerActions = 20;
 
 - (NSInteger)reorderEligibleCount {
 	NSInteger count = 0;
-	for (NSDictionary *sticker in self.stickers)
-		if (![sticker[@"pending"] boolValue])
+	for (id sticker in self.stickers)
+		if (!TGStickerSetEditorIsPending(sticker))
 			count++;
 	return count;
 }
@@ -319,7 +341,7 @@ static const NSInteger kSheetStickerActions = 20;
 			   cancelButtonTitle:TGStr_Common_Cancel()
 			   otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = self.set[@"title"];
+	[alert textFieldAtIndex:0].text = [self currentSetTitle];
 	alert.tag = kAlertRename;
 	[alert show];
 }
@@ -394,7 +416,7 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)applyThumbnailAtPath:(NSString *)path {
-	NSString *name = self.set[@"name"];
+	NSString *name = [self currentSetName];
 	if (!name.length) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 		return;
@@ -434,9 +456,8 @@ static const NSInteger kSheetStickerActions = 20;
 }
 
 - (void)addPendingSticker:(NSString *)path emoji:(NSString *)emoji {
-	NSDictionary *entry = @{@"pending" : @YES, @"path" : path, @"emoji" : emoji.length ? emoji : @"🙂"};
 	if (![self isCreated]) {
-		[self.stickers addObject:entry];
+		[self.stickers addObject:TGStickerNewStickerObject(path, emoji)];
 		[self refreshScreen];
 		return;
 	}
@@ -445,7 +466,7 @@ static const NSInteger kSheetStickerActions = 20;
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client addStickerForUser:self.userId
-				   toSetNamed:self.set[@"name"]
+				   toSetNamed:[self currentSetName]
 			  stickerFilePath:path
 						emoji:emoji
 				   completion:^(TDError *error) {
@@ -467,8 +488,7 @@ static const NSInteger kSheetStickerActions = 20;
 	if ((NSUInteger)indexPath.row >= self.stickers.count)
 		return;
 	self.actionIndexPath = indexPath;
-	NSDictionary *sticker = self.stickers[indexPath.row];
-	BOOL pending = [sticker[@"pending"] boolValue];
+	BOOL pending = TGStickerSetEditorIsPending(self.stickers[indexPath.row]);
 
 	NSArray *titles = pending
 		? @[ TGStr_Stickers_ChangeEmoji(), TGStr_PeerInfo_Gifts_RemoveCollectionAction() ]
@@ -490,7 +510,7 @@ static const NSInteger kSheetStickerActions = 20;
 - (void)promptEmojiForExistingStickerAtIndexPath:(NSIndexPath *)indexPath {
 	if ((NSUInteger)indexPath.row >= self.stickers.count)
 		return;
-	NSDictionary *sticker = self.stickers[indexPath.row];
+	id sticker = self.stickers[indexPath.row];
 	self.promptingNewStickerEmoji = NO;
 	UIAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_Stickers_ChangeEmoji()
@@ -499,7 +519,7 @@ static const NSInteger kSheetStickerActions = 20;
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_OK(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	[alert textFieldAtIndex:0].text = sticker[@"emoji"];
+	[alert textFieldAtIndex:0].text = TGStickerSetEditorIsPending(sticker) ? ((TDNewSticker *)sticker).emojis : ((TDSticker *)sticker).emoji;
 	alert.tag = kAlertEmoji;
 	[alert show];
 }
@@ -519,9 +539,9 @@ static const NSInteger kSheetStickerActions = 20;
 - (void)removeStickerAtIndexPath:(NSIndexPath *)indexPath {
 	if ((NSUInteger)indexPath.row >= self.stickers.count)
 		return;
-	NSDictionary *sticker = self.stickers[indexPath.row];
-	if ([sticker[@"pending"] boolValue]) {
-		[[NSFileManager defaultManager] removeItemAtPath:sticker[@"path"] error:NULL];
+	id sticker = self.stickers[indexPath.row];
+	if (TGStickerSetEditorIsPending(sticker)) {
+		[[NSFileManager defaultManager] removeItemAtPath:TGStickerSetEditorPendingPath(sticker) error:NULL];
 		[self.stickers removeObjectAtIndex:indexPath.row];
 		[self refreshScreen];
 		return;
@@ -530,7 +550,7 @@ static const NSInteger kSheetStickerActions = 20;
 	if (self.busy)
 		return;
 	self.busy = YES;
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	long long fileId = TGStickerFileId(sticker);
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] removeStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -572,15 +592,14 @@ static const NSInteger kSheetStickerActions = 20;
 		}
 		if (!self.actionIndexPath || (NSUInteger)self.actionIndexPath.row >= self.stickers.count)
 			return;
-		NSDictionary *sticker = self.stickers[self.actionIndexPath.row];
-		if ([sticker[@"pending"] boolValue]) {
-			NSMutableDictionary *updated = [sticker mutableCopy];
-			updated[@"emoji"] = emoji.length ? emoji : @"🙂";
-			[self.stickers replaceObjectAtIndex:self.actionIndexPath.row withObject:updated];
+		id sticker = self.stickers[self.actionIndexPath.row];
+		if (TGStickerSetEditorIsPending(sticker)) {
+			[self.stickers replaceObjectAtIndex:self.actionIndexPath.row
+									 withObject:TGStickerNewStickerObject(TGStickerSetEditorPendingPath(sticker), emoji)];
 			[self refreshScreen];
 			return;
 		}
-		long long fileId = [sticker[@"fileId"] longLongValue];
+		long long fileId = TGStickerFileId(sticker);
 		NSIndexPath *indexPath = self.actionIndexPath;
 		__weak typeof(self) weakEmojiSelf = self;
 		[[TGClient shared] setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
@@ -591,12 +610,7 @@ static const NSInteger kSheetStickerActions = 20;
 				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotChangeEmoji() message:nil];
 				return;
 			}
-			if ((NSUInteger)indexPath.row >= strongSelf.stickers.count)
-				return;
-			NSMutableDictionary *updated = [strongSelf.stickers[indexPath.row] mutableCopy];
-			updated[@"emoji"] = emoji;
-			[strongSelf.stickers replaceObjectAtIndex:indexPath.row withObject:updated];
-			[strongSelf refreshScreen];
+			[strongSelf refreshFromServer];
 		}];
 		return;
 	}
@@ -651,8 +665,7 @@ static const NSInteger kSheetStickerActions = 20;
 	if (alertView.tag == kAlertKeywords) {
 		if (!self.actionIndexPath || (NSUInteger)self.actionIndexPath.row >= self.stickers.count)
 			return;
-		NSDictionary *sticker = self.stickers[self.actionIndexPath.row];
-		long long fileId = [sticker[@"fileId"] longLongValue];
+		long long fileId = TGStickerSetEditorFileId(self.stickers[self.actionIndexPath.row]);
 		NSArray *rawParts = [[alertView textFieldAtIndex:0].text componentsSeparatedByString:@","];
 		NSMutableArray *keywords = [NSMutableArray array];
 		for (NSString *part in rawParts) {
@@ -670,7 +683,7 @@ static const NSInteger kSheetStickerActions = 20;
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 		if (!title.length)
 			return;
-		NSString *name = self.set[@"name"];
+		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] renameStickerSetNamed:name title:title completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -680,11 +693,7 @@ static const NSInteger kSheetStickerActions = 20;
 				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotRenameSet() message:nil];
 				return;
 			}
-			NSMutableDictionary *updated = [strongSelf.set mutableCopy];
-			updated[@"title"] = title;
-			strongSelf.set = updated;
-			strongSelf.title = title;
-			[strongSelf refreshScreen];
+			[strongSelf refreshFromServer];
 		}];
 		return;
 	}
@@ -693,7 +702,7 @@ static const NSInteger kSheetStickerActions = 20;
 		if (self.busy)
 			return;
 		self.busy = YES;
-		NSString *name = self.set[@"name"];
+		NSString *name = [self currentSetName];
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] deleteStickerSetNamed:name completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;

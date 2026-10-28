@@ -1,7 +1,9 @@
 #import <Foundation/Foundation.h>
 
+@class TDMessage;
+
 NS_ASSUME_NONNULL_BEGIN
 
-NSDictionary * _Nullable TGFlattenAnimation(id _Nullable object);
+NSString *TGForumsMessagePreview(TDMessage *_Nullable message);
 
 NS_ASSUME_NONNULL_END

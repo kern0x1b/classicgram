@@ -80,7 +80,7 @@
 			tile.sectionIndex = s;
 			tile.itemIndex = i;
 
-			NSDictionary *sticker = (stickers != nil && i < (NSInteger)stickers.count) ? stickers[i] : nil;
+			TDSticker *sticker = (stickers != nil && i < (NSInteger)stickers.count) ? stickers[i] : nil;
 			[self configureTile:tile withSticker:sticker];
 		}
 
@@ -164,7 +164,7 @@
 	}
 }
 
-- (void)configureTile:(TGStickerTile *)tile withSticker:(NSDictionary *)sticker {
+- (void)configureTile:(TGStickerTile *)tile withSticker:(TDSticker *)sticker {
 	if (sticker == nil) {
 		[self releaseImageForTile:tile];
 		tile.sticker = nil;
@@ -174,7 +174,7 @@
 		return;
 	}
 
-	NSString *emoji = sticker[@"emoji"];
+	NSString *emoji = sticker.emoji;
 	long long fileId = [self drawableFileIdForSticker:sticker];
 	NSString *uniqueId = [self drawableUniqueIdForSticker:sticker];
 
@@ -209,7 +209,7 @@
 	tile.imageView.alpha = 1.0f;
 	tile.imageKey = key;
 
-	NSDictionary *requested = sticker;
+	TDSticker *requested = sticker;
 	__weak TGStickerTile *weakTile = tile;
 	id token = [TGStickerThumbnailCache
 		thumbnailForFileId:fileId
@@ -235,23 +235,21 @@
 	tile.imageToken = token;
 }
 
-- (long long)drawableFileIdForSticker:(NSDictionary *)sticker {
-	BOOL drawable = ![sticker[@"isVideo"] boolValue] && ![sticker[@"isAnimated"] boolValue];
-	long long thumbId = [sticker[@"thumbId"] longLongValue];
+- (long long)drawableFileIdForSticker:(TDSticker *)sticker {
+	BOOL drawable = !TGStickerIsVideo(sticker) && !TGStickerIsAnimated(sticker);
+	long long thumbId = TGStickerThumbId(sticker);
 	if (thumbId != 0)
 		return thumbId;
-	return drawable ? [sticker[@"fileId"] longLongValue] : 0;
+	return drawable ? TGStickerFileId(sticker) : 0;
 }
 
-- (NSString *)drawableUniqueIdForSticker:(NSDictionary *)sticker {
-	BOOL drawable = ![sticker[@"isVideo"] boolValue] && ![sticker[@"isAnimated"] boolValue];
-	NSString *thumbUniqueId = sticker[@"thumbUniqueId"];
-	if ([sticker[@"thumbId"] longLongValue] != 0)
-		return [thumbUniqueId isKindOfClass:[NSString class]] ? thumbUniqueId : @"";
+- (NSString *)drawableUniqueIdForSticker:(TDSticker *)sticker {
+	BOOL drawable = !TGStickerIsVideo(sticker) && !TGStickerIsAnimated(sticker);
+	if (TGStickerThumbId(sticker) != 0)
+		return TGStickerThumbUniqueId(sticker);
 	if (!drawable)
 		return @"";
-	NSString *uniqueId = sticker[@"uniqueId"];
-	return [uniqueId isKindOfClass:[NSString class]] ? uniqueId : @"";
+	return TGStickerUniqueId(sticker);
 }
 
 @end

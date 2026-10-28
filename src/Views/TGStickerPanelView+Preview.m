@@ -42,7 +42,7 @@
 		CGRectGetMinY(self.previewImageView.frame) - 48.0f, bounds.size.width, 38.0f);
 }
 
-- (void)showPreviewForSticker:(NSDictionary *)sticker {
+- (void)showPreviewForSticker:(TDSticker *)sticker {
 	if (self.previewOverlay == nil) {
 		self.previewOverlay = [[UIView alloc] initWithFrame:CGRectZero];
 		self.previewOverlay.backgroundColor = [[UIColor blackColor] colorWithAlphaComponent:0.45f];
@@ -75,8 +75,7 @@
 	if (self.previewOverlay.superview != host)
 		[host addSubview:self.previewOverlay];
 
-	NSString *emoji = sticker[@"emoji"];
-	self.previewEmojiLabel.text = [emoji isKindOfClass:[NSString class]] ? emoji : @"";
+	self.previewEmojiLabel.text = sticker.emoji ?: @"";
 	self.previewOverlay.hidden = NO;
 	[host bringSubviewToFront:self.previewOverlay];
 	[self layoutPreview];
@@ -120,8 +119,8 @@
 		return;
 
 	TGStickerTile *tile = (TGStickerTile *)recogniser.view;
-	NSDictionary *sticker = tile.sticker;
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	TDSticker *sticker = tile.sticker;
+	long long fileId = TGStickerFileId(sticker);
 
 	if (recogniser.state == UIGestureRecognizerStateBegan) {
 		if (fileId == 0 || self.currentActionSheet != nil)
@@ -165,7 +164,7 @@
 	return -1;
 }
 
-- (void)presentMenuForSticker:(NSDictionary *)sticker
+- (void)presentMenuForSticker:(TDSticker *)sticker
 				 sectionIndex:(NSInteger)sectionIndex
 					favourite:(BOOL)favourite {
 	if (self.currentActionSheet != nil)
@@ -185,8 +184,8 @@
 	NSString *favouriteTitle = favourite ? TGStr_Stickers_RemoveFromFavorites() : TGStr_Stickers_AddToFavorites();
 	[actions addObject:[[TGActionSheetAction alloc] initWithTitle:favouriteTitle action:@"favourite"]];
 
-	NSNumber *setId = sticker[@"setId"];
-	if (setId == nil || [setId longLongValue] == 0)
+	NSNumber *setId = @(sticker.setId);
+	if (setId.longLongValue == 0)
 		setId = section[@"setId"];
 	if (TGStickerSectionIsSet(kind) == NO && [self sectionIndexForSetId:setId] >= 0)
 		[actions addObject:[[TGActionSheetAction alloc] initWithTitle:TGStr_StickerPack_ViewPack() action:@"pack"]];
@@ -203,7 +202,7 @@
 	cancel = [cancel initWithTitle:TGStr_Common_Cancel() action:@"cancel" type:TGActionSheetActionTypeCancel];
 	[actions addObject:cancel];
 
-	NSString *title = sticker[@"emoji"];
+	NSString *title = sticker.emoji;
 	if (title.length == 0)
 		title = section[@"title"];
 
@@ -224,13 +223,13 @@
 }
 
 - (void)performStickerMenuAction:(NSString *)action {
-	NSDictionary *sticker = self.menuSticker;
+	TDSticker *sticker = self.menuSticker;
 	NSInteger sectionIndex = self.menuSectionIndex;
 	BOOL favourite = self.menuStickerFavourite;
 	self.menuSticker = nil;
 	self.menuSectionIndex = -1;
 
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	long long fileId = TGStickerFileId(sticker);
 	if (sticker == nil || fileId == 0)
 		return;
 
@@ -282,8 +281,8 @@
 	}
 
 	if ([action isEqualToString:@"pack"]) {
-		NSNumber *setId = sticker[@"setId"];
-		if ((setId == nil || [setId longLongValue] == 0) &&
+		NSNumber *setId = @(sticker.setId);
+		if (setId.longLongValue == 0 &&
 			sectionIndex >= 0 && sectionIndex < (NSInteger)self.sections.count)
 			setId = self.sections[sectionIndex][@"setId"];
 		NSInteger target = [self sectionIndexForSetId:setId];
@@ -292,7 +291,7 @@
 	}
 }
 
-- (void)removeRecentSticker:(NSDictionary *)sticker {
+- (void)removeRecentSticker:(TDSticker *)sticker {
 	NSMutableDictionary *section = nil;
 	for (NSMutableDictionary *candidate in self.allSections) {
 		if ([candidate[@"kind"] integerValue] == kStickerSectionRecent) {

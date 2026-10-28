@@ -38,14 +38,14 @@
 #pragma mark - interaction
 
 - (void)tileTapped:(TGStickerTile *)tile {
-	NSDictionary *sticker = tile.sticker;
+	TDSticker *sticker = tile.sticker;
 	if (sticker == nil)
 		return;
 
 	if (self.searchVisible)
 		[self.searchBar resignFirstResponder];
 
-	long long fileId = [sticker[@"fileId"] longLongValue];
+	long long fileId = TGStickerFileId(sticker);
 	if (fileId != 0 && !self.suppressesRecentStickerTracking)
 		[TGStickerCatalogService addRecentStickerWithFileId:fileId];
 
