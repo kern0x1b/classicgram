@@ -57,14 +57,14 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 
 - (NSArray *)sortedTypeSizesFrom:(NSDictionary *)sizes {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSString *kind in sizes) {
+	for (NSNumber *kind in sizes) {
 		NSDictionary *entry = sizes[kind];
 		if (![entry isKindOfClass:[NSDictionary class]])
 			continue;
 		long long size = [entry[@"size"] longLongValue];
 		if (size <= 0)
 			continue;
-		[rows addObject:@{@"title" : TGStorageKindName(kind),
+		[rows addObject:@{@"title" : TGStorageFileTypeTitle(kind.integerValue),
 			@"size" : @(size)}];
 	}
 	[rows sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {

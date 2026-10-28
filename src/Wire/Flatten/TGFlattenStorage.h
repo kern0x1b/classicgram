@@ -4,7 +4,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGStorageNetworkTypeName(NSString * _Nullable type);
 NSString *TGStorageNetworkShortName(NSString * _Nullable tdName);
-long long TGStorageFreedBytes(NSDictionary * _Nullable stats);
 NSDictionary *TGStorageNormalizedAutoDownload(NSDictionary * _Nullable values);
 NSDictionary *TGStorageAutoDownloadFromPreset(NSDictionary * _Nullable preset);
 

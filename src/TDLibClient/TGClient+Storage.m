@@ -17,22 +17,9 @@
 #import "TDSearchFileDownloads.h"
 #import "TDFoundFileDownloads.h"
 #import "TDDownloadedFileCounts.h"
-
-static NSArray *TGStorageUserMediaTypes(void) {
-	return [NSArray arrayWithObjects:
-			@"fileTypePhoto", @"fileTypeVideo", @"fileTypeDocument",
-		@"fileTypeAudio", @"fileTypeVoiceNote", @"fileTypeVideoNote",
-		@"fileTypeAnimation", nil];
-}
-
-static NSArray *TGStorageAllTypes(void) {
-	NSMutableArray *all = [TGStorageUserMediaTypes() mutableCopy];
-	[all addObject:@"fileTypeSticker"];
-	[all addObject:@"fileTypeWallpaper"];
-	[all addObject:@"fileTypeThumbnail"];
-	[all addObject:@"fileTypeProfilePhoto"];
-	return all;
-}
+#import "TDOptimizeStorage.h"
+#import "TDDeleteFile.h"
+#import "TGStorageClearing.h"
 
 static NSDictionary *TGStorageDictionary(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -78,9 +65,9 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 - (void)optimizeStorageToSize:(long long)maxBytes
 				   ttlSeconds:(NSInteger)ttlSeconds
 		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-					  chatIds:(NSArray *)chatIds
-			  excludedChatIds:(NSArray *)excludedChatIds
+					fileTypes:(NSArray<TDFileType *> *)fileTypes
+					  chatIds:(NSArray<NSNumber *> *)chatIds
+			  excludedChatIds:(NSArray<NSNumber *> *)excludedChatIds
 				   completion:(void (^)(long long freed))completion;
 - (NSDictionary *)flattenAutosave:(id)value;
 - (void)storeAutosaveSettings:(NSDictionary *)settings forScope:(NSString *)scope;
@@ -104,56 +91,38 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 - (void)optimizeStorageToSize:(long long)maxBytes
 				   ttlSeconds:(NSInteger)ttlSeconds
 		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray *)excludedChatIds
+					fileTypes:(NSArray<TDFileType *> *)fileTypes
+					  chatIds:(NSArray<NSNumber *> *)chatIds
+			  excludedChatIds:(NSArray<NSNumber *> *)excludedChatIds
 				   completion:(void (^)(long long))completion {
-	[self optimizeStorageToSize:maxBytes
-					 ttlSeconds:ttlSeconds
-		   immunityDelaySeconds:immunityDelaySeconds
-					  fileTypes:kinds
-						chatIds:nil
-				excludedChatIds:excludedChatIds
-					 completion:completion];
+	[self sendFunction:[[TDOptimizeStorage alloc] initWithSize:maxBytes
+														   ttl:(int32_t)ttlSeconds
+														 count:-1
+												 immunityDelay:(int32_t)immunityDelaySeconds
+													 fileTypes:fileTypes
+													   chatIds:chatIds
+												excludeChatIds:TGStorageArray(excludedChatIds)
+									returnDeletedFileStatistics:YES
+													 chatLimit:0]
+		typedCompletion:^(TDStorageStatistics *statistics, TDError *error) {
+			if (completion)
+				completion(statistics ? TGStorageFreedBytes(statistics) : 0);
+		}];
 }
 
-- (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-					  chatIds:(NSArray *)chatIds
-			  excludedChatIds:(NSArray *)excludedChatIds
-				   completion:(void (^)(long long))completion {
-	NSMutableArray *types = [NSMutableArray array];
-	for (NSString *kind in TGStorageArray(kinds)) {
-		if ([kind isKindOfClass:[NSString class]])
-			[types addObject:@{@"@type" : kind}];
-	}
-	[self request:@{
-		@"@type" : @"optimizeStorage",
-		@"size" : @(maxBytes),
-		@"ttl" : @(ttlSeconds),
-		@"count" : @(-1),
-		@"immunity_delay" : @(immunityDelaySeconds),
-		@"file_types" : types,
-		@"chat_ids" : TGStorageArray(chatIds),
-		@"exclude_chat_ids" : TGStorageArray(excludedChatIds),
-		@"return_deleted_file_statistics" : @YES,
-		@"chat_limit" : @(0),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGStorageFailed(result) ? 0 : TGStorageFreedBytes(result));
-	}];
-}
-
-- (void)clearCacheCategories:(NSArray *)kinds
+- (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
 				  completion:(void (^)(long long))completion {
-	NSArray *types = TGStorageArray(kinds).count ? kinds : TGStorageUserMediaTypes();
+	if (!fileTypes.count) {
+		if (completion)
+			completion(0);
+		return;
+	}
 	[self optimizeStorageToSize:0
 					 ttlSeconds:0
 		   immunityDelaySeconds:0
-					  fileTypes:types
-				excludedChatIds:nil
+					  fileTypes:fileTypes
+						chatIds:@[]
+				excludedChatIds:@[]
 					 completion:completion];
 }
 
@@ -161,8 +130,9 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	[self optimizeStorageToSize:0
 					 ttlSeconds:0
 		   immunityDelaySeconds:0
-					  fileTypes:TGStorageAllTypes()
-				excludedChatIds:nil
+					  fileTypes:TGStorageAllFileTypes()
+						chatIds:@[]
+				excludedChatIds:@[]
 					 completion:completion];
 }
 
@@ -171,9 +141,9 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	[self optimizeStorageToSize:0
 					 ttlSeconds:0
 		   immunityDelaySeconds:0
-					  fileTypes:TGStorageAllTypes()
+					  fileTypes:TGStorageAllFileTypes()
 						chatIds:@[ @(chatId) ]
-				excludedChatIds:nil
+				excludedChatIds:@[]
 					 completion:completion];
 }
 
@@ -190,13 +160,14 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	[self optimizeStorageToSize:limits.effectiveMaxBytes
 					 ttlSeconds:limits.effectiveTTLSeconds
 		   immunityDelaySeconds:60 * 60
-					  fileTypes:TGStorageUserMediaTypes()
+					  fileTypes:TGStorageUserMediaFileTypes()
+						chatIds:@[]
 				excludedChatIds:excludedChatIds
 					 completion:completion];
 }
 
 - (void)deleteCachedFile:(long long)fileId {
-	[self send:@{@"@type" : @"deleteFile", @"file_id" : @(fileId)}];
+	[self sendFunction:[[TDDeleteFile alloc] initWithFileId:(int32_t)fileId] typedCompletion:nil];
 }
 
 #pragma mark - downloads

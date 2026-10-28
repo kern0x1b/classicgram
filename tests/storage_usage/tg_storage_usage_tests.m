@@ -1,5 +1,6 @@
 #import "tg_storage_usage_tests.h"
 #import "../../src/Screens/Storage/TGStorageUsage.h"
+#import "../../src/Utilities/TGStorageKindName.h"
 #import "TDFileType.h"
 #import "TDStorageStatistics.h"
 #import "TDStorageStatisticsByChat.h"
@@ -70,13 +71,13 @@ TGTestOutcome TGStorageUsageTestSizesAddUpAcrossChats(void) {
 
 	NSDictionary *sizes = TGStorageSizesByFileTypeAcrossChats(TGStorageUsageTestStatistics().byChat);
 
-	TGTestExpectEqualLongLong(&outcome, [sizes[@"fileTypePhoto"][@"size"] longLongValue], 400,
+	TGTestExpectEqualLongLong(&outcome, [sizes[@(TDFileTypeKindFileTypePhoto)][@"size"] longLongValue], 400,
 			"a file type's size is summed over every chat that holds it");
-	TGTestExpectEqualInteger(&outcome, [sizes[@"fileTypePhoto"][@"count"] integerValue], 4,
+	TGTestExpectEqualInteger(&outcome, [sizes[@(TDFileTypeKindFileTypePhoto)][@"count"] integerValue], 4,
 			"a file type's count is summed over every chat that holds it");
-	TGTestExpectEqualLongLong(&outcome, [sizes[@"fileTypeVideo"][@"size"] longLongValue], 200,
+	TGTestExpectEqualLongLong(&outcome, [sizes[@(TDFileTypeKindFileTypeVideo)][@"size"] longLongValue], 200,
 			"a file type held by one chat keeps its size");
-	TGTestExpectEqualLongLong(&outcome, [sizes[@"fileTypeUnknown"][@"size"] longLongValue], 200,
+	TGTestExpectEqualLongLong(&outcome, [sizes[@(TDFileTypeKindUnknown)][@"size"] longLongValue], 200,
 			"bytes whose file type is missing are kept under the unknown category, not dropped");
 	TGTestExpectEqualInteger(&outcome, sizes.count, 3, "no file type appears that no chat holds");
 

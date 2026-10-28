@@ -47,9 +47,9 @@
 	[[TGClient shared] applyPersistedCachePolicyWithCompletion:completion];
 }
 
-+ (void)clearCacheCategories:(NSArray *)kinds
++ (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
 				  completion:(void (^)(long long freed))completion {
-	[[TGClient shared] clearCacheCategories:kinds completion:completion];
+	[[TGClient shared] clearCacheCategories:fileTypes completion:completion];
 }
 
 + (void)clearAllCacheWithCompletion:(void (^)(long long freed))completion {
@@ -59,20 +59,6 @@
 + (void)clearCacheForChat:(int64_t)chatId
 			   completion:(void (^)(long long freed))completion {
 	[[TGClient shared] clearCacheForChat:chatId completion:completion];
-}
-
-+ (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray *)excludedChatIds
-				   completion:(void (^)(long long freed))completion {
-	[[TGClient shared] optimizeStorageToSize:maxBytes
-								  ttlSeconds:ttlSeconds
-						immunityDelaySeconds:immunityDelaySeconds
-								   fileTypes:kinds
-							 excludedChatIds:excludedChatIds
-								  completion:completion];
 }
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats

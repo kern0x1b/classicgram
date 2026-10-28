@@ -6,6 +6,7 @@
 #import "TGStorageDownloadsViewController.h"
 #import "TDDownloadedFileCounts.h"
 #import "TGStorageKindName.h"
+#import "TGStorageClearing.h"
 #import "TGStorageService.h"
 #import "TGStorageChatTitle.h"
 #import "TGStorageUsage.h"
@@ -29,8 +30,6 @@ enum {
 	TGStorageSheetTTL,
 	TGStorageSheetSize
 };
-
-static NSString *const TGStorageLocalThumbnailKind = @"tgLocalThumbnails";
 
 static const NSInteger kStorageTTLValues[4] = {3 * 24 * 60 * 60,
 	7 * 24 * 60 * 60,
@@ -125,7 +124,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 @property (nonatomic, strong) NSArray *typeEntries;
 @property (nonatomic, assign) long long localThumbnailBytes;
 @property (nonatomic, strong) NSArray *chatEntries;
-@property (nonatomic, strong) NSArray *pendingKinds;
+@property (nonatomic, strong) NSArray *pendingFileTypes;
 @property (nonatomic, assign) TGStorageAction pendingAction;
 @property (nonatomic, copy) NSString *pendingTitle;
 @property (nonatomic, strong) TDDownloadedFileCounts *downloadCounts;
@@ -266,7 +265,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 
 - (NSArray *)sortedTypeEntriesFrom:(NSDictionary *)sizes {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSString *kind in sizes) {
+	for (NSNumber *kind in sizes) {
 		NSDictionary *entry = [sizes objectForKey:kind];
 		if (![entry isKindOfClass:[NSDictionary class]])
 			continue;
@@ -274,7 +273,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		if (size <= 0)
 			continue;
 		[rows addObject:@{@"kind" : kind,
-			@"title" : TGStorageKindName(kind),
+			@"title" : TGStorageFileTypeTitle(kind.integerValue),
 			@"size" : [NSNumber numberWithLongLong:size],
 			@"count" : [entry objectForKey:@"count"] ?: [NSNumber numberWithInt:0]}];
 	}
@@ -407,36 +406,17 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 									}];
 }
 
-- (void)clearKinds:(NSArray *)kinds {
-	if (!kinds || ![self beginWork])
+- (void)clearFileTypes:(NSArray *)fileTypes {
+	if (!fileTypes || ![self beginWork])
 		return;
 
-	BOOL wantsLocal = [kinds containsObject:TGStorageLocalThumbnailKind];
-	NSMutableArray *remote = [NSMutableArray arrayWithArray:kinds];
-	[remote removeObject:TGStorageLocalThumbnailKind];
-
 	__weak typeof(self) weakSelf = self;
-	void (^clearRemote)(long long) = ^(long long localFreed) {
+	[TGStorageService clearCacheCategories:fileTypes completion:^(long long freed) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.working)
 			return;
-		if (!remote.count) {
-			[strongSelf finishWorkWithFreed:localFreed];
-			return;
-		}
-		[TGStorageService clearCacheCategories:remote completion:^(long long freed) {
-			typeof(self) innerSelf = weakSelf;
-			if (!innerSelf || !innerSelf.working)
-				return;
-			[innerSelf finishWorkWithFreed:freed + localFreed];
-		}];
-	};
-
-	if (wantsLocal) {
-		[self purgeLocalThumbnailsWithCompletion:clearRemote];
-		return;
-	}
-	clearRemote(0);
+		[strongSelf finishWorkWithFreed:freed];
+	}];
 }
 
 - (void)clearEverything {
@@ -526,11 +506,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 		[sheet tg_showFromRect:[self.controller rectForRowWithIdentifier:row == 0 ? @"keep_media" : @"max_cache"] inView:self.controller.tableView];
 }
 
-- (void)confirmClearKinds:(NSArray *)kinds title:(NSString *)title {
+- (void)confirmClearFileTypes:(NSArray *)fileTypes title:(NSString *)title {
 	if (![self canClear])
 		return;
 	self.pendingAction = TGStorageActionKinds;
-	self.pendingKinds = kinds ? kinds : @[];
+	self.pendingFileTypes = fileTypes;
 	[self presentConfirmationWithTitle:title];
 }
 
@@ -586,8 +566,8 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	if (buttonIndex != actionSheet.destructiveButtonIndex)
 		return;
 	TGStorageAction action = self.pendingAction;
-	NSArray *kinds = self.pendingKinds;
-	self.pendingKinds = nil;
+	NSArray *fileTypes = self.pendingFileTypes;
+	self.pendingFileTypes = nil;
 	self.pendingTitle = nil;
 
 	if (action == TGStorageActionEverything)
@@ -595,7 +575,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	else if (action == TGStorageActionClearDrafts)
 		[self clearAllDrafts];
 	else
-		[self clearKinds:kinds];
+		[self clearFileTypes:fileTypes];
 }
 
 - (NSString *)photosKindTitle {
@@ -707,17 +687,18 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	for (NSDictionary *entry in self.typeEntries) {
-		NSString *kind = [entry objectForKey:@"kind"];
+		NSNumber *kind = [entry objectForKey:@"kind"];
 		NSString *title = [entry objectForKey:@"title"];
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"type_%@", kind]
 													   title:title
 													  detail:TGMediaFormatBytes([[entry objectForKey:@"size"] longLongValue])
 													copyable:NO];
-		if ([self canClear]) {
+		TDFileType *fileType = TGStorageFileTypeObject(kind.integerValue);
+		if ([self canClear] && fileType) {
 			[row tappedWith:^{
 				typeof(self) strongSelf = weakSelf;
 				if (strongSelf)
-					[strongSelf confirmClearKinds:@[ kind ] title:TGStr_Storage_ClearKind([title lowercaseString])];
+					[strongSelf confirmClearFileTypes:@[ fileType ] title:TGStr_Storage_ClearKind([title lowercaseString])];
 			}];
 		}
 		[rows addObject:row];
@@ -800,13 +781,13 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	NSString *videosTitle = [self videosKindTitle];
 	NSString *filesTitle = [self otherFilesKindTitle];
 	TGTableRow *photos = [self clearRowWithIdentifier:@"clear_photos" title:photosTitle action:^{
-		[weakSelf confirmClearKinds:@[ @"fileTypePhoto" ] title:photosTitle];
+		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypePhoto) ] title:photosTitle];
 	}];
 	TGTableRow *videos = [self clearRowWithIdentifier:@"clear_videos" title:videosTitle action:^{
-		[weakSelf confirmClearKinds:@[ @"fileTypeVideo", @"fileTypeVideoNote", @"fileTypeAnimation" ] title:videosTitle];
+		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeVideo), TGStorageFileTypeObject(TDFileTypeKindFileTypeVideoNote), TGStorageFileTypeObject(TDFileTypeKindFileTypeAnimation) ] title:videosTitle];
 	}];
 	TGTableRow *files = [self clearRowWithIdentifier:@"clear_files" title:filesTitle action:^{
-		[weakSelf confirmClearKinds:@[ @"fileTypeDocument", @"fileTypeAudio", @"fileTypeVoiceNote" ] title:filesTitle];
+		[weakSelf confirmClearFileTypes:@[ TGStorageFileTypeObject(TDFileTypeKindFileTypeDocument), TGStorageFileTypeObject(TDFileTypeKindFileTypeAudio), TGStorageFileTypeObject(TDFileTypeKindFileTypeVoiceNote) ] title:filesTitle];
 	}];
 	TGTableRow *drafts = [TGTableRow valueRowWithIdentifier:@"clear_drafts" title:TGStr_Privacy_DeleteDrafts() detail:nil copyable:NO];
 	[drafts destructiveTitleWhen:YES];
@@ -821,7 +802,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	if (self.clearingDrafts)
 		return;
 	self.pendingAction = TGStorageActionClearDrafts;
-	self.pendingKinds = nil;
+	self.pendingFileTypes = nil;
 	[self presentConfirmationWithTitle:TGStr_Privacy_DeleteDrafts()];
 }
 
@@ -829,7 +810,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	if (![self canClear])
 		return;
 	self.pendingAction = TGStorageActionEverything;
-	self.pendingKinds = nil;
+	self.pendingFileTypes = nil;
 	[self presentConfirmationWithTitle:TGStr_StorageManagement_ClearAll()];
 }
 

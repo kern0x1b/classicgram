@@ -8,12 +8,6 @@ static NSDictionary *TGFSDict(id value) {
 	return value;
 }
 
-static NSArray *TGFSArray(id value) {
-	if (![value isKindOfClass:[NSArray class]])
-		return [NSArray array];
-	return value;
-}
-
 NSString *TGStorageNetworkTypeName(NSString *type) {
 	NSString *lower = [(type ?: @"") lowercaseString];
 	if ([TGFlattenStringOf(lower) isEqualToString:@"wifi"])
@@ -37,21 +31,6 @@ NSString *TGStorageNetworkShortName(NSString *tdName) {
 	if (TDNetworkTypeKindForTypeName(tdName) == TDNetworkTypeKindNetworkTypeNone)
 		return @"none";
 	return @"other";
-}
-
-long long TGStorageFreedBytes(NSDictionary *stats) {
-	long long freed = 0;
-	for (id chatEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(stats)[@"by_chat"]))) {
-		NSDictionary *byChat = TGFSDict(chatEntry);
-		if (!byChat)
-			continue;
-		for (id typeEntry in TGFlattenCollectionOf(TGFSArray(TGFlattenDictOf(byChat)[@"by_file_type"]))) {
-			NSDictionary *byType = TGFSDict(typeEntry);
-			if (byType)
-				freed += TGFlattenLongLong(TGFlattenDictOf(byType)[@"size"]);
-		}
-	}
-	return freed;
 }
 
 NSDictionary *TGStorageNormalizedAutoDownload(NSDictionary *values) {

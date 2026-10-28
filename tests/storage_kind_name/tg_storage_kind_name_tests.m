@@ -36,8 +36,8 @@ TGTestOutcome TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas(void) {
 	TGTestExpectTrue(&outcome,
 			[TGStorageKindName(@"fileTypeUnknown") isEqualToString:@"Other files"],
 			"a type this build has never heard of falls back to other files");
-	TGTestExpectTrue(&outcome, [TGStorageKindName(@"tgLocalThumbnails")
-				isEqualToString:@"tgLocalThumbnails"],
+	TGTestExpectTrue(&outcome, [TGStorageKindName(@"notAFileType")
+				isEqualToString:@"notAFileType"],
 			"a kind that is not a schema file type is passed through for its own caller to name");
 
 		TGTestExpectTrue(&outcome,
@@ -50,4 +50,22 @@ TGTestOutcome TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas(void) {
 			"and no wire spelling survives into a row title");
 
 return outcome;
+}
+
+TGTestOutcome TGStorageKindNameTestTitlesEveryFileTypeKind(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	for (NSInteger raw = TDFileTypeKindFileTypeAnimation; raw <= TDFileTypeKindFileTypeWallpaper; raw++) {
+		NSString *title = TGStorageFileTypeTitle((TDFileTypeKind)raw);
+		TGTestExpectTrue(&outcome, title.length > 0 && ![title hasPrefix:@"fileType"],
+				"every file type kind the schema has is titled, and never with its wire spelling");
+	}
+	TGTestExpectTrue(&outcome, [TGStorageFileTypeTitle(TDFileTypeKindUnknown) isEqualToString:@"Other files"],
+			"a kind this build cannot name is titled as other files");
+	TGTestExpectTrue(&outcome,
+			[TGStorageFileTypeTitle(TDFileTypeKindFileTypeSelfDestructingVideo)
+				isEqualToString:TGStorageFileTypeTitle(TDFileTypeKindFileTypeVideo)],
+			"a self-destructing video is titled as a video");
+
+	return outcome;
 }

@@ -5,6 +5,7 @@
 @class TDError;
 @class TDDownloadedFileCounts;
 @class TDFoundFileDownloads;
+@class TDFileType;
 
 @interface TGStorageService : NSObject
 
@@ -30,20 +31,13 @@
 
 + (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed))completion;
 
-+ (void)clearCacheCategories:(NSArray *)kinds
++ (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
 				  completion:(void (^)(long long freed))completion;
 
 + (void)clearAllCacheWithCompletion:(void (^)(long long freed))completion;
 
 + (void)clearCacheForChat:(int64_t)chatId
 			   completion:(void (^)(long long freed))completion;
-
-+ (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray *)excludedChatIds
-				   completion:(void (^)(long long freed))completion;
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
 									   completion:(void (^)(BOOL ok))completion;

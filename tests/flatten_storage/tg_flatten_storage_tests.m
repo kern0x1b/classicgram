@@ -73,53 +73,6 @@ TGTestOutcome TGFlattenStorageTestNetworkTypeNameFallsBackForUnknownOrNil(void) 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStorageTestFreedBytesAggregatesNestedArray(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *stats = @{
-		@"by_chat" : @[
-			@{
-				@"chat_id" : @1,
-				@"by_file_type" : @[
-					@{@"file_type" : @{@"@type" : @"fileTypePhoto"}, @"size" : @1000, @"count" : @2},
-					@{@"file_type" : @{@"@type" : @"fileTypeVideo"}, @"size" : @2000, @"count" : @1},
-				],
-			},
-			@{
-				@"chat_id" : @2,
-				@"by_file_type" : @[
-					@{@"file_type" : @{@"@type" : @"fileTypeDocument"}, @"size" : @3000, @"count" : @3},
-				],
-			},
-			@{
-				@"chat_id" : @3,
-				@"by_file_type" : @[
-					@{@"file_type" : @{@"@type" : @"fileTypeAudio"}, @"size" : @4000, @"count" : @1},
-					@{@"file_type" : @{@"@type" : @"fileTypeSticker"}, @"size" : @5000, @"count" : @7},
-				],
-			},
-		],
-	};
-
-	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(stats), 15000,
-			"the freed byte total must sum every by_file_type entry across every by_chat entry");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStorageTestFreedBytesReturnsZeroForEmptyArray(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(@{@"by_chat" : @[]}), 0,
-			"an empty by_chat array must aggregate to zero freed bytes");
-	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(@{}), 0,
-			"a stats dictionary with no by_chat key must aggregate to zero freed bytes, not crash");
-	TGTestExpectEqualLongLong(&outcome, TGStorageFreedBytes(nil), 0,
-			"a nil stats dictionary must aggregate to zero freed bytes, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenStorageTestNormalizedAutoDownloadFillsDefaultsForEmptyInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

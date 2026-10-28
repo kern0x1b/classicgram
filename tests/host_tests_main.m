@@ -212,6 +212,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "storage_kind_name/tg_storage_kind_name_tests.h"
 #import "storage_usage/tg_storage_usage_tests.h"
 #import "storage_downloads/tg_storage_downloads_tests.h"
+#import "storage_clearing/tg_storage_clearing_tests.h"
 #import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
@@ -1515,6 +1516,8 @@ int main(void) {
 				TGVisibleAlertsTestDismissesThemAndDropsTheirDelegates},
 			{"storage_kind_name_names_every_file_type_the_schema_has",
 				TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas},
+			{"storage_kind_name_titles_every_file_type_kind",
+				TGStorageKindNameTestTitlesEveryFileTypeKind},
 			{"storage_chat_titles_names_a_chat_by_its_resolved_title",
 				TGStorageChatTitlesTestNamesAChatByItsResolvedTitle},
 			{"storage_chat_titles_marks_a_chat_without_a_title_unavailable",
@@ -1529,6 +1532,16 @@ int main(void) {
 				TGStorageUsageTestChatUsageFindsOnlyThatChat},
 			{"storage_usage_a_chat_absent_from_by_chat_has_no_cached_files",
 				TGStorageUsageTestAChatAbsentFromByChatHasNoCachedFiles},
+			{"storage_clearing_freed_bytes_sums_every_file_type_across_every_chat",
+				TGStorageClearingTestFreedBytesSumsEveryFileTypeAcrossEveryChat},
+			{"storage_clearing_freed_bytes_is_zero_without_chats",
+				TGStorageClearingTestFreedBytesIsZeroWithoutChats},
+			{"storage_clearing_every_file_type_kind_builds_its_own_object",
+				TGStorageClearingTestEveryFileTypeKindBuildsItsOwnObject},
+			{"storage_clearing_user_media_is_the_seven_user_media_types",
+				TGStorageClearingTestUserMediaIsTheSevenUserMediaTypes},
+			{"storage_clearing_all_file_types_adds_the_four_cache_only_types",
+				TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes},
 			{"td_decode_storage_statistics_fast_reads_every_size",
 				TGTDDecodeTestStorageStatisticsFastReadsEverySize},
 			{"td_decode_storage_statistics_keeps_every_chat_identifier_exact",
@@ -2509,11 +2522,7 @@ int main(void) {
 				TGFlattenStorageTestNetworkTypeNameRoundTripsNone},
 			{"flatten_storage_network_type_name_falls_back_for_unknown_or_nil",
 				TGFlattenStorageTestNetworkTypeNameFallsBackForUnknownOrNil},
-			{"flatten_storage_freed_bytes_aggregates_nested_array",
-				TGFlattenStorageTestFreedBytesAggregatesNestedArray},
-			{"flatten_storage_freed_bytes_returns_zero_for_empty_array",
-				TGFlattenStorageTestFreedBytesReturnsZeroForEmptyArray},
-			{"flatten_storage_normalized_auto_download_fills_defaults_for_empty_input",
+						{"flatten_storage_normalized_auto_download_fills_defaults_for_empty_input",
 				TGFlattenStorageTestNormalizedAutoDownloadFillsDefaultsForEmptyInput},
 			{"flatten_storage_normalized_auto_download_preserves_partial_input",
 				TGFlattenStorageTestNormalizedAutoDownloadPreservesPartialInput},

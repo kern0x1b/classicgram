@@ -5,6 +5,7 @@
 @class TDError;
 @class TDDownloadedFileCounts;
 @class TDFoundFileDownloads;
+@class TDFileType;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -19,20 +20,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - clearing
 
-- (void)clearCacheCategories:(NSArray *)kinds
+- (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
 				  completion:(void (^ _Nullable)(long long freed))completion;
 
 - (void)clearAllCacheWithCompletion:(void (^ _Nullable)(long long freed))completion;
 
 - (void)clearCacheForChat:(int64_t)chatId
 			   completion:(void (^ _Nullable)(long long freed))completion;
-
-- (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray * _Nullable)excludedChatIds
-				   completion:(void (^ _Nullable)(long long freed))completion;
 
 - (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
