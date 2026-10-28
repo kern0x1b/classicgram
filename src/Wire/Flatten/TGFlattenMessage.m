@@ -217,11 +217,9 @@ static NSString *TGServiceDateWords(NSTimeInterval stamp) {
 	return [TGDateUtils stringForDateAndTime:(int)stamp];
 }
 
-static NSString *TGServicePremiumLength(NSDictionary *content) {
-	NSInteger months = TGFlattenInteger(TGFlattenDictOf(content)[@"month_count"]);
+static NSString *TGServicePremiumLength(int32_t months, int32_t days) {
 	if (months > 0)
 		return TGServiceCountedWord(months, @"month");
-	NSInteger days = TGFlattenInteger(TGFlattenDictOf(content)[@"day_count"]);
 	if (days > 0)
 		return TGServiceCountedWord(days, @"day");
 	return TGStr_Notification_PremiumGift_Title();
@@ -317,20 +315,18 @@ static NSString *TGServicePassportKinds(NSArray *types) {
 					   : TGStr_Notification_PassportValueDocuments();
 }
 
-static NSString *TGServiceTopicLine(NSDictionary *content, NSString *ctype,
-	NSString *actor, BOOL named) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
-	switch (contentKind) {
+static NSString *TGServiceTopicLine(TDMessageContent *content, NSString *actor, BOOL named) {
+	switch (content.kind) {
 		case TDMessageContentKindMessageForumTopicCreated:
 			return TGStr_Notification_ForumTopicCreated();
 		case TDMessageContentKindMessageForumTopicEdited: {
-			NSString *name = TGFlattenDictOf(content)[@"name"];
-			BOOL iconEdited = TGFlattenBool(TGFlattenDictOf(content)[@"edit_icon_custom_emoji_id"]);
-			if (TGFlattenLength(name) && iconEdited)
+			NSString *name = ((TDMessageForumTopicEdited *)content).name;
+			BOOL iconEdited = ((TDMessageForumTopicEdited *)content).editIconCustomEmojiId;
+			if (name.length && iconEdited)
 				return named
 					? TGStr_Notification_ForumTopicRenamedAndIconChangedAuthor(actor, name)
 					: TGStr_Notification_ForumTopicRenamed(name);
-			if (TGFlattenLength(name))
+			if (name.length)
 				return named
 					? TGStr_Notification_ForumTopicRenamedAuthor(actor, name)
 					: TGStr_Notification_ForumTopicRenamed(name);
@@ -341,7 +337,7 @@ static NSString *TGServiceTopicLine(NSDictionary *content, NSString *ctype,
 			return nil;
 		}
 		case TDMessageContentKindMessageForumTopicIsClosedToggled: {
-			BOOL closed = TGFlattenBool(TGFlattenDictOf(content)[@"is_closed"]);
+			BOOL closed = ((TDMessageForumTopicIsClosedToggled *)content).isClosed;
 			if (named)
 				return closed
 					? TGStr_Notification_ForumTopicClosedAuthor(actor)
@@ -350,7 +346,7 @@ static NSString *TGServiceTopicLine(NSDictionary *content, NSString *ctype,
 						  : TGStr_Notification_ForumTopicReopened();
 		}
 		case TDMessageContentKindMessageForumTopicIsHiddenToggled: {
-			BOOL hidden = TGFlattenBool(TGFlattenDictOf(content)[@"is_hidden"]);
+			BOOL hidden = ((TDMessageForumTopicIsHiddenToggled *)content).isHidden;
 			if (named)
 				return hidden
 					? TGStr_Notification_ForumTopicHiddenAuthor(actor)
@@ -364,45 +360,46 @@ static NSString *TGServiceTopicLine(NSDictionary *content, NSString *ctype,
 	return nil;
 }
 
-static NSString *TGServiceGiftLine(TGFlattenContext *context, NSDictionary *content,
-	NSString *ctype, NSString *actor, BOOL mine) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
-	switch (contentKind) {
+static NSString *TGServiceTypedSenderName(TGFlattenContext *context, TDMessageSender *sender) {
+	if ([sender isKindOfClass:TDMessageSenderChat.class])
+		return TGServiceUserName(context, ((TDMessageSenderChat *)sender).chatId);
+	return TGServiceUserName(context, [sender isKindOfClass:TDMessageSenderUser.class] ? ((TDMessageSenderUser *)sender).userId : 0);
+}
+
+static NSString *TGServiceGiftLine(TGFlattenContext *context, TDMessageContent *content, NSString *actor, BOOL mine) {
+	switch (content.kind) {
 		case TDMessageContentKindMessageGiftedPremium: {
-			NSString *length = TGServicePremiumLength(content);
+			NSString *length = TGServicePremiumLength(((TDMessageGiftedPremium *)content).monthCount, ((TDMessageGiftedPremium *)content).dayCount);
 			return mine
 				? TGStr_Notification_PremiumGift_SentYou(length)
 				: TGStr_Notification_PremiumGift_Sent(actor, length);
 		}
 		case TDMessageContentKindMessagePremiumGiftCode: {
-			if (TGFlattenBool(TGFlattenDictOf(content)[@"is_from_giveaway"]))
+			if (((TDMessagePremiumGiftCode *)content).isFromGiveaway)
 				return TGStr_Notification_GiftLink();
-			NSString *length = TGServicePremiumLength(content);
+			NSString *length = TGServicePremiumLength(((TDMessagePremiumGiftCode *)content).monthCount, ((TDMessagePremiumGiftCode *)content).dayCount);
 			return mine
 				? TGStr_Notification_PremiumGift_SentYou(length)
 				: TGStr_Notification_PremiumGift_Sent(actor, length);
 		}
 		case TDMessageContentKindMessageGiftedStars: {
-			NSString *stars = TGServiceStars(TGFlattenLongLong(TGFlattenDictOf(content)[@"star_count"]));
+			NSString *stars = TGServiceStars(((TDMessageGiftedStars *)content).starCount);
 			return mine
 				? TGStr_Notification_StarsGift_SentYou(stars)
 				: TGStr_Notification_StarsGift_Sent(actor, stars);
 		}
 		case TDMessageContentKindMessageGiftedGrams: {
-			long long grams = TGFlattenLongLong(TGFlattenDictOf(content)[@"gram_amount"]);
-			NSString *amount = [NSString stringWithFormat:@"%.2f TON", grams / 1000000000.0];
+			NSString *amount = [NSString stringWithFormat:@"%.2f TON", ((TDMessageGiftedGrams *)content).gramAmount / 1000000000.0];
 			return mine
 				? TGStr_Notification_GiftedTon_SentYou(amount)
 				: TGStr_Notification_GiftedTon_Sent(actor, amount);
 		}
 		case TDMessageContentKindMessageGiveawayPrizeStars:
 			return TGStr_Notification_StarsPrize();
-		case TDMessageContentKindMessageGift: {
-			NSString *sender = TGServiceSenderName(context, TGFlattenDictOf(content)[@"sender_id"]);
+		case TDMessageContentKindMessageGift:
 			return mine
-				? TGStr_Notification_Gift_SentYou(TGServiceSenderName(context, TGFlattenDictOf(content)[@"receiver_id"]))
-				: TGStr_Notification_Gift_Sent(sender);
-		}
+				? TGStr_Notification_Gift_SentYou(TGServiceTypedSenderName(context, ((TDMessageGift *)content).receiverId))
+				: TGStr_Notification_Gift_Sent(TGServiceTypedSenderName(context, ((TDMessageGift *)content).senderId));
 		case TDMessageContentKindMessageUpgradedGift:
 			return mine
 				? TGStr_Notification_StarsGift_UpgradeSelf()
@@ -923,12 +920,14 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 			break;
 	}
 
-	if (!TGFlattenLength(line))
-		line = TGServiceSharedLine([TDMessageContent objectWithJSON:content], isChannel ? nil : actor);
-	if (!TGFlattenLength(line))
-		line = TGServiceTopicLine(content, ctype, actor, named);
-	if (!TGFlattenLength(line))
-		line = TGServiceGiftLine(context, content, ctype, actor, mine);
+	if (!TGFlattenLength(line)) {
+		TDMessageContent *typedContent = [TDMessageContent objectWithJSON:content];
+		line = TGServiceSharedLine(typedContent, isChannel ? nil : actor);
+		if (!TGFlattenLength(line))
+			line = TGServiceTopicLine(typedContent, actor, named);
+		if (!TGFlattenLength(line))
+			line = TGServiceGiftLine(context, typedContent, actor, mine);
+	}
 	if (!TGFlattenLength(line))
 		line = context.botServiceText ? context.botServiceText(m) : nil;
 	if (!TGFlattenLength(line))
