@@ -1282,6 +1282,7 @@ Learn more at telegram.org";
 "Notifications.ResetSectionFooter" = "Every scope and every chat goes back to the settings a fresh account has.";
 "Notifications.SavedSoundsEmptyFooter" = "Nothing here yet. Sounds are uploaded from a desktop or mobile Telegram and appear on every device signed into the account.";
 "Notifications.SavedSoundsHelpFooter" = "Hold or tap a sound to drop it from the account.";
+"Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";
 "Notifications.SoundsSection" = "Sounds";
 "Notifications.SoundsSectionFooter" = "The tone is this device's own and is never written to the account. Saved sounds are the ones uploaded to your account; alerts raised while Telegram is closed use the sound the system gives them.";
 "Notifications.StoriesTitle" = "Stories";

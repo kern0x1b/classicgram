@@ -15,6 +15,12 @@
 #import "TDNotificationSettingsScopePrivateChats.h"
 #import "TDNotificationType.h"
 #import "TDPushMessageContent.h"
+#import "TDGetSavedNotificationSounds.h"
+#import "TDNotificationSounds.h"
+#import "TDNotificationSound.h"
+#import "TDAddSavedNotificationSound.h"
+#import "TDInputFileLocal.h"
+#import "TDRemoveSavedNotificationSound.h"
 #import "TDUpdateReactionNotificationSettings.h"
 #import "TDScopeNotificationSettings.h"
 #import "TGClient+TypedAnswer.h"
@@ -50,13 +56,6 @@ static NSNumber *TGNotifBool(NSDictionary *d, NSString *key) {
 static NSNumber *TGNotifNumber(NSDictionary *d, NSString *key) {
 	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
 	return [value isKindOfClass:[NSNumber class]] ? value : @(0);
-}
-
-static NSNumber *TGNotifInt64(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	if (![value isKindOfClass:[NSNumber class]] && ![value isKindOfClass:[NSString class]])
-		return @(0);
-	return @([value longLongValue]);
 }
 
 static NSString *TGNotifString(NSDictionary *d, NSString *key) {
@@ -470,51 +469,30 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 #pragma mark - sounds
 
-static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
-	NSDictionary *file = sound[@"sound"];
-	NSNumber *fileId = [file isKindOfClass:[NSDictionary class]] ? file[@"id"] : nil;
-	return @{
-		@"id" : TGNotifInt64(sound, @"id"),
-		@"title" : TGNotifString(sound, @"title"),
-		@"duration" : TGNotifNumber(sound, @"duration"),
-		@"date" : TGNotifNumber(sound, @"date"),
-		@"fileId" : [fileId isKindOfClass:[NSNumber class]] ? fileId : @(0),
-	};
-}
-
-- (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getSavedNotificationSounds"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSMutableArray *out = [NSMutableArray array];
-			NSArray *sounds = result[@"notification_sounds"];
-			if ([sounds isKindOfClass:[NSArray class]]) {
-				for (NSDictionary *sound in sounds)
-					if ([sound isKindOfClass:[NSDictionary class]])
-						[out addObject:TGNotifSoundFrom(sound)];
-			}
-			completion(out);
+- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetSavedNotificationSounds alloc] init]
+		typedCompletion:^(TDNotificationSounds *result, TDError *error) {
+			if (completion)
+				completion(result.notificationSounds, error);
 		}];
 }
 
 - (void)addSavedNotificationSoundAtPath:(NSString *)path
-							 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"addSavedNotificationSound",
-		@"sound" : @{@"@type" : @"inputFileLocal", @"path" : path ?: @""},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGNotifSoundFrom(result));
-	}];
+							 completion:(void (^ _Nullable)(TDNotificationSound *sound, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDAddSavedNotificationSound alloc] initWithSound:[[TDInputFileLocal alloc] initWithPath:path]]
+		typedCompletion:^(TDNotificationSound *sound, TDError *error) {
+			if (completion)
+				completion(sound, error);
+		}];
 }
 
-- (void)removeSavedNotificationSound:(long long)soundId {
-	[self send:@{
-		@"@type" : @"removeSavedNotificationSound",
-		@"notification_sound_id" : @(soundId),
-	}];
+- (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDRemoveSavedNotificationSound alloc] initWithNotificationSoundId:soundId]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - archive settings

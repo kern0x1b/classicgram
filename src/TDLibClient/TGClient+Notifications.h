@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class TGScopeNotificationDraft;
 @class TGReactionNotificationDraft;
 @class TDUpdateReactionNotificationSettings;
+@class TDNotificationSound;
 
 extern const NSInteger kNotificationMuteForever;
 
@@ -75,12 +76,13 @@ extern NSString *const TGReactionNotificationSoundIdKey;
 
 #pragma mark - sounds
 
-- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds))completion;
+- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds, TDError * _Nullable error))completion;
 
 - (void)addSavedNotificationSoundAtPath:(NSString *)path
-							 completion:(void (^ _Nullable)(NSDictionary *sound))completion;
+							 completion:(void (^ _Nullable)(TDNotificationSound * _Nullable sound, TDError * _Nullable error))completion;
 
-- (void)removeSavedNotificationSound:(long long)soundId;
+- (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - archive settings
 

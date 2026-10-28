@@ -353,12 +353,13 @@
 	}];
 }
 
-+ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds))completion {
++ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds, TDError *error))completion {
 	[[TGClient shared] savedNotificationSoundsWithCompletion:completion];
 }
 
-+ (void)removeSavedNotificationSound:(long long)soundId {
-	[[TGClient shared] removeSavedNotificationSound:soundId];
++ (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] removeSavedNotificationSound:soundId completion:completion];
 }
 
 + (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion {

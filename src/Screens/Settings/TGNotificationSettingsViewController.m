@@ -101,8 +101,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
-@property (nonatomic, strong) NSArray *savedSounds;
-@property (nonatomic, assign) BOOL savedSoundsLoaded;
+@property (nonatomic, strong) NSNumber *savedSoundCount;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
 
@@ -118,7 +117,6 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	source = self;
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
-	_savedSounds = @[];
 	return self;
 }
 
@@ -181,12 +179,11 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 
 - (void)loadSavedSounds {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds) {
+	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.savedSounds = [sounds isKindOfClass:[NSArray class]] ? sounds : @[];
-		strongSelf.savedSoundsLoaded = YES;
+		strongSelf.savedSoundCount = error ? nil : @(sounds.count);
 		[strongSelf refreshScreen];
 	}];
 }
@@ -454,10 +451,9 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		action:^{
 			[weakSelf openNotificationTone];
 		}];
-	NSNumber *count = self.savedSoundsLoaded ? @(self.savedSounds.count) : nil;
 	TGTableRow *alertTones = [TGTableRow disclosureRowWithIdentifier:@"sounds.alert_tones"
 		title:TGStr_Notifications_AlertTones()
-		detail:count ? [count stringValue] : @""
+		detail:self.savedSoundCount ? [self.savedSoundCount stringValue] : @""
 		action:^{
 			[weakSelf openNotificationSounds];
 		}];

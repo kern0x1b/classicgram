@@ -183,9 +183,10 @@
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion;
 
-+ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds))completion;
++ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds, TDError *error))completion;
 
-+ (void)removeSavedNotificationSound:(long long)soundId;
++ (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(void (^)(TDError *error))completion;
 
 + (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
 
