@@ -18,6 +18,7 @@
 #import "TDFoundFileDownloads.h"
 #import "TDDownloadedFileCounts.h"
 #import "TDOptimizeStorage.h"
+#import "TDGetNetworkStatistics.h"
 #import "TDDeleteFile.h"
 #import "TGStorageClearing.h"
 
@@ -217,64 +218,10 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - network usage
 
-- (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:@{@"@type" : @"getNetworkStatistics", @"only_current" : @(onlyCurrent)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSArray array], 0);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id item in TGStorageArray(result[@"entries"])) {
-				NSDictionary *entry = TGStorageDictionary(item);
-				if (!entry)
-					continue;
-				BOOL isCall = [entry[@"@type"] isEqualToString:@"networkStatisticsEntryCall"];
-				NSString *kind = @"calls";
-				if (!isCall) {
-					NSString *name = TGStorageDictionary(entry[@"file_type"])[@"@type"];
-					kind = [name isKindOfClass:[NSString class]] ? name : @"fileTypeUnknown";
-				}
-				NSString *network = TGStorageDictionary(entry[@"network_type"])[@"@type"];
-				[out addObject:@{
-					@"kind" : kind,
-					@"network" : TGStorageNetworkShortName(
-						[network isKindOfClass:[NSString class]] ? network : @""),
-					@"sent" : entry[@"sent_bytes"] ?: @0,
-					@"received" : entry[@"received_bytes"] ?: @0,
-					@"duration" : entry[@"duration"] ?: @0,
-				}];
-			}
-			completion(out, [result[@"since_date"] integerValue]);
-		}];
-}
-
-- (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^)(long long, long long, NSDictionary *))completion {
-	[self networkStatsOnlyCurrent:onlyCurrent
-					   completion:^(NSArray *entries, NSInteger sinceDate) {
-						   if (!completion)
-							   return;
-						   long long sent = 0;
-						   long long received = 0;
-						   NSMutableDictionary *byNetwork = [NSMutableDictionary dictionary];
-						   for (NSDictionary *entry in entries) {
-							   long long entrySent = [entry[@"sent"] longLongValue];
-							   long long entryReceived = [entry[@"received"] longLongValue];
-							   sent += entrySent;
-							   received += entryReceived;
-							   NSString *network = entry[@"network"] ?: @"other";
-							   NSDictionary *have = byNetwork[network];
-							   byNetwork[network] = @{
-								   @"sent" : @([have[@"sent"] longLongValue] + entrySent),
-								   @"received" : @([have[@"received"] longLongValue] + entryReceived),
-							   };
-						   }
-						   completion(sent, received, byNetwork);
-					   }];
+- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^)(TDNetworkStatistics *, TDError *))completion {
+	[self sendFunction:[[TDGetNetworkStatistics alloc] initWithOnlyCurrent:onlyCurrent]
+		typedCompletion:completion];
 }
 
 #pragma mark - auto-download

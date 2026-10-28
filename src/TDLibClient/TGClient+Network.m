@@ -1,8 +1,11 @@
 #import "TGClient+Private.h"
 #import "TGClient+Network.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGFlattenNetwork.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDOk.h"
+#import "TDResetNetworkStatistics.h"
 
 @interface TGClient (NetworkInternal)
 - (void)tgNetworkAutoDownloadPresetsWithCompletion:(void (^)(NSDictionary *presets))completion;
@@ -305,11 +308,11 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 
 #pragma mark - data usage
 
-- (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"resetNetworkStatistics"}
-		completion:^(NSDictionary *result) {
+- (void)resetNetworkStatisticsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	[self sendFunction:[[TDResetNetworkStatistics alloc] init]
+		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 

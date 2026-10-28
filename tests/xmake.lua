@@ -400,6 +400,8 @@ local host_tests = {
     "storage_kind_name/tg_storage_kind_name_tests.m",
     "storage_clearing/tg_storage_clearing_tests.m",
     "storage_usage/tg_storage_usage_tests.m",
+    "../src/Utilities/TGNetworkUsage.m",
+    "network_usage/tg_network_usage_tests.m",
     "storage_downloads/tg_storage_downloads_tests.m",
     "../src/Screens/Storage/TGStorageDownloadEntry.m",
     "../src/Screens/Storage/TGStorageDownloadsText.m",

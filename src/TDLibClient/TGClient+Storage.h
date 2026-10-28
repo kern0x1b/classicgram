@@ -6,6 +6,7 @@
 @class TDDownloadedFileCounts;
 @class TDFoundFileDownloads;
 @class TDFileType;
+@class TDNetworkStatistics;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -60,12 +61,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - network usage
 
-- (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^ _Nullable)(NSArray *entries, NSInteger sinceDate))completion;
-
-- (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^ _Nullable)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion;
+- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^ _Nullable)(TDNetworkStatistics * _Nullable statistics, TDError * _Nullable error))completion;
 
 #pragma mark - auto-download
 

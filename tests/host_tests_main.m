@@ -213,6 +213,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "storage_usage/tg_storage_usage_tests.h"
 #import "storage_downloads/tg_storage_downloads_tests.h"
 #import "storage_clearing/tg_storage_clearing_tests.h"
+#import "network_usage/tg_network_usage_tests.h"
 #import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
@@ -1544,6 +1545,18 @@ int main(void) {
 				TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes},
 			{"storage_clearing_a_failed_clear_is_never_nothing_to_clear",
 				TGStorageClearingTestAFailedClearIsNeverNothingToClear},
+			{"network_usage_decodes_every_entry_kind",
+				TGNetworkUsageTestDecodesEveryEntryKind},
+			{"network_usage_refuses_another_statistics_type",
+				TGNetworkUsageTestRefusesAnotherStatisticsType},
+			{"network_usage_totals_count_calls_and_files_on_every_network",
+				TGNetworkUsageTestTotalsCountCallsAndFilesOnEveryNetwork},
+			{"network_usage_media_keeps_the_four_fixed_types_and_sorts_largest_first",
+				TGNetworkUsageTestMediaKeepsTheFourFixedTypesAndSortsLargestFirst},
+			{"network_usage_networks_keep_only_non_empty_rows_and_skip_none",
+				TGNetworkUsageTestNetworksKeepOnlyNonEmptyRowsAndSkipNone},
+			{"network_usage_empty_statistics_keep_the_fixed_media_rows_at_zero",
+				TGNetworkUsageTestEmptyStatisticsKeepTheFixedMediaRowsAtZero},
 			{"td_decode_storage_statistics_fast_reads_every_size",
 				TGTDDecodeTestStorageStatisticsFastReadsEverySize},
 			{"td_decode_storage_statistics_keeps_every_chat_identifier_exact",

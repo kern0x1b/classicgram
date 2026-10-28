@@ -2,6 +2,7 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDNetworkStatistics;
 
 @interface TGSettingsService : NSObject
 
@@ -83,14 +84,10 @@
 
 + (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
 
-+ (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(NSArray *entries, NSInteger sinceDate))completion;
-
-+ (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion;
++ (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^)(TDNetworkStatistics *statistics, TDError *error))completion;
 
 + (void)autosaveSettingsWithCompletion:
 	(void (^)(NSDictionary *privateChats, NSDictionary *groups,

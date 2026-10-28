@@ -186,19 +186,13 @@
 	[[TGClient shared] setProxy:proxyId enabled:enabled completion:completion];
 }
 
-+ (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNetworkStatisticsWithCompletion:completion];
 }
 
-+ (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(NSArray *entries, NSInteger sinceDate))completion {
-	[[TGClient shared] networkStatsOnlyCurrent:onlyCurrent completion:completion];
-}
-
-+ (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion {
-	[[TGClient shared] networkTotalsOnlyCurrent:onlyCurrent completion:completion];
++ (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^)(TDNetworkStatistics *statistics, TDError *error))completion {
+	[[TGClient shared] networkUsageOnlyCurrent:onlyCurrent completion:completion];
 }
 
 + (void)autosaveSettingsWithCompletion:

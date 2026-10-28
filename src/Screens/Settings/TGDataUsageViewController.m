@@ -3,19 +3,11 @@
 #import "TGDateUtils.h"
 #import "TGSettingsService.h"
 #import "TGByteFormat.h"
-#import "TGStorageKindName.h"
+#import "TGNetworkUsage.h"
+#import "TGFriendlyError.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
-
-static NSString *TGDataUsageNetworkTitle(NSString *name) {
-	if ([name isEqualToString:@"wifi"])
-		return TGStr_NetworkUsageSettings_Wifi();
-	if ([name isEqualToString:@"mobile"])
-		return TGStr_NetworkUsageSettings_Cellular();
-	if ([name isEqualToString:@"roaming"])
-		return TGStr_NetworkUsageSettings_Roaming();
-	return TGStr_NetworkUsageSettings_Other();
-}
+#import "TDError.h"
 
 static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NSString *detail) {
 	TGTableRow *row = [TGTableRow valueRowWithIdentifier:identifier title:title detail:detail copyable:NO];
@@ -25,14 +17,11 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 		disclosed:NO];
 }
 
-@interface TGDataUsageViewController () <TGDataUsageScreenSource, UIAlertViewDelegate>
+@interface TGDataUsageViewController () <TGDataUsageScreenSource>
 
-@property (nonatomic, strong) NSArray *usageMedia;
-@property (nonatomic, strong) NSDictionary *usageCalls;
-@property (nonatomic, strong) NSArray *usageNetworks;
-@property (nonatomic, assign) long long usageSent;
-@property (nonatomic, assign) long long usageReceived;
-@property (nonatomic, assign) NSInteger usageSince;
+@property (nonatomic, strong) TGNetworkUsage *networkUsage;
+@property (nonatomic, assign) BOOL loadFailed;
+@property (nonatomic, copy) NSString *resetResult;
 
 @end
 
@@ -44,8 +33,6 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 	if (!self)
 		return nil;
 	source = self;
-	_usageMedia = @[];
-	_usageNetworks = @[];
 	return self;
 }
 
@@ -55,165 +42,89 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 }
 
 - (void)loadUsage {
-	[self loadUsageByKind];
-	[self loadUsageTotals];
-}
-
-- (void)loadUsageByKind {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkStatsOnlyCurrent:NO completion:^(NSArray *entries, NSInteger sinceDate) {
-		NSArray *fixedKinds = @[TGStorageKindName(@"fileTypePhoto"),
-			TGStorageKindName(@"fileTypeVideo"),
-			TGStorageKindName(@"fileTypeAudio"),
-			TGStorageKindName(@"fileTypeDocument")];
-		NSMutableDictionary *media = [NSMutableDictionary dictionary];
-		for (NSString *kind in fixedKinds)
-			media[kind] = @0;
-		long long callsSent = 0, callsReceived = 0;
-		double callsDuration = 0;
-
-		for (NSDictionary *entry in entries) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			NSString *kind = [entry[@"kind"] isKindOfClass:[NSString class]]
-				? entry[@"kind"]
-				: @"other";
-			long long sent = [entry[@"sent"] longLongValue];
-			long long received = [entry[@"received"] longLongValue];
-			if ([kind isEqualToString:@"calls"]) {
-				callsSent += sent;
-				callsReceived += received;
-				callsDuration += [entry[@"duration"] doubleValue];
-				continue;
-			}
-			NSString *title = TGStorageKindName(kind);
-			NSString *bucket = title.length ? title : kind;
-			long long running = [media[bucket] longLongValue];
-			media[bucket] = @(running + sent + received);
-		}
-
-		NSArray *kinds = [[media allKeys] sortedArrayUsingComparator:
-			^NSComparisonResult(NSString *a, NSString *b) {
-				long long left = [media[a] longLongValue];
-				long long right = [media[b] longLongValue];
-				if (left == right)
-					return [a compare:b];
-				return left > right ? NSOrderedAscending : NSOrderedDescending;
-			}];
-		NSMutableArray *rows = [NSMutableArray array];
-		for (NSString *title in kinds) {
-			if ([media[title] longLongValue] <= 0 && ![fixedKinds containsObject:title])
-				continue;
-			[rows addObject:@{@"title" : title, @"bytes" : media[title]}];
-		}
-
-		weakSelf.usageMedia = rows;
-		weakSelf.usageCalls = @{@"sent" : @(callsSent),
-			@"received" : @(callsReceived),
-			@"duration" : @(callsDuration)};
-		weakSelf.usageSince = sinceDate;
+	[TGSettingsService networkUsageOnlyCurrent:NO completion:^(TDNetworkStatistics *statistics, TDError *error) {
+		TGNetworkUsage *usage = nil;
+		if (!error && statistics)
+			usage = [TGNetworkUsage usageFromStatistics:statistics];
+		weakSelf.networkUsage = usage;
+		weakSelf.loadFailed = usage == nil;
 		[weakSelf refreshScreen];
 	}];
 }
 
-- (void)loadUsageTotals {
+- (void)retryPressed {
+	self.loadFailed = NO;
+	[self refreshScreen];
+	[self loadUsage];
+}
+
+- (void)resetUsageWithCompletion:(void (^)(BOOL success))completion {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService networkTotalsOnlyCurrent:NO
-									 completion:^(long long sent, long long received,
-										 NSDictionary *byNetwork) {
-		weakSelf.usageSent = sent;
-		weakSelf.usageReceived = received;
-		NSMutableArray *networks = [NSMutableArray array];
-		for (NSString *name in @[ @"wifi", @"mobile", @"roaming", @"other" ]) {
-			NSDictionary *values = [byNetwork isKindOfClass:[NSDictionary class]]
-				? byNetwork[name]
-				: nil;
-			if (![values isKindOfClass:[NSDictionary class]])
-				continue;
-			long long total = [values[@"sent"] longLongValue] + [values[@"received"] longLongValue];
-			if (total <= 0)
-				continue;
-			[networks addObject:@{@"name" : name,
-				@"bytes" : @(total)}];
+	[TGSettingsService resetNetworkStatisticsWithCompletion:^(TDError *error) {
+		if (error) {
+			weakSelf.resetResult = TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish());
+			completion(NO);
+			return;
 		}
-		weakSelf.usageNetworks = networks;
-		[weakSelf refreshScreen];
+		weakSelf.networkUsage = nil;
+		weakSelf.loadFailed = NO;
+		[weakSelf loadUsage];
+		completion(YES);
 	}];
+}
+
+- (NSString *)resetResultText {
+	return self.resetResult;
+}
+
+- (BOOL)hasUsage {
+	return self.networkUsage != nil;
+}
+
+- (BOOL)isUsageLoading {
+	return self.networkUsage == nil && !self.loadFailed;
 }
 
 - (NSArray *)totalRows {
+	TGNetworkUsage *usage = self.networkUsage;
+	if (!usage)
+		return @[];
 	NSMutableArray *rows = [NSMutableArray array];
 	[rows addObject:TGDataUsageValueRow(@"total.sent", TGStr_NetworkUsageSettings_BytesSent(),
-		TGUsageFormatBytes(self.usageSent))];
+		TGUsageFormatBytes(usage.sent))];
 	[rows addObject:TGDataUsageValueRow(@"total.received", TGStr_NetworkUsageSettings_BytesReceived(),
-		TGUsageFormatBytes(self.usageReceived))];
-	for (NSDictionary *entry in self.usageNetworks) {
-		NSString *name = entry[@"name"];
-		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"total.network.%@", name],
-			TGDataUsageNetworkTitle(name),
-			TGUsageFormatBytes([entry[@"bytes"] longLongValue]))];
-	}
+		TGUsageFormatBytes(usage.received))];
+	for (TGNetworkUsageBucket *bucket in usage.networkBuckets)
+		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"total.network.%@", bucket.title],
+			bucket.title, TGUsageFormatBytes(bucket.bytes))];
 	return rows;
-}
-
-- (BOOL)isMediaLoading {
-	return !self.usageMedia.count;
 }
 
 - (NSArray *)mediaRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *entry in self.usageMedia) {
-		NSString *title = entry[@"title"];
-		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"media.%@", title], title,
-			TGUsageFormatBytes([entry[@"bytes"] longLongValue]))];
-	}
+	for (TGNetworkUsageBucket *bucket in self.networkUsage.mediaBuckets)
+		[rows addObject:TGDataUsageValueRow([NSString stringWithFormat:@"media.%@", bucket.title],
+			bucket.title, TGUsageFormatBytes(bucket.bytes))];
 	return rows;
 }
 
 - (NSArray *)callRows {
+	TGNetworkUsage *usage = self.networkUsage;
+	if (!usage)
+		return @[];
 	return @[
 		TGDataUsageValueRow(@"calls.sent", TGStr_NetworkUsageSettings_BytesSent(),
-			TGUsageFormatBytes([self.usageCalls[@"sent"] longLongValue])),
+			TGUsageFormatBytes(usage.callsSent)),
 		TGDataUsageValueRow(@"calls.received", TGStr_NetworkUsageSettings_BytesReceived(),
-			TGUsageFormatBytes([self.usageCalls[@"received"] longLongValue])),
+			TGUsageFormatBytes(usage.callsReceived)),
 	];
 }
 
 - (NSString *)resetFooter {
-	if (self.usageSince <= 0)
+	if (!self.networkUsage || self.networkUsage.sinceDate <= 0)
 		return nil;
-	return TGStr_DataUsage_InfoTotalUsageSinceTime([TGDateUtils stringForFullDateAndTime:(int)self.usageSince]);
-}
-
-- (void)confirmResetUsage {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_NetworkUsageSettings_ResetStats()
-				  message:TGStr_NetworkUsageSettings_ResetStatsConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notifications_Reset(), nil];
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (buttonIndex == alertView.cancelButtonIndex)
-		return;
-	[self confirmedResetUsage];
-}
-
-- (void)confirmedResetUsage {
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetNetworkStatisticsWithCompletion:^(BOOL ok) {
-		if (!ok)
-			return;
-		weakSelf.usageMedia = @[];
-		weakSelf.usageNetworks = @[];
-		weakSelf.usageCalls = nil;
-		weakSelf.usageSent = 0;
-		weakSelf.usageReceived = 0;
-		[weakSelf loadUsage];
-		[weakSelf refreshScreen];
-	}];
+	return TGStr_DataUsage_InfoTotalUsageSinceTime([TGDateUtils stringForFullDateAndTime:(int)self.networkUsage.sinceDate]);
 }
 
 @end
