@@ -63,12 +63,48 @@ void TGWarmChatCellTitleLayout(void) {
 	});
 }
 
-void TGMeasureChatCellTitleOnMain(void) {
-	UIFont *font = TGChatCellTitleFont();
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
-	[@"Ванюша 👶 ★" sizeWithFont:font constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
-	TGMarkLaunchStage([NSString stringWithFormat:@"title sized on main: %.1f ms",
-		(CFAbsoluteTimeGetCurrent() - started) * 1000.0]);
+static NSString *TGChatCellSymbolSample(NSArray *texts) {
+	NSCharacterSet *letters = [NSCharacterSet letterCharacterSet];
+	NSMutableOrderedSet *symbols = [NSMutableOrderedSet orderedSet];
+	for (NSString *text in texts) {
+		[text enumerateSubstringsInRange:NSMakeRange(0, text.length)
+			options:NSStringEnumerationByComposedCharacterSequences
+			usingBlock:^(NSString *sequence, NSRange range, NSRange enclosingRange, BOOL *stop) {
+				(void)range;
+				(void)enclosingRange;
+				(void)stop;
+				unichar first = [sequence characterAtIndex:0];
+				BOOL plain = sequence.length == 1 && (first < 0x80 || [letters characterIsMember:first]);
+				if (!plain)
+					[symbols addObject:sequence];
+			}];
+	}
+	return [symbols.array componentsJoinedByString:@" "];
+}
+
+void TGWarmChatCellSnapshotText(NSArray *chats) {
+	NSMutableArray *texts = [NSMutableArray array];
+	for (NSDictionary *chat in TGChatRows(chats)) {
+		for (NSString *key in @[ @"title", @"text", @"draft", @"action" ]) {
+			if ([chat[key] isKindOfClass:NSString.class])
+				[texts addObject:chat[key]];
+		}
+	}
+	UIFont *titleFont = TGChatCellTitleFont();
+	UIFont *previewFont = [TGChatRowFonts() fontForRole:TGChatRowFontRolePreview delta:[TGTheme shared].listFontDelta];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		@autoreleasepool {
+			NSString *sample = TGChatCellSymbolSample(texts);
+			if (!sample.length)
+				return;
+			TGMarkLaunchStage(@"snapshot symbols warm started");
+			TGEmojiTextSize(sample, titleFont, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1);
+			[sample sizeWithFont:titleFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
+			TGEmojiTextSize(sample, previewFont, CGSizeMake(10000, 40), NSLineBreakByTruncatingTail, 2);
+			[sample sizeWithFont:previewFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByTruncatingTail];
+			TGMarkLaunchStage(@"snapshot symbols warm finished");
+		}
+	});
 }
 
 @implementation TGChatCell {

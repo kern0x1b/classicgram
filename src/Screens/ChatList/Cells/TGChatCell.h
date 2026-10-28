@@ -3,7 +3,7 @@
 
 void TGWarmChatCellImages(void);
 void TGWarmChatCellTitleLayout(void);
-void TGMeasureChatCellTitleOnMain(void);
+void TGWarmChatCellSnapshotText(NSArray *chats);
 
 @interface TGChatCell : UITableViewCell
 @property (nonatomic, strong) UIImageView *avatar;

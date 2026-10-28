@@ -714,7 +714,6 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
-	TGMeasureChatCellTitleOnMain();
 	[TGLocalization shared];
 	double localizationTableMs = 0;
 	double localizationPackReadMs = 0;
@@ -734,6 +733,7 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
+			TGWarmChatCellSnapshotText([TGClient shared].chats);
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:

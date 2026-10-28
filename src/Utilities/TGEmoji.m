@@ -37,6 +37,7 @@ static int32_t gTGEmojiDrawLogs = 0;
 static int32_t gTGEmojiPlainLogs = 0;
 static int32_t gTGEmojiPlainDrawLogs = 0;
 static int32_t gTGEmojiLabelDrawLogs = 0;
+static int32_t gTGEmojiUnitLogs = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
 	if (code < 0x2000)
@@ -582,6 +583,19 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 	return lines;
 }
 
+static NSString *TGEmojiSymbolUnits(NSString *text) {
+	NSMutableString *units = [NSMutableString string];
+	for (NSUInteger i = 0; i < text.length; i++) {
+		unichar unit = [text characterAtIndex:i];
+		if (unit < 0x80 || (unit >= 0x0400 && unit <= 0x04FF))
+			continue;
+		if (units.length)
+			[units appendString:@" "];
+		[units appendFormat:@"U+%04X", unit];
+	}
+	return units;
+}
+
 static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	NSLineBreakMode mode, NSInteger maxLines) {
 	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
@@ -605,6 +619,8 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 				(walked - scanned) * 1000.0, (sized - walked) * 1000.0,
 				(unsigned long)text.length, carriesSymbols ? 1 : 0, font.fontName, font.pointSize,
 				limit.width, limit.height, (long)mode, (long)maxLines);
+		if ((sized - started) * 1000.0 > 3.0 && [NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiUnitLogs, 1) < 8)
+			NSLog(@"PERF emoji plain units: %@", TGEmojiSymbolUnits(text));
 		return plain;
 	}
 
