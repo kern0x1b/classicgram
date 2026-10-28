@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "TGClient.h"
+#import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
 
 @class TDError;
@@ -188,10 +189,11 @@
 + (void)removeSavedNotificationSound:(long long)soundId
 						  completion:(void (^)(TDError *error))completion;
 
-+ (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
++ (void)archiveChatListSettingsWithCompletion:(void (^)(TDArchiveChatListSettings *settings, TDError *error))completion;
 
-+ (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL ok))completion;
++ (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+						   completion:(void (^)(TDError *error))completion;
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
 							   completion:(void (^)(TDError *error))completion;

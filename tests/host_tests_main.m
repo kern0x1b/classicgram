@@ -239,9 +239,9 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_message_content/tg_flatten_message_content_tests.h"
 #import "flatten_messages/tg_flatten_messages_tests.h"
 #import "flatten_network/tg_flatten_network_tests.h"
-#import "flatten_notifications/tg_flatten_notifications_tests.h"
 #import "chat_notification_draft/tg_chat_notification_draft_tests.h"
 #import "scope_notification_draft/tg_scope_notification_draft_tests.h"
+#import "archive_chat_list_settings/tg_archive_chat_list_settings_tests.h"
 #import "reaction_notification_draft/tg_reaction_notification_draft_tests.h"
 #import "flatten_payments/tg_flatten_payments_tests.h"
 #import "flatten_premium/tg_flatten_premium_tests.h"
@@ -2202,8 +2202,6 @@ int main(void) {
 				TGFlattenNetworkTestAddedProxyDictReturnsNilForNonDictionaryInput},
 			{"flatten_network_proxy_round_trips_through_both_directions_for_each_kind",
 				TGFlattenNetworkTestProxyRoundTripsThroughBothDirectionsForEachKind},
-			{"flatten_notifications_pick_prefers_changes_over_current_and_falls_back_to_zero",
-				TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero},
 			{"chat_notification_draft_decode_reads_every_field_from_tdlib_json",
 				TGChatNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON},
 			{"chat_notification_draft_decode_reads_int64_ids_arriving_as_strings",
@@ -2240,6 +2238,14 @@ int main(void) {
 				TGScopeNotificationDraftTestEditingOneFieldLeavesTheRestUntouched},
 			{"scope_notification_draft_editing_mute_for_to_forever_is_written",
 				TGScopeNotificationDraftTestEditingMuteForToForeverIsWritten},
+			{"archive_chat_list_settings_decode_reads_every_field",
+				TGArchiveChatListSettingsTestDecodeReadsEveryField},
+			{"archive_chat_list_settings_decode_of_another_type_is_rejected",
+				TGArchiveChatListSettingsTestDecodeOfAnotherTypeIsRejected},
+			{"archive_chat_list_settings_each_flag_changes_only_its_own_field",
+				TGArchiveChatListSettingsTestEachFlagChangesOnlyItsOwnField},
+			{"archive_chat_list_settings_written_json_uses_tdlib_field_names",
+				TGArchiveChatListSettingsTestWrittenJSONUsesTDLibFieldNames},
 			{"reaction_notification_draft_decode_reads_every_field_from_tdlib_json",
 				TGReactionNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON},
 			{"reaction_notification_draft_decode_reads_int64_ids_arriving_as_strings",

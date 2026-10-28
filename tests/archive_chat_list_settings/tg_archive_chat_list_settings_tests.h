@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_ARCHIVE_CHAT_LIST_SETTINGS_TESTS_H
+#define TG_HOST_TESTS_ARCHIVE_CHAT_LIST_SETTINGS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGArchiveChatListSettingsTestDecodeReadsEveryField(void);
+TGTestOutcome TGArchiveChatListSettingsTestDecodeOfAnotherTypeIsRejected(void);
+TGTestOutcome TGArchiveChatListSettingsTestEachFlagChangesOnlyItsOwnField(void);
+TGTestOutcome TGArchiveChatListSettingsTestWrittenJSONUsesTDLibFieldNames(void);
+
+#endif

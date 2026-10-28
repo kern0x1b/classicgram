@@ -1,8 +1,10 @@
 #import "TGClient.h"
+#import "TGArchiveChatListSettings.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TDArchiveChatListSettings;
 @class TDScopeNotificationSettings;
 @class TGChatNotificationDraft;
 @class TGScopeNotificationDraft;
@@ -86,10 +88,11 @@ extern NSString *const TGReactionNotificationSoundIdKey;
 
 #pragma mark - archive settings
 
-- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *settings))completion;
+- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(TDArchiveChatListSettings *settings, TDError * _Nullable error))completion;
 
-- (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+						   on:(BOOL)on
+							completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - local alerts
 

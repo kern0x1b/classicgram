@@ -362,13 +362,14 @@
 	[[TGClient shared] removeSavedNotificationSound:soundId completion:completion];
 }
 
-+ (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion {
++ (void)archiveChatListSettingsWithCompletion:(void (^)(TDArchiveChatListSettings *settings, TDError *error))completion {
 	[[TGClient shared] archiveChatListSettingsWithCompletion:completion];
 }
 
-+ (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] updateArchiveChatListSettings:changes completion:completion];
++ (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+						   completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setArchiveChatListFlag:flag on:on completion:completion];
 }
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId

@@ -4,8 +4,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Private.h"
-#import "TGFlattenNotifications.h"
 #import "TGAccountManager.h"
+#import "TGArchiveChatListSettings.h"
 #import "TGFlattenMessage.h"
 #import "TGPushExtraLine.h"
 #import "TDMessageContent.h"
@@ -21,6 +21,9 @@
 #import "TDAddSavedNotificationSound.h"
 #import "TDInputFileLocal.h"
 #import "TDRemoveSavedNotificationSound.h"
+#import "TDGetArchiveChatListSettings.h"
+#import "TDSetArchiveChatListSettings.h"
+#import "TDArchiveChatListSettings.h"
 #import "TDUpdateReactionNotificationSettings.h"
 #import "TDScopeNotificationSettings.h"
 #import "TGClient+TypedAnswer.h"
@@ -43,15 +46,12 @@
 NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
 
+const NSInteger kNotificationMuteForever = INT32_MAX;
+
 NSString *const TGNotificationUpdateNotification =
 	@"TGNotificationUpdateNotification";
 NSString *const TGServiceNotificationDidArriveNotification =
 	@"TGServiceNotificationDidArriveNotification";
-
-static NSNumber *TGNotifBool(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	return @([value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO);
-}
 
 static NSNumber *TGNotifNumber(NSDictionary *d, NSString *key) {
 	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
@@ -497,54 +497,29 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 
 #pragma mark - archive settings
 
-- (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getArchiveChatListSettings"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"archiveAndMuteNewChatsFromUnknownUsers" :
-					TGNotifBool(result, @"archive_and_mute_new_chats_from_unknown_users"),
-				@"keepUnmutedChatsArchived" :
-					TGNotifBool(result, @"keep_unmuted_chats_archived"),
-				@"keepChatsFromFoldersArchived" :
-					TGNotifBool(result, @"keep_chats_from_folders_archived"),
-			});
+- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(TDArchiveChatListSettings *settings, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetArchiveChatListSettings alloc] init]
+		typedCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
+			if (completion)
+				completion(settings, error);
 		}];
 }
 
-- (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL))completion {
+- (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+					completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self archiveChatListSettingsWithCompletion:^(NSDictionary *current) {
-		if (!current) {
+	[self archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *current, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		for (NSString *key in [merged allKeys])
-			merged[key] = TGNotifPick(changes, current, key);
-
-		[weakSelf request:@{
-			@"@type" : @"setArchiveChatListSettings",
-			@"settings" : @{
-				@"@type" : @"archiveChatListSettings",
-				@"archive_and_mute_new_chats_from_unknown_users" :
-					merged[@"archiveAndMuteNewChatsFromUnknownUsers"],
-				@"keep_unmuted_chats_archived" :
-					merged[@"keepUnmutedChatsArchived"],
-				@"keep_chats_from_folders_archived" :
-					merged[@"keepChatsFromFoldersArchived"],
-			},
-		} completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+		[weakSelf sendFunction:[[TDSetArchiveChatListSettings alloc] initWithSettings:TGArchiveChatListSettingsWithFlag(current, flag, on)]
+			typedCompletion:^(TDOk *ok, TDError *setError) {
+				if (completion)
+					completion(setError);
+			}];
 	}];
 }
 
