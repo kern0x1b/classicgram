@@ -41,9 +41,40 @@ static NSDictionary *TGMsgTopic(int64_t threadId, BOOL chatIsForum) {
 	return TGMessageTopicDictionary(threadId, chatIsForum);
 }
 
-static NSDictionary *TGDraftTopic(int64_t threadId, int64_t directMessagesTopicId, int64_t savedTopicId,
-	BOOL chatIsForum) {
-	return TGTopicDictionary(threadId, directMessagesTopicId, savedTopicId, chatIsForum);
+static NSArray<TDTextEntity *> *TGMsgTypedEntities(NSArray *wire) {
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
+	for (NSDictionary *entity in wire) {
+		TDTextEntity *typed = [TDTextEntity objectWithJSON:entity];
+		if (typed)
+			[out addObject:typed];
+	}
+	return out;
+}
+
+static NSArray *TGMsgWireEntities(NSArray<TDTextEntity *> *typed) {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDTextEntity *entity in typed) {
+		if (entity.rawJSON)
+			[out addObject:entity.rawJSON];
+	}
+	return out;
+}
+
+static TDFormattedText *TGMsgTypedFormattedText(NSString *text, NSArray *wireEntities) {
+	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:TGMsgTypedEntities(wireEntities)];
+}
+
+static TDInputMessageReplyTo *TGMsgReplyTo(int64_t replyToId, NSString *quoteText,
+	NSArray *wireQuoteEntities, NSInteger quotePosition) {
+	if (replyToId == 0)
+		return nil;
+	TDInputTextQuote *quote = nil;
+	if (quoteText.length)
+		quote = [[TDInputTextQuote alloc] initWithText:TGMsgTypedFormattedText(quoteText, wireQuoteEntities)
+											  position:(int32_t)quotePosition];
+	return [[TDInputMessageReplyToMessage alloc] initWithMessageId:replyToId quote:quote
+												   checklistTaskId:0
+													  pollOptionId:@""];
 }
 
 static NSDictionary *TGMsgTextContent(NSString *text, BOOL clearDraft) {
@@ -734,46 +765,29 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		return;
 	}
 
-	NSMutableDictionary *draft = [@{
-		@"@type" : @"draftMessage",
-		@"date" : @((int32_t)[[NSDate date] timeIntervalSince1970]),
-		@"content" : @{@"@type" : @"draftMessageContentText",
-			@"text" : TGMsgFormattedTextWithEntities(text, entities)},
-	} mutableCopy];
-
-	if (hasReplyTarget)
-		draft[@"reply_to"] = TGReplyToDictionary(replyToId, quoteText,
-			TGWireEntitiesFromFlattened(quoteEntities), quotePosition);
-
-	NSMutableDictionary *request = [@{
-		@"@type" : @"setChatDraftMessage",
-		@"chat_id" : @(chatId),
-		@"draft_message" : draft,
-	} mutableCopy];
-
-	NSDictionary *topic = TGDraftTopic(threadId, directMessagesTopicId, savedTopicId,
+	TDDraftMessageContentText *content = [[TDDraftMessageContentText alloc]
+			  initWithText:TGMsgTypedFormattedText(text, entities)
+		linkPreviewOptions:nil];
+	TDDraftMessage *draft = [[TDDraftMessage alloc]
+		  initWithReplyTo:TGMsgReplyTo(replyToId, quoteText, TGWireEntitiesFromFlattened(quoteEntities), quotePosition)
+					 date:(int32_t)[[NSDate date] timeIntervalSince1970]
+				  content:content
+				 effectId:0
+		suggestedPostInfo:nil];
+	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self send:request];
+	[self sendFunction:[[TDSetChatDraftMessage alloc] initWithChatId:chatId topicId:topic draftMessage:draft]
+		typedCompletion:nil];
 }
 
 - (void)clearDraftInChat:(int64_t)chatId
 				   thread:(int64_t)threadId
 	 directMessagesTopic:(int64_t)directMessagesTopicId
 			   savedTopic:(int64_t)savedTopicId {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"setChatDraftMessage",
-		@"chat_id" : @(chatId),
-	} mutableCopy];
-
-	NSDictionary *topic = TGDraftTopic(threadId, directMessagesTopicId, savedTopicId,
+	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self send:request];
+	[self sendFunction:[[TDSetChatDraftMessage alloc] initWithChatId:chatId topicId:topic draftMessage:nil]
+		typedCompletion:nil];
 }
 
 - (void)draftForChat:(int64_t)chatId
@@ -781,106 +795,83 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
  directMessagesTopic:(int64_t)directMessagesTopicId
 		  savedTopic:(int64_t)savedTopicId
 		  completion:(void (^)(NSString *, int64_t, NSArray *, NSArray *, NSString *, NSArray *, NSInteger))completion {
-	void (^handleResult)(NSDictionary *) = ^(NSDictionary *result) {
+	void (^handleDraft)(TDDraftMessage *, TDError *) = ^(TDDraftMessage *draft, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(@"", 0, nil, nil, nil, nil, 0);
 			return;
 		}
 
-		NSDictionary *draft = [result[@"draft_message"] isKindOfClass:NSDictionary.class]
-			? result[@"draft_message"]
+		TDFormattedText *body = [draft.content isKindOfClass:TDDraftMessageContentText.class]
+			? ((TDDraftMessageContentText *)draft.content).text
 			: nil;
-		NSDictionary *content = [draft[@"content"] isKindOfClass:NSDictionary.class]
-			? draft[@"content"]
-			: nil;
-		NSDictionary *body = [content[@"text"] isKindOfClass:NSDictionary.class]
-			? content[@"text"]
-			: nil;
-		NSString *text = [body[@"text"] isKindOfClass:NSString.class] ? body[@"text"] : @"";
-		NSArray *entities = [body[@"entities"] isKindOfClass:NSArray.class]
-			? body[@"entities"]
-			: nil;
+		NSString *text = body.text ?: @"";
+		NSArray *entities = TGMsgWireEntities(body.entities);
 
-		NSDictionary *replyTo = [draft[@"reply_to"] isKindOfClass:NSDictionary.class]
-			? draft[@"reply_to"]
+		TDInputMessageReplyToMessage *replyTo = [draft.replyTo isKindOfClass:TDInputMessageReplyToMessage.class]
+			? (TDInputMessageReplyToMessage *)draft.replyTo
 			: nil;
-		int64_t replyToId = [replyTo[@"message_id"] longLongValue];
+		TDInputTextQuote *quote = replyTo.quote;
+		NSArray *quoteEntities = TGFlattenEntities(TGMsgWireEntities(quote.text.entities));
 
-		NSDictionary *quote = [replyTo[@"quote"] isKindOfClass:NSDictionary.class]
-			? replyTo[@"quote"]
-			: nil;
-		NSDictionary *quoteBody = [quote[@"text"] isKindOfClass:NSDictionary.class]
-			? quote[@"text"]
-			: nil;
-		NSString *quoteText = [quoteBody[@"text"] isKindOfClass:NSString.class]
-			? quoteBody[@"text"]
-			: nil;
-		NSArray *quoteEntities = TGFlattenEntities(quoteBody[@"entities"]);
-		NSInteger quotePosition = [quote[@"position"] integerValue];
-
-		completion(text, replyToId, TGCustomEmojiRunsFromEntities(entities, text),
-			TGMentionNameRunsFromEntities(entities, text), quoteText, quoteEntities, quotePosition);
+		completion(text, replyTo.messageId, TGCustomEmojiRunsFromEntities(entities, text),
+			TGMentionNameRunsFromEntities(entities, text), quote.text.text, quoteEntities, quote.position);
 	};
 
 	if (directMessagesTopicId != 0) {
-		[self request:@{@"@type" : @"getDirectMessagesChatTopic", @"chat_id" : @(chatId),
-				@"topic_id" : @(directMessagesTopicId)}
-			completion:handleResult];
+		[self sendFunction:[[TDGetDirectMessagesChatTopic alloc] initWithChatId:chatId topicId:directMessagesTopicId]
+			typedCompletion:^(TDDirectMessagesChatTopic *result, TDError *error) {
+				handleDraft(result.draftMessage, error);
+			}];
 		return;
 	}
 
 	if (savedTopicId != 0) {
 		NSDictionary *cached = [self cachedSavedMessagesTopic:savedTopicId];
-		NSDictionary *rawDraft = [cached[@"draftMessage"] isKindOfClass:NSDictionary.class]
-			? cached[@"draftMessage"]
-			: nil;
-		handleResult(@{@"draft_message" : rawDraft ?: (id)[NSNull null]});
+		handleDraft([TDDraftMessage objectWithJSON:cached[@"draftMessage"]], nil);
 		return;
 	}
 
 	if (threadId != 0) {
-		[self request:@{@"@type" : @"getForumTopic", @"chat_id" : @(chatId),
-				@"forum_topic_id" : @((int32_t)threadId)}
-			completion:handleResult];
+		[self sendFunction:[[TDGetForumTopic alloc] initWithChatId:chatId forumTopicId:(int32_t)threadId]
+			typedCompletion:^(TDForumTopic *result, TDError *error) {
+				handleDraft(result.draftMessage, error);
+			}];
 		return;
 	}
 
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:handleResult];
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *result, TDError *error) {
+			handleDraft(result.draftMessage, error);
+		}];
 }
 
 #pragma mark - scheduling
 
 - (void)scheduledMessagesInChat:(int64_t)chatId
 					 completion:(void (^)(NSArray *, BOOL))completion {
-	[self request:@{@"@type" : @"getChatScheduledMessages", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetChatScheduledMessages alloc] initWithChatId:chatId]
+		typedCompletion:^(TDMessages *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
+			if (error) {
 				completion(@[], YES);
 				return;
 			}
 
-			NSArray *messages = [result[@"messages"] isKindOfClass:NSArray.class]
-				? result[@"messages"]
-				: @[];
 			NSMutableArray *out = [NSMutableArray array];
-			for (NSDictionary *m in messages) {
-				NSDictionary *flat = TGMsgBrief(m);
+			for (TDMessage *message in result.messages) {
+				NSDictionary *flat = TGMsgBrief(message.rawJSON);
 				if (!flat)
 					continue;
 
-				NSDictionary *state = [m[@"scheduling_state"] isKindOfClass:NSDictionary.class]
-					? m[@"scheduling_state"]
-					: nil;
-				BOOL whenOnline = TDMessageSchedulingStateKindForTypeName(state[@"@type"]) == TDMessageSchedulingStateKindMessageSchedulingStateSendWhenOnline;
-
+				TDMessageSchedulingState *state = message.schedulingState;
 				NSMutableDictionary *entry = [flat mutableCopy];
-				entry[@"sendDate"] = state[@"send_date"] ?: @0;
-				entry[@"whenOnline"] = @(whenOnline);
+				entry[@"sendDate"] = @([state isKindOfClass:TDMessageSchedulingStateSendAtDate.class]
+						? ((TDMessageSchedulingStateSendAtDate *)state).sendDate
+						: 0);
+				entry[@"whenOnline"] = @([state isKindOfClass:TDMessageSchedulingStateSendWhenOnline.class]);
 				[out addObject:entry];
 			}
 			completion(out, NO);
