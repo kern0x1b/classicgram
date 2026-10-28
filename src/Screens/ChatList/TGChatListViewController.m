@@ -8,8 +8,11 @@
 #import "TGClient+Account.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Stories.h"
-#import "TGClient+Privacy.h"
+#import "TGClient+Sessions.h"
 #import "TGClient+Contacts.h"
+#import "TDError.h"
+#import "TDSession.h"
+#import "TDSessions.h"
 #import "TGClient+Network.h"
 #import "TGClient+SecretChats.h"
 #import "TGAccountManager.h"
@@ -1008,7 +1011,7 @@
 			[self folderStripEntries], (long)self.folderId,
 			[self folderStripCaptions]];
 	if (showLogin)
-		[signature appendFormat:@"|login:%@", self.unconfirmedSession];
+		[signature appendFormat:@"|login:%lld", self.unconfirmedSession.identifier];
 	if (showFolderBanner)
 		[signature appendFormat:@"|banner:%@", self.folderNewChats];
 	if (showBirthday)
@@ -1154,7 +1157,7 @@
 }
 
 - (UIView *)loginBannerWithWidth:(CGFloat)width top:(CGFloat)top {
-	NSDictionary *session = self.unconfirmedSession;
+	TDSession *session = self.unconfirmedSession;
 	UIView *banner = [UIView alloc];
 	banner = [banner initWithFrame:
 			CGRectMake(0, top, width, kLoginBannerHeight)];
@@ -1162,8 +1165,8 @@
 											  blue:0xD8 / 255.0f
 											 alpha:1.0f];
 
-	NSString *device = TGReplyString(session[@"deviceModel"]) ?: TGReplyString(session[@"appName"]) ?: @"";
-	NSString *location = TGReplyString(session[@"location"]) ?: TGReplyString(session[@"ip"]) ?: @"";
+	NSString *device = session.deviceModel;
+	NSString *location = session.location;
 
 	UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(10, 7, width - 20, 18)];
 	title.backgroundColor = [UIColor clearColor];
@@ -1254,22 +1257,19 @@
 	if (self.showsArchive)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] unconfirmedSessionsWithCompletion:^(NSArray *sessions) {
+	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		NSDictionary *first = nil;
-		for (id entry in (TGReplyArray(sessions) ?: @[])) {
-			NSDictionary *session = TGReplyDictionary(entry);
-			if ([session[@"id"] longLongValue]) {
+		TDSession *first = nil;
+		for (TDSession *session in sessions.sessions) {
+			if (session.isUnconfirmed) {
 				first = session;
 				break;
 			}
 		}
-		NSNumber *wasId = strongSelf.unconfirmedSession[@"id"];
-		NSNumber *nowId = first[@"id"];
-		BOOL changed = (wasId == nil) != (nowId == nil) ||
-			(nowId != nil && ![nowId isEqualToNumber:wasId]);
+		TDSession *previous = strongSelf.unconfirmedSession;
+		BOOL changed = (previous == nil) != (first == nil) || (first != nil && previous.identifier != first.identifier);
 		strongSelf.unconfirmedSession = first;
 		if (changed)
 			[strongSelf rebuildTableHeader];
@@ -1277,14 +1277,13 @@
 }
 
 - (void)confirmNewLogin {
-	long long sessionId = [self.unconfirmedSession[@"id"] longLongValue];
-	NSDictionary *previousSession = self.unconfirmedSession;
+	TDSession *previousSession = self.unconfirmedSession;
 	self.unconfirmedSession = nil;
 	[self rebuildTableHeader];
-	if (!sessionId)
+	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmSession:sessionId completion:^(BOOL ok) {
+	[[TGClient shared] confirmSession:previousSession.identifier completion:^(BOOL ok) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;
@@ -1298,14 +1297,13 @@
 }
 
 - (void)terminateNewLogin {
-	long long sessionId = [self.unconfirmedSession[@"id"] longLongValue];
-	NSDictionary *previousSession = self.unconfirmedSession;
+	TDSession *previousSession = self.unconfirmedSession;
 	self.unconfirmedSession = nil;
 	[self rebuildTableHeader];
-	if (!sessionId)
+	if (!previousSession)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] terminateSession:sessionId completion:^(BOOL ok) {
+	[[TGClient shared] terminateSession:previousSession.identifier completion:^(BOOL ok) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || ok)
 			return;

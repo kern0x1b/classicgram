@@ -1,4 +1,5 @@
 #import "TGDatabaseEncryptionKey.h"
+#import "TGStrings.h"
 #import <Security/Security.h>
 
 static NSString *const TGDatabaseEncryptionKeychainService = @"kuzm.ig.telegram.dbkey";
@@ -13,6 +14,30 @@ TGDatabaseEncryptionKeyDecision TGDatabaseEncryptionKeyDecide(
 	if (databaseFileExists)
 		return TGDatabaseEncryptionKeyDecisionLeaveUnset;
 	return TGDatabaseEncryptionKeyDecisionGenerateNewKey;
+}
+
+BOOL TGDatabaseEncryptionKeyPersisted(NSData *written, NSData *readBack) {
+	if (!written.length || !readBack)
+		return NO;
+	return [readBack isEqualToData:written];
+}
+
+TGDatabaseEncryptionKeyError TGDatabaseEncryptionKeyErrorForTDLibError(NSInteger code, NSString *message) {
+	if (code == 401 && [message isKindOfClass:NSString.class] && [message isEqualToString:@"Wrong database encryption key"])
+		return TGDatabaseEncryptionKeyErrorWrongKey;
+	return TGDatabaseEncryptionKeyErrorNone;
+}
+
+NSString *TGDatabaseEncryptionKeyErrorMessage(TGDatabaseEncryptionKeyError error) {
+	switch (error) {
+		case TGDatabaseEncryptionKeyErrorKeychainNotPersisting:
+			return TGStr_Login_SecureStorageUnavailable();
+		case TGDatabaseEncryptionKeyErrorWrongKey:
+			return TGStr_Login_LocalDataKeyRejected();
+		case TGDatabaseEncryptionKeyErrorNone:
+			break;
+	}
+	return TGStr_Login_UnknownError();
 }
 
 static NSString *TGDatabaseEncryptionKeychainAccountForScope(NSString *scope) {
@@ -98,7 +123,9 @@ static NSData *TGDatabaseEncryptionGenerateKey(void) {
 
 @implementation TGDatabaseEncryptionKey
 
-+ (NSData *)obtainKeyForDatabaseDirectory:(NSString *)databaseDirectory scope:(NSString *)scope {
++ (NSData *)obtainKeyForDatabaseDirectory:(NSString *)databaseDirectory scope:(NSString *)scope error:(TGDatabaseEncryptionKeyError *)error {
+	if (error)
+		*error = TGDatabaseEncryptionKeyErrorNone;
 	NSString *binlogPath =
 		[databaseDirectory stringByAppendingPathComponent:TGDatabaseEncryptionBinlogName];
 	BOOL databaseFileExists = [[NSFileManager defaultManager] fileExistsAtPath:binlogPath];
@@ -116,8 +143,13 @@ static NSData *TGDatabaseEncryptionGenerateKey(void) {
 			return nil;
 		case TGDatabaseEncryptionKeyDecisionGenerateNewKey: {
 			NSData *generated = TGDatabaseEncryptionGenerateKey();
-			if (!TGDatabaseEncryptionKeychainWrite(scope, generated))
+			BOOL written = TGDatabaseEncryptionKeychainWrite(scope, generated);
+			if (!written || !TGDatabaseEncryptionKeyPersisted(generated, TGDatabaseEncryptionKeychainRead(scope))) {
+				NSLog(@"database encryption: the new key did not persist in the keychain");
+				if (error)
+					*error = TGDatabaseEncryptionKeyErrorKeychainNotPersisting;
 				return nil;
+			}
 			return generated;
 		}
 	}

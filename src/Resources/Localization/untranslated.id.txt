@@ -78,6 +78,7 @@ AuthSessions.NotConfirmedBadge
 AuthSessions.OtherSessions
 AuthSessions.PasswordPendingText
 AuthSessions.PasswordPendingTitle
+AuthSessions.SessionsLoadFailed
 AuthSessions.Terminate
 AuthSessions.TerminateAllSessionsFailed
 AuthSessions.TerminateIfAwayFor
@@ -1406,6 +1407,7 @@ Login.InvalidCodeError
 Login.InvalidCountryCode
 Login.InvalidNameError
 Login.InvalidPhoneError
+Login.LocalDataKeyRejected
 Login.PhoneAndCountryHelp
 Login.PhoneBannedError
 Login.PhoneNumberAlreadyAuthorized
@@ -1418,6 +1420,8 @@ Login.PremiumPurchaseRequiredWithEmail
 Login.RecoveryCodeNoticeWithEmail
 Login.ResendCodeCountdownFormat
 Login.ResendCodeFailedMessage
+Login.ResetLocalData
+Login.SecureStorageUnavailable
 Login.SelectCountry.Title
 Login.SendCodeViaCall
 Login.SendCodeViaSms

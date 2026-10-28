@@ -26,6 +26,8 @@ function description()
                 status = {
                     loading = "isLoading",
                     loading_text = {key = "Channel.NotificationLoading"},
+                    failed = "loadFailed",
+                    failed_text = {key = "AuthSessions.SessionsLoadFailed"},
                     empty_text = {key = "AuthSessions.NoOtherActiveSessions"},
                 },
                 dynamic = "otherRows",

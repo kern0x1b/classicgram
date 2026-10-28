@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_SESSION_TEXT_TESTS_H
+#define TG_HOST_TESTS_SESSION_TEXT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGSessionTextTestApplicationJoinsNameAndVersion(void);
+TGTestOutcome TGSessionTextTestApplicationWithoutVersionIsNameOnly(void);
+TGTestOutcome TGSessionTextTestApplicationWithoutNameIsEmpty(void);
+TGTestOutcome TGSessionTextTestPlatformJoinsPlatformAndSystemVersion(void);
+TGTestOutcome TGSessionTextTestPlatformWithOnePartKeepsThatPart(void);
+
+#endif

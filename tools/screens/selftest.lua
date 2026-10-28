@@ -7,6 +7,7 @@ import("hierarchy", {rootdir = os.scriptdir()})
 local ROOT = path.absolute(path.join(os.scriptdir(), "..", ".."))
 local LIBRARY = library.load_library(ROOT)
 local PRESETS = describe.fidelity_presets(LIBRARY.tokens.fidelity)
+local TYPES = describe.type_index(io.readfile(path.join(ROOT, "tdlib", "td_api.tl")))
 local ENGLISH = describe.english_table([[
 "AuthSessions.View.Device" = "Device";
 "Common.Done" = "Done";
@@ -76,7 +77,7 @@ end
 
 local function screen_run(name, source)
     return function ()
-        return describe.screen(name, source, ENGLISH, PRESETS)
+        return describe.screen(name, source, ENGLISH, PRESETS, TYPES)
     end
 end
 
@@ -1951,13 +1952,13 @@ check(#realScreens == 137, "the one hundred and thirty-seven migrated screens ar
 for _, entry in ipairs(realScreens) do
     accepts_run("the migrated screen " .. entry.name .. " generates", function ()
         local source = library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua")
-        return describe.screen(entry.name, source, REAL_ENGLISH, PRESETS)
+        return describe.screen(entry.name, source, REAL_ENGLISH, PRESETS, TYPES)
     end)
 end
 local PLAIN_SETTINGS_PAGES = {blocked_users = true, close_friends = true, hidden_stories = true, privacy_contact_picker = true}
 for _, entry in ipairs(realScreens) do
     if string.find(entry.area, "^settings/") then
-        local model = describe.screen(entry.name, library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua"), REAL_ENGLISH, PRESETS)
+        local model = describe.screen(entry.name, library.expand(entry.description, LIBRARY, "screens/" .. entry.area .. ".lua"), REAL_ENGLISH, PRESETS, TYPES)
         check((model.table_style == "TGTableStylePlain") == (PLAIN_SETTINGS_PAGES[entry.name] == true),
             "the settings page " .. entry.name .. " is grouped unless it was a plain table before the migration")
     end
@@ -2092,6 +2093,67 @@ check(#unrelated == 0, "a class outside the table controller tree may reuse a ba
 local renamed = table_tree(table_source("TGRenamedViewController.h",
     "@interface TGRenamedViewController : TGTableScreenController\n@property (nonatomic, strong) id chatSearchBar;\n@end\n"))
 check(#renamed == 0, "a subclass with a distinct property name is accepted")
+
+local function typed_source(typed, rows)
+    local source = base()
+    source.copied = nil
+    source.typed = typed
+    source.sections[1].rows = rows
+    return source
+end
+
+local typed_session = {session = "TDSession"}
+local typed_screen = accepts("a typed session reads its switch, visibility and values", "device", typed_source(typed_session, {
+    {id = "calls", kind = "switch", title = {key = "Device.Tier"}, on = "session.canAcceptCalls", action = "setAcceptsCalls:"},
+    {id = "current", kind = "value", title = {key = "Device.Tier"}, value = "session.deviceModel", visible = "session.isCurrent"},
+    {id = "logged", kind = "value", title = {key = "Device.Tier"}, value = {source = "session.logInDate", format = "date", missing = {key = "Device.Model"}}},
+}))
+if typed_screen then
+    local header = emit.header(typed_screen)
+    local implementation = emit.implementation(typed_screen)
+    check(string.find(header, "@class TDSession;", 1, true) ~= nil, "a typed screen forward declares its TDLib class")
+    check(string.find(header, "- (nonnull TDSession *)session;", 1, true) ~= nil, "a typed object is declared as a nonnull getter of the data source")
+    check(string.find(header, "canAcceptCalls", 1, true) == nil, "a typed property is not declared as a getter of the data source")
+    check(string.find(implementation, '#import "TDSession.h"', 1, true) ~= nil, "a typed screen imports its TDLib class")
+    check(string.find(implementation, "[source session].canAcceptCalls", 1, true) ~= nil, "a typed switch reads the property directly")
+    check(string.find(implementation, "if ([source session].isCurrent)", 1, true) ~= nil, "a typed visibility reads the property directly")
+    check(string.find(implementation, "[source session].deviceModel", 1, true) ~= nil, "a typed value reads the property directly")
+    check(string.find(implementation, "TGTableFormatDate([source session].logInDate", 1, true) ~= nil, "a typed timestamp is formatted from the property")
+    check(string.find(implementation, "valueForKey", 1, true) == nil and string.find(implementation, "objectForKey", 1, true) == nil,
+        "a typed screen reads no dictionary or key-value path")
+end
+
+refuses("a typed property with a wrong name is refused", "device", typed_source(typed_session, {
+    {id = "current", kind = "value", title = {key = "Device.Tier"}, value = "session.deviceModell"},
+}), {"TDSession has no property 'deviceModell'"})
+
+refuses("a typed switch on a string property is refused", "device", typed_source(typed_session, {
+    {id = "calls", kind = "switch", title = {key = "Device.Tier"}, on = "session.deviceModel", action = "setAcceptsCalls:"},
+}), {"'session.deviceModel' is String, a Bool is needed"})
+
+refuses("a typed date on a string property is refused", "device", typed_source(typed_session, {
+    {id = "logged", kind = "value", title = {key = "Device.Tier"}, value = {source = "session.deviceModel", format = "date", missing = {key = "Device.Model"}}},
+}), {"'session.deviceModel' is String, an int32 or int64 timestamp is needed"})
+
+refuses("a typed name that is not a TDLib class is refused", "device", typed_source({session = "TDNothing"}, {
+    {id = "current", kind = "value", title = {key = "Device.Tier"}, value = "session.deviceModel"},
+}), {"typed session: 'TDNothing' is not a TDLib class"})
+
+refuses("a typed name must name a TDLib class", "device", typed_source({session = "Session"}, {
+    {id = "current", kind = "value", title = {key = "Device.Tier"}, value = "session.deviceModel"},
+}), {"must name a TDLib class such as \"TDSession\""})
+
+refuses("a typed class with several constructors is refused", "device", typed_source({device = "TDSessionDeviceType"}, {
+    {id = "current", kind = "value", title = {key = "Device.Tier"}, value = "device.kind"},
+}), {"'TDSessionDeviceType' has several constructors"})
+
+refuses("a path with no typed name declared is refused", "device", typed_source(nil, {
+    {id = "calls", kind = "switch", title = {key = "Device.Tier"}, on = "session.canAcceptCalls", action = "setAcceptsCalls:"},
+}), {"the screen declares no typed 'session'"})
+
+refuses("a path naming an undeclared typed name is refused", "device", typed_source(typed_session, {
+    {id = "calls", kind = "switch", title = {key = "Device.Tier"}, on = "device.canAcceptCalls", action = "setAcceptsCalls:"},
+}), {"the screen declares no typed 'device'"})
 
 if failures > 0 then
     raise(string.format("screens self-test: %d of %d check(s) failed", failures, checks))

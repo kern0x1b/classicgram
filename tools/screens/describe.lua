@@ -1,3 +1,6 @@
+local tdlib_schema = import("tools.tdlib.schema", {rootdir = path.join(os.scriptdir(), "..", "..")})
+local tdlib_model = import("tools.tdlib.model", {rootdir = path.join(os.scriptdir(), "..", "..")})
+
 local KINDS = {"value", "disclosure", "switch", "action", "destructive", "link", "choice", "subtitle", "avatar", "image", "text", "component"}
 
 local KIND_FIELDS = {
@@ -28,7 +31,7 @@ local SECTION_FIELDS = {id = true, header = true, footer = true, footer_positive
 local MORE_FIELDS = {available = true, action = true}
 local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
-local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
+local SCREEN_FIELDS = {style = true, typed = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
     refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true}
@@ -117,6 +120,7 @@ local LOCALIZATION_KEY = "^[%w%._]+$"
 
 local SIGNATURE_NAMES = {
     table_style = "a table style getter",
+    typed = "a getter returning a typed TDLib object of the data source",
     value = "a text getter",
     count = "an integer getter",
     request = "a request with a completion",
@@ -238,14 +242,108 @@ local function selector(context, field, value, pattern, what)
     return value
 end
 
-local function register(registry, context, name, signature)
+local function register(registry, context, name, signature, class)
     local known = registry[name]
     if known and known.signature ~= signature then
         raise(context .. ": selector '" .. name .. "' is used as " .. SIGNATURE_NAMES[known.signature] ..
             " and as " .. SIGNATURE_NAMES[signature])
     end
-    registry[name] = {name = name, signature = signature}
+    if known and known.class ~= class then
+        raise(context .. ": typed '" .. name .. "' is used as " .. tostring(known.class) .. " and as " .. tostring(class))
+    end
+    registry[name] = {name = name, signature = signature, class = class}
     return name
+end
+
+function type_index(text)
+    local parsed = tdlib_schema.parse(text)
+    local model = tdlib_model.build(parsed)
+    local index = {}
+    for class_name, members in pairs(parsed.classes) do
+        local objc = model.class_class[class_name]
+        index[objc] = {class = objc, single = #members == 1, properties = {}}
+        if #members == 1 then
+            for _, field in ipairs(members[1].fields) do
+                index[objc].properties[tdlib_model.property_name(field.name)] = tdlib_model.parse_type(field.type)
+            end
+        end
+    end
+    return index
+end
+
+local TYPED_CLASS = "^TD[A-Z][A-Za-z0-9]*$"
+local TYPED_PATH = "^([a-z][A-Za-z0-9]*)%.([a-z][A-Za-z0-9]*)$"
+local INTEGER_KINDS = {Int32 = true, Int53 = true, Int64 = true}
+local TYPED_WANTS = {
+    bool = {text = "a Bool", check = function(kind) return kind.primitive == "Bool" end},
+    value = {text = "a String", check = function(kind) return kind.primitive == "String" end},
+    timestamp = {text = "an int32 or int64 timestamp", check = function(kind) return INTEGER_KINDS[kind.primitive] end},
+    bytes = {text = "an int32 or int64 byte count", check = function(kind) return INTEGER_KINDS[kind.primitive] end},
+    count = {text = "an int32 or int64 count", check = function(kind) return INTEGER_KINDS[kind.primitive] end},
+}
+
+local function typed_of(context, value, types)
+    local typed = {}
+    if value == nil then
+        return typed
+    end
+    if type(value) ~= "table" then
+        raise(context .. ": typed is a table naming each object, like typed = {session = \"TDSession\"}")
+    end
+    if types == nil then
+        raise(context .. ": typed needs the TDLib schema")
+    end
+    for name, class in pairs(value) do
+        if type(name) ~= "string" or not name:match(GETTER) then
+            raise(context .. ": a typed name must be lower camel case, got '" .. tostring(name) .. "'")
+        end
+        if type(class) ~= "string" or not class:match(TYPED_CLASS) then
+            raise(context .. " typed " .. name .. ": must name a TDLib class such as \"TDSession\", got '" .. tostring(class) .. "'")
+        end
+        local info = types[class]
+        if info == nil then
+            raise(context .. " typed " .. name .. ": '" .. class .. "' is not a TDLib class")
+        end
+        if not info.single then
+            raise(context .. " typed " .. name .. ": '" .. class .. "' has several constructors, a typed object needs one")
+        end
+        typed[name] = info
+    end
+    return typed
+end
+
+local function is_path(value)
+    return type(value) == "string" and value:find(".", 1, true) ~= nil
+end
+
+local function typed_path(context, field, value, state, signature)
+    local subject, property = value:match(TYPED_PATH)
+    if not subject then
+        raise(context .. ": " .. field .. " must name a getter or a typed property such as session.deviceModel, got '" .. value .. "'")
+    end
+    local info = state.typed[subject]
+    if info == nil then
+        raise(context .. ": " .. field .. " reads '" .. value .. "', but the screen declares no typed '" .. subject ..
+            "' (typed = {" .. subject .. " = \"TD...\"})")
+    end
+    local kind = info.properties[property]
+    if kind == nil then
+        raise(context .. ": " .. field .. " '" .. value .. "': " .. info.class .. " has no property '" .. property .. "'")
+    end
+    local wanted = TYPED_WANTS[signature]
+    if kind.depth > 0 or not wanted.check(kind) then
+        raise(context .. ": " .. field .. " '" .. value .. "' is " .. (kind.depth > 0 and "a vector of " or "") ..
+            (kind.primitive or kind.element) .. ", " .. wanted.text .. " is needed")
+    end
+    register(state.registry, context, subject, "typed", info.class)
+    return value
+end
+
+local function source_name(context, field, value, state, signature, what)
+    if is_path(value) then
+        return typed_path(context, field, value, state, signature)
+    end
+    return register(state.registry, context, selector(context, field, value, GETTER, what), signature)
 end
 
 local function flag_of(context, field, value, registry)
@@ -751,8 +849,7 @@ local function validate_row(screen_name, row, english, state)
         model.title = localized(context .. " title", row.title, english, state.registry)
     end
     if row.visible ~= nil then
-        model.visible = register(state.registry, context, selector(context, "visible", row.visible, GETTER,
-            "a BOOL getter of the data source"), "bool")
+        model.visible = source_name(context, "visible", row.visible, state, "bool", "a BOOL getter of the data source")
     end
     if kind == "value" then
         if row.value == nil then
@@ -761,8 +858,8 @@ local function validate_row(screen_name, row, english, state)
         local source, format, missing = value_source(context, row.value, english, state.registry)
         model.format = format
         model.missing = missing
-        model.value = register(state.registry, context, selector(context, "value", source, GETTER,
-            "a getter of the data source"), format and FORMAT_SIGNATURES[format] or "value")
+        model.value = source_name(context, "value", source, state, format and FORMAT_SIGNATURES[format] or "value",
+            "a getter of the data source")
         model.styled = styled_of(context, row)
         if row.copy ~= nil then
             if type(row.copy) ~= "boolean" then
@@ -809,8 +906,7 @@ local function validate_row(screen_name, row, english, state)
         if row.action == nil then
             raise(context .. ": a switch row has no action selector, the setter that receives the new state")
         end
-        model.on = register(state.registry, context, selector(context, "on", row.on, GETTER,
-            "a BOOL getter of the data source"), "bool")
+        model.on = source_name(context, "on", row.on, state, "bool", "a BOOL getter of the data source")
         if row.disabled ~= nil then
             model.disabled = register(state.registry, context, selector(context, "disabled", row.disabled, GETTER,
                 "a BOOL getter of the data source, true while the switch cannot be changed"), "bool")
@@ -1209,7 +1305,7 @@ local function camel(name)
     return pascal_name:sub(1, 1):lower() .. pascal_name:sub(2)
 end
 
-function screen(name, source, english, presets)
+function screen(name, source, english, presets, types)
     if not name:match(IDENTIFIER) then
         raise(string.format("screens/%s.lua: the file name must be lower snake case", name))
     end
@@ -1244,7 +1340,8 @@ function screen(name, source, english, presets)
     if not is_list(source.sections) and source.section_list == nil then
         raise(context .. ": a screen needs at least one section or a section_list getter")
     end
-    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0, slot_classes = {}}
+    local state = {ids = {}, section_ids = {}, registry = registry, copied = copied ~= nil, copies = 0, slot_classes = {},
+        typed = typed_of(context, source.typed, types)}
     local title = screen_title(context .. " title", source.title, english, state.registry)
     local class = "TG" .. pascal(name) .. "Screen"
     local model = {
@@ -1443,8 +1540,12 @@ function screen(name, source, english, presets)
         end
     end
     model.selectors = {}
+    model.typed_classes = {}
     for _, key in ipairs(sorted_keys(state.registry)) do
         table.insert(model.selectors, state.registry[key])
+        if state.registry[key].class then
+            table.insert(model.typed_classes, state.registry[key].class)
+        end
     end
     model.slot_classes = sorted_keys(state.slot_classes)
     model.blocks = #model.bar_left_items > 0 or #model.bar_right_items > 0 or model.search_changed ~= nil or model.refresh_action ~= nil

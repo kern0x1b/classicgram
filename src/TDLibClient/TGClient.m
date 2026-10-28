@@ -34,6 +34,7 @@
 #import "TGBackgroundSession.h"
 #import "TGDiskCache.h"
 #import "TGAccountManager.h"
+#import "TGDatabaseEncryptionKey.h"
 #import "TGRemoteImageView.h"
 #import "TGDayCalendarView.h"
 #import "TGStarsViewController.h"
@@ -286,6 +287,21 @@ static TGClient *gSharedInstanceOverride = nil;
 	NSLog(@"TGClient: reopening TDLib for the foreground");
 	if (![self start])
 		NSLog(@"TGClient: could not reopen TDLib");
+}
+
+- (void)resetLocalDatabaseAfterRejectedKey {
+	NSString *scope = [TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot];
+	__weak typeof(self) weakSelf = self;
+	[self suspendForBackgroundWithCompletion:^{
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		NSLog(@"TGClient: discarding the local database and its key after the key was rejected");
+		[strongSelf resetForAccountSwitch];
+		[TGDiskCache discardDatabaseForScope:scope];
+		[TGDatabaseEncryptionKey deleteKeyForScope:scope];
+		[strongSelf resumeFromBackground];
+	}];
 }
 
 - (void)resetForAccountSwitch {
@@ -747,6 +763,7 @@ NSString *const TGAuthStateDidChangeNotification = @"TGAuthStateDidChangeNotific
 NSString *const TGAuthStateKey = @"authState";
 NSString *const TGClientErrorNotification = @"TGClientErrorNotification";
 NSString *const TGClientErrorMessageKey = @"message";
+NSString *const TGClientErrorResetsLocalDataKey = @"resetsLocalData";
 NSString *const TGChatsDidChangeNotification = @"TGChatsDidChangeNotification";
 NSString *const TGArchivedChatsDidChangeNotification = @"TGArchivedChatsDidChangeNotification";
 NSString *const TGFileProgressDidChangeNotification = @"TGFileProgressDidChangeNotification";

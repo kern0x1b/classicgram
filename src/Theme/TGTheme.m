@@ -566,6 +566,10 @@ static CGFloat TGGroupedCommentWidth(CGFloat width) {
 	cell.detailTextLabel.font = TGGroupedRowValueFont();
 	cell.detailTextLabel.textColor = [self cellDetailColour];
 	cell.textLabel.textColor = [UIColor blackColor];
+	cell.textLabel.backgroundColor = [UIColor clearColor];
+	cell.textLabel.opaque = NO;
+	cell.detailTextLabel.backgroundColor = [UIColor clearColor];
+	cell.detailTextLabel.opaque = NO;
 	cell.backgroundColor = [UIColor whiteColor];
 }
 

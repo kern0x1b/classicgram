@@ -4,63 +4,28 @@
 #import "TGTableRow.h"
 #import "TGActionSheet.h"
 #import "TGSnackbar.h"
-#import "TGClient+Privacy.h"
-#import "TGClient+Account.h"
+#import "TGClient+Sessions.h"
 #import "TGDateUtils.h"
+#import "TGSessionText.h"
 #import "TGStrings.h"
+#import "TDError.h"
+#import "TDSession.h"
+#import "TDSessions.h"
 
 @interface TGSessionDetailDataSource ()
 
-@property (nonatomic, strong) NSDictionary *session;
-@property (nonatomic, strong) NSArray *infoRows;
+@property (nonatomic, strong) TDSession *session;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
-@property (nonatomic, assign) BOOL callsAccepted;
-@property (nonatomic, assign) BOOL secretsAccepted;
-@property (nonatomic, assign) BOOL current;
-@property (nonatomic, assign) BOOL unconfirmed;
-@property (nonatomic, assign) long long sessionId;
 
 @end
 
 @implementation TGSessionDetailDataSource
 
-- (instancetype)initWithSession:(NSDictionary *)session {
+- (instancetype)initWithSession:(TDSession *)session {
 	self = [super init];
-	if (self) {
-		_session = session ?: [NSDictionary dictionary];
-		_sessionId = [_session[@"id"] longLongValue];
-		[self adoptSession:_session];
-	}
+	if (self)
+		_session = session;
 	return self;
-}
-
-- (NSString *)stringIn:(NSDictionary *)session forKey:(NSString *)key {
-	id value = session[key];
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return [value stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceCharacterSet]];
-}
-
-- (NSString *)firstStringIn:(NSDictionary *)session keys:(NSArray *)keys {
-	for (NSString *key in keys) {
-		NSString *value = [self stringIn:session forKey:key];
-		if (value.length)
-			return value;
-	}
-	return @"";
-}
-
-- (NSString *)dateTextIn:(NSDictionary *)session keys:(NSArray *)keys {
-	long long stamp = 0;
-	for (NSString *key in keys) {
-		stamp = [session[key] longLongValue];
-		if (stamp > 0)
-			break;
-	}
-	if (stamp <= 0)
-		return @"";
-	return [TGDateUtils stringForFullDateAndTime:(int)stamp];
 }
 
 - (TGTableRow *)infoRowWithIdentifier:(NSString *)identifier title:(NSString *)title detail:(NSString *)detail {
@@ -71,68 +36,44 @@
 						   disclosed:NO];
 }
 
-- (void)adoptSession:(NSDictionary *)session {
-	if (!session.count)
-		return;
-	self.session = session;
-	self.callsAccepted = [session[@"canAcceptCalls"] boolValue];
-	self.secretsAccepted = [session[@"canAcceptSecretChats"] boolValue];
-	self.current = [session[@"isCurrent"] boolValue];
-	self.unconfirmed = [session[@"isUnconfirmed"] boolValue];
-
+- (NSArray *)infoRows {
+	TDSession *session = self.session;
 	NSMutableArray *rows = [NSMutableArray array];
-	NSString *app = [self firstStringIn:session keys:
-			[NSArray arrayWithObjects:@"appName", @"name", nil]];
-	NSString *version = [self stringIn:session forKey:@"appVersion"];
-	if (app.length && version.length)
-		app = [NSString stringWithFormat:@"%@ %@", app, version];
-	if (app.length)
-		[rows addObject:[self infoRowWithIdentifier:@"info.application" title:TGStr_AuthSessions_View_Application() detail:app]];
-
-	NSString *device = [self stringIn:session forKey:@"deviceModel"];
-	if (device.length)
-		[rows addObject:[self infoRowWithIdentifier:@"info.device" title:TGStr_AuthSessions_View_Device() detail:device]];
-
-	NSString *platform = [self firstStringIn:session keys:
-			[NSArray arrayWithObjects:@"platform", @"systemVersion", nil]];
+	NSString *application = TGSessionApplicationText(session.applicationName, session.applicationVersion);
+	if (application.length)
+		[rows addObject:[self infoRowWithIdentifier:@"info.application" title:TGStr_AuthSessions_View_Application() detail:application]];
+	if (session.deviceModel.length)
+		[rows addObject:[self infoRowWithIdentifier:@"info.device" title:TGStr_AuthSessions_View_Device() detail:session.deviceModel]];
+	NSString *platform = TGSessionPlatformText(session.platform, session.systemVersion);
 	if (platform.length)
 		[rows addObject:[self infoRowWithIdentifier:@"info.os" title:TGStr_AuthSessions_View_OS() detail:platform]];
-
-	NSString *ip = [self firstStringIn:session keys:
-			[NSArray arrayWithObjects:@"ipAddress", @"ip", nil]];
-	if (ip.length)
-		[rows addObject:[self infoRowWithIdentifier:@"info.ip" title:TGStr_AuthSessions_View_IP() detail:ip]];
-
-	NSString *location = [self stringIn:session forKey:@"location"];
-	if (location.length)
-		[rows addObject:[self infoRowWithIdentifier:@"info.location" title:TGStr_AuthSessions_View_Location() detail:location]];
-
-	NSString *login = [self dateTextIn:session keys:
-			[NSArray arrayWithObjects:@"loginDate", nil]];
-	if (login.length)
-		[rows addObject:[self infoRowWithIdentifier:@"info.login" title:TGStr_AuthSessions_LoggedInAt() detail:login]];
-
-	if (!self.current) {
-		NSString *seen = [self dateTextIn:session keys:
-				[NSArray arrayWithObjects:@"lastActiveDate", @"lastActive", nil]];
-		if (seen.length)
-			[rows addObject:[self infoRowWithIdentifier:@"info.seen" title:TGStr_AuthSessions_LastActiveAt() detail:seen]];
-	}
-	self.infoRows = rows;
+	if (session.ipAddress.length)
+		[rows addObject:[self infoRowWithIdentifier:@"info.ip" title:TGStr_AuthSessions_View_IP() detail:session.ipAddress]];
+	if (session.location.length)
+		[rows addObject:[self infoRowWithIdentifier:@"info.location" title:TGStr_AuthSessions_View_Location() detail:session.location]];
+	if (session.logInDate > 0)
+		[rows addObject:[self infoRowWithIdentifier:@"info.login" title:TGStr_AuthSessions_LoggedInAt()
+											 detail:[TGDateUtils stringForFullDateAndTime:session.logInDate]]];
+	if (!session.isCurrent && session.lastActiveDate > 0)
+		[rows addObject:[self infoRowWithIdentifier:@"info.seen" title:TGStr_AuthSessions_LastActiveAt()
+											 detail:[TGDateUtils stringForFullDateAndTime:session.lastActiveDate]]];
+	return rows;
 }
 
 - (void)reload {
-	if (!self.sessionId)
-		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sessionInfoForId:self.sessionId
-							 completion:^(NSDictionary *session) {
-								 __strong typeof(weakSelf) strongSelf = weakSelf;
-								 if (!strongSelf || !session.count)
-									 return;
-								 [strongSelf adoptSession:session];
-								 [strongSelf.controller refreshScreen];
-							 }];
+	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf || error)
+			return;
+		for (TDSession *session in sessions.sessions) {
+			if (session.identifier == strongSelf.session.identifier) {
+				strongSelf.session = session;
+				break;
+			}
+		}
+		[strongSelf.controller refreshScreen];
+	}];
 }
 
 - (void)dismissSheet {
@@ -151,49 +92,34 @@
 }
 
 - (BOOL)isOtherDevice {
-	return !self.current;
-}
-
-- (BOOL)acceptsCalls {
-	return self.callsAccepted;
-}
-
-- (BOOL)acceptsSecrets {
-	return self.secretsAccepted;
-}
-
-- (BOOL)isUnconfirmed {
-	return self.unconfirmed;
+	return !self.session.isCurrent;
 }
 
 - (NSString *)unconfirmedFooter {
-	return self.unconfirmed ? TGStr_AuthSessions_NotConfirmedYet() : nil;
+	return self.session.isUnconfirmed ? TGStr_AuthSessions_NotConfirmedYet() : nil;
 }
 
 - (void)setAcceptsCalls:(BOOL)accepts {
-	[self applyAcceptsCalls:accepts acceptsSecrets:self.secretsAccepted];
+	[self applyAcceptsCalls:accepts acceptsSecrets:self.session.canAcceptSecretChats];
 }
 
 - (void)setAcceptsSecrets:(BOOL)accepts {
-	[self applyAcceptsCalls:self.callsAccepted acceptsSecrets:accepts];
+	[self applyAcceptsCalls:self.session.canAcceptCalls acceptsSecrets:accepts];
 }
 
 - (void)applyAcceptsCalls:(BOOL)calls acceptsSecrets:(BOOL)secrets {
-	BOOL previousCalls = self.callsAccepted;
-	BOOL previousSecrets = self.secretsAccepted;
-	self.callsAccepted = calls;
-	self.secretsAccepted = secrets;
-
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSession:self.sessionId
+	[[TGClient shared] setSession:self.session.identifier
 				   canAcceptCalls:calls
 				 canAcceptSecrets:secrets
 					   completion:^(BOOL ok) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
-						   if (ok || !strongSelf)
+						   if (!strongSelf)
 							   return;
-						   strongSelf.callsAccepted = previousCalls;
-						   strongSelf.secretsAccepted = previousSecrets;
+						   if (ok) {
+							   [strongSelf reload];
+							   return;
+						   }
 						   [strongSelf.controller refreshScreen];
 						   [TGSnackbar showInView:[strongSelf sheetHostView]
 											 text:TGStr_Toast_CouldNotChangeSessionSettings()
@@ -204,21 +130,20 @@
 
 - (void)confirmSession {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmSession:self.sessionId completion:^(BOOL ok) {
+	[[TGClient shared] confirmSession:self.session.identifier completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (ok) {
-			strongSelf.unconfirmed = NO;
-			TGSessionDetailViewController *controller = strongSelf.controller;
-			[controller.detailDelegate sessionDetailDidChangeSessions:controller];
-			[controller refreshScreen];
-		} else {
+		if (!ok) {
 			[TGSnackbar showInView:[strongSelf sheetHostView]
 							  text:TGStr_Toast_CouldNotConfirmSession()
 						   seconds:2
 						  onCommit:nil];
+			return;
 		}
+		TGSessionDetailViewController *controller = strongSelf.controller;
+		[controller.detailDelegate sessionDetailDidChangeSessions:controller];
+		[strongSelf reload];
 	}];
 }
 
@@ -226,8 +151,8 @@
 	__weak typeof(self) weakSelf = self;
 	TGSessionDetailViewController *controller = self.controller;
 	id<TGSessionDetailDelegate> delegate = controller.detailDelegate;
-	NSDictionary *session = self.session;
-	[[TGClient shared] terminateSession:self.sessionId completion:^(BOOL ok) {
+	TDSession *session = self.session;
+	[[TGClient shared] terminateSession:session.identifier completion:^(BOOL ok) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!ok) {
 			if (strongSelf)

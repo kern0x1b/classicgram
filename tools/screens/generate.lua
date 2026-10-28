@@ -20,11 +20,12 @@ local function build_outputs(root)
         raise("tokens/fidelity.lua is missing, the screens name their fidelity presets there")
     end
     local presets = describe.fidelity_presets(lib.tokens.fidelity)
+    local types = describe.type_index(io.readfile(path.join(root, "tdlib", "td_api.tl")))
     local outputs, count = {}, 0
     for _, entry in ipairs(library.screens(root)) do
         local context = "screens/" .. entry.area .. ".lua"
         local source = library.expand(entry.description, lib, context)
-        local model = describe.screen(entry.name, source, english, presets)
+        local model = describe.screen(entry.name, source, english, presets, types)
         outputs[model.class .. ".h"] = emit.header(model)
         outputs[model.class .. ".m"] = emit.implementation(model)
         count = count + 1

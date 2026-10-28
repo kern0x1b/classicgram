@@ -110,6 +110,5 @@ NSString *TGDraftText(id draftMessage);
 TGFlattenContext *TGCurrentFlattenContext(void);
 NSDictionary *TGUserStatusInfo(NSDictionary *status);
 NSString *TGActiveUsername(NSDictionary *user);
-NSString *TGSessionPlatformString(NSString *platform, NSString *systemVersion);
 
 NS_ASSUME_NONNULL_END

@@ -1381,6 +1381,11 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	if ([obj[@"code"] intValue] == 404)
 		return;
 	NSLog(@"TGClient: error: %@", obj);
+	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorForTDLibError([obj[@"code"] integerValue], msg);
+	if (keyError != TGDatabaseEncryptionKeyErrorNone) {
+		[self reportDatabaseKeyError:keyError];
+		return;
+	}
 	if (self.authState != TGAuthStateWaitPhoneNumber &&
 		self.authState != TGAuthStateWaitCode &&
 		self.authState != TGAuthStateWaitPassword &&
@@ -1390,6 +1395,15 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		postNotificationName:TGClientErrorNotification
 					  object:self
 					userInfo:@{TGClientErrorMessageKey : TGAuthErrorMessage(msg)}];
+}
+
+- (void)reportDatabaseKeyError:(TGDatabaseEncryptionKeyError)error {
+	NSDictionary *info = @{TGClientErrorMessageKey : TGDatabaseEncryptionKeyErrorMessage(error),
+		TGClientErrorResetsLocalDataKey : @(error == TGDatabaseEncryptionKeyErrorWrongKey)};
+	[[NSNotificationCenter defaultCenter]
+		postNotificationName:TGClientErrorNotification
+					  object:self
+					userInfo:info];
 }
 
 - (void)handleAuthState:(NSDictionary *)state {
@@ -1525,7 +1539,12 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		UIDevice *dev = [UIDevice currentDevice];
 
 	self.parametersSent = YES;
-	NSData *encryptionKey = [TGDatabaseEncryptionKey obtainKeyForDatabaseDirectory:db scope:scope];
+	TGDatabaseEncryptionKeyError keyError = TGDatabaseEncryptionKeyErrorNone;
+	NSData *encryptionKey = [TGDatabaseEncryptionKey obtainKeyForDatabaseDirectory:db scope:scope error:&keyError];
+	if (keyError != TGDatabaseEncryptionKeyErrorNone) {
+		[self reportDatabaseKeyError:keyError];
+		return;
+	}
 	NSMutableDictionary *parameters = [NSMutableDictionary dictionary];
 	parameters[@"@type"] = @"setTdlibParameters";
 	parameters[@"database_directory"] = db;
