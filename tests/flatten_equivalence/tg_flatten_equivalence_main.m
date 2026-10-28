@@ -92,6 +92,13 @@ static NSArray *TGEquivArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : @[];
 }
 
+static NSDictionary *TGEquivWithoutRetiredKeys(NSDictionary *flat) {
+	NSMutableDictionary *kept = [flat mutableCopy];
+	for (NSString *key in @[ @"typedMessage", @"replyMarkup", @"audioSize", @"invoiceReceiptMessageId" ])
+		[kept removeObjectForKey:key];
+	return kept;
+}
+
 static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *content = [m[@"content"] isKindOfClass:NSDictionary.class] ? m[@"content"] : nil;
 	NSString *ctype = [content[@"@type"] isKindOfClass:NSString.class] ? content[@"@type"] : nil;
@@ -99,7 +106,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	@try {
 		switch (probe) {
 		case 0:
-			TGEquivAppend(out, TGFlattenMessage(m, context));
+			TGEquivAppend(out, TGEquivWithoutRetiredKeys(TGFlattenMessage(m, context)));
 			break;
 		case 1:
 			TGEquivAppend(out, TGMessagePreview(m, context));
