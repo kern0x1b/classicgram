@@ -121,7 +121,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGPinnedDescriptorForContentKind(ctype));
 			break;
 		case 5:
-			TGEquivAppend(out, TGServiceSharedLine(m[@"content"], ctype, @"Bot"));
+			TGEquivAppend(out, TGFlattenMessage(m, context)[@"text"]);
 			break;
 		case 6:
 			TGEquivAppend(out, TGDisappearingMediaLabel(ctype));

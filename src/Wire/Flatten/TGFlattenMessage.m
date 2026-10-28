@@ -924,7 +924,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 	}
 
 	if (!TGFlattenLength(line))
-		line = TGServiceSharedLine(content, ctype, isChannel ? nil : actor);
+		line = TGServiceSharedLine([TDMessageContent objectWithJSON:content], isChannel ? nil : actor);
 	if (!TGFlattenLength(line))
 		line = TGServiceTopicLine(content, ctype, actor, named);
 	if (!TGFlattenLength(line))
