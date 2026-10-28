@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TDError.h"
 #import "TGTheme.h"
 
 static void TGCTComplain(NSString *message) {
@@ -88,7 +89,7 @@ static void TGCTComplain(NSString *message) {
 
 - (void)loadCurrentTheme {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatThemeEmojiForChat:_chatId completion:^(NSString *emoji) {
+	[[TGClient shared] chatThemeEmojiForChat:_chatId completion:^(NSString *emoji, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -135,9 +136,9 @@ static void TGCTComplain(NSString *message) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChatThemeName:name forChat:_chatId completion:^(BOOL ok) {
+	[[TGClient shared] setChatThemeName:name forChat:_chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (ok || !strongSelf)
+		if (!error || !strongSelf)
 			return;
 		strongSelf.currentThemeName = previous;
 		[strongSelf refreshScreen];

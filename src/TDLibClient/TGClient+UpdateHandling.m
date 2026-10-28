@@ -51,6 +51,8 @@
 #import "TDUpdate.h"
 #import "TDUpdateCall.h"
 #import "TDUpdateAutosaveSettings.h"
+#import "TDUpdateEmojiChatThemes.h"
+#import "TDUpdateWebBrowserSettings.h"
 #import "TDUpdateAgeVerificationParameters.h"
 #import "TDUpdateFreezeState.h"
 #import "TDUpdateTermsOfService.h"
@@ -758,7 +760,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateChatFolders:obj];
 			break;
 		case TGUpdateGroupEmojiChatThemes:
-			[self handleUpdateEmojiChatThemes:obj];
+			[self handleUpdateEmojiChatThemes:[TDUpdateEmojiChatThemes objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupAccentColors:
 			[self handleUpdateAccentColors:obj];
@@ -767,7 +769,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateProfileAccentColors:obj];
 			break;
 		case TGUpdateGroupWebBrowserSettings:
-			[self handleUpdateWebBrowserSettings:obj];
+			[self handleUpdateWebBrowserSettings:[TDUpdateWebBrowserSettings objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupFreezeState:
 			[self handleUpdateFreezeState:[TDUpdateFreezeState objectWithJSON:obj]];

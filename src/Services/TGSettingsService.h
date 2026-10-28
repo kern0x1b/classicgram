@@ -121,45 +121,45 @@
 						  completion:(void (^)(TDError *error))completion;
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion;
+							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion;
 
 + (void)setDefaultBackgroundId:(NSString *)backgroundId
 					   blurred:(BOOL)blurred
 						moving:(BOOL)moving
 				  forDarkTheme:(BOOL)forDarkTheme
-					completion:(void (^)(NSDictionary *background))completion;
+					completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundRow:(NSDictionary *)row
 						blurred:(BOOL)blurred
 				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background))completion;
+					 completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background))completion;
+					   completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundGradientTop:(NSInteger)topColor
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background))completion;
+							 completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background))completion;
+						completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
-+ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(BOOL success))completion;
++ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(TDError *error))completion;
 
 + (void)shareUrlForBackgroundNamed:(NSString *)name
 							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url))completion;
+						completion:(void (^)(NSString *url, TDError *error))completion;
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(BOOL success))completion;
++ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion;
 
-+ (void)resetInstalledBackgroundsWithCompletion:(void (^)(BOOL success))completion;
++ (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)hideSuggestedActionNamed:(NSString *)name;
++ (void)hideArchiveAndMuteSuggestion;
 
 + (void)acceptArchiveAndMuteSuggestion;
 

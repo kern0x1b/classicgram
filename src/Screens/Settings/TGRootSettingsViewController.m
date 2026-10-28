@@ -596,8 +596,8 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if ((NSUInteger)row >= self.suggestions.count)
 		return;
 	NSDictionary *suggestion = self.suggestions[row];
-	if ([suggestion[@"name"] isKindOfClass:[NSString class]])
-		[TGSettingsService hideSuggestedActionNamed:suggestion[@"name"]];
+	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
+		[TGSettingsService hideArchiveAndMuteSuggestion];
 	[[NSUserDefaults standardUserDefaults] setBool:YES
 		forKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];

@@ -18,6 +18,7 @@
 #import "TGTableRow.h"
 #import "TGTheme.h"
 #import "TGThemeGeometry.h"
+#import "TDError.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -117,9 +118,9 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 - (void)loadWallpaperPage {
 	self.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, BOOL failed) {
-		weakSelf.backgroundsFailed = failed;
-		if (!failed)
+	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, TDError *error) {
+		weakSelf.backgroundsFailed = error != nil;
+		if (!error)
 			weakSelf.backgrounds = [backgrounds isKindOfClass:[NSArray class]]
 				? backgrounds
 				: @[];
@@ -314,8 +315,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[TGSettingsService setDefaultBackgroundAtPath:path
 										  blurred:self.wallpaperBlurred
 									 forDarkTheme:NO
-									   completion:^(NSDictionary *background) {
-										   if (![background isKindOfClass:[NSDictionary class]])
+									   completion:^(NSDictionary *background, TDError *error) {
+										   if (error)
 											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 									   }];
 }
@@ -325,8 +326,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	self.wallpaperBackgroundId = nil;
 	[TGTheme shared].defaultBackgroundId = nil;
 	[[TGTheme shared] setWallpaperImage:nil];
-	[TGSettingsService resetDefaultBackgroundForDarkTheme:NO completion:^(BOOL success) {
-		if (!success)
+	[TGSettingsService resetDefaultBackgroundForDarkTheme:NO completion:^(TDError *error) {
+		if (error)
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 	}];
 	[self refreshScreen];
@@ -400,8 +401,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[TGSettingsService setDefaultBackgroundRow:background
 									   blurred:(isPhoto && self.wallpaperBlurred)
 								  forDarkTheme:NO
-									completion:^(NSDictionary *applied) {
-										if (!applied) {
+									completion:^(NSDictionary *applied, TDError *error) {
+										if (error) {
 											TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											return;
 										}
@@ -487,8 +488,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setDefaultBackgroundColor:[values[index] integerValue]
 									 forDarkTheme:NO
-									   completion:^(NSDictionary *background) {
-										   if (![background isKindOfClass:[NSDictionary class]]) {
+									   completion:^(NSDictionary *background, TDError *error) {
+										   if (error) {
 											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											   return;
 										   }
@@ -525,11 +526,11 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 		if (!backgroundId)
 			return;
 		__weak typeof(self) weakSelf = self;
-		[TGSettingsService removeInstalledBackgroundId:backgroundId completion:^(BOOL success) {
+		[TGSettingsService removeInstalledBackgroundId:backgroundId completion:^(TDError *error) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!success) {
+			if (error) {
 				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 				return;
 			}
@@ -555,8 +556,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	if (!name.length)
 		return;
 	[TGSettingsService shareUrlForBackgroundNamed:name kind:kind
-									   completion:^(NSString *url) {
-										   if (!url.length)
+									   completion:^(NSString *url, TDError *error) {
+										   if (error || !url.length)
 											   return;
 										   [UIPasteboard generalPasteboard].string = url;
 										   UIAlertView *copied = [UIAlertView alloc];
@@ -654,12 +655,12 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[TGSettingsService setDefaultBackgroundAtPath:path
 										  blurred:self.wallpaperBlurred
 									 forDarkTheme:NO
-									   completion:^(NSDictionary *background) {
+									   completion:^(NSDictionary *background, TDError *error) {
 										   [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 										   __strong typeof(weakSelf) strongSelf = weakSelf;
 										   if (!strongSelf)
 											   return;
-										   if (![background isKindOfClass:[NSDictionary class]]) {
+										   if (error) {
 											   strongSelf.wallpaperBackgroundId = nil;
 											   [TGTheme shared].defaultBackgroundId = nil;
 											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
@@ -726,8 +727,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 
 - (void)confirmedResetInstalledBackgrounds {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService resetInstalledBackgroundsWithCompletion:^(BOOL success) {
-		if (!success) {
+	[TGSettingsService resetInstalledBackgroundsWithCompletion:^(TDError *error) {
+		if (error) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			return;
 		}

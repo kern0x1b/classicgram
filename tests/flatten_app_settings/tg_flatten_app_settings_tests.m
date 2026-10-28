@@ -1,11 +1,22 @@
 #import "tg_flatten_app_settings_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenAppSettings.h"
+#import "TDBackground.h"
+#import "TDBackgroundFill.h"
+#import "TDBackgroundFillFreeformGradient.h"
+#import "TDBackgroundFillGradient.h"
+#import "TDBackgroundFillSolid.h"
+#import "TDBackgroundType.h"
+#import "TDBackgroundTypeFill.h"
+#import "TDBackgroundTypePattern.h"
+#import "TDBackgroundTypeWallpaper.h"
+#import "TDThemeSettings.h"
+#import "TDWebDomainException.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripSolid(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fill = @{@"@type" : @"backgroundFillSolid", @"color" : @123456};
+	TDBackgroundFill *fill = [TDBackgroundFill objectWithJSON:@{@"@type" : @"backgroundFillSolid", @"color" : @123456}];
 	NSMutableDictionary *row = [NSMutableDictionary dictionary];
 	TGASApplyFill(row, fill);
 
@@ -14,11 +25,11 @@ TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripSolid(void
 	TGTestExpectEqualInteger(&outcome, [row[@"bottomColor"] integerValue], 123456,
 			"a solid fill must flatten to a row whose bottomColor equals its topColor");
 
-	NSDictionary *rebuilt = TGASFillFromRow(row);
+	TDBackgroundFill *rebuilt = TGASFillFromRow(row);
 
-	TGTestExpectTrue(&outcome, [rebuilt[@"@type"] isEqualToString:@"backgroundFillSolid"],
+	TGTestExpectTrue(&outcome, rebuilt.kind == TDBackgroundFillKindBackgroundFillSolid,
 			"a row with equal top and bottom colors must round-trip back to a solid fill");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"color"] integerValue], 123456,
+	TGTestExpectEqualInteger(&outcome, ((TDBackgroundFillSolid *)rebuilt).color, 123456,
 			"the rebuilt solid fill's color must match the original fill's color");
 
 	return outcome;
@@ -27,10 +38,10 @@ TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripSolid(void
 TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripGradient(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fill = @{@"@type" : @"backgroundFillGradient",
+	TDBackgroundFill *fill = [TDBackgroundFill objectWithJSON:@{@"@type" : @"backgroundFillGradient",
 		@"top_color" : @111,
 		@"bottom_color" : @222,
-		@"rotation_angle" : @90};
+		@"rotation_angle" : @90}];
 	NSMutableDictionary *row = [NSMutableDictionary dictionary];
 	TGASApplyFill(row, fill);
 
@@ -41,16 +52,17 @@ TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripGradient(v
 	TGTestExpectEqualInteger(&outcome, [row[@"rotation"] integerValue], 90,
 			"a gradient fill must flatten to a row whose rotation is the fill's rotation_angle");
 
-	NSDictionary *rebuilt = TGASFillFromRow(row);
+	TDBackgroundFill *rebuilt = TGASFillFromRow(row);
+	TDBackgroundFillGradient *gradient = (TDBackgroundFillGradient *)rebuilt;
 
-	TGTestExpectTrue(&outcome, [rebuilt[@"@type"] isEqualToString:@"backgroundFillGradient"],
+	TGTestExpectTrue(&outcome, rebuilt.kind == TDBackgroundFillKindBackgroundFillGradient,
 			"a row with distinct top and bottom colors must round-trip back to a gradient fill");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"top_color"] integerValue], 111,
-			"the rebuilt gradient fill's top_color must match the original fill's top_color");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"bottom_color"] integerValue], 222,
-			"the rebuilt gradient fill's bottom_color must match the original fill's bottom_color");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"rotation_angle"] integerValue], 90,
-			"the rebuilt gradient fill's rotation_angle must match the original fill's rotation, already a multiple of 45");
+	TGTestExpectEqualInteger(&outcome, gradient.topColor, 111,
+			"the rebuilt gradient fill's top color must match the original fill's top_color");
+	TGTestExpectEqualInteger(&outcome, gradient.bottomColor, 222,
+			"the rebuilt gradient fill's bottom color must match the original fill's bottom_color");
+	TGTestExpectEqualInteger(&outcome, gradient.rotationAngle, 90,
+			"the rebuilt gradient fill's rotation must match the original fill's rotation, already a multiple of 45");
 
 	return outcome;
 }
@@ -58,8 +70,8 @@ TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripGradient(v
 TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripFreeformGradient(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fill = @{@"@type" : @"backgroundFillFreeformGradient",
-		@"colors" : @[@10, @20, @30, @40]};
+	TDBackgroundFill *fill = [TDBackgroundFill objectWithJSON:@{@"@type" : @"backgroundFillFreeformGradient",
+		@"colors" : @[@10, @20, @30, @40]}];
 	NSMutableDictionary *row = [NSMutableDictionary dictionary];
 	TGASApplyFill(row, fill);
 
@@ -68,16 +80,17 @@ TGTestOutcome TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripFreeformGr
 	TGTestExpectEqualInteger(&outcome, [row[@"bottomColor"] integerValue], 40,
 			"a freeform gradient fill must flatten to a row whose bottomColor is the last color");
 
-	NSDictionary *rebuilt = TGASFillFromRow(row);
+	TDBackgroundFill *rebuilt = TGASFillFromRow(row);
+	TDBackgroundFillGradient *gradient = (TDBackgroundFillGradient *)rebuilt;
 
-	TGTestExpectTrue(&outcome, [rebuilt[@"@type"] isEqualToString:@"backgroundFillGradient"],
+	TGTestExpectTrue(&outcome, rebuilt.kind == TDBackgroundFillKindBackgroundFillGradient,
 			"a freeform gradient's flattened row must round-trip back to a plain two-stop gradient fill");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"top_color"] integerValue], 10,
-			"the rebuilt gradient's top_color must be the freeform gradient's first color");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"bottom_color"] integerValue], 40,
-			"the rebuilt gradient's bottom_color must be the freeform gradient's last color");
-	TGTestExpectEqualInteger(&outcome, [rebuilt[@"rotation_angle"] integerValue], 0,
-			"a freeform gradient carries no rotation, so the rebuilt gradient's rotation_angle must default to 0");
+	TGTestExpectEqualInteger(&outcome, gradient.topColor, 10,
+			"the rebuilt gradient's top color must be the freeform gradient's first color");
+	TGTestExpectEqualInteger(&outcome, gradient.bottomColor, 40,
+			"the rebuilt gradient's bottom color must be the freeform gradient's last color");
+	TGTestExpectEqualInteger(&outcome, gradient.rotationAngle, 0,
+			"a freeform gradient carries no rotation, so the rebuilt gradient's rotation must default to 0");
 
 	return outcome;
 }
@@ -103,8 +116,8 @@ TGTestOutcome TGFlattenAppSettingsTestFillFromRowNormalizesAngleAtBoundaries(voi
 
 	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
 		NSDictionary *row = @{@"topColor" : @1, @"bottomColor" : @2, @"rotation" : @(cases[i].input)};
-		NSDictionary *fill = TGASFillFromRow(row);
-		TGTestExpectEqualInteger(&outcome, [fill[@"rotation_angle"] integerValue], cases[i].expected,
+		TDBackgroundFillGradient *fill = (TDBackgroundFillGradient *)TGASFillFromRow(row);
+		TGTestExpectEqualInteger(&outcome, fill.rotationAngle, cases[i].expected,
 				"a rotation angle must wrap modulo 360 and snap down to the nearest multiple of 45");
 	}
 
@@ -114,21 +127,23 @@ TGTestOutcome TGFlattenAppSettingsTestFillFromRowNormalizesAngleAtBoundaries(voi
 TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesWallpaperKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *background = @{
+	TDBackground *background = [TDBackground objectWithJSON:@{
+		@"@type" : @"background",
 		@"id" : @12345,
 		@"name" : @"Nice Wallpaper",
 		@"is_dark" : @YES,
 		@"is_default" : @NO,
 		@"document" : @{
-			@"document" : @{@"id" : @111},
-			@"thumbnail" : @{@"file" : @{@"id" : @222}},
+			@"@type" : @"document",
+			@"document" : @{@"@type" : @"file", @"id" : @111},
+			@"thumbnail" : @{@"@type" : @"thumbnail", @"file" : @{@"@type" : @"file", @"id" : @222}},
 		},
 		@"type" : @{
 			@"@type" : @"backgroundTypeWallpaper",
 			@"is_blurred" : @YES,
 			@"is_moving" : @NO,
 		},
-	};
+	}];
 
 	NSDictionary *row = TGASBackgroundRow(background);
 
@@ -159,24 +174,24 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesWallpaperKind(void)
 TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesPatternKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *background = @{
+	TDBackground *background = [TDBackground objectWithJSON:@{
+		@"@type" : @"background",
 		@"id" : @1,
 		@"type" : @{
 			@"@type" : @"backgroundTypePattern",
-			@"is_blurred" : @NO,
-			@"is_moving" : @YES,
 			@"intensity" : @70,
 			@"is_inverted" : @YES,
+			@"is_moving" : @YES,
 			@"fill" : @{@"@type" : @"backgroundFillSolid", @"color" : @654321},
 		},
-	};
+	}];
 
 	NSDictionary *row = TGASBackgroundRow(background);
 
 	TGTestExpectTrue(&outcome, [row[@"kind"] isEqualToString:@"pattern"],
 			"backgroundTypePattern must classify as the pattern kind");
 	TGTestExpectEqualInteger(&outcome, [row[@"intensity"] integerValue], 70,
-			"the row's intensity must round-trip from type.intensity when it is present");
+			"the row's intensity must round-trip from type.intensity");
 	TGTestExpectTrue(&outcome, [row[@"isInverted"] boolValue],
 			"the row's isInverted must round-trip from type.is_inverted");
 	TGTestExpectTrue(&outcome, [row[@"isMoving"] boolValue],
@@ -192,7 +207,8 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesPatternKind(void) {
 TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesFillKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *background = @{
+	TDBackground *background = [TDBackground objectWithJSON:@{
+		@"@type" : @"background",
 		@"id" : @2,
 		@"type" : @{
 			@"@type" : @"backgroundTypeFill",
@@ -201,7 +217,7 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesFillKind(void) {
 				@"bottom_color" : @222,
 				@"rotation_angle" : @90},
 		},
-	};
+	}];
 
 	NSDictionary *row = TGASBackgroundRow(background);
 
@@ -220,10 +236,11 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesFillKind(void) {
 TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesThemeKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *background = @{
+	TDBackground *background = [TDBackground objectWithJSON:@{
+		@"@type" : @"background",
 		@"id" : @3,
-		@"type" : @{@"@type" : @"backgroundTypeChatTheme"},
-	};
+		@"type" : @{@"@type" : @"backgroundTypeChatTheme", @"theme_name" : @"classic"},
+	}];
 
 	NSDictionary *row = TGASBackgroundRow(background);
 
@@ -233,13 +250,11 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowClassifiesThemeKind(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenAppSettingsTestBackgroundRowReturnsNilForNonDictionaryInput(void) {
+TGTestOutcome TGFlattenAppSettingsTestBackgroundRowReturnsNilForNilInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGASBackgroundRow(nil) == nil,
 			"a nil background must flatten to nil, not crash or fabricate a row");
-	TGTestExpectTrue(&outcome, TGASBackgroundRow(@"not a dictionary") == nil,
-			"a non-dictionary background must flatten to nil, not crash");
 
 	return outcome;
 }
@@ -247,13 +262,14 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundRowReturnsNilForNonDictionaryInp
 TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindReturnsPatternType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *type = TGASBackgroundTypeForKind(@"pattern");
+	TDBackgroundType *type = TGASBackgroundTypeForKind(@"pattern");
+	TDBackgroundTypePattern *pattern = (TDBackgroundTypePattern *)type;
 
-	TGTestExpectTrue(&outcome, [type[@"@type"] isEqualToString:@"backgroundTypePattern"],
+	TGTestExpectTrue(&outcome, type.kind == TDBackgroundTypeKindBackgroundTypePattern,
 			"the pattern kind must produce a backgroundTypePattern type object");
-	TGTestExpectEqualInteger(&outcome, [type[@"intensity"] integerValue], 50,
+	TGTestExpectEqualInteger(&outcome, pattern.intensity, 50,
 			"the default pattern type object must carry the default intensity of 50");
-	TGTestExpectTrue(&outcome, [type[@"fill"][@"@type"] isEqualToString:@"backgroundFillSolid"],
+	TGTestExpectTrue(&outcome, pattern.fill.kind == TDBackgroundFillKindBackgroundFillSolid,
 			"the default pattern type object must carry a solid placeholder fill");
 
 	return outcome;
@@ -262,11 +278,11 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindReturnsPatternType(vo
 TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindReturnsFillType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *type = TGASBackgroundTypeForKind(@"fill");
+	TDBackgroundType *type = TGASBackgroundTypeForKind(@"fill");
 
-	TGTestExpectTrue(&outcome, [type[@"@type"] isEqualToString:@"backgroundTypeFill"],
+	TGTestExpectTrue(&outcome, type.kind == TDBackgroundTypeKindBackgroundTypeFill,
 			"the fill kind must produce a backgroundTypeFill type object");
-	TGTestExpectTrue(&outcome, [type[@"fill"][@"@type"] isEqualToString:@"backgroundFillSolid"],
+	TGTestExpectTrue(&outcome, ((TDBackgroundTypeFill *)type).fill.kind == TDBackgroundFillKindBackgroundFillSolid,
 			"the default fill type object must carry a solid placeholder fill");
 
 	return outcome;
@@ -275,15 +291,15 @@ TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindReturnsFillType(void)
 TGTestOutcome TGFlattenAppSettingsTestBackgroundTypeForKindFallsBackToWallpaperType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *wallpaperType = TGASBackgroundTypeForKind(@"wallpaper");
-	NSDictionary *unknownType = TGASBackgroundTypeForKind(@"theme");
-	NSDictionary *nilType = TGASBackgroundTypeForKind(nil);
+	TDBackgroundType *wallpaperType = TGASBackgroundTypeForKind(@"wallpaper");
+	TDBackgroundType *unknownType = TGASBackgroundTypeForKind(@"theme");
+	TDBackgroundType *nilType = TGASBackgroundTypeForKind(nil);
 
-	TGTestExpectTrue(&outcome, [wallpaperType[@"@type"] isEqualToString:@"backgroundTypeWallpaper"],
+	TGTestExpectTrue(&outcome, wallpaperType.kind == TDBackgroundTypeKindBackgroundTypeWallpaper,
 			"the wallpaper kind must produce a backgroundTypeWallpaper type object");
-	TGTestExpectTrue(&outcome, [unknownType[@"@type"] isEqualToString:@"backgroundTypeWallpaper"],
+	TGTestExpectTrue(&outcome, unknownType.kind == TDBackgroundTypeKindBackgroundTypeWallpaper,
 			"a kind other than pattern or fill must fall back to backgroundTypeWallpaper");
-	TGTestExpectTrue(&outcome, [nilType[@"@type"] isEqualToString:@"backgroundTypeWallpaper"],
+	TGTestExpectTrue(&outcome, nilType.kind == TDBackgroundTypeKindBackgroundTypeWallpaper,
 			"a nil kind must fall back to backgroundTypeWallpaper, not crash");
 
 	return outcome;
@@ -293,16 +309,18 @@ TGTestOutcome TGFlattenAppSettingsTestWebDomainExceptionsParsesRealisticList(voi
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *raw = @[
-		@{@"domain" : @"example.com", @"url" : @"https://example.com", @"title" : @"Example"},
-		@{@"domain" : @"foo.example.org", @"url" : @"https://foo.example.org", @"title" : @"Foo"},
-		@{@"url" : @"https://no-domain.example.com"},
-		@"not a dictionary",
+		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
+			@"domain" : @"example.com", @"url" : @"https://example.com", @"title" : @"Example"}],
+		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
+			@"domain" : @"foo.example.org", @"url" : @"https://foo.example.org", @"title" : @"Foo"}],
+		[TDWebDomainException objectWithJSON:@{@"@type" : @"webDomainException",
+			@"url" : @"https://no-domain.example.com", @"title" : @"Missing"}],
 	];
 
 	NSArray *exceptions = TGASWebDomainExceptions(raw);
 
 	TGTestExpectEqualInteger(&outcome, exceptions.count, 2,
-			"entries missing a domain and non-dictionary entries must both be skipped");
+			"an entry missing a domain must be skipped");
 	TGTestExpectTrue(&outcome, [exceptions[0][@"domain"] isEqualToString:@"example.com"],
 			"the first surviving exception's domain must round-trip verbatim");
 	TGTestExpectTrue(&outcome, [exceptions[0][@"url"] isEqualToString:@"https://example.com"],
@@ -322,8 +340,6 @@ TGTestOutcome TGFlattenAppSettingsTestWebDomainExceptionsReturnsEmptyForEmptyInp
 			"a nil exception list must flatten to an empty array, not nil or a crash");
 	TGTestExpectEqualInteger(&outcome, TGASWebDomainExceptions(@[]).count, 0,
 			"an already-empty exception list must flatten to an empty array");
-	TGTestExpectEqualInteger(&outcome, TGASWebDomainExceptions(@"not an array").count, 0,
-			"a non-array exception list must flatten to an empty array, not crash");
 
 	return outcome;
 }
@@ -331,10 +347,11 @@ TGTestOutcome TGFlattenAppSettingsTestWebDomainExceptionsReturnsEmptyForEmptyInp
 TGTestOutcome TGFlattenAppSettingsTestThemeColoursFromSettingsExtractsAccentAndOutgoingFill(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *settings = @{
+	TDThemeSettings *settings = [TDThemeSettings objectWithJSON:@{
+		@"@type" : @"themeSettings",
 		@"accent_color" : @0xff5a3c,
 		@"outgoing_message_fill" : @{@"@type" : @"backgroundFillSolid", @"color" : @0x2ea6ff},
-	};
+	}];
 
 	NSDictionary *colours = TGASThemeColoursFromSettings(settings);
 
@@ -349,20 +366,22 @@ TGTestOutcome TGFlattenAppSettingsTestThemeColoursFromSettingsExtractsAccentAndO
 TGTestOutcome TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *settings = @{
+	TDThemeSettings *settings = [TDThemeSettings objectWithJSON:@{
+		@"@type" : @"themeSettings",
+		@"accent_color" : @0x112233,
 		@"outgoing_message_fill" : @{@"@type" : @"backgroundFillGradient",
 			@"top_color" : @111,
 			@"bottom_color" : @222,
 			@"rotation_angle" : @90},
-	};
+	}];
 
 	NSDictionary *colours = TGASThemeColoursFromSettings(settings);
 
 	TGTestExpectEqualInteger(&outcome, [colours[@"bubbleMineColour"] integerValue], 111,
 			"a gradient outgoing_message_fill must flatten to its top_color, since bubbles in this "
 			"client are drawn as a single flat colour");
-	TGTestExpectTrue(&outcome, colours[@"accentColour"] == nil,
-			"a settings dictionary without accent_color must not fabricate one");
+	TGTestExpectEqualInteger(&outcome, [colours[@"accentColour"] integerValue], 0x112233,
+			"the accent must still flatten next to a gradient outgoing fill");
 
 	return outcome;
 }
@@ -372,8 +391,12 @@ TGTestOutcome TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutU
 
 	TGTestExpectTrue(&outcome, TGASThemeColoursFromSettings(nil) == nil,
 			"nil settings must flatten to nil, not crash or fabricate a row");
-	TGTestExpectTrue(&outcome, TGASThemeColoursFromSettings(@{}) == nil,
-			"settings with neither accent_color nor outgoing_message_fill must flatten to nil");
+
+	TDThemeSettings *accentOnly = [TDThemeSettings objectWithJSON:@{@"@type" : @"themeSettings", @"accent_color" : @5}];
+	NSDictionary *colours = TGASThemeColoursFromSettings(accentOnly);
+
+	TGTestExpectTrue(&outcome, colours[@"bubbleMineColour"] == nil,
+			"settings without an outgoing_message_fill must not fabricate a bubble colour");
 
 	return outcome;
 }

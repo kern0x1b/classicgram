@@ -229,7 +229,7 @@
 }
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion {
+							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion {
 	[[TGClient shared] installedBackgroundsForDarkTheme:forDarkTheme completion:completion];
 }
 
@@ -237,7 +237,7 @@
 					blurred:(BOOL)blurred
 					 moving:(BOOL)moving
 			   forDarkTheme:(BOOL)forDarkTheme
-				 completion:(void (^)(NSDictionary *background))completion {
+				 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundId:backgroundId blurred:blurred moving:moving
 								   forDarkTheme:forDarkTheme completion:completion];
 }
@@ -245,14 +245,14 @@
 + (void)setDefaultBackgroundRow:(NSDictionary *)row
 						blurred:(BOOL)blurred
 				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background))completion {
+					 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundRow:row blurred:blurred forDarkTheme:forDarkTheme
 									completion:completion];
 }
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background))completion {
+					   completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundColor:color forDarkTheme:forDarkTheme
 									  completion:completion];
 }
@@ -261,7 +261,7 @@
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background))completion {
+							 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundGradientTop:topColor bottom:bottomColor
 											  rotation:rotation
 										  forDarkTheme:forDarkTheme
@@ -271,31 +271,31 @@
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background))completion {
+						completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundAtPath:path blurred:blurred forDarkTheme:forDarkTheme
 									   completion:completion];
 }
 
-+ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(BOOL))completion {
++ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetDefaultBackgroundForDarkTheme:forDarkTheme completion:completion];
 }
 
 + (void)shareUrlForBackgroundNamed:(NSString *)name
 							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url))completion {
+						completion:(void (^)(NSString *url, TDError *error))completion {
 	[[TGClient shared] shareUrlForBackgroundNamed:name kind:kind completion:completion];
 }
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(BOOL))completion {
++ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removeInstalledBackgroundId:backgroundId completion:completion];
 }
 
-+ (void)resetInstalledBackgroundsWithCompletion:(void (^)(BOOL success))completion {
++ (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetInstalledBackgroundsWithCompletion:completion];
 }
 
-+ (void)hideSuggestedActionNamed:(NSString *)name {
-	[[TGClient shared] hideSuggestedActionNamed:name];
++ (void)hideArchiveAndMuteSuggestion {
+	[[TGClient shared] hideArchiveAndMuteSuggestion];
 }
 
 + (void)acceptArchiveAndMuteSuggestion {
