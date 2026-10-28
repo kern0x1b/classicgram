@@ -490,6 +490,7 @@ local host_tests = {
     "flatten_direct_messages/tg_flatten_direct_messages_tests.m",
     "flatten_chat_state/tg_flatten_chat_state_tests.m",
     "flatten_files/tg_flatten_files_tests.m",
+    "typed_files/tg_typed_files_tests.m",
     "flatten_groups/tg_flatten_groups_tests.m",
     "flatten_translation/tg_flatten_translation_tests.m",
     "call_rtc_servers/tg_call_rtc_servers_tests.m",

@@ -1,5 +1,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TDObject.h"
+#import "TGClient+Private.h"
 
 @implementation TGClient (TypedAnswer)
 

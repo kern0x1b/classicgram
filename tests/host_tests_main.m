@@ -257,6 +257,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "phone_strip/tg_phone_strip_tests.h"
 #import "flatten_chat_state/tg_flatten_chat_state_tests.h"
 #import "flatten_files/tg_flatten_files_tests.h"
+#import "typed_files/tg_typed_files_tests.h"
 #import "flatten_groups/tg_flatten_groups_tests.h"
 #import "flatten_translation/tg_flatten_translation_tests.h"
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
@@ -2622,6 +2623,12 @@ int main(void) {
 				TGFlattenChatStateTestFileObjectStateFillsDefaultsForMissingLocalAndFields},
 			{"flatten_chat_state_file_object_state_returns_nil_for_non_dictionary_input",
 				TGFlattenChatStateTestFileObjectStateReturnsNilForNonDictionaryInput},
+			{"typed_files_decodes_local_state_of_a_file",
+					TGTypedFilesTestDecodesLocalStateOfAFile},
+			{"typed_files_info_keeps_the_path_of_the_decoded_file",
+					TGTypedFilesTestInfoKeepsThePathOfTheDecodedFile},
+			{"typed_files_decodes_file_type_by_name",
+					TGTypedFilesTestDecodesFileTypeByName},
 			{"flatten_files_base64_decode_valid_input",
 				TGFlattenFilesTestBase64DecodeValidInput},
 			{"flatten_files_base64_decode_empty_input",

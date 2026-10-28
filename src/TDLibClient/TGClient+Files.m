@@ -3,6 +3,21 @@
 #import "TGClient+Files.h"
 #import "TGFlattenFiles.h"
 #import "TGClient+TypedAnswer.h"
+#import "TDGetFile.h"
+#import "TDGetRemoteFile.h"
+#import "TDDownloadFile.h"
+#import "TDCancelDownloadFile.h"
+#import "TDGetSuggestedFileName.h"
+#import "TDGetFileDownloadedPrefixSize.h"
+#import "TDReadFilePart.h"
+#import "TDGetFileExtension.h"
+#import "TDListenToAudio.h"
+#import "TDFile.h"
+#import "TDFileType.h"
+#import "TDFileDownloadedPrefixSize.h"
+#import "TDLocalFile.h"
+#import "TDData.h"
+#import "TDText.h"
 #import "TDSearchFileDownloads.h"
 #import "TDFoundFileDownloads.h"
 #import "TDDownloadedFileCounts.h"
@@ -15,16 +30,14 @@ NSString *const TGFileTypeAnimation = @"fileTypeAnimation";
 
 NSString *const TGNetworkTypeOther = @"networkTypeOther";
 
-static NSArray *TGFilesArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
-}
-
 static NSDictionary *TGFilesDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSString *TGFilesString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
+static NSDictionary *TGFilesInfo(TDFile *file) {
+	if (!file)
+		return nil;
+	return TGFileInfo(file.rawJSON);
 }
 
 static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
@@ -33,44 +46,40 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 #pragma mark - file state
 
-- (void)fileInfo:(long long)fileId completion:(void (^)(NSDictionary *))completion {
+- (void)fileInfo:(long long)fileId completion:(void (^)(NSDictionary *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	[self request:@{@"@type" : @"getFile", @"file_id" : @(fileId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			completion(TGResultIsError(result) ? nil : TGFileInfo(result));
+	[self sendFunction:[[TDGetFile alloc] initWithFileId:(int32_t)fileId]
+		typedCompletion:^(TDFile *file, TDError *error) {
+			if (completion)
+				completion(TGFilesInfo(file));
 		}];
 }
 
 - (void)resolveRemoteFileId:(NSString *)remoteId
 					   type:(NSString *)type
-				 completion:(void (^)(NSDictionary *))completion {
-	if (!remoteId.length) {
+				 completion:(void (^)(NSDictionary *file))completion {
+	if (!remoteId.length || !type.length) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"getRemoteFile",
-		@"remote_file_id" : remoteId,
-		@"file_type" : @{@"@type" : type.length ? type : TGFileTypeDocument},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFileInfo(result));
-	}];
+	TDFileType *fileType = [TDFileType objectWithJSON:@{@"@type" : type}];
+	[self sendFunction:[[TDGetRemoteFile alloc] initWithRemoteFileId:remoteId fileType:fileType]
+		typedCompletion:^(TDFile *file, TDError *error) {
+			if (completion)
+				completion(TGFilesInfo(file));
+		}];
 }
 
 #pragma mark - downloading
 
 - (void)startDownloadingFile:(long long)fileId
 					priority:(NSInteger)priority
-				  completion:(void (^)(NSDictionary *))completion {
+				  completion:(void (^)(NSDictionary *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
@@ -81,64 +90,41 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 	if (priority > 32)
 		priority = 32;
 	self.downloadPriorityHints[@(fileId)] = @(priority);
-	[self request:@{
-		@"@type" : @"downloadFile",
-		@"file_id" : @(fileId),
-		@"priority" : @(priority),
-		@"offset" : @(0),
-		@"limit" : @(0),
-		@"synchronous" : @NO,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFileInfo(result));
-	}];
+	[self sendFunction:[[TDDownloadFile alloc] initWithFileId:(int32_t)fileId
+													 priority:(int32_t)priority
+													   offset:0
+														limit:0
+												  synchronous:NO]
+		typedCompletion:^(TDFile *file, TDError *error) {
+			if (completion)
+				completion(TGFilesInfo(file));
+		}];
 }
 
 - (void)cancelDownloadOfFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending {
 	if (fileId <= 0)
 		return;
-	[self send:@{
-		@"@type" : @"cancelDownloadFile",
-		@"file_id" : @(fileId),
-		@"only_if_pending" : @(onlyIfPending),
-	}];
-}
-
-- (void)deleteCachedFile:(long long)fileId completion:(void (^)(BOOL))completion {
-	if (fileId <= 0) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self request:@{@"@type" : @"deleteFile", @"file_id" : @(fileId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self sendFunction:[[TDCancelDownloadFile alloc] initWithFileId:(int32_t)fileId onlyIfPending:onlyIfPending]
+		typedCompletion:nil];
 }
 
 - (void)suggestedFileNameForFile:(long long)fileId
-					  completion:(void (^)(NSString *))completion {
+					  completion:(void (^)(NSString *name))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"getSuggestedFileName",
-		@"file_id" : @(fileId),
-		@"directory" : @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSString *text = TGFilesString(result[@"text"]);
-		completion(text.length ? text : nil);
-	}];
+	[self sendFunction:[[TDGetSuggestedFileName alloc] initWithFileId:(int32_t)fileId directory:@""]
+		typedCompletion:^(TDText *text, TDError *error) {
+			if (!completion)
+				return;
+			if (error || !text.text.length) {
+				completion(nil);
+				return;
+			}
+			completion(text.text);
+		}];
 }
 
 #pragma mark - downloads list
@@ -170,38 +156,41 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 			completion(0);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"getFileDownloadedPrefixSize",
-		@"file_id" : @(fileId),
-		@"offset" : @(offset),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? 0 : [result[@"size"] longLongValue]);
-	}];
+	[self sendFunction:[[TDGetFileDownloadedPrefixSize alloc] initWithFileId:(int32_t)fileId offset:offset]
+		typedCompletion:^(TDFileDownloadedPrefixSize *prefix, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(0);
+				return;
+			}
+			completion(prefix.size);
+		}];
 }
 
 - (void)downloadFile:(long long)fileId
 			  offset:(long long)offset
 			   limit:(long long)limit
-		  completion:(void (^)(NSDictionary *))completion {
+		  completion:(void (^)(NSDictionary *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"downloadFile",
-		@"file_id" : @(fileId),
-		@"priority" : @(32),
-		@"offset" : @(offset < 0 ? 0 : offset),
-		@"limit" : @(limit < 0 ? 0 : limit),
-		@"synchronous" : @YES,
-	} deadline:kSynchronousDownloadDeadline completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFileInfo(result));
-	}];
+	if (offset < 0)
+		offset = 0;
+	if (limit < 0)
+		limit = 0;
+	[self sendFunction:[[TDDownloadFile alloc] initWithFileId:(int32_t)fileId
+													 priority:32
+													   offset:offset
+														limit:limit
+												  synchronous:YES]
+			  deadline:kSynchronousDownloadDeadline
+		typedCompletion:^(TDFile *file, TDError *error) {
+			if (completion)
+				completion(TGFilesInfo(file));
+		}];
 }
 
 - (void)readFile:(long long)fileId
@@ -213,16 +202,18 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 			completion(nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"readFilePart",
-		@"file_id" : @(fileId),
-		@"offset" : @(offset < 0 ? 0 : offset),
-		@"count" : @(count),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGFilesDataFromBase64(result[@"data"]));
-	}];
+	if (offset < 0)
+		offset = 0;
+	[self sendFunction:[[TDReadFilePart alloc] initWithFileId:(int32_t)fileId offset:offset count:count]
+		typedCompletion:^(TDData *part, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil);
+				return;
+			}
+			completion(part.data);
+		}];
 }
 
 - (void)streamFile:(long long)fileId
@@ -308,29 +299,26 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 #pragma mark - small helpers
 
-- (void)tg_filesTextCall:(NSString *)method
-					 key:(NSString *)key
-				   value:(NSString *)value
-			  completion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : method, key : value ?: @""}
-		completion:^(NSDictionary *result) {
+- (void)fileExtensionForMimeType:(NSString *)mimeType
+					  completion:(void (^)(NSString *extension))completion {
+	if (!mimeType.length) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+	[self sendFunction:[[TDGetFileExtension alloc] initWithMimeType:mimeType]
+		typedCompletion:^(TDText *text, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
+			if (error || !text.text.length) {
 				completion(nil);
 				return;
 			}
-			NSString *text = TGFilesString(result[@"text"]);
-			completion(text.length ? text : nil);
+			completion(text.text);
 		}];
 }
 
-- (void)fileExtensionForMimeType:(NSString *)mimeType
-					  completion:(void (^)(NSString *))completion {
-	[self tg_filesTextCall:@"getFileExtension" key:@"mime_type" value:mimeType completion:completion];
-}
-
-- (void)downloadFile:(long long)fileId completion:(void (^)(NSString *))completion {
+- (void)downloadFile:(long long)fileId completion:(void (^)(NSString *path))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
@@ -338,39 +326,46 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 	}
 
 	NSNumber *hint = self.downloadPriorityHints[@(fileId)];
-	NSInteger priority = hint ? hint.integerValue : 1;
+	NSInteger priority = 1;
+	if (hint)
+		priority = hint.integerValue;
 
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"downloadFile",
-		@"file_id" : @(fileId),
-		@"priority" : @(priority),
-		@"offset" : @(0),
-		@"limit" : @(0),
-		@"synchronous" : @YES,
-	} deadline:kSynchronousDownloadDeadline completion:^(NSDictionary *result) {
-		TGClient *strongSelf = weakSelf;
-		BOOL isError = TGResultIsError(result);
-		if (strongSelf && !isError)
-			[strongSelf rememberStateOfFileObject:result notify:YES];
-		NSString *path = isError ? nil : result[@"local"][@"path"];
-		BOOL done = !isError && [result[@"local"][@"is_downloading_completed"] boolValue];
-		if (strongSelf && done)
-			[strongSelf.downloadPriorityHints removeObjectForKey:@(fileId)];
-		if (completion)
-			completion((done && path.length) ? path : nil);
-	}];
+	[self sendFunction:[[TDDownloadFile alloc] initWithFileId:(int32_t)fileId
+													 priority:(int32_t)priority
+													   offset:0
+														limit:0
+												  synchronous:YES]
+			  deadline:kSynchronousDownloadDeadline
+		typedCompletion:^(TDFile *file, TDError *error) {
+			TGClient *strongSelf = weakSelf;
+			if (error) {
+				if (completion)
+					completion(nil);
+				return;
+			}
+			if (strongSelf)
+				[strongSelf rememberStateOfFileObject:file.rawJSON notify:YES];
+			NSString *path = file.local.path;
+			BOOL done = file.local.isDownloadingCompleted;
+			if (strongSelf && done)
+				[strongSelf.downloadPriorityHints removeObjectForKey:@(fileId)];
+			if (!completion)
+				return;
+			if (done && path.length) {
+				completion(path);
+				return;
+			}
+			completion(nil);
+		}];
 }
 
 - (void)reportAudioListened:(long long)fileId durationSeconds:(NSInteger)seconds {
 	if (fileId <= 0 || seconds <= 0)
 		return;
 
-	[self send:@{
-		@"@type" : @"listenToAudio",
-		@"audio_file_id" : @(fileId),
-		@"duration" : @(seconds),
-	}];
+	[self sendFunction:[[TDListenToAudio alloc] initWithAudioFileId:(int32_t)fileId duration:(int32_t)seconds]
+		typedCompletion:nil];
 }
 
 @end

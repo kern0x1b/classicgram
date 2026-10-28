@@ -32,8 +32,6 @@ extern NSString *const TGNetworkTypeOther;
 
 - (void)cancelDownloadOfFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending;
 
-- (void)deleteCachedFile:(long long)fileId completion:(void (^ _Nullable)(BOOL ok))completion;
-
 - (void)suggestedFileNameForFile:(long long)fileId
 					  completion:(void (^ _Nullable)(NSString *name))completion;
 
