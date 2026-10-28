@@ -89,7 +89,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_chat_management/tg_flatten_chat_management_tests.h"
 #import "flatten_account/tg_flatten_account_tests.h"
 #import "flatten_variant_coverage/tg_flatten_variant_coverage_tests.h"
-#import "flatten_calls/tg_flatten_calls_tests.h"
 #import "topic_mute_text/tg_topic_mute_text_tests.h"
 #import "ownership_transfer_wait_text/tg_ownership_transfer_wait_text_tests.h"
 #import "members_status_text/tg_members_status_text_tests.h"
@@ -242,6 +241,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_notification_draft/tg_chat_notification_draft_tests.h"
 #import "scope_notification_draft/tg_scope_notification_draft_tests.h"
 #import "archive_chat_list_settings/tg_archive_chat_list_settings_tests.h"
+#import "call_problem/tg_call_problem_tests.h"
 #import "reaction_notification_draft/tg_reaction_notification_draft_tests.h"
 #import "flatten_payments/tg_flatten_payments_tests.h"
 #import "flatten_premium/tg_flatten_premium_tests.h"
@@ -996,30 +996,12 @@ int main(void) {
 				TGFlattenAccountTestEmailCodeInfoComposesPatternAndLength},
 			{"flatten_account_email_code_info_returns_nil_for_non_dictionary_input",
 				TGFlattenAccountTestEmailCodeInfoReturnsNilForNonDictionaryInput},
-			{"flatten_calls_maps_echo",
-				TGFlattenCallsTestMapsEcho},
-			{"flatten_calls_maps_noise",
-				TGFlattenCallsTestMapsNoise},
-			{"flatten_calls_maps_interruptions",
-				TGFlattenCallsTestMapsInterruptions},
-			{"flatten_calls_maps_distorted_speech",
-				TGFlattenCallsTestMapsDistortedSpeech},
-			{"flatten_calls_maps_silent_local",
-				TGFlattenCallsTestMapsSilentLocal},
-			{"flatten_calls_maps_silent_remote",
-				TGFlattenCallsTestMapsSilentRemote},
-			{"flatten_calls_maps_dropped",
-				TGFlattenCallsTestMapsDropped},
-			{"flatten_calls_maps_distorted_video",
-				TGFlattenCallsTestMapsDistortedVideo},
-			{"flatten_calls_maps_pixelated_video",
-				TGFlattenCallsTestMapsPixelatedVideo},
-			{"flatten_calls_unknown_key_returns_nil",
-				TGFlattenCallsTestUnknownKeyReturnsNil},
-			{"flatten_calls_nil_argument_returns_nil",
-				TGFlattenCallsTestNilArgumentReturnsNil},
-			{"flatten_calls_wrong_type_argument_returns_nil",
-				TGFlattenCallsTestWrongTypeArgumentReturnsNil},
+			{"call_problem_every_name_maps_to_its_kind",
+				TGCallProblemTestEveryNameMapsToItsKind},
+			{"call_problem_unknown_and_nil_names_give_no_problem",
+				TGCallProblemTestUnknownAndNilNamesGiveNoProblem},
+			{"call_problem_written_json_carries_the_tdlib_type",
+				TGCallProblemTestWrittenJSONCarriesTheTDLibType},
 			{"topic_mute_text_zero_seconds_is_enabled",
 				TGTopicMuteTextTestZeroSecondsIsEnabled},
 			{"topic_mute_text_negative_seconds_is_enabled",

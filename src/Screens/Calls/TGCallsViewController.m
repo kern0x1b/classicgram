@@ -424,11 +424,11 @@ static BOOL TGCallsTabletLayout(void) {
 			  BOOL forEveryone = [action isEqualToString:@"clearForEveryone"];
 			  if ((!forEveryone && ![action isEqualToString:@"clearForMe"]) || !strongSelf)
 				  return;
-			  [TGCallService clearCallHistoryForEveryone:forEveryone completion:^(BOOL ok) {
+			  [TGCallService clearCallHistoryForEveryone:forEveryone completion:^(TDError *error) {
 				  TGCallsViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;
-				  if (ok) {
+				  if (!error) {
 					  [innerSelf reloadClearingRows:YES];
 					  return;
 				  }

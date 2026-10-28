@@ -1,9 +1,11 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+
 @interface TGCallService : NSObject
 
 + (void)clearCallHistoryForEveryone:(BOOL)forEveryone
-						 completion:(void (^)(BOOL ok))completion;
+						 completion:(void (^)(TDError *error))completion;
 
 + (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
@@ -14,11 +16,11 @@
 			rating:(NSInteger)rating
 		   comment:(NSString *)comment
 		  problems:(NSArray *)problems
-		completion:(void (^)(BOOL ok))completion;
+		completion:(void (^)(TDError *error))completion;
 
 + (void)sendCallDebugInformation:(NSString *)information
 					   forCallId:(int32_t)callId
-					  completion:(void (^)(BOOL ok))completion;
+					  completion:(void (^)(TDError *error))completion;
 
 + (void)groupCallInfo:(int32_t)groupCallId
 		   completion:(void (^)(NSDictionary *info))completion;

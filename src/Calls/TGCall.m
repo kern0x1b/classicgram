@@ -131,17 +131,17 @@ static Class TGCallsEngineClass(void) {
 	__weak __typeof__(self) weakSelf = self;
 	[[TGClient shared] createCallToUserId:userId
 									 video:video
-								completion:^(int32_t callId, BOOL success){
-		[weakSelf handleCreatedCallId:callId success:success];
+								completion:^(int32_t callId, TDError *error){
+		[weakSelf handleCreatedCallId:callId error:error];
 	}];
 }
 
-- (void)handleCreatedCallId:(int32_t)callId success:(BOOL)success {
+- (void)handleCreatedCallId:(int32_t)callId error:(TDError *)error {
 	if (!self.awaitingCallId)
 		return;
 	self.awaitingCallId = NO;
 
-	if (!success || callId == 0){
+	if (error || callId == 0){
 		self.pendingHangup = NO;
 		if (self.state == TGCallStateEnded || self.state == TGCallStateFailed)
 			return;
@@ -358,7 +358,7 @@ static Class TGCallsEngineClass(void) {
 	engine.onSignalingData = ^(NSData *data){
 		TGCall *strongSelf = weakSelf;
 		if (strongSelf.callId)
-			[[TGClient shared] sendSignalingData:TGBase64Encode(data) forCallId:strongSelf.callId];
+			[[TGClient shared] sendSignalingData:data forCallId:strongSelf.callId];
 	};
 	engine.onRemoteMediaChanged = ^(BOOL audioMuted, BOOL videoActive){
 		[weakSelf peerMediaChangedAudioMuted:audioMuted videoActive:videoActive];

@@ -5,7 +5,7 @@
 @implementation TGCallService
 
 + (void)clearCallHistoryForEveryone:(BOOL)forEveryone
-						 completion:(void (^)(BOOL ok))completion {
+						 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] clearCallHistoryForEveryone:forEveryone completion:completion];
 }
 
@@ -20,13 +20,13 @@
 			rating:(NSInteger)rating
 		   comment:(NSString *)comment
 		  problems:(NSArray *)problems
-		completion:(void (^)(BOOL ok))completion {
+		completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] rateCallId:callId rating:rating comment:comment problems:problems completion:completion];
 }
 
 + (void)sendCallDebugInformation:(NSString *)information
 					   forCallId:(int32_t)callId
-					  completion:(void (^)(BOOL ok))completion {
+					  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] sendCallDebugInformation:information forCallId:callId completion:completion];
 }
 

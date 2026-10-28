@@ -2,6 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDError;
+
 @interface TGClient (Calls)
 
 #pragma mark - call history
@@ -12,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 				   completion:(void (^ _Nullable)(NSArray *calls, NSString *nextOffset, BOOL failed))completion;
 
 - (void)clearCallHistoryForEveryone:(BOOL)forEveryone
-						 completion:(void (^ _Nullable)(BOOL ok))completion;
+						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - after a call: rating
 
@@ -20,17 +22,17 @@ NS_ASSUME_NONNULL_BEGIN
 			rating:(NSInteger)rating
 		   comment:(NSString *)comment
 		  problems:(NSArray *)problems
-		completion:(void (^ _Nullable)(BOOL ok))completion;
+		completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)sendCallDebugInformation:(NSString *)information
 					   forCallId:(int32_t)callId
-					  completion:(void (^ _Nullable)(BOOL ok))completion;
+					  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - placing and ending a call
 
 - (void)createCallToUserId:(int64_t)userId
 					  video:(BOOL)video
-				 completion:(void (^ _Nullable)(int32_t callId, BOOL success))completion;
+				 completion:(void (^ _Nullable)(int32_t callId, TDError * _Nullable error))completion;
 
 - (void)acceptCallId:(int32_t)callId;
 
@@ -40,7 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
 	   isDisconnected:(BOOL)isDisconnected
 		 connectionId:(int64_t)connectionId;
 
-- (void)sendSignalingData:(NSString *)base64Data forCallId:(int32_t)callId;
+- (void)sendSignalingData:(NSData *)data forCallId:(int32_t)callId;
 
 @end
 

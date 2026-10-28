@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1649 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1640 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1649 test case(s), 9849 check(s), 0 failure(s)
+PASSED: 1640 test case(s), 9849 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -115,15 +115,16 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
 - `tests/flatten_story/` (30 cases), `tests/flatten_weblinks/` (17 cases),
-  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (12 cases), and
-  `tests/flatten_calls/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
-  `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, `+Account.m`, and `+Calls.m` respectively
+  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
+  `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
   whole, but the parsing/formatting logic inside them (story-area/rich-text/page-block flattening,
-  admin-rights composition, login-code copy, call-problem mapping) is exactly as pure as
+  admin-rights composition, login-code copy) is exactly as pure as
   `TGFlattenMessage` and moved out the same way, as `TGFlatten<Area>.h/.m`. The remaining
   `TGClient+*.m` category files almost certainly hold more of this same shape — see a prior
   inventory pass for the specific candidates not yet extracted.
+- `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
+  names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
 - `tests/call_end_text/` (7 cases) exercises `TGCallEndText`, extracted from
   `TGCallViewController.m`'s `endText:`. The call screen's end-of-call status maps five known
   backend reason strings onto localized statuses; the reason itself can also be a raw TDLib error
