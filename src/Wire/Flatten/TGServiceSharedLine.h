@@ -1,3 +1,5 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGServiceSharedLine(NSDictionary *content, NSString *ctype, NSString *botName);
+@class TDMessageContent;
+
+NSString *TGServiceSharedLine(TDMessageContent *content, NSString *botName);
