@@ -1,14 +1,26 @@
 #import "tg_wallpaper_revert_eligibility_tests.h"
 #import "../../src/Screens/Chat/TGWallpaperRevertEligibility.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
+#import "TDLib.h"
 
 static NSDictionary *TGWallpaperRevertEligibilityTestMessage(BOOL outgoing, BOOL onlyForSelf,
 		long long oldBackgroundMessageId, long long backgroundId) {
+	TDMessage *model = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"content" : @{
+			@"@type" : @"messageChatSetBackground",
+			@"old_background_message_id" : [@(oldBackgroundMessageId) stringValue],
+			@"only_for_self" : @(onlyForSelf),
+			@"background" : @{
+				@"@type" : @"chatBackground",
+				@"background" : @{@"@type" : @"background", @"id" : [@(backgroundId) stringValue]},
+			},
+		},
+	}];
 	return @{
 		@"kind" : @"messageChatSetBackground",
 		@"outgoing" : @(outgoing),
-		@"onlyForSelf" : @(onlyForSelf),
-		@"oldBackgroundMessageId" : @(oldBackgroundMessageId),
-		@"backgroundId" : @(backgroundId),
+		TGMessageModelKey : model,
 	};
 }
 
@@ -18,9 +30,6 @@ TGTestOutcome TGWallpaperRevertEligibilityTestNonBackgroundMessageIsNotEligible(
 	NSDictionary *message = @{
 		@"kind" : @"messageText",
 		@"outgoing" : @NO,
-		@"onlyForSelf" : @NO,
-		@"oldBackgroundMessageId" : @5000000000,
-		@"backgroundId" : @900,
 	};
 	TGTestExpectTrue(&outcome, TGWallpaperRevertTarget(message, @"900") == nil,
 			"only a messageChatSetBackground bubble can offer the revert action");

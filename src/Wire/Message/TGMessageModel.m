@@ -9,3 +9,28 @@ TDMessage *TGMessageModel(id message) {
 	id model = [message isKindOfClass:NSDictionary.class] ? message[TGMessageModelKey] : nil;
 	return [model isKindOfClass:TDMessage.class] ? model : nil;
 }
+
+NSNumber *TGMessagePinnedTargetId(id message) {
+	TDMessageContent *content = TGMessageModel(message).content;
+	int64_t target = [content isKindOfClass:TDMessagePinMessage.class] ? ((TDMessagePinMessage *)content).messageId : 0;
+	return target ? @(target) : nil;
+}
+
+static TDMessageChatSetBackground *TGMessageBackgroundChange(id message) {
+	TDMessageContent *content = TGMessageModel(message).content;
+	return [content isKindOfClass:TDMessageChatSetBackground.class] ? (TDMessageChatSetBackground *)content : nil;
+}
+
+NSNumber *TGMessageOldBackgroundId(id message) {
+	int64_t old = TGMessageBackgroundChange(message).oldBackgroundMessageId;
+	return old ? @(old) : nil;
+}
+
+NSNumber *TGMessageBackgroundId(id message) {
+	TDBackground *background = TGMessageBackgroundChange(message).background.background;
+	return background ? @(background.identifier) : nil;
+}
+
+BOOL TGMessageBackgroundOnlyForSelf(id message) {
+	return TGMessageBackgroundChange(message).onlyForSelf;
+}

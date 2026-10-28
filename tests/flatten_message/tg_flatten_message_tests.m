@@ -1,5 +1,6 @@
 #import "tg_flatten_message_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import "../support/tg_flatten_message_fixture.h"
 #import <Foundation/Foundation.h>
 
@@ -632,8 +633,8 @@ TGTestOutcome TGFlattenMessageTestPinMessageDescriptorResolvesByContentKind(void
 
 	TGTestExpectTrue(&outcome, [pinFlat[@"kind"] isEqualToString:@"messagePinMessage"],
 			"a pin action must keep its raw content type as kind");
-	TGTestExpectEqualLongLong(&outcome, [pinFlat[@"pinnedId"] longLongValue], 5000000000,
-			"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePinnedTargetId(pinFlat) longLongValue], 5000000000,
+		"a pin action must expose the pinned message's id so a downstream lookup can resolve it");
 	TGTestExpectTrue(&outcome, [pinFlat[@"text"] isEqualToString:@"Alice pinned a message"],
 			"with no resolved target content at flatten time, the pin service line must fall back to the generic wording");
 
@@ -685,12 +686,12 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	TGTestExpectTrue(&outcome, [revertibleFlat[@"kind"] isEqualToString:@"messageChatSetBackground"],
 			"a wallpaper change must keep its raw content type as kind");
-	TGTestExpectEqualLongLong(&outcome, [revertibleFlat[@"oldBackgroundMessageId"] longLongValue], 5000000000,
-			"a wallpaper change that replaced an earlier one must expose that earlier message id so the chat can revert to it");
-	TGTestExpectTrue(&outcome, ![revertibleFlat[@"onlyForSelf"] boolValue],
-			"a background set for both sides must flatten only_for_self as false");
-	TGTestExpectEqualLongLong(&outcome, [revertibleFlat[@"backgroundId"] longLongValue], 900,
-			"the new background's own id must flatten through so the chat can tell whether it is still the current one");
+	TGTestExpectEqualLongLong(&outcome, [TGMessageOldBackgroundId(revertibleFlat) longLongValue], 5000000000,
+		"a wallpaper change that replaced an earlier one must expose that earlier message id so the chat can revert to it");
+	TGTestExpectTrue(&outcome, !TGMessageBackgroundOnlyForSelf(revertibleFlat),
+		"a background set for both sides must flatten only_for_self as false");
+	TGTestExpectEqualLongLong(&outcome, [TGMessageBackgroundId(revertibleFlat) longLongValue], 900,
+		"the new background's own id must flatten through so the chat can tell whether it is still the current one");
 
 	NSDictionary *onlyForSelfMessage = @{
 		@"@type" : @"message",
@@ -712,8 +713,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	NSDictionary *onlyForSelfFlat = TGFlattenMessage(onlyForSelfMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [onlyForSelfFlat[@"onlyForSelf"] boolValue],
-			"a background set only for self must flatten only_for_self as true so the revert action can be gated on it");
+	TGTestExpectTrue(&outcome, TGMessageBackgroundOnlyForSelf(onlyForSelfFlat),
+		"a background set only for self must flatten only_for_self as true so the revert action can be gated on it");
 
 	NSDictionary *firstEverMessage = @{
 		@"@type" : @"message",
@@ -732,8 +733,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChatSetBackgroundOldMessageId(void) {
 
 	NSDictionary *firstEverFlat = TGFlattenMessage(firstEverMessage, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, firstEverFlat[@"oldBackgroundMessageId"] == [NSNull null],
-			"a chat's first-ever wallpaper has nothing to revert to, so oldBackgroundMessageId must flatten to NSNull");
+	TGTestExpectTrue(&outcome, TGMessageOldBackgroundId(firstEverFlat) == nil,
+		"a chat's first-ever wallpaper has nothing to revert to, so its old background message id must be nil");
 
 	return outcome;
 }

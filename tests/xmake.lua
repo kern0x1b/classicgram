@@ -281,6 +281,7 @@ local host_tests = {
     "layout/tg_chat_message_layout_tests.m",
     "layout_builder/tg_layout_builder_tests.m",
     "flatten_message/tg_flatten_message_tests.m",
+    "flatten_message/tg_flatten_service_kind_tests.m",
     "flatten_null_fields/tg_flatten_null_fields_tests.m",
     "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.m",
     "mosaic_layout/tg_mosaic_layout_tests.m",
