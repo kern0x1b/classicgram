@@ -13,5 +13,6 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void);
 TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void);
 TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void);
 TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void);
+TGTestOutcome TGCallsRowTestGroupContinuesOnlyForTheSameRun(void);
 
 #endif

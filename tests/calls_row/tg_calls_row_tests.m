@@ -1,60 +1,73 @@
 #import "tg_calls_row_tests.h"
+#import "../../src/Calls/TGCallHistoryGroup.h"
+#import "../../src/Calls/TGCallHistoryItem.h"
 #import "../../src/Screens/Calls/TGCallsRowText.h"
 #import "../../src/Screens/Calls/TGCallListCell.h"
 #import "../../src/Screens/Calls/Items/TGCallsItem.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
 
+static TGCallHistoryItem *TGCallsRowTestCall(BOOL outgoing, BOOL video, BOOL missed, BOOL declined, NSInteger duration) {
+	return [[TGCallHistoryItem alloc] initWithMessageId:1
+												 chatId:77
+												 userId:77
+												   name:@"Ada"
+												   date:1000000000
+											   outgoing:outgoing
+												  video:video
+												 missed:missed
+											   declined:declined
+											   duration:duration];
+}
+
+static TGCallHistoryGroup *TGCallsRowTestGroup(NSString *name, NSArray<TGCallHistoryItem *> *calls) {
+	TGCallHistoryGroup *group = [[TGCallHistoryGroup alloc] initWithFirstCall:calls.firstObject];
+	group.name = name;
+	for (NSUInteger index = 1; index < calls.count; index++)
+		[group appendItem:calls[index]];
+	return group;
+}
+
 TGTestOutcome TGCallsRowTestKindTextNamesEveryCombination(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{}) isEqualToString:@"Incoming Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, NO, NO, NO, 0)) isEqualToString:@"Incoming Call"],
 			"a call with no flags at all is an incoming voice call");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"outgoing" : @YES}) isEqualToString:@"Outgoing Call"],
+			[TGCallsKindText(TGCallsRowTestCall(YES, NO, NO, NO, 0)) isEqualToString:@"Outgoing Call"],
 			"an outgoing voice call says so");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"video" : @YES}) isEqualToString:@"Incoming Video Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, YES, NO, NO, 0)) isEqualToString:@"Incoming Video Call"],
 			"video changes the noun, not the direction");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"outgoing" : @YES, @"video" : @YES})
-					isEqualToString:@"Outgoing Video Call"],
+			[TGCallsKindText(TGCallsRowTestCall(YES, YES, NO, NO, 0)) isEqualToString:@"Outgoing Video Call"],
 			"an outgoing video call names both");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES}) isEqualToString:@"Missed Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, NO, YES, NO, 0)) isEqualToString:@"Missed Call"],
 			"a call that rang here and was never answered is the one the list calls missed");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"outgoing" : @YES})
-					isEqualToString:@"Outgoing Call"],
+			[TGCallsKindText(TGCallsRowTestCall(YES, NO, YES, NO, 0)) isEqualToString:@"Outgoing Call"],
 			"a call we placed and gave up on is still a call we made, never one we missed");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"video" : @YES})
-					isEqualToString:@"Missed Video Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, YES, YES, NO, 0)) isEqualToString:@"Missed Video Call"],
 			"a missed video call keeps the noun");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"declined" : @YES})
-					isEqualToString:@"Incoming Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, NO, YES, YES, 0)) isEqualToString:@"Incoming Call"],
 			"a call we turned down was not missed - we answered it by declining it");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"declined" : @YES, @"video" : @YES})
-					isEqualToString:@"Incoming Video Call"],
+			[TGCallsKindText(TGCallsRowTestCall(NO, YES, YES, YES, 0)) isEqualToString:@"Incoming Video Call"],
 			"declining a video call reads the same way");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"declined" : @YES, @"outgoing" : @YES})
-					isEqualToString:@"Outgoing Call"],
+			[TGCallsKindText(TGCallsRowTestCall(YES, NO, YES, YES, 0)) isEqualToString:@"Outgoing Call"],
 			"the other side declining our call leaves it an outgoing call");
 	TGTestExpectTrue(&outcome,
-			[TGCallsKindText(@{@"missed" : @YES, @"outgoing" : @YES, @"video" : @YES})
-					isEqualToString:@"Outgoing Video Call"],
+			[TGCallsKindText(TGCallsRowTestCall(YES, YES, YES, NO, 0)) isEqualToString:@"Outgoing Video Call"],
 			"all three flags together");
 
-	NSArray *everyCall = @[ @{}, @{@"outgoing" : @YES}, @{@"video" : @YES},
-		@{@"missed" : @YES}, @{@"missed" : @YES, @"outgoing" : @YES},
-		@{@"missed" : @YES, @"declined" : @YES},
-		@{@"missed" : @YES, @"declined" : @YES, @"outgoing" : @YES} ];
-	for (NSDictionary *call in everyCall) {
+	for (NSUInteger bits = 0; bits < 16; bits++) {
+		TGCallHistoryItem *call = TGCallsRowTestCall((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, 0);
 		BOOL saysMissed = [TGCallsKindText(call) rangeOfString:@"Missed"].location != NSNotFound;
-		TGTestExpectTrue(&outcome, saysMissed == TGCallsWasMissedByMe(call),
+		TGTestExpectTrue(&outcome, saysMissed == call.wasMissedByMe,
 				"a row reads as missed exactly when it is drawn in the missed colour");
 	}
 
@@ -64,14 +77,14 @@ TGTestOutcome TGCallsRowTestKindTextNamesEveryCombination(void) {
 TGTestOutcome TGCallsRowTestMissedByMeExcludesDeclinedAndOutgoing(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGCallsWasMissedByMe(@{@"missed" : @YES}),
+	TGTestExpectTrue(&outcome, TGCallsRowTestCall(NO, NO, YES, NO, 0).wasMissedByMe,
 			"a missed incoming call I did not decline was missed by me");
-	TGTestExpectTrue(&outcome, !TGCallsWasMissedByMe(@{@"missed" : @YES, @"declined" : @YES}),
+	TGTestExpectTrue(&outcome, !TGCallsRowTestCall(NO, NO, YES, YES, 0).wasMissedByMe,
 			"a call I declined is not one I missed, so it is not drawn in red");
-	TGTestExpectTrue(&outcome, !TGCallsWasMissedByMe(@{@"missed" : @YES, @"outgoing" : @YES}),
+	TGTestExpectTrue(&outcome, !TGCallsRowTestCall(YES, NO, YES, NO, 0).wasMissedByMe,
 			"a call the other side missed is not mine to have missed");
-	TGTestExpectTrue(&outcome, !TGCallsWasMissedByMe(@{}), "a connected call was not missed");
-	TGTestExpectTrue(&outcome, !TGCallsWasMissedByMe(nil), "a nil call must not crash the row");
+	TGTestExpectTrue(&outcome, !TGCallsRowTestCall(NO, NO, NO, NO, 0).wasMissedByMe,
+			"a connected call was not missed");
 
 	return outcome;
 }
@@ -103,13 +116,13 @@ TGTestOutcome TGCallsRowTestSubtitleAppendsADurationOnlyWhenThereIsOne(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGCallsSubtitleText(@{@"duration" : @95}) isEqualToString:@"Incoming Call (1:35)"],
+			[TGCallsSubtitleText(TGCallsRowTestCall(NO, NO, NO, NO, 95)) isEqualToString:@"Incoming Call (1:35)"],
 			"a connected call shows its length in brackets after the kind");
 	TGTestExpectTrue(&outcome,
-			[TGCallsSubtitleText(@{@"missed" : @YES}) isEqualToString:@"Missed Call"],
+			[TGCallsSubtitleText(TGCallsRowTestCall(NO, NO, YES, NO, 0)) isEqualToString:@"Missed Call"],
 			"a missed call has no length, so no empty brackets");
 	TGTestExpectTrue(&outcome,
-			[TGCallsSubtitleText(@{@"duration" : @0}) isEqualToString:@"Incoming Call"],
+			[TGCallsSubtitleText(TGCallsRowTestCall(NO, NO, NO, NO, 0)) isEqualToString:@"Incoming Call"],
 			"a zero duration is treated as absent");
 
 	return outcome;
@@ -137,13 +150,11 @@ TGTestOutcome TGCallsRowTestInitialsTakeOneComposedCharacter(void) {
 TGTestOutcome TGCallsRowTestDisplayNameFallsBackToUnknown(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@{@"name" : @"Ada"}) isEqualToString:@"Ada"],
+	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@"Ada") isEqualToString:@"Ada"],
 			"a resolved name is shown");
-	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@{@"name" : @""}) isEqualToString:@"Unknown"],
+	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@"") isEqualToString:@"Unknown"],
 			"an empty name is not a name");
-	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@{@"name" : @41}) isEqualToString:@"Unknown"],
-			"a name of the wrong type off the wire must not reach the label");
-	TGTestExpectTrue(&outcome, [TGCallsDisplayName(@{}) isEqualToString:@"Unknown"],
+	TGTestExpectTrue(&outcome, [TGCallsDisplayName(nil) isEqualToString:@"Unknown"],
 			"a caller with no name at all is unknown");
 
 	return outcome;
@@ -152,12 +163,8 @@ TGTestOutcome TGCallsRowTestDisplayNameFallsBackToUnknown(void) {
 TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:@{
-		@"name" : @"Ada",
-		@"userId" : @77,
-		@"date" : @1000000000,
-		@"calls" : @[ @{@"duration" : @95} ]
-	} photo:nil];
+	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 95) ])
+													photo:nil];
 
 	TGTestExpectTrue(&outcome, item.slotCellClass == [TGCallListCell class],
 			"a call group is drawn by the call cell");
@@ -173,13 +180,15 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 
 	TGHostSetNamedImageSize(@"TGHostCallPhoto", CGSizeMake(kCallAvatarSide, kCallAvatarSide));
 	UIImage *photo = [UIImage imageNamed:@"TGHostCallPhoto"];
-	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Ada", @"userId" : @77} photo:photo];
+	TGCallsItem *withPhoto = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
+														 photo:photo];
 	TGTestExpectTrue(&outcome, withPhoto.avatarImage == photo,
 			"a loaded photo is the avatar the row draws");
 
-	TGCallsItem *nameless = [TGCallsItemBuilder itemFromGroup:@{} photo:nil];
+	TGCallsItem *nameless = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(nil, @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
+														photo:nil];
 	TGTestExpectTrue(&outcome, [nameless.nameText isEqualToString:@"Unknown"],
-			"a group with nothing in it still builds a row");
+			"a group whose caller has no name still builds a row");
 
 	return outcome;
 }
@@ -187,17 +196,18 @@ TGTestOutcome TGCallsRowTestItemCarriesTheGroupsFields(void) {
 TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallsItem *missed = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES} photo:nil];
+	TGCallsItem *missed = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, YES, NO, 0) ])
+													  photo:nil];
 	TGTestExpectTrue(&outcome, missed.nameColour == TGCallsMissedColour(),
 			"a call I missed is drawn in the missed colour");
 
-	TGCallsItem *declined = [TGCallsItemBuilder
-			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"declined" : @YES} photo:nil];
+	TGCallsItem *declined = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, YES, YES, 0) ])
+														photo:nil];
 	TGTestExpectTrue(&outcome, declined.nameColour != TGCallsMissedColour(),
 			"a call I declined is not red");
 
-	TGCallsItem *outgoing = [TGCallsItemBuilder
-			itemFromGroup:@{@"name" : @"Ada", @"missed" : @YES, @"outgoing" : @YES} photo:nil];
+	TGCallsItem *outgoing = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(YES, NO, YES, NO, 0) ])
+														photo:nil];
 	TGTestExpectTrue(&outcome, outgoing.nameColour != TGCallsMissedColour(),
 			"a call the other side missed is not red on my side");
 
@@ -207,19 +217,20 @@ TGTestOutcome TGCallsRowTestItemColoursOnlyACallMissedByMe(void) {
 TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGCallsItem *repeated = [TGCallsItemBuilder itemFromGroup:@{
-		@"name" : @"Ada",
-		@"calls" : @[ @{@"duration" : @95}, @{@"duration" : @10}, @{@"duration" : @3} ]
-	} photo:nil];
+	TGCallsItem *repeated = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[
+		TGCallsRowTestCall(NO, NO, NO, NO, 95),
+		TGCallsRowTestCall(NO, NO, NO, NO, 10),
+		TGCallsRowTestCall(NO, NO, NO, NO, 3),
+	]) photo:nil];
 	TGTestExpectTrue(&outcome, [repeated.countText isEqualToString:@"(3)"],
 			"three calls in a row are counted beside the name");
 	TGTestExpectTrue(&outcome, [repeated.subtitleText isEqualToString:@"Incoming Call"],
 			"a group of calls has no single length to show, so the subtitle is the kind alone");
 
-	TGCallsItem *newest = [TGCallsItemBuilder itemFromGroup:@{
-		@"name" : @"Ada",
-		@"calls" : @[ @{@"missed" : @YES}, @{@"duration" : @95} ]
-	} photo:nil];
+	TGCallsItem *newest = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Ada", @[
+		TGCallsRowTestCall(NO, NO, YES, NO, 0),
+		TGCallsRowTestCall(NO, NO, NO, NO, 95),
+	]) photo:nil];
 	TGTestExpectTrue(&outcome, [newest.subtitleText isEqualToString:@"Missed Call"],
 			"the subtitle describes the newest call in the group, which is the first");
 
@@ -229,11 +240,10 @@ TGTestOutcome TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration(void) {
 TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *group = @{
-		@"name" : @"Ada",
-		@"userId" : @77,
-		@"calls" : @[ @{@"duration" : @95}, @{@"duration" : @10} ]
-	};
+	TGCallHistoryGroup *group = TGCallsRowTestGroup(@"Ada", @[
+		TGCallsRowTestCall(NO, NO, NO, NO, 95),
+		TGCallsRowTestCall(NO, NO, NO, NO, 10),
+	]);
 	TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:group photo:nil];
 	TGCallListCell *cell = [[TGCallListCell alloc] initWithStyle:UITableViewCellStyleDefault
 												reuseIdentifier:@"TGCallListCell"];
@@ -258,10 +268,46 @@ TGTestOutcome TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar(void) {
 	TGTestExpectTrue(&outcome, cell.avatarView.image == photo,
 			"a loaded photo replaces the placeholder");
 
-	TGCallsItem *plain = [TGCallsItemBuilder itemFromGroup:@{@"name" : @"Bob"} photo:nil];
+	TGCallsItem *plain = [TGCallsItemBuilder itemFromGroup:TGCallsRowTestGroup(@"Bob", @[ TGCallsRowTestCall(NO, NO, NO, NO, 0) ])
+													 photo:nil];
 	[cell configureWithSlotData:plain];
 	TGTestExpectTrue(&outcome, cell.countLabel.text == nil,
 			"a reused cell must not keep the previous row's repeat count");
+
+	return outcome;
+}
+
+TGTestOutcome TGCallsRowTestGroupContinuesOnlyForTheSameRun(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGCallHistoryGroup *group = TGCallsRowTestGroup(@"Ada", @[ TGCallsRowTestCall(NO, NO, NO, NO, 95) ]);
+	TGCallHistoryItem *otherCaller = [[TGCallHistoryItem alloc] initWithMessageId:2
+																		   chatId:88
+																		   userId:88
+																			 name:@"Bob"
+																			 date:1000000000
+																		 outgoing:NO
+																			video:NO
+																		   missed:NO
+																		 declined:NO
+																		 duration:0];
+
+	TGTestExpectTrue(&outcome, [group continuesWithItem:TGCallsRowTestCall(NO, YES, NO, NO, 0)],
+			"the same caller, direction and outcome continue the run, whatever the video flag or duration");
+	TGTestExpectTrue(&outcome, ![group continuesWithItem:TGCallsRowTestCall(YES, NO, NO, NO, 0)],
+			"an outgoing call starts a new run");
+	TGTestExpectTrue(&outcome, ![group continuesWithItem:TGCallsRowTestCall(NO, NO, YES, NO, 0)],
+			"a missed call starts a new run");
+	TGTestExpectTrue(&outcome, ![group continuesWithItem:otherCaller],
+			"another caller starts a new run");
+	TGTestExpectEqualInteger(&outcome, group.calls.count, 1,
+			"asking whether a call continues the run must not add it to the run");
+
+	[group appendItem:TGCallsRowTestCall(NO, NO, NO, NO, 10)];
+	TGTestExpectEqualInteger(&outcome, group.calls.count, 2,
+			"appending a continuing call adds it to the run, newest first");
+	TGTestExpectTrue(&outcome, group.newest.duration == 95,
+			"the newest call stays the first one the group was started with");
 
 	return outcome;
 }

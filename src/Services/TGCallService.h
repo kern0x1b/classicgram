@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TGGroupCallInfo;
+@class TGCallHistoryItem;
 
 @interface TGCallService : NSObject
 
@@ -11,7 +12,7 @@
 + (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *calls, NSString *nextOffset, BOOL failed))completion;
+				   completion:(void (^)(NSArray<TGCallHistoryItem *> *items, NSString *nextOffset, TDError *error))completion;
 
 + (void)rateCallId:(int32_t)callId
 			rating:(NSInteger)rating

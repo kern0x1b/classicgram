@@ -1341,6 +1341,8 @@ int main(void) {
 				TGCallsRowTestItemCountsRepeatedCallsAndDropsTheDuration},
 			{"calls_row_cell_shows_the_item_and_prefers_a_loaded_avatar",
 				TGCallsRowTestCellShowsTheItemAndPrefersALoadedAvatar},
+			{"calls_row_group_continues_only_for_the_same_run",
+				TGCallsRowTestGroupContinuesOnlyForTheSameRun},
 			{"base64_encode_matches_the_known_vectors",
 				TGBase64TestEncodeMatchesTheKnownVectors},
 			{"base64_encode_pads_every_tail_length",

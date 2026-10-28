@@ -1,6 +1,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Calls.h"
 #import "TGCall.h"
+#import "TGCallHistoryItem.h"
 #import "TGCallProblem.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -25,14 +26,6 @@
 #import "TDSendCallRating.h"
 #import "TDSendCallSignalingData.h"
 
-static NSDictionary *TGCallsDictionary(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGCallsString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : nil;
-}
-
 static TDCallProtocol *TGCallProtocolObject(void) {
 	return [[TDCallProtocol alloc] initWithUdpP2p:YES udpReflector:YES minLayer:65 maxLayer:[TGCall maxLayer] libraryVersions:[TGCall libraryVersions]];
 }
@@ -41,7 +34,7 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 
 #pragma mark - call history
 
-- (NSDictionary *)tgcalls_rowForMessage:(TDMessage *)message {
+- (TGCallHistoryItem *)tgcalls_itemForMessage:(TDMessage *)message {
 	if (message.content.kind != TDMessageContentKindMessageCall)
 		return nil;
 	TDMessageCall *content = (TDMessageCall *)message.content;
@@ -64,43 +57,41 @@ static TDCallProtocol *TGCallProtocolObject(void) {
 
 	NSString *name = [self nameForUserId:userId];
 	if (!name.length)
-		name = TGCallsString(TGCallsDictionary(self.chatsById[@(chatId)])[@"title"]);
+		name = self.chatsById[@(chatId)][@"title"];
 
-	return [NSDictionary dictionaryWithObjectsAndKeys:
-			@(message.identifier), @"messageId",
-		@(chatId), @"chatId",
-		@(userId), @"userId",
-		name ?: @"", @"name",
-		@(message.date), @"date",
-		@(outgoing), @"outgoing",
-		@(content.isVideo), @"video",
-		@(missed), @"missed",
-		@(declined), @"declined",
-		@(content.duration), @"duration",
-		nil];
+	return [[TGCallHistoryItem alloc] initWithMessageId:message.identifier
+												 chatId:chatId
+												 userId:userId
+												   name:name
+												   date:message.date
+											   outgoing:outgoing
+												  video:content.isVideo
+												 missed:missed
+											   declined:declined
+											   duration:content.duration];
 }
 
 - (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *, NSString *, BOOL))completion {
+				   completion:(void (^ _Nullable)(NSArray<TGCallHistoryItem *> * _Nullable items, NSString * _Nullable nextOffset, TDError * _Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDSearchCallMessages alloc] initWithOffset:offset limit:(int32_t)limit onlyMissed:onlyMissed]
 		typedCompletion:^(TDFoundMessages *found, TDError *error) {
 			if (!completion)
 				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || error) {
-				completion(nil, nil, YES);
+			if (error) {
+				completion(nil, nil, error);
 				return;
 			}
-			NSMutableArray *rows = [NSMutableArray array];
+			TGClient *strongSelf = weakSelf;
+			NSMutableArray *items = [NSMutableArray array];
 			for (TDMessage *message in found.messages) {
-				NSDictionary *row = [strongSelf tgcalls_rowForMessage:message];
-				if (row)
-					[rows addObject:row];
+				TGCallHistoryItem *item = [strongSelf tgcalls_itemForMessage:message];
+				if (item)
+					[items addObject:item];
 			}
-			completion(rows, found.nextOffset, NO);
+			completion(items, found.nextOffset, nil);
 		}];
 }
 

@@ -1,8 +1,10 @@
 #import <Foundation/Foundation.h>
 #import "TGCallsItem.h"
 
+@class TGCallHistoryGroup;
+
 @interface TGCallsItemBuilder : NSObject
 
-+ (TGCallsItem *)itemFromGroup:(NSDictionary *)group photo:(UIImage *)photo;
++ (TGCallsItem *)itemFromGroup:(TGCallHistoryGroup *)group photo:(UIImage *)photo;
 
 @end

@@ -1,5 +1,7 @@
 #import "tg_item_builders_tests.h"
 #import "../../src/Screens/Calls/Items/TGCallsItemBuilder.h"
+#import "../../src/Calls/TGCallHistoryGroup.h"
+#import "../../src/Calls/TGCallHistoryItem.h"
 #import "../../src/Screens/Settings/Items/TGConnectedWebsitesItemBuilder.h"
 #import "../../src/Screens/Settings/TGPrivacyContactPickerData.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItemBuilder.h"
@@ -114,15 +116,23 @@ TGTestOutcome TGItemBuildersTestPrivacyContactPickerMarksOnlyTheChosenIds(void) 
 	return outcome;
 }
 
+static TGCallHistoryItem *TGItemBuildersTestCall(BOOL outgoing, BOOL missed, BOOL declined, NSInteger duration) {
+	return [[TGCallHistoryItem alloc] initWithMessageId:1
+												 chatId:7
+												 userId:7
+												   name:nil
+												   date:1700000000
+											   outgoing:outgoing
+												  video:NO
+												 missed:missed
+											   declined:declined
+											   duration:duration];
+}
+
 TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *single = @{
-		@"userId" : @7,
-		@"date" : @1700000000,
-		@"outgoing" : @YES,
-		@"calls" : @[ @{ @"id" : @1, @"outgoing" : @YES, @"duration" : @21 } ],
-	};
+	TGCallHistoryGroup *single = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(YES, NO, NO, 21)];
 	TGCallsItem *singleItem = [TGCallsItemBuilder itemFromGroup:single photo:nil];
 
 	TGTestExpectTrue(&outcome, singleItem.countText == nil,
@@ -132,15 +142,14 @@ TGTestOutcome TGItemBuildersTestCallsGroupReadsCountKindAndDirection(void) {
 	TGTestExpectTrue(&outcome, singleItem.avatarImage != nil,
 			"an initials placeholder is always built, so a row never draws empty");
 
-	NSMutableDictionary *grouped = [single mutableCopy];
-	grouped[@"calls"] = @[ @{ @"id" : @1 }, @{ @"id" : @2 }, @{ @"id" : @3 } ];
+	TGCallHistoryGroup *grouped = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(YES, NO, NO, 21)];
+	[grouped appendItem:TGItemBuildersTestCall(YES, NO, NO, 0)];
+	[grouped appendItem:TGItemBuildersTestCall(YES, NO, NO, 0)];
 	TGCallsItem *groupedItem = [TGCallsItemBuilder itemFromGroup:grouped photo:nil];
 	TGTestExpectTrue(&outcome, [groupedItem.countText isEqualToString:@"(3)"],
 			"three calls to the same person collapse into one row counted as (3)");
 
-	NSMutableDictionary *missed = [single mutableCopy];
-	missed[@"outgoing"] = @NO;
-	missed[@"calls"] = @[ @{ @"id" : @1, @"outgoing" : @NO, @"isMissed" : @YES } ];
+	TGCallHistoryGroup *missed = [[TGCallHistoryGroup alloc] initWithFirstCall:TGItemBuildersTestCall(NO, YES, NO, 0)];
 	TGCallsItem *missedItem = [TGCallsItemBuilder itemFromGroup:missed photo:nil];
 	TGTestExpectTrue(&outcome, missedItem.nameColour != nil,
 			"a missed call still resolves a name colour rather than leaving it nil");

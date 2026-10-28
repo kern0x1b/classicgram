@@ -3,6 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TGCallHistoryItem;
 
 @interface TGClient (Calls)
 
@@ -11,7 +12,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^ _Nullable)(NSArray *calls, NSString *nextOffset, BOOL failed))completion;
+				   completion:(void (^ _Nullable)(NSArray<TGCallHistoryItem *> * _Nullable items, NSString * _Nullable nextOffset, TDError * _Nullable error))completion;
 
 - (void)clearCallHistoryForEveryone:(BOOL)forEveryone
 						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;

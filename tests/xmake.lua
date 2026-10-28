@@ -406,6 +406,8 @@ local host_tests = {
     "../src/Utilities/TGArchiveChatListSettings.m",
     "../src/Utilities/TGCallProblem.m",
     "../src/Calls/TGGroupCallInfo.m",
+    "../src/Calls/TGCallHistoryItem.m",
+    "../src/Calls/TGCallHistoryGroup.m",
     "../src/Utilities/TGReactionNotificationDraft.m",
     "../src/Utilities/TGStorageCachePolicy.m",
     "storage_cache_policy/tg_storage_cache_policy_tests.m",

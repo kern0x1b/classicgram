@@ -12,7 +12,7 @@
 + (void)callHistoryOnlyMissed:(BOOL)onlyMissed
 					   offset:(NSString *)offset
 						limit:(NSInteger)limit
-				   completion:(void (^)(NSArray *calls, NSString *nextOffset, BOOL failed))completion {
+				   completion:(void (^)(NSArray<TGCallHistoryItem *> *items, NSString *nextOffset, TDError *error))completion {
 	[[TGClient shared] callHistoryOnlyMissed:onlyMissed offset:offset limit:limit completion:completion];
 }
 
