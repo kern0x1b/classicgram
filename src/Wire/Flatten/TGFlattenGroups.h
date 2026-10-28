@@ -3,7 +3,6 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGGroupProfileTabName(id _Nullable tab);
-NSDictionary *TGUserSender(int64_t userId);
 NSDictionary *TGFlattenMemberIdentity(NSDictionary * _Nullable memberId);
 NSArray *TGPermissionKeys(void);
 NSArray *TGAdminRightKeys(void);

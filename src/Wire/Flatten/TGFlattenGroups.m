@@ -20,11 +20,6 @@ NSString *TGGroupProfileTabName(id tab) {
 	return [[type substringFromIndex:10] lowercaseString];
 }
 
-NSDictionary *TGUserSender(int64_t userId) {
-	return @{@"@type" : @"messageSenderUser",
-		@"user_id" : @(userId)};
-}
-
 NSDictionary *TGFlattenMemberIdentity(NSDictionary *memberId) {
 	BOOL isChat = TDMessageSenderKindForTypeName(TGString(TGFlattenDictOf(TGDict(memberId))[@"@type"])) == TDMessageSenderKindMessageSenderChat;
 	int64_t userId = isChat ? 0 : TGFlattenLongLong(TGFlattenDictOf(TGDict(memberId))[@"user_id"]);

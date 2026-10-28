@@ -29,19 +29,6 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrSho
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestUserSenderBuildsMessageSenderUserDict(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *sender = TGUserSender(555);
-
-	TGTestExpectTrue(&outcome, [sender[@"@type"] isEqualToString:@"messageSenderUser"],
-			"TGUserSender must build a messageSenderUser discriminator");
-	TGTestExpectEqualLongLong(&outcome, [sender[@"user_id"] longLongValue], 555,
-			"TGUserSender must carry the given user id");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
