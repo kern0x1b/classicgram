@@ -55,7 +55,6 @@ static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 	};
 }
 
-
 @interface TGClient (PrivacyInternal)
 - (void)tgPrivacyWriteNewChatAllow:(BOOL)allow
 						 starCount:(long long)starCount

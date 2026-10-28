@@ -30,6 +30,7 @@
 @property (nonatomic, strong) id<TGTableSlotData> headerSlotData;
 @property (nonatomic, assign) CGFloat headerSlotHeight;
 
+- (NSString *)statusText;
 - (NSString *)effectiveFooter;
 - (void)addRow:(TGTableRow *)row;
 - (void)addRows:(NSArray *)rows;

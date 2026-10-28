@@ -2,7 +2,6 @@
 #import "TGGroupedMetrics.h"
 
 static const NSTimeInterval kTGTableScreenCopiedInterval = 1.2;
-static const CGFloat kTGTableScreenExtraDetailLineHeight = 12;
 
 static BOOL TGTableScreenTextEqual(NSString *first, NSString *second) {
 	return first == second || [first isEqualToString:second];
@@ -109,8 +108,8 @@ CGFloat TGTableScreenRowHeight(TGTableRowKind kind, CGFloat plateHeight, CGFloat
 	return TGTableRowIsPlate(kind) ? plateHeight : rowHeight;
 }
 
-CGFloat TGTableScreenDetailRowHeight(CGFloat rowHeight, NSInteger detailLines) {
-	return detailLines > 1 ? rowHeight + kTGTableScreenExtraDetailLineHeight * (detailLines - 1) : rowHeight;
+CGFloat TGTableScreenDetailRowHeight(CGFloat rowHeight, NSInteger detailLines, CGFloat detailLineHeight) {
+	return detailLines > 1 ? rowHeight + detailLineHeight * (detailLines - 1) : rowHeight;
 }
 
 CGFloat TGTableScreenHeaderHeight(NSString *header, CGFloat untitledHeight) {

@@ -34,6 +34,11 @@ TGTestOutcome TGScreenSchemaStatusTestEffectiveFooter(void) {
 	TGTestExpectTrue(&outcome, [section.effectiveFooter isEqualToString:@"Empty"], "an empty section shows its empty footer");
 	[section addRow:[TGTableRow valueRowWithIdentifier:@"ann" title:@"Ann" detail:nil copyable:NO]];
 	TGTestExpectTrue(&outcome, [section.effectiveFooter isEqualToString:@"Ready"], "a section with rows goes back to its footer");
+	TGTestExpectTrue(&outcome, section.statusText == nil, "a section with rows has no status text");
+	TGTableSection *empty = [TGTableSection sectionWithIdentifier:@"empty" header:nil footer:@"Ready"];
+	empty.emptyFooter = @"Empty";
+	TGTestExpectTrue(&outcome, [empty.statusText isEqualToString:@"Empty"], "an empty section names its empty state as status text");
+	TGTestExpectTrue(&outcome, [empty.effectiveFooter isEqualToString:@"Empty"], "an empty section still reports its empty state as footer");
 
 	return outcome;
 }
