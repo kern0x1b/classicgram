@@ -1,6 +1,7 @@
 #import "TGClient+ChatManagement.h"
 #import "TGPollUpdateMerge.h"
 #import "TGChatViewController.h"
+#import "TDMessageEffect.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGLinkPreviewView.h"
@@ -868,9 +869,9 @@ NSString *TGFormatByteCount(long long bytes) {
 				int64_t effectId = [message[@"effectId"] longLongValue];
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
-					[[TGClient shared] messageEffect:effectId completion:^(NSDictionary *effect) {
+					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
 						TGChatViewController *inner = weakMe;
-						NSString *emoji = effect[@"emoji"];
+						NSString *emoji = [TGClient emojiOfMessageEffect:effect];
 						if (inner && emoji.length)
 							[inner playEffectBurstWithEmoji:emoji];
 					}];

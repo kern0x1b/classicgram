@@ -14,7 +14,6 @@
 #import "TGDisappearingMedia.h"
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenGroups.h"
-#import "TGFlattenReactions.h"
 #import "TGFlattenStory.h"
 #import "../support/tg_flatten_message_fixture.h"
 
@@ -183,18 +182,12 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
 		case 28:
-			TGEquivAppend(out, TGReactionUnavailability(m));
-			break;
-		case 29:
-			TGEquivAppend(out, @(TGReactionSenderId(m)));
-			break;
-		case 30:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
 			break;
-		case 31:
+		case 29:
 			TGEquivAppend(out, TGServiceCallTitle(m, NO));
 			break;
-		case 32:
+		case 30:
 			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
@@ -204,7 +197,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 33;
+static const NSInteger TGEquivProbeCount = 31;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {

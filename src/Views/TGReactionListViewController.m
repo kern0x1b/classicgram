@@ -5,6 +5,7 @@
 #import "TGReactionRowData.h"
 #import "TGReactionPickerViewInternal.h"
 #import "TGReactionService.h"
+#import "TGReactionModels.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGSettingsService.h"
@@ -57,15 +58,11 @@
 
 	NSMutableArray *filters = [[NSMutableArray alloc] init];
 	[filters addObject:@""];
-	for (id raw in chips) {
-		if (![raw isKindOfClass:[NSDictionary class]])
+	for (TGReactionChip *chip in chips) {
+		if (chip.custom)
 			continue;
-		if ([[(NSDictionary *)raw objectForKey:@"custom"] boolValue])
-			continue;
-		NSString *emoji = [(NSDictionary *)raw objectForKey:@"emoji"];
-		if ([emoji isKindOfClass:[NSString class]] && emoji.length > 0 &&
-			![filters containsObject:emoji])
-			[filters addObject:emoji];
+		if (chip.emoji.length > 0 && ![filters containsObject:chip.emoji])
+			[filters addObject:chip.emoji];
 	}
 	_filters = filters;
 
@@ -155,7 +152,7 @@
 }
 
 - (void)customEmojiResolved {
-	NSArray *resolved = [TGReactionService resolvedReactorRows:_rows];
+	NSArray *resolved = [TGReactionService resolvedReactors:_rows];
 	if (resolved == _rows)
 		return;
 	[_rows setArray:resolved];
@@ -184,10 +181,7 @@
 											 return;
 
 										 strongSelf->_loading = NO;
-										 for (id raw in reactors) {
-											 if ([raw isKindOfClass:[NSDictionary class]])
-												 [strongSelf->_rows addObject:raw];
-										 }
+										 [strongSelf->_rows addObjectsFromArray:reactors];
 										 if (totalCount > 0)
 											 strongSelf->_totalCount = totalCount;
 
@@ -202,8 +196,8 @@
 
 - (void)fetchPhotos {
 	__weak TGReactionListViewController *weakSelf = self;
-	for (NSDictionary *row in [_rows copy]) {
-		int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
+	for (TGReactionReactor *row in [_rows copy]) {
+		int64_t senderId = row.senderId;
 		if (senderId == 0)
 			continue;
 		NSNumber *key = [NSNumber numberWithLongLong:senderId];
@@ -270,12 +264,11 @@
 	[self loadMore];
 }
 
-- (NSString *)nameForRow:(NSDictionary *)row {
-	NSString *name = [row objectForKey:@"name"];
-	if ([name isKindOfClass:[NSString class]] && name.length > 0)
-		return name;
+- (NSString *)nameForRow:(TGReactionReactor *)row {
+	if (row.name.length > 0)
+		return row.name;
 
-	int64_t senderId = [[row objectForKey:@"senderId"] longLongValue];
+	int64_t senderId = row.senderId;
 	if (senderId > 0) {
 		NSString *known = [TGUserDisplayNameStore nameForUserId:senderId];
 		if (known.length > 0)
@@ -288,14 +281,13 @@
 	NSMutableArray *rows = [[NSMutableArray alloc] init];
 	__weak TGReactionListViewController *weakSelf = self;
 	for (NSUInteger index = 0; index < _rows.count; index++) {
-		NSDictionary *raw = [_rows objectAtIndex:index];
-		int64_t senderId = [[raw objectForKey:@"senderId"] longLongValue];
+		TGReactionReactor *raw = [_rows objectAtIndex:index];
+		int64_t senderId = raw.senderId;
 		NSString *name = [self nameForRow:raw];
-		NSString *emoji = [raw objectForKey:@"emoji"];
 
 		TGReactionRowData *data = [[TGReactionRowData alloc] init];
 		data.name = name;
-		data.emoji = [emoji isKindOfClass:[NSString class]] ? emoji : @"";
+		data.emoji = raw.emoji;
 		data.senderId = senderId;
 		data.photo = [_photos objectForKey:[NSNumber numberWithLongLong:senderId]];
 
@@ -417,8 +409,8 @@
 
 - (void)removeRowsFromSender:(int64_t)senderId {
 	NSMutableArray *kept = [[NSMutableArray alloc] init];
-	for (NSDictionary *row in _rows) {
-		if ([[row objectForKey:@"senderId"] longLongValue] != senderId)
+	for (TGReactionReactor *row in _rows) {
+		if (row.senderId != senderId)
 			[kept addObject:row];
 	}
 	NSInteger removed = (NSInteger)_rows.count - (NSInteger)kept.count;

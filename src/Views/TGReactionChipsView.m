@@ -9,6 +9,7 @@
 #import "TGStrings.h"
 #import "TGSnackbar.h"
 #import "TGHexColour.h"
+#import "TGReactionModels.h"
 
 @interface TGReactionChipsView ()
 
@@ -57,17 +58,10 @@
 	CGFloat x = 0;
 	CGFloat widest = 0;
 	NSInteger rows = 1;
-	for (id raw in chips) {
-		if (![raw isKindOfClass:[NSDictionary class]])
+	for (TGReactionChip *chip in chips) {
+		if (chip.emoji.length == 0)
 			continue;
-		NSString *emoji = [(NSDictionary *)raw objectForKey:@"emoji"];
-		if (![emoji isKindOfClass:[NSString class]] || emoji.length == 0)
-			continue;
-		NSInteger count = [[(NSDictionary *)raw objectForKey:@"count"] integerValue];
-		NSString *label = [(NSDictionary *)raw objectForKey:@"label"];
-		if (![label isKindOfClass:[NSString class]])
-			label = nil;
-		CGFloat chipWidth = [self chipWidthForEmoji:emoji count:count label:label];
+		CGFloat chipWidth = [self chipWidthForEmoji:chip.emoji count:chip.count label:chip.label];
 		if (x > 0 && x + chipWidth > width) {
 			widest = MAX(widest, x - kChipGap);
 			rows++;
@@ -115,13 +109,10 @@
 
 - (void)setChips:(NSArray *)chips animated:(BOOL)animated {
 	NSMutableArray *usable = [[NSMutableArray alloc] init];
-	for (id raw in chips) {
-		if (![raw isKindOfClass:[NSDictionary class]])
+	for (TGReactionChip *chip in chips) {
+		if (chip.emoji.length == 0)
 			continue;
-		NSString *emoji = [(NSDictionary *)raw objectForKey:@"emoji"];
-		if (![emoji isKindOfClass:[NSString class]] || emoji.length == 0)
-			continue;
-		[usable addObject:raw];
+		[usable addObject:chip];
 	}
 
 	_chips = [usable copy];
@@ -135,26 +126,19 @@
 		return;
 	}
 
-	for (NSDictionary *chip in usable) {
-		NSString *emoji = [chip objectForKey:@"emoji"];
-		NSInteger count = [[chip objectForKey:@"count"] integerValue];
-		BOOL chosen = [[chip objectForKey:@"chosen"] boolValue];
-		BOOL custom = [[chip objectForKey:@"custom"] boolValue];
-		NSString *label = [chip objectForKey:@"label"];
-		if (![label isKindOfClass:[NSString class]])
-			label = nil;
-		NSString *customEmojiId = [chip objectForKey:@"customEmojiId"];
-		if (![customEmojiId isKindOfClass:[NSString class]] || customEmojiId.length == 0)
-			customEmojiId = nil;
+	for (TGReactionChip *chip in usable) {
+		NSString *emoji = chip.emoji;
+		BOOL custom = chip.custom;
+		NSString *customEmojiId = chip.customEmojiId.length ? chip.customEmojiId : nil;
 
 		TGReactionChipView *view = [[TGReactionChipView alloc] initWithFrame:CGRectZero];
 		view.emoji = emoji;
-		view.chosen = chosen;
+		view.chosen = chip.chosen;
 		view.custom = custom;
-		view.paid = [[chip objectForKey:@"paid"] boolValue];
+		view.paid = chip.paid;
 		view.emojiLabel.text = emoji;
-		view.countLabel.text = [NSString stringWithFormat:@"%d", (int)MAX(1, count)];
-		view.tagLabel = label;
+		view.countLabel.text = [NSString stringWithFormat:@"%d", (int)MAX(1, chip.count)];
+		view.tagLabel = chip.label;
 		[self styleChip:view];
 		[view addTarget:self action:@selector(chipTapped:) forControlEvents:UIControlEventTouchUpInside];
 
@@ -255,11 +239,8 @@
 }
 
 - (BOOL)canOfferReactionList {
-	for (NSDictionary *chip in _chips) {
-		if (![chip isKindOfClass:[NSDictionary class]])
-			continue;
-		return [[chip objectForKey:@"canGetAddedReactions"] boolValue];
-	}
+	for (TGReactionChip *chip in _chips)
+		return chip.canGetAddedReactions;
 	return NO;
 }
 

@@ -8,7 +8,7 @@
 #import "TGActionSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFlattenReactions.h"
+#import "TGReactionModels.h"
 
 @implementation TGReactionPickerView (Loading)
 
@@ -26,29 +26,20 @@
 	__weak TGReactionPickerView *weakSelf = self;
 	[TGReactionService availableReactionsForMessage:self.messageId
 											 inChat:self.chatId
-										 completion:^(NSDictionary *info) {
+										 completion:^(TGReactionAvailability *availability) {
 											 TGReactionPickerView *strongSelf = weakSelf;
 											 if (strongSelf == nil || strongSelf->_dismissed)
 												 return;
 											 strongSelf->_loading = NO;
 
-											 if (![info isKindOfClass:[NSDictionary class]]) {
+											 if (!availability) {
 												 [strongSelf setEmoji:nil reason:TGStr_ReactionPicker_LoadFailed()];
 												 return;
 											 }
 
-											 NSString *reason = [info objectForKey:@"reason"];
-											 if (![reason isKindOfClass:[NSString class]])
-												 reason = @"";
-
-											 NSArray *emoji = [info objectForKey:@"allEmoji"];
-											 if (![emoji isKindOfClass:[NSArray class]])
-												 emoji = nil;
-
-											 NSArray *premiumEmoji = [info objectForKey:@"needsPremiumEmoji"];
-											 strongSelf->_needsPremiumEmoji = [premiumEmoji isKindOfClass:[NSArray class]]
-												 ? [NSSet setWithArray:premiumEmoji]
-												 : nil;
+											 NSString *reason = availability.reason;
+											 NSArray *emoji = availability.emoji;
+											 strongSelf->_needsPremiumEmoji = availability.needsPremiumEmoji;
 
 											 if (reason.length > 0) {
 												 [strongSelf setEmoji:nil reason:reason];
@@ -333,8 +324,7 @@ existingReactionTypes:(NSArray *)existingReactionTypes {
 			button.centerView.image = centerHighlighted;
 			button.leftView.image = (i == 0) ? leftHighlighted : centerHighlighted;
 			button.rightView.image = (i == usable.count - 1) ? rightHighlighted : centerHighlighted;
-		} else if (premiumLocked || (!_canAddMore && !isPaid && _chosenEmoji.count == 0
-				&& !TGReactionTypeExistsOnMessage(value, _existingReactionTypes))) {
+		} else if (premiumLocked || (!_canAddMore && !isPaid && _chosenEmoji.count == 0 && ![_existingReactionTypes containsObject:value])) {
 			button.enabled = NO;
 			button.alpha = 0.45f;
 		}

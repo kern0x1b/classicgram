@@ -2,13 +2,17 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+Reactions.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Files.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SavedMessages.h"
-#import "TGClient+UserStatus.h"
 #import "TGFlattenReactions.h"
 #import "TGMessageTopic.h"
+#import "TGReactionModels.h"
 #import "TGAccountManager.h"
+#import "TGLocalization.h"
+#import "TGStrings.h"
 #import "TDLib.h"
 
 static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
@@ -19,45 +23,82 @@ static BOOL TGReactionsChatIsForum(TGClient *client, int64_t chatId) {
 static NSString *const TGReactionPlaceholder = @"\U00002B50";
 static NSString *const TGQuickReactionDefaultsKey = @"TGQuickReactionEmoji";
 static NSString *TGQuickReaction = nil;
+static NSString *const TGReactionPaidGlyph = @"\U00002B50";
+static NSString *const TGReactionEffectStarEmoji = @"✨";
 
-static NSDictionary *TGReactionTypeEmoji(NSString *emoji) {
-	return @{@"@type" : @"reactionTypeEmoji", @"emoji" : emoji ?: @""};
+static TDReactionType *TGReactionTypeForEmoji(NSString *emoji) {
+	return [[TDReactionTypeEmoji alloc] initWithEmoji:emoji ?: @""];
 }
 
-static NSDictionary *TGReactionSender(int64_t senderId) {
+static TDMessageSender *TGReactionSenderObject(int64_t senderId) {
 	if (senderId < 0)
-		return @{@"@type" : @"messageSenderChat",
-			@"chat_id" : @(senderId)};
-	return @{@"@type" : @"messageSenderUser",
-		@"user_id" : @(senderId)};
+		return [[TDMessageSenderChat alloc] initWithChatId:senderId];
+	return [[TDMessageSenderUser alloc] initWithUserId:senderId];
+}
+
+static int64_t TGReactionSenderId(TDMessageSender *sender) {
+	switch (sender.kind) {
+		case TDMessageSenderKindMessageSenderChat:
+			return ((TDMessageSenderChat *)sender).chatId;
+		case TDMessageSenderKindMessageSenderUser:
+			return ((TDMessageSenderUser *)sender).userId;
+		default:
+			return 0;
+	}
+}
+
+static NSInteger TGReactionUserQuota(BOOL isPremium) {
+	return isPremium ? 3 : 1;
+}
+
+static BOOL TGReactionHasRoomForMore(NSInteger chosenByCurrentUser,
+	NSInteger totalDistinctOnMessage,
+	NSInteger chatMaxReactionCount,
+	BOOL isPremium) {
+	if (chosenByCurrentUser >= TGReactionUserQuota(isPremium))
+		return NO;
+	NSInteger effectiveChatMax = chatMaxReactionCount > 0 ? chatMaxReactionCount : 1;
+	return totalDistinctOnMessage < effectiveChatMax;
+}
+
+static NSString *TGReactionUnavailability(TDReactionUnavailabilityReason *reason) {
+	switch (reason.kind) {
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonAnonymousAdministrator:
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonGuest:
+		case TDReactionUnavailabilityReasonKindReactionUnavailabilityReasonRestricted:
+			return TGStr_Chat_SendReactionRestricted();
+		default:
+			return @"";
+	}
 }
 
 NSString *const TGReactionCustomEmojiResolvedNotification =
 	@"TGReactionCustomEmojiResolvedNotification";
-
-static NSString *const TGReactionPaidGlyph = @"\U00002B50";
 
 static NSMutableDictionary *TGReactionCustomEmojiCache = nil;
 static NSMutableDictionary *TGReactionCustomEmojiIconCache = nil;
 static NSMutableDictionary *TGReactionCustomEmojiIconCallbacks = nil;
 static NSMutableSet *TGReactionCustomEmojiPending = nil;
 
-static NSString *TGReactionCustomEmojiKey(NSDictionary *type) {
-	id raw = type[@"custom_emoji_id"];
-	if ([raw isKindOfClass:NSString.class])
-		return [raw length] ? raw : nil;
-	if ([raw isKindOfClass:NSNumber.class])
-		return [NSString stringWithFormat:@"%lld", [raw longLongValue]];
-	return nil;
+static BOOL TGReactionIsCustom(TDReactionType *type) {
+	return type.kind == TDReactionTypeKindReactionTypeCustomEmoji ||
+		type.kind == TDReactionTypeKindReactionTypePaid;
 }
 
-static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(NSDictionary *icon)) {
+static NSString *TGReactionCustomEmojiKey(TDReactionType *type) {
+	if (type.kind != TDReactionTypeKindReactionTypeCustomEmoji)
+		return nil;
+	int64_t customEmojiId = ((TDReactionTypeCustomEmoji *)type).customEmojiId;
+	return customEmojiId ? [NSString stringWithFormat:@"%lld", customEmojiId] : nil;
+}
+
+static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(TDSticker *icon)) {
 	if (!key.length) {
 		if (completion)
 			completion(nil);
 		return;
 	}
-	NSDictionary *known = TGReactionCustomEmojiIconCache[key];
+	TDSticker *known = TGReactionCustomEmojiIconCache[key];
 	if (known) {
 		if (completion)
 			completion(known);
@@ -80,81 +121,76 @@ static void TGReactionResolveCustomEmojiIcon(NSString *key, void (^completion)(N
 		return;
 	[TGReactionCustomEmojiPending addObject:key];
 
-	[[TGClient shared] customEmojiIconsForIds:@[ key ] completion:^(NSDictionary *icons) {
-		NSDictionary *resolved = [icons isKindOfClass:NSDictionary.class] ? icons[key] : nil;
-		BOOL learned = NO;
-		if ([resolved isKindOfClass:NSDictionary.class]) {
-			NSString *emoji = resolved[@"emoji"];
-			if ([emoji isKindOfClass:NSString.class] && emoji.length) {
-				if (!TGReactionCustomEmojiCache)
-					TGReactionCustomEmojiCache = [NSMutableDictionary dictionary];
-				TGReactionCustomEmojiCache[key] = emoji;
-				learned = YES;
-			}
-			if (!TGReactionCustomEmojiIconCache)
-				TGReactionCustomEmojiIconCache = [NSMutableDictionary dictionary];
-			TGReactionCustomEmojiIconCache[key] = resolved;
-		}
-		[TGReactionCustomEmojiPending removeObject:key];
-		NSArray *waiters = TGReactionCustomEmojiIconCallbacks[key];
-		[TGReactionCustomEmojiIconCallbacks removeObjectForKey:key];
-		for (void (^waiter)(NSDictionary *) in waiters)
-			waiter(resolved);
-		if (learned)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGReactionCustomEmojiResolvedNotification
-							  object:nil];
-	}];
+	[[TGClient shared] tdGetCustomEmojiStickersWithCustomEmojiIds:@[ @([key longLongValue]) ]
+													   completion:^(TDStickers *result, TDError *error) {
+														   TDSticker *resolved = nil;
+														   for (TDSticker *sticker in result.stickers) {
+															   if (sticker.fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+																   continue;
+															   NSString *stickerKey = [NSString stringWithFormat:@"%lld",
+																   ((TDStickerFullTypeCustomEmoji *)sticker.fullType).customEmojiId];
+															   if ([stickerKey isEqualToString:key]) {
+																   resolved = sticker;
+																   break;
+															   }
+														   }
+														   BOOL learned = NO;
+														   if (resolved) {
+															   if (resolved.emoji.length) {
+																   if (!TGReactionCustomEmojiCache)
+																	   TGReactionCustomEmojiCache = [NSMutableDictionary dictionary];
+																   TGReactionCustomEmojiCache[key] = resolved.emoji;
+																   learned = YES;
+															   }
+															   if (!TGReactionCustomEmojiIconCache)
+																   TGReactionCustomEmojiIconCache = [NSMutableDictionary dictionary];
+															   TGReactionCustomEmojiIconCache[key] = resolved;
+														   }
+														   [TGReactionCustomEmojiPending removeObject:key];
+														   NSArray *waiters = TGReactionCustomEmojiIconCallbacks[key];
+														   [TGReactionCustomEmojiIconCallbacks removeObjectForKey:key];
+														   for (void (^waiter)(TDSticker *) in waiters)
+															   waiter(resolved);
+														   if (learned)
+															   [[NSNotificationCenter defaultCenter]
+																   postNotificationName:TGReactionCustomEmojiResolvedNotification
+																				 object:nil];
+													   }];
 }
 
 static void TGReactionResolveCustomEmoji(NSString *key) {
 	TGReactionResolveCustomEmojiIcon(key, nil);
 }
 
-static NSString *TGReactionEmoji(NSDictionary *type) {
-	if (![type isKindOfClass:NSDictionary.class])
-		return TGReactionPlaceholder;
-
-	NSString *kind = type[@"@type"];
-
-	if (TDReactionTypeKindForTypeName(kind) == TDReactionTypeKindReactionTypePaid)
-		return TGReactionPaidGlyph;
-
-	NSString *emoji = type[@"emoji"];
-	if ([emoji isKindOfClass:NSString.class] && emoji.length)
-		return emoji;
-
-	if (TDReactionTypeKindForTypeName(kind) == TDReactionTypeKindReactionTypeCustomEmoji) {
-		NSString *key = TGReactionCustomEmojiKey(type);
-		NSString *known = key ? TGReactionCustomEmojiCache[key] : nil;
-		if (known.length)
-			return known;
-		TGReactionResolveCustomEmoji(key);
+static NSString *TGReactionEmoji(TDReactionType *type) {
+	switch (type.kind) {
+		case TDReactionTypeKindReactionTypePaid:
+			return TGReactionPaidGlyph;
+		case TDReactionTypeKindReactionTypeEmoji: {
+			NSString *emoji = ((TDReactionTypeEmoji *)type).emoji;
+			return emoji.length ? emoji : TGReactionPlaceholder;
+		}
+		case TDReactionTypeKindReactionTypeCustomEmoji: {
+			NSString *key = TGReactionCustomEmojiKey(type);
+			NSString *known = key ? TGReactionCustomEmojiCache[key] : nil;
+			if (known.length)
+				return known;
+			TGReactionResolveCustomEmoji(key);
+			return TGReactionPlaceholder;
+		}
+		default:
+			return TGReactionPlaceholder;
 	}
-	return TGReactionPlaceholder;
-}
-
-static BOOL TGReactionIsCustom(NSDictionary *type) {
-	if (![type isKindOfClass:NSDictionary.class])
-		return NO;
-	NSString *t = type[@"@type"];
-	return TDReactionTypeKindForTypeName(t) == TDReactionTypeKindReactionTypeCustomEmoji ||
-		TDReactionTypeKindForTypeName(t) == TDReactionTypeKindReactionTypePaid;
 }
 
 static void TGAppendReactionEmoji(NSArray *list, NSMutableArray *out, NSMutableSet *premiumOut) {
-	if (![list isKindOfClass:NSArray.class])
-		return;
-	for (NSDictionary *r in list) {
-		if (![r isKindOfClass:NSDictionary.class])
+	for (TDAvailableReaction *entry in list) {
+		if (TGReactionIsCustom(entry.type))
 			continue;
-		NSDictionary *type = r[@"type"];
-		if (TGReactionIsCustom(type))
-			continue;
-		NSString *emoji = TGReactionEmoji(type);
+		NSString *emoji = TGReactionEmoji(entry.type);
 		if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder]) {
 			[out addObject:emoji];
-			if ([r[@"needs_premium"] boolValue] && premiumOut)
+			if (entry.needsPremium && premiumOut)
 				[premiumOut addObject:emoji];
 		}
 	}
@@ -185,6 +221,37 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	return @"";
 }
 
+static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t chatId) {
+	TDMessageReactions *box = info.reactions;
+	if (!box)
+		return @[];
+
+	BOOL useSavedTagLabels = TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]);
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDMessageReaction *r in box.reactions) {
+		TDReactionType *type = r.type;
+		NSString *label = nil;
+		if (useSavedTagLabels) {
+			NSString *plainEmoji = type.kind == TDReactionTypeKindReactionTypeEmoji
+				? ((TDReactionTypeEmoji *)type).emoji
+				: nil;
+			int64_t customEmojiId = type.kind == TDReactionTypeKindReactionTypeCustomEmoji
+				? ((TDReactionTypeCustomEmoji *)type).customEmojiId
+				: 0;
+			label = [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:plainEmoji customEmojiId:customEmojiId];
+		}
+		[out addObject:[[TGReactionChip alloc] initWithEmoji:TGReactionEmoji(type)
+													   count:r.totalCount
+													  chosen:r.isChosen
+													  custom:TGReactionIsCustom(type)
+														paid:type.kind == TDReactionTypeKindReactionTypePaid
+											   customEmojiId:TGReactionCustomEmojiKey(type) ?: @""
+										canGetAddedReactions:box.canGetAddedReactions
+													   label:label.length ? label : nil]];
+	}
+	return out;
+}
+
 @implementation TGClient (Reactions)
 
 #pragma mark - sending
@@ -199,17 +266,15 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"addMessageReaction",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"reaction_type" : TGReactionTypeEmoji(emoji),
-		@"is_big" : @(big),
-		@"update_recent_reactions" : @YES,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self tdAddMessageReactionWithChatId:chatId
+							   messageId:messageId
+							reactionType:TGReactionTypeForEmoji(emoji)
+								   isBig:big
+				   updateRecentReactions:YES
+							  completion:^(TDOk *result, TDError *error) {
+								  if (completion)
+									  completion(error == nil);
+							  }];
 }
 
 - (void)removeReaction:(NSString *)emoji
@@ -221,20 +286,18 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"removeMessageReaction",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"reaction_type" : TGReactionTypeEmoji(emoji),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self tdRemoveMessageReactionWithChatId:chatId
+								  messageId:messageId
+							   reactionType:TGReactionTypeForEmoji(emoji)
+								 completion:^(TDOk *result, TDError *error) {
+									 if (completion)
+										 completion(error == nil);
+								 }];
 }
 
 - (BOOL)isReactionInFlightForMessage:(int64_t)messageId
-							   inChat:(int64_t)chatId
-								emoji:(NSString *)emoji {
+							  inChat:(int64_t)chatId
+							   emoji:(NSString *)emoji {
 	if (!TGReactionsInFlight)
 		return NO;
 	return [TGReactionsInFlight containsObject:TGReactionInFlightKey(chatId, messageId, emoji)];
@@ -272,11 +335,11 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 						   }
 						   BOOL chosen = NO;
 						   NSMutableArray *otherChosen = [NSMutableArray array];
-						   for (NSDictionary *chip in chips) {
-							   if (![chip[@"chosen"] boolValue])
+						   for (TGReactionChip *chip in chips) {
+							   if (!chip.chosen)
 								   continue;
-							   NSString *chipEmoji = chip[@"emoji"];
-							   if (![chipEmoji isKindOfClass:NSString.class] || !chipEmoji.length)
+							   NSString *chipEmoji = chip.emoji;
+							   if (!chipEmoji.length)
 								   continue;
 							   if ([chipEmoji isEqualToString:emoji])
 								   chosen = YES;
@@ -296,9 +359,9 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 						   if (quota > 0 && otherChosen.count >= (NSUInteger)quota) {
 							   NSString *toReplace = otherChosen.firstObject;
 							   [strongSelf removeReaction:toReplace fromMessage:messageId inChat:chatId
-												completion:^(BOOL __unused removeOk) {
-													[strongSelf addReaction:emoji toMessage:messageId inChat:chatId big:big completion:afterToggle];
-												}];
+											   completion:^(BOOL __unused removeOk) {
+												   [strongSelf addReaction:emoji toMessage:messageId inChat:chatId big:big completion:afterToggle];
+											   }];
 							   return;
 						   }
 						   [strongSelf addReaction:emoji toMessage:messageId inChat:chatId big:big completion:afterToggle];
@@ -331,24 +394,21 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	NSString *defaultsKey = [TGAccountManager defaultsKey:TGQuickReactionDefaultsKey];
 	[defaults setObject:TGQuickReaction forKey:defaultsKey];
 	[defaults synchronize];
-	[self request:@{
-		@"@type" : @"setDefaultReactionType",
-		@"reaction_type" : TGReactionTypeEmoji(emoji),
-	}
-		completion:^(NSDictionary *result) {
-			BOOL ok = !TGResultIsError(result);
-			if (!ok) {
-				TGQuickReaction = previous;
-				[defaults setObject:TGQuickReaction forKey:defaultsKey];
-				[defaults synchronize];
-			}
-			if (completion)
-				completion(ok);
-		}];
+	[self tdSetDefaultReactionTypeWithReactionType:TGReactionTypeForEmoji(emoji)
+										completion:^(TDOk *result, TDError *error) {
+											BOOL ok = error == nil;
+											if (!ok) {
+												TGQuickReaction = previous;
+												[defaults setObject:TGQuickReaction forKey:defaultsKey];
+												[defaults synchronize];
+											}
+											if (completion)
+												completion(ok);
+										}];
 }
 
 - (void)applyServerDefaultReactionType:(NSDictionary *)reactionType {
-	NSString *emoji = TGReactionEmoji(reactionType);
+	NSString *emoji = TGReactionEmoji([TDReactionType objectWithJSON:reactionType]);
 	if (!emoji.length || [emoji isEqualToString:TGReactionPlaceholder])
 		return;
 	if ([emoji isEqualToString:TGQuickReaction])
@@ -359,55 +419,10 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	[defaults synchronize];
 }
 
-- (void)clearRecentReactions {
-	[self send:@{@"@type" : @"clearRecentReactions"}];
-}
-
 #pragma mark - reading
 
 + (NSArray *)reactionChipsFromInteractionInfo:(NSDictionary *)info chatId:(int64_t)chatId {
-	if (![info isKindOfClass:NSDictionary.class])
-		return @[];
-	NSDictionary *box = info[@"reactions"];
-	if (![box isKindOfClass:NSDictionary.class])
-		return @[];
-	NSArray *reactions = box[@"reactions"];
-	if (![reactions isKindOfClass:NSArray.class])
-		return @[];
-
-	BOOL canGetAddedReactions = [box[@"can_get_added_reactions"] respondsToSelector:@selector(boolValue)] && [box[@"can_get_added_reactions"] boolValue];
-	BOOL useSavedTagLabels = TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]);
-
-	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *r in reactions) {
-		if (![r isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *type = [r[@"type"] isKindOfClass:NSDictionary.class] ? r[@"type"] : nil;
-		NSNumber *count = [r[@"total_count"] isKindOfClass:NSNumber.class]
-			? r[@"total_count"]
-			: @(0);
-		NSString *customId = TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypeCustomEmoji
-			? TGReactionCustomEmojiKey(type)
-			: nil;
-		NSMutableDictionary *chip = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"emoji" : TGReactionEmoji(type),
-			@"count" : count,
-			@"chosen" : @([r[@"is_chosen"] respondsToSelector:@selector(boolValue)] && [r[@"is_chosen"] boolValue]),
-			@"custom" : @(TGReactionIsCustom(type)),
-			@"paid" : @(TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypePaid),
-			@"customEmojiId" : customId ?: @"",
-			@"canGetAddedReactions" : @(canGetAddedReactions),
-		}];
-		if (useSavedTagLabels) {
-			NSString *plainEmoji = [type[@"emoji"] isKindOfClass:NSString.class] ? type[@"emoji"] : nil;
-			NSString *label = [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:plainEmoji
-																	  customEmojiId:[customId longLongValue]];
-			if (label.length)
-				chip[@"label"] = label;
-		}
-		[out addObject:chip];
-	}
-	return out;
+	return TGReactionChipsFromInfo([TDMessageInteractionInfo objectWithJSON:info], chatId);
 }
 
 + (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
@@ -427,95 +442,97 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 
 	NSMutableArray *out = nil;
 	for (NSInteger i = 0; i < chips.count; i++) {
-		NSDictionary *chip = chips[i];
-		if (![chip isKindOfClass:NSDictionary.class])
+		TGReactionChip *chip = chips[i];
+		if (![chip isKindOfClass:TGReactionChip.class])
 			continue;
-		NSString *key = chip[@"customEmojiId"];
-		if (![key isKindOfClass:NSString.class] || !key.length)
+		NSString *key = chip.customEmojiId;
+		if (!key.length)
 			continue;
 		NSString *known = TGReactionCustomEmojiCache[key];
-		if (!known.length || [known isEqualToString:chip[@"emoji"]])
+		if (!known.length || [known isEqualToString:chip.emoji])
 			continue;
 		if (!out)
 			out = [chips mutableCopy];
-		NSMutableDictionary *fixed = [chip mutableCopy];
-		fixed[@"emoji"] = known;
-		out[i] = fixed;
+		out[i] = [chip chipWithEmoji:known];
 	}
 	return out ?: chips;
 }
 
-+ (NSString *)reactionSummaryFromChips:(NSArray *)chips {
-	if (![chips isKindOfClass:NSArray.class] || !chips.count)
-		return @"";
-	NSMutableArray *parts = [NSMutableArray array];
-	for (NSDictionary *chip in chips) {
-		if (![chip isKindOfClass:NSDictionary.class])
++ (NSArray *)resolvedReactors:(NSArray *)reactors {
+	if (![reactors isKindOfClass:NSArray.class] || !reactors.count)
+		return reactors;
+
+	NSMutableArray *out = nil;
+	for (NSInteger i = 0; i < reactors.count; i++) {
+		TGReactionReactor *reactor = reactors[i];
+		if (![reactor isKindOfClass:TGReactionReactor.class])
 			continue;
-		[parts addObject:[NSString stringWithFormat:@"%@ %ld",
-							 chip[@"emoji"] ?: TGReactionPlaceholder,
-							 (long)[chip[@"count"] integerValue]]];
+		NSString *key = reactor.customEmojiId;
+		if (!key.length)
+			continue;
+		NSString *known = TGReactionCustomEmojiCache[key];
+		if (!known.length || [known isEqualToString:reactor.emoji])
+			continue;
+		if (!out)
+			out = [reactors mutableCopy];
+		out[i] = [reactor reactorWithEmoji:known];
 	}
-	return [parts componentsJoinedByString:@"  "];
+	return out ?: reactors;
+}
+
++ (NSString *)reactionSummaryFromChips:(NSArray *)chips {
+	return [TGReactionChip summaryOfChips:chips];
+}
+
++ (NSString *)emojiOfMessageEffect:(TDMessageEffect *)effect {
+	if (effect.emoji.length)
+		return effect.emoji;
+	if (effect.type.kind != TDMessageEffectTypeKindMessageEffectTypePremiumSticker)
+		return @"";
+	NSString *stickerEmoji = ((TDMessageEffectTypePremiumSticker *)effect.type).sticker.emoji;
+	return stickerEmoji.length ? stickerEmoji : TGReactionEffectStarEmoji;
 }
 
 - (void)reactionChipsForMessage:(int64_t)messageId
 						 inChat:(int64_t)chatId
 					 completion:(void (^)(NSArray *chips))completion {
-	[self request:@{
-		@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
+	[self tdGetMessageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(@[]);
 			return;
 		}
-		completion([TGClient reactionChipsFromMessage:result chatId:chatId]);
+		completion(TGReactionChipsFromInfo(message.interactionInfo, chatId));
 	}];
 }
 
 - (void)availableReactionsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *info))completion {
-	[self request:@{
-		@"@type" : @"getMessageAvailableReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"row_size" : @(7),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *top = [NSMutableArray array];
-		NSMutableArray *recent = [NSMutableArray array];
-		NSMutableArray *popular = [NSMutableArray array];
-		NSMutableSet *needsPremium = [NSMutableSet set];
-		TGAppendReactionEmoji(result[@"top_reactions"], top, needsPremium);
-		TGAppendReactionEmoji(result[@"recent_reactions"], recent, needsPremium);
-		TGAppendReactionEmoji(result[@"popular_reactions"], popular, needsPremium);
-
-		NSMutableArray *all = [NSMutableArray array];
-		for (NSArray *list in [NSArray arrayWithObjects:top, recent, popular, nil]) {
-			for (NSString *emoji in list) {
-				if (![all containsObject:emoji])
-					[all addObject:emoji];
-			}
-		}
-		completion(@{
-			@"top" : top,
-			@"recent" : recent,
-			@"popular" : popular,
-			@"allEmoji" : all,
-			@"needsPremiumEmoji" : needsPremium.allObjects,
-			@"reason" : TGReactionUnavailability(result[@"unavailability_reason"]),
-		});
-	}];
+						  completion:(void (^)(TGReactionAvailability *availability))completion {
+	[self tdGetMessageAvailableReactionsWithChatId:chatId messageId:messageId rowSize:7
+										completion:^(TDAvailableReactions *result, TDError *error) {
+											if (!completion)
+												return;
+											if (error) {
+												completion(nil);
+												return;
+											}
+											NSMutableArray *emoji = [NSMutableArray array];
+											NSMutableSet *needsPremium = [NSMutableSet set];
+											NSArray *lists = @[ result.topReactions, result.recentReactions, result.popularReactions ];
+											for (NSArray *list in lists) {
+												NSMutableArray *listEmoji = [NSMutableArray array];
+												TGAppendReactionEmoji(list, listEmoji, needsPremium);
+												for (NSString *one in listEmoji) {
+													if (![emoji containsObject:one])
+														[emoji addObject:one];
+												}
+											}
+											completion([[TGReactionAvailability alloc] initWithEmoji:emoji
+																				   needsPremiumEmoji:needsPremium
+																							  reason:TGReactionUnavailability(result.unavailabilityReason)]);
+										}];
 }
 
 - (void)addedReactionsForMessage:(int64_t)messageId
@@ -526,114 +543,36 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 					  completion:(void (^)(NSArray *reactors,
 									 NSString *nextOffset,
 									 NSInteger totalCount))completion {
-	NSMutableDictionary *req = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"getMessageAddedReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"offset" : offset.length ? offset : @"",
-		@"limit" : @(limit > 0 ? limit : 50),
-	}];
-	if (emoji.length)
-		[req setObject:TGReactionTypeEmoji(emoji) forKey:@"reaction_type"];
-
+	TDReactionType *reactionType = emoji.length ? TGReactionTypeForEmoji(emoji) : nil;
 	__weak typeof(self) weakSelf = self;
-	[self request:req completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf || TGResultIsError(result)) {
-			completion(@[], @"", 0);
-			return;
-		}
-		NSArray *added = result[@"reactions"];
-		NSMutableArray *out = [NSMutableArray array];
-		if ([added isKindOfClass:NSArray.class]) {
-			for (NSDictionary *r in added) {
-				if (![r isKindOfClass:NSDictionary.class])
-					continue;
-				int64_t senderId = TGReactionSenderId(r[@"sender_id"]);
-				NSDictionary *type = [r[@"type"] isKindOfClass:NSDictionary.class] ? r[@"type"] : nil;
-				NSString *customId = TDReactionTypeKindForTypeName(type[@"@type"]) == TDReactionTypeKindReactionTypeCustomEmoji
-					? TGReactionCustomEmojiKey(type)
-					: nil;
-				[out addObject:@{
-					@"senderId" : @(senderId),
-					@"name" : TGReactionSenderName(strongSelf, senderId),
-					@"emoji" : TGReactionEmoji(r[@"type"]),
-					@"customEmojiId" : customId ?: @"",
-					@"date" : r[@"date"] ?: @(0),
-				}];
-			}
-		}
-		NSString *next = result[@"next_offset"];
-		if (![next isKindOfClass:NSString.class])
-			next = @"";
-		completion(out, next, [result[@"total_count"] integerValue]);
-	}];
-}
-
-- (void)emojiReactionInfo:(NSString *)emoji
-			   completion:(void (^)(NSDictionary *info))completion {
-	if (!emoji.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self request:@{@"@type" : @"getEmojiReaction", @"emoji" : emoji}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *icon = result[@"static_icon"];
-			NSNumber *fileId = nil;
-			if ([icon isKindOfClass:NSDictionary.class]) {
-				NSDictionary *file = icon[@"sticker"];
-				if ([file isKindOfClass:NSDictionary.class] &&
-					[file[@"id"] isKindOfClass:NSNumber.class])
-					fileId = file[@"id"];
-			}
-			completion(@{
-				@"emoji" : result[@"emoji"] ?: emoji,
-				@"title" : result[@"title"] ?: @"",
-				@"isActive" : @([result[@"is_active"] boolValue]),
-				@"iconFileId" : fileId ?: [NSNull null],
-			});
-		}];
-}
-
-+ (NSArray *)paidReactorsFromMessage:(NSDictionary *)message {
-	if (![message isKindOfClass:NSDictionary.class])
-		return @[];
-	NSDictionary *info = message[@"interaction_info"];
-	if (![info isKindOfClass:NSDictionary.class])
-		return @[];
-	NSDictionary *box = info[@"reactions"];
-	if (![box isKindOfClass:NSDictionary.class])
-		return @[];
-	NSArray *reactors = box[@"paid_reactors"];
-	if (![reactors isKindOfClass:NSArray.class])
-		return @[];
-
-	TGClient *client = [TGClient shared];
-	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *r in reactors) {
-		if (![r isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t senderId = TGReactionSenderId(r[@"sender_id"]);
-		BOOL anonymous = [r[@"is_anonymous"] boolValue];
-		[out addObject:@{
-			@"senderId" : @(anonymous ? 0 : senderId),
-			@"name" : anonymous ? @"Anonymous"
-								: TGReactionSenderName(client, senderId),
-			@"stars" : r[@"star_count"] ?: @(0),
-			@"isTop" : @([r[@"is_top"] boolValue]),
-			@"isAnonymous" : @(anonymous),
-		}];
-	}
-	return out;
+	[self tdGetMessageAddedReactionsWithChatId:chatId
+									 messageId:messageId
+								  reactionType:reactionType
+										offset:offset ?: @""
+										 limit:(int32_t)(limit > 0 ? limit : 50)
+									completion:^(TDAddedReactions *result, TDError *error) {
+										if (!completion)
+											return;
+										TGClient *strongSelf = weakSelf;
+										if (!strongSelf || error) {
+											completion(@[], @"", 0);
+											return;
+										}
+										NSMutableArray *out = [NSMutableArray array];
+										for (TDAddedReaction *r in result.reactions) {
+											int64_t senderId = TGReactionSenderId(r.senderId);
+											[out addObject:[[TGReactionReactor alloc]
+															   initWithSenderId:senderId
+																		   name:TGReactionSenderName(strongSelf, senderId)
+																		  emoji:TGReactionEmoji(r.type)
+																  customEmojiId:TGReactionCustomEmojiKey(r.type) ?: @""
+																		   date:r.date
+																		  stars:0
+																			top:NO
+																	  anonymous:NO]];
+										}
+										completion(out, result.nextOffset ?: @"", result.totalCount);
+									}];
 }
 
 - (void)paidReactorsForMessage:(int64_t)messageId
@@ -641,16 +580,27 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 					completion:(void (^)(NSArray *reactors))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
-				completion(@[]);
-				return;
-			}
-			completion([TGClient paidReactorsFromMessage:result]);
-		}];
+	[self tdGetMessageWithChatId:chatId messageId:messageId completion:^(TDMessage *message, TDError *error) {
+		if (error) {
+			completion(@[]);
+			return;
+		}
+		NSMutableArray *out = [NSMutableArray array];
+		for (TDPaidReactor *r in message.interactionInfo.reactions.paidReactors) {
+			int64_t senderId = TGReactionSenderId(r.senderId);
+			BOOL anonymous = r.isAnonymous;
+			[out addObject:[[TGReactionReactor alloc]
+							   initWithSenderId:anonymous ? 0 : senderId
+										   name:anonymous ? @"Anonymous" : TGReactionSenderName([TGClient shared], senderId)
+										  emoji:@""
+								  customEmojiId:@""
+										   date:0
+										  stars:r.starCount
+											top:r.isTop
+									  anonymous:anonymous]];
+		}
+		completion(out);
+	}];
 }
 
 - (void)reactionUsageForMessage:(int64_t)messageId
@@ -671,26 +621,23 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		}
 		NSMutableArray *chosen = [NSMutableArray array];
 		NSMutableArray *existingTypes = [NSMutableArray array];
-		for (NSDictionary *chip in chips) {
-			if (![chip isKindOfClass:NSDictionary.class])
+		for (TGReactionChip *chip in chips) {
+			if (!chip.emoji.length)
 				continue;
-			NSString *emoji = chip[@"emoji"];
-			if (![emoji isKindOfClass:NSString.class] || !emoji.length)
-				continue;
-			[existingTypes addObject:emoji];
-			if ([chip[@"chosen"] boolValue])
-				[chosen addObject:emoji];
+			[existingTypes addObject:chip.emoji];
+			if (chip.chosen)
+				[chosen addObject:chip.emoji];
 		}
 		NSInteger totalDistinctOnMessage = (NSInteger)chips.count;
 		BOOL premium = [strongSelf isPremiumAccount];
 		[strongSelf availableReactionsInChat:chatId
-						  completion:^(NSArray *emojis, BOOL allowsAll, NSInteger maxCount,
-										 BOOL __unused hasAnyReactionsAllowed) {
-							  NSInteger max = maxCount > 0 ? maxCount : 1;
-							  NSInteger used = (NSInteger)chosen.count;
-							  BOOL room = TGReactionHasRoomForMore(used, totalDistinctOnMessage, max, premium);
-							  completion(chosen, existingTypes, used, max, room);
-						  }];
+								  completion:^(NSArray *emojis, BOOL allowsAll, NSInteger maxCount,
+									  BOOL __unused hasAnyReactionsAllowed) {
+									  NSInteger max = maxCount > 0 ? maxCount : 1;
+									  NSInteger used = (NSInteger)chosen.count;
+									  BOOL room = TGReactionHasRoomForMore(used, totalDistinctOnMessage, max, premium);
+									  completion(chosen, existingTypes, used, max, room);
+								  }];
 	}];
 }
 
@@ -710,17 +657,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self emojiReactionInfo:emoji completion:^(NSDictionary *info) {
+	[self tdGetEmojiReactionWithEmoji:emoji completion:^(TDEmojiReaction *info, TDError *error) {
 		TGClient *strongSelf = weakSelf;
-		NSNumber *fileId = nil;
-		if ([info isKindOfClass:NSDictionary.class] &&
-			[info[@"iconFileId"] isKindOfClass:NSNumber.class])
-			fileId = info[@"iconFileId"];
-		if (!strongSelf || !fileId) {
+		TDFile *file = info.staticIcon.sticker;
+		if (!strongSelf || !file) {
 			completion(nil);
 			return;
 		}
-		[strongSelf downloadFile:[fileId longLongValue] completion:^(NSString *path) {
+		[strongSelf downloadFile:file.identifier completion:^(NSString *path) {
 			if ([path isKindOfClass:NSString.class] && path.length)
 				[TGReactionIconPaths setObject:path forKey:emoji];
 			completion([path isKindOfClass:NSString.class] && path.length ? path : nil);
@@ -737,20 +681,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	TGReactionResolveCustomEmojiIcon(customEmojiId, ^(NSDictionary *icon) {
+	TGReactionResolveCustomEmojiIcon(customEmojiId, ^(TDSticker *icon) {
 		TGClient *strongSelf = weakSelf;
-		NSNumber *fileId = nil;
-		if ([icon isKindOfClass:NSDictionary.class]) {
-			if ([icon[@"thumbFileId"] isKindOfClass:NSNumber.class])
-				fileId = icon[@"thumbFileId"];
-			else if ([icon[@"stickerFileId"] isKindOfClass:NSNumber.class])
-				fileId = icon[@"stickerFileId"];
-		}
-		if (!strongSelf || !fileId) {
+		TDFile *file = icon.thumbnail.file ?: icon.sticker;
+		if (!strongSelf || !file) {
 			completion(nil);
 			return;
 		}
-		[strongSelf downloadFile:[fileId longLongValue] completion:completion];
+		[strongSelf downloadFile:file.identifier completion:completion];
 	});
 }
 
@@ -783,43 +721,32 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 				fromMessageId:(int64_t)fromMessageId
 						limit:(NSInteger)limit
 				   completion:(void (^)(NSArray *messageIds))completion {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"searchChatMessages",
-		@"chat_id" : @(chatId),
-		@"query" : @"",
-		@"from_message_id" : @(fromMessageId),
-		@"offset" : @(0),
-		@"limit" : @(limit > 0 ? limit : 50),
-		@"filter" : @{@"@type" : @"searchMessagesFilterUnreadReaction"},
-	} mutableCopy];
-	NSDictionary *topic = TGTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
+	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGReactionsChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (![result isKindOfClass:NSDictionary.class]) {
-			completion(@[]);
-			return;
-		}
-		NSArray *messages = result[@"messages"];
-		if (![messages isKindOfClass:NSArray.class]) {
-			completion(@[]);
-			return;
-		}
-		NSMutableArray *ids = [NSMutableArray array];
-		for (NSDictionary *m in messages) {
-			if ([m isKindOfClass:NSDictionary.class] && m[@"id"])
-				[ids addObject:m[@"id"]];
-		}
-		completion([[ids reverseObjectEnumerator] allObjects]);
-	}];
+	[self tdSearchChatMessagesWithChatId:chatId
+								 topicId:topic
+								   query:@""
+								senderId:nil
+						   fromMessageId:fromMessageId
+								  offset:0
+								   limit:(int32_t)(limit > 0 ? limit : 50)
+								  filter:[[TDSearchMessagesFilterUnreadReaction alloc] init]
+							  completion:^(TDFoundChatMessages *result, TDError *error) {
+								  if (!completion)
+									  return;
+								  if (error) {
+									  completion(@[]);
+									  return;
+								  }
+								  NSMutableArray *ids = [NSMutableArray array];
+								  for (TDMessage *m in result.messages)
+									  [ids addObject:@(m.identifier)];
+								  completion([[ids reverseObjectEnumerator] allObjects]);
+							  }];
 }
 
 - (void)markReactionsReadInChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"readAllChatReactions", @"chat_id" : @(chatId)}];
+	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
 }
 
 - (void)markReactionsReadInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
@@ -827,11 +754,7 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 		[self markReactionsReadInChat:chatId];
 		return;
 	}
-	[self send:@{
-		@"@type" : @"readAllForumTopicReactions",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}];
+	[self tdReadAllForumTopicReactionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
 }
 
 #pragma mark - moderation
@@ -840,19 +763,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 							   inChat:(int64_t)chatId
 						   completion:(void (^)(BOOL canDelete,
 										  BOOL canReport))completion {
-	[self request:@{
-		@"@type" : @"getMessageProperties",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
+	[self tdGetMessagePropertiesWithChatId:chatId messageId:messageId completion:^(TDMessageProperties *properties, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(NO, NO);
 			return;
 		}
-		completion([result[@"can_delete_reactions"] boolValue],
-			[result[@"can_report_reactions"] boolValue]);
+		completion(properties.canDeleteReactions, properties.canReportReactions);
 	}];
 }
 
@@ -871,16 +789,13 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"deleteMessageReactionsFromSender",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"sender_id" : TGReactionSender(senderId),
-	}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdDeleteMessageReactionsFromSenderWithChatId:chatId
+											 messageId:messageId
+											  senderId:TGReactionSenderObject(senderId)
+											completion:^(TDOk *result, TDError *error) {
+												if (completion)
+													completion(error == nil);
+											}];
 }
 
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
@@ -890,21 +805,18 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId
-								 completion:(void (^)(BOOL ok))completion {
+								completion:(void (^)(BOOL ok))completion {
 	if (senderId == 0) {
 		if (completion)
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"deleteAllRecentMessageReactionsFromSender",
-		@"chat_id" : @(chatId),
-		@"sender_id" : TGReactionSender(senderId),
-	}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdDeleteAllRecentMessageReactionsFromSenderWithChatId:chatId
+													   senderId:TGReactionSenderObject(senderId)
+													 completion:^(TDOk *result, TDError *error) {
+														 if (completion)
+															 completion(error == nil);
+													 }];
 }
 
 - (void)reportReactionsFromSender:(int64_t)senderId
@@ -922,16 +834,13 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"reportMessageReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"sender_id" : TGReactionSender(senderId),
-	}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdReportMessageReactionsWithChatId:chatId
+								   messageId:messageId
+									senderId:TGReactionSenderObject(senderId)
+								  completion:^(TDOk *result, TDError *error) {
+									  if (completion)
+										  completion(error == nil);
+								  }];
 }
 
 #pragma mark - chat settings
@@ -941,46 +850,36 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 									 BOOL allowsAll,
 									 NSInteger maxCount,
 									 BOOL hasAnyReactionsAllowed))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			if (!completion)
-				return;
-			if (![chat isKindOfClass:NSDictionary.class]) {
-				completion(@[], NO, 1, NO);
-				return;
-			}
-			NSDictionary *available = chat[@"available_reactions"];
-			if (![available isKindOfClass:NSDictionary.class]) {
-				completion(@[], NO, 1, NO);
-				return;
-			}
-			NSInteger maxCount = [available[@"max_reaction_count"] integerValue];
-			if (maxCount < 1)
-				maxCount = 1;
-			if (TDChatAvailableReactionsKindForTypeName(available[@"@type"]) == TDChatAvailableReactionsKindChatAvailableReactionsAll) {
-				completion(@[], YES, maxCount, YES);
-				return;
-			}
-			NSMutableArray *emojis = [NSMutableArray array];
-			NSArray *types = available[@"reactions"];
-			BOOL hasAnyReactionsAllowed = NO;
-			if ([types isKindOfClass:NSArray.class]) {
-				hasAnyReactionsAllowed = types.count > 0;
-				for (NSDictionary *type in types) {
-					if (TGReactionIsCustom(type))
-						continue;
-					NSString *emoji = TGReactionEmoji(type);
-					if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder])
-						[emojis addObject:emoji];
-				}
-			}
-			completion(emojis, NO, maxCount, hasAnyReactionsAllowed);
-		}];
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		TDChatAvailableReactions *available = chat.availableReactions;
+		if (error || !available) {
+			completion(@[], NO, 1, NO);
+			return;
+		}
+		if (available.kind == TDChatAvailableReactionsKindChatAvailableReactionsAll) {
+			NSInteger maxCount = MAX(1, ((TDChatAvailableReactionsAll *)available).maxReactionCount);
+			completion(@[], YES, maxCount, YES);
+			return;
+		}
+		TDChatAvailableReactionsSome *some = (TDChatAvailableReactionsSome *)available;
+		NSInteger maxCount = MAX(1, some.maxReactionCount);
+		NSMutableArray *emojis = [NSMutableArray array];
+		for (TDReactionType *type in some.reactions) {
+			if (TGReactionIsCustom(type))
+				continue;
+			NSString *emoji = TGReactionEmoji(type);
+			if (emoji.length && ![emoji isEqualToString:TGReactionPlaceholder])
+				[emojis addObject:emoji];
+		}
+		completion(emojis, NO, maxCount, some.reactions.count > 0);
+	}];
 }
 
 #pragma mark - message effects
 
-- (void)messageEffect:(int64_t)effectId completion:(void (^)(NSDictionary *))completion {
+- (void)messageEffect:(int64_t)effectId completion:(void (^)(TDMessageEffect *effect))completion {
 	if (!effectId) {
 		if (completion)
 			completion(nil);
@@ -988,39 +887,25 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	}
 	if (!self.effectCache)
 		self.effectCache = [NSMutableDictionary dictionary];
-	NSDictionary *cached = self.effectCache[@(effectId)];
+	TDMessageEffect *cached = self.effectCache[@(effectId)];
 	if (cached) {
 		if (completion)
 			completion(cached);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getMessageEffect", @"effect_id" : @(effectId)}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
-				if (completion)
-					completion(nil);
-				return;
-			}
-			NSDictionary *typeInfo = [result[@"type"] isKindOfClass:NSDictionary.class] ? result[@"type"] : nil;
-			NSString *typeName = [typeInfo[@"@type"] isKindOfClass:NSString.class] ? typeInfo[@"@type"] : @"";
-			NSString *emoji = [result[@"emoji"] isKindOfClass:NSString.class] ? result[@"emoji"] : @"";
-			if (!emoji.length && TDMessageEffectTypeKindForTypeName(typeName) == TDMessageEffectTypeKindMessageEffectTypePremiumSticker) {
-				NSDictionary *sticker = [typeInfo[@"sticker"] isKindOfClass:NSDictionary.class] ? typeInfo[@"sticker"] : nil;
-				NSString *stickerEmoji = [sticker[@"emoji"] isKindOfClass:NSString.class] ? sticker[@"emoji"] : @"";
-				emoji = stickerEmoji.length ? stickerEmoji : @"✨";
-			}
-			NSDictionary *effect = @{
-				@"id" : @(effectId),
-				@"emoji" : emoji,
-				@"isPremium" : result[@"is_premium"] ?: @NO,
-			};
-			typeof(self) strongSelf = weakSelf;
-			if (strongSelf)
-				strongSelf.effectCache[@(effectId)] = effect;
+	[self tdGetMessageEffectWithEffectId:effectId completion:^(TDMessageEffect *effect, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(effect);
-		}];
+				completion(nil);
+			return;
+		}
+		typeof(self) strongSelf = weakSelf;
+		if (strongSelf)
+			strongSelf.effectCache[@(effectId)] = effect;
+		if (completion)
+			completion(effect);
+	}];
 }
 
 - (void)availableMessageEffectsWithCompletion:(void (^)(NSArray *))completion {
@@ -1039,14 +924,14 @@ static NSString *TGReactionSenderName(TGClient *client, int64_t senderId) {
 	for (NSInteger i = 0; i < ids.count; i++) {
 		NSNumber *effectId = ids[i];
 		NSInteger index = i;
-		[self messageEffect:[effectId longLongValue] completion:^(NSDictionary *effect) {
+		[self messageEffect:[effectId longLongValue] completion:^(TDMessageEffect *effect) {
 			if (effect)
 				results[index] = effect;
 			remaining--;
 			if (remaining <= 0 && completion) {
 				NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:results.count];
 				for (id item in results)
-					if ([item isKindOfClass:NSDictionary.class])
+					if ([item isKindOfClass:TDMessageEffect.class])
 						[cleaned addObject:item];
 				completion(cleaned);
 			}

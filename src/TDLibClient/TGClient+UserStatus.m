@@ -358,37 +358,6 @@ static NSMutableDictionary *TGUSOnlineCache(void) {
 		}];
 }
 
-- (void)customEmojiIconsForIds:(NSArray *)ids
-					completion:(void (^)(NSDictionary *))completion {
-	if (!completion)
-		return;
-	NSMutableArray *strings = [NSMutableArray array];
-	for (id one in TGUSArray(ids) ?: @[]) {
-		long long value = TGUSInt64(one);
-		if (value)
-			[strings addObject:[NSString stringWithFormat:@"%lld", value]];
-	}
-	if (!strings.count) {
-		completion(@{});
-		return;
-	}
-	[self request:@{@"@type" : @"getCustomEmojiStickers",
-		@"custom_emoji_ids" : strings}
-		completion:^(NSDictionary *result) {
-			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			for (id entry in TGUSArray(TGUSDict(result)[@"stickers"]) ?: @[]) {
-				NSDictionary *sticker = TGUSDict(entry);
-				NSDictionary *fullType = TGUSDict(sticker[@"full_type"]);
-				long long emojiId = TGUSInt64(fullType[@"custom_emoji_id"]);
-				if (!emojiId)
-					continue;
-				out[[NSString stringWithFormat:@"%lld", emojiId]] =
-					TGUSFlatEmojiStatusIcon(sticker, emojiId, 0, NO, @"");
-			}
-			completion(out);
-		}];
-}
-
 - (void)pickableEmojiStatusIconsWithCompletion:(void (^)(NSArray *))completion {
 	if (!completion)
 		return;

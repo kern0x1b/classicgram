@@ -129,6 +129,7 @@ local host_sources = {
     "../src/Utilities/TGBusinessOpenState.m",
     "../src/Utilities/TGQuickReplyTrigger.m",
     "../src/Utilities/TGPaidReactors.m",
+    "../src/Model/TGReactionModels.m",
     "../src/Utilities/TGBotAdminRights.m",
     "../src/Utilities/TGStoryAudience.m",
     "../src/Screens/Chat/TGBubbleReuseIdentifier.m",
