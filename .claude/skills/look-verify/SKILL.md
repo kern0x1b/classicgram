@@ -1,6 +1,6 @@
 ---
 name: look-verify
-description: Use before claiming a screenshot proves a UI change works, or when judging a chat-bubble/plate/avatar layout by eye. Covers running scripts/check-bubble-geometry.py, the nearest-neighbor-only zoom rule, and known false failures the script reports.
+description: Use before claiming a screenshot proves a UI change works, or when judging a chat-bubble/plate/avatar layout by eye. Covers running scripts/check-bubble-geometry.lua, the nearest-neighbor-only zoom rule, and known false failures the script reports.
 ---
 
 # Look verify
@@ -12,7 +12,7 @@ against it, not just a glance.
 ## Run the checker
 
 ```
-python3 scripts/check-bubble-geometry.py /path/to/screenshot.png
+xmake lua scripts/check-bubble-geometry.lua /path/to/screenshot.png
 ```
 
 It floods the image for bubble-colored regions (white incoming, pale-green outgoing, tolerance
@@ -50,13 +50,13 @@ indent) before deciding it's a false positive.
 
 **Nearest-neighbor only.** A smoothed/bilinear resize blurs bubble tails and plate edges enough to
 erase them from the image — this produced a false regression report once, where a real tail was
-read as missing purely because the resize algorithm smoothed it away. In Python/Pillow:
+read as missing purely because the resize algorithm smoothed it away. With ImageMagick, which is installed separately:
 
-```python
-img.resize((img.width * 4, img.height * 4), Image.NEAREST)
+```
+magick in.png -filter point -resize 400% out.png
 ```
 
-Never `Image.LANCZOS`, `Image.BICUBIC`, or any smoothing filter for a screenshot you are about to
+Never `-filter Lanczos`, `-filter Cubic`, or any smoothing filter for a screenshot you are about to
 judge — only for a screenshot you are about to show a human as a nicer-looking picture, which is a
 different task from verification.
 
