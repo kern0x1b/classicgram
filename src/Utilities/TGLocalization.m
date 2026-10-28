@@ -4,6 +4,14 @@
 
 NSString *const TGLocalizationDidChangeNotification = @"TGLocalizationDidChangeNotification";
 
+static double gTGLocalizationTableMs = 0;
+static double gTGLocalizationPackMs = 0;
+
+void TGLocalizationLaunchTimes(double *tableMs, double *packMs) {
+	*tableMs = gTGLocalizationTableMs;
+	*packMs = gTGLocalizationPackMs;
+}
+
 static NSString *TGLocalizationPackFilePath(void) {
 	NSArray *paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES);
 	NSString *base = paths.firstObject;
@@ -194,8 +202,12 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 	static TGLocalization *instance = nil;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
+		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 		instance = [[TGLocalization alloc] init];
+		CFAbsoluteTime loaded = CFAbsoluteTimeGetCurrent();
 		[instance loadInstalledPack];
+		gTGLocalizationTableMs = (loaded - started) * 1000.0;
+		gTGLocalizationPackMs = (CFAbsoluteTimeGetCurrent() - loaded) * 1000.0;
 	});
 	return instance;
 }

@@ -716,6 +716,11 @@ static void TGWatchForIncomingCalls(void) {
 	TGMarkLaunchStage(@"window created");
 	TGMeasureChatCellTitleOnMain();
 	[TGLocalization shared];
+	double localizationTableMs = 0;
+	double localizationPackMs = 0;
+	TGLocalizationLaunchTimes(&localizationTableMs, &localizationPackMs);
+	TGMarkLaunchStage([NSString stringWithFormat:@"localization table %.1f ms, installed pack %.1f ms",
+		localizationTableMs, localizationPackMs]);
 	TGMarkLaunchStage(@"localization loaded");
 	TGAuthState knownState = [TGClient shared].authState;
 	TGMarkLaunchStage(@"client state read");

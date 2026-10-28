@@ -3,6 +3,8 @@
 
 extern NSString *const TGLocalizationDidChangeNotification;
 
+void TGLocalizationLaunchTimes(double *tableMs, double *packMs);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
