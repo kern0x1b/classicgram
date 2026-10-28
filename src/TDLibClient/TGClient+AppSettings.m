@@ -1,6 +1,7 @@
 #import "TGClient+AppSettings.h"
 #import "TGClient+Private.h"
 #import "TGFlattenAppSettings.h"
+#import "TGClient+Notifications.h"
 
 static NSString *TGASIdString(id value) {
 	if ([value isKindOfClass:NSString.class])
@@ -655,21 +656,10 @@ static void TGASWebBrowserSettingsChanged(void) {
 
 - (void)acceptArchiveAndMuteSuggestion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"getArchiveChatListSettings"} completion:^(NSDictionary *result) {
+	[self setArchiveChatListFlag:TGArchiveChatListFlagUnknownSenders on:YES completion:^(TDError *error) {
 		TGClient *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		BOOL keepUnmuted = NO;
-		BOOL keepFolders = NO;
-		if (!TGResultIsError(result)) {
-			keepUnmuted = [result[@"keep_unmuted_chats_archived"] boolValue];
-			keepFolders = [result[@"keep_chats_from_folders_archived"] boolValue];
-		}
-		[strongSelf send:@{@"@type" : @"setArchiveChatListSettings",
-			@"settings" : @{@"@type" : @"archiveChatListSettings",
-				@"archive_and_mute_new_chats_from_unknown_users" : @YES,
-				@"keep_unmuted_chats_archived" : @(keepUnmuted),
-				@"keep_chats_from_folders_archived" : @(keepFolders)}}];
 		[strongSelf hideSuggestedActionNamed:@"suggestedActionEnableArchiveAndMuteNewChats"];
 	}];
 }

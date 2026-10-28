@@ -69,6 +69,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
 @property (nonatomic, strong) NSNumber *savedSoundCount;
+@property (nonatomic, assign) BOOL savedSoundsFailed;
 @property (nonatomic, strong) TGReactionNotificationDraft *reactionDraft;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
@@ -147,13 +148,23 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	[self loadSavedSounds];
 }
 
+- (NSString *)savedSoundsDetail {
+	if (self.savedSoundsFailed)
+		return TGStr_Notifications_SavedSoundsLoadFailed();
+	if (!self.savedSoundCount)
+		return @"";
+	return [self.savedSoundCount stringValue];
+}
+
 - (void)loadSavedSounds {
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService savedNotificationSoundsWithCompletion:^(NSArray *sounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.savedSoundCount = error ? nil : @(sounds.count);
+		strongSelf.savedSoundsFailed = error != nil;
+		if (!error)
+			strongSelf.savedSoundCount = @(sounds.count);
 		[strongSelf refreshScreen];
 	}];
 }
@@ -408,7 +419,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		}];
 	TGTableRow *alertTones = [TGTableRow disclosureRowWithIdentifier:@"sounds.alert_tones"
 		title:TGStr_Notifications_AlertTones()
-		detail:self.savedSoundCount ? [self.savedSoundCount stringValue] : @""
+		detail:[self savedSoundsDetail]
 		action:^{
 			[weakSelf openNotificationSounds];
 		}];
