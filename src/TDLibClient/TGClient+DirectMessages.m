@@ -2,6 +2,9 @@
 #import "TGTDLibInt64.h"
 #import "TGMessageReply.h"
 #import "TGMessageTopic.h"
+#import "TGMessagesDerivation.h"
+#import "TDLib.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Private.h"
 #import "TGFlattenDirectMessages.h"
@@ -147,31 +150,17 @@ static NSMutableDictionary *TGDMTopicsStore(void) {
 	NSArray *entities = [options[@"entities"] isKindOfClass:NSArray.class]
 		? options[@"entities"]
 		: nil;
-	NSMutableDictionary *formattedText = [@{@"@type" : @"formattedText", @"text" : text ?: @""}
-		mutableCopy];
-	if (entities.count > 0)
-		formattedText[@"entities"] = entities;
-
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"topic_id" : TGTopicDictionary(0, topicId, 0, NO),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageText",
-			@"text" : formattedText,
-			@"clear_draft" : @YES,
-		},
-		@"options" : TGMsgSendOptions(options),
-	} mutableCopy];
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, quoteText,
-		TGWireEntitiesFromFlattened(options[@"quoteEntities"]), quotePosition);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (completion)
-			completion(TGDMFailed(result) ? nil : result);
-	}];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(0, topicId, 0, NO)
+													 replyTo:TGMessagesReplyTo(replyToId, quoteText,
+																 TGWireEntitiesFromFlattened(options[@"quoteEntities"]), quotePosition)
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:TGMessagesTextContent(text, entities, YES)]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (completion)
+				completion(error ? nil : result.rawJSON);
+		}];
 }
 
 #pragma mark - live updates

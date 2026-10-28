@@ -1,5 +1,6 @@
 #import "tg_flatten_messages_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
@@ -204,7 +205,7 @@ TGTestOutcome TGFlattenMessagesTestLooksLikeMp3RejectsOtherFormats(void) {
 TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForScheduledDate(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *out = TGMsgSendOptions(@{@"sendDate" : @1700000000, @"whenOnline" : @YES});
+	NSDictionary *out = [TGMsgSendOptions(@{@"sendDate" : @1700000000, @"whenOnline" : @YES}) jsonRepresentation];
 	NSDictionary *schedulingState = out[@"scheduling_state"];
 
 	TGTestExpectTrue(&outcome,
@@ -219,7 +220,7 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForScheduledDate(void) {
 TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForWhenOnline(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *out = TGMsgSendOptions(@{@"whenOnline" : @YES});
+	NSDictionary *out = [TGMsgSendOptions(@{@"whenOnline" : @YES}) jsonRepresentation];
 	NSDictionary *schedulingState = out[@"scheduling_state"];
 
 	TGTestExpectTrue(&outcome,
@@ -232,7 +233,7 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForWhenOnline(void) {
 TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForNeither(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *out = TGMsgSendOptions(@{@"silent" : @YES, @"protect" : @YES});
+	NSDictionary *out = [TGMsgSendOptions(@{@"silent" : @YES, @"protect" : @YES}) jsonRepresentation];
 
 	TGTestExpectTrue(&outcome, out[@"scheduling_state"] == nil,
 			"neither a sendDate nor whenOnline must leave scheduling_state absent");
@@ -242,14 +243,14 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForNeither(void) {
 			"protect_content must come from options.protect");
 	TGTestExpectTrue(&outcome, [out[@"from_background"] boolValue] == NO,
 			"from_background must always be false");
-	TGTestExpectTrue(&outcome, out[@"effect_id"] == nil,
-			"effect_id must be absent when no effectId was supplied");
+	TGTestExpectTrue(&outcome, [out[@"effect_id"] longLongValue] == 0,
+			"effect_id must be zero when no effectId was supplied");
 
-	NSDictionary *withEffect = TGMsgSendOptions(@{@"effectId" : @123456});
+	NSDictionary *withEffect = [TGMsgSendOptions(@{@"effectId" : @123456}) jsonRepresentation];
 	TGTestExpectEqualLongLong(&outcome, [withEffect[@"effect_id"] longLongValue], 123456,
 			"effect_id must round-trip from a non-zero effectId");
 
-	NSDictionary *nilOptions = TGMsgSendOptions(nil);
+	NSDictionary *nilOptions = [TGMsgSendOptions(nil) jsonRepresentation];
 	TGTestExpectTrue(&outcome, nilOptions[@"scheduling_state"] == nil,
 			"nil options must not crash and must leave scheduling_state absent");
 
@@ -259,15 +260,15 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsBranchesForNeither(void) {
 TGTestOutcome TGFlattenMessagesTestSendOptionsIncludesPaidStarCountWhenPositive(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *withoutStars = TGMsgSendOptions(@{@"silent" : @YES});
-	TGTestExpectTrue(&outcome, withoutStars[@"paid_message_star_count"] == nil,
-			"paid_message_star_count must be absent when no paidStarCount was supplied");
+	NSDictionary *withoutStars = [TGMsgSendOptions(@{@"silent" : @YES}) jsonRepresentation];
+	TGTestExpectTrue(&outcome, [withoutStars[@"paid_message_star_count"] longLongValue] == 0,
+			"paid_message_star_count must be zero when no paidStarCount was supplied");
 
-	NSDictionary *withZeroStars = TGMsgSendOptions(@{@"paidStarCount" : @0});
-	TGTestExpectTrue(&outcome, withZeroStars[@"paid_message_star_count"] == nil,
-			"a zero paidStarCount must not add paid_message_star_count to the request");
+	NSDictionary *withZeroStars = [TGMsgSendOptions(@{@"paidStarCount" : @0}) jsonRepresentation];
+	TGTestExpectTrue(&outcome, [withZeroStars[@"paid_message_star_count"] longLongValue] == 0,
+			"a zero paidStarCount must leave paid_message_star_count at zero");
 
-	NSDictionary *withStars = TGMsgSendOptions(@{@"paidStarCount" : @5});
+	NSDictionary *withStars = [TGMsgSendOptions(@{@"paidStarCount" : @5}) jsonRepresentation];
 	TGTestExpectEqualLongLong(&outcome, [withStars[@"paid_message_star_count"] longLongValue], 5,
 			"a positive paidStarCount must round-trip into paid_message_star_count");
 
@@ -277,11 +278,11 @@ TGTestOutcome TGFlattenMessagesTestSendOptionsIncludesPaidStarCountWhenPositive(
 TGTestOutcome TGFlattenMessagesTestSendOptionsMultipliesPaidStarCountByMessageCount(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *singleMessage = TGMsgSendOptions(@{@"paidStarCount" : @5});
+	NSDictionary *singleMessage = [TGMsgSendOptions(@{@"paidStarCount" : @5}) jsonRepresentation];
 	TGTestExpectEqualLongLong(&outcome, [singleMessage[@"paid_message_star_count"] longLongValue], 5,
 			"with no paidStarMessageCount supplied, a single message must be assumed");
 
-	NSDictionary *album = TGMsgSendOptions(@{@"paidStarCount" : @5, @"paidStarMessageCount" : @3});
+	NSDictionary *album = [TGMsgSendOptions(@{@"paidStarCount" : @5, @"paidStarMessageCount" : @3}) jsonRepresentation];
 	TGTestExpectEqualLongLong(&outcome, [album[@"paid_message_star_count"] longLongValue], 15,
 			"an album of 3 paid messages must total the per-message price times the message count");
 

@@ -2,13 +2,22 @@
 
 @class TDFormattedText;
 @class TDInputChecklistTask;
+@class TDInputMessageReplyTo;
+@class TDInputMessageText;
 @class TDMessageSchedulingState;
+@class TDTextEntity;
 
 NS_ASSUME_NONNULL_BEGIN
 
 BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId);
 
 TDFormattedText *TGMessagesPlainFormattedText(NSString *text);
+TDFormattedText *TGMessagesFormattedText(NSString *_Nullable text, NSArray *_Nullable wireEntities);
+NSArray<TDTextEntity *> *TGMessagesTypedEntities(NSArray *_Nullable wireEntities);
+NSArray *TGMessagesWireEntities(NSArray<TDTextEntity *> *_Nullable typedEntities);
+TDInputMessageText *TGMessagesTextContent(NSString *_Nullable text, NSArray *_Nullable wireEntities, BOOL clearDraft);
+TDInputMessageReplyTo *_Nullable TGMessagesReplyTo(int64_t replyToId, NSString *_Nullable quoteText,
+	NSArray *_Nullable wireQuoteEntities, NSInteger quotePosition);
 NSArray<TDInputChecklistTask *> * _Nullable TGMessagesInputChecklistTasks(NSArray *tasks);
 TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInterval sendDate);
 

@@ -5,6 +5,9 @@
 #import "TGFlattenGifs.h"
 #import "TGFlattenMessages.h"
 #import "TGMessageTopic.h"
+#import "TGMessagesDerivation.h"
+#import "TDLib.h"
+#import "TGClient+TypedAnswer.h"
 
 static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];
@@ -194,50 +197,41 @@ directMessagesTopic:(int64_t)directMessagesTopicId
 		? gif[@"queryId"]
 		: nil;
 
-	NSMutableDictionary *request = nil;
+	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGGifChatIsForum(self, chatId));
+	TDInputMessageReplyTo *replyTo = TGMessagesReplyTo(replyToId, nil, nil, 0);
+	TDMessageSendOptions *sendOptions = TGMsgSendOptions(options);
 	if (resultId.length > 0 && [queryId longLongValue] != 0) {
-		request = [@{
-			@"@type" : @"sendInlineQueryResultMessage",
-			@"chat_id" : @(chatId),
-			@"options" : TGMsgSendOptions(options),
-			@"query_id" : queryId,
-			@"result_id" : resultId,
-			@"hide_via_bot" : @YES,
-		} mutableCopy];
-	} else {
-		long long fileId = [gif[@"fileId"] longLongValue];
-		if (fileId <= 0)
-			return;
-		request = [@{
-			@"@type" : @"sendMessage",
-			@"chat_id" : @(chatId),
-			@"options" : TGMsgSendOptions(options),
-			@"input_message_content" : @{
-				@"@type" : @"inputMessageAnimation",
-				@"animation" : @{
-					@"@type" : @"inputAnimation",
-					@"animation" : @{@"@type" : @"inputFileId",
-						@"id" : @(fileId)},
-					@"duration" : @([gif[@"duration"] intValue]),
-					@"width" : @([gif[@"width"] intValue]),
-					@"height" : @([gif[@"height"] intValue]),
-				},
-				@"caption" : @{@"@type" : @"formattedText",
-					@"text" : @"",
-					@"entities" : @[]},
-			},
-		} mutableCopy];
+		[self sendFunction:[[TDSendInlineQueryResultMessage alloc] initWithChatId:chatId
+																		  topicId:topic
+																		  replyTo:replyTo
+																		  options:sendOptions
+																		  queryId:[queryId longLongValue]
+																		 resultId:resultId
+																	   hideViaBot:YES]
+			typedCompletion:nil];
+		return;
 	}
 
-	NSDictionary *topic = TGSendTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
-		TGGifChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self send:request];
+	long long fileId = [gif[@"fileId"] longLongValue];
+	if (fileId <= 0)
+		return;
+	TDInputAnimation *animation = [[TDInputAnimation alloc] initWithAnimation:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
+																	thumbnail:nil
+														  addedStickerFileIds:@[]
+																	 duration:[gif[@"duration"] intValue]
+																		width:[gif[@"width"] intValue]
+																	   height:[gif[@"height"] intValue]];
+	TDInputMessageAnimation *content = [[TDInputMessageAnimation alloc] initWithAnimation:animation
+																				  caption:TGMessagesPlainFormattedText(@"")
+																	showCaptionAboveMedia:NO
+																			   hasSpoiler:NO];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:topic
+													 replyTo:replyTo
+													 options:sendOptions
+												 replyMarkup:nil
+										 inputMessageContent:content]
+		typedCompletion:nil];
 }
 
 @end

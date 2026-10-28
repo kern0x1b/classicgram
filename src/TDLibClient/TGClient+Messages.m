@@ -41,42 +41,6 @@ static NSDictionary *TGMsgTopic(int64_t threadId, BOOL chatIsForum) {
 	return TGMessageTopicDictionary(threadId, chatIsForum);
 }
 
-static NSArray<TDTextEntity *> *TGMsgTypedEntities(NSArray *wire) {
-	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
-	for (NSDictionary *entity in wire) {
-		TDTextEntity *typed = [TDTextEntity objectWithJSON:entity];
-		if (typed)
-			[out addObject:typed];
-	}
-	return out;
-}
-
-static NSArray *TGMsgWireEntities(NSArray<TDTextEntity *> *typed) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDTextEntity *entity in typed) {
-		if (entity.rawJSON)
-			[out addObject:entity.rawJSON];
-	}
-	return out;
-}
-
-static TDFormattedText *TGMsgTypedFormattedText(NSString *text, NSArray *wireEntities) {
-	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:TGMsgTypedEntities(wireEntities)];
-}
-
-static TDInputMessageReplyTo *TGMsgReplyTo(int64_t replyToId, NSString *quoteText,
-	NSArray *wireQuoteEntities, NSInteger quotePosition) {
-	if (replyToId == 0)
-		return nil;
-	TDInputTextQuote *quote = nil;
-	if (quoteText.length)
-		quote = [[TDInputTextQuote alloc] initWithText:TGMsgTypedFormattedText(quoteText, wireQuoteEntities)
-											  position:(int32_t)quotePosition];
-	return [[TDInputMessageReplyToMessage alloc] initWithMessageId:replyToId quote:quote
-												   checklistTaskId:0
-													  pollOptionId:@""];
-}
-
 static NSDictionary *TGMsgTextContent(NSString *text, BOOL clearDraft) {
 	return @{
 		@"@type" : @"inputMessageText",
@@ -270,32 +234,20 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		 replyTo:(int64_t)replyToId
 		 options:(NSDictionary *)options
 	  completion:(void (^)(NSDictionary *))completion {
-	BOOL clearDraft = YES;
 	NSArray *entities = [options[@"entities"] isKindOfClass:NSArray.class]
 		? options[@"entities"]
 		: nil;
-
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : entities.count
-			? TGMsgTextContentWithEntities(text, entities, clearDraft)
-			: TGMsgTextContent(text, clearDraft),
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, 0, savedTopicId, TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGMsgBrief(result));
-	}];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
+													 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:TGMessagesTextContent(text, entities, YES)]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (!completion)
+				return;
+			completion(error ? nil : TGMsgBrief(result.rawJSON));
+		}];
 }
 
 - (void)sendText:(NSString *)text
@@ -333,25 +285,17 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		: nil;
 	NSArray *quoteEntities = TGWireEntitiesFromFlattened(options[@"quoteEntities"]);
 
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : entities.count
-			? TGMsgTextContentWithEntities(text, entities, YES)
-			: TGMsgTextContent(text, YES),
-		@"reply_to" : TGReplyToDictionary(replyToId, quoteText, quoteEntities, quotePosition),
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, 0, savedTopicId, TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGMsgBrief(result));
-	}];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
+													 replyTo:TGMessagesReplyTo(replyToId, quoteText, quoteEntities, quotePosition)
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:TGMessagesTextContent(text, entities, YES)]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (!completion)
+				return;
+			completion(error ? nil : TGMsgBrief(result.rawJSON));
+		}];
 }
 
 - (void)sendText:(NSString *)text
@@ -359,21 +303,23 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	replyToMessage:(int64_t)messageId
 		  fromChat:(int64_t)sourceChatId
 		completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(nil),
-		@"input_message_content" : TGMsgTextContent(text, YES),
-		@"reply_to" : @{
-			@"@type" : @"inputMessageReplyToExternalMessage",
-			@"chat_id" : @(sourceChatId),
-			@"message_id" : @(messageId),
-		},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGMsgBrief(result));
-	}];
+	TDInputMessageReplyToExternalMessage *replyTo = [[TDInputMessageReplyToExternalMessage alloc]
+		 initWithChatId:sourceChatId
+			  messageId:messageId
+				  quote:nil
+		checklistTaskId:0
+		   pollOptionId:@""];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:nil
+													 replyTo:replyTo
+													 options:TGMsgSendOptions(nil)
+												 replyMarkup:nil
+										 inputMessageContent:TGMessagesTextContent(text, nil, YES)]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (!completion)
+				return;
+			completion(error ? nil : TGMsgBrief(result.rawJSON));
+		}];
 }
 
 - (void)resendMessages:(NSArray *)messageIds
@@ -400,23 +346,18 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		return;
 	}
 
-	NSMutableDictionary *request = [@{
-		@"@type" : @"resendMessages",
-		@"chat_id" : @(chatId),
-		@"message_ids" : messageIds,
-	} mutableCopy];
-	if (dropQuote)
-		request[@"quote"] = @{@"@type" : @"inputTextQuote",
-			@"text" : TGMsgFormattedText(@""),
-			@"position" : @0};
-	if (paidStarCount > 0)
-		request[@"paid_message_star_count"] = @(paidStarCount);
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? @[] : TGMsgBriefList(result));
-	}];
+	TDInputTextQuote *quote = dropQuote
+		? [[TDInputTextQuote alloc] initWithText:TGMessagesPlainFormattedText(@"") position:0]
+		: nil;
+	[self sendFunction:[[TDResendMessages alloc] initWithChatId:chatId
+													 messageIds:messageIds
+														  quote:quote
+										   paidMessageStarCount:paidStarCount]
+		typedCompletion:^(TDMessages *result, TDError *error) {
+			if (!completion)
+				return;
+			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
+		}];
 }
 
 - (void)sendingStateOfMessage:(int64_t)messageId
@@ -725,25 +666,18 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		return;
 	}
 
-	NSMutableDictionary *request = [@{
-		@"@type" : @"forwardMessages",
-		@"chat_id" : @(toChatId),
-		@"from_chat_id" : @(fromChatId),
-		@"message_ids" : messageIds,
-		@"options" : TGMsgSendOptions(@{@"silent" : @(silent)}),
-		@"send_copy" : @(asCopy),
-		@"remove_caption" : @(removeCaptions),
-	} mutableCopy];
-
-	NSDictionary *topic = TGMsgTopic(threadId, TGMsgChatIsForum(self, toChatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? @[] : TGMsgBriefList(result));
-	}];
+	[self sendFunction:[[TDForwardMessages alloc] initWithChatId:toChatId
+														 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, toChatId))
+													  fromChatId:fromChatId
+													  messageIds:messageIds
+														 options:TGMsgSendOptions(@{@"silent" : @(silent)})
+														sendCopy:asCopy
+												   removeCaption:removeCaptions]
+		typedCompletion:^(TDMessages *result, TDError *error) {
+			if (!completion)
+				return;
+			completion(error ? @[] : TGMsgBriefListOfMessages(result.messages));
+		}];
 }
 
 #pragma mark - drafts
@@ -766,10 +700,10 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	}
 
 	TDDraftMessageContentText *content = [[TDDraftMessageContentText alloc]
-			  initWithText:TGMsgTypedFormattedText(text, entities)
+			  initWithText:TGMessagesFormattedText(text, entities)
 		linkPreviewOptions:nil];
 	TDDraftMessage *draft = [[TDDraftMessage alloc]
-		  initWithReplyTo:TGMsgReplyTo(replyToId, quoteText, TGWireEntitiesFromFlattened(quoteEntities), quotePosition)
+		  initWithReplyTo:TGMessagesReplyTo(replyToId, quoteText, TGWireEntitiesFromFlattened(quoteEntities), quotePosition)
 					 date:(int32_t)[[NSDate date] timeIntervalSince1970]
 				  content:content
 				 effectId:0
@@ -807,13 +741,13 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			? ((TDDraftMessageContentText *)draft.content).text
 			: nil;
 		NSString *text = body.text ?: @"";
-		NSArray *entities = TGMsgWireEntities(body.entities);
+		NSArray *entities = TGMessagesWireEntities(body.entities);
 
 		TDInputMessageReplyToMessage *replyTo = [draft.replyTo isKindOfClass:TDInputMessageReplyToMessage.class]
 			? (TDInputMessageReplyToMessage *)draft.replyTo
 			: nil;
 		TDInputTextQuote *quote = replyTo.quote;
-		NSArray *quoteEntities = TGFlattenEntities(TGMsgWireEntities(quote.text.entities));
+		NSArray *quoteEntities = TGFlattenEntities(TGMessagesWireEntities(quote.text.entities));
 
 		completion(text, replyTo.messageId, TGCustomEmojiRunsFromEntities(entities, text),
 			TGMentionNameRunsFromEntities(entities, text), quote.text.text, quoteEntities, quote.position);
@@ -1455,23 +1389,13 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		  thread:(int64_t)threadId
 	  savedTopic:(int64_t)savedTopicId
 		 replyTo:(int64_t)replyToId {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageText",
-			@"text" : @{@"@type" : @"formattedText", @"text" : text ?: @""},
-		},
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, 0, savedTopicId, TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self send:request];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
+													 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
+													 options:nil
+												 replyMarkup:nil
+										 inputMessageContent:TGMessagesTextContent(text, nil, NO)]
+		typedCompletion:nil];
 }
 
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
@@ -1567,27 +1491,17 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 					savedTopic:(int64_t)savedTopicId
 					   replyTo:(int64_t)replyToId
 					   options:(NSDictionary *)options {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageSticker",
-			@"sticker" : @{
-				@"@type" : @"inputSticker",
-				@"sticker" : @{@"@type" : @"inputFileId", @"id" : @(fileId)},
-			},
-		},
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, 0, savedTopicId, TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self send:request];
+	TDInputSticker *sticker = [[TDInputSticker alloc] initWithSticker:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
+															thumbnail:nil
+																width:0
+															   height:0];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
+													 replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0)
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessageSticker alloc] initWithSticker:sticker emoji:@""]]
+		typedCompletion:nil];
 }
 
 - (void)sendVoiceAtPath:(NSString *)path duration:(NSInteger)seconds
@@ -1605,64 +1519,59 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	NSLog(@"TGClient: sending voice %@ (%llu bytes, %lds) to %lld",
 		path.lastPathComponent, [attributes fileSize], (long)seconds, chatId);
 
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageVoiceNote",
-			@"voice_note" : @{
-				@"@type" : @"inputVoiceNote",
-				@"voice_note" : @{@"@type" : @"inputFileLocal", @"path" : path},
-				@"duration" : @(seconds),
-				@"waveform" : TGBase64Encode(waveform),
-			},
-		},
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, 0, savedTopicId, TGMsgChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
-		if ([result[@"@type"] isEqualToString:@"error"])
-			NSLog(@"TGClient: voice rejected: %@ %@",
-				result[@"code"], result[@"message"]);
-		else
-			NSLog(@"TGClient: voice accepted, message %@", result[@"id"]);
-	}];
+	TDInputVoiceNote *voiceNote = [[TDInputVoiceNote alloc] initWithVoiceNote:[[TDInputFileLocal alloc] initWithPath:path]
+																	 duration:(int32_t)seconds
+																	 waveform:waveform];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
+													 replyTo:nil
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessageVoiceNote alloc] initWithVoiceNote:voiceNote
+																										caption:nil
+																							   selfDestructType:nil]]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (error)
+				NSLog(@"TGClient: voice rejected: %d %@", error.code, error.message);
+			else
+				NSLog(@"TGClient: voice accepted, message %lld", (long long)result.identifier);
+		}];
 }
 
 - (void)sendVideoAtPath:(NSString *)path toChat:(int64_t)chatId {
 	if (!path.length)
 		return;
-	[self send:@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageVideo",
-			@"video" : @{
-				@"@type" : @"inputVideo",
-				@"video" : @{@"@type" : @"inputFileLocal", @"path" : path},
-			},
-		},
-	}];
+	TDInputVideo *video = [[TDInputVideo alloc] initWithVideo:[[TDInputFileLocal alloc] initWithPath:path]
+													thumbnail:nil
+														cover:nil
+											   startTimestamp:0
+										  addedStickerFileIds:@[]
+													 duration:0
+														width:0
+													   height:0
+											supportsStreaming:NO];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:nil
+													 replyTo:nil
+													 options:nil
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessageVideo alloc] initWithVideo:video
+																								caption:nil
+																				  showCaptionAboveMedia:NO
+																					   selfDestructType:nil
+																							 hasSpoiler:NO]]
+		typedCompletion:nil];
 }
 
 - (void)sendLocation:(double)latitude longitude:(double)longitude toChat:(int64_t)chatId options:(NSDictionary *)options {
-	[self send:@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageLocation",
-			@"location" : @{
-				@"@type" : @"location",
-				@"latitude" : @(latitude),
-				@"longitude" : @(longitude),
-			},
-		},
-	}];
+	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:nil
+													 replyTo:nil
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessageLocation alloc] initWithLocation:location]]
+		typedCompletion:nil];
 }
 
 - (void)sendContactFirstName:(NSString *)firstName
@@ -1674,38 +1583,40 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 					  options:(NSDictionary *)options {
 	if (!phone.length)
 		return;
-	[self send:@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessageContact",
-			@"contact" : @{
-				@"@type" : @"contact",
-				@"phone_number" : phone,
-				@"first_name" : firstName ?: @"",
-				@"last_name" : lastName ?: @"",
-				@"vcard" : vcard ?: @"",
-				@"user_id" : @(userId),
-			},
-		},
-	}];
+	TDContact *contact = [[TDContact alloc] initWithPhoneNumber:phone
+													  firstName:firstName ?: @""
+													   lastName:lastName ?: @""
+														  vcard:vcard ?: @""
+														 userId:userId];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:nil
+													 replyTo:nil
+													 options:TGMsgSendOptions(options)
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessageContact alloc] initWithContact:contact]]
+		typedCompletion:nil];
 }
 
 - (void)sendPhotoAtPath:(NSString *)path toChat:(int64_t)chatId {
 	if (!path.length)
 		return;
-	[self send:@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"input_message_content" : @{
-			@"@type" : @"inputMessagePhoto",
-			@"photo" : @{
-				@"@type" : @"inputPhoto",
-				@"photo" : @{@"@type" : @"inputFileLocal", @"path" : path},
-			},
-		},
-	}];
+	TDInputPhoto *photo = [[TDInputPhoto alloc] initWithPhoto:[[TDInputFileLocal alloc] initWithPath:path]
+													thumbnail:nil
+														video:nil
+										  addedStickerFileIds:@[]
+														width:0
+													   height:0];
+	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
+													 topicId:nil
+													 replyTo:nil
+													 options:nil
+												 replyMarkup:nil
+										 inputMessageContent:[[TDInputMessagePhoto alloc] initWithPhoto:photo
+																								caption:nil
+																				  showCaptionAboveMedia:NO
+																					   selfDestructType:nil
+																							 hasSpoiler:NO]]
+		typedCompletion:nil];
 }
 
 - (void)votePoll:(int64_t)messageId

@@ -7,7 +7,9 @@ NSDictionary * _Nullable TGMsgBrief(NSDictionary * _Nullable m);
 BOOL TGMsgLooksLikeMp3(NSString *mimeType, NSString *fileName);
 NSString * _Nullable TGMsgNotificationSoundPathFromRaw(NSDictionary *message);
 
-NSDictionary *TGMsgSendOptions(NSDictionary * _Nullable options);
+@class TDMessageSendOptions;
+
+TDMessageSendOptions *TGMsgSendOptions(NSDictionary *_Nullable options);
 
 BOOL TGMsgCanReactTo(NSDictionary *reactions);
 

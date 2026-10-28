@@ -1,9 +1,9 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
-#import "TGMessageReply.h"
 #import "TGClient+Private.h"
 #import "TGClient+MessageContent.h"
 #import "TGMessageTopic.h"
+#import "TGMessagesDerivation.h"
 #import "TGClient+Notifications.h"
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
@@ -11,6 +11,7 @@
 #import "TGStrings.h"
 #import "TGStringTruncation.h"
 #import "TDLib.h"
+#import "TGClient+TypedAnswer.h"
 
 static NSDictionary *TGMCDict(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -34,19 +35,12 @@ static NSDictionary *TGMCFormattedText(NSString *text) {
 		@"entities" : @[]};
 }
 
-static NSDictionary *TGMCLocalFile(NSString *path) {
-	return @{@"@type" : @"inputFileLocal", @"path" : path ?: @""};
+static TDInputFile *TGMCLocalFile(NSString *path) {
+	return [[TDInputFileLocal alloc] initWithPath:path ?: @""];
 }
 
-static NSDictionary *TGMCDefaultLinkPreviewOptions(void) {
-	return @{
-		@"@type" : @"linkPreviewOptions",
-		@"is_disabled" : @NO,
-		@"url" : @"",
-		@"force_small_media" : @NO,
-		@"force_large_media" : @NO,
-		@"show_above_text" : @NO,
-	};
+static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
+	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }
 
 NSDictionary *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
@@ -91,33 +85,24 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
-- (NSDictionary *)mc_sendRequestForChat:(int64_t)chatId
-								 thread:(int64_t)threadId
-					directMessagesTopic:(int64_t)directMessagesTopicId
-							 savedTopic:(int64_t)savedTopicId
-								content:(NSDictionary *)content
-								replyTo:(int64_t)replyToId
-								options:(NSDictionary *)options {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendMessage",
-		@"chat_id" : @(chatId),
-		@"options" : TGMsgSendOptions(options),
-		@"input_message_content" : content ?: @{},
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
-		TGMCChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, options[@"quoteText"],
-		TGWireEntitiesFromFlattened(options[@"quoteEntities"]),
-		[options[@"quotePosition"] integerValue]);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-	return request;
+- (TDSendMessage *)mc_sendRequestForChat:(int64_t)chatId
+								  thread:(int64_t)threadId
+					 directMessagesTopic:(int64_t)directMessagesTopicId
+							  savedTopic:(int64_t)savedTopicId
+								 content:(TDInputMessageContent *)content
+								 replyTo:(int64_t)replyToId
+								 options:(NSDictionary *)options {
+	return [[TDSendMessage alloc] initWithChatId:chatId
+										 topicId:TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGMCChatIsForum(self, chatId))
+										 replyTo:TGMessagesReplyTo(replyToId, options[@"quoteText"],
+													 TGWireEntitiesFromFlattened(options[@"quoteEntities"]),
+													 [options[@"quotePosition"] integerValue])
+										 options:TGMsgSendOptions(options)
+									 replyMarkup:nil
+							 inputMessageContent:content];
 }
 
-- (void)mc_send:(NSDictionary *)content
+- (void)mc_send:(TDInputMessageContent *)content
 				 toChat:(int64_t)chatId
 				 thread:(int64_t)threadId
 	directMessagesTopic:(int64_t)directMessagesTopicId
@@ -125,60 +110,56 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 				replyTo:(int64_t)replyToId
 				options:(NSDictionary *)options
 			 completion:(void (^)(int64_t messageId))completion {
-	NSDictionary *request = [self mc_sendRequestForChat:chatId
-												 thread:threadId
-									directMessagesTopic:directMessagesTopicId
-											 savedTopic:savedTopicId
-												content:content
-												replyTo:replyToId
-												options:options];
-	[self request:request completion:^(NSDictionary *result) {
-		if (TGResultIsError(result))
-			NSLog(@"TGClient: send rejected: %@ %@", result[@"code"], result[@"message"]);
-		if (completion)
-			completion(TGResultIsError(result) ? 0 : [TGMCNumber(result[@"id"]) longLongValue]);
-	}];
+	[self sendFunction:[self mc_sendRequestForChat:chatId
+											thread:threadId
+							   directMessagesTopic:directMessagesTopicId
+										savedTopic:savedTopicId
+										   content:content
+										   replyTo:replyToId
+										   options:options]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (error)
+				NSLog(@"TGClient: send rejected: %d %@", error.code, error.message);
+			if (completion)
+				completion(error ? 0 : result.identifier);
+		}];
 }
 
-- (void)mc_parse:(NSString *)text completion:(void (^)(NSDictionary *formatted))completion {
+- (void)mc_parse:(NSString *)text completion:(void (^)(TDFormattedText *formatted))completion {
 	if (!text.length) {
 		if (completion)
-			completion(TGMCFormattedText(@""));
+			completion(TGMessagesFormattedText(@"", nil));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"parseMarkdown",
-		@"text" : TGMCFormattedText(text),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result) || !TGMCString(result[@"text"]).length) {
-			completion(TGMCFormattedText(text));
-			return;
-		}
-		completion(@{@"@type" : @"formattedText",
-			@"text" : TGMCString(result[@"text"]),
-			@"entities" : TGMCArray(result[@"entities"]) ?: @[]});
-	}];
+	[self sendFunction:[[TDParseMarkdown alloc] initWithText:TGMessagesFormattedText(text, nil)]
+		typedCompletion:^(TDFormattedText *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error || !result.text.length) {
+				completion(TGMessagesFormattedText(text, nil));
+				return;
+			}
+			completion(result);
+		}];
 }
 
 #pragma mark - text entities
 
 - (void)parseMarkdown:(NSString *)text
 		   completion:(void (^)(NSString *, NSArray *))completion {
-	[self mc_parse:text completion:^(NSDictionary *formatted) {
+	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		if (completion)
-			completion(TGMCString(formatted[@"text"]),
-				TGMCFlattenEntities(formatted[@"entities"]));
+			completion(formatted.text,
+				TGMCFlattenEntities(TGMessagesWireEntities(formatted.entities)));
 	}];
 }
 
 - (void)formattedTextFromMarkdown:(NSString *)text
 						completion:(void (^)(NSString *, NSArray *))completion {
-	[self mc_parse:text completion:^(NSDictionary *formatted) {
+	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		if (completion)
-			completion(TGMCString(formatted[@"text"]),
-				TGMCArray(formatted[@"entities"]) ?: @[]);
+			completion(formatted.text,
+				TGMessagesWireEntities(formatted.entities));
 	}];
 }
 
@@ -205,35 +186,35 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	if (!text.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:text completion:^(NSDictionary *formatted) {
+	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSDictionary *content = @{@"@type" : @"inputMessageText", @"text" : formatted};
-		NSDictionary *request =
-			[strongSelf mc_sendRequestForChat:chatId
-									   thread:threadId
-						  directMessagesTopic:directMessagesTopicId
-								   savedTopic:savedTopicId
-									  content:content
-									  replyTo:replyToId
-									  options:nil];
-		[strongSelf send:request];
+		TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:formatted
+															linkPreviewOptions:nil
+																	clearDraft:NO];
+		[strongSelf sendFunction:[strongSelf mc_sendRequestForChat:chatId
+															thread:threadId
+											   directMessagesTopic:directMessagesTopicId
+														savedTopic:savedTopicId
+														   content:content
+														   replyTo:replyToId
+														   options:nil]
+				 typedCompletion:nil];
 	}];
 }
 
 static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int64_t chatId,
-	NSDictionary *formattedCaption, BOOL showCaptionAboveMedia, void (^completion)(BOOL)) {
-	[client request:@{
-		@"@type" : @"editMessageCaption",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"caption" : formattedCaption,
-		@"show_caption_above_media" : @(showCaptionAboveMedia),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	TDFormattedText *formattedCaption, BOOL showCaptionAboveMedia, void (^completion)(BOOL)) {
+	[client sendFunction:[[TDEditMessageCaption alloc] initWithChatId:chatId
+															messageId:messageId
+														  replyMarkup:nil
+															  caption:formattedCaption
+												showCaptionAboveMedia:showCaptionAboveMedia]
+		 typedCompletion:^(TDMessage *result, TDError *error) {
+			 if (completion)
+				 completion(error == nil);
+		 }];
 }
 
 - (void)editCaptionOfMessage:(int64_t)messageId
@@ -243,17 +224,13 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	  showCaptionAboveMedia:(BOOL)showCaptionAboveMedia
 				  completion:(void (^)(BOOL))completion {
 	if (entities.count > 0) {
-		NSDictionary *formatted = @{
-			@"@type" : @"formattedText",
-			@"text" : caption ?: @"",
-			@"entities" : entities,
-		};
-		TGMCSendEditCaptionRequest(self, messageId, chatId, formatted, showCaptionAboveMedia, completion);
+		TGMCSendEditCaptionRequest(self, messageId, chatId, TGMessagesFormattedText(caption, entities),
+			showCaptionAboveMedia, completion);
 		return;
 	}
 
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
@@ -271,26 +248,25 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			 linkPreviewOptions:(NSDictionary *)linkPreviewOptions
 					 completion:(void (^)(BOOL))completion {
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:text completion:^(NSDictionary *formatted) {
+	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
 				completion(NO);
 			return;
 		}
-		[strongSelf request:@{
-			@"@type" : @"editMessageText",
-			@"chat_id" : @(chatId),
-			@"message_id" : @(messageId),
-			@"input_message_content" : @{
-				@"@type" : @"inputMessageText",
-				@"text" : formatted,
-				@"link_preview_options" : linkPreviewOptions ?: TGMCDefaultLinkPreviewOptions(),
-			},
-		} completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+		TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMCDefaultLinkPreviewOptions();
+		TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:formatted
+															linkPreviewOptions:preview
+																	clearDraft:NO];
+		[strongSelf sendFunction:[[TDEditMessageText alloc] initWithChatId:chatId
+																 messageId:messageId
+															   replyMarkup:nil
+													   inputMessageContent:content]
+				 typedCompletion:^(TDMessage *result, TDError *error) {
+					 if (completion)
+						 completion(error == nil);
+				 }];
 	}];
 }
 
@@ -377,20 +353,21 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	if (!path.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSMutableDictionary *content = [@{
-			@"@type" : @"inputMessagePhoto",
-			@"photo" : @{@"@type" : @"inputPhoto",
-				@"photo" : TGMCLocalFile(path)},
-			@"caption" : formatted,
-			@"has_spoiler" : @(spoiler),
-		} mutableCopy];
-		NSDictionary *destruct = TGMCSelfDestruct(selfDestructSeconds);
-		if (destruct)
-			content[@"self_destruct_type"] = destruct;
+		TDInputPhoto *photo = [[TDInputPhoto alloc] initWithPhoto:TGMCLocalFile(path)
+														thumbnail:nil
+															video:nil
+											  addedStickerFileIds:@[]
+															width:0
+														   height:0];
+		TDInputMessagePhoto *content = [[TDInputMessagePhoto alloc] initWithPhoto:photo
+																		  caption:formatted
+															showCaptionAboveMedia:NO
+																 selfDestructType:TGMCSelfDestruct(selfDestructSeconds)
+																	   hasSpoiler:spoiler];
 		[strongSelf mc_send:content
 						 toChat:chatId
 						 thread:threadId
@@ -418,23 +395,24 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	if (!path.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSMutableDictionary *content = [@{
-			@"@type" : @"inputMessageVideo",
-			@"video" : @{@"@type" : @"inputVideo",
-				@"video" : TGMCLocalFile(path),
-				@"duration" : @(duration),
-				@"width" : @(width),
-				@"height" : @(height)},
-			@"caption" : formatted,
-			@"has_spoiler" : @(spoiler),
-		} mutableCopy];
-		NSDictionary *destruct = TGMCSelfDestruct(selfDestructSeconds);
-		if (destruct)
-			content[@"self_destruct_type"] = destruct;
+		TDInputVideo *video = [[TDInputVideo alloc] initWithVideo:TGMCLocalFile(path)
+														thumbnail:nil
+															cover:nil
+												   startTimestamp:0
+											  addedStickerFileIds:@[]
+														 duration:(int32_t)duration
+															width:(int32_t)width
+														   height:(int32_t)height
+												supportsStreaming:NO];
+		TDInputMessageVideo *content = [[TDInputMessageVideo alloc] initWithVideo:video
+																		  caption:formatted
+															showCaptionAboveMedia:NO
+																 selfDestructType:TGMCSelfDestruct(selfDestructSeconds)
+																	   hasSpoiler:spoiler];
 		[strongSelf mc_send:content
 						 toChat:chatId
 						 thread:threadId
@@ -457,20 +435,20 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					options:(NSDictionary *)options {
 	if (!path.length)
 		return;
-	NSDictionary *content = @{
-		@"@type" : @"inputMessageVideoNote",
-		@"video_note" : @{@"@type" : @"inputVideoNote",
-			@"video_note" : TGMCLocalFile(path),
-			@"duration" : @(duration),
-			@"length" : @(side > 0 ? side : 240)},
-	};
-	[self send:[self mc_sendRequestForChat:chatId
-									thread:threadId
-					   directMessagesTopic:directMessagesTopicId
-								savedTopic:savedTopicId
-								   content:content
-								   replyTo:replyToId
-								   options:options]];
+	TDInputVideoNote *videoNote = [[TDInputVideoNote alloc] initWithVideoNote:TGMCLocalFile(path)
+																	thumbnail:nil
+																	 duration:(int32_t)duration
+																	   length:(int32_t)(side > 0 ? side : 240)];
+	TDInputMessageVideoNote *content = [[TDInputMessageVideoNote alloc] initWithVideoNote:videoNote
+																		 selfDestructType:nil];
+	[self sendFunction:[self mc_sendRequestForChat:chatId
+											thread:threadId
+							   directMessagesTopic:directMessagesTopicId
+										savedTopic:savedTopicId
+										   content:content
+										   replyTo:replyToId
+										   options:options]
+		typedCompletion:nil];
 }
 
 - (void)sendAnimationAtPath:(NSString *)path
@@ -487,19 +465,21 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	if (!path.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf mc_send:@{
-			@"@type" : @"inputMessageAnimation",
-			@"animation" : @{@"@type" : @"inputAnimation",
-				@"animation" : TGMCLocalFile(path),
-				@"duration" : @(duration),
-				@"width" : @(width),
-				@"height" : @(height)},
-			@"caption" : formatted,
-		}
+		TDInputAnimation *animation = [[TDInputAnimation alloc] initWithAnimation:TGMCLocalFile(path)
+																		thumbnail:nil
+															  addedStickerFileIds:@[]
+																		 duration:(int32_t)duration
+																			width:(int32_t)width
+																		   height:(int32_t)height];
+		TDInputMessageAnimation *content = [[TDInputMessageAnimation alloc] initWithAnimation:animation
+																					  caption:formatted
+																		showCaptionAboveMedia:NO
+																				   hasSpoiler:NO];
+		[strongSelf mc_send:content
 						 toChat:chatId
 						 thread:threadId
 			directMessagesTopic:directMessagesTopicId
@@ -524,19 +504,17 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	if (!path.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf mc_send:@{
-			@"@type" : @"inputMessageAudio",
-			@"audio" : @{@"@type" : @"inputAudio",
-				@"audio" : TGMCLocalFile(path),
-				@"duration" : @(duration),
-				@"title" : title ?: @"",
-				@"performer" : performer ?: @""},
-			@"caption" : formatted,
-		}
+		TDInputAudio *audio = [[TDInputAudio alloc] initWithAudio:TGMCLocalFile(path)
+											  albumCoverThumbnail:nil
+														 duration:(int32_t)duration
+															title:title ?: @""
+														performer:performer ?: @""];
+		TDInputMessageAudio *content = [[TDInputMessageAudio alloc] initWithAudio:audio caption:formatted];
+		[strongSelf mc_send:content
 						 toChat:chatId
 						 thread:threadId
 			directMessagesTopic:directMessagesTopicId
@@ -558,17 +536,16 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 	if (!path.length)
 		return;
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf mc_send:@{
-			@"@type" : @"inputMessageDocument",
-			@"document" : @{@"@type" : @"inputDocument",
-				@"document" : TGMCLocalFile(path),
-				@"disable_content_type_detection" : @NO},
-			@"caption" : formatted,
-		}
+		TDInputDocument *document = [[TDInputDocument alloc] initWithDocument:TGMCLocalFile(path)
+																	thumbnail:nil
+												  disableContentTypeDetection:NO];
+		TDInputMessageDocument *content = [[TDInputMessageDocument alloc] initWithDocument:document
+																				   caption:formatted];
+		[strongSelf mc_send:content
 						 toChat:chatId
 						 thread:threadId
 			directMessagesTopic:directMessagesTopicId
@@ -597,29 +574,30 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		return;
 	}
 	__weak TGClient *weakSelf = self;
-	[self mc_parse:caption completion:^(NSDictionary *formatted) {
+	[self mc_parse:caption completion:^(TDFormattedText *formatted) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf) {
 			if (completion)
 				completion(0);
 			return;
 		}
-		NSMutableArray *contents = [NSMutableArray array];
+		NSMutableArray<TDInputMessageContent *> *contents = [NSMutableArray array];
 		for (id item in safePaths) {
 			NSString *path = [item isKindOfClass:[NSString class]] ? item : nil;
 			if (!path.length)
 				continue;
-			NSMutableDictionary *content = [@{
-				@"@type" : @"inputMessagePhoto",
-				@"photo" : @{@"@type" : @"inputPhoto",
-					@"photo" : TGMCLocalFile(path)},
-				@"caption" : (contents.count == 0 ? formatted : TGMCFormattedText(@"")),
-				@"has_spoiler" : @(spoiler),
-			} mutableCopy];
-			NSDictionary *destruct = TGMCSelfDestruct(selfDestructSeconds);
-			if (destruct)
-				content[@"self_destruct_type"] = destruct;
-			[contents addObject:content];
+			TDInputPhoto *photo = [[TDInputPhoto alloc] initWithPhoto:TGMCLocalFile(path)
+															thumbnail:nil
+																video:nil
+												  addedStickerFileIds:@[]
+																width:0
+															   height:0];
+			TDFormattedText *itemCaption = contents.count == 0 ? formatted : TGMessagesPlainFormattedText(@"");
+			[contents addObject:[[TDInputMessagePhoto alloc] initWithPhoto:photo
+																   caption:itemCaption
+													 showCaptionAboveMedia:NO
+														  selfDestructType:TGMCSelfDestruct(selfDestructSeconds)
+																hasSpoiler:spoiler]];
 		}
 		if (!contents.count) {
 			if (completion)
@@ -629,26 +607,18 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		NSMutableDictionary *albumOptions = [(options ?: @{}) mutableCopy];
 		if ([albumOptions[@"paidStarCount"] longLongValue] > 0)
 			albumOptions[@"paidStarMessageCount"] = @(contents.count);
-		NSMutableDictionary *request = [@{
-			@"@type" : @"sendMessageAlbum",
-			@"chat_id" : @(chatId),
-			@"options" : TGMsgSendOptions(albumOptions),
-			@"input_message_contents" : contents,
-		} mutableCopy];
-		NSDictionary *topic = TGSendTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
+		TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, 0,
 			TGMCChatIsForum(strongSelf, chatId));
-		if (topic)
-			request[@"topic_id"] = topic;
-		NSDictionary *replyTo = TGReplyToDictionary(replyToId, albumOptions[@"quoteText"],
-			TGWireEntitiesFromFlattened(albumOptions[@"quoteEntities"]),
-			[albumOptions[@"quotePosition"] integerValue]);
-		if (replyTo)
-			request[@"reply_to"] = replyTo;
-		[strongSelf request:request completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSArray *messages = TGMCArray(result[@"messages"]);
-			completion(TGResultIsError(result) ? 0 : (NSInteger)messages.count);
+		TDSendMessageAlbum *request = [[TDSendMessageAlbum alloc] initWithChatId:chatId
+																		 topicId:topic
+																		 replyTo:TGMessagesReplyTo(replyToId, albumOptions[@"quoteText"],
+																					 TGWireEntitiesFromFlattened(albumOptions[@"quoteEntities"]),
+																					 [albumOptions[@"quotePosition"] integerValue])
+																		 options:TGMsgSendOptions(albumOptions)
+															inputMessageContents:contents];
+		[strongSelf sendFunction:request typedCompletion:^(TDMessages *result, TDError *error) {
+			if (completion)
+				completion(error ? 0 : (NSInteger)result.messages.count);
 		}];
 	}];
 }
@@ -660,20 +630,14 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					toChat:(int64_t)chatId
 				   replyTo:(int64_t)replyToId
 				   options:(NSDictionary *)options {
-	[self mc_send:@{
-		@"@type" : @"inputMessageVenue",
-		@"venue" : @{
-			@"@type" : @"venue",
-			@"location" : @{@"@type" : @"location",
-				@"latitude" : @(latitude),
-				@"longitude" : @(longitude)},
-			@"title" : title ?: @"",
-			@"address" : address ?: @"",
-			@"provider" : @"",
-			@"id" : @"",
-			@"type" : @"",
-		},
-	}
+	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0];
+	TDVenue *venue = [[TDVenue alloc] initWithLocation:location
+												 title:title ?: @""
+											   address:address ?: @""
+											  provider:@""
+											identifier:@""
+												  type:@""];
+	[self mc_send:[[TDInputMessageVenue alloc] initWithVenue:venue]
 					 toChat:chatId
 					 thread:0
 		directMessagesTopic:0
@@ -696,19 +660,12 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		safePeriod = 60;
 	if (safePeriod > 86400)
 		safePeriod = 86400;
-	[self mc_send:@{
-		@"@type" : @"inputMessageLiveLocation",
-		@"location" : @{
-			@"@type" : @"liveLocation",
-			@"location" : @{@"@type" : @"location",
-				@"latitude" : @(latitude),
-				@"longitude" : @(longitude),
-				@"horizontal_accuracy" : @(accuracy)},
-			@"live_period" : @(safePeriod),
-			@"heading" : @(heading),
-			@"proximity_alert_radius" : @0,
-		},
-	}
+	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:accuracy];
+	TDLiveLocation *liveLocation = [[TDLiveLocation alloc] initWithLocation:location
+																 livePeriod:(int32_t)safePeriod
+																	heading:(int32_t)heading
+													   proximityAlertRadius:0];
+	[self mc_send:[[TDInputMessageLiveLocation alloc] initWithLocation:liveLocation]
 					 toChat:chatId
 					 thread:0
 		directMessagesTopic:0
@@ -725,37 +682,32 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				   heading:(NSInteger)heading
 				  accuracy:(double)accuracy
 				completion:(void (^)(BOOL ok, NSInteger errorCode))completion {
-	[self request:@{
-		@"@type" : @"editMessageLiveLocation",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"location" : @{
-			@"@type" : @"liveLocation",
-			@"location" : @{@"@type" : @"location",
-				@"latitude" : @(latitude),
-				@"longitude" : @(longitude),
-				@"horizontal_accuracy" : @(accuracy)},
-			@"heading" : @(heading),
-			@"proximity_alert_radius" : @0,
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result), TGResultErrorCode(result));
-	}];
+	TDLocation *location = [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:accuracy];
+	TDLiveLocation *liveLocation = [[TDLiveLocation alloc] initWithLocation:location
+																 livePeriod:0
+																	heading:(int32_t)heading
+													   proximityAlertRadius:0];
+	[self sendFunction:[[TDEditMessageLiveLocation alloc] initWithChatId:chatId
+															   messageId:messageId
+															 replyMarkup:nil
+																location:liveLocation]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (completion)
+				completion(error == nil, error ? error.code : 0);
+		}];
 }
 
 - (void)stopLiveLocation:(int64_t)messageId
 				   inChat:(int64_t)chatId
 			   completion:(void (^)(BOOL ok, NSInteger errorCode))completion {
-	[self request:@{
-		@"@type" : @"editMessageLiveLocation",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"location" : [NSNull null],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result), TGResultErrorCode(result));
-	}];
+	[self sendFunction:[[TDEditMessageLiveLocation alloc] initWithChatId:chatId
+															   messageId:messageId
+															 replyMarkup:nil
+																location:nil]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (completion)
+				completion(error == nil, error ? error.code : 0);
+		}];
 }
 
 - (void)sendDice:(NSString *)emoji
@@ -763,11 +715,9 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				 thread:(int64_t)threadId
 	directMessagesTopic:(int64_t)directMessagesTopicId
 			 savedTopic:(int64_t)savedTopicId {
-	[self mc_send:@{
-		@"@type" : @"inputMessageDice",
-		@"emoji" : emoji.length ? emoji : @"\U0001F3B2",
-		@"clear_draft" : @NO,
-	}
+	TDInputMessageDice *dice = [[TDInputMessageDice alloc] initWithEmoji:emoji.length ? emoji : @"\U0001F3B2"
+															  clearDraft:NO];
+	[self mc_send:dice
 					 toChat:chatId
 					 thread:threadId
 		directMessagesTopic:directMessagesTopicId
@@ -799,13 +749,12 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		return;
 	}
 
-	NSMutableArray *pollOptions = [NSMutableArray array];
+	NSMutableArray<TDInputPollOption *> *pollOptions = [NSMutableArray array];
 	for (id item in safeOptions) {
 		NSString *option = [item isKindOfClass:[NSString class]] ? item : nil;
 		if (!option.length)
 			continue;
-		[pollOptions addObject:@{@"@type" : @"inputPollOption",
-			@"text" : TGMCFormattedText(option)}];
+		[pollOptions addObject:[[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(option) media:nil]];
 	}
 	if (pollOptions.count < 2) {
 		if (completion)
@@ -820,24 +769,28 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		: @"";
 	if (explanation.length > 200)
 		explanation = TGSafeSubstringToIndex(explanation, 200);
-	NSDictionary *type = isQuiz
-		? @{@"@type" : @"inputPollTypeQuiz",
-			  @"correct_option_ids" : @[ @(quizCorrectOption) ],
-			  @"explanation" : TGMCFormattedText(explanation)}
-		: @{@"@type" : @"inputPollTypeRegular", @"allow_adding_options" : @NO};
+	TDInputPollType *type = isQuiz
+		? [[TDInputPollTypeQuiz alloc] initWithCorrectOptionIds:@[ @(quizCorrectOption) ]
+													explanation:TGMessagesPlainFormattedText(explanation)
+											   explanationMedia:nil]
+		: [[TDInputPollTypeRegular alloc] initWithAllowAddingOptions:NO];
 
-	[self mc_send:@{
-		@"@type" : @"inputMessagePoll",
-		@"question" : TGMCFormattedText(question),
-		@"options" : pollOptions,
-		@"is_anonymous" : @(anonymous),
-		@"allows_multiple_answers" : @(!isQuiz && multipleAnswers),
-		@"allows_revoting" : @(!isQuiz),
-		@"type" : type,
-		@"open_period" : @0,
-		@"close_date" : @0,
-		@"is_closed" : @NO,
-	}
+	TDInputMessagePoll *poll = [[TDInputMessagePoll alloc] initWithQuestion:TGMessagesPlainFormattedText(question)
+																	options:pollOptions
+														   descriptionValue:nil
+																	  media:nil
+																isAnonymous:anonymous
+													  allowsMultipleAnswers:(!isQuiz && multipleAnswers)
+															 allowsRevoting:!isQuiz
+																membersOnly:NO
+															   countryCodes:@[]
+															 shuffleOptions:NO
+													 hideResultsUntilCloses:NO
+																	   type:type
+																 openPeriod:0
+																  closeDate:0
+																   isClosed:NO];
+	[self mc_send:poll
 					 toChat:chatId
 					 thread:threadId
 		directMessagesTopic:directMessagesTopicId

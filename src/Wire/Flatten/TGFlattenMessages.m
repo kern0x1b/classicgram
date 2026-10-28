@@ -57,34 +57,34 @@ NSString *TGMsgNotificationSoundPathFromRaw(NSDictionary *message) {
 	return TGFlattenLength(path) ? path : nil;
 }
 
-NSDictionary *TGMsgSendOptions(NSDictionary *options) {
-	NSMutableDictionary *out = [@{
-		@"@type" : @"messageSendOptions",
-		@"disable_notification" : @(TGFlattenBool(TGFlattenDictOf(options)[@"silent"])),
-		@"protect_content" : @(TGFlattenBool(TGFlattenDictOf(options)[@"protect"])),
-		@"from_background" : @NO,
-	} mutableCopy];
-
+TDMessageSendOptions *TGMsgSendOptions(NSDictionary *options) {
+	TDMessageSchedulingState *scheduling = nil;
 	NSTimeInterval sendDate = TGFlattenDouble(TGFlattenDictOf(options)[@"sendDate"]);
 	if (sendDate > 0)
-		out[@"scheduling_state"] = @{@"@type" : @"messageSchedulingStateSendAtDate",
-			@"send_date" : @((int32_t)sendDate)};
+		scheduling = [[TDMessageSchedulingStateSendAtDate alloc] initWithSendDate:(int32_t)sendDate repeatPeriod:0];
 	else if (TGFlattenBool(TGFlattenDictOf(options)[@"whenOnline"]))
-		out[@"scheduling_state"] = @{@"@type" : @"messageSchedulingStateSendWhenOnline"};
+		scheduling = [[TDMessageSchedulingStateSendWhenOnline alloc] init];
 
-	int64_t effectId = TGFlattenLongLong(TGFlattenDictOf(options)[@"effectId"]);
-	if (effectId)
-		out[@"effect_id"] = @(effectId);
-
+	int64_t paidMessageStarCount = 0;
 	int64_t paidStarCount = TGFlattenLongLong(TGFlattenDictOf(options)[@"paidStarCount"]);
 	if (paidStarCount > 0) {
 		NSInteger messageCount = TGFlattenInteger(TGFlattenDictOf(options)[@"paidStarMessageCount"]);
 		if (messageCount < 1)
 			messageCount = 1;
-		out[@"paid_message_star_count"] = @(paidStarCount * messageCount);
+		paidMessageStarCount = paidStarCount * messageCount;
 	}
 
-	return out;
+	return [[TDMessageSendOptions alloc] initWithSuggestedPostInfo:nil
+											   disableNotification:TGFlattenBool(TGFlattenDictOf(options)[@"silent"])
+													fromBackground:NO
+													protectContent:TGFlattenBool(TGFlattenDictOf(options)[@"protect"])
+												allowPaidBroadcast:NO
+											  paidMessageStarCount:paidMessageStarCount
+								 updateOrderOfInstalledStickerSets:NO
+												   schedulingState:scheduling
+														  effectId:TGFlattenLongLong(TGFlattenDictOf(options)[@"effectId"])
+														 sendingId:0
+													   onlyPreview:NO];
 }
 
 BOOL TGMsgCanReactTo(NSDictionary *reactions) {

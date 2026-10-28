@@ -16,6 +16,49 @@ TDFormattedText *TGMessagesPlainFormattedText(NSString *text) {
 	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:@[]];
 }
 
+TDFormattedText *TGMessagesFormattedText(NSString *text, NSArray *wireEntities) {
+	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:TGMessagesTypedEntities(wireEntities)];
+}
+
+NSArray<TDTextEntity *> *TGMessagesTypedEntities(NSArray *wireEntities) {
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
+	for (NSDictionary *entity in wireEntities) {
+		TDTextEntity *typed = [TDTextEntity objectWithJSON:entity];
+		if (typed)
+			[out addObject:typed];
+	}
+	return out;
+}
+
+NSArray *TGMessagesWireEntities(NSArray<TDTextEntity *> *typedEntities) {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDTextEntity *entity in typedEntities) {
+		if (entity.rawJSON)
+			[out addObject:entity.rawJSON];
+	}
+	return out;
+}
+
+TDInputMessageText *TGMessagesTextContent(NSString *text, NSArray *wireEntities, BOOL clearDraft) {
+	return [[TDInputMessageText alloc] initWithText:TGMessagesFormattedText(text, wireEntities)
+								 linkPreviewOptions:nil
+										 clearDraft:clearDraft];
+}
+
+TDInputMessageReplyTo *TGMessagesReplyTo(int64_t replyToId, NSString *quoteText,
+	NSArray *wireQuoteEntities, NSInteger quotePosition) {
+	if (replyToId == 0)
+		return nil;
+	TDInputTextQuote *quote = nil;
+	if (quoteText.length)
+		quote = [[TDInputTextQuote alloc] initWithText:TGMessagesFormattedText(quoteText, wireQuoteEntities)
+											  position:(int32_t)quotePosition];
+	return [[TDInputMessageReplyToMessage alloc] initWithMessageId:replyToId
+															 quote:quote
+												   checklistTaskId:0
+													  pollOptionId:@""];
+}
+
 NSArray<TDInputChecklistTask *> *TGMessagesInputChecklistTasks(NSArray *tasks) {
 	NSMutableArray<TDInputChecklistTask *> *inputTasks = [NSMutableArray arrayWithCapacity:tasks.count];
 	for (id task in tasks) {
