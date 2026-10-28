@@ -78,8 +78,8 @@ static NSArray *TGDataArchiveTitles(void) {
 
 - (void)loadDataPage {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings) {
-		if ([settings isKindOfClass:[NSDictionary class]])
+	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+		if (!error && [settings isKindOfClass:[NSDictionary class]])
 			[weakSelf.archive addEntriesFromDictionary:settings];
 		[weakSelf refreshScreen];
 	}];

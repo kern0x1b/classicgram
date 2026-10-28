@@ -1,4 +1,5 @@
 #import "TGStorageService.h"
+#import "TDError.h"
 #import "TGClient+Storage.h"
 #import "TGClient+ChatList.h"
 
@@ -13,7 +14,7 @@
 	[[TGClient shared] storageStatisticsWithChatLimit:chatLimit completion:completion];
 }
 
-+ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion {
++ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles, TDError *error))completion {
 	[[TGClient shared] titlesForChatIds:chatIds completion:completion];
 }
 
@@ -58,7 +59,7 @@
 }
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
-									   completion:(void (^)(BOOL ok))completion {
+									   completion:(void (^)(TDError *error))completion {
 	TGClient *client = [TGClient shared];
 	[client clearAllDraftMessagesExcludingSecretChats:excludeSecretChats
 										   completion:completion];

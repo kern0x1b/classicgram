@@ -96,12 +96,12 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	self.mode = [self.controller.requiredKind isEqualToString:@"user"] ? 1 : 0;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats) {
+	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		NSMutableArray *ids = [NSMutableArray array];
-		for (id chat in chats ?: @[]) {
+		for (id chat in chats) {
 			if (![chat isKindOfClass:NSDictionary.class])
 				continue;
 			id chatId = ((NSDictionary *)chat)[@"id"];

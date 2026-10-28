@@ -1,4 +1,5 @@
 #import "TGFolderEditorInternal.h"
+#import "TDError.h"
 #import "TGFolderChatPickerViewController.h"
 #import "TGFolderIconViewController.h"
 #import "TGFolderSupport.h"
@@ -36,11 +37,11 @@
 
 	[self showStatus:TGStr_Channel_NotificationLoading()];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:self.folderId completion:^(NSDictionary *definition) {
+	[[TGClient shared] folderWithId:self.folderId completion:^(NSDictionary *definition, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![definition isKindOfClass:[NSDictionary class]] || definition.count == 0) {
+		if (error || ![definition isKindOfClass:[NSDictionary class]] || definition.count == 0) {
 			[strongSelf showStatus:TGStr_Folders_TheFolderCouldNotBeLoaded()];
 			return;
 		}
@@ -74,12 +75,12 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] saveFolder:payload completion:^(NSInteger savedId, NSString *errorMessage) {
+	[[TGClient shared] saveFolder:payload completion:^(NSInteger savedId, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.savingDraft = NO;
-		if (savedId == 0) {
+		if (error) {
 			if (!strongSelf.folderId && [strongSelf folderLimitReached]) {
 				[TGFolderSupport showFolderLimitAlertForLimit:strongSelf.folderLimit];
 				[strongSelf refreshScreen];
@@ -87,7 +88,7 @@
 			}
 			TGAlertView *alert = [[TGAlertView alloc]
 					initWithTitle:TGStr_Folders_FolderNotSaved()
-						  message:TGFriendlyErrorText(errorMessage, TGStr_Folders_TelegramRefusedThisFolderItMay())
+						  message:TGFriendlyErrorText(error.message, TGStr_Folders_TelegramRefusedThisFolderItMay())
 				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
@@ -106,9 +107,9 @@
 	if ([icon isKindOfClass:[NSString class]] && icon.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] defaultIconNameForFolder:self.draft completion:^(NSString *iconName) {
+	[[TGClient shared] defaultIconNameForFolder:self.draft completion:^(NSString *iconName, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
-		if (!strongSelf || ![iconName isKindOfClass:[NSString class]])
+		if (!strongSelf || error || ![iconName isKindOfClass:[NSString class]])
 			return;
 		if ([strongSelf.defaultIconName isEqualToString:iconName])
 			return;
@@ -374,25 +375,23 @@
 - (void)offerToLeaveChatsThenDelete {
 	NSInteger identifier = self.folderId;
 	__weak typeof(self) weakSelf = self;
-	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds) {
+	[TGFolderSupport offerToLeaveChatsForFolder:identifier completion:^(NSArray *leaveChatIds, TDError *error) {
+		if (error) {
+			[TGFolderSupport showFolderErrorAlert:error];
+			return;
+		}
 		[weakSelf finishDeletingFolder:identifier leavingChats:leaveChatIds];
 	}];
 }
 
 - (void)finishDeletingFolder:(NSInteger)identifier leavingChats:(NSArray *)chatIds {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteFolder:identifier leavingChats:chatIds completion:^(BOOL success, NSString *errorMessage) {
+	[[TGClient shared] deleteFolder:identifier leavingChats:chatIds completion:^(TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!success) {
-			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:@""
-						  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
-				cancelButtonTitle:TGStr_Common_OK()
-					okButtonTitle:nil
-				  completionBlock:nil];
-			[alert show];
+		if (error) {
+			[TGFolderSupport showFolderErrorAlert:error];
 			return;
 		}
 		[strongSelf.navigationController popViewControllerAnimated:YES];

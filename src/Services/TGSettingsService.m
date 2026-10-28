@@ -107,11 +107,11 @@
 	[[TGClient shared] setAccountTtlDays:days completion:completion];
 }
 
-+ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion {
++ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title, TDError *error))completion {
 	[[TGClient shared] titleForChatId:chatId completion:completion];
 }
 
-+ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings))completion {
++ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion {
 	[[TGClient shared] archiveSettingsWithCompletion:completion];
 }
 

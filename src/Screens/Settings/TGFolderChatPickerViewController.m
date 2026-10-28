@@ -1,4 +1,5 @@
 #import "TGFolderChatPickerViewController.h"
+#import "TDError.h"
 #import "TGFolderChatPickerScreen.h"
 #import "TGAlertView.h"
 #import "TGClient+ChatList.h"
@@ -58,16 +59,25 @@
 
 - (void)refreshChats {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatsInList:TGChatListMain limit:self.mainLimit completion:^(NSArray *chats) {
+	[[TGClient shared] chatsInList:TGChatListMain limit:self.mainLimit completion:^(NSArray *chats, TDError *error) {
 		TGFolderChatPickerViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[strongSelf finishLoad];
+			return;
+		}
 		strongSelf.mainExhausted = (NSInteger)chats.count < strongSelf.mainLimit;
 		[[TGClient shared] chatsInList:TGChatListArchive limit:strongSelf.archiveLimit
-							completion:^(NSArray *archived) {
+							completion:^(NSArray *archived, TDError *archivedError) {
 								TGFolderChatPickerViewController *innerSelf = weakSelf;
 								if (!innerSelf)
 									return;
+								if (archivedError) {
+									[innerSelf appendChats:chats];
+									[innerSelf finishLoad];
+									return;
+								}
 								innerSelf.archiveExhausted = (NSInteger)archived.count < innerSelf.archiveLimit;
 								[innerSelf appendChats:chats];
 								[innerSelf appendChats:archived];

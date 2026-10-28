@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDError.h"
 #import "TGChatListViewControllerInternal.h"
 #import "RootViewController.h"
 #import "TGLocalization.h"
@@ -45,8 +46,9 @@
 	int64_t chatId = [chat[@"id"] longLongValue];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatMarkedAsUnread:chatId completion:^(BOOL marked) {
-		[weakSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:marked];
+	[[TGClient shared] chatMarkedAsUnread:chatId completion:^(BOOL marked, TDError *error) {
+		BOOL known = error ? [[TGClient shared] isChatMarkedAsUnread:chatId] : marked;
+		[weakSelf presentActionsForChatAtIndexPath:path chat:chatId markedUnread:known];
 	}];
 }
 
@@ -164,10 +166,14 @@
 
 - (void)showFoldersForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] listsToAddChat:chatId completion:^(NSArray *reply) {
+	[[TGClient shared] listsToAddChat:chatId completion:^(NSArray *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[strongSelf showAllFoldersForChat:chatId];
+			return;
+		}
 		NSMutableArray *items = [NSMutableArray array];
 		NSMutableArray *ids = [NSMutableArray array];
 		for (id entry in (TGReplyArray(reply) ?: @[])) {
@@ -194,12 +200,12 @@
 						  if (!innerSelf || choice < 0 || choice >= (NSInteger)innerSelf.listsToAddIds.count)
 							  return;
 						  NSInteger listId = [innerSelf.listsToAddIds[choice] integerValue];
-						  [[TGClient shared] addChat:chatId toList:(TGChatListId)listId completion:^(BOOL ok) {
+						  [[TGClient shared] addChat:chatId toList:(TGChatListId)listId completion:^(TDError *error) {
 							  TGChatListViewController *tail = weakSelf;
 							  if (!tail)
 								  return;
 							  tail.actionChat = nil;
-							  if (!ok) {
+							  if (error) {
 								  [TGSnackbar showInView:tail.navigationController.view
 													text:TGStr_ChatList_Context_AddToFolderFailed()
 												 seconds:2
@@ -249,10 +255,10 @@
 
 - (void)toggleChat:(int64_t)chatId inFolder:(NSInteger)folderId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] folderWithId:folderId completion:^(NSDictionary *reply) {
+	[[TGClient shared] folderWithId:folderId completion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		NSDictionary *folder = TGReplyDictionary(reply);
-		if (!strongSelf || !folder)
+		if (!strongSelf || error || !folder)
 			return;
 
 		NSMutableDictionary *edited = [folder mutableCopy];
@@ -276,11 +282,11 @@
 
 		edited[@"includedChatIds"] = included;
 		edited[@"excludedChatIds"] = excluded;
-		[[TGClient shared] saveFolder:edited completion:^(NSInteger saved, NSString *errorMessage) {
+		[[TGClient shared] saveFolder:edited completion:^(NSInteger saved, TDError *error) {
 			TGChatListViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (!saved)
+			if (error)
 				return;
 			[innerSelf reload];
 		}];
@@ -293,11 +299,11 @@
 	[self.rowDetailsRequested removeObject:@(chatId)];
 	__weak typeof(self) weakSelf = self;
 	if (!read) {
-		[[TGClient shared] setChat:chatId markedAsUnread:YES completion:^(BOOL success) {
+		[[TGClient shared] setChat:chatId markedAsUnread:YES completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!success) {
+			if (error) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
 								  text:TGStr_ChatList_Context_PinFailed()
 							   seconds:2
@@ -311,11 +317,11 @@
 	[[TGClient shared] readAllMentionsInChat:chatId];
 	[[TGClient shared] readAllReactionsInChat:chatId];
 	[[TGClient shared] readAllPollVotesInChat:chatId];
-	[[TGClient shared] markChatAsRead:chatId completion:^(BOOL ok) {
+	[[TGClient shared] markChatAsRead:chatId completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_ChatList_Context_MarkAsReadFailed()
 						   seconds:2
@@ -634,11 +640,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] addChat:chatId
 						toList:(archived ? TGChatListArchive : TGChatListMain)
-		completion:^(BOOL ok) {
+		completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
 								  text:TGStr_ChatList_Context_ArchiveFailed()
 							   seconds:2
@@ -683,11 +689,11 @@
 		}
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:chatId pinned:pinned inList:list completion:^(BOOL success) {
+	[[TGClient shared] setChat:chatId pinned:pinned inList:list completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!success) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_ChatList_Context_PinFailed()
 						   seconds:2

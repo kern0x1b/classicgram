@@ -508,7 +508,7 @@
 									weakSelf.personalChatId = chatId;
 									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
 									[weakSelf refreshScreen];
-									[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
+									[TGSettingsService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
 										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
 										[weakSelf refreshScreen];
 									}];

@@ -231,7 +231,7 @@
 			[weakSelf refreshScreen];
 			return;
 		}
-		[[TGClient shared] titleForChatId:personal completion:^(NSString *title) {
+		[[TGClient shared] titleForChatId:personal completion:^(NSString *title, TDError *error) {
 			weakSelf.personalChatTitle = [title isKindOfClass:[NSString class]]
 				? title
 				: nil;

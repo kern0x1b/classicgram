@@ -53,9 +53,9 @@
 
 + (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *error))completion;
 
-+ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion;
++ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title, TDError *error))completion;
 
-+ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
++ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion;
 
 + (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion;
 

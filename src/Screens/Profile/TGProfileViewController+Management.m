@@ -1,4 +1,5 @@
 #import "TGCountAfterRead.h"
+#import "TDError.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
 #import "TGProfileViewControllerInternal.h"
@@ -379,7 +380,7 @@
 		}
 		if (!newChatId)
 			return;
-		[TGSettingsService titleForChatId:newChatId completion:^(NSString *title) {
+		[TGSettingsService titleForChatId:newChatId completion:^(NSString *title, TDError *error) {
 			TGProfileViewController *strongSelf2 = weakSelf;
 			if (!strongSelf2 || strongSelf2.discussionChatId != newChatId)
 				return;
@@ -701,7 +702,7 @@
 			weakSelf.discussionTitle = nil;
 			[weakSelf rebuildManageRows];
 			if (discussionChatId) {
-				[TGSettingsService titleForChatId:discussionChatId completion:^(NSString *title) {
+				[TGSettingsService titleForChatId:discussionChatId completion:^(NSString *title, TDError *error) {
 					weakSelf.discussionTitle = TGProfileText(title);
 					[weakSelf rebuildManageRows];
 				}];

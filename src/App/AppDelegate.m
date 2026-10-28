@@ -1030,9 +1030,9 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url {
 	NSString *urlString = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink) {
+	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
-		if (!strongSelf || !inviteLink.length)
+		if (!strongSelf || error || !inviteLink.length)
 			return;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UINavigationController *nc = [strongSelf navigationControllerForPush];

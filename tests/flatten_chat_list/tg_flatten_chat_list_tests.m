@@ -1,117 +1,68 @@
 #import "tg_flatten_chat_list_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenChatList.h"
+#import "TDChat.h"
+#import "TDChatFolder.h"
+#import "TDChatFolderInviteLink.h"
+#import "TDChatFolderInviteLinkInfo.h"
+#import "TDChatFolderName.h"
+#import "TDChatList.h"
+#import "TDChatListFolder.h"
+#import "TDChatListMain.h"
+#import "TDFormattedText.h"
 #import <Foundation/Foundation.h>
 
-static id TGFCLNestedFormattedText(NSString *leaf, NSInteger depth) {
-	id nested = leaf;
-	for (NSInteger i = 0; i < depth; i++)
-		nested = @{@"text" : nested};
-	return nested;
-}
-
-TGTestOutcome TGFlattenChatListTestPlainTextReturnsFlatStringUnchanged(void) {
+TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsMain(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGPlainText(@"hello world") isEqualToString:@"hello world"],
-			"a plain NSString input must pass through TGPlainText unchanged");
+	TDChatList *object = TGChatListToTD(TGChatListMain);
 
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestPlainTextUnwrapsOneLevelOfNesting(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *formatted = @{@"text" : @"hello world"};
-
-	TGTestExpectTrue(&outcome, [TGPlainText(formatted) isEqualToString:@"hello world"],
-			"a single level of {text: string} nesting must unwrap to the inner string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestPlainTextUnwrapsMultipleLevelsOfNesting(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	id threeDeep = TGFCLNestedFormattedText(@"hello world", 3);
-
-	TGTestExpectTrue(&outcome, [TGPlainText(threeDeep) isEqualToString:@"hello world"],
-			"three levels of {text: {text: {text: string}}} nesting must recurse down to the leaf string");
-
-	id fiveDeep = TGFCLNestedFormattedText(@"nested five", 5);
-
-	TGTestExpectTrue(&outcome, [TGPlainText(fiveDeep) isEqualToString:@"nested five"],
-			"five levels of nesting must still recurse down to the leaf string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestPlainTextReturnsEmptyForNilAndEmptyInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, [TGPlainText(nil) isEqualToString:@""],
-			"a nil formatted-text input must flatten to an empty string, not crash");
-	TGTestExpectTrue(&outcome, [TGPlainText(@{}) isEqualToString:@""],
-			"an empty dictionary with no text key must flatten to an empty string");
-	TGTestExpectTrue(&outcome, [TGPlainText(@{@"text" : @(42)}) isEqualToString:@""],
-			"a text key whose value is neither a string nor a dictionary must flatten to an empty string, not crash");
-	TGTestExpectTrue(&outcome, [TGPlainText(@(7)) isEqualToString:@""],
-			"a formatted-text input that is neither a string nor a dictionary must flatten to an empty string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestPlainTextSurvivesDeepRecursion(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	id deep = TGFCLNestedFormattedText(@"still here", 500);
-
-	TGTestExpectTrue(&outcome, [TGPlainText(deep) isEqualToString:@"still here"],
-			"500 levels of {text: ...} nesting must still terminate at the leaf string without crashing");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatListTestChatListObjectRoundTripsMain(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *object = TGChatListObject(TGChatListMain);
-
-	TGTestExpectTrue(&outcome, [object[@"@type"] isEqualToString:@"chatListMain"],
+	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListMain,
 			"TGChatListMain must serialise to a chatListMain TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(object), TGChatListMain,
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListMain,
 			"a chatListMain object must round-trip back to TGChatListMain");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestChatListObjectRoundTripsArchive(void) {
+TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsArchive(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *object = TGChatListObject(TGChatListArchive);
+	TDChatList *object = TGChatListToTD(TGChatListArchive);
 
-	TGTestExpectTrue(&outcome, [object[@"@type"] isEqualToString:@"chatListArchive"],
+	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListArchive,
 			"TGChatListArchive must serialise to a chatListArchive TDLib object");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(object), TGChatListArchive,
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), TGChatListArchive,
 			"a chatListArchive object must round-trip back to TGChatListArchive");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestChatListObjectRoundTripsFolder(void) {
+TGTestOutcome TGFlattenChatListTestChatListToTDRoundTripsFolder(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGChatListId folderId = 5;
-	NSDictionary *object = TGChatListObject(folderId);
+	TDChatList *object = TGChatListToTD(folderId);
 
-	TGTestExpectTrue(&outcome, [object[@"@type"] isEqualToString:@"chatListFolder"],
+	TGTestExpectEqualInteger(&outcome, object.kind, TDChatListKindChatListFolder,
 			"a positive chat list id must serialise to a chatListFolder TDLib object");
-	TGTestExpectEqualInteger(&outcome, [object[@"chat_folder_id"] integerValue], folderId,
+	TGTestExpectEqualInteger(&outcome, ((TDChatListFolder *)object).chatFolderId, folderId,
 			"the chatListFolder object must carry the folder id verbatim");
-	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(object), folderId,
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(object), folderId,
 			"a chatListFolder object must round-trip back to its original folder id");
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromTD(nil), TGChatListMain,
+			"a nil chat list must fall back to TGChatListMain, not crash");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestChatListIdFromObjectStillReadsUpdates(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *folder = @{@"@type" : @"chatListFolder", @"chat_folder_id" : @(7)};
+	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(folder), 7,
+			"an update's chatListFolder dictionary must still read its folder id");
 
 	NSDictionary *unknown = @{@"@type" : @"chatListSomethingElse"};
-
 	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(unknown), TGChatListMain,
 			"an unrecognised chat list object must fall back to TGChatListMain");
 	TGTestExpectEqualInteger(&outcome, TGChatListIdFromObject(nil), TGChatListMain,
@@ -260,40 +211,218 @@ TGTestOutcome TGFlattenChatListTestFolderExclusionHandlesNonDictionaryInput(void
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatListTestFolderNamePayloadKeepsTheServersEntities(void) {
+TGTestOutcome TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *wireName = @{@"@type" : @"chatFolderName",
+	TDChatFolderName *wireName = [TDChatFolderName objectWithJSON:@{@"@type" : @"chatFolderName",
 		@"text" : @{@"@type" : @"formattedText",
 			@"text" : @"Work",
-			@"entities" : @[ @{@"@type" : @"textEntity", @"offset" : @0, @"length" : @1} ]},
-		@"animate_custom_emoji" : @YES};
+			@"entities" : @[ @{@"@type" : @"textEntity", @"offset" : @0, @"length" : @1,
+				@"type" : @{@"@type" : @"textEntityTypeBold"}} ]},
+		@"animate_custom_emoji" : @YES}];
 
-	NSDictionary *unchanged = TGChatFolderNamePayload(wireName, @"Work");
+	TDChatFolderName *unchanged = TGChatFolderNameForTitle(wireName, @"Work");
 	TGTestExpectTrue(&outcome, unchanged == wireName,
-			"a title the user did not retype is sent back exactly as the server sent it, custom "
-			"emoji entities and animation flag included");
+			"a title the user did not retype is sent back exactly as the server sent it, entities and animation flag included");
+	TGTestExpectEqualInteger(&outcome, unchanged.text.entities.count, 1,
+			"the entities of the server's name survive when the title is unchanged");
 
-	NSDictionary *renamed = TGChatFolderNamePayload(wireName, @"Office");
-	TGTestExpectTrue(&outcome,
-			[renamed[@"text"][@"text"] isEqualToString:@"Office"],
+	TDChatFolderName *renamed = TGChatFolderNameForTitle(wireName, @"Office");
+	TGTestExpectTrue(&outcome, [renamed.text.text isEqualToString:@"Office"],
 			"a retyped title is what gets sent");
-	TGTestExpectTrue(&outcome, [renamed[@"text"][@"entities"] count] == 0,
+	TGTestExpectEqualInteger(&outcome, renamed.text.entities.count, 0,
 			"entities of the old name do not survive a rename, their offsets no longer mean anything");
-	TGTestExpectTrue(&outcome, ![renamed[@"animate_custom_emoji"] boolValue],
+	TGTestExpectTrue(&outcome, !renamed.animateCustomEmoji,
 			"a renamed folder carries no animation flag, having no custom emoji left to animate");
 
-	NSDictionary *fresh = TGChatFolderNamePayload(nil, @"New");
-	TGTestExpectTrue(&outcome, [fresh[@"@type"] isEqualToString:@"chatFolderName"] &&
-					[fresh[@"text"][@"text"] isEqualToString:@"New"],
+	TDChatFolderName *fresh = TGChatFolderNameForTitle(nil, @"New");
+	TGTestExpectTrue(&outcome, [fresh.text.text isEqualToString:@"New"],
 			"a folder being created has no server name to preserve");
-	TGTestExpectTrue(&outcome,
-			[TGChatFolderNamePayload(nil, nil)[@"text"][@"text"] isEqualToString:@""],
-			"no title at all is an empty name, not nil in the payload");
-	TGTestExpectTrue(&outcome,
-			[TGChatFolderNamePayload((NSDictionary *)@"x", @"Work")[@"text"][@"text"]
-					isEqualToString:@"Work"],
-			"a name of the wrong type off the wire must not be sent back as one");
+
+	TDChatFolderName *empty = TGChatFolderNameForTitle(nil, nil);
+	TGTestExpectTrue(&outcome, [empty.text.text isEqualToString:@""],
+			"no title at all is an empty name, not nil in the request");
+
+	TDChatFolderName *wrongType = TGChatFolderNameForTitle((TDChatFolderName *)@"x", @"Work");
+	TGTestExpectTrue(&outcome, [wrongType.text.text isEqualToString:@"Work"],
+			"a name of the wrong type must not be sent back as one");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestFolderRowReadsTheServersFolder(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatFolder *folder = [TDChatFolder objectWithJSON:@{@"@type" : @"chatFolder",
+		@"name" : @{@"@type" : @"chatFolderName",
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"Work", @"entities" : @[]},
+			@"animate_custom_emoji" : @NO},
+		@"icon" : @{@"@type" : @"chatFolderIcon", @"name" : @"Work"},
+		@"color_id" : @3,
+		@"is_shareable" : @NO,
+		@"pinned_chat_ids" : @[ @1 ],
+		@"included_chat_ids" : @[ @2, @3 ],
+		@"excluded_chat_ids" : @[ @4 ],
+		@"exclude_muted" : @YES,
+		@"exclude_read" : @NO,
+		@"exclude_archived" : @NO,
+		@"include_contacts" : @YES,
+		@"include_non_contacts" : @NO,
+		@"include_bots" : @NO,
+		@"include_groups" : @YES,
+		@"include_channels" : @NO}];
+
+	NSDictionary *row = TGChatFolderRow(folder, @9);
+
+	TGTestExpectTrue(&outcome, [row[@"id"] isEqualToNumber:@9],
+			"the row carries the folder id it was read for");
+	TGTestExpectTrue(&outcome, [row[@"title"] isEqualToString:@"Work"],
+			"the row's title is the folder's plain name");
+	TGTestExpectTrue(&outcome, [row[@"icon"] isEqualToString:@"Work"],
+			"the row's icon is the folder's icon name");
+	TGTestExpectEqualInteger(&outcome, [row[@"colorId"] integerValue], 3,
+			"the row keeps the folder's colour");
+	TGTestExpectTrue(&outcome, row[@"wireName"] == folder.name,
+			"the row keeps the server's name object so a later save can reuse its entities");
+	TGTestExpectEqualInteger(&outcome, [row[@"pinnedChatIds"] count], 1,
+			"the row lists the pinned chats");
+	TGTestExpectEqualInteger(&outcome, [row[@"includedChatIds"] count], 2,
+			"the row lists the included chats");
+	TGTestExpectEqualInteger(&outcome, [row[@"excludedChatIds"] count], 1,
+			"the row lists the excluded chats");
+	TGTestExpectTrue(&outcome, [row[@"excludeMuted"] boolValue],
+			"the row reports excludeMuted as the server set it");
+	TGTestExpectTrue(&outcome, [row[@"includeContacts"] boolValue] && ![row[@"includeNonContacts"] boolValue],
+			"the row reports the contact flags as the server set them");
+	TGTestExpectTrue(&outcome, [row[@"includeGroups"] boolValue] && ![row[@"includeChannels"] boolValue],
+			"the row reports the chat type flags as the server set them");
+
+	NSDictionary *anonymous = TGChatFolderRow(folder, nil);
+	TGTestExpectTrue(&outcome, anonymous[@"id"] == nil,
+			"a folder read without an id has no id key, so it cannot be mistaken for a saved folder");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestFolderRowIsNilWithoutAFolder(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGChatFolderRow(nil, @1) == nil,
+			"no folder must give no row, not an empty folder");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestInviteLinkRowCarriesLinkNameAndChats(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatFolderInviteLink *link = [TDChatFolderInviteLink objectWithJSON:@{@"@type" : @"chatFolderInviteLink",
+		@"invite_link" : @"https://t.me/addlist/abc",
+		@"name" : @"Friends",
+		@"chat_ids" : @[ @11, @12 ]}];
+
+	NSDictionary *row = TGChatFolderInviteLinkRow(link);
+
+	TGTestExpectTrue(&outcome, [row[@"link"] isEqualToString:@"https://t.me/addlist/abc"],
+			"the row carries the invite link");
+	TGTestExpectTrue(&outcome, [row[@"name"] isEqualToString:@"Friends"],
+			"the row carries the link's name");
+	TGTestExpectEqualInteger(&outcome, [row[@"chatIds"] count], 2,
+			"the row carries the chats the link adds");
+	TGTestExpectTrue(&outcome, TGChatFolderInviteLinkRow(nil) == nil,
+			"no link gives no row");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestInviteLinkInfoRowReadsFolderAndChatIds(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChatFolderInviteLinkInfo *info = [TDChatFolderInviteLinkInfo objectWithJSON:@{@"@type" : @"chatFolderInviteLinkInfo",
+		@"chat_folder_info" : @{@"@type" : @"chatFolderInfo",
+			@"id" : @9,
+			@"name" : @{@"@type" : @"chatFolderName",
+				@"text" : @{@"@type" : @"formattedText", @"text" : @"Friends", @"entities" : @[]}},
+			@"icon" : @{@"@type" : @"chatFolderIcon", @"name" : @"Cat"},
+			@"color_id" : @2,
+			@"is_shareable" : @YES},
+		@"missing_chat_ids" : @[ @3 ],
+		@"added_chat_ids" : @[ @4, @5 ]}];
+
+	NSDictionary *row = TGChatFolderInviteLinkInfoRow(info);
+
+	TGTestExpectTrue(&outcome, [row[@"title"] isEqualToString:@"Friends"],
+			"the preview carries the folder's name");
+	TGTestExpectTrue(&outcome, [row[@"icon"] isEqualToString:@"Cat"],
+			"the preview carries the folder's icon");
+	TGTestExpectTrue(&outcome, [row[@"folderId"] isEqualToNumber:@9],
+			"the preview carries the folder id, so joining can be matched to it");
+	TGTestExpectEqualInteger(&outcome, [row[@"missingChatIds"] count], 1,
+			"the preview lists the chats the folder cannot add");
+	TGTestExpectEqualInteger(&outcome, [row[@"addedChatIds"] count], 2,
+			"the preview lists the chats the folder would add");
+	TGTestExpectTrue(&outcome, TGChatFolderInviteLinkInfoRow(nil) == nil,
+			"no info gives no preview");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestDetailRowReadsDraftPinAndMute(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+		@"id" : @7,
+		@"title" : @"Chat",
+		@"unread_count" : @4,
+		@"is_marked_as_unread" : @NO,
+		@"draft_message" : @{@"@type" : @"draftMessage",
+			@"content" : @{@"@type" : @"draftMessageContentText",
+				@"text" : @{@"@type" : @"formattedText", @"text" : @"half written", @"entities" : @[]}}},
+		@"positions" : @[ @{@"@type" : @"chatPosition",
+			@"list" : @{@"@type" : @"chatListMain"},
+			@"order" : @"1",
+			@"is_pinned" : @YES} ],
+		@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"mute_for" : @60}}];
+
+	NSDictionary *row = TGChatListDetailRow(chat);
+
+	TGTestExpectTrue(&outcome, [row[@"draft"] isEqualToString:@"half written"],
+			"the row carries the plain text of a text draft");
+	TGTestExpectEqualInteger(&outcome, [row[@"unread"] integerValue], 4,
+			"the row carries the unread count");
+	TGTestExpectTrue(&outcome, [row[@"isPinned"] boolValue],
+			"a chat pinned in the main list is pinned in the row");
+	TGTestExpectTrue(&outcome, [row[@"isMuted"] boolValue],
+			"a chat with a mute duration is muted in the row");
+	TGTestExpectTrue(&outcome, [row[@"source"] isEqualToString:@""],
+			"a chat with no special source has an empty source");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenChatListTestDetailRowReadsPublicServiceAnnouncement(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDChat *chat = [TDChat objectWithJSON:@{@"@type" : @"chat",
+		@"id" : @8,
+		@"positions" : @[ @{@"@type" : @"chatPosition",
+			@"list" : @{@"@type" : @"chatListArchive"},
+			@"order" : @"2",
+			@"is_pinned" : @YES,
+			@"source" : @{@"@type" : @"chatSourcePublicServiceAnnouncement",
+				@"type" : @"welcome",
+				@"text" : @"Hello from the service"}} ]}];
+
+	NSDictionary *row = TGChatListDetailRow(chat);
+
+	TGTestExpectTrue(&outcome, ![row[@"isPinned"] boolValue],
+			"a pin in the archive does not count as pinned in the main list");
+	TGTestExpectTrue(&outcome, [row[@"source"] isEqualToString:@"psa"],
+			"a public service announcement is marked as psa");
+	TGTestExpectTrue(&outcome, [row[@"sourceText"] isEqualToString:@"Hello from the service"],
+			"the announcement's text is carried in the row");
+	TGTestExpectTrue(&outcome, TGChatListDetailRow(nil) == nil,
+			"no chat gives no detail row");
 
 	return outcome;
 }

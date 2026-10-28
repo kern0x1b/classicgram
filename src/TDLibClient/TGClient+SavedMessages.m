@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDError.h"
 #import "TGClient+SavedMessages.h"
 #import "TGMessageTopic.h"
 #import "TGClient+Private.h"
@@ -79,9 +80,9 @@ static void TGSavedResolveTopicTitle(NSDictionary *flat) {
 		return;
 	[TGSavedTitleLookups() addObject:topicId];
 
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *resolved) {
+	[[TGClient shared] titleForChatId:chatId completion:^(NSString *resolved, TDError *error) {
 		[TGSavedTitleLookups() removeObject:topicId];
-		if (![resolved isKindOfClass:NSString.class] || !resolved.length)
+		if (error || ![resolved isKindOfClass:NSString.class] || !resolved.length)
 			return;
 		NSDictionary *current = [TGSavedTopics() objectForKey:topicId];
 		if (![current isKindOfClass:NSDictionary.class])

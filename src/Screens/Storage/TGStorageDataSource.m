@@ -1,4 +1,5 @@
 #import "TGStorageDataSource.h"
+#import "TDError.h"
 #import "TGActionSheet.h"
 #import "TGTableScreenController.h"
 #import "TGTableRow.h"
@@ -234,10 +235,14 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 				[chatIds addObject:@(chat.chatId)];
 		}
 		strongSelf.typeEntries = [strongSelf sortedTypeEntriesFrom:TGStorageSizesByFileTypeAcrossChats(chats)];
-		[TGStorageService titlesForChatIds:chatIds completion:^(NSDictionary *titles) {
+		[TGStorageService titlesForChatIds:chatIds completion:^(NSDictionary *titles, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
+			if (error) {
+				[innerSelf finishDetailFailed];
+				return;
+			}
 			innerSelf.chatEntries = [innerSelf chatEntriesFrom:chats titles:titles];
 			innerSelf.detailLoading = NO;
 			innerSelf.detailLoaded = YES;
@@ -423,7 +428,7 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	[self refreshScreenIfAttached];
 
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService clearAllDraftMessagesExcludingSecretChats:NO completion:^(BOOL ok) {
+	[TGStorageService clearAllDraftMessagesExcludingSecretChats:NO completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -432,9 +437,9 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 
 		UIAlertView *alert = [[UIAlertView alloc]
 				initWithTitle:TGStr_Cache_Title()
-					  message:ok
-						  ? TGStr_Privacy_DeleteDrafts_DraftsDeleted()
-						  : TGStr_Toast_CouldNotClearDrafts()
+					  message:error
+						  ? TGStr_Toast_CouldNotClearDrafts()
+						  : TGStr_Privacy_DeleteDrafts_DraftsDeleted()
 					 delegate:nil
 			cancelButtonTitle:TGStr_Common_OK()
 			otherButtonTitles:nil];

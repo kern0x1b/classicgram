@@ -1,14 +1,42 @@
 #import "TGFlattenChatList.h"
 #import "TGFlattenValues.h"
+#import "TDChat.h"
+#import "TDChatFolder.h"
+#import "TDChatFolderInfo.h"
+#import "TDChatFolderInviteLink.h"
+#import "TDChatFolderInviteLinkInfo.h"
+#import "TDChatFolderName.h"
 #import "TDChatList.h"
+#import "TDChatListArchive.h"
+#import "TDChatListFolder.h"
+#import "TDChatListMain.h"
+#import "TDChatPosition.h"
+#import "TDChatSource.h"
+#import "TDChatSourcePublicServiceAnnouncement.h"
+#import "TDChatFolderIcon.h"
+#import "TDChatNotificationSettings.h"
+#import "TDDraftMessage.h"
+#import "TDDraftMessageContent.h"
+#import "TDDraftMessageContentText.h"
+#import "TDFormattedText.h"
 
-NSDictionary *TGChatListObject(TGChatListId list) {
+TDChatList *TGChatListToTD(TGChatListId list) {
 	if (list == TGChatListArchive)
-		return @{@"@type" : @"chatListArchive"};
+		return [[TDChatListArchive alloc] init];
 	if (list == TGChatListMain)
-		return @{@"@type" : @"chatListMain"};
-	return @{@"@type" : @"chatListFolder",
-		@"chat_folder_id" : @((int)list)};
+		return [[TDChatListMain alloc] init];
+	return [[TDChatListFolder alloc] initWithChatFolderId:(int32_t)list];
+}
+
+TGChatListId TGChatListIdFromTD(TDChatList *list) {
+	switch (list.kind) {
+		case TDChatListKindChatListArchive:
+			return TGChatListArchive;
+		case TDChatListKindChatListFolder:
+			return (TGChatListId)((TDChatListFolder *)list).chatFolderId;
+		default:
+			return TGChatListMain;
+	}
 }
 
 TGChatListId TGChatListIdFromObject(id object) {
@@ -22,27 +50,95 @@ TGChatListId TGChatListIdFromObject(id object) {
 	return TGChatListMain;
 }
 
-NSString *TGPlainText(id formatted) {
-	if ([formatted isKindOfClass:NSString.class])
-		return formatted;
-	if ([formatted isKindOfClass:NSDictionary.class]) {
-		id text = TGFlattenDictOf(formatted)[@"text"];
-		if ([text isKindOfClass:NSString.class])
-			return text;
-		if ([text isKindOfClass:NSDictionary.class])
-			return TGPlainText(text);
-	}
-	return @"";
+TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString *title) {
+	NSString *text = title ?: @"";
+	if ([wireName isKindOfClass:TDChatFolderName.class] && [wireName.text.text isEqualToString:text])
+		return wireName;
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text entities:@[]];
+	return [[TDChatFolderName alloc] initWithText:formatted animateCustomEmoji:NO];
 }
 
-NSDictionary *TGChatFolderNamePayload(NSDictionary *wireName, NSString *title) {
-	NSString *text = [title isKindOfClass:NSString.class] ? title : @"";
-	if ([wireName isKindOfClass:NSDictionary.class] &&
-		[TGFlattenStringOf(TGPlainText(wireName)) isEqualToString:text])
-		return wireName;
-	return @{@"@type" : @"chatFolderName",
-		@"text" : @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]},
-		@"animate_custom_emoji" : @(NO)};
+static NSString *TGChatFolderNameText(TDChatFolderName *name) {
+	return name.text.text ?: @"";
+}
+
+NSDictionary *TGChatFolderRow(TDChatFolder *folder, NSNumber *folderId) {
+	if (!folder)
+		return nil;
+	NSMutableDictionary *row = [NSMutableDictionary dictionary];
+	if (folderId)
+		row[@"id"] = folderId;
+	row[@"title"] = TGChatFolderNameText(folder.name);
+	if (folder.name)
+		row[@"wireName"] = folder.name;
+	row[@"icon"] = folder.icon.name ?: @"";
+	row[@"colorId"] = @(folder.colorId);
+	row[@"isShareable"] = @(folder.isShareable);
+	row[@"pinnedChatIds"] = folder.pinnedChatIds;
+	row[@"includedChatIds"] = folder.includedChatIds;
+	row[@"excludedChatIds"] = folder.excludedChatIds;
+	row[@"excludeMuted"] = @(folder.excludeMuted);
+	row[@"excludeRead"] = @(folder.excludeRead);
+	row[@"excludeArchived"] = @(folder.excludeArchived);
+	row[@"includeContacts"] = @(folder.includeContacts);
+	row[@"includeNonContacts"] = @(folder.includeNonContacts);
+	row[@"includeBots"] = @(folder.includeBots);
+	row[@"includeGroups"] = @(folder.includeGroups);
+	row[@"includeChannels"] = @(folder.includeChannels);
+	return row;
+}
+
+NSDictionary *TGChatFolderInviteLinkRow(TDChatFolderInviteLink *link) {
+	if (!link)
+		return nil;
+	return @{@"link" : link.inviteLink,
+		@"name" : link.name,
+		@"chatIds" : link.chatIds};
+}
+
+NSDictionary *TGChatFolderInviteLinkInfoRow(TDChatFolderInviteLinkInfo *info) {
+	if (!info)
+		return nil;
+	TDChatFolderInfo *folder = info.chatFolderInfo;
+	return @{@"title" : TGChatFolderNameText(folder.name),
+		@"icon" : folder.icon.name ?: @"",
+		@"folderId" : @(folder.identifier),
+		@"missingChatIds" : info.missingChatIds,
+		@"addedChatIds" : info.addedChatIds};
+}
+
+static NSString *TGChatListDraftText(TDDraftMessage *draft) {
+	TDDraftMessageContent *content = draft.content;
+	if (content.kind != TDDraftMessageContentKindDraftMessageContentText)
+		return @"";
+	return ((TDDraftMessageContentText *)content).text.text ?: @"";
+}
+
+NSDictionary *TGChatListDetailRow(TDChat *chat) {
+	if (!chat)
+		return nil;
+	BOOL pinned = NO;
+	NSString *source = @"";
+	NSString *sourceText = @"";
+	for (TDChatPosition *position in chat.positions) {
+		if (position.list.kind == TDChatListKindChatListMain)
+			pinned = position.isPinned;
+		TDChatSource *origin = position.source;
+		if (origin.kind == TDChatSourceKindChatSourcePublicServiceAnnouncement) {
+			source = @"psa";
+			sourceText = ((TDChatSourcePublicServiceAnnouncement *)origin).text;
+		} else if (origin.kind == TDChatSourceKindChatSourceMtprotoProxy) {
+			source = @"proxy";
+		}
+	}
+	BOOL muted = chat.notificationSettings.muteFor > 0;
+	return @{@"draft" : TGChatListDraftText(chat.draftMessage),
+		@"markedUnread" : @(chat.isMarkedAsUnread),
+		@"unread" : @(chat.unreadCount),
+		@"isPinned" : @(pinned),
+		@"isMuted" : @(muted),
+		@"source" : source,
+		@"sourceText" : sourceText};
 }
 
 NSInteger TGUnreadContributionForChatRow(NSDictionary *chat) {

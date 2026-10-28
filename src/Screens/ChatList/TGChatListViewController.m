@@ -1364,9 +1364,9 @@ static void TGMarkFirstLayoutCommit(void) {
 	lastFolder = folderId;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] newChatsInFolder:folderId completion:^(NSArray *reply) {
+	[[TGClient shared] newChatsInFolder:folderId completion:^(NSArray *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.folderId != folderId)
+		if (!strongSelf || strongSelf.folderId != folderId || error)
 			return;
 		NSArray *rows = TGChatRows(reply);
 		BOOL had = strongSelf.folderNewChats.count > 0 && strongSelf.folderNewChatsFolderId == folderId;
@@ -1449,13 +1449,13 @@ static void TGMarkFirstLayoutCommit(void) {
 		if (!strongSelf)
 			return;
 		[[TGClient shared] addNewChats:(picked.count ? picked : nil) toFolder:folderId
-							 completion:^(BOOL success, NSString *errorMessage) {
+							 completion:^(TDError *error) {
 			TGChatListViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (!success) {
+			if (error) {
 				[TGSnackbar showInView:innerSelf.navigationController.view
-								  text:TGFriendlyErrorText(errorMessage,
+								  text:TGFriendlyErrorText(error.message,
 										   TGStr_Login_UnknownError())
 							   seconds:2
 							  onCommit:nil];
@@ -1479,9 +1479,9 @@ static void TGMarkFirstLayoutCommit(void) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] addNewChats:nil
 						  toFolder:folderId
-						completion:^(BOOL ok, NSString *__unused errorMessage) {
+						completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		strongSelf.folderNewChats = dismissed;
 		[strongSelf rebuildTableHeader];

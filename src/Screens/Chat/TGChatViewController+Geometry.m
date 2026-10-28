@@ -453,7 +453,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 						title:(NSString *)title
 					  message:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *name) {
+	[[TGClient shared] titleForChatId:chatId completion:^(NSString *name, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

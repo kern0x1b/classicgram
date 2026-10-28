@@ -220,7 +220,7 @@ enum {
 								 kind:TGPremiumRowTappable
 							  payload:slot];
 			NSInteger index = weakSelf.rows.count - 1;
-			[[TGClient shared] titleForChatId:slotChat completion:^(NSString *chatTitle) {
+			[[TGClient shared] titleForChatId:slotChat completion:^(NSString *chatTitle, TDError *error) {
 				if (!weakSelf || index >= weakSelf.rows.count || !chatTitle.length)
 					return;
 				NSMutableDictionary *row = weakSelf.rows[index];

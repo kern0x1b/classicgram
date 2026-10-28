@@ -52,6 +52,10 @@
 #import "TDUpdateCall.h"
 #import "TDUpdateAutosaveSettings.h"
 #import "TDUpdateEmojiChatThemes.h"
+#import "TDUpdateChatFolders.h"
+#import "TDChatFolderInfo.h"
+#import "TDChatFolderName.h"
+#import "TDFormattedText.h"
 #import "TDUpdateWebBrowserSettings.h"
 #import "TDUpdateAgeVerificationParameters.h"
 #import "TDUpdateFreezeState.h"
@@ -757,7 +761,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateUserStatus:obj];
 			break;
 		case TGUpdateGroupChatFolders:
-			[self handleUpdateChatFolders:obj];
+			[self handleUpdateChatFolders:[TDUpdateChatFolders objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupEmojiChatThemes:
 			[self handleUpdateEmojiChatThemes:[TDUpdateEmojiChatThemes objectWithJSON:obj]];
@@ -1372,16 +1376,15 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	[self rebuildChats];
 }
 
-- (void)handleUpdateChatFolders:(NSDictionary *)obj {
+- (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update {
 	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *f in obj[@"chat_folders"]) {
-		id nameText = f[@"name"][@"text"][@"text"];
-		[out addObject:@{@"id" : f[@"id"] ?: @(0),
-			@"title" : [nameText isKindOfClass:[NSString class]] ? nameText : @""}];
+	for (TDChatFolderInfo *folder in update.chatFolders) {
+		[out addObject:@{@"id" : @(folder.identifier),
+			@"title" : folder.name.text.text ?: @""}];
 	}
 	self.folders = out;
-	self.folderTagsEnabled = [obj[@"are_tags_enabled"] boolValue];
-	self.mainChatListPosition = [obj[@"main_chat_list_position"] integerValue];
+	self.folderTagsEnabled = update.areTagsEnabled;
+	self.mainChatListPosition = update.mainChatListPosition;
 	NSLog(@"TGClient: %lu folders", (unsigned long)out.count);
 	[self saveCachedFolders];
 	[self refreshFolderTagDefinitions];

@@ -4,6 +4,8 @@
 #import "TGAlertView.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 
 @implementation TGFolderSupport
 
@@ -14,21 +16,24 @@
 	return symbol.length ? symbol : nil;
 }
 
-+ (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds))completion {
-	[[TGClient shared] chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats) {
++ (void)offerToLeaveChatsForFolder:(NSInteger)identifier completion:(void (^)(NSArray *leaveChatIds, TDError *error))completion {
+	[[TGClient shared] chatsToLeaveWhenDeletingFolder:identifier completion:^(NSArray *chats, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(nil, error);
+			return;
+		}
 		NSMutableArray *chatIds = [NSMutableArray array];
-		if ([chats isKindOfClass:[NSArray class]]) {
-			for (NSDictionary *row in chats) {
-				if (![row isKindOfClass:[NSDictionary class]])
-					continue;
-				NSNumber *chatId = row[@"id"];
-				if ([chatId isKindOfClass:[NSNumber class]])
-					[chatIds addObject:chatId];
-			}
+		for (NSDictionary *row in chats) {
+			if (![row isKindOfClass:[NSDictionary class]])
+				continue;
+			NSNumber *chatId = row[@"id"];
+			if ([chatId isKindOfClass:[NSNumber class]])
+				[chatIds addObject:chatId];
 		}
 		if (chatIds.count == 0) {
 			if (completion)
-				completion(nil);
+				completion(nil, nil);
 			return;
 		}
 		NSString *message = TGStr_Folders_ChatsOnlyInThisFolder((NSInteger)chatIds.count);
@@ -39,10 +44,19 @@
 				   otherButtonTitles:@[ TGStr_FolderLinkPreview_ButtonRemoveFolderAndChats() ]
 					 completionBlock:^(bool leave) {
 						 if (completion)
-							 completion(leave ? chatIds : nil);
+							 completion(leave ? chatIds : nil, nil);
 					 }];
 		[sheet show];
 	}];
+}
+
++ (void)showFolderErrorAlert:(TDError *)error {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
+													message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+										  cancelButtonTitle:TGStr_Common_OK()
+											  okButtonTitle:nil
+											completionBlock:nil];
+	[alert show];
 }
 
 + (void)showFolderLimitAlertForLimit:(NSInteger)limit {

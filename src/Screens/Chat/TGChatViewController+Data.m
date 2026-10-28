@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatHistoryCache.h"
 #import "TGChatViewControllerInternal.h"
@@ -805,7 +806,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 
 	for (NSNumber *originChatId in wanted) {
-		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title) {
+		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !title.length)
 				return;

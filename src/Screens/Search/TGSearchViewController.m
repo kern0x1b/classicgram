@@ -141,9 +141,9 @@ const NSInteger kSheetSender = 4;
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats) {
+	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		strongSelf.topPeers = [strongSelf peerRowsFromChats:chats];
 		if (![strongSelf hasActiveQuery])

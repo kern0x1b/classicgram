@@ -1,4 +1,5 @@
 #import "TGUnreadSummaryKey.h"
+#import "TDError.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGChatDateKind.h"
@@ -528,11 +529,13 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		__weak typeof(self) weakSelf = self;
 		NSInteger requested = self.folderId;
 		[[TGClient shared] chatsInList:(TGChatListId)self.folderId limit:self.folderLimit
-							completion:^(NSArray *reply) {
+							completion:^(NSArray *reply, TDError *error) {
 								TGChatListViewController *strongSelf = weakSelf;
 								if (!strongSelf || strongSelf.folderId != requested)
 									return;
 								strongSelf.loadingMore = NO;
+								if (error)
+									return;
 								strongSelf.chats = TGChatRows(reply);
 								[strongSelf refreshScreen];
 								[strongSelf pinHeaderIfSearchBarClipped];
@@ -631,9 +634,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			continue;
 		if ([self.listUnreadIsNative containsObject:@(listId)])
 			continue;
-		[client chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply) {
+		[client chatsInList:(TGChatListId)listId limit:100 completion:^(NSArray *reply, TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
-			if (!strongSelf)
+			if (!strongSelf || error)
 				return;
 			if ([strongSelf.listUnreadIsNative containsObject:@(listId)])
 				return;
@@ -849,9 +852,9 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 - (void)showArchiveSettings {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveSettingsWithCompletion:^(NSDictionary *reply) {
+	[[TGClient shared] archiveSettingsWithCompletion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		strongSelf.archiveSettings = TGReplyDictionary(reply) ?: @{};
 

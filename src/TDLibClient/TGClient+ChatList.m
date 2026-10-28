@@ -2,9 +2,73 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGFlattenChatList.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDError.h"
+#import "TDOk.h"
+#import "TDChat.h"
+#import "TDChats.h"
+#import "TDChatList.h"
+#import "TDChatLists.h"
+#import "TDChatFolder.h"
+#import "TDChatFolderIcon.h"
+#import "TDChatFolderInfo.h"
+#import "TDChatFolderInviteLink.h"
+#import "TDChatFolderInviteLinkInfo.h"
+#import "TDChatFolderInviteLinks.h"
+#import "TDChatFolderName.h"
+#import "TDCount.h"
+#import "TDArchiveChatListSettings.h"
+#import "TDRecommendedChatFolder.h"
+#import "TDRecommendedChatFolders.h"
+#import "TDInternalLinkType.h"
+#import "TDInternalLinkTypeChatFolderInvite.h"
+#import "TDTopChatCategoryUsers.h"
+#import "TDMessage.h"
+#import "TDMessageSourceChatList.h"
+#import "TDAddChatToList.h"
+#import "TDAddChatFolderByInviteLink.h"
+#import "TDAddRecentlyFoundChat.h"
+#import "TDCheckChatFolderInviteLink.h"
+#import "TDClearAllDraftMessages.h"
+#import "TDClearRecentlyFoundChats.h"
+#import "TDCreateChatFolder.h"
+#import "TDCreateChatFolderInviteLink.h"
+#import "TDDeleteChatFolder.h"
+#import "TDDeleteChatFolderInviteLink.h"
+#import "TDEditChatFolder.h"
+#import "TDEditChatFolderInviteLink.h"
+#import "TDGetArchiveChatListSettings.h"
+#import "TDGetChat.h"
+#import "TDGetChatFolder.h"
+#import "TDGetChatFolderChatCount.h"
+#import "TDGetChatFolderChatsToLeave.h"
+#import "TDGetChatFolderDefaultIconName.h"
+#import "TDGetChatFolderInviteLinks.h"
+#import "TDGetChatFolderNewChats.h"
+#import "TDGetChatListsToAddChat.h"
+#import "TDGetChats.h"
+#import "TDGetChatsForChatFolderInviteLink.h"
+#import "TDGetInternalLinkType.h"
+#import "TDGetRecommendedChatFolders.h"
+#import "TDGetTopChats.h"
+#import "TDLoadChats.h"
+#import "TDProcessChatFolderNewChats.h"
+#import "TDReadChatList.h"
+#import "TDRemoveRecentlyFoundChat.h"
+#import "TDRemoveTopChat.h"
+#import "TDReorderChatFolders.h"
+#import "TDSetPinnedChats.h"
+#import "TDToggleChatFolderTags.h"
+#import "TDToggleChatIsMarkedAsUnread.h"
+#import "TDToggleChatIsPinned.h"
+#import "TDViewMessages.h"
+
+static TDError *TGCLFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
+}
 
 static NSArray *TGNumberArray(id value) {
 	if (![value isKindOfClass:NSArray.class])
@@ -15,6 +79,31 @@ static NSArray *TGNumberArray(id value) {
 			[out addObject:item];
 	}
 	return out;
+}
+
+static TDChatFolder *TGCLChatFolderFromRow(NSDictionary *row) {
+	if (![row isKindOfClass:NSDictionary.class])
+		row = @{};
+	NSString *title = [row[@"title"] isKindOfClass:NSString.class] ? row[@"title"] : @"";
+	NSString *icon = [row[@"icon"] isKindOfClass:NSString.class] ? row[@"icon"] : @"";
+	NSNumber *colorId = [row[@"colorId"] isKindOfClass:NSNumber.class] ? row[@"colorId"] : @(-1);
+	TDChatFolderName *name = TGChatFolderNameForTitle(row[@"wireName"], title);
+	TDChatFolderIcon *folderIcon = [[TDChatFolderIcon alloc] initWithName:icon];
+	return [[TDChatFolder alloc] initWithName:name
+										 icon:folderIcon
+									  colorId:[colorId intValue]
+								  isShareable:[row[@"isShareable"] boolValue]
+								pinnedChatIds:TGNumberArray(row[@"pinnedChatIds"])
+							  includedChatIds:TGNumberArray(row[@"includedChatIds"])
+							  excludedChatIds:TGNumberArray(row[@"excludedChatIds"])
+								 excludeMuted:[row[@"excludeMuted"] boolValue]
+								  excludeRead:[row[@"excludeRead"] boolValue]
+							  excludeArchived:[row[@"excludeArchived"] boolValue]
+							  includeContacts:[row[@"includeContacts"] boolValue]
+						   includeNonContacts:[row[@"includeNonContacts"] boolValue]
+								  includeBots:[row[@"includeBots"] boolValue]
+								includeGroups:[row[@"includeGroups"] boolValue]
+							  includeChannels:[row[@"includeChannels"] boolValue]];
 }
 
 NSString *const TGChatFoldersDidChangeNotification = @"TGChatFoldersDidChangeNotification";
@@ -105,74 +194,16 @@ static NSCache *TGChatTitleCache(void) {
 	return out;
 }
 
-- (void)tgcl_chatRowsFrom:(NSDictionary *)request completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tgcl_chatRowsForFunction:(TDFunction *)function completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:function typedCompletion:^(TDChats *chats, TDError *error) {
 		if (!completion)
 			return;
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf || TGResultIsError(result)) {
-			completion(@[]);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		completion([strongSelf tgcl_rowsForChatIds:result[@"chat_ids"]]);
+		completion([self tgcl_rowsForChatIds:chats.chatIds], nil);
 	}];
-}
-
-- (NSDictionary *)tgcl_folderFromTdFolder:(NSDictionary *)folder id:(NSNumber *)folderId {
-	if (![folder isKindOfClass:NSDictionary.class])
-		return nil;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	if (folderId)
-		out[@"id"] = folderId;
-	out[@"title"] = TGPlainText(folder[@"name"]);
-	if ([folder[@"name"] isKindOfClass:NSDictionary.class])
-		out[@"wireName"] = folder[@"name"];
-	NSString *icon = @"";
-	if ([folder[@"icon"] isKindOfClass:NSDictionary.class] &&
-		[folder[@"icon"][@"name"] isKindOfClass:NSString.class])
-		icon = folder[@"icon"][@"name"];
-	out[@"icon"] = icon;
-	out[@"colorId"] = folder[@"color_id"] ?: @(-1);
-	out[@"isShareable"] = @([folder[@"is_shareable"] boolValue]);
-	out[@"pinnedChatIds"] = TGNumberArray(folder[@"pinned_chat_ids"]);
-	out[@"includedChatIds"] = TGNumberArray(folder[@"included_chat_ids"]);
-	out[@"excludedChatIds"] = TGNumberArray(folder[@"excluded_chat_ids"]);
-	out[@"excludeMuted"] = @([folder[@"exclude_muted"] boolValue]);
-	out[@"excludeRead"] = @([folder[@"exclude_read"] boolValue]);
-	out[@"excludeArchived"] = @([folder[@"exclude_archived"] boolValue]);
-	out[@"includeContacts"] = @([folder[@"include_contacts"] boolValue]);
-	out[@"includeNonContacts"] = @([folder[@"include_non_contacts"] boolValue]);
-	out[@"includeBots"] = @([folder[@"include_bots"] boolValue]);
-	out[@"includeGroups"] = @([folder[@"include_groups"] boolValue]);
-	out[@"includeChannels"] = @([folder[@"include_channels"] boolValue]);
-	return out;
-}
-
-- (NSDictionary *)tgcl_tdFolderFrom:(NSDictionary *)folder {
-	if (![folder isKindOfClass:NSDictionary.class])
-		folder = @{};
-	NSString *title = [folder[@"title"] isKindOfClass:NSString.class] ? folder[@"title"] : @"";
-	NSString *icon = [folder[@"icon"] isKindOfClass:NSString.class] ? folder[@"icon"] : @"";
-	NSNumber *colorId = [folder[@"colorId"] isKindOfClass:NSNumber.class] ? folder[@"colorId"] : @(-1);
-	return @{
-		@"@type" : @"chatFolder",
-		@"name" : TGChatFolderNamePayload(folder[@"wireName"], title),
-		@"icon" : @{@"@type" : @"chatFolderIcon", @"name" : icon},
-		@"color_id" : colorId,
-		@"is_shareable" : @([folder[@"isShareable"] boolValue]),
-		@"pinned_chat_ids" : TGNumberArray(folder[@"pinnedChatIds"]),
-		@"included_chat_ids" : TGNumberArray(folder[@"includedChatIds"]),
-		@"excluded_chat_ids" : TGNumberArray(folder[@"excludedChatIds"]),
-		@"exclude_muted" : @([folder[@"excludeMuted"] boolValue]),
-		@"exclude_read" : @([folder[@"excludeRead"] boolValue]),
-		@"exclude_archived" : @([folder[@"excludeArchived"] boolValue]),
-		@"include_contacts" : @([folder[@"includeContacts"] boolValue]),
-		@"include_non_contacts" : @([folder[@"includeNonContacts"] boolValue]),
-		@"include_bots" : @([folder[@"includeBots"] boolValue]),
-		@"include_groups" : @([folder[@"includeGroups"] boolValue]),
-		@"include_channels" : @([folder[@"includeChannels"] boolValue]),
-	};
 }
 
 - (NSString *)tgcl_titleForList:(TGChatListId)list {
@@ -193,26 +224,22 @@ static NSCache *TGChatTitleCache(void) {
 
 - (void)chatsInList:(TGChatListId)list
 			  limit:(NSInteger)limit
-		 completion:(void (^)(NSArray *))completion {
+		 completion:(void (^)(NSArray *, TDError *))completion {
 	if (limit <= 0)
 		limit = 100;
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getChats",
-		@"chat_list" : TGChatListObject(list),
-		@"limit" : @((int)limit)}
-				 completion:completion];
+	[self tgcl_chatRowsForFunction:[[TDGetChats alloc] initWithChatList:TGChatListToTD(list) limit:(int32_t)limit]
+						completion:completion];
 }
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit {
 	if (limit <= 0)
 		limit = 50;
-	[self send:@{@"@type" : @"loadChats",
-		@"chat_list" : TGChatListObject(list),
-		@"limit" : @((int)limit)}];
+	[self sendFunction:[[TDLoadChats alloc] initWithChatList:TGChatListToTD(list) limit:(int32_t)limit]
+		typedCompletion:nil];
 }
 
 - (void)markListAsRead:(TGChatListId)list {
-	[self send:@{@"@type" : @"readChatList",
-		@"chat_list" : TGChatListObject(list)}];
+	[self sendFunction:[[TDReadChatList alloc] initWithChatList:TGChatListToTD(list)] typedCompletion:nil];
 }
 
 - (NSDictionary *)unreadSummaryForList:(TGChatListId)list {
@@ -240,115 +267,94 @@ static NSCache *TGChatTitleCache(void) {
 		@"unmutedMessages" : @(unmutedMessages)};
 }
 
-- (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"toggleChatIsMarkedAsUnread",
-		@"chat_id" : @(chatId),
-		@"is_marked_as_unread" : @(marked)}
-		completion:^(NSDictionary *result) {
-			BOOL success = !TGResultIsError(result);
-			if (success)
+- (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDToggleChatIsMarkedAsUnread alloc] initWithChatId:chatId isMarkedAsUnread:marked]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (!error)
 				TGSetMarkedUnread(self, chatId, marked);
 			if (completion)
-				completion(success);
+				completion(error);
 		}];
 }
 
 - (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
-									   completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"clearAllDraftMessages",
-		@"exclude_secret_chats" : @(excludeSecretChats)}
-		completion:^(NSDictionary *result) {
+									   completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDClearAllDraftMessages alloc] initWithExcludeSecretChats:excludeSecretChats]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
 #pragma mark - pinning
 
-- (void)setChat:(int64_t)chatId pinned:(BOOL)pinned inList:(TGChatListId)list completion:(void (^)(BOOL success))completion {
-	[self request:@{@"@type" : @"toggleChatIsPinned",
-		@"chat_list" : TGChatListObject(list),
-		@"chat_id" : @(chatId),
-		@"is_pinned" : @(pinned)}
-		completion:^(NSDictionary *result) {
+- (void)setChat:(int64_t)chatId pinned:(BOOL)pinned inList:(TGChatListId)list completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDToggleChatIsPinned alloc] initWithChatList:TGChatListToTD(list) chatId:chatId isPinned:pinned]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
-- (void)setPinnedChats:(NSArray *)chatIds inList:(TGChatListId)list completion:(void (^)(BOOL success))completion {
-	[self request:@{@"@type" : @"setPinnedChats",
-		@"chat_list" : TGChatListObject(list),
-		@"chat_ids" : TGNumberArray(chatIds)}
-		completion:^(NSDictionary *result) {
+- (void)setPinnedChats:(NSArray *)chatIds inList:(TGChatListId)list completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetPinnedChats alloc] initWithChatList:TGChatListToTD(list) chatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
 #pragma mark - membership of lists
 
-- (void)addChat:(int64_t)chatId toList:(TGChatListId)list completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"addChatToList",
-		@"chat_id" : @(chatId),
-		@"chat_list" : TGChatListObject(list)}
-		completion:^(NSDictionary *result) {
+- (void)addChat:(int64_t)chatId toList:(TGChatListId)list completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDAddChatToList alloc] initWithChatId:chatId chatList:TGChatListToTD(list)]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
-- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChatListsToAddChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
+- (void)listsToAddChat:(int64_t)chatId completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetChatListsToAddChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChatLists *result, TDError *error) {
 			if (!completion)
 				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(result)) {
-				completion(@[]);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
 			NSMutableArray *out = [NSMutableArray array];
-			id lists = result[@"chat_lists"];
-			if ([lists isKindOfClass:NSArray.class]) {
-				for (id entry in lists) {
-					TGChatListId list = TGChatListIdFromObject(entry);
-					[out addObject:@{@"list" : @(list),
-						@"title" : [strongSelf tgcl_titleForList:list]}];
-				}
+			for (TDChatList *list in result.chatLists) {
+				TGChatListId listId = TGChatListIdFromTD(list);
+				[out addObject:@{@"list" : @(listId),
+					@"title" : [self tgcl_titleForList:listId]}];
 			}
-			completion(out);
+			completion(out, nil);
 		}];
 }
 
 #pragma mark - folders
 
-- (void)folderWithId:(NSInteger)folderId completion:(void (^)(NSDictionary *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChatFolder", @"chat_folder_id" : @((int)folderId)}
-		completion:^(NSDictionary *result) {
+- (void)folderWithId:(NSInteger)folderId completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetChatFolder alloc] initWithChatFolderId:(int32_t)folderId]
+		typedCompletion:^(TDChatFolder *folder, TDError *error) {
 			if (!completion)
 				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion([strongSelf tgcl_folderFromTdFolder:result id:@(folderId)]);
+			completion(TGChatFolderRow(folder, @(folderId)), nil);
 		}];
 }
 
-- (void)toggleFolderTagsEnabled:(BOOL)enabled completion:(void (^)(BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"toggleChatFolderTags", @"are_tags_enabled" : @(enabled)}
-		completion:^(NSDictionary *result) {
-			TGClient *strongSelf = weakSelf;
-			BOOL ok = strongSelf && !TGResultIsError(result);
-			if (ok)
-				strongSelf.folderTagsEnabled = enabled;
+- (void)toggleFolderTagsEnabled:(BOOL)enabled completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDToggleChatFolderTags alloc] initWithAreTagsEnabled:enabled]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (!error)
+				self.folderTagsEnabled = enabled;
 			if (completion)
-				completion(ok);
+				completion(error);
 		}];
 }
 
@@ -362,13 +368,13 @@ static NSCache *TGChatTitleCache(void) {
 			continue;
 		[validIds addObject:folderId];
 
-		__weak typeof(self) weakSelf = self;
-		[self folderWithId:folderId.integerValue completion:^(NSDictionary *definition) {
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || !definition)
+		[self folderWithId:folderId.integerValue completion:^(NSDictionary *definition, TDError *error) {
+			if (error) {
+				NSLog(@"TGClient: folder %@ definition failed: %@", folderId, error.message);
 				return;
-			strongSelf.folderDefinitionsById[folderId] = definition;
-			[strongSelf rebuildChats];
+			}
+			self.folderDefinitionsById[folderId] = definition;
+			[self rebuildChats];
 		}];
 	}
 	for (NSNumber *key in [self.folderDefinitionsById.allKeys copy])
@@ -433,74 +439,63 @@ static NSCache *TGChatTitleCache(void) {
 	return nil;
 }
 
-- (void)saveFolder:(NSDictionary *)folder completion:(void (^)(NSInteger, NSString *))completion {
-	NSDictionary *td = [self tgcl_tdFolderFrom:folder];
+- (void)saveFolder:(NSDictionary *)folder completion:(void (^)(NSInteger, TDError *))completion {
 	NSNumber *existing = [folder isKindOfClass:NSDictionary.class] ? folder[@"id"] : nil;
-	NSDictionary *request;
-	if ([existing isKindOfClass:NSNumber.class] && [existing integerValue] != 0) {
-		request = @{@"@type" : @"editChatFolder",
-			@"chat_folder_id" : @([existing intValue]),
-			@"folder" : td};
-	} else {
-		request = @{@"@type" : @"createChatFolder", @"folder" : td};
-	}
-	[self request:request completion:^(NSDictionary *result) {
+	TDFunction *request;
+	if ([existing isKindOfClass:NSNumber.class] && [existing integerValue] != 0)
+		request = [[TDEditChatFolder alloc] initWithChatFolderId:[existing intValue] folder:TGCLChatFolderFromRow(folder)];
+	else
+		request = [[TDCreateChatFolder alloc] initWithFolder:TGCLChatFolderFromRow(folder)];
+	[self sendFunction:request typedCompletion:^(TDChatFolderInfo *info, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			NSString *message = [result[@"message"] isKindOfClass:NSString.class]
-					? result[@"message"] : nil;
-			completion(0, message);
+		if (error) {
+			completion(0, error);
 			return;
 		}
-		completion([result[@"id"] integerValue], nil);
+		completion(info.identifier, nil);
 	}];
 }
 
 - (void)deleteFolder:(NSInteger)folderId
 		leavingChats:(NSArray *)chatIds
-		  completion:(void (^)(BOOL success, NSString *errorMessage))completion {
-	[self request:@{@"@type" : @"deleteChatFolder",
-		@"chat_folder_id" : @((int)folderId),
-		@"leave_chat_ids" : TGNumberArray(chatIds)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(NO, TGResultErrorMessage(result));
-				return;
-			}
-			completion(YES, nil);
+		  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDeleteChatFolder alloc] initWithChatFolderId:(int32_t)folderId
+														  leaveChatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
 		}];
 }
 
-- (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^)(NSArray *))completion {
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getChatFolderChatsToLeave",
-		@"chat_folder_id" : @((int)folderId)}
-				 completion:completion];
+- (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^)(NSArray *, TDError *))completion {
+	[self tgcl_chatRowsForFunction:[[TDGetChatFolderChatsToLeave alloc] initWithChatFolderId:(int32_t)folderId]
+						completion:completion];
 }
 
-- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^)(NSInteger))completion {
-	[self request:@{@"@type" : @"getChatFolderChatCount",
-		@"folder" : [self tgcl_tdFolderFrom:folder]}
-		completion:^(NSDictionary *result) {
+- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^)(NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetChatFolderChatCount alloc] initWithFolder:TGCLChatFolderFromRow(folder)]
+		typedCompletion:^(TDCount *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? 0 : [result[@"count"] integerValue]);
+			if (error) {
+				completion(0, error);
+				return;
+			}
+			completion(result.count, nil);
 		}];
 }
 
-- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : @"getChatFolderDefaultIconName",
-		@"folder" : [self tgcl_tdFolderFrom:folder]}
-		completion:^(NSDictionary *result) {
+- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^)(NSString *, TDError *))completion {
+	[self sendFunction:[[TDGetChatFolderDefaultIconName alloc] initWithFolder:TGCLChatFolderFromRow(folder)]
+		typedCompletion:^(TDChatFolderIcon *icon, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result) || ![result[@"name"] isKindOfClass:NSString.class]) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion(result[@"name"]);
+			completion(icon.name, nil);
 		}];
 }
 
@@ -514,398 +509,301 @@ static NSCache *TGChatTitleCache(void) {
 
 - (void)reorderFolders:(NSArray *)folderIds
 	   mainListPosition:(NSInteger)position
-			 completion:(void (^)(BOOL, NSString *))completion {
-	NSMutableArray *ids = [NSMutableArray array];
-	for (NSNumber *folderId in TGNumberArray(folderIds))
-		[ids addObject:@([folderId intValue])];
-	[self request:@{@"@type" : @"reorderChatFolders",
-		@"chat_folder_ids" : ids,
-		@"main_chat_list_position" : @((int)position)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(NO, TGResultErrorMessage(result));
-				return;
-			}
-			completion(YES, nil);
+			 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDReorderChatFolders alloc] initWithChatFolderIds:TGNumberArray(folderIds)
+												  mainChatListPosition:(int32_t)position]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
 		}];
 }
 
-- (void)recommendedFoldersWithCompletion:(void (^)(NSArray *, BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getRecommendedChatFolders"}
-		completion:^(NSDictionary *result) {
+- (void)recommendedFoldersWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetRecommendedChatFolders alloc] init]
+		typedCompletion:^(TDRecommendedChatFolders *result, TDError *error) {
 			if (!completion)
 				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(result)) {
-				completion(@[], YES);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
 			NSMutableArray *out = [NSMutableArray array];
-			id entries = result[@"chat_folders"];
-			if ([entries isKindOfClass:NSArray.class]) {
-				for (id entry in entries) {
-					if (![entry isKindOfClass:NSDictionary.class])
-						continue;
-					NSDictionary *folder = [strongSelf tgcl_folderFromTdFolder:entry[@"folder"] id:nil];
-					if (!folder)
-						continue;
-					NSString *text = [entry[@"description"] isKindOfClass:NSString.class] ? entry[@"description"] : @"";
-					[out addObject:@{@"title" : folder[@"title"] ?: @"",
-						@"icon" : folder[@"icon"] ?: @"",
-						@"description" : text,
-						@"folder" : folder}];
+			for (TDRecommendedChatFolder *entry in result.chatFolders) {
+				if (!entry.folder) {
+					completion(nil, TGCLFailure(@"a recommended chat folder came without its folder"));
+					return;
 				}
+				NSDictionary *folder = TGChatFolderRow(entry.folder, nil);
+				[out addObject:@{@"title" : folder[@"title"],
+					@"icon" : folder[@"icon"],
+					@"description" : entry.descriptionValue,
+					@"folder" : folder}];
 			}
-			completion(out, NO);
+			completion(out, nil);
 		}];
 }
 
 #pragma mark - shared folders
 
-- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^)(NSArray *, BOOL))completion {
-	[self request:@{@"@type" : @"getChatFolderInviteLinks",
-		@"chat_folder_id" : @((int)folderId)}
-		completion:^(NSDictionary *result) {
+- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetChatFolderInviteLinks alloc] initWithChatFolderId:(int32_t)folderId]
+		typedCompletion:^(TDChatFolderInviteLinks *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(@[], YES);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
 			NSMutableArray *out = [NSMutableArray array];
-			id links = result[@"invite_links"];
-			if ([links isKindOfClass:NSArray.class]) {
-				for (id link in links) {
-					if (![link isKindOfClass:NSDictionary.class])
-						continue;
-					[out addObject:@{@"link" : link[@"invite_link"] ?: @"",
-						@"name" : link[@"name"] ?: @"",
-						@"chatIds" : TGNumberArray(link[@"chat_ids"])}];
-				}
-			}
-			completion(out, NO);
+			for (TDChatFolderInviteLink *link in result.inviteLinks)
+				[out addObject:TGChatFolderInviteLinkRow(link)];
+			completion(out, nil);
 		}];
 }
 
-- (void)shareableChatsInFolder:(NSInteger)folderId completion:(void (^)(NSArray *))completion {
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getChatsForChatFolderInviteLink",
-		@"chat_folder_id" : @((int)folderId)}
-				 completion:completion];
-}
-
-- (void)tgcl_inviteLinkRequest:(NSDictionary *)request completion:(void (^)(NSDictionary *))completion {
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(@{@"link" : result[@"invite_link"] ?: @"",
-			@"name" : result[@"name"] ?: @"",
-			@"chatIds" : TGNumberArray(result[@"chat_ids"])});
-	}];
+- (void)shareableChatsInFolder:(NSInteger)folderId completion:(void (^)(NSArray *, TDError *))completion {
+	[self tgcl_chatRowsForFunction:[[TDGetChatsForChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId]
+						completion:completion];
 }
 
 - (void)createInviteLinkForFolder:(NSInteger)folderId
 							 name:(NSString *)name
 						  chatIds:(NSArray *)chatIds
-					   completion:(void (^)(NSDictionary *))completion {
-	[self tgcl_inviteLinkRequest:@{@"@type" : @"createChatFolderInviteLink",
-		@"chat_folder_id" : @((int)folderId),
-		@"name" : name ?: @"",
-		@"chat_ids" : TGNumberArray(chatIds)}
-					  completion:completion];
+					   completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDCreateChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
+																		   name:name ?: @""
+																		chatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDChatFolderInviteLink *link, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGChatFolderInviteLinkRow(link), nil);
+		}];
 }
 
 - (void)editInviteLink:(NSString *)link
 			 forFolder:(NSInteger)folderId
 				  name:(NSString *)name
 			   chatIds:(NSArray *)chatIds
-			completion:(void (^)(NSDictionary *))completion {
-	if (![link isKindOfClass:NSString.class] || link.length == 0) {
+			completion:(void (^)(NSDictionary *, TDError *))completion {
+	if (link.length == 0) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGCLFailure(@"the invite link is empty"));
 		return;
 	}
-	[self tgcl_inviteLinkRequest:@{@"@type" : @"editChatFolderInviteLink",
-		@"chat_folder_id" : @((int)folderId),
-		@"invite_link" : link,
-		@"name" : name ?: @"",
-		@"chat_ids" : TGNumberArray(chatIds)}
-					  completion:completion];
-}
-
-- (void)deleteInviteLink:(NSString *)link
-				forFolder:(NSInteger)folderId
-			   completion:(void (^)(BOOL success, NSString *errorMessage))completion {
-	if (![link isKindOfClass:NSString.class] || link.length == 0) {
-		if (completion)
-			completion(NO, nil);
-		return;
-	}
-	[self request:@{@"@type" : @"deleteChatFolderInviteLink",
-		@"chat_folder_id" : @((int)folderId),
-		@"invite_link" : link}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDEditChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
+																	 inviteLink:link
+																		   name:name ?: @""
+																		chatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDChatFolderInviteLink *updated, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(NO, TGResultErrorMessage(result));
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion(YES, nil);
+			completion(TGChatFolderInviteLinkRow(updated), nil);
 		}];
 }
 
-- (void)checkFolderInviteLink:(NSString *)link completion:(void (^)(NSDictionary *))completion {
-	if (![link isKindOfClass:NSString.class] || link.length == 0) {
+- (void)deleteInviteLink:(NSString *)link
+			   forFolder:(NSInteger)folderId
+			  completion:(void (^)(TDError *))completion {
+	if (link.length == 0) {
 		if (completion)
-			completion(nil);
+			completion(TGCLFailure(@"the invite link is empty"));
 		return;
 	}
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"checkChatFolderInviteLink", @"invite_link" : link}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDDeleteChatFolderInviteLink alloc] initWithChatFolderId:(int32_t)folderId
+																	   inviteLink:link]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
+}
+
+- (void)checkFolderInviteLink:(NSString *)link completion:(void (^)(NSDictionary *, TDError *))completion {
+	if (link.length == 0) {
+		if (completion)
+			completion(nil, TGCLFailure(@"the invite link is empty"));
+		return;
+	}
+	[self sendFunction:[[TDCheckChatFolderInviteLink alloc] initWithInviteLink:link]
+		typedCompletion:^(TDChatFolderInviteLinkInfo *info, TDError *error) {
 			if (!completion)
 				return;
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = result[@"chat_folder_info"];
-			NSDictionary *folder = [strongSelf tgcl_folderFromTdFolder:info id:info[@"id"]];
-			completion(@{@"title" : folder[@"title"] ?: @"",
-				@"icon" : folder[@"icon"] ?: @"",
-				@"folderId" : folder[@"id"] ?: @(0),
-				@"missingChatIds" : TGNumberArray(result[@"missing_chat_ids"]),
-				@"addedChatIds" : TGNumberArray(result[@"added_chat_ids"])});
+			if (!info.chatFolderInfo) {
+				completion(nil, TGCLFailure(@"the invite link came without its folder"));
+				return;
+			}
+			completion(TGChatFolderInviteLinkInfoRow(info), nil);
 		}];
 }
 
 - (void)chatFolderInviteLinkFromDeepLink:(NSString *)urlString
-							   completion:(void (^)(NSString *))completion {
-	if (![urlString isKindOfClass:NSString.class] || urlString.length == 0) {
+							  completion:(void (^)(NSString *, TDError *))completion {
+	if (urlString.length == 0) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGCLFailure(@"the link is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"getInternalLinkType", @"link" : urlString}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetInternalLinkType alloc] initWithLink:urlString]
+		typedCompletion:^(TDInternalLinkType *type, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result) ||
-				![result[@"@type"] isEqualToString:@"internalLinkTypeChatFolderInvite"]) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			id link = result[@"invite_link"];
-			completion([link isKindOfClass:NSString.class] ? link : nil);
+			if (type.kind != TDInternalLinkTypeKindInternalLinkTypeChatFolderInvite) {
+				completion(nil, TGCLFailure(@"the link is not a chat folder invite"));
+				return;
+			}
+			completion(((TDInternalLinkTypeChatFolderInvite *)type).inviteLink, nil);
 		}];
 }
 
 - (void)joinFolderByInviteLink:(NSString *)link
 					   chatIds:(NSArray *)chatIds
-					completion:(void (^)(BOOL))completion {
-	if (![link isKindOfClass:NSString.class] || link.length == 0) {
+					completion:(void (^)(TDError *))completion {
+	if (link.length == 0) {
 		if (completion)
-			completion(NO);
+			completion(TGCLFailure(@"the invite link is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"addChatFolderByInviteLink",
-		@"invite_link" : link,
-		@"chat_ids" : TGNumberArray(chatIds)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDAddChatFolderByInviteLink alloc] initWithInviteLink:link
+																	   chatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
-- (void)newChatsInFolder:(NSInteger)folderId completion:(void (^)(NSArray *))completion {
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getChatFolderNewChats",
-		@"chat_folder_id" : @((int)folderId)}
-				 completion:completion];
+- (void)newChatsInFolder:(NSInteger)folderId completion:(void (^)(NSArray *, TDError *))completion {
+	[self tgcl_chatRowsForFunction:[[TDGetChatFolderNewChats alloc] initWithChatFolderId:(int32_t)folderId]
+						completion:completion];
 }
 
 - (void)addNewChats:(NSArray *)chatIds
 		   toFolder:(NSInteger)folderId
-		 completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{@"@type" : @"processChatFolderNewChats",
-		@"chat_folder_id" : @((int)folderId),
-		@"added_chat_ids" : TGNumberArray(chatIds)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(NO, TGResultErrorMessage(result));
-				return;
-			}
-			completion(YES, nil);
+		 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDProcessChatFolderNewChats alloc] initWithChatFolderId:(int32_t)folderId
+																	addedChatIds:TGNumberArray(chatIds)]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
 		}];
 }
 
 #pragma mark - archive settings
 
-- (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getArchiveChatListSettings"}
-		completion:^(NSDictionary *result) {
+- (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetArchiveChatListSettings alloc] init]
+		typedCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion(@{@"archiveUnknownSenders" :
-							 @([result[@"archive_and_mute_new_chats_from_unknown_users"] boolValue]),
-				@"keepUnmutedArchived" :
-					@([result[@"keep_unmuted_chats_archived"] boolValue]),
-				@"keepFoldersArchived" :
-					@([result[@"keep_chats_from_folders_archived"] boolValue])});
+			completion(@{@"archiveUnknownSenders" : @(settings.archiveAndMuteNewChatsFromUnknownUsers),
+				@"keepUnmutedArchived" : @(settings.keepUnmutedChatsArchived),
+				@"keepFoldersArchived" : @(settings.keepChatsFromFoldersArchived)}, nil);
 		}];
 }
 
 #pragma mark - search and recents
 
-- (void)topChatsWithCompletion:(void (^)(NSArray *))completion {
-	[self tgcl_chatRowsFrom:@{@"@type" : @"getTopChats",
-		@"category" : @{@"@type" : @"topChatCategoryUsers"},
-		@"limit" : @(20)}
-				 completion:completion];
+- (void)topChatsWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	[self tgcl_chatRowsForFunction:[[TDGetTopChats alloc] initWithCategory:[[TDTopChatCategoryUsers alloc] init]
+																	 limit:20]
+						completion:completion];
 }
 
 - (void)removeTopChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"removeTopChat",
-		@"category" : @{@"@type" : @"topChatCategoryUsers"},
-		@"chat_id" : @(chatId)}];
+	[self sendFunction:[[TDRemoveTopChat alloc] initWithCategory:[[TDTopChatCategoryUsers alloc] init]
+														  chatId:chatId]
+		typedCompletion:nil];
 }
 
 - (void)addRecentlyFoundChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"addRecentlyFoundChat", @"chat_id" : @(chatId)}];
+	[self sendFunction:[[TDAddRecentlyFoundChat alloc] initWithChatId:chatId] typedCompletion:nil];
 }
 
 - (void)removeRecentlyFoundChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"removeRecentlyFoundChat", @"chat_id" : @(chatId)}];
+	[self sendFunction:[[TDRemoveRecentlyFoundChat alloc] initWithChatId:chatId] typedCompletion:nil];
 }
 
 - (void)clearRecentlyFoundChats {
-	[self send:@{@"@type" : @"clearRecentlyFoundChats"}];
+	[self sendFunction:[[TDClearRecentlyFoundChats alloc] init] typedCompletion:nil];
 }
 
 #pragma mark - row rendering
 
-- (void)rowDetailForChat:(int64_t)chatId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
+- (void)rowDetailForChat:(int64_t)chatId completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(chat)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSString *draft = @"";
-			id draftMessage = chat[@"draft_message"];
-			if ([draftMessage isKindOfClass:NSDictionary.class]) {
-				id content = draftMessage[@"content"];
-				if ([content isKindOfClass:NSDictionary.class])
-					draft = TGPlainText(content[@"text"]);
-			}
-
-			NSString *source = @"";
-			NSString *sourceText = @"";
-			BOOL pinned = NO;
-			id positions = chat[@"positions"];
-			if ([positions isKindOfClass:NSArray.class]) {
-				for (id position in positions) {
-					if (![position isKindOfClass:NSDictionary.class])
-						continue;
-					if ([position[@"list"] isKindOfClass:NSDictionary.class] &&
-						[position[@"list"][@"@type"] isEqualToString:@"chatListMain"])
-						pinned = [position[@"is_pinned"] boolValue];
-					id origin = position[@"source"];
-					if (![origin isKindOfClass:NSDictionary.class])
-						continue;
-					NSString *type = origin[@"@type"];
-					if ([type isEqualToString:@"chatSourcePublicServiceAnnouncement"]) {
-						source = @"psa";
-						if ([origin[@"text"] isKindOfClass:NSString.class])
-							sourceText = origin[@"text"];
-					} else if ([type isEqualToString:@"chatSourceMtprotoProxy"]) {
-						source = @"proxy";
-					}
-				}
-			}
-
-			BOOL muted = NO;
-			id settings = chat[@"notification_settings"];
-			if ([settings isKindOfClass:NSDictionary.class])
-				muted = [settings[@"mute_for"] integerValue] > 0;
-
-			completion(@{@"draft" : draft,
-				@"markedUnread" : @([chat[@"is_marked_as_unread"] boolValue]),
-				@"unread" : chat[@"unread_count"] ?: @(0),
-				@"isPinned" : @(pinned),
-				@"isMuted" : @(muted),
-				@"source" : source,
-				@"sourceText" : sourceText});
+			completion(TGChatListDetailRow(chat), nil);
 		}];
 }
 
 #pragma mark - per-chat read state
 
-- (void)markChatAsRead:(int64_t)chatId completion:(void (^)(BOOL ok))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf || TGResultIsError(chat)) {
+- (void)markChatAsRead:(int64_t)chatId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(NO);
+					completion(error);
 				return;
 			}
-			NSNumber *lastMessageId = nil;
-			id lastMessage = chat[@"last_message"];
-			if ([lastMessage isKindOfClass:NSDictionary.class] &&
-				[lastMessage[@"id"] isKindOfClass:NSNumber.class])
-				lastMessageId = lastMessage[@"id"];
-			if (!lastMessageId &&
-				[chat[@"last_read_inbox_message_id"] isKindOfClass:NSNumber.class])
-				lastMessageId = chat[@"last_read_inbox_message_id"];
+			int64_t lastMessageId = chat.lastMessage.identifier;
+			if (lastMessageId == 0)
+				lastMessageId = chat.lastReadInboxMessageId;
 
-			void (^finish)(BOOL) = ^(BOOL ok) {
-				if (ok) {
-					if ([chat[@"is_marked_as_unread"] boolValue])
-						[strongSelf setChat:chatId markedAsUnread:NO completion:nil];
+			void (^finish)(TDError *) = ^(TDError *failure) {
+				if (!failure) {
+					if (chat.isMarkedAsUnread)
+						[self setChat:chatId markedAsUnread:NO completion:nil];
 					else
 						[TGMarkedUnreadChatIds() removeObject:@(chatId)];
 
-					NSMutableDictionary *info = strongSelf.chatsById[@(chatId)];
+					NSMutableDictionary *info = self.chatsById[@(chatId)];
 					if ([info isKindOfClass:NSMutableDictionary.class]) {
 						info[@"unread"] = @(0);
 						info[@"markedUnread"] = @(NO);
-						if (lastMessageId)
-							info[@"lastReadInboxId"] = lastMessageId;
+						if (lastMessageId != 0)
+							info[@"lastReadInboxId"] = @(lastMessageId);
 					}
 				}
 				if (completion)
-					completion(ok);
+					completion(failure);
 			};
 
-			if (lastMessageId && [lastMessageId longLongValue] != 0) {
-				[strongSelf request:@{@"@type" : @"viewMessages",
-					@"chat_id" : @(chatId),
-					@"message_ids" : @[ lastMessageId ],
-					@"source" : @{@"@type" : @"messageSourceChatList"},
-					@"force_read" : @YES}
-					completion:^(NSDictionary *result) {
-						finish(!TGResultIsError(result));
-					}];
-			} else {
-				finish(YES);
+			if (lastMessageId == 0) {
+				finish(nil);
+				return;
 			}
+			[self sendFunction:[[TDViewMessages alloc] initWithChatId:chatId
+														  messageIds:@[ @(lastMessageId) ]
+															  source:[[TDMessageSourceChatList alloc] init]
+														   forceRead:YES]
+				typedCompletion:^(TDOk *result, TDError *viewError) {
+					finish(viewError);
+				}];
 		}];
 }
 
@@ -920,25 +818,18 @@ static NSCache *TGChatTitleCache(void) {
 	return [TGMarkedUnreadChatIds() containsObject:@(chatId)];
 }
 
-- (void)chatMarkedAsUnread:(int64_t)chatId completion:(void (^)(BOOL marked))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			TGClient *strongSelf = weakSelf;
-			if (TGResultIsError(chat)) {
+- (void)chatMarkedAsUnread:(int64_t)chatId completion:(void (^)(BOOL, TDError *))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (error) {
 				if (completion)
-					completion(strongSelf ? [strongSelf isChatMarkedAsUnread:chatId] : NO);
+					completion(NO, error);
 				return;
 			}
-			BOOL marked = [chat[@"is_marked_as_unread"] boolValue];
-			if (strongSelf)
-				TGSetMarkedUnread(strongSelf, chatId, marked);
-			else if (marked)
-				[TGMarkedUnreadChatIds() addObject:@(chatId)];
-			else
-				[TGMarkedUnreadChatIds() removeObject:@(chatId)];
+			BOOL marked = chat.isMarkedAsUnread;
+			TGSetMarkedUnread(self, chatId, marked);
 			if (completion)
-				completion(marked);
+				completion(marked, nil);
 		}];
 }
 
@@ -965,26 +856,28 @@ static NSCache *TGChatTitleCache(void) {
 	return [remembered isKindOfClass:NSString.class] ? remembered : nil;
 }
 
-- (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion {
+- (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *, TDError *))completion {
 	NSString *known = [self cachedTitleForChatId:chatId];
 	if (known.length > 0) {
 		if (completion)
-			completion(known);
+			completion(known, nil);
 		return;
 	}
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			NSString *title = @"";
-			if (!TGResultIsError(chat) && [chat[@"title"] isKindOfClass:NSString.class])
-				title = chat[@"title"];
-			if (title.length > 0)
-				[TGChatTitleCache() setObject:title forKey:@(chatId)];
-			if (completion)
-				completion(title);
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (!error && chat.title.length > 0)
+				[TGChatTitleCache() setObject:chat.title forKey:@(chatId)];
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(chat.title, nil);
 		}];
 }
 
-- (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion {
+- (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *, TDError *))completion {
 	NSArray *ids = TGNumberArray(chatIds);
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
 	NSMutableArray *pending = [NSMutableArray array];
@@ -997,17 +890,22 @@ static NSCache *TGChatTitleCache(void) {
 	}
 	if (!pending.count) {
 		if (completion)
-			completion(out);
+			completion(out, nil);
 		return;
 	}
 	__block NSInteger remaining = (NSInteger)pending.count;
+	__block TDError *firstError = nil;
 	for (NSNumber *chatId in pending) {
-		[self titleForChatId:[chatId longLongValue] completion:^(NSString *title) {
-			if (title.length > 0)
+		[self titleForChatId:[chatId longLongValue] completion:^(NSString *title, TDError *error) {
+			if (error) {
+				if (!firstError)
+					firstError = error;
+			} else if (title.length > 0) {
 				out[chatId] = title;
+			}
 			remaining--;
 			if (remaining <= 0 && completion)
-				completion(out);
+				completion(firstError ? nil : out, firstError);
 		}];
 	}
 }

@@ -2,6 +2,7 @@
 #import "TGUpdateRoute.h"
 
 @class TDAuthorizationState;
+@class TDUpdateChatFolders;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -34,7 +35,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)handleUpdateSupergroup:(NSDictionary *)obj;
 - (void)handleUpdateSupergroupFullInfo:(NSDictionary *)obj;
 - (void)handleUpdateUserStatus:(NSDictionary *)obj;
-- (void)handleUpdateChatFolders:(NSDictionary *)obj;
+- (void)handleUpdateChatFolders:(TDUpdateChatFolders *)update;
 - (void)handleErrorObject:(NSDictionary *)obj;
 - (void)handleAuthState:(TDAuthorizationState *)state;
 - (void)flushPreInitRequests;

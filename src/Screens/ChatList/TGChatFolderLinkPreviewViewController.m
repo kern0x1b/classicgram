@@ -1,4 +1,5 @@
 #import "TGChatFolderLinkPreviewViewController.h"
+#import "TDError.h"
 #import "TGChatFolderLinkPreviewScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -19,8 +20,8 @@
 	fromNavigationController:(UINavigationController *)navigationController {
 	if (![link isKindOfClass:NSString.class] || !link.length)
 		return;
-	[[TGClient shared] checkFolderInviteLink:link completion:^(NSDictionary *reply) {
-		NSDictionary *info = [reply isKindOfClass:NSDictionary.class] ? reply : nil;
+	[[TGClient shared] checkFolderInviteLink:link completion:^(NSDictionary *reply, TDError *error) {
+		NSDictionary *info = (!error && [reply isKindOfClass:NSDictionary.class]) ? reply : nil;
 		if (!info) {
 			UIAlertView *bad = [UIAlertView alloc];
 			bad = [bad initWithTitle:TGStr_ChatList_AddFolder()
@@ -63,9 +64,9 @@
 
 	if (self.missingChatIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] titlesForChatIds:self.missingChatIds completion:^(NSDictionary *reply) {
+		[[TGClient shared] titlesForChatIds:self.missingChatIds completion:^(NSDictionary *reply, TDError *error) {
 			TGChatFolderLinkPreviewViewController *strongSelf = weakSelf;
-			if (!strongSelf)
+			if (!strongSelf || error)
 				return;
 			strongSelf.titlesByChatId = [reply isKindOfClass:NSDictionary.class] ? reply : @{};
 			[strongSelf refreshScreen];
@@ -139,12 +140,12 @@
 	NSString *link = self.inviteLink;
 	NSString *name = self.screenTitle;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] joinFolderByInviteLink:link chatIds:picked completion:^(BOOL ok) {
+	[[TGClient shared] joinFolderByInviteLink:link chatIds:picked completion:^(TDError *error) {
 		TGChatFolderLinkPreviewViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		UINavigationController *nc = strongSelf.navigationController;
-		if (!ok) {
+		if (error) {
 			strongSelf.joining = NO;
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.view

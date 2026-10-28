@@ -1,4 +1,6 @@
 #import "TGActionSheet.h"
+#import "TDError.h"
+#import "TGFolderSupport.h"
 #import "TGSnackbar.h"
 #import "TGFolderLinksNotice.h"
 #import "TGFriendlyError.h"
@@ -21,17 +23,17 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	if (!self.folderId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inviteLinksForFolder:self.folderId completion:^(NSArray *links, BOOL failed) {
+	[[TGClient shared] inviteLinksForFolder:self.folderId completion:^(NSArray *links, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *notice = TGFolderLinksNoticeText(failed, strongSelf.inviteLinks.count);
+		NSString *notice = TGFolderLinksNoticeText(error != nil, strongSelf.inviteLinks.count);
 		if (notice.length) {
 			[TGSnackbar showInView:strongSelf.view text:notice seconds:3 onCommit:nil];
 			[strongSelf refreshScreen];
 			return;
 		}
-		if (failed)
+		if (error)
 			return;
 		NSMutableArray *kept = [NSMutableArray array];
 		if ([links isKindOfClass:[NSArray class]]) {
@@ -103,10 +105,14 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	}
 	[self.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats) {
+	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGFolderSupport showFolderErrorAlert:error];
+			return;
+		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
 		NSMutableArray *chatIds = [NSMutableArray array];
 		for (NSDictionary *row in rows) {
@@ -139,8 +145,8 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
-									  completion:^(NSDictionary *link) {
-		if (![link isKindOfClass:[NSDictionary class]]) {
+									  completion:^(NSDictionary *link, TDError *error) {
+		if (error || ![link isKindOfClass:[NSDictionary class]]) {
 			TGAlertView *alert = [[TGAlertView alloc]
 					initWithTitle:TGStr_FolderLinkScreen_Title()
 						  message:TGStr_ChatListFilter_CreateLinkUnknownError()
@@ -199,10 +205,14 @@ static const NSInteger kRenameLinkAlertTag = 202;
 
 - (void)pushChatPickerForEditingLink:(NSDictionary *)link withName:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats) {
+	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGFolderSupport showFolderErrorAlert:error];
+			return;
+		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
 		NSArray *currentChatIds = [link[@"chatIds"] isKindOfClass:[NSArray class]] ? link[@"chatIds"] : @[];
 		[strongSelf pushChatPickerWithFixedChats:rows
@@ -227,8 +237,8 @@ static const NSInteger kRenameLinkAlertTag = 202;
 							forFolder:self.folderId
 								 name:name
 							  chatIds:chatIds
-						   completion:^(NSDictionary *updated) {
-							   if (![updated isKindOfClass:[NSDictionary class]]) {
+						   completion:^(NSDictionary *updated, TDError *error) {
+							   if (error || ![updated isKindOfClass:[NSDictionary class]]) {
 								   TGAlertView *alert = [[TGAlertView alloc]
 										   initWithTitle:TGStr_FolderLinkScreen_Title()
 												 message:TGStr_Login_UnknownError()
@@ -245,14 +255,14 @@ static const NSInteger kRenameLinkAlertTag = 202;
 - (void)deleteLink:(NSDictionary *)link {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteInviteLink:link[@"link"] forFolder:self.folderId
-							 completion:^(BOOL success, NSString *errorMessage) {
+							 completion:^(TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!success) {
+		if (error) {
 			TGAlertView *alert = [[TGAlertView alloc]
 					initWithTitle:TGStr_FolderLinkScreen_Title()
-						  message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())
+						  message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
 				cancelButtonTitle:TGStr_Common_OK()
 					okButtonTitle:nil
 				  completionBlock:nil];
