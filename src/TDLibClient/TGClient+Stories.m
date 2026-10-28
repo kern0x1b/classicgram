@@ -212,14 +212,14 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 
 - (void)handleStoryUpdate:(NSNotification *)note {
 	NSDictionary *update = TGStoryDict(note.object);
-	NSString *type = TGStoryString(update[@"@type"]);
+	TDUpdateKind kind = [TDUpdate objectWithJSON:update].kind;
 
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateFile) {
+	if (kind == TDUpdateKindUpdateFile) {
 		[self applyFileUpdate:TGStoryDict(update[@"file"])];
 		return;
 	}
 
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryPostSucceeded) {
+	if (kind == TDUpdateKindUpdateStoryPostSucceeded) {
 		if ([TGStoryNumber(update[@"old_story_id"]) integerValue] != _storyId)
 			return;
 		if (_progress)
@@ -228,19 +228,19 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryPostFailed) {
+	if (kind == TDUpdateKindUpdateStoryPostFailed) {
 		NSDictionary *story = TGStoryDict(update[@"story"]);
 		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId)
 			return;
 		NSString *text = TGStoryErrorText(TGStoryString(TGStoryDict(update[@"error"])[@"message"]));
-		NSString *typed = TGStoryString(TGStoryDict(update[@"error_type"])[@"@type"]);
-		if (typed.length && TDCanPostStoryResultKindForTypeName(typed) != TDCanPostStoryResultKindCanPostStoryResultOk)
-			text = TGStoryLimitReason(typed);
+		TDCanPostStoryResult *canPost = [TDCanPostStoryResult objectWithJSON:TGStoryDict(update[@"error_type"])];
+		if (canPost && canPost.kind != TDCanPostStoryResultKindCanPostStoryResultOk)
+			text = TGStoryLimitReason(canPost.typeName);
 		[self finishWithStory:nil error:TGStoriesFailure(text)];
 		return;
 	}
 
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStoryDeleted) {
+	if (kind == TDUpdateKindUpdateStoryDeleted) {
 		if ([TGStoryNumber(update[@"story_id"]) integerValue] != _storyId ||
 			[TGStoryNumber(update[@"story_poster_chat_id"]) longLongValue] != _chatId)
 			return;
@@ -248,7 +248,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 
-	if (TDUpdateKindForTypeName(type) == TDUpdateKindUpdateStory) {
+	if (kind == TDUpdateKindUpdateStory) {
 		NSDictionary *story = TGStoryDict(update[@"story"]);
 		if ([TGStoryNumber(story[@"id"]) integerValue] != _storyId ||
 			[TGStoryNumber(story[@"poster_chat_id"]) longLongValue] != _chatId)
