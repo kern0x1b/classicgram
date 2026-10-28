@@ -50,14 +50,8 @@ indent) before deciding it's a false positive.
 
 **Nearest-neighbor only.** A smoothed/bilinear resize blurs bubble tails and plate edges enough to
 erase them from the image — this produced a false regression report once, where a real tail was
-read as missing purely because the resize algorithm smoothed it away. With ImageMagick, which is installed separately:
-
-```
-magick in.png -filter point -resize 400% out.png
-```
-
-Never `-filter Lanczos`, `-filter Cubic`, or any smoothing filter for a screenshot you are about to
-judge — only for a screenshot you are about to show a human as a nicer-looking picture, which is a
+read as missing purely because the resize algorithm smoothed it away. Never use a smoothing or
+bilinear resampler for a screenshot you are about to judge — only for a screenshot you are about to show a human as a nicer-looking picture, which is a
 different task from verification.
 
 ## What to inspect on a bubble, by eye, in addition to the script

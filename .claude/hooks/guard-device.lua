@@ -33,6 +33,19 @@ local ALLOWED = {
     "xmake build -P .",
 }
 
+local INPUT_REFUSED = {
+    "",
+    "not json",
+    "[]",
+    '{"tool_input":{}}',
+}
+
+local INPUT_ALLOWED = {
+    '{"tool_input":{"command":"git status"}}',
+}
+
+local UNREADABLE = "the hook input could not be read as a Bash command"
+
 local function refusal(command)
     for _, rule in ipairs(FORBIDDEN) do
         if regex.search(rule[1], command, "") then
@@ -42,42 +55,17 @@ local function refusal(command)
     return nil
 end
 
-local function self_test()
-    local failures = 0
-    for _, command in ipairs(REFUSED) do
-        if not refusal(command) then
-            failures = failures + 1
-            print("guard-device self-test: expected a refusal for: " .. command)
-        end
-    end
-    for _, command in ipairs(ALLOWED) do
-        if refusal(command) then
-            failures = failures + 1
-            print("guard-device self-test: expected an allowance for: " .. command)
-        end
-    end
-    if failures > 0 then
-        print(string.format("guard-device self-test: %d failure(s)", failures))
-        return 1
-    end
-    print(string.format("guard-device self-test passed: %d refused, %d allowed", #REFUSED, #ALLOWED))
-    return 0
-end
-
-function main(...)
-    if ... == "--self-test" then
-        os.exit(self_test())
-    end
+local function decide(text)
     local payload
     try { function()
-        payload = json.decode(io.stdin:read("a"))
+        payload = json.decode(text)
     end }
-    if type(payload) ~= "table" or type(payload.tool_input) ~= "table" then
-        os.exit(0)
+    if type(payload) ~= "table" or type(payload.tool_input) ~= "table" or type(payload.tool_input.command) ~= "string" then
+        return UNREADABLE
     end
     local command = payload.tool_input.command
-    if type(command) ~= "string" or command == "" then
-        os.exit(0)
+    if command == "" then
+        return nil
     end
     local reason, checked = nil, false
     try { function()
@@ -85,9 +73,45 @@ function main(...)
         checked = true
     end }
     if not checked then
-        io.stderr:write("Blocked by .claude/hooks/guard-device.lua: the command could not be checked\n")
-        os.exit(2)
+        return "the command could not be checked"
     end
+    return reason
+end
+
+local function self_test()
+    local failures = 0
+    local function expect(text, refused)
+        if (decide(text) ~= nil) ~= refused then
+            failures = failures + 1
+            print("guard-device self-test: expected " .. (refused and "a refusal" or "an allowance") .. " for: " .. text)
+        end
+    end
+    for _, command in ipairs(REFUSED) do
+        expect(string.format('{"tool_input":{"command":%s}}', json.encode(command)), true)
+    end
+    for _, command in ipairs(ALLOWED) do
+        expect(string.format('{"tool_input":{"command":%s}}', json.encode(command)), false)
+    end
+    for _, text in ipairs(INPUT_REFUSED) do
+        expect(text, true)
+    end
+    for _, text in ipairs(INPUT_ALLOWED) do
+        expect(text, false)
+    end
+    if failures > 0 then
+        print(string.format("guard-device self-test: %d failure(s)", failures))
+        return 1
+    end
+    print(string.format("guard-device self-test passed: %d refused, %d allowed",
+        #REFUSED + #INPUT_REFUSED, #ALLOWED + #INPUT_ALLOWED))
+    return 0
+end
+
+function main(...)
+    if ... == "--self-test" then
+        os.exit(self_test())
+    end
+    local reason = decide(io.stdin:read("a"))
     if reason then
         io.stderr:write("Blocked by .claude/hooks/guard-device.lua: " .. reason .. "\n")
         os.exit(2)
