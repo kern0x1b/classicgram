@@ -45,6 +45,7 @@ UIImage *TGDialogListBadgeImage(BOOL highlighted);
 UIImage *TGDialogListPinBadgeImage(BOOL highlighted);
 UIImage *TGDialogListMentionBadgeImage(BOOL highlighted);
 UIImage *TGDialogListReactionBadgeImage(BOOL highlighted);
+void TGWarmDialogListImages(void);
 UIImage *TGSwipePlateImage(BOOL destructive, BOOL highlighted);
 
 UIImage *TGScopeBarBackgroundImage(void);

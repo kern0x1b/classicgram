@@ -14,6 +14,13 @@ static const CGFloat kErrorBadgeWidth = 26.0f;
 static const CGFloat kErrorBadgeHeight = 20.0f;
 static NSUInteger TGChatCellsLogged = 0;
 
+static void TGChatCellMarkPart(NSString *part, CFAbsoluteTime *since) {
+	CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+	if (TGChatCellsLogged == 0)
+		NSLog(@"PERF chat cell 1 part %@ %.1f ms", part, (now - *since) * 1000.0);
+	*since = now;
+}
+
 static TGChatRowFontCache *TGChatRowFonts(void) {
 	static TGChatRowFontCache *cache = nil;
 	static dispatch_once_t once;
@@ -48,17 +55,25 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	if (!self)
 		return nil;
 
+	CFAbsoluteTime part = started;
+	TGChatCellMarkPart(@"base", &part);
 	[self buildAvatar];
+	TGChatCellMarkPart(@"avatar", &part);
 	[self buildTextLabels];
+	TGChatCellMarkPart(@"text labels", &part);
 	[self buildBadge];
+	TGChatCellMarkPart(@"badge", &part);
 	[self buildRowIcons];
+	TGChatCellMarkPart(@"row icons", &part);
 	[self buildPlates];
+	TGChatCellMarkPart(@"plates", &part);
 
 	_swipeButtons = [NSMutableArray array];
 	TGSwipeGestureRecognizer *swipe = [[TGSwipeGestureRecognizer alloc]
 		initWithTarget:self
 				action:@selector(swipeRecognised:)];
 	[self addGestureRecognizer:swipe];
+	TGChatCellMarkPart(@"gesture", &part);
 
 	if (TGChatCellsLogged < 16) {
 		TGChatCellsLogged++;

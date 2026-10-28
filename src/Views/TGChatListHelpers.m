@@ -91,23 +91,19 @@ NSArray *TGChatRows(id value) {
 
 UIImage *TGDialogListBadgeImage(BOOL highlighted) {
 	static UIImage *normal = nil, *bright = nil;
-	if (!normal) {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
 		UIImage *raw = [UIImage imageNamed:@"DialogListUnreadBadge.png"];
 		normal = [raw stretchableImageWithLeftCapWidth:(int)(raw.size.width / 2)
 										  topCapHeight:(int)(raw.size.height / 2)];
 		UIImage *rawHigh = [UIImage imageNamed:@"DialogListUnreadBadge_Highlighted.png"];
 		bright = [rawHigh stretchableImageWithLeftCapWidth:(int)(rawHigh.size.width / 2)
 											  topCapHeight:(int)(rawHigh.size.height / 2)];
-	}
+	});
 	return highlighted ? bright : normal;
 }
 
-UIImage *TGDialogListPinBadgeImage(BOOL highlighted) {
-	static UIImage *normal = nil, *bright = nil;
-	UIImage *cached = highlighted ? bright : normal;
-	if (cached)
-		return cached;
-
+static UIImage *TGDialogListPinBadgeDraw(BOOL highlighted) {
 	UIImage *plate = TGDialogListBadgeImage(highlighted);
 	if (!plate)
 		return nil;
@@ -136,19 +132,20 @@ UIImage *TGDialogListPinBadgeImage(BOOL highlighted) {
 	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
 	UIGraphicsEndImageContext();
 
-	if (highlighted)
-		bright = image;
-	else
-		normal = image;
 	return image;
 }
 
-UIImage *TGDialogListMentionBadgeImage(BOOL highlighted) {
+UIImage *TGDialogListPinBadgeImage(BOOL highlighted) {
 	static UIImage *normal = nil, *bright = nil;
-	UIImage *cached = highlighted ? bright : normal;
-	if (cached)
-		return cached;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		normal = TGDialogListPinBadgeDraw(NO);
+		bright = TGDialogListPinBadgeDraw(YES);
+	});
+	return highlighted ? bright : normal;
+}
 
+static UIImage *TGDialogListMentionBadgeDraw(BOOL highlighted) {
 	UIImage *plate = TGDialogListBadgeImage(highlighted);
 	if (!plate)
 		return nil;
@@ -171,19 +168,20 @@ UIImage *TGDialogListMentionBadgeImage(BOOL highlighted) {
 	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
 	UIGraphicsEndImageContext();
 
-	if (highlighted)
-		bright = image;
-	else
-		normal = image;
 	return image;
 }
 
-UIImage *TGDialogListReactionBadgeImage(BOOL highlighted) {
+UIImage *TGDialogListMentionBadgeImage(BOOL highlighted) {
 	static UIImage *normal = nil, *bright = nil;
-	UIImage *cached = highlighted ? bright : normal;
-	if (cached)
-		return cached;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		normal = TGDialogListMentionBadgeDraw(NO);
+		bright = TGDialogListMentionBadgeDraw(YES);
+	});
+	return highlighted ? bright : normal;
+}
 
+static UIImage *TGDialogListReactionBadgeDraw(BOOL highlighted) {
 	UIImage *plate = TGDialogListBadgeImage(highlighted);
 	if (!plate)
 		return nil;
@@ -214,11 +212,26 @@ UIImage *TGDialogListReactionBadgeImage(BOOL highlighted) {
 	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
 	UIGraphicsEndImageContext();
 
-	if (highlighted)
-		bright = image;
-	else
-		normal = image;
 	return image;
+}
+
+UIImage *TGDialogListReactionBadgeImage(BOOL highlighted) {
+	static UIImage *normal = nil, *bright = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		normal = TGDialogListReactionBadgeDraw(NO);
+		bright = TGDialogListReactionBadgeDraw(YES);
+	});
+	return highlighted ? bright : normal;
+}
+
+void TGWarmDialogListImages(void) {
+	@autoreleasepool {
+		TGDialogListBadgeImage(NO);
+		TGDialogListPinBadgeImage(NO);
+		TGDialogListMentionBadgeImage(NO);
+		TGDialogListReactionBadgeImage(NO);
+	}
 }
 
 UIImage *TGSwipePlateImage(BOOL destructive, BOOL highlighted) {

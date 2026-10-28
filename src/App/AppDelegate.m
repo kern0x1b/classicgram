@@ -35,6 +35,7 @@
 #import "TGClient+ChatState.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGChatListHelpers.h"
 #import "TGSearchViewController.h"
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
@@ -691,6 +692,9 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		TGWarmDialogListImages();
+	});
 	[TGHacks hackSetAnimationDuration];
 	[NSThread detachNewThreadSelector:@selector(tgWarmEmojiFont)
 							 toTarget:[AppDelegate class]
