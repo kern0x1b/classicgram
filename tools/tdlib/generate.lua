@@ -98,10 +98,11 @@ function generate(schema_path, out_dir, options)
         index = index + 1
     end
     outputs["TDRegistry.m"] = emit.registry(m, registry_pairs)
+    outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
 
     local headers = {}
     for file in pairs(outputs) do
-        if file:sub(-2) == ".h" then
+        if file:sub(-2) == ".h" and not file:find("^TGClient%+") then
             table.insert(headers, file)
         end
     end
@@ -120,6 +121,10 @@ function generate(schema_path, out_dir, options)
             os.rm(existing)
             removed = removed + 1
         end
+    end
+    if options.senders_dir then
+        os.mkdir(options.senders_dir)
+        write_if_changed(path.join(options.senders_dir, "TGClient+TDSenders.m"), emit.senders_implementation(m))
     end
     return {files = #table.keys(outputs), written = written, removed = removed, classes = #units, decoded = #registry_pairs}
 end

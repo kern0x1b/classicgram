@@ -13,6 +13,7 @@
 #import "TGBase64.h"
 #import "TDLib.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessagesDerivation.h"
 
 static TDError *TGMessagesFailure(NSString *message) {
@@ -658,8 +659,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		suggestedPostInfo:nil];
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGMsgChatIsForum(self, chatId));
-	[self sendFunction:[[TDSetChatDraftMessage alloc] initWithChatId:chatId topicId:topic draftMessage:draft]
-		typedCompletion:nil];
+	[self tdSetChatDraftMessageWithChatId:chatId topicId:topic draftMessage:draft completion:nil];
 }
 
 - (void)clearDraftInChat:(int64_t)chatId
@@ -668,8 +668,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			   savedTopic:(int64_t)savedTopicId {
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGMsgChatIsForum(self, chatId));
-	[self sendFunction:[[TDSetChatDraftMessage alloc] initWithChatId:chatId topicId:topic draftMessage:nil]
-		typedCompletion:nil];
+	[self tdSetChatDraftMessageWithChatId:chatId topicId:topic draftMessage:nil completion:nil];
 }
 
 - (void)draftForChat:(int64_t)chatId
@@ -799,7 +798,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)readAllMentionsInChat:(int64_t)chatId {
-	[self sendFunction:[[TDReadAllChatMentions alloc] initWithChatId:chatId] typedCompletion:nil];
+	[self tdReadAllChatMentionsWithChatId:chatId completion:nil];
 }
 
 - (void)readAllMentionsInChat:(int64_t)chatId forumTopicId:(int64_t)topicId {
@@ -807,16 +806,15 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		[self readAllMentionsInChat:chatId];
 		return;
 	}
-	[self sendFunction:[[TDReadAllForumTopicMentions alloc] initWithChatId:chatId forumTopicId:(int32_t)topicId]
-		typedCompletion:nil];
+	[self tdReadAllForumTopicMentionsWithChatId:chatId forumTopicId:(int32_t)topicId completion:nil];
 }
 
 - (void)readAllReactionsInChat:(int64_t)chatId {
-	[self sendFunction:[[TDReadAllChatReactions alloc] initWithChatId:chatId] typedCompletion:nil];
+	[self tdReadAllChatReactionsWithChatId:chatId completion:nil];
 }
 
 - (void)readAllPollVotesInChat:(int64_t)chatId {
-	[self sendFunction:[[TDReadAllChatPollVotes alloc] initWithChatId:chatId] typedCompletion:nil];
+	[self tdReadAllChatPollVotesWithChatId:chatId completion:nil];
 }
 
 - (void)readDateOfMessage:(int64_t)messageId
@@ -1107,7 +1105,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)loadQuickReplyShortcuts {
-	[self sendFunction:[[TDLoadQuickReplyShortcuts alloc] init] typedCompletion:nil];
+	[self tdLoadQuickReplyShortcutsWithCompletion:nil];
 }
 
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^)(BOOL valid))completion {
@@ -1146,8 +1144,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId {
-	[self sendFunction:[[TDLoadQuickReplyShortcutMessages alloc] initWithShortcutId:(int32_t)shortcutId]
-		typedCompletion:nil];
+	[self tdLoadQuickReplyShortcutMessagesWithShortcutId:(int32_t)shortcutId completion:nil];
 }
 
 - (NSArray *)cachedQuickReplyShortcutMessages:(NSInteger)shortcutId {
