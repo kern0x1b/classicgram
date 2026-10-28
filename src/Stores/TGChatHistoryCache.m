@@ -62,6 +62,9 @@ static id TGChatHistoryPlistSafe(id value) {
 	NSMutableDictionary *_messagesByKey;
 	NSMutableArray *_keysByAge;
 	BOOL _persistScheduled;
+	BOOL _loadPending;
+	dispatch_group_t _loadGroup;
+	NSDictionary *_loadedStored;
 	id _memoryWarningObserverToken;
 	id _didEnterBackgroundObserverToken;
 }
@@ -80,6 +83,7 @@ static id TGChatHistoryPlistSafe(id value) {
 
 	_messagesByKey = [NSMutableDictionary dictionary];
 	_keysByAge = [NSMutableArray array];
+	_loadGroup = dispatch_group_create();
 	__weak typeof(self) weakSelf = self;
 	_memoryWarningObserverToken = [[NSNotificationCenter defaultCenter]
 		addObserverForName:UIApplicationDidReceiveMemoryWarningNotification
@@ -101,7 +105,7 @@ static id TGChatHistoryPlistSafe(id value) {
 						return;
 					[strongSelf persist];
 				}];
-	[self load];
+	[self scheduleLoad];
 	return self;
 }
 
@@ -118,10 +122,12 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (NSArray *)messagesForChat:(int64_t)chatId thread:(int64_t)threadId {
+	[self mergeLoadedIfNeeded];
 	return _messagesByKey[[self keyForChat:chatId thread:threadId]];
 }
 
 - (void)setMessages:(NSArray *)messages forChat:(int64_t)chatId thread:(int64_t)threadId {
+	[self mergeLoadedIfNeeded];
 	NSString *key = [self keyForChat:chatId thread:threadId];
 	if (!messages.count) {
 		[_messagesByKey removeObjectForKey:key];
@@ -142,6 +148,7 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (void)clear {
+	[self mergeLoadedIfNeeded];
 	[_messagesByKey removeAllObjects];
 	[_keysByAge removeAllObjects];
 }
@@ -150,14 +157,33 @@ static id TGChatHistoryPlistSafe(id value) {
 	NSString *next = accountScope.length ? [accountScope copy] : nil;
 	if (next == gTGChatHistoryCacheScope || [next isEqualToString:gTGChatHistoryCacheScope])
 		return;
+	[self mergeLoadedIfNeeded];
 	[self persist];
 	[self clear];
 	gTGChatHistoryCacheScope = next;
-	[self load];
+	[self scheduleLoad];
 }
 
-- (void)load {
-	NSDictionary *stored = [NSDictionary dictionaryWithContentsOfFile:TGChatHistoryCachePath()];
+- (void)scheduleLoad {
+	NSString *path = TGChatHistoryCachePath();
+	_loadPending = YES;
+	dispatch_group_enter(_loadGroup);
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		_loadedStored = [NSDictionary dictionaryWithContentsOfFile:path];
+		dispatch_group_leave(_loadGroup);
+	});
+}
+
+- (void)mergeLoadedIfNeeded {
+	if (!_loadPending)
+		return;
+	dispatch_group_wait(_loadGroup, DISPATCH_TIME_FOREVER);
+	_loadPending = NO;
+	[self mergeStored:_loadedStored];
+	_loadedStored = nil;
+}
+
+- (void)mergeStored:(NSDictionary *)stored {
 	for (NSString *key in stored) {
 		NSArray *messages = stored[key];
 		if (![key isKindOfClass:NSString.class] || ![messages isKindOfClass:NSArray.class])
@@ -186,6 +212,7 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (void)persist {
+	[self mergeLoadedIfNeeded];
 	NSString *path = TGChatHistoryCachePath();
 	if (!_messagesByKey.count) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
