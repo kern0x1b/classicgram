@@ -483,6 +483,7 @@ local host_tests = {
     "flatten_premium/tg_flatten_premium_tests.m",
     "flatten_messages/tg_flatten_messages_tests.m",
     "user_status/tg_user_status_tests.m",
+    "tdlib_copy/tg_tdlib_copy_tests.m",
     "flatten_contacts/tg_flatten_contacts_tests.m",
     "flatten_payments/tg_flatten_payments_tests.m",
     "flatten_search/tg_flatten_search_tests.m",
