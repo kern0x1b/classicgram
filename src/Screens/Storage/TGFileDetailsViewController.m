@@ -87,11 +87,14 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	if (self.fileId <= 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	void (^apply)(long long) = ^(long long size) {
+	void (^apply)(long long, TDError *) = ^(long long size, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
-		strongSelf.prefixSize = size;
+		if (error)
+			strongSelf.prefixSize = -1;
+		else
+			strongSelf.prefixSize = size;
 		[strongSelf rebuildInfoRows];
 	};
 	[TGFileDownloadService downloadedPrefixSizeForFile:self.fileId offset:0 completion:apply];

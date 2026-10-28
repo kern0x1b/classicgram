@@ -33,7 +33,7 @@
 
 + (void)downloadedPrefixSizeForFile:(long long)fileId
 							 offset:(long long)offset
-						 completion:(void (^)(long long size))completion {
+						 completion:(void (^)(long long size, TDError *error))completion {
 	[[TGClient shared] downloadedPrefixSizeForFile:fileId offset:offset completion:completion];
 }
 

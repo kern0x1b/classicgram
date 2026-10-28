@@ -21,6 +21,7 @@
 #import "TDSearchFileDownloads.h"
 #import "TDFoundFileDownloads.h"
 #import "TDDownloadedFileCounts.h"
+#import "TDError.h"
 
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
@@ -41,6 +42,13 @@ static NSDictionary *TGFilesInfo(TDFile *file) {
 }
 
 static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
+
+static const int32_t TGFilesFailureCode = 500;
+
+static TDError *TGFilesFailure(NSString *reason) {
+	NSString *message = [@"files " stringByAppendingString:reason];
+	return [[TDError alloc] initWithCode:TGFilesFailureCode message:message];
+}
 
 @implementation TGClient (Files)
 
@@ -150,10 +158,10 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 - (void)downloadedPrefixSizeForFile:(long long)fileId
 							 offset:(long long)offset
-						 completion:(void (^)(long long))completion {
+						 completion:(void (^)(long long size, TDError *error))completion {
 	if (fileId <= 0) {
 		if (completion)
-			completion(0);
+			completion(0, TGFilesFailure(@"the file id is not valid"));
 		return;
 	}
 	[self sendFunction:[[TDGetFileDownloadedPrefixSize alloc] initWithFileId:(int32_t)fileId offset:offset]
@@ -161,10 +169,10 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 			if (!completion)
 				return;
 			if (error) {
-				completion(0);
+				completion(0, error);
 				return;
 			}
-			completion(prefix.size);
+			completion(prefix.size, nil);
 		}];
 }
 
@@ -230,9 +238,14 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 	__weak typeof(self) weakSelf = self;
 	[self downloadedPrefixSizeForFile:fileId offset:offset
-						   completion:^(long long ready) {
+						   completion:^(long long ready, TDError *error) {
 							   TGClient *strongSelf = weakSelf;
 							   if (!strongSelf) {
+								   if (completion)
+									   completion(nil);
+								   return;
+							   }
+							   if (error) {
 								   if (completion)
 									   completion(nil);
 								   return;
