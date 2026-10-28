@@ -864,7 +864,7 @@ static NSString *TGString(id value) {
 	}
 	NSString *type = [NSString stringWithFormat:@"profileTab%@",
 		TGStringWithFirstCharacterUppercased(name)];
-	TDProfileTab *profileTab = [TDProfileTab objectWithJSON:@{@"@type" : type}];
+	TDProfileTab *profileTab = [TDProfileTab objectWithTypeName:type];
 	if (!profileTab) {
 		if (completion)
 			completion(TGGroupsFailure(@"Unknown profile tab"));

@@ -534,3 +534,17 @@ function referenced_headers(fields, own)
     table.sort(list)
     return list
 end
+
+function type_name_header()
+    local lines = {'#import "TDRuntime.h"', "", "NS_ASSUME_NONNULL_BEGIN", "", "@interface TDObject (TypeName)", "",
+        "+ (nullable instancetype)objectWithTypeName:(nullable NSString *)typeName;", "", "@end", "", "NS_ASSUME_NONNULL_END", ""}
+    return table.concat(lines, "\n")
+end
+
+function type_name_implementation()
+    local lines = {'#import "TDObject+TypeName.h"', "", "@implementation TDObject (TypeName)", "",
+        "+ (nullable instancetype)objectWithTypeName:(nullable NSString *)typeName {",
+        "\tif (![typeName isKindOfClass:NSString.class])", "\t\treturn nil;",
+        '\treturn [self objectWithJSON:@{@"@type" : typeName}];', "}", "", "@end", ""}
+    return table.concat(lines, "\n")
+end

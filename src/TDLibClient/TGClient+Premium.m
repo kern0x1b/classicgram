@@ -186,7 +186,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			completion(nil, TGPremiumFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	TDPremiumLimitType *limitTypeObject = [TDPremiumLimitType objectWithJSON:@{@"@type" : type}];
+	TDPremiumLimitType *limitTypeObject = [TDPremiumLimitType objectWithTypeName:type];
 	[self sendFunction:[[TDGetPremiumLimit alloc] initWithLimitType:limitTypeObject] typedCompletion:^(TDPremiumLimit *result, TDError *error) {
 		if (!completion)
 			return;
@@ -306,7 +306,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	NSString *type = TGPremiumFullType(featureType, @"premiumFeature");
 	if (!type)
 		return;
-	TDPremiumFeature *feature = [TDPremiumFeature objectWithJSON:@{@"@type" : type}];
+	TDPremiumFeature *feature = [TDPremiumFeature objectWithTypeName:type];
 	[self sendFunction:[[TDViewPremiumFeature alloc] initWithFeature:feature] typedCompletion:nil];
 }
 

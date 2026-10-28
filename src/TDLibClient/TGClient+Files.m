@@ -57,7 +57,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 			completion(nil);
 		return;
 	}
-	TDFileType *fileType = [TDFileType objectWithJSON:@{@"@type" : type}];
+	TDFileType *fileType = [TDFileType objectWithTypeName:type];
 	[self sendFunction:[[TDGetRemoteFile alloc] initWithRemoteFileId:remoteId fileType:fileType]
 		typedCompletion:^(TDFile *file, TDError *error) {
 			if (completion)

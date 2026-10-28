@@ -99,6 +99,8 @@ function generate(schema_path, out_dir, options)
     end
     outputs["TDRegistry.m"] = emit.registry(m, registry_pairs)
     outputs["TGClient+TDSenders.h"] = emit.senders_header(m)
+    outputs["TDObject+TypeName.h"] = emit.type_name_header()
+    outputs["TDObject+TypeName.m"] = emit.type_name_implementation()
 
     local headers = {}
     for file in pairs(outputs) do
