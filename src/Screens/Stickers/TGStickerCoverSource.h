@@ -1,5 +1,8 @@
 #import <Foundation/Foundation.h>
 
+@class TDSticker;
+@class TDStickerSetInfo;
+
 typedef NS_ENUM(NSInteger, TGStickerCoverKind) {
 	TGStickerCoverKindNone,
 	TGStickerCoverKindSticker,
@@ -12,7 +15,7 @@ typedef NS_ENUM(NSInteger, TGStickerCoverKind) {
 @property (nonatomic, readonly) long long fileId;
 @property (nonatomic, readonly, copy) NSString *uniqueId;
 
-+ (instancetype)sourceForSticker:(NSDictionary *)sticker;
-+ (instancetype)sourceForSet:(NSDictionary *)set;
++ (instancetype)sourceForSticker:(TDSticker *)sticker;
++ (instancetype)sourceForSetInfo:(TDStickerSetInfo *)set;
 
 @end

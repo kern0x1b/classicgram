@@ -259,7 +259,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_reactions/tg_flatten_reactions_tests.h"
 #import "flatten_saved_messages/tg_flatten_saved_messages_tests.h"
 #import "flatten_search/tg_flatten_search_tests.h"
-#import "flatten_stickers/tg_flatten_stickers_tests.h"
 #import "flatten_user_status/tg_flatten_user_status_tests.h"
 #import "phone_strip/tg_phone_strip_tests.h"
 #import "flatten_chat_state/tg_flatten_chat_state_tests.h"
@@ -1724,6 +1723,10 @@ int main(void) {
 				TGStickersTestEmojiCategoryNamesSearchEmojisOnly},
 			{"stickers_emoji_suggestions_skip_entries_without_an_emoji",
 				TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji},
+			{"stickers_format_helpers_read_the_sticker_format",
+				TGStickersTestFormatHelpersReadTheStickerFormat},
+			{"stickers_identifiers_and_custom_emoji_id_read_the_typed_sticker",
+				TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker},
 			{"stories_privacy_settings_kinds",
 				TGStoriesTestPrivacySettingsKinds},
 			{"stories_repost_content_kinds",
@@ -2610,34 +2613,6 @@ int main(void) {
 				TGFlattenSearchTestPhotoIdForContentReturnsNilForNonDictionaryInput},
 			{"flatten_search_rows_name_the_kinds_they_cannot_quote",
 				TGFlattenSearchTestRowsNameTheKindsTheyCannotQuote},
-			{"flatten_stickers_flattens_webp_format",
-				TGFlattenStickersTestFlattensWebpFormat},
-			{"flatten_stickers_flattens_animated_format",
-				TGFlattenStickersTestFlattensAnimatedFormat},
-			{"flatten_stickers_flattens_video_format",
-				TGFlattenStickersTestFlattensVideoFormat},
-			{"flatten_stickers_custom_emoji_id_present",
-				TGFlattenStickersTestCustomEmojiIdPresent},
-			{"flatten_stickers_custom_emoji_id_absent",
-				TGFlattenStickersTestCustomEmojiIdAbsent},
-			{"flatten_stickers_missing_file_id_returns_nil",
-				TGFlattenStickersTestMissingFileIdReturnsNil},
-			{"flatten_stickers_thumbnail_defaults_to_zero_when_missing",
-				TGFlattenStickersTestThumbnailDefaultsToZeroWhenMissing},
-			{"flatten_stickers_set_flattens_realistic_payload",
-				TGFlattenStickersTestSetFlattensRealisticPayload},
-			{"flatten_stickers_set_missing_id_returns_nil",
-				TGFlattenStickersTestSetMissingIdReturnsNil},
-			{"flatten_stickers_set_covers_fall_back_to_stickers_when_empty",
-				TGFlattenStickersTestSetCoversFallBackToStickersWhenEmpty},
-			{"flatten_stickers_set_count_falls_back_to_stickers_count_when_size_missing",
-				TGFlattenStickersTestSetCountFallsBackToStickersCountWhenSizeMissing},
-			{"flatten_stickers_set_is_emoji_true_for_custom_emoji_type",
-				TGFlattenStickersTestSetIsEmojiTrueForCustomEmojiType},
-			{"flatten_stickers_set_is_mask_true_for_mask_type",
-				TGFlattenStickersTestSetIsMaskTrueForMaskType},
-			{"flatten_stickers_set_is_mask_false_for_regular_type",
-				TGFlattenStickersTestSetIsMaskFalseForRegularType},
 			{"flatten_user_status_emoji_icon_carries_scalar_fields",
 				TGFlattenUserStatusTestEmojiIconCarriesScalarFields},
 			{"flatten_user_status_emoji_icon_nil_gift_title_falls_back_to_empty_string",

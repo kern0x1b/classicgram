@@ -1,5 +1,6 @@
 #import "TGBusinessDerivation.h"
 #import "TGFlattenValues.h"
+#import "TGStickerDerivation.h"
 #import "TDLib.h"
 
 TDBusinessRecipients *TGBusinessRecipientsInput(NSDictionary *recipients) {
@@ -64,18 +65,17 @@ TDBusinessOpeningHours *TGBusinessOpeningHoursInput(NSString *timeZoneId, NSArra
 	return [[TDBusinessOpeningHours alloc] initWithTimeZoneId:timeZoneId openingHours:intervals];
 }
 
-TDInputFile *TGBusinessStartPageStickerInput(NSDictionary *sticker) {
-	long long pickedFileId = TGFlattenLongLong(sticker[@"fileId"]);
+TDInputFile *TGBusinessStartPageStickerInput(TDSticker *sticker) {
+	long long pickedFileId = TGStickerFileId(sticker);
 	if (pickedFileId != 0)
 		return [[TDInputFileId alloc] initWithIdentifier:(int32_t)pickedFileId];
-	NSDictionary *file = TGFlattenDictOf(sticker[@"sticker"]);
-	NSString *remoteId = TGFlattenStringOf(TGFlattenDictOf(file[@"remote"])[@"id"]);
+	NSString *remoteId = sticker.sticker.remote.identifier;
 	if (!remoteId.length)
 		return nil;
 	return [[TDInputFileRemote alloc] initWithIdentifier:remoteId];
 }
 
-TDInputBusinessStartPage *TGBusinessStartPageInput(NSString *title, NSString *message, NSDictionary *sticker) {
+TDInputBusinessStartPage *TGBusinessStartPageInput(NSString *title, NSString *message, TDSticker *sticker) {
 	if (!title.length && !message.length)
 		return nil;
 	return [[TDInputBusinessStartPage alloc] initWithTitle:title

@@ -199,3 +199,74 @@ TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGStickersTestFormatHelpersReadTheStickerFormat(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *tgs = [TDSticker objectWithJSON:@{
+		@"@type" : @"sticker",
+		@"id" : @502,
+		@"set_id" : @10,
+		@"emoji" : @"\U0001F600",
+		@"format" : @{@"@type" : @"stickerFormatTgs"},
+		@"sticker" : @{@"@type" : @"file", @"id" : @502},
+	}];
+	TGTestExpectTrue(&outcome, TGStickerIsAnimated(tgs),
+		"a stickerFormatTgs sticker must be animated");
+	TGTestExpectTrue(&outcome, !TGStickerIsVideo(tgs),
+		"a stickerFormatTgs sticker must not be a video");
+
+	TDSticker *webm = [TDSticker objectWithJSON:@{
+		@"@type" : @"sticker",
+		@"id" : @503,
+		@"format" : @{@"@type" : @"stickerFormatWebm"},
+		@"sticker" : @{@"@type" : @"file", @"id" : @503},
+	}];
+	TGTestExpectTrue(&outcome, !TGStickerIsAnimated(webm),
+		"a stickerFormatWebm sticker must not be animated");
+	TGTestExpectTrue(&outcome, TGStickerIsVideo(webm),
+		"a stickerFormatWebm sticker must be a video");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestIdentifiersAndCustomEmojiIdReadTheTypedSticker(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *webp = [TDSticker objectWithJSON:@{
+		@"@type" : @"sticker",
+		@"id" : @501,
+		@"set_id" : @10,
+		@"width" : @512,
+		@"height" : @512,
+		@"emoji" : @"\U0001F600",
+		@"format" : @{@"@type" : @"stickerFormatWebp"},
+		@"full_type" : @{@"@type" : @"stickerFullTypeRegular"},
+		@"sticker" : @{@"@type" : @"file", @"id" : @501, @"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"AAAA501"}},
+		@"thumbnail" : @{@"@type" : @"thumbnail", @"width" : @100, @"height" : @100, @"file" : @{@"@type" : @"file", @"id" : @601, @"remote" : @{@"@type" : @"remoteFile", @"unique_id" : @"AAAA601"}}},
+	}];
+
+	TGTestExpectEqualLongLong(&outcome, TGStickerFileId(webp), 501,
+		"a sticker's file id is its sticker file identifier");
+	TGTestExpectTrue(&outcome, [TGStickerUniqueId(webp) isEqualToString:@"AAAA501"],
+		"a sticker's unique id comes from its remote file");
+	TGTestExpectEqualLongLong(&outcome, TGStickerThumbId(webp), 601,
+		"a sticker's thumbnail id comes from the thumbnail file");
+	TGTestExpectTrue(&outcome, [TGStickerThumbUniqueId(webp) isEqualToString:@"AAAA601"],
+		"a sticker's thumbnail unique id comes from the thumbnail's remote file");
+	TGTestExpectEqualLongLong(&outcome, webp.setId, 10,
+		"a sticker keeps the set it belongs to");
+	TGTestExpectEqualLongLong(&outcome, TGStickerCustomEmojiId(webp), 0,
+		"a regular sticker has no custom emoji id");
+
+	TDSticker *custom = [TDSticker objectWithJSON:@{
+		@"@type" : @"sticker",
+		@"id" : @504,
+		@"full_type" : @{@"@type" : @"stickerFullTypeCustomEmoji", @"custom_emoji_id" : @12345},
+		@"sticker" : @{@"@type" : @"file", @"id" : @504},
+	}];
+	TGTestExpectEqualLongLong(&outcome, TGStickerCustomEmojiId(custom), 12345,
+		"a custom emoji sticker exposes its custom emoji id");
+
+	return outcome;
+}

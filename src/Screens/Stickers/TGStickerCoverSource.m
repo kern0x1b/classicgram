@@ -1,4 +1,6 @@
 #import "TGStickerCoverSource.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 
 @interface TGStickerCoverSource ()
 
@@ -26,50 +28,44 @@
 	return source;
 }
 
-+ (BOOL)stickerIsStill:(NSDictionary *)sticker {
-	return !([sticker[@"isAnimated"] boolValue] || [sticker[@"isVideo"] boolValue]);
++ (BOOL)stickerIsStill:(TDSticker *)sticker {
+	return !(TGStickerIsAnimated(sticker) || TGStickerIsVideo(sticker));
 }
 
-+ (instancetype)thumbnailSourceFor:(NSDictionary *)item {
++ (instancetype)thumbnailSourceForSticker:(TDSticker *)sticker {
 	return [self kind:TGStickerCoverKindThumbnail
-			   fileId:[item[@"thumbId"] longLongValue]
-			 uniqueId:item[@"thumbUniqueId"]];
+			   fileId:TGStickerThumbId(sticker)
+			 uniqueId:TGStickerThumbUniqueId(sticker)];
 }
 
-+ (instancetype)sourceForSticker:(NSDictionary *)sticker {
-	if (![sticker isKindOfClass:[NSDictionary class]])
++ (instancetype)sourceForSticker:(TDSticker *)sticker {
+	if (!sticker)
 		return [self noneSource];
 	if ([self stickerIsStill:sticker])
 		return [self kind:TGStickerCoverKindSticker
-				   fileId:[sticker[@"fileId"] longLongValue]
-				 uniqueId:sticker[@"uniqueId"]];
-	return [self thumbnailSourceFor:sticker];
+				   fileId:TGStickerFileId(sticker)
+				 uniqueId:TGStickerUniqueId(sticker)];
+	return [self thumbnailSourceForSticker:sticker];
 }
 
-+ (instancetype)sourceForSet:(NSDictionary *)set {
-	if (![set isKindOfClass:[NSDictionary class]])
++ (instancetype)sourceForSetInfo:(TDStickerSetInfo *)set {
+	if (!set)
 		return [self noneSource];
-	NSArray *covers = set[@"covers"];
-	if ([covers isKindOfClass:[NSArray class]]) {
-		for (NSDictionary *sticker in covers) {
-			if (![sticker isKindOfClass:[NSDictionary class]])
-				continue;
-			if (![self stickerIsStill:sticker])
-				continue;
-			TGStickerCoverSource *still = [self sourceForSticker:sticker];
-			if (still.kind != TGStickerCoverKindNone)
-				return still;
-		}
+	NSArray<TDSticker *> *covers = set.covers;
+	for (TDSticker *sticker in covers) {
+		if (![self stickerIsStill:sticker])
+			continue;
+		TGStickerCoverSource *still = [self sourceForSticker:sticker];
+		if (still.kind != TGStickerCoverKindNone)
+			return still;
 	}
-	TGStickerCoverSource *own = [self thumbnailSourceFor:set];
+	TGStickerCoverSource *own = [self kind:TGStickerCoverKindThumbnail
+									fileId:TGStickerThumbnailFileId(set.thumbnail)
+								  uniqueId:TGStickerThumbnailUniqueId(set.thumbnail)];
 	if (own.kind != TGStickerCoverKindNone)
 		return own;
-	if (![covers isKindOfClass:[NSArray class]])
-		return [self noneSource];
-	for (NSDictionary *sticker in covers) {
-		if (![sticker isKindOfClass:[NSDictionary class]])
-			continue;
-		TGStickerCoverSource *thumbnail = [self thumbnailSourceFor:sticker];
+	for (TDSticker *sticker in covers) {
+		TGStickerCoverSource *thumbnail = [self thumbnailSourceForSticker:sticker];
 		if (thumbnail.kind != TGStickerCoverKindNone)
 			return thumbnail;
 	}

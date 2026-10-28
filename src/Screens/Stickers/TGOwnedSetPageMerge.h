@@ -1,3 +1,7 @@
 #import <Foundation/Foundation.h>
 
-NSArray *TGOwnedSetsWithPageAppended(NSArray *existing, NSArray *page);
+NS_ASSUME_NONNULL_BEGIN
+
+NSArray *_Nullable TGOwnedSetsWithPageAppended(NSArray *_Nullable existing, NSArray *page);
+
+NS_ASSUME_NONNULL_END
