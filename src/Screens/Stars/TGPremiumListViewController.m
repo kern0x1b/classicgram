@@ -1,6 +1,7 @@
 #import "TGPremiumListViewController.h"
 #import "TGPremiumListScreen.h"
 #import "TGTableRow.h"
+#import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGPremiumViewControllerInternal.h"
 #import "TGLocalization.h"
@@ -105,7 +106,12 @@ enum {
 
 - (void)loadGiftCodes {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountGiftCodesWithLimit:0 completion:^(NSArray *codes) {
+	[[TGClient shared] accountGiftCodesWithLimit:0 completion:^(NSArray *codes, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
@@ -143,7 +149,12 @@ enum {
 
 - (void)loadGiveaways {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] enteredGiveawaysWithLimit:0 completion:^(NSArray *giveaways) {
+	[[TGClient shared] enteredGiveawaysWithLimit:0 completion:^(NSArray *giveaways, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
@@ -169,7 +180,12 @@ enum {
 
 - (void)loadBoosts {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableBoostSlotsWithCompletion:^(NSArray *slots) {
+	[[TGClient shared] availableBoostSlotsWithCompletion:^(NSArray *slots, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
@@ -218,7 +234,12 @@ enum {
 
 - (void)loadBoostLevelsAfterSlots {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] boostFeaturesForChannel:YES completion:^(NSArray *levels) {
+	[[TGClient shared] boostFeaturesForChannel:YES completion:^(NSArray *levels, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		[weakSelf addRowWithTitle:TGStr_Premium_WhatBoostsUnlock()
@@ -250,7 +271,12 @@ enum {
 - (void)loadBoosters {
 	__weak typeof(self) weakSelf = self;
 	NSString *offset = self.nextOffset.length ? self.nextOffset : @"";
-	void (^received)(NSDictionary *) = ^(NSDictionary *page) {
+	void (^received)(NSDictionary *, TDError *) = ^(NSDictionary *page, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		if (![page isKindOfClass:[NSDictionary class]]) {
@@ -292,7 +318,12 @@ enum {
 
 - (void)loadBusinessFeatures {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] businessFeaturesWithCompletion:^(NSArray *features) {
+	[[TGClient shared] businessFeaturesWithCompletion:^(NSArray *features, TDError *error) {
+		if (error != nil) {
+			[weakSelf.rows removeAllObjects];
+			[weakSelf finishedWithEmptyText:TGFriendlyErrorText(error.message, TGStr_Premium_DetailsLoadFailed())];
+			return;
+		}
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
@@ -426,11 +457,11 @@ enum {
 	if (!code.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info) {
-		if (![info isKindOfClass:[NSDictionary class]]) {
+	[[TGClient shared] checkGiftCode:code completion:^(NSDictionary *info, TDError *error) {
+		if (error != nil) {
 			TGAlertView *fail = [TGAlertView alloc];
 			fail = [fail initWithTitle:TGStr_GiftLink_Title()
-							   message:TGStr_Login_UnknownError()
+							   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
 					 cancelButtonTitle:TGStr_Common_OK()
 						 okButtonTitle:nil
 					   completionBlock:nil];
@@ -465,10 +496,10 @@ enum {
 			return;
 		}
 		[message appendFormat:@"\n%@", TGStr_GiftLink_NotUsedFooter()];
-		void (^applied)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
-			NSString *failure = TGFriendlyErrorText(error, TGStr_Premium_TheCodeCouldNotBeRedeemed());
+		void (^applied)(TDError *) = ^(TDError *error) {
+			NSString *failure = TGFriendlyErrorText(error.message, TGStr_Premium_TheCodeCouldNotBeRedeemed());
 			NSString *resultTitle = TGStr_GiftLink_Title();
-			NSString *resultText = ok ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
+			NSString *resultText = error == nil ? TGStr_Premium_TheCodeWasAppliedToThis() : failure;
 			TGAlertView *result = [TGAlertView alloc];
 			result = [result initWithTitle:resultTitle
 								   message:resultText
@@ -476,7 +507,7 @@ enum {
 							 okButtonTitle:nil
 						   completionBlock:nil];
 			[result show];
-			if (ok && weakSelf)
+			if (error == nil && weakSelf)
 				[weakSelf load];
 		};
 		void (^redeem)(bool) = ^(bool okPressed) {
@@ -500,9 +531,9 @@ enum {
 	NSString *title = [entry[@"chatTitle"] isKindOfClass:[NSString class]] && [entry[@"chatTitle"] length] ? entry[@"chatTitle"] : TGStr_Message_Giveaway();
 	if (messageId == 0 || chatId == 0)
 		return;
-	void (^received)(NSDictionary *) = ^(NSDictionary *info) {
+	void (^received)(NSDictionary *, TDError *) = ^(NSDictionary *info, TDError *error) {
 		NSString *message = nil;
-		if (![info isKindOfClass:[NSDictionary class]]) {
+		if (error != nil) {
 			message = TGStr_Premium_ThisGiveawayCouldNotBeLoaded();
 		} else {
 			NSMutableString *text = [NSMutableString string];
@@ -578,7 +609,7 @@ enum {
 }
 
 - (void)copyBoostLinkForChat:(int64_t)chatId {
-	void (^received)(NSString *, BOOL) = ^(NSString *url, BOOL isPublic) {
+	void (^received)(NSString *, BOOL, TDError *) = ^(NSString *url, BOOL isPublic, TDError *error) {
 		NSString *title = nil;
 		NSString *message = nil;
 		if (url.length) {
@@ -603,11 +634,11 @@ enum {
 
 - (void)showBoostStatusForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	void (^received)(NSDictionary *) = ^(NSDictionary *status) {
+	void (^received)(NSDictionary *, TDError *) = ^(NSDictionary *status, TDError *error) {
 		NSString *message = nil;
 		NSArray *prepaidGiveaways = nil;
-		if (![status isKindOfClass:[NSDictionary class]]) {
-			message = TGStr_Premium_TheBoostStatusCouldNotBeFetched();
+		if (error != nil) {
+			message = TGFriendlyErrorText(error.message, TGStr_Premium_TheBoostStatusCouldNotBeFetched());
 		} else {
 			NSMutableString *text = [NSMutableString string];
 			[text appendString:TGStr_ChannelBoost_Level([@([status[@"level"] integerValue]) stringValue])];

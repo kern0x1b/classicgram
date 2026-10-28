@@ -1,6 +1,7 @@
 #import "TGBusinessConnectedBotViewController.h"
 #import "TGBusinessConnectedBotScreen.h"
 #import "TGTableRow.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -62,10 +63,17 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessConnectedBotWithCompletion:^(NSDictionary *bot) {
+	[TGBusinessService businessConnectedBotWithCompletion:^(NSDictionary *bot, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.navigationController.view
+							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
 		strongSelf.botUserId = [bot[@"botUserId"] longLongValue];
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
 		NSDictionary *recipients = bot[@"recipients"];
@@ -161,11 +169,11 @@
 		@"excludeSelected" : @(self.recipientExcludeSelected),
 	};
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(BOOL) = ^(BOOL ok) {
+	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotSaveBotSettings()
 						   seconds:2
@@ -214,11 +222,11 @@
 	if (!botUserId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService deleteBusinessConnectedBotUserId:botUserId completion:^(BOOL ok) {
+	[TGBusinessService deleteBusinessConnectedBotUserId:botUserId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotDisconnectBot()
 						   seconds:2

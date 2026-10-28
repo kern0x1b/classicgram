@@ -189,7 +189,7 @@
 	[[TGClient shared] paidReactionSendersInChat:chatId completion:completion];
 }
 
-+ (void)starBalanceWithCompletion:(void (^)(long long stars))completion {
++ (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *error))completion {
 	[[TGClient shared] starBalanceWithCompletion:completion];
 }
 

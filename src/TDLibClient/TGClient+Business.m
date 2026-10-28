@@ -1,7 +1,51 @@
 #import "TGClient+Business.h"
 #import "TGClient+Private.h"
-#import "TGClient+MessageContent.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGBusinessDerivation.h"
 #import "TGFlattenBusiness.h"
+#import "TGStrings.h"
+#import "TDError.h"
+#import "TDOk.h"
+#import "TDObject.h"
+#import "TDFormattedText.h"
+#import "TDGetUserFullInfo.h"
+#import "TDUserFullInfo.h"
+#import "TDBusinessInfo.h"
+#import "TDBusinessGreetingMessageSettings.h"
+#import "TDBusinessAwayMessageSettings.h"
+#import "TDBusinessLocation.h"
+#import "TDBusinessOpeningHours.h"
+#import "TDBusinessStartPage.h"
+#import "TDSetBusinessLocation.h"
+#import "TDSetBusinessOpeningHours.h"
+#import "TDSetBusinessStartPage.h"
+#import "TDInputBusinessStartPage.h"
+#import "TDSetBusinessGreetingMessageSettings.h"
+#import "TDSetBusinessAwayMessageSettings.h"
+#import "TDGetBusinessChatLinks.h"
+#import "TDBusinessChatLinks.h"
+#import "TDBusinessChatLink.h"
+#import "TDCreateBusinessChatLink.h"
+#import "TDEditBusinessChatLink.h"
+#import "TDDeleteBusinessChatLink.h"
+#import "TDInputBusinessChatLink.h"
+#import "TDGetOption.h"
+#import "TDOptionValue.h"
+#import "TDOptionValueInteger.h"
+#import "TDParseMarkdown.h"
+#import "TDGetBusinessConnectedBot.h"
+#import "TDBusinessConnectedBotInfo.h"
+#import "TDBusinessConnectedBot.h"
+#import "TDBusinessRecipients.h"
+#import "TDBusinessBotRights.h"
+#import "TDSetBusinessConnectedBot.h"
+#import "TDDeleteBusinessConnectedBot.h"
+
+static const int32_t TGBusinessFailureCode = 500;
+
+static TDError *TGBusinessFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:TGBusinessFailureCode message:message];
+}
 
 static NSDictionary *TGBizDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -40,44 +84,32 @@ static NSDictionary *TGBizStartPageFrom(NSDictionary *page) {
 	};
 }
 
-static id TGBizStartPageInputSticker(id sticker) {
-	NSDictionary *stickerDict = TGBizDict(sticker);
-	NSNumber *pickedFileId = stickerDict[@"fileId"];
-	if ([pickedFileId isKindOfClass:NSNumber.class] && [pickedFileId longLongValue] != 0) {
-		return @{
-			@"@type" : @"inputFileId",
-			@"id" : pickedFileId,
-		};
-	}
-	NSDictionary *file = TGBizDict(stickerDict[@"sticker"]);
-	NSDictionary *remote = TGBizDict(file[@"remote"]);
-	NSString *remoteId = [remote[@"id"] isKindOfClass:NSString.class] ? remote[@"id"] : nil;
-	if (!remoteId.length)
-		return [NSNull null];
-	return @{
-		@"@type" : @"inputFileRemote",
-		@"id" : remoteId,
-	};
+static NSDictionary *TGBusinessChatLinkFlattened(TDBusinessChatLink *link) {
+	NSMutableDictionary *flat = [TGBizFlattenLink(link.rawJSON) mutableCopy];
+	if (link.text)
+		flat[@"formattedText"] = link.text;
+	return flat;
 }
 
-static NSString *TGBizErrorMessage(NSDictionary *result) {
-	NSString *message = result[@"message"];
-	return [message isKindOfClass:NSString.class] ? message : nil;
+static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^completion)(TDFormattedText *, TDError *)) {
+	TDFormattedText *plain = [[TDFormattedText alloc] initWithText:text entities:@[]];
+	[client sendFunction:[[TDParseMarkdown alloc] initWithText:plain] typedCompletion:^(TDFormattedText *formatted, TDError *error) {
+		completion(formatted, error);
+	}];
 }
 
 @implementation TGClient (Business)
 
-- (void)businessSettingsWithCompletion:(void (^)(NSDictionary *, BOOL))completion {
+- (void)businessSettingsWithCompletion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!completion)
 		return;
-	NSNumber *ownId = self.me[@"id"];
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : ownId ?: @0}
-		completion:^(NSDictionary *full) {
-			if (TGResultIsError(full)) {
-				completion(@{}, YES);
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:[self.me[@"id"] longLongValue]]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (error != nil) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGBizDict(full[@"business_info"]);
+			NSDictionary *info = full.businessInfo.rawJSON;
 			NSDictionary *greeting = TGBizGreetingFrom(TGBizDict(info[@"greeting_message_settings"]));
 			NSDictionary *away = TGBizAwayFrom(TGBizDict(info[@"away_message_settings"]));
 			NSDictionary *location = TGBizLocationFrom(TGBizDict(info[@"location"]));
@@ -92,7 +124,7 @@ static NSString *TGBizErrorMessage(NSDictionary *result) {
 				@"days" : @[],
 				@"hasComplexSchedule" : @NO};
 			out[@"startPage"] = startPage ?: @{@"title" : @"", @"message" : @"", @"sticker" : [NSNull null]};
-			completion(out, NO);
+			completion(out, nil);
 		}];
 }
 
@@ -100,278 +132,197 @@ static NSString *TGBizErrorMessage(NSDictionary *result) {
 				  latitude:(double)latitude
 				 longitude:(double)longitude
 				  hasPoint:(BOOL)hasPoint
-				completion:(void (^)(BOOL))completion {
-	id value = [NSNull null];
-	if (address.length) {
-		NSMutableDictionary *location = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"@type" : @"businessLocation",
-			@"address" : address,
-		}];
-		if (hasPoint)
-			location[@"location"] = @{
-				@"@type" : @"location",
-				@"latitude" : @(latitude),
-				@"longitude" : @(longitude),
-			};
-		value = location;
-	}
-	[self request:@{@"@type" : @"setBusinessLocation", @"location" : value}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+				completion:(void (^)(TDError *))completion {
+	TDSetBusinessLocation *function = [[TDSetBusinessLocation alloc] initWithLocation:TGBusinessLocationInput(address, latitude, longitude, hasPoint)];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
 									 days:(NSArray *)days
-							   completion:(void (^)(BOOL))completion {
-	NSMutableArray *intervals = [NSMutableArray array];
-	NSInteger day = 0;
-	for (id entry in days) {
-		NSDictionary *slot = TGBizDict(entry);
-		if (slot && [slot[@"open"] boolValue]) {
-			NSInteger start = day * 24 * 60 + [slot[@"startMinute"] integerValue];
-			NSInteger end = day * 24 * 60 + [slot[@"endMinute"] integerValue];
-			if (end > start)
-				[intervals addObject:@{
-					@"@type" : @"businessOpeningHoursInterval",
-					@"start_minute" : @(start),
-					@"end_minute" : @(end),
-				}];
-		}
-		day++;
-	}
-	id value = [NSNull null];
-	if (intervals.count)
-		value = @{
-			@"@type" : @"businessOpeningHours",
-			@"time_zone_id" : timeZoneId.length ? timeZoneId : [[NSTimeZone localTimeZone] name],
-			@"opening_hours" : intervals,
-		};
-	[self request:@{@"@type" : @"setBusinessOpeningHours", @"opening_hours" : value}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+							   completion:(void (^)(TDError *))completion {
+	TDSetBusinessOpeningHours *function = [[TDSetBusinessOpeningHours alloc] initWithOpeningHours:TGBusinessOpeningHoursInput(timeZoneId, days)];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(id)sticker
-					   completion:(void (^)(BOOL))completion {
-	id value = [NSNull null];
-	if (title.length || message.length) {
-		value = @{
-			@"@type" : @"inputBusinessStartPage",
-			@"title" : title ?: @"",
-			@"message" : message ?: @"",
-			@"sticker" : TGBizStartPageInputSticker(sticker),
-		};
-	}
-	[self request:@{@"@type" : @"setBusinessStartPage", @"start_page" : value}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+						  sticker:(NSDictionary *)sticker
+					   completion:(void (^)(TDError *))completion {
+	TDSetBusinessStartPage *function = [[TDSetBusinessStartPage alloc] initWithStartPage:TGBusinessStartPageInput(title, message, sticker)];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
-- (void)businessChatLinksWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getBusinessChatLinks"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id entry in ([result[@"links"] isKindOfClass:NSArray.class] ? result[@"links"] : @[])) {
-				NSDictionary *flat = TGBizFlattenLink(TGBizDict(entry));
-				if (flat)
-					[out addObject:flat];
-			}
-			completion(out);
-		}];
+- (void)businessChatLinksWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetBusinessChatLinks alloc] init] typedCompletion:^(TDBusinessChatLinks *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		NSMutableArray *out = [NSMutableArray array];
+		for (TDBusinessChatLink *link in result.links)
+			[out addObject:TGBusinessChatLinkFlattened(link)];
+		completion(out, nil);
+	}];
 }
 
-- (void)businessChatLinkCountMaxWithCompletion:(void (^)(NSInteger))completion {
+- (void)businessChatLinkCountMaxWithCompletion:(void (^)(NSInteger, TDError *))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getOption", @"name" : @"business_chat_link_count_max"}
-		completion:^(NSDictionary *result) {
-			NSNumber *value = TGResultIsError(result) ? nil : result[@"value"];
-			completion([value isKindOfClass:NSNumber.class] ? [value integerValue] : 0);
-		}];
+	[self sendFunction:[[TDGetOption alloc] initWithName:@"business_chat_link_count_max"] typedCompletion:^(TDOptionValue *value, TDError *error) {
+		if (error != nil) {
+			completion(0, error);
+			return;
+		}
+		if (value.kind != TDOptionValueKindOptionValueInteger) {
+			completion(0, TGBusinessFailure(TGStr_Business_LinksLoadFailed()));
+			return;
+		}
+		completion(((TDOptionValueInteger *)value).value, nil);
+	}];
 }
 
 - (void)createBusinessChatLinkWithText:(NSString *)text
 								 title:(NSString *)title
-							completion:(void (^)(NSDictionary *, NSString *))completion {
+							completion:(void (^)(NSDictionary *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
-	[self formattedTextFromMarkdown:text ?: @"" completion:^(NSString *plainText, NSArray *entities) {
+	TGBusinessParseMarkdown(self, text, ^(TDFormattedText *formatted, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf request:@{
-			@"@type" : @"createBusinessChatLink",
-			@"link_info" : @{
-				@"@type" : @"inputBusinessChatLink",
-				@"text" : @{@"@type" : @"formattedText",
-					@"text" : plainText ?: @"",
-					@"entities" : entities ?: @[]},
-				@"title" : title ?: @"",
-			},
-		} completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGBizErrorMessage(result));
-				return;
-			}
-			completion(TGBizFlattenLink(result), nil);
-		}];
-	}];
+		if (error != nil) {
+			if (completion)
+				completion(nil, error);
+			return;
+		}
+		TDInputBusinessChatLink *linkInfo = [[TDInputBusinessChatLink alloc] initWithText:formatted title:title];
+		[strongSelf sendFunction:[[TDCreateBusinessChatLink alloc] initWithLinkInfo:linkInfo]
+			typedCompletion:^(TDBusinessChatLink *link, TDError *createError) {
+				if (!completion)
+					return;
+				if (createError != nil) {
+					completion(nil, createError);
+					return;
+				}
+				completion(TGBusinessChatLinkFlattened(link), nil);
+			}];
+	});
 }
 
 - (void)editBusinessChatLink:(NSString *)link
 						text:(NSString *)text
-					entities:(NSArray *)entities
+			   formattedText:(TDFormattedText *)formattedText
 					   title:(NSString *)title
-				  completion:(void (^)(BOOL, NSString *))completion {
+				  completion:(void (^)(TDError *))completion {
 	__weak typeof(self) weakSelf = self;
-	void (^doEdit)(NSString *, NSArray *) = ^(NSString *plainText, NSArray *finalEntities) {
+	void (^doEdit)(TDFormattedText *, TDError *) = ^(TDFormattedText *formatted, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf request:@{
-			@"@type" : @"editBusinessChatLink",
-			@"link" : link ?: @"",
-			@"link_info" : @{
-				@"@type" : @"inputBusinessChatLink",
-				@"text" : @{@"@type" : @"formattedText",
-					@"text" : plainText ?: @"",
-					@"entities" : finalEntities ?: @[]},
-				@"title" : title ?: @"",
-			},
-		} completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			completion(!TGResultIsError(result), TGResultIsError(result) ? TGBizErrorMessage(result) : nil);
-		}];
+		if (error != nil) {
+			if (completion)
+				completion(error);
+			return;
+		}
+		TDInputBusinessChatLink *linkInfo = [[TDInputBusinessChatLink alloc] initWithText:formatted title:title];
+		[strongSelf sendFunction:[[TDEditBusinessChatLink alloc] initWithLink:link linkInfo:linkInfo]
+			typedCompletion:^(__unused TDBusinessChatLink *edited, TDError *editError) {
+				if (completion)
+					completion(editError);
+			}];
 	};
-	if (entities)
-		doEdit(text ?: @"", entities);
+	if (formattedText)
+		doEdit(formattedText, nil);
 	else
-		[self formattedTextFromMarkdown:text ?: @"" completion:doEdit];
+		TGBusinessParseMarkdown(self, text, doEdit);
 }
 
 - (void)deleteBusinessChatLink:(NSString *)link
-					completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"deleteBusinessChatLink", @"link" : link ?: @""}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+					completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDeleteBusinessChatLink alloc] initWithLink:link] typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)setBusinessGreetingMessage:(NSDictionary *)settings
-						completion:(void (^)(BOOL))completion {
-	id value = [NSNull null];
-	if (settings) {
-		value = @{
-			@"@type" : @"businessGreetingMessageSettings",
-			@"shortcut_id" : @([settings[@"shortcutId"] integerValue]),
-			@"recipients" : TGBizRecipientsInput(TGBizDict(settings[@"recipients"])),
-			@"inactivity_days" : @([settings[@"inactivityDays"] integerValue]),
-		};
+						completion:(void (^)(TDError *))completion {
+	TDBusinessGreetingMessageSettings *greeting = TGBusinessGreetingInput(settings);
+	if (!greeting) {
+		if (completion)
+			completion(TGBusinessFailure(TGStr_Login_UnknownError()));
+		return;
 	}
-	[self request:@{@"@type" : @"setBusinessGreetingMessageSettings",
-		@"greeting_message_settings" : value}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	TDSetBusinessGreetingMessageSettings *function = [[TDSetBusinessGreetingMessageSettings alloc] initWithGreetingMessageSettings:greeting];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)setBusinessAwayMessage:(NSDictionary *)settings
-					completion:(void (^)(BOOL))completion {
-	id value = [NSNull null];
-	if (settings) {
-		NSString *scheduleType = [settings[@"schedule"] isKindOfClass:NSString.class]
-			? settings[@"schedule"]
-			: @"always";
-		NSDictionary *schedule = @{@"@type" : @"businessAwayMessageScheduleAlways"};
-		if ([scheduleType isEqualToString:@"outsideHours"])
-			schedule = @{@"@type" : @"businessAwayMessageScheduleOutsideOfOpeningHours"};
-		else if ([scheduleType isEqualToString:@"custom"])
-			schedule = @{
-				@"@type" : @"businessAwayMessageScheduleCustom",
-				@"start_date" : @([settings[@"startDate"] longLongValue]),
-				@"end_date" : @([settings[@"endDate"] longLongValue]),
-			};
-		value = @{
-			@"@type" : @"businessAwayMessageSettings",
-			@"shortcut_id" : @([settings[@"shortcutId"] integerValue]),
-			@"recipients" : TGBizRecipientsInput(TGBizDict(settings[@"recipients"])),
-			@"schedule" : schedule,
-			@"offline_only" : @([settings[@"offlineOnly"] boolValue]),
-		};
+					completion:(void (^)(TDError *))completion {
+	TDBusinessAwayMessageSettings *away = TGBusinessAwayInput(settings);
+	if (!away) {
+		if (completion)
+			completion(TGBusinessFailure(TGStr_Login_UnknownError()));
+		return;
 	}
-	[self request:@{@"@type" : @"setBusinessAwayMessageSettings",
-		@"away_message_settings" : value}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	TDSetBusinessAwayMessageSettings *function = [[TDSetBusinessAwayMessageSettings alloc] initWithAwayMessageSettings:away];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
-- (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *))completion {
+- (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getBusinessConnectedBot"}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *bot = TGBizDict(result[@"bot"]);
-			if (!bot) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"botUserId" : bot[@"bot_user_id"] ?: @0,
-				@"recipients" : TGBizRecipientsFrom(TGBizDict(bot[@"recipients"])),
-				@"rights" : TGBizRightsFrom(TGBizDict(bot[@"rights"])),
-			});
-		}];
+	[self sendFunction:[[TDGetBusinessConnectedBot alloc] init] typedCompletion:^(TDBusinessConnectedBotInfo *info, TDError *error) {
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		TDBusinessConnectedBot *bot = info.bot;
+		if (!bot) {
+			completion(nil, nil);
+			return;
+		}
+		completion(@{
+			@"botUserId" : @(bot.botUserId),
+			@"recipients" : TGBizRecipientsFrom(bot.recipients.rawJSON),
+			@"rights" : TGBizRightsFrom(bot.rights.rawJSON),
+		}, nil);
+	}];
 }
 
 - (void)setBusinessConnectedBotUserId:(int64_t)botUserId
 						   recipients:(NSDictionary *)recipients
 							   rights:(NSDictionary *)rights
-						   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setBusinessConnectedBot",
-		@"bot" : @{
-			@"@type" : @"businessConnectedBot",
-			@"bot_user_id" : @(botUserId),
-			@"recipients" : TGBizRecipientsInput(recipients),
-			@"rights" : TGBizRightsInput(rights),
-		},
-	} completion:^(NSDictionary *result) {
+						   completion:(void (^)(TDError *))completion {
+	TDSetBusinessConnectedBot *function = [[TDSetBusinessConnectedBot alloc] initWithBot:TGBusinessConnectedBotInput(botUserId, recipients, rights)];
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(error);
 	}];
 }
 
 - (void)deleteBusinessConnectedBotUserId:(int64_t)botUserId
-							  completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"deleteBusinessConnectedBot", @"bot_user_id" : @(botUserId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+							  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDeleteBusinessConnectedBot alloc] initWithBotUserId:botUserId] typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 @end

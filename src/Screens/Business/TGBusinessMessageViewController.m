@@ -1,6 +1,7 @@
 #import "TGBusinessMessageViewController.h"
 #import "TGBusinessMessageScreen.h"
 #import "TGFormSaveState.h"
+#import "TDError.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -100,11 +101,11 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, BOOL failed) {
+	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			strongSelf.loadFailed = YES;
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.navigationController.view
@@ -209,11 +210,11 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)commitWithSettings:(NSDictionary *)settings {
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(BOOL) = ^(BOOL ok) {
+	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotSaveBusinessMessage()
 						   seconds:2

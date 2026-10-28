@@ -918,16 +918,16 @@
 	TGClient *client = [TGClient shared];
 	[client recognizeSpeechInMessage:messageId
 							  inChat:self.chatId
-						  completion:^(BOOL ok, NSString *problem) {
+						  completion:^(TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
-							  if (!ok) {
+							  if (error != nil) {
 								  [strongSelf.transcriptsPending removeObject:key];
 								  [strongSelf.transcripts removeObjectForKey:key];
 								  [strongSelf tg_invalidateLayoutForMessageId:messageId];
 								  [strongSelf.table reloadData];
-								  [strongSelf showTranscriptionFailureAlertFor:problem];
+								  [strongSelf showTranscriptionFailureAlertFor:error.message];
 								  return;
 							  }
 							  [strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];

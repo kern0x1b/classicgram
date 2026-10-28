@@ -1,56 +1,59 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+@class TDFormattedText;
+
 @interface TGBusinessService : NSObject
 
-+ (void)businessSettingsWithCompletion:(void (^)(NSDictionary *settings, BOOL failed))completion;
++ (void)businessSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion;
 
 + (void)setBusinessGreetingMessage:(NSDictionary *)settings
-						completion:(void (^)(BOOL ok))completion;
+						completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessAwayMessage:(NSDictionary *)settings
-					completion:(void (^)(BOOL ok))completion;
+					completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessAddress:(NSString *)address
 				  latitude:(double)latitude
 				 longitude:(double)longitude
 				  hasPoint:(BOOL)hasPoint
-				completion:(void (^)(BOOL ok))completion;
+				completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
 									 days:(NSArray *)days
-							   completion:(void (^)(BOOL ok))completion;
+							   completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(id)sticker
-					   completion:(void (^)(BOOL ok))completion;
+						  sticker:(NSDictionary *)sticker
+					   completion:(void (^)(TDError *error))completion;
 
-+ (void)businessChatLinksWithCompletion:(void (^)(NSArray *links))completion;
++ (void)businessChatLinksWithCompletion:(void (^)(NSArray *links, TDError *error))completion;
 
-+ (void)businessChatLinkCountMaxWithCompletion:(void (^)(NSInteger maxCount))completion;
++ (void)businessChatLinkCountMaxWithCompletion:(void (^)(NSInteger maxCount, TDError *error))completion;
 
 + (void)createBusinessChatLinkWithText:(NSString *)text
 								 title:(NSString *)title
-							completion:(void (^)(NSDictionary *link, NSString *errorMessage))completion;
+							completion:(void (^)(NSDictionary *link, TDError *error))completion;
 
 + (void)editBusinessChatLink:(NSString *)link
 						text:(NSString *)text
-					entities:(NSArray *)entities
+			   formattedText:(TDFormattedText *)formattedText
 					   title:(NSString *)title
-				  completion:(void (^)(BOOL ok, NSString *errorMessage))completion;
+				  completion:(void (^)(TDError *error))completion;
 
 + (void)deleteBusinessChatLink:(NSString *)link
-					completion:(void (^)(BOOL ok))completion;
+					completion:(void (^)(TDError *error))completion;
 
-+ (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *bot))completion;
++ (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *bot, TDError *error))completion;
 
 + (void)setBusinessConnectedBotUserId:(int64_t)botUserId
 						   recipients:(NSDictionary *)recipients
 							   rights:(NSDictionary *)rights
-						   completion:(void (^)(BOOL ok))completion;
+						   completion:(void (^)(TDError *error))completion;
 
 + (void)deleteBusinessConnectedBotUserId:(int64_t)botUserId
-							  completion:(void (^)(BOOL ok))completion;
+							  completion:(void (^)(TDError *error))completion;
 
 + (void)loadQuickReplyShortcuts;
 

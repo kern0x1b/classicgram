@@ -1,5 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGFailedMessageTitle.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "UIImage+WebP.h"
@@ -574,10 +576,15 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] giveawayInfoForMessage:messageId
 										inChat:chatId
-									completion:^(NSDictionary *info) {
+									completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGStr_Message_Giveaway())
+								message:TGFriendlyErrorText(error.message, TGStr_Premium_NoDetailsForThisGiveaway())];
+			return;
+		}
 		NSString *status = [info[@"statusText"] isKindOfClass:NSString.class] ? info[@"statusText"] : nil;
 		[strongSelf showAlertTitle:(strongSelf.chatTitle.length ? strongSelf.chatTitle : TGStr_Message_Giveaway())
 							message:(status.length ? status : TGStr_Premium_NoDetailsForThisGiveaway())];

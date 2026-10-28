@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+
 @interface TGReactionService : NSObject
 
 + (BOOL)isPremiumAccount;
@@ -104,6 +106,6 @@
 + (void)paidReactionSendersInChat:(int64_t)chatId
 					   completion:(void (^)(NSArray *senders))completion;
 
-+ (void)starBalanceWithCompletion:(void (^)(long long stars))completion;
++ (void)starBalanceWithCompletion:(void (^)(long long stars, TDError *error))completion;
 
 @end

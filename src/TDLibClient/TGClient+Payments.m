@@ -3,8 +3,13 @@
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGFlattenPayments.h"
 #import "TGAccountManager.h"
+#import "TDError.h"
+#import "TDGetStarTransactions.h"
+#import "TDStarTransactions.h"
+#import "TDMessageSenderUser.h"
 #import "TDCanSendGiftResult.h"
 #import "TDGiftResaleResult.h"
 #import "TDMessageSender.h"
@@ -22,6 +27,18 @@ static NSArray *TGPayArray(id value) {
 
 static NSDictionary *TGPayDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
+}
+
+static NSString *TGPayString(id value);
+
+static const int32_t TGPayFailureCode = 500;
+
+static TDError *TGPayLocalFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:TGPayFailureCode message:message];
+}
+
+static TDError *TGPayFailure(NSDictionary *result) {
+	return [[TDError alloc] initWithCode:[result[@"code"] intValue] message:TGPayString(result[@"message"])];
 }
 
 static NSString *TGPayString(id value) {
@@ -79,21 +96,20 @@ static long long TGPayCachedStarBalance = 0;
 	TGPayCachedStarBalance = 0;
 }
 
-- (void)starBalanceWithCompletion:(void (^)(long long))completion {
-	[self request:@{
-		@"@type" : @"getStarTransactions",
-		@"owner_id" : [self tg_ownSender],
-		@"offset" : @"",
-		@"limit" : @1,
-	} completion:^(NSDictionary *result) {
-		long long stars = 0;
-		if (!TGResultIsError(result)) {
-			stars = TGPayStars(result[@"star_amount"]);
+- (void)starBalanceWithCompletion:(void (^)(long long, TDError *))completion {
+	TDMessageSenderUser *owner = [[TDMessageSenderUser alloc] initWithUserId:[self.me[@"id"] longLongValue]];
+	[self sendFunction:[[TDGetStarTransactions alloc] initWithOwnerId:owner subscriptionId:@"" direction:nil offset:@"" limit:1]
+		typedCompletion:^(TDStarTransactions *result, TDError *error) {
+			if (error != nil) {
+				if (completion)
+					completion(0, error);
+				return;
+			}
+			long long stars = TGPayStars(result.rawJSON[@"star_amount"]);
 			TGPayCachedStarBalance = stars;
-		}
-		if (completion)
-			completion(stars);
-	}];
+			if (completion)
+				completion(stars, nil);
+		}];
 }
 
 - (NSArray *)tg_starPaymentOptions:(id)options {
@@ -407,22 +423,22 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)tg_paymentFormForInvoice:(NSDictionary *)inputInvoice
-					  completion:(void (^)(NSDictionary *form))completion {
+					  completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self request:@{@"@type" : @"getPaymentForm", @"input_invoice" : inputInvoice}
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;
 			if (TGResultIsError(result)) {
-				completion(nil);
+				completion(nil, TGPayFailure(result));
 				return;
 			}
-			completion([self tg_flattenForm:result inputInvoice:inputInvoice]);
+			completion([self tg_flattenForm:result inputInvoice:inputInvoice], nil);
 		}];
 }
 
 - (void)paymentFormForMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *))completion {
+				   completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self tg_paymentFormForInvoice:@{
 		@"@type" : @"inputInvoiceMessage",
 		@"chat_id" : @(chatId),
@@ -432,7 +448,7 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)paymentFormForInvoiceName:(NSString *)name
-					   completion:(void (^)(NSDictionary *))completion {
+					   completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self tg_paymentFormForInvoice:@{
 		@"@type" : @"inputInvoiceName",
 		@"name" : name ?: @"",
@@ -445,7 +461,7 @@ static long long TGPayCachedStarBalance = 0;
 								 amount:(long long)amount
 							 monthCount:(NSInteger)monthCount
 								   text:(NSString *)text
-							 completion:(void (^)(NSDictionary *))completion {
+							 completion:(void (^)(NSDictionary *, TDError *))completion {
 	[self tg_paymentFormForInvoice:@{
 		@"@type" : @"inputInvoiceTelegram",
 		@"purpose" : @{
@@ -467,11 +483,11 @@ static long long TGPayCachedStarBalance = 0;
 			   orderInfoId:(NSString *)orderInfoId
 		  shippingOptionId:(NSString *)shippingOptionId
 				 tipAmount:(long long)tipAmount
-				completion:(void (^)(BOOL ok, NSString *verificationUrl))completion {
+				completion:(void (^)(NSString *, TDError *))completion {
 	NSDictionary *inputInvoice = TGPayDict(form[@"invoice"]);
 	if (!inputInvoice) {
 		if (completion)
-			completion(NO, nil);
+			completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 		return;
 	}
 	[self request:@{
@@ -486,33 +502,37 @@ static long long TGPayCachedStarBalance = 0;
 		if (!completion)
 			return;
 		if (TGResultIsError(result)) {
-			completion(NO, nil);
+			completion(nil, TGPayFailure(result));
 			return;
 		}
 		NSString *url = TGPayString(result[@"verification_url"]);
-		completion([result[@"success"] boolValue] || url.length, url.length ? url : nil);
+		if (![result[@"success"] boolValue] && !url.length) {
+			completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+			return;
+		}
+		completion(url.length ? url : nil, nil);
 	}];
 }
 
-- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(BOOL))completion {
+- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
 	[self tg_sendPaymentForm:form
 				 credentials:(NSDictionary *)[NSNull null]
 				 orderInfoId:nil
 			shippingOptionId:nil
 				   tipAmount:0
-				  completion:^(BOOL ok, NSString *url) {
+				  completion:^(NSString *url, TDError *error) {
 					  if (completion)
-						  completion(ok);
+						  completion(error);
 				  }];
 }
 
 - (void)unlockPaidMediaInMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
-					  completion:(void (^)(BOOL))completion {
-	[self paymentFormForMessage:messageId inChat:chatId completion:^(NSDictionary *form) {
-		if (!form) {
+					  completion:(void (^)(TDError *))completion {
+	[self paymentFormForMessage:messageId inChat:chatId completion:^(NSDictionary *form, TDError *error) {
+		if (error != nil) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
 		[self payStarsPaymentForm:form completion:completion];

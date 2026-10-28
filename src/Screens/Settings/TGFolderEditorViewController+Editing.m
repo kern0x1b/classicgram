@@ -133,8 +133,8 @@
 - (void)loadChosenChatLimit {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] effectivePremiumLimit:@"chatFolderChosenChatCount"
-								  completion:^(NSInteger value) {
-									  if (value > 0)
+								  completion:^(NSInteger value, TDError *error) {
+									  if (error == nil && value > 0)
 										  weakSelf.chosenChatLimit = value;
 								  }];
 }
@@ -142,8 +142,8 @@
 - (void)loadFolderLimit {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] effectivePremiumLimit:@"chatFolderCount"
-								  completion:^(NSInteger value) {
-									  if (weakSelf && value > 0)
+								  completion:^(NSInteger value, TDError *error) {
+									  if (weakSelf && error == nil && value > 0)
 										  weakSelf.folderLimit = value;
 								  }];
 }

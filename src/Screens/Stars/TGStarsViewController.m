@@ -12,6 +12,7 @@
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
+#import "TDError.h"
 #import "TGClient+ChatList.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -181,13 +182,13 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 	TGClient *client = [TGClient shared];
 	[client starTransactionsWithOffset:self.transactionsOffset
 								 limit:kStarsPageSize
-							completion:^(NSDictionary *page) {
+							completion:^(NSDictionary *page, TDError *error) {
 								typeof(self) strongSelf = weakSelf;
 								if (!strongSelf || strongSelf.reloadEpoch != epoch)
 									return;
 								strongSelf.transactionsLoading = NO;
 								strongSelf.transactionsLoaded = YES;
-								if (![page isKindOfClass:[NSDictionary class]]) {
+								if (error != nil) {
 									strongSelf.transactionsFailed = YES;
 									[strongSelf refreshScreen];
 									return;

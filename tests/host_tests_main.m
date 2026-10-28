@@ -185,6 +185,8 @@ static void TGInstallFatalSignalReporting(void) {
 #import "push_text/tg_push_text_tests.h"
 #import "stickers/tg_stickers_tests.h"
 #import "stories/tg_stories_tests.h"
+#import "premium_derivation/tg_premium_derivation_tests.h"
+#import "business_derivation/tg_business_derivation_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -1661,6 +1663,18 @@ int main(void) {
 						TGStoriesTestGraphEntries},
 				{"stories_sender_and_list_selection",
 						TGStoriesTestSenderAndListSelection},
+				{"premium_derivation_boost_progress",
+						TGPremiumDerivationTestBoostProgress},
+				{"premium_derivation_boost_slot_reassignable",
+						TGPremiumDerivationTestBoostSlotReassignable},
+				{"business_derivation_opening_hours_minutes",
+						TGBusinessDerivationTestOpeningHoursMinutes},
+				{"business_derivation_away_schedule_kinds",
+						TGBusinessDerivationTestAwayScheduleKinds},
+				{"business_derivation_recipients_and_rights",
+						TGBusinessDerivationTestRecipientsAndRights},
+				{"business_derivation_start_page_and_location",
+						TGBusinessDerivationTestStartPageAndLocation},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",

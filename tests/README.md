@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1656 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1662 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1656 test case(s), 9951 check(s), 0 failure(s)
+PASSED: 1662 test case(s), 9985 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -161,6 +161,11 @@ file it came from and that file now just `#import`s it, same call sites, same be
   results and sticker file identifiers.
 - `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
   the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
+- `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
+  range, and whether a boost slot can be reassigned once its cooldown has ended.
+- `tests/business_derivation/` (4 cases) exercises `TGBusinessDerivation`: the opening hours minute arithmetic and
+  the dropped empty intervals, the away message schedule kinds, the recipients and bot rights inputs, and the start
+  page and location inputs.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.
