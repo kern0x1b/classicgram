@@ -9,6 +9,7 @@
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGReactionNotificationDraft.h"
 #import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
 #import "TGSnackbar.h"
@@ -19,18 +20,6 @@
 
 static NSString *const TGSettingsContactRegisteredOption =
 	@"disable_contact_registered_notifications";
-
-static NSString *TGSettingsReactionSourceKey(void) {
-	return [TGAccountManager defaultsKey:@"TGReactionNotificationSource"];
-}
-
-static NSString *TGSettingsReactionPreviewKey(void) {
-	return [TGAccountManager defaultsKey:@"TGReactionNotificationPreview"];
-}
-
-static NSString *TGSettingsPollVoteSourceKey(void) {
-	return [TGAccountManager defaultsKey:@"TGPollVoteNotificationSource"];
-}
 
 static NSArray *TGNotificationScopes(void) {
 	return @[ @"private", @"groups", @"channels" ];
@@ -55,34 +44,12 @@ static NSArray *TGNotificationReactionSourceTitles(void) {
 }
 
 static NSString *TGNotificationReactionSourceTitle(NSString *source) {
+	if (!source)
+		return nil;
 	NSUInteger index = [TGNotificationReactionSources() indexOfObject:source];
 	if (index == NSNotFound)
-		index = 1;
+		return nil;
 	return TGNotificationReactionSourceTitles()[index];
-}
-
-static NSString *TGNotificationReactionSource(void) {
-	NSString *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGSettingsReactionSourceKey()];
-	if ([stored isKindOfClass:[NSString class]] && [TGNotificationReactionSources() containsObject:stored])
-		return stored;
-	return @"contacts";
-}
-
-static NSString *TGNotificationPollVoteSource(void) {
-	NSString *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGSettingsPollVoteSourceKey()];
-	if ([stored isKindOfClass:[NSString class]] && [TGNotificationReactionSources() containsObject:stored])
-		return stored;
-	return @"contacts";
-}
-
-static BOOL TGNotificationReactionPreview(void) {
-	NSNumber *stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGSettingsReactionPreviewKey()];
-	if (![stored isKindOfClass:[NSNumber class]])
-		return YES;
-	return [stored boolValue];
 }
 
 static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *kind, BOOL on) {
@@ -102,6 +69,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
 @property (nonatomic, strong) NSNumber *savedSoundCount;
+@property (nonatomic, strong) TGReactionNotificationDraft *reactionDraft;
 @property (nonatomic, assign) NSUInteger reactionSettingsWriteGeneration;
 @property (nonatomic, strong) id notificationUpdateObserverToken;
 
@@ -117,6 +85,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	source = self;
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
+	_reactionDraft = [[TGClient shared] reactionNotificationSettings];
 	return self;
 }
 
@@ -145,6 +114,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
+	self.reactionDraft = [[TGClient shared] reactionNotificationSettings];
 	for (NSString *scope in TGNotificationScopes()) {
 		[TGSettingsService notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
 			(void)error;
@@ -164,7 +134,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		if (failed)
 			return;
 		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] =
-			@([chats isKindOfClass:[NSArray class]] ? chats.count : 0);
+			@(chats.count);
 		[weakSelf refreshScreen];
 	}];
 	[TGSettingsService optionNamed:TGSettingsContactRegisteredOption
@@ -280,23 +250,23 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *source = [TGTableRow disclosureRowWithIdentifier:@"reactions.source"
 		title:TGStr_Notifications_Reactions()
-		detail:TGNotificationReactionSourceTitle(TGNotificationReactionSource())
+		detail:TGNotificationReactionSourceTitle([TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.messageSource])
 		action:^{
 			[weakSelf showReactionSourceSheet];
 		}];
 	TGTableRow *poll = [TGTableRow disclosureRowWithIdentifier:@"reactions.poll"
 		title:TGStr_Settings_NotifyAboutPollVotes()
-		detail:TGNotificationReactionSourceTitle(TGNotificationPollVoteSource())
+		detail:TGNotificationReactionSourceTitle([TGReactionNotificationDraft nameForSourceKind:self.reactionDraft.pollVoteSource])
 		action:^{
 			[weakSelf showPollVoteSourceSheet];
 		}];
 	TGTableRow *preview = [TGTableRow switchRowWithIdentifier:@"reactions.preview"
 		title:TGStr_Settings_ReactionPreview()
-		on:TGNotificationReactionPreview()
+		on:self.reactionDraft.showPreview
 		changed:^(BOOL isOn) {
-			[weakSelf writeReactionSource:TGNotificationReactionSource()
-				pollVoteSource:TGNotificationPollVoteSource()
-				preview:isOn];
+			[weakSelf editReactionDraft:^(TGReactionNotificationDraft *draft) {
+				draft.showPreview = isOn;
+			}];
 		}];
 	return @[
 		[source styledWithTitleStyle:TGTableTextStyleBold17
@@ -314,26 +284,16 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	];
 }
 
-- (void)writeReactionSource:(NSString *)source
-			 pollVoteSource:(NSString *)pollVoteSource
-					preview:(BOOL)preview {
-	NSString *previousSource = TGNotificationReactionSource();
-	NSString *previousPollVoteSource = TGNotificationPollVoteSource();
-	BOOL previousPreview = TGNotificationReactionPreview();
-
-	[[NSUserDefaults standardUserDefaults] setObject:source
-											  forKey:TGSettingsReactionSourceKey()];
-	[[NSUserDefaults standardUserDefaults] setObject:pollVoteSource
-											  forKey:TGSettingsPollVoteSourceKey()];
-	[[NSUserDefaults standardUserDefaults] setObject:@(preview)
-											  forKey:TGSettingsReactionPreviewKey()];
-	[[NSUserDefaults standardUserDefaults] synchronize];
-
+- (void)editReactionDraft:(void (^)(TGReactionNotificationDraft *draft))edit {
+	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft draftFromSettings:[self.reactionDraft settings]];
+	edit(draft);
+	TGReactionNotificationDraft *previous = self.reactionDraft;
+	self.reactionDraft = draft;
 	NSUInteger generation = ++self.reactionSettingsWriteGeneration;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setReactionNotificationsSource:source
-									   pollVoteSource:pollVoteSource
-										  showPreview:preview
+	[TGSettingsService setReactionNotificationsSource:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]
+									   pollVoteSource:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]
+										  showPreview:draft.showPreview
 										   completion:^(BOOL ok) {
 		if (ok)
 			return;
@@ -342,13 +302,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			return;
 		if (strongSelf.reactionSettingsWriteGeneration != generation)
 			return;
-		[[NSUserDefaults standardUserDefaults] setObject:previousSource
-												  forKey:TGSettingsReactionSourceKey()];
-		[[NSUserDefaults standardUserDefaults] setObject:previousPollVoteSource
-												  forKey:TGSettingsPollVoteSourceKey()];
-		[[NSUserDefaults standardUserDefaults] setObject:@(previousPreview)
-												  forKey:TGSettingsReactionPreviewKey()];
-		[[NSUserDefaults standardUserDefaults] synchronize];
+		strongSelf.reactionDraft = previous;
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeReactionNotifications()
@@ -400,14 +354,15 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 	NSArray *sources = TGNotificationReactionSources();
 	if ((NSUInteger)index >= sources.count)
 		return;
+	NSString *source = sources[index];
 	if (sheet.tag == 141)
-		[self writeReactionSource:sources[index]
-				   pollVoteSource:TGNotificationPollVoteSource()
-						  preview:TGNotificationReactionPreview()];
+		[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
+			draft.messageSource = [TGReactionNotificationDraft sourceKindForName:source];
+		}];
 	else if (sheet.tag == 142)
-		[self writeReactionSource:TGNotificationReactionSource()
-				   pollVoteSource:sources[index]
-						  preview:TGNotificationReactionPreview()];
+		[self editReactionDraft:^(TGReactionNotificationDraft *draft) {
+			draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:source];
+		}];
 	[self refreshScreen];
 }
 
