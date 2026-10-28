@@ -216,7 +216,6 @@ local host_sources = {
     "../src/Utilities/TGMentionTrigger.m",
     "../src/Utilities/TGTextSelectionWordRange.m",
     "../src/Utilities/TGStringTruncation.m",
-    "../src/Wire/Flatten/TGFlattenStory.m",
     "../src/Wire/Flatten/TGFlattenWebLinks.m",
     "../src/Wire/Flatten/TGFlattenChatManagement.m",
     "../src/Wire/Flatten/TGFlattenAccount.m",

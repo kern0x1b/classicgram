@@ -14,7 +14,7 @@
 #import "TGChatListOutgoingState.h"
 #import "TGFlattenGroups.h"
 #import "TGFlattenReactions.h"
-#import "TGFlattenStory.h"
+#import "TGStoryDerivation.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 static void TGEquivAppend(NSMutableString *out, id value);
