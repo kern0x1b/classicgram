@@ -1,6 +1,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Private.h"
 #import "TGClient+Notifications.h"
+#import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
@@ -1652,8 +1653,12 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 
 - (void)setStoryReactionNotificationSource:(NSString *)source
 								 completion:(void (^)(BOOL ok))completion {
-	[self changeReactionNotificationSettings:@{@"storySource" : source ?: @"none"}
-								  completion:completion];
+	[self updateReactionNotificationSettings:^(TGReactionNotificationDraft *draft) {
+		draft.storySource = [TGReactionNotificationDraft sourceKindForName:source];
+	} completion:^(TDError *error) {
+		if (completion)
+			completion(!error);
+	}];
 }
 
 - (void)setStoryPreloading:(BOOL)preload onNetwork:(NSString *)type {

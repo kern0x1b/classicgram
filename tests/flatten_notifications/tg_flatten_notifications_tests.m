@@ -22,25 +22,6 @@ TGTestOutcome TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault(vo
 	return outcome;
 }
 
-TGTestOutcome TGFlattenNotificationsTestReactionSourceMapsAllContactsAndDefault(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome,
-			[TGNotifReactionSource(@"all") isEqualToString:@"reactionNotificationSourceAll"],
-			"\"all\" must map to reactionNotificationSourceAll");
-	TGTestExpectTrue(&outcome,
-			[TGNotifReactionSource(@"contacts") isEqualToString:@"reactionNotificationSourceContacts"],
-			"\"contacts\" must map to reactionNotificationSourceContacts");
-	TGTestExpectTrue(&outcome,
-			[TGNotifReactionSource(@"none") isEqualToString:@"reactionNotificationSourceNone"],
-			"any other reaction source name must fall back to reactionNotificationSourceNone");
-	TGTestExpectTrue(&outcome,
-			[TGNotifReactionSource(nil) isEqualToString:@"reactionNotificationSourceNone"],
-			"a nil reaction source must fall back to reactionNotificationSourceNone, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -63,97 +44,6 @@ TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBac
 	TGTestExpectEqualInteger(&outcome,
 			[TGNotifPick((NSDictionary *)@"not a dictionary", current, @"soundId") integerValue], 5,
 			"a non-dictionary changes argument must not crash and must fall back to current");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsReadBackFromTheWire(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flat = TGNotifReactionSettingsFrom(@{
-		@"@type" : @"reactionNotificationSettings",
-		@"message_reaction_source" : @{@"@type" : @"reactionNotificationSourceAll"},
-		@"story_reaction_source" : @{@"@type" : @"reactionNotificationSourceContacts"},
-		@"poll_vote_source" : @{@"@type" : @"reactionNotificationSourceNone"},
-		@"sound_id" : @"4916474540642132837",
-		@"show_preview" : @NO
-	});
-	TGTestExpectTrue(&outcome, [flat[@"messageSource"] isEqualToString:@"all"],
-			"each source reads back as the name the screens use");
-	TGTestExpectTrue(&outcome, [flat[@"storySource"] isEqualToString:@"contacts"],
-			"the story source is read, not assumed");
-	TGTestExpectTrue(&outcome, [flat[@"pollVoteSource"] isEqualToString:@"none"],
-			"a source of none reads as none");
-	TGTestExpectTrue(&outcome, [flat[@"soundId"] longLongValue] == 4916474540642132837LL,
-			"the reaction sound id is int64 and arrives as a string");
-	TGTestExpectTrue(&outcome, ![flat[@"showPreview"] boolValue], "the preview flag is read");
-
-	NSDictionary *empty = TGNotifReactionSettingsFrom(nil);
-	TGTestExpectTrue(&outcome, [empty[@"messageSource"] isEqualToString:@"none"] &&
-					[empty[@"soundId"] longLongValue] == 0,
-			"an update with nothing in it reads as the quietest setting, never as a crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsMergeKeepsUntouchedFields(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *current = @{@"messageSource" : @"all", @"storySource" : @"contacts",
-		@"pollVoteSource" : @"all", @"soundId" : @99, @"showPreview" : @NO};
-
-	NSDictionary *storyOnly = TGNotifReactionSettingsMerged(current, @{@"storySource" : @"none"});
-	TGTestExpectTrue(&outcome, [storyOnly[@"storySource"] isEqualToString:@"none"],
-			"the field the user changed changes");
-	TGTestExpectTrue(&outcome, [storyOnly[@"messageSource"] isEqualToString:@"all"] &&
-					[storyOnly[@"pollVoteSource"] isEqualToString:@"all"] &&
-					[storyOnly[@"soundId"] longLongValue] == 99 &&
-					![storyOnly[@"showPreview"] boolValue],
-			"every field the user did not touch survives the save");
-
-	NSDictionary *messageOnly = TGNotifReactionSettingsMerged(current,
-			@{@"messageSource" : @"contacts", @"pollVoteSource" : @"none", @"showPreview" : @YES});
-	TGTestExpectTrue(&outcome, [messageOnly[@"storySource"] isEqualToString:@"contacts"] &&
-					[messageOnly[@"soundId"] longLongValue] == 99,
-			"changing the reaction sources must not silence story reactions or drop the sound");
-
-	NSDictionary *fromNothing = TGNotifReactionSettingsMerged(nil, nil);
-	TGTestExpectTrue(&outcome, [fromNothing[@"messageSource"] isEqualToString:@"none"] &&
-					[fromNothing[@"soundId"] longLongValue] == 0 &&
-					[fromNothing[@"showPreview"] boolValue],
-			"with nothing known, every field still has a value the payload can carry");
-	TGTestExpectTrue(&outcome,
-			[TGNotifReactionSettingsMerged(@{@"messageSource" : @""}, nil)[@"messageSource"]
-					isEqualToString:@"none"],
-			"an empty source name is not a source name");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsPayloadRoundTrips(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *wire = @{
-		@"@type" : @"reactionNotificationSettings",
-		@"message_reaction_source" : @{@"@type" : @"reactionNotificationSourceAll"},
-		@"story_reaction_source" : @{@"@type" : @"reactionNotificationSourceContacts"},
-		@"poll_vote_source" : @{@"@type" : @"reactionNotificationSourceNone"},
-		@"sound_id" : @"77",
-		@"show_preview" : @YES
-	};
-	NSDictionary *payload = TGNotifReactionSettingsPayload(TGNotifReactionSettingsFrom(wire));
-
-	TGTestExpectTrue(&outcome, [payload[@"@type"] isEqualToString:@"reactionNotificationSettings"],
-			"the payload is the whole object TDLib expects");
-	TGTestExpectTrue(&outcome,
-			[payload[@"message_reaction_source"][@"@type"] isEqualToString:@"reactionNotificationSourceAll"] &&
-			[payload[@"story_reaction_source"][@"@type"] isEqualToString:@"reactionNotificationSourceContacts"] &&
-			[payload[@"poll_vote_source"][@"@type"] isEqualToString:@"reactionNotificationSourceNone"],
-			"every source survives a read followed by a write unchanged");
-	TGTestExpectTrue(&outcome, [payload[@"sound_id"] longLongValue] == 77,
-			"the sound the user chose elsewhere is sent back, not zeroed");
-	TGTestExpectTrue(&outcome, [payload[@"show_preview"] boolValue],
-			"the preview flag survives the round trip");
 
 	return outcome;
 }

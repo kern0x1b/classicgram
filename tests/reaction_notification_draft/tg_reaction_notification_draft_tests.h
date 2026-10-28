@@ -1,0 +1,16 @@
+#ifndef TG_HOST_TESTS_REACTION_NOTIFICATION_DRAFT_TESTS_H
+#define TG_HOST_TESTS_REACTION_NOTIFICATION_DRAFT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGReactionNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON(void);
+TGTestOutcome TGReactionNotificationDraftTestDecodeReadsInt64IdsArrivingAsStrings(void);
+TGTestOutcome TGReactionNotificationDraftTestDecodeOfAnotherTypeIsRejected(void);
+TGTestOutcome TGReactionNotificationDraftTestDraftFromNilIsNil(void);
+TGTestOutcome TGReactionNotificationDraftTestSourceNamesRoundTrip(void);
+TGTestOutcome TGReactionNotificationDraftTestInitialStateIsTDLibsStartingState(void);
+TGTestOutcome TGReactionNotificationDraftTestSettingsRoundTripsEveryField(void);
+TGTestOutcome TGReactionNotificationDraftTestUnknownSourceIsWrittenAsNoSource(void);
+TGTestOutcome TGReactionNotificationDraftTestEditingOneSourceLeavesTheRest(void);
+
+#endif

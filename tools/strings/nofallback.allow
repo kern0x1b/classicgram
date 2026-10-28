@@ -37,7 +37,6 @@
 4 src/Screens/Stories/TGStoryAreaEditorViewController.m
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
-2 src/TDLibClient/TGClient+Notifications.m
 7 src/TDLibClient/TGClient+Payments.m
 2 src/TDLibClient/TGClient+UserStatus.m
 2 src/TDLibClient/TGClient+WebLinks.m

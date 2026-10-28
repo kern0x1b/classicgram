@@ -10,6 +10,7 @@
 #import "TGClient+Storage.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Notifications.h"
+#import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+Premium.h"
@@ -342,12 +343,14 @@
 						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] changeReactionNotificationSettings:@{
-		@"messageSource" : source ?: @"none",
-		@"pollVoteSource" : pollVoteSource ?: @"none",
-		@"showPreview" : @(showPreview),
-	}
-											  completion:completion];
+	[[TGClient shared] updateReactionNotificationSettings:^(TGReactionNotificationDraft *draft) {
+		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:source];
+		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
+		draft.showPreview = showPreview;
+	} completion:^(TDError *error) {
+		if (completion)
+			completion(!error);
+	}];
 }
 
 + (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds))completion {

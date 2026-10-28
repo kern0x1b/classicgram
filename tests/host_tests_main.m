@@ -242,6 +242,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_notifications/tg_flatten_notifications_tests.h"
 #import "chat_notification_draft/tg_chat_notification_draft_tests.h"
 #import "scope_notification_draft/tg_scope_notification_draft_tests.h"
+#import "reaction_notification_draft/tg_reaction_notification_draft_tests.h"
 #import "flatten_payments/tg_flatten_payments_tests.h"
 #import "flatten_premium/tg_flatten_premium_tests.h"
 #import "flatten_privacy/tg_flatten_privacy_tests.h"
@@ -1329,12 +1330,6 @@ int main(void) {
 				TGFlattenChatListTestFolderNamePayloadKeepsTheServersEntities},
 			{"flatten_chat_list_the_badge_counts_what_the_settings_say",
 					TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay},
-			{"flatten_notifications_reaction_settings_read_back_from_the_wire",
-				TGFlattenNotificationsTestReactionSettingsReadBackFromTheWire},
-			{"flatten_notifications_reaction_settings_merge_keeps_untouched_fields",
-				TGFlattenNotificationsTestReactionSettingsMergeKeepsUntouchedFields},
-			{"flatten_notifications_reaction_settings_payload_round_trips",
-				TGFlattenNotificationsTestReactionSettingsPayloadRoundTrips},
 			{"calls_row_kind_text_names_every_combination",
 				TGCallsRowTestKindTextNamesEveryCombination},
 			{"calls_row_missed_by_me_excludes_declined_and_outgoing",
@@ -2209,8 +2204,6 @@ int main(void) {
 				TGFlattenNetworkTestProxyRoundTripsThroughBothDirectionsForEachKind},
 			{"flatten_notifications_scope_type_maps_groups_channels_and_default",
 				TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault},
-			{"flatten_notifications_reaction_source_maps_all_contacts_and_default",
-				TGFlattenNotificationsTestReactionSourceMapsAllContactsAndDefault},
 			{"flatten_notifications_pick_prefers_changes_over_current_and_falls_back_to_zero",
 				TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero},
 			{"chat_notification_draft_decode_reads_every_field_from_tdlib_json",
@@ -2249,6 +2242,24 @@ int main(void) {
 				TGScopeNotificationDraftTestEditingOneFieldLeavesTheRestUntouched},
 			{"scope_notification_draft_editing_mute_for_to_forever_is_written",
 				TGScopeNotificationDraftTestEditingMuteForToForeverIsWritten},
+			{"reaction_notification_draft_decode_reads_every_field_from_tdlib_json",
+				TGReactionNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON},
+			{"reaction_notification_draft_decode_reads_int64_ids_arriving_as_strings",
+				TGReactionNotificationDraftTestDecodeReadsInt64IdsArrivingAsStrings},
+			{"reaction_notification_draft_decode_of_another_type_is_rejected",
+				TGReactionNotificationDraftTestDecodeOfAnotherTypeIsRejected},
+			{"reaction_notification_draft_draft_from_nil_is_nil",
+				TGReactionNotificationDraftTestDraftFromNilIsNil},
+			{"reaction_notification_draft_source_names_round_trip",
+				TGReactionNotificationDraftTestSourceNamesRoundTrip},
+			{"reaction_notification_draft_initial_state_is_tdlibs_starting_state",
+				TGReactionNotificationDraftTestInitialStateIsTDLibsStartingState},
+			{"reaction_notification_draft_settings_round_trips_every_field",
+				TGReactionNotificationDraftTestSettingsRoundTripsEveryField},
+			{"reaction_notification_draft_unknown_source_is_written_as_no_source",
+				TGReactionNotificationDraftTestUnknownSourceIsWrittenAsNoSource},
+			{"reaction_notification_draft_editing_one_source_leaves_the_rest",
+				TGReactionNotificationDraftTestEditingOneSourceLeavesTheRest},
 			{"flatten_payments_short_type_strips_known_prefix",
 				TGFlattenPaymentsTestShortTypeStripsKnownPrefix},
 			{"flatten_payments_short_type_falls_back_when_prefix_missing",

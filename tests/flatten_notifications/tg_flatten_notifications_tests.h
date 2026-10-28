@@ -4,11 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGFlattenNotificationsTestScopeTypeMapsGroupsChannelsAndDefault(void);
-TGTestOutcome TGFlattenNotificationsTestReactionSourceMapsAllContactsAndDefault(void);
 TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero(void);
-
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsReadBackFromTheWire(void);
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsMergeKeepsUntouchedFields(void);
-TGTestOutcome TGFlattenNotificationsTestReactionSettingsPayloadRoundTrips(void);
 
 #endif

@@ -6,6 +6,8 @@ NS_ASSUME_NONNULL_BEGIN
 @class TDScopeNotificationSettings;
 @class TGChatNotificationDraft;
 @class TGScopeNotificationDraft;
+@class TGReactionNotificationDraft;
+@class TDUpdateReactionNotificationSettings;
 
 extern const NSInteger kNotificationMuteForever;
 
@@ -64,12 +66,12 @@ extern NSString *const TGReactionNotificationPollVoteSourceKey;
 extern NSString *const TGReactionNotificationPreviewKey;
 extern NSString *const TGReactionNotificationSoundIdKey;
 
-- (NSDictionary *)reactionNotificationSettings;
+- (TGReactionNotificationDraft *)reactionNotificationSettings;
 
-- (void)changeReactionNotificationSettings:(NSDictionary *)changes
-								completion:(nullable void (^)(BOOL ok))completion;
+- (void)updateReactionNotificationSettings:(void (^)(TGReactionNotificationDraft *draft))edit
+								completion:(nullable void (^)(TDError *error))completion;
 
-- (void)applyReactionNotificationSettingsUpdate:(NSDictionary *)update;
+- (void)applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)update;
 
 #pragma mark - sounds
 
