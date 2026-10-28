@@ -583,17 +583,18 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 	return lines;
 }
 
-NSString *TGEmojiSymbolUnits(NSString *text) {
-	NSMutableString *units = [NSMutableString string];
+NSString *TGEmojiSymbolSummary(NSString *text) {
+	NSUInteger units = 0;
+	NSUInteger selectors = 0;
 	for (NSUInteger i = 0; i < text.length; i++) {
 		unichar unit = [text characterAtIndex:i];
 		if (unit < 0x80 || (unit >= 0x0400 && unit <= 0x04FF))
 			continue;
-		if (units.length)
-			[units appendString:@" "];
-		[units appendFormat:@"U+%04X", unit];
+		units++;
+		if (unit == 0xFE0E || unit == 0xFE0F)
+			selectors++;
 	}
-	return units;
+	return [NSString stringWithFormat:@"%lu units, %lu variation selectors", (unsigned long)units, (unsigned long)selectors];
 }
 
 static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
@@ -620,7 +621,7 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 				(unsigned long)text.length, carriesSymbols ? 1 : 0, font.fontName, font.pointSize,
 				limit.width, limit.height, (long)mode, (long)maxLines);
 		if ((sized - started) * 1000.0 > 3.0 && [NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiUnitLogs, 1) < 8)
-			NSLog(@"PERF emoji plain units: %@", TGEmojiSymbolUnits(text));
+			NSLog(@"PERF emoji plain symbols: %@", TGEmojiSymbolSummary(text));
 		return plain;
 	}
 

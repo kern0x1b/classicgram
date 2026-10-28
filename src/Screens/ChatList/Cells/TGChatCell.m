@@ -102,13 +102,15 @@ void TGWarmChatCellSnapshotText(NSArray *chats) {
 			[sample sizeWithFont:titleFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
 			TGEmojiTextSize(sample, previewFont, CGSizeMake(10000, 40), NSLineBreakByTruncatingTail, 2);
 			[sample sizeWithFont:previewFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByTruncatingTail];
-			TGMarkLaunchStage([NSString stringWithFormat:@"snapshot symbols warm finished, units %@",
-				TGEmojiSymbolUnits(sample)]);
+			TGMarkLaunchStage([NSString stringWithFormat:@"snapshot symbols warm finished, %@",
+				TGEmojiSymbolSummary(sample)]);
 		}
 	});
 }
 
 void TGProbeChatCellSnapshotOnMain(NSArray *chats) {
+	if (![[NSUserDefaults standardUserDefaults] boolForKey:@"tgProbeChatTitles"])
+		return;
 	NSMutableArray *titles = [NSMutableArray array];
 	NSMutableArray *texts = [NSMutableArray array];
 	__block NSUInteger sequences = 0;
@@ -127,28 +129,28 @@ void TGProbeChatCellSnapshotOnMain(NSArray *chats) {
 					(void)enclosingRange;
 					(void)stop;
 					sequences++;
-					if (range.length > 1 && TGEmojiSymbolUnits(sequence).length)
+					if (range.length > 1)
 						multiUnit++;
 				}];
 		}
 	}
-	NSLog(@"PERF probe clusters %lu, symbol clusters of several units %lu, chats %lu",
+	NSLog(@"PERF probe clusters %lu, clusters of several units %lu, chats %lu",
 		(unsigned long)sequences, (unsigned long)multiUnit, (unsigned long)titles.count);
 	UIFont *titleFont = TGChatCellTitleFont();
 	NSString *sample = TGChatCellSymbolSample(texts);
 	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	[sample sizeWithFont:titleFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
-	NSLog(@"PERF probe sample sized on main: %.1f ms, units %@", (CFAbsoluteTimeGetCurrent() - started) * 1000.0,
-		TGEmojiSymbolUnits(sample));
+	NSLog(@"PERF probe sample sized on main: %.1f ms, %@", (CFAbsoluteTimeGetCurrent() - started) * 1000.0,
+		TGEmojiSymbolSummary(sample));
 	NSUInteger probed = 0;
 	for (NSString *title in titles) {
-		if (probed >= 3 || !TGEmojiSymbolUnits(title).length)
+		if (probed >= 3 || [title canBeConvertedToEncoding:NSASCIIStringEncoding])
 			continue;
 		probed++;
 		started = CFAbsoluteTimeGetCurrent();
 		[title sizeWithFont:titleFont constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
-		NSLog(@"PERF probe title sized on main: %.1f ms, units %@, chars %lu",
-			(CFAbsoluteTimeGetCurrent() - started) * 1000.0, TGEmojiSymbolUnits(title), (unsigned long)title.length);
+		NSLog(@"PERF probe title sized on main: %.1f ms, %@, chars %lu",
+			(CFAbsoluteTimeGetCurrent() - started) * 1000.0, TGEmojiSymbolSummary(title), (unsigned long)title.length);
 	}
 }
 
