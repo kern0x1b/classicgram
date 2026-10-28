@@ -321,11 +321,6 @@
 										   completion:completion];
 }
 
-+ (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(TDError *error))completion {
-	[[TGClient shared] clearNotificationExceptionsForScope:scope completion:completion];
-}
-
 + (void)resetAllNotificationSettingsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetAllNotificationSettingsWithCompletion:completion];
 }

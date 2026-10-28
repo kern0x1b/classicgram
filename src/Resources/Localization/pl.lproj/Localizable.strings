@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "ktoś";
 "Notification.ViewAction" = "Wyświetl";
 "NotificationExceptions.ChatOverrideFooter" = "Te czaty mają własne ustawienia powiadomień. Dotknij jednego, aby przywrócić mu wartość domyślną zakresu.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Każdy czat z listy powyżej wraca do wartości domyślnej zakresu.";
 "NotificationExceptions.StoryOverrideFooter" = "Te czaty mają własne ustawienie relacji. Dotknij jednego, aby przywrócić wartość domyślną.";
 "Notifications.BadgeSectionFooter" = "Kontroluje liczbę wyświetlaną na ikonie aplikacji.";
 "Notifications.ContactsSectionFooter" = "Telegram ogłasza kontakt z książki telefonicznej przy jego pierwszej rejestracji. Wyłącz to, aby zachować ciszę.";
@@ -3101,7 +3100,6 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

@@ -13,7 +13,7 @@
 
 NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 
-@interface TGNotificationExceptionsViewController () <TGNotificationExceptionsScreenSource, UIAlertViewDelegate>
+@interface TGNotificationExceptionsViewController () <TGNotificationExceptionsScreenSource>
 
 @property (nonatomic, strong) NSString *exceptionsScope;
 @property (nonatomic, strong) NSArray *exceptions;
@@ -100,12 +100,6 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	return TGListShowsLoadFailureNotice(self.exceptionsFailed, self.exceptions.count);
 }
 
-- (BOOL)canClearExceptions {
-	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope])
-		return NO;
-	return self.exceptions.count > 0;
-}
-
 - (NSArray *)exceptionRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
@@ -167,38 +161,6 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 		return;
 	}
 	[self showNotificationOptionsForExceptionChat:chatId identifier:identifier];
-}
-
-- (void)confirmClearExceptions {
-	UIAlertView *confirm = [[UIAlertView alloc]
-			initWithTitle:TGStr_Notifications_DeleteAllExceptions()
-				  message:TGStr_Notification_Exceptions_DeleteAllConfirmation()
-				 delegate:self
-		cancelButtonTitle:TGStr_Common_Cancel()
-		otherButtonTitles:TGStr_Notification_Exceptions_DeleteAll(), nil];
-	confirm.tag = 407;
-	[confirm show];
-}
-
-- (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
-	if (alertView.tag != 407 || buttonIndex == alertView.cancelButtonIndex)
-		return;
-	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearNotificationExceptionsForScope:self.exceptionsScope completion:^(TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			[TGSnackbar showInView:strongSelf.view
-							  text:TGStr_Toast_CouldNotChangeNotificationSettings()
-						   seconds:2
-						  onCommit:nil];
-			return;
-		}
-		strongSelf.exceptions = @[];
-		strongSelf.exceptionsLoaded = YES;
-		[strongSelf refreshScreen];
-	}];
 }
 
 - (void)showNotificationOptionsForExceptionChat:(int64_t)chatId identifier:(NSString *)identifier {

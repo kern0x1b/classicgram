@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "شخصی";
 "Notification.ViewAction" = "مشاهده";
 "NotificationExceptions.ChatOverrideFooter" = "این گفتگوها تنظیمات اعلان مخصوص به خود را دارند. برای بازگرداندن یکی به پیش‌فرض، روی آن ضربه بزنید.";
-"NotificationExceptions.ReturnToDefaultFooter" = "هر گفتگو در فهرست بالا به پیش‌فرض همان بخش بازمی‌گردد.";
 "NotificationExceptions.StoryOverrideFooter" = "این گفتگوها تنظیم استوری مخصوص به خود را دارند. برای بازگرداندن یکی به پیش‌فرض، روی آن ضربه بزنید.";
 "Notifications.BadgeSectionFooter" = "عددی را که روی نماد برنامه نشان داده می‌شود کنترل می‌کند.";
 "Notifications.ContactsSectionFooter" = "تلگرام اولین‌بار که یک مخاطب دفترچهٔ تلفن ثبت‌نام می‌کند، اعلام می‌کند. برای خاموش نگه‌داشتن این موضوع، آن را خاموش کنید.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

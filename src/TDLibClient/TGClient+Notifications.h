@@ -56,9 +56,6 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 						  compareSound:(BOOL)compareSound
 							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion;
 
-- (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
-
 - (void)resetAllNotificationSettingsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - reactions

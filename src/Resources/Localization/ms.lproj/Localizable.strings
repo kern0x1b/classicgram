@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "seseorang";
 "Notification.ViewAction" = "Lihat";
 "NotificationExceptions.ChatOverrideFooter" = "Sembang ini mempunyai tetapan pemberitahuan sendiri. Ketik satu untuk mengembalikannya kepada lalai skop.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Setiap sembang dalam senarai di atas kembali kepada lalai skop.";
 "NotificationExceptions.StoryOverrideFooter" = "Sembang ini mempunyai tetapan kisah sendiri. Ketik satu untuk mengembalikannya kepada lalai.";
 "Notifications.BadgeSectionFooter" = "Mengawal nombor yang dipaparkan pada ikon apl.";
 "Notifications.ContactsSectionFooter" = "Telegram mengumumkan kenalan buku telefon apabila mereka mendaftar buat kali pertama. Matikan ini untuk mendiamkannya.";
@@ -3101,7 +3100,6 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

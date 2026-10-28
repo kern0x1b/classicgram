@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "kimdir";
 "Notification.ViewAction" = "Ko'rish";
 "NotificationExceptions.ChatOverrideFooter" = "Bu suhbatlarning o'ziga xos bildirishnoma sozlamalari bor. Birortasini standart sozlamaga qaytarish uchun uni bosing.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Yuqoridagi ro'yxatdagi barcha suhbatlar standart sozlamaga qaytariladi.";
 "NotificationExceptions.StoryOverrideFooter" = "Bu suhbatlarning o'ziga xos hikoya sozlamasi bor. Birortasini standart holatga qaytarish uchun uni bosing.";
 "Notifications.BadgeSectionFooter" = "Ilova belgisida ko'rsatiladigan raqamni boshqaradi.";
 "Notifications.ContactsSectionFooter" = "Telefon kitobingizdagi kontakt birinchi marta ro'yxatdan o'tganda, Telegram bu haqda xabar beradi. Buni jimlik saqlash uchun o'chiring.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

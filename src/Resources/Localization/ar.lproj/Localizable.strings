@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "شخص ما";
 "Notification.ViewAction" = "عرض";
 "NotificationExceptions.ChatOverrideFooter" = "لهذه المحادثات إعدادات إشعارات خاصة بها. اضغط على واحدة لإعادتها إلى الإعداد الافتراضي للنطاق.";
-"NotificationExceptions.ReturnToDefaultFooter" = "تعود كل محادثة في القائمة أعلاه إلى الإعداد الافتراضي للنطاق.";
 "NotificationExceptions.StoryOverrideFooter" = "لهذه المحادثات إعداد قصص خاص بها. اضغط على واحدة لإعادتها إلى الإعداد الافتراضي.";
 "Notifications.BadgeSectionFooter" = "يتحكم في الرقم الظاهر على أيقونة التطبيق.";
 "Notifications.ContactsSectionFooter" = "يُعلن تيليجرام عن جهة اتصال من دفتر الهاتف عند تسجيلها لأول مرة. أوقف هذا لإبقاء الأمر صامتًا.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

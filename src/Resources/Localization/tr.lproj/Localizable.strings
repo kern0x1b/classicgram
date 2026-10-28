@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "birisi";
 "Notification.ViewAction" = "Görüntüle";
 "NotificationExceptions.ChatOverrideFooter" = "Bu sohbetlerin kendine ait bildirim ayarları var. Kapsam varsayılanına geri döndürmek için birine dokunun.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Yukarıdaki listedeki her sohbet kapsam varsayılanına döner.";
 "NotificationExceptions.StoryOverrideFooter" = "Bu sohbetlerin kendine ait bir hikaye ayarı var. Varsayılana geri döndürmek için birine dokunun.";
 "Notifications.BadgeSectionFooter" = "Uygulama simgesinde gösterilen sayıyı denetler.";
 "Notifications.ContactsSectionFooter" = "Telegram, bir rehber kişisi ilk kaydolduğunda bunu duyurur. Bunu sessiz tutmak için kapatın.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

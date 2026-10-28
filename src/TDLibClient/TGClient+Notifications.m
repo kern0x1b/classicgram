@@ -365,35 +365,6 @@ static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *s
 	}];
 }
 
-- (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(nullable void (^)(TDError *error))completion {
-	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:YES completion:^(NSArray *chatIds, TDError *error) {
-		if (error) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		__block NSUInteger pending = chatIds.count;
-		__block TDError *firstError = nil;
-		if (!pending) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		for (NSNumber *chatId in chatIds) {
-			[weakSelf resetNotificationSettingsForChat:chatId.longLongValue completion:^(TDError *resetError) {
-				if (!firstError && resetError)
-					firstError = resetError;
-				if (--pending)
-					return;
-				if (completion)
-					completion(firstError);
-			}];
-		}
-	}];
-}
-
 - (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {
 	[self sendFunction:[[TDResetAllNotificationSettings alloc] init]
 		typedCompletion:^(TDOk *ok, TDError *error) {

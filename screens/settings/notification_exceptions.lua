@@ -17,15 +17,6 @@ function description()
                     empty_text = {key = "Notifications.ExceptionsNone"},
                 },
             },
-            {
-                id = "clear",
-                visible = "canClearExceptions",
-                footer = {key = "NotificationExceptions.ReturnToDefaultFooter"},
-                rows = {
-                    {id = "delete_all", kind = "destructive", title = {key = "Notifications.DeleteAllExceptions"},
-                        action = "confirmClearExceptions"},
-                },
-            },
         },
     }
 end

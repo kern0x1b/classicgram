@@ -170,9 +170,6 @@
 						  compareSound:(BOOL)compareSound
 							completion:(void (^)(NSArray *chats, TDError *error))completion;
 
-+ (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(TDError *error))completion;
-
 + (void)resetAllNotificationSettingsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)setReactionNotificationsSource:(NSString *)source

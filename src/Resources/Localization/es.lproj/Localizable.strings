@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "alguien";
 "Notification.ViewAction" = "Ver";
 "NotificationExceptions.ChatOverrideFooter" = "Estos chats tienen ajustes de notificación propios. Toca uno para devolverlo al valor predeterminado del ámbito.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Todos los chats de la lista anterior vuelven al valor predeterminado del ámbito.";
 "NotificationExceptions.StoryOverrideFooter" = "Estos chats tienen un ajuste de historias propio. Toca uno para devolverlo al valor predeterminado.";
 "Notifications.BadgeSectionFooter" = "Controla el número que se muestra en el icono de la aplicación.";
 "Notifications.ContactsSectionFooter" = "Telegram anuncia a un contacto de tu agenda la primera vez que se registra. Desactiva esto para que pase desapercibido.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

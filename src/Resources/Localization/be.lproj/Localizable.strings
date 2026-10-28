@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "хтосьці";
 "Notification.ViewAction" = "Паглядзець";
 "NotificationExceptions.ChatOverrideFooter" = "Гэтыя чаты маюць уласныя налады апавяшчэнняў. Націсніце на адзін, каб вярнуць яго да значэння вобласці па змаўчанні.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Кожны чат у спісе вышэй вяртаецца да значэння вобласці па змаўчанні.";
 "NotificationExceptions.StoryOverrideFooter" = "Гэтыя чаты маюць уласную наладу гісторый. Націсніце на адзін, каб вярнуць яго да значэння па змаўчанні.";
 "Notifications.BadgeSectionFooter" = "Кіруе лічбай, якая паказваецца на значку праграмы.";
 "Notifications.ContactsSectionFooter" = "Telegram паведамляе пра кантакт з тэлефоннай кнігі пры першай яго рэгістрацыі. Выключыце гэта, каб не атрымліваць такія паведамленні.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

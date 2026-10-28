@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "seseorang";
 "Notification.ViewAction" = "Lihat";
 "NotificationExceptions.ChatOverrideFooter" = "Obrolan ini memiliki pengaturan notifikasi sendiri. Ketuk salah satu untuk mengembalikannya ke default cakupan.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Setiap obrolan dalam daftar di atas akan kembali ke default cakupan.";
 "NotificationExceptions.StoryOverrideFooter" = "Obrolan ini memiliki pengaturan story sendiri. Ketuk salah satu untuk mengembalikannya ke default.";
 "Notifications.BadgeSectionFooter" = "Mengatur angka yang ditampilkan pada ikon aplikasi.";
 "Notifications.ContactsSectionFooter" = "Telegram mengumumkan kontak dari buku telepon saat mereka pertama kali mendaftar. Nonaktifkan ini untuk membuatnya senyap.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

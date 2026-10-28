@@ -1741,7 +1741,6 @@ Notifications.Badge
 Notifications.Badge.CountUnreadMessages
 Notifications.Badge.IncludeMutedChats
 Notifications.ChannelNotifications
-Notifications.DeleteAllExceptions
 Notifications.ExceptionsCustomSound
 Notifications.ExceptionsLoadFailed
 Notifications.ExceptionsMuted

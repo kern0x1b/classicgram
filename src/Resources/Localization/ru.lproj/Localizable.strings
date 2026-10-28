@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "кто-то";
 "Notification.ViewAction" = "Просмотреть";
 "NotificationExceptions.ChatOverrideFooter" = "У этих чатов свои настройки уведомлений. Нажмите на чат, чтобы вернуть настройки по умолчанию.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Все чаты из списка выше вернутся к настройкам по умолчанию.";
 "NotificationExceptions.StoryOverrideFooter" = "У этих чатов своя настройка историй. Нажмите на чат, чтобы вернуть настройку по умолчанию.";
 "Notifications.BadgeSectionFooter" = "Управляет числом, показанным на значке приложения.";
 "Notifications.ContactsSectionFooter" = "Telegram сообщает о контакте из адресной книги при его первой регистрации. Отключите это, чтобы не получать такие уведомления.";
@@ -3101,7 +3100,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";

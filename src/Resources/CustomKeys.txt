@@ -532,7 +532,6 @@ Notification.PassportValueDocuments
 Notification.UnknownUserListLowercase
 Notification.ViewAction
 NotificationExceptions.ChatOverrideFooter
-NotificationExceptions.ReturnToDefaultFooter
 NotificationExceptions.StoryOverrideFooter
 Notifications.BadgeSectionFooter
 Notifications.ContactsSectionFooter
