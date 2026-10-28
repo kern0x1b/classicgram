@@ -349,6 +349,72 @@ void TGMarkFirstFrame(NSString *stage) {
 	[CATransaction commit];
 }
 
+static void TGCensusLayers(CALayer *layer, NSUInteger *counts) {
+	if (layer.hidden || layer.opacity <= 0.0f)
+		return;
+	counts[0]++;
+	if (layer.opaque)
+		counts[1]++;
+	if (layer.masksToBounds && layer.cornerRadius > 0)
+		counts[2]++;
+	if (layer.shadowOpacity > 0)
+		counts[3]++;
+	if (layer.shouldRasterize)
+		counts[4]++;
+	if (layer.mask)
+		counts[5]++;
+	id contents = layer.contents;
+	if (contents && CFGetTypeID((__bridge CFTypeRef)contents) == CGImageGetTypeID()) {
+		CGImageRef image = (__bridge CGImageRef)contents;
+		counts[6]++;
+		counts[7] += CGImageGetWidth(image) * CGImageGetHeight(image) * 4;
+	}
+	for (CALayer *sublayer in layer.sublayers)
+		TGCensusLayers(sublayer, counts);
+}
+
+static void TGCensusViews(UIView *view, NSUInteger *counts) {
+	if (view.hidden || view.alpha <= 0.0f)
+		return;
+	counts[0]++;
+	if (view.opaque)
+		counts[1]++;
+	if ([view isKindOfClass:[UITableViewCell class]])
+		counts[2]++;
+	if ([view isKindOfClass:[UINavigationBar class]])
+		counts[3]++;
+	if ([view isKindOfClass:[UITabBar class]])
+		counts[4]++;
+	for (UIView *subview in view.subviews)
+		TGCensusViews(subview, counts);
+}
+
+static void TGCensusFirstFrame(UIWindow *window) {
+	[CATransaction begin];
+	[CATransaction setCompletionBlock:^{
+		NSUInteger layers[8] = {0, 0, 0, 0, 0, 0, 0, 0};
+		TGCensusLayers(window.layer, layers);
+		NSUInteger views[5] = {0, 0, 0, 0, 0};
+		TGCensusViews(window, views);
+		NSLog(@"PERF first frame census: layers %lu (opaque %lu, rounded clips %lu, shadows %lu, "
+			@"rasterized %lu, masks %lu), images %lu (%.1f MB), views %lu (opaque %lu, cells %lu, "
+			@"navigation bars %lu, tab bars %lu)",
+			(unsigned long)layers[0], (unsigned long)layers[1], (unsigned long)layers[2],
+			(unsigned long)layers[3], (unsigned long)layers[4], (unsigned long)layers[5],
+			(unsigned long)layers[6], layers[7] / 1048576.0,
+			(unsigned long)views[0], (unsigned long)views[1], (unsigned long)views[2],
+			(unsigned long)views[3], (unsigned long)views[4]);
+		CFRunLoopObserverRef idle = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
+			kCFRunLoopBeforeWaiting, NO, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+				TGMarkLaunchStage(@"main idle after first frame");
+				CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+			});
+		CFRunLoopAddObserver(CFRunLoopGetMain(), idle, kCFRunLoopCommonModes);
+		CFRelease(idle);
+	}];
+	[CATransaction commit];
+}
+
 void TGBeginOpenTimingFromTap(void) {
 	TGOpenStarted = [NSDate timeIntervalSinceReferenceDate];
 	TGOpenFrameSeen = NO;
@@ -673,6 +739,7 @@ static void TGWatchForIncomingCalls(void) {
 	[self.window makeKeyAndVisible];
 	TGMarkLaunchStage(@"window on screen");
 	TGMarkFirstFrame(@"FIRST FRAME");
+	TGCensusFirstFrame(self.window);
 	self.deferredUIBuild = NO;
 	if (knownState != TGAuthStateUnknown)
 		[self applyAuthState:knownState];
