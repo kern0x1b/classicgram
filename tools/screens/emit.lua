@@ -30,6 +30,10 @@ local function accessor(value)
 end
 
 local function getter(name)
+    local subject, property = name:match("^(%w+)%.(%w+)$")
+    if subject then
+        return "[source " .. subject .. "]." .. property
+    end
     return "[source " .. name .. "]"
 end
 
@@ -87,6 +91,9 @@ local function fidelity_expression(fidelity)
 end
 
 local function declaration(entry)
+    if entry.signature == "typed" then
+        return "- (nonnull " .. entry.class .. " *)" .. entry.name .. ";"
+    end
     if entry.signature == "setter" then
         return "- (void)" .. entry.name .. "(BOOL)on;"
     end
@@ -340,7 +347,14 @@ local function add(lines, line)
 end
 
 function header(model)
-    local lines = {'#import "TGTableScreen.h"', "", "@protocol " .. model.source .. " <NSObject>"}
+    local lines = {'#import "TGTableScreen.h"', ""}
+    for _, typed_class in ipairs(model.typed_classes) do
+        add(lines, "@class " .. typed_class .. ";")
+    end
+    if #model.typed_classes > 0 then
+        add(lines, "")
+    end
+    add(lines, "@protocol " .. model.source .. " <NSObject>")
     for _, entry in ipairs(model.selectors) do
         add(lines, declaration(entry))
     end
@@ -388,6 +402,9 @@ function implementation(model)
         '#import "TGTableOption.h"', '#import "TGTableRow.h"', '#import "TGTableScreen.h"', '#import "TGTableSection.h"'}
     for _, data_class in ipairs(model.slot_classes) do
         table.insert(imports, '#import "' .. data_class .. '.h"')
+    end
+    for _, typed_class in ipairs(model.typed_classes) do
+        table.insert(imports, '#import "' .. typed_class .. '.h"')
     end
     table.sort(imports)
     table.insert(imports, 1, '#import "' .. model.class .. '.h"')
