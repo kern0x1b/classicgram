@@ -2473,6 +2473,7 @@ Stories.CouldNotRepostThisStory
 Stories.CreateAlbum.Placeholder
 Stories.DeleteAlbum.Confirmation
 Stories.EditAlbum.Text
+Stories.ListLoadFailed
 Stories.MenuAddToAlbum
 Stories.MenuDeleteAlbum
 Stories.MenuRemoveFromAlbum

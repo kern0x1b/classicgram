@@ -453,27 +453,27 @@ TGTestOutcome TGFlattenStoryTestErrorTextFloodWaitBoundaries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_59"})
+			[TGStoryErrorText(@"FLOOD_WAIT_59")
 					isEqualToString:@"Too many attempts. Try again in 59 seconds."],
 			"59 seconds must stay in the seconds bucket");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_60"})
+			[TGStoryErrorText(@"FLOOD_WAIT_60")
 					isEqualToString:@"Too many attempts. Try again in 60 seconds."],
 			"exactly 60 seconds must still report in seconds, not round up to a minute");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_61"})
+			[TGStoryErrorText(@"FLOOD_WAIT_61")
 					isEqualToString:@"Too many attempts. Try again in 1 minutes."],
 			"61 seconds must cross into the minutes bucket");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_3599"})
+			[TGStoryErrorText(@"FLOOD_WAIT_3599")
 					isEqualToString:@"Too many attempts. Try again in 59 minutes."],
 			"3599 seconds must still report in minutes, not hours");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_3600"})
+			[TGStoryErrorText(@"FLOOD_WAIT_3600")
 					isEqualToString:@"Too many attempts. Try again in 60 minutes."],
 			"exactly 3600 seconds must still report in minutes, not round up to an hour");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"FLOOD_WAIT_3601"})
+			[TGStoryErrorText(@"FLOOD_WAIT_3601")
 					isEqualToString:@"Too many attempts. Try again in 1 hours."],
 			"3601 seconds must cross into the hours bucket");
 
@@ -484,51 +484,51 @@ TGTestOutcome TGFlattenStoryTestErrorTextKnownCodes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"STORY_SEND_FLOOD_WEEKLY_5"})
+			[TGStoryErrorText(@"STORY_SEND_FLOOD_WEEKLY_5")
 					isEqualToString:@"The weekly story limit has been reached."],
 			"a STORY_SEND_FLOOD_WEEKLY_ prefixed code must map to the weekly limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"STORY_SEND_FLOOD_MONTHLY_5"})
+			[TGStoryErrorText(@"STORY_SEND_FLOOD_MONTHLY_5")
 					isEqualToString:@"The monthly story limit has been reached."],
 			"a STORY_SEND_FLOOD_MONTHLY_ prefixed code must map to the monthly limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"STORIES_TOO_MUCH"})
+			[TGStoryErrorText(@"STORIES_TOO_MUCH")
 					isEqualToString:@"Too many active stories. Delete one first."],
 			"STORIES_TOO_MUCH must map to the active-story-limit text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"PREMIUM_ACCOUNT_REQUIRED"})
+			[TGStoryErrorText(@"PREMIUM_ACCOUNT_REQUIRED")
 					isEqualToString:@"This needs Telegram Premium."],
 			"PREMIUM_ACCOUNT_REQUIRED must map to the Premium-required text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"STORY_PERIOD_INVALID"})
+			[TGStoryErrorText(@"STORY_PERIOD_INVALID")
 					isEqualToString:@"That expiry needs Telegram Premium. Post for 24 hours instead."],
 			"STORY_PERIOD_INVALID must map to the expiry-needs-Premium text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"BOOSTS_REQUIRED"})
+			[TGStoryErrorText(@"BOOSTS_REQUIRED")
 					isEqualToString:@"This channel needs more boosts before it can post stories."],
 			"BOOSTS_REQUIRED must map to the boosts-needed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"CHAT_ADMIN_REQUIRED"})
+			[TGStoryErrorText(@"CHAT_ADMIN_REQUIRED")
 					isEqualToString:@"You are not allowed to post stories here."],
 			"CHAT_ADMIN_REQUIRED must map to the not-allowed text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"CHAT_WRITE_FORBIDDEN"})
+			[TGStoryErrorText(@"CHAT_WRITE_FORBIDDEN")
 					isEqualToString:@"You are not allowed to post stories here."],
 			"CHAT_WRITE_FORBIDDEN must map to the same not-allowed text as CHAT_ADMIN_REQUIRED");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"PHOTO_INVALID_DIMENSIONS"})
+			[TGStoryErrorText(@"PHOTO_INVALID_DIMENSIONS")
 					isEqualToString:@"Telegram rejected that picture."],
 			"PHOTO_INVALID_DIMENSIONS must map to the picture-rejected text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"VIDEO_FILE_INVALID"})
+			[TGStoryErrorText(@"VIDEO_FILE_INVALID")
 					isEqualToString:@"Telegram rejected that video. Stories need a short MP4."],
 			"VIDEO_FILE_INVALID must map to the video-rejected text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"VIDEO_CONTENT_TYPE_INVALID"})
+			[TGStoryErrorText(@"VIDEO_CONTENT_TYPE_INVALID")
 					isEqualToString:@"Telegram rejected that video. Stories need a short MP4."],
 			"any VIDEO_ prefixed code must map to the same video-rejected text");
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"Request timeout"})
+			[TGStoryErrorText(@"Request timeout")
 					isEqualToString:@"The connection dropped before the story went out."],
 			"a bare \"Request timeout\" message must map to the connection-dropped text");
 
@@ -539,7 +539,7 @@ TGTestOutcome TGFlattenStoryTestErrorTextUnknownMessagePassesThrough(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{@"message" : @"SOME_FUTURE_ERROR_CODE"})
+			[TGStoryErrorText(@"SOME_FUTURE_ERROR_CODE")
 					isEqualToString:@"SOME_FUTURE_ERROR_CODE"],
 			"an unrecognised error message must pass through verbatim rather than being swallowed");
 
@@ -550,7 +550,7 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGStoryErrorText(@{}) isEqualToString:@"The story could not be posted."],
+			[TGStoryErrorText(@"") isEqualToString:@"The story could not be posted."],
 			"an error dictionary with no message must fall back to the generic posting-failed text");
 	TGTestExpectTrue(&outcome,
 			[TGStoryErrorText(nil) isEqualToString:@"The story could not be posted."],
@@ -600,53 +600,6 @@ TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void) {
 	TGTestExpectTrue(&outcome,
 			[TGStoryLimitReason(nil) isEqualToString:@"Stories cannot be posted right now."],
 			"a nil limit reason type must fall back to the generic cannot-post text, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenStoryTestPrivacyRoundTripsEveryVariant(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *closeFriends = TGStoryPrivacyRules(@"closeFriends", nil);
-	TGTestExpectTrue(&outcome,
-			[closeFriends[@"@type"] isEqualToString:@"storyPrivacySettingsCloseFriends"],
-			"\"closeFriends\" must build a storyPrivacySettingsCloseFriends dictionary");
-	TGTestExpectTrue(&outcome,
-			[TGStoryPrivacyName(closeFriends) isEqualToString:@"closeFriends"],
-			"a storyPrivacySettingsCloseFriends dictionary must name back to \"closeFriends\"");
-
-	NSDictionary *selected = TGStoryPrivacyRules(@"selected", @[@1001, @1002]);
-	TGTestExpectTrue(&outcome,
-			[selected[@"@type"] isEqualToString:@"storyPrivacySettingsSelectedUsers"],
-			"\"selected\" must build a storyPrivacySettingsSelectedUsers dictionary");
-	TGTestExpectEqualInteger(&outcome, [selected[@"user_ids"] count], 2,
-			"\"selected\" privacy must carry the given user ids through as user_ids");
-	TGTestExpectTrue(&outcome,
-			[TGStoryPrivacyName(selected) isEqualToString:@"selected"],
-			"a storyPrivacySettingsSelectedUsers dictionary must name back to \"selected\"");
-
-	NSDictionary *contacts = TGStoryPrivacyRules(@"contacts", @[@1003]);
-	TGTestExpectTrue(&outcome,
-			[contacts[@"@type"] isEqualToString:@"storyPrivacySettingsContacts"],
-			"\"contacts\" must build a storyPrivacySettingsContacts dictionary");
-	TGTestExpectEqualInteger(&outcome, [contacts[@"except_user_ids"] count], 1,
-			"\"contacts\" privacy must carry the given user ids through as except_user_ids");
-	TGTestExpectTrue(&outcome,
-			[TGStoryPrivacyName(contacts) isEqualToString:@"contacts"],
-			"a storyPrivacySettingsContacts dictionary must name back to \"contacts\"");
-
-	NSDictionary *everyone = TGStoryPrivacyRules(@"everyone", nil);
-	TGTestExpectTrue(&outcome,
-			[everyone[@"@type"] isEqualToString:@"storyPrivacySettingsEveryone"],
-			"\"everyone\" must build a storyPrivacySettingsEveryone dictionary");
-	TGTestExpectTrue(&outcome,
-			[TGStoryPrivacyName(everyone) isEqualToString:@"everyone"],
-			"a storyPrivacySettingsEveryone dictionary must name back to \"everyone\"");
-
-	NSDictionary *unknownFallback = TGStoryPrivacyRules(@"something-unrecognised", nil);
-	TGTestExpectTrue(&outcome,
-			[unknownFallback[@"@type"] isEqualToString:@"storyPrivacySettingsEveryone"],
-			"an unrecognised app-level privacy string must fall back to storyPrivacySettingsEveryone");
 
 	return outcome;
 }

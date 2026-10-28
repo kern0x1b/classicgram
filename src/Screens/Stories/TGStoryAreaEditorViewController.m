@@ -12,6 +12,16 @@
 #import "TGSnackbar.h"
 #import "TGLazyFramework.h"
 #import "TGReactionPickerView.h"
+#import "TDInputStoryArea.h"
+#import "TDInputStoryAreaType.h"
+#import "TDInputStoryAreaTypeLink.h"
+#import "TDInputStoryAreaTypeLocation.h"
+#import "TDInputStoryAreaTypeMessage.h"
+#import "TDInputStoryAreaTypeSuggestedReaction.h"
+#import "TDLocation.h"
+#import "TDReactionType.h"
+#import "TDReactionTypeEmoji.h"
+#import "TDStoryAreaPosition.h"
 
 #import <CoreLocation/CoreLocation.h>
 
@@ -102,9 +112,9 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	if (!self.premium)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyLinkAreaCountMaxWithCompletion:^(NSInteger countMax) {
+	[[TGClient shared] storyLinkAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil || countMax <= 0)
+		if (strongSelf == nil || error != nil || countMax <= 0)
 			return;
 		strongSelf->_linkAreaCountMax = countMax;
 	}];
@@ -112,9 +122,9 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)refreshReactionAreaCountMax {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyReactionAreaCountMaxWithCompletion:^(NSInteger countMax) {
+	[[TGClient shared] storyReactionAreaCountMaxWithCompletion:^(NSInteger countMax, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil || countMax <= 0)
+		if (strongSelf == nil || error != nil || countMax <= 0)
 			return;
 		strongSelf->_reactionAreaCountMax = countMax;
 	}];
@@ -178,7 +188,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 				action:@selector(canvasTapped:)];
 	[_canvas addGestureRecognizer:backgroundTap];
 
-	for (NSDictionary *existing in self.existingAreas)
+	for (TDInputStoryArea *existing in self.existingAreas)
 		[self restoreChipFromInputArea:existing];
 
 	[self refreshLinkAreaCountMax];
@@ -214,42 +224,42 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 #pragma mark - restoring already-placed areas (re-entering the editor)
 
-- (void)restoreChipFromInputArea:(NSDictionary *)area {
-	if (![area isKindOfClass:[NSDictionary class]])
-		return;
-	NSDictionary *position = area[@"position"];
-	NSDictionary *type = area[@"type"];
-	if (![position isKindOfClass:[NSDictionary class]] || ![type isKindOfClass:[NSDictionary class]])
+- (void)restoreChipFromInputArea:(TDInputStoryArea *)area {
+	TDStoryAreaPosition *position = area.position;
+	TDInputStoryAreaType *type = area.type;
+	if (position == nil || type == nil)
 		return;
 
-	NSString *typeName = TGTDLibTypeOf(type);
 	NSString *kind = nil;
 	NSString *text = nil;
 	double latitude = 0, longitude = 0;
 	NSString *url = nil;
 	int64_t chatId = 0, messageId = 0;
+	NSString *reactionEmoji = nil;
 
-	if ([typeName isEqualToString:@"inputStoryAreaTypeLocation"]) {
+	if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeLocation) {
+		TDLocation *location = ((TDInputStoryAreaTypeLocation *)type).location;
+		if (location == nil)
+			return;
 		kind = @"location";
 		text = [NSString stringWithFormat:@"\U0001F4CD %@", TGStr_Map_Location()];
-		NSDictionary *loc = type[@"location"];
-		latitude = [loc[@"latitude"] doubleValue];
-		longitude = [loc[@"longitude"] doubleValue];
-	} else if ([typeName isEqualToString:@"inputStoryAreaTypeLink"]) {
+		latitude = location.latitude;
+		longitude = location.longitude;
+	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeLink) {
 		kind = @"link";
-		url = type[@"url"];
+		url = ((TDInputStoryAreaTypeLink *)type).url;
 		text = @"\U0001F517 Link";
-	} else if ([typeName isEqualToString:@"inputStoryAreaTypeMessage"]) {
+	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeMessage) {
+		TDInputStoryAreaTypeMessage *message = (TDInputStoryAreaTypeMessage *)type;
 		kind = @"message";
-		chatId = [type[@"chat_id"] longLongValue];
-		messageId = [type[@"message_id"] longLongValue];
+		chatId = message.chatId;
+		messageId = message.messageId;
 		text = @"\U0001F4AC Message";
-	}
-	NSString *reactionEmoji = nil;
-	if ([typeName isEqualToString:@"inputStoryAreaTypeSuggestedReaction"]) {
+	} else if (type.kind == TDInputStoryAreaTypeKindInputStoryAreaTypeSuggestedReaction) {
+		TDReactionType *reactionType = ((TDInputStoryAreaTypeSuggestedReaction *)type).reactionType;
 		kind = @"reaction";
-		id emojiValue = type[@"reaction_type"][@"emoji"];
-		reactionEmoji = [emojiValue isKindOfClass:NSString.class] ? emojiValue : nil;
+		if (reactionType.kind == TDReactionTypeKindReactionTypeEmoji)
+			reactionEmoji = ((TDReactionTypeEmoji *)reactionType).emoji;
 		text = reactionEmoji.length ? reactionEmoji : @"\U00002764";
 	}
 	if (!kind)
@@ -265,12 +275,12 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	chip.reactionEmojiValue = reactionEmoji;
 
 	CGRect frame = [self storyFrame];
-	double xPct = [position[@"x_percentage"] doubleValue];
-	double yPct = [position[@"y_percentage"] doubleValue];
+	double xPct = position.xPercentage;
+	double yPct = position.yPercentage;
 	chip.center = CGPointMake(frame.origin.x + frame.size.width * (CGFloat)(xPct / 100.0),
 		frame.origin.y + frame.size.height * (CGFloat)(yPct / 100.0));
 
-	double widthPct = [position[@"width_percentage"] doubleValue];
+	double widthPct = position.widthPercentage;
 	if (widthPct > 0 && frame.size.width > 0)
 		[self resizeChip:chip toWidth:frame.size.width * (CGFloat)(widthPct / 100.0)];
 
@@ -414,19 +424,17 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 	UIView *host = self.view;
 	CGRect anchor = CGRectMake(floor(host.bounds.size.width / 2.0f) - 1.0f, 70.0f, 2.0f, 2.0f);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji) {
+	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		if (![emoji isKindOfClass:NSArray.class] || emoji.count == 0)
+		if (strongSelf == nil || error != nil || emoji.count == 0)
 			return;
 
 		TGReactionPickerView *picker =
 			[TGReactionPickerView showForMessage:0
-										   inChat:0
-										 fromRect:anchor
-										   inView:host
-										   picked:^(NSString *chosen, BOOL nowChosen) {
+										  inChat:0
+										fromRect:anchor
+										  inView:host
+										  picked:^(NSString *chosen, BOOL nowChosen) {
 											   (void)nowChosen;
 											   typeof(self) innerSelf = weakSelf;
 											   if (innerSelf == nil || chosen.length == 0)
@@ -573,10 +581,10 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 
 - (void)donePressed {
 	_finished = YES;
-	[self finishWithAreas:[self buildAreaDicts]];
+	[self finishWithAreas:[self buildAreas]];
 }
 
-- (NSArray *)buildAreaDicts {
+- (NSArray *)buildAreas {
 	CGRect frame = [self storyFrame];
 	if (frame.size.width < 1.0f || frame.size.height < 1.0f)
 		return @[];
@@ -589,7 +597,7 @@ static const NSInteger kTGStoryAreaMaxReactionsFallback = 1;
 		double heightPct = (chip.bounds.size.height / frame.size.height) * 100.0;
 
 		TGClient *client = [TGClient shared];
-		NSDictionary *area = [client
+		TDInputStoryArea *area = [client
 			inputStoryAreaWithKind:chip.kind
 						  xPercent:xPct
 						  yPercent:yPct

@@ -9,10 +9,9 @@ NSDictionary *_Nullable TGStoryFlattened(NSDictionary *_Nullable raw);
 NSArray *TGStoriesFlattened(NSArray *_Nullable list);
 NSDictionary *_Nullable TGStoryAlbumFlattened(NSDictionary *_Nullable raw);
 
-NSString *TGStoryErrorText(NSDictionary *_Nullable error);
+NSString *TGStoryErrorText(NSString *_Nullable message);
 NSString *TGStoryLimitReason(NSString *_Nullable type);
 
-NSDictionary *TGStoryPrivacyRules(NSString *_Nullable privacy, NSArray *_Nullable userIds);
 NSString *TGStoryPrivacyName(NSDictionary *_Nullable settings);
 
 NSString *TGStoryReactionEmoji(NSDictionary *_Nullable type);

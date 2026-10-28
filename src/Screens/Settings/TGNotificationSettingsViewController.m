@@ -131,8 +131,8 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 			[weakSelf refreshScreen];
 		}];
 	}
-	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
-		if (failed)
+	[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
+		if (error != nil)
 			return;
 		weakSelf.exceptionCounts[TGSettingsStoriesExceptionsScope] =
 			@(chats.count);

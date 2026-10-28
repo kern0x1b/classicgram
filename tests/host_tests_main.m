@@ -184,6 +184,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "service_shared_line/tg_service_shared_line_tests.h"
 #import "push_text/tg_push_text_tests.h"
 #import "stickers/tg_stickers_tests.h"
+#import "stories/tg_stories_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -898,8 +899,6 @@ int main(void) {
 				TGFlattenStoryTestLimitReasonKnownVariants},
 			{"flatten_story_limit_reason_unknown_falls_back_to_generic_text",
 				TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText},
-			{"flatten_story_privacy_round_trips_every_variant",
-				TGFlattenStoryTestPrivacyRoundTripsEveryVariant},
 			{"flatten_story_privacy_name_unknown_type_returns_empty",
 				TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty},
 			{"flatten_story_flatten_exposes_privacy_user_id_lists",
@@ -1652,6 +1651,16 @@ int main(void) {
 						TGStickersTestEmojiCategoryNamesSearchEmojisOnly},
 				{"stickers_emoji_suggestions_skip_entries_without_an_emoji",
 						TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji},
+				{"stories_privacy_settings_kinds",
+						TGStoriesTestPrivacySettingsKinds},
+				{"stories_repost_content_kinds",
+						TGStoriesTestRepostContentKinds},
+				{"stories_input_area_kinds",
+						TGStoriesTestInputAreaKinds},
+				{"stories_graph_entries",
+						TGStoriesTestGraphEntries},
+				{"stories_sender_and_list_selection",
+						TGStoriesTestSenderAndListSelection},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",

@@ -3098,6 +3098,7 @@ Tap on a sticker to view and add the whole set.";
 "Stories.MenuRemoveFromAlbum" = "Remove from Album";
 "Stories.NoAlbumsYet" = "No albums yet";
 "Stories.AlbumsLoadFailed" = "The albums could not be read";
+"Stories.ListLoadFailed" = "The stories could not be loaded.";
 "NetworkUsageSettings.Cellular" = "Cellular";
 "StoryFeed.ContextNotifyOff" = "Mute Stories";
 "Stories.NoStatisticsYet" = "No statistics yet.";

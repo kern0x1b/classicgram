@@ -44,17 +44,6 @@ int64_t TGStorySenderId(NSDictionary *sender) {
 	return TGFlattenLongLong(TGStoryNumber(TGFlattenDictOf(s)[@"user_id"]));
 }
 
-NSDictionary *TGStoryPrivacyRules(NSString *privacy, NSArray *userIds) {
-	NSArray *ids = TGStoryIdList(userIds);
-	if ([TGFlattenStringOf(privacy) isEqualToString:@"closeFriends"])
-		return @{@"@type" : @"storyPrivacySettingsCloseFriends"};
-	if ([TGFlattenStringOf(privacy) isEqualToString:@"selected"])
-		return @{@"@type" : @"storyPrivacySettingsSelectedUsers", @"user_ids" : ids};
-	if ([TGFlattenStringOf(privacy) isEqualToString:@"contacts"])
-		return @{@"@type" : @"storyPrivacySettingsContacts", @"except_user_ids" : ids};
-	return @{@"@type" : @"storyPrivacySettingsEveryone", @"except_user_ids" : ids};
-}
-
 NSString *TGStoryPrivacyName(NSDictionary *settings) {
 	NSString *t = TGFlattenStringOf(TGFlattenDictOf(TGStoryDict(settings))[@"@type"]);
 	switch (TDStoryPrivacySettingsKindForTypeName(t)) {
@@ -98,9 +87,7 @@ static NSString *TGStoryFloodWaitDurationText(NSInteger seconds) {
 	return [NSString stringWithFormat:@"%ld seconds", (long)seconds];
 }
 
-NSString *TGStoryErrorText(NSDictionary *error) {
-	NSDictionary *e = TGStoryDict(error);
-	NSString *message = TGStoryString(TGFlattenDictOf(e)[@"message"]);
+NSString *TGStoryErrorText(NSString *message) {
 	if (!TGFlattenLength(message))
 		return TGStr_Stories_TheStoryCouldNotBePosted();
 

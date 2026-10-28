@@ -66,13 +66,13 @@
 
 		NSString *title = TGStoryString(chat, @"title");
 		pending++;
-		[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active) {
+		[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
 			TGStoriesViewController *strongSelf = weakSelf;
 			pending--;
 			if (strongSelf == nil)
 				return;
 
-			NSDictionary *entry = TGStoryPosterEntry(chatId, title, active);
+			NSDictionary *entry = error == nil ? TGStoryPosterEntry(chatId, title, active) : nil;
 			if (entry != nil)
 				[found addObject:entry];
 

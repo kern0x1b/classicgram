@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
 #import "TGStoryService.h"
+#import "TDError.h"
 #import "TGAccountInfoService.h"
 #import "TGStoryPeriod.h"
 #import "TGActionSheet.h"
@@ -78,12 +79,17 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 
 - (void)chooseChat {
 	__weak TGStoryComposer *weakSelf = self;
-	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray *chats) {
+	[TGStoryService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 
-		if (![chats isKindOfClass:[NSArray class]] || chats.count == 0) {
+		if (error != nil) {
+			[strongSelf showMessage:TGStr_Stories_ListLoadFailed()];
+			[strongSelf finishPosted:NO];
+			return;
+		}
+		if (chats.count == 0) {
 			[strongSelf showMessage:TGStr_Stories_AccountCannotPostStories()];
 			[strongSelf finishPosted:NO];
 			return;
@@ -158,11 +164,11 @@ static NSMutableArray *TGStoryComposersInFlight(void) {
 	int64_t previous = _asChatId;
 	_asChatId = chatId;
 	__weak TGStoryComposer *weakSelf = self;
-	[TGStoryService canPostStoryAsChat:chatId completion:^(BOOL canPost, NSString *reason) {
+	[TGStoryService canPostStoryAsChat:chatId completion:^(BOOL canPost, NSString *reason, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (!canPost) {
+		if (error != nil || !canPost) {
 			NSString *message = (reason.length > 0
 									  ? reason
 									  : TGStr_Stories_CannotBePostedRightNow());
@@ -536,14 +542,14 @@ static UIImage *TGVideoPosterFrame(AVAsset *asset, CGSize maximumSize) {
 		[strongSelf->_options setProgress:fraction];
 	};
 
-	void (^done)(NSDictionary *, NSString *) = ^(NSDictionary *story, NSString *error) {
+	void (^done)(NSDictionary *, TDError *) = ^(NSDictionary *story, TDError *error) {
 		TGStoryComposer *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		if (story == nil) {
 			[strongSelf->_options setBusy:NO];
-			[strongSelf showMessage:(error.length > 0
-										  ? error
+			[strongSelf showMessage:(error.message.length > 0
+										  ? error.message
 										  : TGStr_Stories_TheStoryCouldNotBePosted())];
 			return;
 		}

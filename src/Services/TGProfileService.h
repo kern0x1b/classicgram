@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+
 @interface TGProfileService : NSObject
 
 + (void)ownerAfterLeavingGroup:(int64_t)chatId
@@ -159,10 +161,10 @@
 	hasAutomaticTranslation:(BOOL)enabled
 				 completion:(void (^)(BOOL ok))completion;
 
-+ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats))completion;
++ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)canPostStoryAsChat:(int64_t)chatId
-				completion:(void (^)(BOOL canPost, NSString *reason))completion;
+				completion:(void (^)(BOOL canPost, NSString *reason, TDError *error))completion;
 
 + (void)postPhotoStoryAtPath:(NSString *)path
 					  asChat:(int64_t)chatId
@@ -170,7 +172,7 @@
 					 privacy:(NSString *)privacy
 					 userIds:(NSArray *)userIds
 				   toProfile:(BOOL)toProfile
-				  completion:(void (^)(NSDictionary *story))completion;
+				  completion:(void (^)(NSDictionary *story, TDError *error))completion;
 
 + (void)reportChatPhoto:(int64_t)chatId
 				 fileId:(long long)fileId

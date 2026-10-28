@@ -273,12 +273,12 @@
 	[[TGClient shared] setGroup:chatId hasAutomaticTranslation:enabled completion:completion];
 }
 
-+ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats))completion {
++ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] chatsToPostStoriesWithCompletion:completion];
 }
 
 + (void)canPostStoryAsChat:(int64_t)chatId
-				completion:(void (^)(BOOL canPost, NSString *reason))completion {
+				completion:(void (^)(BOOL canPost, NSString *reason, TDError *error))completion {
 	[[TGClient shared] canPostStoryAsChat:chatId completion:completion];
 }
 
@@ -288,7 +288,7 @@
 					 privacy:(NSString *)privacy
 					 userIds:(NSArray *)userIds
 				   toProfile:(BOOL)toProfile
-				  completion:(void (^)(NSDictionary *story))completion {
+				  completion:(void (^)(NSDictionary *story, TDError *error))completion {
 	[[TGClient shared] postPhotoStoryAtPath:path asChat:chatId caption:caption privacy:privacy
 									userIds:userIds
 								  toProfile:toProfile

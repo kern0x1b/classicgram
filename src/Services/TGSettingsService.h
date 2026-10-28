@@ -199,7 +199,7 @@
 			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(void (^)(TDError *error))completion;
 
-+ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion;
++ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId storiesMuted:(BOOL)muted;
 

@@ -72,8 +72,8 @@
 
 - (void)loadStoryPosting {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats) {
-		if (![chats isKindOfClass:[NSArray class]])
+	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+		if (error != nil)
 			return;
 		int64_t match = 0;
 		for (id chat in chats) {
@@ -170,8 +170,8 @@
 		privacy:(self.storyPrivacy ?: @"everyone")
 		userIds:nil
 				   toProfile:NO
-				  completion:^(NSDictionary *story) {
-					  BOOL posted = [story isKindOfClass:[NSDictionary class]];
+				  completion:^(NSDictionary *story, TDError *error) {
+					  BOOL posted = error == nil;
 					  [weakSelf showToast:(posted
 							  ? TGStr_Story_PostedToast()
 							  : TGStr_Story_PostFailedToast())];

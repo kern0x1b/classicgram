@@ -358,13 +358,15 @@ static void TGMarkFirstLayoutCommit(void) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *reply) {
+	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.showsArchive || strongSelf.storyProbesPending > 0)
 			return;
 		if (!strongSelf.storyPostersById)
 			strongSelf.storyPostersById = [NSMutableDictionary dictionary];
 
+		if (error != nil)
+			return;
 		NSDictionary *active = TGReplyDictionary(reply);
 		NSArray *stories = TGReplyArray(active[@"stories"]);
 		NSNumber *key = @(chatId);

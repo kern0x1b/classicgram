@@ -65,12 +65,12 @@ static const NSInteger kTGStoryMessagePickerHistoryLimit = 100;
 	self.checkingPick = YES;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageCanBeSharedInStory:messageId inChat:self.chatId
-									  completion:^(BOOL canShare) {
+									  completion:^(BOOL canShare, TDError *error) {
 										  typeof(self) strongSelf = weakSelf;
 										  if (strongSelf == nil)
 											  return;
 										  strongSelf.checkingPick = NO;
-										  if (!canShare) {
+										  if (error != nil || !canShare) {
 											  [TGSnackbar showInView:strongSelf.view
 																 text:TGStr_Story_Areas_MessageNotShareable()
 															  seconds:3

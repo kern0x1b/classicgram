@@ -32,7 +32,6 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void);
 
-TGTestOutcome TGFlattenStoryTestPrivacyRoundTripsEveryVariant(void);
 TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void);
 TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 

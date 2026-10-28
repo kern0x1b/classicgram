@@ -3959,3 +3959,4 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
 "Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";
+"Stories.ListLoadFailed" = "The stories could not be loaded.";

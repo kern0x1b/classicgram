@@ -36,14 +36,14 @@
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users) {
+	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		TGHiddenStoriesViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;
 		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = ![users isKindOfClass:[NSArray class]];
+		strongSelf.source.loadFailed = error != nil;
 		strongSelf.source.posters = [NSMutableArray array];
-		if ([users isKindOfClass:[NSArray class]])
+		if (error == nil)
 			[strongSelf.source.posters addObjectsFromArray:users];
 		[strongSelf refreshScreen];
 	}];

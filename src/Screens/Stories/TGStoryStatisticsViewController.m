@@ -49,12 +49,16 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] statisticsForStory:self.storyId inChat:self.chatId isDark:NO
-							   completion:^(NSArray *graphs) {
+							   completion:^(NSArray *graphs, TDError *error) {
 								   typeof(self) strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
 								   strongSelf->_loaded = YES;
-								   strongSelf->_graphs = graphs ?: @[];
+								   if (error != nil) {
+									   strongSelf->_emptyLabel.text = TGStr_Stats_LoadFailed();
+									   return;
+								   }
+								   strongSelf->_graphs = graphs;
 								   if (!strongSelf->_graphs.count) {
 									   strongSelf->_emptyLabel.text = TGStr_Stories_NoStatisticsYet();
 									   return;

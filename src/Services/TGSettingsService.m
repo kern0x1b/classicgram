@@ -378,7 +378,7 @@
 	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }
 
-+ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion {
++ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] storyNotificationExceptionsWithCompletion:completion];
 }
 
