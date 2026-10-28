@@ -183,9 +183,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	NSString *path = [[NSBundle mainBundle].bundlePath
 		stringByAppendingPathComponent:@"Frameworks/libtdjson.dylib"];
 
-	TGMemMark(@"before dlopen tdjson");
 	self.handle = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
-	TGMemMark(@"after dlopen tdjson");
 	if (!self.handle) {
 		NSLog(@"TGClient: dlopen failed: %s", dlerror());
 		return NO;
@@ -218,7 +216,6 @@ static TGClient *gSharedInstanceOverride = nil;
 		return NO;
 	}
 	self.client = self.td_create();
-	TGMemMark(@"after td_json_client_create");
 	if (!self.client) {
 		NSLog(@"TGClient: td_json_client_create returned NULL");
 		return NO;
@@ -1006,7 +1003,6 @@ static NSString *const TGFolderSnapshotName = @"folders";
 	id plist = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:NULL];
 	if (![plist isKindOfClass:NSArray.class])
 		return;
-
 	for (id entry in (NSArray *)plist) {
 		if (![entry isKindOfClass:NSDictionary.class])
 			continue;

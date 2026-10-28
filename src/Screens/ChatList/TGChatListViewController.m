@@ -50,6 +50,23 @@
 #import "TGChatListDataSource.h"
 #import "TGChatListRowCell.h"
 
+NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLayoutCommittedNotification";
+
+static void TGMarkFirstLayoutCommit(void) {
+	CFAbsoluteTime laidOutAt = CFAbsoluteTimeGetCurrent();
+	CFRunLoopObserverRef committed = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
+		kCFRunLoopBeforeWaiting, NO, 2000001, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+			(void)activity;
+			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+			TGMarkLaunchStage([NSString stringWithFormat:@"first layout commit done: +%.1f ms",
+				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
+			[[NSNotificationCenter defaultCenter] postNotificationName:TGChatListFirstLayoutCommittedNotification
+				object:nil];
+		});
+	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
+	CFRelease(committed);
+}
+
 @implementation TGChatListViewController
 
 - (instancetype)init {
@@ -122,6 +139,10 @@
 	[[TGTheme shared] styleTabBar:self.tabBarController.tabBar];
 }
 
+- (void)loadView {
+	[super loadView];
+}
+
 - (void)viewDidLoad {
 	[super viewDidLoad];
 
@@ -152,7 +173,6 @@
 
 	[self applyTitleView];
 	[self installClientHandlers];
-	[self reload];
 }
 
 - (void)installComposeButton {
@@ -791,6 +811,12 @@
 - (void)viewDidLayoutSubviews {
 	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
+	static BOOL firstLayoutMarked = NO;
+	if (!firstLayoutMarked) {
+		firstLayoutMarked = YES;
+		TGMarkLaunchStage(@"chat list first layout");
+		TGMarkFirstLayoutCommit();
+	}
 	UIView *header = self.tableView.tableHeaderView;
 	CGFloat width = self.tableView.bounds.size.width;
 	if (header && width >= 1 && width != self.headerBuiltWidth)

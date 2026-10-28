@@ -24,6 +24,7 @@
 #import "TGVisibleAlerts.h"
 #import "TGFrameTimeLogger.h"
 #import "TGChatLayoutBridge.h"
+#import "TGDiskCache.h"
 
 @implementation AppDelegate (DebugHarness)
 
@@ -109,6 +110,37 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	}
 	NSLog(@"harness: file command %@", url.host ?: text);
 	[self handleDebugHarnessURL:url];
+}
+
+- (void)fillChatSnapshotWithCount:(NSInteger)count {
+	NSArray *chats = [TGClient shared].chats;
+	if (count <= 0 || !chats.count) {
+		NSLog(@"harness: snapshotfill %ld skipped, %lu chats in memory", (long)count, (unsigned long)chats.count);
+		return;
+	}
+	NSMutableArray *entries = [NSMutableArray arrayWithCapacity:(NSUInteger)count];
+	for (NSInteger index = 0; index < count; index++) {
+		NSDictionary *chat = chats[index % chats.count];
+		NSMutableDictionary *entry = [NSMutableDictionary dictionary];
+		for (NSString *key in chat) {
+			id value = chat[key];
+			if ([key isEqualToString:@"photoFileId"])
+				continue;
+			if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class])
+				entry[key] = value;
+		}
+		int64_t copy = index / (NSInteger)chats.count;
+		entry[@"id"] = @([chat[@"id"] longLongValue] + copy * 1000000000000000LL);
+		[entries addObject:entry];
+	}
+	NSData *data = [NSPropertyListSerialization dataWithPropertyList:entries
+															  format:NSPropertyListBinaryFormat_v1_0
+															 options:0
+															   error:NULL];
+	BOOL written = data.length &&
+		[TGDiskCache writeData:data toProtectedPath:[TGDiskCache snapshotPathForName:@"chatlist"]];
+	NSLog(@"harness: snapshotfill wrote %lu entries from %lu chats, %@",
+		(unsigned long)entries.count, (unsigned long)chats.count, written ? @"ok" : @"failed");
 }
 
 - (BOOL)handleDebugHarnessURL:(NSURL *)url {
@@ -286,6 +318,11 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			[[TGClient shared] resetBridgeCounts];
 		else
 			[[TGClient shared] logBridgeCounts];
+		return YES;
+	}
+
+	if ([host isEqualToString:@"snapshotfill"]) {
+		[self fillChatSnapshotWithCount:arg.integerValue];
 		return YES;
 	}
 

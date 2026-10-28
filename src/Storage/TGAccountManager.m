@@ -146,9 +146,17 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 	[TGDiskCache setAccountScope:[TGAccountManager scopeForSlot:self.currentSlot]];
 	if ([[NSUserDefaults standardUserDefaults] boolForKey:@"tgWasSignedIn"])
 		[self recordForSlot:self.currentSlot create:YES];
-	[self save];
+	[self saveIfChanged];
 	NSLog(@"TGAccountManager: launching on account slot %ld of %lu known",
 		(long)self.currentSlot, (unsigned long)self.records.count);
+}
+
+- (void)saveIfChanged {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	if ([[defaults arrayForKey:TGAccountRecordsKey] isEqualToArray:self.records] &&
+		[defaults integerForKey:TGAccountCurrentSlotKey] == self.currentSlot)
+		return;
+	[self save];
 }
 
 #pragma mark - bookkeeping

@@ -1,7 +1,6 @@
 #import "RootViewController.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
-#import "TGPerfLogging.h"
 #import "TGStrings.h"
 #import "TGCallsViewController.h"
 #import "TGChatListViewController.h"
@@ -104,6 +103,7 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 @property (nonatomic, strong) TGTabBar *customTabBar;
 @property (nonatomic, strong) id layoutDelegate;
 @property (nonatomic, strong) NSMutableIndexSet *insetTabs;
+@property (nonatomic, assign) BOOL attachingTabs;
 @property (nonatomic, strong) NSMutableIndexSet *builtTabs;
 @property (nonatomic, assign) BOOL isSplitMaster;
 @property (nonatomic, strong) UISplitViewController *splitController;
@@ -141,7 +141,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-
 	if (gSplitRoot != nil && gSplitRoot != self)
 		self.isSplitMaster = YES;
 
@@ -225,12 +224,12 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	TGChatListViewController *chats = [[TGChatListViewController alloc] init];
 	UINavigationController *chatsNC =
 		[[UINavigationController alloc] initWithRootViewController:chats];
-
 	UINavigationController *contactsNC = [self placeholderTab];
 	UINavigationController *callsNC = [self placeholderTab];
 	UINavigationController *settingsNC = [self placeholderTab];
-
+	self.attachingTabs = YES;
 	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
+	self.attachingTabs = NO;
 	[self setSelectedIndex:kTabIndexChats];
 	if ([TGDevice isPadIdiom]) {
 		__weak RootViewController *weakSelf = self;
@@ -762,17 +761,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (void)tabBarSelectedItem:(int)index {
-	NSTimeInterval tapped = [NSDate timeIntervalSinceReferenceDate];
 	if (index >= 0)
 		[self materialiseTab:(NSUInteger)index];
 	if ((int)self.selectedIndex != index)
 		[self setSelectedIndex:index];
-	if (TGPerfLogging()) {
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGPerfLog(@"tab %d tap to next main turn %.0f ms", index,
-				([NSDate timeIntervalSinceReferenceDate] - tapped) * 1000.0);
-		});
-	}
 }
 
 - (NSArray *)viewControllers {
@@ -794,6 +786,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (selectedIndex >= [super viewControllers].count)
 		return;
+	if (self.attachingTabs) {
+		[super setSelectedIndex:selectedIndex];
+		return;
+	}
 	[self materialiseTab:selectedIndex];
 	[super setSelectedIndex:selectedIndex];
 	[self applyTabBarInsetForIndex:selectedIndex];

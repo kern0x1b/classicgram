@@ -99,9 +99,7 @@ static NSString *TGI18nEscaped(NSString *text) {
 	}
 
 	NSString *key = [keys objectAtIndex:index];
-	NSString *english = [[NSBundle mainBundle] localizedStringForKey:key
-															   value:@""
-															   table:@"Localizable"];
+	NSString *english = TGLocalizationBundledString(@"en", key);
 	if (!english.length) {
 		[self i18nTranslateKeys:keys at:index + 1 language:language into:out];
 		return;

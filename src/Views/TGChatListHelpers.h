@@ -41,10 +41,13 @@ NSArray *TGReplyArray(id value);
 NSString *TGReplyString(id value);
 NSArray *TGChatRows(id value);
 
+void TGChatListPrefetchFirstAvatars(NSArray *chats);
+
 UIImage *TGDialogListBadgeImage(BOOL highlighted);
 UIImage *TGDialogListPinBadgeImage(BOOL highlighted);
 UIImage *TGDialogListMentionBadgeImage(BOOL highlighted);
 UIImage *TGDialogListReactionBadgeImage(BOOL highlighted);
+void TGWarmDialogListImages(void);
 UIImage *TGSwipePlateImage(BOOL destructive, BOOL highlighted);
 
 UIImage *TGScopeBarBackgroundImage(void);

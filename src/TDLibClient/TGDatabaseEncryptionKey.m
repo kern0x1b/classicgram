@@ -61,6 +61,7 @@ static NSData *TGDatabaseEncryptionKeychainRead(NSString *scope) {
 
 	CFTypeRef found = NULL;
 	OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &found);
+	NSLog(@"database encryption: keychain read status %d", (int)status);
 	if (status != errSecSuccess) {
 		if (status != errSecItemNotFound)
 			NSLog(@"database encryption: keychain read failed (%d)", (int)status);
@@ -99,6 +100,7 @@ static BOOL TGDatabaseEncryptionKeychainWrite(NSString *scope, NSData *key) {
 		SecItemDelete((__bridge CFDictionaryRef)TGDatabaseEncryptionKeychainQuery(scope));
 		status = SecItemAdd((__bridge CFDictionaryRef)item, NULL);
 	}
+	NSLog(@"database encryption: keychain write status %d", (int)status);
 	if (status == errSecSuccess)
 		return YES;
 	NSLog(@"database encryption: keychain write failed (%d)", (int)status);
@@ -128,8 +130,13 @@ static NSData *TGDatabaseEncryptionGenerateKey(void) {
 		[databaseDirectory stringByAppendingPathComponent:TGDatabaseEncryptionBinlogName];
 	BOOL databaseFileExists = [[NSFileManager defaultManager] fileExistsAtPath:binlogPath];
 	NSData *existingKey = TGDatabaseEncryptionKeychainRead(scope);
+	TGDatabaseEncryptionKeyDecision decision =
+		TGDatabaseEncryptionKeyDecide(existingKey != nil, databaseFileExists);
+	NSLog(@"database encryption: scope=%@ keychainKey=%@ binlog=%@ decision=%ld",
+		scope.length ? scope : @"(none)", existingKey ? @"found" : @"absent",
+		databaseFileExists ? @"exists" : @"absent", (long)decision);
 
-	switch (TGDatabaseEncryptionKeyDecide(existingKey != nil, databaseFileExists)) {
+	switch (decision) {
 		case TGDatabaseEncryptionKeyDecisionUseExistingKey:
 			return existingKey;
 		case TGDatabaseEncryptionKeyDecisionLeaveUnset:

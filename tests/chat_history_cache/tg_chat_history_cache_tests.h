@@ -13,5 +13,7 @@ TGTestOutcome TGChatHistoryCacheTestClearRemovesEveryEntry(void);
 TGTestOutcome TGChatHistoryCacheTestMemoryWarningNotificationClearsCache(void);
 TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(void);
 TGTestOutcome TGChatHistoryCacheTestPersistWithNoMessagesRemovesStaleFile(void);
+TGTestOutcome TGChatHistoryCacheTestSwitchingAwayAndBackKeepsQueuedWrites(void);
+TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void);
 
 #endif
