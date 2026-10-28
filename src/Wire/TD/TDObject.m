@@ -4,6 +4,7 @@
 @interface TDObject ()
 @property (nonatomic, copy) NSString *typeName;
 @property (nonatomic, copy) NSDictionary *rawJSON;
+@property (nonatomic, assign) BOOL unknownObject;
 @end
 
 @implementation TDObject
@@ -28,7 +29,10 @@
 }
 
 - (instancetype)initWithJSON:(NSDictionary *)json {
-	return [super init];
+	self = [super init];
+	if (self)
+		_rawJSON = [json copy];
+	return self;
 }
 
 - (instancetype)initWithUnknownJSON:(NSDictionary *)json {
@@ -37,12 +41,13 @@
 		NSString *type = json[@"@type"];
 		_typeName = [type isKindOfClass:NSString.class] ? [type copy] : nil;
 		_rawJSON = [json copy];
+		_unknownObject = YES;
 	}
 	return self;
 }
 
 - (BOOL)isUnknown {
-	return _rawJSON != nil;
+	return _unknownObject;
 }
 
 - (NSDictionary *)jsonRepresentation {

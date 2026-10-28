@@ -1360,6 +1360,8 @@ int main(void) {
 				TGTDModelsTestDecodesATextMessageIntoTypedObjects},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
+			{"td_models_keeps_the_decoded_json_of_every_object",
+				TGTDModelsTestKeepsTheDecodedJSONOfEveryObject},
 			{"td_models_refuses_a_mismatched_concrete_type",
 				TGTDModelsTestRefusesAMismatchedConcreteType},
 			{"td_models_reads_int64_from_a_string_without_loss",

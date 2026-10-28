@@ -89,6 +89,25 @@ TGTestOutcome TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType(void) {
 	return outcome;
 }
 
+TGTestOutcome TGTDModelsTestKeepsTheDecodedJSONOfEveryObject(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *json = @{@"@type" : @"messageSenderUser", @"user_id" : @42};
+	TDMessageSender *sender = [TDMessageSender objectWithJSON:json];
+	TGTestExpectTrue(&outcome, sender.kind == TDMessageSenderKindMessageSenderUser,
+			"a typed sender must decode to its concrete kind");
+	TGTestExpectTrue(&outcome, !sender.isUnknown, "a typed object must not be reported as unknown");
+	TGTestExpectTrue(&outcome, [sender.rawJSON isEqualToDictionary:json],
+			"a typed object must keep the JSON it was decoded from");
+
+	TDMessageContent *future = [TDMessageContent objectWithJSON:@{@"@type" : @"messageFutureKind", @"x" : @1}];
+	TGTestExpectTrue(&outcome, future.isUnknown, "an unknown variant must be reported as unknown");
+	TGTestExpectTrue(&outcome, [future.rawJSON[@"x"] integerValue] == 1,
+			"an unknown variant must keep its JSON");
+
+	return outcome;
+}
+
 TGTestOutcome TGTDModelsTestRefusesAMismatchedConcreteType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
