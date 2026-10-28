@@ -32,6 +32,8 @@ static CGFloat TGEmojiBoxWidth(void *ref) {
 
 static NSUInteger gTGEmojiPlaceholdersBuilt = 0;
 static NSUInteger gTGEmojiImagesDrawn = 0;
+static int32_t gTGEmojiMeasureLogs = 0;
+static int32_t gTGEmojiDrawLogs = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
 	if (code < 0x2000)
@@ -579,19 +581,26 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 
 static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	NSLineBreakMode mode, NSInteger maxLines) {
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	TGWaitForTextWarm();
+	CFAbsoluteTime warmed = CFAbsoluteTimeGetCurrent();
 	NSMutableArray *paragraphs = nil;
 	if (text.length && TGEmojiTextCarriesSymbols(text)) {
 		paragraphs = [NSMutableArray array];
 		if (!TGEmojiWalk(text, font, [UIColor blackColor], nil, paragraphs))
 			paragraphs = nil;
 	}
+	CFAbsoluteTime walked = CFAbsoluteTimeGetCurrent();
 	if (!paragraphs.count)
 		return [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
 
 	CGFloat widest = 0;
 	NSDictionary *plain = TGEmojiPlainAttributes(font, [UIColor blackColor]);
 	NSArray *lines = TGEmojiBuildLines(paragraphs, plain, limit.width, maxLines, &widest);
+	CFAbsoluteTime built = CFAbsoluteTimeGetCurrent();
+	if ([NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiMeasureLogs, 1) < 8)
+		NSLog(@"PERF emoji measure: warm wait %.1f ms, walk %.1f ms, lines %.1f ms",
+			(warmed - started) * 1000.0, (walked - warmed) * 1000.0, (built - walked) * 1000.0);
 	CGFloat height = lines.count * font.lineHeight;
 	if (limit.width > 0 && widest > limit.width)
 		widest = limit.width;
@@ -826,16 +835,23 @@ void TGEmojiTextDraw(NSString *text, UIFont *font, UIColor *colour, CGRect rect,
 		return;
 
 	NSMutableArray *paragraphs = [NSMutableArray array];
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	if (!TGEmojiWalk(text, font, colour, nil, paragraphs) || !paragraphs.count) {
 		[colour set];
 		[text drawInRect:rect withFont:font lineBreakMode:NSLineBreakByWordWrapping];
 		return;
 	}
+	CFAbsoluteTime walked = CFAbsoluteTimeGetCurrent();
 
 	CGFloat widest = 0;
 	NSDictionary *plain = TGEmojiPlainAttributes(font, colour);
 	NSArray *lines = TGEmojiBuildLines(paragraphs, plain, rect.size.width, maxLines, &widest);
+	CFAbsoluteTime built = CFAbsoluteTimeGetCurrent();
 	TGEmojiDrawLines(lines, font, rect, alignment);
+	CFAbsoluteTime drawn = CFAbsoluteTimeGetCurrent();
+	if ([NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiDrawLogs, 1) < 8)
+		NSLog(@"PERF emoji draw: walk %.1f ms, lines %.1f ms, draw %.1f ms",
+			(walked - started) * 1000.0, (built - walked) * 1000.0, (drawn - built) * 1000.0);
 }
 
 static BOOL TGEmojiAttributedDraw(NSAttributedString *styled, UIFont *font, UIColor *colour,
