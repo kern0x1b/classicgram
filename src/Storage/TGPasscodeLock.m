@@ -625,22 +625,30 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 
 #pragma mark - stored state
 
-- (NSDictionary *)currentRecord {
-	if (self.recordLoaded)
-		return self.record;
+- (void)prefetchRecordInBackground {
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		[self currentRecord];
+	});
+}
 
-	OSStatus status = errSecSuccess;
-	NSDictionary *stored = TGPasscodeKeychainRead(&status);
-	if (stored) {
-		self.record = stored;
-		self.recordLoaded = YES;
+- (NSDictionary *)currentRecord {
+	@synchronized (self) {
+		if (self.recordLoaded)
+			return self.record;
+
+		OSStatus status = errSecSuccess;
+		NSDictionary *stored = TGPasscodeKeychainRead(&status);
+		if (stored) {
+			self.record = stored;
+			self.recordLoaded = YES;
+			return self.record;
+		}
+
+		[self migrateLegacyDigest];
+		if (self.record || status == errSecItemNotFound)
+			self.recordLoaded = YES;
 		return self.record;
 	}
-
-	[self migrateLegacyDigest];
-	if (self.record || status == errSecItemNotFound)
-		self.recordLoaded = YES;
-	return self.record;
 }
 
 - (void)migrateLegacyDigest {
@@ -703,8 +711,10 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
 		[defaults synchronize];
 	}
-	self.record = record;
-	self.recordLoaded = YES;
+	@synchronized (self) {
+		self.record = record;
+		self.recordLoaded = YES;
+	}
 	[self resetFailedAttempts];
 	return YES;
 }
@@ -765,8 +775,10 @@ static UIImage *TGPasscodeDotArt(CGFloat side, BOOL filled) {
 		[defaults removeObjectForKey:TGPasscodeLegacyDigestKey];
 		[defaults synchronize];
 	}
-	self.record = nil;
-	self.recordLoaded = YES;
+	@synchronized (self) {
+		self.record = nil;
+		self.recordLoaded = YES;
+	}
 	self.locked = NO;
 	self.covering = NO;
 	[self resetFailedAttempts];
