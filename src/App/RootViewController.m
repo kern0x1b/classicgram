@@ -78,7 +78,9 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
+	TGMarkLaunchStage(@"root view will appear");
 	[self applyTheme];
+	TGMarkLaunchStage(@"root view theme applied");
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -169,7 +171,9 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	blank.view.backgroundColor = [UIColor colorWithRed:0.84f green:0.85f blue:0.87f alpha:1.0f];
 	UINavigationController *nav =
 		[[UINavigationController alloc] initWithRootViewController:blank];
+	TGMarkLaunchStage(@"placeholder tab nav created");
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
+	TGMarkLaunchStage(@"placeholder tab styled");
 	return nav;
 }
 

@@ -912,6 +912,10 @@ void TGEmojiWarmTextLayout(NSString *sample, UIFont *font) {
 					kTGEmojiUnboundedWidth, 1, &widest);
 			}
 		}
+		CFAbsoluteTime plainStarted = CFAbsoluteTimeGetCurrent();
+		[sample sizeWithFont:font constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
+		NSLog(@"PERF emoji plain warm: %.1f ms, %lu chars",
+			(CFAbsoluteTimeGetCurrent() - plainStarted) * 1000.0, (unsigned long)sample.length);
 		TGEmojiTextSize(sample, font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1);
 		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 1);
 		TGEmojiTextDraw(sample, font, ink, CGRectMake(0, 0, 200, 40), NSTextAlignmentLeft, 1);
