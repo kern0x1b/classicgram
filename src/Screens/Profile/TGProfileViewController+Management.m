@@ -586,8 +586,8 @@
 	if (!self.chatId || !self.forumChat)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService forumTopicRowsForChat:self.chatId completion:^(NSArray *topics) {
-		if (![topics isKindOfClass:[NSArray class]])
+	[TGProfileService forumTopicRowsForChat:self.chatId completion:^(NSArray *topics, TDError *error) {
+		if (error)
 			return;
 		weakSelf.forumTopicsKnown = YES;
 		weakSelf.forumTopicCount = (NSInteger)topics.count;
@@ -617,8 +617,8 @@
 	[TGProfileService setSupergroup:supergroupId
 							isForum:isForum
 							hasTabs:NO
-						 completion:^(BOOL success) {
-							 if (success) {
+						 completion:^(TDError *error) {
+							 if (!error) {
 								 weakSelf.forumChat = isForum;
 								 weakSelf.forumTopicsKnown = NO;
 								 weakSelf.forumTopicCount = 0;
@@ -626,7 +626,7 @@
 								 [weakSelf loadForumTopicCount];
 							 }
 							 NSString *changed = isForum ? TGStr_Toast_TopicsTurnedOn() : TGStr_Toast_TopicsTurnedOff();
-							 [weakSelf showToast:(success ? changed : TGStr_Toast_OnlyOwnerCanChangeTopics())];
+							 [weakSelf showToast:(error ? TGStr_Toast_OnlyOwnerCanChangeTopics() : changed)];
 						 }];
 }
 

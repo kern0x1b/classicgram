@@ -1,15 +1,48 @@
 #import "TGClient+Forums.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGChatNotificationDraft.h"
 #import "TGFlattenForums.h"
-#import "TDMessageSender.h"
+#import "TDError.h"
+#import "TDOk.h"
+#import "TDChatNotificationSettings.h"
+#import "TDFile.h"
+#import "TDForumTopic.h"
+#import "TDForumTopicIcon.h"
+#import "TDForumTopicInfo.h"
+#import "TDForumTopics.h"
+#import "TDMessage.h"
+#import "TDMessageLink.h"
+#import "TDMessages.h"
+#import "TDMessageSourceForumTopicHistory.h"
+#import "TDSticker.h"
+#import "TDStickerFullType.h"
+#import "TDStickerFullTypeCustomEmoji.h"
+#import "TDStickers.h"
+#import "TDThumbnail.h"
+#import "TDCreateForumTopic.h"
+#import "TDDeleteForumTopic.h"
+#import "TDEditForumTopic.h"
+#import "TDGetForumTopic.h"
+#import "TDGetForumTopicDefaultIcons.h"
+#import "TDGetForumTopicHistory.h"
+#import "TDGetForumTopicLink.h"
+#import "TDGetForumTopics.h"
+#import "TDReadAllForumTopicMentions.h"
+#import "TDReadAllForumTopicPollVotes.h"
+#import "TDReadAllForumTopicReactions.h"
+#import "TDSetForumTopicNotificationSettings.h"
+#import "TDSetPinnedForumTopics.h"
+#import "TDToggleForumTopicIsClosed.h"
+#import "TDToggleForumTopicIsPinned.h"
+#import "TDToggleGeneralForumTopicIsHidden.h"
+#import "TDToggleSupergroupIsForum.h"
+#import "TDUnpinAllForumTopicMessages.h"
+#import "TDViewMessages.h"
 
-static NSNumber *TGForumsInt64(id value) {
-	if ([value isKindOfClass:NSNumber.class])
-		return value;
-	if ([value isKindOfClass:NSString.class])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return [NSNumber numberWithLongLong:0];
+static TDError *TGForumsFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
 }
 
 static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
@@ -19,7 +52,7 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 @implementation TGClient (Forums)
 
 - (void)cacheForumTopicNotificationSettingsForChat:(int64_t)chatId
-											  topic:(int32_t)topicId
+											 topic:(int32_t)topicId
 										 useDefault:(BOOL)useDefault
 											muteFor:(long long)muteFor {
 	if (!topicId)
@@ -30,18 +63,14 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 	};
 }
 
-- (void)cacheForumTopicNotificationSettingsFromRawTopic:(NSDictionary *)topic chatId:(int64_t)chatId {
-	NSDictionary *info = [topic[@"info"] isKindOfClass:NSDictionary.class] ? topic[@"info"] : nil;
-	int32_t topicId = (int32_t)[info[@"forum_topic_id"] longLongValue];
+- (void)cacheForumTopicNotificationSettingsFromTopic:(TDForumTopic *)topic chatId:(int64_t)chatId {
+	int32_t topicId = topic.info.forumTopicId;
 	if (!topicId)
 		return;
-	NSDictionary *settings = [topic[@"notification_settings"] isKindOfClass:NSDictionary.class]
-		? topic[@"notification_settings"]
-		: nil;
 	[self cacheForumTopicNotificationSettingsForChat:chatId
 												topic:topicId
-										   useDefault:[settings[@"use_default_mute_for"] boolValue]
-											  muteFor:[settings[@"mute_for"] longLongValue]];
+										   useDefault:topic.notificationSettings.useDefaultMuteFor
+											  muteFor:topic.notificationSettings.muteFor];
 }
 
 - (BOOL)isForumTopicMuted:(int32_t)topicId inChat:(int64_t)chatId {
@@ -55,13 +84,10 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 	return [self effectiveMutedForChatInfo:[self chatInfoForId:chatId]];
 }
 
-- (void)runForumOk:(NSDictionary *)request completion:(void (^)(BOOL))completion {
-	[self request:request completion:^(NSDictionary *result) {
-		BOOL ok = ![result[@"@type"] isEqualToString:@"error"];
-		if (!ok)
-			NSLog(@"TGClient: %@ failed: %@", request[@"@type"], result[@"message"]);
+- (void)runForumOk:(TDFunction *)function completion:(void (^)(TDError *error))completion {
+	[self sendFunction:function typedCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(ok);
+			completion(error);
 	}];
 }
 
@@ -73,88 +99,84 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 		   offsetMessageId:(int64_t)offsetMessageId
 			 offsetTopicId:(int32_t)offsetTopicId
 					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *, NSDictionary *, NSInteger))completion {
+				completion:(void (^)(NSArray *, NSDictionary *, NSInteger, TDError *))completion {
 	if (limit <= 0)
 		limit = 100;
-	[self request:@{
-		@"@type" : @"getForumTopics",
-		@"chat_id" : @(chatId),
-		@"query" : query ?: @"",
-		@"offset_date" : @(offsetDate),
-		@"offset_message_id" : @(offsetMessageId),
-		@"offset_forum_topic_id" : @(offsetTopicId),
-		@"limit" : @(limit),
-	} completion:^(NSDictionary *result) {
+	TDGetForumTopics *request = [[TDGetForumTopics alloc] initWithChatId:chatId
+																   query:query ?: @""
+															  offsetDate:(int32_t)offsetDate
+														 offsetMessageId:offsetMessageId
+													  offsetForumTopicId:offsetTopicId
+																   limit:(int32_t)limit];
+	[self sendFunction:request typedCompletion:^(TDForumTopics *result, TDError *error) {
 		if (!completion)
 			return;
-		NSArray *topics = result[@"topics"];
-		if (![topics isKindOfClass:NSArray.class]) {
-			NSLog(@"TGClient: getForumTopics -> %@", result[@"@type"]);
-			completion(@[], nil, 0);
+		if (error) {
+			completion(@[], nil, 0, error);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray arrayWithCapacity:topics.count];
-		for (NSDictionary *topic in topics) {
+		NSMutableArray *out = [NSMutableArray arrayWithCapacity:result.topics.count];
+		for (TDForumTopic *topic in result.topics) {
 			NSDictionary *flat = TGForumsFlattenTopic(topic, chatId);
 			if (flat) {
 				[out addObject:flat];
-				[self cacheForumTopicNotificationSettingsFromRawTopic:topic chatId:chatId];
+				[self cacheForumTopicNotificationSettingsFromTopic:topic chatId:chatId];
 			}
 		}
 		NSDictionary *next = nil;
 		if (out.count)
 			next = @{
-				@"date" : result[@"next_offset_date"] ?: @(0),
-				@"messageId" : result[@"next_offset_message_id"] ?: @(0),
-				@"topicId" : result[@"next_offset_forum_topic_id"] ?: @(0),
+				@"date" : @(result.nextOffsetDate),
+				@"messageId" : @(result.nextOffsetMessageId),
+				@"topicId" : @(result.nextOffsetForumTopicId),
 			};
-		NSInteger total = [result[@"total_count"] integerValue];
-		NSLog(@"TGClient: %lu forum topics of %ld",
-			(unsigned long)out.count, (long)total);
-		completion(out, next, total);
+		NSLog(@"TGClient: %lu forum topics of %d",
+			(unsigned long)out.count, result.totalCount);
+		completion(out, next, result.totalCount, nil);
 	}];
 }
 
 - (void)forumTopicRowsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *))completion {
+				   completion:(void (^)(NSArray *, TDError *))completion {
 	[self forumTopicsForChat:chatId query:nil offsetDate:0 offsetMessageId:0
 			   offsetTopicId:0
 					   limit:100
-				  completion:^(NSArray *topics, NSDictionary *next, NSInteger total) {
+				  completion:^(NSArray *topics, NSDictionary *next, NSInteger total, TDError *error) {
 					  if (completion)
-						  completion(topics);
+						  completion(topics, error);
 				  }];
 }
 
 - (void)searchForumTopicsInChat:(int64_t)chatId
 						  query:(NSString *)query
-					 completion:(void (^)(NSArray *))completion {
+					 completion:(void (^)(NSArray *, TDError *))completion {
 	[self forumTopicsForChat:chatId query:query offsetDate:0 offsetMessageId:0
 			   offsetTopicId:0
 					   limit:100
-				  completion:^(NSArray *topics, NSDictionary *next, NSInteger total) {
+				  completion:^(NSArray *topics, NSDictionary *next, NSInteger total, TDError *error) {
 					  if (completion)
-						  completion(topics);
+						  completion(topics, error);
 				  }];
 }
 
 - (void)forumTopic:(int32_t)topicId
 			inChat:(int64_t)chatId
-		completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getForumTopic",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	} completion:^(NSDictionary *result) {
+		completion:(void (^)(NSDictionary *, TDError *))completion {
+	TDGetForumTopic *request = [[TDGetForumTopic alloc] initWithChatId:chatId forumTopicId:topicId];
+	[self sendFunction:request typedCompletion:^(TDForumTopic *topic, TDError *error) {
 		if (!completion)
 			return;
-		if ([result[@"@type"] isEqualToString:@"error"]) {
-			NSLog(@"TGClient: getForumTopic -> %@", result[@"message"]);
-			completion(nil);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		[self cacheForumTopicNotificationSettingsFromRawTopic:result chatId:chatId];
-		completion(TGForumsFlattenTopic(result, chatId));
+		NSDictionary *flat = TGForumsFlattenTopic(topic, chatId);
+		if (!flat) {
+			completion(nil, TGForumsFailure(@"Forum topic has no info"));
+			return;
+		}
+		[self cacheForumTopicNotificationSettingsFromTopic:topic chatId:chatId];
+		completion(flat, nil);
 	}];
 }
 
@@ -162,44 +184,33 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 						   topic:(int32_t)topicId
 					 fromMessage:(int64_t)fromMessageId
 						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *))completion {
+					  completion:(void (^)(NSArray *, TDError *))completion {
 	if (limit <= 0)
 		limit = 50;
-	[self request:@{
-		@"@type" : @"getForumTopicHistory",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-		@"from_message_id" : @(fromMessageId),
-		@"offset" : @(0),
-		@"limit" : @(limit),
-	} completion:^(NSDictionary *result) {
+	TDGetForumTopicHistory *request = [[TDGetForumTopicHistory alloc] initWithChatId:chatId
+																		forumTopicId:topicId
+																	   fromMessageId:fromMessageId
+																			  offset:0
+																			   limit:(int32_t)limit];
+	[self sendFunction:request typedCompletion:^(TDMessages *result, TDError *error) {
 		if (!completion)
 			return;
-		NSArray *messages = result[@"messages"];
-		if (![messages isKindOfClass:NSArray.class]) {
-			NSLog(@"TGClient: getForumTopicHistory -> %@", result[@"@type"]);
-			completion(@[]);
+		if (error) {
+			completion(@[], error);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray arrayWithCapacity:messages.count];
-		for (NSDictionary *m in [[messages reverseObjectEnumerator] allObjects]) {
-			if (![m isKindOfClass:NSDictionary.class])
-				continue;
-			NSDictionary *sender = m[@"sender_id"];
-			if (![sender isKindOfClass:NSDictionary.class])
-				sender = [NSDictionary dictionary];
-			BOOL senderIsChat = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-			NSNumber *senderId = senderIsChat ? sender[@"chat_id"] : sender[@"user_id"];
+		NSMutableArray *out = [NSMutableArray arrayWithCapacity:result.messages.count];
+		for (TDMessage *message in [[result.messages reverseObjectEnumerator] allObjects]) {
 			[out addObject:@{
-				@"id" : m[@"id"] ?: @(0),
-				@"text" : TGForumsMessagePreview(m) ?: @"",
-				@"date" : m[@"date"] ?: @(0),
-				@"outgoing" : @([m[@"is_outgoing"] boolValue]),
-				@"senderId" : senderId ?: @(0),
-				@"senderIsChat" : @(senderIsChat),
+				@"id" : @(message.identifier),
+				@"text" : TGForumsMessagePreview(message.rawJSON),
+				@"date" : @(message.date),
+				@"outgoing" : @(message.isOutgoing),
+				@"senderId" : TGForumsSenderId(message.senderId),
+				@"senderIsChat" : @(TGForumsSenderIsChat(message.senderId)),
 			}];
 		}
-		completion(out);
+		completion(out, nil);
 	}];
 }
 
@@ -214,27 +225,26 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 						  name:(NSString *)name
 					 iconColor:(NSInteger)iconColor
 				   iconEmojiId:(int64_t)iconEmojiId
-					completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"createForumTopic",
-		@"chat_id" : @(chatId),
-		@"name" : name ?: @"",
-		@"is_name_implicit" : @NO,
-		@"icon" : @{
-			@"@type" : @"forumTopicIcon",
-			@"color" : @(iconColor),
-			@"custom_emoji_id" : @(iconEmojiId),
-		},
-	} completion:^(NSDictionary *result) {
-		if ([result[@"@type"] isEqualToString:@"error"])
-			NSLog(@"TGClient: createForumTopic -> %@", result[@"message"]);
+					completion:(void (^)(NSDictionary *, TDError *))completion {
+	TDForumTopicIcon *icon = [[TDForumTopicIcon alloc] initWithColor:(int32_t)iconColor
+													   customEmojiId:iconEmojiId];
+	TDCreateForumTopic *request = [[TDCreateForumTopic alloc] initWithChatId:chatId
+																		name:name ?: @""
+															  isNameImplicit:NO
+																		icon:icon];
+	[self sendFunction:request typedCompletion:^(TDForumTopicInfo *info, TDError *error) {
 		if (!completion)
 			return;
-		if ([result[@"@type"] isEqualToString:@"error"]) {
-			completion(nil);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		completion(TGForumsFlattenTopic(@{@"info" : result ?: @{}}, chatId));
+		NSDictionary *flat = TGForumsFlattenTopicInfo(info, chatId);
+		if (!flat) {
+			completion(nil, TGForumsFailure(@"Created forum topic has no info"));
+			return;
+		}
+		completion(flat, nil);
 	}];
 }
 
@@ -243,58 +253,46 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 						name:(NSString *)name
 				  changeIcon:(BOOL)changeIcon
 				 iconEmojiId:(int64_t)iconEmojiId
-				  completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"editForumTopic",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-		@"name" : name ?: @"",
-		@"edit_icon_custom_emoji" : @(changeIcon),
-		@"icon_custom_emoji_id" : @(changeIcon ? iconEmojiId : 0),
-	}
+				  completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDEditForumTopic alloc] initWithChatId:chatId
+												forumTopicId:topicId
+														name:name ?: @""
+										 editIconCustomEmoji:changeIcon
+										   iconCustomEmojiId:changeIcon ? iconEmojiId : 0]
 		  completion:completion];
 }
 
 - (void)setForumTopicInChat:(int64_t)chatId
 					  topic:(int32_t)topicId
 					 closed:(BOOL)closed
-				 completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"toggleForumTopicIsClosed",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-		@"is_closed" : @(closed),
-	}
+				 completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDToggleForumTopicIsClosed alloc] initWithChatId:chatId
+														   forumTopicId:topicId
+															   isClosed:closed]
 		  completion:completion];
 }
 
 - (void)setGeneralForumTopicInChat:(int64_t)chatId
 							hidden:(BOOL)hidden
-						completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"toggleGeneralForumTopicIsHidden",
-		@"chat_id" : @(chatId),
-		@"is_hidden" : @(hidden),
-	}
+						completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDToggleGeneralForumTopicIsHidden alloc] initWithChatId:chatId
+																	  isHidden:hidden]
 		  completion:completion];
 }
 
 - (void)setForumTopicInChat:(int64_t)chatId
 					  topic:(int32_t)topicId
 					 pinned:(BOOL)pinned
-				 completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"toggleForumTopicIsPinned",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-		@"is_pinned" : @(pinned),
-	}
+				 completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDToggleForumTopicIsPinned alloc] initWithChatId:chatId
+														   forumTopicId:topicId
+															   isPinned:pinned]
 		  completion:completion];
 }
 
 - (void)setPinnedForumTopicsInChat:(int64_t)chatId
 						  topicIds:(NSArray *)topicIds
-						completion:(void (^)(BOOL))completion {
+						completion:(void (^)(TDError *))completion {
 	NSMutableArray *ids = [NSMutableArray array];
 	if ([topicIds isKindOfClass:NSArray.class]) {
 		for (id one in topicIds) {
@@ -302,22 +300,14 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 				[ids addObject:@([one intValue])];
 		}
 	}
-	[self runForumOk:@{
-		@"@type" : @"setPinnedForumTopics",
-		@"chat_id" : @(chatId),
-		@"forum_topic_ids" : ids,
-	}
+	[self runForumOk:[[TDSetPinnedForumTopics alloc] initWithChatId:chatId forumTopicIds:ids]
 		  completion:completion];
 }
 
 - (void)deleteForumTopicInChat:(int64_t)chatId
 						 topic:(int32_t)topicId
-					completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"deleteForumTopic",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}
+					completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDDeleteForumTopic alloc] initWithChatId:chatId forumTopicId:topicId]
 		  completion:completion];
 }
 
@@ -326,161 +316,119 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 - (void)setForumTopicInChat:(int64_t)chatId
 					  topic:(int32_t)topicId
 				   mutedFor:(NSInteger)seconds
-				 completion:(void (^)(BOOL))completion {
+				 completion:(void (^)(TDError *))completion {
 	BOOL useDefault = seconds < 0;
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"getForumTopic",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	} completion:^(NSDictionary *result) {
+	TDGetForumTopic *request = [[TDGetForumTopic alloc] initWithChatId:chatId forumTopicId:topicId];
+	[self sendFunction:request typedCompletion:^(TDForumTopic *topic, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([result[@"@type"] isEqualToString:@"error"]) {
-			NSLog(@"TGClient: getForumTopic -> %@", result[@"message"]);
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSDictionary *current = [result[@"notification_settings"] isKindOfClass:NSDictionary.class]
-			? result[@"notification_settings"]
-			: @{};
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		merged[@"@type"] = @"chatNotificationSettings";
-		merged[@"use_default_mute_for"] = @(useDefault);
-		merged[@"mute_for"] = @(useDefault ? 0 : seconds);
-		[strongSelf runForumOk:@{
-			@"@type" : @"setForumTopicNotificationSettings",
-			@"chat_id" : @(chatId),
-			@"forum_topic_id" : @(topicId),
-			@"notification_settings" : merged,
+		TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:topic.notificationSettings];
+		if (!draft) {
+			if (completion)
+				completion(TGForumsFailure(@"Forum topic has no notification settings"));
+			return;
 		}
-					 completion:completion];
+		draft.useDefaultMuteFor = useDefault;
+		draft.muteFor = useDefault ? 0 : (int32_t)seconds;
+		[strongSelf runForumOk:[[TDSetForumTopicNotificationSettings alloc] initWithChatId:chatId
+																			forumTopicId:topicId
+																	notificationSettings:draft.settings]
+					completion:completion];
 	}];
 }
 
 - (void)markForumTopicReadInChat:(int64_t)chatId
 						   topic:(int32_t)topicId
-					  completion:(void (^)(BOOL))completion {
-	[self send:@{
-		@"@type" : @"readAllForumTopicMentions",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}];
-	[self send:@{
-		@"@type" : @"readAllForumTopicReactions",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}];
-	[self send:@{
-		@"@type" : @"readAllForumTopicPollVotes",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}];
+					  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDReadAllForumTopicMentions alloc] initWithChatId:chatId forumTopicId:topicId]
+		typedCompletion:nil];
+	[self sendFunction:[[TDReadAllForumTopicReactions alloc] initWithChatId:chatId forumTopicId:topicId]
+		typedCompletion:nil];
+	[self sendFunction:[[TDReadAllForumTopicPollVotes alloc] initWithChatId:chatId forumTopicId:topicId]
+		typedCompletion:nil];
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"getForumTopic",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	} completion:^(NSDictionary *result) {
+	TDGetForumTopic *request = [[TDGetForumTopic alloc] initWithChatId:chatId forumTopicId:topicId];
+	[self sendFunction:request typedCompletion:^(TDForumTopic *topic, TDError *error) {
 		TGClient *strongSelf = weakSelf;
-		if (!strongSelf || [result[@"@type"] isEqualToString:@"error"]) {
-			NSLog(@"TGClient: getForumTopic -> %@", result[@"message"]);
+		if (!strongSelf)
+			return;
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSDictionary *last = result[@"last_message"];
-		NSNumber *messageId = [last isKindOfClass:NSDictionary.class] ? last[@"id"] : nil;
-		if (![messageId isKindOfClass:NSNumber.class] || [messageId longLongValue] == 0) {
+		int64_t messageId = topic.lastMessage.identifier;
+		if (!messageId) {
 			if (completion)
-				completion(YES);
+				completion(nil);
 			return;
 		}
-		[strongSelf runForumOk:@{
-			@"@type" : @"viewMessages",
-			@"chat_id" : @(chatId),
-			@"message_ids" : @[ messageId ],
-			@"source" : @{@"@type" : @"messageSourceForumTopicHistory"},
-			@"force_read" : @YES,
-		}
-				completion:completion];
+		TDMessageSourceForumTopicHistory *source = [[TDMessageSourceForumTopicHistory alloc] init];
+		[strongSelf runForumOk:[[TDViewMessages alloc] initWithChatId:chatId
+														   messageIds:@[ @(messageId) ]
+															   source:source
+															forceRead:YES]
+					completion:completion];
 	}];
 }
 
 - (void)unpinAllMessagesInForumTopicInChat:(int64_t)chatId
 									 topic:(int32_t)topicId
-								completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"unpinAllForumTopicMessages",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	}
+								completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDUnpinAllForumTopicMessages alloc] initWithChatId:chatId forumTopicId:topicId]
 		  completion:completion];
 }
 
 - (void)forumTopicLinkInChat:(int64_t)chatId
 					   topic:(int32_t)topicId
-				  completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"getForumTopicLink",
-		@"chat_id" : @(chatId),
-		@"forum_topic_id" : @(topicId),
-	} completion:^(NSDictionary *result) {
+				  completion:(void (^)(NSString *, TDError *))completion {
+	TDGetForumTopicLink *request = [[TDGetForumTopicLink alloc] initWithChatId:chatId forumTopicId:topicId];
+	[self sendFunction:request typedCompletion:^(TDMessageLink *result, TDError *error) {
 		if (!completion)
 			return;
-		NSString *link = result[@"link"];
-		if (![link isKindOfClass:NSString.class] || !link.length) {
-			NSLog(@"TGClient: getForumTopicLink -> %@", result[@"@type"]);
-			completion(nil);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		completion(link);
+		if (!result.link.length) {
+			completion(nil, TGForumsFailure(@"Forum topic link is empty"));
+			return;
+		}
+		completion(result.link, nil);
 	}];
 }
 
 #pragma mark - icons
 
-- (void)forumTopicDefaultIconsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getForumTopicDefaultIcons"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSArray *stickers = result[@"stickers"];
-			if (![stickers isKindOfClass:NSArray.class]) {
-				NSLog(@"TGClient: getForumTopicDefaultIcons -> %@", result[@"@type"]);
-				completion(@[]);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray arrayWithCapacity:stickers.count];
-			for (NSDictionary *sticker in stickers) {
-				if (![sticker isKindOfClass:NSDictionary.class])
-					continue;
-				NSDictionary *fullType = sticker[@"full_type"];
-				if (![fullType isKindOfClass:NSDictionary.class])
-					fullType = [NSDictionary dictionary];
-				NSDictionary *thumb = sticker[@"thumbnail"];
-				if (![thumb isKindOfClass:NSDictionary.class])
-					thumb = [NSDictionary dictionary];
-				NSDictionary *thumbFile = thumb[@"file"];
-				if (![thumbFile isKindOfClass:NSDictionary.class])
-					thumbFile = [NSDictionary dictionary];
-				NSDictionary *file = sticker[@"sticker"];
-				if (![file isKindOfClass:NSDictionary.class])
-					file = [NSDictionary dictionary];
-				NSString *emoji = sticker[@"emoji"];
-				if (![emoji isKindOfClass:NSString.class])
-					emoji = @"";
-				[out addObject:@{
-					@"emojiId" : TGForumsInt64(fullType[@"custom_emoji_id"]),
-					@"emoji" : emoji,
-					@"thumbFileId" : thumbFile[@"id"] ?: @(0),
-					@"fileId" : file[@"id"] ?: @(0),
-				}];
-			}
-			completion(out);
-		}];
+- (void)forumTopicDefaultIconsWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	[self sendFunction:[[TDGetForumTopicDefaultIcons alloc] init] typedCompletion:^(TDStickers *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(@[], error);
+			return;
+		}
+		NSMutableArray *out = [NSMutableArray arrayWithCapacity:result.stickers.count];
+		for (TDSticker *sticker in result.stickers) {
+			int64_t emojiId = 0;
+			if (sticker.fullType.kind == TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+				emojiId = ((TDStickerFullTypeCustomEmoji *)sticker.fullType).customEmojiId;
+			[out addObject:@{
+				@"emojiId" : @(emojiId),
+				@"emoji" : sticker.emoji,
+				@"thumbFileId" : @(sticker.thumbnail.file.identifier),
+				@"fileId" : @(sticker.sticker.identifier),
+			}];
+		}
+		completion(out, nil);
+	}];
 }
 
 #pragma mark - forum mode
@@ -488,24 +436,10 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 - (void)setSupergroup:(int64_t)supergroupId
 			  isForum:(BOOL)isForum
 			  hasTabs:(BOOL)hasTabs
-		   completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"toggleSupergroupIsForum",
-		@"supergroup_id" : @(supergroupId),
-		@"is_forum" : @(isForum),
-		@"has_forum_tabs" : @(hasTabs),
-	}
-		  completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId
-	viewAsTopics:(BOOL)viewAsTopics
-	  completion:(void (^)(BOOL))completion {
-	[self runForumOk:@{
-		@"@type" : @"toggleChatViewAsTopics",
-		@"chat_id" : @(chatId),
-		@"view_as_topics" : @(viewAsTopics),
-	}
+		   completion:(void (^)(TDError *))completion {
+	[self runForumOk:[[TDToggleSupergroupIsForum alloc] initWithSupergroupId:supergroupId
+																	isForum:isForum
+																hasForumTabs:hasTabs]
 		  completion:completion];
 }
 

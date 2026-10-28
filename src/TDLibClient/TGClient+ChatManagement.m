@@ -1791,9 +1791,14 @@ NSString *TGDraftText(id draftMessage) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(NSDictionary *topic) {
+	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(NSDictionary *topic, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf) {
+			if (completion)
+				completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
+			return;
+		}
+		if (error) {
 			if (completion)
 				completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
 			return;

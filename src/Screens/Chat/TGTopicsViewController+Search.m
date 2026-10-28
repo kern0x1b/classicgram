@@ -1,4 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
+#import "TGStrings.h"
 #import "TGClient+Forums.h"
 
 @implementation TGTopicsViewController (Search)
@@ -26,12 +29,15 @@
 	self.searching = YES;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] searchForumTopicsInChat:self.chatId query:query
-									completion:^(NSArray *topics) {
+									completion:^(NSArray *topics, TDError *error) {
 										TGTopicsViewController *strongSelf = weakSelf;
 										if (!strongSelf || strongSelf.searchQuery.length == 0 || ![strongSelf.searchQuery isEqualToString:query])
 											return;
 										strongSelf.searching = NO;
-										strongSelf.searchResults = [strongSelf cleanedTopics:topics];
+										if (error)
+											[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+										else
+											strongSelf.searchResults = [strongSelf cleanedTopics:topics];
 										[strongSelf rebuildTopicRows];
 										[strongSelf updateEmptyState];
 										[strongSelf refreshScreen];

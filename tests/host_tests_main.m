@@ -2122,6 +2122,8 @@ int main(void) {
 				TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload},
 			{"flatten_forums_topic_rows_name_every_kind",
 				TGFlattenForumsTestTopicRowsNameEveryKind},
+			{"flatten_forums_topic_info_row_has_no_topic_state",
+				TGFlattenForumsTestTopicInfoRowHasNoTopicState},
 			{"flatten_gifs_webm_format_suppresses_thumb_id",
 				TGFlattenGifsTestWebmFormatSuppressesThumbId},
 			{"flatten_gifs_tgs_format_suppresses_thumb_id",

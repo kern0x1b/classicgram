@@ -73,7 +73,7 @@
 + (void)setSupergroup:(int64_t)supergroupId
 			  isForum:(BOOL)isForum
 			  hasTabs:(BOOL)hasTabs
-		   completion:(void (^)(BOOL success))completion;
+		   completion:(void (^)(TDError *error))completion;
 
 + (void)groupInfoForChat:(int64_t)chatId
 			  completion:(void (^)(NSDictionary *info))completion;
@@ -144,7 +144,7 @@
 		  completion:(void (^)(BOOL ok))completion;
 
 + (void)forumTopicRowsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *topics))completion;
+				   completion:(void (^)(NSArray *topics, TDError *error))completion;
 
 + (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats))completion;
 

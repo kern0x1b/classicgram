@@ -5,6 +5,7 @@
 #import "TGFlattenMessages.h"
 #import "TGFlattenFiles.h"
 #import "TGFlattenForums.h"
+#import "TDForumTopic.h"
 #import "TGFlattenDirectMessages.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGFlattenSearch.h"
@@ -167,7 +168,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGDMFlattenTopic(m));
 			break;
 		case 23:
-			TGEquivAppend(out, TGForumsFlattenTopic(m, 2001));
+			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));
 			break;
 		case 24:
 			TGEquivAppend(out, TGFlattenMemberIdentity(m));

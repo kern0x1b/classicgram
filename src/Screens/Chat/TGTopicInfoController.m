@@ -1,4 +1,6 @@
 #import "TGTopicInfoController.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGTopicInfoDataSource.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGTheme.h"
@@ -74,12 +76,17 @@
 - (void)loadTopic {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] forumTopic:self.topicId inChat:self.chatId
-					   completion:^(NSDictionary *topic) {
+					   completion:^(NSDictionary *topic, TDError *error) {
 						   TGTopicInfoController *strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
-						   if (![topic isKindOfClass:NSDictionary.class])
+						   if (error) {
+							   [TGSnackbar showInView:strongSelf.navigationController.view
+								   text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+								   seconds:2
+								   onCommit:nil];
 							   return;
+						   }
 						   strongSelf.source.topic = topic;
 						   NSString *name = TGTopicString(topic, @"name");
 						   if (name.length)
@@ -96,10 +103,17 @@
 						   topic:self.topicId
 					 fromMessage:0
 						   limit:5
-					  completion:^(NSArray *messages) {
+					  completion:^(NSArray *messages, TDError *error) {
 						  TGTopicInfoController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
+						  if (error) {
+							   [TGSnackbar showInView:strongSelf.navigationController.view
+								   text:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+								   seconds:2
+								   onCommit:nil];
+							   return;
+						  }
 						  NSMutableArray *clean = [NSMutableArray array];
 						  if ([messages isKindOfClass:NSArray.class]) {
 							  for (id message in messages) {
@@ -124,11 +138,11 @@
 					   [[TGClient shared]
 						   unpinAllMessagesInForumTopicInChat:chatId
 														topic:topicId
-												   completion:^(BOOL success) {
+												   completion:^(TDError *error) {
 													   TGTopicInfoController *strongSelf = weakSelf;
 													   if (!strongSelf)
 														   return;
-													   if (!success) {
+													   if (error) {
 														   [TGSnackbar showInView:strongSelf.navigationController.view
 																			 text:TGStr_Chat_CouldNotUnpinAllMessages()
 																		  seconds:2

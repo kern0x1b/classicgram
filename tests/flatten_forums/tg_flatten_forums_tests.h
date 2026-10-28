@@ -22,5 +22,6 @@ TGTestOutcome TGFlattenForumsTestMessagePreviewFallsBackForUnknownKind(void);
 TGTestOutcome TGFlattenForumsTestFlattenTopicComposesFullPayload(void);
 TGTestOutcome TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload(void);
 TGTestOutcome TGFlattenForumsTestTopicRowsNameEveryKind(void);
+TGTestOutcome TGFlattenForumsTestTopicInfoRowHasNoTopicState(void);
 
 #endif

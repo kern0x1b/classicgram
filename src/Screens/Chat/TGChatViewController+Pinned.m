@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -661,7 +662,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					   if (threadId != 0) {
 						   [[TGClient shared] unpinAllMessagesInForumTopicInChat:chatId
 																		   topic:(int32_t)threadId
-																	  completion:afterUnpin];
+																	  completion:^(TDError *error) { afterUnpin(error == nil); }];
 						   return;
 					   }
 					   if (savedTopicId != 0) {

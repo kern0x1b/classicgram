@@ -133,7 +133,7 @@
 + (void)setSupergroup:(int64_t)supergroupId
 			  isForum:(BOOL)isForum
 			  hasTabs:(BOOL)hasTabs
-		   completion:(void (^)(BOOL success))completion {
+		   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setSupergroup:supergroupId isForum:isForum hasTabs:hasTabs
 						  completion:completion];
 }
@@ -249,7 +249,7 @@
 }
 
 + (void)forumTopicRowsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *topics))completion {
+				   completion:(void (^)(NSArray *topics, TDError *error))completion {
 	[[TGClient shared] forumTopicRowsForChat:chatId completion:completion];
 }
 

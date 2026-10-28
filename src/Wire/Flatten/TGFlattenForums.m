@@ -5,6 +5,13 @@
 #import "TGStrings.h"
 #import "TDMessageContent.h"
 #import "TDMessageSender.h"
+#import "TDForumTopic.h"
+#import "TDForumTopicIcon.h"
+#import "TDForumTopicInfo.h"
+#import "TDMessage.h"
+#import "TDMessageSenderChat.h"
+#import "TDMessageSenderUser.h"
+#import "TDChatNotificationSettings.h"
 #import "TDNotificationType.h"
 #import "TDMessageTopic.h"
 #import "TGFlattenValues.h"
@@ -75,69 +82,50 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 	return TGMessageContentKindLabel(content) ?: @"";
 }
 
-static NSNumber *TGForumsInt64(id value) {
-	if ([value isKindOfClass:NSNumber.class])
-		return value;
-	if ([value isKindOfClass:NSString.class])
-		return [NSNumber numberWithLongLong:TGFlattenLongLong(value)];
-	return [NSNumber numberWithLongLong:0];
+NSNumber *TGForumsSenderId(TDMessageSender *sender) {
+	if (sender.kind == TDMessageSenderKindMessageSenderChat)
+		return @(((TDMessageSenderChat *)sender).chatId);
+	return @(((TDMessageSenderUser *)sender).userId);
 }
 
-NSDictionary *TGForumsFlattenTopic(NSDictionary *topic, int64_t chatId) {
-	if (![topic isKindOfClass:NSDictionary.class])
+BOOL TGForumsSenderIsChat(TDMessageSender *sender) {
+	return sender.kind == TDMessageSenderKindMessageSenderChat;
+}
+
+static NSDictionary *TGForumsRow(TDForumTopicInfo *info, TDForumTopic *topic, int64_t chatId) {
+	if (!info)
 		return nil;
-	NSDictionary *info = TGFlattenDictOf(topic)[@"info"];
-	if (![info isKindOfClass:NSDictionary.class])
-		return nil;
-	NSDictionary *icon = TGFlattenDictOf(info)[@"icon"];
-	if (![icon isKindOfClass:NSDictionary.class])
-		icon = [NSDictionary dictionary];
-	NSDictionary *last = TGFlattenDictOf(topic)[@"last_message"];
-	if (![last isKindOfClass:NSDictionary.class])
-		last = nil;
-	NSDictionary *creator = TGFlattenDictOf(info)[@"creator_id"];
-	if (![creator isKindOfClass:NSDictionary.class])
-		creator = [NSDictionary dictionary];
-	NSDictionary *settings = TGFlattenDictOf(topic)[@"notification_settings"];
-	if (![settings isKindOfClass:NSDictionary.class])
-		settings = [NSDictionary dictionary];
-
-	NSNumber *topicId = TGFlattenDictOf(info)[@"forum_topic_id"];
-	if (![topicId isKindOfClass:NSNumber.class])
-		topicId = @(0);
-	NSNumber *ownerId = TGFlattenDictOf(info)[@"chat_id"];
-	if (![ownerId isKindOfClass:NSNumber.class])
-		ownerId = @(chatId);
-	NSString *name = TGFlattenDictOf(info)[@"name"];
-	if (![name isKindOfClass:NSString.class])
-		name = @"";
-
-	BOOL creatorIsChat = TDMessageSenderKindForTypeName(TGFlattenDictOf(creator)[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-	NSNumber *creatorId = creatorIsChat ? TGFlattenDictOf(creator)[@"chat_id"] : TGFlattenDictOf(creator)[@"user_id"];
-	if (![creatorId isKindOfClass:NSNumber.class])
-		creatorId = @(0);
-
+	int64_t ownerId = info.chatId ? info.chatId : chatId;
+	TDMessage *last = topic.lastMessage;
 	return [NSDictionary dictionaryWithObjectsAndKeys:
-			topicId, @"topicId",
-		topicId, @"threadId",
-		ownerId, @"chatId",
-		name, @"name",
-		TGForumsMessagePreview(last) ?: @"", @"text",
-		TGFlattenDictOf(last)[@"date"] ?: @(0), @"date",
-		TGFlattenDictOf(topic)[@"unread_count"] ?: @(0), @"unread",
-		TGFlattenDictOf(topic)[@"unread_mention_count"] ?: @(0), @"unreadMentions",
-		TGFlattenDictOf(topic)[@"unread_reaction_count"] ?: @(0), @"unreadReactions",
-		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_general"])), @"isGeneral",
-		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_closed"])), @"isClosed",
-		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_hidden"])), @"isHidden",
-		@(TGFlattenBool(TGFlattenDictOf(topic)[@"is_pinned"])), @"isPinned",
-		@(TGFlattenBool(TGFlattenDictOf(info)[@"is_outgoing"])), @"isOutgoing",
-		TGFlattenDictOf(icon)[@"color"] ?: @(0), @"iconColor",
-		TGForumsInt64(TGFlattenDictOf(icon)[@"custom_emoji_id"]), @"iconEmojiId",
-		TGFlattenDictOf(settings)[@"mute_for"] ?: @(0), @"muteFor",
-		TGFlattenDictOf(info)[@"creation_date"] ?: @(0), @"creationDate",
-		creatorId, @"creatorId",
-		@(creatorIsChat), @"creatorIsChat",
-		TGForumsInt64(TGFlattenDictOf(topic)[@"order"]), @"order",
+			@(info.forumTopicId), @"topicId",
+		@(info.forumTopicId), @"threadId",
+		@(ownerId), @"chatId",
+		info.name, @"name",
+		TGForumsMessagePreview(last.rawJSON) ?: @"", @"text",
+		@(last.date), @"date",
+		@(topic.unreadCount), @"unread",
+		@(topic.unreadMentionCount), @"unreadMentions",
+		@(topic.unreadReactionCount), @"unreadReactions",
+		@(info.isGeneral), @"isGeneral",
+		@(info.isClosed), @"isClosed",
+		@(info.isHidden), @"isHidden",
+		@(topic.isPinned), @"isPinned",
+		@(info.isOutgoing), @"isOutgoing",
+		@(info.icon.color), @"iconColor",
+		@(info.icon.customEmojiId), @"iconEmojiId",
+		@(topic.notificationSettings.muteFor), @"muteFor",
+		@(info.creationDate), @"creationDate",
+		TGForumsSenderId(info.creatorId), @"creatorId",
+		@(TGForumsSenderIsChat(info.creatorId)), @"creatorIsChat",
+		@(topic.order), @"order",
 		nil];
+}
+
+NSDictionary *TGForumsFlattenTopic(TDForumTopic *topic, int64_t chatId) {
+	return TGForumsRow(topic.info, topic, chatId);
+}
+
+NSDictionary *TGForumsFlattenTopicInfo(TDForumTopicInfo *info, int64_t chatId) {
+	return TGForumsRow(info, nil, chatId);
 }
