@@ -243,7 +243,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_contacts/tg_flatten_contacts_tests.h"
 #import "direct_messages/tg_direct_messages_tests.h"
 #import "flatten_forums/tg_flatten_forums_tests.h"
-#import "flatten_history/tg_flatten_history_tests.h"
+#import "history_derivation/tg_history_derivation_tests.h"
 #import "flatten_message_content/tg_flatten_message_content_tests.h"
 #import "flatten_messages/tg_flatten_messages_tests.h"
 #import "flatten_network/tg_flatten_network_tests.h"
@@ -2201,22 +2201,22 @@ int main(void) {
 				TGGifsTestMissingThumbnailHasNoPreview},
 			{"gifs_minithumbnail_decodes_base64_data",
 				TGGifsTestMinithumbnailDecodesBase64Data},
-			{"flatten_history_merge_raw_messages_dedups_overlapping_ids_keeping_first_array_version",
-				TGFlattenHistoryTestMergeRawMessagesDedupsOverlappingIdsKeepingFirstArrayVersion},
-			{"flatten_history_merge_raw_messages_unions_non_overlapping_ids",
-				TGFlattenHistoryTestMergeRawMessagesUnionsNonOverlappingIds},
-			{"flatten_history_merge_raw_messages_handles_one_empty_array",
-				TGFlattenHistoryTestMergeRawMessagesHandlesOneEmptyArray},
-			{"flatten_history_merge_raw_messages_handles_both_empty_arrays",
-				TGFlattenHistoryTestMergeRawMessagesHandlesBothEmptyArrays},
-			{"flatten_history_oldest_first_reverses_without_limit",
-				TGFlattenHistoryTestOldestFirstReversesWithoutLimit},
-			{"flatten_history_oldest_first_leaves_array_under_limit_alone",
-				TGFlattenHistoryTestOldestFirstLeavesArrayUnderLimitAlone},
-			{"flatten_history_oldest_first_at_exactly_the_limit",
-				TGFlattenHistoryTestOldestFirstAtExactlyTheLimit},
-			{"flatten_history_oldest_first_past_the_limit",
-				TGFlattenHistoryTestOldestFirstPastTheLimit},
+			{"history_derivation_merge_messages_dedups_overlapping_ids_keeping_first_array_version",
+				TGHistoryDerivationTestMergeMessagesDedupsOverlappingIdsKeepingFirstArrayVersion},
+			{"history_derivation_merge_messages_unions_non_overlapping_ids",
+				TGHistoryDerivationTestMergeMessagesUnionsNonOverlappingIds},
+			{"history_derivation_merge_messages_handles_one_empty_array",
+				TGHistoryDerivationTestMergeMessagesHandlesOneEmptyArray},
+			{"history_derivation_merge_messages_handles_both_empty_arrays",
+				TGHistoryDerivationTestMergeMessagesHandlesBothEmptyArrays},
+			{"history_derivation_oldest_first_reverses_without_limit",
+				TGHistoryDerivationTestOldestFirstReversesWithoutLimit},
+			{"history_derivation_oldest_first_leaves_array_under_limit_alone",
+				TGHistoryDerivationTestOldestFirstLeavesArrayUnderLimitAlone},
+			{"history_derivation_oldest_first_at_exactly_the_limit",
+				TGHistoryDerivationTestOldestFirstAtExactlyTheLimit},
+			{"history_derivation_oldest_first_past_the_limit",
+				TGHistoryDerivationTestOldestFirstPastTheLimit},
 			{"flatten_message_content_media_info_for_photo",
 				TGFlattenMessageContentTestMediaInfoForPhoto},
 			{"flatten_message_content_media_info_for_video",
