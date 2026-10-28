@@ -60,6 +60,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableSet *listUnreadIsNative;
 @property (nonatomic, assign) NSInteger folderLimit;
 @property (nonatomic, assign) BOOL loadingMore;
+@property (nonatomic, assign) BOOL refreshAfterFrameScheduled;
 @property (nonatomic, strong) NSArray *storyPosters;
 @property (nonatomic, strong) NSMutableDictionary *storyPostersById;
 @property (nonatomic, assign) NSInteger storyProbesPending;

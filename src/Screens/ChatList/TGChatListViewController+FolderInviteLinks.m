@@ -1100,6 +1100,22 @@ static CGFloat TGAvatarScale(void) {
 	return nil;
 }
 
+- (void)refreshScreenAfterFrame {
+	if (self.refreshAfterFrameScheduled)
+		return;
+	self.refreshAfterFrameScheduled = YES;
+	__weak typeof(self) weakSelf = self;
+	[CATransaction begin];
+	[CATransaction setCompletionBlock:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.refreshAfterFrameScheduled = NO;
+		[strongSelf refreshScreen];
+	}];
+	[CATransaction commit];
+}
+
 - (void)warmAvatarPlaceholders {
 	NSMutableArray *pending = [NSMutableArray array];
 	for (NSDictionary *c in [self visibleChats]) {
@@ -1134,7 +1150,7 @@ static CGFloat TGAvatarScale(void) {
 			if (!strongSelf)
 				return;
 			[strongSelf.avatarMinis addEntriesFromDictionary:decoded];
-			[strongSelf refreshScreen];
+			[strongSelf refreshScreenAfterFrame];
 		});
 	});
 }
