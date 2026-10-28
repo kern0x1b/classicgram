@@ -236,7 +236,9 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	UINavigationController *settingsNC = [self placeholderTab];
 	TGMarkLaunchStage(@"placeholder tabs created");
 
+	TGMarkLaunchStage(@"tab controllers attaching");
 	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
+	TGMarkLaunchStage(@"tab controllers attached");
 	[self setSelectedIndex:kTabIndexChats];
 	TGMarkLaunchStage(@"tab controllers set");
 	if ([TGDevice isPadIdiom]) {
@@ -801,8 +803,15 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (selectedIndex >= [super viewControllers].count)
 		return;
+	static BOOL selectionMarked = NO;
 	[self materialiseTab:selectedIndex];
+	if (!selectionMarked)
+		TGMarkLaunchStage(@"tab selection materialised");
 	[super setSelectedIndex:selectedIndex];
+	if (!selectionMarked) {
+		selectionMarked = YES;
+		TGMarkLaunchStage(@"tab selection super set");
+	}
 	[self applyTabBarInsetForIndex:selectedIndex];
 	[self.customTabBar setSelectedIndex:(int)selectedIndex];
 }
