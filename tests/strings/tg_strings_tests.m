@@ -3,11 +3,6 @@
 #import "TGLocalization.h"
 #import "TGPluralRules.h"
 
-static NSDictionary *TGStringsBundleTable(NSString *language) {
-	NSString *directory = [[NSBundle mainBundle] pathForResource:language ofType:@"lproj"];
-	return [NSDictionary dictionaryWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.strings"]];
-}
-
 static void TGStringsResetPack(void) {
 	[[TGLocalization shared] clearInstalledPack];
 }
@@ -16,12 +11,12 @@ TGTestOutcome TGStringsTestEnglishTableResolvesEveryKey(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGStringsResetPack();
-	NSDictionary *english = TGStringsBundleTable(@"en");
-	TGTestExpectTrue(&outcome, english.count > 0, "the English table must be bundled next to the test binary");
+	NSArray *keys = TGLocalizationBundledKeys(@"en");
+	TGTestExpectTrue(&outcome, keys.count > 0, "the English table must be bundled next to the test binary");
 
 	NSUInteger wrong = 0;
-	for (NSString *key in english) {
-		if (![TGLocalizedString(key) isEqualToString:english[key]])
+	for (NSString *key in keys) {
+		if (![TGLocalizedString(key) isEqualToString:TGLocalizationBundledString(@"en", key)])
 			wrong++;
 	}
 	TGTestExpectTrue(&outcome, wrong == 0,
@@ -33,7 +28,7 @@ TGTestOutcome TGStringsTestEnglishTableResolvesEveryKey(void) {
 TGTestOutcome TGStringsTestBundleTextWhenPackLacksKey(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *german = TGStringsBundleTable(@"de")[@"Common.Done"];
+	NSString *german = TGLocalizationBundledString(@"de", @"Common.Done");
 	[[TGLocalization shared] installPackId:@"de" strings:@{@"Chat.Title": @"Chats"}];
 	TGTestExpectTrue(&outcome, [TGStr_Common_Done() isEqualToString:german],
 			"a pack that lacks the key leaves the bundled text of the language in place");
@@ -81,7 +76,7 @@ TGTestOutcome TGStringsTestPluralPackFormsReplaceBundle(void) {
 TGTestOutcome TGStringsTestIncompletePackPluralIsNotInstalled(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *bundled = TGStringsBundleTable(@"de")[@"MessageTimer.Days_any"];
+	NSString *bundled = TGLocalizationBundledString(@"de", @"MessageTimer.Days_any");
 	[[TGLocalization shared] installPackId:@"de" strings:@{@"MessageTimer.Days": @{@"other": @"%d Tage"}}];
 	TGTestExpectTrue(&outcome, [TGStr_MessageTimer_Days(5) isEqualToString:TGPluralSubstituteCount(bundled, 5)],
 			"a pack plural family without the forms of its language leaves the bundled forms in place");
@@ -115,7 +110,7 @@ TGTestOutcome TGStringsTestRawFormatAccessorReturnsFormat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGStringsResetPack();
-	NSString *english = TGStringsBundleTable(@"en")[@"ChannelMessages.PriceSectionFooterValue"];
+	NSString *english = TGLocalizationBundledString(@"en", @"ChannelMessages.PriceSectionFooterValue");
 	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:english],
 			"the raw format accessor returns the English format text unformatted");
 
@@ -137,7 +132,7 @@ TGTestOutcome TGStringsTestPackFormatWithSameSpecifiersIsInstalled(void) {
 TGTestOutcome TGStringsTestPackFormatWithForeignSpecifiersIsRefused(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *bundled = TGStringsBundleTable(@"de")[@"ChannelMessages.PriceSectionFooterValue"];
+	NSString *bundled = TGLocalizationBundledString(@"de", @"ChannelMessages.PriceSectionFooterValue");
 	[[TGLocalization shared] installPackId:@"de" strings:@{@"ChannelMessages.PriceSectionFooterValue": @"Sie erhalten %1$@%% %s der Gebuehr."}];
 	TGTestExpectTrue(&outcome, [TGStrFormat_ChannelMessages_PriceSectionFooterValue() isEqualToString:bundled],
 			"a pack format with a conversion the bundled text does not have is not installed");
@@ -158,7 +153,7 @@ TGTestOutcome TGStringsTestPackFormatWithForeignSpecifiersIsRefused(void) {
 TGTestOutcome TGStringsTestPackPluralFormThatIsNotCountOnlyIsRefused(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSString *bundled = TGStringsBundleTable(@"de")[@"MessageTimer.Days_any"];
+	NSString *bundled = TGLocalizationBundledString(@"de", @"MessageTimer.Days_any");
 	[[TGLocalization shared] installPackId:@"de" strings:@{@"MessageTimer.Days": @{@"one": @"%d Tag!", @"other": @"%d Tage %s!"}}];
 	TGTestExpectTrue(&outcome, [TGStr_MessageTimer_Days(5) isEqualToString:TGPluralSubstituteCount(bundled, 5)],
 			"a pack plural family with a form that is not count-only is not installed");

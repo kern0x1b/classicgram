@@ -8,10 +8,22 @@
 #import "TGChatTitlePremium.h"
 #import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
+#import "TGChatCellWidths.h"
+#import "AppDelegate.h"
 
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
 static const CGFloat kErrorBadgeHeight = 20.0f;
+
+void TGWarmChatCellImages(void) {
+	@autoreleasepool {
+		for (NSString *name in @[ @"DialogList_Muted.png", @"PremiumStar.png", @"DialogListPending.png",
+				@"DialogListPending_Highlighted.png", @"DialogErrorBadge.png", @"DialogErrorBadge_Highlighted.png",
+				@"DialogListGroupChatIcon.png", @"DialogListArrow.png", @"DialogListArrow_Highlighted.png",
+				@"DialogListCell.png", @"DialogListCellHighlighted.png" ])
+			[UIImage imageNamed:name];
+	}
+}
 
 static TGChatRowFontCache *TGChatRowFonts(void) {
 	static TGChatRowFontCache *cache = nil;
@@ -57,7 +69,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		initWithTarget:self
 				action:@selector(swipeRecognised:)];
 	[self addGestureRecognizer:swipe];
-
 	return self;
 }
 
@@ -80,7 +91,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 
 - (void)buildTextLabels {
 	self.titleLabel = [[TGEmojiLabel alloc] init];
-	self.titleLabel.font = [UIFont boldSystemFontOfSize:16];
 	self.titleLabel.textColor = TGChatListTitleColour();
 	self.titleLabel.highlightedTextColor = [UIColor whiteColor];
 
@@ -88,7 +98,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.titleLabel];
 
 	self.previewLabel = [[TGEmojiLabel alloc] init];
-	self.previewLabel.font = [UIFont systemFontOfSize:14];
 	self.previewLabel.textColor = TGChatListMessageColour();
 	self.previewLabel.highlightedTextColor = [UIColor whiteColor];
 	self.previewLabel.numberOfLines = 2;
@@ -96,7 +105,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.previewLabel];
 
 	self.authorLabel = [[UILabel alloc] init];
-	self.authorLabel.font = [UIFont boldSystemFontOfSize:14];
 	self.authorLabel.backgroundColor = [UIColor clearColor];
 	self.authorLabel.textColor = TGChatListAuthorColour();
 	self.authorLabel.highlightedTextColor = [UIColor whiteColor];
@@ -105,7 +113,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.authorLabel];
 
 	self.draftLabel = [[UILabel alloc] init];
-	self.draftLabel.font = [UIFont systemFontOfSize:14];
 	self.draftLabel.backgroundColor = [UIColor clearColor];
 	self.draftLabel.textColor = [UIColor colorWithRed:0xC4 / 255.0f green:0x2B / 255.0f
 												 blue:0x1E / 255.0f
@@ -170,7 +177,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 										   highlightedImage:TGDialogListReactionBadgeImage(YES)];
 	self.reactionBadge.hidden = YES;
 	[self.contentView addSubview:self.reactionBadge];
-
 	self.muteIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DialogList_Muted.png"]];
 	self.muteIcon.hidden = YES;
 	[self.contentView addSubview:self.muteIcon];
@@ -184,7 +190,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	self.credibilityLabel.backgroundColor = [UIColor clearColor];
 	self.credibilityLabel.hidden = YES;
 	[self.contentView addSubview:self.credibilityLabel];
-
 	self.pendingIndicator = [[UIImageView alloc]
 		   initWithImage:[UIImage imageNamed:@"DialogListPending.png"]
 		highlightedImage:[UIImage imageNamed:@"DialogListPending_Highlighted.png"]];
@@ -209,7 +214,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	self.folderTag.layer.masksToBounds = YES;
 	self.folderTag.hidden = YES;
 	[self.contentView addSubview:self.folderTag];
-
 	self.arrow = [[UIImageView alloc] initWithImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow.png"])
 								   highlightedImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow_Highlighted.png"])];
 	[self.contentView addSubview:self.arrow];
@@ -539,7 +543,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		CGRectMake(kAvatarLeft + kAvatar - 10, 8 + kAvatar - 10, 14, 14), w);
 
 	rightPadding += [self layoutBadgeInWidth:w];
-
 	CGFloat dateWidth = _dateWidth;
 	CGFloat dateX = w - dateWidth - 9;
 	self.dateLabel.frame = TGLocalizedMirroredRect(
@@ -569,7 +572,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		tagWidth = MIN(64, tagTextWidth + 10);
 		titleWidth -= tagWidth + 6;
 	}
-	titleWidth = MIN(titleWidth, TGEmojiTextSize(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
+	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
 	if (titleWidth < 0)
 		titleWidth = 0;
 	CGFloat titleHeight = MAX(20.0f, ceil(self.titleLabel.font.lineHeight));
@@ -612,7 +615,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		previewFrame.origin.y += authorHeight - 2;
 		previewFrame.size.height -= authorHeight - 2;
 	}
-	CGSize previewFits = TGEmojiTextSize(self.previewLabel.text, self.previewLabel.font,
+	CGSize previewFits = TGChatCellMeasure(self.previewLabel.text, self.previewLabel.font,
 		previewFrame.size, NSLineBreakByTruncatingTail, 2);
 	if (previewFits.height > 0)
 		previewFrame.size.height = MIN(previewFrame.size.height,

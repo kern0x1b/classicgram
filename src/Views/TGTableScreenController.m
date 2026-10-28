@@ -866,8 +866,9 @@ static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
 	Class cellClass = [row.componentData slotCellClass];
 	NSString *reuse = NSStringFromClass(cellClass);
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
-	if (!cell)
+	if (!cell) {
 		cell = [[cellClass alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
+	}
 	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
 	[(id<TGTableSlotCell>)cell configureWithSlotData:row.componentData];
 	return cell;

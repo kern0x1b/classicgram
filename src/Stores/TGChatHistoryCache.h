@@ -4,6 +4,8 @@
 
 + (instancetype)shared;
 
+- (instancetype)initWithDirectory:(NSString *)directory;
+
 - (NSArray *)messagesForChat:(int64_t)chatId thread:(int64_t)threadId;
 - (void)setMessages:(NSArray *)messages forChat:(int64_t)chatId thread:(int64_t)threadId;
 - (void)persist;

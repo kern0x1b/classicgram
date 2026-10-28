@@ -8,7 +8,6 @@
 #import "TGCapabilities.h"
 #import "TGCustomEmojiCache.h"
 #import "TGRichText.h"
-#import "TGTextWarmup.h"
 #import "TGMusicPlayerViewController.h"
 #import "TGMusicPlayerBar.h"
 #import <objc/runtime.h>
@@ -35,6 +34,9 @@
 #import "TGClient+ChatState.h"
 #import "TGTheme.h"
 #import "TGSnackbar.h"
+#import "TGChatListHelpers.h"
+#import "TGChatCell.h"
+#import "TGChatCellWidths.h"
 #import "TGSearchViewController.h"
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
@@ -510,43 +512,10 @@ static void TGStartMemorySamplerIfRequested(void) {
 	}
 }
 
-+ (void)tgWarmEmojiFont {
-	@autoreleasepool {
-		unichar units[2] = {0x2764, 0xFE0F};
-		CTFontRef font = CTFontCreateWithName(CFSTR("AppleColorEmoji"), 14.0f, NULL);
-		if (!font) {
-			TGNoteTextWarm();
-			return;
-		}
-		NSString *fontKey = (__bridge NSString *)kCTFontAttributeName;
-		NSDictionary *attributes = [NSDictionary dictionaryWithObject:(__bridge id)font forKey:fontKey];
-		NSAttributedString *string = [[NSAttributedString alloc]
-			initWithString:[NSString stringWithCharacters:units length:2]
-				attributes:attributes];
-		CTLineRef line = CTLineCreateWithAttributedString(
-			(__bridge CFAttributedStringRef)string);
-		if (line) {
-			CGFloat ascent = 0, descent = 0, leading = 0;
-			CTLineGetTypographicBounds(line, &ascent, &descent, &leading);
-			CFRelease(line);
-		}
-		CFRelease(font);
-
-		NSString *probe = [NSString stringWithCharacters:units length:2];
-		NSArray *fonts = @[ [UIFont boldSystemFontOfSize:16.0f],
-			[UIFont systemFontOfSize:14.0f],
-			[UIFont systemFontOfSize:13.0f] ];
-		for (UIFont *warm in fonts)
-			[probe sizeWithFont:warm
-				constrainedToSize:CGSizeMake(1000, 40)
-					lineBreakMode:NSLineBreakByWordWrapping];
-		TGNoteTextWarm();
-	}
-}
-
 static UIBackgroundTaskIdentifier TGBackgroundTask;
 static BOOL TGBackgroundTaskActive = NO;
 static BOOL TGTDLibStartDeferred = NO;
+static BOOL TGTDLibStartPending = NO;
 static BOOL TGSafeMode = NO;
 static int64_t TGPendingNotificationChatId = 0;
 static int64_t TGPendingNotificationThreadId = 0;
@@ -644,12 +613,16 @@ static void TGWatchForIncomingCalls(void) {
 	if (self.window)
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+	TGMarkLaunchStage(@"window created");
+	[TGLocalization shared];
 	TGAuthState knownState = [TGClient shared].authState;
 	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
 	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
 		case TGLaunchScreenMain:
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
+			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
+			TGChatCellWidthsLoad();
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
@@ -659,18 +632,18 @@ static void TGWatchForIncomingCalls(void) {
 			[self showLoadingUI];
 			break;
 	}
-	TGMarkLaunchStage(@"before makeKeyAndVisible");
 	[self.window makeKeyAndVisible];
-	TGMarkLaunchStage(@"window on screen");
 	TGMarkFirstFrame(@"FIRST FRAME");
 	self.deferredUIBuild = NO;
-	if (knownState != TGAuthStateUnknown)
+	if (knownState != TGAuthStateUnknown) {
 		[self applyAuthState:knownState];
+	}
 }
 
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
 	TGSafeMode = TGShouldEnterSafeMode();
@@ -683,11 +656,11 @@ static void TGWatchForIncomingCalls(void) {
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		TGWarmDialogListImages();
+		TGWarmChatCellImages();
+	});
 	[TGHacks hackSetAnimationDuration];
-	[NSThread detachNewThreadSelector:@selector(tgWarmEmojiFont)
-							 toTarget:[AppDelegate class]
-						   withObject:nil];
-
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 
@@ -714,24 +687,19 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
-
 	self.showNotifications = [NSUserDefaults.standardUserDefaults
 		boolForKey:@"showNotifications"];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
-
-	[[TGAccountManager shared] prepareForLaunch];
+	TGAccountManager *accounts = [TGAccountManager shared];
+	[accounts prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
-			[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
+			[TGAccountManager scopeForSlot:accounts.currentSlot]];
 	[self watchAccountSwitching];
-	TGMarkLaunchStage(@"accounts and watchers ready");
-
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
-
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
-		TGMarkLaunchStage(@"UI build deferred - background launch");
 	} else {
 		[self buildWindowAndInitialUI];
 	}
@@ -748,8 +716,6 @@ static void TGWatchForIncomingCalls(void) {
 					[strongSelf openPendingNotificationChat];
 				}];
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
-	TGMarkLaunchStage(@"passcode lock checked");
-
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			AppDelegate *strongSelf = weakSelf;
@@ -774,7 +740,13 @@ static void TGWatchForIncomingCalls(void) {
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		[self startTDLib];
+		TGTDLibStartPending = YES;
+		[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
+			object:nil
+			 queue:nil
+		usingBlock:^(NSNotification *__unused note) {
+			[self startTDLibAfterFirstLayout];
+		}];
 	}
 	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
@@ -811,8 +783,6 @@ static void TGWatchForIncomingCalls(void) {
 			[weakDelegate handleAppURL:launchURL];
 		});
 	}
-
-	TGMarkLaunchStage(@"didFinishLaunching returns");
 	return YES;
 }
 
@@ -871,6 +841,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
+	[self startTDLibAfterFirstLayout];
 	[[TGPasscodeLock shared] applicationDidEnterBackground];
 	[[TGClient shared] saveCachedChats];
 	[TGIcons flush];
@@ -924,7 +895,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-	[[TGPasscodeLock shared] applicationDidBecomeActive];
+		[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
 
@@ -1147,6 +1118,14 @@ static void TGWatchForIncomingCalls(void) {
 
 #pragma mark - TDLib
 
+- (void)startTDLibAfterFirstLayout {
+	if (!TGTDLibStartPending)
+		return;
+	TGTDLibStartPending = NO;
+	TGMarkLaunchStage(@"tdlib start after first commit");
+	[self startTDLib];
+}
+
 - (void)startTDLib {
 	TGClient *tg = [TGClient shared];
 	__weak typeof(self) weakSelf = self;
@@ -1192,7 +1171,8 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		if (![tg start])
+		BOOL started = [tg start];
+		if (!started)
 			NSLog(@"TDLib unavailable - libtdjson.dylib missing or unloadable");
 	});
 }
@@ -1367,8 +1347,9 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)showMainUI {
-	if (!self.rootViewController)
+	if (!self.rootViewController) {
 		self.rootViewController = [[RootViewController alloc] init];
+	}
 	UIViewController *wanted = self.rootViewController;
 	if ([wanted isKindOfClass:[RootViewController class]]) {
 		UISplitViewController *split = [(RootViewController *)wanted splitLayoutController];
@@ -1382,6 +1363,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (self.window.rootViewController != wanted) {
 		self.loginCoordinator = nil;
 		[self.window setRootViewController:wanted];
+		TGMarkLaunchStage(@"root view controller set");
 	}
 }
 

@@ -44,9 +44,12 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 	NSInteger pinned = 0;
 	while (pinned < (NSInteger)chats.count && [chats[pinned][@"isPinned"] boolValue])
 		pinned++;
+	NSInteger limit = controller.firstScreenRowLimit > 0
+		? controller.firstScreenRowLimit
+		: (NSInteger)chats.count;
 	if (pinned) {
 		TGTableSection *section = TGChatListSection(@"pinned");
-		for (NSInteger index = 0; index < pinned; index++)
+		for (NSInteger index = 0; index < MIN(pinned, limit); index++)
 			[section addRow:[self rowForChat:chats[index] search:NO]];
 		if (pinned >= 2 && chats.count == controller.chats.count) {
 			__weak typeof(self) weakSelf = self;
@@ -58,7 +61,7 @@ static TGTableSection *TGChatListSection(NSString *identifier) {
 	}
 
 	TGTableSection *rest = TGChatListSection(@"chats");
-	for (NSInteger index = pinned; index < (NSInteger)chats.count; index++)
+	for (NSInteger index = pinned; index < MIN((NSInteger)chats.count, limit); index++)
 		[rest addRow:[self rowForChat:chats[index] search:NO]];
 	if (rest.rows.count)
 		[sections addObject:rest];

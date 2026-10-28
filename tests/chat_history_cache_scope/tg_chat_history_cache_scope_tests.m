@@ -4,6 +4,7 @@
 #import "../../src/Stores/TGChatHistoryCacheFileName.h"
 
 #import <Foundation/Foundation.h>
+#include <unistd.h>
 
 TGTestOutcome TGChatHistoryCacheScopeTestPrimaryAccountKeepsTheOldFile(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -47,7 +48,12 @@ TGTestOutcome TGChatHistoryCacheScopeTestScopeCannotEscapeTheFileName(void) {
 TGTestOutcome TGChatHistoryCacheScopeTestSwitchingAccountsDropsTheMessages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
+			[NSString stringWithFormat:@"tg-chat-history-scope-host-test-%d", (int)getpid()]];
+	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
+	[[NSFileManager defaultManager] createDirectoryAtPath:directory
+							  withIntermediateDirectories:YES attributes:nil error:NULL];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	NSArray *messages = @[ @{@"id" : @7, @"text" : @"only the first account saw this"} ];
 	[cache setMessages:messages forChat:4242 thread:0];
 
@@ -62,6 +68,7 @@ TGTestOutcome TGChatHistoryCacheScopeTestSwitchingAccountsDropsTheMessages(void)
 
 	[cache setAccountScope:nil];
 	[cache clear];
+	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
 
 	return outcome;
 }

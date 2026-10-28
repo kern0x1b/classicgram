@@ -5,7 +5,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGAvatarArrivalCoalescer.h"
-#import "TGPerfLogging.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGChatFolderLinkPreviewViewController.h"
@@ -41,6 +40,46 @@
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
 #import "TGStoriesViewController.h"
+
+typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
+	TGFirstAvatarLookupNone,
+	TGFirstAvatarLookupPending,
+	TGFirstAvatarLookupReady,
+};
+
+@interface TGFirstAvatarStore : NSObject
+
+@property (nonatomic, strong, readonly) NSMutableDictionary *images;
+@property (nonatomic, strong, readonly) NSMutableSet *pending;
+@property (nonatomic, strong, readonly) NSMutableArray *waiters;
+@property (nonatomic, assign) BOOL finished;
+
++ (instancetype)shared;
+
+@end
+
+@implementation TGFirstAvatarStore
+
++ (instancetype)shared {
+	static TGFirstAvatarStore *store = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		store = [[TGFirstAvatarStore alloc] init];
+	});
+	return store;
+}
+
+- (instancetype)init {
+	self = [super init];
+	if (self) {
+		_images = [NSMutableDictionary dictionary];
+		_pending = [NSMutableSet set];
+		_waiters = [NSMutableArray array];
+	}
+	return self;
+}
+
+@end
 
 @implementation TGChatListViewController (FolderInviteLinks)
 
@@ -466,6 +505,8 @@
 }
 
 - (void)reload {
+	static BOOL firstScreenBuilt = NO;
+	static const NSInteger kFirstScreenExtraRows = 4;
 	if (self.interactiveMoveInProgress) {
 		self.reloadPendingAfterInteractiveMove = YES;
 		return;
@@ -507,11 +548,35 @@
 
 	self.chats = TGChatRows([TGClient shared].chats);
 	self.loadingMore = NO;
+	BOOL firstScreen = !firstScreenBuilt;
+	firstScreenBuilt = YES;
+	NSInteger rowLimit = (NSInteger)ceil([UIScreen mainScreen].bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
+	BOOL windowed = firstScreen && (NSInteger)self.chats.count > rowLimit;
+	if (windowed)
+		self.firstScreenRowLimit = rowLimit;
 	if (!self.showsArchive) {
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
+	CFAbsoluteTime screenStarted = CFAbsoluteTimeGetCurrent();
 	[self refreshScreen];
+	if (firstScreen) {
+		TGMarkLaunchStage([NSString stringWithFormat:@"first chat screen built: %lu rows in %.1f ms",
+			(unsigned long)(windowed ? rowLimit : (NSInteger)self.chats.count),
+			(CFAbsoluteTimeGetCurrent() - screenStarted) * 1000.0]);
+	}
+	if (windowed) {
+		__weak typeof(self) weakSelf = self;
+		[CATransaction begin];
+		[CATransaction setCompletionBlock:^{
+			TGChatListViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			strongSelf.firstScreenRowLimit = 0;
+			[strongSelf refreshScreen];
+		}];
+		[CATransaction commit];
+	}
 	[self pinHeaderIfSearchBarClipped];
 	[self refreshUnreadCounters];
 	[self rebuildTableHeader];
@@ -1013,8 +1078,6 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 			break;
 		}
 	}
-	if (TGPerfLogging())
-		NSLog(@"PERF chatlist avatars %lu arrived, refresh %d", (unsigned long)avatarKeys.count, shownInRows);
 	if (shownInRows)
 		[self refreshScreen];
 	if (storyPoster)
@@ -1048,15 +1111,6 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	if ([NSDate timeIntervalSinceReferenceDate] - firstSeen > 20.0)
 		return;
 	lastCount = count;
-	TGMarkLaunchStage([NSString stringWithFormat:@"chat list has %lu rows",
-		(unsigned long)count]);
-	static BOOL firstPaintMarked = NO;
-	if (!firstPaintMarked) {
-		firstPaintMarked = YES;
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGMarkLaunchStage(@"chat list first paint");
-		});
-	}
 }
 
 static NSString *TGAvatarDiskKey(NSString *avatarKey) {
@@ -1082,6 +1136,66 @@ static CGFloat TGAvatarScale(void) {
 	return scale < 1.0f ? 1.0f : scale;
 }
 
+void TGChatListPrefetchFirstAvatars(NSArray *chats) {
+	NSArray *rows = TGChatRows(chats);
+	NSUInteger limit = MIN(rows.count, (NSUInteger)(kAvatarPrefetchRows + 4));
+	NSMutableArray *avatarKeys = [NSMutableArray arrayWithCapacity:limit];
+	for (NSUInteger i = 0; i < limit; i++) {
+		NSString *avatarKey = TGAvatarKeyForChat(rows[i]);
+		if (TGAvatarDiskKey(avatarKey).length)
+			[avatarKeys addObject:avatarKey];
+	}
+	CGFloat scale = TGAvatarScale();
+	TGFirstAvatarStore *store = [TGFirstAvatarStore shared];
+	@synchronized(store) {
+		[store.pending addObjectsFromArray:avatarKeys];
+	}
+	dispatch_async(TGImageDecodeQueue(), ^{
+		NSMutableDictionary *decoded = [NSMutableDictionary dictionaryWithCapacity:avatarKeys.count];
+		@autoreleasepool {
+			for (NSString *avatarKey in avatarKeys) {
+				UIImage *cached = [TGDiskCache imageForKey:TGAvatarDiskKey(avatarKey) scale:scale];
+				decoded[avatarKey] = TGRoundedAvatarImage(cached) ?: [NSNull null];
+			}
+		}
+		NSArray *waiters = nil;
+		@synchronized(store) {
+			[store.images addEntriesFromDictionary:decoded];
+			[store.pending removeAllObjects];
+			store.finished = YES;
+			waiters = [store.waiters copy];
+			[store.waiters removeAllObjects];
+		}
+		for (dispatch_block_t block in waiters)
+			dispatch_async(dispatch_get_main_queue(), block);
+	});
+}
+
+static TGFirstAvatarLookupResult TGFirstAvatarLookup(NSString *avatarKey, UIImage **image) {
+	TGFirstAvatarStore *store = [TGFirstAvatarStore shared];
+	@synchronized(store) {
+		id entry = store.images[avatarKey];
+		if ([entry isKindOfClass:[UIImage class]]) {
+			*image = entry;
+			return TGFirstAvatarLookupReady;
+		}
+		if (!entry && [store.pending containsObject:avatarKey])
+			return TGFirstAvatarLookupPending;
+		return TGFirstAvatarLookupNone;
+	}
+}
+
+static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
+	TGFirstAvatarStore *store = [TGFirstAvatarStore shared];
+	@synchronized(store) {
+		if (!store.finished) {
+			[store.waiters addObject:[block copy]];
+			return;
+		}
+	}
+	dispatch_async(dispatch_get_main_queue(), block);
+}
+
 - (UIImage *)blurredAvatarPlaceholderForChat:(NSDictionary *)chat {
 	NSString *encoded = chat[@"photoMini"];
 	if (![encoded isKindOfClass:[NSString class]] || !encoded.length)
@@ -1091,6 +1205,22 @@ static CGFloat TGAvatarScale(void) {
 		return [cached isKindOfClass:[UIImage class]] ? cached : nil;
 	[self warmAvatarPlaceholders];
 	return nil;
+}
+
+- (void)refreshScreenAfterFrame {
+	if (self.refreshAfterFrameScheduled)
+		return;
+	self.refreshAfterFrameScheduled = YES;
+	__weak typeof(self) weakSelf = self;
+	[CATransaction begin];
+	[CATransaction setCompletionBlock:^{
+		TGChatListViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		strongSelf.refreshAfterFrameScheduled = NO;
+		[strongSelf refreshScreen];
+	}];
+	[CATransaction commit];
 }
 
 - (void)warmAvatarPlaceholders {
@@ -1127,7 +1257,7 @@ static CGFloat TGAvatarScale(void) {
 			if (!strongSelf)
 				return;
 			[strongSelf.avatarMinis addEntriesFromDictionary:decoded];
-			[strongSelf refreshScreen];
+			[strongSelf refreshScreenAfterFrame];
 		});
 	});
 }
@@ -1175,20 +1305,46 @@ static CGFloat TGAvatarScale(void) {
 	self.warmedFirstFrameAvatars = YES;
 	NSArray *rows = [self visibleChats];
 	NSInteger limit = MIN(rows.count, (NSUInteger)(kAvatarPrefetchRows + 4));
-	NSInteger found = 0;
+	NSMutableSet *pending = [NSMutableSet set];
 	for (NSInteger i = 0; i < limit; i++) {
 		NSString *avatarKey = TGAvatarKeyForChat(rows[i]);
 		if (!avatarKey.length || self.avatars[avatarKey])
 			continue;
-		UIImage *cached = [TGDiskCache imageForKey:TGAvatarDiskKey(avatarKey)
-											 scale:TGAvatarScale()];
-		if (!cached)
+		UIImage *prepared = nil;
+		TGFirstAvatarLookupResult result = TGFirstAvatarLookup(avatarKey, &prepared);
+		if (result == TGFirstAvatarLookupNone)
 			continue;
-		self.avatars[avatarKey] = TGRoundedAvatarImage(cached);
 		[self.avatarsRequested addObject:avatarKey];
-		found++;
+		if (result == TGFirstAvatarLookupPending) {
+			[pending addObject:avatarKey];
+			continue;
+		}
+		self.avatars[avatarKey] = prepared;
 	}
-	TGMarkLaunchStage([NSString stringWithFormat:@"%lu avatars off disk", (unsigned long)found]);
+	if (!pending.count)
+		return;
+	__weak typeof(self) weakSelf = self;
+	TGFirstAvatarWhenPrefetched(^{
+		[weakSelf applyPrefetchedAvatars:pending];
+	});
+}
+
+- (void)applyPrefetchedAvatars:(NSSet *)avatarKeys {
+	BOOL missed = NO;
+	for (NSString *avatarKey in avatarKeys) {
+		UIImage *prepared = nil;
+		if (TGFirstAvatarLookup(avatarKey, &prepared) == TGFirstAvatarLookupReady) {
+			if (self.avatars[avatarKey])
+				continue;
+			self.avatars[avatarKey] = prepared;
+			[self applyArrivedAvatarForKey:avatarKey];
+		} else if ([self.avatarsRequested containsObject:avatarKey]) {
+			[self.avatarsRequested removeObject:avatarKey];
+			missed = YES;
+		}
+	}
+	if (missed)
+		[self fetchMissingAvatars];
 }
 
 - (void)downloadAvatarForKey:(NSString *)avatarKey {

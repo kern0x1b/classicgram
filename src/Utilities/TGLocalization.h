@@ -3,6 +3,9 @@
 
 extern NSString *const TGLocalizationDidChangeNotification;
 
+NSString *TGLocalizationBundledString(NSString *language, NSString *key);
+NSArray *TGLocalizationBundledKeys(NSString *language);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,6 +61,6 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
 - (BOOL)installedPackIsRTL;
 
-- (NSDictionary *)mergedTable;
+- (id)localizedValueForKey:(NSString *)key;
 
 @end
