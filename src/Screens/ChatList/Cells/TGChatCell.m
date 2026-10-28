@@ -63,6 +63,14 @@ void TGWarmChatCellTitleLayout(void) {
 	});
 }
 
+void TGMeasureChatCellTitleOnMain(void) {
+	UIFont *font = TGChatCellTitleFont();
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+	[@"Ванюша 👶 ★" sizeWithFont:font constrainedToSize:CGSizeMake(10000, 40) lineBreakMode:NSLineBreakByWordWrapping];
+	TGMarkLaunchStage([NSString stringWithFormat:@"title sized on main: %.1f ms",
+		(CFAbsoluteTimeGetCurrent() - started) * 1000.0]);
+}
+
 @implementation TGChatCell {
 	NSMutableArray *_swipeButtons;
 	BOOL _swipeActionsVisible;
