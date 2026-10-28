@@ -232,7 +232,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenStickers.m",
     "../src/Wire/Flatten/TGFlattenUserStatus.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
-    "../src/Wire/Flatten/TGFlattenPayments.m",
+    "../src/TDLibClient/TGPaymentsDerivation.m",
     "../src/Wire/Flatten/TGFlattenChannels.m",
     "../src/Model/TGBlockedSender.m",
     "../src/Model/TGPrivacyRule.m",

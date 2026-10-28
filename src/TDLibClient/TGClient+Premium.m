@@ -5,7 +5,7 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Payments.h"
 #import "TGPremiumDerivation.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"

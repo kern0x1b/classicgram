@@ -1,5 +1,5 @@
 #import "tg_flatten_payments_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenPayments.h"
+#import "../../src/TDLibClient/TGPaymentsDerivation.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenPaymentsTestShortTypeStripsKnownPrefix(void) {

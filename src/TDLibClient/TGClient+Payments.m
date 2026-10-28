@@ -4,7 +4,7 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGAccountManager.h"
 #import "TDLib.h"
 
