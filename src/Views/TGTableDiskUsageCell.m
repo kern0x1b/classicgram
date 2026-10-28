@@ -55,25 +55,29 @@ static const CGFloat kTGTableDiskUsageMinimumFraction = 0.02f;
 
 	long long total = self.usage.total;
 	long long free = self.usage.free;
-	long long mine = self.usage.mine;
 	self.bar.hidden = total <= 0 || free <= 0;
 	if (self.bar.hidden)
 		return;
+
+	CGFloat usedFraction = (CGFloat)((double)(total - free) / (double)total);
+	if (usedFraction > 1.0f)
+		usedFraction = 1.0f;
+	self.usedView.frame = CGRectMake(0, 0, barWidth * usedFraction, kTGTableDiskUsageBarHeight);
+
+	NSNumber *telegramBytes = self.usage.telegramBytes;
+	self.telegramView.hidden = telegramBytes == nil;
+	if (!telegramBytes)
+		return;
+	long long mine = telegramBytes.longLongValue;
 	if (mine > total - free)
 		mine = total - free;
 	if (mine < 0)
 		mine = 0;
-
-	CGFloat usedFraction = (CGFloat)((double)(total - free) / (double)total);
 	CGFloat telegramFraction = (CGFloat)((double)mine / (double)total);
-	if (usedFraction > 1.0f)
-		usedFraction = 1.0f;
 	if (telegramFraction > usedFraction)
 		telegramFraction = usedFraction;
 	if (mine > 0 && telegramFraction < kTGTableDiskUsageMinimumFraction)
 		telegramFraction = kTGTableDiskUsageMinimumFraction;
-
-	self.usedView.frame = CGRectMake(0, 0, barWidth * usedFraction, kTGTableDiskUsageBarHeight);
 	self.telegramView.frame = CGRectMake(0, 0, barWidth * telegramFraction, kTGTableDiskUsageBarHeight);
 }
 

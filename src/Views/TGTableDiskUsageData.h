@@ -5,8 +5,8 @@
 
 @property (nonatomic, readonly, assign) long long total;
 @property (nonatomic, readonly, assign) long long free;
-@property (nonatomic, readonly, assign) long long mine;
+@property (nonatomic, readonly, strong, nullable) NSNumber *telegramBytes;
 
-+ (instancetype)dataWithTotal:(long long)total free:(long long)free mine:(long long)mine;
++ (instancetype)dataWithTotal:(long long)total free:(long long)free telegramBytes:(nullable NSNumber *)telegramBytes;
 
 @end

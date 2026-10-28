@@ -633,10 +633,10 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return TGStorageDiskFreeBytes();
 }
 
-- (long long)diskMine {
+- (NSNumber *)diskTelegramBytes {
 	if (!self.storage)
-		return -1;
-	return [self telegramBytesOnDisk];
+		return nil;
+	return @([self telegramBytesOnDisk]);
 }
 
 - (BOOL)isBusy {

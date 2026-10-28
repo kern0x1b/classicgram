@@ -73,7 +73,7 @@ local SLOTS = {
     disk_usage = {data = "TGTableDiskUsageData", minimum_height = 8, fields = {
         {name = "total", signature = "bytes"},
         {name = "free", signature = "bytes"},
-        {name = "mine", signature = "bytes"},
+        {name = "telegramBytes", signature = "optional_bytes"},
     }},
     profile = {data = "TGTableProfileHeaderData", minimum_height = 60, fields = {
         {name = "name", signature = "value"},
@@ -127,6 +127,7 @@ local SIGNATURE_NAMES = {
     request_setter = "a setter with a completion",
     request_text = "a text setter with a completion",
     bytes = "a byte count getter",
+    optional_bytes = "a byte count getter that returns nil while the count is not known",
     timestamp = "a timestamp getter, seconds since 1970",
     user_id = "a user id getter",
     chat_id = "a chat id getter",

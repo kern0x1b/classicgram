@@ -7,7 +7,7 @@ function description()
             {
                 id = "summary",
                 header = {key = "Cache.Title"},
-                header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"},
+                header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", telegramBytes = "diskTelegramBytes"},
                 status = {failed = "statisticsFailed", failed_text = {key = "Stats.LoadFailed"}},
                 rows = {
                     {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText", busy = "isBusy", visible = "showsStatistics"},

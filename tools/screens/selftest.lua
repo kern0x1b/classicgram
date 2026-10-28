@@ -973,19 +973,20 @@ do
         {"row 'model'", "enabled needs an action"})
     local headed = accepts("a section header takes a disk usage slot", "device", (function ()
         local source = base()
-        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", telegramBytes = "diskTelegramBytes"}
         return source
     end)())
     if headed then
         local implementation = emit.implementation(headed)
         check(string.find(implementation, "headerSlotData = [TGTableDiskUsageData dataWithTotal:", 1, true) ~= nil
+            and string.find(implementation, " telegramBytes:[source diskTelegramBytes]]", 1, true) ~= nil
             and string.find(implementation, "headerSlotHeight = 18;", 1, true) ~= nil,
             "a header slot is emitted with its slot data and height")
     end
     local bare = accepts("a header slot takes a section without header text", "device", (function ()
         local source = base()
         source.sections[1].header = nil
-        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"}
+        source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", telegramBytes = "diskTelegramBytes"}
         return source
     end)())
     if bare then
@@ -999,14 +1000,14 @@ do
     end)(), {"section 'hardware' header_slot", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
     refuses("a header slot is as tall as its minimum", "device", (function ()
         local source = base()
-        source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", mine = "c"}
+        source.sections[1].header_slot = {slot = "disk_usage", height = 4, total = "a", free = "b", telegramBytes = "c"}
         return source
     end)(), {"section 'hardware' header_slot", "height must be a whole number of points, at least 8"})
     refuses("a header slot needs all its getters", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "disk_usage", height = 18, total = "a", free = "b"}
         return source
-    end)(), {"section 'hardware' header_slot", "a disk_usage slot needs mine"})
+    end)(), {"section 'hardware' header_slot", "a disk_usage slot needs telegramBytes"})
     local profiled = accepts("a section header takes a profile slot", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", avatar = "profileAvatar"}
