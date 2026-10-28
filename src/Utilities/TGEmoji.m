@@ -71,6 +71,7 @@ static NSUInteger TGEmojiAppendScalar(UTF32Char code, unichar *units) {
 static CTFontRef TGEmojiSystemFont(void) {
 	static CTFontRef font = NULL;
 	static dispatch_once_t once;
+	CFAbsoluteTime called = CFAbsoluteTimeGetCurrent();
 	dispatch_once(&once, ^{
 		CTFontRef candidate = CTFontCreateWithName(CFSTR("AppleColorEmoji"), 16.0f, NULL);
 		if (!candidate)
@@ -88,6 +89,10 @@ static CTFontRef TGEmojiSystemFont(void) {
 		}
 		font = candidate;
 	});
+	double spent = (CFAbsoluteTimeGetCurrent() - called) * 1000.0;
+	if (spent > 2.0)
+		NSLog(@"PERF emoji system font call on %@ took %.1f ms",
+			[NSThread isMainThread] ? @"main" : @"background", spent);
 	return font;
 }
 

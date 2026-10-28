@@ -51,12 +51,11 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 }
 
 void TGWarmChatCellTitleLayout(void) {
-	UIFont *font = [TGChatRowFonts() fontForRole:TGChatRowFontRoleTitle delta:[TGTheme shared].listFontDelta];
+	UIFont *font = [UIFont boldSystemFontOfSize:16.0f];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		TGMarkLaunchStage(@"title warm started");
 		TGEmojiWarmTextLayout(@"Ванюша 👶 ❤️", font);
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGMarkLaunchStage(@"chat title layout warmed");
-		});
+		TGMarkLaunchStage(@"title warm finished");
 	});
 }
 

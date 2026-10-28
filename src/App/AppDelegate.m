@@ -725,7 +725,6 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
-			TGWarmChatCellTitleLayout();
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
@@ -748,6 +747,7 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	TGWarmChatCellTitleLayout();
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
