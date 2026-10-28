@@ -13,6 +13,9 @@ static const NSTimeInterval kDiskCacheProtectDelay = 20.0;
 static NSString *const TGDiskCacheChatsSnapshotName = @"chatlist";
 static NSString *const TGDiskCacheFoldersSnapshotName = @"folders";
 
+NSString *const TGDiskCacheChatWidthsSnapshotName = @"chatlist-widths";
+NSString *const TGDiskCacheAccountScopeChangedNotification = @"TGDiskCacheAccountScopeChangedNotification";
+
 static NSString *gTGDiskCacheAccountScope = nil;
 
 static NSString *TGDiskCacheProtection(void) {
@@ -193,6 +196,7 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 		return;
 	gTGDiskCacheAccountScope = next;
 	NSLog(@"TGDiskCache: account scope is now %@", next ?: @"primary");
+	[[NSNotificationCenter defaultCenter] postNotificationName:TGDiskCacheAccountScopeChangedNotification object:nil];
 }
 
 + (NSString *)databaseDirectory {
@@ -224,7 +228,7 @@ static void TGDiskCacheStamp(NSString *path, NSTimeInterval when) {
 		NSLog(@"TGDiskCache: could not remove the database of account %@: %@", scope, error);
 
 	NSFileManager *files = [NSFileManager defaultManager];
-	for (NSString *name in @[ TGDiskCacheChatsSnapshotName, TGDiskCacheFoldersSnapshotName ]) {
+	for (NSString *name in @[ TGDiskCacheChatsSnapshotName, TGDiskCacheFoldersSnapshotName, TGDiskCacheChatWidthsSnapshotName ]) {
 		NSString *snapshotPath = [self snapshotPathForName:name scope:scope];
 		[files removeItemAtPath:snapshotPath error:NULL];
 	}

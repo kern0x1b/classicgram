@@ -3,9 +3,10 @@
 #import "TGDiskCache.h"
 #import "TGEmoji.h"
 #import "AppDelegate.h"
+#import <CommonCrypto/CommonDigest.h>
 #import <CoreText/CoreText.h>
 
-static NSString *const TGChatCellWidthsName = @"chatlist-widths";
+static NSString *const TGChatCellWidthsKeyPrefix = @"v2|";
 
 static NSDictionary *TGChatCellWidthsOnDisk = nil;
 static NSMutableDictionary *TGChatCellWidthsStored = nil;
@@ -13,19 +14,33 @@ static NSMutableDictionary *TGChatCellWidthsUsed = nil;
 static NSUInteger TGChatCellWidthsStoredHits = 0;
 static NSUInteger TGChatCellWidthsMeasured = 0;
 static double TGChatCellWidthsMeasuredMs = 0;
+static int32_t TGChatCellWidthsGeneration = 0;
+
+static NSString *TGChatCellWidthsDigest(NSString *text) {
+	NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
+	unsigned char out[CC_SHA256_DIGEST_LENGTH];
+	CC_SHA256(data.bytes, (CC_LONG)data.length, out);
+	NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
+	for (NSInteger i = 0; i < CC_SHA256_DIGEST_LENGTH; i++)
+		[hex appendFormat:@"%02x", out[i]];
+	return hex;
+}
 
 static NSString *TGChatCellWidthsKey(NSString *text, UIFont *font, CGSize limit, NSLineBreakMode mode, NSInteger maxLines) {
-	return [NSString stringWithFormat:@"%@|%.2f|%.1f|%.1fx%.1f|%ld|%ld|%@", font.fontName, font.pointSize,
-		[UIScreen mainScreen].scale, limit.width, limit.height, (long)mode, (long)maxLines, text];
+	return [NSString stringWithFormat:@"%@%@|%.2f|%.1f|%.1fx%.1f|%ld|%ld|%@", TGChatCellWidthsKeyPrefix, font.fontName, font.pointSize,
+		[UIScreen mainScreen].scale, limit.width, limit.height, (long)mode, (long)maxLines, TGChatCellWidthsDigest(text)];
 }
 
 static void TGChatCellWidthsSave(NSDictionary *entries) {
-	NSString *path = [TGDiskCache snapshotPathForName:TGChatCellWidthsName];
+	NSString *path = [TGDiskCache snapshotPathForName:TGDiskCacheChatWidthsSnapshotName];
 	NSData *data = [NSPropertyListSerialization dataWithPropertyList:entries
 		format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
 	if (!data)
 		return;
+	int32_t generation = __sync_fetch_and_add(&TGChatCellWidthsGeneration, 0);
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		if (generation != __sync_fetch_and_add(&TGChatCellWidthsGeneration, 0))
+			return;
 		[TGDiskCache writeData:data toProtectedPath:path];
 	});
 }
@@ -46,7 +61,9 @@ static void TGChatCellWidthsCompareCoreText(NSDictionary *used, double uikitMs, 
 		ctMs, ctWidth, uikitMs, uikit.width, (unsigned long)text.length]);
 }
 
-static void TGChatCellWidthsVerify(void) {
+static void TGChatCellWidthsVerify(int32_t generation) {
+	if (generation != TGChatCellWidthsGeneration)
+		return;
 	NSMutableDictionary *entries = [NSMutableDictionary dictionaryWithCapacity:TGChatCellWidthsUsed.count];
 	NSUInteger changed = 0;
 	double slowestMs = 0;
@@ -83,13 +100,34 @@ static void TGChatCellWidthsVerify(void) {
 	}
 }
 
-void TGChatCellWidthsLoad(void) {
-	NSData *data = [NSData dataWithContentsOfFile:[TGDiskCache snapshotPathForName:TGChatCellWidthsName]];
+static NSDictionary *TGChatCellWidthsReadDisk(void) {
+	NSString *path = [TGDiskCache snapshotPathForName:TGDiskCacheChatWidthsSnapshotName];
+	NSData *data = [NSData dataWithContentsOfFile:path];
 	id plist = data.length ? [NSPropertyListSerialization propertyListWithData:data
 		options:NSPropertyListImmutable format:NULL error:NULL] : nil;
-	TGChatCellWidthsOnDisk = [plist isKindOfClass:NSDictionary.class] ? plist : @{};
+	if (![plist isKindOfClass:NSDictionary.class])
+		return @{};
+	for (NSString *key in plist) {
+		if (![key hasPrefix:TGChatCellWidthsKeyPrefix]) {
+			[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+			return @{};
+		}
+	}
+	return plist;
+}
+
+void TGChatCellWidthsLoad(void) {
+	TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
 	TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
 	TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
+	[[NSNotificationCenter defaultCenter] addObserverForName:TGDiskCacheAccountScopeChangedNotification
+		object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *__unused note) {
+			__sync_add_and_fetch(&TGChatCellWidthsGeneration, 1);
+			TGChatCellWidthsOnDisk = TGChatCellWidthsReadDisk();
+			TGChatCellWidthsStored = [TGChatCellWidthsOnDisk mutableCopy];
+			TGChatCellWidthsUsed = [NSMutableDictionary dictionary];
+		}];
+	int32_t generation = TGChatCellWidthsGeneration;
 	__block id token = [[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
 		object:nil queue:nil usingBlock:^(NSNotification *__unused note) {
 			[[NSNotificationCenter defaultCenter] removeObserver:token];
@@ -98,7 +136,7 @@ void TGChatCellWidthsLoad(void) {
 				TGChatCellWidthsMeasuredMs]);
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
-					TGChatCellWidthsVerify();
+					TGChatCellWidthsVerify(generation);
 				});
 		}];
 }

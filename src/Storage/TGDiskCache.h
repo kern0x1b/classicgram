@@ -2,6 +2,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+extern NSString *const TGDiskCacheChatWidthsSnapshotName;
+extern NSString *const TGDiskCacheAccountScopeChangedNotification;
+
 @interface TGDiskCache : NSObject
 
 + (void)setAccountScope:(NSString *)scope;
