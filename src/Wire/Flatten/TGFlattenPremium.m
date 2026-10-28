@@ -24,10 +24,7 @@ NSString *TGPremiumHumanize(NSString *tag) {
 	return out;
 }
 
-NSString *TGPremiumTag(NSDictionary *object, NSString *prefix) {
-	if (![object isKindOfClass:[NSDictionary class]])
-		return @"";
-	NSString *type = TGFlattenStringOf(TGFlattenDictOf(object)[@"@type"]);
+NSString *TGPremiumTag(NSString *type, NSString *prefix) {
 	if (![type isKindOfClass:[NSString class]])
 		return @"";
 	if (TGFlattenLength(prefix) && TGFlattenLength(type) > TGFlattenLength(prefix) && [type hasPrefix:prefix]) {
