@@ -35,6 +35,7 @@ static NSUInteger gTGEmojiImagesDrawn = 0;
 static int32_t gTGEmojiMeasureLogs = 0;
 static int32_t gTGEmojiDrawLogs = 0;
 static int32_t gTGEmojiPlainLogs = 0;
+static int32_t gTGEmojiPlainDrawLogs = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
 	if (code < 0x2000)
@@ -845,7 +846,11 @@ void TGEmojiTextDraw(NSString *text, UIFont *font, UIColor *colour, CGRect rect,
 	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	if (!TGEmojiWalk(text, font, colour, nil, paragraphs) || !paragraphs.count) {
 		[colour set];
+		CFAbsoluteTime plainStarted = CFAbsoluteTimeGetCurrent();
 		[text drawInRect:rect withFont:font lineBreakMode:NSLineBreakByWordWrapping];
+		if ([NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiPlainDrawLogs, 1) < 8)
+			NSLog(@"PERF emoji plain draw: %.1f ms, %lu chars",
+				(CFAbsoluteTimeGetCurrent() - plainStarted) * 1000.0, (unsigned long)text.length);
 		return;
 	}
 	CFAbsoluteTime walked = CFAbsoluteTimeGetCurrent();
