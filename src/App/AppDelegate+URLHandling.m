@@ -134,7 +134,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] previewInviteLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] previewInviteLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -202,7 +202,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)joinChatByInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode) {
+	[[TGClient shared] joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

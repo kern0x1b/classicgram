@@ -343,8 +343,8 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 
 - (void)unpinAllMessagesInSavedTopic:(int64_t)topicId completion:(void (^)(BOOL))completion {
 	int64_t chatId = [self savedMessagesChatId];
-	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned) {
-		if (!pinned) {
+	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned, TDError *error) {
+		if (error) {
 			if (completion)
 				completion(NO);
 			return;

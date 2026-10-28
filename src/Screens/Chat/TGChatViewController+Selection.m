@@ -269,9 +269,9 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[self installProtectedContentObserver];
-	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.chatId != chatId)
+		if (!strongSelf || strongSelf.chatId != chatId || error)
 			return;
 		[strongSelf adoptProtectedContentFlag:[info[@"hasProtectedContent"] boolValue]];
 	}];

@@ -735,11 +735,11 @@
 		TGStr_Notification_MessageLifetime1w(),
 		TGStr_MessageTimer_Months(1) ];
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds[index] completion:^(BOOL ok) {
+	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds[index] completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Toast_CouldNotChangeAutoDelete()];
 			return;
 		}
@@ -762,11 +762,11 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(BOOL ok) {
+	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
@@ -806,12 +806,12 @@
 		: 0;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
-							completion:^(BOOL ok) {
-								if (ok) {
+							completion:^(TDError *error) {
+								if (!error) {
 									weakSelf.slowModeDelay = seconds;
 									[weakSelf loadManagement];
 								}
-								[weakSelf showToast:(ok ? TGStr_Toast_SlowModeUpdated() : TGStr_Toast_CouldNotChangeSlowMode())];
+								[weakSelf showToast:(!error ? TGStr_Toast_SlowModeUpdated() : TGStr_Toast_CouldNotChangeSlowMode())];
 							}];
 }
 
@@ -884,11 +884,11 @@
 - (void)clearHistoryConfirmed:(BOOL)revoke {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(BOOL ok) {
+	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Toast_CouldNotClearHistory()];
 			return;
 		}
@@ -901,11 +901,11 @@
 
 - (void)leaveGroupConfirmed {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:NO completion:^(BOOL ok) {
+	[TGProfileService setChat:self.chatId joined:NO completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
@@ -930,14 +930,14 @@
 	if (!title.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setTitle:title forChat:self.chatId completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.name = title;
 			weakSelf.nameLabel.text = title;
 			[weakSelf layoutNameBadge];
 			[weakSelf loadManagement];
 		}
-		[weakSelf showToast:(ok ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
+		[weakSelf showToast:(!error ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
 	}];
 }
 

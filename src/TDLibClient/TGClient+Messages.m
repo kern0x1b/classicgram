@@ -605,7 +605,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	if (!completion)
 		return;
 
-	[self pinnedMessagesForChat:chatId thread:0 savedTopic:0 completion:^(NSArray *pinned) {
+	[self pinnedMessagesForChat:chatId thread:0 savedTopic:0 completion:^(NSArray *pinned, TDError *error) {
 		BOOL isPinned = NO;
 		for (NSDictionary *m in pinned) {
 			if ([m[@"id"] longLongValue] == messageId) {

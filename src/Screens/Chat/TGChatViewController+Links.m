@@ -397,11 +397,11 @@
 		if (!invite.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] previewInviteLink:invite completion:^(NSDictionary *info) {
+		[[TGClient shared] previewInviteLink:invite completion:^(NSDictionary *info, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!info) {
+			if (error || !info) {
 				[strongSelf showAlertTitle:@"" message:TGStr_InviteLinks_InviteLinkExpired()];
 				return;
 			}

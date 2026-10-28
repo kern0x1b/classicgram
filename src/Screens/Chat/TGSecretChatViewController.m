@@ -391,11 +391,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		[self refreshScreen];
 
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(BOOL ok) {
+		[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 			TGSecretChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				strongSelf.ttl = previous;
 				[strongSelf refreshScreen];
 				[[[UIAlertView alloc] initWithTitle:nil

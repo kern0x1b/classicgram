@@ -26,7 +26,7 @@
 	return [TGClient shared].connectionState;
 }
 
-+ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status))completion {
++ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion {
 	[[TGClient shared] statusForUser:userId completion:completion];
 }
 
@@ -48,7 +48,7 @@
 }
 
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId))completion {
+						 completion:(void (^)(NSNumber *fileId, TDError *error))completion {
 	[[TGClient shared] resolvePhotoFileIdForUserId:userId completion:completion];
 }
 

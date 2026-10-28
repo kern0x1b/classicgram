@@ -50,9 +50,9 @@
 	if (!self.group)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+	[[TGClient shared] canSendInChat:self.chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (strongSelf)
+		if (strongSelf && !error)
 			strongSelf.chatCanReceiveGift = isChannel;
 	}];
 }

@@ -1,4 +1,3 @@
-#import "TGCountAfterRead.h"
 #import "TDError.h"
 #import "TGProfileViewController.h"
 #import "TGFriendlyError.h"
@@ -51,11 +50,11 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService myAdministratorRightsForChat:self.chatId
-										 completion:^(NSDictionary *rights) {
+										 completion:^(NSDictionary *rights, TDError *error) {
 											 TGProfileViewController *strongSelf = weakSelf;
 											 if (!strongSelf)
 												 return;
-											 if ([rights isKindOfClass:[NSDictionary class]])
+											 if (!error && [rights isKindOfClass:[NSDictionary class]])
 												 strongSelf.myRights = rights;
 											 [strongSelf refreshDerivedManagementRights];
 											 [strongSelf rebuildManageRows];
@@ -318,8 +317,8 @@
 - (void)loadManagementFlags {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService managementInfoForChat:self.chatId
-								 completion:^(NSDictionary *info) {
-									 if (![info isKindOfClass:[NSDictionary class]])
+								 completion:^(NSDictionary *info, TDError *error) {
+									 if (error || ![info isKindOfClass:[NSDictionary class]])
 										 return;
 									 weakSelf.protectedContent = TGProfileBool(info[@"hasProtectedContent"]);
 									 weakSelf.historyAvailable = TGProfileBool(info[@"isAllHistoryAvailable"]);
@@ -422,16 +421,19 @@
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, BOOL failed) {
-		NSInteger kept = TGCountAfterRead(weakSelf.pendingJoinRequests, count, failed);
+	[TGProfileService pendingJoinRequestCountForChat:self.chatId completion:^(NSInteger count, TDError *error) {
+		if (error)
+			return;
+		NSInteger kept = count < 0 ? 0 : count;
 		if (kept == weakSelf.pendingJoinRequests)
 			return;
 		weakSelf.pendingJoinRequests = kept;
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total) {
-		weakSelf.primaryLinkJoinCount = total;
+	[TGProfileService membersJoinedViaPrimaryInviteLinkInChat:self.chatId limit:1 completion:^(NSArray *members, NSInteger total, TDError *error) {
+		if (!error)
+			weakSelf.primaryLinkJoinCount = total;
 	}];
 
 	if (self.primaryInviteLink.length)
@@ -516,8 +518,8 @@
 	if (available == self.historyAvailable)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId allHistoryAvailable:available completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService setChat:self.chatId allHistoryAvailable:available completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.historyAvailable = available;
 			[weakSelf rebuildManageRows];
 			[TGProfileService isAllHistoryAvailableForChat:weakSelf.chatId completion:^(BOOL actual) {
@@ -528,7 +530,7 @@
 			}];
 		}
 		NSString *changed = available ? TGStr_Toast_HistoryVisibleToNewMembers() : TGStr_Toast_HistoryHiddenFromNewMembers();
-		[weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeHistorySetting())];
+		[weakSelf showToast:(!error ? changed : TGStr_Toast_CouldNotChangeHistorySetting())];
 	}];
 }
 
@@ -536,13 +538,13 @@
 	BOOL hidden = !self.hiddenMembers;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setChat:self.chatId hiddenMembers:hidden
-				   completion:^(BOOL ok) {
-					   if (ok) {
+				   completion:^(TDError *error) {
+					   if (!error) {
 						   weakSelf.hiddenMembers = hidden;
 						   [weakSelf rebuildManageRows];
 					   }
 					   NSString *changed = hidden ? TGStr_Toast_MemberListHidden() : TGStr_Toast_MemberListVisible();
-					   [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeMemberList())];
+					   [weakSelf showToast:(!error ? changed : TGStr_Toast_CouldNotChangeMemberList())];
 				   }];
 }
 
@@ -550,12 +552,12 @@
 	BOOL enabled = !self.antiSpam;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setChat:self.chatId antiSpamEnabled:enabled
-				   completion:^(BOOL ok) {
-					   if (ok) {
+				   completion:^(TDError *error) {
+					   if (!error) {
 						   weakSelf.antiSpam = enabled;
 						   [weakSelf rebuildManageRows];
 					   }
-					   [weakSelf showToast:(ok ? (enabled ? TGStr_Toast_AntiSpamOn() : TGStr_Toast_AntiSpamOff())
+					   [weakSelf showToast:(!error ? (enabled ? TGStr_Toast_AntiSpamOn() : TGStr_Toast_AntiSpamOff())
 											   : TGStr_Toast_CouldNotChangeAntiSpam())];
 				   }];
 }
@@ -564,13 +566,13 @@
 	BOOL restricted = !self.protectedContent;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setChat:self.chatId protectedContent:restricted
-				   completion:^(BOOL ok) {
-					   if (ok) {
+				   completion:^(TDError *error) {
+					   if (!error) {
 						   weakSelf.protectedContent = restricted;
 						   [weakSelf rebuildManageRows];
 					   }
 					   NSString *changed = restricted ? TGStr_Toast_SavingContentRestricted() : TGStr_Toast_SavingContentAllowed();
-					   [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeContentProtection())];
+					   [weakSelf showToast:(!error ? changed : TGStr_Toast_CouldNotChangeContentProtection())];
 				   }];
 }
 
@@ -600,7 +602,11 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService managementInfoForChat:self.chatId
-								 completion:^(NSDictionary *info) {
+								 completion:^(NSDictionary *info, TDError *error) {
+									 if (error) {
+										 [weakSelf showToast:TGStr_Login_UnknownError()];
+										 return;
+									 }
 									 int64_t supergroupId = [info isKindOfClass:[NSDictionary class]]
 										 ? TGProfileInt64(info[@"supergroupId"])
 										 : 0;

@@ -335,9 +335,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 				}];
 
 	if (!self.group) {
-		[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status) {
+		[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf || !status.length)
+			if (!strongSelf || error || !status.length)
 				return;
 			strongSelf.chatHeaderRestingSubtitle = status;
 			if (!subtitle.text.length)
@@ -417,9 +417,9 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	(void)timer;
 	self.userStatusExpiryTimer = nil;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status) {
+	[[TGClient shared] statusForUser:TGChatHeaderStatusUserId(self) completion:^(NSString *status, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !status.length)
+		if (!strongSelf || error || !status.length)
 			return;
 		strongSelf.chatHeaderRestingSubtitle = status;
 		[strongSelf refreshHeaderRestingSubtitle];

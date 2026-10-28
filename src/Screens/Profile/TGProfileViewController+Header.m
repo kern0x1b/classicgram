@@ -900,8 +900,8 @@
 				weakSelf.statusLabel.text = text;
 				return;
 			}
-			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status) {
-				weakSelf.statusLabel.text = TGProfileText(status) ?: @"";
+			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status, TDError *error) {
+				weakSelf.statusLabel.text = error ? @"" : TGProfileText(status) ?: @"";
 			}];
 		}];
 		return;

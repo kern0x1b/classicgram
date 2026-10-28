@@ -411,14 +411,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] canSendInChat:self.chatId
 							   topic:self.threadId
-						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 
 		BOOL wasBlocked = strongSelf.postingBlocked;
 		BOOL accountFrozen = [TGSettingsService isFrozen];
-		strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !accountFrozen)
+		strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !error && !accountFrozen)
 																 isChannel:isChannel
 															   permissions:permissions];
 
@@ -604,8 +604,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId joined:YES completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setChat:self.chatId joined:YES completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)

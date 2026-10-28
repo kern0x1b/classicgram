@@ -55,17 +55,17 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 - (void)loadPinnedMessage {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pinnedMessagesForChat:self.chatId thread:self.threadId savedTopic:self.savedTopicId completion:^(NSArray *found) {
+	[[TGClient shared] pinnedMessagesForChat:self.chatId thread:self.threadId savedTopic:self.savedTopicId completion:^(NSArray *found, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !found)
+		if (!strongSelf || error)
 			return;
 		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
 			[strongSelf adoptPinnedMessages:found];
 			return;
 		}
-		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m) {
+		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
 			TGChatViewController *innerSelf = weakSelf;
-			if (!innerSelf)
+			if (!innerSelf || innerError)
 				return;
 			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ m ] : @[]];
 		}];

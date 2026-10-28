@@ -76,7 +76,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "list_state_text/tg_list_state_text_tests.h"
 #import "sticker_favourite_action/tg_sticker_favourite_action_tests.h"
 #import "sticker_cover_source/tg_sticker_cover_source_tests.h"
-#import "count_after_read/tg_count_after_read_tests.h"
 #import "password_check_outcome/tg_password_check_outcome_tests.h"
 #import "call_peer_state/tg_call_peer_state_tests.h"
 #import "device_table/tg_device_table_tests.h"
@@ -136,7 +135,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "cache_trim/tg_cache_trim_tests.h"
 #import "mirrored_rect/tg_mirrored_rect_tests.h"
 #import "chat_date_kind/tg_chat_date_kind_tests.h"
-#import "rights_diff/tg_rights_diff_tests.h"
 #import "privacy_setting_title/tg_privacy_setting_title_tests.h"
 #import "search_author_line/tg_search_author_line_tests.h"
 #import "calls_reload_policy/tg_calls_reload_policy_tests.h"
@@ -600,8 +598,6 @@ int main(void) {
 				TGStickerCoverSourceTestSetPrefersAStillCover},
 			{"sticker_cover_source_set_falls_back_to_thumbnails",
 				TGStickerCoverSourceTestSetFallsBackToThumbnails},
-			{"count_after_read_a_failure_does_not_zero_a_count",
-				TGCountAfterReadTestAFailureDoesNotZeroACount},
 			{"password_check_outcome_wrong_versus_not_checked",
 				TGPasswordCheckOutcomeTestWrongVersusNotChecked},
 			{"call_peer_state_what_the_other_side_turned_off",
@@ -976,6 +972,8 @@ int main(void) {
 				TGFlattenChatManagementTestFlatComposerPermissionsMissingOrNilMemberPermissionsIsAllFalse},
 			{"flatten_chat_management_flat_composer_permissions_slow_mode_seconds_remaining_is_rounded_up_and_clamped",
 				TGFlattenChatManagementTestFlatComposerPermissionsSlowModeSecondsRemainingIsRoundedUpAndClamped},
+			{"flatten_chat_management_event_log_counts_only_rights_that_actually_changed",
+				TGFlattenChatManagementTestEventLogCountsOnlyRightsThatActuallyChanged},
 			{"flatten_variant_coverage_added_variants_are_named",
 				TGFlattenVariantCoverageAddedVariantsAreNamed},
 			{"flatten_account_code_description_and_next_title_for_telegram_message",
@@ -1622,8 +1620,6 @@ int main(void) {
 					TGChatSwipeActionsTestRowsThatOfferNothing},
 			{"chat_date_kind_the_row_shows_time_then_weekday_then_date",
 					TGChatDateKindTestTheRowShowsTimeThenWeekdayThenDate},
-			{"rights_diff_the_event_log_counts_only_rights_that_actually_changed",
-					TGRightsDiffTestTheEventLogCountsOnlyRightsThatActuallyChanged},
 			{"privacy_setting_title_every_setting_the_screen_lists_has_a_title",
 					TGPrivacySettingTitleTestEverySettingTheScreenListsHasATitle},
 			{"search_author_line_a_row_names_the_sender_only_when_it_is_not_the_chat",

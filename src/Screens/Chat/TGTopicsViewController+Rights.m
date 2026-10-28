@@ -8,9 +8,9 @@
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myRightsInChat:self.chatId completion:^(NSDictionary *rights) {
+	[[TGClient shared] myRightsInChat:self.chatId completion:^(NSDictionary *rights, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 
 		BOOL owner = TGTopicFlag(rights, @"isOwner");

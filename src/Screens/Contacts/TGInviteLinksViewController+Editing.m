@@ -320,10 +320,10 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService editSubscriptionInviteLink:url inChat:self.chatId name:name ?: @""
-										 completion:^(NSDictionary *updated) {
+										 completion:^(NSDictionary *updated, TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 strongSelf.busy = NO;
-											 if (!updated) {
+											 if (error) {
 												 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
 												 return;
 											 }
@@ -353,10 +353,10 @@ static NSInteger TGInviteLinkExpiryTimestamp(NSDate *date) {
 						 expirationDate:expirationDate
 							memberLimit:memberLimit
 					   requiresApproval:requiresApproval
-							 completion:^(NSDictionary *updated) {
+							 completion:^(NSDictionary *updated, TDError *error) {
 								 __strong typeof(weakSelf) strongSelf = weakSelf;
 								 strongSelf.busy = NO;
-								 if (!updated) {
+								 if (error) {
 									 [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeChanged()];
 									 return;
 								 }

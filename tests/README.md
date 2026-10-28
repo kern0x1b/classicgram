@@ -17,7 +17,7 @@ xmake run host-tests
 1676 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1676 test case(s), 10157 check(s), 0 failure(s)
+PASSED: 1675 test case(s), 10122 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -115,7 +115,7 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
 - `tests/flatten_story/` (30 cases), `tests/flatten_weblinks/` (17 cases),
-  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (17 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
+  `tests/flatten_chat_management/` (13 cases), `tests/flatten_account/` (17 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
   `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
   whole, but the parsing/formatting logic inside them (story-area/rich-text/page-block flattening,

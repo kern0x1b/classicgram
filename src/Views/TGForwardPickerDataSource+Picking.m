@@ -113,12 +113,12 @@
 	}
 	int64_t chatId = [[chats objectAtIndex:index] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		NSInteger slowModeSecondsRemaining = [permissions[@"slowModeSecondsRemaining"] integerValue];
-		if (canSend && slowModeSecondsRemaining <= 0) {
+		if (canSend && !error && slowModeSecondsRemaining <= 0) {
 			[strongSelf checkSendableChats:chats from:index + 1];
 			return;
 		}
@@ -167,12 +167,12 @@
 		dispatch_get_main_queue(), ^{
 			weakSelf.picking = NO;
 		});
-	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+	[[TGClient shared] canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.picking = NO;
-		if (!canSend) {
+		if (!canSend || error) {
 			[strongSelf showFailure:isChannel
 					? TGStr_ForwardPicker_CantPostInThisChannel()
 					: TGStr_ForwardPicker_CantSendMessagesHere()];

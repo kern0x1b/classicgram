@@ -90,10 +90,10 @@
 	}
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	void (^created)(NSDictionary *) = ^(NSDictionary *link) {
+	void (^created)(NSDictionary *, TDError *) = ^(NSDictionary *link, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
-		if (!link) {
+		if (error) {
 			[strongSelf failedWithMessage:TGStr_InviteLink_SubscriptionCouldNotBeCreated()];
 			return;
 		}
@@ -115,10 +115,10 @@
 								  expirationDate:expirationDate
 									 memberLimit:limit
 								requiresApproval:requiresApproval
-									  completion:^(NSDictionary *link) {
+									  completion:^(NSDictionary *link, TDError *error) {
 										  __strong typeof(weakSelf) strongSelf = weakSelf;
 										  strongSelf.busy = NO;
-										  if (!link) {
+										  if (error) {
 											  [strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeCreated()];
 											  return;
 										  }

@@ -21,7 +21,7 @@
 
 + (TGConnectionState)connectionState;
 
-+ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status))completion;
++ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion;
 
 + (int64_t)savedMessagesChatId;
 
@@ -30,7 +30,7 @@
 + (void)resolvePhotoFileIdForChatId:(int64_t)chatId
 						 completion:(void (^)(NSNumber *fileId))completion;
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId))completion;
+						 completion:(void (^)(NSNumber *fileId, TDError *error))completion;
 
 + (NSArray *)chats;
 

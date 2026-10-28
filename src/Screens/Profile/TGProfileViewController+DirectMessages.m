@@ -412,14 +412,14 @@
 
 - (void)removeChatPhoto {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService removePhotoForChat:self.chatId completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService removePhotoForChat:self.chatId completion:^(TDError *error) {
+		if (!error) {
 			[weakSelf cancelAvatarDownload];
 			weakSelf.avatarImage = nil;
 			weakSelf.avatarIsPlaceholder = NO;
 			[weakSelf showPlaceholderAvatarPlate];
 		}
-		[weakSelf showToast:(ok ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
+		[weakSelf showToast:(!error ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
 
@@ -487,8 +487,8 @@
 
 - (void)saveChatDescription:(NSString *)description {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setDescription:(description ?: @"") forChat:self.chatId completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService setDescription:(description ?: @"") forChat:self.chatId completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.chatDescription = description.length ? description : nil;
 			if (description.length) {
 				[weakSelf setDetail:description forLabel:@"about"];
@@ -504,7 +504,7 @@
 			}
 			[weakSelf rebuildManageRows];
 		}
-		[weakSelf showToast:(ok ? TGStr_Toast_DescriptionSaved()
+		[weakSelf showToast:(!error ? TGStr_Toast_DescriptionSaved()
 								: TGStr_Toast_CouldNotSaveDescription())];
 	}];
 }
@@ -710,9 +710,9 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(BOOL ok) {
-		[weakSelf showToast:(ok ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
-		if (!ok)
+	[TGProfileService setPhotoAtPath:path forChat:self.chatId completion:^(TDError *error) {
+		[weakSelf showToast:(!error ? TGStr_Toast_PhotoUpdated() : TGStr_Toast_CouldNotSetPhoto())];
+		if (error)
 			return;
 		UIImage *preview = TGDecodeSquareThumbnail(path, kProfileAvatarSide);
 		if (!preview)
@@ -809,12 +809,12 @@
 
 - (void)loadGroupDetailRows {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService membersOfChat:self.chatId completion:^(NSArray *members) {
-		weakSelf.members = [members isKindOfClass:[NSArray class]] ? members : @[];
+	[TGProfileService membersOfChat:self.chatId completion:^(NSArray *members, TDError *error) {
+		weakSelf.members = error ? @[] : members;
 		[weakSelf refreshScreen];
 	}];
-	[TGProfileService chatProfile:self.chatId completion:^(NSDictionary *info) {
-		if (![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService chatProfile:self.chatId completion:^(NSDictionary *info, TDError *error) {
+		if (error || ![info isKindOfClass:[NSDictionary class]])
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
 		NSString *about = TGProfileText(info[@"description"]);
@@ -913,8 +913,8 @@
 
 - (void)loadFullUserProfile {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService userProfile:self.userId completion:^(NSDictionary *info) {
-		if (![info isKindOfClass:[NSDictionary class]])
+	[TGProfileService userProfile:self.userId completion:^(NSDictionary *info, TDError *error) {
+		if (error || ![info isKindOfClass:[NSDictionary class]])
 			return;
 		weakSelf.profileBio = TGProfileText(info[@"bio"]);
 		weakSelf.profileBioEntities = [info[@"bioEntities"] isKindOfClass:[NSArray class]]

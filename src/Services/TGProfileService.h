@@ -17,23 +17,23 @@
 
 + (void)setChat:(int64_t)chatId
 	autoDeleteSeconds:(NSInteger)seconds
-		   completion:(void (^)(BOOL ok))completion;
+		   completion:(void (^)(TDError *error))completion;
 
 + (NSInteger)autoDeleteSecondsForChat:(int64_t)chatId;
 
 + (void)setSlowModeDelay:(NSInteger)seconds
 				 forChat:(int64_t)chatId
-			  completion:(void (^)(BOOL ok))completion;
+			  completion:(void (^)(TDError *error))completion;
 
 + (void)clearHistoryInChat:(int64_t)chatId;
 
-+ (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(BOOL ok))completion;
++ (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(TDError *error))completion;
 
-+ (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(BOOL ok))completion;
++ (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(TDError *error))completion;
 
 + (void)setTitle:(NSString *)title
 		 forChat:(int64_t)chatId
-	  completion:(void (^)(BOOL ok))completion;
+	  completion:(void (^)(TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId
 	directMessagesGroupEnabled:(BOOL)enabled
@@ -48,7 +48,7 @@
 	mainProfileTab:(NSString *)tab
 		completion:(void (^)(BOOL ok))completion;
 
-+ (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(BOOL ok))completion;
++ (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(TDError *error))completion;
 
 + (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
 						   completion:(void (^)(int64_t newChatId))completion;
@@ -58,7 +58,7 @@
 
 + (void)setDescription:(NSString *)description
 			   forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion;
+			completion:(void (^)(TDError *error))completion;
 
 + (void)reportGroup:(int64_t)chatId
 		   optionId:(NSString *)optionId
@@ -68,7 +68,7 @@
 
 + (void)setPhotoAtPath:(NSString *)path
 			   forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion;
+			completion:(void (^)(TDError *error))completion;
 
 + (void)setSupergroup:(int64_t)supergroupId
 			  isForum:(BOOL)isForum
@@ -85,7 +85,7 @@
 					 completion:(void (^)(BOOL canGet))completion;
 
 + (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *info))completion;
+				   completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)boostStatusForChat:(int64_t)chatId
 				completion:(void (^)(NSDictionary *status))completion;
@@ -100,18 +100,18 @@
 				   completion:(void (^)(NSArray *admins))completion;
 
 + (void)myAdministratorRightsForChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *rights))completion;
+						  completion:(void (^)(NSDictionary *rights, TDError *error))completion;
 
 + (void)inviteLinkCountsInGroup:(int64_t)chatId
 					 completion:(void (^)(NSArray *counts))completion;
 
 + (void)pendingJoinRequestCountForChat:(int64_t)chatId
-							completion:(void (^)(NSInteger count, BOOL failed))completion;
+							completion:(void (^)(NSInteger count, TDError *error))completion;
 
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
 									 completion:(void (^)(NSArray *members,
-													NSInteger total))completion;
+													NSInteger total, TDError *error))completion;
 
 + (void)primaryInviteLinkForGroup:(int64_t)chatId
 					   completion:(void (^)(NSDictionary *link))completion;
@@ -126,22 +126,22 @@
 
 + (void)setChat:(int64_t)chatId
 	allHistoryAvailable:(BOOL)available
-			 completion:(void (^)(BOOL ok))completion;
+			 completion:(void (^)(TDError *error))completion;
 
 + (void)isAllHistoryAvailableForChat:(int64_t)chatId
 						  completion:(void (^)(BOOL available))completion;
 
 + (void)setChat:(int64_t)chatId
 	hiddenMembers:(BOOL)hidden
-	   completion:(void (^)(BOOL ok))completion;
+	   completion:(void (^)(TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId
 	antiSpamEnabled:(BOOL)enabled
-		 completion:(void (^)(BOOL ok))completion;
+		 completion:(void (^)(TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId
 	protectedContent:(BOOL)protectedContent
-		  completion:(void (^)(BOOL ok))completion;
+		  completion:(void (^)(TDError *error))completion;
 
 + (void)forumTopicRowsForChat:(int64_t)chatId
 				   completion:(void (^)(NSArray *topics, TDError *error))completion;
@@ -187,11 +187,11 @@
 
 + (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *gifts, TDError *error))completion;
 
-+ (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info))completion;
++ (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)userInfo:(int64_t)userId completion:(void (^)(NSDictionary *user))completion;
 
-+ (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info))completion;
++ (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^)(BOOL canSend, BOOL isPaid, NSInteger starCount,
@@ -219,7 +219,7 @@
 	stickerSetName:(NSString *)name
 		completion:(void (^)(BOOL ok))completion;
 
-+ (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members))completion;
++ (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members, TDError *error))completion;
 
 + (void)memberCountForChat:(int64_t)chatId completion:(void (^)(NSInteger count))completion;
 

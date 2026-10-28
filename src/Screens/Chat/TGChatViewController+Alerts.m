@@ -213,7 +213,7 @@
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode) {
+	[client joinChatByInviteLink:invite completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -245,10 +245,16 @@
 
 - (void)offerToLeaveAnInactiveChannel {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inactiveSupergroupChatsWithCompletion:^(NSArray *chats) {
+	[[TGClient shared] inactiveSupergroupChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			strongSelf.pendingInviteLink = nil;
+			[strongSelf showAlertTitle:@""
+							   message:TGStr_Login_UnknownError()];
+			return;
+		}
 		if (!chats.count) {
 			strongSelf.pendingInviteLink = nil;
 			[strongSelf showAlertTitle:@""

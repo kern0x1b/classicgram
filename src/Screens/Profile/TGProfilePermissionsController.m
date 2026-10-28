@@ -37,11 +37,11 @@
 			[[UIBarButtonItem alloc] initWithCustomView:done];
 
 	__weak typeof(self) weakSelf = self;
-	[self.source loadWithCompletion:^(BOOL failed) {
+	[self.source loadWithCompletion:^(TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadPermissions()
 						   seconds:2
@@ -59,11 +59,11 @@
 	self.saving = YES;
 	self.doneButton.enabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[self.source saveWithCompletion:^(BOOL ok) {
+	[self.source saveWithCompletion:^(TDError *error) {
 		TGProfilePermissionsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			strongSelf.saving = NO;
 			strongSelf.doneButton.enabled = YES;
 			[TGSnackbar showInView:strongSelf.navigationController.view

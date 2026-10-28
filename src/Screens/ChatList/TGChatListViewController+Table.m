@@ -762,13 +762,13 @@
 				   seconds:5
 					  kind:TGSnackbarKindDestructiveUndo
 				  onCommit:^{
-					  [[TGClient shared] deleteChat:chatId revoke:revoke completion:^(BOOL ok) {
+					  [[TGClient shared] deleteChat:chatId revoke:revoke completion:^(TDError *error) {
 						  TGChatListViewController *innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;
 						  [innerSelf.chatsPendingDeletion removeObject:pendingId];
 						  [innerSelf reload];
-						  if (!ok) {
+						  if (error) {
 							  [TGSnackbar showInView:innerSelf.navigationController.view
 												 text:TGStr_Login_UnknownError()
 											  seconds:2

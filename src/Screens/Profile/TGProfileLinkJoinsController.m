@@ -73,11 +73,15 @@ static const NSInteger kJoinsPageLimit = 50;
 									  afterUserId:afterUserId
 									afterJoinDate:afterJoinDate
 											limit:kJoinsPageLimit
-									   completion:^(NSArray *members, NSInteger total) {
+									   completion:^(NSArray *members, NSInteger total, TDError *error) {
 										   TGProfileLinkJoinsController *strongSelf = weakSelf;
 										   if (!strongSelf || strongSelf.joinsGeneration != generation)
 											   return;
 										   strongSelf.loadingMore = NO;
+										   if (error) {
+											   [strongSelf refreshScreen];
+											   return;
+										   }
 										   strongSelf.source.loaded = YES;
 										   strongSelf.source.total = total;
 										   NSArray *merged = TGJoinedMembersWithPageAppended(strongSelf.source.members, members);

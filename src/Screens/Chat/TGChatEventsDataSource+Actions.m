@@ -121,11 +121,11 @@
 	[client
 		reportAntiSpamFalsePositiveForMessage:messageId
 									   inChat:self.controller.chatId
-								   completion:^(BOOL ok) {
+								   completion:^(TDError *error) {
 									   __strong typeof(weakSelf) strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
-									   if (!ok) {
+									   if (error) {
 										   [strongSelf showAlertWithMessage:
 			TGStr_ChatEvents_DeletionCouldNotBeReported()];
 										   return;

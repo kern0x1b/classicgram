@@ -253,14 +253,14 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client availableMessageSendersForChat:self.chatId completion:^(NSArray *senders) {
+	[client availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (strongSelf && senders.count > 1)
+		if (strongSelf && !error && senders.count > 1)
 			strongSelf.availableSenders = senders;
 	}];
-	[client currentMessageSenderForChat:self.chatId completion:^(int64_t senderId, BOOL isChat) {
+	[client currentMessageSenderForChat:self.chatId completion:^(int64_t senderId, BOOL isChat, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		strongSelf.currentSenderId = senderId;
 		strongSelf.currentSenderIsChat = isChat;
@@ -299,10 +299,17 @@
 	if (!self.group || !self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] availableMessageSendersForChat:self.chatId completion:^(NSArray *senders) {
+	[[TGClient shared] availableMessageSendersForChat:self.chatId completion:^(NSArray *senders, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGStr_Login_UnknownError()
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
 		strongSelf.availableSenders = senders;
 		if (senders.count < 2) {
 			[TGSnackbar showInView:strongSelf.view
@@ -354,18 +361,18 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setMessageSenderId:senderId isChat:isChat forChat:chatId completion:^(BOOL ok) {
+	[client setMessageSenderId:senderId isChat:isChat forChat:chatId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_Chat_CouldNotChangeSender()
 						   seconds:2
 						  onCommit:nil];
-			[[TGClient shared] currentMessageSenderForChat:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat) {
+			[[TGClient shared] currentMessageSenderForChat:chatId completion:^(int64_t currentSenderId, BOOL currentIsChat, TDError *currentError) {
 				TGChatViewController *innerSelf = weakSelf;
-				if (!innerSelf)
+				if (!innerSelf || currentError)
 					return;
 				innerSelf.currentSenderId = currentSenderId;
 				innerSelf.currentSenderIsChat = currentIsChat;

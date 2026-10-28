@@ -44,7 +44,7 @@
 
 + (void)setChat:(int64_t)chatId
 	autoDeleteSeconds:(NSInteger)seconds
-		   completion:(void (^)(BOOL ok))completion {
+		   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId autoDeleteSeconds:seconds completion:completion];
 }
 
@@ -54,7 +54,7 @@
 
 + (void)setSlowModeDelay:(NSInteger)seconds
 				 forChat:(int64_t)chatId
-			  completion:(void (^)(BOOL ok))completion {
+			  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setSlowModeDelay:seconds forChat:chatId completion:completion];
 }
 
@@ -62,17 +62,17 @@
 	[[TGClient shared] clearHistoryInChat:chatId];
 }
 
-+ (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(BOOL ok))completion {
++ (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] clearHistoryInChat:chatId revoke:revoke completion:completion];
 }
 
-+ (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(BOOL))completion {
++ (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId joined:joined completion:completion];
 }
 
 + (void)setTitle:(NSString *)title
 		 forChat:(int64_t)chatId
-	  completion:(void (^)(BOOL ok))completion {
+	  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setTitle:title forChat:chatId completion:completion];
 }
 
@@ -96,7 +96,7 @@
 	[[TGClient shared] setGroup:chatId mainProfileTab:tab completion:completion];
 }
 
-+ (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(BOOL ok))completion {
++ (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removePhotoForChat:chatId completion:completion];
 }
 
@@ -112,7 +112,7 @@
 
 + (void)setDescription:(NSString *)description
 			   forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion {
+			completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setDescription:description forChat:chatId completion:completion];
 }
 
@@ -126,7 +126,7 @@
 
 + (void)setPhotoAtPath:(NSString *)path
 			   forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion {
+			completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setPhotoAtPath:path forChat:chatId completion:completion];
 }
 
@@ -154,7 +154,7 @@
 }
 
 + (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *info))completion {
+				   completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	[[TGClient shared] managementInfoForChat:chatId completion:completion];
 }
 
@@ -179,7 +179,7 @@
 }
 
 + (void)myAdministratorRightsForChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *rights))completion {
+						  completion:(void (^)(NSDictionary *rights, TDError *error))completion {
 	[[TGClient shared] myRightsInChat:chatId completion:completion];
 }
 
@@ -189,13 +189,13 @@
 }
 
 + (void)pendingJoinRequestCountForChat:(int64_t)chatId
-							completion:(void (^)(NSInteger count, BOOL failed))completion {
+							completion:(void (^)(NSInteger count, TDError *error))completion {
 	[[TGClient shared] pendingJoinRequestCountForChat:chatId completion:completion];
 }
 
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members, NSInteger total))completion {
+									 completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
 	TGClient *client = [TGClient shared];
 	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }
@@ -221,7 +221,7 @@
 
 + (void)setChat:(int64_t)chatId
 	allHistoryAvailable:(BOOL)available
-			 completion:(void (^)(BOOL ok))completion {
+			 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId allHistoryAvailable:available completion:completion];
 }
 
@@ -232,19 +232,19 @@
 
 + (void)setChat:(int64_t)chatId
 	hiddenMembers:(BOOL)hidden
-	   completion:(void (^)(BOOL ok))completion {
+	   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId hiddenMembers:hidden completion:completion];
 }
 
 + (void)setChat:(int64_t)chatId
 	antiSpamEnabled:(BOOL)enabled
-		 completion:(void (^)(BOOL ok))completion {
+		 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId antiSpamEnabled:enabled completion:completion];
 }
 
 + (void)setChat:(int64_t)chatId
 	protectedContent:(BOOL)protectedContent
-		  completion:(void (^)(BOOL ok))completion {
+		  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setChat:chatId protectedContent:protectedContent completion:completion];
 }
 
@@ -327,7 +327,7 @@
 	}];
 }
 
-+ (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info))completion {
++ (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	[[TGClient shared] chatProfile:chatId completion:completion];
 }
 
@@ -335,7 +335,7 @@
 	[[TGClient shared] userInfo:userId completion:completion];
 }
 
-+ (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info))completion {
++ (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	[[TGClient shared] userProfile:userId completion:completion];
 }
 
@@ -383,7 +383,7 @@
 	[[TGClient shared] setGroup:chatId stickerSetName:name completion:completion];
 }
 
-+ (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members))completion {
++ (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members, TDError *error))completion {
 	[[TGClient shared] membersOfChat:chatId completion:completion];
 }
 
