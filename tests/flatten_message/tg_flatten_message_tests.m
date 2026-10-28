@@ -1862,6 +1862,108 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 	return outcome;
 }
 
+static NSString *TGFlattenMessageTestPreview(NSDictionary *content) {
+	return TGMessagePreview(@{@"@type" : @"message", @"content" : content}, TGFlattenMessageTestContext());
+}
+
+TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *document = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageDocument",
+		@"document" : @{@"@type" : @"document", @"file_name" : @"Report.pdf"},
+	});
+	TGTestExpectTrue(&outcome, [document isEqualToString:@"Report.pdf"],
+		"a document message must preview as its file name");
+	NSString *unnamedDocument = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageDocument",
+		@"document" : @{@"@type" : @"document", @"file_name" : @""},
+	});
+	TGTestExpectTrue(&outcome, [unnamedDocument isEqualToString:@"File"],
+		"a document without a file name must preview as the generic file label");
+
+	NSString *audio = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageAudio",
+		@"audio" : @{@"@type" : @"audio", @"title" : @"Blue in Green"},
+	});
+	TGTestExpectTrue(&outcome, [audio isEqualToString:@"Blue in Green"],
+		"an audio message must preview as its title");
+
+	NSString *poll = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messagePoll",
+		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
+	});
+	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
+		"a poll must preview as its question text");
+
+	NSString *game = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageGame",
+		@"game" : @{@"@type" : @"game", @"title" : @"Snake"},
+	});
+	TGTestExpectTrue(&outcome, [game isEqualToString:@"Snake"],
+		"a game message must preview as its title");
+
+	NSString *invoice = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageInvoice",
+		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
+	});
+	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
+		"an invoice must preview as its product title");
+
+	NSString *checklist = TGFlattenMessageTestPreview(@{
+		@"@type" : @"messageChecklist",
+		@"list" : @{@"@type" : @"checklist", @"title" : @{@"@type" : @"formattedText", @"text" : @"Groceries"}},
+	});
+	TGTestExpectTrue(&outcome, [checklist isEqualToString:@"Groceries"],
+		"a checklist must preview as its title text");
+
+	NSString *dice = TGFlattenMessageTestPreview(@{@"@type" : @"messageDice", @"emoji" : @"🎲"});
+	TGTestExpectTrue(&outcome, [dice isEqualToString:@"🎲"],
+		"a dice message must preview as its emoji");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSString *poll = TGMessageContentKindLabel(@{
+		@"@type" : @"messagePoll",
+		@"poll" : @{@"@type" : @"poll", @"question" : @{@"@type" : @"formattedText", @"text" : @"Lunch?"}},
+	});
+	TGTestExpectTrue(&outcome, [poll isEqualToString:@"Lunch?"],
+		"a poll's kind label must be its question text");
+	NSString *unnamedPoll = TGMessageContentKindLabel(@{@"@type" : @"messagePoll"});
+	TGTestExpectTrue(&outcome, [unnamedPoll isEqualToString:@"Poll"],
+		"a poll without a question must fall back to the generic poll label");
+
+	NSString *invoice = TGMessageContentKindLabel(@{
+		@"@type" : @"messageInvoice",
+		@"product_info" : @{@"@type" : @"productInfo", @"title" : @"Premium Pack"},
+	});
+	TGTestExpectTrue(&outcome, [invoice isEqualToString:@"Premium Pack"],
+		"an invoice's kind label must be its product title");
+	NSString *unnamedInvoice = TGMessageContentKindLabel(@{@"@type" : @"messageInvoice"});
+	TGTestExpectTrue(&outcome, [unnamedInvoice isEqualToString:@"Invoice"],
+		"an invoice without a product title must fall back to the generic invoice label");
+
+	NSString *sticker = TGMessageContentKindLabel(@{
+		@"@type" : @"messageSticker",
+		@"sticker" : @{@"@type" : @"sticker", @"emoji" : @"🙂"},
+	});
+	TGTestExpectTrue(&outcome, [sticker isEqualToString:@"Sticker 🙂"],
+		"a sticker's kind label must name its emoji");
+	NSString *unnamedSticker = TGMessageContentKindLabel(@{@"@type" : @"messageSticker"});
+	TGTestExpectTrue(&outcome, [unnamedSticker isEqualToString:@"Sticker"],
+		"a sticker without an emoji must fall back to the generic sticker label");
+
+	NSString *animatedEmoji = TGMessageContentKindLabel(@{@"@type" : @"messageAnimatedEmoji", @"emoji" : @"👍"});
+	TGTestExpectTrue(&outcome, [animatedEmoji isEqualToString:@"Sticker 👍"],
+		"an animated emoji's kind label must name its emoji the way a sticker's does");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
