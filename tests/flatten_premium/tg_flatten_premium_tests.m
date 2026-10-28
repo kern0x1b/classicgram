@@ -63,9 +63,7 @@ TGTestOutcome TGFlattenPremiumTestFullTypeAddsPrefixToShortTag(void) {
 TGTestOutcome TGFlattenPremiumTestTagStripsPrefixFromFullType(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *object = @{@"@type" : @"premiumFeatureIncreasedLimits"};
-
-	NSString *tag = TGPremiumTag(object, @"premiumFeature");
+	NSString *tag = TGPremiumTag(@"premiumFeatureIncreasedLimits", @"premiumFeature");
 
 	TGTestExpectTrue(&outcome, [tag isEqualToString:@"increasedLimits"],
 			"a full TDLib type must have its prefix stripped and its first letter lowercased");
@@ -73,7 +71,7 @@ TGTestOutcome TGFlattenPremiumTestTagStripsPrefixFromFullType(void) {
 			[TGPremiumFullType(tag, @"premiumFeature")
 					isEqualToString:@"premiumFeatureIncreasedLimits"],
 			"tag-then-full-type must round-trip back to the exact original TDLib type name");
-	TGTestExpectTrue(&outcome, [TGPremiumTag(@{@"@type" : @"otherType"}, @"premiumFeature")
+	TGTestExpectTrue(&outcome, [TGPremiumTag(@"otherType", @"premiumFeature")
 					isEqualToString:@"otherType"],
 			"a type that does not carry the prefix must be returned unchanged");
 

@@ -6,6 +6,7 @@
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Payments.h"
+#import "TDError.h"
 #import "TGClient+Privacy.h"
 #import "TGUpgradedGiftInfoViewController.h"
 #import "TGForwardPicker.h"
@@ -148,24 +149,28 @@
 	list.rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
 	__weak TGStarsListViewController *weakList = list;
-	[[TGClient shared] connectedAffiliateProgramsWithCompletion:^(NSArray *connected) {
+	[[TGClient shared] connectedAffiliateProgramsWithCompletion:^(NSArray *connected, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsListViewController *strongList = weakList;
 		if (!strongSelf || !strongList)
 			return;
-		NSMutableSet *connectedIds = [NSMutableSet set];
+		if (error != nil)
+				[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_AffiliateProgram_LoadFailed())];
+			NSMutableSet *connectedIds = [NSMutableSet set];
 		for (NSDictionary *program in connected) {
 			[connectedIds addObject:program[@"botUserId"]];
 			if ([program[@"disconnected"] boolValue])
 				continue;
 			[strongList appendRow:[strongSelf connectedAffiliateRow:program]];
 		}
-		[[TGClient shared] suggestedAffiliateProgramsWithCompletion:^(NSArray *suggested) {
+		[[TGClient shared] suggestedAffiliateProgramsWithCompletion:^(NSArray *suggested, TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			TGStarsListViewController *innerList = weakList;
 			if (!innerSelf || !innerList)
 				return;
-			for (NSDictionary *found in suggested) {
+			if (error != nil)
+					[innerSelf showMessage:TGFriendlyErrorText(error.message, TGStr_AffiliateProgram_LoadFailed())];
+				for (NSDictionary *found in suggested) {
 				if ([connectedIds containsObject:found[@"botUserId"]])
 					continue;
 				[innerList appendRow:[innerSelf suggestedAffiliateRow:found]];
@@ -255,17 +260,17 @@
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
 	[controller.tableView reloadData];
-	[[TGClient shared] disconnectAffiliateProgramWithUrl:url completion:^(BOOL ok) {
+	[[TGClient shared] disconnectAffiliateProgramWithUrl:url completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			if (innerController) {
 				innerController.busy = NO;
 				[innerController.tableView reloadData];
 			}
-			[strongSelf showMessage:TGStr_Toast_CouldNotDisconnectBot()];
+			[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Toast_CouldNotDisconnectBot())];
 			return;
 		}
 		if (innerController.navigationController)
@@ -319,12 +324,13 @@
 	__weak TGStarsDetailViewController *weakController = controller;
 	controller.busy = YES;
 	[controller.tableView reloadData];
-	[[TGClient shared] connectAffiliateProgramForBot:botUserId completion:^(NSString *url, NSString *error) {
+	[[TGClient shared] connectAffiliateProgramForBot:botUserId completion:^(NSString *url, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		TGStarsDetailViewController *innerController = weakController;
 		if (!strongSelf)
 			return;
-		if (!url.length) {
+		if (error != nil) {
+				[strongSelf showMessage:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			if (innerController) {
 				innerController.busy = NO;
 				[innerController.tableView reloadData];

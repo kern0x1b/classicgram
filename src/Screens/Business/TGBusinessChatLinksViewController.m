@@ -1,6 +1,7 @@
 #import "TGBusinessChatLinksViewController.h"
 #import "TGChatLinksDataSource.h"
 #import "TGChatLinksScreen.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -47,9 +48,9 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 	[self reload];
 
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessChatLinkCountMaxWithCompletion:^(NSInteger maxCount) {
+	[TGBusinessService businessChatLinkCountMaxWithCompletion:^(NSInteger maxCount, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (strongSelf && maxCount > 0)
+		if (strongSelf && error == nil && maxCount > 0)
 			strongSelf.source.linkLimit = maxCount;
 	}];
 }
@@ -61,13 +62,13 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessChatLinksWithCompletion:^(NSArray *links) {
+	[TGBusinessService businessChatLinksWithCompletion:^(NSArray *links, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.source.loaded = YES;
-		strongSelf.source.loadFailed = links == nil;
-		strongSelf.source.links = links ?: @[];
+		strongSelf.source.loadFailed = error != nil;
+		strongSelf.source.links = links ? links : @[];
 		[strongSelf refreshScreen];
 	}];
 }
@@ -129,11 +130,11 @@ static const NSInteger kBusinessChatLinkDefaultLimit = 5;
 
 - (void)deleteLink:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService deleteBusinessChatLink:link completion:^(BOOL ok) {
+	[TGBusinessService deleteBusinessChatLink:link completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok)
+		if (error != nil)
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_Toast_CouldNotDeleteChatLink()
 						   seconds:2

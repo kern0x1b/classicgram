@@ -4,6 +4,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TDNotification;
 @class TDArchiveChatListSettings;
 @class TDScopeNotificationSettings;
 @class TGChatNotificationDraft;
@@ -96,13 +97,13 @@ extern NSString *const TGReactionNotificationSoundIdKey;
 - (void)removeNotificationGroup:(NSInteger)groupId
 			 upToNotificationId:(NSInteger)maxNotificationId;
 
-- (NSString *)previewTextForPushContent:(NSDictionary *)content actorName:(NSString *)actorName;
-
 - (NSString *)previewTextForMessageContent:(NSDictionary *)content actorName:(NSString *)actorName;
 
 - (NSString *)titleForChatId:(int64_t)chatId;
 
-- (NSDictionary *)alertForNotification:(NSDictionary *)notification
+- (int32_t)forumTopicIdForNotification:(TDNotification *)notification;
+
+- (NSDictionary *)alertForNotification:(TDNotification *)notification
 							  chatName:(NSString *)chatName;
 
 @end

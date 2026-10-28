@@ -1,8 +1,5 @@
 #import "TGCallRtcServer.h"
-#import "TDCallServer.h"
-#import "TDCallServerType.h"
-#import "TDCallServerTypeTelegramReflector.h"
-#import "TDCallServerTypeWebrtc.h"
+#import "TDLib.h"
 
 static NSString *const TGCallReflectorLogin = @"reflector";
 static NSString *const TGCallVersionWithTcpReflectors = @"12.0.0";

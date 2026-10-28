@@ -164,10 +164,10 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	void (^done)(NSDictionary *) = ^(NSDictionary *link) {
+	void (^done)(NSDictionary *, TDError *) = ^(NSDictionary *link, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
-		if (!link) {
+		if (error) {
 			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
@@ -185,10 +185,10 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService revokeInviteLink:url inChat:self.chatId completion:^(BOOL ok) {
+	[TGInviteLinkService revokeInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeRevoked()];
 			return;
 		}
@@ -205,10 +205,10 @@
 	self.busy = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService deleteRevokedInviteLink:url inChat:self.chatId completion:^(BOOL ok) {
+	[TGInviteLinkService deleteRevokedInviteLink:url inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf failedWithMessage:TGStr_InviteLink_CouldNotBeDeleted()];
 			return;
 		}
@@ -225,10 +225,10 @@
 	NSArray *actions = [NSArray arrayWithObjects:deleteAction, cancelAction, nil];
 
 	__weak typeof(self) weakSelf = self;
-	void (^deleted)(BOOL) = ^(BOOL ok) {
+	void (^deleted)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf failedWithMessage:TGStr_InviteLink_RevokedLinksCouldNotBeDeleted()];
 			return;
 		}
@@ -304,9 +304,9 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	void (^processed)(BOOL) = ^(BOOL ok) {
+	void (^processed)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!ok)
+		if (error)
 			[strongSelf failedWithMessage:TGStr_InviteLink_RequestCouldNotBeProcessed()];
 		[strongSelf reload];
 	};

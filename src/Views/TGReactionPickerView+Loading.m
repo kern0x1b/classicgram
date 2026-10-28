@@ -147,11 +147,11 @@
 			[strongSelf finishPaidLookupAllowed:NO balance:0];
 			return;
 		}
-		[TGReactionService starBalanceWithCompletion:^(long long stars) {
+		[TGReactionService starBalanceWithCompletion:^(long long stars, TDError *error) {
 			TGReactionPickerView *innerSelf = weakSelf;
 			if (innerSelf == nil || innerSelf->_dismissed || !innerSelf->_paidPending)
 				return;
-			[innerSelf finishPaidLookupAllowed:(stars > 0) balance:stars];
+			[innerSelf finishPaidLookupAllowed:(error == nil && stars > 0) balance:stars];
 		}];
 	}];
 }

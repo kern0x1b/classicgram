@@ -3,6 +3,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDError;
+
 extern NSString *const TGChatFoldersDidChangeNotification;
 extern NSString *const TGUnreadMessageCountDidChangeNotification;
 extern NSString *const TGUnreadChatCountDidChangeNotification;
@@ -15,7 +17,7 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)chatsInList:(TGChatListId)list
 			  limit:(NSInteger)limit
-		 completion:(void (^ _Nullable)(NSArray *chats))completion;
+		 completion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)loadMoreChatsInList:(TGChatListId)list limit:(NSInteger)limit;
 
@@ -23,42 +25,42 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (NSDictionary *)unreadSummaryForList:(TGChatListId)list;
 
-- (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^ _Nullable)(BOOL success))completion;
+- (void)setChat:(int64_t)chatId markedAsUnread:(BOOL)marked completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)markChatAsRead:(int64_t)chatId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)markChatAsRead:(int64_t)chatId completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)markChatAsRead:(int64_t)chatId;
 
 - (BOOL)isChatMarkedAsUnread:(int64_t)chatId;
 
-- (void)chatMarkedAsUnread:(int64_t)chatId completion:(void (^ _Nullable)(BOOL marked))completion;
+- (void)chatMarkedAsUnread:(int64_t)chatId completion:(void (^ _Nullable)(BOOL marked, TDError *_Nullable error))completion;
 
 #pragma mark - pinning
 
-- (void)setChat:(int64_t)chatId pinned:(BOOL)pinned inList:(TGChatListId)list completion:(void (^ _Nullable)(BOOL success))completion;
+- (void)setChat:(int64_t)chatId pinned:(BOOL)pinned inList:(TGChatListId)list completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)setPinnedChats:(NSArray *)chatIds inList:(TGChatListId)list completion:(void (^ _Nullable)(BOOL success))completion;
+- (void)setPinnedChats:(NSArray *)chatIds inList:(TGChatListId)list completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - membership of lists
 
-- (void)addChat:(int64_t)chatId toList:(TGChatListId)list completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)addChat:(int64_t)chatId toList:(TGChatListId)list completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)listsToAddChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *lists))completion;
+- (void)listsToAddChat:(int64_t)chatId completion:(void (^ _Nullable)(NSArray *_Nullable lists, TDError *_Nullable error))completion;
 
 #pragma mark - folders
 
-- (void)folderWithId:(NSInteger)folderId completion:(void (^ _Nullable)(NSDictionary *folder))completion;
+- (void)folderWithId:(NSInteger)folderId completion:(void (^ _Nullable)(NSDictionary *_Nullable folder, TDError *_Nullable error))completion;
 
-- (void)saveFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSInteger folderId, NSString *errorMessage))completion;
+- (void)saveFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSInteger folderId, TDError *_Nullable error))completion;
 
 - (void)deleteFolder:(NSInteger)folderId
 		leavingChats:(NSArray *)chatIds
-		  completion:(void (^ _Nullable)(BOOL success, NSString *errorMessage))completion;
+		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *chats))completion;
+- (void)chatsToLeaveWhenDeletingFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
-- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSInteger count))completion;
+- (void)chatCountForFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
 
-- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSString *iconName))completion;
+- (void)defaultIconNameForFolder:(NSDictionary *)folder completion:(void (^ _Nullable)(NSString *_Nullable iconName, TDError *_Nullable error))completion;
 
 - (NSArray *)folderIconNames;
 
@@ -68,14 +70,14 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 - (void)reorderFolders:(NSArray *)folderIds
 	   mainListPosition:(NSInteger)position
-			 completion:(void (^ _Nullable)(BOOL success, NSString *errorMessage))completion;
+			 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)recommendedFoldersWithCompletion:(void (^ _Nullable)(NSArray *folders, BOOL failed))completion;
+- (void)recommendedFoldersWithCompletion:(void (^ _Nullable)(NSArray *_Nullable folders, TDError *_Nullable error))completion;
 
 - (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
-									   completion:(void (^ _Nullable)(BOOL ok))completion;
+									   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)toggleFolderTagsEnabled:(BOOL)enabled completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)toggleFolderTagsEnabled:(BOOL)enabled completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)refreshFolderTagDefinitions;
 
@@ -83,47 +85,47 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - shared folders
 
-- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *links, BOOL failed))completion;
+- (void)inviteLinksForFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *_Nullable links, TDError *_Nullable error))completion;
 
-- (void)shareableChatsInFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *chats))completion;
+- (void)shareableChatsInFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)createInviteLinkForFolder:(NSInteger)folderId
 							 name:(NSString *)name
 						  chatIds:(NSArray *)chatIds
-					   completion:(void (^ _Nullable)(NSDictionary *link))completion;
+					   completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)editInviteLink:(NSString *)link
 			 forFolder:(NSInteger)folderId
 				  name:(NSString *)name
 			   chatIds:(NSArray *)chatIds
-			completion:(void (^ _Nullable)(NSDictionary *updated))completion;
+			completion:(void (^ _Nullable)(NSDictionary *_Nullable updated, TDError *_Nullable error))completion;
 
 - (void)deleteInviteLink:(NSString *)link
-				forFolder:(NSInteger)folderId
-			   completion:(void (^ _Nullable)(BOOL success, NSString *errorMessage))completion;
+			   forFolder:(NSInteger)folderId
+			  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
-- (void)checkFolderInviteLink:(NSString *)link completion:(void (^ _Nullable)(NSDictionary *info))completion;
+- (void)checkFolderInviteLink:(NSString *)link completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)joinFolderByInviteLink:(NSString *)link
 					   chatIds:(nullable NSArray *)chatIds
-					completion:(void (^ _Nullable)(BOOL ok))completion;
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)chatFolderInviteLinkFromDeepLink:(NSString *)urlString
-							   completion:(void (^ _Nullable)(NSString *_Nullable inviteLink))completion;
+							  completion:(void (^ _Nullable)(NSString *_Nullable inviteLink, TDError *_Nullable error))completion;
 
-- (void)newChatsInFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *chats))completion;
+- (void)newChatsInFolder:(NSInteger)folderId completion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)addNewChats:(NSArray * _Nullable)chatIds
 		   toFolder:(NSInteger)folderId
-		 completion:(void (^ _Nullable)(BOOL success, NSString *errorMessage))completion;
+		 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - archive settings
 
-- (void)archiveSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *settings))completion;
+- (void)archiveSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *_Nullable settings, TDError *_Nullable error))completion;
 
 #pragma mark - search and recents
 
-- (void)topChatsWithCompletion:(void (^ _Nullable)(NSArray *chats))completion;
+- (void)topChatsWithCompletion:(void (^ _Nullable)(NSArray *_Nullable chats, TDError *_Nullable error))completion;
 
 - (void)removeTopChat:(int64_t)chatId;
 
@@ -133,15 +135,15 @@ extern NSString *const TGUnreadChatCountDidChangeNotification;
 
 #pragma mark - row rendering
 
-- (void)rowDetailForChat:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *detail))completion;
+- (void)rowDetailForChat:(int64_t)chatId completion:(void (^ _Nullable)(NSDictionary *_Nullable detail, TDError *_Nullable error))completion;
 
 #pragma mark - chat titles
 
 - (NSString *)cachedTitleForChatId:(int64_t)chatId;
 
-- (void)titleForChatId:(int64_t)chatId completion:(void (^ _Nullable)(NSString *title))completion;
+- (void)titleForChatId:(int64_t)chatId completion:(void (^ _Nullable)(NSString *_Nullable title, TDError *_Nullable error))completion;
 
-- (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^ _Nullable)(NSDictionary *titles))completion;
+- (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^ _Nullable)(NSDictionary *_Nullable titles, TDError *_Nullable error))completion;
 
 #pragma mark - account switch
 

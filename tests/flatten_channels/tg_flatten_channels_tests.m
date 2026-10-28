@@ -1,6 +1,19 @@
 #import "tg_flatten_channels_tests.h"
+#import "../../src/TDLibClient/TGChannelsDerivation.h"
 #import "../../src/Wire/Flatten/TGFlattenChannels.h"
+#import "TDStatisticalGraph.h"
+#import "TDStatisticalValue.h"
 #import <Foundation/Foundation.h>
+
+static NSDictionary *TGFlattenChannelsTestGraph(NSString *key, NSString *title, id raw) {
+	return TGChannelsGraph(key, title, [TDStatisticalGraph objectWithJSON:raw]);
+}
+
+static NSDictionary *TGFlattenChannelsTestValue(NSString *key, NSString *title, id raw) {
+	NSMutableDictionary *typed = [raw isKindOfClass:NSDictionary.class] ? [NSMutableDictionary dictionaryWithDictionary:raw] : nil;
+	typed[@"@type"] = @"statisticalValue";
+	return TGChannelsValue(key, title, [TDStatisticalValue objectWithJSON:typed]);
+}
 
 TGTestOutcome TGFlattenChannelsTestGraphFlattensStatisticalGraphData(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -11,7 +24,7 @@ TGTestOutcome TGFlattenChannelsTestGraphFlattensStatisticalGraphData(void) {
 		@"zoom_token" : @"tok123",
 	};
 
-	NSDictionary *flat = TGChGraph(@"member_count_graph", @"Growth", raw);
+	NSDictionary *flat = TGFlattenChannelsTestGraph(@"member_count_graph", @"Growth", raw);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a statisticalGraphData payload must flatten to a non-nil dictionary");
@@ -37,7 +50,7 @@ TGTestOutcome TGFlattenChannelsTestGraphFlattensStatisticalGraphAsync(void) {
 		@"token" : @"async-token-1",
 	};
 
-	NSDictionary *flat = TGChGraph(@"join_graph", @"Followers", raw);
+	NSDictionary *flat = TGFlattenChannelsTestGraph(@"join_graph", @"Followers", raw);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a statisticalGraphAsync payload must flatten to a non-nil dictionary");
@@ -58,11 +71,11 @@ TGTestOutcome TGFlattenChannelsTestGraphReturnsNilForUnknownTypeOrNonDictionary(
 
 	NSDictionary *unknown = @{@"@type" : @"statisticalGraphSomethingElse"};
 
-	TGTestExpectTrue(&outcome, TGChGraph(@"k", @"t", unknown) == nil,
+	TGTestExpectTrue(&outcome, TGFlattenChannelsTestGraph(@"k", @"t", unknown) == nil,
 			"an unrecognised graph @type must flatten to nil, not a partially-filled dictionary");
-	TGTestExpectTrue(&outcome, TGChGraph(@"k", @"t", nil) == nil,
+	TGTestExpectTrue(&outcome, TGFlattenChannelsTestGraph(@"k", @"t", nil) == nil,
 			"a nil raw graph must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGChGraph(@"k", @"t", @"not a dictionary") == nil,
+	TGTestExpectTrue(&outcome, TGFlattenChannelsTestGraph(@"k", @"t", @"not a dictionary") == nil,
 			"a non-dictionary raw graph must flatten to nil, not crash");
 
 	return outcome;
@@ -76,7 +89,7 @@ TGTestOutcome TGFlattenChannelsTestGraphFlattensStatisticalGraphError(void) {
 		@"error_message" : @"start date is too far in the past",
 	};
 
-	NSDictionary *flat = TGChGraph(@"join_graph", @"Followers", raw);
+	NSDictionary *flat = TGFlattenChannelsTestGraph(@"join_graph", @"Followers", raw);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a statisticalGraphError payload must flatten to a non-nil dictionary, not be treated as absent");
@@ -103,7 +116,7 @@ TGTestOutcome TGFlattenChannelsTestValueFlattensRealisticPayload(void) {
 		@"growth_rate_percentage" : @25,
 	};
 
-	NSDictionary *flat = TGChValue(@"member_count", @"Followers", raw);
+	NSDictionary *flat = TGFlattenChannelsTestValue(@"member_count", @"Followers", raw);
 
 	TGTestExpectTrue(&outcome, [flat[@"key"] isEqualToString:@"member_count"],
 			"the flattened value's key must be the caller-supplied key");
@@ -122,9 +135,9 @@ TGTestOutcome TGFlattenChannelsTestValueFlattensRealisticPayload(void) {
 TGTestOutcome TGFlattenChannelsTestValueReturnsNilForNonDictionaryInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGChValue(@"k", @"t", nil) == nil,
+	TGTestExpectTrue(&outcome, TGFlattenChannelsTestValue(@"k", @"t", nil) == nil,
 			"a nil raw value must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGChValue(@"k", @"t", @42) == nil,
+	TGTestExpectTrue(&outcome, TGFlattenChannelsTestValue(@"k", @"t", @42) == nil,
 			"a non-dictionary raw value must flatten to nil, not crash");
 
 	return outcome;
@@ -133,21 +146,13 @@ TGTestOutcome TGFlattenChannelsTestValueReturnsNilForNonDictionaryInput(void) {
 TGTestOutcome TGFlattenChannelsTestAddGraphsCollectsMultipleEntriesAndSkipsMissing(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *stats = @{
-		@"member_count_graph" : @{@"@type" : @"statisticalGraphData", @"json_data" : @"{}", @"zoom_token" : @""},
-		@"join_graph" : @{@"@type" : @"statisticalGraphAsync", @"token" : @"tok"},
-	};
-	NSArray *pairs = @[
-		@"member_count_graph", @"Growth",
-		@"join_graph", @"Followers",
-		@"mute_graph", @"Notifications",
-	];
-
 	NSMutableArray *out = [NSMutableArray array];
-	TGChAddGraphs(out, stats, pairs);
+	TGChannelsAddGraph(out, @"member_count_graph", @"Growth", [TDStatisticalGraph objectWithJSON:@{@"@type" : @"statisticalGraphData", @"json_data" : @"{}", @"zoom_token" : @""}]);
+	TGChannelsAddGraph(out, @"join_graph", @"Followers", [TDStatisticalGraph objectWithJSON:@{@"@type" : @"statisticalGraphAsync", @"token" : @"tok"}]);
+	TGChannelsAddGraph(out, @"mute_graph", @"Notifications", nil);
 
 	TGTestExpectEqualInteger(&outcome, out.count, 2,
-			"only the pairs whose key is present in stats must produce an entry, missing keys must be skipped silently");
+			"only the graphs or values that are present must produce an entry, a missing one must be skipped silently");
 	TGTestExpectTrue(&outcome, [out[0][@"key"] isEqualToString:@"member_count_graph"],
 			"the first collected graph must preserve the pairs order");
 	TGTestExpectTrue(&outcome, [out[1][@"key"] isEqualToString:@"join_graph"],
@@ -156,14 +161,14 @@ TGTestOutcome TGFlattenChannelsTestAddGraphsCollectsMultipleEntriesAndSkipsMissi
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChannelsTestAddGraphsHandlesEmptyPairs(void) {
+TGTestOutcome TGFlattenChannelsTestAddGraphIgnoresNilGraph(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableArray *out = [NSMutableArray array];
-	TGChAddGraphs(out, @{}, @[]);
+	TGChannelsAddGraph(out, @"k", @"t", nil);
 
 	TGTestExpectEqualInteger(&outcome, out.count, 0,
-			"an empty pairs array must leave the output array empty, not crash");
+			"a nil graph must leave the output array empty, not crash");
 
 	return outcome;
 }
@@ -171,21 +176,13 @@ TGTestOutcome TGFlattenChannelsTestAddGraphsHandlesEmptyPairs(void) {
 TGTestOutcome TGFlattenChannelsTestAddValuesCollectsMultipleEntriesAndSkipsMissing(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *stats = @{
-		@"member_count" : @{@"value" : @100, @"previous_value" : @90, @"growth_rate_percentage" : @11},
-		@"message_count" : @{@"value" : @500, @"previous_value" : @400, @"growth_rate_percentage" : @25},
-	};
-	NSArray *pairs = @[
-		@"member_count", @"Members",
-		@"message_count", @"Messages",
-		@"viewer_count", @"Viewing Members",
-	];
-
 	NSMutableArray *out = [NSMutableArray array];
-	TGChAddValues(out, stats, pairs);
+	TGChannelsAddValue(out, @"member_count", @"Members", [TDStatisticalValue objectWithJSON:@{@"@type" : @"statisticalValue", @"value" : @100, @"previous_value" : @90, @"growth_rate_percentage" : @11}]);
+	TGChannelsAddValue(out, @"message_count", @"Messages", [TDStatisticalValue objectWithJSON:@{@"@type" : @"statisticalValue", @"value" : @500, @"previous_value" : @400, @"growth_rate_percentage" : @25}]);
+	TGChannelsAddValue(out, @"viewer_count", @"Viewing Members", nil);
 
 	TGTestExpectEqualInteger(&outcome, out.count, 2,
-			"only the pairs whose key is present in stats must produce an entry, missing keys must be skipped silently");
+			"only the graphs or values that are present must produce an entry, a missing one must be skipped silently");
 	TGTestExpectTrue(&outcome, [out[0][@"key"] isEqualToString:@"member_count"],
 			"the first collected value must preserve the pairs order");
 	TGTestExpectTrue(&outcome, [out[1][@"key"] isEqualToString:@"message_count"],
@@ -194,14 +191,14 @@ TGTestOutcome TGFlattenChannelsTestAddValuesCollectsMultipleEntriesAndSkipsMissi
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChannelsTestAddValuesHandlesEmptyPairs(void) {
+TGTestOutcome TGFlattenChannelsTestAddValueIgnoresNilValue(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableArray *out = [NSMutableArray array];
-	TGChAddValues(out, @{}, @[]);
+	TGChannelsAddValue(out, @"k", @"t", nil);
 
 	TGTestExpectEqualInteger(&outcome, out.count, 0,
-			"an empty pairs array must leave the output array empty, not crash");
+			"a nil value must leave the output array empty, not crash");
 
 	return outcome;
 }

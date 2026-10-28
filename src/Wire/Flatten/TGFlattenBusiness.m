@@ -22,19 +22,6 @@ NSDictionary *TGBizRecipientsFrom(NSDictionary *recipients) {
 	};
 }
 
-NSDictionary *TGBizRecipientsInput(NSDictionary *recipients) {
-	return @{
-		@"@type" : @"businessRecipients",
-		@"chat_ids" : TGBizArray(TGFlattenDictOf(recipients)[@"chatIds"]),
-		@"excluded_chat_ids" : TGBizArray(TGFlattenDictOf(recipients)[@"excludedChatIds"]),
-		@"select_existing_chats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"existingChats"])),
-		@"select_new_chats" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"newChats"])),
-		@"select_contacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"contacts"])),
-		@"select_non_contacts" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"nonContacts"])),
-		@"exclude_selected" : @(TGFlattenBool(TGFlattenDictOf(recipients)[@"excludeSelected"])),
-	};
-}
-
 NSDictionary *TGBizAwayFrom(NSDictionary *away) {
 	if (!away)
 		return nil;
@@ -118,40 +105,23 @@ NSDictionary *TGBizOpeningHoursFrom(NSDictionary *hours) {
 	};
 }
 
-static NSArray *TGBizRightsKeys(void) {
-	static NSArray *pairs = nil;
-	if (!pairs)
-		pairs = @[
-			@[ @"canReply", @"can_reply" ],
-			@[ @"canReadMessages", @"can_read_messages" ],
-			@[ @"canDeleteSentMessages", @"can_delete_sent_messages" ],
-			@[ @"canDeleteAllMessages", @"can_delete_all_messages" ],
-			@[ @"canEditName", @"can_edit_name" ],
-			@[ @"canEditBio", @"can_edit_bio" ],
-			@[ @"canEditProfilePhoto", @"can_edit_profile_photo" ],
-			@[ @"canEditUsername", @"can_edit_username" ],
-			@[ @"canViewGiftsAndStars", @"can_view_gifts_and_stars" ],
-			@[ @"canSellGifts", @"can_sell_gifts" ],
-			@[ @"canChangeGiftSettings", @"can_change_gift_settings" ],
-			@[ @"canTransferAndUpgradeGifts", @"can_transfer_and_upgrade_gifts" ],
-			@[ @"canTransferStars", @"can_transfer_stars" ],
-			@[ @"canManageStories", @"can_manage_stories" ],
-		];
-	return pairs;
-}
-
 NSDictionary *TGBizRightsFrom(NSDictionary *rights) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	for (NSArray *pair in TGFlattenCollectionOf(TGBizRightsKeys()))
-		out[pair[0]] = @(TGFlattenBool(rights[pair[1]]));
-	return out;
-}
-
-NSDictionary *TGBizRightsInput(NSDictionary *rights) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithDictionary:@{@"@type" : @"businessBotRights"}];
-	for (NSArray *pair in TGFlattenCollectionOf(TGBizRightsKeys()))
-		out[pair[1]] = @(TGFlattenBool(rights[pair[0]]));
-	return out;
+	return @{
+		@"canReply" : @(TGFlattenBool(rights[@"can_reply"])),
+		@"canReadMessages" : @(TGFlattenBool(rights[@"can_read_messages"])),
+		@"canDeleteSentMessages" : @(TGFlattenBool(rights[@"can_delete_sent_messages"])),
+		@"canDeleteAllMessages" : @(TGFlattenBool(rights[@"can_delete_all_messages"])),
+		@"canEditName" : @(TGFlattenBool(rights[@"can_edit_name"])),
+		@"canEditBio" : @(TGFlattenBool(rights[@"can_edit_bio"])),
+		@"canEditProfilePhoto" : @(TGFlattenBool(rights[@"can_edit_profile_photo"])),
+		@"canEditUsername" : @(TGFlattenBool(rights[@"can_edit_username"])),
+		@"canViewGiftsAndStars" : @(TGFlattenBool(rights[@"can_view_gifts_and_stars"])),
+		@"canSellGifts" : @(TGFlattenBool(rights[@"can_sell_gifts"])),
+		@"canChangeGiftSettings" : @(TGFlattenBool(rights[@"can_change_gift_settings"])),
+		@"canTransferAndUpgradeGifts" : @(TGFlattenBool(rights[@"can_transfer_and_upgrade_gifts"])),
+		@"canTransferStars" : @(TGFlattenBool(rights[@"can_transfer_stars"])),
+		@"canManageStories" : @(TGFlattenBool(rights[@"can_manage_stories"])),
+	};
 }
 
 NSDictionary *TGBizFlattenLink(NSDictionary *link) {

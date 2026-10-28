@@ -23,8 +23,8 @@ TGTestOutcome TGFlattenFilesTestBase64DecodeEmptyInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@"") == nil,
-			"an empty string must decode to nil, not an empty NSData or a crash - this matches TGScBase64Decode's "
-			"convention and differs from TGMCBase64, which returns an empty NSData for empty input instead of nil");
+			"an empty string must decode to nil, not an empty NSData or a crash - this differs from TGMCBase64, "
+			"which returns an empty NSData for empty input instead of nil");
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(nil) == nil,
 			"a nil value must decode to nil, not crash");
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@42) == nil,
@@ -37,8 +37,8 @@ TGTestOutcome TGFlattenFilesTestBase64DecodeMalformedInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@"!!!@@@") == nil,
-			"a string with no valid base64 characters at all must decode to nil, again matching "
-			"TGScBase64Decode rather than TGMCBase64's empty-NSData behavior for the same input");
+			"a string with no valid base64 characters at all must decode to nil, not "
+			"TGMCBase64's empty-NSData result for the same input");
 
 	NSData *decoded = TGFilesDataFromBase64(@"SGVs bG8=");
 	NSData *expected = [@"Hello" dataUsingEncoding:NSUTF8StringEncoding];
@@ -145,140 +145,6 @@ TGTestOutcome TGFlattenFilesTestFileInfoReturnsNilForInvalidInput(void) {
 			"a non-dictionary file object must compose to nil, not crash");
 	TGTestExpectTrue(&outcome, TGFileInfo(@{@"size" : @10}) == nil,
 			"a dictionary with no id must compose to nil, since id is the one field the caller cannot fabricate");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentForDocument(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *content = @{
-		@"@type" : @"messageDocument",
-		@"document" : @{
-			@"document" : @{@"id" : @10},
-			@"file_name" : @"report.pdf",
-		},
-	};
-
-	NSDictionary *media = TGFileOfMessageContent(content, 0);
-
-	TGTestExpectTrue(&outcome, media != nil, "messageDocument content with a document file must compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [media[@"file"][@"id"] integerValue], 10,
-			"messageDocument's file must be the inner document.document object");
-	TGTestExpectTrue(&outcome, [media[@"name"] isEqualToString:@"report.pdf"],
-			"messageDocument's name must come from document.file_name");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentForVideo(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *content = @{
-		@"@type" : @"messageVideo",
-		@"video" : @{
-			@"video" : @{@"id" : @11},
-			@"file_name" : @"clip.mp4",
-		},
-	};
-
-	NSDictionary *media = TGFileOfMessageContent(content, 0);
-
-	TGTestExpectTrue(&outcome, media != nil, "messageVideo content with a video file must compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [media[@"file"][@"id"] integerValue], 11,
-			"messageVideo's file must be the inner video.video object");
-	TGTestExpectTrue(&outcome, [media[@"name"] isEqualToString:@"clip.mp4"],
-			"messageVideo's name must come from video.file_name");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentForPhotoPicksLastSize(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *content = @{
-		@"@type" : @"messagePhoto",
-		@"photo" : @{
-			@"sizes" : @[
-				@{@"photo" : @{@"id" : @1}},
-				@{@"photo" : @{@"id" : @2}},
-			],
-		},
-	};
-
-	NSDictionary *media = TGFileOfMessageContent(content, 0);
-
-	TGTestExpectTrue(&outcome, media != nil, "messagePhoto content with sizes must compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [media[@"file"][@"id"] integerValue], 2,
-			"messagePhoto must pick the last entry in photo.sizes, matching TDLib's largest-last convention");
-	TGTestExpectTrue(&outcome, [media[@"name"] isEqualToString:@""],
-			"messagePhoto has no file name of its own, so name must be empty");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentForLivePhotoPrefersMatchingVideoFile(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *content = @{
-		@"@type" : @"messagePhoto",
-		@"photo" : @{
-			@"sizes" : @[
-				@{@"photo" : @{@"id" : @1}},
-				@{@"photo" : @{@"id" : @2}},
-			],
-		},
-		@"video" : @{
-			@"video" : @{@"id" : @99},
-			@"file_name" : @"livephoto.mov",
-		},
-	};
-
-	NSDictionary *stillMedia = TGFileOfMessageContent(content, 0);
-	TGTestExpectTrue(&outcome, stillMedia != nil, "a live photo with no preferred file id must still compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [stillMedia[@"file"][@"id"] integerValue], 2,
-			"with no preferred file id, a live photo must default to the still photo's last size, same as an ordinary photo");
-
-	NSDictionary *videoMedia = TGFileOfMessageContent(content, 99);
-	TGTestExpectTrue(&outcome, videoMedia != nil,
-			"a live photo whose preferred file id matches the live-video component must still compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [videoMedia[@"file"][@"id"] integerValue], 99,
-			"a download-manager entry whose file_id is the live-video component (not the still photo) must resolve "
-			"to that video's own file object, not silently fall back to the unrelated still photo");
-	TGTestExpectTrue(&outcome, [videoMedia[@"name"] isEqualToString:@"livephoto.mov"],
-			"the live-video branch's name must come from video.file_name, matching the messageVideo convention");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentForVoiceNote(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *content = @{
-		@"@type" : @"messageVoiceNote",
-		@"voice_note" : @{@"voice" : @{@"id" : @20}},
-	};
-
-	NSDictionary *media = TGFileOfMessageContent(content, 0);
-
-	TGTestExpectTrue(&outcome, media != nil, "messageVoiceNote content with a voice file must compose, not nil");
-	TGTestExpectEqualInteger(&outcome, [media[@"file"][@"id"] integerValue], 20,
-			"messageVoiceNote's file must be the inner voice_note.voice object");
-	TGTestExpectTrue(&outcome, [media[@"name"] isEqualToString:@""],
-			"messageVoiceNote has no file name of its own, so name must be empty");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenFilesTestFileOfMessageContentFallsBackToNilForUnhandledKind(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGFileOfMessageContent(@{@"@type" : @"messageText"}, 0) == nil,
-			"a content kind with no file at all, like messageText, must compose to nil, not crash");
-	TGTestExpectTrue(&outcome, TGFileOfMessageContent(nil, 0) == nil,
-			"a nil content object must compose to nil, not crash");
-	TGTestExpectTrue(&outcome, TGFileOfMessageContent(@{@"@type" : @"messageDocument"}, 0) == nil,
-			"a recognised kind with no document payload at all must still compose to nil, not crash");
 
 	return outcome;
 }

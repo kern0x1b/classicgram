@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersScreen.h"
 #import "TGTableRow.h"
@@ -76,13 +77,13 @@
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] searchContacts:query ?: @"" limit:kMemberPageSize
-						   completion:^(NSArray *users, BOOL failed) {
+						   completion:^(NSArray *users, TDError *error) {
 							   TGGroupAddMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)
 								   return;
 							   strongSelf.searching = NO;
 							   strongSelf.users = [users isKindOfClass:NSArray.class] ? users : [NSArray array];
-							   strongSelf.searchFailed = failed;
+							   strongSelf.searchFailed = error != nil;
 							   [strongSelf refreshScreen];
 						   }];
 }
@@ -144,15 +145,15 @@
 
 	NSArray *ids = [self.picked copy];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, NSString *errorMessage) {
+	[[TGClient shared] addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, TDError *error) {
 		TGGroupAddMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.adding = NO;
 
-		if (errorMessage.length) {
+		if (error) {
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil message:errorMessage cancelButtonTitle:TGStr_Common_OK()
+			[[[TGAlertView alloc] initWithTitle:nil message:error.message cancelButtonTitle:TGStr_Common_OK()
 										  okButtonTitle:nil
 									completionBlock:nil] show];
 			return;

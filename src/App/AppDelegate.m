@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGFloodWaitNotice.h"
 #import "TGFloodWaitText.h"
 #import "AppDelegate.h"
@@ -942,7 +943,7 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleBotStartLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:link completion:^(NSDictionary *info) {
+	[[TGClient shared] botStartLinkInfo:link completion:^(NSDictionary *info, TDError *__unused error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf || !info)
 			return;
@@ -974,7 +975,7 @@ static void TGWatchForIncomingCalls(void) {
 	__weak typeof(self) weakSelf = self;
 	[TGBotAddToChat presentForLink:link
 					fromController:self.window.rootViewController
-						completion:^(int64_t addedChatId, NSString *addError) {
+						completion:^(int64_t addedChatId, TDError *addError) {
 							AppDelegate *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
@@ -982,16 +983,16 @@ static void TGWatchForIncomingCalls(void) {
 								[strongSelf openChatFromNotification:addedChatId];
 								return;
 							}
-							if (!addError.length || [addError isEqualToString:@"cancelled"])
+							if (!addError)
 								return;
 							[strongSelf showBotAddFailure:addError];
 						}];
 }
 
-- (void)showBotAddFailure:(NSString *)errorCode {
-	NSString *message = [errorCode isEqualToString:@"noChats"]
+- (void)showBotAddFailure:(TDError *)addError {
+	NSString *message = [addError.message isEqualToString:@"noChats"]
 		? TGStr_Bot_AddToChatNoChats()
-		: TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError());
+		: TGFriendlyErrorText(addError.message, TGStr_Login_UnknownError());
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[TGSnackbar showInView:self.window.rootViewController.view text:message seconds:3 onCommit:nil];
 	});
@@ -1001,7 +1002,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (!link.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openBotStartLink:link completion:^(int64_t chatId, NSString *errorCode) {
+	[[TGClient shared] openBotStartLink:link completion:^(int64_t chatId, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1009,18 +1010,18 @@ static void TGWatchForIncomingCalls(void) {
 			[strongSelf openChatFromNotification:chatId];
 			return;
 		}
-		if ([errorCode isEqualToString:@"pickChat"]) {
+		if ([error.message isEqualToString:@"pickChat"]) {
 			[strongSelf addBotFromLink:link];
 			return;
 		}
-		if ([errorCode isEqualToString:@"unsupported"]) {
+		if ([error.message isEqualToString:@"unsupported"]) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
 		dispatch_async(dispatch_get_main_queue(), ^{
-			NSString *message = [errorCode isEqualToString:@"notFound"]
+			NSString *message = [error.message isEqualToString:@"notFound"]
 				? TGStr_Resolve_ErrorNotFound()
-				: TGFriendlyErrorText(errorCode, TGStr_Login_UnknownError());
+				: TGFriendlyErrorText(error.message, TGStr_Login_UnknownError());
 			[TGSnackbar showInView:strongSelf.window.rootViewController.view text:message seconds:3 onCommit:nil];
 		});
 	}];
@@ -1029,9 +1030,9 @@ static void TGWatchForIncomingCalls(void) {
 - (void)handleChatFolderInviteLinkURL:(NSURL *)url {
 	NSString *urlString = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink) {
+	[[TGClient shared] chatFolderInviteLinkFromDeepLink:urlString completion:^(NSString *inviteLink, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
-		if (!strongSelf || !inviteLink.length)
+		if (!strongSelf || error || !inviteLink.length)
 			return;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			UINavigationController *nc = [strongSelf navigationControllerForPush];

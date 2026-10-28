@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1647 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1699 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1647 test case(s), 9912 check(s), 0 failure(s)
+PASSED: 1699 test case(s), 10249 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -37,7 +37,7 @@ per content name (three seeded variants each), an object for every constructor o
 and constructor with that constructor forced into every position of its type, plus 1000 seeded
 mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
 commit's copies of the changed `src/` files, the new one linked from the objects in the host object
-directory. Each input gets 41 probes (`tests/flatten_equivalence/`), one per exported function the
+directory. Each input gets 31 probes (`tests/flatten_equivalence/`), one per exported function the
 Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
 marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
 Every other probe must match exactly. The run fails when the new build raises in any probe, when a
@@ -115,7 +115,7 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
 - `tests/flatten_story/` (30 cases), `tests/flatten_weblinks/` (17 cases),
-  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
+  `tests/flatten_chat_management/` (13 cases), `tests/flatten_account/` (17 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
   `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
   whole, but the parsing/formatting logic inside them (story-area/rich-text/page-block flattening,
@@ -142,20 +142,40 @@ A second extraction pass pulled the same shape of logic out of every remaining `
 category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits next to the category
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
-- `tests/flatten_business/` (14), `tests/flatten_app_settings/` (14), `tests/flatten_network/` (17),
-  `tests/flatten_stickers/` (20), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
-  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
+- `tests/flatten_business/` (14), `tests/flatten_app_settings/` (17), `tests/flatten_network/` (8),
+  `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
+  `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (9),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
-  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
-  `tests/flatten_gifs/` (4), `tests/flatten_secret_chats/` (7), `tests/flatten_reactions/` (12),
-  `tests/flatten_bots/` (7),
-  `tests/flatten_message_content/` (21), `tests/flatten_forums/` (16),
+  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/flatten_history/` (8),
+  `tests/flatten_gifs/` (4), `tests/flatten_reactions/` (12),
+  `tests/flatten_message_content/` (21), `tests/flatten_forums/` (20),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
+- `tests/stickers/` (7 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
+  derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
+  results and sticker file identifiers.
+- `tests/stories/` (5 cases) exercises `TGStoryDerivation`: the privacy settings kinds, the repost content kinds,
+  the input area kinds, the statistics graph entries, and the sender and list selection that the story screens use.
+- `tests/premium_derivation/` (2 cases) exercises `TGPremiumDerivation`: the boost progress clamped to the level
+  range, and whether a boost slot can be reassigned once its cooldown has ended.
+- `tests/business_derivation/` (4 cases) exercises `TGBusinessDerivation`: the opening hours minute arithmetic and
+  the dropped empty intervals, the away message schedule kinds, the recipients and bot rights inputs, and the start
+  page and location inputs.
+- `tests/contact_derivation/` (4 cases) exercises `TGContactDerivation`: the username check kinds, the gift and premium
+  gift acceptance, the block list state, and the block reason for sending a message.
+- `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
+  peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
+  cells cut from a key hash.
+- `tests/web_link_derivation/` (7 cases) exercises `TGWebLinkDerivation` and `TGWebPageDerivation`: the internal link
+  kinds and their fields, the login URL and OAuth request infos, the deep link text and the t.me URL kinds, the link
+  preview kinds and media, the page blocks with their rich text, and the instant view built from a web page.
+- `tests/bot_derivation/` (7 cases) exercises `TGBotDerivation`: the bot info and commands, the admin rights in both
+  directions, the start link info, the inline query results and their file identifiers, the verification target and
+  parameters, the user summary, and the callback answer.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.
@@ -167,14 +187,14 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
-- `tests/flatten_files/` (18 cases) extracts `TGFilesDataFromBase64`, `TGFileInfo`, and
-  `TGFileOfMessageContent` from `TGClient+Files.m`, plus two instance methods
+- `tests/flatten_files/` (12 cases) extracts `TGFilesDataFromBase64` and `TGFileInfo` from
+  `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
 - `tests/flatten_groups/` (25 cases) extracts eleven functions plus two converted instance methods
   (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
   (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
-- `tests/flatten_translation/` (18 cases) extracts six functions from `TGClient+Translation.m`,
+- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
   including one (`TGTrTranscript`) that reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
@@ -186,8 +206,7 @@ consolidated:
 
 - `TGMCBase64` (`TGFlattenMessageContent.m`) returns an *empty* `NSData` for empty or all-invalid
   input.
-- `TGScBase64Decode` (`TGFlattenSecretChats.m`) and `TGFilesDataFromBase64` (`TGFlattenFiles.m`)
-  agree with each other — both return `nil` for the same inputs — but disagree with `TGMCBase64`.
+- `TGFilesDataFromBase64` (`TGFlattenFiles.m`) returns `nil` for the same inputs, unlike `TGMCBase64`.
 
 All three accept the standard alphabet plus URL-safe `-`/`_` and silently skip invalid characters;
 only the nil-vs-empty convention for "nothing decoded" differs. A future consolidation needs to pick

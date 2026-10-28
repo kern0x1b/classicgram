@@ -1,82 +1,85 @@
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGClient+UpgradedGifts.h"
+#import "TDLib.h"
+#import "TGStrings.h"
 
-static NSDictionary *TGUGDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-static NSString *TGUGString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
+static TDError *TGUpgradedGiftFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:500 message:message];
 }
 
 @implementation TGClient (UpgradedGifts)
 
 - (void)upgradedGiftInfoForName:(NSString *)name
-					 completion:(void (^)(NSDictionary *))completion {
+					 completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!name.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGUpgradedGiftFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"getUpgradedGift", @"name" : name}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetUpgradedGift alloc] initWithName:name]
+		typedCompletion:^(TDUpgradedGift *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error != nil) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *resale = TGUGDict(result[@"resale_parameters"]);
+			if (!result.model || !result.symbol || !result.backdrop) {
+				completion(nil, TGUpgradedGiftFailure(TGStr_Login_UnknownError()));
+				return;
+			}
 			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			out[@"title"] = TGUGString(result[@"title"]);
-			out[@"name"] = TGUGString(result[@"name"]);
-			out[@"number"] = result[@"number"] ?: @0;
-			out[@"totalCount"] = result[@"total_upgraded_count"] ?: @0;
-			out[@"isCrafted"] = @([result[@"is_crafted"] boolValue]);
-			out[@"modelName"] = TGUGString(TGUGDict(result[@"model"])[@"name"]);
-			out[@"symbolName"] = TGUGString(TGUGDict(result[@"symbol"])[@"name"]);
-			out[@"backdropName"] = TGUGString(TGUGDict(result[@"backdrop"])[@"name"]);
-			out[@"canSendPurchaseOffer"] = @([result[@"can_send_purchase_offer"] boolValue]);
-			if (resale)
-				out[@"resaleStarCount"] = resale[@"star_count"] ?: @0;
-			out[@"valueCurrency"] = TGUGString(result[@"value_currency"]);
-			out[@"valueAmount"] = result[@"value_amount"] ?: @0;
-			out[@"valueUsdAmount"] = result[@"value_usd_amount"] ?: @0;
-			completion(out);
+			out[@"title"] = result.title;
+			out[@"name"] = result.name;
+			out[@"number"] = @(result.number);
+			out[@"totalCount"] = @(result.totalUpgradedCount);
+			out[@"isCrafted"] = @(result.isCrafted);
+			out[@"modelName"] = result.model.name;
+			out[@"symbolName"] = result.symbol.name;
+			out[@"backdropName"] = result.backdrop.name;
+			out[@"canSendPurchaseOffer"] = @(result.canSendPurchaseOffer);
+			if (result.resaleParameters)
+				out[@"resaleStarCount"] = @(result.resaleParameters.starCount);
+			out[@"valueCurrency"] = result.valueCurrency;
+			out[@"valueAmount"] = @(result.valueAmount);
+			out[@"valueUsdAmount"] = @(result.valueUsdAmount);
+			completion(out, nil);
 		}];
 }
 
 - (void)upgradedGiftValueInfoForName:(NSString *)name
-						  completion:(void (^)(NSDictionary *))completion {
+						  completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!name.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGUpgradedGiftFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"getUpgradedGiftValueInfo", @"name" : name}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetUpgradedGiftValueInfo alloc] initWithName:name]
+		typedCompletion:^(TDUpgradedGiftValueInfo *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error != nil) {
+				completion(nil, error);
 				return;
 			}
-			completion(@{
-				@"currency" : TGUGString(result[@"currency"]),
-				@"value" : result[@"value"] ?: @0,
-				@"isAverage" : @([result[@"is_value_average"] boolValue]),
-				@"initialSaleDate" : result[@"initial_sale_date"] ?: @0,
-				@"initialSaleStarCount" : result[@"initial_sale_star_count"] ?: @0,
-				@"initialSalePrice" : result[@"initial_sale_price"] ?: @0,
-				@"lastSaleDate" : result[@"last_sale_date"] ?: @0,
-				@"lastSalePrice" : result[@"last_sale_price"] ?: @0,
-				@"isLastSaleOnFragment" : @([result[@"is_last_sale_on_fragment"] boolValue]),
-				@"minimumPrice" : result[@"minimum_price"] ?: @0,
-				@"averageSalePrice" : result[@"average_sale_price"] ?: @0,
-				@"telegramListedCount" : result[@"telegram_listed_gift_count"] ?: @0,
-				@"fragmentListedCount" : result[@"fragment_listed_gift_count"] ?: @0,
-				@"fragmentUrl" : TGUGString(result[@"fragment_url"]),
-			});
+			NSDictionary *value = @{
+				@"currency" : result.currency,
+				@"value" : @(result.value),
+				@"isAverage" : @(result.isValueAverage),
+				@"initialSaleDate" : @(result.initialSaleDate),
+				@"initialSaleStarCount" : @(result.initialSaleStarCount),
+				@"initialSalePrice" : @(result.initialSalePrice),
+				@"lastSaleDate" : @(result.lastSaleDate),
+				@"lastSalePrice" : @(result.lastSalePrice),
+				@"isLastSaleOnFragment" : @(result.isLastSaleOnFragment),
+				@"minimumPrice" : @(result.minimumPrice),
+				@"averageSalePrice" : @(result.averageSalePrice),
+				@"telegramListedCount" : @(result.telegramListedGiftCount),
+				@"fragmentListedCount" : @(result.fragmentListedGiftCount),
+				@"fragmentUrl" : result.fragmentUrl,
+			};
+			completion(value, nil);
 		}];
 }
 

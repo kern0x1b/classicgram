@@ -10,6 +10,7 @@
 #import "TGPopupMenu.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Privacy.h"
@@ -117,11 +118,11 @@
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client upgradeBasicGroupToSupergroup:self.controller.chatId
-							   completion:^(int64_t newChatId) {
+							   completion:^(int64_t newChatId, TDError *error) {
 								   TGGroupMembersDataSource *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   if (newChatId == 0) {
+								   if (error) {
 									   [[[UIAlertView alloc] initWithTitle:nil
 																	message:TGStr_Login_UnknownError()
 																   delegate:nil
@@ -133,7 +134,7 @@
 								   strongSelf.groupInfo = nil;
 								   if (strongSelf.controller.onChatUpgraded)
 									   strongSelf.controller.onChatUpgraded(newChatId);
-								   [client groupInfoForChat:newChatId completion:^(NSDictionary *info) {
+								   [client groupInfoForChat:newChatId completion:^(NSDictionary *info, TDError *error) {
 									   TGGroupMembersDataSource *innerSelf = weakSelf;
 									   if (!innerSelf)
 										   return;
@@ -141,7 +142,7 @@
 										   innerSelf.groupInfo = info;
 										   [innerSelf.controller refreshScreen];
 									   }
-									   [client myAdministratorRightsInGroup:newChatId completion:^(NSDictionary *rights, NSString *status) {
+									   [client myAdministratorRightsInGroup:newChatId completion:^(NSDictionary *rights, NSString *status, TDError *error) {
 										   TGGroupMembersDataSource *last = weakSelf;
 										   if (!last)
 											   return;
@@ -485,9 +486,9 @@
 	[alert show];
 }
 
-- (void)presentOwnershipTransferTooFreshAlert:(NSString *)reason retryAfterSeconds:(NSInteger)retryAfterSeconds {
+- (void)presentOwnershipTransferTooFreshAlert:(BOOL)sessionTooFresh retryAfterSeconds:(NSInteger)retryAfterSeconds {
 	NSString *durationText = TGOwnershipTransferRetryDurationText(retryAfterSeconds);
-	NSString *tooFreshText = [reason isEqualToString:@"sessionTooFresh"] ? TGStr_OwnershipTransfer_SessionTooFreshFormat(durationText) : TGStr_OwnershipTransfer_PasswordTooFreshFormat(durationText);
+	NSString *tooFreshText = sessionTooFresh ? TGStr_OwnershipTransfer_SessionTooFreshFormat(durationText) : TGStr_OwnershipTransfer_PasswordTooFreshFormat(durationText);
 	UIAlertView *alert = [[UIAlertView alloc]
 			initWithTitle:TGStr_OwnershipTransfer_SecurityCheck()
 				  message:tooFreshText
@@ -515,11 +516,11 @@
 
 - (void)runDismiss:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] dismissAdmin:userId inGroup:self.controller.chatId completion:^(BOOL ok) {
+	[[TGClient shared] dismissAdmin:userId inGroup:self.controller.chatId completion:^(TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf finishWithSuccess:ok
+		[strongSelf finishWithSuccess:error == nil
 				  failureText:TGStr_GroupMembers_CouldNotDismissAdministrator()
 					   userId:userId];
 	}];
@@ -529,40 +530,53 @@
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client defaultPermissionsInGroup:self.controller.chatId
-						   completion:^(NSDictionary *permissions) {
+						   completion:^(NSDictionary *permissions, TDError *error) {
 							   TGGroupMembersDataSource *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
-							   NSDictionary *restore = [permissions isKindOfClass:NSDictionary.class]
-								   ? permissions
-								   : [NSDictionary dictionary];
+							   if (error) {
+								   [strongSelf finishWithSuccess:NO failureText:TGStr_GroupMembers_CouldNotLiftRestrictions() userId:userId];
+								   return;
+							   }
+							   NSDictionary *restore = permissions;
 							   [client
 								   restrictMember:userId
 										  inGroup:strongSelf.controller.chatId
 									  permissions:restore
 										untilDate:0
-									   completion:^(BOOL ok) {
+									   completion:^(TDError *error) {
 										   TGGroupMembersDataSource *innerSelf = weakSelf;
 										   if (!innerSelf)
 											   return;
 										   NSString *failure = TGStr_GroupMembers_CouldNotLiftRestrictions();
-										   [innerSelf finishWithSuccess:ok failureText:failure userId:userId];
+										   [innerSelf finishWithSuccess:error == nil failureText:failure userId:userId];
 									   }];
 						   }];
 }
 
 - (void)beginTransferOwnershipToUser:(int64_t)userId name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] canTransferOwnershipWithCompletion:^(NSString *status, NSInteger retryAfterSeconds) {
+	[[TGClient shared] canTransferOwnershipWithCompletion:^(TDCanTransferOwnershipResult *result, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if ([status isEqualToString:@"passwordNeeded"]) {
+		if (error) {
+			[[[UIAlertView alloc] initWithTitle:nil message:TGStr_Login_UnknownError() delegate:nil
+				cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			return;
+		}
+		if (result.kind == TDCanTransferOwnershipResultKindCanTransferOwnershipResultPasswordNeeded) {
 			[strongSelf presentTwoStepVerificationRequirement];
 			return;
 		}
-		if ([status isEqualToString:@"passwordTooFresh"] || [status isEqualToString:@"sessionTooFresh"]) {
-			[strongSelf presentOwnershipTransferTooFreshAlert:status retryAfterSeconds:retryAfterSeconds];
+		if (result.kind == TDCanTransferOwnershipResultKindCanTransferOwnershipResultPasswordTooFresh) {
+			[strongSelf presentOwnershipTransferTooFreshAlert:NO
+				retryAfterSeconds:((TDCanTransferOwnershipResultPasswordTooFresh *)result).retryAfter];
+			return;
+		}
+		if (result.kind == TDCanTransferOwnershipResultKindCanTransferOwnershipResultSessionTooFresh) {
+			[strongSelf presentOwnershipTransferTooFreshAlert:YES
+				retryAfterSeconds:((TDCanTransferOwnershipResultSessionTooFresh *)result).retryAfter];
 			return;
 		}
 		NSString *group = [strongSelf.groupInfo[@"title"] isKindOfClass:NSString.class]
@@ -604,13 +618,13 @@
 	[client transferOwnershipOfGroup:self.controller.chatId
 							  toUser:userId
 							password:password
-						  completion:^(BOOL ok, NSString *errorMessage) {
+						  completion:^(TDError *error) {
 							  TGGroupMembersDataSource *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
-							  if (!ok) {
-								  NSString *message = errorMessage.length
-									  ? errorMessage
+							  if (error) {
+								  NSString *message = error.message.length
+									  ? error.message
 									  : TGStr_TwoStepAuth_EnterPasswordInvalid();
 								  UIAlertView *alert = [[UIAlertView alloc]
 										  initWithTitle:nil
@@ -629,11 +643,11 @@
 
 - (void)runUnban:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] unbanMember:userId inGroup:self.controller.chatId completion:^(BOOL ok) {
+	[[TGClient shared] unbanMember:userId inGroup:self.controller.chatId completion:^(TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf finishWithSuccess:ok
+		[strongSelf finishWithSuccess:error == nil
 				  failureText:TGStr_GroupMembers_CouldNotLiftThisBan()
 					   userId:userId];
 	}];
@@ -641,11 +655,11 @@
 
 - (void)runRemove:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeMember:userId fromGroup:self.controller.chatId completion:^(BOOL ok) {
+	[[TGClient shared] removeMember:userId fromGroup:self.controller.chatId completion:^(TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf finishWithSuccess:ok
+		[strongSelf finishWithSuccess:error == nil
 				  failureText:TGStr_GroupMembers_CouldNotRemoveThisMember()
 					   userId:userId];
 	}];
@@ -653,11 +667,11 @@
 
 - (void)runDeleteMessages:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteAllMessagesFromUser:userId inGroup:self.controller.chatId completion:^(BOOL ok) {
+	[[TGClient shared] deleteAllMessagesFromUser:userId inGroup:self.controller.chatId completion:^(TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf finishWithSuccess:ok
+		[strongSelf finishWithSuccess:error == nil
 				  failureText:TGStr_GroupMembers_CouldNotDeleteMessages()
 					   userId:userId];
 	}];

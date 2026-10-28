@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+
 @interface TGFileDownloadService : NSObject
 
 + (void)downloadFile:(long long)fileId completion:(void (^)(NSString *path))completion;
@@ -20,7 +22,7 @@
 
 + (void)downloadedPrefixSizeForFile:(long long)fileId
 							 offset:(long long)offset
-						 completion:(void (^)(long long size))completion;
+						 completion:(void (^)(long long size, TDError *error))completion;
 
 + (void)fileExtensionForMimeType:(NSString *)mimeType
 					  completion:(void (^)(NSString *extension))completion;

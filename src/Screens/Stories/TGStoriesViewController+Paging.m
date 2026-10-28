@@ -253,12 +253,12 @@
 	__weak TGStoryPage *weakPage = page;
 	[[TGClient shared] storyWithId:[key integerValue]
 							inChat:chatId
-						completion:^(NSDictionary *story) {
+						completion:^(NSDictionary *story, TDError *error) {
 							TGStoriesViewController *strongSelf = weakSelf;
 							TGStoryPage *strongPage = weakPage;
 							if (strongSelf == nil || strongSelf->_chatId != chatId)
 								return;
-							if (![story isKindOfClass:[NSDictionary class]]) {
+							if (error != nil) {
 								if (strongPage != nil && [strongPage.itemId isEqual:key])
 									[strongPage showFailure];
 								return;

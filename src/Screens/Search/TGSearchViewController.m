@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "AppDelegate.h"
@@ -123,7 +124,7 @@ const NSInteger kSheetSender = 4;
 	self.navigationItem.hidesBackButton = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users) {
+	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -140,16 +141,16 @@ const NSInteger kSheetSender = 4;
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats) {
+	[[TGClient shared] topChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 		strongSelf.topPeers = [strongSelf peerRowsFromChats:chats];
 		if (![strongSelf hasActiveQuery])
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] recentlyVisitedTMeUrlsWithReferrer:nil completion:^(NSArray *urls) {
+	[[TGClient shared] recentlyVisitedTMeUrlsWithReferrer:@"" completion:^(NSArray *urls, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

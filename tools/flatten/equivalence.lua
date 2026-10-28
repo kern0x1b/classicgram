@@ -2,7 +2,7 @@ local SEED = 20261025
 local MUTANTS = 1000
 local VARIANTS = 3
 local MAX_DEPTH = 4
-local PROBES = 41
+local PROBES = 34
 local CHATS = {2001, 3001, 4001}
 local ARRAY_TAG = "\0array"
 local CLOCK_KEYS = {self_destruct_in = true, expires_in = true}

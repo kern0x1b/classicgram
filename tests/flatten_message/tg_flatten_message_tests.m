@@ -1860,3 +1860,34 @@ TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(vo
 
 	return outcome;
 }
+
+TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *stars = @{
+		@"@type" : @"message",
+		@"id" : @5000000003,
+		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"chat_id" : @2001,
+		@"is_outgoing" : @NO,
+		@"content" : @{@"@type" : @"messageGiftedStars", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"star_count" : @"150"},
+	};
+	NSString *starsLine = TGMessagePreview(stars, TGFlattenMessageTestContext());
+	TGTestExpectTrue(&outcome, [starsLine containsString:@"150"],
+		"an int64 star count sent as a JSON string, which is how TDLib writes it, reads as its "
+		"number");
+
+	NSDictionary *premium = @{
+		@"@type" : @"message",
+		@"id" : @5000000004,
+		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @1001},
+		@"chat_id" : @2001,
+		@"is_outgoing" : @NO,
+		@"content" : @{@"@type" : @"messageGiftedPremium", @"gifter_user_id" : @"1001", @"receiver_user_id" : @"1002", @"month_count" : @3, @"day_count" : @0},
+	};
+	NSString *premiumLine = TGMessagePreview(premium, TGFlattenMessageTestContext());
+	TGTestExpectTrue(&outcome, [premiumLine containsString:@"3"],
+		"an int32 month count sent as a JSON number reads as its number");
+
+	return outcome;
+}

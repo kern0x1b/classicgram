@@ -1,13 +1,5 @@
 #import "TGCallProblem.h"
-#import "TDCallProblemDistortedSpeech.h"
-#import "TDCallProblemDistortedVideo.h"
-#import "TDCallProblemDropped.h"
-#import "TDCallProblemEcho.h"
-#import "TDCallProblemInterruptions.h"
-#import "TDCallProblemNoise.h"
-#import "TDCallProblemPixelatedVideo.h"
-#import "TDCallProblemSilentLocal.h"
-#import "TDCallProblemSilentRemote.h"
+#import "TDLib.h"
 
 TDCallProblem *TGCallProblemForName(NSString *name) {
 	if ([name isEqualToString:@"echo"])

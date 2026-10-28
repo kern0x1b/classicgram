@@ -139,9 +139,9 @@
 	}
 
 	if (index == 2) {
-		NSDictionary *options = [TGClient linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
+		TDLinkPreviewOptions *options = [TGClient linkPreviewOptionsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:YES showAboveText:NO];
 		[[TGClient shared] linkPreviewForText:text withOptions:options
-								   completion:^(NSDictionary *preview) {
+								   completion:^(NSDictionary *preview, TDError *error) {
 									   TGChatViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;

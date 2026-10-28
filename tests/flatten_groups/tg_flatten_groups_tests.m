@@ -1,11 +1,38 @@
 #import "tg_flatten_groups_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenGroups.h"
+#import "TGGroupsDerivation.h"
+#import "TDMessageSender.h"
+#import "TDChatMemberStatus.h"
+#import "TDChatInviteLink.h"
+#import "TDChatPermissions.h"
+#import "TDSupergroupMembersFilter.h"
+#import "TDChatMembersFilter.h"
 #import <Foundation/Foundation.h>
+
+static NSDictionary *TGGroupsTestMemberIdentity(id raw) {
+	return TGGroupsMemberIdentity([TDMessageSender objectWithJSON:raw]);
+}
+
+static NSDictionary *TGGroupsTestMemberRestriction(id raw) {
+	return TGGroupsMemberRestriction([TDChatMemberStatus objectWithJSON:raw]);
+}
+
+static NSDictionary *TGGroupsTestInviteLink(id raw) {
+	return TGGroupsInviteLinkInfo([TDChatInviteLink objectWithJSON:raw]);
+}
+
+static NSDictionary *TGGroupsTestSupergroupFilter(NSString *filter, NSString *query) {
+	return [TGGroupsSupergroupMembersFilter(filter, query) jsonRepresentation];
+}
+
+static NSDictionary *TGGroupsTestChatMembersFilter(NSString *filter) {
+	return [TGGroupsChatMembersFilter(filter) jsonRepresentation];
+}
 
 TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *tab = @{@"@type" : @"profileTabMedia"};
+	NSString *tab = @"profileTabMedia";
 
 	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(tab) isEqualToString:@"media"],
 			"a profileTabMedia tab must strip the profileTab prefix and lowercase the remainder");
@@ -13,31 +40,18 @@ TGTestOutcome TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrShortOrNilOrNonDictionary(void) {
+TGTestOutcome TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrShortOrNilOrEmpty(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGGroupProfileTabName(@{@"@type" : @"somethingElse"}) isEqualToString:@""],
+			[TGGroupProfileTabName(@"somethingElse") isEqualToString:@""],
 			"a type without the profileTab prefix must flatten to an empty string");
-	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(@{@"@type" : @"profileTab"}) isEqualToString:@""],
+	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(@"profileTab") isEqualToString:@""],
 			"a type equal to the bare prefix with nothing after it must flatten to an empty string");
 	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(nil) isEqualToString:@""],
 			"a nil tab must flatten to an empty string, not crash");
-	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(@"not a dictionary") isEqualToString:@""],
-			"a non-dictionary tab must flatten to an empty string, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenGroupsTestUserSenderBuildsMessageSenderUserDict(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *sender = TGUserSender(555);
-
-	TGTestExpectTrue(&outcome, [sender[@"@type"] isEqualToString:@"messageSenderUser"],
-			"TGUserSender must build a messageSenderUser discriminator");
-	TGTestExpectEqualLongLong(&outcome, [sender[@"user_id"] longLongValue], 555,
-			"TGUserSender must carry the given user id");
+	TGTestExpectTrue(&outcome, [TGGroupProfileTabName(@"") isEqualToString:@""],
+			"an empty type must flatten to an empty string, not crash");
 
 	return outcome;
 }
@@ -45,7 +59,7 @@ TGTestOutcome TGFlattenGroupsTestUserSenderBuildsMessageSenderUserDict(void) {
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *identity = TGFlattenMemberIdentity(@{@"@type" : @"messageSenderUser", @"user_id" : @777});
+	NSDictionary *identity = TGGroupsTestMemberIdentity(@{@"@type" : @"messageSenderUser", @"user_id" : @777});
 
 	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == NO,
 			"a messageSenderUser member_id must not be flagged as a chat");
@@ -60,7 +74,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSende
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSenderChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *identity = TGFlattenMemberIdentity(
+	NSDictionary *identity = TGGroupsTestMemberIdentity(
 		@{@"@type" : @"messageSenderChat", @"chat_id" : @(-1001234567890)});
 
 	TGTestExpectTrue(&outcome, [identity[@"isChat"] boolValue] == YES,
@@ -76,13 +90,13 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityReadsChatIdForMessageSende
 TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityDefaultsSafelyForNilOrNonDictionary(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *fromNil = TGFlattenMemberIdentity(nil);
+	NSDictionary *fromNil = TGGroupsTestMemberIdentity(nil);
 	TGTestExpectTrue(&outcome, [fromNil[@"isChat"] boolValue] == NO,
 			"a nil member_id must not crash and must not be flagged as a chat");
 	TGTestExpectEqualLongLong(&outcome, [fromNil[@"userId"] longLongValue], 0,
 			"a nil member_id must default userId to zero");
 
-	NSDictionary *fromGarbage = TGFlattenMemberIdentity((NSDictionary *)@"not a dictionary");
+	NSDictionary *fromGarbage = TGGroupsTestMemberIdentity((NSDictionary *)@"not a dictionary");
 	TGTestExpectTrue(&outcome, [fromGarbage[@"isChat"] boolValue] == NO,
 			"a non-dictionary member_id must not crash and must not be flagged as a chat");
 
@@ -92,7 +106,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityDefaultsSafelyForNilOrNonD
 TGTestOutcome TGFlattenGroupsTestPermissionKeysContainsExpectedKeysInOrder(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *keys = TGPermissionKeys();
+	NSArray *keys = [TDChatPermissions flagNames];
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)keys.count, 16,
 			"the member permission key list must have exactly sixteen entries");
@@ -123,31 +137,28 @@ TGTestOutcome TGFlattenGroupsTestAdminRightKeysContainsExpectedKeysInOrder(void)
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestBuildFlagsSetsTypeAndReadsEachKeyAsBool(void) {
+TGTestOutcome TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *source = @{@"can_pin_messages" : @YES, @"can_invite_users" : @NO};
-	NSArray *keys = @[ @"can_pin_messages", @"can_invite_users" ];
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{@"can_pin_messages" : @YES, @"can_invite_users" : @NO}];
 
-	NSDictionary *flags = TGBuildFlags(source, keys, @"chatPermissions");
-
-	TGTestExpectTrue(&outcome, [flags[@"@type"] isEqualToString:@"chatPermissions"],
-			"TGBuildFlags must stamp the given @type discriminator");
-	TGTestExpectTrue(&outcome, [flags[@"can_pin_messages"] boolValue] == YES,
-			"TGBuildFlags must read a truthy source value as YES");
-	TGTestExpectTrue(&outcome, [flags[@"can_invite_users"] boolValue] == NO,
-			"TGBuildFlags must read a falsy source value as NO");
+	TGTestExpectTrue(&outcome, [[permissions jsonRepresentation][@"@type"] isEqualToString:@"chatPermissions"],
+			"objectWithFlags must stamp the chatPermissions @type discriminator");
+	TGTestExpectTrue(&outcome, permissions.canPinMessages == YES,
+			"objectWithFlags must read a truthy flag value as YES");
+	TGTestExpectTrue(&outcome, permissions.canInviteUsers == NO,
+			"objectWithFlags must read a falsy flag value as NO");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestBuildFlagsDefaultsMissingSourceKeysToFalse(void) {
+TGTestOutcome TGFlattenGroupsTestObjectWithFlagsDefaultsMissingKeysToFalse(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flags = TGBuildFlags(@{}, @[ @"can_change_info" ], @"chatPermissions");
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{}];
 
-	TGTestExpectTrue(&outcome, [flags[@"can_change_info"] boolValue] == NO,
-			"a key absent from the source dictionary must default to NO rather than crash");
+	TGTestExpectTrue(&outcome, permissions.canChangeInfo == NO,
+			"a flag absent from the dictionary must default to NO rather than crash");
 
 	return outcome;
 }
@@ -161,7 +172,7 @@ TGTestOutcome TGFlattenGroupsTestReadFlagsReadsEachKeyAsBoolWithoutType(void) {
 	NSDictionary *flags = TGReadFlags(source, keys);
 
 	TGTestExpectTrue(&outcome, flags[@"@type"] == nil,
-			"TGReadFlags must not add an @type discriminator, unlike TGBuildFlags");
+			"TGReadFlags must not add an @type discriminator, unlike objectWithFlags");
 	TGTestExpectTrue(&outcome, [flags[@"can_send_photos"] boolValue] == YES,
 			"TGReadFlags must read a truthy source value as YES");
 	TGTestExpectTrue(&outcome, [flags[@"can_send_videos"] boolValue] == NO,
@@ -218,28 +229,28 @@ TGTestOutcome TGFlattenGroupsTestSupergroupFilterMapsNamedFiltersAndCarriesQuery
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGSupergroupFilter(@"administrators", nil)[@"@type"]
+			[TGGroupsTestSupergroupFilter(@"administrators", nil)[@"@type"]
 					isEqualToString:@"supergroupMembersFilterAdministrators"],
 			"administrators must map to supergroupMembersFilterAdministrators");
 
-	NSDictionary *restricted = TGSupergroupFilter(@"restricted", @"tom");
+	NSDictionary *restricted = TGGroupsTestSupergroupFilter(@"restricted", @"tom");
 	TGTestExpectTrue(&outcome,
 			[restricted[@"@type"] isEqualToString:@"supergroupMembersFilterRestricted"],
 			"restricted must map to supergroupMembersFilterRestricted");
 	TGTestExpectTrue(&outcome, [restricted[@"query"] isEqualToString:@"tom"],
 			"restricted must carry the query text through");
 
-	NSDictionary *banned = TGSupergroupFilter(@"banned", nil);
+	NSDictionary *banned = TGGroupsTestSupergroupFilter(@"banned", nil);
 	TGTestExpectTrue(&outcome, [banned[@"@type"] isEqualToString:@"supergroupMembersFilterBanned"],
 			"banned must map to supergroupMembersFilterBanned");
 	TGTestExpectTrue(&outcome, [banned[@"query"] isEqualToString:@""],
 			"banned with a nil query must default the query to an empty string");
 
 	TGTestExpectTrue(&outcome,
-			[TGSupergroupFilter(@"bots", nil)[@"@type"] isEqualToString:@"supergroupMembersFilterBots"],
+			[TGGroupsTestSupergroupFilter(@"bots", nil)[@"@type"] isEqualToString:@"supergroupMembersFilterBots"],
 			"bots must map to supergroupMembersFilterBots");
 
-	NSDictionary *contacts = TGSupergroupFilter(@"contacts", @"jerry");
+	NSDictionary *contacts = TGGroupsTestSupergroupFilter(@"contacts", @"jerry");
 	TGTestExpectTrue(&outcome,
 			[contacts[@"@type"] isEqualToString:@"supergroupMembersFilterContacts"],
 			"contacts must map to supergroupMembersFilterContacts");
@@ -252,7 +263,7 @@ TGTestOutcome TGFlattenGroupsTestSupergroupFilterMapsNamedFiltersAndCarriesQuery
 TGTestOutcome TGFlattenGroupsTestSupergroupFilterFallsBackToSearchWhenQueryPresentAndFilterUnknown(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *search = TGSupergroupFilter(@"unknownFilter", @"anna");
+	NSDictionary *search = TGGroupsTestSupergroupFilter(@"unknownFilter", @"anna");
 
 	TGTestExpectTrue(&outcome, [search[@"@type"] isEqualToString:@"supergroupMembersFilterSearch"],
 			"an unknown filter name with a non-empty query must fall back to supergroupMembersFilterSearch");
@@ -265,7 +276,7 @@ TGTestOutcome TGFlattenGroupsTestSupergroupFilterFallsBackToSearchWhenQueryPrese
 TGTestOutcome TGFlattenGroupsTestSupergroupFilterFallsBackToRecentWhenNoQueryAndFilterUnknown(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *recent = TGSupergroupFilter(@"unknownFilter", nil);
+	NSDictionary *recent = TGGroupsTestSupergroupFilter(@"unknownFilter", nil);
 
 	TGTestExpectTrue(&outcome, [recent[@"@type"] isEqualToString:@"supergroupMembersFilterRecent"],
 			"an unknown filter name with no query must fall back to supergroupMembersFilterRecent");
@@ -277,20 +288,20 @@ TGTestOutcome TGFlattenGroupsTestChatMembersFilterMapsNamedFilters(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"administrators")[@"@type"]
+			[TGGroupsTestChatMembersFilter(@"administrators")[@"@type"]
 					isEqualToString:@"chatMembersFilterAdministrators"],
 			"administrators must map to chatMembersFilterAdministrators");
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"restricted")[@"@type"] isEqualToString:@"chatMembersFilterRestricted"],
+			[TGGroupsTestChatMembersFilter(@"restricted")[@"@type"] isEqualToString:@"chatMembersFilterRestricted"],
 			"restricted must map to chatMembersFilterRestricted");
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"banned")[@"@type"] isEqualToString:@"chatMembersFilterBanned"],
+			[TGGroupsTestChatMembersFilter(@"banned")[@"@type"] isEqualToString:@"chatMembersFilterBanned"],
 			"banned must map to chatMembersFilterBanned");
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"bots")[@"@type"] isEqualToString:@"chatMembersFilterBots"],
+			[TGGroupsTestChatMembersFilter(@"bots")[@"@type"] isEqualToString:@"chatMembersFilterBots"],
 			"bots must map to chatMembersFilterBots");
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"contacts")[@"@type"] isEqualToString:@"chatMembersFilterContacts"],
+			[TGGroupsTestChatMembersFilter(@"contacts")[@"@type"] isEqualToString:@"chatMembersFilterContacts"],
 			"contacts must map to chatMembersFilterContacts");
 
 	return outcome;
@@ -300,10 +311,10 @@ TGTestOutcome TGFlattenGroupsTestChatMembersFilterFallsBackToMembersForUnknownFi
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
-			[TGChatMembersFilter(@"somethingUnrecognised")[@"@type"]
+			[TGGroupsTestChatMembersFilter(@"somethingUnrecognised")[@"@type"]
 					isEqualToString:@"chatMembersFilterMembers"],
 			"an unrecognised filter name must fall back to chatMembersFilterMembers");
-	TGTestExpectTrue(&outcome, [TGChatMembersFilter(nil)[@"@type"] isEqualToString:@"chatMembersFilterMembers"],
+	TGTestExpectTrue(&outcome, [TGGroupsTestChatMembersFilter(nil)[@"@type"] isEqualToString:@"chatMembersFilterMembers"],
 			"a nil filter name must fall back to chatMembersFilterMembers, not crash");
 
 	return outcome;
@@ -327,7 +338,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkMapsAllFieldsForValidLink(void
 		@"is_revoked" : @NO,
 	};
 
-	NSDictionary *flat = TGFlattenInviteLink(link);
+	NSDictionary *flat = TGGroupsTestInviteLink(link);
 
 	TGTestExpectTrue(&outcome, [flat[@"link"] isEqualToString:@"https://t.me/joinchat/abc"],
 			"the flattened invite link must carry the invite_link string through");
@@ -356,7 +367,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkDefaultsMissingNumericAndBoole
 
 	NSDictionary *link = @{@"@type" : @"chatInviteLink", @"invite_link" : @"https://t.me/x"};
 
-	NSDictionary *flat = TGFlattenInviteLink(link);
+	NSDictionary *flat = TGGroupsTestInviteLink(link);
 
 	TGTestExpectEqualLongLong(&outcome, [flat[@"creatorUserId"] longLongValue], 0,
 			"a missing creator_user_id must default to 0, not crash");
@@ -373,11 +384,11 @@ TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkDefaultsMissingNumericAndBoole
 TGTestOutcome TGFlattenGroupsTestFlattenInviteLinkReturnsNilForWrongTypeOrNonDictionaryOrNil(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGFlattenInviteLink(nil) == nil,
+	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink(nil) == nil,
 			"a nil invite link must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGFlattenInviteLink((NSDictionary *)@"not a dictionary") == nil,
+	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink((NSDictionary *)@"not a dictionary") == nil,
 			"a non-dictionary invite link must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGFlattenInviteLink(@{@"@type" : @"someOtherType"}) == nil,
+	TGTestExpectTrue(&outcome, TGGroupsTestInviteLink(@{@"@type" : @"someOtherType"}) == nil,
 			"an invite link with the wrong @type discriminator must flatten to nil");
 
 	return outcome;
@@ -502,10 +513,10 @@ TGTestOutcome TGFlattenGroupsTestMentionCandidateCarriesUserIdAndUsernameRegardl
 TGTestOutcome TGFlattenGroupsTestMemberRestrictionReadsRestrictedAndBannedStatuses(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *restricted = TGFlattenMemberRestriction(@{
+	NSDictionary *restricted = TGGroupsTestMemberRestriction(@{
 		@"@type" : @"chatMemberStatusRestricted",
 		@"restricted_until_date" : @1700000000,
-		@"permissions" : @{@"can_send_basic_messages" : @YES},
+		@"permissions" : @{@"@type" : @"chatPermissions", @"can_send_basic_messages" : @YES},
 	});
 
 	TGTestExpectTrue(&outcome, [restricted[@"usesChatDefaults"] boolValue] == NO,
@@ -518,7 +529,7 @@ TGTestOutcome TGFlattenGroupsTestMemberRestrictionReadsRestrictedAndBannedStatus
 			[restricted[@"permissions"][@"can_send_basic_messages"] boolValue] == YES,
 			"a restricted member's own permissions must come through unchanged");
 
-	NSDictionary *banned = TGFlattenMemberRestriction(@{
+	NSDictionary *banned = TGGroupsTestMemberRestriction(@{
 		@"@type" : @"chatMemberStatusBanned",
 		@"banned_until_date" : @1800000000,
 	});
@@ -546,7 +557,7 @@ TGTestOutcome TGFlattenGroupsTestMemberRestrictionFallsBackToChatDefaultsForEver
 	];
 
 	for (NSDictionary *status in statuses) {
-		NSDictionary *state = TGFlattenMemberRestriction(status);
+		NSDictionary *state = TGGroupsTestMemberRestriction(status);
 		TGTestExpectTrue(&outcome, [state[@"usesChatDefaults"] boolValue] == YES,
 				"an unrestricted member must start from the chat's default permissions");
 		TGTestExpectTrue(&outcome, [state[@"isRestricted"] boolValue] == NO,
@@ -555,10 +566,10 @@ TGTestOutcome TGFlattenGroupsTestMemberRestrictionFallsBackToChatDefaultsForEver
 				"an unrestricted member must report no until date");
 	}
 
-	NSDictionary *missing = TGFlattenMemberRestriction(nil);
+	NSDictionary *missing = TGGroupsTestMemberRestriction(nil);
 	TGTestExpectTrue(&outcome, [missing[@"usesChatDefaults"] boolValue] == YES,
 			"a missing status must fall back to the chat defaults, not crash");
-	NSDictionary *wrongType = TGFlattenMemberRestriction(@"not a dictionary");
+	NSDictionary *wrongType = TGGroupsTestMemberRestriction(@"not a dictionary");
 	TGTestExpectTrue(&outcome, [wrongType[@"isRestricted"] boolValue] == NO,
 			"a non-dictionary status must not be reported as restricted");
 

@@ -1,5 +1,6 @@
 #import "tg_flatten_message_content_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessageContent.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenMessageContentTestMediaInfoForPhoto(void) {
@@ -431,7 +432,7 @@ TGTestOutcome TGFlattenMessageContentTestEntityKindFallsBackForNil(void) {
 TGTestOutcome TGFlattenMessageContentTestSelfDestructImmediateSentinel(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *destruct = TGMCSelfDestruct(kSelfDestructViewOnce);
+	NSDictionary *destruct = [TGMCSelfDestruct(kSelfDestructViewOnce) jsonRepresentation];
 
 	TGTestExpectTrue(&outcome, [destruct[@"@type"] isEqualToString:@"messageSelfDestructTypeImmediately"],
 			"the view-once sentinel must produce the immediately-typed self-destruct dict, not a timer");
@@ -455,8 +456,8 @@ TGTestOutcome TGFlattenMessageContentTestSelfDestructZeroAndNegativeReturnNil(vo
 TGTestOutcome TGFlattenMessageContentTestSelfDestructPositiveSecondsReturnsTimer(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *oneSecond = TGMCSelfDestruct(1);
-	NSDictionary *anHour = TGMCSelfDestruct(3600);
+	NSDictionary *oneSecond = [TGMCSelfDestruct(1) jsonRepresentation];
+	NSDictionary *anHour = [TGMCSelfDestruct(3600) jsonRepresentation];
 
 	TGTestExpectTrue(&outcome, [oneSecond[@"@type"] isEqualToString:@"messageSelfDestructTypeTimer"],
 			"the smallest positive value, 1 second, must already cross into the timer type");

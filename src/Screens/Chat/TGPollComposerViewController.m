@@ -1,4 +1,6 @@
 #import "TGPollComposerViewController.h"
+#import "TDLib.h"
+#import "TGFlattenNetwork.h"
 #import "TGPollComposerScreen.h"
 
 #import "TGLocalization.h"
@@ -45,13 +47,14 @@ static const NSInteger kTGPollOptionCountMin = 2;
 
 - (void)loadOptionCountLimit {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"poll_answer_count_max" completion:^(id value) {
+	[[TGClient shared] optionNamed:@"poll_answer_count_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGPollComposerViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
-		if (![value isKindOfClass:[NSNumber class]])
+		NSNumber *number = TGNetworkOptionNumber(value);
+		if (!number)
 			return;
-		NSInteger limit = [value integerValue];
+		NSInteger limit = [number integerValue];
 		if (limit < kTGPollOptionCountMin)
 			return;
 		strongSelf.optionLimit = limit;

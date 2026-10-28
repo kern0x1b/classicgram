@@ -26,7 +26,7 @@
 	return [TGClient shared].connectionState;
 }
 
-+ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status))completion {
++ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion {
 	[[TGClient shared] statusForUser:userId completion:completion];
 }
 
@@ -48,7 +48,7 @@
 }
 
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId))completion {
+						 completion:(void (^)(NSNumber *fileId, TDError *error))completion {
 	[[TGClient shared] resolvePhotoFileIdForUserId:userId completion:completion];
 }
 
@@ -103,28 +103,28 @@
 	[[TGClient shared] setLanguage:packId];
 }
 
-+ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(BOOL ok))completion {
++ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setAccountTtlDays:days completion:completion];
 }
 
-+ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion {
++ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title, TDError *error))completion {
 	[[TGClient shared] titleForChatId:chatId completion:completion];
 }
 
-+ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings))completion {
++ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion {
 	[[TGClient shared] archiveSettingsWithCompletion:completion];
 }
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(NSString *countryCode))completion {
++ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion {
 	[[TGClient shared] guessedCountryCodeWithCompletion:completion];
 }
 
 + (void)preferredLanguageForCountry:(NSString *)countryCode
-						 completion:(void (^)(NSString *languageCode))completion {
+						 completion:(void (^)(TDText *text, TDError *error))completion {
 	[[TGClient shared] preferredLanguageForCountry:countryCode completion:completion];
 }
 
-+ (void)logOutWithCompletion:(void (^)(BOOL ok))completion {
++ (void)logOutWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] logOutWithCompletion:completion];
 }
 
@@ -132,11 +132,11 @@
 	[[TGClient shared] clearLocalDatabaseWithCompletion:completion];
 }
 
-+ (void)premiumStateWithCompletion:(void (^)(NSString *state))completion {
++ (void)premiumStateWithCompletion:(void (^)(NSString *state, TDError *error))completion {
 	[[TGClient shared] premiumStateWithCompletion:completion];
 }
 
-+ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(BOOL ok))completion {
++ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setProfilePhotoAtPath:path completion:completion];
 }
 
@@ -159,11 +159,12 @@
 	[[TGClient shared] deleteLanguagePack:packId completion:completion];
 }
 
-+ (void)setOptionNamed:(NSString *)name value:(id)value isBoolean:(BOOL)isBoolean {
-	[[TGClient shared] setOptionNamed:name value:value isBoolean:isBoolean];
++ (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value {
+	[[TGClient shared] setOptionNamed:name value:value];
 }
 
-+ (void)optionNamed:(NSString *)name completion:(void (^)(id value))completion {
++ (void)optionNamed:(NSString *)name
+		 completion:(void (^)(TDOptionValue *value, TDError *error))completion {
 	[[TGClient shared] optionNamed:name completion:completion];
 }
 
@@ -175,16 +176,8 @@
 	[[TGClient shared] setDataSaverEnabled:enabled completion:completion];
 }
 
-+ (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion {
++ (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *proxy, TDError *error))completion {
 	[[TGClient shared] activeProxyWithCompletion:completion];
-}
-
-+ (void)activeProxyIdWithCompletion:(void (^)(NSInteger proxyId))completion {
-	[[TGClient shared] activeProxyIdWithCompletion:completion];
-}
-
-+ (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setProxy:proxyId enabled:enabled completion:completion];
 }
 
 + (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion {
@@ -236,7 +229,7 @@
 }
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion {
+							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion {
 	[[TGClient shared] installedBackgroundsForDarkTheme:forDarkTheme completion:completion];
 }
 
@@ -244,7 +237,7 @@
 					blurred:(BOOL)blurred
 					 moving:(BOOL)moving
 			   forDarkTheme:(BOOL)forDarkTheme
-				 completion:(void (^)(NSDictionary *background))completion {
+				 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundId:backgroundId blurred:blurred moving:moving
 								   forDarkTheme:forDarkTheme completion:completion];
 }
@@ -252,14 +245,14 @@
 + (void)setDefaultBackgroundRow:(NSDictionary *)row
 						blurred:(BOOL)blurred
 				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background))completion {
+					 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundRow:row blurred:blurred forDarkTheme:forDarkTheme
 									completion:completion];
 }
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background))completion {
+					   completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundColor:color forDarkTheme:forDarkTheme
 									  completion:completion];
 }
@@ -268,7 +261,7 @@
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background))completion {
+							 completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundGradientTop:topColor bottom:bottomColor
 											  rotation:rotation
 										  forDarkTheme:forDarkTheme
@@ -278,31 +271,31 @@
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background))completion {
+						completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundAtPath:path blurred:blurred forDarkTheme:forDarkTheme
 									   completion:completion];
 }
 
-+ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(BOOL))completion {
++ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetDefaultBackgroundForDarkTheme:forDarkTheme completion:completion];
 }
 
 + (void)shareUrlForBackgroundNamed:(NSString *)name
 							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url))completion {
+						completion:(void (^)(NSString *url, TDError *error))completion {
 	[[TGClient shared] shareUrlForBackgroundNamed:name kind:kind completion:completion];
 }
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(BOOL))completion {
++ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removeInstalledBackgroundId:backgroundId completion:completion];
 }
 
-+ (void)resetInstalledBackgroundsWithCompletion:(void (^)(BOOL success))completion {
++ (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetInstalledBackgroundsWithCompletion:completion];
 }
 
-+ (void)hideSuggestedActionNamed:(NSString *)name {
-	[[TGClient shared] hideSuggestedActionNamed:name];
++ (void)hideArchiveAndMuteSuggestion {
+	[[TGClient shared] hideArchiveAndMuteSuggestion];
 }
 
 + (void)acceptArchiveAndMuteSuggestion {
@@ -378,7 +371,7 @@
 	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }
 
-+ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion {
++ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] storyNotificationExceptionsWithCompletion:completion];
 }
 

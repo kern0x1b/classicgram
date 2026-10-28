@@ -40,8 +40,8 @@
 	[[TGClient shared] setStorySender:[posterId longLongValue]
 							   isChat:posterIsChat
 						storiesHidden:NO
-						   completion:^(BOOL ok) {
-		if (ok)
+						   completion:^(TDError *error) {
+		if (error == nil)
 			return;
 		TGHiddenStoriesDataSource *strongSelf = weakSelf;
 		if (!strongSelf)

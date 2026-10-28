@@ -30,8 +30,11 @@
 
 - (instancetype)initWithJSON:(NSDictionary *)json {
 	self = [super init];
-	if (self)
+	if (self) {
+		NSString *type = json[@"@type"];
+		_typeName = [type isKindOfClass:NSString.class] ? [type copy] : nil;
 		_rawJSON = [json copy];
+	}
 	return self;
 }
 

@@ -60,9 +60,9 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 	[self loadExceptions];
 }
 
-- (void)receivedExceptions:(NSArray *)chats failed:(BOOL)failed {
-	self.exceptionsFailed = failed;
-	if (!failed)
+- (void)receivedExceptions:(NSArray *)chats error:(TDError *)error {
+	self.exceptionsFailed = error != nil;
+	if (error == nil)
 		self.exceptions = chats;
 	self.exceptionsLoaded = YES;
 	[self refreshScreen];
@@ -71,13 +71,13 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 - (void)loadExceptions {
 	__weak typeof(self) weakSelf = self;
 	if ([self.exceptionsScope isEqualToString:TGSettingsStoriesExceptionsScope]) {
-		[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
-			[weakSelf receivedExceptions:chats failed:failed];
+		[TGSettingsService storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
+			[weakSelf receivedExceptions:chats error:error];
 		}];
 		return;
 	}
 	[TGSettingsService notificationExceptionsForScope:self.exceptionsScope compareSound:YES completion:^(NSArray *chats, TDError *error) {
-		[weakSelf receivedExceptions:chats failed:error != nil];
+		[weakSelf receivedExceptions:chats error:error];
 	}];
 }
 - (NSString *)screenTitle {

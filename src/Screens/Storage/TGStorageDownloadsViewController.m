@@ -11,9 +11,7 @@
 #import "TGStorageDownloadsText.h"
 #import "TGStorageDownloadEntry.h"
 #import "TGDownloadsUpdate.h"
-#import "TDDownloadedFileCounts.h"
-#import "TDFileDownload.h"
-#import "TDFoundFileDownloads.h"
+#import "TDLib.h"
 
 static const NSInteger kDownloadNameRequestsPerPass = 24;
 static const int32_t kDownloadsPageSize = 24;

@@ -1,7 +1,5 @@
 #import "TGStorageUsage.h"
-#import "TDStorageStatistics.h"
-#import "TDStorageStatisticsByChat.h"
-#import "TDStorageStatisticsByFileType.h"
+#import "TDLib.h"
 
 NSDictionary *TGStorageSizesByFileTypeAcrossChats(NSArray *chats) {
 	NSMutableDictionary *sizes = [NSMutableDictionary dictionary];
@@ -11,7 +9,7 @@ NSDictionary *TGStorageSizesByFileTypeAcrossChats(NSArray *chats) {
 			NSNumber *key = @(kind);
 			NSDictionary *have = sizes[key];
 			sizes[key] = @{@"size" : @([have[@"size"] longLongValue] + byType.size),
-				@"count" : @([have[@"count"] integerValue] + byType.count)};
+				@"count" : @([have[@"count"] integerValue] + byType.countValue)};
 		}
 	}
 	return sizes;
@@ -49,5 +47,5 @@ long long TGStorageChatUsageBytes(TDStorageStatistics *statistics, int64_t chatI
 
 NSInteger TGStorageChatUsageFiles(TDStorageStatistics *statistics, int64_t chatId) {
 	TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, chatId);
-	return usage ? usage.count : 0;
+	return usage ? usage.countValue : 0;
 }

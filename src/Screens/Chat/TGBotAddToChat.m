@@ -2,26 +2,36 @@
 #import "TGBotAdminRights.h"
 #import "TGBotService.h"
 #import "TGChatIdPickerViewController.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+
+static TDError *TGBotAddFailure(NSString *code) {
+	return [[TDError alloc] initWithCode:400 message:code];
+}
 
 @implementation TGBotAddToChat
 
 + (void)presentForLink:(NSString *)link
 		fromController:(UIViewController *)owner
-			completion:(void (^)(int64_t chatId, NSString *errorCode))completion {
+			completion:(void (^)(int64_t chatId, TDError *error))completion {
 	if (!link.length || owner == nil) {
 		if (completion)
-			completion(0, @"notFound");
+			completion(0, TGBotAddFailure(@"notFound"));
 		return;
 	}
 
-	[TGBotService botStartLinkInfo:link completion:^(NSDictionary *info) {
+	[TGBotService botStartLinkInfo:link completion:^(NSDictionary *info, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(0, error);
+			return;
+		}
 		BOOL channel = [info[@"inChannel"] boolValue];
 		if (!info || !(channel || [info[@"inGroup"] boolValue])) {
 			if (completion)
-				completion(0, @"notFound");
+				completion(0, TGBotAddFailure(@"notFound"));
 			return;
 		}
 		NSDictionary *rights = [info[@"administratorRights"] isKindOfClass:NSDictionary.class]
@@ -31,16 +41,16 @@
 			? info[@"parameter"]
 			: @"";
 
-		[TGBotService resolveBotForUsername:info[@"username"] completion:^(int64_t botUserId) {
-			if (botUserId == 0) {
+		[TGBotService resolveBotForUsername:info[@"username"] completion:^(int64_t botUserId, TDError *resolveError) {
+			if (resolveError) {
 				if (completion)
-					completion(0, @"notFound");
+					completion(0, resolveError);
 				return;
 			}
 			[TGBotService chatsAcceptingBots:channel completion:^(NSArray *chats) {
 				if (!chats.count) {
 					if (completion)
-						completion(0, @"noChats");
+						completion(0, TGBotAddFailure(@"noChats"));
 					return;
 				}
 				[self presentPickerForChats:chats
@@ -59,7 +69,7 @@
 		  administratorRights:(NSDictionary *)rights
 					parameter:(NSString *)parameter
 			   fromController:(UIViewController *)owner
-				   completion:(void (^)(int64_t chatId, NSString *errorCode))completion {
+				   completion:(void (^)(int64_t chatId, TDError *error))completion {
 	NSMutableArray *chatIds = [NSMutableArray array];
 	NSMutableDictionary *titles = [NSMutableDictionary dictionary];
 	for (NSDictionary *chat in chats) {
@@ -82,7 +92,7 @@
 		NSNumber *chosen = picked.firstObject;
 		if (![chosen isKindOfClass:NSNumber.class]) {
 			if (completion)
-				completion(0, @"cancelled");
+				completion(0, nil);
 			return;
 		}
 		[TGBotService addBot:botUserId

@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TDError.h"
 #import "TGTheme.h"
 #import "TGHexColour.h"
 
@@ -40,7 +41,7 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 	NSUInteger generation = ++self.chatThemeLoadGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] chatThemeColoursForChat:chatId
-									 completion:^(NSDictionary *colours) {
+									 completion:^(NSDictionary *colours, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatThemeLoadGeneration != generation)
 											 return;

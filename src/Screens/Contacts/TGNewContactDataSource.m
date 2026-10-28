@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGNewContactDataSource.h"
 #import "TGNewContactViewController.h"
 #import "TGNewContactHeaderView.h"
@@ -404,7 +405,7 @@
 	[self refreshScreenIfAttached];
 
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userForPhone:phone completion:^(NSDictionary *user) {
+	[TGContactsService userForPhone:phone completion:^(NSDictionary *user, TDError *error) {
 		TGNewContactDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -492,17 +493,17 @@
 									  firstName:first
 									   lastName:last
 							   sharePhoneNumber:share
-									 completion:^(BOOL ok) {
+									 completion:^(TDError *error) {
 										 if (report)
-											 report(ok, ok ? userId : 0);
+											 report(error == nil, error == nil ? userId : 0);
 									 }];
 	} else {
 		[TGContactsService importContactWithPhone:primaryPhone
 										firstName:first
 										 lastName:last
-									   completion:^(BOOL ok, int64_t userId) {
+									   completion:^(int64_t userId, TDError *error) {
 										   if (report)
-											   report(ok, userId);
+											   report(error == nil, userId);
 									   }];
 	}
 
@@ -676,7 +677,7 @@
 		TGNewContactDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return YES;
-		[TGContactsService resolveContactQRCode:payload completion:^(NSDictionary *user, BOOL recognizedCode) {
+		[TGContactsService resolveContactQRCode:payload completion:^(NSDictionary *user, BOOL recognizedCode, TDError *error) {
 			TGNewContactDataSource *innerSelf = weakSelf;
 			int64_t userId = [user[@"id"] longLongValue];
 			if (!innerSelf)

@@ -15,7 +15,7 @@
 + (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
 							completion:(void (^)(TDStorageStatistics *statistics, TDError *error))completion;
 
-+ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion;
++ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles, TDError *error))completion;
 
 + (void)downloadTotalsWithCompletion:(void (^)(TDDownloadedFileCounts *counts, TDError *error))completion;
 
@@ -39,7 +39,7 @@
 			   completion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
-									   completion:(void (^)(BOOL ok))completion;
+									   completion:(void (^)(TDError *error))completion;
 
 + (void)setAllDownloadsPaused:(BOOL)paused;
 

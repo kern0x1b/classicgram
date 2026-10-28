@@ -11,7 +11,6 @@ TGTestOutcome TGFlattenStoryTestAreaFlattensLink(void);
 TGTestOutcome TGFlattenStoryTestAreaFlattensWeather(void);
 TGTestOutcome TGFlattenStoryTestAreaFlattensUpgradedGift(void);
 TGTestOutcome TGFlattenStoryTestAreaUnknownTypeFallsThroughSafely(void);
-TGTestOutcome TGFlattenStoryTestAreaNilRawReturnsNil(void);
 
 TGTestOutcome TGFlattenStoryTestFlattensPhotoStory(void);
 TGTestOutcome TGFlattenStoryTestFlattensVideoStory(void);
@@ -32,7 +31,6 @@ TGTestOutcome TGFlattenStoryTestErrorTextMissingMessageUsesDefault(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonKnownVariants(void);
 TGTestOutcome TGFlattenStoryTestLimitReasonUnknownFallsBackToGenericText(void);
 
-TGTestOutcome TGFlattenStoryTestPrivacyRoundTripsEveryVariant(void);
 TGTestOutcome TGFlattenStoryTestPrivacyNameUnknownTypeReturnsEmpty(void);
 TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 

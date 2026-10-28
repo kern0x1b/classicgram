@@ -1,6 +1,7 @@
 #import "TGBusinessLocationViewController.h"
 #import "TGBusinessLocationScreen.h"
 #import "TGLocalization.h"
+#import "TDError.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGAlertView.h"
@@ -31,11 +32,11 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, BOOL failed) {
+	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			strongSelf.loadFailed = YES;
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.navigationController.view
@@ -114,13 +115,13 @@
 								 latitude:self.latitude
 								longitude:self.longitude
 								 hasPoint:hasPoint
-							   completion:^(BOOL ok) {
+							   completion:^(TDError *error) {
 								   __strong typeof(weakSelf) strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
 								   UIView *host = strongSelf.navigationController.view;
 								   strongSelf.saving = NO;
-								   if (!ok) {
+								   if (error != nil) {
 									   [strongSelf refreshScreen];
 									   [TGSnackbar showInView:host
 												  text:TGStr_Toast_CouldNotSaveBusinessLocation()

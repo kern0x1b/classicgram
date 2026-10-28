@@ -2,6 +2,7 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
+#import "TDError.h"
 #import "TGTheme.h"
 #import "TGCapabilities.h"
 #import "TGFileDownloadService.h"
@@ -23,7 +24,7 @@
 	NSUInteger generation = ++self.chatWallpaperLoadGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] chatBackgroundRowForChat:self.chatId
-									 completion:^(NSDictionary *row, NSInteger dimming) {
+									 completion:^(NSDictionary *row, NSInteger dimming, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
 											 return;
@@ -190,11 +191,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteChatBackgroundForChat:chatId
 									restorePrevious:YES
-										 completion:^(BOOL success) {
+										 completion:^(TDError *error) {
 											 TGChatViewController *strongSelf = weakSelf;
 											 if (!strongSelf)
 												 return;
-											 if (!success) {
+											 if (error) {
 												 UIAlertView *complaint = [UIAlertView alloc];
 												 complaint = [complaint initWithTitle:nil
 																			  message:TGStr_Chat_WallpaperCouldNotBeReverted()

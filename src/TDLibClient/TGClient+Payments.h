@@ -1,12 +1,14 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Payments)
 
 #pragma mark - star balance
 
-- (void)starBalanceWithCompletion:(void (^ _Nullable)(long long stars))completion;
+- (void)starBalanceWithCompletion:(void (^ _Nullable)(long long stars, TDError * _Nullable error))completion;
 
 - (long long)cachedStarBalance;
 
@@ -41,24 +43,24 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)paymentFormForMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *form))completion;
+				   completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
 
 - (void)paymentFormForInvoiceName:(NSString *)name
-					   completion:(void (^ _Nullable)(NSDictionary *form))completion;
+					   completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
 
 - (void)paymentFormForPremiumGiftToUser:(int64_t)userId
 							   currency:(NSString *)currency
 								 amount:(long long)amount
 							 monthCount:(NSInteger)monthCount
 								   text:(NSString *)text
-							 completion:(void (^ _Nullable)(NSDictionary *form))completion;
+							 completion:(void (^ _Nullable)(NSDictionary * _Nullable form, TDError * _Nullable error))completion;
 
 - (void)payStarsPaymentForm:(NSDictionary *)form
-				 completion:(void (^ _Nullable)(BOOL ok))completion;
+				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)unlockPaidMediaInMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(BOOL ok))completion;
+					  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)paymentReceiptForMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId

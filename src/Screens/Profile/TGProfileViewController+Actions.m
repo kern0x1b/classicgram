@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"
@@ -259,11 +260,11 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService sharePhoneNumberWithUser:self.userId completion:^(BOOL ok) {
+	[TGContactsService sharePhoneNumberWithUser:self.userId completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf showToast:(ok
+		[strongSelf showToast:(error == nil
 				? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGProfileText(strongSelf.name) ?: @"")
 				: TGStr_Login_UnknownError())];
 	}];
@@ -291,7 +292,11 @@
 - (void)confirmLeaveGroup {
 	if (self.chatOwner && self.chatId) {
 		__weak typeof(self) weakSelf = self;
-		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name) {
+		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name, TDError *error) {
+			if (error) {
+				[weakSelf showToast:TGStr_Login_UnknownError()];
+				return;
+			}
 			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name];
 		}];
 		return;
@@ -397,11 +402,11 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *state = [info isKindOfClass:NSDictionary.class] ? info[@"state"] : nil;
+		NSString *state = error == nil ? info[@"state"] : nil;
 		if (![state isEqualToString:@"ready"]) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_CannotChangeTimerNow()
@@ -542,7 +547,7 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService contactFlagsForUser:self.userId
-								completion:^(NSDictionary *flags) {
+								completion:^(NSDictionary *flags, TDError *error) {
 									if (![flags isKindOfClass:[NSDictionary class]])
 										return;
 									BOOL contact = TGProfileBool(flags[@"isContact"]) || TGProfileBool(flags[@"isMutualContact"]);
@@ -678,8 +683,8 @@
 - (void)handleReportOptionSheetIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.reportOptions.count)
 		return;
-	NSDictionary *option = self.reportOptions[index];
-	[self reportGroupWithOption:TGProfileText(option[@"id"]) text:nil];
+	TDReportOption *option = self.reportOptions[index];
+	[self reportGroupWithOption:option.identifier text:nil];
 }
 
 - (void)handleChatPhotoSheetIndex:(NSInteger)index {
@@ -734,11 +739,11 @@
 		TGStr_Notification_MessageLifetime1w(),
 		TGStr_MessageTimer_Months(1) ];
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds[index] completion:^(BOOL ok) {
+	[TGProfileService setChat:self.chatId autoDeleteSeconds:seconds[index] completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Toast_CouldNotChangeAutoDelete()];
 			return;
 		}
@@ -761,11 +766,11 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(BOOL ok) {
+	[[TGClient shared] setChat:self.chatId autoDeleteSeconds:seconds completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_TimerCouldNotBeChanged()
 									   delegate:nil
@@ -805,12 +810,12 @@
 		: 0;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setSlowModeDelay:seconds forChat:self.chatId
-							completion:^(BOOL ok) {
-								if (ok) {
+							completion:^(TDError *error) {
+								if (!error) {
 									weakSelf.slowModeDelay = seconds;
 									[weakSelf loadManagement];
 								}
-								[weakSelf showToast:(ok ? TGStr_Toast_SlowModeUpdated() : TGStr_Toast_CouldNotChangeSlowMode())];
+								[weakSelf showToast:(!error ? TGStr_Toast_SlowModeUpdated() : TGStr_Toast_CouldNotChangeSlowMode())];
 							}];
 }
 
@@ -883,11 +888,11 @@
 - (void)clearHistoryConfirmed:(BOOL)revoke {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(BOOL ok) {
+	[TGProfileService clearHistoryInChat:chatId revoke:revoke completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Toast_CouldNotClearHistory()];
 			return;
 		}
@@ -900,11 +905,11 @@
 
 - (void)leaveGroupConfirmed {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setChat:self.chatId joined:NO completion:^(BOOL ok) {
+	[TGProfileService setChat:self.chatId joined:NO completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showToast:TGStr_Login_UnknownError()];
 			return;
 		}
@@ -915,13 +920,13 @@
 - (void)saveContactNote:(NSString *)note {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService setNote:(note ?: @"") forUser:self.userId
-					completion:^(BOOL ok) {
-						if (ok) {
+					completion:^(TDError *error) {
+						if (error == nil) {
 							weakSelf.profileNote = note;
 							weakSelf.noteLoaded = YES;
 							[weakSelf rebuildDetailRows];
 						}
-						[weakSelf showToast:(ok ? TGStr_Toast_NoteSaved() : TGStr_Toast_CouldNotSaveNote())];
+						[weakSelf showToast:(error == nil ? TGStr_Toast_NoteSaved() : TGStr_Toast_CouldNotSaveNote())];
 					}];
 }
 
@@ -929,14 +934,14 @@
 	if (!title.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setTitle:title forChat:self.chatId completion:^(BOOL ok) {
-		if (ok) {
+	[TGProfileService setTitle:title forChat:self.chatId completion:^(TDError *error) {
+		if (!error) {
 			weakSelf.name = title;
 			weakSelf.nameLabel.text = title;
 			[weakSelf layoutNameBadge];
 			[weakSelf loadManagement];
 		}
-		[weakSelf showToast:(ok ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
+		[weakSelf showToast:(!error ? TGStr_Toast_NameUpdated() : TGStr_Toast_CouldNotRename())];
 	}];
 }
 

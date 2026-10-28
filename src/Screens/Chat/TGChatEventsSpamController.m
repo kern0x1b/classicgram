@@ -97,7 +97,7 @@
 	TGClient *client = [TGClient shared];
 	[client reportNotSpamMessages:messageIds
 						   inChat:self.chatId
-					   completion:^(NSArray *succeededMessageIds) {
+					   completion:^(NSArray *succeededMessageIds, TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;

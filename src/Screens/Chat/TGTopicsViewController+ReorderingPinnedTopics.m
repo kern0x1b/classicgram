@@ -1,4 +1,6 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGStrings.h"
 #import "TGClient+Forums.h"
 
@@ -49,10 +51,15 @@
 						  offsetMessageId:0
 							offsetTopicId:0
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount) {
+							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
+								   if (error) {
+									   [strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+									   [strongSelf loadFirstPage];
+									   return;
+								   }
 								   NSArray *latest = [strongSelf cleanedTopics:topics];
 								   NSArray *reconciled = [strongSelf reconcilePinnedOrder:ids withLatestTopics:latest];
 								   if (reconciled.count < 2) {
@@ -81,8 +88,8 @@
 - (void)sendPinnedTopicOrder:(NSArray *)ids {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setPinnedForumTopicsInChat:self.chatId topicIds:ids
-									   completion:^(BOOL success) {
-										   if (!success)
+									   completion:^(TDError *error) {
+										   if (error)
 											   [weakSelf showError:TGStr_Topics_CouldNotReorder()];
 										   [weakSelf loadFirstPage];
 									   }];

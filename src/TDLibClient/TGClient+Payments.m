@@ -3,22 +3,10 @@
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGFlattenPayments.h"
 #import "TGAccountManager.h"
-#import "TDCanSendGiftResult.h"
-#import "TDGiftResaleResult.h"
-#import "TDMessageSender.h"
-#import "TDPaidReactionType.h"
-#import "TDPaymentFormType.h"
-#import "TDPaymentProvider.h"
-#import "TDPaymentReceiptType.h"
-#import "TDRevenueWithdrawalState.h"
-#import "TDSentGift.h"
-#import "TDStarSubscriptionType.h"
-
-static NSArray *TGPayArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];
-}
+#import "TDLib.h"
 
 static NSDictionary *TGPayDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -28,14 +16,22 @@ static NSString *TGPayString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
 
-static NSString *TGPayPlainText(id formattedText) {
-	NSDictionary *text = TGPayDict(formattedText);
-	return TGPayString(text[@"text"]);
+static const int32_t TGPayFailureCode = 500;
+
+static TDError *TGPayLocalFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:TGPayFailureCode message:message];
 }
 
-static NSString *TGPayErrorText(NSDictionary *result, NSString *fallback) {
-	NSString *message = TGResultIsError(result) ? TGPayString(result[@"message"]) : nil;
-	return message.length ? message : fallback;
+static NSString *TGPayErrorText(TDError *error) {
+	return error.message.length ? error.message : nil;
+}
+
+static NSString *TGPayPlainText(id formattedText) {
+	return TGPayString(TGPayDict(formattedText)[@"text"]);
+}
+
+static NSString *TGPayPlainTextOf(TDFormattedText *formattedText) {
+	return formattedText.text ?: @"";
 }
 
 static NSNumber *TGPayStickerFileId(id sticker) {
@@ -44,28 +40,127 @@ static NSNumber *TGPayStickerFileId(id sticker) {
 	return [fileId isKindOfClass:NSNumber.class] ? fileId : nil;
 }
 
+static NSNumber *TGPayStickerFileIdOf(TDSticker *sticker) {
+	return sticker.sticker ? @(sticker.sticker.identifier) : nil;
+}
+
+static NSNumber *TGPayPhotoFileIdOf(TDPhoto *photo) {
+	TDPhotoSize *best = nil;
+	for (TDPhotoSize *size in photo.sizes) {
+		if (!best || size.width > best.width)
+			best = size;
+	}
+	return best.photo ? @(best.photo.identifier) : nil;
+}
+
+static int32_t TGPayRarityPerMille(TDUpgradedGiftAttributeRarity *rarity) {
+	if (![rarity isKindOfClass:TDUpgradedGiftAttributeRarityPerMille.class])
+		return 0;
+	return ((TDUpgradedGiftAttributeRarityPerMille *)rarity).perMille;
+}
+
+static NSMutableDictionary *TGPayUniqueGiftRow(TDUpgradedGift *gift) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionary];
+	[out setObject:@YES forKey:@"isUnique"];
+	[out setObject:gift.title.length ? gift.title : @"Gift" forKey:@"title"];
+	[out setObject:@0 forKey:@"starCount"];
+	[out setObject:@0 forKey:@"upgradeStarCount"];
+	[out setObject:gift.valueCurrency ?: @"" forKey:@"valueCurrency"];
+	[out setObject:@(gift.valueAmount) forKey:@"valueAmount"];
+	[out setObject:gift.name ?: @"" forKey:@"name"];
+	[out setObject:@(gift.number) forKey:@"number"];
+	NSNumber *modelSticker = TGPayStickerFileIdOf(gift.model.sticker);
+	if (modelSticker)
+		[out setObject:modelSticker forKey:@"stickerFileId"];
+	if (gift.colors)
+		[out setObject:@(gift.colors.identifier) forKey:@"giftColoursId"];
+	return out;
+}
+
+static NSMutableDictionary *TGPayRegularGiftRow(TDGift *gift) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionary];
+	[out setObject:@NO forKey:@"isUnique"];
+	[out setObject:@"Gift" forKey:@"title"];
+	[out setObject:@(gift.starCount) forKey:@"starCount"];
+	[out setObject:@(gift.upgradeStarCount) forKey:@"upgradeStarCount"];
+	NSNumber *stickerId = TGPayStickerFileIdOf(gift.sticker);
+	if (stickerId)
+		[out setObject:stickerId forKey:@"stickerFileId"];
+	return out;
+}
+
+static NSMutableDictionary *TGPayBareGiftRow(TDUpgradedGift *gift, NSString *receivedGiftId) {
+	NSMutableDictionary *out = TGPayUniqueGiftRow(gift);
+	[out addEntriesFromDictionary:@{
+		@"giftId" : receivedGiftId,
+		@"sellStarCount" : @0,
+		@"transferStarCount" : @0,
+		@"nextTransferDate" : @0,
+		@"prepaidUpgradeStarCount" : @0,
+		@"date" : @0,
+		@"isSaved" : @NO,
+		@"isPinned" : @NO,
+		@"isPrivate" : @NO,
+		@"canUpgrade" : @NO,
+		@"canTransfer" : @NO,
+		@"text" : @"",
+		@"senderId" : @0,
+		@"senderIsChat" : @NO,
+		@"senderName" : @"",
+	}];
+	return out;
+}
+
+static NSDictionary *TGPayAttributeRow(NSString *name, TDUpgradedGiftAttributeRarity *rarity, TDSticker *sticker) {
+	NSMutableDictionary *row = [NSMutableDictionary dictionary];
+	[row setObject:name ?: @"" forKey:@"name"];
+	[row setObject:@(TGPayRarityPerMille(rarity)) forKey:@"rarity"];
+	NSNumber *stickerId = TGPayStickerFileIdOf(sticker);
+	if (stickerId)
+		[row setObject:stickerId forKey:@"stickerFileId"];
+	return row;
+}
+
+static NSDictionary *TGPayCollectionRow(TDGiftCollection *collection) {
+	NSMutableDictionary *out = [NSMutableDictionary dictionary];
+	[out setObject:@(collection.identifier) forKey:@"id"];
+	[out setObject:collection.name ?: @"" forKey:@"name"];
+	[out setObject:@(collection.giftCount) forKey:@"giftCount"];
+	NSNumber *stickerId = TGPayStickerFileIdOf(collection.icon);
+	if (stickerId)
+		[out setObject:stickerId forKey:@"stickerFileId"];
+	return out;
+}
+
 static long long TGPayCachedStarBalance = 0;
 
 @implementation TGClient (Payments)
 
 #pragma mark - senders
 
-- (NSDictionary *)tg_senderForUser:(int64_t)userId {
-	return @{@"@type" : @"messageSenderUser", @"user_id" : @(userId)};
+- (TDMessageSender *)tg_senderForUser:(int64_t)userId {
+	return [[TDMessageSenderUser alloc] initWithUserId:userId];
 }
 
-- (NSDictionary *)tg_senderForChat:(int64_t)chatId {
-	return @{@"@type" : @"messageSenderChat", @"chat_id" : @(chatId)};
+- (TDMessageSender *)tg_senderForChat:(int64_t)chatId {
+	return [[TDMessageSenderChat alloc] initWithChatId:chatId];
 }
 
-- (NSDictionary *)tg_ownSender {
+- (TDMessageSender *)tg_ownSender {
 	return [self tg_senderForUser:[self.me[@"id"] longLongValue]];
 }
 
-- (void)tg_request:(NSDictionary *)request ok:(void (^)(BOOL ok))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tg_succeeds:(TDFunction *)function completion:(void (^)(BOOL ok))completion {
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(error == nil);
+	}];
+}
+
+- (void)tg_succeedsWithError:(TDFunction *)function completion:(void (^)(BOOL ok, NSString *error))completion {
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error == nil, TGPayErrorText(error));
 	}];
 }
 
@@ -79,165 +174,137 @@ static long long TGPayCachedStarBalance = 0;
 	TGPayCachedStarBalance = 0;
 }
 
-- (void)starBalanceWithCompletion:(void (^)(long long))completion {
-	[self request:@{
-		@"@type" : @"getStarTransactions",
-		@"owner_id" : [self tg_ownSender],
-		@"offset" : @"",
-		@"limit" : @1,
-	} completion:^(NSDictionary *result) {
-		long long stars = 0;
-		if (!TGResultIsError(result)) {
-			stars = TGPayStars(result[@"star_amount"]);
+- (void)starBalanceWithCompletion:(void (^)(long long, TDError *))completion {
+	[self sendFunction:[[TDGetStarTransactions alloc] initWithOwnerId:[self tg_ownSender] subscriptionId:@"" direction:nil offset:@"" limit:1]
+		typedCompletion:^(TDStarTransactions *result, TDError *error) {
+			if (error != nil) {
+				if (completion)
+					completion(0, error);
+				return;
+			}
+			long long stars = result.starAmount.starCount;
 			TGPayCachedStarBalance = stars;
-		}
-		if (completion)
-			completion(stars);
-	}];
+			if (completion)
+				completion(stars, nil);
+		}];
 }
 
-- (NSArray *)tg_starPaymentOptions:(id)options {
+#pragma mark - star payment options
+
+- (NSArray *)tg_starPaymentOptions:(NSArray<TDStarPaymentOption *> *)options {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGPayArray(options)) {
-		NSDictionary *option = TGPayDict(entry);
-		if (!option)
-			continue;
+	for (TDStarPaymentOption *option in options) {
 		[out addObject:@{
-			@"stars" : option[@"star_count"] ?: @0,
-			@"currency" : TGPayString(option[@"currency"]),
-			@"amount" : option[@"amount"] ?: @0,
-			@"storeProductId" : TGPayString(option[@"store_product_id"]),
-			@"isAdditional" : @([option[@"is_additional"] boolValue]),
+			@"stars" : @(option.starCount),
+			@"currency" : option.currency,
+			@"amount" : @(option.amount),
+			@"storeProductId" : option.storeProductId,
+			@"isAdditional" : @(option.isAdditional),
 		}];
 	}
 	return out;
 }
 
-- (void)tg_starPaymentOptionsRequest:(NSDictionary *)request
-						  completion:(void (^)(NSArray *))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tg_starPaymentOptionsFunction:(TDFunction *)function completion:(void (^)(NSArray *))completion {
+	[self sendFunction:function typedCompletion:^(TDStarPaymentOptions *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion([NSArray array]);
 			return;
 		}
-		completion([self tg_starPaymentOptions:result[@"options"]]);
+		completion([self tg_starPaymentOptions:result.options]);
 	}];
 }
 
 - (void)starPaymentOptionsWithCompletion:(void (^)(NSArray *))completion {
-	[self tg_starPaymentOptionsRequest:@{@"@type" : @"getStarPaymentOptions"}
-							completion:completion];
+	[self tg_starPaymentOptionsFunction:[[TDGetStarPaymentOptions alloc] init] completion:completion];
 }
 
 - (void)starGiftPaymentOptionsForUser:(int64_t)userId
 						   completion:(void (^)(NSArray *))completion {
-	[self tg_starPaymentOptionsRequest:@{
-		@"@type" : @"getStarGiftPaymentOptions",
-		@"user_id" : @(userId),
-	}
-							completion:completion];
+	[self tg_starPaymentOptionsFunction:[[TDGetStarGiftPaymentOptions alloc] initWithUserId:userId] completion:completion];
 }
 
 #pragma mark - star subscriptions
 
-- (NSDictionary *)tg_flattenStarSubscription:(NSDictionary *)subscription {
-	NSDictionary *pricing = TGPayDict(subscription[@"pricing"]);
-	NSDictionary *type = TGPayDict(subscription[@"type"]);
-	NSString *typeName = TGPayString(type[@"@type"]);
-	BOOL isBot = TDStarSubscriptionTypeKindForTypeName(typeName) == TDStarSubscriptionTypeKindStarSubscriptionTypeBot;
-
+- (NSDictionary *)tg_flattenStarSubscription:(TDStarSubscription *)subscription {
+	TDStarSubscriptionType *type = subscription.type;
+	TDStarSubscriptionTypeBot *bot = [type isKindOfClass:TDStarSubscriptionTypeBot.class] ? (TDStarSubscriptionTypeBot *)type : nil;
+	TDStarSubscriptionTypeChannel *channel = [type isKindOfClass:TDStarSubscriptionTypeChannel.class] ? (TDStarSubscriptionTypeChannel *)type : nil;
 	return @{
-		@"id" : TGPayString(subscription[@"id"]),
-		@"chatId" : subscription[@"chat_id"] ?: @0,
-		@"expirationDate" : subscription[@"expiration_date"] ?: @0,
-		@"isCanceled" : @([subscription[@"is_canceled"] boolValue]),
-		@"isExpiring" : @([subscription[@"is_expiring"] boolValue]),
-		@"canReuse" : @([type[@"can_reuse"] boolValue]),
-		@"period" : pricing[@"period"] ?: @0,
-		@"stars" : pricing[@"star_count"] ?: @0,
-		@"kind" : isBot ? @"bot" : @"channel",
-		@"title" : TGPayString(type[@"title"]),
-		@"inviteLink" : TGPayString(type[@"invite_link"]),
+		@"id" : subscription.identifier,
+		@"chatId" : @(subscription.chatId),
+		@"expirationDate" : @(subscription.expirationDate),
+		@"isCanceled" : @(subscription.isCanceled),
+		@"isExpiring" : @(subscription.isExpiring),
+		@"canReuse" : @(channel.canReuse),
+		@"period" : @(subscription.pricing.period),
+		@"stars" : @(subscription.pricing.starCount),
+		@"kind" : bot ? @"bot" : @"channel",
+		@"title" : bot.title ?: @"",
+		@"inviteLink" : channel.inviteLink ?: @"",
 	};
 }
 
 - (void)starSubscriptionsOnlyExpiring:(BOOL)onlyExpiring
 							   offset:(NSString *)offset
 						   completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getStarSubscriptions",
-		@"only_expiring" : @(onlyExpiring),
-		@"offset" : offset ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *subscriptions = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"subscriptions"])) {
-			NSDictionary *subscription = TGPayDict(entry);
-			if (subscription)
+	[self sendFunction:[[TDGetStarSubscriptions alloc] initWithOnlyExpiring:onlyExpiring offset:offset ?: @""]
+		typedCompletion:^(TDStarSubscriptions *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil);
+				return;
+			}
+			NSMutableArray *subscriptions = [NSMutableArray array];
+			for (TDStarSubscription *subscription in result.subscriptions)
 				[subscriptions addObject:[self tg_flattenStarSubscription:subscription]];
-		}
-		long long balance = TGPayStars(result[@"star_amount"]);
-		TGPayCachedStarBalance = balance;
-		completion(@{
-			@"balance" : @(balance),
-			@"balanceNanos" : @(TGPayStarsNanos(result[@"star_amount"])),
-			@"requiredStars" : result[@"required_star_count"] ?: @0,
-			@"nextOffset" : TGPayString(result[@"next_offset"]),
-			@"subscriptions" : subscriptions,
-		});
-	}];
+			long long balance = result.starAmount.starCount;
+			TGPayCachedStarBalance = balance;
+			completion(@{
+				@"balance" : @(balance),
+				@"balanceNanos" : @(result.starAmount.nanostarCount),
+				@"requiredStars" : @(result.requiredStarCount),
+				@"nextOffset" : result.nextOffset,
+				@"subscriptions" : subscriptions,
+			});
+		}];
 }
 
 - (void)setStarSubscription:(NSString *)subscriptionId
 				   canceled:(BOOL)canceled
 				 completion:(void (^)(BOOL))completion {
-	[self tg_request:@{
-		@"@type" : @"editStarSubscription",
-		@"subscription_id" : subscriptionId ?: @"",
-		@"is_canceled" : @(canceled),
-	}
-				  ok:completion];
+	[self tg_succeeds:[[TDEditStarSubscription alloc] initWithSubscriptionId:subscriptionId ?: @"" isCanceled:canceled] completion:completion];
 }
 
 - (void)reuseStarSubscription:(NSString *)subscriptionId
 				   completion:(void (^)(BOOL))completion {
-	[self tg_request:@{
-		@"@type" : @"reuseStarSubscription",
-		@"subscription_id" : subscriptionId ?: @"",
-	}
-				  ok:completion];
+	[self tg_succeeds:[[TDReuseStarSubscription alloc] initWithSubscriptionId:subscriptionId ?: @""] completion:completion];
 }
 
 #pragma mark - star transactions
 
-- (NSDictionary *)tg_flattenTransaction:(NSDictionary *)transaction {
-	NSDictionary *type = TGPayDict(transaction[@"type"]);
-	NSString *shortType = TGPayShortType(type[@"@type"], @"starTransactionType");
+- (NSDictionary *)tg_flattenTransaction:(TDStarTransaction *)transaction {
+	NSDictionary *type = TGPayDict(transaction.rawJSON[@"type"]);
+	NSString *shortType = TGPayShortType(transaction.type.typeName, @"starTransactionType");
 	NSDictionary *product = TGPayDict(type[@"product_info"]);
 	NSDictionary *gift = TGPayDict(type[@"gift"]);
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:TGPayString(transaction[@"id"]) forKey:@"id"];
-	[out setObject:transaction[@"date"] ?: @0 forKey:@"date"];
-	[out setObject:@(TGPayStars(transaction[@"star_amount"])) forKey:@"stars"];
-	[out setObject:@(TGPayStarsNanos(transaction[@"star_amount"])) forKey:@"starsNanos"];
-	[out setObject:@([transaction[@"is_refund"] boolValue]) forKey:@"isRefund"];
+	[out setObject:transaction.identifier forKey:@"id"];
+	[out setObject:@(transaction.date) forKey:@"date"];
+	[out setObject:@(transaction.starAmount.starCount) forKey:@"stars"];
+	[out setObject:@(transaction.starAmount.nanostarCount) forKey:@"starsNanos"];
+	[out setObject:@(transaction.isRefund) forKey:@"isRefund"];
 	[out setObject:shortType forKey:@"type"];
 
-	NSDictionary *withdrawalState = TGPayDict(type[@"withdrawal_state"]);
-	NSString *withdrawalStateType = TGPayString(withdrawalState[@"@type"]);
-	if (withdrawalStateType.length) {
-		TDRevenueWithdrawalStateKind withdrawalKind = TDRevenueWithdrawalStateKindForTypeName(withdrawalStateType);
-		if (withdrawalKind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded)
+	TDRevenueWithdrawalState *withdrawalState = [TDRevenueWithdrawalState objectWithJSON:type[@"withdrawal_state"]];
+	if (withdrawalState) {
+		if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateSucceeded)
 			[out setObject:@"succeeded" forKey:@"withdrawalState"];
-		else if (withdrawalKind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed)
+		else if (withdrawalState.kind == TDRevenueWithdrawalStateKindRevenueWithdrawalStateFailed)
 			[out setObject:@"failed" forKey:@"withdrawalState"];
 		else
 			[out setObject:@"pending" forKey:@"withdrawalState"];
@@ -267,8 +334,7 @@ static long long TGPayCachedStarBalance = 0;
 	if (!title.length)
 		title = TGPayHumanType(shortType);
 	[out setObject:title forKey:@"title"];
-	[out setObject:product ? TGPayPlainText(product[@"description"]) : @""
-			forKey:@"description"];
+	[out setObject:product ? TGPayPlainText(product[@"description"]) : @"" forKey:@"description"];
 
 	NSNumber *photoId = product ? TGPayPhotoFileId(product[@"photo"]) : nil;
 	if (!photoId)
@@ -282,161 +348,138 @@ static long long TGPayCachedStarBalance = 0;
 							   offset:(NSString *)offset
 								limit:(NSInteger)limit
 						   completion:(void (^)(NSArray *, NSString *))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"getStarTransactions",
-		@"owner_id" : [self tg_ownSender],
-		@"offset" : offset ?: @"",
-		@"limit" : @(limit > 0 ? limit : 30),
-	}];
+	TDTransactionDirection *transactionDirection = nil;
 	if ([direction isEqualToString:@"incoming"])
-		[request setObject:@{@"@type" : @"transactionDirectionIncoming"} forKey:@"direction"];
+		transactionDirection = [[TDTransactionDirectionIncoming alloc] init];
 	else if ([direction isEqualToString:@"outgoing"])
-		[request setObject:@{@"@type" : @"transactionDirectionOutgoing"} forKey:@"direction"];
-
-	[self request:request completion:^(NSDictionary *result) {
+		transactionDirection = [[TDTransactionDirectionOutgoing alloc] init];
+	TDGetStarTransactions *request = [[TDGetStarTransactions alloc] initWithOwnerId:[self tg_ownSender] subscriptionId:@"" direction:transactionDirection offset:offset ?: @"" limit:(int32_t)(limit > 0 ? limit : 30)];
+	[self sendFunction:request typedCompletion:^(TDStarTransactions *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion([NSArray array], @"");
 			return;
 		}
-		TGPayCachedStarBalance = TGPayStars(result[@"star_amount"]);
+		TGPayCachedStarBalance = result.starAmount.starCount;
 		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"transactions"])) {
-			NSDictionary *transaction = TGPayDict(entry);
-			if (transaction)
-				[out addObject:[self tg_flattenTransaction:transaction]];
-		}
-		completion(out, TGPayString(result[@"next_offset"]));
+		for (TDStarTransaction *transaction in result.transactions)
+			[out addObject:[self tg_flattenTransaction:transaction]];
+		completion(out, result.nextOffset);
 	}];
 }
 
 #pragma mark - payment forms
 
-- (NSArray *)tg_priceParts:(id)parts {
+- (NSArray *)tg_priceParts:(NSArray<TDLabeledPricePart *> *)parts {
 	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGPayArray(parts)) {
-		NSDictionary *part = TGPayDict(entry);
-		if (!part)
-			continue;
+	for (TDLabeledPricePart *part in parts) {
 		[out addObject:@{
-			@"label" : TGPayString(part[@"label"]),
-			@"amount" : part[@"amount"] ?: @0,
+			@"label" : part.label,
+			@"amount" : @(part.amount),
 		}];
 	}
 	return out;
 }
 
-- (NSDictionary *)tg_flattenOrderInfo:(NSDictionary *)info {
-	NSDictionary *address = TGPayDict(info[@"shipping_address"]);
+- (NSDictionary *)tg_flattenOrderInfo:(TDOrderInfo *)info {
+	TDAddress *address = info.shippingAddress;
 	return @{
-		@"name" : TGPayString(info[@"name"]),
-		@"phone" : TGPayString(info[@"phone_number"]),
-		@"email" : TGPayString(info[@"email_address"]),
-		@"countryCode" : TGPayString(address[@"country_code"]),
-		@"state" : TGPayString(address[@"state"]),
-		@"city" : TGPayString(address[@"city"]),
-		@"street1" : TGPayString(address[@"street_line1"]),
-		@"street2" : TGPayString(address[@"street_line2"]),
-		@"postalCode" : TGPayString(address[@"postal_code"]),
+		@"name" : info.name,
+		@"phone" : info.phoneNumber,
+		@"email" : info.emailAddress,
+		@"countryCode" : address.countryCode ?: @"",
+		@"state" : address.state ?: @"",
+		@"city" : address.city ?: @"",
+		@"street1" : address.streetLine1 ?: @"",
+		@"street2" : address.streetLine2 ?: @"",
+		@"postalCode" : address.postalCode ?: @"",
 	};
 }
 
-- (NSDictionary *)tg_flattenForm:(NSDictionary *)form inputInvoice:(NSDictionary *)inputInvoice {
-	NSDictionary *type = TGPayDict(form[@"type"]);
-	NSDictionary *product = TGPayDict(form[@"product_info"]);
-	BOOL isStars = TDPaymentFormTypeKindForTypeName(type[@"@type"]) == TDPaymentFormTypeKindPaymentFormTypeStars;
+- (NSDictionary *)tg_flattenForm:(TDPaymentForm *)form inputInvoice:(TDInputInvoice *)inputInvoice {
+	TDProductInfo *product = form.productInfo;
+	TDPaymentFormTypeStars *stars = [form.type isKindOfClass:TDPaymentFormTypeStars.class] ? (TDPaymentFormTypeStars *)form.type : nil;
+	TDPaymentFormTypeRegular *regular = [form.type isKindOfClass:TDPaymentFormTypeRegular.class] ? (TDPaymentFormTypeRegular *)form.type : nil;
 
 	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:form[@"id"] ?: @0 forKey:@"formId"];
-	[out setObject:@(isStars) forKey:@"isStars"];
-	[out setObject:form[@"seller_bot_user_id"] ?: @0 forKey:@"sellerBotUserId"];
-	[out setObject:TGPayString(product[@"title"]) forKey:@"title"];
-	[out setObject:TGPayPlainText(product[@"description"]) forKey:@"description"];
+	[out setObject:@(form.identifier) forKey:@"formId"];
+	[out setObject:@(stars != nil) forKey:@"isStars"];
+	[out setObject:@(form.sellerBotUserId) forKey:@"sellerBotUserId"];
+	[out setObject:product.title ?: @"" forKey:@"title"];
+	[out setObject:TGPayPlainTextOf(product.descriptionValue) forKey:@"description"];
 	[out setObject:inputInvoice forKey:@"invoice"];
-	NSNumber *photoId = TGPayPhotoFileId(product[@"photo"]);
+	NSNumber *photoId = TGPayPhotoFileIdOf(product.photo);
 	if (photoId)
 		[out setObject:photoId forKey:@"photoFileId"];
 
-	if (isStars) {
-		[out setObject:type[@"star_count"] ?: @0 forKey:@"starCount"];
+	if (stars) {
+		[out setObject:@(stars.starCount) forKey:@"starCount"];
 		return out;
 	}
 
-	NSDictionary *invoice = TGPayDict(type[@"invoice"]);
+	TDInvoice *invoice = regular.invoice;
+	NSArray *parts = [self tg_priceParts:invoice.priceParts];
 	long long total = 0;
-	NSArray *parts = [self tg_priceParts:invoice[@"price_parts"]];
 	for (NSDictionary *part in parts)
 		total += [part[@"amount"] longLongValue];
 
-	[out setObject:TGPayString(invoice[@"currency"]) forKey:@"currency"];
+	[out setObject:invoice.currency ?: @"" forKey:@"currency"];
 	[out setObject:parts forKey:@"priceParts"];
 	[out setObject:@(total) forKey:@"totalAmount"];
-	[out setObject:invoice[@"max_tip_amount"] ?: @0 forKey:@"maxTipAmount"];
-	[out setObject:TGPayArray(invoice[@"suggested_tip_amounts"]) forKey:@"suggestedTips"];
-	[out setObject:@([invoice[@"need_name"] boolValue]) forKey:@"needsName"];
-	[out setObject:@([invoice[@"need_phone_number"] boolValue]) forKey:@"needsPhone"];
-	[out setObject:@([invoice[@"need_email_address"] boolValue]) forKey:@"needsEmail"];
-	[out setObject:@([invoice[@"need_shipping_address"] boolValue]) forKey:@"needsShippingAddress"];
-	[out setObject:@([invoice[@"is_flexible"] boolValue]) forKey:@"isFlexible"];
-	[out setObject:@([type[@"can_save_credentials"] boolValue]) forKey:@"canSaveCredentials"];
-	[out setObject:@([type[@"need_password"] boolValue]) forKey:@"needsPassword"];
+	[out setObject:@(invoice.maxTipAmount) forKey:@"maxTipAmount"];
+	[out setObject:invoice.suggestedTipAmounts ?: [NSArray array] forKey:@"suggestedTips"];
+	[out setObject:@(invoice.needName) forKey:@"needsName"];
+	[out setObject:@(invoice.needPhoneNumber) forKey:@"needsPhone"];
+	[out setObject:@(invoice.needEmailAddress) forKey:@"needsEmail"];
+	[out setObject:@(invoice.needShippingAddress) forKey:@"needsShippingAddress"];
+	[out setObject:@(invoice.isFlexible) forKey:@"isFlexible"];
+	[out setObject:@(regular.canSaveCredentials) forKey:@"canSaveCredentials"];
+	[out setObject:@(regular.needPassword) forKey:@"needsPassword"];
 
-	NSDictionary *provider = TGPayDict(type[@"payment_provider"]);
-	NSString *providerType = TGPayString(provider[@"@type"]);
-	[out setObject:providerType forKey:@"providerType"];
-	if (TDPaymentProviderKindForTypeName(providerType) == TDPaymentProviderKindPaymentProviderOther)
-		[out setObject:TGPayString(provider[@"url"]) forKey:@"providerUrl"];
+	TDPaymentProvider *provider = regular.paymentProvider;
+	[out setObject:provider.typeName ?: @"" forKey:@"providerType"];
+	if ([provider isKindOfClass:TDPaymentProviderOther.class])
+		[out setObject:((TDPaymentProviderOther *)provider).url forKey:@"providerUrl"];
 
 	NSMutableArray *saved = [NSMutableArray array];
-	for (id entry in TGPayArray(type[@"saved_credentials"])) {
-		NSDictionary *credentials = TGPayDict(entry);
-		if (!credentials)
-			continue;
+	for (TDSavedCredentials *credentials in regular.savedCredentials) {
 		[saved addObject:@{
-			@"id" : TGPayString(credentials[@"id"]),
-			@"title" : TGPayString(credentials[@"title"]),
+			@"id" : credentials.identifier,
+			@"title" : credentials.title,
 		}];
 	}
 	[out setObject:saved forKey:@"savedCredentials"];
 
-	NSDictionary *savedOrder = TGPayDict(type[@"saved_order_info"]);
-	if (savedOrder)
-		[out setObject:[self tg_flattenOrderInfo:savedOrder] forKey:@"savedOrderInfo"];
+	if (regular.savedOrderInfo)
+		[out setObject:[self tg_flattenOrderInfo:regular.savedOrderInfo] forKey:@"savedOrderInfo"];
 	return out;
 }
 
-- (void)tg_paymentFormForInvoice:(NSDictionary *)inputInvoice
-					  completion:(void (^)(NSDictionary *form))completion {
-	[self request:@{@"@type" : @"getPaymentForm", @"input_invoice" : inputInvoice}
-		completion:^(NSDictionary *result) {
+- (void)tg_paymentFormForInvoice:(TDInputInvoice *)inputInvoice
+					  completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetPaymentForm alloc] initWithInputInvoice:inputInvoice theme:nil]
+		typedCompletion:^(TDPaymentForm *form, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion([self tg_flattenForm:result inputInvoice:inputInvoice]);
+			completion([self tg_flattenForm:form inputInvoice:inputInvoice], nil);
 		}];
 }
 
 - (void)paymentFormForMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *))completion {
-	[self tg_paymentFormForInvoice:@{
-		@"@type" : @"inputInvoiceMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	}
+				   completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self tg_paymentFormForInvoice:[[TDInputInvoiceMessage alloc] initWithChatId:chatId messageId:messageId]
 						completion:completion];
 }
 
 - (void)paymentFormForInvoiceName:(NSString *)name
-					   completion:(void (^)(NSDictionary *))completion {
-	[self tg_paymentFormForInvoice:@{
-		@"@type" : @"inputInvoiceName",
-		@"name" : name ?: @"",
-	}
+					   completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self tg_paymentFormForInvoice:[[TDInputInvoiceName alloc] initWithName:name ?: @""]
 						completion:completion];
 }
 
@@ -445,74 +488,61 @@ static long long TGPayCachedStarBalance = 0;
 								 amount:(long long)amount
 							 monthCount:(NSInteger)monthCount
 								   text:(NSString *)text
-							 completion:(void (^)(NSDictionary *))completion {
-	[self tg_paymentFormForInvoice:@{
-		@"@type" : @"inputInvoiceTelegram",
-		@"purpose" : @{
-			@"@type" : @"telegramPaymentPurposePremiumGift",
-			@"currency" : currency ?: @"",
-			@"amount" : @(amount),
-			@"user_id" : @(userId),
-			@"month_count" : @(monthCount),
-			@"text" : @{@"@type" : @"formattedText",
-				@"text" : text ?: @"",
-				@"entities" : [NSArray array]},
-		},
-	}
+							 completion:(void (^)(NSDictionary *, TDError *))completion {
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text ?: @"" entities:[NSArray array]];
+	TDTelegramPaymentPurposePremiumGift *purpose = [[TDTelegramPaymentPurposePremiumGift alloc] initWithCurrency:currency ?: @"" amount:amount userId:userId monthCount:(int32_t)monthCount text:formatted];
+	[self tg_paymentFormForInvoice:[[TDInputInvoiceTelegram alloc] initWithPurpose:purpose]
 						completion:completion];
 }
 
 - (void)tg_sendPaymentForm:(NSDictionary *)form
-			   credentials:(NSDictionary *)credentials
+			   credentials:(TDInputCredentials *)credentials
 			   orderInfoId:(NSString *)orderInfoId
 		  shippingOptionId:(NSString *)shippingOptionId
 				 tipAmount:(long long)tipAmount
-				completion:(void (^)(BOOL ok, NSString *verificationUrl))completion {
-	NSDictionary *inputInvoice = TGPayDict(form[@"invoice"]);
-	if (!inputInvoice) {
+				completion:(void (^)(NSString *, TDError *))completion {
+	TDInputInvoice *inputInvoice = form[@"invoice"];
+	if (![inputInvoice isKindOfClass:TDInputInvoice.class]) {
 		if (completion)
-			completion(NO, nil);
+			completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"sendPaymentForm",
-		@"input_invoice" : inputInvoice,
-		@"payment_form_id" : form[@"formId"] ?: @0,
-		@"order_info_id" : orderInfoId ?: @"",
-		@"shipping_option_id" : shippingOptionId ?: @"",
-		@"credentials" : credentials,
-		@"tip_amount" : @(tipAmount),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, nil);
-			return;
-		}
-		NSString *url = TGPayString(result[@"verification_url"]);
-		completion([result[@"success"] boolValue] || url.length, url.length ? url : nil);
-	}];
+	[self sendFunction:[[TDSendPaymentForm alloc] initWithInputInvoice:inputInvoice paymentFormId:[form[@"formId"] longLongValue] orderInfoId:orderInfoId ?: @"" shippingOptionId:shippingOptionId ?: @"" credentials:credentials tipAmount:tipAmount]
+		typedCompletion:^(TDPaymentResult *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			NSString *url = result.verificationUrl;
+			if (!result.success && !url.length) {
+				completion(nil, TGPayLocalFailure(TGStr_Login_UnknownError()));
+				return;
+			}
+			completion(url.length ? url : nil, nil);
+		}];
 }
 
-- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(BOOL))completion {
+- (void)payStarsPaymentForm:(NSDictionary *)form completion:(void (^)(TDError *))completion {
 	[self tg_sendPaymentForm:form
-				 credentials:(NSDictionary *)[NSNull null]
+				 credentials:nil
 				 orderInfoId:nil
 			shippingOptionId:nil
 				   tipAmount:0
-				  completion:^(BOOL ok, NSString *url) {
+				  completion:^(NSString *url, TDError *error) {
 					  if (completion)
-						  completion(ok);
+						  completion(error);
 				  }];
 }
 
 - (void)unlockPaidMediaInMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
-					  completion:(void (^)(BOOL))completion {
-	[self paymentFormForMessage:messageId inChat:chatId completion:^(NSDictionary *form) {
-		if (!form) {
+					  completion:(void (^)(TDError *))completion {
+	[self paymentFormForMessage:messageId inChat:chatId completion:^(NSDictionary *form, TDError *error) {
+		if (error != nil) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
 		[self payStarsPaymentForm:form completion:completion];
@@ -522,61 +552,56 @@ static long long TGPayCachedStarBalance = 0;
 - (void)paymentReceiptForMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
 					  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getPaymentReceipt",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSDictionary *product = TGPayDict(result[@"product_info"]);
-		NSDictionary *type = TGPayDict(result[@"type"]);
-		BOOL isStars = TDPaymentReceiptTypeKindForTypeName(type[@"@type"]) == TDPaymentReceiptTypeKindPaymentReceiptTypeStars;
+	[self sendFunction:[[TDGetPaymentReceipt alloc] initWithChatId:chatId messageId:messageId]
+		typedCompletion:^(TDPaymentReceipt *receipt, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil);
+				return;
+			}
+			TDProductInfo *product = receipt.productInfo;
+			TDPaymentReceiptTypeStars *stars = [receipt.type isKindOfClass:TDPaymentReceiptTypeStars.class] ? (TDPaymentReceiptTypeStars *)receipt.type : nil;
+			TDPaymentReceiptTypeRegular *regular = [receipt.type isKindOfClass:TDPaymentReceiptTypeRegular.class] ? (TDPaymentReceiptTypeRegular *)receipt.type : nil;
 
-		NSMutableDictionary *out = [NSMutableDictionary dictionary];
-		[out setObject:result[@"date"] ?: @0 forKey:@"date"];
-		[out setObject:result[@"seller_bot_user_id"] ?: @0 forKey:@"sellerBotUserId"];
-		[out setObject:TGPayString(product[@"title"]) forKey:@"title"];
-		[out setObject:TGPayPlainText(product[@"description"]) forKey:@"description"];
-		[out setObject:@(isStars) forKey:@"isStars"];
-		NSNumber *photoId = TGPayPhotoFileId(product[@"photo"]);
-		if (photoId)
-			[out setObject:photoId forKey:@"photoFileId"];
+			NSMutableDictionary *out = [NSMutableDictionary dictionary];
+			[out setObject:@(receipt.date) forKey:@"date"];
+			[out setObject:@(receipt.sellerBotUserId) forKey:@"sellerBotUserId"];
+			[out setObject:product.title ?: @"" forKey:@"title"];
+			[out setObject:TGPayPlainTextOf(product.descriptionValue) forKey:@"description"];
+			[out setObject:@(stars != nil) forKey:@"isStars"];
+			NSNumber *photoId = TGPayPhotoFileIdOf(product.photo);
+			if (photoId)
+				[out setObject:photoId forKey:@"photoFileId"];
 
-		if (isStars) {
-			[out setObject:type[@"star_count"] ?: @0 forKey:@"starCount"];
-			[out setObject:TGPayString(type[@"transaction_id"]) forKey:@"transactionId"];
+			if (stars) {
+				[out setObject:@(stars.starCount) forKey:@"starCount"];
+				[out setObject:stars.transactionId forKey:@"transactionId"];
+				completion(out);
+				return;
+			}
+
+			TDInvoice *invoice = regular.invoice;
+			NSArray *parts = [self tg_priceParts:invoice.priceParts];
+			long long total = 0;
+			for (NSDictionary *part in parts)
+				total += [part[@"amount"] longLongValue];
+			[out setObject:invoice.currency ?: @"" forKey:@"currency"];
+			[out setObject:parts forKey:@"priceParts"];
+			[out setObject:@(total + regular.tipAmount) forKey:@"totalAmount"];
+			[out setObject:@(regular.tipAmount) forKey:@"tipAmount"];
+			[out setObject:regular.credentialsTitle ?: @"" forKey:@"credentialsTitle"];
+			if (regular.shippingOption)
+				[out setObject:regular.shippingOption.title forKey:@"shippingOption"];
 			completion(out);
-			return;
-		}
-
-		NSDictionary *invoice = TGPayDict(type[@"invoice"]);
-		NSArray *parts = [self tg_priceParts:invoice[@"price_parts"]];
-		long long total = 0;
-		for (NSDictionary *part in parts)
-			total += [part[@"amount"] longLongValue];
-		[out setObject:TGPayString(invoice[@"currency"]) forKey:@"currency"];
-		[out setObject:parts forKey:@"priceParts"];
-		[out setObject:@(total + [type[@"tip_amount"] longLongValue]) forKey:@"totalAmount"];
-		[out setObject:type[@"tip_amount"] ?: @0 forKey:@"tipAmount"];
-		[out setObject:TGPayString(type[@"credentials_title"]) forKey:@"credentialsTitle"];
-		NSDictionary *shipping = TGPayDict(type[@"shipping_option"]);
-		if (shipping)
-			[out setObject:TGPayString(shipping[@"title"]) forKey:@"shippingOption"];
-		completion(out);
-	}];
+		}];
 }
 
 - (void)clearSavedPaymentInfoWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"deleteSavedCredentials"} completion:^(NSDictionary *first) {
-		BOOL okCredentials = !TGResultIsError(first);
-		[self request:@{@"@type" : @"deleteSavedOrderInfo"} completion:^(NSDictionary *second) {
+	[self tg_succeeds:[[TDDeleteSavedCredentials alloc] init] completion:^(BOOL okCredentials) {
+		[self tg_succeeds:[[TDDeleteSavedOrderInfo alloc] init] completion:^(BOOL okOrderInfo) {
 			if (completion)
-				completion(okCredentials && !TGResultIsError(second));
+				completion(okCredentials && okOrderInfo);
 		}];
 	}];
 }
@@ -584,27 +609,25 @@ static long long TGPayCachedStarBalance = 0;
 #pragma mark - gift catalogue
 
 - (void)availableGiftsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getAvailableGifts"} completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetAvailableGifts alloc] init] typedCompletion:^(TDAvailableGifts *result, TDError *error) {
 		if (!completion)
 			return;
 		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"gifts"])) {
-			NSDictionary *available = TGPayDict(entry);
-			NSDictionary *gift = TGPayDict(available[@"gift"]);
+		for (TDAvailableGift *available in result.gifts) {
+			TDGift *gift = available.gift;
 			if (!gift)
 				continue;
 			NSMutableDictionary *row = [NSMutableDictionary dictionary];
-			[row setObject:gift[@"id"] ?: @0 forKey:@"id"];
-			NSString *title = TGPayString(available[@"title"]);
-			[row setObject:title.length ? title : @"Gift" forKey:@"title"];
-			[row setObject:gift[@"star_count"] ?: @0 forKey:@"starCount"];
-			[row setObject:gift[@"upgrade_star_count"] ?: @0 forKey:@"upgradeStarCount"];
-			[row setObject:@([gift[@"is_premium"] boolValue]) forKey:@"isPremium"];
-			[row setObject:@([gift[@"is_for_birthday"] boolValue]) forKey:@"isForBirthday"];
-			[row setObject:available[@"resale_count"] ?: @0 forKey:@"resaleCount"];
-			[row setObject:available[@"min_resale_star_count"] ?: @0 forKey:@"minResaleStarCount"];
-			[row setObject:TGPayString(TGPayDict(gift[@"sticker"])[@"emoji"]) forKey:@"emoji"];
-			NSNumber *stickerId = TGPayStickerFileId(gift[@"sticker"]);
+			[row setObject:@(gift.identifier) forKey:@"id"];
+			[row setObject:available.title.length ? available.title : @"Gift" forKey:@"title"];
+			[row setObject:@(gift.starCount) forKey:@"starCount"];
+			[row setObject:@(gift.upgradeStarCount) forKey:@"upgradeStarCount"];
+			[row setObject:@(gift.isPremium) forKey:@"isPremium"];
+			[row setObject:@(gift.isForBirthday) forKey:@"isForBirthday"];
+			[row setObject:@(available.resaleCount) forKey:@"resaleCount"];
+			[row setObject:@(available.minResaleStarCount) forKey:@"minResaleStarCount"];
+			[row setObject:gift.sticker.emoji ?: @"" forKey:@"emoji"];
+			NSNumber *stickerId = TGPayStickerFileIdOf(gift.sticker);
 			if (stickerId)
 				[row setObject:stickerId forKey:@"stickerFileId"];
 			[out addObject:row];
@@ -614,29 +637,14 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)tg_sendGiftWithId:(long long)giftId
-					owner:(NSDictionary *)owner
+					owner:(TDMessageSender *)owner
 					 text:(NSString *)text
 				isPrivate:(BOOL)isPrivate
 			payForUpgrade:(BOOL)payForUpgrade
 			   completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"sendGift",
-		@"gift_id" : @(giftId),
-		@"owner_id" : owner,
-		@"text" : @{@"@type" : @"formattedText",
-			@"text" : text ?: @"",
-			@"entities" : [NSArray array]},
-		@"is_private" : @(isPrivate),
-		@"pay_for_upgrade" : @(payForUpgrade),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	TDFormattedText *formatted = [[TDFormattedText alloc] initWithText:text ?: @"" entities:[NSArray array]];
+	[self tg_succeedsWithError:[[TDSendGift alloc] initWithGiftId:giftId ownerId:owner text:formatted isPrivate:isPrivate payForUpgrade:payForUpgrade]
+					completion:completion];
 }
 
 - (void)sendGiftWithId:(long long)giftId
@@ -669,98 +677,63 @@ static long long TGPayCachedStarBalance = 0;
 
 #pragma mark - received gifts
 
-- (NSDictionary *)tg_flattenReceivedGift:(NSDictionary *)received {
-	NSDictionary *sent = TGPayDict(received[@"gift"]);
-	BOOL isUnique = TDSentGiftKindForTypeName(sent[@"@type"]) == TDSentGiftKindSentGiftUpgraded;
-	NSDictionary *gift = TGPayDict(sent[@"gift"]) ?: sent;
+- (NSString *)tg_senderNameForId:(int64_t)senderId isChat:(BOOL)isChat {
+	if (senderId == 0)
+		return @"";
+	NSString *name = isChat
+		? TGPayString([self.chatsById[@(senderId)] objectForKey:@"title"])
+		: [self nameForUserId:senderId];
+	return name ?: @"";
+}
 
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:TGPayString(received[@"received_gift_id"]) forKey:@"giftId"];
-	[out setObject:@(isUnique) forKey:@"isUnique"];
-	NSString *title = TGPayString(gift[@"title"]);
-	if (!title.length)
-		title = @"Gift";
-	[out setObject:title forKey:@"title"];
-	if (isUnique) {
-		[out setObject:@0 forKey:@"starCount"];
-		[out setObject:TGPayString(gift[@"value_currency"]) forKey:@"valueCurrency"];
-		[out setObject:gift[@"value_amount"] ?: @0 forKey:@"valueAmount"];
-	} else {
-		[out setObject:gift[@"star_count"] ?: @0 forKey:@"starCount"];
-	}
-	[out setObject:received[@"sell_star_count"] ?: @0 forKey:@"sellStarCount"];
-	[out setObject:received[@"transfer_star_count"] ?: @0 forKey:@"transferStarCount"];
-	[out setObject:received[@"next_transfer_date"] ?: @0 forKey:@"nextTransferDate"];
-	[out setObject:gift[@"upgrade_star_count"] ?: @0 forKey:@"upgradeStarCount"];
-	[out setObject:received[@"prepaid_upgrade_star_count"] ?: @0 forKey:@"prepaidUpgradeStarCount"];
-	[out setObject:received[@"date"] ?: @0 forKey:@"date"];
-	[out setObject:@([received[@"is_saved"] boolValue]) forKey:@"isSaved"];
-	[out setObject:@([received[@"is_pinned"] boolValue]) forKey:@"isPinned"];
-	[out setObject:@([received[@"is_private"] boolValue]) forKey:@"isPrivate"];
-	[out setObject:@([received[@"can_be_upgraded"] boolValue]) forKey:@"canUpgrade"];
-	[out setObject:@([received[@"can_be_transferred"] boolValue]) forKey:@"canTransfer"];
-	[out setObject:TGPayPlainText(received[@"text"]) forKey:@"text"];
+- (NSDictionary *)tg_flattenReceivedGift:(TDReceivedGift *)received {
+	TDSentGift *sent = received.gift;
+	NSMutableDictionary *out = [sent isKindOfClass:TDSentGiftUpgraded.class]
+		? TGPayUniqueGiftRow(((TDSentGiftUpgraded *)sent).gift)
+		: TGPayRegularGiftRow([sent isKindOfClass:TDSentGiftRegular.class] ? ((TDSentGiftRegular *)sent).gift : nil);
+	[out setObject:received.receivedGiftId forKey:@"giftId"];
+	[out setObject:@(received.sellStarCount) forKey:@"sellStarCount"];
+	[out setObject:@(received.transferStarCount) forKey:@"transferStarCount"];
+	[out setObject:@(received.nextTransferDate) forKey:@"nextTransferDate"];
+	[out setObject:@(received.prepaidUpgradeStarCount) forKey:@"prepaidUpgradeStarCount"];
+	[out setObject:@(received.date) forKey:@"date"];
+	[out setObject:@(received.isSaved) forKey:@"isSaved"];
+	[out setObject:@(received.isPinned) forKey:@"isPinned"];
+	[out setObject:@(received.isPrivate) forKey:@"isPrivate"];
+	[out setObject:@(received.canBeUpgraded) forKey:@"canUpgrade"];
+	[out setObject:@(received.canBeTransferred) forKey:@"canTransfer"];
+	[out setObject:TGPayPlainTextOf(received.text) forKey:@"text"];
 
-	NSDictionary *sender = TGPayDict(received[@"sender_id"]);
-	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGPayString(sender[@"@type"])) == TDMessageSenderKindMessageSenderChat;
-	NSNumber *senderId = senderIsChat ? sender[@"chat_id"] : sender[@"user_id"];
-	if (![senderId isKindOfClass:NSNumber.class])
-		senderId = @0;
-	[out setObject:senderId forKey:@"senderId"];
+	BOOL senderIsChat = [received.senderId isKindOfClass:TDMessageSenderChat.class];
+	int64_t senderId = 0;
+	if (senderIsChat)
+		senderId = ((TDMessageSenderChat *)received.senderId).chatId;
+	else if ([received.senderId isKindOfClass:TDMessageSenderUser.class])
+		senderId = ((TDMessageSenderUser *)received.senderId).userId;
+	[out setObject:@(senderId) forKey:@"senderId"];
 	[out setObject:@(senderIsChat) forKey:@"senderIsChat"];
-	NSString *senderName = nil;
-	if ([senderId longLongValue] != 0) {
-		senderName = senderIsChat
-			? TGPayString([self.chatsById[senderId] objectForKey:@"title"])
-			: [self nameForUserId:[senderId longLongValue]];
-	}
-	[out setObject:senderName ?: @"" forKey:@"senderName"];
-
-	if (isUnique) {
-		[out setObject:TGPayString(gift[@"name"]) forKey:@"name"];
-		[out setObject:gift[@"number"] ?: @0 forKey:@"number"];
-		NSNumber *modelSticker = TGPayStickerFileId(TGPayDict(gift[@"model"])[@"sticker"]);
-		if (modelSticker)
-			[out setObject:modelSticker forKey:@"stickerFileId"];
-		id coloursId = TGPayDict(gift[@"colors"])[@"id"];
-		if ([coloursId isKindOfClass:NSNumber.class] || [coloursId isKindOfClass:NSString.class])
-			[out setObject:@([coloursId longLongValue]) forKey:@"giftColoursId"];
-	} else {
-		NSNumber *stickerId = TGPayStickerFileId(gift[@"sticker"]);
-		if (stickerId)
-			[out setObject:stickerId forKey:@"stickerFileId"];
-	}
+	[out setObject:[self tg_senderNameForId:senderId isChat:senderIsChat] forKey:@"senderName"];
 	return out;
 }
 
-- (void)tg_receivedGiftsForOwner:(NSDictionary *)owner
+- (void)tg_receivedGiftsForOwner:(TDMessageSender *)owner
 					collectionId:(int32_t)collectionId
 						  offset:(NSString *)offset
 						   limit:(NSInteger)limit
 					  completion:(void (^)(NSArray *, NSString *, NSInteger, BOOL))completion {
-	[self request:@{
-		@"@type" : @"getReceivedGifts",
-		@"owner_id" : owner,
-		@"collection_id" : @(collectionId),
-		@"offset" : offset ?: @"",
-		@"limit" : @(limit > 0 ? limit : 30),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array], @"", 0, NO);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"gifts"])) {
-			NSDictionary *received = TGPayDict(entry);
-			if (received)
+	[self sendFunction:[[TDGetReceivedGifts alloc] initWithBusinessConnectionId:@"" ownerId:owner collectionId:collectionId excludeUnsaved:NO excludeSaved:NO excludeUnlimited:NO excludeUpgradable:NO excludeNonUpgradable:NO excludeUpgraded:NO excludeWithoutColors:NO excludeHosted:NO sortByPrice:NO offset:offset ?: @"" limit:(int32_t)(limit > 0 ? limit : 30)]
+		typedCompletion:^(TDReceivedGifts *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion([NSArray array], @"", 0, NO);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDReceivedGift *received in result.gifts)
 				[out addObject:[self tg_flattenReceivedGift:received]];
-		}
-		completion(out, TGPayString(result[@"next_offset"]),
-			[result[@"total_count"] integerValue],
-			[result[@"are_notifications_enabled"] boolValue]);
-	}];
+			completion(out, result.nextOffset, result.totalCount, result.areNotificationsEnabled);
+		}];
 }
 
 - (void)receivedGiftsForUser:(int64_t)userId
@@ -796,7 +769,7 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)chatGiftNotificationsEnabledForChat:(int64_t)chatId
-								  completion:(void (^)(BOOL enabled))completion {
+								 completion:(void (^)(BOOL enabled))completion {
 	[self tg_receivedGiftsForOwner:[self tg_senderForChat:chatId]
 					  collectionId:0
 							offset:@""
@@ -812,69 +785,36 @@ static long long TGPayCachedStarBalance = 0;
 
 - (void)receivedGiftWithId:(NSString *)giftId
 				completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getReceivedGift", @"received_gift_id" : giftId ?: @""}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetReceivedGift alloc] initWithReceivedGiftId:giftId ?: @""]
+		typedCompletion:^(TDReceivedGift *received, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? nil : [self tg_flattenReceivedGift:result]);
+			completion(error ? nil : [self tg_flattenReceivedGift:received]);
 		}];
 }
 
 - (void)setReceivedGift:(NSString *)giftId
 				   saved:(BOOL)saved
 			  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"toggleGiftIsSaved",
-		@"received_gift_id" : giftId ?: @"",
-		@"is_saved" : @(saved),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDToggleGiftIsSaved alloc] initWithReceivedGiftId:giftId ?: @"" isSaved:saved]
+					completion:completion];
 }
 
 - (void)sellReceivedGift:(NSString *)giftId completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"sellGift",
-		@"business_connection_id" : @"",
-		@"received_gift_id" : giftId ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDSellGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @""]
+					completion:completion];
 }
 
 - (void)setPinnedGiftIds:(NSArray *)giftIds
 			  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"setPinnedGifts",
-		@"owner_id" : [self tg_ownSender],
-		@"received_gift_ids" : giftIds ?: [NSArray array],
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDSetPinnedGifts alloc] initWithOwnerId:[self tg_ownSender] receivedGiftIds:giftIds ?: [NSArray array]]
+					completion:completion];
 }
 
-- (void)tg_accumulatePinnedGiftIdsForOwner:(NSDictionary *)owner
-									  offset:(NSString *)offset
-								 accumulated:(NSMutableArray<NSString *> *)accumulated
-								  completion:(void (^)(NSArray<NSString *> *pinnedGiftIds))completion {
+- (void)tg_accumulatePinnedGiftIdsForOwner:(TDMessageSender *)owner
+									offset:(NSString *)offset
+							   accumulated:(NSMutableArray<NSString *> *)accumulated
+								completion:(void (^)(NSArray<NSString *> *pinnedGiftIds))completion {
 	[self tg_receivedGiftsForOwner:owner
 					  collectionId:0
 							offset:offset
@@ -891,9 +831,9 @@ static long long TGPayCachedStarBalance = 0;
 							}
 							if (nextOffset.length) {
 								[self tg_accumulatePinnedGiftIdsForOwner:owner
-																   offset:nextOffset
-															  accumulated:accumulated
-															   completion:completion];
+																  offset:nextOffset
+															 accumulated:accumulated
+															  completion:completion];
 								return;
 							}
 							if (completion)
@@ -903,131 +843,93 @@ static long long TGPayCachedStarBalance = 0;
 
 - (void)pinnedGiftIdsForCurrentUserWithCompletion:(void (^)(NSArray<NSString *> *pinnedGiftIds))completion {
 	[self tg_accumulatePinnedGiftIdsForOwner:[self tg_ownSender]
-									   offset:@""
-								  accumulated:[NSMutableArray array]
-								   completion:completion];
+									  offset:@""
+								 accumulated:[NSMutableArray array]
+								  completion:completion];
 }
 
 - (void)setChat:(int64_t)chatId
 	giftNotificationsEnabled:(BOOL)enabled
 				  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"toggleChatGiftNotifications",
-		@"chat_id" : @(chatId),
-		@"are_enabled" : @(enabled),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDToggleChatGiftNotifications alloc] initWithChatId:chatId areEnabled:enabled]
+					completion:completion];
 }
 
 - (void)giftSettingsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : self.me[@"id"] ?: @0}
-		completion:^(NSDictionary *full) {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:[self.me[@"id"] longLongValue]]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
 			if (!completion)
 				return;
-			NSDictionary *settings = TGPayDict(full[@"gift_settings"]);
-			NSDictionary *accepted = TGPayDict(settings[@"accepted_gift_types"]);
+			TDGiftSettings *settings = full.giftSettings;
+			TDAcceptedGiftTypes *accepted = settings.acceptedGiftTypes;
 			completion(@{
-				@"showGiftButton" : @([settings[@"show_gift_button"] boolValue]),
-				@"unlimited" : @([accepted[@"unlimited_gifts"] boolValue]),
-				@"limited" : @([accepted[@"limited_gifts"] boolValue]),
-				@"upgraded" : @([accepted[@"upgraded_gifts"] boolValue]),
-				@"fromChannels" : @([accepted[@"gifts_from_channels"] boolValue]),
-				@"premiumSubscription" : @([accepted[@"premium_subscription"] boolValue]),
+				@"showGiftButton" : @(settings.showGiftButton),
+				@"unlimited" : @(accepted.unlimitedGifts),
+				@"limited" : @(accepted.limitedGifts),
+				@"upgraded" : @(accepted.upgradedGifts),
+				@"fromChannels" : @(accepted.giftsFromChannels),
+				@"premiumSubscription" : @(accepted.premiumSubscription),
 			});
 		}];
 }
 
 - (void)setGiftSettings:(NSDictionary *)settings
 			  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"setGiftSettings",
-		@"settings" : @{
-			@"@type" : @"giftSettings",
-			@"show_gift_button" : @([settings[@"showGiftButton"] boolValue]),
-			@"accepted_gift_types" : @{
-				@"@type" : @"acceptedGiftTypes",
-				@"unlimited_gifts" : @([settings[@"unlimited"] boolValue]),
-				@"limited_gifts" : @([settings[@"limited"] boolValue]),
-				@"upgraded_gifts" : @([settings[@"upgraded"] boolValue]),
-				@"gifts_from_channels" : @([settings[@"fromChannels"] boolValue]),
-				@"premium_subscription" : @([settings[@"premiumSubscription"] boolValue]),
-			},
-		},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	TDAcceptedGiftTypes *accepted = [[TDAcceptedGiftTypes alloc] initWithUnlimitedGifts:[settings[@"unlimited"] boolValue]
+																		   limitedGifts:[settings[@"limited"] boolValue]
+																		  upgradedGifts:[settings[@"upgraded"] boolValue]
+																	  giftsFromChannels:[settings[@"fromChannels"] boolValue]
+																	premiumSubscription:[settings[@"premiumSubscription"] boolValue]];
+	TDGiftSettings *giftSettings = [[TDGiftSettings alloc] initWithShowGiftButton:[settings[@"showGiftButton"] boolValue] acceptedGiftTypes:accepted];
+	[self tg_succeedsWithError:[[TDSetGiftSettings alloc] initWithSettings:giftSettings]
+					completion:completion];
 }
 
 #pragma mark - unique gifts
 
-- (NSArray *)tg_giftAttributes:(id)attributes {
-	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGPayArray(attributes)) {
-		NSDictionary *attribute = TGPayDict(entry);
-		if (!attribute)
-			continue;
-		NSMutableDictionary *row = [NSMutableDictionary dictionary];
-		[row setObject:TGPayString(attribute[@"name"]) forKey:@"name"];
-		[row setObject:TGPayDict(attribute[@"rarity"])[@"per_mille"] ?: @0
-				forKey:@"rarity"];
-		NSNumber *stickerId = TGPayStickerFileId(attribute[@"sticker"]);
-		if (stickerId)
-			[row setObject:stickerId forKey:@"stickerFileId"];
-		[out addObject:row];
-	}
-	return out;
-}
-
-- (long long)tg_effectiveUpgradeStarCountForResult:(NSDictionary *)result {
+- (long long)tg_effectiveUpgradeStarCountForPreview:(TDGiftUpgradePreview *)preview {
 	NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 	long long effective = 0;
 	NSTimeInterval effectiveDate = -1;
 	BOOL found = NO;
-	NSArray *series = [TGPayArray(result[@"prices"])
-		arrayByAddingObjectsFromArray:TGPayArray(result[@"next_prices"])];
-	for (id entry in series) {
-		NSDictionary *price = TGPayDict(entry);
-		NSTimeInterval date = [price[@"date"] doubleValue];
+	NSArray<TDGiftUpgradePrice *> *series = [preview.prices arrayByAddingObjectsFromArray:preview.nextPrices];
+	for (TDGiftUpgradePrice *price in series) {
+		NSTimeInterval date = price.date;
 		if (date <= now && date >= effectiveDate) {
-			effective = [price[@"star_count"] longLongValue];
+			effective = price.starCount;
 			effectiveDate = date;
 			found = YES;
 		}
 	}
 	if (found)
 		return effective;
-	NSDictionary *fallback = TGPayDict([TGPayArray(result[@"prices"]) firstObject]);
-	return [fallback[@"star_count"] longLongValue];
+	return preview.prices.firstObject.starCount;
 }
 
 - (void)giftUpgradePreviewForGiftId:(long long)giftId
 						 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getGiftUpgradePreview", @"regular_gift_id" : @(giftId)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetGiftUpgradePreview alloc] initWithRegularGiftId:giftId]
+		typedCompletion:^(TDGiftUpgradePreview *preview, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
+			if (error) {
 				completion(nil);
 				return;
 			}
+			NSMutableArray *models = [NSMutableArray array];
+			for (TDUpgradedGiftModel *model in preview.models)
+				[models addObject:TGPayAttributeRow(model.name, model.rarity, model.sticker)];
+			NSMutableArray *symbols = [NSMutableArray array];
+			for (TDUpgradedGiftSymbol *symbol in preview.symbols)
+				[symbols addObject:TGPayAttributeRow(symbol.name, symbol.rarity, symbol.sticker)];
+			NSMutableArray *backdrops = [NSMutableArray array];
+			for (TDUpgradedGiftBackdrop *backdrop in preview.backdrops)
+				[backdrops addObject:TGPayAttributeRow(backdrop.name, backdrop.rarity, nil)];
 			completion(@{
-				@"models" : [self tg_giftAttributes:result[@"models"]],
-				@"symbols" : [self tg_giftAttributes:result[@"symbols"]],
-				@"backdrops" : [self tg_giftAttributes:result[@"backdrops"]],
-				@"starCount" : @([self tg_effectiveUpgradeStarCountForResult:result]),
+				@"models" : models,
+				@"symbols" : symbols,
+				@"backdrops" : backdrops,
+				@"starCount" : @([self tg_effectiveUpgradeStarCountForPreview:preview]),
 			});
 		}];
 }
@@ -1036,52 +938,28 @@ static long long TGPayCachedStarBalance = 0;
 		keepOriginalDetails:(BOOL)keepOriginalDetails
 				  starCount:(long long)starCount
 				 completion:(void (^)(NSDictionary *gift, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"upgradeGift",
-		@"business_connection_id" : @"",
-		@"received_gift_id" : giftId ?: @"",
-		@"keep_original_details" : @(keepOriginalDetails),
-		@"star_count" : @(starCount),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGPayErrorText(result, nil));
-			return;
-		}
-		NSDictionary *upgraded = TGPayDict(result[@"gift"]);
-		NSMutableDictionary *received = [NSMutableDictionary dictionaryWithDictionary:@{
-			@"received_gift_id" : TGPayString(result[@"received_gift_id"]),
-			@"is_saved" : result[@"is_saved"] ?: @(NO),
-			@"can_be_transferred" : result[@"can_be_transferred"] ?: @(NO),
-			@"transfer_star_count" : result[@"transfer_star_count"] ?: @0,
+	[self sendFunction:[[TDUpgradeGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" keepOriginalDetails:keepOriginalDetails starCount:starCount]
+		typedCompletion:^(TDUpgradeGiftResult *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, TGPayErrorText(error));
+				return;
+			}
+			NSMutableDictionary *row = TGPayBareGiftRow(result.gift, result.receivedGiftId);
+			[row setObject:@(result.isSaved) forKey:@"isSaved"];
+			[row setObject:@(result.canBeTransferred) forKey:@"canTransfer"];
+			[row setObject:@(result.transferStarCount) forKey:@"transferStarCount"];
+			completion(row, nil);
 		}];
-		if (upgraded)
-			[received setObject:@{@"@type" : @"sentGiftUpgraded", @"gift" : upgraded}
-						 forKey:@"gift"];
-		completion([self tg_flattenReceivedGift:received], nil);
-	}];
 }
 
 - (void)transferReceivedGift:(NSString *)giftId
 					  toUser:(int64_t)userId
 				   starCount:(long long)starCount
 				  completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"transferGift",
-		@"business_connection_id" : @"",
-		@"received_gift_id" : giftId ?: @"",
-		@"new_owner_id" : [self tg_senderForUser:userId],
-		@"star_count" : @(starCount),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDTransferGift alloc] initWithBusinessConnectionId:@"" receivedGiftId:giftId ?: @"" tdNewOwnerId:[self tg_senderForUser:userId] starCount:starCount]
+					completion:completion];
 }
 
 #pragma mark - resale
@@ -1090,313 +968,200 @@ static long long TGPayCachedStarBalance = 0;
 						  offset:(NSString *)offset
 						   limit:(NSInteger)limit
 					  completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"searchGiftsForResale",
-		@"gift_id" : @(giftId),
-		@"order" : @{@"@type" : @"giftForResaleOrderPrice"},
-		@"for_crafting" : @(NO),
-		@"for_stars" : @(YES),
-		@"attributes" : [NSArray array],
-		@"offset" : offset ?: @"",
-		@"limit" : @(limit > 0 ? limit : 30),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array], @"", 0);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"gifts"])) {
-			NSDictionary *forResale = TGPayDict(entry);
-			NSDictionary *upgraded = TGPayDict(forResale[@"gift"]);
-			if (!upgraded)
-				continue;
-			NSDictionary *received = @{
-				@"received_gift_id" : TGPayString(forResale[@"received_gift_id"]),
-				@"gift" : @{@"@type" : @"sentGiftUpgraded", @"gift" : upgraded},
-			};
-			NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:
-					[self tg_flattenReceivedGift:received]];
-			NSDictionary *resale = TGPayDict(upgraded[@"resale_parameters"]);
-			[row setObject:resale[@"star_count"] ?: @0 forKey:@"resaleStarCount"];
-			[out addObject:row];
-		}
-		completion(out, TGPayString(result[@"next_offset"]),
-			[result[@"total_count"] integerValue]);
-	}];
+	[self sendFunction:[[TDSearchGiftsForResale alloc] initWithGiftId:giftId order:[[TDGiftForResaleOrderPrice alloc] init] forCrafting:NO forStars:YES attributes:[NSArray array] offset:offset ?: @"" limit:(int32_t)(limit > 0 ? limit : 30)]
+		typedCompletion:^(TDGiftsForResale *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion([NSArray array], @"", 0);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDGiftForResale *forResale in result.gifts) {
+				if (!forResale.gift)
+					continue;
+				NSMutableDictionary *row = TGPayBareGiftRow(forResale.gift, forResale.receivedGiftId);
+				[row setObject:@(forResale.gift.resaleParameters.starCount) forKey:@"resaleStarCount"];
+				[out addObject:row];
+			}
+			completion(out, result.nextOffset, result.totalCount);
+		}];
 }
 
 - (void)setResalePrice:(long long)starCount
 	   forReceivedGift:(NSString *)giftId
 			completion:(void (^)(BOOL, NSString *))completion {
-	id price = starCount > 0
-		? @{@"@type" : @"giftResalePriceStar", @"star_count" : @(starCount)}
-		: (id)[NSNull null];
-	[self request:@{
-		@"@type" : @"setGiftResalePrice",
-		@"received_gift_id" : giftId ?: @"",
-		@"price" : price,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	TDGiftResalePrice *price = starCount > 0 ? [[TDGiftResalePriceStar alloc] initWithStarCount:starCount] : nil;
+	[self tg_succeedsWithError:[[TDSetGiftResalePrice alloc] initWithReceivedGiftId:giftId ?: @"" price:price]
+					completion:completion];
 }
 
 - (void)buyResoldGiftNamed:(NSString *)name
 			  forStarCount:(long long)starCount
 				completion:(void (^)(BOOL, long long, NSString *))completion {
-	[self request:@{
-		@"@type" : @"sendResoldGift",
-		@"gift_name" : name ?: @"",
-		@"owner_id" : [self tg_ownSender],
-		@"price" : @{@"@type" : @"giftResalePriceStar",
-			@"star_count" : @(starCount)},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, 0, TGPayErrorText(result, nil));
-			return;
-		}
-		NSString *type = TGPayString(result[@"@type"]);
-		if (TDGiftResaleResultKindForTypeName(type) == TDGiftResaleResultKindGiftResaleResultOk) {
-			completion(YES, 0, nil);
-			return;
-		}
-		if (TDGiftResaleResultKindForTypeName(type) == TDGiftResaleResultKindGiftResaleResultPriceIncreased) {
-			NSDictionary *newPrice = TGPayDict(result[@"price"]);
-			completion(NO, [newPrice[@"star_count"] longLongValue], nil);
-			return;
-		}
-		completion(NO, 0, nil);
-	}];
+	TDGiftResalePrice *price = [[TDGiftResalePriceStar alloc] initWithStarCount:starCount];
+	[self sendFunction:[[TDSendResoldGift alloc] initWithGiftName:name ?: @"" ownerId:[self tg_ownSender] price:price text:nil isPrivate:NO]
+		typedCompletion:^(TDGiftResaleResult *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(NO, 0, TGPayErrorText(error));
+				return;
+			}
+			if ([result isKindOfClass:TDGiftResaleResultOk.class]) {
+				completion(YES, 0, nil);
+				return;
+			}
+			if ([result isKindOfClass:TDGiftResaleResultPriceIncreased.class]) {
+				TDGiftResalePrice *newPrice = ((TDGiftResaleResultPriceIncreased *)result).price;
+				long long newStarCount = [newPrice isKindOfClass:TDGiftResalePriceStar.class] ? ((TDGiftResalePriceStar *)newPrice).starCount : 0;
+				completion(NO, newStarCount, nil);
+				return;
+			}
+			completion(NO, 0, nil);
+		}];
 }
 
 #pragma mark - gift collections
 
-- (NSDictionary *)tg_flattenCollection:(NSDictionary *)collection {
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:collection[@"id"] ?: @0 forKey:@"id"];
-	[out setObject:TGPayString(collection[@"name"]) forKey:@"name"];
-	[out setObject:collection[@"gift_count"] ?: @0 forKey:@"giftCount"];
-	NSNumber *stickerId = TGPayStickerFileId(collection[@"icon"]);
-	if (stickerId)
-		[out setObject:stickerId forKey:@"stickerFileId"];
-	return out;
-}
-
-- (void)tg_collectionRequest:(NSDictionary *)request
-				  completion:(void (^)(NSDictionary *collection))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tg_collectionFunction:(TDFunction *)function completion:(void (^)(NSDictionary *collection))completion {
+	[self sendFunction:function typedCompletion:^(TDGiftCollection *collection, TDError *error) {
 		if (!completion)
 			return;
-		completion(TGResultIsError(result) ? nil : [self tg_flattenCollection:result]);
+		completion(error ? nil : TGPayCollectionRow(collection));
 	}];
 }
 
 - (void)giftCollectionsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getGiftCollections", @"owner_id" : [self tg_ownSender]}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetGiftCollections alloc] initWithOwnerId:[self tg_ownSender]]
+		typedCompletion:^(TDGiftCollections *result, TDError *error) {
 			if (!completion)
 				return;
 			NSMutableArray *out = [NSMutableArray array];
-			for (id entry in TGPayArray(result[@"collections"])) {
-				NSDictionary *collection = TGPayDict(entry);
-				if (collection)
-					[out addObject:[self tg_flattenCollection:collection]];
-			}
+			for (TDGiftCollection *collection in result.collections)
+				[out addObject:TGPayCollectionRow(collection)];
 			completion(out);
 		}];
 }
 
 - (void)giftCollectionCountMaxWithCompletion:(void (^)(NSInteger))completion {
 	static const NSInteger fallbackCountMax = 10;
-	[self request:@{@"@type" : @"getOption", @"name" : @"gift_collection_count_max"}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetOption alloc] initWithName:@"gift_collection_count_max"]
+		typedCompletion:^(TDOptionValue *value, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
+			if (error) {
 				completion(fallbackCountMax);
 				return;
 			}
-			long long value = [result[@"value"] longLongValue];
-			completion(value > 0 ? (NSInteger)value : fallbackCountMax);
+			long long count = [value isKindOfClass:TDOptionValueInteger.class] ? ((TDOptionValueInteger *)value).value : 0;
+			completion(count > 0 ? (NSInteger)count : fallbackCountMax);
 		}];
 }
 
 - (void)createGiftCollectionNamed:(NSString *)name
 						  giftIds:(NSArray *)giftIds
 					   completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionRequest:@{
-		@"@type" : @"createGiftCollection",
-		@"owner_id" : [self tg_ownSender],
-		@"name" : name ?: @"",
-		@"received_gift_ids" : giftIds ?: [NSArray array],
-	}
-					completion:completion];
+	[self tg_collectionFunction:[[TDCreateGiftCollection alloc] initWithOwnerId:[self tg_ownSender] name:name ?: @"" receivedGiftIds:giftIds ?: [NSArray array]]
+					 completion:completion];
 }
 
 - (void)deleteGiftCollection:(int32_t)collectionId
 				  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"deleteGiftCollection",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_id" : @(collectionId),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+	[self tg_succeedsWithError:[[TDDeleteGiftCollection alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId]
+					completion:completion];
 }
 
 - (void)renameGiftCollection:(int32_t)collectionId
 						  to:(NSString *)name
 				  completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionRequest:@{
-		@"@type" : @"setGiftCollectionName",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_id" : @(collectionId),
-		@"name" : name ?: @"",
-	}
-					completion:completion];
+	[self tg_collectionFunction:[[TDSetGiftCollectionName alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId name:name ?: @""]
+					 completion:completion];
 }
 
 - (void)addGiftIds:(NSArray *)giftIds toCollection:(int32_t)collectionId
 		completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionRequest:@{
-		@"@type" : @"addGiftCollectionGifts",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_id" : @(collectionId),
-		@"received_gift_ids" : giftIds ?: [NSArray array],
-	}
-					completion:completion];
+	[self tg_collectionFunction:[[TDAddGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
+					 completion:completion];
 }
 
 - (void)removeGiftIds:(NSArray *)giftIds fromCollection:(int32_t)collectionId
 		   completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionRequest:@{
-		@"@type" : @"removeGiftCollectionGifts",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_id" : @(collectionId),
-		@"received_gift_ids" : giftIds ?: [NSArray array],
-	}
-					completion:completion];
+	[self tg_collectionFunction:[[TDRemoveGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
+					 completion:completion];
 }
 
 - (void)reorderGiftCollections:(NSArray *)collectionIds
-					 completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"reorderGiftCollections",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_ids" : collectionIds ?: [NSArray array],
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+					completion:(void (^)(BOOL ok, NSString *error))completion {
+	[self tg_succeedsWithError:[[TDReorderGiftCollections alloc] initWithOwnerId:[self tg_ownSender] collectionIds:collectionIds ?: [NSArray array]]
+					completion:completion];
 }
 
 - (void)reorderGifts:(NSArray *)giftIds inCollection:(int32_t)collectionId
 		  completion:(void (^)(NSDictionary *))completion {
-	[self tg_collectionRequest:@{
-		@"@type" : @"reorderGiftCollectionGifts",
-		@"owner_id" : [self tg_ownSender],
-		@"collection_id" : @(collectionId),
-		@"received_gift_ids" : giftIds ?: [NSArray array],
-	}
-					completion:completion];
+	[self tg_collectionFunction:[[TDReorderGiftCollectionGifts alloc] initWithOwnerId:[self tg_ownSender] collectionId:collectionId receivedGiftIds:giftIds ?: [NSArray array]]
+					 completion:completion];
 }
 
 #pragma mark - gift extras
 
 - (void)canSendGiftWithId:(long long)giftId
 			   completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{@"@type" : @"canSendGift", @"gift_id" : @(giftId)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDCanSendGift alloc] initWithGiftId:giftId]
+		typedCompletion:^(TDCanSendGiftResult *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result)) {
+			if (error) {
 				completion(NO, nil);
 				return;
 			}
-			if (TDCanSendGiftResultKindForTypeName(TGPayString(result[@"@type"])) == TDCanSendGiftResultKindCanSendGiftResultOk) {
+			if (result.kind == TDCanSendGiftResultKindCanSendGiftResultOk) {
 				completion(YES, nil);
 				return;
 			}
-			completion(NO, TGPayPlainText(result[@"reason"]));
+			TDCanSendGiftResultFail *fail = [result isKindOfClass:TDCanSendGiftResultFail.class] ? (TDCanSendGiftResultFail *)result : nil;
+			completion(NO, fail.reason.text ?: @"");
 		}];
 }
 
 - (void)withdrawalUrlForUpgradedGift:(NSString *)giftId
 							password:(NSString *)password
 						  completion:(void (^)(NSString *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"getUpgradedGiftWithdrawalUrl",
-		@"received_gift_id" : giftId ?: @"",
-		@"password" : password ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGPayErrorText(result, TGStr_Stars_WithdrawLinkFailed()));
-			return;
-		}
-		NSString *url = TGPayString(result[@"url"]);
-		completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
-	}];
+	[self sendFunction:[[TDGetUpgradedGiftWithdrawalUrl alloc] initWithReceivedGiftId:giftId ?: @"" password:password ?: @""]
+		typedCompletion:^(TDHttpUrl *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, TGPayErrorText(error) ?: TGStr_Stars_WithdrawLinkFailed());
+				return;
+			}
+			NSString *url = result.url;
+			completion(url.length ? url : nil, url.length ? nil : TGStr_Stars_WithdrawLinkFailed());
+		}];
 }
 
 - (void)setProfileColoursFromGiftColoursId:(long long)coloursId
 								completion:(void (^)(BOOL))completion {
-	[self tg_request:@{
-		@"@type" : @"setUpgradedGiftColors",
-		@"upgraded_gift_colors_id" : @(coloursId),
-	}
-				  ok:completion];
+	[self tg_succeeds:[[TDSetUpgradedGiftColors alloc] initWithUpgradedGiftColorsId:coloursId] completion:completion];
 }
 
 #pragma mark - paid messages
 
 - (void)paidMessageRevenueFromUser:(int64_t)userId
 						completion:(void (^)(long long))completion {
-	[self request:@{@"@type" : @"getPaidMessageRevenue", @"user_id" : @(userId)}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetPaidMessageRevenue alloc] initWithUserId:userId]
+		typedCompletion:^(TDStarCount *result, TDError *error) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? 0 : [result[@"star_count"] longLongValue]);
+			completion(error ? 0 : result.starCount);
 		}];
 }
 
 - (void)allowUnpaidMessagesFromUser:(int64_t)userId
-					  refundPayments:(BOOL)refund
-						  completion:(void (^)(BOOL ok, NSString *error))completion {
-	[self request:@{
-		@"@type" : @"allowUnpaidMessagesFromUser",
-		@"user_id" : @(userId),
-		@"refund_payments" : @(refund),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGPayErrorText(result, nil));
-			return;
-		}
-		completion(YES, nil);
-	}];
+					 refundPayments:(BOOL)refund
+						 completion:(void (^)(BOOL ok, NSString *error))completion {
+	[self tg_succeedsWithError:[[TDAllowUnpaidMessagesFromUser alloc] initWithUserId:userId refundPayments:refund]
+					completion:completion];
 }
 
 #pragma mark - paid reactions
@@ -1429,10 +1194,10 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 }
 
 - (void)applyServerDefaultPaidReactionType:(NSDictionary *)type {
-	NSString *kind = [type isKindOfClass:NSDictionary.class] ? type[@"@type"] : nil;
-	if (![kind isKindOfClass:NSString.class])
+	TDPaidReactionType *reaction = [TDPaidReactionType objectWithJSON:type];
+	if (!reaction)
 		return;
-	switch (TDPaidReactionTypeKindForTypeName(kind)) {
+	switch (reaction.kind) {
 		case TDPaidReactionTypeKindPaidReactionTypeAnonymous:
 			[self setDefaultPaidReactionAnonymous:YES];
 			break;
@@ -1450,77 +1215,52 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 					   anonymous:(BOOL)anonymous
 					  completion:(void (^)(BOOL ok))completion {
 	[self setDefaultPaidReactionAnonymous:anonymous];
-	[self request:@{
-		@"@type" : @"addPendingPaidMessageReaction",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"star_count" : @(starCount),
-		@"type" : @{@"@type" : anonymous ? @"paidReactionTypeAnonymous"
-										 : @"paidReactionTypeRegular"},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	TDPaidReactionType *type = anonymous
+		? (TDPaidReactionType *)[[TDPaidReactionTypeAnonymous alloc] init]
+		: (TDPaidReactionType *)[[TDPaidReactionTypeRegular alloc] init];
+	[self tg_succeeds:[[TDAddPendingPaidMessageReaction alloc] initWithChatId:chatId messageId:messageId starCount:starCount type:type]
+		   completion:completion];
 }
 
 - (void)commitPaidReactionsOnMessage:(int64_t)messageId
-							   inChat:(int64_t)chatId
-						   completion:(void (^)(BOOL ok))completion {
-	[self request:@{
-		@"@type" : @"commitPendingPaidMessageReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+							  inChat:(int64_t)chatId
+						  completion:(void (^)(BOOL ok))completion {
+	[self tg_succeeds:[[TDCommitPendingPaidMessageReactions alloc] initWithChatId:chatId messageId:messageId]
+		   completion:completion];
 }
 
 - (void)cancelPaidReactionsOnMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self send:@{
-		@"@type" : @"removePendingPaidMessageReactions",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	}];
+	[self sendFunction:[[TDRemovePendingPaidMessageReactions alloc] initWithChatId:chatId messageId:messageId] typedCompletion:nil];
 }
 
 - (void)paidReactionSendersInChat:(int64_t)chatId
 					   completion:(void (^)(NSArray *))completion {
-	[self request:@{
-		@"@type" : @"getChatAvailablePaidMessageReactionSenders",
-		@"chat_id" : @(chatId),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGPayArray(result[@"senders"])) {
-			NSDictionary *sender = TGPayDict(entry);
-			if (!sender)
-				continue;
-			NSNumber *userId = sender[@"user_id"];
-			if ([userId isKindOfClass:NSNumber.class]) {
+	[self sendFunction:[[TDGetChatAvailablePaidMessageReactionSenders alloc] initWithChatId:chatId]
+		typedCompletion:^(TDMessageSenders *result, TDError *error) {
+			if (!completion)
+				return;
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDMessageSender *sender in result.senders) {
+				if ([sender isKindOfClass:TDMessageSenderUser.class]) {
+					int64_t userId = ((TDMessageSenderUser *)sender).userId;
+					[out addObject:@{
+						@"id" : @(userId),
+						@"name" : [self nameForUserId:userId] ?: @"",
+						@"isChat" : @(NO),
+					}];
+					continue;
+				}
+				if (![sender isKindOfClass:TDMessageSenderChat.class])
+					continue;
+				int64_t senderChatId = ((TDMessageSenderChat *)sender).chatId;
 				[out addObject:@{
-					@"id" : userId,
-					@"name" : [self nameForUserId:[userId longLongValue]] ?: @"",
-					@"isChat" : @(NO),
+					@"id" : @(senderChatId),
+					@"name" : TGPayString([self.chatsById[@(senderChatId)] objectForKey:@"title"]),
+					@"isChat" : @(YES),
 				}];
-				continue;
 			}
-			NSNumber *senderChatId = sender[@"chat_id"];
-			if (![senderChatId isKindOfClass:NSNumber.class])
-				continue;
-			NSString *title = TGPayString(
-				[self.chatsById[senderChatId] objectForKey:@"title"]);
-			[out addObject:@{
-				@"id" : senderChatId,
-				@"name" : title,
-				@"isChat" : @(YES),
-			}];
-		}
-		completion(out);
-	}];
+			completion(out);
+		}];
 }
-
-#pragma mark - premium gifts and codes
 
 @end

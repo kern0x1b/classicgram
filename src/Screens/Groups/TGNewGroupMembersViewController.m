@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGNewGroupMembersViewController.h"
 #import "TGNewGroupMembersScreen.h"
 #import "TGNewGroupMemberData.h"
@@ -114,13 +115,13 @@
 	TGClient *client = [TGClient shared];
 	[client createBasicGroupWithTitle:title
 							  userIds:[self.selected copy]
-						   completion:^(int64_t chatId, NSArray *failedUserIds) {
+						   completion:^(int64_t chatId, NSArray *failedUserIds, TDError *error) {
 							   TGNewGroupMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
 							   strongSelf.creatingGroup = NO;
 							   strongSelf.nextButton.enabled = strongSelf.selected.count > 0;
-							   if (chatId == 0) {
+							   if (error) {
 								   [[[UIAlertView alloc] initWithTitle:nil
 																	message:TGStr_NewGroupMembers_CouldNotCreateGroup()
 																   delegate:nil

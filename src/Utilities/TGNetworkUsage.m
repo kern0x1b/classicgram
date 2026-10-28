@@ -1,10 +1,5 @@
 #import "TGNetworkUsage.h"
-#import "TDNetworkStatistics.h"
-#import "TDNetworkStatisticsEntry.h"
-#import "TDNetworkStatisticsEntryCall.h"
-#import "TDNetworkStatisticsEntryFile.h"
-#import "TDNetworkType.h"
-#import "TDFileType.h"
+#import "TDLib.h"
 #import "TGStorageKindName.h"
 #import "TGStrings.h"
 

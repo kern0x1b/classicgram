@@ -1,5 +1,7 @@
 #import "TGBotVerificationDataSource.h"
+#import "TDError.h"
 #import "TGAlertView.h"
+#import "TGFriendlyError.h"
 #import "TGBotService.h"
 #import "TGComplaintAlert.h"
 #import "TGContactsService.h"
@@ -59,11 +61,11 @@
 
 - (void)resolveBotUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userIdForUsername:username completion:^(int64_t userId, BOOL failed) {
+	[TGContactsService userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			TGPrivacyComplain(TGStr_ChatbotSetup_BotLookupFailed());
 			return;
 		}
@@ -76,17 +78,17 @@
 		strongSelf.checked = NO;
 		strongSelf.parameters = nil;
 		[strongSelf.controller refreshScreen];
-		[TGBotService botVerificationParametersForBotUserId:userId completion:^(NSDictionary *parameters) {
+		[TGBotService botVerificationParametersForBotUserId:userId completion:^(NSDictionary *parameters, TDError *error) {
 			TGBotVerificationDataSource *innerSelf = weakSelf;
 			if (!innerSelf || innerSelf.botUserId != userId)
 				return;
-			if (!parameters.count) {
+			if (error || !parameters.count) {
 				innerSelf.botUserId = 0;
 				innerSelf.botName = nil;
 				innerSelf.checked = NO;
 				innerSelf.parameters = nil;
 				[innerSelf.controller refreshScreen];
-				TGPrivacyComplain(TGStr_BotVerification_Resolve_ErrorNotVerifier());
+				TGPrivacyComplain(error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : TGStr_BotVerification_Resolve_ErrorNotVerifier());
 				return;
 			}
 			innerSelf.checked = YES;
@@ -108,14 +110,17 @@
 
 - (void)resolveGrantTargetForUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(BOOL found, BOOL isChat, int64_t targetId, NSString *displayName) {
+	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(NSDictionary *target, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!found) {
+		if (error) {
 			TGPrivacyComplain(TGStr_BotVerification_Resolve_ErrorNotFound());
 			return;
 		}
+		int64_t targetId = [target[@"targetId"] longLongValue];
+		BOOL isChat = [target[@"isChat"] boolValue];
+		NSString *displayName = target[@"displayName"];
 		NSString *name = displayName.length ? displayName : username;
 		TGAlertView *ask = [strongSelf alertWithTitle:TGStr_BotVerification_Verify_Verify() message:TGStr_BotVerification_Verify_Confirm_Text(name) okTitle:TGStr_BotVerification_Verify_Verify() plainText:YES text:strongSelf.parameters[@"defaultCustomDescription"] placeholder:nil completion:^(BOOL ok, NSString *description) {
 			if (ok)
@@ -127,13 +132,11 @@
 
 - (void)grantTargetId:(int64_t)targetId isChat:(BOOL)isChat name:(NSString *)name description:(NSString *)description {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService grantBotVerification:self.botUserId toTargetId:targetId targetIsChat:isChat customDescription:description completion:^(BOOL ok) {
+	[TGBotService grantBotVerification:self.botUserId toTargetId:targetId targetIsChat:isChat customDescription:description completion:^(TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *note = TGStr_Login_UnknownError();
-		if (ok)
-			note = TGStr_BotVerification_Added(name);
+		NSString *note = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : TGStr_BotVerification_Added(name);
 		[TGSnackbar showInView:strongSelf.controller.view text:note seconds:2 onCommit:nil];
 	}];
 }
@@ -150,14 +153,17 @@
 
 - (void)resolveRevokeTargetForUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(BOOL found, BOOL isChat, int64_t targetId, NSString *displayName) {
+	[TGBotService resolveBotVerificationTargetForUsername:username completion:^(NSDictionary *target, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!found) {
+		if (error) {
 			TGPrivacyComplain(TGStr_BotVerification_Resolve_ErrorNotFound());
 			return;
 		}
+		int64_t targetId = [target[@"targetId"] longLongValue];
+		BOOL isChat = [target[@"isChat"] boolValue];
+		NSString *displayName = target[@"displayName"];
 		NSString *name = displayName.length ? displayName : username;
 		TGAlertView *confirm = [strongSelf alertWithTitle:TGStr_BotVerification_Remove_Remove() message:TGStr_BotVerification_Remove_Confirm_Text(name) okTitle:TGStr_BotVerification_Remove_Remove() plainText:NO text:nil placeholder:nil completion:^(BOOL ok, NSString *value) {
 			if (ok)
@@ -169,13 +175,11 @@
 
 - (void)revokeTargetId:(int64_t)targetId isChat:(BOOL)isChat name:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[TGBotService revokeBotVerification:self.botUserId fromTargetId:targetId targetIsChat:isChat completion:^(BOOL ok) {
+	[TGBotService revokeBotVerification:self.botUserId fromTargetId:targetId targetIsChat:isChat completion:^(TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *note = TGStr_Login_UnknownError();
-		if (ok)
-			note = TGStr_BotVerification_Removed(name);
+		NSString *note = error ? TGFriendlyErrorText(error.message, TGStr_Login_UnknownError()) : TGStr_BotVerification_Removed(name);
 		[TGSnackbar showInView:strongSelf.controller.view text:note seconds:2 onCommit:nil];
 	}];
 }

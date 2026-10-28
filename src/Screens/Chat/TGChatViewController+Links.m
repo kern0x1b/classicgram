@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -50,7 +51,7 @@
 	if (!url.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] botStartLinkInfo:url completion:^(NSDictionary *info) {
+	[[TGClient shared] botStartLinkInfo:url completion:^(NSDictionary *info, TDError *__unused error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -306,7 +307,7 @@
 	if (![mention isKindOfClass:NSString.class] || !mention.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:mention completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:mention completion:^(NSString *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -321,7 +322,7 @@
 
 - (void)resolveAndOpenLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:url completion:^(NSDictionary *link) {
+	[[TGClient shared] resolveLink:url completion:^(NSDictionary *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -377,7 +378,7 @@
 		if (!token.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] userForToken:token completion:^(NSDictionary *user) {
+		[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -396,11 +397,11 @@
 		if (!invite.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] previewInviteLink:invite completion:^(NSDictionary *info) {
+		[[TGClient shared] previewInviteLink:invite completion:^(NSDictionary *info, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!info) {
+			if (error || !info) {
 				[strongSelf showAlertTitle:@"" message:TGStr_InviteLinks_InviteLinkExpired()];
 				return;
 			}
@@ -511,14 +512,14 @@
 		if (!url.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic) {
+		[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
 			typeof(self) strongSelf = weakSelf;
-			if (!strongSelf || !chatId)
+			if (!strongSelf || error || !chatId)
 				return;
 			int64_t resolvedChatId = [chatId longLongValue];
-			[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel) {
+			[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
 				typeof(self) innerSelf = weakSelf;
-				if (!innerSelf)
+				if (!innerSelf || channelError)
 					return;
 				TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 				boosts.chatId = resolvedChatId;
@@ -660,7 +661,7 @@
 
 	if ([section isEqualToString:@"qrCode"]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
+		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !url.length)
 				return;
@@ -677,7 +678,7 @@
 
 - (void)presentOauthLoginForUrl:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(NSDictionary *info) {
+	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -719,11 +720,11 @@
 				  [[TGClient shared] declineOauthRequestForUrl:url];
 				  return;
 			  }
-			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(BOOL ok) {
+			  [[TGClient shared] checkOauthMatchCode:action forUrl:url completion:^(TDError *error) {
 				  TGChatViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;
-				  if (!ok) {
+				  if (error) {
 					  [[TGClient shared] declineOauthRequestForUrl:url];
 					  [innerSelf showAlertTitle:TGStr_AuthConfirmation_LoginFail_Title() message:TGStr_AuthConfirmation_LoginFail_TextUnknown()];
 					  return;
@@ -772,7 +773,7 @@
 									 matchCode:matchCode ?: @""
 							  allowWriteAccess:allowWrite
 						allowPhoneNumberAccess:allowPhone
-									completion:^(NSString *openUrl) {
+									completion:^(NSString *openUrl, TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
@@ -787,7 +788,7 @@
 
 - (void)explainUnsupportedLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deepLinkInfoForUrl:url completion:^(NSString *text, BOOL needsUpdate) {
+	[[TGClient shared] deepLinkInfoForUrl:url completion:^(NSString *text, BOOL needsUpdate, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -849,7 +850,7 @@
 
 - (void)confirmExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] externalLinkInfoForUrl:url completion:^(NSDictionary *info) {
+	[[TGClient shared] externalLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -879,7 +880,7 @@
 - (void)openExternalLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] externalLinkForUrl:url allowWriteAccess:NO
-							   completion:^(NSString *opened) {
+							   completion:^(NSString *opened, TDError *error) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -921,7 +922,7 @@
 	int64_t messageId = [m[@"id"] longLongValue];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
-									  completion:^(NSArray *fullBlocks, BOOL isRtl) {
+									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {
 										  TGChatViewController *strongSelf = weakSelf;
 										  if (!strongSelf)
 											  return;

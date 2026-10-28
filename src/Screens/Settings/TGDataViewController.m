@@ -1,8 +1,9 @@
+#import "TDLib.h"
 #import "TGDataViewController.h"
+#import "TGFlattenNetwork.h"
 #import "TGDataScreen.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
-#import "TDAutoDownloadSettings.h"
 #import "TGAutoDownloadViewController.h"
 #import "TGAutosaveViewController.h"
 #import "TGByteFormat.h"
@@ -75,14 +76,16 @@ static NSArray *TGDataArchiveTitles(void) {
 
 - (void)loadDataPage {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings) {
-		if ([settings isKindOfClass:[NSDictionary class]])
+	[TGSettingsService archiveSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+		if (!error && [settings isKindOfClass:[NSDictionary class]])
 			[weakSelf.archive addEntriesFromDictionary:settings];
 		[weakSelf refreshScreen];
 	}];
 
-	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(id value) {
-		weakSelf.topChatsDisabled = [value boolValue];
+	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(TDOptionValue *value, TDError *error) {
+		if (error)
+			return;
+		weakSelf.topChatsDisabled = [TGNetworkOptionNumber(value) boolValue];
 		weakSelf.topChatsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
@@ -238,8 +241,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		changed:^(BOOL on) {
 			weakSelf.topChatsDisabled = !on;
 			[TGSettingsService setOptionNamed:TGSettingsTopChatsOption
-										value:@(weakSelf.topChatsDisabled)
-									isBoolean:YES];
+										value:TGNetworkOptionBoolean(weakSelf.topChatsDisabled)];
 		}];
 	TGTableRow *linkPreviews = [TGTableRow switchRowWithIdentifier:@"privacy.secret_link_previews"
 		title:TGStr_Privacy_SecretChatsLinkPreviews()
@@ -362,14 +364,14 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmedDeleteSyncedContacts {
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		NSMutableArray *userIds = [NSMutableArray array];
 		for (NSDictionary *user in users) {
 			NSNumber *userId = user[@"id"];
 			if ([userId isKindOfClass:NSNumber.class] && [userId longLongValue] != 0)
 				[userIds addObject:userId];
 		}
-		[TGContactsService removeContacts:userIds completion:^(BOOL ok) {
+		[TGContactsService removeContacts:userIds completion:^(TDError *error) {
 			[TGContactsService clearImportedContactsWithCompletion:nil];
 		}];
 	}];

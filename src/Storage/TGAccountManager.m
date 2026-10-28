@@ -271,9 +271,9 @@ static NSString *const TGAccountCurrentSlotKey = @"TGAccountCurrentSlot";
 		[[TGClient shared] resumeFromBackground];
 		if (strongSelf.slotAwaitingSignOut == slot) {
 			NSInteger resumeSlot = strongSelf.slotToResumeAfterSignOut;
-			[[TGClient shared] logOutWithCompletion:^(BOOL ok) {
+			[[TGClient shared] logOutWithCompletion:^(TDError *error) {
 				TGAccountManager *innerSelf = weakSelf;
-				if (!innerSelf || ok)
+				if (!innerSelf || !error)
 					return;
 				innerSelf.slotAwaitingSignOut = -1;
 				innerSelf.slotToResumeAfterSignOut = -1;

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGActionSheet.h"
@@ -89,8 +90,8 @@
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
 											forEveryone:NO
-											 completion:^(BOOL ok) {
-												 if (!ok)
+											 completion:^(TDError *error) {
+												 if (error)
 													 [weakSelf reloadReminders];
 											 }];
 				  }];

@@ -1,8 +1,9 @@
 #import "TGRootSettingsViewController.h"
+#import "TDLib.h"
+#import "TGFlattenNetwork.h"
 
 #import "TGAccountManager.h"
 #import "TGAccountSettingsViewController.h"
-#import "TDArchiveChatListSettings.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGAppLanguageViewController.h"
@@ -310,9 +311,9 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if (!jpeg || ![jpeg writeToFile:path atomically:YES])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setProfilePhotoAtPath:path completion:^(BOOL ok) {
+	[TGSettingsService setProfilePhotoAtPath:path completion:^(TDError *error) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-		if (!ok)
+		if (error)
 			return;
 		weakSelf.accountPhoto = nil;
 		[weakSelf loadAccountPhoto];
@@ -406,7 +407,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 }
 
 - (void)confirmedLogOut {
-	[TGSettingsService logOutWithCompletion:^(BOOL ok) {
+	[TGSettingsService logOutWithCompletion:^(TDError *error) {
 		[TGSettingsService forgetAutoDownloadSettingsMirror];
 		[[NSUserDefaults standardUserDefaults]
 			removeObjectForKey:TGSettingsPresetDefaultsKey];
@@ -527,7 +528,7 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)loadPremiumSummary {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService premiumStateWithCompletion:^(NSString *summary) {
+	[TGSettingsService premiumStateWithCompletion:^(NSString *summary, TDError *error) {
 		weakSelf.premiumSummary = [summary isKindOfClass:[NSString class]]
 			? summary
 			: nil;
@@ -537,34 +538,28 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)loadProxyStatus {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService activeProxyIdWithCompletion:^(NSInteger proxyId) {
-		if (proxyId >= 0) {
-			NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-			[defaults setInteger:proxyId forKey:TGSettingsLastProxyKey];
-			[defaults synchronize];
+	[TGSettingsService activeProxyWithCompletion:^(TDAddedProxy *proxy, TDError *error) {
+		if (error) {
+			weakSelf.proxyDetail = nil;
+			[weakSelf refreshScreen];
+			return;
 		}
-		if (proxyId < 0) {
+		if (!proxy) {
 			weakSelf.proxyDetail = TGStr_VoiceOver_Common_Off();
 			[weakSelf refreshScreen];
 			return;
 		}
-		[TGSettingsService activeProxyWithCompletion:^(NSDictionary *proxy) {
-			NSString *server = [proxy[@"server"] isKindOfClass:[NSString class]]
-				? proxy[@"server"]
-				: nil;
-			NSString *type = [proxy[@"type"] isKindOfClass:[NSString class]]
-				? proxy[@"type"]
-				: nil;
-			if (!server.length) {
-				weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
-			} else if (type.length) {
-				weakSelf.proxyDetail = [NSString stringWithFormat:@"%@ (%@)",
-					server, type];
-			} else {
-				weakSelf.proxyDetail = server;
-			}
-			[weakSelf refreshScreen];
-		}];
+		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+		[defaults setInteger:proxy.identifier forKey:TGSettingsLastProxyKey];
+		[defaults synchronize];
+		NSString *server = proxy.proxy.server;
+		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
+		if (!server.length) {
+			weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
+		} else {
+			weakSelf.proxyDetail = [NSString stringWithFormat:@"%@ (%@)", server, type];
+		}
+		[weakSelf refreshScreen];
 	}];
 }
 
@@ -598,8 +593,8 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 	if ((NSUInteger)row >= self.suggestions.count)
 		return;
 	NSDictionary *suggestion = self.suggestions[row];
-	if ([suggestion[@"name"] isKindOfClass:[NSString class]])
-		[TGSettingsService hideSuggestedActionNamed:suggestion[@"name"]];
+	if ([suggestion[@"name"] isEqualToString:@"suggestedActionEnableArchiveAndMuteNewChats"])
+		[TGSettingsService hideArchiveAndMuteSuggestion];
 	[[NSUserDefaults standardUserDefaults] setBool:YES
 		forKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]];
 	[[NSUserDefaults standardUserDefaults] synchronize];

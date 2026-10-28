@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDError.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
@@ -178,8 +179,8 @@
 										 name:name
 									iconColor:colour
 								  iconEmojiId:emojiId
-								   completion:^(NSDictionary *topic) {
-									   if (!topic)
+								   completion:^(NSDictionary *topic, TDError *error) {
+									   if (error)
 										   [weakSelf showError:TGStr_Topics_CouldNotCreate()];
 									   [weakSelf loadFirstPage];
 								   }];
@@ -199,8 +200,8 @@
 									   name:name
 								 changeIcon:changeIcon
 								iconEmojiId:emojiId
-								 completion:^(BOOL success) {
-									 if (!success)
+								 completion:^(TDError *error) {
+									 if (error)
 										 [weakSelf showError:TGStr_Topics_CouldNotEdit()];
 									 [weakSelf loadFirstPage];
 								 }];

@@ -87,9 +87,17 @@
 	if (controller.navigationController == nil)
 		return;
 	UINavigationController *navigation = controller.navigationController;
-	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active) {
+	[[TGClient shared] activeStoriesForChat:chatId completion:^(NSDictionary *active, TDError *error) {
 		NSArray *stories = [active objectForKey:@"stories"];
-		if (![stories isKindOfClass:[NSArray class]] || stories.count == 0) {
+		if (error != nil) {
+			[[[TGAlertView alloc] initWithTitle:nil
+										message:TGStr_Stories_ListLoadFailed()
+							  cancelButtonTitle:TGStr_Common_OK()
+								  okButtonTitle:nil
+								completionBlock:nil] show];
+			return;
+		}
+		if (stories.count == 0) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Stories_StatusEmpty()
 							  cancelButtonTitle:TGStr_Common_OK()

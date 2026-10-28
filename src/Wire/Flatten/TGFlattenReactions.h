@@ -3,7 +3,6 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGReactionUnavailability(NSDictionary * _Nullable reason);
-NSString *TGReactionChipSignature(NSArray * _Nullable chips);
 int64_t TGReactionSenderId(NSDictionary * _Nullable sender);
 
 NSInteger TGReactionUserQuota(BOOL isPremium);

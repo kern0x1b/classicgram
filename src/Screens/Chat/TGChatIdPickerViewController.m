@@ -1,4 +1,5 @@
 #import "TGChatIdPickerViewController.h"
+#import "TDError.h"
 #import "TGChatIdPickerScreen.h"
 #import "TGTableRow.h"
 #import "TGLocalization.h"
@@ -33,9 +34,9 @@
 
 	if (!self.titles.count && self.chatIds.count) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] titlesForChatIds:self.chatIds completion:^(NSDictionary *reply) {
+		[[TGClient shared] titlesForChatIds:self.chatIds completion:^(NSDictionary *reply, TDError *error) {
 			TGChatIdPickerViewController *strongSelf = weakSelf;
-			if (!strongSelf)
+			if (!strongSelf || error)
 				return;
 			strongSelf.titles = TGReplyDictionary(reply) ?: @{};
 			[strongSelf refreshScreen];

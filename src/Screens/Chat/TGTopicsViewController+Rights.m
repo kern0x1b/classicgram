@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -8,9 +9,9 @@
 
 - (void)loadRights {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myRightsInChat:self.chatId completion:^(NSDictionary *rights) {
+	[[TGClient shared] myRightsInChat:self.chatId completion:^(NSDictionary *rights, TDError *error) {
 		TGTopicsViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
 
 		BOOL owner = TGTopicFlag(rights, @"isOwner");
@@ -29,11 +30,11 @@
 		int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
 		[[TGClient shared] permissionsOfUser:myId
 									 inGroup:strongSelf.chatId
-								  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
+								  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 									  TGTopicsViewController *innerSelf = weakSelf;
 									  if (!innerSelf)
 										  return;
-									  innerSelf.canCreateTopics = [permissions[@"can_create_topics"] boolValue];
+									  innerSelf.canCreateTopics = !error && [permissions[@"can_create_topics"] boolValue];
 									  innerSelf.rightsLoaded = YES;
 									  [innerSelf refreshScreen];
 								  }];

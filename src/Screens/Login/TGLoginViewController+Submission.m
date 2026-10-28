@@ -5,6 +5,7 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
+#import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGQRImage.h"
 #import "TGAccountManager.h"
@@ -40,9 +41,9 @@
 	__weak TGLoginViewController *weakSelf = self;
 	[TGLoginService startLoginWithPhoneNumber:fullPhone
 							  isCurrentNumber:NO
-								   completion:^(BOOL ok, NSInteger retryAfterSeconds) {
+								   completion:^(TDError *error, NSInteger retryAfterSeconds) {
 									   TGLoginViewController *strongSelf = weakSelf;
-									   if (strongSelf == nil || ok)
+									   if (strongSelf == nil || !error)
 										   return;
 									   if (strongSelf.currentStep != TGLoginStepPhone)
 										   return;
@@ -57,12 +58,12 @@
 - (void)submitCode:(NSString *)text {
 	NSString *code = self.codeIsText ? text : [self digitsOnly:text];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService sendCode:code completion:^(BOOL ok, NSInteger retryAfterSeconds) {
+	[TGLoginService sendCode:code completion:^(TDError *error, NSInteger retryAfterSeconds) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok) {
+		if (error) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
 			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_Login_WrongCodeError()
@@ -74,24 +75,24 @@
 - (void)submitRegistrationFirstName:(NSString *)text {
 	NSString *lastName = [self.lastNameField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService registerWithFirstName:text lastName:lastName.length > 0 ? lastName : nil completion:^(BOOL ok) {
+	[TGLoginService registerWithFirstName:text lastName:lastName.length > 0 ? lastName : nil completion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok)
+		if (error)
 			[strongSelf showLoginAlert:TGStr_Login_UnknownError()];
 	}];
 }
 
 - (void)submitPassword:(NSString *)text {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService sendPassword:text completion:^(BOOL ok, NSInteger retryAfterSeconds) {
+	[TGLoginService sendPassword:text completion:^(TDError *error, NSInteger retryAfterSeconds) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok) {
+		if (error) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
 			[strongSelf showLoginAlert:[strongSelf loginErrorMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()
@@ -102,11 +103,12 @@
 
 - (void)submitEmailAddress:(NSString *)text {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService setAuthenticationEmailAddress:text completion:^(NSString *pattern, NSInteger codeLength) {
+	[TGLoginService setAuthenticationEmailAddress:text completion:^(TDAuthorizationStateWaitEmailCode *state, TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
+		NSString *pattern = error ? nil : state.codeInfo.emailAddressPattern;
 		if (pattern.length == 0) {
 			[strongSelf showLoginAlert:TGStr_Login_EmailAddressNotAcceptedMessage()];
 			return;
@@ -117,12 +119,12 @@
 
 - (void)submitEmailCode:(NSString *)text {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService checkAuthenticationEmailCode:text completion:^(BOOL ok) {
+	[TGLoginService checkAuthenticationEmailCode:text completion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok) {
+		if (error) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
 			[strongSelf showLoginAlert:TGStr_Login_InvalidCodeError()];
@@ -132,12 +134,12 @@
 
 - (void)submitRecoveryCode:(NSString *)text {
 	__weak TGLoginViewController *weakSelf = self;
-	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(BOOL ok) {
+	[TGLoginService checkAuthenticationPasswordRecoveryCode:text completion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok) {
+		if (error) {
 			strongSelf.inputField.text = @"";
 			[strongSelf updateNextEnabled];
 			[strongSelf showLoginAlert:TGStr_Login_InvalidCodeError()];
@@ -180,12 +182,12 @@
 - (void)finishNewPasswordRecoveryWithHint:(NSString *)hint {
 	__weak TGLoginViewController *weakSelf = self;
 	NSString *password = self.pendingNewPassword;
-	[TGLoginService recoverAuthenticationPasswordWithCode:self.verifiedRecoveryCode newPassword:password newHint:hint completion:^(BOOL ok) {
+	[TGLoginService recoverAuthenticationPasswordWithCode:self.verifiedRecoveryCode newPassword:password newHint:hint completion:^(TDError *error) {
 		TGLoginViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setBusy:NO];
-		if (!ok) {
+		if (error) {
 			[strongSelf showLoginAlert:TGStr_Login_UnknownError()];
 			return;
 		}

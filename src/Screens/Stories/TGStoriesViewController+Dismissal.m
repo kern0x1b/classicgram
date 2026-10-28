@@ -352,10 +352,18 @@
 	}
 
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId) {
+	[[TGClient shared] resolveStoryLink:link completion:^(int64_t chatId, NSInteger storyId, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
+		if (error != nil) {
+			[[[TGAlertView alloc] initWithTitle:nil
+										message:TGStr_Stories_ListLoadFailed()
+							  cancelButtonTitle:TGStr_Common_OK()
+								  okButtonTitle:nil
+								completionBlock:nil] show];
+			return;
+		}
 		if (chatId == 0 || storyId == 0) {
 			[TGWebViewController openURLString:link fromViewController:strongSelf];
 			return;

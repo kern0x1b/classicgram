@@ -1,78 +1,77 @@
 #import <Foundation/Foundation.h>
 
+@class TDError;
+
 @interface TGContactsService : NSObject
 
 + (NSDictionary *)me;
 
-+ (void)contactsWithCompletion:(void (^)(NSArray *users))completion;
++ (void)contactsWithCompletion:(void (^)(NSArray *users, TDError *error))completion;
 
 + (void)searchContacts:(NSString *)query
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *users, BOOL failed))completion;
+			completion:(void (^)(NSArray *users, TDError *error))completion;
 
 + (void)addContactWithUserId:(int64_t)userId
 					   phone:(NSString *)phone
 				   firstName:(NSString *)firstName
 					lastName:(NSString *)lastName
 			sharePhoneNumber:(BOOL)share
-				  completion:(void (^)(BOOL ok))completion;
+				  completion:(void (^)(TDError *error))completion;
 
-+ (void)removeContacts:(NSArray *)userIds completion:(void (^)(BOOL ok))completion;
++ (void)removeContacts:(NSArray *)userIds completion:(void (^)(TDError *error))completion;
 
-+ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user))completion;
++ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user, TDError *error))completion;
 
 + (void)importContactWithPhone:(NSString *)phone
 					 firstName:(NSString *)firstName
 					  lastName:(NSString *)lastName
-					completion:(void (^)(BOOL ok, int64_t userId))completion;
+					completion:(void (^)(int64_t userId, TDError *error))completion;
 
-+ (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(BOOL ok))completion;
++ (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(TDError *error))completion;
 
-+ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, BOOL failed))completion;
++ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, TDError *error))completion;
 
 + (void)businessBotEligibilityForUserId:(int64_t)userId
-							  completion:(void (^)(BOOL isBot, BOOL canConnectToBusiness))completion;
+							 completion:(void (^)(BOOL isBot, BOOL canConnectToBusiness, TDError *error))completion;
 
 + (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^)(NSDictionary *flags))completion;
+				 completion:(void (^)(NSDictionary *flags, TDError *error))completion;
 
 + (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^)(NSArray *userIds))completion;
+				  completion:(void (^)(NSArray *userIds, TDError *error))completion;
 
 + (void)importContacts:(NSArray *)contacts
-			completion:(void (^)(NSArray *userIds))completion;
+			completion:(void (^)(NSArray *userIds, TDError *error))completion;
 
-+ (void)importedContactCountWithCompletion:(void (^)(NSInteger count))completion;
++ (void)importedContactCountWithCompletion:(void (^)(NSInteger count, TDError *error))completion;
 
-+ (void)clearImportedContactsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)clearImportedContactsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)userForToken:(NSString *)token
-		  completion:(void (^)(NSDictionary *user))completion;
+		  completion:(void (^)(NSDictionary *user, TDError *error))completion;
 
-+ (void)myContactLinkWithCompletion:(void (^)(NSString *url, NSInteger expiresIn))completion;
++ (void)myContactLinkWithCompletion:(void (^)(NSString *url, NSInteger expiresIn, TDError *error))completion;
 + (void)resolveContactQRCode:(NSString *)payload
-				   completion:(void (^)(NSDictionary *user, BOOL recognizedCode))completion;
+				  completion:(void (^)(NSDictionary *user, BOOL recognizedCode, TDError *error))completion;
 
-+ (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *users, BOOL failed))completion;
++ (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *users, TDError *error))completion;
 
-+ (void)setUser:(int64_t)userId closeFriend:(BOOL)closeFriend
-	 completion:(void (^)(BOOL ok))completion;
-
-+ (void)myUsernamesWithCompletion:(void (^)(NSDictionary *usernames))completion;
++ (void)myUsernamesWithCompletion:(void (^)(NSDictionary *usernames, TDError *error))completion;
 
 + (void)setMyBirthdateDay:(NSInteger)day
 					month:(NSInteger)month
 					 year:(NSInteger)year
-			   completion:(void (^)(BOOL ok))completion;
+			   completion:(void (^)(TDError *error))completion;
 
 + (void)suggestBirthdateToUser:(int64_t)userId
 						   day:(NSInteger)day
 						 month:(NSInteger)month
 						  year:(NSInteger)year
-					completion:(void (^)(BOOL ok))completion;
+					completion:(void (^)(TDError *error))completion;
 
 + (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *birthdate))completion;
+			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion;
 
 + (void)badgesForUser:(int64_t)userId
 		   completion:(void (^)(NSDictionary *badges))completion;
@@ -80,40 +79,40 @@
 + (int)secretChatIdForChat:(int64_t)chatId;
 
 + (void)createSecretChatWithUser:(int64_t)userId
-					  completion:(void (^)(NSDictionary *info))completion;
+					  completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)openSecretChatId:(int)secretChatId
-			  completion:(void (^)(int64_t chatId))completion;
+			  completion:(void (^)(int64_t chatId, TDError *error))completion;
 
-+ (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t chatId))completion;
++ (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t chatId, TDError *error))completion;
 
 + (BOOL)isSecretChat:(int64_t)chatId;
 
-+ (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL blocked))completion;
++ (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL blocked, TDError *error))completion;
 
-+ (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *note))completion;
++ (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *note, TDError *error))completion;
 
-+ (void)setNote:(NSString *)note forUser:(int64_t)userId completion:(void (^)(BOOL ok))completion;
++ (void)setNote:(NSString *)note forUser:(int64_t)userId completion:(void (^)(TDError *error))completion;
 
-+ (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t chatId))completion;
++ (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t chatId, TDError *error))completion;
 
 + (void)giftEligibilityForUser:(int64_t)userId
-					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift))completion;
+					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift, TDError *error))completion;
 
 + (void)profilePhotosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *photos, NSInteger total))completion;
+				  completion:(void (^)(NSArray *photos, NSInteger total, TDError *error))completion;
 
 + (void)groupsInCommonWithUser:(int64_t)userId
-					completion:(void (^)(NSArray *chats))completion;
+					completion:(void (^)(NSArray *chats, TDError *error))completion;
 
-+ (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(BOOL ok))completion;
++ (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(TDError *error))completion;
 
 + (void)setPersonalPhotoAtPath:(NSString *)path
 					   forUser:(int64_t)userId
 					   suggest:(BOOL)suggest
-					completion:(void (^)(BOOL ok))completion;
+					completion:(void (^)(TDError *error))completion;
 
 + (void)emojiStatusForUser:(int64_t)userId
 				completion:(void (^)(NSDictionary *status))completion;

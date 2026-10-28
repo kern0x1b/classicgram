@@ -1,6 +1,7 @@
 #import "tg_flatten_null_fields_tests.h"
 
 #import "../support/tg_flatten_message_fixture.h"
+#import "TGMessageModel.h"
 
 static void TGFlattenNullFieldsSet(NSMutableDictionary *dict, NSString *key, id value) {
 	if (value)
@@ -41,7 +42,11 @@ static NSDictionary *TGFlattenNullFieldsFlatten(NSDictionary *message) {
 static BOOL TGFlattenNullFieldsSameResult(NSDictionary *first, NSDictionary *second) {
 	if (!first || !second)
 		return first == second;
-	return [first isEqualToDictionary:second];
+	NSMutableDictionary *flatFirst = [first mutableCopy];
+	NSMutableDictionary *flatSecond = [second mutableCopy];
+	[flatFirst removeObjectForKey:TGMessageModelKey];
+	[flatSecond removeObjectForKey:TGMessageModelKey];
+	return [flatFirst isEqualToDictionary:flatSecond];
 }
 
 static TGTestOutcome TGFlattenNullFieldsExpectSameAsAbsent(NSMutableDictionary *withNull,

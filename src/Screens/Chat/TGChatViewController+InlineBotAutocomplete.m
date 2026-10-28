@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TDError.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -79,7 +80,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 
 	self.inlineQueryResolvingUsername = username;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userIdForUsername:username completion:^(int64_t userId, BOOL failed) {
+	[[TGClient shared] userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -91,7 +92,7 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		}
 
 		[[TGClient shared] businessBotEligibilityForUserId:userId
-												  completion:^(BOOL isBot, BOOL canConnectToBusiness) {
+												  completion:^(BOOL isBot, BOOL canConnectToBusiness, TDError *error) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -188,11 +189,11 @@ static const NSTimeInterval kInlineBotQueryDebounce = 0.35;
 		[[TGClient shared] startBot:strongSelf.inlineQueryBotId
 							  inChat:strongSelf.chatId
 						   parameter:strongSelf.inlineQueryButtonParameter
-						  completion:^(BOOL ok, NSString *errorMessage) {
+						  completion:^(TDError *error) {
 							  TGChatViewController *innerSelf = weakSelf;
-							  if (!innerSelf || ok)
+							  if (!innerSelf || !error)
 								  return;
-							  [innerSelf showAlertTitle:@"" message:TGFriendlyErrorText(errorMessage, TGStr_Login_UnknownError())];
+							  [innerSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 						  }];
 		[strongSelf clearInlineBotQuery];
 	};

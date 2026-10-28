@@ -1,0 +1,18 @@
+#ifndef TG_HOST_TESTS_MESSAGES_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_MESSAGES_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void);
+TGTestOutcome TGMessagesDerivationTestPinnedListIgnoresMalformedEntries(void);
+TGTestOutcome TGMessagesDerivationTestEmptyPinnedListContainsNothing(void);
+TGTestOutcome TGMessagesDerivationTestPinOkDecodesFromWire(void);
+TGTestOutcome TGMessagesDerivationTestChecklistTasksMapToInputTasks(void);
+TGTestOutcome TGMessagesDerivationTestChecklistTasksRejectMalformedEntries(void);
+TGTestOutcome TGMessagesDerivationTestEmptyChecklistIsValid(void);
+TGTestOutcome TGMessagesDerivationTestChecklistTaskWireShapeMatchesLegacy(void);
+TGTestOutcome TGMessagesDerivationTestSchedulingStateWhenOnlineHasNoDate(void);
+TGTestOutcome TGMessagesDerivationTestSchedulingStateKeepsTheDate(void);
+TGTestOutcome TGMessagesDerivationTestPlainFormattedTextHasNoEntities(void);
+
+#endif

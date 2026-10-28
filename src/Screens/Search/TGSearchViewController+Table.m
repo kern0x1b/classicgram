@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGStringTruncation.h"
 #import "TGClient+ChatState.h"
@@ -312,7 +313,7 @@
 	}
 
 	if (userId) {
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId) {
+		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
 			TGSearchViewController *strongSelf = weakSelf;
 			if (!strongSelf || !createdChatId)
 				return;
@@ -399,7 +400,7 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t createdChatId, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || !createdChatId)
 			return;

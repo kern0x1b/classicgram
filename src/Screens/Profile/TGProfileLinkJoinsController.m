@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
@@ -72,11 +73,15 @@ static const NSInteger kJoinsPageLimit = 50;
 									  afterUserId:afterUserId
 									afterJoinDate:afterJoinDate
 											limit:kJoinsPageLimit
-									   completion:^(NSArray *members, NSInteger total) {
+									   completion:^(NSArray *members, NSInteger total, TDError *error) {
 										   TGProfileLinkJoinsController *strongSelf = weakSelf;
 										   if (!strongSelf || strongSelf.joinsGeneration != generation)
 											   return;
 										   strongSelf.loadingMore = NO;
+										   if (error) {
+											   [strongSelf refreshScreen];
+											   return;
+										   }
 										   strongSelf.source.loaded = YES;
 										   strongSelf.source.total = total;
 										   NSArray *merged = TGJoinedMembersWithPageAppended(strongSelf.source.members, members);
@@ -96,7 +101,7 @@ static const NSInteger kJoinsPageLimit = 50;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name

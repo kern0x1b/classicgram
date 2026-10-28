@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGQuickReplyShortcutsUpdatedNotification;
@@ -76,18 +78,18 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 
 - (void)approveSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)declineSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					 comment:(NSString *)comment
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount
 				  sendDate:(int64_t)sendDate
-				completion:(void (^ _Nullable)(BOOL ok))completion;
+				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - pinning a message
 
@@ -95,35 +97,35 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 			inChat:(int64_t)chatId
 		  silently:(BOOL)silently
 		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^ _Nullable)(BOOL ok))completion;
+		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)unpinMessage:(int64_t)messageId
 			  inChat:(int64_t)chatId
-		  completion:(void (^ _Nullable)(BOOL ok))completion;
+		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
-			 completion:(void (^ _Nullable)(BOOL pinned))completion;
+			 completion:(void (^ _Nullable)(BOOL pinned, TDError *_Nullable error))completion;
 
 #pragma mark - deleting
 
 - (void)deleteMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 		   forEveryone:(BOOL)forEveryone
-			completion:(nullable void (^)(BOOL ok))completion;
+			completion:(nullable void (^)(TDError *_Nullable error))completion;
 
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)deleteMessagesInChat:(int64_t)chatId
 					fromDate:(NSTimeInterval)minDate
 					  toDate:(NSTimeInterval)maxDate
 				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - forwarding
 
@@ -171,11 +173,11 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 				   inChat:(int64_t)chatId
 				 sendDate:(NSTimeInterval)sendDate
 			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^ _Nullable)(BOOL ok))completion;
+			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)sendScheduledMessageNow:(int64_t)messageId
 						 inChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
+					 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - read state
 
@@ -334,33 +336,31 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 					   toChat:(int64_t)chatId
 					  options:(NSDictionary * _Nullable)options;
 - (void)sendPhotoAtPath:(NSString *)path toChat:(int64_t)chatId;
-- (void)votePoll:(int64_t)messageId inChat:(int64_t)chatId options:(NSArray *)optionIds;
 - (void)votePoll:(int64_t)messageId
 		  inChat:(int64_t)chatId
 		 options:(NSArray *)optionIds
-	  completion:(void (^ _Nullable)(BOOL ok))completion;
-- (void)addPollOptionText:(NSString *)text inMessage:(int64_t)messageId chat:(int64_t)chatId;
+	  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)addPollOptionText:(NSString *)text
 				inMessage:(int64_t)messageId
 					 chat:(int64_t)chatId
-			   completion:(void (^ _Nullable)(BOOL ok))completion;
+			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)markChecklistTask:(int32_t)taskId
 					 done:(BOOL)done
 				inMessage:(int64_t)messageId
 					 chat:(int64_t)chatId
-			   completion:(void (^ _Nullable)(BOOL ok))completion;
+			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)addChecklistTaskId:(int32_t)taskId
 					  text:(NSString *)text
 				 inMessage:(int64_t)messageId
 					  chat:(int64_t)chatId
-				completion:(void (^ _Nullable)(BOOL ok))completion;
+				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 - (void)replaceChecklistTasks:(NSArray *)tasks
 						title:(NSString *)title
 				 othersCanAdd:(BOOL)othersCanAdd
 				othersCanMark:(BOOL)othersCanMark
 					inMessage:(int64_t)messageId
 						 chat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
+				   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId;
 - (void)sendText:(NSString *)text toChat:(int64_t)chatId thread:(int64_t)threadId;

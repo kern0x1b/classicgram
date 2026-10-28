@@ -224,9 +224,9 @@
 		__block NSInteger remaining = (NSInteger)ids.count;
 		__block BOOL anyFailed = NO;
 		for (NSNumber *chatId in ids) {
-			[[TGClient shared] deleteChat:[chatId longLongValue] revoke:NO completion:^(BOOL ok) {
+			[[TGClient shared] deleteChat:[chatId longLongValue] revoke:NO completion:^(TDError *error) {
 				TGChatListViewController *strongSelf = weakSelf;
-				if (!ok)
+				if (error)
 					anyFailed = YES;
 				remaining--;
 				if (remaining > 0 || !strongSelf)

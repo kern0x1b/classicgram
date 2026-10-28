@@ -6,6 +6,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
+#import "TDLib.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 
@@ -248,14 +249,14 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 					 countryCodes:@[]
 				 prizeDescription:@""
 							stars:stars
-					   completion:^(BOOL ok, NSString *error) {
+					   completion:^(TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
-						   if (!ok) {
+						   if (error != nil) {
 							   TGAlertView *failure = [TGAlertView alloc];
 							   failure = [failure initWithTitle:TGStr_BoostGift_StartGiveaway()
-												   message:TGFriendlyErrorText(error, TGStr_Login_UnknownError())
+												   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
 										 cancelButtonTitle:TGStr_Common_OK()
 											 okButtonTitle:nil
 										   completionBlock:nil];

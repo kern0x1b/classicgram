@@ -1,6 +1,7 @@
 #import "TGStoriesViewController.h"
 #import "TGStoryMenuViewController.h"
 #import "TGFriendlyError.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGLazyFramework.h"
@@ -88,11 +89,11 @@
 								   [[TGClient shared] replyToStory:storyId
 															 inChat:chatId
 															   text:text
-														 completion:^(BOOL ok) {
+														 completion:^(TDError *error) {
 									   TGStoriesViewController *innerSelf = weakSelf;
 									   if (!innerSelf)
 										   return;
-									   if (!ok) {
+									   if (error != nil) {
 										   [[[TGAlertView alloc] initWithTitle:nil
 																	   message:TGStr_Toast_CouldNotSendMessage()
 															 cancelButtonTitle:TGStr_Common_OK()
@@ -144,11 +145,11 @@
 	__weak TGStoriesViewController *weakSelf = self;
 
 	[self setModalPaused:YES];
-	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji) {
+	[[TGClient shared] storyReactionsWithLimit:12 completion:^(NSArray *emoji, TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (![emoji isKindOfClass:[NSArray class]] || emoji.count == 0) {
+		if (error != nil || emoji.count == 0) {
 			[strongSelf setModalPaused:NO];
 			return;
 		}
@@ -198,14 +199,14 @@
 				 asChat:myId
 				caption:@""
 				privacy:@"everyone"
-			 completion:^(NSDictionary *repostedStory, NSString *error) {
+			 completion:^(NSDictionary *repostedStory, TDError *error) {
 				 TGStoriesViewController *strongSelf = weakSelf;
 				 if (!strongSelf)
 					 return;
 				 strongSelf->_repostingStory = NO;
-				 if (!repostedStory) {
+				 if (error != nil) {
 					 [[[TGAlertView alloc] initWithTitle:nil
-												 message:TGFriendlyErrorText(error,
+												 message:TGFriendlyErrorText(error.message,
 														 TGStr_Stories_CouldNotRepostThisStory())
 										   cancelButtonTitle:TGStr_Common_OK()
 											   okButtonTitle:nil
@@ -333,11 +334,20 @@
 	__weak TGStoriesViewController *weakSelf = self;
 	[[TGClient shared] storyWithId:storyId
 							 inChat:chatId
-						 completion:^(NSDictionary *story) {
+						 completion:^(NSDictionary *story, TDError *error) {
 							 TGStoriesViewController *strongSelf = weakSelf;
 							 if (strongSelf == nil)
 								 return;
-							 [strongSelf presentStoryPrivacySheetForStoryId:storyId
+							 if (error != nil) {
+							 [strongSelf setModalPaused:NO];
+							 [[[TGAlertView alloc] initWithTitle:nil
+														 message:TGStr_Stories_ListLoadFailed()
+											   cancelButtonTitle:TGStr_Common_OK()
+												   okButtonTitle:nil
+												 completionBlock:nil] show];
+							 return;
+						 }
+						 [strongSelf presentStoryPrivacySheetForStoryId:storyId
 																  exceptUserIds:[story objectForKey:@"privacyExceptUserIds"]
 																selectedUserIds:[story objectForKey:@"privacyUserIds"]];
 						 }];
@@ -379,8 +389,8 @@
 							 [[TGClient shared] setStory:storyId
 												  privacy:privacy
 												  userIds:exceptUserIds
-											   completion:^(BOOL ok) {
-												   if (ok)
+											   completion:^(TDError *error) {
+												   if (error == nil)
 													   return;
 												   [[[TGAlertView alloc] initWithTitle:nil
 															   message:TGStr_Privacy_TheSettingCouldNotBeChanged()
@@ -404,8 +414,8 @@
 														[[TGClient shared] setStory:storyId
 																			 privacy:@"selected"
 																			 userIds:userIds
-																		  completion:^(BOOL ok) {
-																			  if (ok)
+																		  completion:^(TDError *error) {
+																			  if (error == nil)
 																				  return;
 																			  [[[TGAlertView alloc] initWithTitle:nil
 																						  message:TGStr_Privacy_TheSettingCouldNotBeChanged()
@@ -498,12 +508,12 @@
 - (void)activateStealthMode {
 	[self setModalPaused:YES];
 	__weak TGStoriesViewController *weakSelf = self;
-	[[TGClient shared] activateStoryStealthModeWithCompletion:^(BOOL ok) {
+	[[TGClient shared] activateStoryStealthModeWithCompletion:^(TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
 		[strongSelf setModalPaused:NO];
-		NSString *message = ok
+		NSString *message = error == nil
 			? TGStr_Stories_StealthModeActivatedInfo()
 			: TGStr_Story_StealthMode_UpgradeText();
 		[[[TGAlertView alloc] initWithTitle:TGStr_Premium_Stories_Stealth_Title() message:message
@@ -547,8 +557,8 @@
 						 [client editStoryCover:storyId
 										  inChat:chatId
 							 coverFrameTimestamp:timestamp
-									  completion:^(BOOL ok) {
-							 if (ok)
+									  completion:^(TDError *error) {
+							 if (error == nil)
 								 return;
 							 [[[TGAlertView alloc] initWithTitle:nil
 														 message:TGStr_Toast_CouldNotEditStory()
@@ -636,11 +646,11 @@
 	[[TGClient shared] setStorySender:chatId
 							   isChat:isChat
 						storiesHidden:YES
-						   completion:^(BOOL ok) {
+						   completion:^(TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Toast_CouldNotHideStories()
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -669,8 +679,8 @@
 	[[TGClient shared] setStory:storyId
 						  inChat:chatId
 					   onProfile:onProfile
-					  completion:^(BOOL ok) {
-						  if (ok)
+					  completion:^(TDError *error) {
+						  if (error == nil)
 							  return;
 						  TGStoriesViewController *strongSelf = weakSelf;
 						  if (strongSelf == nil || strongSelf->_chatId != chatId)
@@ -699,11 +709,11 @@
 								return;
 							[[TGClient shared] deleteStory:storyId
 													 inChat:chatId
-												 completion:^(BOOL ok) {
+												 completion:^(TDError *error) {
 								TGStoriesViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
-								if (!ok) {
+								if (error != nil) {
 									[[[TGAlertView alloc] initWithTitle:nil
 																message:TGStr_Toast_CouldNotDeleteStory()
 													  cancelButtonTitle:TGStr_Common_OK()
@@ -850,11 +860,11 @@
 						   inChat:chatId
 						photoPath:path
 						  caption:caption
-					   completion:^(BOOL ok) {
+					   completion:^(TDError *error) {
 		TGStoriesViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[[[TGAlertView alloc] initWithTitle:nil
 										message:TGStr_Toast_CouldNotEditStory()
 							  cancelButtonTitle:TGStr_Common_OK()
@@ -862,11 +872,11 @@
 								completionBlock:nil] show];
 			return;
 		}
-		[[TGClient shared] storyWithId:storyId inChat:chatId completion:^(NSDictionary *updated) {
+		[[TGClient shared] storyWithId:storyId inChat:chatId completion:^(NSDictionary *updated, TDError *error) {
 			TGStoriesViewController *innerSelf = weakSelf;
 			if (innerSelf == nil || key == nil || innerSelf->_chatId != chatId)
 				return;
-			if (![updated isKindOfClass:[NSDictionary class]])
+			if (error != nil)
 				return;
 			[innerSelf->_stories setObject:updated forKey:key];
 			TGStoryPage *page = [innerSelf pageForIndex:innerSelf->_index];
@@ -891,10 +901,19 @@
 							inChat:chatId
 						  optionId:optionId
 							  text:text
-						completion:^(NSDictionary *result) {
+						completion:^(NSDictionary *result, TDError *error) {
 							TGStoriesViewController *strongSelf = weakSelf;
 							if (strongSelf == nil)
 								return;
+							if (error != nil) {
+								[strongSelf setModalPaused:NO];
+								[[[TGAlertView alloc] initWithTitle:nil
+															message:TGStr_Stories_CouldNotReportThisStory()
+												  cancelButtonTitle:TGStr_Common_OK()
+													  okButtonTitle:nil
+													completionBlock:nil] show];
+								return;
+							}
 							[strongSelf handleReportResult:result];
 						}];
 }

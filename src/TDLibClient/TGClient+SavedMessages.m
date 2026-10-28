@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDError.h"
 #import "TGClient+SavedMessages.h"
 #import "TGMessageTopic.h"
 #import "TGClient+Private.h"
@@ -79,9 +80,9 @@ static void TGSavedResolveTopicTitle(NSDictionary *flat) {
 		return;
 	[TGSavedTitleLookups() addObject:topicId];
 
-	[[TGClient shared] titleForChatId:chatId completion:^(NSString *resolved) {
+	[[TGClient shared] titleForChatId:chatId completion:^(NSString *resolved, TDError *error) {
 		[TGSavedTitleLookups() removeObject:topicId];
-		if (![resolved isKindOfClass:NSString.class] || !resolved.length)
+		if (error || ![resolved isKindOfClass:NSString.class] || !resolved.length)
 			return;
 		NSDictionary *current = [TGSavedTopics() objectForKey:topicId];
 		if (![current isKindOfClass:NSDictionary.class])
@@ -340,35 +341,35 @@ static NSDictionary *TGSavedCustomEmojiReactionType(long long customEmojiId) {
 
 #pragma mark - pinned message inside Saved Messages
 
-- (void)unpinAllMessagesInSavedTopic:(int64_t)topicId completion:(void (^)(BOOL))completion {
+- (void)unpinAllMessagesInSavedTopic:(int64_t)topicId completion:(void (^)(TDError *error))completion {
 	int64_t chatId = [self savedMessagesChatId];
-	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned) {
-		if (!pinned) {
+	[self pinnedMessagesForChat:chatId thread:0 savedTopic:topicId completion:^(NSArray *pinned, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
 		if (!pinned.count) {
 			if (completion)
-				completion(YES);
+				completion(nil);
 			return;
 		}
 		dispatch_group_t group = dispatch_group_create();
-		__block BOOL allOk = YES;
+		__block TDError *firstError = nil;
 		for (NSDictionary *message in pinned) {
 			int64_t messageId = [message[@"id"] longLongValue];
 			if (!messageId)
 				continue;
 			dispatch_group_enter(group);
-			[self unpinMessage:messageId inChat:chatId completion:^(BOOL ok) {
-				if (!ok)
-					allOk = NO;
+			[self unpinMessage:messageId inChat:chatId completion:^(TDError *unpinError) {
+				if (unpinError)
+					firstError = firstError ?: unpinError;
 				dispatch_group_leave(group);
 			}];
 		}
 		dispatch_group_notify(group, dispatch_get_main_queue(), ^{
 			if (completion)
-				completion(allOk);
+				completion(firstError);
 		});
 	}];
 }

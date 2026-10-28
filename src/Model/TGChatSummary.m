@@ -1,12 +1,5 @@
 #import "TGChatSummary.h"
-#import "TDChat.h"
-#import "TDChatPhotoInfo.h"
-#import "TDChatType.h"
-#import "TDChatTypeSupergroup.h"
-#import "TDFile.h"
-#import "TDSupergroup.h"
-#import "TDUsernames.h"
-#import "TDVerificationStatus.h"
+#import "TDLib.h"
 
 @interface TGChatSummary ()
 @property (nonatomic, readwrite) int64_t chatId;

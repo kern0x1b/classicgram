@@ -5,6 +5,9 @@
 #import "TGStrings.h"
 #import "TGClient+UpgradedGifts.h"
 #import "TGFlattenPayments.h"
+#import "TGFriendlyError.h"
+#import "TGSnackbar.h"
+#import "TDError.h"
 #import "TGTableRow.h"
 
 static NSString *const kTGGiftValueRowKind = @"value";
@@ -67,20 +70,24 @@ static NSString *const kTGGiftValueRowKind = @"value";
 	self.pendingRequests = 2;
 	__weak typeof(self) weakSelf = self;
 
-	[[TGClient shared] upgradedGiftInfoForName:self.giftName completion:^(NSDictionary *info) {
+	[[TGClient shared] upgradedGiftInfoForName:self.giftName completion:^(NSDictionary *info, TDError *error) {
 		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.giftInfo = info;
+		if (error != nil)
+				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			strongSelf.giftInfo = info;
 		if (--strongSelf.pendingRequests <= 0)
 			[strongSelf applyResults];
 	}];
 
-	[[TGClient shared] upgradedGiftValueInfoForName:self.giftName completion:^(NSDictionary *value) {
+	[[TGClient shared] upgradedGiftValueInfoForName:self.giftName completion:^(NSDictionary *value, TDError *error) {
 		TGUpgradedGiftInfoViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.valueInfo = value;
+		if (error != nil)
+				[TGSnackbar showInView:strongSelf.view text:TGFriendlyErrorText(error.message, TGStr_Gift_View_LoadFailed()) seconds:2 onCommit:nil];
+			strongSelf.valueInfo = value;
 		if (--strongSelf.pendingRequests <= 0)
 			[strongSelf applyResults];
 	}];

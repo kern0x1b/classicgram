@@ -6,9 +6,7 @@
 #import "TGAutoDownloadSettings.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDNetworkType.h"
-#import "TDOk.h"
-#import "TDResetNetworkStatistics.h"
+#import "TDLib.h"
 
 @interface TGClient (NetworkInternal)
 - (void)tgNetworkConnectionStateTick:(NSTimer *)timer;
@@ -29,281 +27,143 @@ static void TGNetPostProxyListChanged(id client) {
 	[centre postNotificationName:TGProxyListDidChangeNotification object:client];
 }
 
-static NSString *TGNetString(id value) {
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return value;
-}
-
-static NSNumber *TGNetNumber(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @0;
-	return value;
-}
-
-static NSNumber *TGNetBool(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @NO;
-	return [value boolValue] ? @YES : @NO;
-}
-
-static NSArray *TGNetArray(id value) {
-	if (![value isKindOfClass:[NSArray class]])
-		return [NSArray array];
-	return value;
-}
-
-static NSDictionary *TGNetDict(id value) {
-	if (![value isKindOfClass:[NSDictionary class]])
-		return nil;
-	return value;
-}
-
-static NSDictionary *TGNetProxyObject(NSDictionary *proxy) {
-	if (![proxy isKindOfClass:[NSDictionary class]])
-		return nil;
-	return @{@"@type" : @"proxy",
-		@"server" : TGNetString(proxy[@"server"]),
-		@"port" : TGNetNumber(proxy[@"port"]),
-		@"type" : TGNetProxyTypeObject(proxy)};
-}
-
-static NSString *TGNetErrorMessage(NSDictionary *result) {
-	NSString *message = result[@"message"];
-	return [message isKindOfClass:[NSString class]] ? message : nil;
+static TDAnswerCompletion TGNetProxyAcknowledgement(TGClient *client, void (^completion)(TDError *error)) {
+	return ^(id result, TDError *error) {
+		if (!error)
+			TGNetPostProxyListChanged(client);
+		if (completion)
+			completion(error);
+	};
 }
 
 @implementation TGClient (Network)
 
 #pragma mark - proxy list
 
-- (void)proxiesWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getProxies"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSMutableArray *out = [NSMutableArray array];
-		if (!TGResultIsError(result)) {
-			for (id item in TGNetArray(result[@"proxies"])) {
-				NSDictionary *proxy = TGNetAddedProxyDict(TGNetDict(item));
-				if (proxy)
-					[out addObject:proxy];
-			}
-		}
-		completion(out);
-	}];
+- (void)proxiesWithCompletion:(void (^)(TDAddedProxies *, TDError *))completion {
+	[self sendFunction:[[TDGetProxies alloc] init] typedCompletion:completion];
 }
 
-- (void)addProxy:(NSDictionary *)proxy
+- (void)addProxy:(TDProxy *)proxy
 		  enable:(BOOL)enable
-	  completion:(void (^)(NSDictionary *, NSString *))completion {
-	NSDictionary *object = TGNetProxyObject(proxy);
-	if (!object) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-	[self request:@{@"@type" : @"addProxy",
-		@"proxy" : object,
-		@"enable" : enable ? @YES : @NO,
-		@"comment" : TGNetString(proxy[@"comment"])}
-		completion:^(NSDictionary *result) {
-			if (!TGResultIsError(result))
+	  completion:(void (^)(TDAddedProxy *, TDError *))completion {
+	[self sendFunction:[[TDAddProxy alloc] initWithProxy:proxy enable:enable comment:@""]
+		typedCompletion:^(TDAddedProxy *added, TDError *error) {
+			if (!error)
 				TGNetPostProxyListChanged(self);
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGNetErrorMessage(result));
-				return;
-			}
-			completion(TGNetAddedProxyDict(result), nil);
+			if (completion)
+				completion(added, error);
 		}];
 }
 
 - (void)editProxy:(NSInteger)proxyId
-			   to:(NSDictionary *)proxy
+			   to:(TDProxy *)proxy
 		   enable:(BOOL)enable
-	   completion:(void (^)(NSDictionary *, NSString *))completion {
-	NSDictionary *object = TGNetProxyObject(proxy);
-	if (!object) {
-		if (completion)
-			completion(nil, nil);
-		return;
-	}
-	[self request:@{@"@type" : @"editProxy",
-		@"proxy_id" : @(proxyId),
-		@"proxy" : object,
-		@"enable" : enable ? @YES : @NO,
-		@"comment" : TGNetString(proxy[@"comment"])}
-		completion:^(NSDictionary *result) {
-			if (!TGResultIsError(result))
-				TGNetPostProxyListChanged(self);
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, TGNetErrorMessage(result));
-				return;
-			}
-			completion(TGNetAddedProxyDict(result), nil);
-		}];
-}
-
-- (void)enableProxy:(NSInteger)proxyId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"enableProxy", @"proxy_id" : @(proxyId)}
-		completion:^(NSDictionary *result) {
-			BOOL ok = !TGResultIsError(result);
-			if (ok)
+	   completion:(void (^)(TDAddedProxy *, TDError *))completion {
+	[self sendFunction:[[TDEditProxy alloc] initWithProxyId:(int32_t)proxyId proxy:proxy enable:enable comment:@""]
+		typedCompletion:^(TDAddedProxy *edited, TDError *error) {
+			if (!error)
 				TGNetPostProxyListChanged(self);
 			if (completion)
-				completion(ok);
+				completion(edited, error);
 		}];
 }
 
-- (void)disableProxyWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"disableProxy"} completion:^(NSDictionary *result) {
-		BOOL ok = !TGResultIsError(result);
-		if (ok)
-			TGNetPostProxyListChanged(self);
-		if (completion)
-			completion(ok);
-	}];
+- (void)enableProxy:(NSInteger)proxyId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDEnableProxy alloc] initWithProxyId:(int32_t)proxyId]
+		typedCompletion:TGNetProxyAcknowledgement(self, completion)];
 }
 
-- (void)removeProxy:(NSInteger)proxyId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"removeProxy", @"proxy_id" : @(proxyId)}
-		completion:^(NSDictionary *result) {
-			BOOL ok = !TGResultIsError(result);
-			if (ok)
-				TGNetPostProxyListChanged(self);
-			if (completion)
-				completion(ok);
-		}];
+- (void)disableProxyWithCompletion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDisableProxy alloc] init] typedCompletion:TGNetProxyAcknowledgement(self, completion)];
 }
 
-- (void)activeProxyWithCompletion:(void (^)(NSDictionary *))completion {
-	[self proxiesWithCompletion:^(NSArray *proxies) {
+- (void)removeProxy:(NSInteger)proxyId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRemoveProxy alloc] initWithProxyId:(int32_t)proxyId]
+		typedCompletion:TGNetProxyAcknowledgement(self, completion)];
+}
+
+- (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *, TDError *))completion {
+	[self proxiesWithCompletion:^(TDAddedProxies *list, TDError *error) {
 		if (!completion)
 			return;
-		for (id item in proxies) {
-			NSDictionary *proxy = TGNetDict(item);
-			if (proxy && [TGNetBool(proxy[@"isEnabled"]) boolValue]) {
-				completion(proxy);
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		for (TDAddedProxy *proxy in list.proxies) {
+			if (proxy.isEnabled) {
+				completion(proxy, nil);
 				return;
 			}
 		}
-		completion(nil);
+		completion(nil, nil);
 	}];
-}
-
-- (void)activeProxyIdWithCompletion:(void (^)(NSInteger))completion {
-	[self activeProxyWithCompletion:^(NSDictionary *proxy) {
-		if (!completion)
-			return;
-		if (!proxy) {
-			completion(-1);
-			return;
-		}
-		completion([TGNetNumber(proxy[@"id"]) integerValue]);
-	}];
-}
-
-- (void)setProxy:(NSInteger)proxyId
-		 enabled:(BOOL)enabled
-	  completion:(void (^)(BOOL))completion {
-	if (enabled)
-		[self enableProxy:proxyId completion:completion];
-	else
-		[self disableProxyWithCompletion:completion];
 }
 
 #pragma mark - proxy checks
 
-- (void)pingProxy:(NSDictionary *)proxy
-	   completion:(void (^)(double))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionary];
-	[request setObject:@"pingProxy" forKey:@"@type"];
-	NSDictionary *object = TGNetProxyObject(proxy);
-	if (object)
-		[request setObject:object forKey:@"proxy"];
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(-1.0);
-			return;
-		}
-		completion([TGNetNumber(result[@"seconds"]) doubleValue]);
-	}];
+- (void)pingProxy:(TDProxy *)proxy completion:(void (^)(TDSeconds *, TDError *))completion {
+	[self sendFunction:[[TDPingProxy alloc] initWithProxy:proxy] typedCompletion:completion];
 }
 
-- (void)pingAllProxiesWithCompletion:(void (^)(NSDictionary *))completion {
+- (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
+			completion:(void (^)(NSDictionary<NSNumber *, TDSeconds *> *, NSDictionary<NSNumber *, TDError *> *))completion {
+	NSMutableDictionary<NSNumber *, TDSeconds *> *seconds = [NSMutableDictionary dictionary];
+	NSMutableDictionary<NSNumber *, TDError *> *errors = [NSMutableDictionary dictionary];
+	if (!proxies.count) {
+		if (completion)
+			completion(seconds, errors);
+		return;
+	}
+	__block NSUInteger remaining = proxies.count;
 	__weak typeof(self) weakSelf = self;
-	[self proxiesWithCompletion:^(NSArray *proxies) {
-		NSMutableDictionary *results = [NSMutableDictionary dictionary];
-		if (!proxies.count) {
-			if (completion)
-				completion(results);
-			return;
-		}
-		__block NSUInteger remaining = proxies.count;
-		for (NSDictionary *proxy in proxies) {
-			NSNumber *proxyId = TGNetNumber(proxy[@"id"]);
-			[weakSelf pingProxy:proxy completion:^(double seconds) {
-				[results setObject:[NSNumber numberWithDouble:seconds] forKey:proxyId];
-				remaining--;
-				if (remaining == 0 && completion)
-					completion(results);
-			}];
-		}
-	}];
+	for (TDAddedProxy *added in proxies) {
+		NSNumber *proxyId = @(added.identifier);
+		[weakSelf pingProxy:added.proxy completion:^(TDSeconds *result, TDError *error) {
+			if (result)
+				seconds[proxyId] = result;
+			if (error)
+				errors[proxyId] = error;
+			remaining--;
+			if (remaining == 0 && completion)
+				completion(seconds, errors);
+		}];
+	}
 }
 
 #pragma mark - proxy links
 
-- (void)proxyLinkFor:(NSDictionary *)proxy
-		  completion:(void (^)(NSString *))completion {
-	NSDictionary *object = TGNetProxyObject(proxy);
-	if (!object) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self request:@{@"@type" : @"getInternalLink",
-		@"type" : @{@"@type" : @"internalLinkTypeProxy",
-			@"proxy" : object},
-		@"is_http" : @YES}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSString *url = result[@"url"];
-			completion([url isKindOfClass:[NSString class]] && url.length ? url : nil);
+- (void)proxyLinkFor:(TDProxy *)proxy completion:(void (^)(NSString *, TDError *))completion {
+	[self sendFunction:[[TDGetInternalLink alloc] initWithType:[[TDInternalLinkTypeProxy alloc] initWithProxy:proxy]
+														isHttp:YES]
+		typedCompletion:^(TDHttpUrl *link, TDError *error) {
+			if (completion)
+				completion(link.url, error);
 		}];
 }
 
-- (void)proxyFromLink:(NSString *)link
-		   completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getInternalLinkType",
-		@"link" : TGNetString(link)}
-		completion:^(NSDictionary *result) {
+- (void)proxyFromLink:(NSString *)link completion:(void (^)(TDProxy *, TDError *))completion {
+	[self sendFunction:[[TDGetInternalLinkType alloc] initWithLink:link]
+		typedCompletion:^(TDInternalLinkType *type, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(result) ||
-				![TGNetString(result[@"@type"]) isEqualToString:@"internalLinkTypeProxy"]) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			completion(TGNetProxyDict(TGNetDict(result[@"proxy"]), nil));
+			if (type.kind != TDInternalLinkTypeKindInternalLinkTypeProxy) {
+				completion(nil, nil);
+				return;
+			}
+			completion(((TDInternalLinkTypeProxy *)type).proxy, nil);
 		}];
 }
 
 #pragma mark - network type
 
 - (void)setNetworkTypeKind:(NSString *)kind {
-	[self send:@{@"@type" : @"setNetworkType",
-		@"type" : @{@"@type" : TGNetNetworkTypeName(kind)}}];
+	[self sendFunction:[[TDSetNetworkType alloc] initWithType:TGNetworkTypeForKind(kind)] typedCompletion:nil];
 }
 
 #pragma mark - data usage
@@ -330,49 +190,12 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 
 #pragma mark - diagnostics
 
-- (void)optionNamed:(NSString *)name completion:(void (^)(id))completion {
-	[self request:@{@"@type" : @"getOption", @"name" : TGNetString(name)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			NSString *type = TGNetString(result[@"@type"]);
-			if ([type isEqualToString:@"optionValueEmpty"]) {
-				completion(nil);
-				return;
-			}
-			id value = result[@"value"];
-			if ([type isEqualToString:@"optionValueBoolean"]) {
-				completion(TGNetBool(value));
-				return;
-			}
-			if ([value isKindOfClass:[NSString class]] || [value isKindOfClass:[NSNumber class]]) {
-				completion(value);
-				return;
-			}
-			completion(nil);
-		}];
+- (void)optionNamed:(NSString *)name completion:(void (^)(TDOptionValue *, TDError *))completion {
+	[self sendFunction:[[TDGetOption alloc] initWithName:name] typedCompletion:completion];
 }
 
-- (void)setOptionNamed:(NSString *)name
-				 value:(id)value
-			 isBoolean:(BOOL)isBoolean {
-	if (!name.length)
-		return;
-	NSDictionary *object = nil;
-	if (isBoolean) {
-		object = @{@"@type" : @"optionValueBoolean", @"value" : TGNetBool(value)};
-	} else if ([value isKindOfClass:[NSString class]]) {
-		object = @{@"@type" : @"optionValueString", @"value" : value};
-	} else if ([value isKindOfClass:[NSNumber class]]) {
-		object = @{@"@type" : @"optionValueInteger", @"value" : value};
-	} else {
-		object = @{@"@type" : @"optionValueEmpty"};
-	}
-	[self send:@{@"@type" : @"setOption", @"name" : name, @"value" : object}];
+- (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value {
+	[self sendFunction:[[TDSetOption alloc] initWithName:name value:value] typedCompletion:nil];
 }
 
 - (NSString *)connectionStateTitle {

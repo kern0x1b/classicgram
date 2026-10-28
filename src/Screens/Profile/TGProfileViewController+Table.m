@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileDetailRowHeight.h"
@@ -146,11 +147,11 @@
 		return;
 	NSString *name = TGProfileText(self.name) ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService removeContacts:@[ @(self.userId) ] completion:^(BOOL ok) {
+	[TGContactsService removeContacts:@[ @(self.userId) ] completion:^(TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[strongSelf showToast:TGStr_Toast_CouldNotDeleteContact()];
 			return;
 		}
@@ -167,7 +168,7 @@
 		return;
 	NSString *caption = TGStr_Profile_ScanCodeToOpenFormat(username);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.navigationController)
 			return;
@@ -217,7 +218,7 @@
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name
@@ -240,7 +241,7 @@
 	if (!navigation)
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
-	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		if (!chatId)
 			return;
 		[TGProfileViewController showProfileForChatId:chatId
@@ -254,7 +255,7 @@
 	if (!username.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link) {
+	[[TGClient shared] publicLinkForUsername:username completion:^(NSString *link, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf && link.length)
 			[TGWebViewController openURLString:link fromViewController:strongSelf];

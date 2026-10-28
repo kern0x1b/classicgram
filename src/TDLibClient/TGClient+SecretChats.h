@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGSecretChatStateDidChangeNotification;
@@ -9,16 +11,14 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 #pragma mark - lifecycle
 
 - (void)createSecretChatWithUser:(int64_t)userId
-					  completion:(void (^ _Nullable)(NSDictionary *info))completion;
+					  completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)openSecretChatId:(int)secretChatId
-			  completion:(void (^ _Nullable)(int64_t chatId))completion;
-
-- (void)closeSecretChatId:(int)secretChatId completion:(nullable void (^)(BOOL ok))completion;
+			  completion:(void (^ _Nullable)(int64_t chatId, TDError *_Nullable error))completion;
 
 - (void)closeSecretChatForChat:(int64_t)chatId
-				  deleteHistory:(BOOL)deleteHistory
-					 completion:(nullable void (^)(BOOL ok))completion;
+				 deleteHistory:(BOOL)deleteHistory
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - state
 
@@ -29,36 +29,34 @@ extern NSString *const TGSecretChatStateDidChangeNotification;
 - (int64_t)secretChatUserIdForChat:(int64_t)chatId;
 
 - (void)secretChatInfoForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *info))completion;
+				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)secretChatStatusForChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(NSString *status))completion;
+					 completion:(void (^ _Nullable)(NSString *_Nullable status, TDError *_Nullable error))completion;
 
 - (void)canSendInSecretChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(BOOL canSend, NSString *state))completion;
+				 completion:(void (^ _Nullable)(BOOL canSend, NSString *_Nullable state, TDError *_Nullable error))completion;
 
 #pragma mark - encryption key
 
 - (void)encryptionKeyGridForChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSArray *cells))completion;
+					  completion:(void (^ _Nullable)(NSArray *_Nullable cells, TDError *_Nullable error))completion;
 
 - (void)encryptionKeyHashForChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSString *base64))completion;
-
-#pragma mark - capability gating
+					  completion:(void (^ _Nullable)(NSString *_Nullable base64, TDError *_Nullable error))completion;
 
 #pragma mark - self-destruct timer
 
 - (void)autoDeleteTimeForChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSInteger seconds))completion;
+				   completion:(void (^ _Nullable)(NSInteger seconds, TDError *_Nullable error))completion;
 
 + (NSArray *)autoDeleteLadder;
 
 + (NSString *)autoDeleteTitleForSeconds:(NSInteger)seconds;
 
-- (void)defaultAutoDeleteTimeWithCompletion:(void (^ _Nullable)(NSInteger seconds, BOOL failed))completion;
+- (void)defaultAutoDeleteTimeWithCompletion:(void (^ _Nullable)(NSInteger seconds, TDError *_Nullable error))completion;
 
-- (void)setDefaultAutoDeleteTime:(NSInteger)seconds completion:(nullable void (^)(BOOL ok))completion;
+- (void)setDefaultAutoDeleteTime:(NSInteger)seconds completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - sessions
 

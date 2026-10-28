@@ -83,11 +83,11 @@ static void TGTermsOfServiceComplain(NSString *message) {
 	[self refreshScreen];
 	NSString *termsId = self.termsId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] acceptTermsOfService:termsId completion:^(BOOL ok) {
+	[[TGClient shared] acceptTermsOfService:termsId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			strongSelf.accepting = NO;
 			[strongSelf refreshScreen];
 			TGTermsOfServiceComplain(TGStr_Login_UnknownError());
@@ -164,8 +164,8 @@ static void TGTermsOfServiceComplain(NSString *message) {
 - (void)deleteAccountWithPassword:(NSString *)password step:(TGSecurityStepViewController *)step {
 	[[TGClient shared] deleteAccountWithReason:@"Decline ToS update"
 									   password:password
-									 completion:^(BOOL ok) {
-		if (ok)
+									 completion:^(TDError *error) {
+		if (!error)
 			return;
 		if (step)
 			[step refuseWithMessage:TGStr_TwoStepAuth_ThatPasswordIsWrong()];

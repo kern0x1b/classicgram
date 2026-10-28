@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersScreen.h"
 #import "TGClient+Contacts.h"
@@ -131,8 +132,8 @@
 	self.loading = YES;
 	NSInteger generation = self.loadGeneration;
 	__weak TGStoryViewersViewController *weakSelf = self;
-	void (^handler)(NSArray *, NSString *, NSInteger, BOOL) =
-			^(NSArray *page, NSString *nextOffset, NSInteger total, BOOL failed) {
+	void (^handler)(NSArray *, NSString *, NSInteger, TDError *) =
+			^(NSArray *page, NSString *nextOffset, NSInteger total, TDError *error) {
 		(void)total;
 		TGStoryViewersViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
@@ -141,8 +142,8 @@
 			return;
 		strongSelf.loading = NO;
 		strongSelf.loaded = YES;
-		strongSelf.loadFailed = failed;
-		if (failed)
+		strongSelf.loadFailed = error != nil;
+		if (error != nil)
 			strongSelf.exhausted = YES;
 		if ([page isKindOfClass:[NSArray class]])
 			[strongSelf.viewers addObjectsFromArray:page];
@@ -181,7 +182,7 @@
 	}
 
 	__weak TGStoryViewersViewController *weakSelf = self;
-	[[TGClient shared] privateChatWithUser:actorId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:actorId completion:^(int64_t chatId, TDError *error) {
 		TGStoryViewersViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

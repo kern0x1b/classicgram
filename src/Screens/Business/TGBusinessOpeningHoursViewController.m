@@ -1,6 +1,7 @@
 #import "TGFormSaveState.h"
 #import "TGBusinessOpeningHoursViewController.h"
 #import "TGBusinessOpeningHoursScreen.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -75,11 +76,11 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, BOOL failed) {
+	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			strongSelf.loadFailed = YES;
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.navigationController.view
@@ -247,12 +248,12 @@ static NSString *TGOHTimeText(NSInteger minute) {
 	self.saving = YES;
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService setBusinessOpeningHoursTimeZoneId:self.timeZoneId days:self.days completion:^(BOOL ok) {
+	[TGBusinessService setBusinessOpeningHoursTimeZoneId:self.timeZoneId days:self.days completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		if (!ok) {
+		if (error != nil) {
 			[strongSelf refreshScreen];
 			[strongSelf showAlert:TGStr_Toast_CouldNotSaveOpeningHours()];
 			return;

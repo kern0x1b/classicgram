@@ -61,69 +61,6 @@ TGTestOutcome TGFlattenReactionsTestUnavailabilityFallsBackForNilOrNonDictionary
 	return outcome;
 }
 
-TGTestOutcome TGFlattenReactionsTestChipSignatureComposesMultipleChips(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *chips = @[
-		@{@"emoji" : @"\U0001F44D", @"count" : @3, @"chosen" : @YES},
-		@{@"emoji" : @"\U0001F525", @"count" : @0, @"chosen" : @NO},
-	];
-
-	NSString *signature = TGReactionChipSignature(chips);
-
-	TGTestExpectTrue(&outcome,
-			[signature isEqualToString:@"\U0001F44D|3|1;\U0001F525|0|0;"],
-			"the signature must concatenate emoji, count and chosen flag for every chip in order");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenReactionsTestChipSignatureTreatsMissingEmojiAsEmptyString(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *chips = @[
-		@{@"count" : @2, @"chosen" : @NO},
-		@{@"emoji" : @42, @"count" : @1, @"chosen" : @YES},
-	];
-
-	NSString *signature = TGReactionChipSignature(chips);
-
-	TGTestExpectTrue(&outcome, [signature isEqualToString:@"|2|0;|1|1;"],
-			"a chip with no emoji string (missing or wrong type) must contribute an empty emoji segment, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenReactionsTestChipSignatureSkipsNonDictionaryEntries(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *chips = @[
-		@"not a dictionary",
-		@{@"emoji" : @"\U00002764", @"count" : @5, @"chosen" : @YES},
-	];
-
-	NSString *signature = TGReactionChipSignature(chips);
-
-	TGTestExpectTrue(&outcome, [signature isEqualToString:@"\U00002764|5|1;"],
-			"a non-dictionary entry in the chip list must be skipped rather than crash the signature");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenReactionsTestChipSignatureReturnsEmptyForNilOrNonArrayOrEmptyInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, [TGReactionChipSignature(nil) isEqualToString:@""],
-			"a nil chip list must flatten to an empty signature, not crash");
-	TGTestExpectTrue(&outcome,
-			[TGReactionChipSignature((NSArray *)@{@"not" : @"an array"}) isEqualToString:@""],
-			"a non-array chip list must flatten to an empty signature, not crash");
-	TGTestExpectTrue(&outcome, [TGReactionChipSignature(@[]) isEqualToString:@""],
-			"an empty chip list must flatten to an empty signature");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenReactionsTestSenderIdForUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

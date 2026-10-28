@@ -109,7 +109,7 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (NSString *)archiveCheckStickerType;
 - (TGStickersPage)archivedPageForStickerType:(NSString *)stickerType;
 - (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
-						  completion:(void (^)(NSArray *sets, NSInteger totalCount))completion;
+						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)captureArchivedSnapshot;
 - (void)checkAutoArchivedSets;
 - (BOOL)stickerTypeMatchesTrendingDisplay:(NSString *)stickerType;
@@ -123,8 +123,8 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @interface TGStickersViewController (Loading)
 - (void)reload;
-- (void)fetchArchivedFromSetId:(int64_t)offsetSetId completion:(void (^)(NSArray *sets, NSInteger totalCount))completion;
-- (void)fetchTrendingFromOffset:(NSInteger)offset completion:(void (^)(NSArray *sets, NSInteger totalCount))completion;
+- (void)fetchArchivedFromSetId:(int64_t)offsetSetId completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
+- (void)fetchTrendingFromOffset:(NSInteger)offset completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion;
 - (void)reloadEmojiSets;
 - (void)reloadRecent;
 - (void)reloadPremium;

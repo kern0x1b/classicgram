@@ -14,6 +14,7 @@ AffiliateProgram.JoinSubtitleMonths_1
 AffiliateProgram.JoinSubtitleMonths_any
 AffiliateProgram.JoinSubtitleYears_1
 AffiliateProgram.JoinSubtitleYears_any
+AffiliateProgram.LoadFailed
 AffiliateProgram.ToastJoined.Text
 AffiliateProgram.ToastLinkCopied.Title
 AffiliateProgram.ValueLongMonths_1
@@ -1171,6 +1172,7 @@ Gift.View.Context.CopyLink
 Gift.View.Context.Share
 Gift.View.From
 Gift.View.LastSale
+Gift.View.LoadFailed
 Gift.View.Resale.Success.Title
 Gift.View.Resale.Unlist.Text
 Gift.View.Resale.Unlist.Title
@@ -1898,6 +1900,7 @@ Premium.Business.Feature.UpgradedStories.Title
 Premium.Business.Replies.Title
 Premium.DaysOfPremium_1
 Premium.DaysOfPremium_any
+Premium.DetailsLoadFailed
 Premium.EmojiStatus
 Premium.FasterSpeed
 Premium.Feature.AccentColor.Subtitle
@@ -1967,6 +1970,7 @@ Premium.Gift.Months_1
 Premium.Gift.Months_any
 Premium.Gift.Stars_1
 Premium.Gift.Stars_any
+Premium.GiftOptionsLoadFailed
 Premium.GiftedTitle.Someone
 Premium.LeftOfWeeklyLimit
 Premium.Limit.ActiveStoryCount.Title
@@ -2234,6 +2238,7 @@ SocksProxySetup.Title
 SocksProxySetup.TypeNone
 SocksProxySetup.UseProxy
 SocksProxySetup.UsernamePlaceholder
+Stars.BalanceLoadFailed
 Stars.ChannelGifts.NotifySettingFailed
 Stars.GiftCollections.DeleteFailed
 Stars.GiftCollections.ReorderFailed
@@ -2460,6 +2465,7 @@ Stories.CouldNotRepostThisStory
 Stories.CreateAlbum.Placeholder
 Stories.DeleteAlbum.Confirmation
 Stories.EditAlbum.Text
+Stories.ListLoadFailed
 Stories.MenuAddToAlbum
 Stories.MenuDeleteAlbum
 Stories.MenuRemoveFromAlbum

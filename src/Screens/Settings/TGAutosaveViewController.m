@@ -5,11 +5,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
-#import "TDAutosaveSettings.h"
-#import "TDAutosaveSettingsException.h"
-#import "TDAutosaveSettingsScope.h"
-#import "TDError.h"
-#import "TDScopeAutosaveSettings.h"
+#import "TDLib.h"
 
 static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
@@ -90,7 +86,7 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 		int64_t chatId = exception.chatId;
 		if (!chatId || self.chatTitles[@(chatId)])
 			continue;
-		[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
+		[TGSettingsService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
 			if (![title isKindOfClass:[NSString class]] || !title.length)
 				return;
 			weakSelf.chatTitles[@(chatId)] = title;

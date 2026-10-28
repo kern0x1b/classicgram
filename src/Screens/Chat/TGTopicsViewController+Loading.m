@@ -1,4 +1,7 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
+#import "TGStrings.h"
 #import "TGClient+Forums.h"
 
 @implementation TGTopicsViewController (Loading)
@@ -27,7 +30,7 @@
 						  offsetMessageId:0
 							offsetTopicId:0
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount) {
+							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
@@ -37,6 +40,10 @@
 								   if ([strongSelf respondsToSelector:@selector(refreshControl)])
 									   [strongSelf.refreshControl endRefreshing];
 
+								   if (error) {
+										[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+										return;
+								   }
 								   strongSelf.totalCount = totalCount;
 								   strongSelf.nextOffset = nextOffset;
 								   NSArray *clean = [strongSelf cleanedTopics:topics];
@@ -72,11 +79,15 @@
 						  offsetMessageId:offsetMessageId
 							offsetTopicId:offsetTopicId
 									limit:40
-							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount) {
+							   completion:^(NSArray *topics, NSDictionary *nextOffset, NSInteger totalCount, TDError *error) {
 								   TGTopicsViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
 								   strongSelf.loadingMore = NO;
+								   if (error) {
+										[strongSelf showError:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+										return;
+								   }
 
 								   NSArray *page = [strongSelf cleanedTopics:topics];
 								   if (page.count == 0 || nextOffset == nil)

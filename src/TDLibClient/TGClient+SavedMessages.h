@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGSavedMessagesTagsDidChangeNotification;
@@ -59,7 +61,7 @@ extern NSString *const TGSavedMessagesTagsTopicIdKey;
 #pragma mark - pinned message inside Saved Messages
 
 - (void)unpinAllMessagesInSavedTopic:(int64_t)topicId
-						  completion:(void (^ _Nullable)(BOOL ok))completion;
+						  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - per-topic drafts
 

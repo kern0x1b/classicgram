@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
@@ -267,9 +268,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if (!self.group) {
 		[self addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 	} else {
-		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info) {
+		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (!strongSelf || [info[@"isSupergroup"] boolValue])
+			if (!strongSelf || error || [info[@"isSupergroup"] boolValue])
 				return;
 			[strongSelf addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 		}];
@@ -531,11 +532,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 								   fromDate:start
 									 toDate:start + 86399
 								forEveryone:NO
-								 completion:^(BOOL ok) {
+								 completion:^(TDError *error) {
 									 TGMessageInfoViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
-									 if (!ok) {
+									 if (error) {
 										 [strongSelf say:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 										 return;
 									 }
@@ -578,13 +579,21 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(NSDictionary *graph) {
+	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(NSDictionary *graph, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[strongSelf showLoadFailure];
+			return;
+		}
 		NSString *token = [graph[@"token"] isKindOfClass:NSString.class] ? graph[@"token"] : nil;
 		if (!graph[@"json"] && token.length) {
-			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(NSDictionary *loaded) {
+			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(NSDictionary *loaded, TDError *loadError) {
+				if (loadError) {
+					[strongSelf showLoadFailure];
+					return;
+				}
 				[strongSelf applyGraph:loaded];
 			}];
 			return;
@@ -599,6 +608,15 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 - (BOOL)hasChart {
 	return self.chartPoints.count >= 2;
+}
+
+- (void)showLoadFailure {
+	[self applyGraph:nil];
+	[[[UIAlertView alloc] initWithTitle:@""
+								message:TGStr_Login_UnknownError()
+							   delegate:nil
+					  cancelButtonTitle:TGStr_Common_OK()
+					  otherButtonTitles:nil] show];
 }
 
 - (void)applyGraph:(NSDictionary *)graph {

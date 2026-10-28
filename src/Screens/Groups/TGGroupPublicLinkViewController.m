@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGGroupPublicLinkViewController.h"
 #import "TGGroupPublicLinkScreen.h"
 #import "TGTableRow.h"
@@ -82,44 +83,44 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] checkGroupUsername:name
 								  forChat:_chatId
-							   completion:^(NSString *status) {
+							   completion:^(TDCheckChatUsernameResult *result, TDError *error) {
 								   TGGroupPublicLinkViewController *strongSelf = weakSelf;
 								   if (!strongSelf || strongSelf.checkGeneration != generation)
 									   return;
-								   NSString *value = [status isKindOfClass:NSString.class] ? status : @"error";
-								   [strongSelf handleCheckStatus:value forName:name];
+								   [strongSelf handleCheckResult:result error:error forName:name];
 							   }];
 }
 
-- (void)handleCheckStatus:(NSString *)status forName:(NSString *)name {
+- (void)handleCheckResult:(TDCheckChatUsernameResult *)result error:(TDError *)error forName:(NSString *)name {
+	TDCheckChatUsernameResultKind kind = error ? TDCheckChatUsernameResultKindUnknown : result.kind;
 	if (![name isEqualToString:self.linkName])
 		return;
-	if ([status isEqualToString:@"ok"]) {
+	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultOk) {
 		self.checkOk = YES;
 		self.checkedUsername = name;
 		self.statusText = TGStr_Channel_Username_UsernameIsAvailable(name);
 		[self refreshScreen];
 		return;
 	}
-	if ([status isEqualToString:@"too-many"]) {
+	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultPublicChatsTooMany) {
 		self.statusText = TGStr_Group_Username_RemoveExistingUsernamesInfo();
 		[self refreshScreen];
 		[self loadCreatedPublicChats];
 		return;
 	}
-	if ([status isEqualToString:@"unavailable"]) {
+	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultPublicGroupsUnavailable) {
 		self.statusText = TGStr_Group_PublicLink_PublicGroupsUnavailable();
 		[self refreshScreen];
 		return;
 	}
 	NSString *text = TGStr_Group_PublicLink_NotAvailable();
-	if ([status isEqualToString:@"occupied"])
+	if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameOccupied)
 		text = TGStr_Channel_Username_InvalidTaken();
-	else if ([status isEqualToString:@"invalid"])
+	else if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultUsernameInvalid)
 		text = TGStr_Channel_Username_InvalidCharacters();
-	else if ([status isEqualToString:@"purchasable"])
+	else if (kind == TDCheckChatUsernameResultKindCheckChatUsernameResultUsernamePurchasable)
 		text = TGStr_EditProfile_UsernameHintPurchasable();
-	else if ([status isEqualToString:@"error"])
+	else if (kind == TDCheckChatUsernameResultKindUnknown)
 		text = TGStr_Group_PublicLink_CheckError();
 	self.statusText = text;
 	[self refreshScreen];
@@ -127,9 +128,9 @@
 
 - (void)loadCreatedPublicChats {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] createdPublicChatsWithCompletion:^(NSArray *chats, BOOL failed) {
+	[[TGClient shared] createdPublicChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
-		if (!strongSelf || failed)
+		if (!strongSelf || error)
 			return;
 		NSArray *list = [chats isKindOfClass:NSArray.class] ? chats : [NSArray array];
 		if (list.count == 0)
@@ -201,11 +202,11 @@
 
 - (void)revokeUsernameForOtherChat:(int64_t)otherChatId atRow:(NSInteger)row {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:otherChatId username:@"" completion:^(BOOL ok) {
+	[[TGClient shared] setGroupChat:otherChatId username:@"" completion:^(TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()
 									   delegate:nil
@@ -240,12 +241,12 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:_chatId username:username completion:^(BOOL ok) {
+	[[TGClient shared] setGroupChat:_chatId username:username completion:^(TDError *error) {
 		TGGroupPublicLinkViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf refreshScreen];
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_Login_UnknownError()

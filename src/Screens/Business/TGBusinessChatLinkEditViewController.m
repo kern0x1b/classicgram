@@ -1,6 +1,7 @@
 #import "TGBusinessChatLinkEditViewController.h"
 #import "TGIcons.h"
 #import "TGFriendlyError.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
@@ -16,7 +17,7 @@ static const CGFloat kNameRowHeight = 44;
 @property (nonatomic, copy) NSString *linkIdentifier;
 @property (nonatomic, copy) NSString *linkName;
 @property (nonatomic, copy) NSString *initialText;
-@property (nonatomic, strong) NSArray *initialEntities;
+@property (nonatomic, strong) TDFormattedText *initialFormattedText;
 @property (nonatomic, strong) UITableViewCell *nameCell;
 @property (nonatomic, strong) UILabel *hint;
 @property (nonatomic, strong) UILabel *placeholder;
@@ -33,7 +34,7 @@ static const CGFloat kNameRowHeight = 44;
 		_linkIdentifier = link[@"link"];
 		_linkName = link[@"title"];
 		_initialText = link[@"text"] ?: @"";
-		_initialEntities = [link[@"entities"] isKindOfClass:NSArray.class] ? link[@"entities"] : @[];
+		_initialFormattedText = link[@"formattedText"];
 	}
 	return self;
 }
@@ -150,19 +151,19 @@ static const CGFloat kNameRowHeight = 44;
 	NSString *name = self.linkName;
 	__weak typeof(self) weakSelf = self;
 	if (self.linkIdentifier.length) {
-		NSArray *entities = [text isEqualToString:self.initialText] ? self.initialEntities : nil;
+		TDFormattedText *formattedText = [text isEqualToString:self.initialText] ? self.initialFormattedText : nil;
 		[TGBusinessService editBusinessChatLink:self.linkIdentifier
 											text:text
-										entities:entities
+									formattedText:formattedText
 										   title:name
-									  completion:^(BOOL ok, NSString *errorMessage) {
+									  completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error != nil) {
 				strongSelf.saveItem.enabled = YES;
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(errorMessage,
+								   text:TGFriendlyErrorText(error.message,
 										TGStr_Toast_CouldNotSaveChatLink())
 							seconds:2
 						   onCommit:nil];
@@ -180,14 +181,14 @@ static const CGFloat kNameRowHeight = 44;
 	} else {
 		[TGBusinessService createBusinessChatLinkWithText:text
 													 title:name
-												completion:^(NSDictionary *link, NSString *errorMessage) {
+												completion:^(NSDictionary *link, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!link) {
+			if (error != nil) {
 				strongSelf.saveItem.enabled = YES;
 				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(errorMessage,
+								   text:TGFriendlyErrorText(error.message,
 										TGStr_Toast_CouldNotSaveChatLink())
 							seconds:2
 						   onCommit:nil];

@@ -1,5 +1,7 @@
 #import "tg_flatten_forums_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenForums.h"
+#import "TDForumTopic.h"
+#import "TDForumTopicInfo.h"
 #import <Foundation/Foundation.h>
 
 static NSDictionary *TGFlattenForumsMessageOfType(NSString *type) {
@@ -197,13 +199,15 @@ TGTestOutcome TGFlattenForumsTestMessagePreviewFallsBackForUnknownKind(void) {
 TGTestOutcome TGFlattenForumsTestFlattenTopicComposesFullPayload(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *topic = @{
+	TDForumTopic *topic = [TDForumTopic objectWithJSON:@{
+		@"@type" : @"forumTopic",
 		@"info" : @{
+			@"@type" : @"forumTopicInfo",
 			@"forum_topic_id" : @5,
-			@"chat_id" : @1001,
+			@"chat_id" : @"1001",
 			@"name" : @"General",
-			@"icon" : @{@"color" : @123, @"custom_emoji_id" : @"456"},
-			@"creator_id" : @{@"user_id" : @42},
+			@"icon" : @{@"@type" : @"forumTopicIcon", @"color" : @123, @"custom_emoji_id" : @"456"},
+			@"creator_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @"42"},
 			@"creation_date" : @1000,
 			@"is_general" : @YES,
 			@"is_closed" : @NO,
@@ -211,6 +215,7 @@ TGTestOutcome TGFlattenForumsTestFlattenTopicComposesFullPayload(void) {
 			@"is_outgoing" : @YES,
 		},
 		@"last_message" : @{
+			@"@type" : @"message",
 			@"content" : @{@"@type" : @"messagePhoto"},
 			@"date" : @2000,
 		},
@@ -218,9 +223,9 @@ TGTestOutcome TGFlattenForumsTestFlattenTopicComposesFullPayload(void) {
 		@"unread_mention_count" : @1,
 		@"unread_reaction_count" : @2,
 		@"is_pinned" : @YES,
-		@"notification_settings" : @{@"mute_for" : @600},
-		@"order" : @999,
-	};
+		@"notification_settings" : @{@"@type" : @"chatNotificationSettings", @"mute_for" : @600},
+		@"order" : @"999",
+	}];
 
 	NSDictionary *flat = TGForumsFlattenTopic(topic, 7);
 
@@ -272,7 +277,7 @@ TGTestOutcome TGFlattenForumsTestFlattenTopicComposesFullPayload(void) {
 TGTestOutcome TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *topic = @{@"info" : @{}};
+	TDForumTopic *topic = [TDForumTopic objectWithJSON:@{@"@type" : @"forumTopic", @"info" : @{@"@type" : @"forumTopicInfo"}}];
 
 	NSDictionary *flat = TGForumsFlattenTopic(topic, 7);
 
@@ -302,57 +307,6 @@ TGTestOutcome TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationExtractsForumTopicId(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *notification = @{
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"topic_id" : @{
-					@"@type" : @"messageTopicForum",
-					@"forum_topic_id" : @42,
-				},
-			},
-		},
-	};
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(notification), 42,
-			"a notification for a forum message must yield its forum_topic_id");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationIsZeroForNonForumTopic(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *notification = @{
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"topic_id" : @{@"@type" : @"messageTopicThread", @"message_thread_id" : @42},
-			},
-		},
-	};
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(notification), 0,
-			"a non-forum message topic must not be reported as a forum topic id");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationIsZeroForNonMessageNotification(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(nil), 0,
-			"a nil notification must yield 0, not crash");
-	TGTestExpectEqualInteger(&outcome,
-			TGForumsTopicIdForNotification(@{@"type" : @{@"@type" : @"notificationTypeMessageTimeout"}}),
-			0, "a non-new-message notification type must yield 0");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenForumsTestTopicRowsNameEveryKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -372,6 +326,39 @@ TGTestOutcome TGFlattenForumsTestTopicRowsNameEveryKind(void) {
 	TGTestExpectTrue(&outcome,
 			[TGForumsMessagePreview(secret) isEqualToString:@"Disappearing Video"],
 			"a disappearing video names itself rather than lending its caption to the row");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenForumsTestTopicInfoRowHasNoTopicState(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDForumTopicInfo *info = [TDForumTopicInfo objectWithJSON:@{
+		@"@type" : @"forumTopicInfo",
+		@"chat_id" : @"1001",
+		@"forum_topic_id" : @9,
+		@"name" : @"Fresh",
+		@"creation_date" : @1500,
+		@"is_outgoing" : @YES,
+	}];
+
+	NSDictionary *flat = TGForumsFlattenTopicInfo(info, 7);
+
+	TGTestExpectTrue(&outcome, flat != nil, "a created topic's info must flatten, not return nil");
+	TGTestExpectEqualLongLong(&outcome, [flat[@"topicId"] longLongValue], 9,
+			"a created topic's topicId must come from info.forum_topic_id");
+	TGTestExpectEqualLongLong(&outcome, [flat[@"chatId"] longLongValue], 1001,
+			"a created topic's chatId must come from info.chat_id");
+	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"Fresh"],
+			"a created topic's name must come from info.name");
+	TGTestExpectEqualInteger(&outcome, [flat[@"unread"] integerValue], 0,
+			"a created topic has no unread messages");
+	TGTestExpectTrue(&outcome, ![flat[@"isPinned"] boolValue],
+			"a created topic is not pinned until the topic state says so");
+	TGTestExpectTrue(&outcome, [flat[@"isOutgoing"] boolValue],
+			"a created topic's isOutgoing must come from info.is_outgoing");
+	TGTestExpectEqualLongLong(&outcome, [flat[@"creationDate"] longLongValue], 1500,
+			"a created topic's creationDate must come from info.creation_date");
 
 	return outcome;
 }

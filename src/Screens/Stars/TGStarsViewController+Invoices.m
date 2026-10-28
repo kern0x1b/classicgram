@@ -1,4 +1,6 @@
 #import "TGClient+ChatState.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
 #import "TGDateUtils.h"
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
@@ -73,11 +75,11 @@
 										   return;
 									   strongController.busy = YES;
 									   [strongController.tableView reloadData];
-									   [[TGClient shared] payStarsPaymentForm:form completion:^(BOOL ok) {
+									   [[TGClient shared] payStarsPaymentForm:form completion:^(TDError *error) {
 										   typeof(self) doneSelf = weakSelf;
 										   if (doneSelf)
 											   [doneSelf finishAction:strongController
-															  success:ok
+															  success:error == nil
 															  failure:TGStr_Stars_ThePaymentWasNotAccepted()];
 									   }];
 								   }];
@@ -153,8 +155,8 @@
 	if (!nav || !name.length)
 		return;
 	[[TGClient shared] paymentFormForInvoiceName:name
-									  completion:^(NSDictionary *form) {
-										  if (![form isKindOfClass:[NSDictionary class]])
+									  completion:^(NSDictionary *form, TDError *error) {
+										  if (error != nil)
 											  return;
 										  TGStarsViewController *host = [[TGStarsViewController alloc] init];
 										  host.explicitNavigationController = nav;
@@ -171,9 +173,9 @@
 	TGClient *client = [TGClient shared];
 	[client paymentFormForMessage:messageId
 						   inChat:chatId
-					   completion:^(NSDictionary *form) {
-						   if (![form isKindOfClass:[NSDictionary class]]) {
-							   NSString *message = TGStr_Chat_ErrorInvoiceNotFound();
+					   completion:^(NSDictionary *form, TDError *error) {
+						   if (error != nil) {
+							   NSString *message = TGFriendlyErrorText(error.message, TGStr_Chat_ErrorInvoiceNotFound());
 							   TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""
 																			   message:message
 																	 cancelButtonTitle:nil
@@ -242,9 +244,9 @@ static NSString *TGPaidMediaUnlockKey(int64_t chatId, int64_t messageId) {
 						 TGClient *client = [TGClient shared];
 						 [client unlockPaidMediaInMessage:messageId
 												   inChat:chatId
-											   completion:^(BOOL ok) {
+											   completion:^(TDError *error) {
 												   [TGPendingPaidMediaUnlocks removeObject:key];
-												   if (ok)
+												   if (error == nil)
 													   return;
 												   NSString *message = TGStr_Stars_MediaCouldNotBeUnlocked();
 												   TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@""

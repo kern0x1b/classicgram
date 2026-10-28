@@ -1,6 +1,11 @@
 #import "TGClient.h"
 
+@class TDAddedProxies;
+@class TDAddedProxy;
 @class TDError;
+@class TDOptionValue;
+@class TDProxy;
+@class TDSeconds;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,45 +19,41 @@ extern NSString *const TGConnectionStateTitleKey;
 
 #pragma mark - proxy list
 
-- (void)proxiesWithCompletion:(void (^ _Nullable)(NSArray *proxies))completion;
+- (void)proxiesWithCompletion:(void (^ _Nullable)(TDAddedProxies * _Nullable list, TDError * _Nullable error))completion;
 
-- (void)addProxy:(NSDictionary *)proxy
+- (void)addProxy:(TDProxy *)proxy
 		  enable:(BOOL)enable
-	  completion:(void (^ _Nullable)(NSDictionary *_Nullable added, NSString *_Nullable errorMessage))completion;
+	  completion:(void (^ _Nullable)(TDAddedProxy * _Nullable added, TDError * _Nullable error))completion;
 
 - (void)editProxy:(NSInteger)proxyId
-			   to:(NSDictionary *)proxy
+			   to:(TDProxy *)proxy
 		   enable:(BOOL)enable
-	   completion:(void (^ _Nullable)(NSDictionary *_Nullable edited, NSString *_Nullable errorMessage))completion;
+	   completion:(void (^ _Nullable)(TDAddedProxy * _Nullable edited, TDError * _Nullable error))completion;
 
-- (void)enableProxy:(NSInteger)proxyId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)enableProxy:(NSInteger)proxyId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)disableProxyWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)disableProxyWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)removeProxy:(NSInteger)proxyId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)removeProxy:(NSInteger)proxyId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)activeProxyWithCompletion:(void (^ _Nullable)(NSDictionary *proxy))completion;
-
-- (void)activeProxyIdWithCompletion:(void (^ _Nullable)(NSInteger proxyId))completion;
-
-- (void)setProxy:(NSInteger)proxyId
-		 enabled:(BOOL)enabled
-	  completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)activeProxyWithCompletion:(void (^ _Nullable)(TDAddedProxy * _Nullable proxy, TDError * _Nullable error))completion;
 
 #pragma mark - proxy checks
 
-- (void)pingProxy:(nullable NSDictionary *)proxy
-	   completion:(void (^ _Nullable)(double seconds))completion;
+- (void)pingProxy:(nullable TDProxy *)proxy
+	   completion:(void (^ _Nullable)(TDSeconds * _Nullable seconds, TDError * _Nullable error))completion;
 
-- (void)pingAllProxiesWithCompletion:(void (^ _Nullable)(NSDictionary *secondsByProxyId))completion;
+- (void)pingAllProxies:(NSArray<TDAddedProxy *> *)proxies
+			completion:(void (^ _Nullable)(NSDictionary<NSNumber *, TDSeconds *> *secondsByProxyId,
+				NSDictionary<NSNumber *, TDError *> *errorsByProxyId))completion;
 
 #pragma mark - proxy links
 
-- (void)proxyLinkFor:(NSDictionary *)proxy
-		  completion:(void (^ _Nullable)(NSString *link))completion;
+- (void)proxyLinkFor:(TDProxy *)proxy
+		  completion:(void (^ _Nullable)(NSString * _Nullable link, TDError * _Nullable error))completion;
 
 - (void)proxyFromLink:(NSString *)link
-		   completion:(void (^ _Nullable)(NSDictionary *proxy))completion;
+		   completion:(void (^ _Nullable)(TDProxy * _Nullable proxy, TDError * _Nullable error))completion;
 
 #pragma mark - network type
 
@@ -68,11 +69,10 @@ extern NSString *const TGConnectionStateTitleKey;
 
 #pragma mark - diagnostics
 
-- (void)optionNamed:(NSString *)name completion:(void (^ _Nullable)(id value))completion;
+- (void)optionNamed:(NSString *)name
+		 completion:(void (^ _Nullable)(TDOptionValue * _Nullable value, TDError * _Nullable error))completion;
 
-- (void)setOptionNamed:(NSString *)name
-				 value:(id)value
-			 isBoolean:(BOOL)isBoolean;
+- (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value;
 
 - (NSString *)connectionStateTitle;
 

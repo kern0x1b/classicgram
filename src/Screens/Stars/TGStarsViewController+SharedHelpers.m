@@ -1,6 +1,9 @@
 #import "TGStarsViewController.h"
 #import "TGStarsViewControllerInternal.h"
 #import "TGLocalization.h"
+#import "TDError.h"
+#import "TGFriendlyError.h"
+#import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGClient+Premium.h"
 #import "TGClient+Contacts.h"
@@ -76,10 +79,17 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] starBalanceWithCompletion:^(long long balance) {
+	[[TGClient shared] starBalanceWithCompletion:^(long long balance, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
 		if (balance < price) {
 			[TGStarsViewController presentNotEnoughStarsAlertFromViewController:strongSelf];
 			return;
@@ -179,7 +189,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	[self.navigationController pushViewController:list animated:YES];
 	[[TGClient shared] searchContacts:@""
 								limit:200
-						   completion:^(NSArray *users, BOOL failed) {
+						   completion:^(NSArray *users, TDError *error) {
 							   typeof(self) strongSelf = weakSelf;
 							   TGStarsListViewController *strongList = weakList;
 							   if (!strongSelf || !strongList)

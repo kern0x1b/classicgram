@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -104,7 +105,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	}
 	if ([chosen isEqualToString:TGStr_UserInfo_SendMessage()]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !chatId)
 				return;
@@ -468,9 +469,9 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] viaBotForMessage:m completion:^(NSString *username) {
+	[[TGClient shared] viaBotForMessage:m completion:^(NSString *username, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !username.length || strongSelf.replyToId != [m[@"id"] longLongValue])
+		if (!strongSelf || error || !username.length || strongSelf.replyToId != [m[@"id"] longLongValue])
 			return;
 		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
 	}];

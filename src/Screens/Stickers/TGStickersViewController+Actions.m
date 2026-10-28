@@ -11,6 +11,8 @@
 #import "TGStickerEmojiKeywordsViewController.h"
 #import "TGStickerFavouriteAction.h"
 #import "TGForwardPicker.h"
+#import "TGFriendlyError.h"
+#import "TDError.h"
 
 static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	NSInteger index = 0;
@@ -89,10 +91,14 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name) {
+	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[strongSelf showAlertWithTitle:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+			return;
+		}
 		if (!name.length)
 			return;
 		NSString *link = [NSString stringWithFormat:@"https://telegram.me/addstickers/%@", name];
@@ -106,10 +112,14 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (identifier == 0)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name) {
+	[[TGClient shared] stickerSetNameForId:identifier completion:^(NSString *name, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error) {
+			[strongSelf showAlertWithTitle:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+			return;
+		}
 		if (!name.length)
 			return;
 		NSString *link = [NSString stringWithFormat:@"https://telegram.me/addstickers/%@", name];
@@ -137,24 +147,24 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	if (!favourite) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] removeFavoriteStickerWithFileId:fileId completion:^(BOOL ok) {
+		[[TGClient shared] removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			[strongSelf showAlertWithTitle:TGStr_Stickers_Favorites()
-									message:ok ? TGStr_Conversation_StickerRemovedFromFavorites()
+									message:!error ? TGStr_Conversation_StickerRemovedFromFavorites()
 											   : TGStr_Stickers_CouldNotRemoveFromFavorites()];
 		}];
 		return;
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addFavoriteStickerWithFileId:fileId completion:^(BOOL ok) {
+	[[TGClient shared] addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[strongSelf showAlertWithTitle:TGStr_Stickers_Favorites()
-							   message:ok ? TGStr_Conversation_StickerAddedToFavorites()
+							   message:!error ? TGStr_Conversation_StickerAddedToFavorites()
 										  : TGStr_Stickers_CouldNotAddToFavorites()];
 	}];
 }
@@ -260,12 +270,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 
 	BOOL recent = ((NSInteger)self.page == kStickersPageRecent);
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, BOOL failed) {
+	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.actionSheetSticker != sticker)
 			return;
 		NSMutableArray *actions = [NSMutableArray array];
-		switch (TGStickerFavouriteActionFor(favourite, failed)) {
+		switch (TGStickerFavouriteActionFor(favourite, error != nil)) {
 			case TGStickerFavouriteActionRemove:
 				[actions addObject:[[TGActionSheetAction alloc]
 									   initWithTitle:TGStr_Stickers_RemoveFromFavorites()
@@ -310,8 +320,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self.sets removeObjectAtIndex:index];
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] archiveStickerSet:[set[@"id"] longLongValue] completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] archiveStickerSet:[set[@"id"] longLongValue] completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -342,8 +352,8 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		[self refreshScreen];
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] uninstallStickerSet:[set[@"id"] longLongValue] completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] uninstallStickerSet:[set[@"id"] longLongValue] completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGStickersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -368,12 +378,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installStickerSet:identifier completion:^(BOOL ok) {
+	[[TGClient shared] installStickerSet:identifier completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[strongSelf.pendingInstallIds removeObject:@(identifier)];
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_Stickers_CouldNotInstallSet()
 						   seconds:2
@@ -437,12 +447,12 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	[self applyCurrentSetInstalled:!installed];
 
 	__weak typeof(self) weakSelf = self;
-	void (^done)(BOOL) = ^(BOOL ok) {
+	void (^done)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.setRequestPending = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf applyCurrentSetInstalled:installed];
 			return;
 		}
@@ -485,9 +495,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 	if (!sticker)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeFavoriteStickerWithFileId:[sticker[@"fileId"] longLongValue] completion:^(BOOL ok) {
+	[[TGClient shared] removeFavoriteStickerWithFileId:[sticker[@"fileId"] longLongValue] completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		[TGSnackbar showInView:strongSelf.view
 						  text:TGStr_Stickers_CouldNotRemoveFromFavorites()
@@ -537,9 +547,9 @@ static NSInteger TGStickersIndexOfSet(NSArray *sets, long long identifier) {
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	void (^done)(BOOL) = ^(BOOL ok) {
+	void (^done)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok || !previous)
+		if (!strongSelf || !error || !previous)
 			return;
 		strongSelf.sets = [NSMutableArray arrayWithArray:previous];
 		[strongSelf refreshScreen];

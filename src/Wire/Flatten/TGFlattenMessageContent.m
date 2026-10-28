@@ -1,6 +1,7 @@
 #import "TGFlattenMessageContent.h"
 #import "TGBase64.h"
 #import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 
 static NSDictionary *TGFMCDict(id value) {
@@ -32,13 +33,12 @@ static NSNumber *TGFMCThumbId(id owner) {
 
 const NSInteger kSelfDestructViewOnce = -1;
 
-NSDictionary *TGMCSelfDestruct(NSInteger seconds) {
+TDMessageSelfDestructType *TGMCSelfDestruct(NSInteger seconds) {
 	if (seconds == kSelfDestructViewOnce)
-		return @{@"@type" : @"messageSelfDestructTypeImmediately"};
+		return [[TDMessageSelfDestructTypeImmediately alloc] init];
 	if (seconds <= 0)
 		return nil;
-	return @{@"@type" : @"messageSelfDestructTypeTimer",
-		@"self_destruct_time" : @(seconds)};
+	return [[TDMessageSelfDestructTypeTimer alloc] initWithSelfDestructTime:(int32_t)seconds];
 }
 
 NSString *TGMCEntityKind(NSString *typeName) {

@@ -1,5 +1,8 @@
 #import "tg_flatten_business_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenBusiness.h"
+#import "../../src/TDLibClient/TGBusinessDerivation.h"
+#import "TDBusinessRecipients.h"
+#import "TDBusinessBotRights.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenBusinessTestOpeningHoursClampsMinuteZero(void) {
@@ -406,18 +409,16 @@ TGTestOutcome TGFlattenBusinessTestRightsRoundTripsFullSet(void) {
 			[flat[@"canTransferStars"] boolValue] && [flat[@"canManageStories"] boolValue],
 			"a full set of TDLib rights must flatten with every camelCase key true");
 
-	NSDictionary *input = TGBizRightsInput(flat);
+	TDBusinessBotRights *input = TGBusinessRightsInput(flat);
 
-	TGTestExpectTrue(&outcome, [input[@"@type"] isEqualToString:@"businessBotRights"],
-			"the rebuilt rights input must carry the businessBotRights type tag");
-	TGTestExpectTrue(&outcome, [input[@"can_reply"] boolValue] && [input[@"can_read_messages"] boolValue] &&
-			[input[@"can_delete_sent_messages"] boolValue] && [input[@"can_delete_all_messages"] boolValue] &&
-			[input[@"can_edit_name"] boolValue] && [input[@"can_edit_bio"] boolValue] &&
-			[input[@"can_edit_profile_photo"] boolValue] && [input[@"can_edit_username"] boolValue] &&
-			[input[@"can_view_gifts_and_stars"] boolValue] && [input[@"can_sell_gifts"] boolValue] &&
-			[input[@"can_change_gift_settings"] boolValue] && [input[@"can_transfer_and_upgrade_gifts"] boolValue] &&
-			[input[@"can_transfer_stars"] boolValue] && [input[@"can_manage_stories"] boolValue],
-			"round-tripping a full rights set back through TGBizRightsInput must restore every snake_case key true");
+	TGTestExpectTrue(&outcome, input.canReply && input.canReadMessages &&
+			input.canDeleteSentMessages && input.canDeleteAllMessages &&
+			input.canEditName && input.canEditBio &&
+			input.canEditProfilePhoto && input.canEditUsername &&
+			input.canViewGiftsAndStars && input.canSellGifts &&
+			input.canChangeGiftSettings && input.canTransferAndUpgradeGifts &&
+			input.canTransferStars && input.canManageStories,
+			"deriving rights from a full flattened set must keep every flag true");
 
 	return outcome;
 }
@@ -434,12 +435,12 @@ TGTestOutcome TGFlattenBusinessTestRightsRoundTripsPartialSet(void) {
 	TGTestExpectTrue(&outcome, ![flat[@"canReadMessages"] boolValue] && ![flat[@"canManageStories"] boolValue],
 			"a partial rights set must default every missing key to false, not crash on the missing value");
 
-	NSDictionary *input = TGBizRightsInput(flat);
+	TDBusinessBotRights *input = TGBusinessRightsInput(flat);
 
-	TGTestExpectTrue(&outcome, [input[@"can_reply"] boolValue],
-			"round-tripping a partial rights set must preserve the one true key");
-	TGTestExpectTrue(&outcome, ![input[@"can_read_messages"] boolValue] && ![input[@"can_manage_stories"] boolValue],
-			"round-tripping a partial rights set must emit every other key as an explicit false, not omit it");
+	TGTestExpectTrue(&outcome, input.canReply,
+			"deriving rights from a partial flattened set must preserve the one true flag");
+	TGTestExpectTrue(&outcome, !input.canReadMessages && !input.canManageStories,
+			"deriving rights from a partial flattened set must leave every other flag false");
 
 	return outcome;
 }
@@ -472,18 +473,15 @@ TGTestOutcome TGFlattenBusinessTestRecipientsRoundTripsBothDirections(void) {
 	TGTestExpectTrue(&outcome, ![flat[@"excludeSelected"] boolValue],
 			"exclude_selected false must flatten to excludeSelected false");
 
-	NSDictionary *input = TGBizRecipientsInput(flat);
+	TDBusinessRecipients *input = TGBusinessRecipientsInput(flat);
 
-	TGTestExpectTrue(&outcome, [input[@"@type"] isEqualToString:@"businessRecipients"],
-			"the rebuilt recipients input must carry the businessRecipients type tag");
-	TGTestExpectTrue(&outcome, [input[@"chat_ids"] isEqual:(@[ @111, @222 ])] && [input[@"excluded_chat_ids"] isEqual:@[]],
-			"the rebuilt recipients input must carry the same chat_ids and excluded_chat_ids arrays it was given");
-	TGTestExpectTrue(&outcome, [input[@"select_existing_chats"] boolValue] &&
-			![input[@"select_new_chats"] boolValue] && [input[@"select_contacts"] boolValue] &&
-			![input[@"select_non_contacts"] boolValue],
-			"round-tripping recipients back through TGBizRecipientsInput must restore every select_ flag");
-	TGTestExpectTrue(&outcome, ![input[@"exclude_selected"] boolValue],
-			"the common only-these-chats case must round-trip exclude_selected as false, unchanged");
+	TGTestExpectTrue(&outcome, [input.chatIds isEqual:(@[ @111, @222 ])] && [input.excludedChatIds isEqual:@[]],
+			"the derived recipients must carry the same chatIds and excludedChatIds arrays it was given");
+	TGTestExpectTrue(&outcome, input.selectExistingChats && !input.selectNewChats && input.selectContacts &&
+			!input.selectNonContacts,
+			"deriving recipients from the flattened dictionary must keep every select flag");
+	TGTestExpectTrue(&outcome, !input.excludeSelected,
+			"the common only-these-chats case must derive excludeSelected as false, unchanged");
 
 	return outcome;
 }
@@ -508,11 +506,11 @@ TGTestOutcome TGFlattenBusinessTestRecipientsPreservesExcludeSelectedTrueOnRound
 	TGTestExpectTrue(&outcome, [flat[@"chatIds"] isEqual:(@[ @111, @222 ])],
 			"the excluded chat ids themselves, carried in chat_ids when exclude_selected is true, must still round-trip");
 
-	NSDictionary *input = TGBizRecipientsInput(flat);
+	TDBusinessRecipients *input = TGBusinessRecipientsInput(flat);
 
-	TGTestExpectTrue(&outcome, [input[@"exclude_selected"] boolValue],
+	TGTestExpectTrue(&outcome, input.excludeSelected,
 			"saving back an untouched exclude_selected:true configuration must not flip it to false and widen who receives the message");
-	TGTestExpectTrue(&outcome, [input[@"chat_ids"] isEqual:(@[ @111, @222 ])],
+	TGTestExpectTrue(&outcome, [input.chatIds isEqual:(@[ @111, @222 ])],
 			"the two deliberately-excluded chat ids must still be the ones sent back, not dropped or moved");
 
 	return outcome;

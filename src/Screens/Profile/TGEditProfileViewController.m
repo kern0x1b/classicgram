@@ -1,3 +1,6 @@
+#import "TDLib.h"
+#import "TGClient+Network.h"
+#import "TGFlattenNetwork.h"
 #import "TGEditProfileViewController.h"
 #import "TGEditProfileScreen.h"
 #import "TGEditProfileHintData.h"
@@ -56,20 +59,22 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 		me = @{};
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] bioForUser:[me[@"id"] longLongValue] completion:^(NSString *bio) {
+	[[TGClient shared] bioForUser:[me[@"id"] longLongValue] completion:^(TDFormattedText *formattedBio, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || error)
 			return;
+		NSString *bio = formattedBio.text;
 		strongSelf.loadedBio = bio;
 		if (!strongSelf.bioEdited)
 			strongSelf.bio = bio;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] bioLengthMaxWithCompletion:^(NSInteger lengthMax) {
+	[[TGClient shared] optionNamed:@"bio_length_max" completion:^(TDOptionValue *value, TDError *error) {
 		TGEditProfileViewController *strongSelf = weakSelf;
-		if (!strongSelf || lengthMax <= 0)
+		NSNumber *lengthMax = error ? nil : TGNetworkOptionNumber(value);
+		if (!strongSelf || lengthMax.integerValue <= 0)
 			return;
-		strongSelf.bioLengthMax = lengthMax;
+		strongSelf.bioLengthMax = lengthMax.integerValue;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -243,13 +248,13 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 			return;
 		}
 
-		[[TGClient shared] setUsername:username completion:^(BOOL ok) {
+		[[TGClient shared] setUsername:username completion:^(TDError *error) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			innerSelf.saving = NO;
 			[innerSelf refreshScreen];
-			if (ok) {
+			if (!error) {
 				[innerSelf.navigationController popViewControllerAnimated:YES];
 			} else {
 				[innerSelf showMessage:TGStr_EditProfile_UsernameNotAvailableMessage()
@@ -259,15 +264,15 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	};
 
 	if (nameChanged) {
-		[[TGClient shared] setFirstName:first lastName:last completion:^(BOOL ok) {
-			nameOk = ok;
+		[[TGClient shared] setFirstName:first lastName:last completion:^(TDError *error) {
+			nameOk = !error;
 			pending--;
 			continueSaving();
 		}];
 	}
 	if (bioChanged) {
-		[[TGClient shared] setBio:bio completion:^(BOOL ok) {
-			bioOk = ok;
+		[[TGClient shared] setBio:bio completion:^(TDError *error) {
+			bioOk = !error;
 			pending--;
 			continueSaving();
 		}];
@@ -305,7 +310,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	if (!typed.length || [self problemWithUsername:typed])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkUsernameAvailable:typed completion:^(NSString *status) {
+	[[TGClient shared] checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

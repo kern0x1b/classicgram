@@ -53,10 +53,12 @@
 	[[TGClient shared] archivedStoriesInChat:chatId
 								 fromStoryId:0
 									   limit:1
-								  completion:^(NSArray *stories, NSInteger total) {
+								  completion:^(NSArray *stories, NSInteger total, TDError *error) {
 									  (void)stories;
 									  TGStoryMenuViewController *strongSelf = weakSelf;
 									  if (strongSelf == nil)
+										  return;
+									  if (error != nil)
 										  return;
 									  strongSelf.archiveTotal = total;
 									  [strongSelf refreshScreen];
@@ -64,18 +66,20 @@
 	[[TGClient shared] profileStoriesInChat:chatId
 								fromStoryId:0
 									  limit:1
-								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total) {
+								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total, TDError *error) {
 									 (void)stories;
 									 (void)pinnedIds;
 									 TGStoryMenuViewController *strongSelf = weakSelf;
 									 if (strongSelf == nil)
 										 return;
+									 if (error != nil)
+									 return;
 									 strongSelf.profileTotal = total;
 									 [strongSelf refreshScreen];
 								 }];
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, BOOL failed) {
+	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
 		TGStoryMenuViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || failed)
+		if (strongSelf == nil || error != nil)
 			return;
 		strongSelf.albumCount = (NSInteger)albums.count;
 		[strongSelf refreshScreen];

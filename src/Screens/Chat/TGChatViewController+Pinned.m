@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -54,17 +55,17 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 - (void)loadPinnedMessage {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] pinnedMessagesForChat:self.chatId thread:self.threadId savedTopic:self.savedTopicId completion:^(NSArray *found) {
+	[[TGClient shared] pinnedMessagesForChat:self.chatId thread:self.threadId savedTopic:self.savedTopicId completion:^(NSArray *found, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || !found)
+		if (!strongSelf || error)
 			return;
 		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
 			[strongSelf adoptPinnedMessages:found];
 			return;
 		}
-		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m) {
+		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
 			TGChatViewController *innerSelf = weakSelf;
-			if (!innerSelf)
+			if (!innerSelf || innerError)
 				return;
 			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ m ] : @[]];
 		}];
@@ -343,9 +344,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
 					   [[TGClient shared] unpinMessage:messageId inChat:chatId
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
-												 if (!strongSelf || ok)
+												 if (!strongSelf || !error)
 													 return;
 												 [TGSnackbar showInView:strongSelf.view
 																   text:TGStr_Toast_CouldNotUnpinMessage()
@@ -649,9 +650,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   void (^afterUnpin)(BOOL) = ^(BOOL ok) {
+					   void (^afterUnpin)(TDError *) = ^(TDError *error) {
 						   TGChatViewController *strongSelf = weakSelf;
-						   if (!strongSelf || ok)
+						   if (!strongSelf || !error)
 							   return;
 						   [TGSnackbar showInView:strongSelf.view
 											 text:TGStr_Chat_CouldNotUnpinAllMessages()

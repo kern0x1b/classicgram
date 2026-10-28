@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -60,7 +61,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 			[[TGClient shared] mentionCandidatesInGroup:chatId
 												  query:query
 												  limit:kMentionSuggestionLimit
-											 completion:^(NSArray *candidates) {
+											 completion:^(NSArray *candidates, TDError *error) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf || generation != innerSelf.mentionQueryGeneration)
 					return;
@@ -71,6 +72,10 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 				if (stillTrigger.location == NSNotFound ||
 					!NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
 					return;
+				if (error) {
+					[innerSelf clearMentionSuggestions];
+					return;
+				}
 				[innerSelf showMentionCandidates:candidates];
 			}];
 		});

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"
@@ -269,9 +270,9 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[self installProtectedContentObserver];
-	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.chatId != chatId)
+		if (!strongSelf || strongSelf.chatId != chatId || error)
 			return;
 		[strongSelf adoptProtectedContentFlag:[info[@"hasProtectedContent"] boolValue]];
 	}];
@@ -638,11 +639,11 @@
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:ids inChat:chatId
 											forEveryone:forEveryone
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
-												 if (!ok) {
+												 if (error) {
 													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }

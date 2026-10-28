@@ -1,8 +1,7 @@
 #import "TGFlattenReactions.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDReactionUnavailabilityReason.h"
-#import "TDMessageSender.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 
 NSString *TGReactionUnavailability(NSDictionary *reason) {
@@ -16,23 +15,6 @@ NSString *TGReactionUnavailability(NSDictionary *reason) {
 		default:
 			return @"";
 	}
-}
-
-NSString *TGReactionChipSignature(NSArray *chips) {
-	if (![chips isKindOfClass:NSArray.class])
-		return @"";
-	NSMutableString *sig = [NSMutableString string];
-	for (NSDictionary *chip in TGFlattenCollectionOf(chips)) {
-		if (![chip isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *emoji = TGFlattenDictOf(chip)[@"emoji"];
-		if (![emoji isKindOfClass:NSString.class])
-			emoji = @"";
-		[sig appendFormat:@"%@|%d|%d;", emoji,
-			(int)TGFlattenInteger(TGFlattenDictOf(chip)[@"count"]),
-			TGFlattenBool(TGFlattenDictOf(chip)[@"chosen"]) ? 1 : 0];
-	}
-	return sig;
 }
 
 int64_t TGReactionSenderId(NSDictionary *sender) {

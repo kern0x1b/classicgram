@@ -2,8 +2,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"
-#import "TDLanguagePackStringValue.h"
-#import "TDSpeechRecognitionResult.h"
+#import "TDLib.h"
 
 static NSString *TGTrString(id value) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
@@ -15,12 +14,6 @@ static NSNumber *TGTrNumber(id value) {
 
 static NSDictionary *TGTrDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
-}
-
-NSDictionary *TGTrFormattedText(NSString *text, NSArray *entities) {
-	return @{@"@type" : @"formattedText",
-		@"text" : text ?: @"",
-		@"entities" : entities ?: @[]};
 }
 
 NSDictionary *TGTrPack(id raw) {

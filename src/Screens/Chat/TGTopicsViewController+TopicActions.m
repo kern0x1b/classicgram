@@ -1,4 +1,5 @@
 #import "TGTopicsViewControllerInternal.h"
+#import "TDError.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
@@ -205,8 +206,8 @@
 	}
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId pinned:pin completion:^(BOOL success) {
-		if (!success)
+	[client setForumTopicInChat:self.chatId topic:topicId pinned:pin completion:^(TDError *error) {
+		if (error)
 			[weakSelf showError:pin ? TGStr_Topics_CouldNotPin() : TGStr_Topics_CouldNotUnpin()];
 		[weakSelf loadFirstPage];
 	}];
@@ -215,8 +216,8 @@
 - (void)setTopic:(int32_t)topicId closed:(BOOL)close {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId closed:close completion:^(BOOL success) {
-		if (!success)
+	[client setForumTopicInChat:self.chatId topic:topicId closed:close completion:^(TDError *error) {
+		if (error)
 			[weakSelf showError:close ? TGStr_Topics_CouldNotClose() : TGStr_Topics_CouldNotReopen()];
 		[weakSelf loadFirstPage];
 	}];
@@ -225,8 +226,8 @@
 - (void)unmuteTopic:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setForumTopicInChat:self.chatId topic:topicId mutedFor:0 completion:^(BOOL success) {
-		if (!success)
+	[client setForumTopicInChat:self.chatId topic:topicId mutedFor:0 completion:^(TDError *error) {
+		if (error)
 			[weakSelf showError:TGStr_Topics_CouldNotUnmute()];
 		[weakSelf loadFirstPage];
 	}];
@@ -235,8 +236,8 @@
 - (void)markTopicRead:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] markForumTopicReadInChat:self.chatId topic:topicId
-									 completion:^(BOOL success) {
-										 if (!success)
+									 completion:^(TDError *error) {
+										 if (error)
 											 [weakSelf showError:TGStr_Topics_CouldNotMarkRead()];
 										 [weakSelf loadFirstPage];
 									 }];
@@ -245,19 +246,19 @@
 - (void)copyLinkForTopic:(int32_t)topicId {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] forumTopicLinkInChat:self.chatId topic:topicId
-								 completion:^(NSString *link) {
-									 if (link.length)
-										 [UIPasteboard generalPasteboard].string = link;
-									 else
+								 completion:^(NSString *link, TDError *error) {
+									 if (error)
 										 [weakSelf showError:TGStr_Topics_CouldNotGetLink()];
+									 else
+										 [UIPasteboard generalPasteboard].string = link;
 								 }];
 }
 
 - (void)setGeneralTopicHidden:(BOOL)hide {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setGeneralForumTopicInChat:self.chatId hidden:hide completion:^(BOOL success) {
-		if (!success)
+	[client setGeneralForumTopicInChat:self.chatId hidden:hide completion:^(TDError *error) {
+		if (error)
 			[weakSelf showError:hide ? TGStr_Topics_CouldNotHideGeneral() : TGStr_Topics_CouldNotShowGeneral()];
 		[weakSelf loadFirstPage];
 	}];
@@ -279,8 +280,8 @@
 			return;
 		strongSelf.actionTopic = nil;
 		TGClient *client = [TGClient shared];
-		[client setForumTopicInChat:strongSelf.chatId topic:topicId mutedFor:[seconds[choice] integerValue] completion:^(BOOL success) {
-			if (!success)
+		[client setForumTopicInChat:strongSelf.chatId topic:topicId mutedFor:[seconds[choice] integerValue] completion:^(TDError *error) {
+			if (error)
 				[weakSelf showError:TGStr_Topics_CouldNotMute()];
 			[weakSelf loadFirstPage];
 		}];
@@ -309,12 +310,12 @@
 	self.deletingTopic = YES;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteForumTopicInChat:self.chatId topic:topicId
-								   completion:^(BOOL success) {
+								   completion:^(TDError *error) {
 									   TGTopicsViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
 									   strongSelf.deletingTopic = NO;
-									   if (!success)
+									   if (error)
 										   [strongSelf showError:TGStr_Topics_CouldNotDelete()];
 									   [strongSelf loadFirstPage];
 								   }];

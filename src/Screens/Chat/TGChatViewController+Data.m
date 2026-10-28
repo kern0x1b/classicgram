@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatHistoryCache.h"
 #import "TGChatViewControllerInternal.h"
@@ -805,7 +806,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	}
 
 	for (NSNumber *originChatId in wanted) {
-		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title) {
+		[[TGClient shared] titleForChatId:originChatId.longLongValue completion:^(NSString *title, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || !title.length)
 				return;
@@ -1016,14 +1017,14 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		[self.linkPreviewsRequested addObject:messageId];
 
 		NSDictionary *optionValues = TGLinkPreviewOptionValuesFromMessage(linkPreviewOptions);
-		NSDictionary *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
+		TDLinkPreviewOptions *previewOptions = [TGClient linkPreviewOptionsDisabled:NO
 																		 url:optionValues[TGLinkPreviewOptionURL]
 															 forceSmallMedia:[optionValues[TGLinkPreviewOptionForceSmallMedia] boolValue]
 															 forceLargeMedia:[optionValues[TGLinkPreviewOptionForceLargeMedia] boolValue]
 															   showAboveText:[optionValues[TGLinkPreviewOptionShowAboveText] boolValue]];
 
 		TGClient *client = [TGClient shared];
-		[client linkPreviewForText:text withOptions:previewOptions completion:^(NSDictionary *preview) {
+		[client linkPreviewForText:text withOptions:previewOptions completion:^(NSDictionary *preview, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf || ![preview[@"url"] length])
 				return;

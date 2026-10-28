@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "AppDelegate+Private.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
@@ -84,7 +85,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -132,7 +133,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] previewInviteLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] previewInviteLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -200,7 +201,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)joinChatByInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode) {
+	[[TGClient shared] joinChatByInviteLink:link completion:^(int64_t joinedChatId, BOOL requestSent, NSString *errorCode, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -228,7 +229,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openUserTokenLinkURL:(NSString *)token {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userForToken:token completion:^(NSDictionary *user) {
+	[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -238,7 +239,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		}
 		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -256,19 +257,23 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatBoostLinkURL:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic) {
+	[[TGClient shared] resolveBoostLink:url completion:^(NSNumber *chatId, BOOL isPublic, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!chatId) {
+		if (error || !chatId) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
 		int64_t resolvedChatId = [chatId longLongValue];
-		[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel) {
+		[[TGClient shared] isChannelChat:resolvedChatId completion:^(BOOL isChannel, TDError *channelError) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
+			if (channelError) {
+				[innerSelf showLinkCouldNotBeOpenedToast];
+				return;
+			}
 			TGProfileBoostsController *boosts = [[TGProfileBoostsController alloc] init];
 			boosts.chatId = resolvedChatId;
 			boosts.channel = isChannel;
@@ -324,7 +329,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleStickerSetLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -358,11 +363,11 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleProxyLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxyFromLink:link completion:^(NSDictionary *proxy) {
+	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![proxy isKindOfClass:[NSDictionary class]] || !proxy.count) {
+		if (error || !proxy) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
@@ -373,7 +378,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleLanguagePackLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info) {
+	[[TGClient shared] resolveLink:link completion:^(NSDictionary *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

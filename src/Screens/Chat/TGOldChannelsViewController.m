@@ -157,9 +157,9 @@
 	__weak typeof(self) weakSelf = self;
 	for (NSNumber *chatId in [self.chosen allObjects]) {
 		[[TGClient shared] leaveChatForJoinLimit:[chatId longLongValue]
-									  completion:^(BOOL ok) {
+									  completion:^(TDError *error) {
 										  TGOldChannelsViewController *strongSelf = weakSelf;
-										  if (!ok)
+										  if (error)
 											  anyFailed = YES;
 										  remaining--;
 										  if (remaining > 0 || !strongSelf)

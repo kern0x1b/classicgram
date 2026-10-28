@@ -7,8 +7,7 @@
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
-#import "TDError.h"
-#import "TDNotificationSound.h"
+#import "TDLib.h"
 
 static NSString *TGSoundDurationText(double seconds) {
 	long long total = (long long)seconds;

@@ -8,6 +8,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Account.h"
+#import "TGFlattenAccount.h"
+#import "TDLib.h"
 #import "TGSnackbar.h"
 #import "TGTableRow.h"
 
@@ -174,25 +176,25 @@ static NSString *TGProfileAudioSubtitle(NSDictionary *audio) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] accountInfoWithCompletion:^(NSDictionary *account) {
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.myUserId = [account[@"id"] longLongValue];
+		strongSelf.myUserId = user.identifier;
 		if (!strongSelf.myUserId) {
 			strongSelf.loaded = YES;
 			[strongSelf refreshScreen];
 			return;
 		}
 		[[TGClient shared] profileAudiosForUser:strongSelf.myUserId offset:0 limit:20
-									 completion:^(NSArray *audios, BOOL failed) {
+									 completion:^(TDAudios *audios, TDError *error) {
 										 __strong typeof(weakSelf) innerSelf = weakSelf;
 										 if (!innerSelf)
 											 return;
 										 innerSelf.loaded = YES;
-										 innerSelf.loadFailed = failed;
-										 if (!failed)
-											 innerSelf.audios = [audios mutableCopy] ?: [NSMutableArray array];
+										 innerSelf.loadFailed = error != nil;
+										 if (!error)
+											 innerSelf.audios = [TGAccountProfileAudioRows(audios) mutableCopy] ?: [NSMutableArray array];
 										 [innerSelf refreshScreen];
 									 }];
 	}];
@@ -235,12 +237,12 @@ static NSString *TGProfileAudioSubtitle(NSDictionary *audio) {
 			? audio[@"performer"]
 			: @"";
 		NSInteger duration = [audio[@"duration"] integerValue];
-		void (^added)(BOOL) = ^(BOOL ok) {
+		void (^added)(TDError *) = ^(TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
 			innerSelf.adding = NO;
-			if (ok) {
+			if (!error) {
 				[innerSelf.navigationController popToViewController:innerSelf animated:YES];
 				[innerSelf reload];
 			}
@@ -274,9 +276,9 @@ static NSString *TGProfileAudioSubtitle(NSDictionary *audio) {
 	long long fileId = [song[@"fileId"] longLongValue];
 	[self.audios removeObjectAtIndex:(NSUInteger)index];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeProfileAudioFileId:fileId completion:^(BOOL ok) {
+	[[TGClient shared] removeProfileAudioFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		[TGSnackbar showInView:strongSelf.view
 						  text:TGStr_Profile_SongCouldNotBeRemoved()
@@ -298,9 +300,9 @@ static NSString *TGProfileAudioSubtitle(NSDictionary *audio) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setProfileAudioFileId:movedFileId
 								 afterFileId:afterFileId
-								  completion:^(BOOL ok) {
+								  completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		[TGSnackbar showInView:strongSelf.view
 						  text:TGStr_Profile_SongsCouldNotBeReordered()

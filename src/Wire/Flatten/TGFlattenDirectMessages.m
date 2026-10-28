@@ -5,8 +5,7 @@
 #import "TGMediaPreviewName.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDMessageContent.h"
-#import "TDMessageSender.h"
+#import "TDLib.h"
 #import "TGFlattenValues.h"
 
 static NSDictionary *TGDMDict(id value) {

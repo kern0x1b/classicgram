@@ -2,6 +2,7 @@
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGClient+AppSettings.h"
+#import "TDError.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGPrivacyViewControllerInternal.h"
@@ -35,7 +36,10 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 	BOOL closeButton = [[[TGClient shared] cachedWebBrowserSettings][@"displayCloseButton"] boolValue];
 	[[TGClient shared] changeWebBrowserSettingsOpenExternal:requested
 										 displayCloseButton:closeButton
-												 completion:completion];
+												 completion:^(TDError *error) {
+													 if (completion)
+														 completion(!error);
+												 }];
 }
 
 - (NSString *)inAppHeader {
@@ -74,11 +78,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 
 - (void)removeException:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeWebBrowserSettingsExceptionForUrl:url completion:^(BOOL success) {
+	[[TGClient shared] removeWebBrowserSettingsExceptionForUrl:url completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!success)
+		if (error)
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 		[strongSelf redraw];
 	}];
@@ -113,11 +117,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 		if (buttonIndex == alertView.cancelButtonIndex)
 			return;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] removeAllWebBrowserSettingsExceptionsWithCompletion:^(BOOL success) {
+		[[TGClient shared] removeAllWebBrowserSettingsExceptionsWithCompletion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!success)
+			if (error)
 				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[strongSelf redraw];
 		}];
@@ -146,11 +150,11 @@ static const NSInteger kTGWebBrowserDeleteAllExceptionsAlertTag = 2;
 		strongSelf.pendingExceptionUrl = nil;
 		[[TGClient shared] addWebBrowserSettingsExceptionForUrl:url
 								   openExternally:[action isEqualToString:@"external"]
-									   completion:^(BOOL success) {
+									   completion:^(TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			if (!success)
+			if (error)
 				TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeChanged());
 			[innerSelf redraw];
 		}];

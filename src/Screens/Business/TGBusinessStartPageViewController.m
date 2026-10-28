@@ -1,6 +1,7 @@
 #import "TGBusinessStartPageViewController.h"
 #import "TGBusinessStartPageScreen.h"
 #import "TGLocalization.h"
+#import "TDError.h"
 #import "TGStrings.h"
 #import "TGBusinessService.h"
 #import "TGBusinessStartPageStickerPickerViewController.h"
@@ -27,11 +28,11 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, BOOL failed) {
+	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadBusinessSettings()
 						   seconds:2
@@ -89,11 +90,11 @@
 
 - (void)commitTitle:(NSString *)title message:(NSString *)message {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService setBusinessStartPageTitle:title message:message sticker:self.sticker completion:^(BOOL ok) {
+	[TGBusinessService setBusinessStartPageTitle:title message:message sticker:self.sticker completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotSaveStartPage()
 						   seconds:2

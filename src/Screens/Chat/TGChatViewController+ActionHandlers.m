@@ -1,5 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
+#import "TDLib.h"
+#import "TGFlattenNetwork.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
@@ -21,8 +23,6 @@
 #import "TGTextSelectionOverlay.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Notifications.h"
-#import "TDNotificationSound.h"
-#import "TDError.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Premium.h"
@@ -198,11 +198,11 @@
 
 	} else if ([action isEqualToString:TGMessageActionUnpin]) {
 		[[TGClient shared] unpinMessage:messageId inChat:self.chatId
-							 completion:^(BOOL ok) {
+							 completion:^(TDError *error) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
-								 if (!ok) {
+								 if (error) {
 									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUnpinMessage()];
 									 return;
 								 }
@@ -260,11 +260,11 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(BOOL ok) {
+	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotApproveSuggestedPost()];
 			return;
 		}
@@ -339,11 +339,11 @@
 						inChat:chatId
 					 starCount:starCount
 					  sendDate:sendDate
-					completion:^(BOOL ok) {
+					completion:^(TDError *error) {
 						TGChatViewController *strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						if (!ok) {
+						if (error) {
 							[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSuggestPost()];
 							return;
 						}
@@ -358,11 +358,11 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] declineSuggestedPost:messageId inChat:chatId comment:comment
-								 completion:^(BOOL ok) {
+								 completion:^(TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
-									 if (!ok) {
+									 if (error) {
 										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeclineSuggestedPost()];
 										 return;
 									 }
@@ -433,11 +433,12 @@
 	self.pendingDeleteForEveryone = forEveryone;
 	NSTimeInterval sentAt = [m[@"date"] doubleValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(id value) {
+	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSTimeInterval lifetimeMin = [value isKindOfClass:NSNumber.class] ? [value doubleValue] : -1;
+		NSNumber *lifetime = error ? nil : TGNetworkOptionNumber(value);
+		NSTimeInterval lifetimeMin = lifetime ? [lifetime doubleValue] : -1;
 		NSTimeInterval elapsed = [[NSDate date] timeIntervalSince1970] - sentAt;
 		if (lifetimeMin >= 0 && sentAt > 0 && elapsed >= lifetimeMin) {
 			NSDictionary *readyMessage = strongSelf.pendingDeleteMessage;
@@ -475,11 +476,11 @@
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
 											forEveryone:forEveryone
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
-												 if (!ok) {
+												 if (error) {
 													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }
@@ -503,7 +504,7 @@
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client myAdministratorRightsInGroup:self.chatId
-							  completion:^(NSDictionary *rights, NSString *status) {
+							  completion:^(NSDictionary *rights, NSString *status, TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
 								  if (!strongSelf || !rights || !strongSelf.view.window)
 									  return;
@@ -514,11 +515,11 @@
 									  return;
 
 								  [client groupInfoForChat:strongSelf.chatId
-												 completion:^(NSDictionary *info) {
+												 completion:^(NSDictionary *info, TDError *error) {
 													 TGChatViewController *innerSelf = weakSelf;
 													 if (!innerSelf || !innerSelf.view.window)
 														 return;
-													 BOOL canDeleteAllFromUser = canDeleteMessages && [info[@"isSupergroup"] boolValue];
+													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && [info[@"isSupergroup"] boolValue];
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 
@@ -587,11 +588,11 @@
 		TGClient *client = [TGClient shared];
 		[client deleteMessagesFromUser:userId
 								inChat:self.chatId
-							completion:^(BOOL ok) {
+							completion:^(TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
-								if (!ok) {
+								if (error) {
 									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 									return;
 								}
@@ -606,11 +607,11 @@
 				   inGroup:self.chatId
 				 untilDate:0
 			revokeMessages:NO
-				completion:^(BOOL ok) {
+				completion:^(TDError *error) {
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					if (!ok)
+					if (error)
 						[strongSelf showAlertTitle:@"" message:TGStr_Chat_CouldNotBanMember()];
 				}];
 		return;
@@ -618,11 +619,11 @@
 	if ([action isEqualToString:TGStr_Conversation_ReportSpam()] && self.moderationMessageIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
-									completion:^(BOOL ok) {
+									completion:^(TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										[strongSelf showAlertTitle:@"" message:(ok
+										[strongSelf showAlertTitle:@"" message:(error == nil
 												? TGStr_Report_Succeed()
 												: TGStr_Report_Failed())];
 									}];
@@ -658,11 +659,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] pinMessage:messageId inChat:self.chatId
 						 silently:silently
-						onlyForMe:onlyForMe completion:^(BOOL ok) {
+						onlyForMe:onlyForMe completion:^(TDError *error) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
-							if (!ok) {
+							if (error) {
 								[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotPinMessage()];
 								return;
 							}
@@ -918,16 +919,16 @@
 	TGClient *client = [TGClient shared];
 	[client recognizeSpeechInMessage:messageId
 							  inChat:self.chatId
-						  completion:^(BOOL ok, NSString *problem) {
+						  completion:^(TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
-							  if (!ok) {
+							  if (error != nil) {
 								  [strongSelf.transcriptsPending removeObject:key];
 								  [strongSelf.transcripts removeObjectForKey:key];
 								  [strongSelf tg_invalidateLayoutForMessageId:messageId];
 								  [strongSelf.table reloadData];
-								  [strongSelf showTranscriptionFailureAlertFor:problem];
+								  [strongSelf showTranscriptionFailureAlertFor:error.message];
 								  return;
 							  }
 							  [strongSelf scheduleTranscriptFallbackCheckForMessage:messageId];

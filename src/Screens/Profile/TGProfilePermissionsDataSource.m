@@ -58,23 +58,22 @@ static NSString *TGProfilePermissionTitle(NSString *key) {
 	return rows;
 }
 
-- (void)loadWithCompletion:(void (^)(BOOL failed))completion {
+- (void)loadWithCompletion:(void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] permissionsForChat:self.controller.chatId
-							   completion:^(NSDictionary *permissions, BOOL failed) {
+							   completion:^(NSDictionary *permissions, TDError *error) {
 								   TGProfilePermissionsDataSource *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   if (!failed) {
-									   if ([permissions isKindOfClass:[NSDictionary class]])
-										   strongSelf.permissions = [permissions mutableCopy];
+								   if (!error) {
+									   strongSelf.permissions = [permissions mutableCopy];
 									   strongSelf.loaded = YES;
 								   }
-								   completion(failed);
+								   completion(error);
 							   }];
 }
 
-- (void)saveWithCompletion:(void (^)(BOOL ok))completion {
+- (void)saveWithCompletion:(void (^)(TDError *error))completion {
 	NSMutableDictionary *full = [NSMutableDictionary dictionary];
 	for (NSString *key in [TGClient permissionKeys])
 		full[key] = @([self.permissions[key] boolValue]);

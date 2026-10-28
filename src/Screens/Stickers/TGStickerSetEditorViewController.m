@@ -3,6 +3,7 @@
 #import "TGStickerRowData.h"
 #import "TGTableRow.h"
 #import "TGFriendlyError.h"
+#import "TDLib.h"
 #import "TGClient+Stickers.h"
 #import "TGStickerImagePreparer.h"
 #import "TGStickerThumbnailCache.h"
@@ -175,9 +176,9 @@ static const NSInteger kSheetStickerActions = 20;
 
 	long long fileId = [moved[@"fileId"] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(BOOL ok) {
+	[[TGClient shared] setPosition:to forStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ok)
+		if (!strongSelf || !error)
 			return;
 		[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotReorder() message:nil];
 		[strongSelf refreshFromServer];
@@ -236,7 +237,7 @@ static const NSInteger kSheetStickerActions = 20;
 							  title:title
 							   name:name
 						   stickers:pendingStickers
-						 completion:^(NSDictionary *set, NSString *errorText) {
+						 completion:^(NSDictionary *set, TDError *error) {
 							 __strong typeof(weakSelf) strongSelf = weakSelf;
 							 if (!strongSelf)
 								 return;
@@ -244,7 +245,7 @@ static const NSInteger kSheetStickerActions = 20;
 							 if (!set) {
 								 [strongSelf refreshScreen];
 								 NSString *failed = TGStr_Stickers_CouldNotCreate();
-								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
+								 [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								 return;
 							 }
 							 for (NSDictionary *pending in pendingStickers)
@@ -403,13 +404,13 @@ static const NSInteger kSheetStickerActions = 20;
 	[client setThumbnailForStickerSetNamed:name
 									userId:self.userId
 									atPath:path
-								completion:^(BOOL ok, NSString *errorText) {
+								completion:^(TDError *error) {
 									[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 									__strong typeof(weakSelf) strongSelf = weakSelf;
-									if (!strongSelf || ok)
+									if (!strongSelf || !error)
 										return;
 									NSString *failed = TGStr_Stickers_CouldNotSetThumbnail();
-									[strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
+									[strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 								}];
 }
 
@@ -447,15 +448,15 @@ static const NSInteger kSheetStickerActions = 20;
 				   toSetNamed:self.set[@"name"]
 			  stickerFilePath:path
 						emoji:emoji
-				   completion:^(NSString *errorText) {
+				   completion:^(TDError *error) {
 					   __strong typeof(weakSelf) strongSelf = weakSelf;
 					   if (!strongSelf)
 						   return;
 					   strongSelf.busy = NO;
 					   [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
-					   if (errorText) {
+					   if (error) {
 						   NSString *failed = TGStr_Stickers_CouldNotAddSticker();
-						   [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(errorText, nil)];
+						   [strongSelf showAlertWithTitle:failed message:TGFriendlyErrorText(error.message, nil)];
 						   return;
 					   }
 					   [strongSelf refreshFromServer];
@@ -531,12 +532,12 @@ static const NSInteger kSheetStickerActions = 20;
 	self.busy = YES;
 	long long fileId = [sticker[@"fileId"] longLongValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] removeStickerWithFileId:fileId completion:^(BOOL ok) {
+	[[TGClient shared] removeStickerWithFileId:fileId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.busy = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotRemoveSticker() message:nil];
 			return;
 		}
@@ -582,11 +583,11 @@ static const NSInteger kSheetStickerActions = 20;
 		long long fileId = [sticker[@"fileId"] longLongValue];
 		NSIndexPath *indexPath = self.actionIndexPath;
 		__weak typeof(self) weakEmojiSelf = self;
-		[[TGClient shared] setEmoji:emoji forStickerWithFileId:fileId completion:^(BOOL ok) {
+		[[TGClient shared] setEmoji:emoji forStickerWithFileId:fileId completion:^(TDError *error) {
 			__strong typeof(weakEmojiSelf) strongSelf = weakEmojiSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotChangeEmoji() message:nil];
 				return;
 			}
@@ -625,15 +626,20 @@ static const NSInteger kSheetStickerActions = 20;
 			return;
 		self.pendingName = name;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] checkStickerSetNameAvailability:name completion:^(NSString *status) {
+		[[TGClient shared] checkStickerSetNameAvailability:name completion:^(TDCheckStickerSetNameResult *result, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if ([status isEqualToString:@"ok"]) {
+			if (error) {
+				[strongSelf showAlertWithTitle:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish()) message:nil];
+				[strongSelf promptChooseLink];
+				return;
+			}
+			if (result.kind == TDCheckStickerSetNameResultKindCheckStickerSetNameResultOk) {
 				[strongSelf finishCreatingWithTitle:strongSelf.pendingTitle name:name];
 				return;
 			}
-			NSString *reason = [status isEqualToString:@"occupied"]
+			NSString *reason = result.kind == TDCheckStickerSetNameResultKindCheckStickerSetNameResultNameOccupied
 				? TGStr_ImportStickerPack_LinkTaken()
 				: TGStr_ImportStickerPack_ChooseLinkDescription();
 			[strongSelf showAlertWithTitle:reason message:nil];
@@ -666,11 +672,11 @@ static const NSInteger kSheetStickerActions = 20;
 			return;
 		NSString *name = self.set[@"name"];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] renameStickerSetNamed:name title:title completion:^(BOOL ok) {
+		[[TGClient shared] renameStickerSetNamed:name title:title completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotRenameSet() message:nil];
 				return;
 			}
@@ -689,12 +695,12 @@ static const NSInteger kSheetStickerActions = 20;
 		self.busy = YES;
 		NSString *name = self.set[@"name"];
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] deleteStickerSetNamed:name completion:^(BOOL ok) {
+		[[TGClient shared] deleteStickerSetNamed:name completion:^(TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			strongSelf.busy = NO;
-			if (!ok) {
+			if (error) {
 				[strongSelf showAlertWithTitle:TGStr_Stickers_CouldNotDeleteSet() message:nil];
 				return;
 			}

@@ -1,13 +1,5 @@
 #import "TGAutoDownloadSettings.h"
-#import "TDAutoDownloadSettings.h"
-#import "TDAutoDownloadSettingsPresets.h"
-#import "TDError.h"
-#import "TDNetworkType.h"
-#import "TDNetworkTypeMobile.h"
-#import "TDNetworkTypeMobileRoaming.h"
-#import "TDNetworkTypeNone.h"
-#import "TDNetworkTypeOther.h"
-#import "TDNetworkTypeWiFi.h"
+#import "TDLib.h"
 
 static const int32_t TGAutoDownloadMissingPresetCode = 404;
 

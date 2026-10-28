@@ -10,6 +10,7 @@
 #import "TGActionSheetIndexBuilder.h"
 #import <QuartzCore/QuartzCore.h>
 #import "TGHexColour.h"
+#import "TDError.h"
 
 static const NSInteger kWallpaperGradientTopSheetTag = 8301;
 static const NSInteger kWallpaperGradientBottomSheetTag = 8302;
@@ -202,12 +203,12 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 												 bottom:self.bottomColor
 											   rotation:self.rotation
 										   forDarkTheme:NO
-											 completion:^(NSDictionary *background) {
+											 completion:^(NSDictionary *background, TDError *error) {
 												 __strong typeof(weakSelf) strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
 												 strongSelf.applyingGradient = NO;
-												 if (![background isKindOfClass:[NSDictionary class]])
+												 if (error)
 													 return;
 												 if (strongSelf.onApplied)
 													 strongSelf.onApplied(background);

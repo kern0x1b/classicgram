@@ -1,6 +1,7 @@
 #import "TGGiftPremiumViewController.h"
 #import "TGGiftPremiumScreen.h"
 #import "TGTableRow.h"
+#import "TDError.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
 #import "TGClient+Premium.h"
@@ -47,12 +48,17 @@
 
 - (void)loadOptions {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] premiumGiftPaymentOptionsWithCompletion:^(NSArray *options) {
+	[[TGClient shared] premiumGiftPaymentOptionsWithCompletion:^(NSArray *options, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.options = options ?: @[];
+		strongSelf.options = error == nil ? options : @[];
 		strongSelf.loading = NO;
+		if (error != nil)
+			[TGSnackbar showInView:strongSelf.navigationController.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Premium_GiftOptionsLoadFailed())
+						   seconds:2
+						  onCommit:nil];
 		if (strongSelf.options.count)
 			strongSelf.selectedIndex = 0;
 		[strongSelf refreshScreen];
@@ -111,10 +117,19 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] starBalanceWithCompletion:^(long long balance) {
+	[[TGClient shared] starBalanceWithCompletion:^(long long balance, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
+		if (error != nil) {
+			strongSelf.sending = NO;
+			[strongSelf refreshScreen];
+			[TGSnackbar showInView:strongSelf.navigationController.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Stars_BalanceLoadFailed())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
 		if (balance < stars) {
 			strongSelf.sending = NO;
 			[strongSelf refreshScreen];
@@ -144,14 +159,14 @@
 
 - (void)commitGiftWithMonths:(NSInteger)months stars:(long long)stars {
 	__weak typeof(self) weakSelf = self;
-	void (^giftSent)(BOOL, NSString *) = ^(BOOL ok, NSString *error) {
+	void (^giftSent)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			strongSelf.sending = NO;
 			[strongSelf refreshScreen];
-			NSString *failText = TGFriendlyErrorText(error, TGStr_Premium_GiftCouldNotBeSent());
+			NSString *failText = TGFriendlyErrorText(error.message, TGStr_Premium_GiftCouldNotBeSent());
 			TGAlertView *fail = [TGAlertView alloc];
 			fail = [fail initWithTitle:nil
 							   message:failText

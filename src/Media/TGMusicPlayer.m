@@ -12,8 +12,7 @@
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
-#import "TDMessageContent.h"
-#import "TDMessageSender.h"
+#import "TDLib.h"
 
 NSString *const TGMusicPlayerStateChangedNotification = @"TGMusicPlayerStateChanged";
 NSString *const TGMusicPlayerProgressNotification = @"TGMusicPlayerProgress";

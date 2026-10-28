@@ -1,9 +1,6 @@
 #import "TGDayCalendarView.h"
 #import "TGDateUtils.h"
-#import "TDError.h"
-#import "TDMessage.h"
-#import "TDMessageCalendar.h"
-#import "TDMessageCalendarDay.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 

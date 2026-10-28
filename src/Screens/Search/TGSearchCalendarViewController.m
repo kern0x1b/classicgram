@@ -5,12 +5,7 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGClient+Search.h"
-#import "TDError.h"
-#import "TDMessage.h"
-#import "TDMessageCalendar.h"
-#import "TDMessageCalendarDay.h"
-#import "TDMessagePosition.h"
-#import "TDMessagePositions.h"
+#import "TDLib.h"
 
 @interface TGSearchCalendarViewController () <TGSearchCalendarScreenSource>
 @end

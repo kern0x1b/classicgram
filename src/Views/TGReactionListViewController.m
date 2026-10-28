@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGReactionListViewController.h"
 #import "TGReactionListScreen.h"
@@ -328,7 +329,7 @@
 	}
 
 	TGReactionOpenProfileBlock onOpenProfile = self.onOpenProfile;
-	[[TGClient shared] privateChatWithUser:senderId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:senderId completion:^(int64_t chatId, TDError *error) {
 		onOpenProfile(chatId, senderId, name, nav);
 	}];
 }

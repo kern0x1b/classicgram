@@ -3,11 +3,9 @@
 #import "TGDisappearingMedia.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGMediaPreviewName.h"
 #import "TGFlattenValues.h"
-#import "TDReactionType.h"
-#import "TDSavedMessagesTopicType.h"
 
 NSString *TGSavedPreview(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
@@ -111,36 +109,6 @@ NSNumber *TGSavedTagCustomEmojiId(NSDictionary *tag) {
 		return nil;
 	long long value = TGFlattenLongLong(raw);
 	return value ? @(value) : nil;
-}
-
-NSArray *TGSavedMessageTags(NSDictionary *message) {
-	NSDictionary *info = TGFlattenDictOf(message)[@"interaction_info"];
-	if (![info isKindOfClass:NSDictionary.class])
-		return [NSArray array];
-	NSDictionary *reactions = TGFlattenDictOf(info)[@"reactions"];
-	if (![reactions isKindOfClass:NSDictionary.class])
-		return [NSArray array];
-	NSArray *list = TGFlattenDictOf(reactions)[@"reactions"];
-	if (![list isKindOfClass:NSArray.class])
-		return [NSArray array];
-
-	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *reaction in TGFlattenCollectionOf(list)) {
-		if (![reaction isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *type = TGFlattenDictOf(reaction)[@"type"];
-		if (![type isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *emoji = TGFlattenDictOf(type)[@"emoji"];
-		if ([emoji isKindOfClass:NSString.class] && TGFlattenLength(emoji)) {
-			[out addObject:emoji];
-			continue;
-		}
-		NSNumber *customEmojiId = TGSavedTagCustomEmojiId(type);
-		if (customEmojiId)
-			[out addObject:[NSString stringWithFormat:@"custom:%lld", TGFlattenLongLong(customEmojiId)]];
-	}
-	return out;
 }
 
 NSDictionary *TGSavedFlattenTopic(NSDictionary *topic,

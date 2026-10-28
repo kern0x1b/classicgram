@@ -3959,3 +3959,9 @@
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
 "Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";
+"Stories.ListLoadFailed" = "The stories could not be loaded.";
+"AffiliateProgram.LoadFailed" = "The affiliate programs could not be loaded.";
+"Stars.BalanceLoadFailed" = "Your star balance could not be loaded.";
+"Gift.View.LoadFailed" = "The gift details could not be loaded.";
+"Premium.DetailsLoadFailed" = "Telegram Premium details could not be loaded.";
+"Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";

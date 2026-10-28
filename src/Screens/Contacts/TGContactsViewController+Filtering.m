@@ -68,7 +68,7 @@
 	if (query.length < 2)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService searchContacts:query limit:30 completion:^(NSArray *users, BOOL failed) {
+	[TGContactsService searchContacts:query limit:30 completion:^(NSArray *users, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -76,7 +76,7 @@
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 		if (![current isEqualToString:query])
 			return;
-		if (failed)
+		if (error != nil)
 			return;
 		strongSelf.serverQuery = query;
 		strongSelf.serverUsers = [users isKindOfClass:NSArray.class] ? users : @[];

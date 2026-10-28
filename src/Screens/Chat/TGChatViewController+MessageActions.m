@@ -151,7 +151,7 @@
 					  } else if (index == 1) {
 						  [UIPasteboard generalPasteboard].string = mention;
 					  } else if (index == 2) {
-						  [[TGClient shared] userIdForUsername:username completion:^(int64_t userId, BOOL failed) {
+						  [[TGClient shared] userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 							  TGChatViewController *innerSelf = weakSelf;
 							  if (!innerSelf)
 								  return;
@@ -200,7 +200,7 @@
 						  [[TGClient shared]
 							  userForPhoneNumber:digits
 									   onlyLocal:NO
-									  completion:^(NSDictionary *user) {
+									  completion:^(NSDictionary *user, TDError *error) {
 										  TGChatViewController *innerSelf = weakSelf;
 										  if (!innerSelf)
 											  return;

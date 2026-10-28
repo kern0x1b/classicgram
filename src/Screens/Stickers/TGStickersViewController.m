@@ -208,7 +208,7 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 }
 
 - (void)fetchArchivedSnapshotOfType:(NSString *)stickerType
-						  completion:(void (^)(NSArray *, NSInteger))completion {
+						  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
 	TGClient *client = [TGClient shared];
 	if ([stickerType isEqualToString:@"stickerTypeMask"]) {
 		[client archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:completion];
@@ -224,7 +224,7 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 - (void)captureArchivedSnapshot {
 	NSString *stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(NSArray *, NSInteger) = ^(NSArray *sets, __unused NSInteger total) {
+	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -244,7 +244,7 @@ void TGStickersApplyDisclosure(UITableViewCell *cell) {
 
 	NSString *stickerType = [self archiveCheckStickerType];
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(NSArray *, NSInteger) = ^(NSArray *sets, __unused NSInteger total) {
+	void (^completion)(NSArray *, NSInteger, TDError *) = ^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;

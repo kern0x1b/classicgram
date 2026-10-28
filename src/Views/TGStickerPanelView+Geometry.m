@@ -202,11 +202,11 @@
 	NSMutableDictionary *target = section;
 
 	__weak TGStickerPanelView *weakSelf = self;
-	[TGStickerCatalogService installStickerSet:setId completion:^(BOOL ok) {
+	[TGStickerCatalogService installStickerSet:setId completion:^(TDError *error) {
 		TGStickerPanelView *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.generation != generation)
 			return;
-		if (!ok) {
+		if (error) {
 			button.enabled = YES;
 			return;
 		}

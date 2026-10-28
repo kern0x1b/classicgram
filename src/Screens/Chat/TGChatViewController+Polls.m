@@ -233,13 +233,13 @@
 	[[TGClient shared] votePoll:messageId
 						  inChat:self.chatId
 						 options:voteOptions
-					  completion:^(BOOL ok) {
+					  completion:^(TDError *error) {
 						  TGChatViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
 						  [strongSelf.pollVotesInFlight removeObject:messageKey];
 						  [strongSelf.pollPendingSelections removeObjectForKey:messageKey];
-						  if (!ok) {
+						  if (error) {
 							  [TGSnackbar showInView:strongSelf.view
 												 text:TGStr_Toast_CouldNotVotePoll()
 											  seconds:3
@@ -284,11 +284,11 @@
 	[[TGClient shared] addPollOptionText:text
 								inMessage:messageId
 									 chat:self.chatId
-							   completion:^(BOOL ok) {
+							   completion:^(TDError *error) {
 								   TGChatViewController *strongSelf = weakSelf;
 								   if (!strongSelf)
 									   return;
-								   if (!ok) {
+								   if (error) {
 									   [TGSnackbar showInView:strongSelf.view
 														  text:TGStr_Toast_CouldNotAddPollOption()
 													   seconds:3

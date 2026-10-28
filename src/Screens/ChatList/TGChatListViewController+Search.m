@@ -1,4 +1,5 @@
 #import "TGChatPreviewKind.h"
+#import "TDError.h"
 #import "TGStringTruncation.h"
 #import "TGChatSwipeActions.h"
 #import "TGClient+ChatManagement.h"
@@ -127,12 +128,12 @@
 	[self.rowDetailsRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] rowDetailForChat:[key longLongValue] completion:^(NSDictionary *reply) {
+	[[TGClient shared] rowDetailForChat:[key longLongValue] completion:^(NSDictionary *reply, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		NSDictionary *detail = TGReplyDictionary(reply);
 		if (!strongSelf)
 			return;
-		if (!detail) {
+		if (error || !detail) {
 			[strongSelf.rowDetailsRequested removeObject:key];
 			return;
 		}
@@ -357,11 +358,11 @@
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(BOOL success) {
+	[[TGClient shared] setPinnedChats:ids inList:[self currentListId] completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!success) {
+		if (error) {
 			strongSelf.chats = previousChats;
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.navigationController.view

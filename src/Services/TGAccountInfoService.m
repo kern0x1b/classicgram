@@ -1,11 +1,16 @@
 #import "TGAccountInfoService.h"
 #import "TGClient+Account.h"
 #import "TGClient+Premium.h"
+#import "TGFlattenAccount.h"
+#import "TDLib.h"
 
 @implementation TGAccountInfoService
 
-+ (void)accountInfoWithCompletion:(void (^)(NSDictionary *info))completion {
-	[[TGClient shared] accountInfoWithCompletion:completion];
++ (void)accountInfoWithCompletion:(void (^)(NSDictionary *info, TDError *error))completion {
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+		if (completion)
+			completion(error ? nil : TGAccountUserRow(user), error);
+	}];
 }
 
 + (BOOL)isPremiumAccount {

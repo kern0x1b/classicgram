@@ -3,7 +3,10 @@
 #import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
 
+@class TDAddedProxy;
 @class TDError;
+@class TDText;
+@class TDOptionValue;
 @class TDScopeNotificationSettings;
 @class TGScopeNotificationDraft;
 @class TDNetworkStatistics;
@@ -18,7 +21,7 @@
 
 + (TGConnectionState)connectionState;
 
-+ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status))completion;
++ (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion;
 
 + (int64_t)savedMessagesChatId;
 
@@ -27,7 +30,7 @@
 + (void)resolvePhotoFileIdForChatId:(int64_t)chatId
 						 completion:(void (^)(NSNumber *fileId))completion;
 + (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId))completion;
+						 completion:(void (^)(NSNumber *fileId, TDError *error))completion;
 
 + (NSArray *)chats;
 
@@ -48,24 +51,24 @@
 
 + (void)setLanguage:(NSString *)packId;
 
-+ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(BOOL ok))completion;
++ (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *error))completion;
 
-+ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title))completion;
++ (void)titleForChatId:(int64_t)chatId completion:(void (^)(NSString *title, TDError *error))completion;
 
-+ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
++ (void)archiveSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion;
 
-+ (void)guessedCountryCodeWithCompletion:(void (^)(NSString *countryCode))completion;
++ (void)guessedCountryCodeWithCompletion:(void (^)(TDText *text, TDError *error))completion;
 
 + (void)preferredLanguageForCountry:(NSString *)countryCode
-						 completion:(void (^)(NSString *languageCode))completion;
+						 completion:(void (^)(TDText *text, TDError *error))completion;
 
-+ (void)logOutWithCompletion:(void (^)(BOOL ok))completion;
++ (void)logOutWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
-+ (void)premiumStateWithCompletion:(void (^)(NSString *state))completion;
++ (void)premiumStateWithCompletion:(void (^)(NSString *state, TDError *error))completion;
 
-+ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(BOOL ok))completion;
++ (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *error))completion;
 
 + (void)languagePacksWithCompletion:(void (^)(NSArray *packs, NSString *current, BOOL failed))completion;
 
@@ -78,19 +81,16 @@
 + (void)deleteLanguagePack:(NSString *)packId
 				completion:(void (^)(BOOL deleted))completion;
 
-+ (void)setOptionNamed:(NSString *)name value:(id)value isBoolean:(BOOL)isBoolean;
++ (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value;
 
-+ (void)optionNamed:(NSString *)name completion:(void (^)(id value))completion;
++ (void)optionNamed:(NSString *)name
+		 completion:(void (^)(TDOptionValue *value, TDError *error))completion;
 
 + (NSString *)connectionStateTitleForState:(TGConnectionState)state;
 
 + (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion;
 
-+ (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion;
-
-+ (void)activeProxyIdWithCompletion:(void (^)(NSInteger proxyId))completion;
-
-+ (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
++ (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *proxy, TDError *error))completion;
 
 + (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion;
 
@@ -121,45 +121,45 @@
 						  completion:(void (^)(TDError *error))completion;
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion;
+							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion;
 
 + (void)setDefaultBackgroundId:(NSString *)backgroundId
 					   blurred:(BOOL)blurred
 						moving:(BOOL)moving
 				  forDarkTheme:(BOOL)forDarkTheme
-					completion:(void (^)(NSDictionary *background))completion;
+					completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundRow:(NSDictionary *)row
 						blurred:(BOOL)blurred
 				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background))completion;
+					 completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background))completion;
+					   completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundGradientTop:(NSInteger)topColor
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background))completion;
+							 completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background))completion;
+						completion:(void (^)(NSDictionary *background, TDError *error))completion;
 
-+ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(BOOL success))completion;
++ (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(TDError *error))completion;
 
 + (void)shareUrlForBackgroundNamed:(NSString *)name
 							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url))completion;
+						completion:(void (^)(NSString *url, TDError *error))completion;
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(BOOL success))completion;
++ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion;
 
-+ (void)resetInstalledBackgroundsWithCompletion:(void (^)(BOOL success))completion;
++ (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)hideSuggestedActionNamed:(NSString *)name;
++ (void)hideArchiveAndMuteSuggestion;
 
 + (void)acceptArchiveAndMuteSuggestion;
 
@@ -199,7 +199,7 @@
 			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(void (^)(TDError *error))completion;
 
-+ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion;
++ (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
 + (void)setChat:(int64_t)chatId storiesMuted:(BOOL)muted;
 

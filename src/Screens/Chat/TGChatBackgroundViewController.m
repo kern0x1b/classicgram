@@ -7,6 +7,7 @@
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
+#import "TDError.h"
 #import "TGHexColour.h"
 
 static void TGCBComplain(NSString *message) {
@@ -77,11 +78,11 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, BOOL failed) {
+	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error) {
 			strongSelf.backgroundsFailed = YES;
 			strongSelf.backgroundsLoaded = YES;
 			[strongSelf refreshScreen];
@@ -93,7 +94,7 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] chatBackgroundRowForChat:self.chatId
-									 completion:^(NSDictionary *row, NSInteger dimming) {
+									 completion:^(NSDictionary *row, NSInteger dimming, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf)
 											 return;
@@ -133,11 +134,11 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 
 - (void)resetBackground {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(BOOL ok) {
+	[[TGClient shared] resetChatBackgroundForChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			TGCBComplain(TGStr_Chat_WallpaperCouldNotBeReset());
 			return;
 		}
@@ -185,12 +186,12 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] setChatBackgroundAtPath:customPath blurred:self.blurred forChat:self.chatId
 									   onlyForSelf:onlyForSelf
-										completion:^(BOOL ok, BOOL premiumRequired) {
+										completion:^(TDError *error, BOOL premiumRequired) {
 											[[NSFileManager defaultManager] removeItemAtPath:customPath error:NULL];
 											__strong typeof(weakSelf) strongSelf = weakSelf;
 											if (!strongSelf)
 												return;
-											if (!ok) {
+											if (error) {
 												NSString *complaint = premiumRequired
 													? TGStr_Chat_WallpaperBothSidesNeedsPremium()
 													: TGStr_Chat_WallpaperCouldNotBeSet();
@@ -213,11 +214,11 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 	TGClient *client = [TGClient shared];
 	[client setChatBackgroundRow:row blurred:self.blurred forChat:self.chatId
 					 onlyForSelf:onlyForSelf
-					  completion:^(BOOL ok, BOOL premiumRequired) {
+					  completion:^(TDError *error, BOOL premiumRequired) {
 						  __strong typeof(weakSelf) strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  if (!ok) {
+						  if (error) {
 							  NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
 							  TGCBComplain(premiumRequired ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
 							  return;

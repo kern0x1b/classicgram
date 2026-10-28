@@ -17,13 +17,11 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] administratorsForChat:chatId
-								  completion:^(NSArray *administrators) {
+								  completion:^(NSArray *administrators, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
-									  strongSelf.administrators = [administrators isKindOfClass:[NSArray class]]
-										  ? administrators
-										  : nil;
+									  strongSelf.administrators = error ? nil : administrators;
 								  }];
 }
 
@@ -33,9 +31,9 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] canSendInChat:chatId
-						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 							  __strong typeof(weakSelf) strongSelf = weakSelf;
-							  if (!strongSelf)
+							  if (!strongSelf || error)
 								  return;
 							  strongSelf.broadcastChannel = isChannel;
 						  }];
@@ -74,13 +72,13 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 								 limit:kTGChatEventsPageSize
 							   filters:self.filters
 							   userIds:self.userIds
-							completion:^(NSArray *events) {
+							completion:^(NSArray *events, TDError *error) {
 								__strong typeof(weakSelf) strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
 								if (generation != strongSelf.loadGeneration)
 									return;
-								[strongSelf handlePage:events fromEventId:from];
+								[strongSelf handlePage:error ? nil : events fromEventId:from];
 							}];
 }
 

@@ -55,10 +55,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	self.tgTestResetForAccountSwitchCallCount++;
 }
 
-- (void)logOutWithCompletion:(void (^)(BOOL ok))completion {
+- (void)logOutWithCompletion:(void (^)(TDError *error))completion {
 	self.tgTestLogOutCallCount++;
 	if (completion)
-		completion(YES);
+		completion(nil);
 }
 
 - (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
@@ -67,6 +67,17 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		self.tgTestSentCompletions = [NSMutableArray array];
 	}
 	[self.tgTestSentRequests addObject:[function jsonRepresentation]];
+	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
+}
+
+- (void)request:(NSDictionary *)request
+	   deadline:(NSTimeInterval)deadline
+	 completion:(void (^ _Nullable)(NSDictionary *))completion {
+	if (!self.tgTestSentRequests) {
+		self.tgTestSentRequests = [NSMutableArray array];
+		self.tgTestSentCompletions = [NSMutableArray array];
+	}
+	[self.tgTestSentRequests addObject:request];
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
 }
 

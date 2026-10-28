@@ -235,9 +235,9 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
 
 - (void)reloadCloseFriends {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *users, BOOL failed) {
+	[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
-		if (!strongSelf || failed)
+		if (!strongSelf || error != nil)
 			return;
 		NSMutableSet *ids = [NSMutableSet set];
 		if ([users isKindOfClass:NSArray.class]) {

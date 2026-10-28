@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGStorySettingsViewController.h"
 #import "TGStorySettingsScreen.h"
 #import "TGStoryListViewController.h"
@@ -43,23 +44,23 @@
 
 - (void)loadCounts {
 	__weak TGStorySettingsViewController *weakSelf = self;
-	[[TGClient shared] closeFriendsWithCompletion:^(NSArray *users, BOOL failed) {
+	[[TGClient shared] contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || failed)
+		if (strongSelf == nil || error != nil)
 			return;
 		strongSelf.closeFriendsCount = (NSInteger)users.count;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users) {
+	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
+		if (strongSelf == nil || error != nil)
 			return;
 		strongSelf.hiddenCount = (NSInteger)users.count;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
+	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
-		if (strongSelf == nil || failed)
+		if (strongSelf == nil || error != nil)
 			return;
 		strongSelf.exceptionCount = (NSInteger)chats.count;
 		[strongSelf refreshScreen];
@@ -167,8 +168,8 @@
 						 [[NSUserDefaults standardUserDefaults] synchronize];
 						 [strongSelf refreshScreen];
 						 [[TGClient shared] setStoryReactionNotificationSource:source
-																	 completion:^(BOOL ok) {
-							 if (ok)
+																	 completion:^(TDError *error) {
+							 if (error == nil)
 								 return;
 							 TGStorySettingsViewController *innerSelf = weakSelf;
 							 if (!innerSelf)
@@ -185,11 +186,11 @@
 
 - (void)editCloseFriends {
 	__weak TGStorySettingsViewController *weakSelf = self;
-	[[TGClient shared] closeFriendsWithCompletion:^(NSArray *users, BOOL failed) {
+	[[TGClient shared] contactCloseFriendsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStorySettingsViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (failed) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadCloseFriends()
 						   seconds:2
@@ -210,11 +211,11 @@
 									   TGStorySettingsViewController *innerSelf = weakSelf;
 									   if (innerSelf == nil || userIds == nil)
 										   return;
-									   [[TGClient shared] setCloseFriends:userIds completion:^(BOOL ok) {
+									   [[TGClient shared] setCloseFriends:userIds completion:^(TDError *error) {
 										   TGStorySettingsViewController *doneSelf = weakSelf;
 										   if (doneSelf == nil)
 											   return;
-										   if (!ok) {
+										   if (error != nil) {
 											   [TGSnackbar showInView:doneSelf.navigationController.view
 																  text:TGStr_Toast_CouldNotSaveCloseFriends()
 															   seconds:2

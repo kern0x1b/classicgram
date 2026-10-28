@@ -63,19 +63,19 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userIdForUsername:query completion:^(int64_t userId, BOOL failed) {
+	[TGContactsService userIdForUsername:query completion:^(int64_t userId, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		if (![strongSelf.currentQuery isEqualToString:query])
 			return;
-		if (failed || !userId) {
-			strongSelf.source.state = failed ? TGBotSearchStateLookupFailed : TGBotSearchStateNotFound;
+		if (error != nil || !userId) {
+			strongSelf.source.state = error != nil ? TGBotSearchStateLookupFailed : TGBotSearchStateNotFound;
 			[strongSelf refreshScreen];
 			return;
 		}
 		[TGContactsService businessBotEligibilityForUserId:userId
-												completion:^(BOOL isBot, BOOL canConnectToBusiness) {
+												completion:^(BOOL isBot, BOOL canConnectToBusiness, TDError *error) {
 			__strong typeof(weakSelf) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

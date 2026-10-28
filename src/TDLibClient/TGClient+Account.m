@@ -1,62 +1,43 @@
 #import "TGClient+Private.h"
-#import "TGDateUtils.h"
-#import "TGClient+ChatState.h"
 #import "TGClient+Account.h"
+#import "TGClient+ChatState.h"
+#import "TGClient+Network.h"
 #import "TGClient+Storage.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGClient+WebLinks.h"
+#import "TGDateUtils.h"
+#import "TGFloodWaitMessage.h"
+#import "TGFlattenNetwork.h"
+#import "TGFlattenTranslationAnswer.h"
 #import "TGInternalLinkUsername.h"
-#import "TGFlattenAccount.h"
-#import "TGFlattenMessageContent.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDLib.h"
 
-static NSArray *TGAccountArray(id value) {
-	if (![value isKindOfClass:[NSArray class]])
-		return [NSArray array];
-	return value;
+static TDError *TGAccountFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
 }
 
-static NSDictionary *TGAccountDict(id value) {
-	if (![value isKindOfClass:[NSDictionary class]])
-		return nil;
-	return value;
+static NSInteger TGAccountRetrySeconds(TDError *error) {
+	if (error.code != 429)
+		return -1;
+	return TGFloodWaitSecondsFromMessage(error.message);
 }
 
-static NSString *TGAccountString(id value) {
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return value;
-}
-
-static NSNumber *TGAccountNumber(id value) {
-	if ([value isKindOfClass:[NSNumber class]])
-		return value;
-	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return @0;
-}
-
-static NSNumber *TGAccountBool(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @NO;
-	return [value boolValue] ? @YES : @NO;
-}
-
-static NSDictionary *TGAccountPhoneSettings(BOOL isCurrentNumber) {
-	return @{
-		@"@type" : @"phoneNumberAuthenticationSettings",
-		@"allow_flash_call" : @NO,
-		@"allow_missed_call" : @NO,
-		@"is_current_phone_number" : isCurrentNumber ? @YES : @NO,
-		@"has_unknown_phone_number" : @NO,
-		@"allow_sms_retriever_api" : @NO,
-		@"authentication_tokens" : [NSArray array],
-	};
+static TDPhoneNumberAuthenticationSettings *TGAccountPhoneSettings(BOOL isCurrentNumber) {
+	return [[TDPhoneNumberAuthenticationSettings alloc] initWithAllowFlashCall:NO
+															   allowMissedCall:NO
+														  isCurrentPhoneNumber:isCurrentNumber
+														 hasUnknownPhoneNumber:NO
+														  allowSmsRetrieverApi:NO
+												 firebaseAuthenticationSettings:nil
+														  authenticationTokens:@[]];
 }
 
 @interface TGClient (AccountInternal)
-- (void)authorizationStateOfType:(NSString *)type
-					  completion:(void (^)(NSDictionary *state))completion;
+- (void)authorizationStateOfKind:(TDAuthorizationStateKind)kind
+					  completion:(void (^)(TDAuthorizationState *state, TDError *error))completion;
+- (void)currentUserWithCompletion:(void (^)(TDUser *user, TDError *error))completion;
 @end
 
 NSString *const TGFreezeStateDidChangeNotification = @"TGFreezeStateDidChangeNotification";
@@ -68,15 +49,14 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 #pragma mark - frozen account
 
-- (void)handleUpdateFreezeState:(NSDictionary *)update {
-	NSDictionary *body = TGAccountDict(update);
-	self.frozen = [body[@"is_frozen"] boolValue];
-	self.freezingDate = [TGAccountNumber(body[@"freezing_date"]) longLongValue];
-	self.freezeDeletionDate = [TGAccountNumber(body[@"deletion_date"]) longLongValue];
-	self.freezeAppealLink = TGAccountString(body[@"appeal_link"]);
+- (void)handleUpdateFreezeState:(TDUpdateFreezeState *)update {
+	self.frozen = update.isFrozen;
+	self.freezingDate = update.freezingDate;
+	self.freezeDeletionDate = update.deletionDate;
+	self.freezeAppealLink = update.appealLink;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGFreezeStateDidChangeNotification
-					  object:nil];
+						  object:nil];
 }
 
 - (void)clearFreezeState {
@@ -86,20 +66,20 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.freezeAppealLink = nil;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGFreezeStateDidChangeNotification
-					  object:nil];
+						  object:nil];
 }
 
 #pragma mark - age verification
 
-- (void)handleUpdateAgeVerificationParameters:(NSDictionary *)update {
-	NSDictionary *parameters = TGAccountDict(update[@"parameters"]);
+- (void)handleUpdateAgeVerificationParameters:(TDUpdateAgeVerificationParameters *)update {
+	TDAgeVerificationParameters *parameters = update.parameters;
 	self.ageVerificationRequired = parameters != nil;
-	self.ageVerificationMinAge = [TGAccountNumber(parameters[@"min_age"]) integerValue];
-	self.ageVerificationBotUsername = TGAccountString(parameters[@"verification_bot_username"]);
-	self.ageVerificationCountry = TGAccountString(parameters[@"country"]);
+	self.ageVerificationMinAge = parameters.minAge;
+	self.ageVerificationBotUsername = parameters.verificationBotUsername;
+	self.ageVerificationCountry = parameters.country;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGAgeVerificationParametersDidChangeNotification
-					  object:nil];
+						  object:nil];
 }
 
 - (void)clearAgeVerificationParameters {
@@ -109,19 +89,17 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	self.ageVerificationCountry = nil;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGAgeVerificationParametersDidChangeNotification
-					  object:nil];
+						  object:nil];
 }
 
 #pragma mark - terms of service update
 
-- (void)handleUpdateTermsOfService:(NSDictionary *)update {
-	NSDictionary *body = TGAccountDict(update);
-	NSDictionary *terms = TGAccountDict(body[@"terms_of_service"]);
-	NSDictionary *text = TGAccountDict(terms[@"text"]);
-	self.pendingTermsOfServiceId = TGAccountString(body[@"terms_of_service_id"]);
-	self.pendingTermsOfServiceText = TGAccountString(text[@"text"]);
-	self.pendingTermsOfServiceEntities = TGMCFlattenEntities(text[@"entities"]);
-	self.pendingTermsOfServiceMinAge = [TGAccountNumber(terms[@"min_user_age"]) integerValue];
+- (void)handleUpdateTermsOfService:(TDUpdateTermsOfService *)update {
+	TDTermsOfService *terms = update.termsOfService;
+	self.pendingTermsOfServiceId = update.termsOfServiceId;
+	self.pendingTermsOfServiceText = terms.text.text;
+	self.pendingTermsOfServiceEntities = TGFlattenTranslationEntities(terms.text.entities);
+	self.pendingTermsOfServiceMinAge = terms.minUserAge;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGTermsOfServiceDidChangeNotification
 					  object:nil];
@@ -139,826 +117,561 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 
 #pragma mark - countries and phone numbers
 
-- (void)countriesWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getCountries"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array]);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGAccountArray(result[@"countries"])) {
-			NSDictionary *country = TGAccountDict(entry);
-			if (!country || [TGAccountBool(country[@"is_hidden"]) boolValue])
-				continue;
-			NSMutableArray *codes = [NSMutableArray array];
-			for (id code in TGAccountArray(country[@"calling_codes"])) {
-				if ([code isKindOfClass:[NSString class]])
-					[codes addObject:code];
-			}
-			[out addObject:@{
-				@"code" : TGAccountString(country[@"country_code"]),
-				@"name" : TGAccountString(country[@"name"]),
-				@"englishName" : TGAccountString(country[@"english_name"]),
-				@"flag" : TGAccountString(country[@"flag_emoji"]),
-				@"callingCodes" : codes,
-			}];
-		}
-		completion(out);
-	}];
+- (void)countriesWithCompletion:(void (^)(TDCountries *, TDError *))completion {
+	[self sendFunction:[[TDGetCountries alloc] init]
+	   typedCompletion:^(TDCountries *countries, TDError *error) {
+		   if (completion)
+			   completion(countries, error);
+	   }];
 }
 
-- (void)guessedCountryCodeWithCompletion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : @"getCountryCode"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSString *code = TGAccountString(result[@"text"]);
-		completion(code.length ? code : nil);
-	}];
+- (void)bioForUser:(int64_t)userId
+		completion:(void (^)(TDFormattedText *, TDError *))completion {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
+	   typedCompletion:^(TDUserFullInfo *info, TDError *error) {
+		   if (!completion)
+			   return;
+		   if (error) {
+			   completion(nil, error);
+			   return;
+		   }
+		   if (!info.bio) {
+			   completion(nil, TGAccountFailure(@"missingBio"));
+			   return;
+		   }
+		   completion(info.bio, nil);
+	   }];
+}
+
+- (void)guessedCountryCodeWithCompletion:(void (^)(TDText *, TDError *))completion {
+	[self sendFunction:[[TDGetCountryCode alloc] init]
+	   typedCompletion:^(TDText *text, TDError *error) {
+		   if (completion)
+			   completion(text, error);
+	   }];
 }
 
 - (void)phoneNumberInfo:(NSString *)phoneNumberPrefix
-			 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getPhoneNumberInfo",
-		@"phone_number_prefix" : phoneNumberPrefix ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSDictionary *country = TGAccountDict(result[@"country"]);
-		if (!country) {
-			completion(nil);
-			return;
-		}
-		completion(@{
-			@"countryCode" : TGAccountString(country[@"country_code"]),
-			@"countryName" : TGAccountString(country[@"name"]),
-			@"callingCode" : TGAccountString(result[@"country_calling_code"]),
-			@"formatted" : TGAccountString(result[@"formatted_phone_number"]),
-		});
-	}];
+			 completion:(void (^)(TDPhoneNumberInfo *, TDError *))completion {
+	[self sendFunction:[[TDGetPhoneNumberInfo alloc] initWithPhoneNumberPrefix:phoneNumberPrefix ?: @""]
+	   typedCompletion:^(TDPhoneNumberInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
 - (void)preferredLanguageForCountry:(NSString *)countryCode
-						 completion:(void (^)(NSString *))completion {
-	[self request:@{
-		@"@type" : @"getPreferredCountryLanguage",
-		@"country_code" : countryCode ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSString *language = TGAccountString(result[@"text"]);
-		completion(language.length ? language : nil);
-	}];
+						 completion:(void (^)(TDText *, TDError *))completion {
+	[self sendFunction:[[TDGetPreferredCountryLanguage alloc] initWithCountryCode:countryCode ?: @""]
+	   typedCompletion:^(TDText *text, TDError *error) {
+		   if (completion)
+			   completion(text, error);
+	   }];
 }
 
 #pragma mark - login: phone number and code
 
 - (void)startLoginWithPhoneNumber:(NSString *)phoneNumber
 				  isCurrentNumber:(BOOL)isCurrentNumber
-					   completion:(void (^)(BOOL, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"setAuthenticationPhoneNumber",
-		@"phone_number" : phoneNumber ?: @"",
-		@"settings" : TGAccountPhoneSettings(isCurrentNumber),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result), TGResultFloodWaitSeconds(result));
-	}];
+					   completion:(void (^)(TDError *, NSInteger))completion {
+	[self sendFunction:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:phoneNumber ?: @""
+																			settings:TGAccountPhoneSettings(isCurrentNumber)]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error, TGAccountRetrySeconds(error));
+	   }];
 }
 
-- (void)authorizationStateOfType:(NSString *)type
-					  completion:(void (^)(NSDictionary *state))completion {
-	[self request:@{@"@type" : @"getAuthorizationState"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		if (type.length && ![TGAccountString(result[@"@type"]) isEqualToString:type]) {
-			completion(nil);
-			return;
-		}
-		completion(result);
-	}];
+- (void)authorizationStateOfKind:(TDAuthorizationStateKind)kind
+					  completion:(void (^)(TDAuthorizationState *, TDError *))completion {
+	[self sendFunction:[[TDGetAuthorizationState alloc] init]
+	   typedCompletion:^(TDAuthorizationState *state, TDError *error) {
+		   if (!completion)
+			   return;
+		   if (error) {
+			   completion(nil, error);
+			   return;
+		   }
+		   if (state.kind != kind) {
+			   completion(nil, TGAccountFailure(@"unexpectedAuthorizationState"));
+			   return;
+		   }
+		   completion(state, nil);
+	   }];
 }
 
-- (void)sendCode:(NSString *)code completion:(void (^)(BOOL, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"checkAuthenticationCode",
-		@"code" : code ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result), TGResultFloodWaitSeconds(result));
-	}];
+- (void)sendCode:(NSString *)code completion:(void (^)(TDError *, NSInteger))completion {
+	[self sendFunction:[[TDCheckAuthenticationCode alloc] initWithCode:code ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error, TGAccountRetrySeconds(error));
+	   }];
 }
 
-- (void)sendPassword:(NSString *)password completion:(void (^)(BOOL, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"checkAuthenticationPassword",
-		@"password" : password ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result), TGResultFloodWaitSeconds(result));
-	}];
+- (void)sendPassword:(NSString *)password completion:(void (^)(TDError *, NSInteger))completion {
+	[self sendFunction:[[TDCheckAuthenticationPassword alloc] initWithPassword:password ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error, TGAccountRetrySeconds(error));
+	   }];
 }
 
-- (void)authenticationCodeInfoWithCompletion:(void (^)(NSDictionary *))completion {
-	[self authorizationStateOfType:@"authorizationStateWaitCode"
-						completion:^(NSDictionary *state) {
+- (void)authenticationCodeInfoWithCompletion:(void (^)(TDAuthenticationCodeInfo *, TDError *))completion {
+	[self authorizationStateOfKind:TDAuthorizationStateKindAuthorizationStateWaitCode
+						completion:^(TDAuthorizationState *state, TDError *error) {
 							if (!completion)
 								return;
-							completion(TGAccountCodeInfoDict(state[@"code_info"]));
+							if (error) {
+								completion(nil, error);
+								return;
+							}
+							TDAuthenticationCodeInfo *info = ((TDAuthorizationStateWaitCode *)state).codeInfo;
+							if (!info) {
+								completion(nil, TGAccountFailure(@"missingCodeInfo"));
+								return;
+							}
+							completion(info, nil);
 						}];
 }
 
 - (void)resendAuthenticationCodeWithFailureMessage:(NSString *)verificationFailedMessage
-										completion:(void (^)(NSDictionary *, NSInteger))completion {
-	NSDictionary *reason = verificationFailedMessage.length
-		? [NSDictionary dictionaryWithObjectsAndKeys:
-				  @"resendCodeReasonVerificationFailed", @"@type",
-			  verificationFailedMessage, @"error_message", nil]
-		: [NSDictionary dictionaryWithObject:@"resendCodeReasonUserRequest" forKey:@"@type"];
+										completion:(void (^)(TDAuthenticationCodeInfo *, TDError *, NSInteger))completion {
+	TDResendCodeReason *reason = verificationFailedMessage.length
+		? [[TDResendCodeReasonVerificationFailed alloc] initWithErrorMessage:verificationFailedMessage]
+		: [[TDResendCodeReasonUserRequest alloc] init];
 
 	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"resendAuthenticationCode", @"reason" : reason}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
-				if (completion)
-					completion(nil, TGResultFloodWaitSeconds(result));
-				return;
-			}
-			[weakSelf authenticationCodeInfoWithCompletion:^(NSDictionary *info) {
-				if (completion)
-					completion(info, -1);
-			}];
-		}];
+	[self sendFunction:[[TDResendAuthenticationCode alloc] initWithReason:reason]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (error) {
+			   if (completion)
+				   completion(nil, error, TGAccountRetrySeconds(error));
+			   return;
+		   }
+		   [weakSelf authenticationCodeInfoWithCompletion:^(TDAuthenticationCodeInfo *info, TDError *infoError) {
+			   if (completion)
+				   completion(info, infoError, -1);
+		   }];
+	   }];
 }
 
 - (void)reportAuthenticationCodeMissing:(NSString *)mobileNetworkCode
-							 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"reportAuthenticationCodeMissing",
-		@"mobile_network_code" : mobileNetworkCode ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+							 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDReportAuthenticationCodeMissing alloc] initWithMobileNetworkCode:mobileNetworkCode ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - login: registration
 
-- (void)registrationTermsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self authorizationStateOfType:@"authorizationStateWaitRegistration"
-						completion:^(NSDictionary *state) {
+- (void)registrationTermsWithCompletion:(void (^)(TDTermsOfService *, TDError *))completion {
+	[self authorizationStateOfKind:TDAuthorizationStateKindAuthorizationStateWaitRegistration
+						completion:^(TDAuthorizationState *state, TDError *error) {
 							if (!completion)
 								return;
-							NSDictionary *terms = TGAccountDict(state[@"terms_of_service"]);
-							if (!terms) {
-								completion(nil);
+							if (error) {
+								completion(nil, error);
 								return;
 							}
-							NSDictionary *text = TGAccountDict(terms[@"text"]);
-							completion(@{
-								@"text" : TGAccountString(text[@"text"]),
-								@"minUserAge" : TGAccountNumber(terms[@"min_user_age"]),
-								@"showPopup" : TGAccountBool(terms[@"show_popup"]),
-							});
+							TDTermsOfService *terms = ((TDAuthorizationStateWaitRegistration *)state).termsOfService;
+							if (!terms) {
+								completion(nil, TGAccountFailure(@"missingTermsOfService"));
+								return;
+							}
+							completion(terms, nil);
 						}];
 }
 
 - (void)registerWithFirstName:(NSString *)firstName
 					 lastName:(NSString *)lastName
-				   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"registerUser",
-		@"first_name" : firstName ?: @"",
-		@"last_name" : lastName ?: @"",
-		@"disable_notification" : @NO,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				   completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRegisterUser alloc] initWithFirstName:firstName ?: @""
+														lastName:lastName ?: @""
+											 disableNotification:NO]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)acceptTermsOfService:(NSString *)termsId completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"acceptTermsOfService",
-		@"terms_of_service_id" : termsId ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)acceptTermsOfService:(NSString *)termsId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDAcceptTermsOfService alloc] initWithTermsOfServiceId:termsId ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - login: email address as second factor
 
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
-						   completion:(void (^)(NSString *, NSInteger))completion {
+						   completion:(void (^)(TDAuthorizationStateWaitEmailCode *, TDError *))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{
-		@"@type" : @"setAuthenticationEmailAddress",
-		@"email_address" : emailAddress ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (TGResultIsError(result)) {
-			if (completion)
-				completion(nil, 0);
-			return;
-		}
-		[weakSelf authenticationEmailStateWithCompletion:^(NSDictionary *info) {
-			if (!completion)
-				return;
-			NSString *pattern = TGAccountString(info[@"pattern"]);
-			completion(pattern.length ? pattern : nil,
-				[TGAccountNumber(info[@"codeLength"]) integerValue]);
-		}];
-	}];
+	[self sendFunction:[[TDSetAuthenticationEmailAddress alloc] initWithEmailAddress:emailAddress ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (error) {
+			   if (completion)
+				   completion(nil, error);
+			   return;
+		   }
+		   [weakSelf authenticationEmailStateWithCompletion:completion];
+	   }];
 }
 
 - (void)checkAuthenticationEmailCode:(NSString *)code
-						  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"checkAuthenticationEmailCode",
-		@"code" : @{@"@type" : @"emailAddressAuthenticationCode", @"code" : code ?: @""},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+						  completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCheckAuthenticationEmailCode alloc]
+						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code ?: @""]]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)authenticationEmailStateWithCompletion:(void (^)(NSDictionary *))completion {
-	[self authorizationStateOfType:@"authorizationStateWaitEmailCode"
-						completion:^(NSDictionary *state) {
+- (void)authenticationEmailStateWithCompletion:(void (^)(TDAuthorizationStateWaitEmailCode *, TDError *))completion {
+	[self authorizationStateOfKind:TDAuthorizationStateKindAuthorizationStateWaitEmailCode
+						completion:^(TDAuthorizationState *state, TDError *error) {
 							if (!completion)
 								return;
-							if (!state) {
-								completion(nil);
+							if (error) {
+								completion(nil, error);
 								return;
 							}
-							NSDictionary *codeInfo = TGAccountEmailCodeInfo(state[@"code_info"]);
-							NSDictionary *reset = TGAccountDict(state[@"email_address_reset_state"]);
-							NSString *resetType = TGAccountString(reset[@"@type"]);
-							NSString *resetState = @"";
-							if ([resetType isEqualToString:@"emailAddressResetStateAvailable"])
-								resetState = @"available";
-							else if ([resetType isEqualToString:@"emailAddressResetStatePending"])
-								resetState = @"pending";
-							completion(@{
-								@"pattern" : TGAccountString(codeInfo[@"pattern"]),
-								@"codeLength" : TGAccountNumber(codeInfo[@"codeLength"]),
-								@"resetState" : resetState,
-								@"waitPeriod" : TGAccountNumber(reset[@"wait_period"]),
-								@"resetIn" : TGAccountNumber(reset[@"reset_in"]),
-							});
+							completion((TDAuthorizationStateWaitEmailCode *)state, nil);
 						}];
 }
 
-- (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"resetAuthenticationEmailAddress"}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+- (void)resetAuthenticationEmailAddressWithCompletion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDResetAuthenticationEmailAddress alloc] init]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - login: forgotten two-step password
 
-- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"requestAuthenticationPasswordRecovery"}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+- (void)requestAuthenticationPasswordRecoveryWithCompletion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRequestAuthenticationPasswordRecovery alloc] init]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 - (void)checkAuthenticationPasswordRecoveryCode:(NSString *)recoveryCode
-									 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"checkAuthenticationPasswordRecoveryCode",
-		@"recovery_code" : recoveryCode ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+									 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCheckAuthenticationPasswordRecoveryCode alloc] initWithRecoveryCode:recoveryCode ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 - (void)recoverAuthenticationPasswordWithCode:(NSString *)recoveryCode
 								  newPassword:(NSString *)newPassword
 									  newHint:(NSString *)newHint
-								   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"recoverAuthenticationPassword",
-		@"recovery_code" : recoveryCode ?: @"",
-		@"new_password" : newPassword ?: @"",
-		@"new_hint" : newHint ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+								   completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRecoverAuthenticationPassword alloc] initWithRecoveryCode:recoveryCode ?: @""
+																	   tdNewPassword:newPassword ?: @""
+																		   tdNewHint:newHint ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - changing our own phone number
 
 - (void)sendChangePhoneNumberCode:(NSString *)phoneNumber
-					   completion:(void (^)(NSDictionary *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"sendPhoneNumberCode",
-		@"phone_number" : phoneNumber ?: @"",
-		@"settings" : TGAccountPhoneSettings(NO),
-		@"type" : @{@"@type" : @"phoneNumberCodeTypeChange"},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGResultErrorMessage(result));
-			return;
-		}
-		completion(TGAccountCodeInfoDict(result), nil);
-	}];
+					   completion:(void (^)(TDAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDSendPhoneNumberCode alloc] initWithPhoneNumber:phoneNumber ?: @""
+																 settings:TGAccountPhoneSettings(NO)
+																	 type:[[TDPhoneNumberCodeTypeChange alloc] init]]
+	   typedCompletion:^(TDAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
 - (void)checkChangePhoneNumberCode:(NSString *)code
-						completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"checkPhoneNumberCode",
-		@"code" : code ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+						completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCheckPhoneNumberCode alloc] initWithCode:code ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)resendChangePhoneNumberCodeWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"resendPhoneNumberCode",
-		@"reason" : @{@"@type" : @"resendCodeReasonUserRequest"},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGAccountCodeInfoDict(result));
-	}];
+- (void)resendChangePhoneNumberCodeWithCompletion:(void (^)(TDAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDResendPhoneNumberCode alloc] initWithReason:[[TDResendCodeReasonUserRequest alloc] init]]
+	   typedCompletion:^(TDAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
 - (void)reportChangePhoneNumberCodeMissing:(NSString *)mobileNetworkCode
-								completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"reportPhoneNumberCodeMissing",
-		@"mobile_network_code" : mobileNetworkCode ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+								completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDReportPhoneNumberCodeMissing alloc] initWithMobileNetworkCode:mobileNetworkCode ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - login email address, from Settings
 
 - (void)setLoginEmailAddress:(NSString *)emailAddress
-				  completion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"setLoginEmailAddress",
-		@"new_login_email_address" : emailAddress ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, 0);
-			return;
-		}
-		NSDictionary *info = TGAccountEmailCodeInfo(result);
-		completion(TGAccountString(info[@"pattern"]),
-			[TGAccountNumber(info[@"codeLength"]) integerValue]);
-	}];
+				  completion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDSetLoginEmailAddress alloc] initWithTdNewLoginEmailAddress:emailAddress ?: @""]
+	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
-- (void)resendLoginEmailAddressCodeWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"resendLoginEmailAddressCode"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, 0);
-				return;
-			}
-			NSDictionary *info = TGAccountEmailCodeInfo(result);
-			completion(TGAccountString(info[@"pattern"]),
-				[TGAccountNumber(info[@"codeLength"]) integerValue]);
-		}];
+- (void)resendLoginEmailAddressCodeWithCompletion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDResendLoginEmailAddressCode alloc] init]
+	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
-- (void)checkLoginEmailAddressCode:(NSString *)code completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"checkLoginEmailAddressCode",
-		@"code" : @{@"@type" : @"emailAddressAuthenticationCode", @"code" : code ?: @""},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)checkLoginEmailAddressCode:(NSString *)code completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCheckLoginEmailAddressCode alloc]
+						   initWithCode:[[TDEmailAddressAuthenticationCode alloc] initWithCode:code ?: @""]]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - generic email verification
 
 - (void)sendEmailAddressVerificationCode:(NSString *)emailAddress
-							  completion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"sendEmailAddressVerificationCode",
-		@"email_address" : emailAddress ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, 0);
-			return;
-		}
-		NSDictionary *info = TGAccountEmailCodeInfo(result);
-		completion(TGAccountString(info[@"pattern"]),
-			[TGAccountNumber(info[@"codeLength"]) integerValue]);
-	}];
+							  completion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDSendEmailAddressVerificationCode alloc] initWithEmailAddress:emailAddress ?: @""]
+	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
-- (void)resendEmailAddressVerificationCodeWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"resendEmailAddressVerificationCode"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, 0);
-				return;
-			}
-			NSDictionary *info = TGAccountEmailCodeInfo(result);
-			completion(TGAccountString(info[@"pattern"]),
-				[TGAccountNumber(info[@"codeLength"]) integerValue]);
-		}];
+- (void)resendEmailAddressVerificationCodeWithCompletion:(void (^)(TDEmailAddressAuthenticationCodeInfo *, TDError *))completion {
+	[self sendFunction:[[TDResendEmailAddressVerificationCode alloc] init]
+	   typedCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
+		   if (completion)
+			   completion(info, error);
+	   }];
 }
 
-- (void)checkEmailAddressVerificationCode:(NSString *)code completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"checkEmailAddressVerificationCode",
-		@"code" : code ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)checkEmailAddressVerificationCode:(NSString *)code completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDCheckEmailAddressVerificationCode alloc] initWithCode:code ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - our own profile
 
-- (void)usernamesWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *result) {
+- (void)currentUserWithCompletion:(void (^)(TDUser *, TDError *))completion {
+	[self sendFunction:[[TDGetMe alloc] init]
+	   typedCompletion:^(TDUser *user, TDError *error) {
+		   if (completion)
+			   completion(user, error);
+	   }];
+}
+
+- (void)usernamesWithCompletion:(void (^)(TDUsernames *, TDError *))completion {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		NSDictionary *usernames = TGAccountDict(result[@"usernames"]);
-		if (!usernames) {
-			completion(@{
-				@"editable" : @"",
-				@"active" : [NSArray array],
-				@"disabled" : [NSArray array],
-			});
+		if (!user.usernames) {
+			completion(nil, TGAccountFailure(@"missingUsernames"));
 			return;
 		}
-		NSMutableArray *active = [NSMutableArray array];
-		for (id name in TGAccountArray(usernames[@"active_usernames"])) {
-			if ([name isKindOfClass:[NSString class]])
-				[active addObject:name];
-		}
-		NSMutableArray *disabled = [NSMutableArray array];
-		for (id name in TGAccountArray(usernames[@"disabled_usernames"])) {
-			if ([name isKindOfClass:[NSString class]])
-				[disabled addObject:name];
-		}
-		completion(@{
-			@"editable" : TGAccountString(usernames[@"editable_username"]),
-			@"active" : active,
-			@"disabled" : disabled,
-		});
+		completion(user.usernames, nil);
 	}];
 }
 
 - (void)setUsername:(NSString *)username
 			 active:(BOOL)active
-		 completion:(void (^)(BOOL, NSString *))completion {
-	[self request:@{
-		@"@type" : @"toggleUsernameIsActive",
-		@"username" : username ?: @"",
-		@"is_active" : active ? @YES : @NO,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+		 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDToggleUsernameIsActive alloc] initWithUsername:username ?: @"" isActive:active]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)reorderActiveUsernames:(NSArray *)usernames completion:(void (^)(BOOL, NSString *))completion {
-	NSMutableArray *names = [NSMutableArray array];
-	for (id name in TGAccountArray(usernames)) {
-		if ([name isKindOfClass:[NSString class]])
-			[names addObject:name];
-	}
-	[self request:@{
-		@"@type" : @"reorderActiveUsernames",
-		@"usernames" : names,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, TGResultErrorMessage(result));
-			return;
-		}
-		completion(YES, nil);
-	}];
+- (void)reorderActiveUsernames:(NSArray<NSString *> *)usernames completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDReorderActiveUsernames alloc] initWithUsernames:usernames ?: @[]]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(BOOL))completion {
+- (void)setProfilePhotoAtPath:(NSString *)path completion:(void (^)(TDError *))completion {
 	[self setProfilePhotoAtPath:path public:NO completion:completion];
 }
 
 - (void)setProfilePhotoAtPath:(NSString *)path
 					   public:(BOOL)isPublic
-				   completion:(void (^)(BOOL))completion {
+				   completion:(void (^)(TDError *))completion {
 	if (!path.length) {
 		if (completion)
-			completion(NO);
+			completion(TGAccountFailure(@"emptyPhotoPath"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"setProfilePhoto",
-		@"photo" : @{
-			@"@type" : @"inputChatPhotoStatic",
-			@"photo" : @{@"@type" : @"inputFileLocal", @"path" : path},
-		},
-		@"is_public" : @(isPublic),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	TDInputChatPhoto *photo = [[TDInputChatPhotoStatic alloc]
+		initWithPhoto:[[TDInputFileLocal alloc] initWithPath:path]];
+	[self sendFunction:[[TDSetProfilePhoto alloc] initWithPhoto:photo isPublic:isPublic]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)profilePhotosWithCompletion:(void (^)(NSArray *, BOOL))completion {
+- (void)profilePhotosWithCompletion:(void (^)(TDChatPhotos *, TDError *))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *me) {
-		if (TGResultIsError(me)) {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(@[], YES);
+				completion(nil, error);
 			return;
 		}
-		[weakSelf request:@{
-			@"@type" : @"getUserProfilePhotos",
-			@"user_id" : TGAccountNumber(me[@"id"]),
-			@"offset" : @(0),
-			@"limit" : @(100),
-		} completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(@[], YES);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id entry in TGAccountArray(result[@"photos"])) {
-				NSDictionary *photo = TGAccountDict(entry);
-				if (!photo)
-					continue;
-				NSArray *sizes = TGAccountArray(photo[@"sizes"]);
-				NSNumber *small = nil;
-				NSNumber *big = nil;
-				NSInteger bestWidth = -1;
-				NSInteger smallestWidth = NSIntegerMax;
-				for (id sizeEntry in sizes) {
-					NSDictionary *size = TGAccountDict(sizeEntry);
-					NSDictionary *file = TGAccountDict(size[@"photo"]);
-					if (!file)
-						continue;
-					NSInteger width = [TGAccountNumber(size[@"width"]) integerValue];
-					if (width > bestWidth) {
-						bestWidth = width;
-						big = TGAccountNumber(file[@"id"]);
-					}
-					if (width < smallestWidth) {
-						smallestWidth = width;
-						small = TGAccountNumber(file[@"id"]);
-					}
-				}
-				[out addObject:@{
-					@"id" : TGAccountNumber(photo[@"id"]),
-					@"fileId" : big ?: @0,
-					@"smallFileId" : small ?: @0,
-					@"date" : TGAccountNumber(photo[@"added_date"]),
-				}];
-			}
-			completion(out, NO);
-		}];
+		[weakSelf sendFunction:[[TDGetUserProfilePhotos alloc] initWithUserId:user.identifier offset:0 limit:100]
+			   typedCompletion:^(TDChatPhotos *photos, TDError *photosError) {
+				   if (completion)
+					   completion(photos, photosError);
+			   }];
 	}];
 }
 
-- (void)deleteProfilePhoto:(long long)photoId completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"deleteProfilePhoto",
-		@"profile_photo_id" : @(photoId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)deleteProfilePhoto:(long long)photoId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDeleteProfilePhoto alloc] initWithProfilePhotoId:photoId]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)publicLinkWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"getUserLink"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, 0);
-			return;
-		}
-		NSString *url = TGAccountString(result[@"url"]);
-		NSInteger expiresIn = [TGAccountNumber(result[@"expires_in"]) integerValue];
-		NSString *username = TGUsernameInInternalPublicChatLink(url);
-		if (!username) {
-			completion(url.length ? url : nil, expiresIn);
-			return;
-		}
-		[self publicLinkForUsername:username completion:^(NSString *httpLink) {
-			completion(httpLink.length ? httpLink : url, expiresIn);
-		}];
-	}];
+- (void)publicLinkWithCompletion:(void (^)(NSString *, NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetUserLink alloc] init]
+	   typedCompletion:^(TDUserLink *link, TDError *error) {
+		   if (!completion)
+			   return;
+		   if (error) {
+			   completion(nil, 0, error);
+			   return;
+		   }
+		   NSString *url = link.url;
+		   NSInteger expiresIn = link.expiresIn;
+		   NSString *username = TGUsernameInInternalPublicChatLink(url);
+		   if (!username) {
+			   completion(url, expiresIn, nil);
+			   return;
+		   }
+		   [self publicLinkForUsername:username completion:^(NSString *httpLink, TDError *linkError) {
+			   if (linkError) {
+				   completion(nil, 0, linkError);
+				   return;
+			   }
+			   completion(httpLink.length ? httpLink : url, expiresIn, nil);
+		   }];
+	   }];
 }
 
 - (void)setBirthdateDay:(NSInteger)day
 				  month:(NSInteger)month
 				   year:(NSInteger)year
-			 completion:(void (^)(BOOL))completion {
+			 completion:(void (^)(TDError *))completion {
 	if (day < 1 || day > 31 || month < 1 || month > 12) {
 		if (completion)
-			completion(NO);
+			completion(TGAccountFailure(@"invalidBirthdate"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"setBirthdate",
-		@"birthdate" : @{
-			@"@type" : @"birthdate",
-			@"day" : @(day),
-			@"month" : @(month),
-			@"year" : @(year),
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDSetBirthdate alloc] initWithBirthdate:[[TDBirthdate alloc] initWithDay:(int32_t)day
+																							month:(int32_t)month
+																							 year:(int32_t)year]]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)clearBirthdateWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"setBirthdate"} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)clearBirthdateWithCompletion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetBirthdate alloc] initWithBirthdate:nil]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)setPersonalChat:(int64_t)chatId completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setPersonalChat",
-		@"chat_id" : @(chatId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)setPersonalChat:(int64_t)chatId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetPersonalChat alloc] initWithChatId:chatId]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-static NSDictionary *TGAccountFlattenUser(NSDictionary *user) {
-	if (!user)
-		return nil;
-	NSString *first = TGAccountString(user[@"first_name"]);
-	NSString *last = TGAccountString(user[@"last_name"]);
-	NSString *name = last.length
-		? [NSString stringWithFormat:@"%@ %@", first, last]
-		: first;
-	NSDictionary *usernames = TGAccountDict(user[@"usernames"]);
-	NSDictionary *verification = TGAccountDict(user[@"verification_status"]);
-	NSDictionary *photo = TGAccountDict(user[@"profile_photo"]);
-	NSDictionary *small = TGAccountDict(photo[@"small"]);
-	NSDictionary *big = TGAccountDict(photo[@"big"]);
-	return @{
-		@"id" : TGAccountNumber(user[@"id"]),
-		@"firstName" : first,
-		@"lastName" : last,
-		@"name" : name,
-		@"username" : TGAccountString(usernames[@"editable_username"]),
-		@"phoneNumber" : TGAccountString(user[@"phone_number"]),
-		@"isPremium" : TGAccountBool(user[@"is_premium"]),
-		@"isVerified" : TGAccountBool(verification[@"is_verified"]),
-		@"smallFileId" : TGAccountNumber(small[@"id"]),
-		@"bigFileId" : TGAccountNumber(big[@"id"]),
-	};
+- (void)accountInfoWithCompletion:(void (^)(TDUser *, TDError *))completion {
+	[self currentUserWithCompletion:completion];
 }
 
-- (void)accountInfoWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGAccountFlattenUser(result));
-	}];
-}
-
-- (void)profileInfoWithCompletion:(void (^)(NSDictionary *))completion {
+- (void)profileInfoWithCompletion:(void (^)(TDUser *, TDUserFullInfo *, TDError *))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *me) {
-		if (TGResultIsError(me)) {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(nil);
+				completion(nil, nil, error);
 			return;
 		}
-		NSDictionary *base = TGAccountFlattenUser(me);
-		[weakSelf request:@{
-			@"@type" : @"getUserFullInfo",
-			@"user_id" : TGAccountNumber(me[@"id"]),
-		} completion:^(NSDictionary *full) {
-			if (!completion)
-				return;
-			NSMutableDictionary *out = [NSMutableDictionary dictionaryWithDictionary:base];
-			NSDictionary *bio = TGAccountDict(full[@"bio"]);
-			NSDictionary *birthdate = TGAccountDict(full[@"birthdate"]);
-			[out setObject:TGAccountString(bio[@"text"]) forKey:@"bio"];
-			[out setObject:TGAccountNumber(birthdate[@"day"]) forKey:@"birthdayDay"];
-			[out setObject:TGAccountNumber(birthdate[@"month"]) forKey:@"birthdayMonth"];
-			[out setObject:TGAccountNumber(birthdate[@"year"]) forKey:@"birthdayYear"];
-			[out setObject:TGAccountNumber(full[@"personal_chat_id"]) forKey:@"personalChatId"];
-			completion(out);
-		}];
+		[weakSelf sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:user.identifier]
+			   typedCompletion:^(TDUserFullInfo *fullInfo, TDError *fullError) {
+				   if (!completion)
+					   return;
+				   if (fullError) {
+					   completion(nil, nil, fullError);
+					   return;
+				   }
+				   completion(user, fullInfo, nil);
+			   }];
 	}];
 }
 
 - (void)setFirstName:(NSString *)firstName
 			lastName:(NSString *)lastName
-		  completion:(void (^)(BOOL))completion {
-	if (![firstName isKindOfClass:[NSString class]] || firstName.length == 0) {
+		  completion:(void (^)(TDError *))completion {
+	if (!firstName.length) {
 		if (completion)
-			completion(NO);
+			completion(TGAccountFailure(@"emptyFirstName"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"setName",
-		@"first_name" : firstName,
-		@"last_name" : [lastName isKindOfClass:[NSString class]] ? lastName : @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDSetName alloc] initWithFirstName:firstName lastName:lastName ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)setBio:(NSString *)bio completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setBio",
-		@"bio" : [bio isKindOfClass:[NSString class]] ? bio : @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
-- (void)bioLengthMaxWithCompletion:(void (^)(NSInteger))completion {
-	if (!completion)
-		return;
-	[self request:@{@"@type" : @"getOption", @"name" : @"bio_length_max"}
-		completion:^(NSDictionary *result) {
-			NSNumber *value = TGResultIsError(result) ? nil : result[@"value"];
-			completion([value isKindOfClass:NSNumber.class] ? [value integerValue] : 0);
-		}];
+- (void)setBio:(NSString *)bio completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetBio alloc] initWithBio:bio ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 #pragma mark - profile audio
@@ -966,114 +679,84 @@ static NSDictionary *TGAccountFlattenUser(NSDictionary *user) {
 - (void)profileAudiosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *, BOOL))completion {
-	[self request:@{
-		@"@type" : @"getUserProfileAudios",
-		@"user_id" : @(userId),
-		@"offset" : @((int32_t)offset),
-		@"limit" : @((int32_t)(limit > 0 ? limit : 20)),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(@[], YES);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGAccountArray(result[@"audios"])) {
-			NSDictionary *audio = TGAccountDict(entry);
-			if (!audio)
-				continue;
-			NSDictionary *file = TGAccountDict(audio[@"audio"]);
-			NSNumber *fileId = [file[@"id"] isKindOfClass:NSNumber.class] ? file[@"id"] : @0;
-			[out addObject:@{
-				@"fileId" : fileId,
-				@"title" : TGAccountString(audio[@"title"]),
-				@"performer" : TGAccountString(audio[@"performer"]),
-				@"duration" : audio[@"duration"] ?: @0,
-			}];
-		}
-		completion(out, NO);
-	}];
+				  completion:(void (^)(TDAudios *, TDError *))completion {
+	[self sendFunction:[[TDGetUserProfileAudios alloc] initWithUserId:userId
+															   offset:(int32_t)offset
+																limit:(int32_t)(limit > 0 ? limit : 20)]
+	   typedCompletion:^(TDAudios *audios, TDError *error) {
+		   if (completion)
+			   completion(audios, error);
+	   }];
 }
 
 - (void)addProfileAudioAtPath:(NSString *)path
 						title:(NSString *)title
 					performer:(NSString *)performer
 					 duration:(NSInteger)duration
-				   completion:(void (^)(BOOL))completion {
+				   completion:(void (^)(TDError *))completion {
 	if (!path.length) {
 		if (completion)
-			completion(NO);
+			completion(TGAccountFailure(@"emptyAudioPath"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"addProfileAudio",
-		@"audio" : @{
-			@"@type" : @"inputAudio",
-			@"audio" : @{@"@type" : @"inputFileLocal", @"path" : path},
-			@"duration" : @((int32_t)duration),
-			@"title" : title ?: @"",
-			@"performer" : performer ?: @"",
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	TDInputAudio *audio = [[TDInputAudio alloc] initWithAudio:[[TDInputFileLocal alloc] initWithPath:path]
+										  albumCoverThumbnail:nil
+													 duration:(int32_t)duration
+														title:title ?: @""
+													performer:performer ?: @""];
+	[self sendFunction:[[TDAddProfileAudio alloc] initWithAudio:audio]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)removeProfileAudioFileId:(long long)fileId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"removeProfileAudio", @"file_id" : @(fileId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+- (void)removeProfileAudioFileId:(long long)fileId completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDRemoveProfileAudio alloc] initWithFileId:(int32_t)fileId]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 - (void)setProfileAudioFileId:(long long)fileId
 				  afterFileId:(long long)afterFileId
-				   completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setProfileAudioPosition",
-		@"file_id" : @(fileId),
-		@"after_file_id" : @(afterFileId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				   completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetProfileAudioPosition alloc] initWithFileId:(int32_t)fileId
+															 afterFileId:(int32_t)afterFileId]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(BOOL))completion {
+- (void)setAccountTtlDays:(NSInteger)days completion:(void (^)(TDError *))completion {
 	if (days <= 0) {
 		if (completion)
-			completion(NO);
+			completion(TGAccountFailure(@"invalidAccountTtl"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"setAccountTtl",
-		@"ttl" : @{
-			@"@type" : @"accountTtl",
-			@"days" : @(days),
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDSetAccountTtl alloc] initWithTtl:[[TDAccountTtl alloc] initWithDays:(int32_t)days]]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)logOutWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"logOut"} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)logOutWithCompletion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDLogOut alloc] init]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
-- (void)setUsername:(NSString *)username completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"setUsername", @"username" : username ?: @""}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(![result[@"@type"] isEqualToString:@"error"]);
-		}];
+- (void)setUsername:(NSString *)username completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDSetUsername alloc] initWithUsername:username ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 - (void)clearLocalDatabaseWithCompletion:(void (^)(long long, TDError *))completion {
@@ -1082,110 +765,80 @@ static NSDictionary *TGAccountFlattenUser(NSDictionary *user) {
 	[self clearAllCacheWithCompletion:completion];
 }
 
-- (void)giftsForUser:(int64_t)userId completion:(void (^)(NSArray *))completion {
-	[self request:@{
-		@"@type" : @"getReceivedGifts",
-		@"owner_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @(userId)},
-		@"offset" : @"",
-		@"limit" : @(100),
-	} completion:^(NSDictionary *result) {
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *entry in result[@"gifts"]) {
-			NSDictionary *sent = entry[@"gift"];
-			BOOL isUnique = [sent[@"@type"] isEqualToString:@"sentGiftUpgraded"];
-			NSDictionary *gift = sent[@"gift"] ?: sent;
-			NSString *giftId = [entry[@"received_gift_id"] isKindOfClass:[NSString class]] ? entry[@"received_gift_id"] : @"";
-			NSMutableDictionary *row = [NSMutableDictionary dictionaryWithDictionary:@{
-				@"giftId" : giftId,
-				@"title" : gift[@"title"] ?: TGStr_GiftLink_Gift(),
-				@"isUnique" : @(isUnique),
-				@"isSaved" : @([entry[@"is_saved"] boolValue]),
-				@"isPinned" : @([entry[@"is_pinned"] boolValue]),
-			}];
-			if (isUnique) {
-				row[@"starCount"] = @0;
-				row[@"valueCurrency"] = gift[@"value_currency"] ?: @"";
-				row[@"valueAmount"] = gift[@"value_amount"] ?: @0;
-			} else {
-				row[@"starCount"] = gift[@"star_count"] ?: @0;
-			}
-			[out addObject:row];
-		}
-		NSMutableArray *pinnedRows = [NSMutableArray array];
-		NSMutableArray *otherRows = [NSMutableArray array];
-		for (NSDictionary *row in out) {
-			if ([row[@"isPinned"] boolValue])
-				[pinnedRows addObject:row];
-			else
-				[otherRows addObject:row];
-		}
-		NSMutableArray *ordered = [NSMutableArray arrayWithArray:pinnedRows];
-		[ordered addObjectsFromArray:otherRows];
-		if (completion)
-			completion(ordered);
-	}];
+- (void)giftsForUser:(int64_t)userId completion:(void (^)(TDReceivedGifts *, TDError *))completion {
+	[self sendFunction:[[TDGetReceivedGifts alloc] initWithBusinessConnectionId:@""
+																		ownerId:[[TDMessageSenderUser alloc] initWithUserId:userId]
+																   collectionId:0
+																 excludeUnsaved:NO
+																  excludeSaved:NO
+															   excludeUnlimited:NO
+															  excludeUpgradable:NO
+														   excludeNonUpgradable:NO
+															 excludeUpgraded:NO
+														   excludeWithoutColors:NO
+																 excludeHosted:NO
+																   sortByPrice:NO
+																	   offset:@""
+																		limit:100]
+	   typedCompletion:^(TDReceivedGifts *gifts, TDError *error) {
+		   if (completion)
+			   completion(gifts, error);
+	   }];
 }
 
-- (void)premiumStateWithCompletion:(void (^)(NSString *))completion {
-	if (![self.me[@"is_premium"] boolValue]) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self request:@{@"@type" : @"getOption", @"name" : @"premium_expiration_date"}
-		completion:^(NSDictionary *option) {
-			double until = [option[@"value"] doubleValue];
-			if (until <= 0) {
-				if (completion)
-					completion(TGStr_Stars_Subscription_Active());
-				return;
-			}
+- (void)premiumStateWithCompletion:(void (^)(NSString *, TDError *))completion {
+	[self currentUserWithCompletion:^(TDUser *user, TDError *error) {
+		if (error) {
 			if (completion)
-				completion([NSString stringWithFormat:@"%@ %@",
-					TGStr_Stars_Transaction_Subscription_Status_Expires(),
-					[TGDateUtils stringForFullDate:(int)until]]);
-		}];
-}
-
-- (void)bioForUser:(int64_t)userId completion:(void (^)(NSString *bio))completion {
-	[self request:@{@"@type" : @"getUserFullInfo",
-		@"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
-			if (!completion)
-				return;
-			if (TGResultIsError(full)) {
-				completion(@"");
-				return;
-			}
-			completion(TGAccountString(TGAccountDict(full[@"bio"])[@"text"]));
-		}];
+				completion(nil, error);
+			return;
+		}
+		if (!user.isPremium) {
+			if (completion)
+				completion(nil, nil);
+			return;
+		}
+		[self optionNamed:@"premium_expiration_date"
+			   completion:^(TDOptionValue *value, TDError *optionError) {
+				   if (!completion)
+					   return;
+				   if (optionError) {
+					   completion(nil, optionError);
+					   return;
+				   }
+				   NSNumber *until = TGNetworkOptionNumber(value);
+				   if (!until) {
+					   completion(nil, TGAccountFailure(@"missingPremiumExpiration"));
+					   return;
+				   }
+				   if (until.doubleValue <= 0) {
+					   completion(TGStr_Stars_Subscription_Active(), nil);
+					   return;
+				   }
+				   completion([NSString stringWithFormat:@"%@ %@",
+								  TGStr_Stars_Transaction_Subscription_Status_Expires(),
+								  [TGDateUtils stringForFullDate:(int)until.doubleValue]],
+					   nil);
+			   }];
+	}];
 }
 
 - (void)sendCode:(NSString *)code {
-	[self send:@{
-		@"@type" : @"checkAuthenticationCode",
-		@"code" : code ?: @"",
-	}];
+	[self sendFunction:[[TDCheckAuthenticationCode alloc] initWithCode:code ?: @""] typedCompletion:nil];
 }
 
 - (void)sendPassword:(NSString *)password {
-	[self send:@{
-		@"@type" : @"checkAuthenticationPassword",
-		@"password" : password ?: @"",
-	}];
+	[self sendFunction:[[TDCheckAuthenticationPassword alloc] initWithPassword:password ?: @""] typedCompletion:nil];
 }
 
 - (void)deleteAccountWithReason:(NSString *)reason
 					   password:(NSString *)password
-					 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"deleteAccount",
-		@"reason" : reason ?: @"",
-		@"password" : password ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+					 completion:(void (^)(TDError *))completion {
+	[self sendFunction:[[TDDeleteAccount alloc] initWithReason:reason ?: @"" password:password ?: @""]
+	   typedCompletion:^(TDOk *result, TDError *error) {
+		   if (completion)
+			   completion(error);
+	   }];
 }
 
 @end

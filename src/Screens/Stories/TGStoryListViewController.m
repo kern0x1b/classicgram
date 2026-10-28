@@ -15,6 +15,8 @@
 #import "TGStoryListScreen.h"
 #import "TGTableRow.h"
 
+typedef void (^TGStoryPageAppend)(NSArray *stories, BOOL more, TDError *error);
+
 @implementation TGStoryListViewController {
 	NSMutableArray *_rows;
 	NSMutableArray *_pinned;
@@ -72,6 +74,7 @@
 	_nextOffset = nil;
 	_fromStoryId = 0;
 	_loading = NO;
+	_loadFailed = NO;
 	_exhausted = NO;
 	[self refreshScreen];
 	[self loadMore];
@@ -86,7 +89,7 @@
 }
 
 - (BOOL)canLoadMore {
-	return !_exhausted;
+	return !_exhausted && !_loadFailed;
 }
 
 - (void)showMessage:(NSString *)message {
@@ -99,15 +102,21 @@
 
 #pragma mark - loading
 
-- (void (^)(NSArray *stories, BOOL more))appendStoriesHandler {
+- (TGStoryPageAppend)appendStoriesHandlerFailing:(NSString *)failure {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
-	return ^(NSArray *stories, BOOL more) {
+	return ^(NSArray *stories, BOOL more, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf->_loadGeneration != generation)
 			return;
 		strongSelf->_loading = NO;
-		if ([stories isKindOfClass:[NSArray class]] && stories.count > 0) {
+		if (error != nil) {
+			strongSelf->_loadFailed = YES;
+			[strongSelf showMessage:failure];
+			[strongSelf refreshScreen];
+			return;
+		}
+		if (stories.count > 0) {
 			[strongSelf->_rows addObjectsFromArray:stories];
 			NSDictionary *last = [stories objectAtIndex:stories.count - 1];
 			strongSelf->_fromStoryId = TGStoryNumber(last, @"id");
@@ -120,11 +129,11 @@
 }
 
 - (void)loadMore {
-	if (_loading || _exhausted)
+	if (_loading || _exhausted || _loadFailed)
 		return;
 	_loading = YES;
 
-	void (^appendStories)(NSArray *, BOOL) = [self appendStoriesHandler];
+	TGStoryPageAppend appendStories = [self appendStoriesHandlerFailing:TGStr_Stories_ListLoadFailed()];
 
 	if (self.mode == TGStoryListArchive) {
 		[self loadArchivePageAppending:appendStories];
@@ -157,7 +166,7 @@
 	}
 
 	if (self.mode == TGStoryListForwards) {
-		[self loadForwardsPage];
+		[self loadForwardsPageAppending:appendStories];
 		return;
 	}
 
@@ -180,164 +189,138 @@
 	_exhausted = YES;
 }
 
-- (void)loadArchivePageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadArchivePageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] archivedStoriesInChat:self.chatId
 								 fromStoryId:_fromStoryId
 									   limit:30
-								  completion:^(NSArray *stories, NSInteger total) {
+								  completion:^(NSArray *stories, NSInteger total, TDError *error) {
 									  TGStoryListViewController *strongSelf = weakSelf;
-									  BOOL more = strongSelf != nil &&
-										  TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
-									  appendStories(stories, more);
+									  if (strongSelf == nil)
+										  return;
+									  BOOL more = TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
+									  appendStories(stories, more, error);
 								  }];
 }
 
-- (void)loadProfilePageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadProfilePageAppending:(TGStoryPageAppend)appendStories {
 	NSUInteger generation = _loadGeneration;
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] profileStoriesInChat:self.chatId
 								fromStoryId:_fromStoryId
 									  limit:30
-								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total) {
+								 completion:^(NSArray *stories, NSArray *pinnedIds, NSInteger total, TDError *error) {
 									 TGStoryListViewController *strongSelf = weakSelf;
-									 if (strongSelf != nil && strongSelf->_loadGeneration != generation)
+									 if (strongSelf == nil || strongSelf->_loadGeneration != generation)
 										 return;
-									 if (strongSelf != nil && [pinnedIds isKindOfClass:[NSArray class]]) {
+									 if (error == nil) {
 										 [strongSelf->_pinned removeAllObjects];
 										 [strongSelf->_pinned addObjectsFromArray:pinnedIds];
 									 }
-									 BOOL more = strongSelf != nil &&
-										 TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
-									 appendStories(stories, more);
+									 BOOL more = TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
+									 appendStories(stories, more, error);
 								 }];
 }
 
-- (void)loadAlbumPageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadAlbumPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	NSInteger offset = (NSInteger)_rows.count;
 	[[TGClient shared] storiesInAlbum:self.albumId
 							   inChat:self.chatId
 							   offset:offset
 								limit:30
-						   completion:^(NSArray *stories, NSInteger total) {
+						   completion:^(NSArray *stories, NSInteger total, TDError *error) {
 							   TGStoryListViewController *strongSelf = weakSelf;
-							   BOOL more = strongSelf != nil &&
-								   TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
-							   appendStories(stories, more);
+							   if (strongSelf == nil)
+								   return;
+							   BOOL more = TGStoryPageHasMore(strongSelf->_rows.count, stories.count, total);
+							   appendStories(stories, more, error);
 						   }];
 }
 
-- (void)loadTagPageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadTagPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] searchStoriesWithTag:(self.tag ?: @"")
 							   posterChatId:0
 									 offset:_nextOffset
 									  limit:20
-								 completion:^(NSArray *stories, NSString *nextOffset, NSInteger total) {
+								 completion:^(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error) {
 									 (void)total;
 									 TGStoryListViewController *strongSelf = weakSelf;
 									 if (strongSelf == nil)
 										 return;
 									 strongSelf->_nextOffset = nextOffset;
-									 appendStories(stories, nextOffset.length > 0);
+									 appendStories(stories, nextOffset.length > 0, error);
 								 }];
 }
 
-- (void)loadVenuePageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadVenuePageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] searchStoriesAtVenueProvider:(self.venueProvider ?: @"")
 											venueId:(self.venueId ?: @"")
-		offset:_nextOffset
+											 offset:_nextOffset
 											  limit:20
-										 completion:^(NSArray *stories, NSString *nextOffset, NSInteger total) {
+										 completion:^(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error) {
 											 (void)total;
 											 TGStoryListViewController *strongSelf = weakSelf;
 											 if (strongSelf == nil)
 												 return;
 											 strongSelf->_nextOffset = nextOffset;
-											 appendStories(stories, nextOffset.length > 0);
+											 appendStories(stories, nextOffset.length > 0, error);
 										 }];
 }
 
-- (void)loadLocationPageAppending:(void (^)(NSArray *stories, BOOL more))appendStories {
+- (void)loadLocationPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] searchStoriesAtCountryCode:(self.locationCountryCode ?: @"")
 											state:(self.locationState ?: @"")
-		city:(self.locationCity ?: @"")
-		street:(self.locationStreet ?: @"")
-		offset:_nextOffset
+											 city:(self.locationCity ?: @"")
+										   street:(self.locationStreet ?: @"")
+										   offset:_nextOffset
 											limit:20
-									   completion:^(NSArray *stories, NSString *nextOffset, NSInteger total) {
+									   completion:^(NSArray *stories, NSString *nextOffset, NSInteger total, TDError *error) {
 										   (void)total;
 										   TGStoryListViewController *strongSelf = weakSelf;
 										   if (strongSelf == nil)
 											   return;
 										   strongSelf->_nextOffset = nextOffset;
-										   appendStories(stories, nextOffset.length > 0);
+										   appendStories(stories, nextOffset.length > 0, error);
 									   }];
 }
 
-- (void)loadForwardsPage {
+- (void)loadForwardsPageAppending:(TGStoryPageAppend)appendStories {
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] publicForwardsOfStory:self.storyId
 									  inChat:self.chatId
 									  offset:_nextOffset
 									   limit:20
-								  completion:^(NSArray *forwards, NSString *nextOffset) {
+								  completion:^(NSArray *forwards, NSString *nextOffset, TDError *error) {
 									  TGStoryListViewController *strongSelf = weakSelf;
 									  if (strongSelf == nil)
 										  return;
-									  strongSelf->_loading = NO;
 									  strongSelf->_nextOffset = nextOffset;
-									  if ([forwards isKindOfClass:[NSArray class]])
-										  [strongSelf->_rows addObjectsFromArray:forwards];
-									  strongSelf->_exhausted = (nextOffset.length == 0 || forwards.count == 0);
-									  [strongSelf refreshScreen];
+									  appendStories(forwards, nextOffset.length > 0, error);
 								  }];
 }
 
 - (void)loadAlbumList {
-	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] storyAlbumsInChat:self.chatId completion:^(NSArray *albums, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		strongSelf->_loading = NO;
-		strongSelf->_exhausted = YES;
-		strongSelf->_loadFailed = failed;
-		if ([albums isKindOfClass:[NSArray class]])
-			[strongSelf->_rows addObjectsFromArray:albums];
-		[strongSelf refreshScreen];
+	TGStoryPageAppend appendAlbums = [self appendStoriesHandlerFailing:TGStr_Stories_AlbumsLoadFailed()];
+	[[TGClient shared] storyAlbumsInChat:self.chatId completion:^(NSArray *albums, TDError *error) {
+		appendAlbums(albums, NO, error);
 	}];
 }
 
 - (void)loadHiddenPosters {
-	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		strongSelf->_loading = NO;
-		strongSelf->_exhausted = YES;
-		if ([users isKindOfClass:[NSArray class]])
-			[strongSelf->_rows addObjectsFromArray:users];
-		[strongSelf refreshScreen];
+	TGStoryPageAppend appendUsers = [self appendStoriesHandlerFailing:TGStr_HiddenStories_LoadFailed()];
+	[[TGClient shared] hiddenStoryPostersWithCompletion:^(NSArray *users, TDError *error) {
+		appendUsers(users, NO, error);
 	}];
 }
 
 - (void)loadNotificationExceptions {
-	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, BOOL failed) {
-		TGStoryListViewController *strongSelf = weakSelf;
-		if (strongSelf == nil)
-			return;
-		strongSelf->_loading = NO;
-		strongSelf->_exhausted = YES;
-		strongSelf->_loadFailed = failed;
-		if (!failed && [chats isKindOfClass:[NSArray class]])
-			[strongSelf->_rows addObjectsFromArray:chats];
-		[strongSelf refreshScreen];
+	TGStoryPageAppend appendChats = [self appendStoriesHandlerFailing:TGStr_Notifications_ExceptionsLoadFailed()];
+	[[TGClient shared] storyNotificationExceptionsWithCompletion:^(NSArray *chats, TDError *error) {
+		appendChats(chats, NO, error);
 	}];
 }
 
@@ -472,11 +455,11 @@
 					  [[TGClient shared] setStorySender:userId
 												 isChat:isChat
 										  storiesHidden:NO
-										   completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 						  TGStoryListViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  if (!ok) {
+						  if (error != nil) {
 							  [strongSelf showMessage:TGStr_Toast_CouldNotUnhideStories()];
 							  return;
 						  }
@@ -513,11 +496,12 @@
 	__weak TGStoryListViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
-	void (^created)(NSDictionary *) = ^(NSDictionary *album) {
+	void (^created)(NSDictionary *, TDError *) = ^(NSDictionary *album, TDError *error) {
+		(void)album;
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (![album isKindOfClass:[NSDictionary class]]) {
+		if (error != nil) {
 			[strongSelf showMessage:TGStr_Stories_CouldNotCreateTheAlbum()];
 			return;
 		}
@@ -551,11 +535,12 @@
 	__weak TGStoryListViewController *weakSelf = self;
 	TGAlertView *alert = nil;
 	__block __weak TGAlertView *weakAlert = nil;
-	void (^renamed)(NSDictionary *) = ^(NSDictionary *updated) {
+	void (^renamed)(NSDictionary *, TDError *) = ^(NSDictionary *updated, TDError *error) {
+		(void)updated;
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (![updated isKindOfClass:[NSDictionary class]]) {
+		if (error != nil) {
 			[strongSelf showMessage:TGStr_Stories_CouldNotRenameTheAlbum()];
 			return;
 		}
@@ -598,11 +583,11 @@
 								return;
 							[[TGClient shared] deleteStoryAlbum:albumId
 														  inChat:chatId
-													  completion:^(BOOL ok) {
+													  completion:^(TDError *error) {
 								TGStoryListViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
-								if (!ok)
+								if (error != nil)
 									[strongSelf showMessage:TGStr_Stories_CouldNotDeleteTheAlbum()];
 								[strongSelf reload];
 							}];
@@ -623,12 +608,12 @@
 
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] reorderStoryAlbums:ids
-									inChat:self.chatId
-								completion:^(BOOL ok) {
+								   inChat:self.chatId
+							   completion:^(TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[strongSelf showMessage:TGStr_Stories_CouldNotReorderTheAlbum()];
 			[strongSelf reload];
 			return;
@@ -655,11 +640,12 @@
 	[[TGClient shared] reorderStories:ids
 							  inAlbum:self.albumId
 							   inChat:self.chatId
-						   completion:^(NSDictionary *album) {
+						   completion:^(NSDictionary *album, TDError *error) {
+							   (void)album;
 							   TGStoryListViewController *strongSelf = weakSelf;
 							   if (strongSelf == nil)
 								   return;
-							   if (![album isKindOfClass:[NSDictionary class]]) {
+							   if (error != nil) {
 								   [strongSelf showMessage:TGStr_Stories_CouldNotReorderTheAlbum()];
 								   [strongSelf reload];
 								   return;
@@ -673,15 +659,15 @@
 - (void)addStoryToAlbum:(NSInteger)storyId {
 	int64_t chatId = self.chatId;
 	__weak TGStoryListViewController *weakSelf = self;
-	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, BOOL failed) {
+	[[TGClient shared] storyAlbumsInChat:chatId completion:^(NSArray *albums, TDError *error) {
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		if (failed) {
+		if (error != nil) {
 			[strongSelf showMessage:TGStr_Stories_AlbumsLoadFailed()];
 			return;
 		}
-		if (![albums isKindOfClass:[NSArray class]] || albums.count == 0) {
+		if (albums.count == 0) {
 			[strongSelf showMessage:TGStr_Stories_NoAlbumsYet()];
 			return;
 		}
@@ -696,8 +682,6 @@
 	NSMutableArray *actions = [[NSMutableArray alloc] init];
 	NSMutableDictionary *byTitle = [[NSMutableDictionary alloc] init];
 	for (NSDictionary *album in albums) {
-		if (![album isKindOfClass:[NSDictionary class]])
-			continue;
 		NSString *name = TGStoryString(album, @"name");
 		if (name.length == 0)
 			continue;
@@ -710,13 +694,13 @@
 	}
 
 	__weak TGStoryListViewController *weakSelf = self;
-	void (^added)(NSDictionary *) = ^(NSDictionary *album) {
+	void (^added)(NSDictionary *, TDError *) = ^(NSDictionary *album, TDError *error) {
+		(void)album;
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		BOOL ok = [album isKindOfClass:[NSDictionary class]];
-		[strongSelf showMessage:ok ? TGStr_Stories_ToastAddedToFolder(1)
-							 : TGStr_Stories_CouldNotAddToTheAlbum()];
+		NSString *message = error == nil ? TGStr_Stories_ToastAddedToFolder(1) : TGStr_Stories_CouldNotAddToTheAlbum();
+		[strongSelf showMessage:message];
 	};
 	void (^chosen)(id, NSString *) = ^(id target, NSString *action) {
 		(void)target;
@@ -742,11 +726,12 @@
 	[[TGClient shared] removeStories:[NSArray arrayWithObject:[NSNumber numberWithInteger:storyId]]
 						   fromAlbum:self.albumId
 							  inChat:self.chatId
-						  completion:^(NSDictionary *album) {
+						  completion:^(NSDictionary *album, TDError *error) {
+							  (void)album;
 							  TGStoryListViewController *strongSelf = weakSelf;
 							  if (strongSelf == nil)
 								  return;
-							  if (![album isKindOfClass:[NSDictionary class]]) {
+							  if (error != nil) {
 								  [strongSelf showMessage:TGStr_Stories_CouldNotRemoveTheStory()];
 								  return;
 							  }
@@ -769,9 +754,9 @@
 
 	__weak TGStoryListViewController *weakSelf = self;
 	[[TGClient shared] setPinnedStories:ids
-								  inChat:self.chatId
-							  completion:^(BOOL ok) {
-		if (ok)
+								 inChat:self.chatId
+							 completion:^(TDError *error) {
+		if (error == nil)
 			return;
 		TGStoryListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -855,11 +840,11 @@
 							 [[TGClient shared] setStory:storyId
 												   inChat:strongSelf.chatId
 												onProfile:NO
-											   completion:^(BOOL ok) {
+											   completion:^(TDError *error) {
 								 TGStoryListViewController *innerSelf = weakSelf;
 								 if (!innerSelf)
 									 return;
-								 if (!ok) {
+								 if (error != nil) {
 									 [innerSelf showMessage:TGStr_Toast_CouldNotRemoveStoryFromProfile()];
 									 return;
 								 }
@@ -869,11 +854,11 @@
 							 [[TGClient shared] setStory:storyId
 												   inChat:strongSelf.chatId
 												onProfile:YES
-											   completion:^(BOOL ok) {
+											   completion:^(TDError *error) {
 								 TGStoryListViewController *innerSelf = weakSelf;
 								 if (!innerSelf)
 									 return;
-								 if (!ok) {
+								 if (error != nil) {
 									 [innerSelf showMessage:TGStr_Toast_CouldNotSaveStoryToProfile()];
 									 return;
 								 }

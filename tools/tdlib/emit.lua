@@ -242,6 +242,18 @@ local function object_fields(m, item)
     return fields
 end
 
+local function is_flag_record(fields)
+    if #fields == 0 then
+        return false
+    end
+    for _, field in ipairs(fields) do
+        if field.kind ~= "Bool" or field.depth ~= 0 then
+            return false
+        end
+    end
+    return true
+end
+
 function header(m, item, is_function)
     local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
     local fields = object_fields(m, item)
@@ -276,6 +288,12 @@ function header(m, item, is_function)
     local encodes = is_function or m.encode[item.name]
     if encodes and signature then
         table.insert(lines, signature .. ";")
+        table.insert(lines, "")
+    end
+    if not is_function and is_flag_record(fields) then
+        table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
+        table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
         table.insert(lines, "")
     end
     table.insert(lines, "@end")
@@ -339,6 +357,33 @@ function implementation(m, item, is_function)
         table.insert(lines, "}")
         table.insert(lines, "")
     end
+    if not is_function and is_flag_record(fields) then
+        table.insert(lines, "+ (NSArray<NSString *> *)flagNames {")
+        table.insert(lines, "\treturn @[")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\t\t@"%s",', field.json))
+        end
+        table.insert(lines, "\t];")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags {")
+        table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
+        table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\tjson[@"%s"] = @([flags[@"%s"] boolValue]);', field.json, field.json))
+        end
+        table.insert(lines, "\treturn [self objectWithJSON:json];")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary {")
+        table.insert(lines, "\treturn @{")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\t\t@"%s" : @(_%s),', field.json, field.name))
+        end
+        table.insert(lines, "\t};")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
     table.insert(lines, "@end")
     table.insert(lines, "")
     return table.concat(lines, "\n"), fields
@@ -378,6 +423,106 @@ function registry(m, names)
     return table.concat(lines, "\n") .. "\n"
 end
 
+function umbrella(names)
+    local lines = {}
+    for _, name in ipairs(names) do
+        table.insert(lines, string.format('#import "%s"', name))
+    end
+    return table.concat(lines, "\n") .. "\n"
+end
+
+local function sender_base(objc)
+    return "td" .. objc:sub(3)
+end
+
+local function sender_completion(result)
+    return string.format("(nullable void (^)(%s *_Nullable result, TDError *_Nullable error))completion", result)
+end
+
+local function sender_result(m, item)
+    return model.element_class(m, model.parse_type(item.result).element)
+end
+
+local function sender_signature(objc, fields, result)
+    if #fields == 0 then
+        return string.format("- (void)%sWithCompletion:%s", sender_base(objc), sender_completion(result))
+    end
+    local parts = {}
+    for index, field in ipairs(fields) do
+        local label = index == 1 and (sender_base(objc) .. "With" .. model.capitalize(field.name)) or field.name
+        local nullability = field.nullable and "nullable " or ""
+        table.insert(parts, string.format("%s:(%s%s)%s", label, nullability, field.type, field.name))
+    end
+    table.insert(parts, "completion:" .. sender_completion(result))
+    return "- (void)" .. table.concat(parts, " ")
+end
+
+local function sender_construction(objc, fields)
+    if #fields == 0 then
+        return string.format("[[%s alloc] init]", objc)
+    end
+    local parts = {}
+    for index, field in ipairs(fields) do
+        local label = index == 1 and ("initWith" .. model.capitalize(field.name)) or field.name
+        table.insert(parts, string.format("%s:%s", label, field.name))
+    end
+    return string.format("[[%s alloc] %s]", objc, table.concat(parts, " "))
+end
+
+function senders_header(m)
+    local lines = {"#import <Foundation/Foundation.h>", "", "@class TGClient;", "@class TDError;"}
+    local classes, seen = {}, {TGClient = true, TDError = true}
+    local signatures = {}
+    for _, item in ipairs(m.functions) do
+        local objc = m.fn_class[item.name]
+        local fields = object_fields(m, item)
+        local result = sender_result(m, item)
+        for _, name in ipairs(forward_declarations(fields, objc)) do
+            if not seen[name] then
+                seen[name] = true
+                table.insert(classes, name)
+            end
+        end
+        if not seen[result] then
+            seen[result] = true
+            table.insert(classes, result)
+        end
+        table.insert(signatures, sender_signature(objc, fields, result) .. ";")
+    end
+    table.sort(classes)
+    for _, name in ipairs(classes) do
+        table.insert(lines, "@class " .. name .. ";")
+    end
+    table.insert(lines, "")
+    table.insert(lines, "NS_ASSUME_NONNULL_BEGIN")
+    table.insert(lines, "")
+    table.insert(lines, "@interface TGClient (TDSenders)")
+    table.insert(lines, "")
+    for _, signature in ipairs(signatures) do
+        table.insert(lines, signature)
+    end
+    table.insert(lines, "")
+    table.insert(lines, "@end")
+    table.insert(lines, "")
+    table.insert(lines, "NS_ASSUME_NONNULL_END")
+    return table.concat(lines, "\n") .. "\n"
+end
+
+function senders_implementation(m)
+    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', "", "@implementation TGClient (TDSenders)", ""}
+    for _, item in ipairs(m.functions) do
+        local objc = m.fn_class[item.name]
+        local fields = object_fields(m, item)
+        local result = sender_result(m, item)
+        table.insert(lines, sender_signature(objc, fields, result) .. " {")
+        table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:completion];", sender_construction(objc, fields)))
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
+    table.insert(lines, "@end")
+    return table.concat(lines, "\n") .. "\n"
+end
+
 function referenced_headers(fields, own)
     local seen, list = {}, {}
     for _, field in ipairs(fields) do
@@ -388,4 +533,18 @@ function referenced_headers(fields, own)
     end
     table.sort(list)
     return list
+end
+
+function type_name_header()
+    local lines = {'#import "TDRuntime.h"', "", "NS_ASSUME_NONNULL_BEGIN", "", "@interface TDObject (TypeName)", "",
+        "+ (nullable instancetype)objectWithTypeName:(nullable NSString *)typeName;", "", "@end", "", "NS_ASSUME_NONNULL_END", ""}
+    return table.concat(lines, "\n")
+end
+
+function type_name_implementation()
+    local lines = {'#import "TDObject+TypeName.h"', "", "@implementation TDObject (TypeName)", "",
+        "+ (nullable instancetype)objectWithTypeName:(nullable NSString *)typeName {",
+        "\tif (![typeName isKindOfClass:NSString.class])", "\t\treturn nil;",
+        '\treturn [self objectWithJSON:@{@"@type" : typeName}];', "}", "", "@end", ""}
+    return table.concat(lines, "\n")
 end

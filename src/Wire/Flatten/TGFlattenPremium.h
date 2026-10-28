@@ -3,7 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGPremiumHumanize(NSString * _Nullable tag);
-NSString *TGPremiumTag(NSDictionary * _Nullable object, NSString * _Nullable prefix);
+NSString *TGPremiumTag(NSString * _Nullable type, NSString * _Nullable prefix);
 NSString * _Nullable TGPremiumFullType(NSString * _Nullable tag, NSString *prefix);
 BOOL TGPremiumFeatureSupported(NSString * _Nullable tag);
 NSString *TGPremiumFeatureTitle(NSString * _Nullable tag);

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -374,11 +375,11 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)performActionBarSharePhoneNumber {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(BOOL ok) {
+	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Login_UnknownError()
 							seconds:3
@@ -410,14 +411,14 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] canSendInChat:self.chatId
 							   topic:self.threadId
-						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
+						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 
 		BOOL wasBlocked = strongSelf.postingBlocked;
 		BOOL accountFrozen = [TGSettingsService isFrozen];
-		strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !accountFrozen)
+		strongSelf.composerState = [TGChatComposerState stateWithCanSend:(canSend && !error && !accountFrozen)
 																 isChannel:isChannel
 															   permissions:permissions];
 
@@ -603,8 +604,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 		return;
 	button.userInteractionEnabled = NO;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setChat:self.chatId joined:YES completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setChat:self.chatId joined:YES completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
@@ -642,9 +643,9 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)refreshSecretChatBlockedStatusText {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status) {
+	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.chatId != chatId || !status.length)
+		if (!strongSelf || strongSelf.chatId != chatId || error != nil || !status.length)
 			return;
 		strongSelf.secretChatBlockedStatusText = status;
 		if (strongSelf.postingBlocked && [[TGClient shared] isSecretChat:chatId])

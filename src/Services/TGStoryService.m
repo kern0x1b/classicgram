@@ -8,13 +8,13 @@
 }
 
 + (void)activeStoriesForChat:(int64_t)chatId
-				  completion:(void (^)(NSDictionary *active))completion {
+				  completion:(void (^)(NSDictionary *active, TDError *error))completion {
 	[[TGClient shared] activeStoriesForChat:chatId completion:completion];
 }
 
 + (void)storyWithId:(NSInteger)storyId
 			 inChat:(int64_t)chatId
-		 completion:(void (^)(NSDictionary *story))completion {
+		 completion:(void (^)(NSDictionary *story, TDError *error))completion {
 	[[TGClient shared] storyWithId:storyId inChat:chatId completion:completion];
 }
 
@@ -31,11 +31,11 @@
 }
 
 + (void)canPostStoryAsChat:(int64_t)chatId
-				completion:(void (^)(BOOL canPost, NSString *reason))completion {
+				completion:(void (^)(BOOL canPost, NSString *reason, TDError *error))completion {
 	[[TGClient shared] canPostStoryAsChat:chatId completion:completion];
 }
 
-+ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats))completion {
++ (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] chatsToPostStoriesWithCompletion:completion];
 }
 
@@ -45,10 +45,10 @@
 					 privacy:(NSString *)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray *)areas
+					   areas:(NSArray<TDInputStoryArea *> *)areas
 				   toProfile:(BOOL)toProfile
 					progress:(void (^)(float fraction))progress
-				  completion:(void (^)(NSDictionary *story, NSString *error))completion {
+				  completion:(void (^)(NSDictionary *story, TDError *error))completion {
 	[[TGClient shared] postPhotoStoryAtPath:path asChat:chatId caption:caption privacy:privacy
 									userIds:userIds
 							   activePeriod:activePeriod
@@ -65,10 +65,10 @@
 					 privacy:(NSString *)privacy
 					 userIds:(NSArray *)userIds
 				activePeriod:(NSInteger)activePeriod
-					   areas:(NSArray *)areas
+					   areas:(NSArray<TDInputStoryArea *> *)areas
 				   toProfile:(BOOL)toProfile
 					progress:(void (^)(float fraction))progress
-				  completion:(void (^)(NSDictionary *story, NSString *error))completion {
+				  completion:(void (^)(NSDictionary *story, TDError *error))completion {
 	[[TGClient shared] postVideoStoryAtPath:path duration:duration asChat:chatId caption:caption
 									privacy:privacy
 									userIds:userIds

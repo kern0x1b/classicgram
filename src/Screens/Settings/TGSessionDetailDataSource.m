@@ -8,9 +8,7 @@
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
 #import "TGStrings.h"
-#import "TDError.h"
-#import "TDSession.h"
-#import "TDSessions.h"
+#import "TDLib.h"
 
 @interface TGSessionDetailDataSource ()
 

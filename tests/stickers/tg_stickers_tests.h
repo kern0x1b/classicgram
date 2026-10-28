@@ -1,0 +1,14 @@
+#ifndef TG_HOST_TESTS_STICKERS_TESTS_H
+#define TG_HOST_TESTS_STICKERS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStickersTestDecodesInstalledSetListAndTotal(void);
+TGTestOutcome TGStickersTestCheckNameResultKinds(void);
+TGTestOutcome TGStickersTestStickerDecodesFileIdentifierForFavourites(void);
+TGTestOutcome TGStickersTestOutlineDerivesLinesAndCurves(void);
+TGTestOutcome TGStickersTestOutlineDropsCommandsWithoutEndOrControlPoints(void);
+TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void);
+TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void);
+
+#endif

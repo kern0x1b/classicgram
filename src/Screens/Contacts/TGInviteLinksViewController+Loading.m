@@ -16,39 +16,39 @@ const NSInteger kInviteRequestPageLimit = 50;
 	self.failed = NO;
 
 	__weak typeof(self) weakSelf = self;
-	[TGInviteLinkService canManageInviteLinksInChat:self.chatId completion:^(BOOL canManage) {
+	[TGInviteLinkService canManageInviteLinksInChat:self.chatId completion:^(BOOL canManage, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.canManage = canManage;
-		[strongSelf stepFinishedWithFailure:NO];
+		[strongSelf stepFinishedWithFailure:error != nil];
 	}];
-	[TGInviteLinkService primaryInviteLinkForChat:self.chatId completion:^(NSString *link) {
+	[TGInviteLinkService primaryInviteLinkForChat:self.chatId completion:^(NSString *link, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		strongSelf.primaryLink = [link isKindOfClass:[NSString class]] ? link : @"";
+		strongSelf.primaryLink = error ? @"" : link;
 		[strongSelf stepFinishedWithFailure:NO];
 	}];
-	[TGInviteLinkService inviteLinksForChat:self.chatId revoked:NO completion:^(NSArray *links) {
+	[TGInviteLinkService inviteLinksForChat:self.chatId revoked:NO completion:^(NSArray *links, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.links = [strongSelf secondaryLinksFrom:links];
-		[strongSelf stepFinishedWithFailure:links == nil];
+		[strongSelf stepFinishedWithFailure:error != nil];
 	}];
-	[TGInviteLinkService inviteLinksForChat:self.chatId revoked:YES completion:^(NSArray *links) {
+	[TGInviteLinkService inviteLinksForChat:self.chatId revoked:YES completion:^(NSArray *links, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.revokedLinks = links ?: [NSArray array];
-		[strongSelf stepFinishedWithFailure:links == nil];
+		[strongSelf stepFinishedWithFailure:error != nil];
 	}];
 	self.nextRequestOffset = nil;
 	NSInteger requestReloadLimit = MAX((NSInteger)self.requests.count, kInviteRequestPageLimit);
 	NSInteger generation = self.requestsGeneration;
 	[TGInviteLinkService joinRequestsForChat:self.chatId inviteLink:nil query:nil offsetRequest:nil
 									   limit:requestReloadLimit
-								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset) {
+								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf || strongSelf.requestsGeneration != generation)
 										  return;
 									  strongSelf.requests = requests ?: [NSArray array];
 									  strongSelf.requestTotal = total;
 									  strongSelf.nextRequestOffset = requests.count ? nextOffset : nil;
-									  [strongSelf stepFinishedWithFailure:requests == nil];
+									  [strongSelf stepFinishedWithFailure:error != nil];
 								  }];
 }
 
@@ -66,12 +66,12 @@ const NSInteger kInviteRequestPageLimit = 50;
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService joinRequestsForChat:self.chatId inviteLink:nil query:nil offsetRequest:offset
 									   limit:kInviteRequestPageLimit
-								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset) {
+								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf || strongSelf.requestsGeneration != generation)
 										  return;
 									  strongSelf.loadingMoreRequests = NO;
-									  if (!requests) {
+									  if (error) {
 										  [strongSelf failedWithMessage:TGStr_InviteLink_MoreRequestsCouldNotBeLoaded()];
 										  [strongSelf refreshScreen];
 										  return;

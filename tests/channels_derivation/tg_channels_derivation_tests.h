@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_CHANNELS_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_CHANNELS_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChannelsDerivationTestDecodesChatStatisticsKindFromWire(void);
+TGTestOutcome TGChannelsDerivationTestDecodesStatisticalGraphErrorMessage(void);
+TGTestOutcome TGChannelsDerivationTestDecodesChatsIdsAndTotal(void);
+TGTestOutcome TGChannelsDerivationTestDecodesBoostLinkAndLinkInfo(void);
+TGTestOutcome TGChannelsDerivationTestSignatureInfoReadsSupergroupFlags(void);
+TGTestOutcome TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto(void);
+TGTestOutcome TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId(void);
+TGTestOutcome TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown(void);
+TGTestOutcome TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries(void);
+TGTestOutcome TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDictionary(void);
+
+#endif

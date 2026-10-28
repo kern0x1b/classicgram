@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGSupergroupUsernamesViewController.h"
 #import "TGSupergroupUsernamesScreen.h"
 #import "TGActionSheet.h"
@@ -120,13 +121,13 @@
 - (void)disableUsername:(NSString *)username {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:NO completion:^(BOOL ok, NSString *errorMessage) {
+	[[TGClient shared] setGroupChat:self.chatId username:username active:NO completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.busy = NO;
-		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_DisableFailed())];
+		if (error) {
+			[strongSelf showFailure:TGFriendlyErrorText(error.message, TGStr_Username_DisableFailed())];
 			return;
 		}
 		[strongSelf.active removeObject:username];
@@ -141,13 +142,13 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setGroupChat:self.chatId username:username active:YES completion:^(BOOL ok, NSString *errorMessage) {
+	[[TGClient shared] setGroupChat:self.chatId username:username active:YES completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.busy = NO;
-		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_EnableFailed())];
+		if (error) {
+			[strongSelf showFailure:TGFriendlyErrorText(error.message, TGStr_Username_EnableFailed())];
 			return;
 		}
 		[strongSelf.disabled removeObject:username];
@@ -160,13 +161,13 @@
 - (void)applyReorder:(NSArray *)order {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] reorderUsernames:order forGroup:self.chatId completion:^(BOOL ok, NSString *errorMessage) {
+	[[TGClient shared] reorderUsernames:order forGroup:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.busy = NO;
-		if (!ok) {
-			[strongSelf showFailure:TGFriendlyErrorText(errorMessage, TGStr_Username_ReorderFailed())];
+		if (error) {
+			[strongSelf showFailure:TGFriendlyErrorText(error.message, TGStr_Username_ReorderFailed())];
 			return;
 		}
 		strongSelf.active = [NSMutableArray arrayWithArray:order];

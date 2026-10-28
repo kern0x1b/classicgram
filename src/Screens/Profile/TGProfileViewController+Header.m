@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGListBackground.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
@@ -72,8 +73,8 @@
 
 - (void)loadStoryPosting {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats) {
-		if (![chats isKindOfClass:[NSArray class]])
+	[TGProfileService chatsToPostStoriesWithCompletion:^(NSArray *chats, TDError *error) {
+		if (error != nil)
 			return;
 		int64_t match = 0;
 		for (id chat in chats) {
@@ -170,8 +171,8 @@
 		privacy:(self.storyPrivacy ?: @"everyone")
 		userIds:nil
 				   toProfile:NO
-				  completion:^(NSDictionary *story) {
-					  BOOL posted = [story isKindOfClass:[NSDictionary class]];
+				  completion:^(NSDictionary *story, TDError *error) {
+					  BOOL posted = error == nil;
 					  [weakSelf showToast:(posted
 							  ? TGStr_Story_PostedToast()
 							  : TGStr_Story_PostFailedToast())];
@@ -466,14 +467,14 @@
 						return;
 					if (![note.object isEqual:@(strongSelf.userId)])
 						return;
-					[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked) {
+					[TGContactsService isUserBlocked:strongSelf.userId completion:^(BOOL blocked, TDError *error) {
 						weakSelf.blocked = blocked;
 						[weakSelf refreshScreen];
 					}];
 				}];
 
 	[TGProfileService profileAudiosForUser:self.userId offset:0 limit:1
-								completion:^(NSArray *audios, BOOL failed) {
+								completion:^(NSArray *audios, TDError *error) {
 									TGProfileViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
@@ -491,7 +492,7 @@
 								}];
 
 	[TGContactsService birthdateForUser:self.userId
-							 completion:^(NSDictionary *birthdate) {
+							 completion:^(NSDictionary *birthdate, TDError *error) {
 								 if (![birthdate isKindOfClass:[NSDictionary class]])
 									 return;
 								 NSString *text = TGProfileText(birthdate[@"text"]);
@@ -501,13 +502,13 @@
 								 [weakSelf setDetail:text forLabel:@"birthday"];
 							 }];
 	[TGContactsService personalChatForUser:self.userId
-								completion:^(int64_t chatId) {
+								completion:^(int64_t chatId, TDError *error) {
 									if (!chatId)
 										return;
 									weakSelf.personalChatId = chatId;
 									weakSelf.personalChatTitle = TGStr_Settings_PersonalChannelItem();
 									[weakSelf refreshScreen];
-									[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
+									[TGSettingsService titleForChatId:chatId completion:^(NSString *title, TDError *error) {
 										weakSelf.personalChatTitle = TGProfileText(title) ?: TGStr_Settings_PersonalChannelItem();
 										[weakSelf refreshScreen];
 									}];
@@ -518,7 +519,7 @@
 - (void)refreshGiftEligibility {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService giftEligibilityForUser:self.userId
-									completion:^(BOOL acceptsGifts, BOOL acceptsPremiumGift) {
+									completion:^(BOOL acceptsGifts, BOOL acceptsPremiumGift, TDError *error) {
 										weakSelf.recipientAcceptsGifts = acceptsGifts;
 										weakSelf.recipientAcceptsPremiumGift = acceptsPremiumGift;
 									}];
@@ -899,8 +900,8 @@
 				weakSelf.statusLabel.text = text;
 				return;
 			}
-			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status) {
-				weakSelf.statusLabel.text = TGProfileText(status) ?: @"";
+			[TGSettingsService statusForUser:weakSelf.userId completion:^(NSString *status, TDError *error) {
+				weakSelf.statusLabel.text = error ? @"" : TGProfileText(status) ?: @"";
 			}];
 		}];
 		return;
@@ -1040,7 +1041,7 @@
 	int64_t userId = self.userId;
 	__weak typeof(self) weakSelf = self;
 	void (^openChat)(NSInteger) = ^(NSInteger paidStarCount) {
-		[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId) {
+		[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 			if (!chatId)
 				return;
 			TGChatViewController *chat = [[TGChatViewController alloc] init];
@@ -1050,7 +1051,7 @@
 			[navigation pushViewController:chat animated:YES];
 		}];
 	};
-	[TGProfileService canSendMessageToUser:userId completion:^(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString *blockReason) {
+	[TGProfileService canSendMessageToUser:userId completion:^(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString *blockReason, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -1164,7 +1165,7 @@
 		return;
 	[TGContactsService profilePhotosForUser:self.userId offset:0
 									  limit:kOverlayPhotoLimit
-								 completion:^(NSArray *photos, NSInteger total) {
+								 completion:^(NSArray *photos, NSInteger total, TDError *error) {
 									 typeof(self) strongSelf = weakSelf;
 									 if (!strongSelf || strongSelf.photoOverlay != overlay)
 										 return;
@@ -1424,7 +1425,7 @@
 		[self showToast:TGStr_Toast_CouldNotSendReport()];
 		return;
 	}
-	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId) {
+	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId, TDError *error) {
 		send(chatId);
 	}];
 }

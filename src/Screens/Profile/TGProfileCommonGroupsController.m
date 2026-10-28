@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileCommonGroupsController.h"
 #import "TGCommonGroupsDataSource.h"
 #import "TGCommonGroupsScreen.h"
@@ -41,7 +42,7 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] groupsInCommonWithUser:self.userId completion:^(NSArray *chats) {
+	[[TGClient shared] groupsInCommonWithUser:self.userId completion:^(NSArray *chats, TDError *error) {
 		TGProfileCommonGroupsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

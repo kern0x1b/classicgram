@@ -1,8 +1,8 @@
+#import "TDLib.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenBusiness.h"
 #import "TGStrings.h"
 #import "TGChatPositions.h"
-#import "TGTDLibInt64.h"
 #import "TGClient+ChatManagement.h"
 #import "TGMessageTopic.h"
 #import "TGClient+Contacts.h"
@@ -10,30 +10,44 @@
 #import "TGClient+Forums.h"
 #import "TGClient+Private.h"
 #import "TGClient+SecretChats.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGDateUtils.h"
 #import "TGFlattenChatManagement.h"
 #import "TGFlattenContacts.h"
-#import "TGFlattenForums.h"
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
-#import "TGRightsDiff.h"
-#import "TDChatJoinResult.h"
-#import "TDChatMemberStatus.h"
-#import "TDChatType.h"
-#import "TDInviteLinkChatType.h"
-#import "TDMessageSender.h"
+#import "TGTDLibInt64.h"
 
-static BOOL TGCMFailed(NSDictionary *result) {
-	return ![result isKindOfClass:NSDictionary.class] ||
-		[result[@"@type"] isEqualToString:@"error"];
+static TDError *TGCMFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
 }
 
-static NSDictionary *TGCMDict(id value) {
-	return [value isKindOfClass:NSDictionary.class] ? value : nil;
+static TDChatPermissions *TGCMChatPermissions(NSDictionary *flat) {
+	BOOL (^flag)(NSString *) = ^BOOL(NSString *key) {
+		return [flat[key] boolValue];
+	};
+	return [[TDChatPermissions alloc] initWithCanSendBasicMessages:flag(@"sendMessages")
+		canSendAudios:flag(@"sendAudios")
+		canSendDocuments:flag(@"sendDocuments")
+		canSendPhotos:flag(@"sendPhotos")
+		canSendVideos:flag(@"sendVideos")
+		canSendVideoNotes:flag(@"sendVideoNotes")
+		canSendVoiceNotes:flag(@"sendVoiceNotes")
+		canSendPolls:flag(@"sendPolls")
+		canSendOtherMessages:flag(@"sendOther")
+		canAddLinkPreviews:flag(@"addLinkPreviews")
+		canReactToMessages:flag(@"reactToMessages")
+		canEditTag:flag(@"editTag")
+		canChangeInfo:flag(@"changeInfo")
+		canInviteUsers:flag(@"inviteUsers")
+		canPinMessages:flag(@"pinMessages")
+		canCreateTopics:flag(@"createTopics")];
 }
 
-static NSArray *TGCMArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : [NSArray array];
+static int64_t TGCMSupergroupIdOf(TDChat *chat) {
+	if (chat.type.kind != TDChatTypeKindChatTypeSupergroup)
+		return 0;
+	return ((TDChatTypeSupergroup *)chat.type).supergroupId;
 }
 
 static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
@@ -41,280 +55,122 @@ static BOOL TGCMChatIsForum(TGClient *client, int64_t chatId) {
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
-static NSString *TGCMString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGCMNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? value : [NSNumber numberWithInt:0];
-}
-
-static BOOL TGCMBool(id value) {
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
-}
-
-static int64_t TGCMInt64(id value) {
-	return TGTDLibInt64(value);
-}
-
-static NSDictionary *TGCMPermissionFields(void) {
-	static NSDictionary *fields = nil;
-	if (!fields)
-		fields = @{
-			@"sendMessages" : @"can_send_basic_messages",
-			@"sendAudios" : @"can_send_audios",
-			@"sendDocuments" : @"can_send_documents",
-			@"sendPhotos" : @"can_send_photos",
-			@"sendVideos" : @"can_send_videos",
-			@"sendVideoNotes" : @"can_send_video_notes",
-			@"sendVoiceNotes" : @"can_send_voice_notes",
-			@"sendPolls" : @"can_send_polls",
-			@"sendOther" : @"can_send_other_messages",
-			@"addLinkPreviews" : @"can_add_link_previews",
-			@"reactToMessages" : @"can_react_to_messages",
-			@"editTag" : @"can_edit_tag",
-			@"changeInfo" : @"can_change_info",
-			@"inviteUsers" : @"can_invite_users",
-			@"pinMessages" : @"can_pin_messages",
-			@"createTopics" : @"can_create_topics",
-		};
-	return fields;
-}
-
-static NSDictionary *TGCMEventFilterFields(void) {
-	static NSDictionary *fields = nil;
-	if (!fields)
-		fields = @{
-			@"messageEdits" : @"message_edits",
-			@"messageDeletions" : @"message_deletions",
-			@"messagePins" : @"message_pins",
-			@"memberJoins" : @"member_joins",
-			@"memberLeaves" : @"member_leaves",
-			@"memberInvites" : @"member_invites",
-			@"memberPromotions" : @"member_promotions",
-			@"memberRestrictions" : @"member_restrictions",
-			@"memberTagChanges" : @"member_tag_changes",
-			@"infoChanges" : @"info_changes",
-			@"settingChanges" : @"setting_changes",
-			@"inviteLinkChanges" : @"invite_link_changes",
-			@"videoChatChanges" : @"video_chat_changes",
-			@"forumChanges" : @"forum_changes",
-			@"subscriptionExtensions" : @"subscription_extensions",
-		};
-	return fields;
+static NSDictionary *TGCMDict(id value) {
+	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
 @implementation TGClient (ChatManagement)
 
 #pragma mark - shared plumbing
 
-- (void)cm_run:(NSDictionary *)request completion:(void (^)(BOOL ok))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)cm_runOk:(TDFunction *)function completion:(void (^)(TDError *error))completion {
+	[self sendFunction:function typedCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGCMFailed(result));
+			completion(error);
 	}];
 }
 
-- (void)cm_supergroupForChat:(int64_t)chatId
-				  completion:(void (^)(int64_t supergroupId, NSDictionary *chat))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *chat) {
-			if (TGCMFailed(chat)) {
-				if (completion)
-					completion(0, nil);
-				return;
-			}
-			NSDictionary *type = TGCMDict(chat[@"type"]);
-			int64_t supergroupId = 0;
-			if (TDChatTypeKindForTypeName(TGCMString(type[@"@type"])) == TDChatTypeKindChatTypeSupergroup)
-				supergroupId = [TGCMNumber(type[@"supergroup_id"]) longLongValue];
-			if (completion)
-				completion(supergroupId, chat);
-		}];
+- (void)cm_chat:(int64_t)chatId completion:(void (^)(TDChat *chat, TDError *error))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId] typedCompletion:^(TDChat *chat, TDError *error) {
+		if (completion)
+			completion(chat, error);
+	}];
 }
 
-- (void)cm_toggleSupergroup:(NSString *)method
-					   chat:(int64_t)chatId
-					 fields:(NSDictionary *)fields
-				 completion:(void (^)(BOOL ok))completion {
+- (void)cm_toggleSupergroupForChat:(int64_t)chatId
+						   function:(TDFunction *(^)(int64_t supergroupId))function
+						 completion:(void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self cm_supergroupForChat:chatId completion:^(int64_t supergroupId, NSDictionary *chat) {
-		if (!supergroupId) {
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *request = [NSMutableDictionary dictionaryWithDictionary:fields];
-		request[@"@type"] = method;
-		request[@"supergroup_id"] = [NSNumber numberWithLongLong:supergroupId];
-		[weakSelf cm_run:request completion:completion];
+		int64_t supergroupId = TGCMSupergroupIdOf(chat);
+		if (!supergroupId) {
+			if (completion)
+				completion(TGCMFailure(@"Chat is not a supergroup"));
+			return;
+		}
+		[weakSelf cm_runOk:function(supergroupId) completion:completion];
 	}];
 }
 
 #pragma mark - title, description, photo
 
 - (void)setTitle:(NSString *)title forChat:(int64_t)chatId
-	  completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"setChatTitle",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"title" : title ?: @"",
-	}
-		completion:completion];
+	  completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDSetChatTitle alloc] initWithChatId:chatId title:title ?: @""] completion:completion];
 }
 
 - (void)setDescription:(NSString *)description forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"setChatDescription",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"description" : description ?: @"",
-	}
+			completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDSetChatDescription alloc] initWithChatId:chatId descriptionValue:description ?: @""]
 		completion:completion];
 }
 
 - (void)setPhotoAtPath:(NSString *)path forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion {
+			completion:(void (^)(TDError *error))completion {
 	if (!path.length) {
 		if (completion)
-			completion(NO);
+			completion(TGCMFailure(@"Photo path is empty"));
 		return;
 	}
-	[self cm_run:@{
-		@"@type" : @"setChatPhoto",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"photo" : @{
-			@"@type" : @"inputChatPhotoStatic",
-			@"photo" : @{@"@type" : @"inputFileLocal", @"path" : path},
-		},
-	}
-		completion:completion];
+	TDInputChatPhotoStatic *photo = [[TDInputChatPhotoStatic alloc]
+		initWithPhoto:[[TDInputFileLocal alloc] initWithPath:path]];
+	[self cm_runOk:[[TDSetChatPhoto alloc] initWithChatId:chatId photo:photo] completion:completion];
 }
 
-- (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"setChatPhoto",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-	}
-		completion:completion];
+- (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDSetChatPhoto alloc] initWithChatId:chatId photo:nil] completion:completion];
 }
 
 #pragma mark - management snapshot
 
 - (void)managementInfoForChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *info))completion {
+				   completion:(void (^)(NSDictionary *info, TDError *error))completion {
+	if (!completion)
+		return;
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *chat) {
-			if (!completion)
-				return;
-			NSMutableDictionary *info = [NSMutableDictionary dictionary];
-			info[@"isChannel"] = @NO;
-			info[@"isSupergroup"] = @NO;
-			info[@"isBasicGroup"] = @NO;
-			info[@"supergroupId"] = @0;
-			info[@"title"] = @"";
-			info[@"description"] = @"";
-			info[@"username"] = @"";
-			info[@"inviteLink"] = @"";
-			info[@"members"] = @0;
-			info[@"admins"] = @0;
-			info[@"restricted"] = @0;
-			info[@"banned"] = @0;
-			info[@"slowModeDelay"] = @0;
-			info[@"isAllHistoryAvailable"] = @YES;
-			info[@"hasHiddenMembers"] = @NO;
-			info[@"canHideMembers"] = @NO;
-			info[@"hasAntiSpam"] = @NO;
-			info[@"canToggleAntiSpam"] = @NO;
-			info[@"hasProtectedContent"] = @NO;
-			info[@"signMessages"] = @NO;
-			info[@"showMessageSender"] = @NO;
-			info[@"joinByRequest"] = @NO;
-			info[@"joinToSendMessages"] = @NO;
-			info[@"isForum"] = @NO;
-			info[@"pendingJoinRequests"] = @0;
-
-			if (TGCMFailed(chat)) {
-				completion(info);
-				return;
-			}
-			info[@"title"] = TGCMString(chat[@"title"]);
-			info[@"hasProtectedContent"] = @([TGCMNumber(chat[@"has_protected_content"]) boolValue]);
-			NSDictionary *pending = TGCMDict(chat[@"pending_join_requests"]);
-			if (pending)
-				info[@"pendingJoinRequests"] = TGCMNumber(pending[@"total_count"]);
-
-			NSDictionary *type = TGCMDict(chat[@"type"]);
-			NSString *kind = TGCMString(type[@"@type"]);
-
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
-				info[@"isBasicGroup"] = @YES;
-				NSNumber *groupId = TGCMNumber(type[@"basic_group_id"]);
-				[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
-					@"basic_group_id" : groupId}
-					   completion:^(NSDictionary *full) {
-						   if (!TGCMFailed(full)) {
-							   info[@"description"] = TGCMString(full[@"description"]);
-							   info[@"canHideMembers"] = @([TGCMNumber(full[@"can_hide_members"]) boolValue]);
-							   info[@"canToggleAntiSpam"] =
-								   @([TGCMNumber(full[@"can_toggle_aggressive_anti_spam"]) boolValue]);
-							   NSDictionary *link = TGCMDict(full[@"invite_link"]);
-							   info[@"inviteLink"] = TGCMString(link[@"invite_link"]);
-						   }
-						   completion(info);
-					   }];
-				return;
-			}
-
-			if (TDChatTypeKindForTypeName(kind) != TDChatTypeKindChatTypeSupergroup) {
-				completion(info);
-				return;
-			}
-
-			info[@"isSupergroup"] = @YES;
-			NSNumber *supergroupId = TGCMNumber(type[@"supergroup_id"]);
-			info[@"supergroupId"] = supergroupId;
-			[weakSelf request:@{@"@type" : @"getSupergroup", @"supergroup_id" : supergroupId}
-				   completion:^(NSDictionary *group) {
-					   if (!TGCMFailed(group)) {
-						   info[@"isChannel"] = @([TGCMNumber(group[@"is_channel"]) boolValue]);
-						   info[@"isForum"] = @([TGCMNumber(group[@"is_forum"]) boolValue]);
-						   info[@"signMessages"] = @([TGCMNumber(group[@"sign_messages"]) boolValue]);
-						   info[@"showMessageSender"] = @([TGCMNumber(group[@"show_message_sender"]) boolValue]);
-						   info[@"joinByRequest"] = @([TGCMNumber(group[@"join_by_request"]) boolValue]);
-						   info[@"joinToSendMessages"] = @([TGCMNumber(group[@"join_to_send_messages"]) boolValue]);
-						   NSArray *usernames = TGCMArray(TGCMDict(group[@"usernames"])[@"active_usernames"]);
-						   if (usernames.count && [usernames[0] isKindOfClass:NSString.class])
-							   info[@"username"] = usernames[0];
-					   }
-					   [weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
-						   @"supergroup_id" : supergroupId}
-							  completion:^(NSDictionary *full) {
-								  if (!TGCMFailed(full)) {
-									  info[@"description"] = TGCMString(full[@"description"]);
-									  info[@"members"] = TGCMNumber(full[@"member_count"]);
-									  info[@"admins"] = TGCMNumber(full[@"administrator_count"]);
-									  info[@"restricted"] = TGCMNumber(full[@"restricted_count"]);
-									  info[@"banned"] = TGCMNumber(full[@"banned_count"]);
-									  info[@"slowModeDelay"] = TGCMNumber(full[@"slow_mode_delay"]);
-									  info[@"isAllHistoryAvailable"] =
-										  @([TGCMNumber(full[@"is_all_history_available"]) boolValue]);
-									  info[@"hasHiddenMembers"] =
-										  @([TGCMNumber(full[@"has_hidden_members"]) boolValue]);
-									  info[@"canHideMembers"] =
-										  @([TGCMNumber(full[@"can_hide_members"]) boolValue]);
-									  info[@"hasAntiSpam"] =
-										  @([TGCMNumber(full[@"has_aggressive_anti_spam_enabled"]) boolValue]);
-									  info[@"canToggleAntiSpam"] =
-										  @([TGCMNumber(full[@"can_toggle_aggressive_anti_spam"]) boolValue]);
-									  NSDictionary *link = TGCMDict(full[@"invite_link"]);
-									  info[@"inviteLink"] = TGCMString(link[@"invite_link"]);
-								  }
-								  completion(info);
-							  }];
-				   }];
-		}];
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			int64_t basicGroupId = ((TDChatTypeBasicGroup *)chat.type).basicGroupId;
+			[weakSelf sendFunction:[[TDGetBasicGroupFullInfo alloc] initWithBasicGroupId:basicGroupId]
+				   typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+					if (fullError) {
+						completion(nil, fullError);
+						return;
+					}
+					completion(TGCMManagementInfo(chat, nil, nil, full), nil);
+				}];
+			return;
+		}
+		int64_t supergroupId = TGCMSupergroupIdOf(chat);
+		if (!supergroupId) {
+			completion(TGCMManagementInfo(chat, nil, nil, nil), nil);
+			return;
+		}
+		[weakSelf sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:supergroupId]
+			   typedCompletion:^(TDSupergroup *supergroup, TDError *groupError) {
+				if (groupError) {
+					completion(nil, groupError);
+					return;
+				}
+				[weakSelf sendFunction:[[TDGetSupergroupFullInfo alloc] initWithSupergroupId:supergroupId]
+					   typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+						if (fullError) {
+							completion(nil, fullError);
+							return;
+						}
+						completion(TGCMManagementInfo(chat, supergroup, full, nil), nil);
+					}];
+			}];
+	}];
 }
 
 #pragma mark - permissions
@@ -327,38 +183,22 @@ static NSDictionary *TGCMEventFilterFields(void) {
 }
 
 - (void)permissionsForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *permissions, BOOL failed))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *chat) {
-			if (!completion)
-				return;
-			if (TGCMFailed(chat)) {
-				completion(@{}, YES);
-				return;
-			}
-			NSDictionary *raw = TGCMDict(chat[@"permissions"]);
-			NSDictionary *fields = TGCMPermissionFields();
-			NSMutableDictionary *out = [NSMutableDictionary dictionary];
-			for (NSString *key in fields)
-				out[key] = @([TGCMNumber(raw[fields[key]]) boolValue]);
-			completion(out, NO);
-		}];
+				completion:(void (^)(NSDictionary *permissions, TDError *error))completion {
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		completion(TGCMFlatPermissions(chat.permissions), nil);
+	}];
 }
 
 - (void)setPermissions:(NSDictionary *)permissions forChat:(int64_t)chatId
-			completion:(void (^)(BOOL ok))completion {
-	NSDictionary *fields = TGCMPermissionFields();
-	NSMutableDictionary *value = [NSMutableDictionary dictionary];
-	value[@"@type"] = @"chatPermissions";
-	for (NSString *key in fields)
-		value[fields[key]] = @([TGCMNumber(permissions[key]) boolValue]);
-
-	[self cm_run:@{
-		@"@type" : @"setChatPermissions",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"permissions" : value,
-	}
-		completion:completion];
+			completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDSetChatPermissions alloc] initWithChatId:chatId
+		permissions:TGCMChatPermissions(permissions)] completion:completion];
 }
 
 #pragma mark - slow mode
@@ -368,297 +208,251 @@ static NSDictionary *TGCMEventFilterFields(void) {
 }
 
 - (void)setSlowModeDelay:(NSInteger)seconds forChat:(int64_t)chatId
-			  completion:(void (^)(BOOL ok))completion {
+			  completion:(void (^)(TDError *error))completion {
 	NSInteger allowed = 0;
 	for (NSNumber *preset in [TGClient slowModePresets]) {
 		if ([preset integerValue] <= seconds)
 			allowed = [preset integerValue];
 	}
-	[self cm_run:@{
-		@"@type" : @"setChatSlowModeDelay",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"slow_mode_delay" : @(allowed),
-	}
+	[self cm_runOk:[[TDSetChatSlowModeDelay alloc] initWithChatId:chatId slowModeDelay:(int32_t)allowed]
 		completion:completion];
 }
 
 #pragma mark - supergroup switches
 
 - (void)setChat:(int64_t)chatId allHistoryAvailable:(BOOL)available
-			 completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupIsAllHistoryAvailable"
-						 chat:chatId
-					   fields:@{@"is_all_history_available" : @(available)}
-				   completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
-	   completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupJoinByRequest"
-						 chat:chatId
-					   fields:@{@"join_by_request" : @(joinByRequest),
-						   @"apply_to_invite_links" : @YES}
-				   completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
-			completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupJoinToSendMessages"
-						 chat:chatId
-					   fields:@{@"join_to_send_messages" : @(joinToSend)}
-				   completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
-	  completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupSignMessages"
-						 chat:chatId
-					   fields:@{@"sign_messages" : @(sign),
-						   @"show_message_sender" : @(sign && showSender)}
-				   completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
-		  completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"toggleChatHasProtectedContent",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"has_protected_content" : @(protectedContent),
-	}
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupIsAllHistoryAvailable alloc] initWithSupergroupId:supergroupId
+				isAllHistoryAvailable:available];
+		}
 		completion:completion];
 }
 
+- (void)setChat:(int64_t)chatId joinByRequest:(BOOL)joinByRequest
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupJoinByRequest alloc] initWithSupergroupId:supergroupId
+				joinByRequest:joinByRequest guardBotUserId:0 applyToInviteLinks:YES];
+		}
+		completion:completion];
+}
+
+- (void)setChat:(int64_t)chatId joinToSendMessages:(BOOL)joinToSend
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupJoinToSendMessages alloc] initWithSupergroupId:supergroupId
+				joinToSendMessages:joinToSend];
+		}
+		completion:completion];
+}
+
+- (void)setChat:(int64_t)chatId signMessages:(BOOL)sign showSender:(BOOL)showSender
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupSignMessages alloc] initWithSupergroupId:supergroupId
+				signMessages:sign showMessageSender:sign && showSender];
+		}
+		completion:completion];
+}
+
+- (void)setChat:(int64_t)chatId protectedContent:(BOOL)protectedContent
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDToggleChatHasProtectedContent alloc] initWithChatId:chatId
+		hasProtectedContent:protectedContent] completion:completion];
+}
+
 - (void)setChat:(int64_t)chatId hiddenMembers:(BOOL)hidden
-	   completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupHasHiddenMembers"
-						 chat:chatId
-					   fields:@{@"has_hidden_members" : @(hidden)}
-				   completion:completion];
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupHasHiddenMembers alloc] initWithSupergroupId:supergroupId
+				hasHiddenMembers:hidden];
+		}
+		completion:completion];
 }
 
 - (void)setChat:(int64_t)chatId antiSpamEnabled:(BOOL)enabled
-		 completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"toggleSupergroupHasAggressiveAntiSpamEnabled"
-						 chat:chatId
-					   fields:@{@"has_aggressive_anti_spam_enabled" : @(enabled)}
-				   completion:completion];
+	 completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDToggleSupergroupHasAggressiveAntiSpamEnabled alloc] initWithSupergroupId:supergroupId
+				hasAggressiveAntiSpamEnabled:enabled];
+		}
+		completion:completion];
 }
 
 - (void)reportNotSpamMessages:(NSArray *)messageIds inChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *succeededMessageIds))completion {
+				   completion:(void (^)(NSArray *succeededMessageIds, TDError *error))completion {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (id raw in TGCMArray(messageIds)) {
+	for (id raw in messageIds) {
 		if ([raw isKindOfClass:NSNumber.class])
 			[ids addObject:raw];
 	}
 	if (!ids.count) {
 		if (completion)
-			completion(@[]);
+			completion(@[], nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self cm_supergroupForChat:chatId completion:^(int64_t supergroupId, NSDictionary *chat) {
-		if (!supergroupId) {
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		int64_t supergroupId = TGCMSupergroupIdOf(chat);
+		if (error || !supergroupId) {
 			if (completion)
-				completion(@[]);
+				completion(@[], error ?: TGCMFailure(@"Chat is not a supergroup"));
 			return;
 		}
 		__block NSInteger remaining = (NSInteger)ids.count;
+		__block TDError *firstError = nil;
 		NSMutableArray *succeeded = [NSMutableArray array];
 		for (NSNumber *messageId in ids) {
-			[weakSelf cm_run:@{
-				@"@type" : @"reportSupergroupAntiSpamFalsePositive",
-				@"supergroup_id" : [NSNumber numberWithLongLong:supergroupId],
-				@"message_id" : [NSNumber numberWithLongLong:[messageId longLongValue]],
-			} completion:^(BOOL ok) {
-				if (ok)
-					[succeeded addObject:messageId];
-				remaining--;
-				if (remaining <= 0 && completion)
-					completion(succeeded);
-			}];
+			[weakSelf sendFunction:[[TDReportSupergroupAntiSpamFalsePositive alloc]
+					initWithSupergroupId:supergroupId messageId:messageId.longLongValue]
+				   typedCompletion:^(TDOk *ok, TDError *reportError) {
+					if (reportError) {
+						if (!firstError)
+							firstError = reportError;
+					} else {
+						[succeeded addObject:messageId];
+					}
+					remaining--;
+					if (remaining <= 0 && completion)
+						completion(succeeded, firstError);
+				}];
 		}
 	}];
 }
 
 - (void)reportAntiSpamFalsePositiveForMessage:(int64_t)messageId
 									   inChat:(int64_t)chatId
-								   completion:(void (^)(BOOL ok))completion {
-	[self cm_toggleSupergroup:@"reportSupergroupAntiSpamFalsePositive"
-						 chat:chatId
-					   fields:@{@"message_id" : [NSNumber numberWithLongLong:messageId]}
-				   completion:completion];
+								   completion:(void (^)(TDError *error))completion {
+	[self cm_toggleSupergroupForChat:chatId
+		function:^TDFunction *(int64_t supergroupId) {
+			return [[TDReportSupergroupAntiSpamFalsePositive alloc] initWithSupergroupId:supergroupId
+				messageId:messageId];
+		}
+		completion:completion];
 }
 
 #pragma mark - administrators and own rights
 
 - (void)administratorsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *administrators))completion {
+				   completion:(void (^)(NSArray *administrators, TDError *error))completion {
+	if (!completion)
+		return;
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChatAdministrators",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGCMFailed(result)) {
-				completion(@[]);
+	[self sendFunction:[[TDGetChatAdministrators alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChatAdministrators *result, TDError *error) {
+			if (error) {
+				completion(@[], error);
 				return;
 			}
 			NSMutableArray *owners = [NSMutableArray array];
 			NSMutableArray *others = [NSMutableArray array];
-			for (id raw in TGCMArray(result[@"administrators"])) {
-				NSDictionary *entry = TGCMDict(raw);
-				if (!entry)
-					continue;
-				NSNumber *userId = TGCMNumber(entry[@"user_id"]);
-				BOOL isOwner = [TGCMNumber(entry[@"is_owner"]) boolValue];
-				NSDictionary *flat = @{
-					@"userId" : userId,
-					@"name" : [weakSelf nameForUserId:[userId longLongValue]] ?: @"",
-					@"customTitle" : TGCMString(entry[@"custom_title"]),
-					@"isOwner" : @(isOwner),
-					@"canBeEdited" : @([TGCMNumber(entry[@"can_be_edited"]) boolValue]),
-				};
-				[(isOwner ? owners : others) addObject:flat];
+			for (TDChatAdministrator *administrator in result.administrators) {
+				NSDictionary *flat = TGCMFlatAdministrator(administrator,
+					[weakSelf nameForUserId:administrator.userId]);
+				[(administrator.isOwner ? owners : others) addObject:flat];
 			}
 			[owners addObjectsFromArray:others];
-			completion(owners);
+			completion(owners, nil);
 		}];
 }
 
 - (void)myRightsInChat:(int64_t)chatId
-			completion:(void (^)(NSDictionary *rights))completion {
-	int64_t myId = [TGCMNumber(self.me[@"id"]) longLongValue];
+			completion:(void (^)(NSDictionary *rights, TDError *error))completion {
+	int64_t myId = [self.me[@"id"] longLongValue];
 	if (!myId) {
 		if (completion)
-			completion(TGCMFlatRights(nil, NO, NO, @""));
+			completion(nil, TGCMFailure(@"Current user is unknown"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"getChatMember",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"member_id" : @{@"@type" : @"messageSenderUser",
-			@"user_id" : [NSNumber numberWithLongLong:myId]},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGCMFailed(result)) {
-			completion(TGCMFlatRights(nil, NO, NO, @""));
-			return;
-		}
-		NSDictionary *status = TGCMDict(result[@"status"]);
-		NSString *type = TGCMString(status[@"@type"]);
-		NSString *title = TGCMString(result[@"tag"]);
-		if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusCreator) {
-			completion(TGCMFlatRights(status, YES, YES, title));
-			return;
-		}
-		if (TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusAdministrator) {
-			completion(TGCMFlatRights(TGCMDict(status[@"rights"]), NO, YES, title));
-			return;
-		}
-		BOOL isMember = TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusMember ||
-			TDChatMemberStatusKindForTypeName(type) == TDChatMemberStatusKindChatMemberStatusRestricted;
-		NSMutableDictionary *out =
-			[NSMutableDictionary dictionaryWithDictionary:TGCMFlatRights(nil, NO, NO, title)];
-		out[@"isMember"] = @(isMember);
-		completion(out);
-	}];
+	[self sendFunction:[[TDGetChatMember alloc] initWithChatId:chatId
+			memberId:[[TDMessageSenderUser alloc] initWithUserId:myId]]
+		typedCompletion:^(TDChatMember *member, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			TDChatMemberStatus *status = member.status;
+			NSString *title = member.tag ?: @"";
+			if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator) {
+				completion(TGCMFlatRights(nil, YES, YES, ((TDChatMemberStatusCreator *)status).isAnonymous, title), nil);
+				return;
+			}
+			if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
+				completion(TGCMFlatRights(((TDChatMemberStatusAdministrator *)status).rights, NO, YES, NO, title), nil);
+				return;
+			}
+			BOOL isMember = status.kind == TDChatMemberStatusKindChatMemberStatusMember ||
+				status.kind == TDChatMemberStatusKindChatMemberStatusRestricted;
+			NSMutableDictionary *out = [TGCMFlatRights(nil, NO, NO, NO, title) mutableCopy];
+			out[@"isMember"] = @(isMember);
+			completion(out, nil);
+		}];
 }
 
 - (void)canManageInviteLinksInChat:(int64_t)chatId
-						completion:(void (^)(BOOL canManage))completion {
-	[self myRightsInChat:chatId completion:^(NSDictionary *rights) {
+						completion:(void (^)(BOOL canManage, TDError *error))completion {
+	[self myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *error) {
 		if (!completion)
 			return;
-		BOOL owner = [TGCMNumber(rights[@"isOwner"]) boolValue];
-		BOOL invite = [TGCMNumber(rights[@"canInviteUsers"]) boolValue];
-		completion(owner || invite);
+		if (error) {
+			completion(NO, error);
+			return;
+		}
+		BOOL owner = [rights[@"isOwner"] boolValue];
+		BOOL invite = [rights[@"canInviteUsers"] boolValue];
+		completion(owner || invite, nil);
 	}];
 }
 
 #pragma mark - invite links
 
-static NSDictionary *TGCMFlatInviteLink(id value) {
-	NSDictionary *link = TGCMDict(value);
-	if (!link)
-		return nil;
-	NSDictionary *pricing = TGCMDict(link[@"subscription_pricing"]);
-	NSMutableDictionary *out = [@{
-		@"link" : TGCMString(link[@"invite_link"]),
-		@"name" : TGCMString(link[@"name"]),
-		@"creatorId" : TGCMNumber(link[@"creator_user_id"]),
-		@"date" : TGCMNumber(link[@"date"]),
-		@"editDate" : TGCMNumber(link[@"edit_date"]),
-		@"expirationDate" : TGCMNumber(link[@"expiration_date"]),
-		@"memberLimit" : TGCMNumber(link[@"member_limit"]),
-		@"memberCount" : TGCMNumber(link[@"member_count"]),
-		@"pendingRequests" : TGCMNumber(link[@"pending_join_request_count"]),
-		@"requiresApproval" : @([TGCMNumber(link[@"creates_join_request"]) boolValue]),
-		@"isPrimary" : @([TGCMNumber(link[@"is_primary"]) boolValue]),
-		@"isRevoked" : @([TGCMNumber(link[@"is_revoked"]) boolValue]),
-	} mutableCopy];
-	if (pricing) {
-		out[@"subscriptionStarCount"] = TGCMNumber(pricing[@"star_count"]);
-		out[@"subscriptionPeriod"] = TGCMNumber(pricing[@"period"]);
-	}
-	return out;
-}
-
-- (void)cm_requestLink:(NSDictionary *)request
-			completion:(void (^)(NSDictionary *link))completion {
-	[self request:request completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGCMFailed(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGCMFlatInviteLink(result));
+- (void)cm_linkRequest:(TDFunction *)function
+			completion:(void (^)(NSDictionary *link, TDError *error))completion {
+	[self sendFunction:function typedCompletion:^(TDChatInviteLink *link, TDError *error) {
+		if (completion)
+			completion(TGCMFlatInviteLink(link), error);
 	}];
 }
 
 - (void)primaryInviteLinkForChat:(int64_t)chatId
-					  completion:(void (^)(NSString *link))completion {
-	[self managementInfoForChat:chatId completion:^(NSDictionary *info) {
+					  completion:(void (^)(NSString *link, TDError *error))completion {
+	[self managementInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
 		if (completion)
-			completion(TGCMString(info[@"inviteLink"]));
+			completion(error ? nil : info[@"inviteLink"], error);
 	}];
 }
 
 - (void)replacePrimaryInviteLinkForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *link))completion {
-	[self cm_requestLink:@{@"@type" : @"replacePrimaryChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId]}
-			  completion:completion];
+							 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+	[self cm_linkRequest:[[TDReplacePrimaryChatInviteLink alloc] initWithChatId:chatId] completion:completion];
 }
 
 - (void)inviteLinksForChat:(int64_t)chatId revoked:(BOOL)revoked
-				completion:(void (^)(NSArray *links))completion {
-	NSNumber *creator = TGCMNumber(self.me[@"id"]);
-	[self request:@{
-		@"@type" : @"getChatInviteLinks",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"creator_user_id" : creator,
-		@"is_revoked" : @(revoked),
-		@"offset_date" : @0,
-		@"offset_invite_link" : @"",
-		@"limit" : @100,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGCMFailed(result)) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id raw in TGCMArray(result[@"invite_links"])) {
-			NSDictionary *flat = TGCMFlatInviteLink(raw);
-			if (flat)
-				[out addObject:flat];
-		}
-		completion(out);
-	}];
+				completion:(void (^)(NSArray *links, TDError *error))completion {
+	if (!completion)
+		return;
+	int64_t creatorId = [self.me[@"id"] longLongValue];
+	[self sendFunction:[[TDGetChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId
+			isRevoked:revoked offsetDate:0 offsetInviteLink:@"" limit:100]
+		typedCompletion:^(TDChatInviteLinks *result, TDError *error) {
+			if (error) {
+				completion(@[], error);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDChatInviteLink *link in result.inviteLinks)
+				[out addObject:TGCMFlatInviteLink(link)];
+			completion(out, nil);
+		}];
 }
 
 - (void)createInviteLinkForChat:(int64_t)chatId
@@ -666,17 +460,12 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 				 expirationDate:(NSInteger)expirationDate
 					memberLimit:(NSInteger)memberLimit
 			   requiresApproval:(BOOL)requiresApproval
-					 completion:(void (^)(NSDictionary *link))completion {
+					 completion:(void (^)(NSDictionary *link, TDError *error))completion {
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
-	[self cm_requestLink:@{
-		@"@type" : @"createChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"name" : name ?: @"",
-		@"expiration_date" : @(expirationDate),
-		@"member_limit" : @(limit),
-		@"creates_join_request" : @(requiresApproval),
-	}
-			  completion:completion];
+	[self cm_linkRequest:[[TDCreateChatInviteLink alloc] initWithChatId:chatId name:name ?: @""
+		expirationDate:(int32_t)expirationDate memberLimit:(int32_t)limit
+		createsJoinRequest:requiresApproval]
+		completion:completion];
 }
 
 - (void)editInviteLink:(NSString *)link
@@ -685,111 +474,86 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 		expirationDate:(NSInteger)expirationDate
 		   memberLimit:(NSInteger)memberLimit
 	  requiresApproval:(BOOL)requiresApproval
-			completion:(void (^)(NSDictionary *link))completion {
+			completion:(void (^)(NSDictionary *link, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
 	NSInteger limit = requiresApproval ? 0 : memberLimit;
-	[self cm_requestLink:@{
-		@"@type" : @"editChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link,
-		@"name" : name ?: @"",
-		@"expiration_date" : @(expirationDate),
-		@"member_limit" : @(limit),
-		@"creates_join_request" : @(requiresApproval),
-	}
-			  completion:completion];
+	[self cm_linkRequest:[[TDEditChatInviteLink alloc] initWithChatId:chatId inviteLink:link name:name ?: @""
+		expirationDate:(int32_t)expirationDate memberLimit:(int32_t)limit
+		createsJoinRequest:requiresApproval]
+		completion:completion];
 }
 
 - (void)createSubscriptionInviteLinkForChat:(int64_t)chatId
 									   name:(NSString *)name
 								  starCount:(int64_t)starCount
-								 completion:(void (^)(NSDictionary *link))completion {
-	[self cm_requestLink:@{
-		@"@type" : @"createChatSubscriptionInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"name" : name ?: @"",
-		@"subscription_pricing" : @{
-			@"@type" : @"starSubscriptionPricing",
-			@"period" : @(2592000),
-			@"star_count" : [NSNumber numberWithLongLong:starCount],
-		},
-	}
-			  completion:completion];
+								 completion:(void (^)(NSDictionary *link, TDError *error))completion {
+	TDStarSubscriptionPricing *pricing = [[TDStarSubscriptionPricing alloc] initWithPeriod:2592000
+		starCount:starCount];
+	[self cm_linkRequest:[[TDCreateChatSubscriptionInviteLink alloc] initWithChatId:chatId name:name ?: @""
+		subscriptionPricing:pricing]
+		completion:completion];
 }
 
 - (void)editSubscriptionInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							  name:(NSString *)name
-						completion:(void (^)(NSDictionary *link))completion {
+						completion:(void (^)(NSDictionary *link, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	[self cm_requestLink:@{
-		@"@type" : @"editChatSubscriptionInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link,
-		@"name" : name ?: @"",
-	}
-			  completion:completion];
-}
-
-- (void)inviteLink:(NSString *)link inChat:(int64_t)chatId
-		completion:(void (^)(NSDictionary *info))completion {
-	if (!link.length) {
-		if (completion)
-			completion(nil);
-		return;
-	}
-	[self cm_requestLink:@{@"@type" : @"getChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link}
-			  completion:completion];
-}
-
-- (void)revokeInviteLink:(NSString *)link inChat:(int64_t)chatId
-			  completion:(void (^)(BOOL ok))completion {
-	if (!link.length) {
-		if (completion)
-			completion(NO);
-		return;
-	}
-	[self cm_run:@{@"@type" : @"revokeChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link}
+	[self cm_linkRequest:[[TDEditChatSubscriptionInviteLink alloc] initWithChatId:chatId inviteLink:link
+		name:name ?: @""]
 		completion:completion];
 }
 
-- (void)deleteRevokedInviteLink:(NSString *)link inChat:(int64_t)chatId
-					 completion:(void (^)(BOOL ok))completion {
+- (void)inviteLink:(NSString *)link inChat:(int64_t)chatId
+		completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(NO);
+			completion(nil, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	[self cm_run:@{@"@type" : @"deleteRevokedChatInviteLink",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link}
+	[self cm_linkRequest:[[TDGetChatInviteLink alloc] initWithChatId:chatId inviteLink:link] completion:completion];
+}
+
+- (void)revokeInviteLink:(NSString *)link inChat:(int64_t)chatId
+			  completion:(void (^)(TDError *error))completion {
+	if (!link.length) {
+		if (completion)
+			completion(TGCMFailure(@"Invite link is empty"));
+		return;
+	}
+	[self cm_runOk:[[TDRevokeChatInviteLink alloc] initWithChatId:chatId inviteLink:link] completion:completion];
+}
+
+- (void)deleteRevokedInviteLink:(NSString *)link inChat:(int64_t)chatId
+					 completion:(void (^)(TDError *error))completion {
+	if (!link.length) {
+		if (completion)
+			completion(TGCMFailure(@"Invite link is empty"));
+		return;
+	}
+	[self cm_runOk:[[TDDeleteRevokedChatInviteLink alloc] initWithChatId:chatId inviteLink:link]
 		completion:completion];
 }
 
 - (void)deleteAllRevokedInviteLinksInChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{@"@type" : @"deleteAllRevokedChatInviteLinks",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"creator_user_id" : TGCMNumber(self.me[@"id"])}
+							   completion:(void (^)(TDError *error))completion {
+	int64_t creatorId = [self.me[@"id"] longLongValue];
+	[self cm_runOk:[[TDDeleteAllRevokedChatInviteLinks alloc] initWithChatId:chatId creatorUserId:creatorId]
 		completion:completion];
 }
 
 - (void)membersJoinedViaInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total))completion {
+						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
 	[self membersJoinedViaInviteLink:link
 							 inChat:chatId
 					   afterUserId:0
@@ -803,59 +567,41 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 					   afterUserId:(int64_t)afterUserId
 					 afterJoinDate:(NSInteger)afterJoinDate
 							 limit:(NSInteger)limit
-						completion:(void (^)(NSArray *members, NSInteger total))completion {
+						completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(@[], 0);
+			completion(@[], 0, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	NSMutableDictionary *query = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"getChatInviteLinkMembers",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : link,
-		@"only_with_expired_subscription" : @NO,
-		@"limit" : @(limit > 0 ? limit : 50),
-	}];
+	TDChatInviteLinkMember *offset = nil;
 	if (afterUserId != 0)
-		query[@"offset_member"] = @{
-			@"@type" : @"chatInviteLinkMember",
-			@"user_id" : [NSNumber numberWithLongLong:afterUserId],
-			@"joined_chat_date" : @(afterJoinDate),
-			@"approver_user_id" : @0,
-		};
+		offset = [[TDChatInviteLinkMember alloc] initWithUserId:afterUserId joinedChatDate:(int32_t)afterJoinDate
+			viaChatFolderInviteLink:NO approverUserId:0];
 	__weak typeof(self) weakSelf = self;
-	[self request:query completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGCMFailed(result)) {
-			completion(@[], 0);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id raw in TGCMArray(result[@"members"])) {
-			NSDictionary *entry = TGCMDict(raw);
-			if (!entry)
-				continue;
-			NSNumber *userId = TGCMNumber(entry[@"user_id"]);
-			[out addObject:@{
-				@"userId" : userId,
-				@"name" : [weakSelf nameForUserId:[userId longLongValue]] ?: @"",
-				@"date" : TGCMNumber(entry[@"joined_chat_date"]),
-				@"approverId" : TGCMNumber(entry[@"approver_user_id"]),
-			}];
-		}
-		completion(out, [TGCMNumber(result[@"total_count"]) integerValue]);
-	}];
+	[self sendFunction:[[TDGetChatInviteLinkMembers alloc] initWithChatId:chatId inviteLink:link
+			onlyWithExpiredSubscription:NO offsetMember:offset limit:(int32_t)(limit > 0 ? limit : 50)]
+		typedCompletion:^(TDChatInviteLinkMembers *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(@[], 0, error);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDChatInviteLinkMember *member in result.members)
+				[out addObject:TGCMFlatInviteLinkMember(member, [weakSelf nameForUserId:member.userId])];
+			completion(out, result.totalCount, nil);
+		}];
 }
 
 - (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members, NSInteger total))completion {
+									 completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self primaryInviteLinkForChat:chatId completion:^(NSString *link) {
-		if (!link.length) {
+	[self primaryInviteLinkForChat:chatId completion:^(NSString *link, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(@[], 0);
+				completion(@[], 0, error);
 			return;
 		}
 		[weakSelf membersJoinedViaInviteLink:link inChat:chatId limit:limit completion:completion];
@@ -865,125 +611,116 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 #pragma mark - joining by link
 
 - (void)previewInviteLink:(NSString *)link
-			   completion:(void (^)(NSDictionary *info))completion {
+			   completion:(void (^)(NSDictionary *info, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"checkChatInviteLink", @"invite_link" : link}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDCheckChatInviteLink alloc] initWithInviteLink:link]
+		typedCompletion:^(TDChatInviteLinkInfo *info, TDError *error) {
 			if (!completion)
 				return;
-			if (TGCMFailed(result)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSString *kind = TGCMString(TGCMDict(result[@"type"])[@"@type"]);
-			BOOL isChannel = TDInviteLinkChatTypeKindForTypeName(kind) == TDInviteLinkChatTypeKindInviteLinkChatTypeChannel;
-			NSMutableDictionary *info = [NSMutableDictionary dictionary];
-			info[@"chatId"] = TGCMNumber(result[@"chat_id"]);
-			info[@"title"] = TGCMString(result[@"title"]);
-			info[@"description"] = TGCMString(result[@"description"]);
-			info[@"memberCount"] = TGCMNumber(result[@"member_count"]);
-			info[@"requiresApproval"] = @([TGCMNumber(result[@"creates_join_request"]) boolValue]);
-			info[@"isPublic"] = @([TGCMNumber(result[@"is_public"]) boolValue]);
-			info[@"isChannel"] = @(isChannel);
-			NSNumber *photoId = TGCMDict(TGCMDict(result[@"photo"])[@"small"])[@"id"];
-			if ([photoId isKindOfClass:NSNumber.class])
-				info[@"photoFileId"] = photoId;
-			completion(info);
+			completion(TGCMFlatInviteLinkPreview(info), nil);
 		}];
 }
 
 - (void)joinChatByInviteLink:(NSString *)link
-				  completion:(void (^)(int64_t chatId, BOOL requestSent, NSString *errorCode))completion {
+				  completion:(void (^)(int64_t chatId, BOOL requestSent, NSString *errorCode, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
-			completion(0, NO, nil);
+			completion(0, NO, nil, TGCMFailure(@"Invite link is empty"));
 		return;
 	}
-	[self request:@{@"@type" : @"joinChatByInviteLink", @"invite_link" : link}
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDJoinChatByInviteLink alloc] initWithInviteLink:link]
+		typedCompletion:^(TDChatJoinResult *result, TDError *error) {
 			if (!completion)
 				return;
-			if (TGCMFailed(result)) {
-				completion(0, NO, TGCMString(result[@"message"]));
+			if (error) {
+				completion(0, NO, nil, error);
 				return;
 			}
-			NSString *kind = TGCMString(result[@"@type"]);
-			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultRequestSent) {
-				completion(0, YES, nil);
-				return;
+			switch (result.kind) {
+				case TDChatJoinResultKindChatJoinResultRequestSent:
+					completion(0, YES, nil, nil);
+					return;
+				case TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired:
+					completion(0, NO, @"GUARD_BOT_REQUIRED", nil);
+					return;
+				case TDChatJoinResultKindChatJoinResultDeclined:
+					completion(0, NO, @"GUARD_BOT_DECLINED", nil);
+					return;
+				default:
+					completion(((TDChatJoinResultSuccess *)result).chatId, NO, nil, nil);
+					return;
 			}
-			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultGuardBotApprovalRequired) {
-				completion(0, NO, @"GUARD_BOT_REQUIRED");
-				return;
-			}
-			if (TDChatJoinResultKindForTypeName(kind) == TDChatJoinResultKindChatJoinResultDeclined) {
-				completion(0, NO, @"GUARD_BOT_DECLINED");
-				return;
-			}
-			completion([TGCMNumber(result[@"chat_id"]) longLongValue], NO, nil);
 		}];
 }
 
-- (void)inactiveSupergroupChatsWithCompletion:(void (^)(NSArray *chats))completion {
-	[self request:@{@"@type" : @"getInactiveSupergroupChats"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGCMFailed(result)) {
-				completion(@[]);
+- (void)inactiveSupergroupChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
+	if (!completion)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[self sendFunction:[[TDGetInactiveSupergroupChats alloc] init]
+		typedCompletion:^(TDChats *result, TDError *error) {
+			if (error) {
+				completion(@[], error);
 				return;
 			}
-			NSArray *ids = TGCMArray(result[@"chat_ids"]);
+			NSArray *ids = result.chatIds;
 			if (!ids.count) {
-				completion(@[]);
+				completion(@[], nil);
 				return;
 			}
 			NSMutableArray *chats = [NSMutableArray arrayWithCapacity:ids.count];
-			for (NSInteger i = 0; i < ids.count; i++)
+			for (NSUInteger i = 0; i < ids.count; i++)
 				[chats addObject:[NSNull null]];
 			__block NSInteger remaining = (NSInteger)ids.count;
-			for (NSInteger i = 0; i < ids.count; i++) {
-				NSNumber *targetId = ids[i];
-				NSInteger index = i;
-				[self request:@{@"@type" : @"getChat", @"chat_id" : targetId}
-					completion:^(NSDictionary *chat) {
-						if (!TGCMFailed(chat)) {
-							NSDictionary *supergroup = TGCMDict(chat[@"type"]);
-							int64_t supergroupId = TGCMInt64(supergroup[@"supergroup_id"]);
-							NSDictionary *lastMessage = TGCMDict(chat[@"last_message"]);
-							chats[index] = @{
-								@"id" : chat[@"id"] ?: targetId,
-								@"title" : TGCMString(chat[@"title"]),
-								@"supergroupId" : @(supergroupId),
-								@"isChannel" : @(![supergroup[@"is_channel"] isKindOfClass:NSNull.class] &&
-									[supergroup[@"is_channel"] boolValue]),
-								@"lastActivityDate" : lastMessage[@"date"] ?: @0,
-								@"memberCount" : chat[@"member_count"] ?: @0,
-							};
-						}
-						remaining--;
-						if (remaining <= 0 && completion) {
-							NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:chats.count];
-							for (id entry in chats)
-								if ([entry isKindOfClass:NSDictionary.class])
-									[cleaned addObject:entry];
-							completion(cleaned);
-						}
-					}];
+			__block TDError *firstError = nil;
+			void (^finish)(TDError *) = ^(TDError *failure) {
+				if (failure && !firstError)
+					firstError = failure;
+				remaining--;
+				if (remaining > 0)
+					return;
+				NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:chats.count];
+				for (id entry in chats)
+					if ([entry isKindOfClass:NSDictionary.class])
+						[cleaned addObject:entry];
+				completion(cleaned, firstError);
+			};
+			for (NSUInteger i = 0; i < ids.count; i++) {
+				NSUInteger index = i;
+				[weakSelf cm_chat:[ids[i] longLongValue] completion:^(TDChat *chat, TDError *chatError) {
+					if (chatError) {
+						finish(chatError);
+						return;
+					}
+					int64_t supergroupId = TGCMSupergroupIdOf(chat);
+					if (!supergroupId) {
+						finish(TGCMFailure(@"Chat is not a supergroup"));
+						return;
+					}
+					[weakSelf sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:supergroupId]
+						typedCompletion:^(TDSupergroup *supergroup, TDError *groupError) {
+							if (groupError) {
+								finish(groupError);
+								return;
+							}
+							chats[index] = TGCMFlatInactiveChat(chat, supergroup);
+							finish(nil);
+						}];
+				}];
 			}
 		}];
 }
 
-- (void)leaveChatForJoinLimit:(int64_t)chatId completion:(void (^)(BOOL ok))completion {
-	[self request:@{@"@type" : @"leaveChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGCMFailed(result));
-		}];
+- (void)leaveChatForJoinLimit:(int64_t)chatId completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDLeaveChat alloc] initWithChatId:chatId] completion:completion];
 }
 
 #pragma mark - join requests
@@ -993,407 +730,55 @@ static NSDictionary *TGCMFlatInviteLink(id value) {
 					  query:(NSString *)query
 			  offsetRequest:(NSDictionary *)offsetRequest
 					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset))completion {
+				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error))completion {
+	TDChatJoinRequest *offset = nil;
+	if (offsetRequest)
+		offset = [[TDChatJoinRequest alloc] initWithUserId:[offsetRequest[@"userId"] longLongValue]
+			date:[offsetRequest[@"date"] intValue] bio:offsetRequest[@"bio"] ?: @""];
 	__weak typeof(self) weakSelf = self;
-	NSMutableDictionary *payload = [@{
-		@"@type" : @"getChatJoinRequests",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : inviteLink ?: @"",
-		@"query" : query ?: @"",
-		@"limit" : @(limit > 0 ? limit : 50),
-	} mutableCopy];
-	if (offsetRequest) {
-		payload[@"offset_request"] = @{
-			@"@type" : @"chatJoinRequest",
-			@"user_id" : offsetRequest[@"userId"] ?: @0,
-			@"date" : offsetRequest[@"date"] ?: @0,
-			@"bio" : offsetRequest[@"bio"] ?: @"",
-		};
-	}
-	[self request:payload completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGCMFailed(result)) {
-			completion(nil, 0, nil);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id raw in TGCMArray(result[@"requests"])) {
-			NSDictionary *entry = TGCMDict(raw);
-			if (!entry)
-				continue;
-			NSNumber *userId = TGCMNumber(entry[@"user_id"]);
-			[out addObject:@{
-				@"userId" : userId,
-				@"name" : [weakSelf nameForUserId:[userId longLongValue]] ?: @"",
-				@"bio" : TGCMString(entry[@"bio"]),
-				@"date" : TGCMNumber(entry[@"date"]),
-			}];
-		}
-		completion(out, [TGCMNumber(result[@"total_count"]) integerValue], out.lastObject);
-	}];
+	[self sendFunction:[[TDGetChatJoinRequests alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
+			query:query ?: @"" offsetRequest:offset limit:(int32_t)(limit > 0 ? limit : 50)]
+		typedCompletion:^(TDChatJoinRequests *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(@[], 0, nil, error);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDChatJoinRequest *request in result.requests)
+				[out addObject:TGCMFlatJoinRequest(request, [weakSelf nameForUserId:request.userId])];
+			completion(out, result.totalCount, out.lastObject, nil);
+		}];
 }
 
 - (void)processJoinRequestFromUser:(int64_t)userId
 							inChat:(int64_t)chatId
 						   approve:(BOOL)approve
-						completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"processChatJoinRequest",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"user_id" : [NSNumber numberWithLongLong:userId],
-		@"approve" : @(approve),
-	}
+						completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDProcessChatJoinRequest alloc] initWithChatId:chatId userId:userId approve:approve]
 		completion:completion];
 }
 
 - (void)processAllJoinRequestsInChat:(int64_t)chatId
 						  inviteLink:(NSString *)inviteLink
 							 approve:(BOOL)approve
-						  completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"processChatJoinRequests",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"invite_link" : inviteLink ?: @"",
-		@"approve" : @(approve),
-	}
+						  completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDProcessChatJoinRequests alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
+		approve:approve]
 		completion:completion];
 }
 
 - (void)pendingJoinRequestCountForChat:(int64_t)chatId
-							completion:(void (^)(NSInteger count, BOOL failed))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : [NSNumber numberWithLongLong:chatId]}
-		completion:^(NSDictionary *chat) {
-			if (!completion)
-				return;
-			if (TGCMFailed(chat)) {
-				completion(0, YES);
-				return;
-			}
-			NSDictionary *pending = TGCMDict(chat[@"pending_join_requests"]);
-			completion([TGCMNumber(pending[@"total_count"]) integerValue], NO);
-		}];
-}
-
-#pragma mark - event log
-
-static NSInteger TGCMAdminRightsDiffCount(NSDictionary *oldRights, NSDictionary *newRights) {
-	return TGRightsDiffCount(oldRights, newRights, TGAdminRightsDiffFields());
-}
-
-static NSInteger TGCMPermissionsDiffCount(NSDictionary *oldPermissions, NSDictionary *newPermissions) {
-	return TGRightsDiffCount(oldPermissions, newPermissions, [TGCMPermissionFields() allValues]);
-}
-
-static NSString *TGCMEventTargetName(TGClient *client, NSString *action, NSDictionary *body) {
-	int64_t targetUserId = 0;
-	BOOL targetIsChat = NO;
-	if ([action isEqualToString:@"MemberInvited"] ||
-		[action isEqualToString:@"MemberPromoted"] ||
-		[action isEqualToString:@"MemberTagChanged"]) {
-		targetUserId = TGCMInt64(body[@"user_id"]);
-	} else if ([action isEqualToString:@"MemberRestricted"]) {
-		[client parseMessageSender:TGCMDict(body[@"member_id"]) senderId:&targetUserId isChat:&targetIsChat];
-	} else if ([action isEqualToString:@"VideoChatParticipantIsMutedToggled"] ||
-		[action isEqualToString:@"VideoChatParticipantVolumeLevelChanged"]) {
-		[client parseMessageSender:TGCMDict(body[@"participant_id"]) senderId:&targetUserId isChat:&targetIsChat];
-	} else {
-		return nil;
-	}
-	if (targetIsChat || !targetUserId)
-		return nil;
-	NSString *name = [client nameForUserId:targetUserId];
-	return name.length ? name : nil;
-}
-
-static NSString *TGCMFillActorAndTarget(NSString *pattern, NSString *actor, NSString *target) {
-	NSString *filled = [pattern stringByReplacingOccurrencesOfString:@"{actor}" withString:actor ?: @""];
-	return [filled stringByReplacingOccurrencesOfString:@"{target}" withString:target ?: @""];
-}
-
-static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *who, NSString *target) {
-	NSString *targetName = target.length ? target : @"a member";
-	if ([action isEqualToString:@"MessageEdited"]) {
-		NSString *oldText = TGForumsMessagePreview(TGCMDict(body[@"old_message"]));
-		NSString *newText = TGForumsMessagePreview(TGCMDict(body[@"new_message"]));
-		if (oldText.length && newText.length && ![oldText isEqualToString:newText])
-			return TGStr_ChatEvents_EditedAMessageFromTo(who, oldText, newText);
-		return TGStr_ChatEvents_EditedAMessage(who);
-	}
-	if ([action isEqualToString:@"MessageDeleted"]) {
-		NSString *text = TGForumsMessagePreview(TGCMDict(body[@"message"]));
-		if (text.length)
-			return TGStr_ChatEvents_DeletedAMessageWithText(who, text);
-		return TGStr_ChatEvents_DeletedAMessage(who);
-	}
-	if ([action isEqualToString:@"MessagePinned"])
-		return TGStr_ChatEvents_PinnedAMessage(who);
-	if ([action isEqualToString:@"MessageUnpinned"])
-		return TGStr_ChatEvents_UnpinnedAMessage(who);
-	if ([action isEqualToString:@"PollStopped"])
-		return TGStr_ChatEvents_StoppedAPoll(who);
-	if ([action isEqualToString:@"MemberJoined"])
-		return TGStr_ChatEvents_Joined(who);
-	if ([action isEqualToString:@"MemberJoinedByInviteLink"])
-		return TGStr_ChatEvents_JoinedViaAnInviteLink(who);
-	if ([action isEqualToString:@"MemberJoinedByRequest"])
-		return TGStr_ChatEvents_JoinedAfterApproval(who);
-	if ([action isEqualToString:@"MemberLeft"])
-		return TGStr_ChatEvents_Left(who);
-	if ([action isEqualToString:@"MemberInvited"])
-		return TGStr_ChatEvents_Invited(who, targetName);
-	if ([action isEqualToString:@"MemberPromoted"]) {
-		NSDictionary *oldStatus = TGCMDict(body[@"old_status"]);
-		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
-		BOOL wasAdmin = TDChatMemberStatusKindForTypeName(TGCMString(oldStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
-		BOOL isAdmin = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusAdministrator;
-		if (isAdmin && !wasAdmin)
-			return TGStr_ChatEvents_PromotedToAdmin(who, targetName);
-		if (wasAdmin && !isAdmin)
-			return TGStr_ChatEvents_Demoted(who, targetName);
-		if (isAdmin && wasAdmin) {
-			NSInteger changed = TGCMAdminRightsDiffCount(TGCMDict(oldStatus[@"rights"]), TGCMDict(newStatus[@"rights"]));
-			if (changed > 0)
-				return TGCMFillActorAndTarget(TGStr_ChatEvents_AdjustedAdminRights(changed), who, targetName);
-		}
-		return TGStr_ChatEvents_ChangedAdminRights(who, targetName);
-	}
-	if ([action isEqualToString:@"MemberRestricted"]) {
-		NSDictionary *oldStatus = TGCMDict(body[@"old_status"]);
-		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
-		NSString *oldType = TGCMString(oldStatus[@"@type"]);
-		NSString *newType = TGCMString(newStatus[@"@type"]);
-		BOOL wasBanned = TDChatMemberStatusKindForTypeName(oldType) == TDChatMemberStatusKindChatMemberStatusBanned;
-		BOOL isBanned = TDChatMemberStatusKindForTypeName(newType) == TDChatMemberStatusKindChatMemberStatusBanned;
-		BOOL wasRestricted = TDChatMemberStatusKindForTypeName(oldType) == TDChatMemberStatusKindChatMemberStatusRestricted;
-		BOOL isRestricted = TDChatMemberStatusKindForTypeName(newType) == TDChatMemberStatusKindChatMemberStatusRestricted;
-		if (isBanned && !wasBanned) {
-			int64_t untilDate = TGCMInt64(newStatus[@"banned_until_date"]);
-			if (untilDate)
-				return TGStr_ChatEvents_BannedUntil(who, targetName, [TGDateUtils stringForUntil:(int)untilDate]);
-			return TGStr_ChatEvents_Banned(who, targetName);
-		}
-		if (wasBanned && !isBanned)
-			return TGStr_ChatEvents_Unbanned(who, targetName);
-		if (isRestricted && !wasRestricted)
-			return TGStr_ChatEvents_Restricted(who, targetName);
-		if (wasRestricted && !isRestricted)
-			return TGStr_ChatEvents_RemovedRestrictions(who, targetName);
-		if (isRestricted && wasRestricted) {
-			NSInteger changed = TGCMPermissionsDiffCount(TGCMDict(oldStatus[@"permissions"]), TGCMDict(newStatus[@"permissions"]));
-			if (changed > 0)
-				return TGCMFillActorAndTarget(TGStr_ChatEvents_ChangedRestrictions(changed), who, targetName);
-		}
-		return TGStr_ChatEvents_ChangedMembershipStatus(who, targetName);
-	}
-	if ([action isEqualToString:@"TitleChanged"])
-		return TGStr_ChatEvents_ChangedTheTitleTo(who, TGCMString(body[@"new_title"]));
-	if ([action isEqualToString:@"DescriptionChanged"])
-		return TGStr_ChatEvents_ChangedTheDescription(who);
-	if ([action isEqualToString:@"PhotoChanged"])
-		return TGStr_ChatEvents_ChangedThePhoto(who);
-	if ([action isEqualToString:@"UsernameChanged"] ||
-		[action isEqualToString:@"ActiveUsernamesChanged"])
-		return TGStr_ChatEvents_ChangedThePublicLink(who);
-	if ([action isEqualToString:@"PermissionsChanged"]) {
-		NSInteger changed = TGCMPermissionsDiffCount(TGCMDict(body[@"old_permissions"]), TGCMDict(body[@"new_permissions"]));
-		if (changed > 0)
-			return TGStr_ChatEvents_ChangedThePermissionsCount(who, (long)changed);
-		return TGStr_ChatEvents_ChangedThePermissions(who);
-	}
-	if ([action isEqualToString:@"SlowModeDelayChanged"]) {
-		NSNumber *delay = body[@"new_slow_mode_delay"];
-		if ([delay isKindOfClass:NSNumber.class])
-			return TGStr_ChatEvents_ChangedSlowModeToS(who, [delay stringValue]);
-		static dispatch_once_t loggedMissingDelay;
-		dispatch_once(&loggedMissingDelay, ^{
-			NSLog(@"SlowModeDelayChanged update without new_slow_mode_delay");
-		});
-		return TGStr_ChatEvents_UnknownAction();
-	}
-	if ([action isEqualToString:@"InvitesToggled"])
-		return TGStr_ChatEvents_ChangedWhoMayInvite(who);
-	if ([action isEqualToString:@"SignMessagesToggled"])
-		return TGStr_ChatEvents_ChangedSignatures(who);
-	if ([action isEqualToString:@"IsAllHistoryAvailableToggled"])
-		return TGStr_ChatEvents_ChangedHistoryVisibility(who);
-	if ([action isEqualToString:@"HasProtectedContentToggled"])
-		return TGStr_ChatEvents_ChangedContentProtection(who);
-	if ([action isEqualToString:@"HasAggressiveAntiSpamEnabledToggled"])
-		return TGStr_ChatEvents_ChangedAntiSpam(who);
-	if ([action isEqualToString:@"InviteLinkEdited"])
-		return TGStr_ChatEvents_EditedAnInviteLink(who);
-	if ([action isEqualToString:@"InviteLinkRevoked"])
-		return TGStr_ChatEvents_RevokedAnInviteLink(who);
-	if ([action isEqualToString:@"InviteLinkDeleted"])
-		return TGStr_ChatEvents_DeletedAnInviteLink(who);
-	if ([action isEqualToString:@"LinkedChatChanged"])
-		return TGStr_ChatEvents_ChangedTheLinkedChat(who);
-	if ([action isEqualToString:@"LocationChanged"])
-		return TGStr_ChatEvents_ChangedTheLocation(who);
-	if ([action isEqualToString:@"StickerSetChanged"])
-		return TGStr_ChatEvents_ChangedTheStickerSet(who);
-	if ([action isEqualToString:@"AvailableReactionsChanged"])
-		return TGStr_ChatEvents_ChangedTheReactions(who);
-	if ([action isEqualToString:@"IsForumToggled"])
-		return TGStr_ChatEvents_ChangedTopics(who);
-	if ([action isEqualToString:@"MessageAutoDeleteTimeChanged"])
-		return TGStr_ChatEvents_ChangedTheAutoDeleteTimer(who);
-	if ([action isEqualToString:@"MemberTagChanged"]) {
-		NSString *newTag = TGCMString(body[@"new_tag"]);
-		if (newTag.length)
-			return TGStr_ChatEvents_ChangedTagTo(who, targetName, newTag);
-		return TGStr_ChatEvents_RemovedTag(who, targetName);
-	}
-	if ([action isEqualToString:@"MemberSubscriptionExtended"]) {
-		NSDictionary *newStatus = TGCMDict(body[@"new_status"]);
-		int64_t untilDate = TDChatMemberStatusKindForTypeName(TGCMString(newStatus[@"@type"])) == TDChatMemberStatusKindChatMemberStatusMember
-			? TGCMInt64(newStatus[@"member_until_date"]) : 0;
-		if (untilDate)
-			return TGStr_ChatEvents_ExtendedTheirSubscriptionUntil(who, [TGDateUtils stringForUntil:(int)untilDate]);
-		return TGStr_ChatEvents_ExtendedTheirSubscription(who);
-	}
-	if ([action isEqualToString:@"BackgroundChanged"])
-		return TGCMDict(body[@"new_background"]) ? TGStr_ChatEvents_ChangedTheBackground(who) : TGStr_ChatEvents_RemovedTheBackground(who);
-	if ([action isEqualToString:@"EmojiStatusChanged"])
-		return TGCMDict(body[@"new_emoji_status"]) ? TGStr_ChatEvents_ChangedTheEmojiStatus(who) : TGStr_ChatEvents_RemovedTheEmojiStatus(who);
-	if ([action isEqualToString:@"CustomEmojiStickerSetChanged"])
-		return TGCMInt64(body[@"new_sticker_set_id"]) ? TGStr_ChatEvents_ChangedTheCustomEmojiStickerSet(who) : TGStr_ChatEvents_RemovedTheCustomEmojiStickerSet(who);
-	if ([action isEqualToString:@"AccentColorChanged"])
-		return TGStr_ChatEvents_ChangedTheAccentColor(who);
-	if ([action isEqualToString:@"ProfileAccentColorChanged"])
-		return TGStr_ChatEvents_ChangedTheProfileColor(who);
-	if ([action isEqualToString:@"ShowMessageSenderToggled"])
-		return TGStr_ChatEvents_ChangedMessageSenderVisibility(who);
-	if ([action isEqualToString:@"AutomaticTranslationToggled"])
-		return TGStr_ChatEvents_ChangedAutomaticTranslation(who);
-	if ([action isEqualToString:@"VideoChatCreated"])
-		return TGStr_ChatEvents_StartedAVoiceChat(who);
-	if ([action isEqualToString:@"VideoChatEnded"])
-		return TGStr_ChatEvents_EndedTheVoiceChat(who);
-	if ([action isEqualToString:@"VideoChatMuteNewParticipantsToggled"])
-		return TGStr_ChatEvents_ChangedNewParticipantMuting(who);
-	if ([action isEqualToString:@"VideoChatParticipantIsMutedToggled"])
-		return TGCMBool(body[@"is_muted"]) ? TGStr_ChatEvents_MutedInTheVoiceChat(who, targetName) : TGStr_ChatEvents_UnmutedInTheVoiceChat(who, targetName);
-	if ([action isEqualToString:@"VideoChatParticipantVolumeLevelChanged"])
-		return TGStr_ChatEvents_ChangedVolumeTo(who, targetName, (long)(TGCMInt64(body[@"volume_level"]) / 100));
-	if ([action isEqualToString:@"ForumTopicCreated"]) {
-		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return TGStr_ChatEvents_CreatedTheTopic(who, TGCMString(topic[@"name"]));
-	}
-	if ([action isEqualToString:@"ForumTopicEdited"]) {
-		NSDictionary *oldTopic = TGCMDict(body[@"old_topic_info"]);
-		NSDictionary *newTopic = TGCMDict(body[@"new_topic_info"]);
-		NSString *oldName = TGCMString(oldTopic[@"name"]);
-		NSString *newName = TGCMString(newTopic[@"name"]);
-		if (newName.length && ![newName isEqualToString:oldName])
-			return TGStr_ChatEvents_RenamedTheTopicTo(who, oldName, newName);
-		return TGStr_ChatEvents_EditedTheTopic(who, newName.length ? newName : oldName);
-	}
-	if ([action isEqualToString:@"ForumTopicToggleIsClosed"]) {
-		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return TGCMBool(topic[@"is_closed"]) ? TGStr_ChatEvents_ClosedTheTopic(who, TGCMString(topic[@"name"])) : TGStr_ChatEvents_ReopenedTheTopic(who, TGCMString(topic[@"name"]));
-	}
-	if ([action isEqualToString:@"ForumTopicToggleIsHidden"]) {
-		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return TGCMBool(topic[@"is_hidden"]) ? TGStr_ChatEvents_HidTheTopic(who, TGCMString(topic[@"name"])) : TGStr_ChatEvents_UnhidTheTopic(who, TGCMString(topic[@"name"]));
-	}
-	if ([action isEqualToString:@"ForumTopicDeleted"]) {
-		NSDictionary *topic = TGCMDict(body[@"topic_info"]);
-		return TGStr_ChatEvents_DeletedTheTopic(who, TGCMString(topic[@"name"]));
-	}
-	if ([action isEqualToString:@"ForumTopicPinned"]) {
-		NSDictionary *newTopic = TGCMDict(body[@"new_topic_info"]);
-		if (newTopic)
-			return TGStr_ChatEvents_PinnedTheTopic(who, TGCMString(newTopic[@"name"]));
-		NSDictionary *oldTopic = TGCMDict(body[@"old_topic_info"]);
-		return TGStr_ChatEvents_UnpinnedTheTopic(who, TGCMString(oldTopic[@"name"]));
-	}
-
-	NSMutableString *words = [NSMutableString string];
-	for (NSInteger i = 0; i < action.length; i++) {
-		unichar c = [action characterAtIndex:i];
-		if (i && c >= 'A' && c <= 'Z')
-			[words appendString:@" "];
-		[words appendFormat:@"%C", c];
-	}
-	return TGStr_ChatEvents_Text(who, [words lowercaseString]);
-}
-
-- (void)eventLogForChat:(int64_t)chatId
-				  query:(NSString *)query
-			fromEventId:(int64_t)fromEventId
-				  limit:(NSInteger)limit
-				filters:(NSArray *)filters
-				userIds:(NSArray *)userIds
-			 completion:(void (^)(NSArray *events))completion {
-	NSDictionary *fields = TGCMEventFilterFields();
-	NSMutableDictionary *filter = [NSMutableDictionary dictionary];
-	filter[@"@type"] = @"chatEventLogFilters";
-	for (NSString *key in fields)
-		filter[fields[key]] = @(!filters || [filters containsObject:key]);
-
-	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"getChatEventLog",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"query" : query ?: @"",
-		@"from_event_id" : [NSNumber numberWithLongLong:fromEventId],
-		@"limit" : @(limit > 0 ? limit : 50),
-		@"filters" : filter,
-		@"user_ids" : userIds ?: @[],
-	} completion:^(NSDictionary *result) {
+							completion:(void (^)(NSInteger count, TDError *error))completion {
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
 		if (!completion)
 			return;
-		if (TGCMFailed(result)) {
-			completion(nil);
+		if (error) {
+			completion(0, error);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id raw in TGCMArray(result[@"events"])) {
-			NSDictionary *event = TGCMDict(raw);
-			if (!event)
-				continue;
-
-			NSDictionary *sender = TGCMDict(event[@"member_id"]);
-			int64_t userId = 0;
-			if (TDMessageSenderKindForTypeName(TGCMString(sender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
-				userId = [TGCMNumber(sender[@"user_id"]) longLongValue];
-			NSString *name = userId ? [weakSelf nameForUserId:userId] : nil;
-			if (!name.length)
-				name = TGStr_Premium_GiftedTitle_Someone();
-
-			NSDictionary *body = TGCMDict(event[@"action"]);
-			NSString *action = TGCMString(body[@"@type"]);
-			if ([action hasPrefix:@"chatEvent"])
-				action = [action substringFromIndex:9];
-
-			NSDictionary *message = TGCMDict(body[@"message"]);
-			if (!message)
-				message = TGCMDict(body[@"new_message"]);
-
-			NSDictionary *messageSender = TGCMDict(message[@"sender_id"]);
-			int64_t messageAuthorId = 0;
-			if (TDMessageSenderKindForTypeName(TGCMString(messageSender[@"@type"])) == TDMessageSenderKindMessageSenderUser)
-				messageAuthorId = [TGCMNumber(messageSender[@"user_id"]) longLongValue];
-			NSString *messageAuthorName = messageAuthorId ? [weakSelf nameForUserId:messageAuthorId] : nil;
-			NSString *targetName = TGCMEventTargetName(weakSelf, action, body);
-
-			[out addObject:@{
-				@"eventId" : TGCMNumber(event[@"id"]),
-				@"date" : TGCMNumber(event[@"date"]),
-				@"userId" : [NSNumber numberWithLongLong:userId],
-				@"name" : name,
-				@"action" : action,
-				@"text" : TGCMEventText(action, body, name, targetName),
-				@"messageId" : TGCMNumber(message[@"id"]),
-				@"messageAuthorId" : [NSNumber numberWithLongLong:messageAuthorId],
-				@"messageAuthorName" : messageAuthorName ?: @"",
-				@"canReportNotSpam" :
-					@([TGCMNumber(body[@"can_report_anti_spam_false_positive"]) boolValue]),
-			}];
-		}
-		completion(out);
+		completion(chat.pendingJoinRequests.totalCount, nil);
 	}];
 }
 
@@ -1402,18 +787,18 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 - (BOOL)parseMessageSender:(NSDictionary *)sender
 				   senderId:(int64_t *)outSenderId
 					 isChat:(BOOL *)outIsChat {
-	NSDictionary *dict = TGCMDict(sender);
-	NSString *type = TGCMString(dict[@"@type"]);
+	NSDictionary *dict = [sender isKindOfClass:NSDictionary.class] ? sender : @{};
+	NSString *type = [dict[@"@type"] isKindOfClass:NSString.class] ? dict[@"@type"] : @"";
 	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
 		if (outSenderId)
-			*outSenderId = TGCMInt64(dict[@"chat_id"]);
+			*outSenderId = TGTDLibInt64(dict[@"chat_id"]);
 		if (outIsChat)
 			*outIsChat = YES;
 		return YES;
 	}
 	if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderUser) {
 		if (outSenderId)
-			*outSenderId = TGCMInt64(dict[@"user_id"]);
+			*outSenderId = TGTDLibInt64(dict[@"user_id"]);
 		if (outIsChat)
 			*outIsChat = NO;
 		return YES;
@@ -1426,100 +811,572 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 }
 
 - (void)availableMessageSendersForChat:(int64_t)chatId
-							completion:(void (^)(NSArray *))completion {
+							completion:(void (^)(NSArray *senders, TDError *error))completion {
 	if (!completion)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChatAvailableMessageSenders", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			NSArray *raw = TGCMArray(result[@"senders"]);
+	[self sendFunction:[[TDGetChatAvailableMessageSenders alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChatMessageSenders *result, TDError *error) {
+			if (error) {
+				completion(@[], error);
+				return;
+			}
+			NSArray *raw = result.senders;
 			if (!raw.count) {
-				completion(@[]);
+				completion(@[], nil);
 				return;
 			}
 			NSMutableArray *out = [NSMutableArray arrayWithCapacity:raw.count];
-			for (NSInteger i = 0; i < raw.count; i++)
+			for (NSUInteger i = 0; i < raw.count; i++)
 				[out addObject:[NSNull null]];
 			__block NSInteger remaining = (NSInteger)raw.count;
-
-			for (NSInteger i = 0; i < raw.count; i++) {
-				NSDictionary *entry = TGCMDict(raw[i]);
-				NSDictionary *sender = TGCMDict(entry[@"sender"]);
-				BOOL needsPremium = TGCMBool(entry[@"needs_premium"]);
-				NSString *type = TGCMString(sender[@"@type"]);
-				NSInteger index = i;
-
-				void (^store)(int64_t, NSString *, BOOL) = ^(int64_t senderId, NSString *name, BOOL isChat) {
-					out[index] = @{
-						@"senderId" : [NSNumber numberWithLongLong:senderId],
+			__block TDError *firstError = nil;
+			void (^done)(NSUInteger, NSDictionary *, TDError *) = ^(NSUInteger index, NSDictionary *row, TDError *failure) {
+				if (row)
+					out[index] = row;
+				if (failure && !firstError)
+					firstError = failure;
+				remaining--;
+				if (remaining > 0)
+					return;
+				NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:out.count];
+				for (id one in out)
+					if ([one isKindOfClass:NSDictionary.class])
+						[cleaned addObject:one];
+				completion(cleaned, firstError);
+			};
+			for (NSUInteger i = 0; i < raw.count; i++) {
+				TDChatMessageSender *entry = raw[i];
+				NSUInteger index = i;
+				BOOL needsPremium = entry.needsPremium;
+				void (^row)(int64_t, NSString *, BOOL) = ^(int64_t senderId, NSString *name, BOOL isChat) {
+					done(index, @{
+						@"senderId" : @(senderId),
 						@"name" : name.length ? name : (isChat
 							? TGStr_Chat_SendAsChannelFallback()
 							: TGStr_Chat_SendAsMyAccountFallback()),
 						@"isChat" : @(isChat),
 						@"needsPremium" : @(needsPremium),
-					};
-					remaining--;
-					if (remaining <= 0) {
-						NSMutableArray *cleaned = [NSMutableArray arrayWithCapacity:out.count];
-						for (id one in out)
-							if ([one isKindOfClass:NSDictionary.class])
-								[cleaned addObject:one];
-						completion(cleaned);
-					}
+					}, nil);
 				};
-
-				if (TDMessageSenderKindForTypeName(type) == TDMessageSenderKindMessageSenderChat) {
-					int64_t senderChatId = TGCMInt64(sender[@"chat_id"]);
-					[self request:@{@"@type" : @"getChat",
-						@"chat_id" : @(senderChatId)}
-						completion:^(NSDictionary *chat) {
-							store(senderChatId, TGCMString(chat[@"title"]), YES);
-						}];
+				if (entry.sender.kind == TDMessageSenderKindMessageSenderChat) {
+					int64_t senderChatId = ((TDMessageSenderChat *)entry.sender).chatId;
+					[weakSelf cm_chat:senderChatId completion:^(TDChat *chat, TDError *chatError) {
+						if (chatError) {
+							done(index, nil, chatError);
+							return;
+						}
+						row(senderChatId, chat.title, YES);
+					}];
 				} else {
-					int64_t senderUserId = TGCMInt64(sender[@"user_id"]);
-					store(senderUserId, [weakSelf nameForUserId:senderUserId], NO);
+					int64_t senderUserId = TGCMSenderUserId(entry.sender);
+					row(senderUserId, [weakSelf nameForUserId:senderUserId], NO);
 				}
 			}
 		}];
 }
 
 - (void)currentMessageSenderForChat:(int64_t)chatId
-						 completion:(void (^)(int64_t, BOOL))completion {
+						 completion:(void (^)(int64_t senderId, BOOL isChat, TDError *error))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			if (TGCMFailed(chat)) {
-				completion(0, NO);
-				return;
-			}
-			int64_t senderId = 0;
-			BOOL isChat = NO;
-			[self parseMessageSender:chat[@"message_sender_id"] senderId:&senderId isChat:&isChat];
-			completion(senderId, isChat);
-		}];
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			completion(0, NO, error);
+			return;
+		}
+		BOOL isChat = chat.messageSenderId.kind == TDMessageSenderKindMessageSenderChat;
+		int64_t senderId = isChat ? ((TDMessageSenderChat *)chat.messageSenderId).chatId
+			: TGCMSenderUserId(chat.messageSenderId);
+		completion(senderId, isChat, nil);
+	}];
 }
 
 - (void)setMessageSenderId:(int64_t)senderId
 					isChat:(BOOL)isChat
 				   forChat:(int64_t)chatId
-				completion:(void (^)(BOOL))completion {
-	NSDictionary *sender = isChat
-		? @{@"@type" : @"messageSenderChat", @"chat_id" : @(senderId)}
-		: @{@"@type" : @"messageSenderUser", @"user_id" : @(senderId)};
-	[self request:@{
-		@"@type" : @"setChatMessageSender",
-		@"chat_id" : @(chatId),
-		@"message_sender_id" : sender,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGCMFailed(result));
+				completion:(void (^)(TDError *error))completion {
+	TDMessageSender *sender = isChat
+		? [[TDMessageSenderChat alloc] initWithChatId:senderId]
+		: [[TDMessageSenderUser alloc] initWithUserId:senderId];
+	[self cm_runOk:[[TDSetChatMessageSender alloc] initWithChatId:chatId messageSenderId:sender] completion:completion];
+}
+
+#pragma mark - event log
+
+static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
+	BOOL (^on)(NSString *) = ^BOOL(NSString *key) {
+		return !enabled || [enabled containsObject:key];
+	};
+	return [[TDChatEventLogFilters alloc] initWithMessageEdits:on(@"messageEdits")
+		messageDeletions:on(@"messageDeletions")
+		messagePins:on(@"messagePins")
+		memberJoins:on(@"memberJoins")
+		memberLeaves:on(@"memberLeaves")
+		memberInvites:on(@"memberInvites")
+		memberPromotions:on(@"memberPromotions")
+		memberRestrictions:on(@"memberRestrictions")
+		memberTagChanges:on(@"memberTagChanges")
+		infoChanges:on(@"infoChanges")
+		settingChanges:on(@"settingChanges")
+		inviteLinkChanges:on(@"inviteLinkChanges")
+		videoChatChanges:on(@"videoChatChanges")
+		forumChanges:on(@"forumChanges")
+		subscriptionExtensions:on(@"subscriptionExtensions")];
+}
+
+- (void)eventLogForChat:(int64_t)chatId
+				  query:(NSString *)query
+			fromEventId:(int64_t)fromEventId
+				  limit:(NSInteger)limit
+				filters:(NSArray *)filters
+				userIds:(NSArray *)userIds
+			 completion:(void (^)(NSArray *events, TDError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self sendFunction:[[TDGetChatEventLog alloc] initWithChatId:chatId query:query ?: @""
+			fromEventId:fromEventId limit:(int32_t)(limit > 0 ? limit : 50)
+			filters:TGCMEventLogFilters(filters) userIds:userIds ?: @[]]
+		typedCompletion:^(TDChatEvents *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDChatEvent *event in result.events) {
+				int64_t userId = TGCMSenderUserId(event.memberId);
+				NSString *name = userId ? [weakSelf nameForUserId:userId] : nil;
+				if (!name.length)
+					name = TGStr_Premium_GiftedTitle_Someone();
+
+				TDChatEventAction *action = event.action;
+				TDMessage *message = TGCMEventMessage(action);
+				int64_t messageAuthorId = TGCMSenderUserId(message.senderId);
+				NSString *messageAuthorName = messageAuthorId ? [weakSelf nameForUserId:messageAuthorId] : nil;
+				int64_t targetUserId = TGCMEventTargetUserId(action);
+				NSString *targetName = targetUserId ? [weakSelf nameForUserId:targetUserId] : nil;
+
+				[out addObject:@{
+					@"eventId" : @(event.identifier),
+					@"date" : @(event.date),
+					@"userId" : @(userId),
+					@"name" : name,
+					@"action" : TGCMEventActionName(action),
+					@"text" : TGCMEventText(action, name, targetName),
+					@"messageId" : @(message.identifier),
+					@"messageAuthorId" : @(messageAuthorId),
+					@"messageAuthorName" : messageAuthorName ?: @"",
+					@"canReportNotSpam" : @(TGCMEventCanReportNotSpam(action)),
+				}];
+			}
+			completion(out, nil);
+		}];
+}
+
+#pragma mark - send gate
+
+- (void)canSendInChat:(int64_t)chatId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (!completion)
+			return;
+		if (error || !strongSelf) {
+			completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
+				error ?: TGCMFailure(@"Client is gone"));
+			return;
+		}
+		TDChatType *type = chat.type;
+		BOOL isChannel = type.kind == TDChatTypeKindChatTypeSupergroup && ((TDChatTypeSupergroup *)type).isChannel;
+
+		if (type.kind == TDChatTypeKindChatTypePrivate) {
+			int64_t peerUserId = ((TDChatTypePrivate *)type).userId;
+			[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked, TDError *blockError) {
+				if (blockError) {
+					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0), blockError);
+					return;
+				}
+				completion(!blocked, NO, TGCMFlatComposerPermissions(nil, !blocked, YES, 0, 0), nil);
+			}];
+			return;
+		}
+
+		if (type.kind == TDChatTypeKindChatTypeSecret) {
+			[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState, TDError *secretError) {
+				if (secretError) {
+					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0), secretError);
+					return;
+				}
+				completion(canSend, NO, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0), nil);
+			}];
+			return;
+		}
+
+		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+			TGClient *innerSelf = weakSelf;
+			if (rightsError || !innerSelf) {
+				completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
+					rightsError ?: TGCMFailure(@"Client is gone"));
+				return;
+			}
+			if ([rights[@"isOwner"] boolValue]) {
+				completion(YES, isChannel, TGCMFlatComposerPermissions(nil, YES, YES, 0, 0), nil);
+				return;
+			}
+			if ([rights[@"isAdministrator"] boolValue]) {
+				BOOL canSend = isChannel ? [rights[@"canPostMessages"] boolValue] : YES;
+				completion(canSend, isChannel, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0), nil);
+				return;
+			}
+
+			BOOL isMember = [rights[@"isMember"] boolValue];
+			int64_t myId = [innerSelf.me[@"id"] longLongValue];
+			[innerSelf permissionsOfUser:myId
+								  inGroup:chatId
+							   completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
+								   if (permissionsError) {
+									   completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), permissionsError);
+									   return;
+								   }
+								   BOOL canSend = [permissions[@"can_send_basic_messages"] boolValue];
+								   int64_t supergroupId = TGCMSupergroupIdOf(chat);
+								   if (!isChannel && supergroupId) {
+									   [innerSelf sendFunction:[[TDGetSupergroupFullInfo alloc]
+											   initWithSupergroupId:supergroupId]
+											 typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+												 if (fullError) {
+													 completion(NO, isChannel,
+														 TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), fullError);
+													 return;
+												 }
+												 NSInteger slowModeDelay = full.slowModeDelay;
+												 double slowModeSecondsRemaining = full.slowModeDelayExpiresIn;
+												 NSMutableDictionary *chatInfo = innerSelf.chatsById[@(chatId)];
+												 if (!chatInfo) {
+													 chatInfo = [NSMutableDictionary dictionary];
+													 innerSelf.chatsById[@(chatId)] = chatInfo;
+												 }
+												 chatInfo[@"slowModeDelay"] = @(slowModeDelay);
+												 completion(canSend, isChannel,
+													 TGCMFlatComposerPermissions(nil, NO, isMember, slowModeDelay,
+														 slowModeSecondsRemaining), nil);
+											 }];
+									   return;
+								   }
+								   NSMutableDictionary *chatInfo = innerSelf.chatsById[@(chatId)];
+								   if (!chatInfo) {
+									   chatInfo = [NSMutableDictionary dictionary];
+									   innerSelf.chatsById[@(chatId)] = chatInfo;
+								   }
+								   chatInfo[@"slowModeDelay"] = @0;
+								   completion(canSend, isChannel,
+									   TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), nil);
+							   }];
+		}];
 	}];
 }
 
-#pragma mark - moved from TGClient.m core
+- (void)canSendInChat:(int64_t)chatId
+				topic:(int64_t)topicId
+		   completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error))completion {
+	BOOL isForum = TGCMChatIsForum(self, chatId);
+	if (topicId == 0 || !isForum) {
+		[self canSendInChat:chatId completion:completion];
+		return;
+	}
 
-#pragma mark - maintenance
+	__weak typeof(self) weakSelf = self;
+	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(NSDictionary *topic, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (error || !strongSelf) {
+			if (completion)
+				completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
+					error ?: TGCMFailure(@"Client is gone"));
+			return;
+		}
+		BOOL topicClosed = [topic[@"isClosed"] boolValue];
+		BOOL topicIsOutgoing = [topic[@"isOutgoing"] boolValue];
+		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights, TDError *rightsError) {
+			TGClient *innerSelf = weakSelf;
+			if (rightsError || !innerSelf) {
+				if (completion)
+					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0),
+						rightsError ?: TGCMFailure(@"Client is gone"));
+				return;
+			}
+			BOOL canManageTopics = [rights[@"canManageTopics"] boolValue];
+			[innerSelf canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *sendError) {
+				if (sendError) {
+					if (completion)
+						completion(NO, isChannel, permissions, sendError);
+					return;
+				}
+				NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:permissions];
+				merged[@"topicClosed"] = @(topicClosed);
+				BOOL canSendDespiteClosed = !topicClosed || topicIsOutgoing || canManageTopics;
+				if (completion)
+					completion(canSend && canSendDespiteClosed, isChannel, merged, nil);
+			}];
+		}];
+	}];
+}
+
+#pragma mark - chat membership and history
+
+- (void)deleteChat:(int64_t)chatId {
+	[self deleteChat:chatId revoke:NO completion:nil];
+}
+
+- (void)deleteChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(TDError *error))completion {
+	void (^finish)(TDError *) = ^(TDError *error) {
+		if (completion)
+			completion(error);
+	};
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (error) {
+			finish(error);
+			return;
+		}
+		BOOL isMembership = chat.type.kind == TDChatTypeKindChatTypeSupergroup ||
+			chat.type.kind == TDChatTypeKindChatTypeBasicGroup;
+		BOOL isPrivate = chat.type.kind == TDChatTypeKindChatTypePrivate;
+		[self sendFunction:[[TDDeleteChatHistory alloc] initWithChatId:chatId removeFromChatList:YES
+				revoke:revoke && isPrivate]
+			typedCompletion:^(TDOk *historyOk, TDError *historyError) {
+				if (historyError) {
+					finish(historyError);
+					return;
+				}
+				if (!isMembership) {
+					finish(nil);
+					return;
+				}
+				[self cm_runOk:[[TDLeaveChat alloc] initWithChatId:chatId] completion:finish];
+			}];
+	}];
+}
+
+- (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(TDError *error))completion {
+	TDFunction *function = joined
+		? [[TDJoinChat alloc] initWithChatId:chatId]
+		: [[TDLeaveChat alloc] initWithChatId:chatId];
+	[self cm_runOk:function completion:completion];
+}
+
+- (void)pinnedMessageForChat:(int64_t)chatId
+				  completion:(void (^)(NSDictionary *message, TDError *error))completion {
+	[self sendFunction:[[TDGetChatPinnedMessage alloc] initWithChatId:chatId]
+		typedCompletion:^(TDMessage *message, TDError *error) {
+			if (!completion)
+				return;
+			if (error.code == 404) {
+				completion(nil, nil);
+				return;
+			}
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext()), nil);
+		}];
+}
+
+- (void)pinnedMessagesForChat:(int64_t)chatId
+					   thread:(int64_t)threadId
+				   savedTopic:(int64_t)savedTopicId
+				   completion:(void (^)(NSArray *messages, TDError *error))completion {
+	if (!completion)
+		return;
+	TDMessageTopic *topic = TGTopicMessageTopic(threadId, 0, savedTopicId, TGCMChatIsForum(self, chatId));
+	[self sendFunction:[[TDSearchChatMessages alloc] initWithChatId:chatId topicId:topic query:@""
+			senderId:nil fromMessageId:0 offset:0 limit:100
+			filter:[[TDSearchMessagesFilterPinned alloc] init]]
+		typedCompletion:^(TDFoundChatMessages *result, TDError *error) {
+			if (error) {
+				completion(@[], error);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDMessage *message in result.messages) {
+				NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
+				if (flat)
+					[out insertObject:flat atIndex:0];
+			}
+			completion(out, nil);
+		}];
+}
+
+- (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *info, TDError *error))completion {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			NSDictionary *wire = full.rawJSON;
+			NSString *birthday = TGBirthdateInfo(wire[@"birthdate"])[@"text"] ?: @"";
+			completion(@{
+				@"bio" : full.bio.text ?: @"",
+				@"bioEntities" : TGFlattenEntities(wire[@"bio"][@"entities"]),
+				@"commonGroups" : @(full.groupInCommonCount),
+				@"birthday" : birthday,
+
+				@"canCall" : @(full.canBeCalled),
+				@"canVideoCall" : @(full.supportsVideoCalls),
+				@"hasPersonalPhoto" : @(full.personalPhoto != nil),
+				@"businessHours" : TGBizOpeningHoursFrom(wire[@"business_info"][@"opening_hours"]) ?: [NSNull null],
+			}, nil);
+		}];
+}
+
+- (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *info, TDError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		if (chat.type.kind == TDChatTypeKindChatTypeSupergroup) {
+			[weakSelf sendFunction:[[TDGetSupergroupFullInfo alloc]
+					initWithSupergroupId:((TDChatTypeSupergroup *)chat.type).supergroupId]
+				typedCompletion:^(TDSupergroupFullInfo *full, TDError *fullError) {
+					if (fullError) {
+						completion(nil, fullError);
+						return;
+					}
+					completion(@{
+						@"description" : full.descriptionValue ?: @"",
+						@"members" : @(full.memberCount),
+						@"admins" : @(full.administratorCount),
+						@"inviteLink" : full.inviteLink.inviteLink ?: @"",
+					}, nil);
+				}];
+			return;
+		}
+		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			[weakSelf sendFunction:[[TDGetBasicGroupFullInfo alloc]
+					initWithBasicGroupId:((TDChatTypeBasicGroup *)chat.type).basicGroupId]
+				typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+					if (fullError) {
+						completion(nil, fullError);
+						return;
+					}
+					NSInteger admins = 0;
+					for (TDChatMember *member in full.members) {
+						TDChatMemberStatusKind kind = member.status.kind;
+						if (kind == TDChatMemberStatusKindChatMemberStatusCreator ||
+							kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
+							admins++;
+					}
+					completion(@{
+						@"description" : full.descriptionValue ?: @"",
+						@"members" : @(full.members.count),
+						@"admins" : @(admins),
+						@"inviteLink" : full.inviteLink.inviteLink ?: @"",
+					}, nil);
+				}];
+			return;
+		}
+		completion(@{
+			@"description" : @"",
+			@"members" : @0,
+			@"admins" : @0,
+			@"inviteLink" : @"",
+		}, nil);
+	}];
+}
+
+- (BOOL)isChatMuted:(int64_t)chatId {
+	return [self effectiveMutedForChatInfo:self.chatsById[@(chatId)]];
+}
+
+- (BOOL)isPrivateChat:(int64_t)chatId {
+	return [self.chatsById[@(chatId)][@"isPrivate"] boolValue];
+}
+
+- (void)clearHistoryInChat:(int64_t)chatId {
+	[self clearHistoryInChat:chatId revoke:NO completion:nil];
+}
+
+- (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(TDError *error))completion {
+	BOOL effectiveRevoke = [self isSecretChat:chatId] ? YES : (revoke && [self isPrivateChat:chatId]);
+	[self cm_runOk:[[TDDeleteChatHistory alloc] initWithChatId:chatId removeFromChatList:NO revoke:effectiveRevoke]
+		completion:completion];
+}
+
+- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds {
+	[self setChat:chatId autoDeleteSeconds:seconds completion:nil];
+}
+
+- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(TDError *error))completion {
+	[self cm_runOk:[[TDSetChatMessageAutoDeleteTime alloc] initWithChatId:chatId
+		messageAutoDeleteTime:(int32_t)seconds]
+		completion:completion];
+}
+
+- (NSInteger)autoDeleteSecondsForChat:(int64_t)chatId {
+	return [self.chatsById[@(chatId)][@"autoDeleteSeconds"] integerValue];
+}
+
+- (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members, TDError *error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(@[], error);
+			return;
+		}
+		void (^collect)(NSArray *) = ^(NSArray *members) {
+			TGClient *strongSelf = weakSelf;
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDChatMember *member in members) {
+				int64_t userId = TGCMSenderUserId(member.memberId);
+				if (!userId)
+					continue;
+				[out addObject:@{
+					@"id" : @(userId),
+					@"name" : [strongSelf nameForUserId:userId] ?: @"",
+					@"status" : TGCMStatusName(member.status),
+				}];
+			}
+			completion(out, nil);
+		};
+
+		if (chat.type.kind == TDChatTypeKindChatTypeBasicGroup) {
+			[weakSelf sendFunction:[[TDGetBasicGroupFullInfo alloc]
+					initWithBasicGroupId:((TDChatTypeBasicGroup *)chat.type).basicGroupId]
+				typedCompletion:^(TDBasicGroupFullInfo *full, TDError *fullError) {
+					if (fullError) {
+						completion(@[], fullError);
+						return;
+					}
+					collect(full.members);
+				}];
+			return;
+		}
+		if (chat.type.kind == TDChatTypeKindChatTypeSupergroup) {
+			[weakSelf sendFunction:[[TDGetSupergroupMembers alloc]
+					initWithSupergroupId:((TDChatTypeSupergroup *)chat.type).supergroupId
+					filter:[[TDSupergroupMembersFilterRecent alloc] init] offset:0 limit:50]
+				typedCompletion:^(TDChatMembers *result, TDError *membersError) {
+					if (membersError) {
+						completion(@[], membersError);
+						return;
+					}
+					collect(result.members);
+				}];
+			return;
+		}
+		completion(@[], nil);
+	}];
+}
 
 #pragma mark - chats
 
@@ -1531,27 +1388,25 @@ static NSString *TGCMEventText(NSString *action, NSDictionary *body, NSString *w
 		(unsigned long)self.loadChatsAttempts + 1,
 		(unsigned long)self.chatsById.count);
 	__weak typeof(self) weakLoader = self;
-	[self request:@{
-		@"@type" : @"loadChats",
-		@"chat_list" : @{@"@type" : @"chatListMain"},
-		@"limit" : @(50),
-	} completion:^(NSDictionary *result) {
-		TGClient *loader = weakLoader;
-		if (!loader)
-			return;
-		if ([result[@"@type"] isEqualToString:@"error"] &&
-			[result[@"code"] intValue] == 404) {
-			loader.chatListComplete = YES;
-			NSLog(@"TGClient: chat list complete (%lu)",
-				(unsigned long)loader.chatsById.count);
-			[loader dropChatsMissingFromServerList];
-		}
-	}];
-	[self request:@{
-		@"@type" : @"loadChats",
-		@"chat_list" : @{@"@type" : @"chatListArchive"},
-		@"limit" : @(50),
-	} completion:^(NSDictionary *result) { (void)result; }];
+	[self sendFunction:[[TDLoadChats alloc] initWithChatList:[[TDChatListMain alloc] init] limit:50]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			TGClient *loader = weakLoader;
+			if (!loader)
+				return;
+			if (error.code == 404) {
+				loader.chatListComplete = YES;
+				NSLog(@"TGClient: chat list complete (%lu)",
+					(unsigned long)loader.chatsById.count);
+				[loader dropChatsMissingFromServerList];
+			} else if (error) {
+				NSLog(@"TGClient: loadChats main list failed: %@", error.message);
+			}
+		}];
+	[self sendFunction:[[TDLoadChats alloc] initWithChatList:[[TDChatListArchive alloc] init] limit:50]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (error)
+				NSLog(@"TGClient: loadChats archive list failed: %@", error.message);
+		}];
 
 	self.loadChatsAttempts++;
 	if (self.loadChatsAttempts > 12)
@@ -1597,11 +1452,16 @@ NSString *TGDraftText(id draftMessage) {
 	return [remembered isKindOfClass:NSNumber.class] ? [remembered longLongValue] : 0;
 }
 
-- (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *user) {
-			if (completion)
-				completion(TGUserStatusInfo(user[@"status"])[@"text"]);
+- (void)statusForUser:(int64_t)userId completion:(void (^)(NSString *status, TDError *error))completion {
+	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
+		typedCompletion:^(TDUser *user, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			completion(TGUserStatusInfo(user.rawJSON[@"status"])[@"text"], nil);
 		}];
 }
 
@@ -1610,395 +1470,34 @@ NSString *TGDraftText(id draftMessage) {
 }
 
 - (void)resolvePhotoFileIdForUserId:(int64_t)userId
-						 completion:(void (^)(NSNumber *fileId))completion {
+						 completion:(void (^)(NSNumber *fileId, TDError *error))completion {
 	NSNumber *known = self.userPhotosById[@(userId)];
 	if (known) {
 		if (completion)
-			completion(known);
+			completion(known, nil);
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *user) {
+	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
+		typedCompletion:^(TDUser *user, TDError *error) {
+			if (!completion)
+				return;
 			TGClient *strongSelf = weakSelf;
 			if (!strongSelf) {
-				if (completion)
-					completion(nil);
+				completion(nil, TGCMFailure(@"Client is gone"));
 				return;
 			}
-			if ([user isKindOfClass:[NSDictionary class]])
-				[strongSelf cacheProfilePhoto:user];
-			if (completion)
-				completion(strongSelf.userPhotosById[@(userId)]);
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			[strongSelf cacheProfilePhoto:user.rawJSON];
+			completion(strongSelf.userPhotosById[@(userId)], nil);
 		}];
 }
 
 - (NSString *)photoKeyForUserId:(int64_t)userId {
 	return self.userPhotoKeysById[@(userId)];
-}
-
-- (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			NSDictionary *type = chat[@"type"];
-			NSString *kind = type[@"@type"];
-
-			void (^collect)(NSArray *) = ^(NSArray *members) {
-				TGClient *strongSelf = weakSelf;
-				NSMutableArray *out = [NSMutableArray array];
-				for (NSDictionary *member in members) {
-					int64_t userId = [member[@"member_id"][@"user_id"] longLongValue];
-					if (!userId)
-						continue;
-					[out addObject:@{
-						@"id" : @(userId),
-						@"name" : [strongSelf nameForUserId:userId] ?: @"",
-						@"status" : TGCMStatusName(member[@"status"][@"@type"]),
-					}];
-				}
-				if (completion)
-					completion(out);
-			};
-
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup) {
-				[weakSelf request:@{
-					@"@type" : @"getBasicGroupFullInfo",
-					@"basic_group_id" : type[@"basic_group_id"],
-				} completion:^(NSDictionary *full) { collect(full[@"members"]); }];
-				return;
-			}
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup) {
-				[weakSelf request:@{
-					@"@type" : @"getSupergroupMembers",
-					@"supergroup_id" : type[@"supergroup_id"],
-					@"filter" : @{@"@type" : @"supergroupMembersFilterRecent"},
-					@"offset" : @(0),
-					@"limit" : @(50),
-				} completion:^(NSDictionary *result) { collect(result[@"members"]); }];
-				return;
-			}
-			if (completion)
-				completion(@[]);
-		}];
-}
-
-- (void)canSendInChat:(int64_t)chatId
-			completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			TGClient *strongSelf = weakSelf;
-			if (!strongSelf) {
-				if (completion)
-					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
-				return;
-			}
-			NSDictionary *type = chat[@"type"];
-			NSString *kind = type[@"@type"];
-			BOOL isChannel = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup &&
-				[type[@"is_channel"] boolValue];
-
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate) {
-				int64_t peerUserId = [TGCMNumber(type[@"user_id"]) longLongValue];
-				[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked) {
-					if (completion)
-						completion(!blocked, NO, TGCMFlatComposerPermissions(nil, !blocked, YES, 0, 0));
-				}];
-				return;
-			}
-
-			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSecret) {
-				[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState) {
-					if (completion)
-						completion(canSend, NO, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0));
-				}];
-				return;
-			}
-
-			[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights) {
-				TGClient *innerSelf = weakSelf;
-				if (!innerSelf) {
-					if (completion)
-						completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
-					return;
-				}
-				if ([TGCMNumber(rights[@"isOwner"]) boolValue]) {
-					if (completion)
-						completion(YES, isChannel, TGCMFlatComposerPermissions(nil, YES, YES, 0, 0));
-					return;
-				}
-				if ([TGCMNumber(rights[@"isAdministrator"]) boolValue]) {
-					BOOL canSend = isChannel ? [TGCMNumber(rights[@"canPostMessages"]) boolValue] : YES;
-					if (completion)
-						completion(canSend, isChannel, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0));
-					return;
-				}
-
-				BOOL isMember = [TGCMNumber(rights[@"isMember"]) boolValue];
-				int64_t myId = [TGCMNumber(innerSelf.me[@"id"]) longLongValue];
-				[innerSelf permissionsOfUser:myId
-									  inGroup:chatId
-								   completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
-									   BOOL canSend = [TGCMNumber(permissions[@"can_send_basic_messages"]) boolValue];
-									   NSNumber *supergroupId = TGCMNumber(type[@"supergroup_id"]);
-									   if (!isChannel && TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup &&
-										   [supergroupId longLongValue]) {
-										   [innerSelf request:@{@"@type" : @"getSupergroupFullInfo",
-											   @"supergroup_id" : supergroupId}
-												   completion:^(NSDictionary *full) {
-													   NSInteger slowModeDelay = TGCMFailed(full)
-														   ? 0
-														   : [TGCMNumber(full[@"slow_mode_delay"]) integerValue];
-													   double slowModeSecondsRemaining = TGCMFailed(full)
-														   ? 0
-														   : [TGCMNumber(full[@"slow_mode_delay_expires_in"]) doubleValue];
-													   NSMutableDictionary *chatInfo = innerSelf.chatsById[@(chatId)];
-													   if (!chatInfo) {
-														   chatInfo = [NSMutableDictionary dictionary];
-														   innerSelf.chatsById[@(chatId)] = chatInfo;
-													   }
-													   chatInfo[@"slowModeDelay"] = @(slowModeDelay);
-													   if (completion)
-														   completion(canSend, isChannel,
-															   TGCMFlatComposerPermissions(permissions, NO, isMember,
-																   slowModeDelay, slowModeSecondsRemaining));
-												   }];
-										   return;
-									   }
-									   NSMutableDictionary *chatInfo = innerSelf.chatsById[@(chatId)];
-									   if (!chatInfo) {
-										   chatInfo = [NSMutableDictionary dictionary];
-										   innerSelf.chatsById[@(chatId)] = chatInfo;
-									   }
-									   chatInfo[@"slowModeDelay"] = @0;
-									   if (completion)
-										   completion(canSend, isChannel,
-											   TGCMFlatComposerPermissions(permissions, NO, isMember, 0, 0));
-								   }];
-			}];
-		}];
-}
-
-- (void)canSendInChat:(int64_t)chatId
-				 topic:(int64_t)topicId
-			completion:(void (^)(BOOL canSend, BOOL isChannel, NSDictionary *permissions))completion {
-	BOOL isForum = TGCMBool(self.chatsById[@(chatId)][@"isForum"]);
-	if (topicId == 0 || !isForum) {
-		[self canSendInChat:chatId completion:completion];
-		return;
-	}
-
-	__weak typeof(self) weakSelf = self;
-	[self forumTopic:(int32_t)topicId inChat:chatId completion:^(NSDictionary *topic) {
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf) {
-			if (completion)
-				completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
-			return;
-		}
-		BOOL topicClosed = TGCMBool(topic[@"isClosed"]);
-		BOOL topicIsOutgoing = TGCMBool(topic[@"isOutgoing"]);
-		[strongSelf myRightsInChat:chatId completion:^(NSDictionary *rights) {
-			TGClient *innerSelf = weakSelf;
-			if (!innerSelf) {
-				if (completion)
-					completion(NO, NO, TGCMFlatComposerPermissions(nil, NO, YES, 0, 0));
-				return;
-			}
-			BOOL canManageTopics = TGCMBool(rights[@"canManageTopics"]);
-			[innerSelf canSendInChat:chatId completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions) {
-				NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:permissions];
-				merged[@"topicClosed"] = @(topicClosed);
-				BOOL canSendDespiteClosed = !topicClosed || topicIsOutgoing || canManageTopics;
-				if (completion)
-					completion(canSend && canSendDespiteClosed, isChannel, merged);
-			}];
-		}];
-	}];
-}
-
-- (void)deleteChat:(int64_t)chatId {
-	[self deleteChat:chatId revoke:NO completion:nil];
-}
-
-- (void)deleteChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			if (TGResultIsError(chat)) {
-				if (completion)
-					completion(NO);
-				return;
-			}
-			NSString *kind = chat[@"type"][@"@type"];
-			BOOL isMembership = TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSupergroup ||
-				TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeBasicGroup;
-			[self request:@{
-				@"@type" : @"deleteChatHistory",
-				@"chat_id" : @(chatId),
-				@"remove_from_chat_list" : @YES,
-				@"revoke" : @(revoke && TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate),
-			} completion:^(NSDictionary *historyResult) {
-				if (TGResultIsError(historyResult)) {
-					if (completion)
-						completion(NO);
-					return;
-				}
-				if (!isMembership) {
-					if (completion)
-						completion(YES);
-					return;
-				}
-				[self request:@{@"@type" : @"leaveChat", @"chat_id" : @(chatId)}
-					completion:^(NSDictionary *leaveResult) {
-						if (completion)
-							completion(!TGResultIsError(leaveResult));
-					}];
-			}];
-		}];
-}
-
-- (void)setChat:(int64_t)chatId joined:(BOOL)joined completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : joined ? @"joinChat" : @"leaveChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
-- (void)pinnedMessageForChat:(int64_t)chatId
-				  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getChatPinnedMessage", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *m) {
-			if (completion)
-				completion([m[@"@type"] isEqualToString:@"message"] ? TGFlattenMessage(m, TGCurrentFlattenContext()) : nil);
-		}];
-}
-
-- (void)pinnedMessagesForChat:(int64_t)chatId
-					   thread:(int64_t)threadId
-				   savedTopic:(int64_t)savedTopicId
-				   completion:(void (^)(NSArray *messages))completion {
-	if (!completion)
-		return;
-	NSMutableDictionary *request = [@{
-		@"@type" : @"searchChatMessages",
-		@"chat_id" : [NSNumber numberWithLongLong:chatId],
-		@"query" : @"",
-		@"from_message_id" : @(0),
-		@"offset" : @(0),
-		@"limit" : @(100),
-		@"filter" : @{@"@type" : @"searchMessagesFilterPinned"},
-	} mutableCopy];
-	NSDictionary *topic = TGTopicDictionary(threadId, 0, savedTopicId,
-		TGCMChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	[self request:request completion:^(NSDictionary *result) {
-		NSArray *found = [result isKindOfClass:NSDictionary.class] ? result[@"messages"] : nil;
-		if (![found isKindOfClass:NSArray.class]) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *m in found) {
-			NSDictionary *flat = TGFlattenMessage(m, TGCurrentFlattenContext());
-			if (flat)
-				[out insertObject:flat atIndex:0];
-		}
-		completion(out);
-	}];
-}
-
-- (void)userProfile:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
-			NSString *birthday = TGBirthdateInfo(full[@"birthdate"])[@"text"] ?: @"";
-			if (completion)
-				completion(@{
-					@"bio" : full[@"bio"][@"text"] ?: @"",
-					@"bioEntities" : TGFlattenEntities(full[@"bio"][@"entities"]),
-					@"commonGroups" : full[@"group_in_common_count"] ?: @0,
-					@"birthday" : birthday,
-
-					@"canCall" : full[@"can_be_called"] ?: @NO,
-					@"canVideoCall" : full[@"supports_video_calls"] ?: @NO,
-					@"hasPersonalPhoto" : @([full[@"personal_photo"] isKindOfClass:[NSDictionary class]]),
-					@"businessHours" : TGBizOpeningHoursFrom(
-							full[@"business_info"][@"opening_hours"]) ?: [NSNull null],
-				});
-		}];
-}
-
-- (void)chatProfile:(int64_t)chatId completion:(void (^)(NSDictionary *))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			NSString *kind = chat[@"type"][@"@type"];
-			void (^answer)(NSDictionary *) = ^(NSDictionary *full) {
-				if (completion)
-					completion(@{
-						@"description" : full[@"description"] ?: @"",
-						@"members" : full[@"member_count"] ?: @([full[@"members"] count]),
-						@"admins" : full[@"administrator_count"] ?: @0,
-						@"inviteLink" : TGCMDict(full[@"invite_link"])[@"invite_link"] ?: @"",
-					});
-			};
-
-			TDChatTypeKind chatTypeKind = TDChatTypeKindForTypeName(kind);
-			if (chatTypeKind == TDChatTypeKindChatTypeSupergroup) {
-				[weakSelf request:@{@"@type" : @"getSupergroupFullInfo",
-					@"supergroup_id" : chat[@"type"][@"supergroup_id"]}
-					   completion:answer];
-			} else if (chatTypeKind == TDChatTypeKindChatTypeBasicGroup) {
-				[weakSelf request:@{@"@type" : @"getBasicGroupFullInfo",
-					@"basic_group_id" : chat[@"type"][@"basic_group_id"]}
-					   completion:answer];
-			} else {
-				answer(@{});
-			}
-		}];
-}
-
-- (BOOL)isChatMuted:(int64_t)chatId {
-	return [self effectiveMutedForChatInfo:self.chatsById[@(chatId)]];
-}
-
-- (BOOL)isPrivateChat:(int64_t)chatId {
-	return [self.chatsById[@(chatId)][@"isPrivate"] boolValue];
-}
-
-- (void)clearHistoryInChat:(int64_t)chatId {
-	[self clearHistoryInChat:chatId revoke:NO completion:nil];
-}
-
-- (void)clearHistoryInChat:(int64_t)chatId revoke:(BOOL)revoke completion:(void (^)(BOOL ok))completion {
-	BOOL effectiveRevoke = [self isSecretChat:chatId] ? YES : (revoke && [self isPrivateChat:chatId]);
-	[self cm_run:@{
-		@"@type" : @"deleteChatHistory",
-		@"chat_id" : @(chatId),
-		@"remove_from_chat_list" : @NO,
-		@"revoke" : @(effectiveRevoke),
-	}
-		completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds {
-	[self setChat:chatId autoDeleteSeconds:seconds completion:nil];
-}
-
-- (void)setChat:(int64_t)chatId autoDeleteSeconds:(NSInteger)seconds completion:(void (^)(BOOL ok))completion {
-	[self cm_run:@{
-		@"@type" : @"setChatMessageAutoDeleteTime",
-		@"chat_id" : @(chatId),
-		@"message_auto_delete_time" : @(seconds),
-	}
-		completion:completion];
-}
-
-- (NSInteger)autoDeleteSecondsForChat:(int64_t)chatId {
-	return [self.chatsById[@(chatId)][@"autoDeleteSeconds"] integerValue];
 }
 
 @end
