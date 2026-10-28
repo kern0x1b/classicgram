@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"
@@ -638,11 +639,11 @@
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:ids inChat:chatId
 											forEveryone:forEveryone
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
-												 if (!ok) {
+												 if (error) {
 													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }

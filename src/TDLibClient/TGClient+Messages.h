@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGQuickReplyShortcutsUpdatedNotification;
@@ -95,35 +97,35 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 			inChat:(int64_t)chatId
 		  silently:(BOOL)silently
 		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^ _Nullable)(BOOL ok))completion;
+		completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)unpinMessage:(int64_t)messageId
 			  inChat:(int64_t)chatId
-		  completion:(void (^ _Nullable)(BOOL ok))completion;
+		  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
-			 completion:(void (^ _Nullable)(BOOL pinned))completion;
+			 completion:(void (^ _Nullable)(BOOL pinned, TDError *_Nullable error))completion;
 
 #pragma mark - deleting
 
 - (void)deleteMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 		   forEveryone:(BOOL)forEveryone
-			completion:(nullable void (^)(BOOL ok))completion;
+			completion:(nullable void (^)(TDError *_Nullable error))completion;
 
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
-					completion:(void (^ _Nullable)(BOOL ok))completion;
+					completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)deleteMessagesInChat:(int64_t)chatId
 					fromDate:(NSTimeInterval)minDate
 					  toDate:(NSTimeInterval)maxDate
 				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - forwarding
 

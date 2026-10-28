@@ -201,11 +201,11 @@
 
 	} else if ([action isEqualToString:TGMessageActionUnpin]) {
 		[[TGClient shared] unpinMessage:messageId inChat:self.chatId
-							 completion:^(BOOL ok) {
+							 completion:^(TDError *error) {
 								 TGChatViewController *strongSelf = weakSelf;
 								 if (!strongSelf)
 									 return;
-								 if (!ok) {
+								 if (error) {
 									 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotUnpinMessage()];
 									 return;
 								 }
@@ -479,11 +479,11 @@
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
 											forEveryone:forEveryone
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
-												 if (!ok) {
+												 if (error) {
 													 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 													 [strongSelf reload];
 												 }
@@ -591,11 +591,11 @@
 		TGClient *client = [TGClient shared];
 		[client deleteMessagesFromUser:userId
 								inChat:self.chatId
-							completion:^(BOOL ok) {
+							completion:^(TDError *error) {
 								TGChatViewController *strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
-								if (!ok) {
+								if (error) {
 									[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 									return;
 								}
@@ -662,11 +662,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] pinMessage:messageId inChat:self.chatId
 						 silently:silently
-						onlyForMe:onlyForMe completion:^(BOOL ok) {
+						onlyForMe:onlyForMe completion:^(TDError *error) {
 							TGChatViewController *strongSelf = weakSelf;
 							if (!strongSelf)
 								return;
-							if (!ok) {
+							if (error) {
 								[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotPinMessage()];
 								return;
 							}

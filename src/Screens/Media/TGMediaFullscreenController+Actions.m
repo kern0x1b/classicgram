@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMediaFullscreenControllerInternal.h"
 #import "TGMediaPageView.h"
 #import "TGClient+Files.h"
@@ -389,11 +390,11 @@
 	[[TGClient shared] deleteMessages:@[ messageId ]
 							   inChat:self.chatId
 						  forEveryone:forEveryone
-						   completion:^(BOOL ok) {
+						   completion:^(TDError *error) {
 							   typeof(self) strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;
-							   if (!ok) {
+							   if (error) {
 								   [strongSelf showMessage:TGStr_Toast_CouldNotDeleteMessages()];
 								   return;
 							   }

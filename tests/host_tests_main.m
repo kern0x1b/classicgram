@@ -118,6 +118,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "td_models/tg_td_models_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
+#import "messages_derivation/tg_messages_derivation_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
@@ -1454,6 +1455,14 @@ int main(void) {
 				TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDictionary},
 			{"channels_derivation_readers_reject_wrong_wire_types",
 				TGChannelsDerivationTestReadersRejectWrongWireTypes},
+			{"messages_derivation_pinned_list_finds_its_message",
+				TGMessagesDerivationTestPinnedListFindsItsMessage},
+			{"messages_derivation_pinned_list_ignores_malformed_entries",
+				TGMessagesDerivationTestPinnedListIgnoresMalformedEntries},
+			{"messages_derivation_empty_pinned_list_contains_nothing",
+				TGMessagesDerivationTestEmptyPinnedListContainsNothing},
+			{"messages_derivation_pin_ok_decodes_from_wire",
+				TGMessagesDerivationTestPinOkDecodesFromWire},
 			{"typed_requests_every_migrated_site_sends_its_legacy_dictionary",
 				TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary},
 			{"typed_requests_missing_entity_offset_is_sent_as_its_default",

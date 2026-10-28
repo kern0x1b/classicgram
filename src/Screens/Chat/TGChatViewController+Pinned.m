@@ -344,9 +344,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
 					   [[TGClient shared] unpinMessage:messageId inChat:chatId
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 TGChatViewController *strongSelf = weakSelf;
-												 if (!strongSelf || ok)
+												 if (!strongSelf || !error)
 													 return;
 												 [TGSnackbar showInView:strongSelf.view
 																   text:TGStr_Toast_CouldNotUnpinMessage()
@@ -650,9 +650,9 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					seconds:5
 					   kind:TGSnackbarKindDestructiveUndo
 				   onCommit:^{
-					   void (^afterUnpin)(BOOL) = ^(BOOL ok) {
+					   void (^afterUnpin)(TDError *) = ^(TDError *error) {
 						   TGChatViewController *strongSelf = weakSelf;
-						   if (!strongSelf || ok)
+						   if (!strongSelf || !error)
 							   return;
 						   [TGSnackbar showInView:strongSelf.view
 											 text:TGStr_Chat_CouldNotUnpinAllMessages()
@@ -662,7 +662,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 					   if (threadId != 0) {
 						   [[TGClient shared] unpinAllMessagesInForumTopicInChat:chatId
 																		   topic:(int32_t)threadId
-																	  completion:^(TDError *error) { afterUnpin(error == nil); }];
+																	  completion:afterUnpin];
 						   return;
 					   }
 					   if (savedTopicId != 0) {

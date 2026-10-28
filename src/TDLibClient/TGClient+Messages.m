@@ -18,6 +18,21 @@
 #import "TDMessageSendingState.h"
 #import "TDStickerFormat.h"
 #import "TDUpdate.h"
+#import "TDError.h"
+#import "TGClient+TypedAnswer.h"
+#import "TDOk.h"
+#import "TDMessageSenderUser.h"
+#import "TDPinChatMessage.h"
+#import "TDUnpinChatMessage.h"
+#import "TDUnpinAllChatMessages.h"
+#import "TDDeleteMessages.h"
+#import "TDDeleteChatMessagesBySender.h"
+#import "TDDeleteChatMessagesByDate.h"
+#import "TGMessagesDerivation.h"
+
+static TDError *TGMessagesFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:400 message:message];
+}
 
 static NSDictionary *TGMsgDictOf(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -564,56 +579,48 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			inChat:(int64_t)chatId
 		  silently:(BOOL)silently
 		 onlyForMe:(BOOL)onlyForMe
-		completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"pinChatMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"disable_notification" : @(silently),
-		@"only_for_self" : @(onlyForMe),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+		completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDPinChatMessage alloc] initWithChatId:chatId
+													  messageId:messageId
+											disableNotification:silently
+													onlyForSelf:onlyForMe]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)unpinMessage:(int64_t)messageId
 			  inChat:(int64_t)chatId
-		  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"unpinChatMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+		  completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDUnpinChatMessage alloc] initWithChatId:chatId messageId:messageId]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)unpinAllMessagesInChat:(int64_t)chatId
-					completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"unpinAllChatMessages", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
+					completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDUnpinAllChatMessages alloc] initWithChatId:chatId]
+		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
 - (void)isMessagePinned:(int64_t)messageId
 				 inChat:(int64_t)chatId
-			 completion:(void (^)(BOOL))completion {
+			 completion:(void (^)(BOOL pinned, TDError *error))completion {
 	if (!completion)
 		return;
 
 	[self pinnedMessagesForChat:chatId thread:0 savedTopic:0 completion:^(NSArray *pinned, TDError *error) {
-		BOOL isPinned = NO;
-		for (NSDictionary *m in pinned) {
-			if ([m[@"id"] longLongValue] == messageId) {
-				isPinned = YES;
-				break;
-			}
+		if (error) {
+			completion(NO, error);
+			return;
 		}
-		completion(isPinned);
+		completion(TGMessagesContainsMessageId(pinned, messageId), nil);
 	}];
 }
 
@@ -622,52 +629,44 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 - (void)deleteMessages:(NSArray *)messageIds
 				inChat:(int64_t)chatId
 		   forEveryone:(BOOL)forEveryone
-			completion:(void (^)(BOOL))completion {
+			completion:(void (^)(TDError *error))completion {
 	if (!messageIds.count) {
 		if (completion)
-			completion(NO);
+			completion(TGMessagesFailure(@"No messages to delete"));
 		return;
 	}
 
-	[self request:@{
-		@"@type" : @"deleteMessages",
-		@"chat_id" : @(chatId),
-		@"message_ids" : messageIds,
-		@"revoke" : @(forEveryone),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDDeleteMessages alloc] initWithChatId:chatId messageIds:messageIds revoke:forEveryone]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)deleteMessagesFromUser:(int64_t)userId
 						inChat:(int64_t)chatId
-					completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"deleteChatMessagesBySender",
-		@"chat_id" : @(chatId),
-		@"sender_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @(userId)},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+					completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDDeleteChatMessagesBySender alloc] initWithChatId:chatId
+																  senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)deleteMessagesInChat:(int64_t)chatId
 					fromDate:(NSTimeInterval)minDate
 					  toDate:(NSTimeInterval)maxDate
 				 forEveryone:(BOOL)forEveryone
-				  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"deleteChatMessagesByDate",
-		@"chat_id" : @(chatId),
-		@"min_date" : @((int32_t)minDate),
-		@"max_date" : @((int32_t)maxDate),
-		@"revoke" : @(forEveryone),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				  completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDDeleteChatMessagesByDate alloc] initWithChatId:chatId
+																 minDate:(int32_t)minDate
+																 maxDate:(int32_t)maxDate
+																  revoke:forEveryone]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - forwarding

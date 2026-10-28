@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMessageActionsSheet.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -150,12 +151,12 @@ static NSString *const TGMessageActionDeleteRow = @"deleteRow";
 	}
 	[[TGClient shared] isMessagePinned:self.messageId
 								inChat:self.chatId
-							completion:^(BOOL pinned) {
+							completion:^(BOOL pinned, TDError *error) {
 								dispatch_async(dispatch_get_main_queue(), ^{
 									__strong typeof(weakSelf) strongSelf = weakSelf;
 									if (strongSelf == nil || strongSelf.finished)
 										return;
-									strongSelf.resolvedPinned = pinned;
+									if (!error) strongSelf.resolvedPinned = pinned;
 									afterPinned();
 								});
 							}];

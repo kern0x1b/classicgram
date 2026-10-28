@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_MESSAGES_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_MESSAGES_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void);
+TGTestOutcome TGMessagesDerivationTestPinnedListIgnoresMalformedEntries(void);
+TGTestOutcome TGMessagesDerivationTestEmptyPinnedListContainsNothing(void);
+TGTestOutcome TGMessagesDerivationTestPinOkDecodesFromWire(void);
+
+#endif

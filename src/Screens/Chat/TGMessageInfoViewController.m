@@ -532,11 +532,11 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 								   fromDate:start
 									 toDate:start + 86399
 								forEveryone:NO
-								 completion:^(BOOL ok) {
+								 completion:^(TDError *error) {
 									 TGMessageInfoViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
-									 if (!ok) {
+									 if (error) {
 										 [strongSelf say:@"" message:TGStr_Toast_CouldNotDeleteMessages()];
 										 return;
 									 }

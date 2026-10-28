@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGScheduledMessagesViewController.h"
 #import "TGScheduledMessagesDataSource.h"
 #import "TGScheduledMessagesScreen.h"
@@ -268,11 +269,11 @@ static const NSInteger kItemSheetTag = 71;
 				  onCommit:^{
 					  [[TGClient shared] deleteMessages:@[ @(messageId) ] inChat:chatId
 											forEveryone:NO
-											 completion:^(BOOL ok) {
+											 completion:^(TDError *error) {
 												 __strong typeof(weakSelf) strongSelf = weakSelf;
 												 if (!strongSelf)
 													 return;
-												 if (!ok) {
+												 if (error) {
 													 [TGSnackbar showInView:strongSelf.view
 																	  text:TGStr_Toast_CouldNotDeleteScheduledMessage()
 																   seconds:3
