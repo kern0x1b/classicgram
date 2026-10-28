@@ -832,7 +832,6 @@
 "Storage.Paused" = "dijeda, %@";
 "Storage.SizeOnDisk" = "Saiz pada Cakera";
 "Storage.SizeProgress" = "%@ daripada %@";
-"Storage.UnknownChat" = "Sembang Tidak Diketahui";
 "Stories.AccountCannotPostStories" = "Akaun ini tidak boleh menyiarkan kisah.";
 "Stories.CannotBePostedRightNow" = "Kisah tidak boleh disiarkan sekarang.";
 "Stories.ChooseVideo" = "Pilih Video";

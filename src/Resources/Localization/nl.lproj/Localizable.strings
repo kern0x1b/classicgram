@@ -832,7 +832,6 @@
 "Storage.Paused" = "gepauzeerd, %@";
 "Storage.SizeOnDisk" = "Grootte op schijf";
 "Storage.SizeProgress" = "%@ van %@";
-"Storage.UnknownChat" = "Onbekende chat";
 "Stories.AccountCannotPostStories" = "Dit account kan geen verhalen plaatsen.";
 "Stories.CannotBePostedRightNow" = "Verhalen kunnen op dit moment niet worden geplaatst.";
 "Stories.ChooseVideo" = "Video kiezen";

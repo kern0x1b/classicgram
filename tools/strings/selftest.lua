@@ -2,6 +2,7 @@ local catalogue = import("catalogue", {rootdir = os.scriptdir()})
 local codemod = import("codemod", {rootdir = os.scriptdir()})
 local generate = import("generate", {rootdir = os.scriptdir()})
 local objc = import("objc_lexer", {rootdir = os.scriptdir()})
+local prune = import("prune", {rootdir = os.scriptdir()})
 local specifiers = import("specifiers", {rootdir = os.scriptdir()})
 local strings_file = import("strings_file", {rootdir = os.scriptdir()})
 
@@ -235,6 +236,19 @@ check(generate.untranslated_listing(ENGLISH, strings_file.parse('"Chat.Title" = 
     "a translation whose text equals the English text is listed as untranslated, and no other key")
 
 check(catalogue.accessor_name("A.B.C") == "TGStr_A_B_C", "accessor names replace every dot")
+
+local pruned, pruned_keys = prune.prune_table('"Keep" = "1";\n"Gone" = "2";\n"Also" =\n"three";\n', "fixture.strings", {Keep = true, Also = true})
+check(pruned == '"Keep" = "1";\n"Also" =\n"three";\n', "pruning a table keeps the entries it is asked to keep, exactly as written")
+check(#pruned_keys == 1 and pruned_keys[1] == "Gone", "pruning a table reports the keys it removed")
+pruned, pruned_keys = prune.prune_table('"Keep" = "1";\n"Gone" =\n"two";\n"Last" = "3";\n', "fixture.strings", {Keep = true, Last = true})
+check(pruned == '"Keep" = "1";\n"Last" = "3";\n', "pruning removes a value that spans lines whole")
+check(#pruned_keys == 1 and pruned_keys[1] == "Gone", "a removed entry that spans lines is reported once")
+pruned, pruned_keys = prune.prune_table('"Keep" = "1";\n"Gone" = "2";\n', "fixture.strings", {Keep = true})
+check(pruned == '"Keep" = "1";\n', "pruning the last entry leaves the table ending in a newline")
+
+local listing, listed = prune.prune_listing("Chat.Title\nGone\n\nChat.Typing\n", {["Chat.Title"] = true, ["Chat.Typing"] = true})
+check(listing == "Chat.Title\n\nChat.Typing\n", "pruning a listing keeps its kept keys and its blank lines in order")
+check(#listed == 1 and listed[1] == "Gone", "pruning a listing reports the keys it removed")
 
 print(string.format("strings: %d check(s), %d failure(s)", checks, failures))
 if failures > 0 then

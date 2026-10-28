@@ -832,7 +832,6 @@
 "Storage.Paused" = "متوقف‌شده، %@";
 "Storage.SizeOnDisk" = "اندازه روی دیسک";
 "Storage.SizeProgress" = "%@ از %@";
-"Storage.UnknownChat" = "گفتگوی ناشناخته";
 "Stories.AccountCannotPostStories" = "این حساب نمی‌تواند استوری منتشر کند.";
 "Stories.CannotBePostedRightNow" = "هم‌اکنون نمی‌توان استوری منتشر کرد.";
 "Stories.ChooseVideo" = "انتخاب ویدیو";

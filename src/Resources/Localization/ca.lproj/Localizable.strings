@@ -832,7 +832,6 @@
 "Storage.Paused" = "en pausa, %@";
 "Storage.SizeOnDisk" = "Mida al disc";
 "Storage.SizeProgress" = "%@ de %@";
-"Storage.UnknownChat" = "Xat desconegut";
 "Stories.AccountCannotPostStories" = "Aquest compte no pot publicar històries.";
 "Stories.CannotBePostedRightNow" = "Les històries no es poden publicar ara mateix.";
 "Stories.ChooseVideo" = "Triar Vídeo";

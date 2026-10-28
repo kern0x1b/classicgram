@@ -832,7 +832,6 @@
 "Storage.Paused" = "duraklatıldı, %@";
 "Storage.SizeOnDisk" = "Disk üzerindeki boyut";
 "Storage.SizeProgress" = "%@ / %@";
-"Storage.UnknownChat" = "Bilinmeyen sohbet";
 "Stories.AccountCannotPostStories" = "Bu hesap hikaye paylaşamaz.";
 "Stories.CannotBePostedRightNow" = "Hikayeler şu anda paylaşılamıyor.";
 "Stories.ChooseVideo" = "Video Seç";

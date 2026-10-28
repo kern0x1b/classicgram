@@ -79,16 +79,12 @@ ChannelBoost.NoBoostsFromUser
 ChannelBoost.PremiumMembersCountFormat
 ChannelBoost.ReassignConfirmText
 ChannelBoost.SummaryCustomBackground
-ChannelBoost.SummaryCustomReactions
 ChannelBoost.SummaryEmojiStatus
 ChannelBoost.SummaryFooterChannel
 ChannelBoost.SummaryFooterGroup
 ChannelBoost.SummaryFooterNextLevel
-ChannelBoost.SummaryNameColours
-ChannelBoost.SummaryStoriesPerDay
 ChannelBoost.TheBoostCouldNotBeApplied
 ChannelBoost.UnknownBooster
-ChannelBoost.UserBoosts
 Chat.AGIFIsMadeFromA
 Chat.APlaceNeedsAName
 Chat.AQuickReplyNeedsAName
@@ -171,7 +167,6 @@ Chat.Poll.FinalResults
 Chat.Poll.NoVotes
 Chat.Poll.NoVotesYet
 Chat.Poll.Public
-Chat.Poll.VotedCount
 Chat.PostApproval.WillPay
 Chat.PreviewFormatting
 Chat.PreviewLink
@@ -221,7 +216,6 @@ Chat.ThisVideoCannotBeSaved
 Chat.TooOldToTell
 Chat.Transcribe
 Chat.Transcript
-Chat.TypingMultipleUsers
 Chat.UnknownVoter
 Chat.UploadingFileVerb
 Chat.UploadingPhotoVerb
@@ -234,7 +228,6 @@ Chat.WallpaperChatOnlyFooter
 Chat.WallpaperCouldNotBeReset
 Chat.WallpaperCouldNotBeSet
 Chat.WatchingAnimationsVerb
-ChatEvents.AntiSpamReviewDRemoved
 ChatEvents.CategoryMemberTags
 ChatEvents.CategorySubscriptions
 ChatEvents.CategoryTopics
@@ -287,7 +280,6 @@ Contacts.InviteFriendsButtonWithCount
 Contacts.InviteMessageText
 Contacts.ThisSecretChatIsNotAvailable
 Contacts.UnknownName
-Conversation.PinnedMessagesCount
 Conversation.Theme.CouldNotBeSet
 CreatePoll.AnonymousFooter
 DataUsage.CallsSectionFooter
@@ -338,7 +330,6 @@ EmojiStatusPicker.ChatRejectedBoost
 EmojiStatusPicker.MyFooterPremium
 EmojiStatusPicker.MyRejectedPremium
 EmojiStatusPicker.NoStatus
-Folders.ChatsOnlyInThisFolder
 Folders.FolderNotSaved
 Folders.Icon
 Folders.NoFoldersYet
@@ -370,7 +361,6 @@ GroupInfo.RemovePublicLinkConfirmation
 GroupInfo.SlowmodeHours
 GroupInfo.SlowmodeMinutes
 GroupInfo.SlowmodeSeconds
-GroupInfo.TopicCount
 GroupInfo.VideoChatActive
 GroupInfo.VideoChatLive
 GroupMembers.ActionEditRestrictions
@@ -433,9 +423,7 @@ InviteLink.RequestsFooterViewOnly
 InviteLink.RequireAdminApprovalToJoin
 InviteLink.RevokedFooter
 InviteLink.RevokedLinksCouldNotBeDeleted
-InviteLink.ShowMoreRequestsWithCount
 InviteLink.SubscriptionCouldNotBeCreated
-InviteLink.SubscriptionStarsPerMonth
 InviteLink.WantsToJoin
 Localization.Downloaded
 Localization.InterfaceFooter
@@ -460,9 +448,6 @@ Media.CouldNotStartDownload
 Media.CouldNotWriteTheCopy
 Media.DisappearsInSeconds
 Media.DownloadPriority
-Media.DownloadsActiveCount
-Media.DownloadsPausedCount
-Media.DownloadsReadyCount
 Media.FetchAgain
 Media.FileCannotBeDownloadedAgain
 Media.FileKind
@@ -525,7 +510,6 @@ NewContact.PhoneNotOnTelegramYet
 NewContact.PhoneOnlySharedWhenMutual
 NewGroupMembers.CouldNotCreateGroup
 NewGroupMembers.NextWithCount
-Notification.AggregateNewMessages
 Notification.ChecklistTasksAdded
 Notification.DateLater
 Notification.ForumTopicIconOnlyChanged
@@ -544,9 +528,7 @@ Notification.GiftedTon.SentYou
 Notification.GiveawayCompletedAllClaimed
 Notification.GiveawayCompletedNoWinners
 Notification.GiveawayCompletedPartial
-Notification.GiveawayWinnersCount
 Notification.PassportValueDocuments
-Notification.StarsCount
 Notification.UnknownUserListLowercase
 Notification.ViewAction
 NotificationExceptions.ChatOverrideFooter
@@ -594,7 +576,6 @@ Premium.Giveaways
 Premium.GiveawaysIEntered
 Premium.InUse
 Premium.InUseCanBeMoved
-Premium.MonthsOfPremium
 Premium.NoDetailsForThisGiveaway
 Premium.NoGiftCodesHaveBeenSentToThis
 Premium.NoneLeft
@@ -631,7 +612,6 @@ Preview.SelectStickerSet
 Privacy.AccountTtl.OneYear
 Privacy.AccountTtl.SixMonths
 Privacy.AccountTtl.ThreeMonths
-Privacy.AutoDelete.HoursCount
 Privacy.AutoDelete.OneDay
 Privacy.AutoDelete.OneMonth
 Privacy.AutoDelete.OneWeek
@@ -868,7 +848,6 @@ Stars.Subscription.Active
 Stars.Subscription.Billed
 Stars.Subscription.EveryPeriod
 Stars.Subscription.Expiring
-Stars.Subscription.PeriodDays
 Stars.Subscription.PeriodGeneric
 Stars.Subscription.PeriodMonth
 Stars.Subscription.PeriodWeek
@@ -905,7 +884,6 @@ Stats.BoostedBy
 Stats.Boosts.MoreToNextLevel
 Stats.Graph.CouldNotLoad
 Stats.Graph.LoadFailed
-Stats.GroupTopAdminRestrictions
 Stats.Growth
 Stats.LoadFailed
 StickerPanel.NoStickerSetsInstalledYet
@@ -951,7 +929,6 @@ Stickers.TypeWordForEmoji
 Storage.CachedInThisChat
 Storage.ClearKind
 Storage.Downloaded
-Storage.DownloadsCompletedCount
 Storage.DownloadsInProgressAndCompletedCount
 Storage.DownloadsNone
 Storage.FileNumbered
@@ -962,7 +939,6 @@ Storage.OtherFiles
 Storage.Paused
 Storage.SizeOnDisk
 Storage.SizeProgress
-Storage.UnknownChat
 Stories.AccountCannotPostStories
 Stories.CannotBePostedRightNow
 Stories.ChooseVideo
@@ -1189,7 +1165,6 @@ Username.SectionActiveFooter
 Username.SectionDisabled
 Username.SectionDisabledFooter
 Username.SupergroupActiveFooter
-VoiceOver.Chat.AlbumItemCount
 VoiceOver.Composer.Attach
 VoiceOver.Composer.RecordVoiceMessage
 VoiceOver.MusicPlayer.Close

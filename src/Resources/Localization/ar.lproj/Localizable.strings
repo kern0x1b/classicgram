@@ -832,7 +832,6 @@
 "Storage.Paused" = "متوقف مؤقتًا، %@";
 "Storage.SizeOnDisk" = "الحجم على القرص";
 "Storage.SizeProgress" = "%@ من %@";
-"Storage.UnknownChat" = "محادثة غير معروفة";
 "Stories.AccountCannotPostStories" = "لا يمكن لهذا الحساب نشر قصص.";
 "Stories.CannotBePostedRightNow" = "لا يمكن نشر القصص الآن.";
 "Stories.ChooseVideo" = "اختيار فيديو";

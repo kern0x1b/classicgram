@@ -832,7 +832,6 @@
 "Storage.Paused" = "прыпынена, %@";
 "Storage.SizeOnDisk" = "Памер на дыску";
 "Storage.SizeProgress" = "%@ з %@";
-"Storage.UnknownChat" = "Невядомы чат";
 "Stories.AccountCannotPostStories" = "Гэты акаўнт не можа публікаваць гісторыі.";
 "Stories.CannotBePostedRightNow" = "Гісторыі зараз нельга апублікаваць.";
 "Stories.ChooseVideo" = "Выбраць відэа";

@@ -832,7 +832,6 @@
 "Storage.Paused" = "на паузе, %@";
 "Storage.SizeOnDisk" = "Размер на диске";
 "Storage.SizeProgress" = "%@ из %@";
-"Storage.UnknownChat" = "Неизвестный чат";
 "Stories.AccountCannotPostStories" = "Этот аккаунт не может публиковать истории.";
 "Stories.CannotBePostedRightNow" = "Сейчас нельзя опубликовать истории.";
 "Stories.ChooseVideo" = "Выбрать видео";

@@ -832,7 +832,6 @@
 "Storage.Paused" = "to'xtatilgan, %@";
 "Storage.SizeOnDisk" = "Diskdagi hajm";
 "Storage.SizeProgress" = "%@ / %@";
-"Storage.UnknownChat" = "Noma'lum suhbat";
 "Stories.AccountCannotPostStories" = "Bu hisob hikoya joylay olmaydi.";
 "Stories.CannotBePostedRightNow" = "Hozir hikoyalarni joylab bo'lmaydi.";
 "Stories.ChooseVideo" = "Videoni tanlash";

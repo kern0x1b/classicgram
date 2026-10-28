@@ -3519,7 +3519,6 @@ Tap on a sticker to view and add the whole set.";
 "Storage.NothingToClear" = "There was nothing to clear.";
 "Storage.Paused" = "paused, %@";
 "Storage.SizeProgress" = "%@ of %@";
-"Storage.UnknownChat" = "Unknown chat";
 "Toast.CouldNotAddChecklistTask" = "Could not add the task";
 "Toast.CouldNotAddPollOption" = "Could not add the option";
 "Toast.CouldNotChangeProfileTab" = "Could not change this channel's profile tab";

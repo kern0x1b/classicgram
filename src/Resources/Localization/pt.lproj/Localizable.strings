@@ -832,7 +832,6 @@
 "Storage.Paused" = "pausado, %@";
 "Storage.SizeOnDisk" = "Tamanho em disco";
 "Storage.SizeProgress" = "%@ de %@";
-"Storage.UnknownChat" = "Conversa desconhecida";
 "Stories.AccountCannotPostStories" = "Esta conta não pode publicar stories.";
 "Stories.CannotBePostedRightNow" = "Stories não podem ser publicados no momento.";
 "Stories.ChooseVideo" = "Escolher Vídeo";
