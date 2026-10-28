@@ -684,8 +684,6 @@ local function check(name, script, files, opt)
         add_rules("@addon/revenant/check")
         if script[1] == "xmake" then
             set_values("check.command", os.programfile(), table.unpack(script, 2))
-        elseif path.extension(script[1]) == ".py" then
-            set_values("check.command", "python3", table.unpack(script))
         else
             set_values("check.script", table.unpack(script))
         end
@@ -730,7 +728,7 @@ check("date-formatting", {"xmake", "lua", "tools/lint/lint.lua","date-formatting
 check("duplicate-selectors", {"xmake", "lua", "tools/lint/lint.lua","duplicate-selectors"}, {"src/**.m"})
 check("duplicate-declarations", {"xmake", "lua", "tools/lint/lint.lua","duplicate-declarations"}, {"src/**.h"})
 check("header-standalone", {"scripts/lint-header-standalone.sh", "--xmake", os.programfile()}, {"src/**.h"}, {pass_files = true, needs_files = true})
-check("bubble-geometry", {"scripts/check-bubble-geometry.py", "--commit-gate"}, {"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
+check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
