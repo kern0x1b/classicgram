@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "TGTableScreenController.h"
 
+extern NSString *const TGChatListFirstLayoutCommittedNotification;
+
 @interface TGChatListViewController : TGTableScreenController <UIActionSheetDelegate>
 @end
 

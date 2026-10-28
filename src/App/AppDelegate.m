@@ -629,6 +629,7 @@ static void TGStartMemorySamplerIfRequested(void) {
 static UIBackgroundTaskIdentifier TGBackgroundTask;
 static BOOL TGBackgroundTaskActive = NO;
 static BOOL TGTDLibStartDeferred = NO;
+static BOOL TGTDLibStartPending = NO;
 static BOOL TGSafeMode = NO;
 static int64_t TGPendingNotificationChatId = 0;
 static int64_t TGPendingNotificationThreadId = 0;
@@ -894,11 +895,13 @@ static void TGWatchForIncomingCalls(void) {
 		NSLog(@"TDLib start deferred: state=%d safeMode=1",
 			(int)application.applicationState);
 	} else {
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
-			dispatch_get_main_queue(), ^{
-				TGMarkLaunchStage(@"tdlib start after 2 s (experiment)");
-				[self startTDLib];
-			});
+		TGTDLibStartPending = YES;
+		[[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
+			object:nil
+			 queue:nil
+		usingBlock:^(NSNotification *__unused note) {
+			[self startTDLibAfterFirstLayout];
+		}];
 	}
 	[TGDiskCache releaseDatabaseProtectionAtPath:databaseDirectory];
 
@@ -995,6 +998,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidEnterBackground:(UIApplication *)application {
+	[self startTDLibAfterFirstLayout];
 	[[TGPasscodeLock shared] applicationDidEnterBackground];
 	[[TGClient shared] saveCachedChats];
 	[TGIcons flush];
@@ -1273,6 +1277,14 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 #pragma mark - TDLib
+
+- (void)startTDLibAfterFirstLayout {
+	if (!TGTDLibStartPending)
+		return;
+	TGTDLibStartPending = NO;
+	TGMarkLaunchStage(@"tdlib start after first commit");
+	[self startTDLib];
+}
 
 - (void)startTDLib {
 	TGClient *tg = [TGClient shared];

@@ -50,6 +50,8 @@
 #import "TGChatListDataSource.h"
 #import "TGChatListRowCell.h"
 
+NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLayoutCommittedNotification";
+
 static void TGMarkFirstLayoutCommit(void) {
 	CFAbsoluteTime laidOutAt = CFAbsoluteTimeGetCurrent();
 	CFRunLoopObserverRef turnEnd = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
@@ -65,6 +67,8 @@ static void TGMarkFirstLayoutCommit(void) {
 			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
 			TGMarkLaunchStage([NSString stringWithFormat:@"first layout commit done: +%.1f ms",
 				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
+			[[NSNotificationCenter defaultCenter] postNotificationName:TGChatListFirstLayoutCommittedNotification
+				object:nil];
 		});
 	CFRunLoopAddObserver(CFRunLoopGetMain(), turnEnd, kCFRunLoopCommonModes);
 	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
