@@ -32,7 +32,7 @@ static const NSUInteger kContactIndexTitleMinimum = 10;
 	}
 	for (NSUInteger index = 0; index < self.contactGroups.count; index++) {
 		NSString *title = self.contactGroupTitles[index];
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:[@"letter_" stringByAppendingString:title]
+		TGTableSection *section = [TGTableSection sectionWithIdentifier:title
 																 header:nil
 																 footer:nil];
 		section.headerSlotData = [TGContactDividerData dataWithTitle:title first:(sections.count == 0)];

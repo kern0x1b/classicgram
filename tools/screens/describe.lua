@@ -30,7 +30,7 @@ local RICH_FOOTER_FIELDS = {source = true, link = true}
 local STATUS_FIELDS = {loading = true, loading_text = true, failed = true, failed_text = true, empty_text = true}
 local SCREEN_FIELDS = {style = true, title = true, copied = true, sections = true, fidelity = true, done = true, editable = true,
     left = true, right = true, left_items = true, right_items = true, search = true, reveal_checked = true, intro = true,
-    refresh = true, section_list = true,
+    refresh = true, section_list = true, table_header = true,
     section_index = true, segmented = true, bottom_button = true, empty_state = true}
 local SEGMENTED_FIELDS = {items = true, selected = true, select = true, placement = true}
 local SEGMENTED_PLACEMENTS = {header = true, top = true}
@@ -660,6 +660,29 @@ local function slot_fields_of(context, slot_name, source, state)
     return fields
 end
 
+local function header_slot_of(context, label, source, state)
+    if type(source) ~= "table" then
+        raise(context .. ": " .. label .. " must be a table with slot, height and the slot's getters")
+    end
+    local slot_name = source.slot
+    local spec = SLOTS[slot_name]
+    if spec == nil then
+        raise(context .. " " .. label .. ": slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
+            ", got '" .. tostring(slot_name) .. "'")
+    end
+    local allowed = {slot = true, height = true}
+    for _, field in ipairs(spec.fields) do
+        allowed[field.name] = true
+    end
+    check_fields(context .. " " .. label, source, allowed)
+    local height = source.height
+    if type(height) ~= "number" or height < spec.minimum_height or height ~= math.floor(height) then
+        raise(string.format("%s %s: height must be a whole number of points, at least %d", context, label, spec.minimum_height))
+    end
+    return {height = height, data_class = spec.data,
+        slot_fields = slot_fields_of(context .. " " .. label, slot_name, source, state)}
+end
+
 local function validate_row(screen_name, row, english, state)
     local id = type(row) == "table" and row.id or "?"
     local context = string.format("screen '%s', row '%s'", screen_name, tostring(id))
@@ -1070,26 +1093,7 @@ local function validate_section(screen_name, section, english, state)
         model.untitled_header = metric(context, "untitled_header", section.untitled_header)
     end
     if section.header_slot ~= nil then
-        if type(section.header_slot) ~= "table" then
-            raise(context .. ": header_slot must be a table with slot, height and the slot's getters")
-        end
-        local slot_name = section.header_slot.slot
-        local spec = SLOTS[slot_name]
-        if spec == nil then
-            raise(context .. " header_slot: slot must be one of " .. table.concat(sorted_keys(SLOTS), ", ") ..
-                ", got '" .. tostring(slot_name) .. "'")
-        end
-        local allowed = {slot = true, height = true}
-        for _, field in ipairs(spec.fields) do
-            allowed[field.name] = true
-        end
-        check_fields(context .. " header_slot", section.header_slot, allowed)
-        local height = section.header_slot.height
-        if type(height) ~= "number" or height < spec.minimum_height or height ~= math.floor(height) then
-            raise(string.format("%s header_slot: height must be a whole number of points, at least %d", context, spec.minimum_height))
-        end
-        model.header_slot = {height = height, data_class = spec.data,
-            slot_fields = slot_fields_of(context .. " header_slot", slot_name, section.header_slot, state)}
+        model.header_slot = header_slot_of(context, "header_slot", section.header_slot, state)
     end
     if section.untitled_footer ~= nil then
         if section.footer ~= nil and not is_text_source(section.footer) then
@@ -1325,6 +1329,9 @@ function screen(name, source, english, presets)
             raise(context .. ": an intro and a search both take the table header, give intro or search, not both")
         end
         model.intro = localized(context .. " intro", source.intro, english, registry)
+    end
+    if source.table_header ~= nil then
+        model.table_header = header_slot_of(context, "table_header", source.table_header, state)
     end
     if source.refresh ~= nil then
         if type(source.refresh) ~= "table" then

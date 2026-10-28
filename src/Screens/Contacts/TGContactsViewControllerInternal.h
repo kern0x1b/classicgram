@@ -221,6 +221,7 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName);
 @interface TGContactsViewController (Photos)
 
 - (void)requestPhotoForUser:(NSDictionary *)u;
+- (void)releasePhotoForUser:(NSDictionary *)u;
 - (void)fetchMissingPhotos;
 
 @end

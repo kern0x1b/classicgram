@@ -87,6 +87,8 @@ typedef NS_ENUM(NSInteger, TGTableKeyboard) {
 @property (nonatomic, assign) BOOL searchHidden;
 @property (nonatomic, assign) BOOL revealsChecked;
 @property (nonatomic, copy) NSString *intro;
+@property (nonatomic, strong) id<TGTableSlotData> tableHeaderSlotData;
+@property (nonatomic, assign) CGFloat tableHeaderSlotHeight;
 @property (nonatomic, copy) NSArray *sectionIndexTitles;
 @property (nonatomic, copy) NSArray *segmentedTitles;
 @property (nonatomic, assign) NSInteger segmentedSelected;

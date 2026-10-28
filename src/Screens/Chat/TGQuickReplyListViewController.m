@@ -10,6 +10,7 @@
 #import "TGAlertView.h"
 #import "TGCapabilities.h"
 #import "TGQuickReplyPreviewLayoutHost.h"
+#import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListScreen.h"
 #import "TGTableRow.h"
@@ -19,17 +20,6 @@ static const NSInteger kCreateAlertTag = 2;
 static const NSInteger kCreateTextAlertTag = 3;
 static const NSInteger kEditMessageAlertTag = 4;
 static const NSInteger kAddMessageAlertTag = 5;
-
-@interface TGQuickReplyPreviewViewController : UITableViewController <UIAlertViewDelegate>
-@property (nonatomic, assign) NSInteger shortcutId;
-@property (nonatomic, copy) NSString *shortcutName;
-@property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, copy) void (^onSent)(void);
-@property (nonatomic, strong) TGQuickReplyPreviewLayoutHost *layoutHost;
-@property (nonatomic, strong) id messagesUpdatedObserverToken;
-@property (nonatomic, strong) id shortcutsUpdatedObserverToken;
-@property (nonatomic, assign) int64_t editingMessageId;
-@end
 
 @implementation TGQuickReplyPreviewViewController {
 	NSArray *_messages;

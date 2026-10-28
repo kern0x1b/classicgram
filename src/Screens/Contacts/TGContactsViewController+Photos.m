@@ -168,10 +168,7 @@
 	return NO;
 }
 
-- (void)tableView:(UITableView *)tableView
-	didEndDisplayingCell:(UITableViewCell *)cell
-	   forRowAtIndexPath:(NSIndexPath *)indexPath {
-	NSDictionary *u = [self userAtIndexPath:indexPath];
+- (void)releasePhotoForUser:(NSDictionary *)u {
 	NSNumber *fileId = [u[@"photoFileId"] isKindOfClass:NSNumber.class]
 		? u[@"photoFileId"]
 		: nil;

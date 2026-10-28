@@ -1027,6 +1027,36 @@ do
         source.sections[1].header_slot = {slot = "profile", height = 86, name = "a", status = "b"}
         return source
     end)(), {"section 'hardware' header_slot", "a profile slot needs avatar"})
+    local tabled = accepts("a screen takes a table header slot", "device", (function ()
+        local source = base()
+        source.table_header = {slot = "profile", height = 86, name = "profileName", status = "profileStatus", avatar = "profileAvatar"}
+        return source
+    end)())
+    if tabled then
+        local implementation = emit.implementation(tabled)
+        check(string.find(implementation, "tableHeaderSlotData = [TGTableProfileHeaderData dataWithName:", 1, true) ~= nil
+            and string.find(implementation, "tableHeaderSlotHeight = 86;", 1, true) ~= nil,
+            "a table header slot is emitted with its slot data and height")
+        check(string.find(implementation, '#import "TGTableProfileHeaderData.h"', 1, true) ~= nil,
+            "a screen with a table header slot imports its slot data class")
+        check(string.find(emit.header(tabled), "- (UIImage *)profileAvatar;", 1, true) ~= nil,
+            "the table header avatar getter is declared on the data source as an image")
+    end
+    refuses("a table header slot names a known slot", "device", (function ()
+        local source = base()
+        source.table_header = {slot = "calendar", height = 86}
+        return source
+    end)(), {"screen 'device' table_header", "slot must be one of call_summary, chart, disk_usage, location_map, profile, story_preview, got 'calendar'"})
+    refuses("a table header slot is as tall as its minimum", "device", (function ()
+        local source = base()
+        source.table_header = {slot = "profile", height = 40, name = "a", status = "b", avatar = "c"}
+        return source
+    end)(), {"screen 'device' table_header", "height must be a whole number of points, at least 60"})
+    refuses("a table header slot needs all its getters", "device", (function ()
+        local source = base()
+        source.table_header = {slot = "profile", height = 86, name = "a", status = "b"}
+        return source
+    end)(), {"screen 'device' table_header", "a profile slot needs avatar"})
     local summarised = accepts("a section header takes a call summary slot", "device", (function ()
         local source = base()
         source.sections[1].header_slot = {slot = "call_summary", height = 76, title = "callTitle", status = "callStatus", live = "callIsLive"}

@@ -263,7 +263,7 @@ static NSArray *TGPhoneCountries(void) {
 	}
 	NSMutableArray *sections = [NSMutableArray arrayWithCapacity:self.sectionTitles.count];
 	for (NSUInteger index = 0; index < self.sectionTitles.count; index++) {
-		TGTableSection *section = [TGTableSection sectionWithIdentifier:[NSString stringWithFormat:@"letter_%lu", (unsigned long)index]
+		TGTableSection *section = [TGTableSection sectionWithIdentifier:self.sectionTitles[index]
 																 header:self.sectionTitles[index]
 																 footer:nil];
 		[section addRows:[self countryRowsFor:self.sections[index] reservesIndex:YES]];
