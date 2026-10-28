@@ -60,11 +60,6 @@ NSString *const TGNotificationUpdateNotification =
 NSString *const TGServiceNotificationDidArriveNotification =
 	@"TGServiceNotificationDidArriveNotification";
 
-static NSNumber *TGNotifNumber(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] ? value : @(0);
-}
-
 static NSString *TGNotifString(NSDictionary *d, NSString *key) {
 	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
 	return [value isKindOfClass:[NSString class]] ? value : @"";
@@ -72,12 +67,6 @@ static NSString *TGNotifString(NSDictionary *d, NSString *key) {
 
 static NSString *TGNotifActorOrSomeone(NSString *actor) {
 	return actor.length ? actor : TGStr_Premium_GiftedTitle_Someone();
-}
-
-static NSString *TGNotifPipeFragment(NSString *localized) {
-	NSRange bar = [localized rangeOfString:@"|"];
-	return bar.location != NSNotFound ? [localized substringFromIndex:bar.location + 1]
-									   : localized;
 }
 
 static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
