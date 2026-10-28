@@ -4,7 +4,6 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SavedMessages.h"
-#import "TGFlattenReactions.h"
 #import "TGReactionModels.h"
 
 @implementation TGReactionService
@@ -14,7 +13,7 @@
 }
 
 + (NSString *)savedMessagesTagLabelForEmoji:(NSString *)emoji inChat:(int64_t)chatId {
-	if (!TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]))
+	if (!chatId || chatId != [[TGClient shared] savedMessagesChatId])
 		return nil;
 	return [[TGClient shared] cachedSavedMessagesTagLabelForEmoji:emoji customEmojiId:0];
 }

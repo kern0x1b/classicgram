@@ -709,8 +709,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	}
 
 	if (savedTopicId != 0) {
-		NSDictionary *cached = [self cachedSavedMessagesTopic:savedTopicId];
-		handleDraft([TDDraftMessage objectWithJSON:cached[@"draftMessage"]], nil);
+		handleDraft([self cachedSavedMessagesTopic:savedTopicId].draftMessage, nil);
 		return;
 	}
 

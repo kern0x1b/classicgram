@@ -1,4 +1,5 @@
 #import "TGSavedMessagesText.h"
+#import "TDLib.h"
 #import "TGFlattenMessage.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -80,7 +81,23 @@ NSString *TGSavedShortText(NSDictionary *message, NSUInteger limit) {
 	return text;
 }
 
-NSString *TGSavedTopicKind(NSDictionary *topic) {
-	NSString *kind = topic[@"kind"];
-	return [kind isKindOfClass:NSString.class] ? kind : @"";
+NSString *TGSavedTagEmoji(TDSavedMessagesTag *tag) {
+	TDReactionType *type = tag.tag;
+	return [type isKindOfClass:TDReactionTypeEmoji.class] ? ((TDReactionTypeEmoji *)type).emoji : nil;
+}
+
+int64_t TGSavedTagCustomEmojiId(TDSavedMessagesTag *tag) {
+	TDReactionType *type = tag.tag;
+	return [type isKindOfClass:TDReactionTypeCustomEmoji.class] ? ((TDReactionTypeCustomEmoji *)type).customEmojiId : 0;
+}
+
+NSString *TGSavedTopicKind(TDSavedMessagesTopic *topic) {
+	switch (topic.type.kind) {
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeMyNotes:
+			return @"myNotes";
+		case TDSavedMessagesTopicTypeKindSavedMessagesTopicTypeAuthorHidden:
+			return @"authorHidden";
+		default:
+			return @"";
+	}
 }

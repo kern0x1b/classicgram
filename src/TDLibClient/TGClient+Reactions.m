@@ -7,7 +7,6 @@
 #import "TGClient+Files.h"
 #import "TGClient+Premium.h"
 #import "TGClient+SavedMessages.h"
-#import "TGFlattenReactions.h"
 #import "TGMessageModel.h"
 #import "TGMessageTopic.h"
 #import "TGReactionModels.h"
@@ -227,7 +226,7 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	if (!box)
 		return @[];
 
-	BOOL useSavedTagLabels = TGChatIsSavedMessages(chatId, [[TGClient shared] savedMessagesChatId]);
+	BOOL useSavedTagLabels = chatId != 0 && chatId == [[TGClient shared] savedMessagesChatId];
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDMessageReaction *r in box.reactions) {
 		TDReactionType *type = r.type;

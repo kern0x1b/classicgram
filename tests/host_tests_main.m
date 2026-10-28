@@ -257,7 +257,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_premium/tg_flatten_premium_tests.h"
 #import "privacy_rule/tg_privacy_rule_tests.h"
 #import "chat_summary/tg_chat_summary_tests.h"
-#import "flatten_reactions/tg_flatten_reactions_tests.h"
 #import "flatten_saved_messages/tg_flatten_saved_messages_tests.h"
 #import "flatten_search/tg_flatten_search_tests.h"
 #import "flatten_stickers/tg_flatten_stickers_tests.h"
@@ -1329,8 +1328,6 @@ int main(void) {
 				TGStoryHelpersTestPosterEntryDefaultsTheOrder},
 			{"flatten_story_flatten_carries_the_album_permission",
 				TGFlattenStoryTestFlattenCarriesTheAlbumPermission},
-			{"flatten_saved_messages_tag_custom_emoji_id_accepts_both_wire_shapes",
-				TGFlattenSavedMessagesTestTagCustomEmojiIdAcceptsBothWireShapes},
 			{"flatten_chat_list_the_badge_counts_what_the_settings_say",
 				TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay},
 			{"calls_row_kind_text_names_every_combination",
@@ -2503,30 +2500,6 @@ int main(void) {
 				TGChatSummaryTestSavedChatUsesSavedTitleAndDropsPhoto},
 			{"chat_summary_zero_saved_chat_id_marks_nothing_saved",
 				TGChatSummaryTestZeroSavedChatIdMarksNothingSaved},
-			{"flatten_reactions_chat_is_saved_messages_true_when_chat_id_matches",
-				TGFlattenReactionsTestChatIsSavedMessagesTrueWhenChatIdMatches},
-			{"flatten_reactions_chat_is_saved_messages_false_when_chat_id_differs",
-				TGFlattenReactionsTestChatIsSavedMessagesFalseWhenChatIdDiffers},
-			{"flatten_reactions_chat_is_saved_messages_false_when_either_id_is_zero",
-				TGFlattenReactionsTestChatIsSavedMessagesFalseWhenEitherIdIsZero},
-			{"flatten_reactions_saved_messages_tag_lookup_key_prefers_emoji",
-				TGFlattenReactionsTestSavedMessagesTagLookupKeyPrefersEmoji},
-			{"flatten_reactions_saved_messages_tag_lookup_key_builds_custom_key_when_no_emoji",
-				TGFlattenReactionsTestSavedMessagesTagLookupKeyBuildsCustomKeyWhenNoEmoji},
-			{"flatten_reactions_saved_messages_tag_lookup_key_returns_nil_when_neither_is_set",
-				TGFlattenReactionsTestSavedMessagesTagLookupKeyReturnsNilWhenNeitherIsSet},
-			{"flatten_saved_messages_flatten_topic_classifies_my_notes_without_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesMyNotesWithoutDraft},
-			{"flatten_saved_messages_flatten_topic_classifies_my_notes_with_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesMyNotesWithDraft},
-			{"flatten_saved_messages_flatten_topic_classifies_author_hidden_without_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesAuthorHiddenWithoutDraft},
-			{"flatten_saved_messages_flatten_topic_classifies_author_hidden_with_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesAuthorHiddenWithDraft},
-			{"flatten_saved_messages_flatten_topic_classifies_from_chat_without_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesFromChatWithoutDraft},
-			{"flatten_saved_messages_flatten_topic_classifies_from_chat_with_draft",
-				TGFlattenSavedMessagesTestFlattenTopicClassifiesFromChatWithDraft},
 			{"flatten_saved_messages_preview_for_photo",
 				TGFlattenSavedMessagesTestPreviewForPhoto},
 			{"flatten_saved_messages_preview_for_video",
