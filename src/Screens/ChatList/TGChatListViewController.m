@@ -124,6 +124,7 @@
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	TGMarkLaunchStage(@"chat list view loaded");
 
 	self.title = [self defaultTitle];
 	if (!self.showsArchive)
@@ -133,8 +134,10 @@
 	[self updateEditingChrome];
 
 	[self buildSearchBar];
+	TGMarkLaunchStage(@"chat list search bar built");
 
 	[self styleListTable];
+	TGMarkLaunchStage(@"chat list table styled");
 
 	[self installThemeObserver];
 	[self installStoryObserver];
@@ -144,6 +147,7 @@
 	[self installUnreadChatCountObserver];
 	[self installUnconfirmedSessionObserver];
 	[self installSecretChatStateObserver];
+	TGMarkLaunchStage(@"chat list observers installed");
 
 	if ([self.tabBarController isKindOfClass:[RootViewController class]])
 		[(RootViewController *)self.tabBarController updateUnreadBadge];
@@ -153,6 +157,7 @@
 	[self applyTitleView];
 	[self installClientHandlers];
 	[self reload];
+	TGMarkLaunchStage(@"chat list view loaded and reloaded");
 }
 
 - (void)installComposeButton {
@@ -616,6 +621,11 @@
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
+	static BOOL firstAppearMarked = NO;
+	if (!firstAppearMarked) {
+		firstAppearMarked = YES;
+		TGMarkLaunchStage(@"chat list will appear");
+	}
 	[self installClientHandlers];
 	[self applyTitleView];
 	[self applyBottomBarInset];
@@ -791,6 +801,11 @@
 - (void)viewDidLayoutSubviews {
 	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
+	static BOOL firstLayoutMarked = NO;
+	if (!firstLayoutMarked) {
+		firstLayoutMarked = YES;
+		TGMarkLaunchStage(@"chat list first layout");
+	}
 	UIView *header = self.tableView.tableHeaderView;
 	CGFloat width = self.tableView.bounds.size.width;
 	if (header && width >= 1 && width != self.headerBuiltWidth)

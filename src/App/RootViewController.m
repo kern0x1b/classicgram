@@ -141,6 +141,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
+	TGMarkLaunchStage(@"root view loaded");
 
 	if (gSplitRoot != nil && gSplitRoot != self)
 		self.isSplitMaster = YES;
