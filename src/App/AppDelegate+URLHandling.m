@@ -3,6 +3,7 @@
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Search.h"
+#import "TGChatSummary.h"
 #import "TGClient+Network.h"
 #import "TGClient+Channels.h"
 #import "TGClient+ChatState.h"
@@ -284,24 +285,23 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	}
 	BOOL openProfile = [info[@"openProfile"] boolValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] publicChatWithUsername:username completion:^(NSDictionary *chat) {
+	[[TGClient shared] publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t target = [chat[@"id"] longLongValue];
-		if (!target) {
+		if (error) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
 		if (openProfile) {
-			int64_t userId = [chat[@"isPrivate"] boolValue] ? target : 0;
-			[TGProfileViewController showProfileForChatId:target
+			int64_t userId = chat.isPrivate ? chat.chatId : 0;
+			[TGProfileViewController showProfileForChatId:chat.chatId
 												   userId:userId
-													title:chat[@"title"]
-											 inNavigation:[strongSelf navigationControllerForPush]];
+													title:chat.title
+											inNavigation:[strongSelf navigationControllerForPush]];
 			return;
 		}
-		[strongSelf openChatFromNotification:target focusMessageId:0];
+		[strongSelf openChatFromNotification:chat.chatId focusMessageId:0];
 	}];
 }
 

@@ -6,6 +6,8 @@
 #import "TGTableRow.h"
 #import "TGTableCategoryHeaderData.h"
 
+@class TGChatSummary;
+
 extern const NSInteger kSheetRowActions;
 extern const NSInteger kSheetSender;
 
@@ -55,7 +57,7 @@ extern const NSUInteger kSearchRecentsLimit;
 @property (nonatomic, strong) NSMutableSet *avatarsRequested;
 @property (nonatomic, strong) NSArray *hashtagHits;
 @property (nonatomic, strong) NSArray *recentTags;
-@property (nonatomic, strong) NSArray *remoteRecents;
+@property (nonatomic, strong) NSArray<TGChatSummary *> *remoteRecents;
 @property (nonatomic, strong) UIView *filterBar;
 @property (nonatomic, strong) UIButton *scopeChatButton;
 @property (nonatomic, strong) UIButton *scopeSenderButton;

@@ -1,0 +1,14 @@
+#ifndef TG_HOST_TESTS_CHAT_SUMMARY_TESTS_H
+#define TG_HOST_TESTS_CHAT_SUMMARY_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChatSummaryTestChannelDerivesKindUsernameAndCounts(void);
+TGTestOutcome TGChatSummaryTestGroupUsesEditableUsernameWhenNoActiveOne(void);
+TGTestOutcome TGChatSummaryTestBasicGroupNeedsNoSupergroupDetails(void);
+TGTestOutcome TGChatSummaryTestPrivateChatIsPrivateAndNotAGroup(void);
+TGTestOutcome TGChatSummaryTestSupergroupWithoutDetailsLeavesCountsNil(void);
+TGTestOutcome TGChatSummaryTestSavedChatUsesSavedTitleAndDropsPhoto(void);
+TGTestOutcome TGChatSummaryTestZeroSavedChatIdMarksNothingSaved(void);
+
+#endif

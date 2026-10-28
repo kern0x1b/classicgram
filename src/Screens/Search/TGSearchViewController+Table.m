@@ -16,6 +16,7 @@
 #import "TGImageDecode.h"
 #import "TGChatViewController.h"
 #import "TGClient+Search.h"
+#import "TGChatSummary.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -72,23 +73,17 @@
 				@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId]
 						?: [NSNull null])}];
 		}
-		for (NSDictionary *r in self.remoteRecents) {
-			if (![r isKindOfClass:NSDictionary.class])
-				continue;
-			int64_t chatId = [r[@"id"] longLongValue];
-			NSString *title = [r[@"title"] isKindOfClass:NSString.class] ? r[@"title"] : @"";
+		for (TGChatSummary *r in self.remoteRecents) {
+			int64_t chatId = r.chatId;
+			NSString *title = r.title;
 			if (!chatId || !title.length || [seen containsObject:@(chatId)])
 				continue;
 			[seen addObject:@(chatId)];
 			[rows addObject:@{@"title" : title,
 				@"subtitle" : @"",
 				@"chatId" : @(chatId),
-				@"isGroup" : @NO,
-				@"unknownType" : @YES,
-				@"fileId" : ([r[@"photoFileId"] isKindOfClass:NSNumber.class]
-						? r[@"photoFileId"]
-						: ([[TGClient shared] photoFileIdForChat:chatId]
-								  ?: [NSNull null]))}];
+				@"isGroup" : @(r.isGroup || r.isChannel),
+				@"fileId" : (r.photoFileId ? r.photoFileId : [NSNull null])}];
 		}
 		if (rows.count)
 			[built addObject:@{@"title" : TGStr_DialogList_SearchSectionRecent(), @"rows" : rows, @"recent" : @YES}];
@@ -378,16 +373,19 @@
 		if ([row[@"unknownType"] boolValue]) {
 			__weak typeof(self) weakSelf = self;
 			TGClient *client = [TGClient shared];
-			[client chatSummaryForChatId:chatId completion:^(NSDictionary *chat) {
+			[client chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
 				TGSearchViewController *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				BOOL group = [chat[@"isGroup"] boolValue] || [chat[@"isChannel"] boolValue];
-				NSString *name = [chat[@"title"] isKindOfClass:NSString.class] && [chat[@"title"] length] ? chat[@"title"] : title;
+				if (error) {
+					[[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+					return;
+				}
+				BOOL group = chat.isGroup || chat.isChannel;
 				[strongSelf rememberRecent:@{@"chatId" : @(chatId),
-					@"title" : name,
+					@"title" : chat.title,
 					@"isGroup" : @(group)}];
-				[strongSelf openChat:chatId title:name isGroup:group focusMessageId:focusMessageId];
+				[strongSelf openChat:chatId title:chat.title isGroup:group focusMessageId:focusMessageId];
 			}];
 			return;
 		}

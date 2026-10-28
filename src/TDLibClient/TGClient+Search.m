@@ -2,11 +2,40 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Search.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGFlattenSearch.h"
 #import "TGMessageTopic.h"
 #import "TDChatType.h"
+#import "TDChat.h"
+#import "TDChatTypeSupergroup.h"
+#import "TDChats.h"
+#import "TDClearSearchedForTags.h"
+#import "TDError.h"
+#import "TDGetChat.h"
+#import "TDGetSearchedForTags.h"
+#import "TDGetSupergroup.h"
+#import "TDHashtags.h"
 #import "TDMessageSender.h"
+#import "TDRemoveSearchedForTag.h"
+#import "TDSearchChatAffiliateProgram.h"
+#import "TDSearchChatTypeFilter.h"
+#import "TDSearchChatTypeFilterBot.h"
+#import "TDSearchChatTypeFilterChannel.h"
+#import "TDSearchChatsOnServer.h"
+#import "TDSearchHashtags.h"
+#import "TDSearchPublicChat.h"
+#import "TDSearchPublicChats.h"
+#import "TDSearchRecentlyFoundChats.h"
+#import "TDSupergroup.h"
+#import "TGChatSummary.h"
+
+static const int32_t TGSearchFailureCode = 500;
+
+static TDError *TGSearchFailure(NSString *reason) {
+	NSString *message = [@"search " stringByAppendingString:reason];
+	return [[TDError alloc] initWithCode:TGSearchFailureCode message:message];
+}
 
 static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];
@@ -126,20 +155,15 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 	}];
 }
 
-- (void)tgs_hashtags:(NSDictionary *)request completion:(void (^)(NSArray *))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tgs_hashtags:(TDFunction *)function completion:(void (^)(NSArray<NSString *> *, TDError *))completion {
+	[self sendFunction:function typedCompletion:^(TDHashtags *result, TDError *error) {
 		if (!completion)
 			return;
-		NSArray *tags = [result isKindOfClass:NSDictionary.class] ? result[@"hashtags"] : nil;
-		if (![tags isKindOfClass:NSArray.class]) {
-			completion([NSArray array]);
+		if (error) {
+			completion(nil, error);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id tag in tags)
-			if ([tag isKindOfClass:NSString.class])
-				[out addObject:tag];
-		completion(out);
+		completion(result.hashtags, nil);
 	}];
 }
 
@@ -385,340 +409,187 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 
 - (void)searchHashtagsWithPrefix:(NSString *)prefix
 						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *))completion {
-	[self tgs_hashtags:[NSDictionary dictionaryWithObjectsAndKeys:
-							   @"searchHashtags", @"@type",
-						   [self tgs_string:prefix], @"prefix",
-						   [NSNumber numberWithInteger:limit > 0 ? limit : 20], @"limit", nil]
+					  completion:(void (^)(NSArray<NSString *> *, TDError *))completion {
+	[self tgs_hashtags:[[TDSearchHashtags alloc] initWithPrefix:prefix limit:(int32_t)limit]
 			completion:completion];
 }
 
 - (void)searchedForTagsWithPrefix:(NSString *)prefix
 							limit:(NSInteger)limit
-					   completion:(void (^)(NSArray *))completion {
-	[self tgs_hashtags:[NSDictionary dictionaryWithObjectsAndKeys:
-							   @"getSearchedForTags", @"@type",
-						   [self tgs_string:prefix], @"tag_prefix",
-						   [NSNumber numberWithInteger:limit > 0 ? limit : 20], @"limit", nil]
+					   completion:(void (^)(NSArray<NSString *> *, TDError *))completion {
+	[self tgs_hashtags:[[TDGetSearchedForTags alloc] initWithTagPrefix:prefix limit:(int32_t)limit]
 			completion:completion];
 }
 
 - (void)removeSearchedForTag:(NSString *)tag {
-	if (![tag isKindOfClass:NSString.class] || !tag.length)
+	if (!tag.length)
 		return;
-	[self send:[NSDictionary dictionaryWithObjectsAndKeys:
-					   @"removeSearchedForTag", @"@type", tag, @"tag", nil]];
+	[self sendFunction:[[TDRemoveSearchedForTag alloc] initWithTag:tag] typedCompletion:nil];
 }
 
 - (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags {
-	[self send:[NSDictionary dictionaryWithObjectsAndKeys:
-					   @"clearSearchedForTags", @"@type",
-				   [NSNumber numberWithBool:cashtags], @"clear_cashtags", nil]];
+	[self sendFunction:[[TDClearSearchedForTags alloc] initWithClearCashtags:cashtags] typedCompletion:nil];
 }
 
 #pragma mark - public chats
 
-- (NSMutableDictionary *)tgs_summaryForChat:(NSDictionary *)chat {
-	if (![chat isKindOfClass:NSDictionary.class] ||
-		![chat[@"@type"] isEqualToString:@"chat"])
-		return nil;
-
-	NSDictionary *type = chat[@"type"];
-	NSString *typeName = [type isKindOfClass:NSDictionary.class] &&
-			[type[@"@type"] isKindOfClass:NSString.class]
-		? type[@"@type"]
-		: @"";
-	BOOL isSupergroup = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypeSupergroup;
-	BOOL isChannel = isSupergroup && [type[@"is_channel"] boolValue];
-	BOOL isGroup = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypeBasicGroup ||
-		(isSupergroup && !isChannel);
-	BOOL isPrivate = TDChatTypeKindForTypeName(typeName) == TDChatTypeKindChatTypePrivate;
-
-	NSNumber *photoId = nil;
-	NSDictionary *photo = chat[@"photo"];
-	if ([photo isKindOfClass:NSDictionary.class]) {
-		NSDictionary *small = photo[@"small"];
-		if ([small isKindOfClass:NSDictionary.class] &&
-			[small[@"id"] isKindOfClass:NSNumber.class])
-			photoId = small[@"id"];
-	}
-
-	NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
-
+- (void)tgs_summaryForChat:(TDChat *)chat completion:(void (^)(TGChatSummary *, TDError *))completion {
 	int64_t savedId = [self savedMessagesChatId];
-	BOOL isSaved = savedId != 0 && [chat[@"id"] longLongValue] == savedId;
-	if (isSaved) {
-		title = TGSavedMessagesTitle();
-		photoId = nil;
-	}
-
-	NSMutableDictionary *row = [NSMutableDictionary dictionary];
-	[row setObject:(chat[@"id"] ?: [NSNumber numberWithInt:0]) forKey:@"id"];
-	[row setObject:title forKey:@"title"];
-	[row setObject:[NSNumber numberWithBool:isSaved] forKey:@"isSaved"];
-	[row setObject:@"" forKey:@"username"];
-	[row setObject:(photoId ?: (id)[NSNull null]) forKey:@"photoFileId"];
-	[row setObject:[NSNumber numberWithInt:0] forKey:@"memberCount"];
-	[row setObject:[NSNumber numberWithBool:isChannel] forKey:@"isChannel"];
-	[row setObject:[NSNumber numberWithBool:isGroup] forKey:@"isGroup"];
-	[row setObject:[NSNumber numberWithBool:isPrivate] forKey:@"isPrivate"];
-	[row setObject:[NSNumber numberWithBool:NO] forKey:@"isVerified"];
-	[row setObject:[NSNumber numberWithBool:NO] forKey:@"isScam"];
-	[row setObject:[NSNumber numberWithBool:NO] forKey:@"isFake"];
-	if (isSupergroup && [type[@"supergroup_id"] isKindOfClass:NSNumber.class])
-		[row setObject:type[@"supergroup_id"] forKey:@"tgsSupergroupId"];
-	return row;
-}
-
-- (void)tgs_fillSupergroupDetails:(NSMutableDictionary *)row
-					   completion:(void (^)(NSDictionary *chat))completion {
-	NSNumber *supergroupId = [row objectForKey:@"tgsSupergroupId"];
-	if (![supergroupId isKindOfClass:NSNumber.class]) {
-		if (completion)
-			completion(row);
+	NSString *savedTitle = TGSavedMessagesTitle();
+	TDChatType *type = chat.type;
+	if (type.kind != TDChatTypeKindChatTypeSupergroup) {
+		completion([TGChatSummary summaryForChat:chat supergroup:nil savedChatId:savedId savedTitle:savedTitle], nil);
 		return;
 	}
-	[row removeObjectForKey:@"tgsSupergroupId"];
-
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getSupergroup", @"@type", supergroupId, @"supergroup_id", nil]
-		completion:^(NSDictionary *group) {
-			if ([group isKindOfClass:NSDictionary.class] &&
-				[group[@"@type"] isEqualToString:@"supergroup"]) {
-				NSDictionary *usernames = group[@"usernames"];
-				if ([usernames isKindOfClass:NSDictionary.class]) {
-					NSString *editable = usernames[@"editable_username"];
-					NSArray *active = usernames[@"active_usernames"];
-					NSString *name = nil;
-					if ([active isKindOfClass:NSArray.class] && active.count &&
-						[[active objectAtIndex:0] isKindOfClass:NSString.class])
-						name = [active objectAtIndex:0];
-					else if ([editable isKindOfClass:NSString.class] && editable.length)
-						name = editable;
-					if (name)
-						[row setObject:name forKey:@"username"];
-				}
-				if ([group[@"member_count"] isKindOfClass:NSNumber.class])
-					[row setObject:group[@"member_count"] forKey:@"memberCount"];
-				NSDictionary *verification = group[@"verification_status"];
-				if ([verification isKindOfClass:NSDictionary.class]) {
-					[row setObject:[NSNumber numberWithBool:
-										   [verification[@"is_verified"] boolValue]]
-							forKey:@"isVerified"];
-					[row setObject:[NSNumber numberWithBool:
-										   [verification[@"is_scam"] boolValue]]
-							forKey:@"isScam"];
-					[row setObject:[NSNumber numberWithBool:
-										   [verification[@"is_fake"] boolValue]]
-							forKey:@"isFake"];
-				}
+	[self sendFunction:[[TDGetSupergroup alloc] initWithSupergroupId:((TDChatTypeSupergroup *)type).supergroupId]
+		typedCompletion:^(TDSupergroup *supergroup, TDError *error) {
+			if (error) {
+				completion(nil, error);
+				return;
 			}
-			if (completion)
-				completion(row);
+			completion([TGChatSummary summaryForChat:chat supergroup:supergroup savedChatId:savedId savedTitle:savedTitle], nil);
 		}];
 }
 
+- (void)tgs_summariesForChatIds:(NSArray<NSNumber *> *)chatIds
+					 completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	if (!chatIds.count) {
+		completion(@[], nil);
+		return;
+	}
+	NSMutableArray *summaries = [NSMutableArray array];
+	for (NSUInteger i = 0; i < chatIds.count; i++)
+		[summaries addObject:[NSNull null]];
+
+	__block NSUInteger pending = chatIds.count;
+	__block BOOL failed = NO;
+	for (NSUInteger i = 0; i < chatIds.count; i++) {
+		NSUInteger slot = i;
+		[self chatSummaryForChatId:[chatIds[i] longLongValue]
+						completion:^(TGChatSummary *summary, TDError *error) {
+							if (failed)
+								return;
+							if (error) {
+								failed = YES;
+								completion(nil, error);
+								return;
+							}
+							[summaries replaceObjectAtIndex:slot withObject:summary];
+							pending--;
+							if (pending == 0)
+								completion(summaries, nil);
+						}];
+	}
+}
+
 - (void)chatSummaryForChatId:(int64_t)chatId
-				  completion:(void (^)(NSDictionary *))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getChat", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id", nil]
-		completion:^(NSDictionary *result) {
-			NSMutableDictionary *row = [self tgs_summaryForChat:result];
-			if (!row) {
-				if (completion)
-					completion(nil);
+				  completion:(void (^)(TGChatSummary *, TDError *))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			[self tgs_fillSupergroupDetails:row completion:completion];
+			[self tgs_summaryForChat:chat completion:completion];
 		}];
 }
 
 - (void)publicChatWithUsername:(NSString *)username
-					completion:(void (^)(NSDictionary *))completion {
-	NSString *name = [self tgs_string:username];
+					completion:(void (^)(TGChatSummary *, TDError *))completion {
+	NSString *name = username;
 	while ([name hasPrefix:@"@"])
 		name = [name substringFromIndex:1];
 	if (!name.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGSearchFailure(@"has no username to look up"));
 		return;
 	}
-
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchPublicChat", @"@type", name, @"username", nil]
-		completion:^(NSDictionary *result) {
-			NSMutableDictionary *row = [self tgs_summaryForChat:result];
-			if (!row) {
-				if (completion)
-					completion(nil);
+	[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:name]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			[self tgs_fillSupergroupDetails:row completion:completion];
+			[self tgs_summaryForChat:chat completion:completion];
 		}];
 }
 
 - (void)chatAffiliateProgramWithUsername:(NSString *)username
 								referrer:(NSString *)referrer
-							  completion:(void (^)(NSDictionary *))completion {
-	NSString *name = [self tgs_string:username];
+							  completion:(void (^)(TGChatSummary *, TDError *))completion {
+	NSString *name = username;
 	while ([name hasPrefix:@"@"])
 		name = [name substringFromIndex:1];
 	if (!name.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGSearchFailure(@"has no username to look up"));
 		return;
 	}
-
-	[self request:@{@"@type" : @"searchChatAffiliateProgram",
-		@"username" : name,
-		@"referrer" : [self tgs_string:referrer]}
-		completion:^(NSDictionary *result) {
-			NSMutableDictionary *row = [self tgs_summaryForChat:result];
-			if (!row) {
-				if (completion)
-					completion(nil);
+	[self sendFunction:[[TDSearchChatAffiliateProgram alloc] initWithUsername:name referrer:referrer]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			[self tgs_fillSupergroupDetails:row completion:completion];
+			[self tgs_summaryForChat:chat completion:completion];
 		}];
 }
 
 - (void)searchPublicChatsWithQuery:(NSString *)query
 							  type:(NSString *)type
-						completion:(void (^)(NSArray *))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionary];
-	[request setObject:@"searchPublicChats" forKey:@"@type"];
-	[request setObject:[self tgs_string:query] forKey:@"query"];
-
-	if ([type isKindOfClass:NSString.class] && type.length) {
-		NSString *filter = nil;
-		if ([type isEqualToString:@"channel"])
-			filter = @"searchChatTypeFilterChannel";
-		else if ([type isEqualToString:@"bot"])
-			filter = @"searchChatTypeFilterBot";
-		if (filter)
-			[request setObject:[NSDictionary dictionaryWithObject:filter forKey:@"@type"]
-						forKey:@"type_filter"];
-	}
-
-	[self request:request completion:^(NSDictionary *result) {
-		NSArray *ids = [result isKindOfClass:NSDictionary.class] ? result[@"chat_ids"] : nil;
-		NSMutableArray *clean = [NSMutableArray array];
-		if ([ids isKindOfClass:NSArray.class])
-			for (id chatId in ids)
-				if ([chatId isKindOfClass:NSNumber.class])
-					[clean addObject:chatId];
-
-		if (!clean.count) {
-			if (completion)
-				completion([NSArray array]);
-			return;
-		}
-
-		NSMutableArray *rows = [NSMutableArray array];
-		for (NSInteger i = 0; i < clean.count; i++)
-			[rows addObject:[NSNull null]];
-
-		__block NSInteger pending = (NSInteger)clean.count;
-		for (NSInteger i = 0; i < clean.count; i++) {
-			NSInteger slot = i;
-			[self chatSummaryForChatId:[[clean objectAtIndex:i] longLongValue]
-							completion:^(NSDictionary *chat) {
-								if (chat)
-									[rows replaceObjectAtIndex:slot withObject:chat];
-								pending--;
-								if (pending > 0 || !completion)
-									return;
-								NSMutableArray *out = [NSMutableArray array];
-								for (id row in rows)
-									if ([row isKindOfClass:NSDictionary.class])
-										[out addObject:row];
-								completion(out);
-							}];
-		}
-	}];
-}
-
-- (void)searchPublicChatsWithQuery:(NSString *)query
-						completion:(void (^)(NSArray *))completion {
-	[self searchPublicChatsWithQuery:query type:nil completion:completion];
+						completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	TDSearchChatTypeFilter *filter = nil;
+	if ([type isEqualToString:@"channel"])
+		filter = [[TDSearchChatTypeFilterChannel alloc] init];
+	else if ([type isEqualToString:@"bot"])
+		filter = [[TDSearchChatTypeFilterBot alloc] init];
+	[self sendFunction:[[TDSearchPublicChats alloc] initWithQuery:query typeFilter:filter]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			[self tgs_summariesForChatIds:chats.chatIds completion:completion];
+		}];
 }
 
 - (void)searchChatsOnServerWithQuery:(NSString *)query
 							   limit:(NSInteger)limit
-						  completion:(void (^)(NSArray *))completion {
-	[self request:@{
-		@"@type" : @"searchChatsOnServer",
-		@"query" : [self tgs_string:query],
-		@"limit" : @((int)(limit > 0 ? limit : 20)),
-	} completion:^(NSDictionary *result) {
-		NSArray *ids = [result isKindOfClass:NSDictionary.class] ? result[@"chat_ids"] : nil;
-		NSMutableArray *clean = [NSMutableArray array];
-		if ([ids isKindOfClass:NSArray.class])
-			for (id chatId in ids)
-				if ([chatId isKindOfClass:NSNumber.class])
-					[clean addObject:chatId];
-
-		if (!clean.count) {
-			if (completion)
-				completion(@[]);
-			return;
-		}
-
-		NSMutableArray *rows = [NSMutableArray array];
-		for (NSInteger i = 0; i < clean.count; i++)
-			[rows addObject:[NSNull null]];
-
-		__block NSInteger pending = (NSInteger)clean.count;
-		for (NSInteger i = 0; i < clean.count; i++) {
-			NSInteger slot = i;
-			[self chatSummaryForChatId:[[clean objectAtIndex:i] longLongValue]
-							completion:^(NSDictionary *chat) {
-								if (chat)
-									[rows replaceObjectAtIndex:slot withObject:chat];
-								pending--;
-								if (pending > 0 || !completion)
-									return;
-								NSMutableArray *out = [NSMutableArray array];
-								for (id row in rows)
-									if ([row isKindOfClass:NSDictionary.class])
-										[out addObject:row];
-								completion(out);
-							}];
-		}
-	}];
+						  completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	[self sendFunction:[[TDSearchChatsOnServer alloc] initWithQuery:query typeFilter:nil limit:(int32_t)limit]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			[self tgs_summariesForChatIds:chats.chatIds completion:completion];
+		}];
 }
 
 #pragma mark - recents
 
 - (void)recentlyFoundChatsWithQuery:(NSString *)query
 							  limit:(NSInteger)limit
-						 completion:(void (^)(NSArray *))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchRecentlyFoundChats", @"@type",
-					  [self tgs_string:query], @"query",
-					  [NSNumber numberWithInteger:limit > 0 ? limit : 20], @"limit", nil]
-		completion:^(NSDictionary *result) {
+						 completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	[self sendFunction:[[TDSearchRecentlyFoundChats alloc] initWithQuery:query typeFilter:nil limit:(int32_t)limit]
+		typedCompletion:^(TDChats *chats, TDError *error) {
 			if (!completion)
 				return;
-			NSArray *ids = [result isKindOfClass:NSDictionary.class] ? result[@"chat_ids"] : nil;
-			if (![ids isKindOfClass:NSArray.class]) {
-				completion([NSArray array]);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id chatId in ids) {
-				if (![chatId isKindOfClass:NSNumber.class])
-					continue;
-				int64_t identifier = [chatId longLongValue];
-				NSNumber *photo = [self photoFileIdForChat:identifier];
-				[out addObject:[NSDictionary dictionaryWithObjectsAndKeys:
-									   chatId, @"id",
-								   [self tgs_titleForChat:identifier] ?: @"", @"title",
-								   photo ?: [NSNull null], @"photoFileId", nil]];
-			}
-			completion(out);
+			[self tgs_summariesForChatIds:chats.chatIds completion:completion];
 		}];
 }
 

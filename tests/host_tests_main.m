@@ -247,6 +247,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_payments/tg_flatten_payments_tests.h"
 #import "flatten_premium/tg_flatten_premium_tests.h"
 #import "privacy_rule/tg_privacy_rule_tests.h"
+#import "chat_summary/tg_chat_summary_tests.h"
 #import "flatten_reactions/tg_flatten_reactions_tests.h"
 #import "flatten_saved_messages/tg_flatten_saved_messages_tests.h"
 #import "flatten_search/tg_flatten_search_tests.h"
@@ -2341,6 +2342,20 @@ int main(void) {
 				TGPrivacyRuleTestIdsRemovingKeepsTheOrderOfTheRest},
 			{"privacy_rule_finding_by_phone_number_supports_no_exceptions",
 				TGPrivacyRuleTestFindingByPhoneNumberSupportsNoExceptions},
+			{"chat_summary_channel_derives_kind_username_and_counts",
+				TGChatSummaryTestChannelDerivesKindUsernameAndCounts},
+			{"chat_summary_group_uses_editable_username_when_no_active_one",
+				TGChatSummaryTestGroupUsesEditableUsernameWhenNoActiveOne},
+			{"chat_summary_basic_group_needs_no_supergroup_details",
+				TGChatSummaryTestBasicGroupNeedsNoSupergroupDetails},
+			{"chat_summary_private_chat_is_private_and_not_a_group",
+				TGChatSummaryTestPrivateChatIsPrivateAndNotAGroup},
+			{"chat_summary_supergroup_without_details_leaves_counts_nil",
+				TGChatSummaryTestSupergroupWithoutDetailsLeavesCountsNil},
+			{"chat_summary_saved_chat_uses_saved_title_and_drops_photo",
+				TGChatSummaryTestSavedChatUsesSavedTitleAndDropsPhoto},
+			{"chat_summary_zero_saved_chat_id_marks_nothing_saved",
+				TGChatSummaryTestZeroSavedChatIdMarksNothingSaved},
 			{"flatten_reactions_unavailability_for_anonymous_administrator",
 				TGFlattenReactionsTestUnavailabilityForAnonymousAdministrator},
 			{"flatten_reactions_unavailability_for_guest",
