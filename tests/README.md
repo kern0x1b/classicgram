@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1640 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1645 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1640 test case(s), 9849 check(s), 0 failure(s)
+PASSED: 1645 test case(s), 9872 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -125,6 +125,9 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   inventory pass for the specific candidates not yet extracted.
 - `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
   names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
+- `tests/group_call_info/` (5 cases) decodes a TDLib `groupCall` and derives `TGGroupCallInfo` from it with
+  stub name resolvers: user and chat speakers keep their own ids, an unknown name stays nil, and a speaker
+  with no participant is dropped.
 - `tests/call_end_text/` (7 cases) exercises `TGCallEndText`, extracted from
   `TGCallViewController.m`'s `endText:`. The call screen's end-of-call status maps five known
   backend reason strings onto localized statuses; the reason itself can also be a raw TDLib error

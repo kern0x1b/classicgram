@@ -242,6 +242,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "scope_notification_draft/tg_scope_notification_draft_tests.h"
 #import "archive_chat_list_settings/tg_archive_chat_list_settings_tests.h"
 #import "call_problem/tg_call_problem_tests.h"
+#import "group_call_info/tg_group_call_info_tests.h"
 #import "reaction_notification_draft/tg_reaction_notification_draft_tests.h"
 #import "flatten_payments/tg_flatten_payments_tests.h"
 #import "flatten_premium/tg_flatten_premium_tests.h"
@@ -1002,6 +1003,16 @@ int main(void) {
 				TGCallProblemTestUnknownAndNilNamesGiveNoProblem},
 			{"call_problem_written_json_carries_the_tdlib_type",
 				TGCallProblemTestWrittenJSONCarriesTheTDLibType},
+			{"group_call_info_decode_reads_every_field",
+				TGGroupCallInfoTestDecodeReadsEveryField},
+			{"group_call_info_decode_of_another_type_is_rejected",
+				TGGroupCallInfoTestDecodeOfAnotherTypeIsRejected},
+			{"group_call_info_user_and_chat_speakers_keep_their_own_ids",
+				TGGroupCallInfoTestUserAndChatSpeakersKeepTheirOwnIds},
+			{"group_call_info_unknown_name_stays_nil",
+				TGGroupCallInfoTestUnknownNameStaysNil},
+			{"group_call_info_speaker_without_a_participant_is_dropped",
+				TGGroupCallInfoTestSpeakerWithoutAParticipantIsDropped},
 			{"topic_mute_text_zero_seconds_is_enabled",
 				TGTopicMuteTextTestZeroSecondsIsEnabled},
 			{"topic_mute_text_negative_seconds_is_enabled",

@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_GROUP_CALL_INFO_TESTS_H
+#define TG_HOST_TESTS_GROUP_CALL_INFO_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGGroupCallInfoTestDecodeReadsEveryField(void);
+TGTestOutcome TGGroupCallInfoTestDecodeOfAnotherTypeIsRejected(void);
+TGTestOutcome TGGroupCallInfoTestUserAndChatSpeakersKeepTheirOwnIds(void);
+TGTestOutcome TGGroupCallInfoTestUnknownNameStaysNil(void);
+TGTestOutcome TGGroupCallInfoTestSpeakerWithoutAParticipantIsDropped(void);
+
+#endif

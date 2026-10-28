@@ -2,10 +2,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDError;
+@class TGGroupCallInfo;
+
 @interface TGClient (GroupCalls)
 
 - (void)groupCallInfo:(int32_t)groupCallId
-		   completion:(void (^ _Nullable)(NSDictionary *info))completion;
+		   completion:(void (^ _Nullable)(TGGroupCallInfo * _Nullable info, TDError * _Nullable error))completion;
 
 @end
 

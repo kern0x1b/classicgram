@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TGGroupCallInfo;
 
 @interface TGCallService : NSObject
 
@@ -23,6 +24,6 @@
 					  completion:(void (^)(TDError *error))completion;
 
 + (void)groupCallInfo:(int32_t)groupCallId
-		   completion:(void (^)(NSDictionary *info))completion;
+		   completion:(void (^)(TGGroupCallInfo *info, TDError *error))completion;
 
 @end

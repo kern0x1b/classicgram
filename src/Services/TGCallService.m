@@ -31,7 +31,7 @@
 }
 
 + (void)groupCallInfo:(int32_t)groupCallId
-		   completion:(void (^)(NSDictionary *info))completion {
+		   completion:(void (^)(TGGroupCallInfo *info, TDError *error))completion {
 	[[TGClient shared] groupCallInfo:groupCallId completion:completion];
 }
 
