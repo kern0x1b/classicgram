@@ -5,6 +5,8 @@
 #import "TGClient+Bots.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
+#import "TGMessagesDerivation.h"
 #import "TGBotDerivation.h"
 #import "TGFlattenBots.h"
 #import "TGLocalization.h"
@@ -695,24 +697,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 			  savedTopic:(int64_t)savedTopicId
 				 replyTo:(int64_t)replyToId
 				 hideVia:(BOOL)hideVia {
-	NSMutableDictionary *request = [@{
-		@"@type" : @"sendInlineQueryResultMessage",
-		@"chat_id" : @(chatId),
-		@"query_id" : queryId ?: @0,
-		@"result_id" : resultId ?: @"",
-		@"hide_via_bot" : hideVia ? @YES : @NO,
-	} mutableCopy];
-
-	NSDictionary *topic = TGSendTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
-		TGBotsChatIsForum(self, chatId));
-	if (topic)
-		request[@"topic_id"] = topic;
-
-	NSDictionary *replyTo = TGReplyToDictionary(replyToId, nil, nil, 0);
-	if (replyTo)
-		request[@"reply_to"] = replyTo;
-
-	[self send:request];
+	[self tdSendInlineQueryResultMessageWithChatId:chatId topicId:TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGBotsChatIsForum(self, chatId)) replyTo:TGMessagesReplyTo(replyToId, nil, nil, 0) options:nil queryId:[queryId longLongValue] resultId:resultId ?: @"" hideViaBot:hideVia completion:nil];
 }
 
 #pragma mark - users
