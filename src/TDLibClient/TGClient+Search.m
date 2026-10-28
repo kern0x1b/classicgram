@@ -22,6 +22,29 @@
 #import "TDMessage.h"
 #import "TDMessageCalendar.h"
 #import "TDMessagePositions.h"
+#import "TDChatList.h"
+#import "TDChatListArchive.h"
+#import "TDFoundChatMessages.h"
+#import "TDFoundMessages.h"
+#import "TDFoundPublicPosts.h"
+#import "TDGetPublicPostSearchLimits.h"
+#import "TDMessages.h"
+#import "TDMessageSenderUser.h"
+#import "TDMessageTopicDirectMessages.h"
+#import "TDMessageTopicForum.h"
+#import "TDMessageTopicSavedMessages.h"
+#import "TDMessageTopicThread.h"
+#import "TDPublicPostSearchLimits.h"
+#import "TDSearchChatMessages.h"
+#import "TDSearchChatRecentLocationMessages.h"
+#import "TDSearchMessages.h"
+#import "TDSearchMessagesChatTypeFilter.h"
+#import "TDSearchMessagesChatTypeFilterChannel.h"
+#import "TDSearchMessagesChatTypeFilterGroup.h"
+#import "TDSearchMessagesChatTypeFilterPrivate.h"
+#import "TDSearchPublicMessagesByTag.h"
+#import "TDSearchPublicPosts.h"
+#import "TDSearchSecretMessages.h"
 #import "TDMessageSender.h"
 #import "TDSearchMessagesFilter.h"
 #import "TDSearchMessagesFilterAnimation.h"
@@ -76,6 +99,35 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 	};
 	Class filterClass = classes[name];
 	return filterClass ? [[filterClass alloc] init] : nil;
+}
+
+static TDSearchMessagesFilter *TGSearchFilterOrEmpty(NSString *name) {
+	if (!name.length)
+		return [[TDSearchMessagesFilterEmpty alloc] init];
+	return TGSearchFilterNamed(name);
+}
+
+static TDSearchMessagesChatTypeFilter *TGSearchChatTypeFilterNamed(NSString *chatType) {
+	if ([chatType isEqualToString:@"private"])
+		return [[TDSearchMessagesChatTypeFilterPrivate alloc] init];
+	if ([chatType isEqualToString:@"group"])
+		return [[TDSearchMessagesChatTypeFilterGroup alloc] init];
+	if ([chatType isEqualToString:@"channel"])
+		return [[TDSearchMessagesChatTypeFilterChannel alloc] init];
+	return nil;
+}
+
+static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTopicId, int64_t savedTopicId,
+	BOOL chatIsForum) {
+	if (directMessagesTopicId != 0)
+		return [[TDMessageTopicDirectMessages alloc] initWithDirectMessagesChatTopicId:directMessagesTopicId];
+	if (savedTopicId != 0)
+		return [[TDMessageTopicSavedMessages alloc] initWithSavedMessagesTopicId:savedTopicId];
+	if (threadId == 0)
+		return nil;
+	if (chatIsForum)
+		return [[TDMessageTopicForum alloc] initWithForumTopicId:(int32_t)threadId];
+	return [[TDMessageTopicThread alloc] initWithMessageThreadId:threadId];
 }
 
 @implementation TGClient (Search)
@@ -137,12 +189,10 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 		nil];
 }
 
-- (NSArray *)tgs_rowsForMessages:(id)messages {
+- (NSArray *)tgs_rowsForMessages:(NSArray<TDMessage *> *)messages {
 	NSMutableArray *out = [NSMutableArray array];
-	if (![messages isKindOfClass:NSArray.class])
-		return out;
-	for (NSDictionary *m in messages) {
-		NSDictionary *row = [self tgs_rowForMessage:m];
+	for (TDMessage *message in messages) {
+		NSDictionary *row = [self tgs_rowForMessage:message.rawJSON];
 		if (row)
 			[out addObject:row];
 	}
@@ -159,35 +209,29 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 	return [value isKindOfClass:NSString.class] ? value : @"";
 }
 
-- (void)tgs_foundMessages:(NSDictionary *)request
+- (void)tgs_foundMessages:(TDFunction *)function
 			   completion:(void (^)(NSArray *, NSString *))completion {
-	[self request:request completion:^(NSDictionary *result) {
+	[self sendFunction:function typedCompletion:^(TDFoundMessages *result, TDError *error) {
 		if (!completion)
 			return;
-		if (![result isKindOfClass:NSDictionary.class] ||
-			[result[@"@type"] isEqualToString:@"error"]) {
+		if (error) {
 			completion([NSArray array], @"");
 			return;
 		}
-		NSString *next = result[@"next_offset"];
-		completion([self tgs_rowsForMessages:result[@"messages"]],
-			[next isKindOfClass:NSString.class] ? next : @"");
+		completion([self tgs_rowsForMessages:result.messages], result.nextOffset);
 	}];
 }
 
-- (void)tgs_foundChatMessages:(NSDictionary *)request
+- (void)tgs_foundChatMessages:(TDFunction *)function
 				   completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
-	[self request:request completion:^(NSDictionary *result) {
+	[self sendFunction:function typedCompletion:^(TDFoundChatMessages *result, TDError *error) {
 		if (!completion)
 			return;
-		if (![result isKindOfClass:NSDictionary.class] ||
-			[result[@"@type"] isEqualToString:@"error"]) {
+		if (error) {
 			completion([NSArray array], 0, 0);
 			return;
 		}
-		completion([self tgs_rowsForMessages:result[@"messages"]],
-			[result[@"next_from_message_id"] longLongValue],
-			[result[@"total_count"] integerValue]);
+		completion([self tgs_rowsForMessages:result.messages], result.nextFromMessageId, result.totalCount);
 	}];
 }
 
@@ -214,31 +258,15 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 						 offset:(NSString *)offset
 						  limit:(NSInteger)limit
 					 completion:(void (^)(NSArray *, NSString *))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionary];
-	[request setObject:@"searchMessages" forKey:@"@type"];
-	[request setObject:[self tgs_string:query] forKey:@"query"];
-	[request setObject:[self tgs_string:offset] forKey:@"offset"];
-	[request setObject:[NSNumber numberWithInteger:limit > 0 ? limit : 50] forKey:@"limit"];
-	[request setObject:[self tgs_filterObject:filter] forKey:@"filter"];
-	[request setObject:[NSNumber numberWithInteger:minDate > 0 ? minDate : 0] forKey:@"min_date"];
-	[request setObject:[NSNumber numberWithInteger:maxDate > 0 ? maxDate : 0] forKey:@"max_date"];
-	if (archiveOnly)
-		[request setObject:[NSDictionary dictionaryWithObject:@"chatListArchive" forKey:@"@type"]
-					forKey:@"chat_list"];
-
-	if ([chatType isKindOfClass:NSString.class] && chatType.length) {
-		NSString *type = nil;
-		if ([chatType isEqualToString:@"private"])
-			type = @"searchMessagesChatTypeFilterPrivate";
-		else if ([chatType isEqualToString:@"group"])
-			type = @"searchMessagesChatTypeFilterGroup";
-		else if ([chatType isEqualToString:@"channel"])
-			type = @"searchMessagesChatTypeFilterChannel";
-		if (type)
-			[request setObject:[NSDictionary dictionaryWithObject:type forKey:@"@type"]
-						forKey:@"chat_type_filter"];
-	}
-
+	TDChatList *chatList = archiveOnly ? [[TDChatListArchive alloc] init] : nil;
+	TDSearchMessages *request = [[TDSearchMessages alloc] initWithChatList:chatList
+																	query:[self tgs_string:query]
+																   offset:[self tgs_string:offset]
+																	limit:(int32_t)limit
+																   filter:TGSearchFilterOrEmpty(filter)
+														   chatTypeFilter:TGSearchChatTypeFilterNamed(chatType)
+																  minDate:(int32_t)minDate
+																  maxDate:(int32_t)maxDate];
 	[self tgs_foundMessages:request completion:completion];
 }
 
@@ -288,27 +316,17 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 			   fromMessageId:(int64_t)fromMessageId
 					   limit:(NSInteger)limit
 				  completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionary];
-	[request setObject:@"searchChatMessages" forKey:@"@type"];
-	[request setObject:[NSNumber numberWithLongLong:chatId] forKey:@"chat_id"];
-	[request setObject:[self tgs_string:query] forKey:@"query"];
-	[request setObject:[NSNumber numberWithLongLong:fromMessageId] forKey:@"from_message_id"];
-	[request setObject:[NSNumber numberWithInt:0] forKey:@"offset"];
-	[request setObject:[NSNumber numberWithInteger:limit > 0 ? limit : 50] forKey:@"limit"];
-	[request setObject:[self tgs_filterObject:filter] forKey:@"filter"];
-
-	if (senderUserId != 0) {
-		[request setObject:[NSDictionary dictionaryWithObjectsAndKeys:
-								   @"messageSenderUser", @"@type",
-							   [NSNumber numberWithLongLong:senderUserId], @"user_id", nil]
-					forKey:@"sender_id"];
-	}
-
-	NSDictionary *topic = TGTopicDictionary(threadId, directMessagesTopicId, savedTopicId,
+	TDMessageSender *sender = senderUserId ? [[TDMessageSenderUser alloc] initWithUserId:senderUserId] : nil;
+	TDMessageTopic *topic = TGSearchTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGSearchChatIsForum(self, chatId));
-	if (topic)
-		[request setObject:topic forKey:@"topic_id"];
-
+	TDSearchChatMessages *request = [[TDSearchChatMessages alloc] initWithChatId:chatId
+																		  topicId:topic
+																			query:[self tgs_string:query]
+																		 senderId:sender
+																	fromMessageId:fromMessageId
+																		   offset:0
+																			limit:(int32_t)limit
+																		   filter:TGSearchFilterOrEmpty(filter)];
 	[self tgs_foundChatMessages:request completion:completion];
 }
 
@@ -318,41 +336,34 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 							 offset:(NSString *)offset
 							  limit:(NSInteger)limit
 						 completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
-	NSMutableDictionary *request = [NSMutableDictionary dictionary];
-	[request setObject:@"searchSecretMessages" forKey:@"@type"];
-	[request setObject:[NSNumber numberWithLongLong:chatId] forKey:@"chat_id"];
-	[request setObject:[self tgs_string:query] forKey:@"query"];
-	[request setObject:[self tgs_string:offset] forKey:@"offset"];
-	[request setObject:[NSNumber numberWithInteger:limit > 0 ? limit : 50] forKey:@"limit"];
-	[request setObject:[self tgs_filterObject:filter] forKey:@"filter"];
-
-	[self request:request completion:^(NSDictionary *result) {
+	TDSearchSecretMessages *request = [[TDSearchSecretMessages alloc] initWithChatId:chatId
+																			   query:[self tgs_string:query]
+																			  offset:[self tgs_string:offset]
+																			   limit:(int32_t)limit
+																			  filter:TGSearchFilterOrEmpty(filter)];
+	[self sendFunction:request typedCompletion:^(TDFoundMessages *result, TDError *error) {
 		if (!completion)
 			return;
-		if (![result isKindOfClass:NSDictionary.class] ||
-			[result[@"@type"] isEqualToString:@"error"]) {
+		if (error) {
 			completion([NSArray array], @"", 0);
 			return;
 		}
-		NSString *next = result[@"next_offset"];
-		completion([self tgs_rowsForMessages:result[@"messages"]],
-			[next isKindOfClass:NSString.class] ? next : @"",
-			[result[@"total_count"] integerValue]);
+		completion([self tgs_rowsForMessages:result.messages], result.nextOffset, result.totalCount);
 	}];
 }
 
 - (void)recentLocationMessagesInChat:(int64_t)chatId
 							   limit:(NSInteger)limit
 						  completion:(void (^)(NSArray *))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchChatRecentLocationMessages", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id",
-					  [NSNumber numberWithInteger:limit > 0 ? limit : 20], @"limit", nil]
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDSearchChatRecentLocationMessages alloc] initWithChatId:chatId limit:(int32_t)limit]
+		typedCompletion:^(TDMessages *result, TDError *error) {
 			if (!completion)
 				return;
-			completion([self tgs_rowsForMessages:
-					[result isKindOfClass:NSDictionary.class] ? result[@"messages"] : nil]);
+			if (error) {
+				completion([NSArray array]);
+				return;
+			}
+			completion([self tgs_rowsForMessages:result.messages]);
 		}];
 }
 
@@ -362,50 +373,35 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 							 offset:(NSString *)offset
 							  limit:(NSInteger)limit
 						 completion:(void (^)(NSArray *, NSString *))completion {
-	[self tgs_foundMessages:[NSDictionary dictionaryWithObjectsAndKeys:
-									@"searchPublicMessagesByTag", @"@type",
-								[self tgs_string:tag], @"tag",
-								[self tgs_string:offset], @"offset",
-								[NSNumber numberWithInteger:limit > 0 ? limit : 50], @"limit", nil]
+	[self tgs_foundMessages:[[TDSearchPublicMessagesByTag alloc] initWithTag:[self tgs_string:tag]
+																	  offset:[self tgs_string:offset]
+																	   limit:(int32_t)limit]
 				 completion:completion];
 }
 
 #pragma mark - global public-post search
 
-- (NSDictionary *)tgs_publicPostSearchLimitsFromResult:(NSDictionary *)limits {
-	if (![limits isKindOfClass:NSDictionary.class])
-		return nil;
+- (NSDictionary *)tgs_publicPostSearchLimitsFromLimits:(TDPublicPostSearchLimits *)limits {
 	return @{
-		@"dailyFreeQueryCount" : [limits[@"daily_free_query_count"] isKindOfClass:NSNumber.class]
-			? limits[@"daily_free_query_count"]
-			: @0,
-		@"remainingFreeQueryCount" : [limits[@"remaining_free_query_count"] isKindOfClass:NSNumber.class]
-			? limits[@"remaining_free_query_count"]
-			: @0,
-		@"nextFreeQueryIn" : [limits[@"next_free_query_in"] isKindOfClass:NSNumber.class]
-			? limits[@"next_free_query_in"]
-			: @0,
-		@"starCount" : [limits[@"star_count"] isKindOfClass:NSNumber.class]
-			? limits[@"star_count"]
-			: @0,
-		@"isCurrentQueryFree" : @([limits[@"is_current_query_free"] boolValue]),
+		@"dailyFreeQueryCount" : @(limits.dailyFreeQueryCount),
+		@"remainingFreeQueryCount" : @(limits.remainingFreeQueryCount),
+		@"nextFreeQueryIn" : @(limits.nextFreeQueryIn),
+		@"starCount" : @(limits.starCount),
+		@"isCurrentQueryFree" : @(limits.isCurrentQueryFree),
 	};
 }
 
 - (void)publicPostSearchLimitsForQuery:(NSString *)query
 							completion:(void (^)(NSDictionary *limits))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getPublicPostSearchLimits", @"@type",
-					  [self tgs_string:query], @"query", nil]
-		completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetPublicPostSearchLimits alloc] initWithQuery:[self tgs_string:query]]
+		typedCompletion:^(TDPublicPostSearchLimits *limits, TDError *error) {
 			if (!completion)
 				return;
-			if (![result isKindOfClass:NSDictionary.class] ||
-				[result[@"@type"] isEqualToString:@"error"]) {
+			if (error) {
 				completion(nil);
 				return;
 			}
-			completion([self tgs_publicPostSearchLimitsFromResult:result]);
+			completion([self tgs_publicPostSearchLimitsFromLimits:limits]);
 		}];
 }
 
@@ -414,31 +410,21 @@ static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
 						 starCount:(NSInteger)starCount
 							 limit:(NSInteger)limit
 						completion:(void (^)(NSArray *, NSString *, NSDictionary *, BOOL, NSString *))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"searchPublicPosts", @"@type",
-					  [self tgs_string:query], @"query",
-					  [self tgs_string:offset], @"offset",
-					  [NSNumber numberWithInteger:limit > 0 ? limit : 20], @"limit",
-					  [NSNumber numberWithInteger:starCount > 0 ? starCount : 0], @"star_count", nil]
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (![result isKindOfClass:NSDictionary.class] ||
-				[result[@"@type"] isEqualToString:@"error"]) {
-				NSString *message = [result isKindOfClass:NSDictionary.class]
-					? result[@"message"]
-					: nil;
-				completion([NSArray array], @"", nil, NO,
-					[message isKindOfClass:NSString.class] && message.length ? message : nil);
-				return;
-			}
-			NSString *next = result[@"next_offset"];
-			completion([self tgs_rowsForMessages:result[@"messages"]],
-				[next isKindOfClass:NSString.class] ? next : @"",
-				[self tgs_publicPostSearchLimitsFromResult:result[@"search_limits"]],
-				[result[@"are_limits_exceeded"] boolValue],
-				nil);
-		}];
+	TDSearchPublicPosts *request = [[TDSearchPublicPosts alloc] initWithQuery:[self tgs_string:query]
+																		offset:[self tgs_string:offset]
+																		 limit:(int32_t)limit
+																	 starCount:starCount];
+	[self sendFunction:request typedCompletion:^(TDFoundPublicPosts *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion([NSArray array], @"", nil, NO, error.message);
+			return;
+		}
+		NSDictionary *limits = result.searchLimits ? [self tgs_publicPostSearchLimitsFromLimits:result.searchLimits] : nil;
+		completion([self tgs_rowsForMessages:result.messages], result.nextOffset, limits,
+			result.areLimitsExceeded, nil);
+	}];
 }
 
 #pragma mark - hashtags
