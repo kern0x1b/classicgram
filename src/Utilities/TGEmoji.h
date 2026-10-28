@@ -21,6 +21,8 @@ UIFont *TGEmojiFontOfSize(CGFloat size);
 
 void TGEmojiWarmTextLayout(NSString *sample, UIFont *font);
 
+NSString *TGEmojiSymbolUnits(NSString *text);
+
 @interface TGEmojiLabel : UILabel
 
 @property (nonatomic, strong) TGRichTextLayout *richLayout;

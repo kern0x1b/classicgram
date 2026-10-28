@@ -728,6 +728,7 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
+	TGProbeChatCellSnapshotOnMain([TGClient shared].chats);
 	CFAbsoluteTime localizationWaiting = CFAbsoluteTimeGetCurrent();
 	[TGLocalization shared];
 	TGMarkLaunchStage([NSString stringWithFormat:@"localization wait: %.1f ms",

@@ -583,7 +583,7 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 	return lines;
 }
 
-static NSString *TGEmojiSymbolUnits(NSString *text) {
+NSString *TGEmojiSymbolUnits(NSString *text) {
 	NSMutableString *units = [NSMutableString string];
 	for (NSUInteger i = 0; i < text.length; i++) {
 		unichar unit = [text characterAtIndex:i];
