@@ -1,6 +1,7 @@
 #import "tg_screen_schema_connected_websites_tests.h"
 #import <Foundation/Foundation.h>
 #import "TGConnectedWebsitesDataSource.h"
+#import "TDLib.h"
 #import "TGConnectedWebsitesScreen.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
@@ -8,13 +9,18 @@
 #import "TGTableSection.h"
 
 static NSArray *TGScreenSchemaConnectedWebsitesSites(void) {
-	return @[ @{ @"id" : @7, @"botName" : @"Shop", @"domain" : @"shop.example" } ];
+	return @[ [[TDConnectedWebsite alloc] initWithJSON:@{@"id" : @7,
+		@"domain_name" : @"shop.example",
+		@"bot_user_id" : @5}] ];
 }
 
 static TGConnectedWebsitesDataSource *TGScreenSchemaConnectedWebsitesSource(NSArray *websites) {
 	TGConnectedWebsitesDataSource *source = [[TGConnectedWebsitesDataSource alloc] init];
 	source.websites = websites;
 	source.loaded = YES;
+	source.botNameForUserId = ^(int64_t userId) {
+		return userId == 5 ? @"Shop" : nil;
+	};
 	return source;
 }
 
@@ -77,10 +83,10 @@ TGTestOutcome TGScreenSchemaConnectedWebsitesTestRows(void) {
 TGTestOutcome TGScreenSchemaConnectedWebsitesTestHooks(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	__block NSDictionary *removed = nil;
+	__block TDConnectedWebsite *removed = nil;
 	__block BOOL disconnectedAll = NO;
 	TGConnectedWebsitesDataSource *source = TGScreenSchemaConnectedWebsitesSource(TGScreenSchemaConnectedWebsitesSites());
-	source.onRemove = ^(NSDictionary *site) {
+	source.onRemove = ^(TDConnectedWebsite *site) {
 		removed = site;
 	};
 	source.onDisconnectAll = ^(void (^completion)(BOOL success)) {
@@ -89,7 +95,7 @@ TGTestOutcome TGScreenSchemaConnectedWebsitesTestHooks(void) {
 	};
 	TGTableRow *row = [source siteRows].firstObject;
 	row.removeAction();
-	TGTestExpectTrue(&outcome, [removed[@"id"] isEqual:@7], "swiping a website removes that website");
+	TGTestExpectTrue(&outcome, removed.identifier == 7, "swiping a website removes that website");
 
 	__block BOOL succeeded = NO;
 	[source disconnectAllWithCompletion:^(BOOL success) {

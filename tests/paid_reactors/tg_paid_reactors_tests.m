@@ -1,13 +1,16 @@
 #import "tg_paid_reactors_tests.h"
 #import "../../src/Utilities/TGPaidReactors.h"
+#import "../../src/Model/TGReactionModels.h"
 
-static NSDictionary *TGPaidReactorsTestReactor(NSString *name, NSInteger stars, BOOL anonymous) {
-	return @{
-		@"senderId" : @(anonymous ? 0 : 42),
-		@"name" : name,
-		@"stars" : @(stars),
-		@"isAnonymous" : @(anonymous),
-	};
+static TGReactionReactor *TGPaidReactorsTestReactor(NSString *name, NSInteger stars, BOOL anonymous) {
+	return [[TGReactionReactor alloc] initWithSenderId:anonymous ? 0 : 42
+												  name:name
+												 emoji:@""
+										 customEmojiId:@""
+												  date:0
+												 stars:stars
+												   top:NO
+											 anonymous:anonymous];
 }
 
 TGTestOutcome TGPaidReactorsTestWhoLeadsTheBoard(void) {
@@ -19,16 +22,16 @@ TGTestOutcome TGPaidReactorsTestWhoLeadsTheBoard(void) {
 		TGPaidReactorsTestReactor(@"Alan", 12, NO),
 	]);
 	TGTestExpectEqualInteger(&outcome, (NSInteger)ranked.count, 3, "everyone who paid is listed");
-	TGTestExpectTrue(&outcome, [ranked[0][@"name"] isEqualToString:@"Grace"],
+	TGTestExpectTrue(&outcome, [[ranked[0] name] isEqualToString:@"Grace"],
 		"the biggest spender leads the board");
-	TGTestExpectTrue(&outcome, [ranked[2][@"name"] isEqualToString:@"Ada"],
+	TGTestExpectTrue(&outcome, [[ranked[2] name] isEqualToString:@"Ada"],
 		"the smallest one closes it");
 
 	NSArray *tied = TGPaidReactorsRanked(@[
 		TGPaidReactorsTestReactor(@"Anonymous", 10, YES),
 		TGPaidReactorsTestReactor(@"Ada", 10, NO),
 	]);
-	TGTestExpectTrue(&outcome, [tied[0][@"name"] isEqualToString:@"Ada"],
+	TGTestExpectTrue(&outcome, [[tied[0] name] isEqualToString:@"Ada"],
 		"a named reactor is placed ahead of an anonymous one on the same amount");
 
 	NSArray *cleaned = TGPaidReactorsRanked(@[

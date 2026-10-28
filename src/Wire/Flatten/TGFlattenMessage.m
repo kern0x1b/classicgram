@@ -225,9 +225,9 @@ static NSString *TGServicePremiumLength(int32_t months, int32_t days) {
 	return TGStr_Notification_PremiumGift_Title();
 }
 
-NSString *TGServiceCallTitle(NSDictionary *content, BOOL mine) {
-	TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(TGFlattenDictOf(TGFlattenDictOf(content)[@"discard_reason"])[@"@type"]);
-	BOOL video = TGFlattenBool(TGFlattenDictOf(content)[@"is_video"]);
+static NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine) {
+	TDCallDiscardReasonKind reason = call.discardReason.kind;
+	BOOL video = call.isVideo;
 	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed;
 	BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
 
@@ -242,33 +242,31 @@ NSString *TGServiceCallTitle(NSDictionary *content, BOOL mine) {
 						 : TGStr_Notification_CallIncoming());
 }
 
-static NSString *TGServiceCallLine(NSDictionary *content, BOOL mine) {
-	TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(TGFlattenDictOf(TGFlattenDictOf(content)[@"discard_reason"])[@"@type"]);
-	NSInteger seconds = TGFlattenInteger(TGFlattenDictOf(content)[@"duration"]);
+static NSString *TGServiceCallLine(TDMessageCall *call, BOOL mine) {
+	TDCallDiscardReasonKind reason = call.discardReason.kind;
 	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed ||
 		reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
-	NSString *title = TGServiceCallTitle(content, mine);
+	NSString *title = TGServiceCallTitle(call, mine);
 
-	if (!missed && seconds > 0)
-		return TGStr_Notification_CallTimeFormat(title, TGServiceTimeWords(seconds));
+	if (!missed && call.duration > 0)
+		return TGStr_Notification_CallTimeFormat(title, TGServiceTimeWords(call.duration));
 	return title;
 }
 
-NSString *TGServiceGroupCallTitle(NSDictionary *content, BOOL mine) {
-	if (TGFlattenBool(TGFlattenDictOf(content)[@"was_missed"]))
+static NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
+	if (call.wasMissed)
 		return mine ? TGStr_Chat_CallMessage_DeclinedGroupCall()
 					: TGStr_Chat_CallMessage_MissedGroupCall();
 	return mine ? TGStr_Chat_CallMessage_OutgoingGroupCall()
 				: TGStr_Chat_CallMessage_IncomingGroupCall();
 }
 
-static NSString *TGServiceGroupCallLine(NSDictionary *content, BOOL mine) {
-	NSInteger seconds = TGFlattenInteger(TGFlattenDictOf(content)[@"duration"]);
-	NSString *title = TGServiceGroupCallTitle(content, mine);
-	if (TGFlattenBool(TGFlattenDictOf(content)[@"is_active"]) || TGFlattenBool(TGFlattenDictOf(content)[@"was_missed"]))
+static NSString *TGServiceGroupCallLine(TDMessageGroupCall *call, BOOL mine) {
+	NSString *title = TGServiceGroupCallTitle(call, mine);
+	if (call.isActive || call.wasMissed)
 		return title;
-	if (seconds > 0)
-		return TGStr_Notification_CallTimeFormat(title, TGServiceTimeWords(seconds));
+	if (call.duration > 0)
+		return TGStr_Notification_CallTimeFormat(title, TGServiceTimeWords(call.duration));
 	return title;
 }
 
@@ -1119,9 +1117,9 @@ NSString *TGMessageContentKindLabel(NSDictionary *content) {
 		case TDMessageContentKindMessageChecklist:
 			return TGStr_Attachment_Todo();
 		case TDMessageContentKindMessageCall:
-			return TGServiceCallTitle(content, NO);
+			return TGServiceCallTitle((TDMessageCall *)[TDMessageContent objectWithJSON:content], NO);
 		case TDMessageContentKindMessageGroupCall:
-			return TGServiceGroupCallTitle(content, NO);
+			return TGServiceGroupCallTitle((TDMessageGroupCall *)[TDMessageContent objectWithJSON:content], NO);
 		case TDMessageContentKindMessageStory:
 			return TGStr_Message_Story();
 		case TDMessageContentKindMessageGame:
@@ -1350,9 +1348,9 @@ NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 		case TDMessageContentKindMessageLiveLocation:
 			return TGStr_Message_LiveLocation();
 		case TDMessageContentKindMessageCall:
-			return TGServiceCallLine(content, TGFlattenBool(TGFlattenDictOf(message)[@"is_outgoing"]));
+			return TGServiceCallLine((TDMessageCall *)[TDMessageContent objectWithJSON:content], TGFlattenBool(TGFlattenDictOf(message)[@"is_outgoing"]));
 		case TDMessageContentKindMessageGroupCall:
-			return TGServiceGroupCallLine(content, TGFlattenBool(TGFlattenDictOf(message)[@"is_outgoing"]));
+			return TGServiceGroupCallLine((TDMessageGroupCall *)[TDMessageContent objectWithJSON:content], TGFlattenBool(TGFlattenDictOf(message)[@"is_outgoing"]));
 		case TDMessageContentKindMessagePoll: {
 			NSDictionary *poll = TGFlattenDictOf(content)[@"poll"];
 			id questionText = TGFlattenDictOf(TGFlattenDictOf(poll)[@"question"])[@"text"] ?: TGFlattenDictOf(poll)[@"question"];
@@ -1647,25 +1645,25 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				break;
 			}
 			case TDMessageContentKindMessageCall: {
-				TDCallDiscardReasonKind reason = TDCallDiscardReasonKindForTypeName(TGFlattenDictOf(TGFlattenDictOf(content)[@"discard_reason"])[@"@type"]);
+				TDMessageCall *call = (TDMessageCall *)[TDMessageContent objectWithJSON:content];
+				TDCallDiscardReasonKind reason = call.discardReason.kind;
 				BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
 				BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed || declined;
 
-				extra = TGServiceCallLine(content, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callTitle = TGServiceCallTitle(content, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callSeconds = missed ? 0 : TGFlattenInteger(TGFlattenDictOf(content)[@"duration"]);
+				extra = TGServiceCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
+				callTitle = TGServiceCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
+				callSeconds = missed ? 0 : call.duration;
 				callState = declined ? @"declined" : (missed ? @"missed" : @"answered");
-				isVideoCall = TGFlattenBool(TGFlattenDictOf(content)[@"is_video"]);
+				isVideoCall = call.isVideo;
 				isService = NO;
 				break;
 			}
 			case TDMessageContentKindMessageGroupCall: {
-				extra = TGServiceGroupCallLine(content, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callTitle = TGServiceGroupCallTitle(content, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callSeconds = TGFlattenBool(TGFlattenDictOf(content)[@"was_missed"]) || TGFlattenBool(TGFlattenDictOf(content)[@"is_active"])
-					? 0
-					: TGFlattenInteger(TGFlattenDictOf(content)[@"duration"]);
-				callState = TGFlattenBool(TGFlattenDictOf(content)[@"was_missed"]) ? @"missed" : @"answered";
+				TDMessageGroupCall *call = (TDMessageGroupCall *)[TDMessageContent objectWithJSON:content];
+				extra = TGServiceGroupCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
+				callTitle = TGServiceGroupCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
+				callSeconds = call.wasMissed || call.isActive ? 0 : call.duration;
+				callState = call.wasMissed ? @"missed" : @"answered";
 				isService = NO;
 				break;
 			}

@@ -8,31 +8,37 @@
 #import "../../src/Screens/Search/Items/TGSearchResultItemBuilder.h"
 #import "../../src/Screens/Search/Items/TGSearchResultItem.h"
 #import "../../src/Screens/Profile/Items/TGProfileDetailItem.h"
+#import "TDLib.h"
+
+static TDConnectedWebsite *TGItemBuildersSite(NSDictionary *json) {
+	return [[TDConnectedWebsite alloc] initWithJSON:json];
+}
 
 TGTestOutcome TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsite(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGConnectedWebsitesItem *named = [TGConnectedWebsitesItemBuilder
-			itemFromSite:@{@"botName" : @"ExampleBot", @"domain" : @"example.org"}];
+		itemFromSite:TGItemBuildersSite(@{@"domain_name" : @"example.org"})
+			 botName:@"ExampleBot"];
 	TGTestExpectTrue(&outcome, [named.titleText isEqualToString:@"ExampleBot"],
 			"the bot's name titles the row when there is one");
 
 	TGConnectedWebsitesItem *domainOnly = [TGConnectedWebsitesItemBuilder
-			itemFromSite:@{@"botName" : @"", @"domain" : @"example.org"}];
+		itemFromSite:TGItemBuildersSite(@{@"domain_name" : @"example.org"})
+			 botName:@""];
 	TGTestExpectTrue(&outcome, [domainOnly.titleText isEqualToString:@"example.org"],
 			"an empty bot name falls back to the domain");
 
-	TGConnectedWebsitesItem *bare = [TGConnectedWebsitesItemBuilder itemFromSite:@{}];
+	TGConnectedWebsitesItem *bare = [TGConnectedWebsitesItemBuilder itemFromSite:TGItemBuildersSite(@{}) botName:@""];
 	TGTestExpectTrue(&outcome, [bare.titleText isEqualToString:@"Website"],
 			"with neither name nor domain the row is titled generically");
 
 	TGConnectedWebsitesItem *identified = [TGConnectedWebsitesItemBuilder
-			itemFromSite:@{@"id" : @7734, @"domain" : @"example.org"}];
+		itemFromSite:TGItemBuildersSite(@{@"id" : @7734,
+			@"domain_name" : @"example.org"})
+			 botName:@""];
 	TGTestExpectTrue(&outcome, identified.siteId == 7734,
 			"the site id is carried so the row can be revoked");
-	TGTestExpectTrue(&outcome,
-			[TGConnectedWebsitesItemBuilder itemFromSite:@{@"id" : @"7734"}].siteId == 0,
-			"an id that is not a number off the wire is not trusted as one");
 
 	return outcome;
 }
@@ -40,37 +46,44 @@ TGTestOutcome TGItemBuildersTestConnectedWebsitesTitleFallsBackToDomainThenWebsi
 TGTestOutcome TGItemBuildersTestConnectedWebsitesDetailJoinsOnlyThePartsThatApply(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGConnectedWebsitesItem *full = [TGConnectedWebsitesItemBuilder itemFromSite:@{
-		@"botName" : @"ExampleBot",
-		@"domain" : @"example.org",
+	TGConnectedWebsitesItem *full = [TGConnectedWebsitesItemBuilder itemFromSite:TGItemBuildersSite(@{
+		@"domain_name" : @"example.org",
 		@"browser" : @"Safari",
 		@"platform" : @"iOS",
-		@"ip" : @"10.0.0.1",
+		@"ip_address" : @"10.0.0.1",
 		@"location" : @"Warsaw"
-	}];
+	})
+																		 botName:@"ExampleBot"];
 	TGTestExpectTrue(&outcome,
 			[full.detailText isEqualToString:@"example.org, Safari, iOS\n10.0.0.1, Warsaw"],
 			"where and what go on the first line, who and from where on the second");
 
 	TGConnectedWebsitesItem *sparse = [TGConnectedWebsitesItemBuilder
-			itemFromSite:@{@"botName" : @"ExampleBot", @"platform" : @"iOS"}];
+		itemFromSite:TGItemBuildersSite(@{@"platform" : @"iOS"})
+			 botName:@"ExampleBot"];
 	TGTestExpectTrue(&outcome, [sparse.detailText isEqualToString:@"iOS"],
 			"missing parts leave no separators behind");
 
-	TGConnectedWebsitesItem *nothing = [TGConnectedWebsitesItemBuilder itemFromSite:@{}];
+	TGConnectedWebsitesItem *nothing = [TGConnectedWebsitesItemBuilder itemFromSite:TGItemBuildersSite(@{}) botName:@""];
 	TGTestExpectTrue(&outcome, [nothing.detailText isEqualToString:@""],
 			"a site with nothing to say has an empty detail rather than a stray newline");
 
 	TGConnectedWebsitesItem *dated = [TGConnectedWebsitesItemBuilder
-			itemFromSite:@{@"ip" : @"10.0.0.1", @"loginDate" : @1000000000, @"lastActive" : @1200000000}];
+		itemFromSite:TGItemBuildersSite(@{@"ip_address" : @"10.0.0.1",
+			@"log_in_date" : @1000000000,
+			@"last_active_date" : @1200000000})
+			 botName:@""];
 	TGTestExpectTrue(&outcome, [dated.detailText rangeOfString:@"Logged in "].location != NSNotFound,
 			"a login date is labelled");
 	TGTestExpectTrue(&outcome, [dated.detailText rangeOfString:@"Last active "].location != NSNotFound,
 			"a last-active date is labelled");
 	TGTestExpectTrue(&outcome,
-			[[TGConnectedWebsitesItemBuilder itemFromSite:(@{@"ip" : @"10.0.0.1", @"loginDate" : @0})].detailText
-					isEqualToString:@"10.0.0.1"],
-			"a zero timestamp is no timestamp, not the epoch");
+		[[TGConnectedWebsitesItemBuilder itemFromSite:TGItemBuildersSite(@{@"ip_address" : @"10.0.0.1",
+			@"log_in_date" : @0})
+											  botName:@""]
+				.detailText
+			isEqualToString:@"10.0.0.1"],
+		"a zero timestamp is no timestamp, not the epoch");
 
 	return outcome;
 }

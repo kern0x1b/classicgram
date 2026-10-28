@@ -6,6 +6,7 @@
 #import "TGTableRow.h"
 #import "TGTableCategoryHeaderData.h"
 
+@class TDSavedMessagesTag;
 @class TGChatSummary;
 
 extern const NSInteger kSheetRowActions;
@@ -66,7 +67,7 @@ extern const NSUInteger kSearchRecentsLimit;
 @property (nonatomic, strong) NSArray *senderCandidates;
 @property (nonatomic, strong) UIScrollView *tagStrip;
 @property (nonatomic, strong) NSMutableArray *tagButtons;
-@property (nonatomic, strong) NSArray *savedTags;
+@property (nonatomic, strong) NSArray<TDSavedMessagesTag *> *savedTags;
 @property (nonatomic, strong) UIScrollView *chatTypeStrip;
 @property (nonatomic, strong) NSMutableArray *chatTypeButtons;
 @property (nonatomic, strong) NSArray *liveLocations;
@@ -108,7 +109,7 @@ extern const NSUInteger kSearchRecentsLimit;
 - (BOOL)scopeIsSavedMessages;
 - (void)loadSavedTagsIfNeeded;
 - (void)rebuildTagStrip;
-- (BOOL)tagIsSelected:(NSDictionary *)tag;
+- (BOOL)tagIsSelected:(TDSavedMessagesTag *)tag;
 - (void)tagTapped:(UIButton *)button;
 - (void)chatTypeTapped:(UIButton *)button;
 - (NSArray *)flattenSavedMessages:(NSArray *)messages;

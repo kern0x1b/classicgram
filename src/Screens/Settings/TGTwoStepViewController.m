@@ -9,9 +9,10 @@
 #import "TGTwoStepScreen.h"
 #import "TGSecurityStepViewController.h"
 #import "TGRecoveryEmailCodeConfirmation.h"
+#import "TDLib.h"
 
 @interface TGTwoStepViewController () <TGTwoStepScreenSource>
-@property (nonatomic, strong) NSDictionary *state;
+@property (nonatomic, strong) TDPasswordState *state;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL resettingPassword;
 @end
@@ -33,12 +34,12 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(NSDictionary *state) {
+	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
-		if ([state isKindOfClass:[NSDictionary class]])
+		if (state)
 			strongSelf.state = state;
 		[strongSelf refreshScreen];
 	}];
@@ -53,28 +54,26 @@
 }
 
 - (BOOL)hasPassword {
-	return [self.state[@"hasPassword"] boolValue];
+	return self.state.hasPassword;
 }
 
 - (NSString *)hint {
-	id hint = self.state[@"hint"];
-	return [hint isKindOfClass:[NSString class]] ? hint : @"";
+	return self.state.passwordHint ?: @"";
 }
 
 - (NSString *)pendingEmailPattern {
-	id pattern = self.state[@"recoveryEmailPattern"];
-	if ([pattern isKindOfClass:[NSString class]] && [pattern length])
+	NSString *pattern = self.state.recoveryEmailAddressCodeInfo.emailAddressPattern;
+	if (pattern.length)
 		return pattern;
 	return nil;
 }
 
 - (BOOL)hasRecoveryEmail {
-	return [self.state[@"hasRecoveryEmail"] boolValue];
+	return self.state.hasRecoveryEmailAddress;
 }
 
 - (NSInteger)pendingResetDate {
-	id date = self.state[@"pendingResetDate"];
-	return [date isKindOfClass:[NSNumber class]] ? [date integerValue] : 0;
+	return self.state.pendingResetDate;
 }
 
 - (BOOL)resetPasswordReady {
@@ -357,11 +356,11 @@
 						   newPassword:password
 								  hint:hint
 						 recoveryEmail:email
-							completion:^(NSDictionary *state) {
+							completion:^(TDPasswordState *state) {
 								__strong typeof(weakSelf) strongSelf = weakSelf;
 								if (!strongSelf)
 									return;
-								if (![state isKindOfClass:[NSDictionary class]]) {
+								if (!state) {
 									if (step)
 										[step refuseWithMessage:oldPassword.length
 												? TGStr_TwoStepAuth_ThatPasswordIsWrong()
@@ -372,8 +371,8 @@
 								}
 								strongSelf.state = state;
 								strongSelf.loaded = YES;
-								id pattern = state[@"recoveryEmailPattern"];
-								if ([pattern isKindOfClass:[NSString class]] && [pattern length]) {
+								NSString *pattern = state.recoveryEmailAddressCodeInfo.emailAddressPattern;
+								if (pattern.length) {
 									[strongSelf refreshScreen];
 									[step setBusy:NO];
 									[strongSelf askRecoveryCodeForPattern:pattern replacingStep:step];
@@ -401,7 +400,7 @@
 			return;
 		}
 		[sender setBusy:YES];
-		[[TGClient shared] checkRecoveryEmailCode:text completion:^(NSDictionary *state) {
+		[[TGClient shared] checkRecoveryEmailCode:text completion:^(TDPasswordState *state) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -419,7 +418,7 @@
 		if (!strongCode)
 			return;
 		[strongCode setBusy:YES];
-		[[TGClient shared] resendRecoveryEmailCodeWithCompletion:^(NSDictionary *state) {
+		[[TGClient shared] resendRecoveryEmailCodeWithCompletion:^(TDPasswordState *state) {
 			__strong TGSecurityStepViewController *innerCode = weakCode;
 			if (innerCode)
 				[innerCode setBusy:NO];
@@ -568,17 +567,17 @@
 		}
 		[sender setBusy:YES];
 		[[TGClient shared] setRecoveryEmail:text password:password
-								 completion:^(NSDictionary *state) {
+								 completion:^(TDPasswordState *state) {
 									 __strong typeof(weakSelf) strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
-									 if (![state isKindOfClass:[NSDictionary class]]) {
+									 if (!state) {
 										 [sender refuseWithMessage:TGStr_TwoStepAuth_TheAddressCouldNotBeSaved()];
 										 return;
 									 }
 									 strongSelf.state = state;
-									 id pattern = state[@"recoveryEmailPattern"];
-									 if ([pattern isKindOfClass:[NSString class]] && [pattern length]) {
+									 NSString *pattern = state.recoveryEmailAddressCodeInfo.emailAddressPattern;
+									 if (pattern.length) {
 										 [strongSelf refreshScreen];
 										 [sender setBusy:NO];
 										 [strongSelf askRecoveryCodeForPattern:pattern replacingStep:sender];

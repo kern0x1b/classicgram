@@ -47,20 +47,9 @@ NSString *TGSavedDate(NSTimeInterval unix) {
 	return [TGDateUtils stringForMessageListDate:(int)unix];
 }
 
-NSString *TGSavedTopicTitle(NSDictionary *topic) {
-	NSString *title = topic[@"title"];
-	if ([title isKindOfClass:NSString.class] && title.length)
-		return title;
-
-	NSString *kind = TGSavedTopicKind(topic);
-	if ([kind isEqualToString:@"myNotes"])
-		return TGStr_DialogList_MyNotes();
-	if ([kind isEqualToString:@"authorHidden"])
-		return TGStr_ChatList_AuthorHidden();
-
-	int64_t chatId = [topic[@"chatId"] longLongValue];
-	NSString *name = chatId ? [[TGClient shared] titleForChatId:chatId] : nil;
-	return name.length ? name : TGStr_Settings_SavedMessages();
+NSString *TGSavedTopicTitle(TDSavedMessagesTopic *topic) {
+	NSString *title = [[TGClient shared] titleForSavedMessagesTopic:topic];
+	return title.length ? title : TGStr_Settings_SavedMessages();
 }
 
 @implementation TGSavedMessagesDataSource
@@ -200,7 +189,7 @@ NSString *TGSavedTopicTitle(NSDictionary *topic) {
 	NSArray *rows = [self topicRows];
 	NSString *header = (self.query.length && rows.count) ? TGStr_DialogList_TabTitle() : nil;
 	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"topics" header:header footer:nil];
-	for (NSDictionary *topic in rows)
+	for (TDSavedMessagesTopic *topic in rows)
 		[section addRow:[self rowForTopic:topic]];
 	section.hasMore = [self topicsCanLoadMore];
 	section.loadMoreAction = ^{
@@ -265,18 +254,18 @@ NSString *TGSavedTopicTitle(NSDictionary *topic) {
 	return [TGTableRow componentRowWithIdentifier:identifier height:height data:data];
 }
 
-- (TGTableRow *)rowForTopic:(NSDictionary *)topic {
-	int64_t topicId = [topic[@"id"] longLongValue];
+- (TGTableRow *)rowForTopic:(TDSavedMessagesTopic *)topic {
+	int64_t topicId = topic.identifier;
 	NSString *identifier = [NSString stringWithFormat:@"topic.%lld", topicId];
 
 	TGTableChatRowData *data = [[TGTableChatRowData alloc] init];
 	data.title = TGSavedTopicTitle(topic);
 	data.initials = data.title.length ? TGSafeFirstCharacter(data.title).uppercaseString : @"?";
-	data.colourId = [topic[@"chatId"] longLongValue];
+	data.colourId = TGSavedOriginChatId(topic);
 	data.photo = [self avatarForTopic:topic];
 	data.preview = [self previewForTopic:topic];
-	data.date = TGSavedDate([topic[@"date"] doubleValue]);
-	data.pinned = [topic[@"isPinned"] boolValue];
+	data.date = TGSavedDate(topic.lastMessage.date);
+	data.pinned = topic.isPinned;
 	data.disclosed = YES;
 
 	TGTableRow *row = [TGTableRow componentRowWithIdentifier:identifier

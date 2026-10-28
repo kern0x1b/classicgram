@@ -4,56 +4,13 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Sessions.h"
-#import "TGClient+TypedAnswer.h"
+#import "TGClient+TDSenders.h"
+#import "TGBase64.h"
 #import "TGLocalization.h"
 #import "TGPrivacySettingTitle.h"
-#import "TGStringTruncation.h"
 #import "TGBlockedSender.h"
 #import "TGPrivacyRule.h"
 #import "TDLib.h"
-
-static NSArray *TGPrivacyArray(id value) {
-	if (![value isKindOfClass:[NSArray class]])
-		return [NSArray array];
-	return value;
-}
-
-static NSString *TGPrivacyString(id value) {
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return value;
-}
-
-static NSNumber *TGPrivacyBool(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @NO;
-	return [value boolValue] ? @YES : @NO;
-}
-
-static NSNumber *TGPrivacyNumber(id value) {
-	if ([value isKindOfClass:[NSNumber class]])
-		return value;
-	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return @0;
-}
-
-static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
-	if (TGResultIsError(state))
-		return nil;
-	NSDictionary *codeInfo = state[@"recovery_email_address_code_info"];
-	if (![codeInfo isKindOfClass:[NSDictionary class]])
-		codeInfo = nil;
-	return @{
-		@"hasPassword" : TGPrivacyBool(state[@"has_password"]),
-		@"hint" : TGPrivacyString(state[@"password_hint"]),
-		@"hasRecoveryEmail" : TGPrivacyBool(state[@"has_recovery_email_address"]),
-		@"recoveryEmailPattern" : TGPrivacyString(codeInfo[@"email_address_pattern"]),
-		@"recoveryCodeLength" : TGPrivacyNumber(codeInfo[@"length"]),
-		@"loginEmailPattern" : TGPrivacyString(state[@"login_email_address_pattern"]),
-		@"pendingResetDate" : TGPrivacyNumber(state[@"pending_reset_date"]),
-	};
-}
 
 static const int32_t TGPrivacyFailureCode = 500;
 
@@ -88,15 +45,24 @@ static TDUserPrivacySetting *TGPrivacySettingNamed(NSString *name) {
 	return [[settingClass alloc] init];
 }
 
-static NSString *TGPrivacyReportReasonType(NSString *reason) {
-	NSArray *known = @[ @"spam", @"violence", @"pornography", @"childAbuse",
-		@"copyright", @"unrelatedLocation", @"fake",
-		@"illegalDrugs", @"personalDetails", @"custom" ];
-	NSString *name = [TGPrivacyString(reason) length] ? reason : @"custom";
-	if (![known containsObject:name])
-		name = @"custom";
-	return [NSString stringWithFormat:@"reportReason%@",
-		TGStringWithFirstCharacterUppercased(name)];
+static TDReportReason *TGPrivacyReportReason(NSString *reason) {
+	NSDictionary<NSString *, Class> *classes = @{
+		@"spam" : [TDReportReasonSpam class],
+		@"violence" : [TDReportReasonViolence class],
+		@"pornography" : [TDReportReasonPornography class],
+		@"childAbuse" : [TDReportReasonChildAbuse class],
+		@"copyright" : [TDReportReasonCopyright class],
+		@"unrelatedLocation" : [TDReportReasonUnrelatedLocation class],
+		@"fake" : [TDReportReasonFake class],
+		@"illegalDrugs" : [TDReportReasonIllegalDrugs class],
+		@"personalDetails" : [TDReportReasonPersonalDetails class],
+	};
+	Class reasonClass = classes[reason] ?: [TDReportReasonCustom class];
+	return [[reasonClass alloc] init];
+}
+
+static NSData *TGPrivacyOptionData(NSString *encoded) {
+	return TGBase64Decode(encoded) ?: [NSData data];
 }
 
 @interface TGClient (PrivacyInternal)
@@ -127,7 +93,7 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 }
 
 + (NSString *)titleForPrivacySetting:(NSString *)setting {
-	return TGPrivacySettingTitle(TGPrivacyString(setting));
+	return TGPrivacySettingTitle(setting ?: @"");
 }
 
 #pragma mark - privacy rules
@@ -140,16 +106,15 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 			completion(nil, TGPrivacyFailure(@"names no known setting"));
 		return;
 	}
-	[self sendFunction:[[TDGetUserPrivacySettingRules alloc] initWithSetting:typed]
-		typedCompletion:^(TDUserPrivacySettingRules *rules, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, error);
-				return;
-			}
-			completion([TGPrivacyRule ruleFromRules:rules], nil);
-		}];
+	[self tdGetUserPrivacySettingRulesWithSetting:typed completion:^(TDUserPrivacySettingRules *rules, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil, error);
+			return;
+		}
+		completion([TGPrivacyRule ruleFromRules:rules], nil);
+	}];
 }
 
 - (void)setPrivacyRule:(NSString *)setting
@@ -176,47 +141,43 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 													 allowBots:allowBots
 												  restrictBots:restrictBots
 											 allowPremiumUsers:allowPremiumUsers];
-	[self sendFunction:[[TDGetUserPrivacySettingRules alloc] initWithSetting:typed]
-		typedCompletion:^(TDUserPrivacySettingRules *current, TDError *error) {
-			if (error) {
-				if (completion)
-					completion(error);
-				return;
-			}
-			TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:edit toCurrent:current];
-			if (!rules) {
-				if (completion)
-					completion(TGPrivacyFailure(@"has no rule for the value"));
-				return;
-			}
-			[self sendFunction:[[TDSetUserPrivacySettingRules alloc] initWithSetting:typed rules:rules]
-				typedCompletion:^(TDOk *ok, TDError *writeError) {
-					if (completion)
-						completion(writeError);
-				}];
+	[self tdGetUserPrivacySettingRulesWithSetting:typed completion:^(TDUserPrivacySettingRules *current, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(error);
+			return;
+		}
+		TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:edit toCurrent:current];
+		if (!rules) {
+			if (completion)
+				completion(TGPrivacyFailure(@"has no rule for the value"));
+			return;
+		}
+		[self tdSetUserPrivacySettingRulesWithSetting:typed rules:rules completion:^(TDOk *ok, TDError *writeError) {
+			if (completion)
+				completion(writeError);
 		}];
+	}];
 }
 
 #pragma mark - who may start a chat
 
 - (void)newChatPrivacySettingsWithCompletion:(void (^)(TDNewChatPrivacySettings *settings, TDError *error))completion {
-	[self sendFunction:[[TDGetNewChatPrivacySettings alloc] init]
-		typedCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
-			if (completion)
-				completion(settings, error);
-		}];
+	[self tdGetNewChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
+		if (completion)
+			completion(settings, error);
+	}];
 }
 
 - (void)tgPrivacyWriteNewChatAllow:(BOOL)allow
 						 starCount:(long long)starCount
 						completion:(void (^)(TDError *error))completion {
 	TDNewChatPrivacySettings *settings = [[TDNewChatPrivacySettings alloc] initWithAllowNewChatsFromUnknownUsers:allow
-																	incomingPaidMessageStarCount:starCount];
-	[self sendFunction:[[TDSetNewChatPrivacySettings alloc] initWithSettings:settings]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
+																					incomingPaidMessageStarCount:starCount];
+	[self tdSetNewChatPrivacySettingsWithSettings:settings completion:^(TDOk *ok, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)setNewChatPrivacyAllowsUnknownUsers:(BOOL)allow
@@ -246,19 +207,18 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 #pragma mark - read-date privacy
 
 - (void)readDatePrivacyShowWithCompletion:(void (^)(TDReadDatePrivacySettings *settings, TDError *error))completion {
-	[self sendFunction:[[TDGetReadDatePrivacySettings alloc] init]
-		typedCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
-			if (completion)
-				completion(settings, error);
-		}];
+	[self tdGetReadDatePrivacySettingsWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+		if (completion)
+			completion(settings, error);
+	}];
 }
 
 - (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDSetReadDatePrivacySettings alloc] initWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:show]]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
+	[self tdSetReadDatePrivacySettingsWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:show]
+										completion:^(TDOk *ok, TDError *error) {
+											if (completion)
+												completion(error);
+										}];
 }
 
 #pragma mark - block list
@@ -281,123 +241,102 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 	TDBlockList *blockList = nil;
 	if (blocked)
 		blockList = [[TDBlockListMain alloc] init];
-	[self sendFunction:[[TDSetMessageSenderBlockList alloc] initWithSenderId:sender blockList:blockList]
-		typedCompletion:^(TDOk *ok, TDError *error) {
-			if (!error) {
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGUserBlockedStateDidChangeNotification
-								  object:@(senderId)];
-			}
-			if (completion)
-				completion(error);
-		}];
+	[self tdSetMessageSenderBlockListWithSenderId:sender blockList:blockList completion:^(TDOk *ok, TDError *error) {
+		if (!error) {
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGUserBlockedStateDidChangeNotification
+							  object:@(senderId)];
+		}
+		if (completion)
+			completion(error);
+	}];
 }
 
 - (void)blockedSendersFromOffset:(NSInteger)offset
 							   limit:(NSInteger)limit
 						  completion:(void (^)(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error))completion {
-	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListMain alloc] init]
-																	  offset:(int32_t)offset
-																	   limit:(int32_t)limit]
-		typedCompletion:^(TDMessageSenders *page, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil, 0, error);
-				return;
-			}
-			NSMutableArray<TGBlockedSender *> *senders = [NSMutableArray array];
-			for (TDMessageSender *sender in page.senders) {
-				switch (sender.kind) {
-					case TDMessageSenderKindMessageSenderUser: {
-						int64_t userId = ((TDMessageSenderUser *)sender).userId;
-						[senders addObject:[[TGBlockedSender alloc] initWithSenderId:userId
-																			  isChat:NO
-																				name:[self nameForUserId:userId]
-																			username:[self usernameForUserId:userId]]];
-						break;
-					}
-					case TDMessageSenderKindMessageSenderChat: {
-						int64_t chatId = ((TDMessageSenderChat *)sender).chatId;
-						[senders addObject:[[TGBlockedSender alloc] initWithSenderId:chatId
-																			  isChat:YES
-																				name:[self titleForChatId:chatId]
-																			username:nil]];
-						break;
-					}
-					default:
-						completion(nil, 0, TGPrivacyFailure(@"lists a sender of unknown kind"));
-						return;
-				}
-			}
-			completion(senders, page.totalCount, nil);
-		}];
+	[self tdGetBlockedMessageSendersWithBlockList:[[TDBlockListMain alloc] init]
+										   offset:(int32_t)offset
+											limit:(int32_t)limit
+									   completion:^(TDMessageSenders *page, TDError *error) {
+										   if (!completion)
+											   return;
+										   if (error) {
+											   completion(nil, 0, error);
+											   return;
+										   }
+										   NSMutableArray<TGBlockedSender *> *senders = [NSMutableArray array];
+										   for (TDMessageSender *sender in page.senders) {
+											   switch (sender.kind) {
+												   case TDMessageSenderKindMessageSenderUser: {
+													   int64_t userId = ((TDMessageSenderUser *)sender).userId;
+													   [senders addObject:[[TGBlockedSender alloc] initWithSenderId:userId
+																											 isChat:NO
+																											   name:[self nameForUserId:userId]
+																										   username:[self usernameForUserId:userId]]];
+													   break;
+												   }
+												   case TDMessageSenderKindMessageSenderChat: {
+													   int64_t chatId = ((TDMessageSenderChat *)sender).chatId;
+													   [senders addObject:[[TGBlockedSender alloc] initWithSenderId:chatId
+																											 isChat:YES
+																											   name:[self titleForChatId:chatId]
+																										   username:nil]];
+													   break;
+												   }
+												   default:
+													   completion(nil, 0, TGPrivacyFailure(@"lists a sender of unknown kind"));
+													   return;
+											   }
+										   }
+										   completion(senders, page.totalCount, nil);
+									   }];
 }
 
 #pragma mark - sessions
 
 - (void)handleUpdateUnconfirmedSession:(NSDictionary *)update {
-	NSDictionary *safe = [update isKindOfClass:[NSDictionary class]] ? update : nil;
-	NSNumber *count = TGPrivacyNumber(safe[@"unconfirmed_session_count"]);
+	TDUpdateUnconfirmedSession *typed = [TDUpdateUnconfirmedSession objectWithJSON:update];
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUnconfirmedSessionDidChangeNotification
 					  object:nil
-					userInfo:@{@"unconfirmedSessionCount" : count}];
+					userInfo:@{@"unconfirmedSessionCount" : @(typed.unconfirmedSessionCount)}];
 }
 
 #pragma mark - connected websites
 
-- (void)connectedWebsitesWithCompletion:(void (^)(NSArray *, BOOL))completion {
-	__weak TGClient *weakSelf = self;
-	[self request:@{@"@type" : @"getConnectedWebsites"} completion:^(NSDictionary *result) {
+- (void)connectedWebsitesWithCompletion:(void (^)(NSArray<TDConnectedWebsite *> *websites, BOOL failed))completion {
+	[self tdGetConnectedWebsitesWithCompletion:^(TDConnectedWebsites *websites, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion([NSArray array], YES);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *site in TGPrivacyArray(result[@"websites"])) {
-			if (![site isKindOfClass:[NSDictionary class]])
-				continue;
-			NSNumber *botId = TGPrivacyNumber(site[@"bot_user_id"]);
-			[out addObject:@{
-				@"id" : TGPrivacyNumber(site[@"id"]),
-				@"domain" : TGPrivacyString(site[@"domain_name"]),
-				@"botName" : [weakSelf nameForUserId:[botId longLongValue]] ?: @"",
-				@"browser" : TGPrivacyString(site[@"browser"]),
-				@"platform" : TGPrivacyString(site[@"platform"]),
-				@"ip" : TGPrivacyString(site[@"ip_address"]),
-				@"location" : TGPrivacyString(site[@"location"]),
-				@"loginDate" : TGPrivacyNumber(site[@"log_in_date"]),
-				@"lastActive" : TGPrivacyNumber(site[@"last_active_date"]),
-			}];
-		}
-		completion(out, NO);
+		completion(websites.websites, NO);
 	}];
 }
 
 - (void)disconnectWebsite:(long long)websiteId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"disconnectWebsite", @"website_id" : @(websiteId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdDisconnectWebsiteWithWebsiteId:websiteId completion:^(TDOk *ok, TDError *error) {
+		if (completion)
+			completion(!error);
+	}];
 }
 
 - (void)disconnectAllWebsitesWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"disconnectAllWebsites"} completion:^(NSDictionary *result) {
+	[self tdDisconnectAllWebsitesWithCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(!error);
 	}];
 }
 
 #pragma mark - two-step verification
 
-- (void)passwordStateWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getPasswordState"} completion:^(NSDictionary *result) {
+- (void)passwordStateWithCompletion:(void (^)(TDPasswordState *state))completion {
+	[self tdGetPasswordStateWithCompletion:^(TDPasswordState *state, TDError *error) {
 		if (completion)
-			completion(TGPrivacyPasswordState(result));
+			completion(error ? nil : state);
 	}];
 }
 
@@ -405,19 +344,17 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 					   newPassword:(NSString *)newPassword
 							  hint:(NSString *)hint
 					 recoveryEmail:(NSString *)recoveryEmail
-						completion:(void (^)(NSDictionary *))completion {
+						completion:(void (^)(TDPasswordState *state))completion {
 	BOOL setsEmail = [recoveryEmail isKindOfClass:[NSString class]] && [recoveryEmail length] > 0;
-	[self request:@{
-		@"@type" : @"setPassword",
-		@"old_password" : oldPassword ?: @"",
-		@"new_password" : newPassword ?: @"",
-		@"new_hint" : hint ?: @"",
-		@"set_recovery_email_address" : setsEmail ? @YES : @NO,
-		@"new_recovery_email_address" : setsEmail ? recoveryEmail : @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(TGPrivacyPasswordState(result));
-	}];
+	[self tdSetPasswordWithOldPassword:oldPassword ?: @""
+						 tdNewPassword:newPassword ?: @""
+							 tdNewHint:hint ?: @""
+			   setRecoveryEmailAddress:setsEmail
+			 tdNewRecoveryEmailAddress:setsEmail ? recoveryEmail : @""
+							completion:^(TDPasswordState *state, TDError *error) {
+								if (completion)
+									completion(error ? nil : state);
+							}];
 }
 
 - (void)disablePasswordWithOldPassword:(NSString *)oldPassword
@@ -426,83 +363,70 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 						 newPassword:@""
 								hint:@""
 					   recoveryEmail:nil
-						  completion:^(NSDictionary *state) {
+						  completion:^(TDPasswordState *state) {
 							  if (completion)
-								  completion(state != nil && ![state[@"hasPassword"] boolValue]);
+								  completion(state != nil && !state.hasPassword);
 						  }];
 }
 
 - (void)recoveryEmailWithPassword:(NSString *)password
 					   completion:(void (^)(NSString *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"getRecoveryEmailAddress",
-		@"password" : password ?: @"",
-	} completion:^(NSDictionary *result) {
+	[self tdGetRecoveryEmailAddressWithPassword:password ?: @"" completion:^(TDRecoveryEmailAddress *address, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGResultErrorMessage(result));
+		if (error) {
+			completion(nil, error.message);
 			return;
 		}
-		completion(TGPrivacyString(result[@"recovery_email_address"]) ?: @"", nil);
+		completion(address.recoveryEmailAddress ?: @"", nil);
 	}];
 }
 
 - (void)setRecoveryEmail:(NSString *)email
 				password:(NSString *)password
-			  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"setRecoveryEmailAddress",
-		@"password" : password ?: @"",
-		@"new_recovery_email_address" : email ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(TGPrivacyPasswordState(result));
-	}];
+			  completion:(void (^)(TDPasswordState *state))completion {
+	[self tdSetRecoveryEmailAddressWithPassword:password ?: @""
+					  tdNewRecoveryEmailAddress:email ?: @""
+									 completion:^(TDPasswordState *state, TDError *error) {
+										 if (completion)
+											 completion(error ? nil : state);
+									 }];
 }
 
 - (void)checkRecoveryEmailCode:(NSString *)code
-					completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"checkRecoveryEmailAddressCode",
-		@"code" : code ?: @"",
-	} completion:^(NSDictionary *result) {
+					completion:(void (^)(TDPasswordState *state))completion {
+	[self tdCheckRecoveryEmailAddressCodeWithCode:code ?: @"" completion:^(TDPasswordState *state, TDError *error) {
 		if (completion)
-			completion(TGPrivacyPasswordState(result));
+			completion(error ? nil : state);
 	}];
 }
 
-- (void)resendRecoveryEmailCodeWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"resendRecoveryEmailAddressCode"}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(TGPrivacyPasswordState(result));
-		}];
+- (void)resendRecoveryEmailCodeWithCompletion:(void (^)(TDPasswordState *state))completion {
+	[self tdResendRecoveryEmailAddressCodeWithCompletion:^(TDPasswordState *state, TDError *error) {
+		if (completion)
+			completion(error ? nil : state);
+	}];
 }
 
 #pragma mark - forgotten password
 
 - (void)requestPasswordRecoveryWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"requestPasswordRecovery"} completion:^(NSDictionary *result) {
+	[self tdRequestPasswordRecoveryWithCompletion:^(TDEmailAddressAuthenticationCodeInfo *info, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(nil, 0);
 			return;
 		}
-		completion(TGPrivacyString(result[@"email_address_pattern"]),
-			[TGPrivacyNumber(result[@"length"]) integerValue]);
+		completion(info.emailAddressPattern, info.length);
 	}];
 }
 
 - (void)checkRecoveryCode:(NSString *)code
-				completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"checkPasswordRecoveryCode",
-		@"recovery_code" : code ?: @"",
-	} completion:^(NSDictionary *result) {
+			   completion:(void (^)(BOOL))completion {
+	[self tdCheckPasswordRecoveryCodeWithRecoveryCode:code ?: @"" completion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(!error);
 	}];
 }
 
@@ -510,32 +434,27 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 					newPassword:(NSString *)newPassword
 						   hint:(NSString *)hint
 					 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"recoverPassword",
-		@"recovery_code" : code ?: @"",
-		@"new_password" : newPassword ?: @"",
-		@"new_hint" : hint ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self tdRecoverPasswordWithRecoveryCode:code ?: @"" tdNewPassword:newPassword ?: @"" tdNewHint:hint ?: @""
+								 completion:^(TDPasswordState *state, TDError *error) {
+									 if (completion)
+										 completion(!error);
+								 }];
 }
 
 - (void)resetPasswordWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"resetPassword"} completion:^(NSDictionary *result) {
+	[self tdResetPasswordWithCompletion:^(TDResetPasswordResult *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(nil, 0);
 			return;
 		}
-		NSString *type = TGPrivacyString(result[@"@type"]);
-		if ([type isEqualToString:@"resetPasswordResultPending"]) {
-			completion(@"pending", [TGPrivacyNumber(result[@"pending_reset_date"]) integerValue]);
+		if ([result isKindOfClass:TDResetPasswordResultPending.class]) {
+			completion(@"pending", ((TDResetPasswordResultPending *)result).pendingResetDate);
 			return;
 		}
-		if ([type isEqualToString:@"resetPasswordResultDeclined"]) {
-			completion(@"declined", [TGPrivacyNumber(result[@"retry_date"]) integerValue]);
+		if ([result isKindOfClass:TDResetPasswordResultDeclined.class]) {
+			completion(@"declined", ((TDResetPasswordResultDeclined *)result).retryDate);
 			return;
 		}
 		completion(@"ok", 0);
@@ -543,36 +462,32 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 }
 
 - (void)cancelPasswordResetWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"cancelPasswordReset"} completion:^(NSDictionary *result) {
+	[self tdCancelPasswordResetWithCompletion:^(TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(!error);
 	}];
 }
 
 #pragma mark - account
 
 - (void)defaultAutoDeleteSecondsWithCompletion:(void (^)(NSInteger, BOOL))completion {
-	[self request:@{@"@type" : @"getDefaultMessageAutoDeleteTime"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(0, YES);
-				return;
-			}
-			completion([TGPrivacyNumber(result[@"time"]) integerValue], NO);
-		}];
+	[self tdGetDefaultMessageAutoDeleteTimeWithCompletion:^(TDMessageAutoDeleteTime *time, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, YES);
+			return;
+		}
+		completion(time.time, NO);
+	}];
 }
 
 - (void)setDefaultAutoDeleteSeconds:(NSInteger)seconds completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setDefaultMessageAutoDeleteTime",
-		@"message_auto_delete_time" : @{@"@type" : @"messageAutoDeleteTime",
-			@"time" : @(seconds < 0 ? 0 : seconds)},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self tdSetDefaultMessageAutoDeleteTimeWithMessageAutoDeleteTime:[[TDMessageAutoDeleteTime alloc] initWithTime:(int32_t)(seconds < 0 ? 0 : seconds)]
+														  completion:^(TDOk *ok, TDError *error) {
+															  if (completion)
+																  completion(!error);
+														  }];
 }
 
 #pragma mark - reporting
@@ -583,51 +498,47 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 			  text:(NSString *)text
 		completion:(void (^)(NSDictionary *))completion {
 	NSArray *ids = [messageIds isKindOfClass:[NSArray class]] ? messageIds : [NSArray array];
-	[self request:@{
-		@"@type" : @"reportChat",
-		@"chat_id" : @(chatId),
-		@"option_id" : optionId ?: @"",
-		@"message_ids" : ids,
-		@"text" : text ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSString *type = TGPrivacyString(result[@"@type"]);
-		if ([type isEqualToString:@"reportChatResultOptionRequired"]) {
-			NSMutableArray *options = [NSMutableArray array];
-			for (NSDictionary *option in TGPrivacyArray(result[@"options"])) {
-				if (![option isKindOfClass:[NSDictionary class]])
-					continue;
-				[options addObject:@{
-					@"id" : TGPrivacyString(option[@"id"]),
-					@"text" : TGPrivacyString(option[@"text"]),
-				}];
-			}
-			completion(@{
-				@"status" : @"options",
-				@"title" : TGPrivacyString(result[@"title"]),
-				@"options" : options,
-			});
-			return;
-		}
-		if ([type isEqualToString:@"reportChatResultTextRequired"]) {
-			completion(@{
-				@"status" : @"text",
-				@"optionId" : TGPrivacyString(result[@"option_id"]),
-				@"optional" : TGPrivacyBool(result[@"is_optional"]),
-			});
-			return;
-		}
-		if ([type isEqualToString:@"reportChatResultMessagesRequired"]) {
-			completion(@{@"status" : @"messages"});
-			return;
-		}
-		completion(@{@"status" : @"ok"});
-	}];
+	[self tdReportChatWithChatId:chatId
+						optionId:TGPrivacyOptionData(optionId)
+					  messageIds:ids
+							text:text ?: @""
+					  completion:^(TDReportChatResult *result, TDError *error) {
+						  if (!completion)
+							  return;
+						  if (error) {
+							  completion(nil);
+							  return;
+						  }
+						  if ([result isKindOfClass:TDReportChatResultOptionRequired.class]) {
+							  NSMutableArray *options = [NSMutableArray array];
+							  for (TDReportOption *option in ((TDReportChatResultOptionRequired *)result).options) {
+								  [options addObject:@{
+									  @"id" : TGBase64Encode(option.identifier),
+									  @"text" : option.text ?: @"",
+								  }];
+							  }
+							  completion(@{
+								  @"status" : @"options",
+								  @"title" : ((TDReportChatResultOptionRequired *)result).title ?: @"",
+								  @"options" : options,
+							  });
+							  return;
+						  }
+						  if ([result isKindOfClass:TDReportChatResultTextRequired.class]) {
+							  TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
+							  completion(@{
+								  @"status" : @"text",
+								  @"optionId" : TGBase64Encode(required.optionId),
+								  @"optional" : @(required.isOptional),
+							  });
+							  return;
+						  }
+						  if ([result isKindOfClass:TDReportChatResultMessagesRequired.class]) {
+							  completion(@{@"status" : @"messages"});
+							  return;
+						  }
+						  completion(@{@"status" : @"ok"});
+					  }];
 }
 
 - (void)reportChatPhoto:(int64_t)chatId
@@ -635,42 +546,38 @@ static NSString *TGPrivacyReportReasonType(NSString *reason) {
 				 reason:(NSString *)reason
 				   text:(NSString *)text
 			 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"reportChatPhoto",
-		@"chat_id" : @(chatId),
-		@"file_id" : @(fileId),
-		@"reason" : @{@"@type" : TGPrivacyReportReasonType(reason)},
-		@"text" : text ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self tdReportChatPhotoWithChatId:chatId
+							   fileId:(int32_t)fileId
+							   reason:TGPrivacyReportReason(reason)
+								 text:text ?: @""
+						   completion:^(TDOk *ok, TDError *error) {
+							   if (completion)
+								   completion(!error);
+						   }];
 }
 
 #pragma mark - chat action bar
 
 - (void)actionBarForChat:(int64_t)chatId
 			  completion:(void (^)(NSDictionary *actionBar))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
-			if (!completion)
-				return;
-			if (TGResultIsError(chat)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *actionBar = TGChatActionBarInfo(chat[@"action_bar"]);
-			completion([actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil);
-		}];
+	[self tdGetChatWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(nil);
+			return;
+		}
+		NSDictionary *actionBar = TGChatActionBarInfo(chat.actionBar.jsonRepresentation);
+		completion([actionBar isKindOfClass:[NSDictionary class]] ? actionBar : nil);
+	}];
 }
 
 - (void)removeActionBarForChat:(int64_t)chatId
 					completion:(void (^)(BOOL ok))completion {
-	[self request:@{@"@type" : @"removeChatActionBar", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdRemoveChatActionBarWithChatId:chatId completion:^(TDOk *ok, TDError *error) {
+		if (completion)
+			completion(!error);
+	}];
 }
 
 @end

@@ -323,33 +323,6 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 	}];
 }
 
-- (void)customEmojiIconsForIds:(NSArray<NSNumber *> *)ids
-					completion:(void (^)(NSDictionary<NSNumber *, TGEmojiBadge *> *))completion {
-	if (!completion)
-		return;
-	NSMutableArray<NSNumber *> *emojiIds = [NSMutableArray array];
-	for (NSNumber *one in ids ?: @[]) {
-		if (one.longLongValue)
-			[emojiIds addObject:one];
-	}
-	if (!emojiIds.count) {
-		completion(@{});
-		return;
-	}
-	[self tdGetCustomEmojiStickersWithCustomEmojiIds:emojiIds completion:^(TDStickers *result, TDError *error) {
-		NSMutableDictionary<NSNumber *, TGEmojiBadge *> *out = [NSMutableDictionary dictionary];
-		for (TDSticker *sticker in result.stickers) {
-			TDStickerFullType *fullType = sticker.fullType;
-			if (fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
-				continue;
-			int64_t emojiId = ((TDStickerFullTypeCustomEmoji *)fullType).customEmojiId;
-			if (emojiId)
-				out[@(emojiId)] = [TGEmojiBadge badgeWithCustomEmojiId:emojiId expires:0 giftTitle:nil sticker:sticker];
-		}
-		completion(out);
-	}];
-}
-
 - (void)badgesForEmojiIds:(NSArray<NSNumber *> *)ids
 			   completion:(void (^)(NSArray<TGEmojiBadge *> *))completion {
 	if (!ids.count) {
