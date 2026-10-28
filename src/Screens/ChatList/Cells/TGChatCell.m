@@ -43,17 +43,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	return cache;
 }
 
-static UIFont *TGChatCellTitleFont(void) {
-	return [TGChatRowFonts() fontForRole:TGChatRowFontRoleTitle delta:[TGTheme shared].listFontDelta];
-}
-
-void TGWarmChatCellTitleLayout(void) {
-	UIFont *font = TGChatCellTitleFont();
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		TGEmojiWarmTextLayout(@"Ванюша 👶 ★", font);
-	});
-}
-
 @implementation TGChatCell {
 	NSMutableArray *_swipeButtons;
 	BOOL _swipeActionsVisible;

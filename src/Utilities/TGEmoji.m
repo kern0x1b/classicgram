@@ -1,5 +1,4 @@
 #import "TGEmoji.h"
-#import "TGTextWarmup.h"
 #import "TGRichText.h"
 
 #import <CoreText/CoreText.h>
@@ -574,7 +573,6 @@ static NSArray *TGEmojiBuildLines(NSArray *paragraphs, NSDictionary *plain, CGFl
 
 static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 	NSLineBreakMode mode, NSInteger maxLines) {
-	TGWaitForTextWarm();
 	NSMutableArray *paragraphs = nil;
 	BOOL carriesSymbols = text.length && TGEmojiTextCarriesSymbols(text);
 	if (carriesSymbols) {
@@ -877,17 +875,6 @@ static NSString *TGEmojiProbeVerdict(NSString *sample) {
 	if (TGEmojiSubstituteInString(source))
 		return @"atlas";
 	return TGEmojiSystemDrawsScalar(TGEmojiFirstScalar(sample)) ? @"font" : @"MISSING";
-}
-
-void TGEmojiWarmTextLayout(NSString *sample, UIFont *font) {
-	@autoreleasepool {
-		if (!sample.length || !font)
-			return;
-		UIColor *ink = [UIColor blackColor];
-		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 1);
-		TGEmojiTextDraw(sample, font, ink, CGRectMake(0, 0, 200, 40), NSTextAlignmentLeft, 1);
-		UIGraphicsEndImageContext();
-	}
 }
 
 void TGEmojiLogHealthOnce(void) {

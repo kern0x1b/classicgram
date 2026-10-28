@@ -8,7 +8,6 @@
 #import "TGCapabilities.h"
 #import "TGCustomEmojiCache.h"
 #import "TGRichText.h"
-#import "TGTextWarmup.h"
 #import "TGMusicPlayerViewController.h"
 #import "TGMusicPlayerBar.h"
 #import <objc/runtime.h>
@@ -513,40 +512,6 @@ static void TGStartMemorySamplerIfRequested(void) {
 	}
 }
 
-+ (void)tgWarmEmojiFont {
-	@autoreleasepool {
-		unichar units[2] = {0x2764, 0xFE0F};
-		CTFontRef font = CTFontCreateWithName(CFSTR("AppleColorEmoji"), 14.0f, NULL);
-		if (!font) {
-			TGNoteTextWarm();
-			return;
-		}
-		NSString *fontKey = (__bridge NSString *)kCTFontAttributeName;
-		NSDictionary *attributes = [NSDictionary dictionaryWithObject:(__bridge id)font forKey:fontKey];
-		NSAttributedString *string = [[NSAttributedString alloc]
-			initWithString:[NSString stringWithCharacters:units length:2]
-				attributes:attributes];
-		CTLineRef line = CTLineCreateWithAttributedString(
-			(__bridge CFAttributedStringRef)string);
-		if (line) {
-			CGFloat ascent = 0, descent = 0, leading = 0;
-			CTLineGetTypographicBounds(line, &ascent, &descent, &leading);
-			CFRelease(line);
-		}
-		CFRelease(font);
-
-		NSString *probe = [NSString stringWithCharacters:units length:2];
-		NSArray *fonts = @[ [UIFont boldSystemFontOfSize:16.0f],
-			[UIFont systemFontOfSize:14.0f],
-			[UIFont systemFontOfSize:13.0f] ];
-		for (UIFont *warm in fonts)
-			[probe sizeWithFont:warm
-				constrainedToSize:CGSizeMake(1000, 40)
-					lineBreakMode:NSLineBreakByWordWrapping];
-		TGNoteTextWarm();
-	}
-}
-
 static UIBackgroundTaskIdentifier TGBackgroundTask;
 static BOOL TGBackgroundTaskActive = NO;
 static BOOL TGTDLibStartDeferred = NO;
@@ -678,7 +643,6 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
-	TGWarmChatCellTitleLayout();
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
 	BOOL isBackgroundLaunch = application.applicationState == UIApplicationStateBackground;
@@ -697,10 +661,6 @@ static void TGWatchForIncomingCalls(void) {
 		TGWarmChatCellImages();
 	});
 	[TGHacks hackSetAnimationDuration];
-	[NSThread detachNewThreadSelector:@selector(tgWarmEmojiFont)
-							 toTarget:[AppDelegate class]
-						   withObject:nil];
-
 	NSString *cache = [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 
