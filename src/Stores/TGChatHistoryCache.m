@@ -9,6 +9,15 @@ static NSString *TGChatHistoryCacheDefaultDirectory(void) {
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
 }
 
+static dispatch_queue_t TGChatHistoryCacheIOQueue(void) {
+	static dispatch_queue_t queue = NULL;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		queue = dispatch_queue_create("TGChatHistoryCacheIO", DISPATCH_QUEUE_SERIAL);
+	});
+	return queue;
+}
+
 static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
 	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId" ];
 }
@@ -175,7 +184,7 @@ static id TGChatHistoryPlistSafe(id value) {
 	NSString *path = [self cachePath];
 	_loadPending = YES;
 	dispatch_group_enter(_loadGroup);
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
 		_loadedStored = [NSDictionary dictionaryWithContentsOfFile:path];
 		dispatch_group_leave(_loadGroup);
 	});
@@ -222,7 +231,9 @@ static id TGChatHistoryPlistSafe(id value) {
 	[self mergeLoadedIfNeeded];
 	NSString *path = [self cachePath];
 	if (!_messagesByKey.count) {
-		[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+		dispatch_async(TGChatHistoryCacheIOQueue(), ^{
+			[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+		});
 		return;
 	}
 
@@ -232,7 +243,7 @@ static id TGChatHistoryPlistSafe(id value) {
 		if (messages)
 			safe[key] = messages;
 	}
-	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_BACKGROUND, 0), ^{
+	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
 		if (![safe writeToFile:path atomically:YES])
 			return;
 		[[NSFileManager defaultManager] setAttributes:

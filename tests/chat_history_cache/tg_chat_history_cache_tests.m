@@ -223,3 +223,40 @@ TGTestOutcome TGChatHistoryCacheTestPersistWithNoMessagesRemovesStaleFile(void) 
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
+
+TGTestOutcome TGChatHistoryCacheTestSwitchingAwayAndBackKeepsQueuedWrites(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	[cache setMessages:@[ @{@"id" : @1, @"text" : @"kept"} ] forChat:9 thread:0];
+	[cache setAccountScope:@"1"];
+	[cache setAccountScope:nil];
+
+	NSArray *back = [cache messagesForChat:9 thread:0];
+	TGTestExpectEqualInteger(&outcome, back.count, 1,
+			"messages written before a switch must still be there after switching back, "
+			"even when that write was still queued when the account was read again");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
+
+TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	[cache setMessages:@[ @{@"id" : @1} ] forChat:7 thread:0];
+	[cache persist];
+	[cache clear];
+	[cache persist];
+
+	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	TGTestExpectTrue(&outcome, [reader messagesForChat:7 thread:0] == nil,
+			"clearing and persisting an empty cache must not let an earlier queued write "
+			"bring the chat back");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}
