@@ -198,13 +198,12 @@ static NSString *TGServiceStars(long long count) {
 	return TGStr_Notification_StarsCount((NSInteger)count);
 }
 
-static NSString *TGServiceAmount(id currency, long long amount) {
-	NSString *code = [currency isKindOfClass:NSString.class] ? currency : @"";
-	if ([TGFlattenStringOf(code) isEqualToString:@"XTR"])
+static NSString *TGServiceAmount(NSString *currency, long long amount) {
+	if ([currency isEqualToString:@"XTR"])
 		return TGServiceStars(amount);
-	if (!TGFlattenLength(code))
-		return TGPayDecimalAmount(amount, code);
-	return [NSString stringWithFormat:@"%@ %@", TGPayDecimalAmount(amount, code), code];
+	if (!currency.length)
+		return TGPayDecimalAmount(amount, currency);
+	return [NSString stringWithFormat:@"%@ %@", TGPayDecimalAmount(amount, currency), currency];
 }
 
 static NSString *TGServiceDateWords(NSTimeInterval stamp) {
