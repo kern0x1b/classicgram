@@ -683,6 +683,7 @@ static void TGWatchForIncomingCalls(void) {
 			(unsigned long)kUncleanLaunchLimit, kUncleanLaunchWindow);
 	if (!isBackgroundLaunch)
 		TGNoteUncleanLaunch();
+	TGMarkLaunchStage(@"unclean launch noted");
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
@@ -717,6 +718,7 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
+	TGMarkLaunchStage(@"cache directories ready");
 
 	self.showNotifications = [NSUserDefaults.standardUserDefaults
 		boolForKey:@"showNotifications"];
