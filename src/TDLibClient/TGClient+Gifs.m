@@ -2,8 +2,8 @@
 #import "TGMessageReply.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Stickers.h"
-#import "TGFlattenGifs.h"
 #import "TGFlattenMessages.h"
+#import "TGGifEntry.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -14,46 +14,26 @@ static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
-static NSArray *TGGifArray(id value) {
-	return [value isKindOfClass:[NSArray class]] ? value : nil;
-}
-
-static NSDictionary *TGGifDict(id value) {
-	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
-}
-
-static NSString *TGGifString(id value) {
-	return [value isKindOfClass:[NSString class]] ? value : nil;
-}
-
-static NSNumber *TGGifNumber(id value) {
-	if ([value isKindOfClass:[NSNumber class]])
-		return value;
-	if ([value isKindOfClass:[NSString class]])
-		return [NSNumber numberWithLongLong:[value longLongValue]];
-	return @0;
-}
-
 @implementation TGClient (Gifs)
 
 #pragma mark - the saved list
 
 - (void)savedGifsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getSavedAnimations"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (id entry in TGGifArray(result[@"animations"])) {
-			NSDictionary *flat = TGFlattenAnimation(entry);
-			if (flat)
-				[out addObject:flat];
-		}
-		completion(out);
-	}];
+	[self sendFunction:[[TDGetSavedAnimations alloc] init]
+		typedCompletion:^(TDAnimations *answer, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil);
+				return;
+			}
+			NSMutableArray *out = [NSMutableArray array];
+			for (TDAnimation *animation in answer.animations) {
+				if (animation.animation)
+					[out addObject:[[TGGifEntry alloc] initWithAnimation:animation queryId:0 resultId:nil]];
+			}
+			completion(out);
+		}];
 }
 
 - (void)saveGifWithFileId:(long long)fileId completion:(void (^)(BOOL))completion {
@@ -62,13 +42,11 @@ static NSNumber *TGGifNumber(id value) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"addSavedAnimation",
-		@"animation" : @{@"@type" : @"inputFileId", @"id" : @(fileId)},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDAddSavedAnimation alloc] initWithAnimation:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]]
+		typedCompletion:^(TDOk *answer, TDError *error) {
+			if (completion)
+				completion(!error);
+		}];
 }
 
 - (void)unsaveGifWithFileId:(long long)fileId completion:(void (^)(BOOL))completion {
@@ -77,13 +55,11 @@ static NSNumber *TGGifNumber(id value) {
 			completion(NO);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"removeSavedAnimation",
-		@"animation" : @{@"@type" : @"inputFileId", @"id" : @(fileId)},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	[self sendFunction:[[TDRemoveSavedAnimation alloc] initWithAnimation:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]]
+		typedCompletion:^(TDOk *answer, TDError *error) {
+			if (completion)
+				completion(!error);
+		}];
 }
 
 #pragma mark - trending and search
@@ -100,26 +76,28 @@ static int64_t TGGifCachedSearchBotId = 0;
 			completion(TGGifCachedSearchBotId);
 		return;
 	}
-	[self request:@{@"@type" : @"getOption",
-		@"name" : @"animation_search_bot_username"}
-		completion:^(NSDictionary *result) {
-			NSString *username = TGGifString(result[@"value"]);
+	[self sendFunction:[[TDGetOption alloc] initWithName:@"animation_search_bot_username"]
+		typedCompletion:^(TDOptionValue *option, TDError *error) {
+			NSString *username = [option isKindOfClass:TDOptionValueString.class]
+				? ((TDOptionValueString *)option).value
+				: nil;
 			if (!username.length) {
 				if (completion)
 					completion(0);
 				return;
 			}
-			[self request:@{@"@type" : @"searchPublicChat", @"username" : username}
-				completion:^(NSDictionary *chat) {
-					if (TGResultIsError(chat)) {
+			[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:username]
+				typedCompletion:^(TDChat *chat, TDError *chatError) {
+					if (chatError) {
 						if (completion)
 							completion(0);
 						return;
 					}
-					NSDictionary *type = TGGifDict(chat[@"type"]);
-					int64_t userId = [TGGifNumber(type[@"user_id"]) longLongValue];
+					int64_t userId = [chat.type isKindOfClass:TDChatTypePrivate.class]
+						? ((TDChatTypePrivate *)chat.type).userId
+						: 0;
 					if (userId == 0)
-						userId = [TGGifNumber(chat[@"id"]) longLongValue];
+						userId = chat.identifier;
 					if (userId > 0)
 						TGGifCachedSearchBotId = userId;
 					if (completion)
@@ -137,38 +115,31 @@ static int64_t TGGifCachedSearchBotId = 0;
 				completion(nil, @"");
 			return;
 		}
-		[self request:@{
-			@"@type" : @"getInlineQueryResults",
-			@"bot_user_id" : @(botUserId),
-			@"chat_id" : @0,
-			@"query" : query ?: @"",
-			@"offset" : offset ?: @"",
-		} completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil, @"");
-				return;
-			}
-			NSNumber *queryId = TGGifNumber(result[@"inline_query_id"]);
-			NSMutableArray *out = [NSMutableArray array];
-			for (id entry in TGGifArray(result[@"results"])) {
-				NSDictionary *item = TGGifDict(entry);
-				if (![TGGifString(item[@"@type"])
-						isEqualToString:@"inlineQueryResultAnimation"])
-					continue;
-				NSDictionary *flat = TGFlattenAnimation(item[@"animation"]);
-				if (!flat)
-					continue;
-				NSMutableDictionary *gif = [flat mutableCopy];
-				gif[@"queryId"] = queryId;
-				gif[@"resultId"] = TGGifString(item[@"id"]) ?: @"";
-				if ([TGGifString(item[@"title"]) length] > 0)
-					gif[@"title"] = TGGifString(item[@"title"]);
-				[out addObject:gif];
-			}
-			completion(out, TGGifString(result[@"next_offset"]) ?: @"");
-		}];
+		[self sendFunction:[[TDGetInlineQueryResults alloc] initWithBotUserId:botUserId
+																	   chatId:0
+																 userLocation:nil
+																		query:query ?: @""
+																	   offset:offset ?: @""]
+			typedCompletion:^(TDInlineQueryResults *answer, TDError *error) {
+				if (!completion)
+					return;
+				if (error) {
+					completion(nil, @"");
+					return;
+				}
+				NSMutableArray *out = [NSMutableArray array];
+				for (TDInlineQueryResult *item in answer.results) {
+					if (![item isKindOfClass:TDInlineQueryResultAnimation.class])
+						continue;
+					TDInlineQueryResultAnimation *result = (TDInlineQueryResultAnimation *)item;
+					if (!result.animation.animation)
+						continue;
+					[out addObject:[[TGGifEntry alloc] initWithAnimation:result.animation
+																 queryId:answer.inlineQueryId
+																resultId:result.identifier]];
+				}
+				completion(out, answer.nextOffset ?: @"");
+			}];
 	}];
 }
 
@@ -182,45 +153,40 @@ static int64_t TGGifCachedSearchBotId = 0;
 
 #pragma mark - sending
 
-- (void)sendGif:(NSDictionary *)gif
-		 toChat:(int64_t)chatId
-		 thread:(int64_t)threadId
-directMessagesTopic:(int64_t)directMessagesTopicId
-	 savedTopic:(int64_t)savedTopicId
-		replyTo:(int64_t)replyToId
-		options:(NSDictionary *)options {
-	if (![gif isKindOfClass:[NSDictionary class]])
+- (void)sendGif:(TGGifEntry *)gif
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+				replyTo:(int64_t)replyToId
+				options:(NSDictionary *)options {
+	if (!gif)
 		return;
-
-	NSString *resultId = TGGifString(gif[@"resultId"]);
-	NSNumber *queryId = [gif[@"queryId"] isKindOfClass:[NSNumber class]]
-		? gif[@"queryId"]
-		: nil;
 
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGGifChatIsForum(self, chatId));
 	TDInputMessageReplyTo *replyTo = TGMessagesReplyTo(replyToId, nil, nil, 0);
 	TDMessageSendOptions *sendOptions = TGMsgSendOptions(options);
-	if (resultId.length > 0 && [queryId longLongValue] != 0) {
+	if (gif.resultId.length > 0 && gif.queryId != 0) {
 		[self sendFunction:[[TDSendInlineQueryResultMessage alloc] initWithChatId:chatId
 																		  topicId:topic
 																		  replyTo:replyTo
 																		  options:sendOptions
-																		  queryId:[queryId longLongValue]
-																		 resultId:resultId
+																		  queryId:gif.queryId
+																		 resultId:gif.resultId
 																	   hideViaBot:YES]
 			typedCompletion:nil];
 		return;
 	}
 
-	long long fileId = [gif[@"fileId"] longLongValue];
-	if (fileId <= 0)
+	TDAnimation *source = gif.animation;
+	if (source.animation.identifier <= 0)
 		return;
-	TDInputAnimation *animation = [[TDInputAnimation alloc] initWithAnimation:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
+	TDInputAnimation *animation = [[TDInputAnimation alloc] initWithAnimation:[[TDInputFileId alloc] initWithIdentifier:source.animation.identifier]
 																	thumbnail:nil
 														  addedStickerFileIds:@[]
-																	 duration:[gif[@"duration"] intValue]
-																		width:[gif[@"width"] intValue]
-																	   height:[gif[@"height"] intValue]];
+																	 duration:source.duration
+																		width:source.width
+																	   height:source.height];
 	TDInputMessageAnimation *content = [[TDInputMessageAnimation alloc] initWithAnimation:animation
 																				  caption:TGMessagesPlainFormattedText(@"")
 																	showCaptionAboveMedia:NO

@@ -147,7 +147,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/flatten_history/` (8),
-  `tests/flatten_gifs/` (4), `tests/flatten_reactions/` (12),
+  `tests/flatten_reactions/` (12),
   `tests/flatten_bots/` (2),
   `tests/flatten_message_content/` (21), `tests/flatten_forums/` (20),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
@@ -156,6 +156,8 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
+- `tests/gifs/` (5 cases) exercises `TGGifDerivation`: which thumbnail is a preview, which previews are video, and the
+  minithumbnail decode. The pairing `TGGifEntry` needs no test of its own.
 - `tests/stickers/` (7 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
   derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
   results and sticker file identifiers.

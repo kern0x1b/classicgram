@@ -4,6 +4,9 @@
 #import "TGClient.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Premium.h"
+#import "TDAnimation.h"
+#import "TDFile.h"
+#import "TGGifEntry.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGStickerPanelView.h"
@@ -139,13 +142,13 @@
 
 	TGGifPickerViewController *picker = [[TGGifPickerViewController alloc] init];
 	__weak typeof(self) weakSelf = self;
-	picker.onPicked = ^(NSDictionary *gif) {
+	picker.onPicked = ^(TGGifEntry *gif) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.postingBlocked)
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		long long fileId = [gif[@"fileId"] longLongValue];
+		long long fileId = gif.animation.animation.identifier;
 		if (fileId != 0)
 			[[TGClient shared] saveGifWithFileId:fileId completion:nil];
 		[[TGClient shared] sendGif:gif
