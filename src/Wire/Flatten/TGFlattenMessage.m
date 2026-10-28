@@ -15,6 +15,7 @@
 #import "TGStrings.h"
 #import "TDLib.h"
 #import "TGFlattenValues.h"
+#import "TGMessageModel.h"
 
 @implementation TGFlattenContext
 @end
@@ -2144,6 +2145,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		TGFlattenInteger(TGFlattenDictOf(context.chatsById[TGFlattenDictOf(m)[@"chat_id"]])[@"slowModeDelay"]) > 0;
 
 	NSDictionary *flat = @{
+		TGMessageModelKey : [TDMessage objectWithJSON:m] ?: (id)[NSNull null],
 		@"sendState" : sendState,
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
 		@"viewOnce" : @(viewOnce),
