@@ -1579,7 +1579,7 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (!userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf || !chatId)
 			return;

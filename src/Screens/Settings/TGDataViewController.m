@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGDataViewController.h"
 #import "TGDataScreen.h"
 #import "TGAutoDownloadPresets.h"
@@ -362,14 +363,14 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)confirmedDeleteSyncedContacts {
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		NSMutableArray *userIds = [NSMutableArray array];
 		for (NSDictionary *user in users) {
 			NSNumber *userId = user[@"id"];
 			if ([userId isKindOfClass:NSNumber.class] && [userId longLongValue] != 0)
 				[userIds addObject:userId];
 		}
-		[TGContactsService removeContacts:userIds completion:^(BOOL ok) {
+		[TGContactsService removeContacts:userIds completion:^(TDError *error) {
 			[TGContactsService clearImportedContactsWithCompletion:nil];
 		}];
 	}];

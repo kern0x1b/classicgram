@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -374,11 +375,11 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)performActionBarSharePhoneNumber {
 	int64_t userId = [self resolvedActionBarUserId];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(BOOL ok) {
+	[[TGClient shared] sharePhoneNumberWithUser:userId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Login_UnknownError()
 							seconds:3

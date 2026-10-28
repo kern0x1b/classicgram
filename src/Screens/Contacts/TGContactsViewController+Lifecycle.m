@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGContactsService.h"
 #import "TGTheme.h"
@@ -60,7 +61,7 @@
 
 - (void)reloadContactList {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

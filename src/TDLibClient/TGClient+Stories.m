@@ -1054,18 +1054,6 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		}];
 }
 
-- (void)closeFriendsWithCompletion:(void (^)(NSArray *, TDError *))completion {
-	[self contactCloseFriendsWithCompletion:^(NSArray *users, BOOL failed) {
-		if (!completion)
-			return;
-		if (failed) {
-			completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
-			return;
-		}
-		completion(users, nil);
-	}];
-}
-
 - (void)hiddenStoryPostersWithCompletion:(void (^)(NSArray *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListStories alloc] init]

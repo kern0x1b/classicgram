@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGEditProfileViewController.h"
 #import "TGEditProfileScreen.h"
 #import "TGEditProfileHintData.h"
@@ -305,7 +306,7 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 	if (!typed.length || [self problemWithUsername:typed])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] checkUsernameAvailable:typed completion:^(NSString *status) {
+	[[TGClient shared] checkUsernameAvailable:typed completion:^(NSString *status, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenBusiness.h"
 #import "TGStrings.h"
@@ -1701,7 +1702,7 @@ NSString *TGDraftText(id draftMessage) {
 
 			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypePrivate) {
 				int64_t peerUserId = [TGCMNumber(type[@"user_id"]) longLongValue];
-				[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked) {
+				[strongSelf isUserBlocked:peerUserId completion:^(BOOL blocked, TDError *error) {
 					if (completion)
 						completion(!blocked, NO, TGCMFlatComposerPermissions(nil, !blocked, YES, 0, 0));
 				}];

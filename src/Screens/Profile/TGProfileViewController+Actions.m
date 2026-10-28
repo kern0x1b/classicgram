@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"
@@ -259,11 +260,11 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService sharePhoneNumberWithUser:self.userId completion:^(BOOL ok) {
+	[TGContactsService sharePhoneNumberWithUser:self.userId completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		[strongSelf showToast:(ok
+		[strongSelf showToast:(error == nil
 				? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGProfileText(strongSelf.name) ?: @"")
 				: TGStr_Login_UnknownError())];
 	}];
@@ -542,7 +543,7 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService contactFlagsForUser:self.userId
-								completion:^(NSDictionary *flags) {
+								completion:^(NSDictionary *flags, TDError *error) {
 									if (![flags isKindOfClass:[NSDictionary class]])
 										return;
 									BOOL contact = TGProfileBool(flags[@"isContact"]) || TGProfileBool(flags[@"isMutualContact"]);
@@ -915,13 +916,13 @@
 - (void)saveContactNote:(NSString *)note {
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService setNote:(note ?: @"") forUser:self.userId
-					completion:^(BOOL ok) {
-						if (ok) {
+					completion:^(TDError *error) {
+						if (error == nil) {
 							weakSelf.profileNote = note;
 							weakSelf.noteLoaded = YES;
 							[weakSelf rebuildDetailRows];
 						}
-						[weakSelf showToast:(ok ? TGStr_Toast_NoteSaved() : TGStr_Toast_CouldNotSaveNote())];
+						[weakSelf showToast:(error == nil ? TGStr_Toast_NoteSaved() : TGStr_Toast_CouldNotSaveNote())];
 					}];
 }
 

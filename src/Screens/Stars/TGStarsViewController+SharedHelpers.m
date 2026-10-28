@@ -189,7 +189,7 @@ static const char *TGStarsPromptFieldLengthLimiterKey = "TGStarsPromptFieldLengt
 	[self.navigationController pushViewController:list animated:YES];
 	[[TGClient shared] searchContacts:@""
 								limit:200
-						   completion:^(NSArray *users, BOOL failed) {
+						   completion:^(NSArray *users, TDError *error) {
 							   typeof(self) strongSelf = weakSelf;
 							   TGStarsListViewController *strongList = weakList;
 							   if (!strongSelf || !strongList)

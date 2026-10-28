@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGStoryViewersViewController.h"
 #import "TGStoryViewersScreen.h"
 #import "TGClient+Contacts.h"
@@ -181,7 +182,7 @@
 	}
 
 	__weak TGStoryViewersViewController *weakSelf = self;
-	[[TGClient shared] privateChatWithUser:actorId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:actorId completion:^(int64_t chatId, TDError *error) {
 		TGStoryViewersViewController *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

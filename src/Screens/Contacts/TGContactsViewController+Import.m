@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
@@ -25,7 +26,7 @@
 
 - (void)reloadImportedCount {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService importedContactCountWithCompletion:^(NSInteger count) {
+	[TGContactsService importedContactCountWithCompletion:^(NSInteger count, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -123,7 +124,7 @@
 				return;
 			}
 			NSInteger total = (NSInteger)entries.count;
-			[TGContactsService importContacts:entries completion:^(NSArray *userIds) {
+			[TGContactsService importContacts:entries completion:^(NSArray *userIds, TDError *error) {
 				TGContactsViewController *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;
@@ -262,7 +263,7 @@
 				[strongSelf shareInviteLinkDirectly];
 				return;
 			}
-			[TGContactsService importContacts:entries completion:^(NSArray *userIds) {
+			[TGContactsService importContacts:entries completion:^(NSArray *userIds, TDError *error) {
 				TGContactsViewController *innerSelf = weakSelf;
 				if (!innerSelf)
 					return;

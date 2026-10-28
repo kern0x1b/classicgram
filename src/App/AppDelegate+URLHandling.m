@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "AppDelegate+Private.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
@@ -228,7 +229,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openUserTokenLinkURL:(NSString *)token {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userForToken:token completion:^(NSDictionary *user) {
+	[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -238,7 +239,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			return;
 		}
 		NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
-		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+		[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 			AppDelegate *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
@@ -43,7 +44,7 @@
 	if (self.pickerMode)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService myUsernamesWithCompletion:^(NSDictionary *usernames) {
+	[TGContactsService myUsernamesWithCompletion:^(NSDictionary *usernames, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -101,7 +102,7 @@
 		return;
 	self.contactLinkRequested = YES;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService myContactLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
+	[TGContactsService myContactLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -124,7 +125,7 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 	void (^refresh)(void (^)(NSString *, NSInteger)) = ^(void (^completion)(NSString *, NSInteger)) {
-		[TGContactsService myContactLinkWithCompletion:^(NSString *url, NSInteger expiresIn) {
+		[TGContactsService myContactLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 			TGContactsViewController *innerSelf = weakSelf;
 			if (innerSelf && url.length) {
 				innerSelf.contactLink = url;

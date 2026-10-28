@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "TGInstantViewRemeasure.h"
@@ -658,7 +659,7 @@ static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) 
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf || !chatId)
 			return;

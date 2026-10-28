@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGStoryContactPicker.h"
 #import "TGStoryContactPickerScreen.h"
 #import "TGTableRow.h"
@@ -47,7 +48,7 @@
 	}
 
 	__weak TGStoryContactPicker *weakSelf = self;
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGStoryContactPicker *strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;

@@ -182,8 +182,6 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 		 userIds:(nullable NSArray *)userIds
 	  completion:(nullable void (^)(TDError *_Nullable error))completion;
 
-- (void)closeFriendsWithCompletion:(void (^ _Nullable)(NSArray *users, TDError *_Nullable error))completion;
-
 - (void)hiddenStoryPostersWithCompletion:(void (^ _Nullable)(NSArray *users, TDError *_Nullable error))completion;
 
 - (void)setUser:(int64_t)userId storiesHidden:(BOOL)hidden;

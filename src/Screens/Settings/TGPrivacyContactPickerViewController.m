@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGPrivacyViewController.h"
 #import "TGPrivacyViewControllerInternal.h"
@@ -48,7 +49,7 @@
 		[[UIBarButtonItem alloc] initWithCustomView:button];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users) {
+	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

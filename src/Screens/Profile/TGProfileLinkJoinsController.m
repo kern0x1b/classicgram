@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileLinkJoinsController.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
@@ -96,7 +97,7 @@ static const NSInteger kJoinsPageLimit = 50;
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name

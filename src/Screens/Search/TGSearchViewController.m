@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "AppDelegate.h"
@@ -123,7 +124,7 @@ const NSInteger kSheetSender = 4;
 	self.navigationItem.hidesBackButton = YES;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users) {
+	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

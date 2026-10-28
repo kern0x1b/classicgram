@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
 #import "TGProfileViewController.h"
@@ -426,10 +427,10 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService removePersonalPhotoForUser:self.userId completion:^(BOOL ok) {
-		if (ok)
+	[TGContactsService removePersonalPhotoForUser:self.userId completion:^(TDError *error) {
+		if (error == nil)
 			weakSelf.personalPhoto = NO;
-		[weakSelf showToast:(ok ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
+		[weakSelf showToast:(error == nil ? TGStr_Toast_PhotoRemoved() : TGStr_Toast_CouldNotRemovePhoto())];
 	}];
 }
 
@@ -517,7 +518,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId) {
+	[TGContactsService privateChatWithUser:self.userId completion:^(int64_t chatId, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -673,8 +674,8 @@
 	[TGContactsService setPersonalPhotoAtPath:personalPath
 									  forUser:self.userId
 									  suggest:suggest
-								   completion:^(BOOL ok) {
-									   if (ok && !suggest) {
+								   completion:^(TDError *error) {
+									   if (error == nil && !suggest) {
 										   weakSelf.personalPhoto = YES;
 										   UIImage *preview = TGDecodeSquareThumbnail(personalPath,
 											   kProfileAvatarSide);
@@ -685,7 +686,7 @@
 											   [weakSelf setAvatarViewImage:preview crossfade:YES];
 										   }
 									   }
-									   if (ok)
+									   if (error == nil)
 										   [weakSelf showToast:(suggest ? TGStr_Toast_PhotoSuggested() : TGStr_Toast_PhotoSet())];
 									   else
 										   [weakSelf showToast:TGStr_Toast_CouldNotSetPhoto()];
@@ -1000,12 +1001,12 @@
 	if (!self.userId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService noteForUser:self.userId completion:^(NSString *note) {
+	[TGContactsService noteForUser:self.userId completion:^(NSString *note, TDError *error) {
 		weakSelf.noteLoaded = YES;
 		weakSelf.profileNote = TGProfileText(note);
 		[weakSelf rebuildDetailRows];
 	}];
-	[TGContactsService groupsInCommonWithUser:self.userId completion:^(NSArray *chats) {
+	[TGContactsService groupsInCommonWithUser:self.userId completion:^(NSArray *chats, TDError *error) {
 		weakSelf.commonGroups = [chats isKindOfClass:[NSArray class]] ? chats : @[];
 		weakSelf.commonGroupsLoaded = YES;
 		[weakSelf rebuildDetailRows];
@@ -1043,7 +1044,7 @@
 			weakSelf.gifts = [gifts isKindOfClass:[NSArray class]] ? gifts : @[];
 			[weakSelf refreshScreen];
 		}];
-		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked) {
+		[TGContactsService isUserBlocked:self.userId completion:^(BOOL blocked, TDError *error) {
 			weakSelf.blocked = blocked;
 		}];
 	}

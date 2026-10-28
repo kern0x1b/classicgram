@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGCloseFriendsViewController.h"
 #import "TGCloseFriendsScreen.h"
 #import "TGTableRow.h"
@@ -38,17 +39,17 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService contactsWithCompletion:^(NSArray *users) {
+	[TGContactsService contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGCloseFriendsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.contacts = [users isKindOfClass:NSArray.class] ? users : @[];
-		[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *close, BOOL failed) {
+		[TGContactsService contactCloseFriendsWithCompletion:^(NSArray *close, TDError *error) {
 			TGCloseFriendsViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			innerSelf.loadFailed = failed;
-			if (!failed) {
+			innerSelf.loadFailed = error != nil;
+			if (error == nil) {
 				[innerSelf.chosen removeAllObjects];
 				for (NSDictionary *user in ([close isKindOfClass:NSArray.class] ? close : @[])) {
 					NSNumber *userId = [user[@"id"] isKindOfClass:NSNumber.class] ? user[@"id"] : nil;
@@ -108,11 +109,11 @@
 - (void)commit {
 	NSArray *ids = [self.chosen allObjects];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setCloseFriends:ids completion:^(BOOL ok) {
+	[[TGClient shared] setCloseFriends:ids completion:^(TDError *error) {
 		TGCloseFriendsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							   text:TGStr_Toast_CouldNotSaveCloseFriends()
 							seconds:2

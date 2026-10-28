@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsViewControllerInternal.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGNewContactViewController.h"
@@ -124,7 +125,7 @@
 
 - (void)openProfileForUserId:(int64_t)userId {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId) {
+	[TGContactsService privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -59,11 +59,11 @@
 
 - (void)resolveBotUsername:(NSString *)username {
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userIdForUsername:username completion:^(int64_t userId, BOOL failed) {
+	[TGContactsService userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		TGBotVerificationDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (failed) {
+		if (error != nil) {
 			TGPrivacyComplain(TGStr_ChatbotSetup_BotLookupFailed());
 			return;
 		}

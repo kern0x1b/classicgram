@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
@@ -69,7 +70,7 @@
 	__weak typeof(self) weakSelf = self;
 	if (!self.actionBirthdateReady) {
 		[TGContactsService birthdateForUser:[u[@"id"] longLongValue]
-								 completion:^(NSDictionary *birthdate) {
+								 completion:^(NSDictionary *birthdate, TDError *error) {
 									 TGContactsViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
@@ -90,7 +91,7 @@
 	}
 	if (!self.actionFlagsReady) {
 		[TGContactsService contactFlagsForUser:[u[@"id"] longLongValue]
-									completion:^(NSDictionary *flags) {
+									completion:^(NSDictionary *flags, TDError *error) {
 										TGContactsViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
@@ -342,7 +343,7 @@
 	if (!token.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userForToken:token completion:^(NSDictionary *user) {
+	[TGContactsService userForToken:token completion:^(NSDictionary *user, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -401,20 +402,20 @@
 		if (index == alertView.cancelButtonIndex || !u)
 			return;
 		__weak typeof(self) weakSelf = self;
-		[TGContactsService sharePhoneNumberWithUser:[u[@"id"] longLongValue] completion:^(BOOL ok) {
+		[TGContactsService sharePhoneNumberWithUser:[u[@"id"] longLongValue] completion:^(TDError *error) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
 			UIAlertView *alert = [[UIAlertView alloc]
 					initWithTitle:nil
-						  message:(ok
+						  message:(error == nil
 									  ? TGStr_Conversation_ShareMyPhoneNumber_StatusSuccess(TGContactName(u))
 									  : TGStr_Login_UnknownError())
 						 delegate:nil
 				cancelButtonTitle:TGStr_Common_OK()
 				otherButtonTitles:nil];
 			[alert show];
-			if (!ok)
+			if (error != nil)
 				return;
 			NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
 			if (userId)
@@ -438,11 +439,11 @@
 	[self refreshTable];
 
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService removeContacts:@[ userId ] completion:^(BOOL ok) {
+	[TGContactsService removeContacts:@[ userId ] completion:^(TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			strongSelf.users = previous;
 			[strongSelf refreshTable];
 			[TGSnackbar showInView:strongSelf.view

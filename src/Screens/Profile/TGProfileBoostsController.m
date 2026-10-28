@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileBoostsController.h"
 #import "TGProfileBoostsScreen.h"
 #import "TGTableRow.h"
@@ -156,7 +157,7 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)openProfileForUserId:(int64_t)userId named:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGProfileBoostsController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Messages.h"
 #import "TGClient+ChatState.h"
@@ -329,7 +330,7 @@
 
 + (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^)(BOOL canSend, BOOL isPaid, NSInteger starCount,
-								 NSString *blockReason))completion {
+								 NSString *blockReason, TDError *error))completion {
 	[[TGClient shared] canSendMessageToUser:userId completion:completion];
 }
 

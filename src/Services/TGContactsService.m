@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGContactsService.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+SecretChats.h"
@@ -10,13 +11,13 @@
 	return [TGClient shared].me;
 }
 
-+ (void)contactsWithCompletion:(void (^)(NSArray *users))completion {
++ (void)contactsWithCompletion:(void (^)(NSArray *users, TDError *error))completion {
 	[[TGClient shared] contactsWithCompletion:completion];
 }
 
 + (void)searchContacts:(NSString *)query
 				 limit:(NSInteger)limit
-			completion:(void (^)(NSArray *users, BOOL failed))completion {
+			completion:(void (^)(NSArray *users, TDError *error))completion {
 	[[TGClient shared] searchContacts:query limit:limit completion:completion];
 }
 
@@ -25,7 +26,7 @@
 				   firstName:(NSString *)firstName
 					lastName:(NSString *)lastName
 			sharePhoneNumber:(BOOL)share
-				  completion:(void (^)(BOOL ok))completion {
+				  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] addContactWithUserId:userId
 									  phone:phone
 								  firstName:firstName
@@ -34,71 +35,71 @@
 								 completion:completion];
 }
 
-+ (void)removeContacts:(NSArray *)userIds completion:(void (^)(BOOL ok))completion {
++ (void)removeContacts:(NSArray *)userIds completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removeContacts:userIds completion:completion];
 }
 
-+ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user))completion {
++ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user, TDError *error))completion {
 	[[TGClient shared] userForPhone:phone completion:completion];
 }
 
 + (void)importContactWithPhone:(NSString *)phone
 					 firstName:(NSString *)firstName
 					  lastName:(NSString *)lastName
-					completion:(void (^)(BOOL ok, int64_t userId))completion {
+					completion:(void (^)(int64_t userId, TDError *error))completion {
 	[[TGClient shared] importContactWithPhone:phone firstName:firstName lastName:lastName completion:completion];
 }
 
-+ (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(BOOL))completion {
++ (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] sharePhoneNumberWithUser:userId completion:completion];
 }
 
-+ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, BOOL failed))completion {
++ (void)userIdForUsername:(NSString *)username completion:(void (^)(int64_t userId, TDError *error))completion {
 	[[TGClient shared] userIdForUsername:username completion:completion];
 }
 
 + (void)businessBotEligibilityForUserId:(int64_t)userId
-							  completion:(void (^)(BOOL isBot, BOOL canConnectToBusiness))completion {
+							 completion:(void (^)(BOOL isBot, BOOL canConnectToBusiness, TDError *error))completion {
 	[[TGClient shared] businessBotEligibilityForUserId:userId completion:completion];
 }
 
 + (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^)(NSDictionary *flags))completion {
+				 completion:(void (^)(NSDictionary *flags, TDError *error))completion {
 	[[TGClient shared] contactFlagsForUser:userId completion:completion];
 }
 
 + (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^)(NSArray *userIds))completion {
+				  completion:(void (^)(NSArray *userIds, TDError *error))completion {
 	[[TGClient shared] syncImportedContacts:contacts completion:completion];
 }
 
 + (void)importContacts:(NSArray *)contacts
-			completion:(void (^)(NSArray *userIds))completion {
+			completion:(void (^)(NSArray *userIds, TDError *error))completion {
 	[[TGClient shared] importContacts:contacts completion:completion];
 }
 
-+ (void)importedContactCountWithCompletion:(void (^)(NSInteger count))completion {
++ (void)importedContactCountWithCompletion:(void (^)(NSInteger count, TDError *error))completion {
 	[[TGClient shared] importedContactCountWithCompletion:completion];
 }
 
-+ (void)clearImportedContactsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)clearImportedContactsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] clearImportedContactsWithCompletion:completion];
 }
 
 + (void)userForToken:(NSString *)token
-		  completion:(void (^)(NSDictionary *user))completion {
+		  completion:(void (^)(NSDictionary *user, TDError *error))completion {
 	[[TGClient shared] userForToken:token completion:completion];
 }
 
-+ (void)myContactLinkWithCompletion:(void (^)(NSString *url, NSInteger expiresIn))completion {
++ (void)myContactLinkWithCompletion:(void (^)(NSString *url, NSInteger expiresIn, TDError *error))completion {
 	[[TGClient shared] myContactLinkWithCompletion:completion];
 }
 
 + (void)resolveContactQRCode:(NSString *)payload
-				   completion:(void (^)(NSDictionary *user, BOOL recognizedCode))completion {
+				  completion:(void (^)(NSDictionary *user, BOOL recognizedCode, TDError *error))completion {
 	if (!payload.length) {
 		if (completion)
-			completion(nil, NO);
+			completion(nil, NO, nil);
 		return;
 	}
 	[[TGClient shared] resolveLink:payload completion:^(NSDictionary *link) {
@@ -107,12 +108,12 @@
 			NSString *token = link[@"token"];
 			if (!token.length) {
 				if (completion)
-					completion(nil, NO);
+					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForToken:token completion:^(NSDictionary *user) {
+			[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
 				if (completion)
-					completion(user, YES);
+					completion(user, YES, error);
 			}];
 			return;
 		}
@@ -120,37 +121,32 @@
 			NSString *username = link[@"username"];
 			if (!username.length) {
 				if (completion)
-					completion(nil, NO);
+					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForUsername:username completion:^(NSDictionary *user) {
+			[[TGClient shared] userForUsername:username completion:^(NSDictionary *user, TDError *error) {
 				if (completion)
-					completion(user, YES);
+					completion(user, YES, error);
 			}];
 			return;
 		}
 		if (completion)
-			completion(nil, NO);
+			completion(nil, NO, nil);
 	}];
 }
 
-+ (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *users, BOOL failed))completion {
++ (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *users, TDError *error))completion {
 	[[TGClient shared] contactCloseFriendsWithCompletion:completion];
 }
 
-+ (void)setUser:(int64_t)userId closeFriend:(BOOL)closeFriend
-	 completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setUser:userId closeFriend:closeFriend completion:completion];
-}
-
-+ (void)myUsernamesWithCompletion:(void (^)(NSDictionary *usernames))completion {
++ (void)myUsernamesWithCompletion:(void (^)(NSDictionary *usernames, TDError *error))completion {
 	[[TGClient shared] myUsernamesWithCompletion:completion];
 }
 
 + (void)setMyBirthdateDay:(NSInteger)day
 					month:(NSInteger)month
 					 year:(NSInteger)year
-			   completion:(void (^)(BOOL ok))completion {
+			   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setMyBirthdateDay:day month:month year:year completion:completion];
 }
 
@@ -158,12 +154,12 @@
 						   day:(NSInteger)day
 						 month:(NSInteger)month
 						  year:(NSInteger)year
-					completion:(void (^)(BOOL ok))completion {
+					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] suggestBirthdateToUser:userId day:day month:month year:year completion:completion];
 }
 
 + (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *birthdate))completion {
+			  completion:(void (^)(NSDictionary *birthdate, TDError *error))completion {
 	[[TGClient shared] birthdateForUser:userId completion:completion];
 }
 
@@ -186,7 +182,7 @@
 	[[TGClient shared] openSecretChatId:secretChatId completion:completion];
 }
 
-+ (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t chatId))completion {
++ (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t chatId, TDError *error))completion {
 	[[TGClient shared] privateChatWithUser:userId completion:completion];
 }
 
@@ -194,47 +190,47 @@
 	return [[TGClient shared] isSecretChat:chatId];
 }
 
-+ (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL blocked))completion {
++ (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL blocked, TDError *error))completion {
 	[[TGClient shared] isUserBlocked:userId completion:completion];
 }
 
-+ (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *note))completion {
++ (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *note, TDError *error))completion {
 	[[TGClient shared] noteForUser:userId completion:completion];
 }
 
-+ (void)setNote:(NSString *)note forUser:(int64_t)userId completion:(void (^)(BOOL ok))completion {
++ (void)setNote:(NSString *)note forUser:(int64_t)userId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setNote:note forUser:userId completion:completion];
 }
 
-+ (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t chatId))completion {
++ (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t chatId, TDError *error))completion {
 	[[TGClient shared] personalChatForUser:userId completion:completion];
 }
 
 + (void)giftEligibilityForUser:(int64_t)userId
-					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift))completion {
+					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift, TDError *error))completion {
 	[[TGClient shared] giftEligibilityForUser:userId completion:completion];
 }
 
 + (void)profilePhotosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *photos, NSInteger total))completion {
+				  completion:(void (^)(NSArray *photos, NSInteger total, TDError *error))completion {
 	[[TGClient shared] profilePhotosForUser:userId offset:offset limit:limit completion:completion];
 }
 
 + (void)groupsInCommonWithUser:(int64_t)userId
-					completion:(void (^)(NSArray *chats))completion {
+					completion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] groupsInCommonWithUser:userId completion:completion];
 }
 
-+ (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(BOOL ok))completion {
++ (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removePersonalPhotoForUser:userId completion:completion];
 }
 
 + (void)setPersonalPhotoAtPath:(NSString *)path
 					   forUser:(int64_t)userId
 					   suggest:(BOOL)suggest
-					completion:(void (^)(BOOL ok))completion {
+					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setPersonalPhotoAtPath:path forUser:userId suggest:suggest completion:completion];
 }
 

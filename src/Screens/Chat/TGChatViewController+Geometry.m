@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGQuoteBodyText.h"
 #import "TGDurationText.h"
@@ -419,7 +420,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		return;
 	NSString *name = [[TGClient shared] nameForUserId:userId] ?: @"";
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -437,7 +438,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 
 - (void)openForwardOriginUser:(int64_t)userId title:(NSString *)title {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !chatId)
 			return;

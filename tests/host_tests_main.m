@@ -187,6 +187,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "stories/tg_stories_tests.h"
 #import "premium_derivation/tg_premium_derivation_tests.h"
 #import "business_derivation/tg_business_derivation_tests.h"
+#import "contact_derivation/tg_contact_derivation_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -1675,6 +1676,14 @@ int main(void) {
 						TGBusinessDerivationTestRecipientsAndRights},
 				{"business_derivation_start_page_and_location",
 						TGBusinessDerivationTestStartPageAndLocation},
+				{"contact_derivation_username_status",
+						TGContactDerivationTestUsernameStatus},
+				{"contact_derivation_gift_acceptance",
+						TGContactDerivationTestGiftAcceptance},
+				{"contact_derivation_block_state",
+						TGContactDerivationTestBlockState},
+				{"contact_derivation_block_reason",
+						TGContactDerivationTestBlockReason},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",

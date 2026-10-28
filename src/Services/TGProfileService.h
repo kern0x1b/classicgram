@@ -195,7 +195,7 @@
 
 + (void)canSendMessageToUser:(int64_t)userId
 				  completion:(void (^)(BOOL canSend, BOOL isPaid, NSInteger starCount,
-								 NSString *blockReason))completion;
+								 NSString *blockReason, TDError *error))completion;
 
 + (void)messageCountInChat:(int64_t)chatId
 					filter:(NSString *)filter

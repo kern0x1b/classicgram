@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGForwardPickerDataSourceInternal.h"
 
 #import "TGClient+ChatList.h"
@@ -110,7 +111,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 		strongSelf.frequentChatIds = ids;
 		[strongSelf refreshRows];
 	}];
-	[[TGClient shared] contactsWithCompletion:^(NSArray *users) {
+	[[TGClient shared] contactsWithCompletion:^(NSArray *users, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1662 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1666 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1662 test case(s), 9985 check(s), 0 failure(s)
+PASSED: 1666 test case(s), 10004 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -166,6 +166,8 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/business_derivation/` (4 cases) exercises `TGBusinessDerivation`: the opening hours minute arithmetic and
   the dropped empty intervals, the away message schedule kinds, the recipients and bot rights inputs, and the start
   page and location inputs.
+- `tests/contact_derivation/` (4 cases) exercises `TGContactDerivation`: the username check kinds, the gift and premium
+  gift acceptance, the block list state, and the block reason for sending a message.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.

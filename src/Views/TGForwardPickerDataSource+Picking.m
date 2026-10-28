@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGForwardPickerDataSourceInternal.h"
 
 #import "TGAlertView.h"
@@ -76,7 +77,7 @@
 	NSNumber *next = [users objectAtIndex:0];
 	[users removeObjectAtIndex:0];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:[next longLongValue] completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:[next longLongValue] completion:^(int64_t chatId, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -146,7 +147,7 @@
 		dispatch_get_main_queue(), ^{
 			weakSelf.picking = NO;
 		});
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGForwardPickerDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

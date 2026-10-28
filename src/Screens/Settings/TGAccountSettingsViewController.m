@@ -462,11 +462,11 @@
 
 - (void)showPersonalChatSheet {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] suitablePersonalChatsWithCompletion:^(NSArray *chats, BOOL failed) {
+	[[TGClient shared] suitablePersonalChatsWithCompletion:^(NSArray *chats, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded || !strongSelf.view.window)
 			return;
-		if (failed) {
+		if (error != nil) {
 			[TGSnackbar showInView:strongSelf.navigationController.view
 							  text:TGStr_Toast_CouldNotLoadPersonalChats()
 						   seconds:2

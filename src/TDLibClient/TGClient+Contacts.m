@@ -1,14 +1,83 @@
 #import "TGClient+ChatManagement.h"
-#import "TGStringTruncation.h"
 #import "TGClient+Private.h"
 #import "TGClient+Contacts.h"
+#import "TGClient+TypedAnswer.h"
+#import "TGContactDerivation.h"
 #import "TGPerfLogging.h"
 #import "TGFlattenContacts.h"
+#import "TGLocalization.h"
+#import "TGStrings.h"
+#import "TDError.h"
+#import "TDOk.h"
+#import "TDUser.h"
+#import "TDUsernames.h"
+#import "TDUserType.h"
+#import "TDUserTypeBot.h"
+#import "TDRestrictionInfo.h"
+#import "TDUserFullInfo.h"
+#import "TDGiftSettings.h"
+#import "TDAcceptedGiftTypes.h"
+#import "TDBlockList.h"
+#import "TDChat.h"
+#import "TDChatType.h"
+#import "TDChatTypePrivate.h"
+#import "TDChats.h"
+#import "TDUsers.h"
+#import "TDUserLink.h"
+#import "TDChatPhotos.h"
+#import "TDChatPhoto.h"
+#import "TDPhotoSize.h"
+#import "TDFile.h"
+#import "TDCount.h"
+#import "TDImportedContacts.h"
+#import "TDImportedContact.h"
+#import "TDCheckChatUsernameResult.h"
+#import "TDCanSendMessageToUserResult.h"
+#import "TDCanSendMessageToUserResultUserHasPaidMessages.h"
+#import "TDBirthdate.h"
+#import "TDFormattedText.h"
+#import "TDInputChatPhotoStatic.h"
+#import "TDInputFileLocal.h"
+#import "TDSuggestUserProfilePhoto.h"
+#import "TDSetUserPersonalProfilePhoto.h"
+#import "TDSetBirthdate.h"
+#import "TDSuggestUserBirthdate.h"
+#import "TDSetUserNote.h"
+#import "TDAddContact.h"
+#import "TDRemoveContacts.h"
+#import "TDSharePhoneNumber.h"
+#import "TDImportContacts.h"
+#import "TDChangeImportedContacts.h"
+#import "TDGetImportedContactCount.h"
+#import "TDClearImportedContacts.h"
+#import "TDSearchContacts.h"
+#import "TDSearchUserByToken.h"
+#import "TDSearchUserByPhoneNumber.h"
+#import "TDSearchPublicChat.h"
+#import "TDCheckChatUsername.h"
+#import "TDGetUser.h"
+#import "TDGetChat.h"
+#import "TDGetUserFullInfo.h"
+#import "TDGetUserLink.h"
+#import "TDGetCloseFriends.h"
+#import "TDSetCloseFriends.h"
+#import "TDGetMe.h"
+#import "TDGetContacts.h"
+#import "TDGetUserProfilePhotos.h"
+#import "TDGetGroupsInCommon.h"
+#import "TDGetSuitablePersonalChats.h"
+#import "TDCreatePrivateChat.h"
+#import "TDCanSendMessageToUser.h"
+#import "TDHideContactCloseBirthdays.h"
 
 static const NSTimeInterval kContactsFetchRetryAfter = 15.0;
 
 NSString *const TGContactsDidChangeNotification = @"TGContactsDidChangeNotification";
 NSString *const TGCloseBirthdaysDidChangeNotification = @"TGCloseBirthdaysDidChangeNotification";
+
+static TDError *TGContactsFailure(NSString *message) {
+	return [[TDError alloc] initWithCode:500 message:message];
+}
 
 static NSDictionary *TGDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
@@ -18,198 +87,163 @@ static NSArray *TGArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;
 }
 
-static NSString *TGString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
+static NSDictionary *TGContactFlatUserRecord(NSDictionary *wire) {
+	NSDictionary *flat = TGFlatUser(wire);
+	if (!flat)
+		return nil;
+	NSDictionary *status = TGUserStatusInfo(wire[@"status"]);
+	NSMutableDictionary *merged = [flat mutableCopy];
+	merged[@"isOnline"] = status[@"isOnline"];
+	merged[@"statusText"] = status[@"text"];
+	merged[@"statusRank"] = status[@"rank"];
+	return merged;
 }
 
-static long long TGInt64(id value) {
-	if ([value isKindOfClass:NSNumber.class] || [value isKindOfClass:NSString.class])
-		return [value longLongValue];
-	return 0;
-}
-
-static NSNumber *TGFileId(NSDictionary *file) {
-	NSDictionary *f = TGDict(file);
-	NSNumber *fid = [f[@"id"] isKindOfClass:NSNumber.class] ? f[@"id"] : nil;
-	return fid;
+static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
+	NSMutableArray *out = [NSMutableArray array];
+	for (NSDictionary *entry in contacts) {
+		NSString *phone = entry[@"phone"];
+		if (!phone.length)
+			phone = entry[@"phone_number"];
+		if (!phone.length)
+			continue;
+		[out addObject:[[TDImportedContact alloc] initWithPhoneNumber:phone
+															firstName:entry[@"first_name"]
+															 lastName:entry[@"last_name"]
+																 note:nil]];
+	}
+	return out;
 }
 
 @implementation TGClient (Contacts)
 
 #pragma mark - shared plumbing
 
-- (void)tg_fetchUsers:(NSArray *)ids completion:(void (^)(NSArray *))completion {
-	NSMutableArray *wanted = [NSMutableArray array];
-	for (id uid in TGArray(ids) ?: @[]) {
-		if ([uid isKindOfClass:NSNumber.class] && [uid longLongValue] != 0)
-			[wanted addObject:uid];
-	}
-	if (!wanted.count) {
+- (void)tg_fetchUsers:(NSArray *)ids completion:(void (^)(NSArray *, TDError *))completion {
+	if (!ids.count) {
 		if (completion)
-			completion(@[]);
+			completion(@[], nil);
 		return;
 	}
-	NSMutableArray *slots = [NSMutableArray array];
-	for (NSInteger i = 0; i < wanted.count; i++)
+	NSMutableArray *slots = [NSMutableArray arrayWithCapacity:ids.count];
+	for (NSUInteger i = 0; i < ids.count; i++)
 		[slots addObject:[NSNull null]];
 
-	__block NSUInteger left = wanted.count;
-	for (NSInteger i = 0; i < wanted.count; i++) {
-		NSInteger index = i;
-		[self request:@{@"@type" : @"getUser", @"user_id" : wanted[i]}
-			completion:^(NSDictionary *u) {
-				NSDictionary *flat = TGFlatUser(u);
-				if (flat) {
-					NSDictionary *status = TGUserStatusInfo(u[@"status"]);
-					NSMutableDictionary *merged = [flat mutableCopy];
-					merged[@"isOnline"] = status[@"isOnline"];
-					merged[@"statusText"] = status[@"text"];
-					merged[@"statusRank"] = status[@"rank"];
-					flat = merged;
+	__block NSUInteger left = ids.count;
+	__block TDError *firstError = nil;
+	for (NSUInteger i = 0; i < ids.count; i++) {
+		NSUInteger index = i;
+		[self sendFunction:[[TDGetUser alloc] initWithUserId:[ids[i] longLongValue]]
+			typedCompletion:^(TDUser *user, TDError *error) {
+				if (error != nil) {
+					if (!firstError)
+						firstError = error;
+				} else {
+					NSDictionary *row = TGContactFlatUserRecord(user.rawJSON);
+					if (row)
+						[slots replaceObjectAtIndex:index withObject:row];
+					else if (!firstError)
+						firstError = TGContactsFailure(TGStr_Login_UnknownError());
 				}
-				if (flat)
-					[slots replaceObjectAtIndex:index withObject:flat];
 				if (--left > 0)
 					return;
-				NSMutableArray *users = [NSMutableArray array];
-				for (id slot in slots) {
-					if ([slot isKindOfClass:NSDictionary.class])
-						[users addObject:slot];
-				}
 				if (completion)
-					completion(users);
+					completion(firstError ? nil : slots, firstError);
 			}];
 	}
 }
 
-- (void)tg_fetchChats:(NSArray *)ids completion:(void (^)(NSArray *))completion {
-	NSArray *chatIds = TGArray(ids);
-	if (!chatIds.count) {
+- (void)tg_fetchChats:(NSArray *)ids completion:(void (^)(NSArray *, TDError *))completion {
+	if (!ids.count) {
 		if (completion)
-			completion(@[]);
+			completion(@[], nil);
 		return;
 	}
-	NSMutableArray *slots = [NSMutableArray array];
-	for (NSInteger i = 0; i < chatIds.count; i++)
+	NSMutableArray *slots = [NSMutableArray arrayWithCapacity:ids.count];
+	for (NSUInteger i = 0; i < ids.count; i++)
 		[slots addObject:[NSNull null]];
 
-	__block NSUInteger left = chatIds.count;
-	for (NSInteger i = 0; i < chatIds.count; i++) {
-		NSInteger index = i;
-		[self request:@{@"@type" : @"getChat", @"chat_id" : chatIds[i]}
-			completion:^(NSDictionary *chat) {
-				if ([chat[@"@type"] isEqualToString:@"chat"]) {
+	__block NSUInteger left = ids.count;
+	__block TDError *firstError = nil;
+	for (NSUInteger i = 0; i < ids.count; i++) {
+		NSUInteger index = i;
+		[self sendFunction:[[TDGetChat alloc] initWithChatId:[ids[i] longLongValue]]
+			typedCompletion:^(TDChat *chat, TDError *error) {
+				if (error != nil) {
+					if (!firstError)
+						firstError = error;
+				} else {
 					[slots replaceObjectAtIndex:index withObject:@{
-						@"id" : chat[@"id"] ?: @(0),
-						@"title" : TGString(chat[@"title"]),
+						@"id" : @(chat.identifier),
+						@"title" : chat.title,
 					}];
 				}
 				if (--left > 0)
 					return;
-				NSMutableArray *out = [NSMutableArray array];
-				for (id slot in slots) {
-					if ([slot isKindOfClass:NSDictionary.class])
-						[out addObject:slot];
-				}
 				if (completion)
-					completion(out);
+					completion(firstError ? nil : slots, firstError);
 			}];
 	}
 }
 
-- (void)tg_ok:(NSDictionary *)request completion:(void (^)(BOOL))completion {
-	[self request:request completion:^(NSDictionary *result) {
+- (void)tg_ok:(TDFunction *)function completion:(void (^)(TDError *))completion {
+	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
 		if (completion)
-			completion(!TGResultIsError(result));
+			completion(error);
 	}];
 }
 
-- (void)tg_userFull:(int64_t)userId completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
-			if (!completion)
-				return;
-			completion(TGResultIsError(full) ? nil : full);
+- (void)tg_okAndNotify:(TDFunction *)function completion:(void (^)(TDError *))completion {
+	[self tg_ok:function completion:^(TDError *error) {
+		if (error == nil)
+			[[NSNotificationCenter defaultCenter]
+				postNotificationName:TGContactsDidChangeNotification
+							  object:nil];
+		if (completion)
+			completion(error);
+	}];
+}
+
+- (void)tg_userFull:(int64_t)userId completion:(void (^)(TDUserFullInfo *, TDError *))completion {
+	[self sendFunction:[[TDGetUserFullInfo alloc] initWithUserId:userId]
+		typedCompletion:^(TDUserFullInfo *full, TDError *error) {
+			if (completion)
+				completion(full, error);
 		}];
 }
 
-- (NSArray *)tg_contactsWithNonEmptyPhone:(NSArray *)contacts {
-	NSMutableArray *out = [NSMutableArray array];
-	for (id entry in TGArray(contacts) ?: @[]) {
-		NSDictionary *c = TGDict(entry);
-		if (!c)
-			continue;
-		NSString *phone = TGString(c[@"phone"]);
-		if (!phone.length)
-			phone = TGString(c[@"phone_number"]);
-		if (!phone.length)
-			continue;
-		[out addObject:c];
-	}
-	return out;
-}
-
-- (NSArray *)tg_importedContacts:(NSArray *)contacts {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:contacts.count];
-	for (NSDictionary *c in contacts) {
-		NSString *phone = TGString(c[@"phone"]);
-		if (!phone.length)
-			phone = TGString(c[@"phone_number"]);
-		[out addObject:@{
-			@"@type" : @"importedContact",
-			@"phone_number" : phone,
-			@"first_name" : TGString(c[@"first_name"]),
-			@"last_name" : TGString(c[@"last_name"]),
-		}];
-	}
-	return out;
-}
-
-- (void)tg_import:(NSString *)method contacts:(NSArray *)contacts
-	   completion:(void (^)(NSArray *))completion {
-	NSArray *validContacts = [self tg_contactsWithNonEmptyPhone:contacts];
-	NSArray *payload = [self tg_importedContacts:validContacts];
+- (void)tg_import:(NSArray *)contacts changes:(BOOL)changes completion:(void (^)(NSArray *, TDError *))completion {
+	NSArray *payload = TGContactImportedContactsFrom(contacts);
 	if (!payload.count) {
 		if (completion)
-			completion(@[]);
+			completion(@[], nil);
 		return;
 	}
-	[self request:@{@"@type" : method, @"contacts" : payload}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSArray *ids = TGResultIsError(result) ? nil : TGArray(result[@"user_ids"]);
-			completion(ids ?: @[]);
-		}];
-}
-
-- (NSDictionary *)tg_inputPhotoAtPath:(NSString *)path {
-	return @{
-		@"@type" : @"inputChatPhotoStatic",
-		@"photo" : @{@"@type" : @"inputFileLocal", @"path" : path ?: @""},
-	};
+	TDFunction *function = nil;
+	if (changes)
+		function = [[TDChangeImportedContacts alloc] initWithContacts:payload];
+	else
+		function = [[TDImportContacts alloc] initWithContacts:payload];
+	[self sendFunction:function typedCompletion:^(TDImportedContacts *imported, TDError *error) {
+		if (completion)
+			completion(error == nil ? imported.userIds : nil, error);
+	}];
 }
 
 #pragma mark - contact list
 
 - (void)searchContacts:(NSString *)query limit:(NSInteger)limit
-			completion:(void (^)(NSArray *, BOOL))completion {
+			completion:(void (^)(NSArray *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"searchContacts",
-		@"query" : query ?: @"",
-		@"limit" : @(limit > 0 ? limit : 50),
-	} completion:^(NSDictionary *result) {
-		if (TGResultIsError(result)) {
-			if (completion)
-				completion(@[], YES);
-			return;
-		}
-		[weakSelf tg_fetchUsers:result[@"user_ids"] completion:^(NSArray *users) {
-			if (completion)
-				completion(users, NO);
+	[self sendFunction:[[TDSearchContacts alloc] initWithQuery:query limit:(int32_t)limit]
+		typedCompletion:^(TDUsers *result, TDError *error) {
+			if (error != nil) {
+				if (completion)
+					completion(nil, error);
+				return;
+			}
+			[weakSelf tg_fetchUsers:result.userIds completion:completion];
 		}];
-	}];
 }
 
 - (void)addContactWithUserId:(int64_t)userId
@@ -217,333 +251,273 @@ static NSNumber *TGFileId(NSDictionary *file) {
 				   firstName:(NSString *)firstName
 					lastName:(NSString *)lastName
 			sharePhoneNumber:(BOOL)share
-				  completion:(void (^)(BOOL))completion {
-	[self tg_ok:@{
-		@"@type" : @"addContact",
-		@"user_id" : @(userId),
-		@"contact" : @{
-			@"@type" : @"importedContact",
-			@"phone_number" : phone ?: @"",
-			@"first_name" : firstName ?: @"",
-			@"last_name" : lastName ?: @"",
-		},
-		@"share_phone_number" : @(share),
-	} completion:^(BOOL ok) {
-		if (ok)
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGContactsDidChangeNotification
-							  object:nil];
-		if (completion)
-			completion(ok);
-	}];
+				  completion:(void (^)(TDError *))completion {
+	TDImportedContact *contact = [[TDImportedContact alloc] initWithPhoneNumber:phone
+																	  firstName:firstName
+																	   lastName:lastName
+																		   note:nil];
+	[self tg_okAndNotify:[[TDAddContact alloc] initWithUserId:userId contact:contact sharePhoneNumber:share]
+			  completion:completion];
 }
 
 - (void)importContactWithPhone:(NSString *)phone
 					 firstName:(NSString *)firstName
 					  lastName:(NSString *)lastName
-					completion:(void (^)(BOOL, int64_t))completion {
+					completion:(void (^)(int64_t, TDError *))completion {
 	if (!phone.length) {
 		if (completion)
-			completion(NO, 0);
+			completion(0, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
 	[self importContacts:@[ @{
 		@"phone" : phone,
-		@"first_name" : firstName ?: @"",
-		@"last_name" : lastName ?: @"",
-	} ] completion:^(NSArray *userIds) {
+		@"first_name" : firstName,
+		@"last_name" : lastName,
+	} ] completion:^(NSArray *userIds, TDError *error) {
+		if (error != nil) {
+			if (completion)
+				completion(0, error);
+			return;
+		}
 		if (!userIds.count) {
 			if (completion)
-				completion(NO, 0);
+				completion(0, TGContactsFailure(TGStr_Login_UnknownError()));
 			return;
 		}
 		[[NSNotificationCenter defaultCenter]
 			postNotificationName:TGContactsDidChangeNotification
 						  object:nil];
-		if (!completion)
-			return;
-		id first = [userIds objectAtIndex:0];
-		completion(YES, [first respondsToSelector:@selector(longLongValue)]
-				? [first longLongValue]
-				: 0);
+		if (completion)
+			completion([userIds[0] longLongValue], nil);
 	}];
 }
 
-- (void)removeContacts:(NSArray *)userIds completion:(void (^)(BOOL))completion {
-	NSArray *ids = TGArray(userIds);
-	if (!ids.count) {
+- (void)removeContacts:(NSArray *)userIds completion:(void (^)(TDError *))completion {
+	if (!userIds.count) {
 		if (completion)
-			completion(YES);
+			completion(nil);
 		return;
 	}
-	[self tg_ok:@{@"@type" : @"removeContacts", @"user_ids" : ids}
-		completion:^(BOOL ok) {
-			if (ok)
-				[[NSNotificationCenter defaultCenter]
-					postNotificationName:TGContactsDidChangeNotification
-								  object:nil];
-			if (completion)
-				completion(ok);
-		}];
+	[self tg_okAndNotify:[[TDRemoveContacts alloc] initWithUserIds:userIds] completion:completion];
 }
 
-- (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"sharePhoneNumber", @"user_id" : @(userId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+- (void)sharePhoneNumberWithUser:(int64_t)userId completion:(void (^)(TDError *))completion {
+	[self tg_ok:[[TDSharePhoneNumber alloc] initWithUserId:userId] completion:completion];
 }
 
 - (void)contactFlagsForUser:(int64_t)userId
-				 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *u) {
+				 completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
+		typedCompletion:^(TDUser *user, TDError *error) {
 			if (!completion)
 				return;
-			if (![u[@"@type"] isEqualToString:@"user"]) {
-				completion(nil);
+			if (error != nil) {
+				completion(nil, error);
 				return;
 			}
-			completion(@{
-				@"isContact" : @([u[@"is_contact"] boolValue]),
-				@"isMutualContact" : @([u[@"is_mutual_contact"] boolValue]),
-				@"isCloseFriend" : @([u[@"is_close_friend"] boolValue]),
-				@"isPremium" : @([u[@"is_premium"] boolValue]),
-				@"isSupport" : @([u[@"is_support"] boolValue]),
-				@"isBot" : @([u[@"type"][@"@type"] isEqualToString:@"userTypeBot"]),
-				@"restrictionReason" : TGString(TGDict(u[@"restriction_info"])[@"restriction_reason"]),
-			});
+			NSMutableDictionary *flags = [@{
+				@"isContact" : @(user.isContact),
+				@"isMutualContact" : @(user.isMutualContact),
+				@"isCloseFriend" : @(user.isCloseFriend),
+				@"isPremium" : @(user.isPremium),
+				@"isSupport" : @(user.isSupport),
+				@"isBot" : @(user.type.kind == TDUserTypeKindUserTypeBot),
+			} mutableCopy];
+			NSString *restrictionReason = user.restrictionInfo.restrictionReason;
+			if (restrictionReason)
+				flags[@"restrictionReason"] = restrictionReason;
+			completion(flags, nil);
 		}];
 }
 
 #pragma mark - address book
 
 - (void)syncImportedContacts:(NSArray *)contacts
-				  completion:(void (^)(NSArray *))completion {
-	[self tg_import:@"changeImportedContacts" contacts:contacts completion:completion];
+				  completion:(void (^)(NSArray *, TDError *))completion {
+	[self tg_import:contacts changes:YES completion:completion];
 }
 
-- (void)importContacts:(NSArray *)contacts completion:(void (^)(NSArray *))completion {
-	[self tg_import:@"importContacts" contacts:contacts completion:completion];
+- (void)importContacts:(NSArray *)contacts completion:(void (^)(NSArray *, TDError *))completion {
+	[self tg_import:contacts changes:NO completion:completion];
 }
 
-- (void)importedContactCountWithCompletion:(void (^)(NSInteger))completion {
-	[self request:@{@"@type" : @"getImportedContactCount"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			completion(TGResultIsError(result) ? 0 : [result[@"count"] integerValue]);
+- (void)importedContactCountWithCompletion:(void (^)(NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetImportedContactCount alloc] init]
+		typedCompletion:^(TDCount *count, TDError *error) {
+			if (completion)
+				completion(error == nil ? count.count : 0, error);
 		}];
 }
 
-- (void)clearImportedContactsWithCompletion:(void (^)(BOOL))completion {
-	[self tg_ok:@{@"@type" : @"clearImportedContacts"} completion:completion];
+- (void)clearImportedContactsWithCompletion:(void (^)(TDError *))completion {
+	[self tg_ok:[[TDClearImportedContacts alloc] init] completion:completion];
 }
 
 #pragma mark - finding people
 
-- (void)userForToken:(NSString *)token completion:(void (^)(NSDictionary *))completion {
+- (void)userForToken:(NSString *)token completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!token.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"searchUserByToken", @"token" : token}
-		completion:^(NSDictionary *u) {
+	[self sendFunction:[[TDSearchUserByToken alloc] initWithToken:token]
+		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(TGFlatUser(u));
+				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
 		}];
 }
 
-- (void)userForUsername:(NSString *)username completion:(void (^)(NSDictionary *))completion {
-	[self userIdForUsername:username completion:^(int64_t userId, BOOL failed) {
-		if (failed || !userId) {
+- (void)userForUsername:(NSString *)username completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self userIdForUsername:username completion:^(int64_t userId, TDError *error) {
+		if (error != nil) {
 			if (completion)
-				completion(nil);
+				completion(nil, error);
 			return;
 		}
-		[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-			completion:^(NSDictionary *u) {
+		[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
+			typedCompletion:^(TDUser *user, TDError *userError) {
 				if (completion)
-					completion(TGFlatUser(u));
+					completion(userError == nil ? TGFlatUser(user.rawJSON) : nil, userError);
 			}];
 	}];
 }
 
 - (void)userForPhoneNumber:(NSString *)phoneNumber
 				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^)(NSDictionary *))completion {
+				completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!phoneNumber.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"searchUserByPhoneNumber",
-		@"phone_number" : phoneNumber,
-		@"only_local" : @(onlyLocal)}
-		completion:^(NSDictionary *u) {
+	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phoneNumber onlyLocal:onlyLocal]
+		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(TGResultIsError(u) ? nil : TGFlatUser(u));
+				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
 		}];
 }
 
 - (void)userIdForUsername:(NSString *)username
-			   completion:(void (^)(int64_t, BOOL))completion {
+			   completion:(void (^)(int64_t, TDError *))completion {
 	NSString *name = username;
 	while ([name hasPrefix:@"@"])
 		name = [name substringFromIndex:1];
 	if (!name.length) {
 		if (completion)
-			completion(0, NO);
+			completion(0, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"searchPublicChat", @"username" : name}
-		completion:^(NSDictionary *chat) {
+	[self sendFunction:[[TDSearchPublicChat alloc] initWithUsername:name]
+		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(chat)) {
-				completion(0, YES);
+			if (error != nil) {
+				completion(0, error);
 				return;
 			}
-			NSDictionary *type = TGDict(chat[@"type"]);
-			if (![type[@"@type"] isEqualToString:@"chatTypePrivate"]) {
-				completion(0, NO);
+			if (chat.type.kind != TDChatTypeKindChatTypePrivate) {
+				completion(0, TGContactsFailure(TGStr_Login_UnknownError()));
 				return;
 			}
-			completion(TGInt64(type[@"user_id"]), NO);
+			completion(((TDChatTypePrivate *)chat.type).userId, nil);
 		}];
 }
 
 - (void)businessBotEligibilityForUserId:(int64_t)userId
-							  completion:(void (^)(BOOL isBot, BOOL canConnectToBusiness))completion {
+							 completion:(void (^)(BOOL, BOOL, TDError *))completion {
 	if (!userId) {
 		if (completion)
-			completion(NO, NO);
+			completion(NO, NO, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *u) {
+	[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
+		typedCompletion:^(TDUser *user, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(u)) {
-				completion(NO, NO);
+			if (error != nil) {
+				completion(NO, NO, error);
 				return;
 			}
-			NSDictionary *type = TGDict(u[@"type"]);
-			BOOL isBot = [type[@"@type"] isEqualToString:@"userTypeBot"];
-			BOOL canConnect = isBot && [type[@"can_connect_to_business"] boolValue];
-			completion(isBot, canConnect);
+			BOOL isBot = user.type.kind == TDUserTypeKindUserTypeBot;
+			BOOL canConnect = isBot && ((TDUserTypeBot *)user.type).canConnectToBusiness;
+			completion(isBot, canConnect, nil);
 		}];
 }
 
-- (void)myContactLinkWithCompletion:(void (^)(NSString *, NSInteger))completion {
-	[self request:@{@"@type" : @"getUserLink"} completion:^(NSDictionary *link) {
-		if (!completion)
-			return;
-		if (TGResultIsError(link)) {
-			completion(nil, 0);
-			return;
-		}
-		NSString *url = TGString(link[@"url"]);
-		completion(url.length ? url : nil, [link[@"expires_in"] integerValue]);
-	}];
+- (void)myContactLinkWithCompletion:(void (^)(NSString *, NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetUserLink alloc] init]
+		typedCompletion:^(TDUserLink *link, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(nil, 0, error);
+				return;
+			}
+			completion(link.url.length ? link.url : nil, link.expiresIn, nil);
+		}];
 }
 
 #pragma mark - close friends
 
-- (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *, BOOL))completion {
+- (void)contactCloseFriendsWithCompletion:(void (^)(NSArray *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getCloseFriends"} completion:^(NSDictionary *result) {
-		if (TGResultIsError(result)) {
-			if (completion)
-				completion(@[], YES);
-			return;
-		}
-		[weakSelf tg_fetchUsers:result[@"user_ids"] completion:^(NSArray *users) {
-			if (completion)
-				completion(users ?: @[], NO);
+	[self sendFunction:[[TDGetCloseFriends alloc] init]
+		typedCompletion:^(TDUsers *result, TDError *error) {
+			if (error != nil) {
+				if (completion)
+					completion(nil, error);
+				return;
+			}
+			[weakSelf tg_fetchUsers:result.userIds completion:completion];
 		}];
-	}];
 }
 
-- (void)setCloseFriends:(NSArray *)userIds completion:(void (^)(BOOL))completion {
-	[self tg_ok:@{
-		@"@type" : @"setCloseFriends",
-		@"user_ids" : TGArray(userIds) ?: @[],
-	}
-		completion:completion];
-}
-
-- (void)setUser:(int64_t)userId closeFriend:(BOOL)closeFriend
-	 completion:(void (^)(BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getCloseFriends"} completion:^(NSDictionary *result) {
-		if (TGResultIsError(result)) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		NSMutableArray *ids = [NSMutableArray array];
-		for (id uid in TGArray(result[@"user_ids"]) ?: @[]) {
-			if ([uid isKindOfClass:NSNumber.class] && [uid longLongValue] != userId)
-				[ids addObject:uid];
-		}
-		if (closeFriend)
-			[ids addObject:@(userId)];
-		[weakSelf setCloseFriends:ids completion:completion];
-	}];
+- (void)setCloseFriends:(NSArray *)userIds completion:(void (^)(TDError *))completion {
+	[self tg_ok:[[TDSetCloseFriends alloc] initWithUserIds:userIds] completion:completion];
 }
 
 #pragma mark - own usernames
 
-- (void)myUsernamesWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *u) {
-		if (!completion)
-			return;
-		if (![u[@"@type"] isEqualToString:@"user"]) {
-			completion(nil);
-			return;
-		}
-		NSDictionary *names = TGDict(u[@"usernames"]);
-		completion(@{
-			@"active" : TGArray(names[@"active_usernames"]) ?: @[],
-			@"disabled" : TGArray(names[@"disabled_usernames"]) ?: @[],
-			@"editable" : TGString(names[@"editable_username"]),
-		});
-	}];
+- (void)myUsernamesWithCompletion:(void (^)(NSDictionary *, TDError *))completion {
+	[self sendFunction:[[TDGetMe alloc] init]
+		typedCompletion:^(TDUser *user, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(nil, error);
+				return;
+			}
+			TDUsernames *names = user.usernames;
+			if (!names) {
+				completion(@{@"active" : @[], @"disabled" : @[], @"editable" : @""}, nil);
+				return;
+			}
+			completion(@{
+				@"active" : names.activeUsernames,
+				@"disabled" : names.disabledUsernames,
+				@"editable" : names.editableUsername,
+			}, nil);
+		}];
 }
 
 - (void)checkUsernameAvailable:(NSString *)username
-					completion:(void (^)(NSString *))completion {
-	if (!username.length) {
-		if (completion)
-			completion(@"invalid");
-		return;
-	}
-	[self request:@{
-		@"@type" : @"checkChatUsername",
-		@"chat_id" : @([self savedMessagesChatId]),
-		@"username" : username,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSString *type = TGString(result[@"@type"]);
-		if ([type isEqualToString:@"checkChatUsernameResultOk"])
-			completion(@"ok");
-		else if ([type isEqualToString:@"checkChatUsernameResultUsernameInvalid"])
-			completion(@"invalid");
-		else if ([type isEqualToString:@"checkChatUsernameResultUsernameOccupied"])
-			completion(@"occupied");
-		else if ([type isEqualToString:@"checkChatUsernameResultUsernamePurchasable"])
-			completion(@"purchasable");
-		else if ([type isEqualToString:@"checkChatUsernameResultPublicChatsTooMany"])
-			completion(@"too_many");
-		else if ([type isEqualToString:@"checkChatUsernameResultPublicGroupsUnavailable"])
-			completion(@"unavailable");
-		else
-			completion(@"error");
-	}];
+					completion:(void (^)(NSString *, TDError *))completion {
+	[self sendFunction:[[TDCheckChatUsername alloc] initWithChatId:[self savedMessagesChatId] username:username]
+		typedCompletion:^(TDCheckChatUsernameResult *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(nil, error);
+				return;
+			}
+			NSString *status = TGContactUsernameStatus(result.kind);
+			if (!status) {
+				completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
+				return;
+			}
+			completion(status, nil);
+		}];
 }
 
 #pragma mark - profile photos
@@ -551,64 +525,52 @@ static NSNumber *TGFileId(NSDictionary *file) {
 - (void)profilePhotosForUser:(int64_t)userId
 					  offset:(NSInteger)offset
 					   limit:(NSInteger)limit
-				  completion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:@{
-		@"@type" : @"getUserProfilePhotos",
-		@"user_id" : @(userId),
-		@"offset" : @(offset > 0 ? offset : 0),
-		@"limit" : @(limit > 0 ? limit : 20),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(@[], 0);
-			return;
-		}
-		NSMutableArray *photos = [NSMutableArray array];
-		for (id entry in TGArray(result[@"photos"]) ?: @[]) {
-			NSDictionary *photo = TGDict(entry);
-			NSArray *sizes = TGArray(photo[@"sizes"]);
-			if (!sizes.count)
-				continue;
-			NSNumber *small = TGFileId(TGDict(sizes[0])[@"photo"]);
-			NSNumber *big = TGFileId(TGDict(sizes.lastObject)[@"photo"]);
-			if (!big)
-				continue;
-			[photos addObject:@{
-				@"photoId" : @(TGInt64(photo[@"id"])),
-				@"date" : photo[@"added_date"] ?: @(0),
-				@"fileId" : big,
-				@"smallFileId" : small ?: big,
-			}];
-		}
-		completion(photos, [result[@"total_count"] integerValue]);
-	}];
+				  completion:(void (^)(NSArray *, NSInteger, TDError *))completion {
+	[self sendFunction:[[TDGetUserProfilePhotos alloc] initWithUserId:userId offset:(int32_t)offset limit:(int32_t)limit]
+		typedCompletion:^(TDChatPhotos *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(nil, 0, error);
+				return;
+			}
+			NSMutableArray *photos = [NSMutableArray array];
+			for (TDChatPhoto *photo in result.photos) {
+				TDFile *big = photo.sizes.lastObject.photo;
+				if (!big)
+					continue;
+				TDFile *small = photo.sizes.firstObject.photo;
+				[photos addObject:@{
+					@"photoId" : @(photo.identifier),
+					@"date" : @(photo.addedDate),
+					@"fileId" : @(big.identifier),
+					@"smallFileId" : @((small ? small : big).identifier),
+				}];
+			}
+			completion(photos, result.totalCount, nil);
+		}];
 }
 
 - (void)setPersonalPhotoAtPath:(NSString *)path
 					   forUser:(int64_t)userId
 					   suggest:(BOOL)suggest
-					completion:(void (^)(BOOL))completion {
+					completion:(void (^)(TDError *))completion {
 	if (!path.length) {
 		if (completion)
-			completion(NO);
+			completion(TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self tg_ok:@{
-		@"@type" : suggest ? @"suggestUserProfilePhoto" : @"setUserPersonalProfilePhoto",
-		@"user_id" : @(userId),
-		@"photo" : [self tg_inputPhotoAtPath:path],
-	}
-		completion:completion];
+	TDInputChatPhotoStatic *photo = [[TDInputChatPhotoStatic alloc] initWithPhoto:[[TDInputFileLocal alloc] initWithPath:path]];
+	TDFunction *function = nil;
+	if (suggest)
+		function = [[TDSuggestUserProfilePhoto alloc] initWithUserId:userId photo:photo];
+	else
+		function = [[TDSetUserPersonalProfilePhoto alloc] initWithUserId:userId photo:photo];
+	[self tg_ok:function completion:completion];
 }
 
-- (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(BOOL))completion {
-	[self tg_ok:@{
-		@"@type" : @"setUserPersonalProfilePhoto",
-		@"user_id" : @(userId),
-		@"photo" : [NSNull null],
-	}
-		completion:completion];
+- (void)removePersonalPhotoForUser:(int64_t)userId completion:(void (^)(TDError *))completion {
+	[self tg_ok:[[TDSetUserPersonalProfilePhoto alloc] initWithUserId:userId photo:nil] completion:completion];
 }
 
 #pragma mark - birthdays
@@ -616,48 +578,45 @@ static NSNumber *TGFileId(NSDictionary *file) {
 - (void)setMyBirthdateDay:(NSInteger)day
 					month:(NSInteger)month
 					 year:(NSInteger)year
-			   completion:(void (^)(BOOL))completion {
-	NSDictionary *request = day > 0 && month > 0
-		? @{@"@type" : @"setBirthdate",
-			  @"birthdate" : @{@"@type" : @"birthdate",
-				  @"day" : @(day),
-				  @"month" : @(month),
-				  @"year" : @(year)}}
-		: @{@"@type" : @"setBirthdate", @"birthdate" : [NSNull null]};
-	[self tg_ok:request completion:completion];
+			   completion:(void (^)(TDError *))completion {
+	TDBirthdate *birthdate = nil;
+	if (day > 0 && month > 0)
+		birthdate = [[TDBirthdate alloc] initWithDay:(int32_t)day month:(int32_t)month year:(int32_t)year];
+	[self tg_ok:[[TDSetBirthdate alloc] initWithBirthdate:birthdate] completion:completion];
 }
 
 - (void)suggestBirthdateToUser:(int64_t)userId
 						   day:(NSInteger)day
 						 month:(NSInteger)month
 						  year:(NSInteger)year
-					completion:(void (^)(BOOL))completion {
+					completion:(void (^)(TDError *))completion {
 	if (day < 1 || month < 1) {
 		if (completion)
-			completion(NO);
+			completion(TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self tg_ok:@{
-		@"@type" : @"suggestUserBirthdate",
-		@"user_id" : @(userId),
-		@"birthdate" : @{@"@type" : @"birthdate",
-			@"day" : @(day),
-			@"month" : @(month),
-			@"year" : @(year)},
-	}
+	[self tg_ok:[[TDSuggestUserBirthdate alloc] initWithUserId:userId
+													 birthdate:[[TDBirthdate alloc] initWithDay:(int32_t)day
+																						 month:(int32_t)month
+																						  year:(int32_t)year]]
 		completion:completion];
 }
 
 - (void)birthdateForUser:(int64_t)userId
-			  completion:(void (^)(NSDictionary *))completion {
-	[self tg_userFull:userId completion:^(NSDictionary *full) {
-		if (completion)
-			completion(TGBirthdateInfo(full[@"birthdate"]));
+			  completion:(void (^)(NSDictionary *, TDError *))completion {
+	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		completion(TGBirthdateInfo(full.rawJSON[@"birthdate"]), nil);
 	}];
 }
 
 - (void)hideContactCloseBirthdays {
-	[self send:@{@"@type" : @"hideContactCloseBirthdays"}];
+	[self sendFunction:[[TDHideContactCloseBirthdays alloc] init] typedCompletion:nil];
 	self.closeBirthdayUsers = @[];
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGCloseBirthdaysDidChangeNotification
@@ -685,93 +644,83 @@ static NSNumber *TGFileId(NSDictionary *file) {
 
 #pragma mark - profile extras
 
-- (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *))completion {
-	[self tg_userFull:userId completion:^(NSDictionary *full) {
-		if (completion)
-			completion(TGString(TGDict(full[@"note"])[@"text"]));
+- (void)noteForUser:(int64_t)userId completion:(void (^)(NSString *, TDError *))completion {
+	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
+		if (!completion)
+			return;
+		if (error != nil) {
+			completion(nil, error);
+			return;
+		}
+		completion(full.note.text, nil);
 	}];
 }
 
-- (void)setNote:(NSString *)note forUser:(int64_t)userId
-	 completion:(void (^)(BOOL))completion {
-	[self tg_ok:@{
-		@"@type" : @"setUserNote",
-		@"user_id" : @(userId),
-		@"note" : @{@"@type" : @"formattedText",
-			@"text" : note ?: @"",
-			@"entities" : @[]},
-	}
+- (void)setNote:(NSString *)note forUser:(int64_t)userId completion:(void (^)(TDError *))completion {
+	[self tg_ok:[[TDSetUserNote alloc] initWithUserId:userId
+												 note:[[TDFormattedText alloc] initWithText:note entities:@[]]]
 		completion:completion];
 }
 
 - (void)groupsInCommonWithUser:(int64_t)userId
-					completion:(void (^)(NSArray *))completion {
+					completion:(void (^)(NSArray *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"getGroupsInCommon",
-		@"user_id" : @(userId),
-		@"offset_chat_id" : @(0),
-		@"limit" : @(100),
-	} completion:^(NSDictionary *result) {
-		if (TGResultIsError(result)) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		[weakSelf tg_fetchChats:result[@"chat_ids"] completion:completion];
-	}];
-}
-
-- (void)suitablePersonalChatsWithCompletion:(void (^)(NSArray *, BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getSuitablePersonalChats"}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
+	[self sendFunction:[[TDGetGroupsInCommon alloc] initWithUserId:userId offsetChatId:0 limit:100]
+		typedCompletion:^(TDChats *result, TDError *error) {
+			if (error != nil) {
 				if (completion)
-					completion(@[], YES);
+					completion(nil, error);
 				return;
 			}
-			[weakSelf tg_fetchChats:result[@"chat_ids"] completion:^(NSArray *chats) {
-				if (completion)
-					completion(chats ?: @[], NO);
-			}];
+			[weakSelf tg_fetchChats:result.chatIds completion:completion];
 		}];
 }
 
-- (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t))completion {
-	[self tg_userFull:userId completion:^(NSDictionary *full) {
+- (void)suitablePersonalChatsWithCompletion:(void (^)(NSArray *, TDError *))completion {
+	__weak typeof(self) weakSelf = self;
+	[self sendFunction:[[TDGetSuitablePersonalChats alloc] init]
+		typedCompletion:^(TDChats *result, TDError *error) {
+			if (error != nil) {
+				if (completion)
+					completion(nil, error);
+				return;
+			}
+			[weakSelf tg_fetchChats:result.chatIds completion:completion];
+		}];
+}
+
+- (void)personalChatForUser:(int64_t)userId completion:(void (^)(int64_t, TDError *))completion {
+	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
 		if (completion)
-			completion([full[@"personal_chat_id"] longLongValue]);
+			completion(error == nil ? full.personalChatId : 0, error);
 	}];
 }
 
 - (void)giftEligibilityForUser:(int64_t)userId
-					 completion:(void (^)(BOOL acceptsGifts, BOOL acceptsPremiumGift))completion {
-	[self tg_userFull:userId completion:^(NSDictionary *full) {
+					 completion:(void (^)(BOOL, BOOL, TDError *))completion {
+	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
 		if (!completion)
 			return;
-		NSDictionary *settings = TGDict(full[@"gift_settings"]);
-		NSDictionary *accepted = TGDict(settings[@"accepted_gift_types"]);
-		if (!accepted) {
-			completion(YES, YES);
+		if (error != nil) {
+			completion(NO, NO, error);
 			return;
 		}
-		BOOL acceptsGifts = [accepted[@"unlimited_gifts"] boolValue]
-			|| [accepted[@"limited_gifts"] boolValue]
-			|| [accepted[@"upgraded_gifts"] boolValue];
-		BOOL acceptsPremiumGift = [accepted[@"premium_subscription"] boolValue];
-		completion(acceptsGifts, acceptsPremiumGift);
+		TDAcceptedGiftTypes *accepted = full.giftSettings.acceptedGiftTypes;
+		if (!accepted) {
+			completion(YES, YES, nil);
+			return;
+		}
+		completion(TGContactAcceptsGifts(accepted), TGContactAcceptsPremiumGift(accepted), nil);
 	}];
 }
 
 #pragma mark - support
 
-- (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"getUserFullInfo", @"user_id" : @(userId)}
-		completion:^(NSDictionary *full) {
-			if (completion)
-				completion([TGDict(full[@"block_list"])[@"@type"] isEqualToString:@"blockListMain"]);
-		}];
+- (void)isUserBlocked:(int64_t)userId completion:(void (^)(BOOL, TDError *))completion {
+	[self tg_userFull:userId completion:^(TDUserFullInfo *full, TDError *error) {
+		if (completion)
+			completion(error == nil ? TGContactIsBlocked(full.blockList) : NO, error);
+	}];
 }
 
 #pragma mark - moved from TGClient.m core
@@ -793,7 +742,7 @@ static NSNumber *TGFileId(NSDictionary *file) {
 	};
 }
 
-- (void)deliverContacts:(NSArray *)users {
+- (void)deliverContacts:(NSArray *)users error:(TDError *)error {
 	if (self.contactsFetchStartedAt > 0) {
 		NSLog(@"PERF contacts %lu rows to %lu callers in %.0f ms",
 			(unsigned long)users.count, (unsigned long)self.contactWaiters.count,
@@ -804,11 +753,11 @@ static NSNumber *TGFileId(NSDictionary *file) {
 	self.contactsFetchIssuedAt = 0;
 	NSArray *waiting = [self.contactWaiters copy];
 	[self.contactWaiters removeAllObjects];
-	for (void (^waiter)(NSArray *) in waiting)
-		waiter(users);
+	for (void (^waiter)(NSArray *, TDError *) in waiting)
+		waiter(users, error);
 }
 
-- (void)contactsWithCompletion:(void (^)(NSArray *))completion {
+- (void)contactsWithCompletion:(void (^)(NSArray *, TDError *))completion {
 	if (completion)
 		[self.contactWaiters addObject:[completion copy]];
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
@@ -821,17 +770,17 @@ static NSNumber *TGFileId(NSDictionary *file) {
 		: 0;
 
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getContacts"} completion:^(NSDictionary *result) {
+	[self sendFunction:[[TDGetContacts alloc] init] typedCompletion:^(TDUsers *result, TDError *error) {
 		TGClient *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSArray *ids = result[@"user_ids"];
-		if (![ids isKindOfClass:NSArray.class]) {
-			[strongSelf deliverContacts:nil];
+		if (error != nil) {
+			[strongSelf deliverContacts:nil error:error];
 			return;
 		}
+		NSArray *ids = result.userIds;
 		if (!ids.count) {
-			[strongSelf deliverContacts:@[]];
+			[strongSelf deliverContacts:@[] error:nil];
 			return;
 		}
 
@@ -853,94 +802,95 @@ static NSNumber *TGFileId(NSDictionary *file) {
 				([NSDate timeIntervalSinceReferenceDate] - startedAt) * 1000.0);
 
 		if (!missing.count) {
-			[strongSelf deliverContacts:users];
+			[strongSelf deliverContacts:users error:nil];
 			return;
 		}
 
 		__block NSUInteger left = missing.count;
+		__block TDError *firstError = nil;
 		for (NSNumber *uid in missing) {
-			[strongSelf request:@{@"@type" : @"getUser", @"user_id" : uid}
-				completion:^(NSDictionary *u) {
+			[strongSelf sendFunction:[[TDGetUser alloc] initWithUserId:uid.longLongValue]
+				typedCompletion:^(TDUser *user, TDError *userError) {
 					TGClient *innerSelf = weakSelf;
-					if (innerSelf && [u[@"@type"] isEqualToString:@"user"]) {
-						if (u[@"id"]) {
-							[innerSelf capUserRegistriesIfNeeded];
-							innerSelf.userRecordsById[u[@"id"]] = u;
-						}
-						[innerSelf cacheProfilePhoto:u];
-						[users addObject:[innerSelf contactRowFromUser:u]];
+					if (userError != nil) {
+						if (!firstError)
+							firstError = userError;
+					} else {
+						NSDictionary *wire = user.rawJSON;
+						[innerSelf capUserRegistriesIfNeeded];
+						innerSelf.userRecordsById[@(user.identifier)] = wire;
+						[innerSelf cacheProfilePhoto:wire];
+						[users addObject:[innerSelf contactRowFromUser:wire]];
 					}
-					if (--left == 0 && innerSelf)
-						[innerSelf deliverContacts:users];
+					if (--left == 0 && innerSelf) {
+						if (firstError)
+							[innerSelf deliverContacts:nil error:firstError];
+						else
+							[innerSelf deliverContacts:users error:nil];
+					}
 				}];
 		}
 	}];
 }
 
-- (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t))completion {
-	[self request:@{
-		@"@type" : @"createPrivateChat",
-		@"user_id" : @(userId),
-		@"force" : @NO,
-	} completion:^(NSDictionary *chat) {
-		if (completion)
-			completion([chat[@"id"] longLongValue]);
-	}];
+- (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t, TDError *))completion {
+	[self sendFunction:[[TDCreatePrivateChat alloc] initWithUserId:userId force:NO]
+		typedCompletion:^(TDChat *chat, TDError *error) {
+			if (completion)
+				completion(error == nil ? chat.identifier : 0, error);
+		}];
 }
 
 - (void)canSendMessageToUser:(int64_t)userId
-				  completion:(void (^)(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString *blockReason))completion {
+				  completion:(void (^)(BOOL, BOOL, NSInteger, NSString *, TDError *))completion {
 	if (userId == 0) {
 		if (completion)
-			completion(NO, NO, 0, @"deleted");
+			completion(NO, NO, 0, @"deleted", nil);
 		return;
 	}
-	[self request:@{
-		@"@type" : @"canSendMessageToUser",
-		@"user_id" : @(userId),
-		@"only_local" : @NO,
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		NSString *type = result[@"@type"];
-		if ([type isEqualToString:@"canSendMessageToUserResultOk"]) {
-			completion(YES, NO, 0, nil);
-		} else if ([type isEqualToString:@"canSendMessageToUserResultUserHasPaidMessages"]) {
-			completion(YES, YES, [result[@"outgoing_paid_message_star_count"] integerValue], nil);
-		} else if ([type isEqualToString:@"canSendMessageToUserResultUserIsDeleted"]) {
-			completion(NO, NO, 0, @"deleted");
-		} else if ([type isEqualToString:@"canSendMessageToUserResultUserRestrictsNewChats"]) {
-			completion(NO, NO, 0, @"restricted");
-		} else {
-			completion(YES, NO, 0, nil);
-		}
-	}];
+	[self sendFunction:[[TDCanSendMessageToUser alloc] initWithUserId:userId onlyLocal:NO]
+		typedCompletion:^(TDCanSendMessageToUserResult *result, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(NO, NO, 0, nil, error);
+				return;
+			}
+			TDCanSendMessageToUserResultKind kind = result.kind;
+			BOOL isPaid = kind == TDCanSendMessageToUserResultKindCanSendMessageToUserResultUserHasPaidMessages;
+			NSInteger starCount = isPaid
+				? (NSInteger)((TDCanSendMessageToUserResultUserHasPaidMessages *)result).outgoingPaidMessageStarCount
+				: 0;
+			NSString *blockReason = TGContactCanSendBlockReason(kind);
+			completion(blockReason == nil, isPaid, starCount, blockReason, nil);
+		}];
 }
 
-- (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *))completion {
+- (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *, TDError *))completion {
 	if (!phone.length) {
 		if (completion)
-			completion(nil);
+			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"searchUserByPhoneNumber",
-		@"phone_number" : phone,
-	} completion:^(NSDictionary *u) {
-		if (![u[@"@type"] isEqualToString:@"user"]) {
-			if (completion)
-				completion(nil);
-			return;
-		}
-		if (completion)
-			completion(@{
-				@"id" : u[@"id"] ?: @(0),
-				@"first_name" : u[@"first_name"] ?: @"",
-				@"last_name" : u[@"last_name"] ?: @"",
-				@"phone" : u[@"phone_number"] ?: @"",
-				@"username" : TGActiveUsername(u) ?: @"",
-			});
-	}];
+	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phone onlyLocal:NO]
+		typedCompletion:^(TDUser *user, TDError *error) {
+			if (!completion)
+				return;
+			if (error != nil) {
+				completion(nil, error);
+				return;
+			}
+			NSMutableDictionary *row = [@{
+				@"id" : @(user.identifier),
+				@"first_name" : user.firstName,
+				@"last_name" : user.lastName,
+				@"phone" : user.phoneNumber,
+			} mutableCopy];
+			NSString *username = TGActiveUsername(user.rawJSON);
+			if (username)
+				row[@"username"] = username;
+			completion(row, nil);
+		}];
 }
 
 @end

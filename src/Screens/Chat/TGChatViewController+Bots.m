@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGFriendlyError.h"
 #import "TGStrings.h"
@@ -211,7 +212,7 @@
 		[[TGClient shared] openSimilarBot:userId fromBot:sourceBotId];
 	NSString *name = entry[@"name"] ?: (entry[@"username"] ?: TGStr_Attachment_Bot());
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t openedChatId, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

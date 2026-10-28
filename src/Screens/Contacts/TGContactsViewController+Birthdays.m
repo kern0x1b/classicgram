@@ -118,12 +118,12 @@
 										  day:parts.day
 										month:parts.month
 										 year:parts.year
-								   completion:^(BOOL ok) {
+								   completion:^(TDError *error) {
 									   TGContactsViewController *strongSelf = weakSelf;
 									   if (!strongSelf)
 										   return;
 									   [TGSnackbar showInView:strongSelf.view
-														  text:(ok
+														  text:(error == nil
 															  ? TGStr_Contacts_BirthdaySuggested()
 															  : TGStr_Contacts_CouldNotSuggestBirthday())
 													   seconds:2

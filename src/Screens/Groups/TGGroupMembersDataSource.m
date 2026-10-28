@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGGroupMembersDataSource.h"
 #import "TGGroupMembersDataSourceInternal.h"
 #import "TGGroupMembersViewController.h"
@@ -255,7 +256,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 - (void)openProfileForUserId:(int64_t)userId name:(NSString *)name {
 	[self.controller.view endEditing:YES];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

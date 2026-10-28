@@ -76,13 +76,13 @@
 	[self refreshScreen];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] searchContacts:query ?: @"" limit:kMemberPageSize
-						   completion:^(NSArray *users, BOOL failed) {
+						   completion:^(NSArray *users, TDError *error) {
 							   TGGroupAddMembersViewController *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)
 								   return;
 							   strongSelf.searching = NO;
 							   strongSelf.users = [users isKindOfClass:NSArray.class] ? users : [NSArray array];
-							   strongSelf.searchFailed = failed;
+							   strongSelf.searchFailed = error != nil;
 							   [strongSelf refreshScreen];
 						   }];
 }

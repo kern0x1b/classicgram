@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGProfileStatisticsController.h"
 #import "TGProfileStatisticsScreen.h"
 
@@ -558,7 +559,7 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 	UINavigationController *navigation = self.navigationController;
 	if (!navigation)
 		return;
-	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId) {
+	[[TGClient shared] privateChatWithUser:userId completion:^(int64_t chatId, TDError *error) {
 		[TGProfileViewController showProfileForChatId:chatId
 											   userId:userId
 												title:name
