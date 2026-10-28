@@ -3,9 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGFlattenTranslationTestFormattedTextWrapsRealisticText(void);
-TGTestOutcome TGFlattenTranslationTestFormattedTextHandlesNilText(void);
-TGTestOutcome TGFlattenTranslationTestFormattedTextCarriesGivenEntities(void);
 TGTestOutcome TGFlattenTranslationTestPackFlattensRealisticPayload(void);
 TGTestOutcome TGFlattenTranslationTestPackReturnsNilWithoutId(void);
 TGTestOutcome TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing(void);

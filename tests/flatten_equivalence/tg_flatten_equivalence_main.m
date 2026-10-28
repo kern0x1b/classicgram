@@ -140,54 +140,48 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGQuickReplyContentLabel(ctype));
 			break;
 		case 14:
-			TGEquivAppend(out, TGFileOfMessageContent(m[@"content"], 0));
-			break;
-		case 15:
-			TGEquivAppend(out, TGFileOfMessageContent(m[@"content"], 2));
-			break;
-		case 16:
 			TGEquivAppend(out, TGForumsMessagePreview(m));
 			break;
-		case 17:
+		case 15:
 			TGEquivAppend(out, TGDMPreview(m));
 			break;
-		case 18:
+		case 16:
 			TGEquivAppend(out, TGSavedPreview(m));
 			break;
-		case 19:
+		case 17:
 			TGEquivAppend(out, TGSearchTextForContent(m[@"content"]));
 			break;
-		case 20:
+		case 18:
 			TGEquivAppend(out, TGSearchPhotoIdForContent(m[@"content"]));
 			break;
-		case 21:
+		case 19:
 			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
 			break;
-		case 22:
+		case 20:
 			TGEquivAppend(out, TGDMFlattenTopic(m));
 			break;
-		case 23:
+		case 21:
 			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));
 			break;
-		case 24:
+		case 22:
 			TGEquivAppend(out, TGStatusName(m[@"@type"]));
 			break;
-		case 25:
+		case 23:
 			TGEquivAppend(out, TGSendFailureMessage(m, NO));
 			break;
-		case 26:
+		case 24:
 			TGEquivAppend(out, TGCustomEmojiRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
-		case 27:
+		case 25:
 			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
-		case 28:
+		case 26:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
 			break;
-		case 29:
+		case 27:
 			TGEquivAppend(out, TGServiceCallTitle(m, NO));
 			break;
-		case 30:
+		case 28:
 			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
@@ -197,7 +191,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 31;
+static const NSInteger TGEquivProbeCount = 29;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {

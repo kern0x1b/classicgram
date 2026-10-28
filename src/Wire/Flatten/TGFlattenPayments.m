@@ -50,13 +50,6 @@ long long TGPayStars(id starAmount) {
 	return [starAmount isKindOfClass:NSNumber.class] ? TGFlattenLongLong(starAmount) : 0;
 }
 
-long long TGPayStarsNanos(id starAmount) {
-	NSDictionary *amount = TGFPDict(starAmount);
-	if (amount)
-		return TGFlattenLongLong(TGFlattenDictOf(amount)[@"nanostar_count"]);
-	return 0;
-}
-
 NSNumber *TGPayPhotoFileId(id photo) {
 	NSArray *sizes = TGFPArray(TGFlattenDictOf(TGFPDict(photo))[@"sizes"]);
 	NSDictionary *best = nil;
