@@ -5,18 +5,6 @@
 
 NSString *const TGLocalizationDidChangeNotification = @"TGLocalizationDidChangeNotification";
 
-static double gTGLocalizationTableMs = 0;
-static double gTGLocalizationPackReadMs = 0;
-static double gTGLocalizationPackBundleMs = 0;
-static double gTGLocalizationPackMergeMs = 0;
-
-void TGLocalizationLaunchTimes(double *tableMs, double *packReadMs, double *packBundleMs, double *packMergeMs) {
-	*tableMs = gTGLocalizationTableMs;
-	*packReadMs = gTGLocalizationPackReadMs;
-	*packBundleMs = gTGLocalizationPackBundleMs;
-	*packMergeMs = gTGLocalizationPackMergeMs;
-}
-
 static BOOL TGLocalizationPackIsBinary(NSString *path) {
 	NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
 	NSData *head = [handle readDataOfLength:6];
@@ -295,9 +283,7 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	static TGLocalization *instance = nil;
 	static dispatch_once_t onceToken;
 	dispatch_once(&onceToken, ^{
-		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 		instance = [[TGLocalization alloc] init];
-		gTGLocalizationTableMs = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
 		[instance loadInstalledPack];
 	});
 	return instance;
@@ -308,10 +294,8 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 }
 
 - (void)loadInstalledPack {
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	NSString *path = TGLocalizationPackFilePath();
 	NSDictionary *stored = path.length ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
-	CFAbsoluteTime readAt = CFAbsoluteTimeGetCurrent();
 	NSString *packId = [stored[@"packId"] isKindOfClass:[NSString class]] ? stored[@"packId"] : nil;
 	NSDictionary *strings = [stored[@"strings"] isKindOfClass:[NSDictionary class]] ? stored[@"strings"] : nil;
 	NSString *pluralCode = [stored[@"pluralCode"] isKindOfClass:[NSString class]] ? stored[@"pluralCode"] : nil;
@@ -321,16 +305,11 @@ static BOOL TGLocalizationFormsAcceptable(NSDictionary *forms, NSString *pluralC
 	@synchronized (self) {
 		self.packId = language;
 		self.bundle = TGLocalizationBundleTable(language);
-		CFAbsoluteTime bundledAt = CFAbsoluteTimeGetCurrent();
 		self.overlay = usable ? strings : nil;
 		self.pluralCode = usable ? (pluralCode.length ? pluralCode : packId) : @"en";
 		self.rtl = usable ? rtl : NO;
 		[self resetResolvedLocked];
-		CFAbsoluteTime mergedAt = CFAbsoluteTimeGetCurrent();
-		gTGLocalizationPackReadMs = (readAt - started) * 1000.0;
-		gTGLocalizationPackBundleMs = (bundledAt - readAt) * 1000.0;
-		gTGLocalizationPackMergeMs = (mergedAt - bundledAt) * 1000.0;
-	}
+		}
 	if (stored && !TGLocalizationPackIsBinary(path)) {
 		dispatch_async(TGLocalizationPackQueue(), ^{
 			TGLocalizationStorePackBinary(path, stored);

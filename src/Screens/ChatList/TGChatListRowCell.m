@@ -15,7 +15,6 @@
 @implementation TGChatListRowCell
 
 - (void)configureWithSlotData:(id<TGTableSlotData>)slotData {
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	TGChatListRowData *data = (TGChatListRowData *)slotData;
 	TGTheme *theme = [TGTheme shared];
 	[self applyTextSize];
@@ -98,13 +97,6 @@
 	self.onSwipeAction = ^(NSString *kind) {
 		[weakController runSwipeAction:kind forCell:weakCell];
 	};
-
-	static NSUInteger TGChatRowConfiguresLogged = 0;
-	if (TGChatRowConfiguresLogged < 8) {
-		TGChatRowConfiguresLogged++;
-		NSLog(@"PERF chat row configure %lu %.2f ms", (unsigned long)TGChatRowConfiguresLogged,
-			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);
-	}
 }
 
 - (void)describeWithUnread:(NSInteger)unread muted:(BOOL)muted {

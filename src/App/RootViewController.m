@@ -1,7 +1,6 @@
 #import "RootViewController.h"
 #import "TGDevice.h"
 #import "TGLocalization.h"
-#import "TGPerfLogging.h"
 #import "TGStrings.h"
 #import "TGCallsViewController.h"
 #import "TGChatListViewController.h"
@@ -78,9 +77,7 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	TGMarkLaunchStage(@"root view will appear");
 	[self applyTheme];
-	TGMarkLaunchStage(@"root view theme applied");
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -137,17 +134,13 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 @implementation RootViewController
 
 - (void)loadView {
-	TGMarkLaunchStage(@"root view load begin");
 	[super loadView];
-	TGMarkLaunchStage(@"root view tab container created");
 	self.layoutDelegate = [[TGTabsContainerViewDelegate alloc] init];
 	[TGHacks setLayoutDelegateForContainerView:self.view layoutDelegate:self.layoutDelegate];
 }
 
 - (void)viewDidLoad {
 	[super viewDidLoad];
-	TGMarkLaunchStage(@"root view loaded");
-
 	if (gSplitRoot != nil && gSplitRoot != self)
 		self.isSplitMaster = YES;
 
@@ -163,7 +156,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 
 	[self buildTabs];
-	TGMarkLaunchStage(@"tabs built");
 }
 
 - (UINavigationController *)placeholderTab {
@@ -171,9 +163,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	blank.view.backgroundColor = [UIColor colorWithRed:0.84f green:0.85f blue:0.87f alpha:1.0f];
 	UINavigationController *nav =
 		[[UINavigationController alloc] initWithRootViewController:blank];
-	TGMarkLaunchStage(@"placeholder tab nav created");
 	[[TGTheme shared] styleNavigationBar:nav.navigationBar];
-	TGMarkLaunchStage(@"placeholder tab styled");
 	return nav;
 }
 
@@ -192,7 +182,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	if (index >= tabs.count)
 		return;
 	UIViewController *root = [self rootControllerForTab:index];
-	TGMarkLaunchStage([NSString stringWithFormat:@"tab %lu root created", (unsigned long)index]);
 	UINavigationController *nc =
 		[[UINavigationController alloc] initWithRootViewController:root];
 	nc.delegate = self;
@@ -203,7 +192,6 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[super setSelectedIndex:selected];
 	[self.insetTabs removeIndex:index];
 	[self applyTabBarInsetForIndex:index];
-	TGMarkLaunchStage([NSString stringWithFormat:@"tab %lu materialised", (unsigned long)index]);
 }
 
 - (void)buildTabs {
@@ -236,20 +224,13 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	TGChatListViewController *chats = [[TGChatListViewController alloc] init];
 	UINavigationController *chatsNC =
 		[[UINavigationController alloc] initWithRootViewController:chats];
-	TGMarkLaunchStage(@"chat list controller created");
-
 	UINavigationController *contactsNC = [self placeholderTab];
 	UINavigationController *callsNC = [self placeholderTab];
 	UINavigationController *settingsNC = [self placeholderTab];
-	TGMarkLaunchStage(@"placeholder tabs created");
-
-	TGMarkLaunchStage(@"tab controllers attaching");
 	self.attachingTabs = YES;
 	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
 	self.attachingTabs = NO;
-	TGMarkLaunchStage(@"tab controllers attached");
 	[self setSelectedIndex:kTabIndexChats];
-	TGMarkLaunchStage(@"tab controllers set");
 	if ([TGDevice isPadIdiom]) {
 		__weak RootViewController *weakSelf = self;
 		dispatch_async(dispatch_get_main_queue(), ^{
@@ -264,10 +245,8 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 				self.view.bounds.size.width, kTabBarHeight)];
 	self.customTabBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
 	self.customTabBar.tabDelegate = self;
-	TGMarkLaunchStage(@"tab bar created");
 	self.customTabBar.selectedIndex = kTabIndexChats;
 	self.customTabBar.visibleTabs = [TGTabBar defaultVisibleTabs];
-	TGMarkLaunchStage(@"tab bar visible tabs set");
 	[self.view insertSubview:self.customTabBar aboveSubview:self.tabBar];
 
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
@@ -655,11 +634,8 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
-	CFAbsoluteTime appearing = CFAbsoluteTimeGetCurrent();
 	[self applyTabBarInsetsToAllTabs];
 	[self updateUnreadBadge];
-	TGMarkLaunchStage([NSString stringWithFormat:@"root view appeared: %.1f ms",
-		(CFAbsoluteTimeGetCurrent() - appearing) * 1000.0]);
 }
 
 - (void)viewDidLayoutSubviews {
@@ -785,17 +761,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 }
 
 - (void)tabBarSelectedItem:(int)index {
-	NSTimeInterval tapped = [NSDate timeIntervalSinceReferenceDate];
 	if (index >= 0)
 		[self materialiseTab:(NSUInteger)index];
 	if ((int)self.selectedIndex != index)
 		[self setSelectedIndex:index];
-	if (TGPerfLogging()) {
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGPerfLog(@"tab %d tap to next main turn %.0f ms", index,
-				([NSDate timeIntervalSinceReferenceDate] - tapped) * 1000.0);
-		});
-	}
 }
 
 - (NSArray *)viewControllers {
@@ -819,18 +788,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 		return;
 	if (self.attachingTabs) {
 		[super setSelectedIndex:selectedIndex];
-		TGMarkLaunchStage([NSString stringWithFormat:@"tab attach selected %lu", (unsigned long)selectedIndex]);
 		return;
 	}
-	static BOOL selectionMarked = NO;
 	[self materialiseTab:selectedIndex];
-	if (!selectionMarked)
-		TGMarkLaunchStage(@"tab selection materialised");
 	[super setSelectedIndex:selectedIndex];
-	if (!selectionMarked) {
-		selectionMarked = YES;
-		TGMarkLaunchStage(@"tab selection super set");
-	}
 	[self applyTabBarInsetForIndex:selectedIndex];
 	[self.customTabBar setSelectedIndex:(int)selectedIndex];
 }

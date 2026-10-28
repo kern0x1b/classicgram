@@ -247,16 +247,6 @@ void TGRegionReport(NSString *tag) {
 	}
 }
 
-static double TGLaunchElapsedMs(void) {
-	if (TGLaunchStarted <= 0)
-		TGLaunchStarted = [NSDate timeIntervalSinceReferenceDate];
-	return ([NSDate timeIntervalSinceReferenceDate] - TGLaunchStarted) * 1000.0;
-}
-
-static NSString *TGThreadTag(void) {
-	return [NSThread isMainThread] ? @"main" : @"background";
-}
-
 void TGMemMark(NSString *tag) {
 	vm_address_t *zones = NULL;
 	unsigned int count = 0;
@@ -272,8 +262,8 @@ void TGMemMark(NSString *tag) {
 			inUse += stats.size_in_use;
 		}
 	}
-	NSLog(@"PERF mem %@ at +%.0f ms on %@ rss=%.2f MB peak=%.2f MB heap=%.2f MB cpu=%.2f s threads=%u",
-		tag, TGLaunchElapsedMs(), TGThreadTag(), TGResidentBytes() / 1048576.0, TGResidentPeak / 1048576.0,
+	NSLog(@"PERF mem %@ rss=%.2f MB peak=%.2f MB heap=%.2f MB cpu=%.2f s threads=%u",
+		tag, TGResidentBytes() / 1048576.0, TGResidentPeak / 1048576.0,
 		inUse / 1048576.0, TGProcessCPUSeconds(), TGThreadCount());
 }
 
@@ -356,75 +346,6 @@ void TGMarkFirstFrame(NSString *stage) {
 	[CATransaction setCompletionBlock:^{
 		TGMarkLaunchStage(stage);
 		TGCaptureFrame(@"firstframe.png");
-	}];
-	[CATransaction commit];
-}
-
-static void TGCensusLayers(CALayer *layer, NSUInteger *counts) {
-	if (layer.hidden || layer.opacity <= 0.0f)
-		return;
-	counts[0]++;
-	if (layer.opaque)
-		counts[1]++;
-	if (layer.masksToBounds && layer.cornerRadius > 0)
-		counts[2]++;
-	if (layer.shadowOpacity > 0)
-		counts[3]++;
-	if (layer.shouldRasterize)
-		counts[4]++;
-	if (layer.mask)
-		counts[5]++;
-	id contents = layer.contents;
-	if (contents && CFGetTypeID((__bridge CFTypeRef)contents) == CGImageGetTypeID()) {
-		CGImageRef image = (__bridge CGImageRef)contents;
-		counts[6]++;
-		counts[7] += CGImageGetWidth(image) * CGImageGetHeight(image) * 4;
-	}
-	for (CALayer *sublayer in layer.sublayers)
-		TGCensusLayers(sublayer, counts);
-}
-
-static void TGCensusViews(UIView *view, NSUInteger *counts) {
-	if (view.hidden || view.alpha <= 0.0f)
-		return;
-	counts[0]++;
-	if (view.opaque)
-		counts[1]++;
-	if ([view isKindOfClass:[UITableViewCell class]])
-		counts[2]++;
-	if ([view isKindOfClass:[UINavigationBar class]])
-		counts[3]++;
-	if ([view isKindOfClass:[UITabBar class]])
-		counts[4]++;
-	for (UIView *subview in view.subviews)
-		TGCensusViews(subview, counts);
-}
-
-static void TGCensusFirstFrame(UIWindow *window) {
-	[CATransaction begin];
-	[CATransaction setCompletionBlock:^{
-		CFAbsoluteTime censusStarted = CFAbsoluteTimeGetCurrent();
-		NSUInteger layers[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-		TGCensusLayers(window.layer, layers);
-		NSUInteger views[5] = {0, 0, 0, 0, 0};
-		TGCensusViews(window, views);
-		NSLog(@"PERF first frame census: layers %lu (opaque %lu, rounded clips %lu, shadows %lu, "
-			@"rasterized %lu, masks %lu), images %lu (%.1f MB), views %lu (opaque %lu, cells %lu, "
-			@"navigation bars %lu, tab bars %lu)",
-			(unsigned long)layers[0], (unsigned long)layers[1], (unsigned long)layers[2],
-			(unsigned long)layers[3], (unsigned long)layers[4], (unsigned long)layers[5],
-			(unsigned long)layers[6], layers[7] / 1048576.0,
-			(unsigned long)views[0], (unsigned long)views[1], (unsigned long)views[2],
-			(unsigned long)views[3], (unsigned long)views[4]);
-		CFRunLoopObserverRef idle = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
-			kCFRunLoopBeforeWaiting, NO, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
-				TGMarkLaunchStage(@"main idle after first frame");
-				CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
-			});
-		TGMarkLaunchStage([NSString stringWithFormat:@"first frame census: %.1f ms",
-			(CFAbsoluteTimeGetCurrent() - censusStarted) * 1000.0]);
-		CFRunLoopAddObserver(CFRunLoopGetMain(), idle, kCFRunLoopCommonModes);
-		CFRelease(idle);
 	}];
 	[CATransaction commit];
 }
@@ -623,7 +544,6 @@ static void TGStartMemorySamplerIfRequested(void) {
 				constrainedToSize:CGSizeMake(1000, 40)
 					lineBreakMode:NSLineBreakByWordWrapping];
 		TGNoteTextWarm();
-		TGMarkLaunchStage(@"emoji font warmed");
 	}
 }
 
@@ -729,25 +649,11 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
-	CFAbsoluteTime localizationWaiting = CFAbsoluteTimeGetCurrent();
 	[TGLocalization shared];
-	TGMarkLaunchStage([NSString stringWithFormat:@"localization wait: %.1f ms",
-		(CFAbsoluteTimeGetCurrent() - localizationWaiting) * 1000.0]);
-	double localizationTableMs = 0;
-	double localizationPackReadMs = 0;
-	double localizationPackBundleMs = 0;
-	double localizationPackMergeMs = 0;
-	TGLocalizationLaunchTimes(&localizationTableMs, &localizationPackReadMs,
-		&localizationPackBundleMs, &localizationPackMergeMs);
-	TGMarkLaunchStage([NSString stringWithFormat:@"localization table %.1f ms, pack read %.1f ms, pack bundle %.1f ms, pack merge %.1f ms",
-		localizationTableMs, localizationPackReadMs, localizationPackBundleMs, localizationPackMergeMs]);
-	TGMarkLaunchStage(@"localization loaded");
 	TGAuthState knownState = [TGClient shared].authState;
-	TGMarkLaunchStage(@"client state read");
 	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
 	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
 		case TGLaunchScreenMain:
-			TGMarkLaunchStage(@"before snapshot read");
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
@@ -761,17 +667,11 @@ static void TGWatchForIncomingCalls(void) {
 			[self showLoadingUI];
 			break;
 	}
-	TGMarkLaunchStage(@"before makeKeyAndVisible");
 	[self.window makeKeyAndVisible];
-	TGMarkLaunchStage(@"window on screen");
 	TGMarkFirstFrame(@"FIRST FRAME");
-	TGCensusFirstFrame(self.window);
 	self.deferredUIBuild = NO;
 	if (knownState != TGAuthStateUnknown) {
-		CFAbsoluteTime authApplying = CFAbsoluteTimeGetCurrent();
 		[self applyAuthState:knownState];
-		TGMarkLaunchStage([NSString stringWithFormat:@"auth state applied: %.1f ms",
-			(CFAbsoluteTimeGetCurrent() - authApplying) * 1000.0]);
 	}
 }
 
@@ -789,7 +689,6 @@ static void TGWatchForIncomingCalls(void) {
 			(unsigned long)kUncleanLaunchLimit, kUncleanLaunchWindow);
 	if (!isBackgroundLaunch)
 		TGNoteUncleanLaunch();
-	TGMarkLaunchStage(@"unclean launch noted");
 	[[TGBackgroundSession shared] applicationDidFinishLaunching:application];
 	[[TGReachabilityMonitor shared] start];
 	TGStartMemorySamplerIfRequested();
@@ -828,31 +727,19 @@ static void TGWatchForIncomingCalls(void) {
 		else
 			self.thumbDocCache = path;
 	}
-	TGMarkLaunchStage(@"cache directories ready");
-
 	self.showNotifications = [NSUserDefaults.standardUserDefaults
 		boolForKey:@"showNotifications"];
 
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
-
-	TGMarkLaunchStage(@"before accounts");
 	TGAccountManager *accounts = [TGAccountManager shared];
-	TGMarkLaunchStage(@"account manager ready");
 	[accounts prepareForLaunch];
-	TGMarkLaunchStage(@"account launch prepared");
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:accounts.currentSlot]];
-	TGMarkLaunchStage(@"chat history scope set");
 	[self watchAccountSwitching];
-	TGMarkLaunchStage(@"accounts and watchers ready");
-
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
-	TGMarkLaunchStage(@"database directory ready");
-
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
-		TGMarkLaunchStage(@"UI build deferred - background launch");
 	} else {
 		[self buildWindowAndInitialUI];
 	}
@@ -868,10 +755,7 @@ static void TGWatchForIncomingCalls(void) {
 						return;
 					[strongSelf openPendingNotificationChat];
 				}];
-	TGMarkLaunchStage(@"before passcode check");
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
-	TGMarkLaunchStage(@"passcode lock checked");
-
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)),
 		dispatch_get_main_queue(), ^{
 			AppDelegate *strongSelf = weakSelf;
@@ -939,8 +823,6 @@ static void TGWatchForIncomingCalls(void) {
 			[weakDelegate handleAppURL:launchURL];
 		});
 	}
-
-	TGMarkLaunchStage(@"didFinishLaunching returns");
 	return YES;
 }
 
@@ -1053,8 +935,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
-	CFAbsoluteTime activating = CFAbsoluteTimeGetCurrent();
-	[[TGPasscodeLock shared] applicationDidBecomeActive];
+		[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
 
@@ -1068,8 +949,6 @@ static void TGWatchForIncomingCalls(void) {
 			if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive)
 				TGClearUncleanLaunches();
 		});
-	TGMarkLaunchStage([NSString stringWithFormat:@"application became active: %.1f ms",
-		(CFAbsoluteTimeGetCurrent() - activating) * 1000.0]);
 }
 
 - (void)openPendingNotificationChat {
@@ -1332,10 +1211,7 @@ static void TGWatchForIncomingCalls(void) {
 	}];
 
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		TGMarkLaunchStage([NSString stringWithFormat:@"tdlib start begin on %@", TGThreadTag()]);
 		BOOL started = [tg start];
-		TGMarkLaunchStage([NSString stringWithFormat:@"tdlib start %@ on %@",
-			started ? @"end" : @"failed", TGThreadTag()]);
 		if (!started)
 			NSLog(@"TDLib unavailable - libtdjson.dylib missing or unloadable");
 	});
@@ -1512,9 +1388,7 @@ static void TGWatchForIncomingCalls(void) {
 
 - (void)showMainUI {
 	if (!self.rootViewController) {
-		TGMarkLaunchStage(@"root view controller init begin");
 		self.rootViewController = [[RootViewController alloc] init];
-		TGMarkLaunchStage(@"root view controller created");
 	}
 	UIViewController *wanted = self.rootViewController;
 	if ([wanted isKindOfClass:[RootViewController class]]) {

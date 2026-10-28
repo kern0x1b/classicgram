@@ -54,13 +54,6 @@ NSString *const TGChatListFirstLayoutCommittedNotification = @"TGChatListFirstLa
 
 static void TGMarkFirstLayoutCommit(void) {
 	CFAbsoluteTime laidOutAt = CFAbsoluteTimeGetCurrent();
-	CFRunLoopObserverRef turnEnd = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
-		kCFRunLoopBeforeWaiting, NO, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
-			(void)activity;
-			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
-			TGMarkLaunchStage([NSString stringWithFormat:@"first layout turn ended: +%.1f ms",
-				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
-		});
 	CFRunLoopObserverRef committed = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
 		kCFRunLoopBeforeWaiting, NO, 2000001, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
 			(void)activity;
@@ -70,9 +63,7 @@ static void TGMarkFirstLayoutCommit(void) {
 			[[NSNotificationCenter defaultCenter] postNotificationName:TGChatListFirstLayoutCommittedNotification
 				object:nil];
 		});
-	CFRunLoopAddObserver(CFRunLoopGetMain(), turnEnd, kCFRunLoopCommonModes);
 	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
-	CFRelease(turnEnd);
 	CFRelease(committed);
 }
 
@@ -149,15 +140,11 @@ static void TGMarkFirstLayoutCommit(void) {
 }
 
 - (void)loadView {
-	TGMarkLaunchStage(@"chat list load view");
 	[super loadView];
-	TGMarkLaunchStage(@"chat list view created");
 }
 
 - (void)viewDidLoad {
-	TGMarkLaunchStage(@"chat list view did load");
 	[super viewDidLoad];
-	TGMarkLaunchStage(@"chat list view loaded");
 
 	self.title = [self defaultTitle];
 	if (!self.showsArchive)
@@ -165,13 +152,10 @@ static void TGMarkFirstLayoutCommit(void) {
 
 	[self installComposeButton];
 	[self updateEditingChrome];
-	TGMarkLaunchStage(@"chat list chrome built");
 
 	[self buildSearchBar];
-	TGMarkLaunchStage(@"chat list search bar built");
 
 	[self styleListTable];
-	TGMarkLaunchStage(@"chat list table styled");
 
 	[self installThemeObserver];
 	[self installStoryObserver];
@@ -181,7 +165,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	[self installUnreadChatCountObserver];
 	[self installUnconfirmedSessionObserver];
 	[self installSecretChatStateObserver];
-	TGMarkLaunchStage(@"chat list observers installed");
 
 	if ([self.tabBarController isKindOfClass:[RootViewController class]])
 		[(RootViewController *)self.tabBarController updateUnreadBadge];
@@ -653,31 +636,16 @@ static void TGMarkFirstLayoutCommit(void) {
 
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
-	static BOOL firstAppearMarked = NO;
-	BOOL firstAppear = !firstAppearMarked;
-	firstAppearMarked = YES;
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list will appear");
 	[self installClientHandlers];
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list handlers installed");
 	[self applyTitleView];
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list title applied");
 	[self applyBottomBarInset];
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list bottom inset applied");
 	[self rebuildTableHeader];
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list table header built");
 	[self resetSearchBarRevealOnAppear];
 	NSIndexPath *selected = [self.tableView indexPathForSelectedRow];
 	if (selected && ![self splitLayoutActive])
 		[self.tableView deselectRowAtIndexPath:selected animated:animated];
 	if ([self.tabBarController isKindOfClass:[RootViewController class]])
 		[(RootViewController *)self.tabBarController updateUnreadBadge];
-	if (firstAppear)
-		TGMarkLaunchStage(@"chat list badge updated");
 	[self reload];
 }
 
@@ -844,8 +812,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
 	static BOOL firstLayoutMarked = NO;
-	BOOL firstLayout = !firstLayoutMarked;
-	CFAbsoluteTime layoutStarted = CFAbsoluteTimeGetCurrent();
 	if (!firstLayoutMarked) {
 		firstLayoutMarked = YES;
 		TGMarkLaunchStage(@"chat list first layout");
@@ -856,9 +822,6 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (header && width >= 1 && width != self.headerBuiltWidth)
 		[self rebuildTableHeader];
 	[self updateEmptyState];
-	if (firstLayout)
-		TGMarkLaunchStage([NSString stringWithFormat:@"chat list first layout body: %.1f ms",
-			(CFAbsoluteTimeGetCurrent() - layoutStarted) * 1000.0]);
 }
 
 - (void)applyBottomBarInset {

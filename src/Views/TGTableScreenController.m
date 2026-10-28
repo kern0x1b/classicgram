@@ -832,11 +832,7 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	NSString *reuse = NSStringFromClass(cellClass);
 	UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
-		static int32_t createdCells = 0;
-		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 		cell = [[cellClass alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:reuse];
-		if ([NSThread isMainThread] && __sync_fetch_and_add(&createdCells, 1) < 8)
-			NSLog(@"PERF table cell create %@: %.1f ms", reuse, (CFAbsoluteTimeGetCurrent() - started) * 1000.0);
 	}
 	cell.selectionStyle = row.action ? UITableViewCellSelectionStyleDefault : UITableViewCellSelectionStyleNone;
 	[(id<TGTableSlotCell>)cell configureWithSlotData:row.componentData];

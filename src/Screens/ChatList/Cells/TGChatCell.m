@@ -14,14 +14,6 @@
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
 static const CGFloat kErrorBadgeHeight = 20.0f;
-static NSUInteger TGChatCellsLogged = 0;
-
-static void TGChatCellMarkPart(NSString *part, CFAbsoluteTime *since) {
-	CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-	if (TGChatCellsLogged == 0)
-		NSLog(@"PERF chat cell 1 part %@ %.1f ms", part, (now - *since) * 1000.0);
-	*since = now;
-}
 
 void TGWarmChatCellImages(void) {
 	@autoreleasepool {
@@ -58,9 +50,7 @@ static UIFont *TGChatCellTitleFont(void) {
 void TGWarmChatCellTitleLayout(void) {
 	UIFont *font = TGChatCellTitleFont();
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-		TGMarkLaunchStage(@"title warm started");
 		TGEmojiWarmTextLayout(@"Ванюша 👶 ★", font);
-		TGMarkLaunchStage(@"title warm finished");
 	});
 }
 
@@ -75,36 +65,21 @@ void TGWarmChatCellTitleLayout(void) {
 }
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
 	if (!self)
 		return nil;
 
-	CFAbsoluteTime part = started;
-	TGChatCellMarkPart(@"base", &part);
 	[self buildAvatar];
-	TGChatCellMarkPart(@"avatar", &part);
 	[self buildTextLabels];
-	TGChatCellMarkPart(@"text labels", &part);
 	[self buildBadge];
-	TGChatCellMarkPart(@"badge", &part);
 	[self buildRowIcons];
-	TGChatCellMarkPart(@"row icons", &part);
 	[self buildPlates];
-	TGChatCellMarkPart(@"plates", &part);
 
 	_swipeButtons = [NSMutableArray array];
 	TGSwipeGestureRecognizer *swipe = [[TGSwipeGestureRecognizer alloc]
 		initWithTarget:self
 				action:@selector(swipeRecognised:)];
 	[self addGestureRecognizer:swipe];
-	TGChatCellMarkPart(@"gesture", &part);
-
-	if (TGChatCellsLogged < 16) {
-		TGChatCellsLogged++;
-		NSLog(@"PERF chat cell %lu init %.1f ms", (unsigned long)TGChatCellsLogged,
-			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);
-	}
 	return self;
 }
 
@@ -187,7 +162,6 @@ void TGWarmChatCellTitleLayout(void) {
 }
 
 - (void)buildRowIcons {
-	CFAbsoluteTime since = CFAbsoluteTimeGetCurrent();
 	self.onlineDot = [[UIView alloc] initWithFrame:
 			CGRectMake(kAvatarLeft + kAvatar - 10, 8 + kAvatar - 10, 14, 14)];
 	self.onlineDot.backgroundColor = [[TGTheme shared] onlineColour];
@@ -214,8 +188,6 @@ void TGWarmChatCellTitleLayout(void) {
 										   highlightedImage:TGDialogListReactionBadgeImage(YES)];
 	self.reactionBadge.hidden = YES;
 	[self.contentView addSubview:self.reactionBadge];
-	TGChatCellMarkPart(@"row icons: dots, tick, badges", &since);
-
 	self.muteIcon = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"DialogList_Muted.png"]];
 	self.muteIcon.hidden = YES;
 	[self.contentView addSubview:self.muteIcon];
@@ -229,8 +201,6 @@ void TGWarmChatCellTitleLayout(void) {
 	self.credibilityLabel.backgroundColor = [UIColor clearColor];
 	self.credibilityLabel.hidden = YES;
 	[self.contentView addSubview:self.credibilityLabel];
-	TGChatCellMarkPart(@"row icons: mute, premium, credibility", &since);
-
 	self.pendingIndicator = [[UIImageView alloc]
 		   initWithImage:[UIImage imageNamed:@"DialogListPending.png"]
 		highlightedImage:[UIImage imageNamed:@"DialogListPending_Highlighted.png"]];
@@ -255,12 +225,9 @@ void TGWarmChatCellTitleLayout(void) {
 	self.folderTag.layer.masksToBounds = YES;
 	self.folderTag.hidden = YES;
 	[self.contentView addSubview:self.folderTag];
-	TGChatCellMarkPart(@"row icons: pending, error, group, folder", &since);
-
 	self.arrow = [[UIImageView alloc] initWithImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow.png"])
 								   highlightedImage:TGLocalizedDirectionalImage([UIImage imageNamed:@"DialogListArrow_Highlighted.png"])];
 	[self.contentView addSubview:self.arrow];
-	TGChatCellMarkPart(@"row icons: arrow", &since);
 }
 
 - (void)buildPlates {
@@ -575,7 +542,6 @@ void TGWarmChatCellTitleLayout(void) {
 }
 
 - (void)layoutSubviews {
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	[super layoutSubviews];
 	CGFloat w = self.contentView.bounds.size.width;
 	CGFloat left = kTextLeft;
@@ -588,8 +554,6 @@ void TGWarmChatCellTitleLayout(void) {
 		CGRectMake(kAvatarLeft + kAvatar - 10, 8 + kAvatar - 10, 14, 14), w);
 
 	rightPadding += [self layoutBadgeInWidth:w];
-	CFAbsoluteTime badged = CFAbsoluteTimeGetCurrent();
-
 	CGFloat dateWidth = _dateWidth;
 	CGFloat dateX = w - dateWidth - 9;
 	self.dateLabel.frame = TGLocalizedMirroredRect(
@@ -619,9 +583,7 @@ void TGWarmChatCellTitleLayout(void) {
 		tagWidth = MIN(64, tagTextWidth + 10);
 		titleWidth -= tagWidth + 6;
 	}
-	CFAbsoluteTime titleStarted = CFAbsoluteTimeGetCurrent();
 	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
-	CFAbsoluteTime titled = CFAbsoluteTimeGetCurrent();
 	if (titleWidth < 0)
 		titleWidth = 0;
 	CGFloat titleHeight = MAX(20.0f, ceil(self.titleLabel.font.lineHeight));
@@ -664,10 +626,8 @@ void TGWarmChatCellTitleLayout(void) {
 		previewFrame.origin.y += authorHeight - 2;
 		previewFrame.size.height -= authorHeight - 2;
 	}
-	CFAbsoluteTime previewStarted = CFAbsoluteTimeGetCurrent();
 	CGSize previewFits = TGChatCellMeasure(self.previewLabel.text, self.previewLabel.font,
 		previewFrame.size, NSLineBreakByTruncatingTail, 2);
-	CFAbsoluteTime previewed = CFAbsoluteTimeGetCurrent();
 	if (previewFits.height > 0)
 		previewFrame.size.height = MIN(previewFrame.size.height,
 			ceil(previewFits.height));
@@ -693,15 +653,6 @@ void TGWarmChatCellTitleLayout(void) {
 
 	if (_swipeActionsVisible && _swipeButtons.count)
 		[self layoutSwipeButtonsCollapsed:NO];
-
-	static NSUInteger TGChatCellLayoutsLogged = 0;
-	if (TGChatCellLayoutsLogged < 8) {
-		TGChatCellLayoutsLogged++;
-		NSLog(@"PERF chat cell layout %lu %.1f ms (badge %.1f, labels %.1f, title %.1f, preview %.1f)",
-			(unsigned long)TGChatCellLayoutsLogged, (CFAbsoluteTimeGetCurrent() - started) * 1000.0,
-			(badged - started) * 1000.0, (titleStarted - badged) * 1000.0,
-			(titled - titleStarted) * 1000.0, (previewed - previewStarted) * 1000.0);
-	}
 }
 
 @end

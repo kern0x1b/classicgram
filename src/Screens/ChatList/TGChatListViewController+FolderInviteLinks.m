@@ -5,7 +5,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGAvatarArrivalCoalescer.h"
-#import "TGPerfLogging.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"
 #import "TGChatFolderLinkPreviewViewController.h"
@@ -515,8 +514,6 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 	self.openSwipeCell = nil;
 	[self reportFirstRows];
 	[self refreshUnconfirmedSession];
-	if (!firstScreenBuilt)
-		TGMarkLaunchStage(@"chat list reload started");
 	if (self.showsArchive) {
 		self.chats = TGChatRows([TGClient shared].archivedChats);
 		[self refreshScreen];
@@ -551,8 +548,6 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 
 	self.chats = TGChatRows([TGClient shared].chats);
 	self.loadingMore = NO;
-	if (!firstScreenBuilt)
-		TGMarkLaunchStage(@"chat list rows read");
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
 	NSInteger rowLimit = (NSInteger)ceil([UIScreen mainScreen].bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
@@ -563,8 +558,6 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
-	if (firstScreen)
-		TGMarkLaunchStage(@"chat list avatars prepared");
 	CFAbsoluteTime screenStarted = CFAbsoluteTimeGetCurrent();
 	[self refreshScreen];
 	if (firstScreen) {
@@ -580,10 +573,7 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 			if (!strongSelf)
 				return;
 			strongSelf.firstScreenRowLimit = 0;
-			CFAbsoluteTime fullStarted = CFAbsoluteTimeGetCurrent();
 			[strongSelf refreshScreen];
-			TGMarkLaunchStage([NSString stringWithFormat:@"full chat screen built: %lu rows in %.1f ms",
-				(unsigned long)strongSelf.chats.count, (CFAbsoluteTimeGetCurrent() - fullStarted) * 1000.0]);
 		}];
 		[CATransaction commit];
 	}
@@ -1088,8 +1078,6 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 			break;
 		}
 	}
-	if (TGPerfLogging())
-		NSLog(@"PERF chatlist avatars %lu arrived, refresh %d", (unsigned long)avatarKeys.count, shownInRows);
 	if (shownInRows)
 		[self refreshScreen];
 	if (storyPoster)
@@ -1123,15 +1111,6 @@ static UIImage *TGRoundedMiniAvatarImage(UIImage *source) {
 	if ([NSDate timeIntervalSinceReferenceDate] - firstSeen > 20.0)
 		return;
 	lastCount = count;
-	TGMarkLaunchStage([NSString stringWithFormat:@"chat list has %lu rows",
-		(unsigned long)count]);
-	static BOOL firstPaintMarked = NO;
-	if (!firstPaintMarked) {
-		firstPaintMarked = YES;
-		dispatch_async(dispatch_get_main_queue(), ^{
-			TGMarkLaunchStage(@"chat list first paint");
-		});
-	}
 }
 
 static NSString *TGAvatarDiskKey(NSString *avatarKey) {
@@ -1171,8 +1150,6 @@ void TGChatListPrefetchFirstAvatars(NSArray *chats) {
 	@synchronized(store) {
 		[store.pending addObjectsFromArray:avatarKeys];
 	}
-	TGMarkLaunchStage([NSString stringWithFormat:@"avatar prefetch started: %lu keys",
-		(unsigned long)avatarKeys.count]);
 	dispatch_async(TGImageDecodeQueue(), ^{
 		NSMutableDictionary *decoded = [NSMutableDictionary dictionaryWithCapacity:avatarKeys.count];
 		@autoreleasepool {
@@ -1328,7 +1305,6 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 	self.warmedFirstFrameAvatars = YES;
 	NSArray *rows = [self visibleChats];
 	NSInteger limit = MIN(rows.count, (NSUInteger)(kAvatarPrefetchRows + 4));
-	NSInteger found = 0;
 	NSMutableSet *pending = [NSMutableSet set];
 	for (NSInteger i = 0; i < limit; i++) {
 		NSString *avatarKey = TGAvatarKeyForChat(rows[i]);
@@ -1344,10 +1320,7 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 			continue;
 		}
 		self.avatars[avatarKey] = prepared;
-		found++;
 	}
-	TGMarkLaunchStage([NSString stringWithFormat:@"%lu avatars ready, %lu pending",
-		(unsigned long)found, (unsigned long)pending.count]);
 	if (!pending.count)
 		return;
 	__weak typeof(self) weakSelf = self;
@@ -1370,7 +1343,6 @@ static void TGFirstAvatarWhenPrefetched(dispatch_block_t block) {
 			missed = YES;
 		}
 	}
-	TGMarkLaunchStage(@"chat list prefetched avatars applied");
 	if (missed)
 		[self fetchMissingAvatars];
 }

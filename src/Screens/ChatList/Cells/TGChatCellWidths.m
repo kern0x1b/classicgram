@@ -4,16 +4,12 @@
 #import "TGEmoji.h"
 #import "AppDelegate.h"
 #import <CommonCrypto/CommonDigest.h>
-#import <CoreText/CoreText.h>
 
 static NSString *const TGChatCellWidthsKeyPrefix = @"v2|";
 
 static NSDictionary *TGChatCellWidthsOnDisk = nil;
 static NSMutableDictionary *TGChatCellWidthsStored = nil;
 static NSMutableDictionary *TGChatCellWidthsUsed = nil;
-static NSUInteger TGChatCellWidthsStoredHits = 0;
-static NSUInteger TGChatCellWidthsMeasured = 0;
-static double TGChatCellWidthsMeasuredMs = 0;
 static int32_t TGChatCellWidthsGeneration = 0;
 
 static NSString *TGChatCellWidthsDigest(NSString *text) {
@@ -45,29 +41,12 @@ static void TGChatCellWidthsSave(NSDictionary *entries) {
 	});
 }
 
-static void TGChatCellWidthsCompareCoreText(NSDictionary *used, double uikitMs, CGSize uikit) {
-	NSString *text = used[@"text"];
-	UIFont *font = used[@"font"];
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
-	CTFontRef ctFont = CTFontCreateWithName((__bridge CFStringRef)font.fontName, font.pointSize, NULL);
-	NSAttributedString *attributed = [[NSAttributedString alloc] initWithString:text
-		attributes:@{ (__bridge NSString *)kCTFontAttributeName : (__bridge id)ctFont }];
-	CTLineRef line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)attributed);
-	CGFloat ctWidth = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
-	CFRelease(line);
-	CFRelease(ctFont);
-	double ctMs = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
-	TGMarkLaunchStage([NSString stringWithFormat:@"chat width ct: %.1f ms (width %.1f), uikit: %.1f ms (width %.1f), chars %lu",
-		ctMs, ctWidth, uikitMs, uikit.width, (unsigned long)text.length]);
-}
-
 static void TGChatCellWidthsVerify(int32_t generation) {
 	if (generation != TGChatCellWidthsGeneration)
 		return;
 	NSMutableDictionary *entries = [NSMutableDictionary dictionaryWithCapacity:TGChatCellWidthsUsed.count];
 	NSUInteger changed = 0;
 	double slowestMs = 0;
-	NSString *slowest = nil;
 	for (NSString *key in TGChatCellWidthsUsed) {
 		NSDictionary *used = TGChatCellWidthsUsed[key];
 		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
@@ -80,20 +59,11 @@ static void TGChatCellWidthsVerify(int32_t generation) {
 		NSArray *value = @[ @(fresh.width), @(fresh.height) ];
 		TGChatCellWidthsStored[key] = value;
 		entries[key] = value;
-		if (ms > slowestMs) {
+		if (ms > slowestMs)
 			slowestMs = ms;
-			slowest = key;
-		}
 	}
 	TGMarkLaunchStage([NSString stringWithFormat:@"chat widths verified: %lu keys, %lu changed, slowest %.1f ms",
 		(unsigned long)entries.count, (unsigned long)changed, slowestMs]);
-	if (slowest && slowestMs > 3.0) {
-		NSDictionary *used = TGChatCellWidthsUsed[slowest];
-		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
-		CGSize uikit = [used[@"text"] sizeWithFont:used[@"font"] constrainedToSize:[used[@"limit"] CGSizeValue]
-			lineBreakMode:(NSLineBreakMode)[used[@"mode"] integerValue]];
-		TGChatCellWidthsCompareCoreText(used, (CFAbsoluteTimeGetCurrent() - started) * 1000.0, uikit);
-	}
 	if (![entries isEqualToDictionary:TGChatCellWidthsOnDisk]) {
 		TGChatCellWidthsOnDisk = entries;
 		TGChatCellWidthsSave(entries);
@@ -131,9 +101,6 @@ void TGChatCellWidthsLoad(void) {
 	__block id token = [[NSNotificationCenter defaultCenter] addObserverForName:TGChatListFirstLayoutCommittedNotification
 		object:nil queue:nil usingBlock:^(NSNotification *__unused note) {
 			[[NSNotificationCenter defaultCenter] removeObserver:token];
-			TGMarkLaunchStage([NSString stringWithFormat:@"chat widths at first layout: %lu stored, %lu measured in %.1f ms",
-				(unsigned long)TGChatCellWidthsStoredHits, (unsigned long)TGChatCellWidthsMeasured,
-				TGChatCellWidthsMeasuredMs]);
 			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
 				dispatch_get_main_queue(), ^{
 					TGChatCellWidthsVerify(generation);
@@ -158,14 +125,9 @@ CGSize TGChatCellMeasure(NSString *text, UIFont *font, CGSize limit, NSLineBreak
 			@"lines" : @(maxLines),
 		};
 	NSArray *stored = TGChatCellWidthsStored[key];
-	if (stored) {
-		TGChatCellWidthsStoredHits++;
+	if (stored)
 		return CGSizeMake([stored[0] doubleValue], [stored[1] doubleValue]);
-	}
-	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	CGSize size = TGEmojiTextSize(text, font, limit, mode, maxLines);
-	TGChatCellWidthsMeasuredMs += (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
-	TGChatCellWidthsMeasured++;
 	TGChatCellWidthsStored[key] = @[ @(size.width), @(size.height) ];
 	return size;
 }
