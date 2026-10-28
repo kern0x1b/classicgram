@@ -43,13 +43,6 @@ NSString *TGPayDecimalAmount(long long minorUnitsAmount, NSString *currencyCode)
 		minorUnitsAmount / pow(10.0, exponent)];
 }
 
-long long TGPayStars(id starAmount) {
-	NSDictionary *amount = TGFPDict(starAmount);
-	if (amount)
-		return TGFlattenLongLong(TGFlattenDictOf(amount)[@"star_count"]);
-	return [starAmount isKindOfClass:NSNumber.class] ? TGFlattenLongLong(starAmount) : 0;
-}
-
 NSNumber *TGPayPhotoFileId(id photo) {
 	NSArray *sizes = TGFPArray(TGFlattenDictOf(TGFPDict(photo))[@"sizes"]);
 	NSDictionary *best = nil;

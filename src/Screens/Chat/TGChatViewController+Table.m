@@ -10,6 +10,7 @@
 #import "TGStrings.h"
 #import "TGRichText.h"
 #import "TGMusicPlayer.h"
+#import "TGMessageModel.h"
 #import "TGAudioMetadata.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGStringTruncation.h"
@@ -27,9 +28,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSDictionary *)pinnedTargetFor:(NSDictionary *)m {
-	NSNumber *targetId = [m[@"pinnedId"] isKindOfClass:NSNumber.class]
-		? m[@"pinnedId"]
-		: nil;
+	NSNumber *targetId = TGMessagePinnedTargetId(m);
 	if (!targetId)
 		targetId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
 	if (!targetId || ![targetId longLongValue])

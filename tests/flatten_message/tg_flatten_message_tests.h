@@ -39,5 +39,7 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void);
 TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void);
 TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(void);
 TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void);
+TGTestOutcome TGFlattenMessageTestPreviewReadsTypedKindTitles(void);
+TGTestOutcome TGFlattenMessageTestKindLabelReadsTypedKindTitles(void);
 
 #endif

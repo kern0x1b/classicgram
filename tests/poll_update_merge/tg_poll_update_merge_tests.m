@@ -106,11 +106,12 @@ TGTestOutcome TGPollUpdateMergeTestFlattenedPollCarriesItsId(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *poll = @{
+		@"@type" : @"poll",
 		@"id" : @"5307654321098765432",
-		@"question" : @{@"text" : @"Tea or coffee?"},
+		@"question" : @{@"@type" : @"formattedText", @"text" : @"Tea or coffee?"},
 		@"total_voter_count" : @7,
 		@"is_closed" : @NO,
-		@"options" : @[ @{@"id" : @0, @"text" : @{@"text" : @"Tea"}, @"voter_count" : @4} ],
+		@"options" : @[ @{@"@type" : @"pollOption", @"id" : @"0", @"text" : @{@"@type" : @"formattedText", @"text" : @"Tea"}, @"voter_count" : @4} ],
 	};
 	NSDictionary *fields = TGFlattenPollFields(poll, nil);
 
