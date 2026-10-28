@@ -214,6 +214,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "storage_downloads/tg_storage_downloads_tests.h"
 #import "storage_clearing/tg_storage_clearing_tests.h"
 #import "network_usage/tg_network_usage_tests.h"
+#import "storage_cache_policy/tg_storage_cache_policy_tests.h"
 #import "td_decode/tg_td_decode_tests.h"
 #import "visible_alerts/tg_visible_alerts_tests.h"
 #import "profile_detail_row_height/tg_profile_detail_row_height_tests.h"
@@ -1557,6 +1558,18 @@ int main(void) {
 				TGNetworkUsageTestNetworksKeepOnlyNonEmptyRowsAndSkipNone},
 			{"network_usage_empty_statistics_keep_the_fixed_media_rows_at_zero",
 				TGNetworkUsageTestEmptyStatisticsKeepTheFixedMediaRowsAtZero},
+			{"storage_cache_policy_model_stored_value_round_trips",
+				TGStorageCachePolicyModelTestStoredValueRoundTrips},
+			{"storage_cache_policy_model_missing_stored_value_is_unlimited",
+				TGStorageCachePolicyModelTestMissingStoredValueIsUnlimited},
+			{"storage_cache_policy_model_missing_size_is_unlimited_not_zero",
+				TGStorageCachePolicyModelTestMissingSizeIsUnlimitedNotZero},
+			{"storage_cache_policy_model_missing_excluded_list_is_unlimited",
+				TGStorageCachePolicyModelTestMissingExcludedListIsUnlimited},
+			{"storage_cache_policy_model_zero_bytes_is_a_real_cap",
+				TGStorageCachePolicyModelTestZeroBytesIsARealCap},
+			{"storage_cache_policy_model_unlimited_policy_skips_the_daily_job",
+				TGStorageCachePolicyModelTestUnlimitedPolicySkipsTheDailyJob},
 			{"td_decode_storage_statistics_fast_reads_every_size",
 				TGTDDecodeTestStorageStatisticsFastReadsEverySize},
 			{"td_decode_storage_statistics_keeps_every_chat_identifier_exact",

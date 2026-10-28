@@ -8,6 +8,7 @@
 #import "TGStorageKindName.h"
 #import "TGStorageClearing.h"
 #import "TGStorageService.h"
+#import "TGStorageCachePolicy.h"
 #import "TGStorageChatTitle.h"
 #import "TGStorageUsage.h"
 #import "TDStorageStatistics.h"
@@ -335,24 +336,6 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return [self storageTotalBytes] + self.localThumbnailBytes;
 }
 
-- (NSInteger)policyTTLSeconds {
-	NSDictionary *policy = [TGStorageService cachePolicy];
-	id value = [policy objectForKey:@"ttlSeconds"];
-	return value ? [value integerValue] : -1;
-}
-
-- (long long)policyMaxBytes {
-	NSDictionary *policy = [TGStorageService cachePolicy];
-	id value = [policy objectForKey:@"maxBytes"];
-	return value ? [value longLongValue] : -1;
-}
-
-- (NSArray *)policyExcludedChatIds {
-	NSDictionary *policy = [TGStorageService cachePolicy];
-	NSArray *excluded = [policy objectForKey:@"excludedChatIds"];
-	return [excluded isKindOfClass:[NSArray class]] ? excluded : nil;
-}
-
 - (BOOL)beginWork {
 	if (self.working)
 		return NO;
@@ -389,13 +372,14 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (void)applyPolicy {
+	TGStorageCachePolicy *policy = [TGStorageService cachePolicy];
 	if (![self beginWork])
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService applyCachePolicyMaxBytes:[self policyMaxBytes]
-									ttlSeconds:[self policyTTLSeconds]
-							   excludedChatIds:[self policyExcludedChatIds]
+	[TGStorageService applyCachePolicyMaxBytes:policy.maxBytes
+									ttlSeconds:policy.ttlSeconds
+							   excludedChatIds:policy.excludedChatIds
 									completion:^(long long freed, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										if (!strongSelf || !strongSelf.working)
@@ -546,15 +530,16 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	if (actionSheet.tag == TGStorageSheetTTL || actionSheet.tag == TGStorageSheetSize) {
 		if (buttonIndex < 0 || buttonIndex > 3)
 			return;
-		NSInteger ttl = [self policyTTLSeconds];
-		long long maxBytes = [self policyMaxBytes];
+		TGStorageCachePolicy *current = [TGStorageService cachePolicy];
+		NSInteger ttl = current.ttlSeconds;
+		long long maxBytes = current.maxBytes;
 		if (actionSheet.tag == TGStorageSheetTTL)
 			ttl = kStorageTTLValues[buttonIndex];
 		else
 			maxBytes = TGStorageSizeValueAtIndex(buttonIndex);
-		[TGStorageService setCachePolicyMaxBytes:maxBytes
+		[TGStorageService setCachePolicy:[TGStorageCachePolicy policyWithMaxBytes:maxBytes
 									  ttlSeconds:ttl
-								 excludedChatIds:[self policyExcludedChatIds]];
+								 excludedChatIds:current.excludedChatIds]];
 		[self refreshScreenIfAttached];
 		if (ttl > 0 || maxBytes > 0)
 			[self applyPolicy];
@@ -733,11 +718,11 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (NSString *)keepMediaText {
-	return TGStorageTTLName([self policyTTLSeconds]);
+	return TGStorageTTLName([TGStorageService cachePolicy].ttlSeconds);
 }
 
 - (NSString *)maxCacheText {
-	return TGStorageSizeName([self policyMaxBytes]);
+	return TGStorageSizeName([TGStorageService cachePolicy].maxBytes);
 }
 
 - (BOOL)policyEnabled {

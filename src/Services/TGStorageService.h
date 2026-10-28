@@ -6,6 +6,7 @@
 @class TDDownloadedFileCounts;
 @class TDFoundFileDownloads;
 @class TDFileType;
+@class TGStorageCachePolicy;
 
 @interface TGStorageService : NSObject
 
@@ -18,11 +19,9 @@
 
 + (void)downloadTotalsWithCompletion:(void (^)(TDDownloadedFileCounts *counts, TDError *error))completion;
 
-+ (NSDictionary *)cachePolicy;
++ (TGStorageCachePolicy *)cachePolicy;
 
-+ (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray *)excludedChatIds;
++ (void)setCachePolicy:(TGStorageCachePolicy *)policy;
 
 + (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds

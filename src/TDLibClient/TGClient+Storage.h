@@ -11,6 +11,7 @@
 @class TDAutosaveSettings;
 @class TDScopeAutosaveSettings;
 @class TDUpdateAutosaveSettings;
+@class TGStorageCachePolicy;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -87,11 +88,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - cache policy
 
-- (NSDictionary *)cachePolicy;
+- (TGStorageCachePolicy *)cachePolicy;
 
-- (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray * _Nullable)excludedChatIds;
+- (void)setCachePolicy:(TGStorageCachePolicy *)policy;
 
 - (void)applyPersistedCachePolicyWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 

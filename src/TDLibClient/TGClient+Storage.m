@@ -32,6 +32,7 @@
 #import "TDAutosaveSettingsScopeChannelChats.h"
 #import "TDOk.h"
 #import "TGStorageClearing.h"
+#import "TGStorageCachePolicy.h"
 
 static NSDictionary *TGStorageDictionary(id value) {
 	return [value isKindOfClass:[NSDictionary class]] ? value : nil;
@@ -457,41 +458,22 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - cache policy
 
-- (NSDictionary *)cachePolicy {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGStorageCachePolicyDefaultsKey()];
-	NSDictionary *policy = TGStorageDictionary(stored);
-	NSArray *excluded = [policy[@"excludedChatIds"] isKindOfClass:[NSArray class]] ? policy[@"excludedChatIds"] : [NSArray array];
-	return @{
-		@"maxBytes" : policy[@"maxBytes"] ?: @(-1),
-		@"ttlSeconds" : policy[@"ttlSeconds"] ?: @(-1),
-		@"excludedChatIds" : excluded,
-	};
+- (TGStorageCachePolicy *)cachePolicy {
+	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey()];
+	return [TGStorageCachePolicy policyFromStoredValue:stored];
 }
 
-- (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray *)excludedChatIds {
-	NSMutableArray *chats = [NSMutableArray array];
-	for (id chatId in TGStorageArray(excludedChatIds)) {
-		if ([chatId isKindOfClass:[NSNumber class]])
-			[chats addObject:chatId];
-	}
+- (void)setCachePolicy:(TGStorageCachePolicy *)policy {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:@{
-		@"maxBytes" : @(maxBytes),
-		@"ttlSeconds" : @(ttlSeconds),
-		@"excludedChatIds" : chats,
-	}
-				 forKey:TGStorageCachePolicyDefaultsKey()];
+	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey()];
 	[defaults synchronize];
 }
 
 - (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long, TDError *))completion {
-	NSDictionary *policy = [self cachePolicy];
-	[self applyCachePolicyMaxBytes:[policy[@"maxBytes"] longLongValue]
-						ttlSeconds:[policy[@"ttlSeconds"] integerValue]
-				   excludedChatIds:policy[@"excludedChatIds"]
+	TGStorageCachePolicy *policy = [self cachePolicy];
+	[self applyCachePolicyMaxBytes:policy.maxBytes
+						ttlSeconds:policy.ttlSeconds
+				   excludedChatIds:policy.excludedChatIds
 						completion:completion];
 }
 

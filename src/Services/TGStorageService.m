@@ -21,16 +21,12 @@
 	[[TGClient shared] downloadTotalsWithCompletion:completion];
 }
 
-+ (NSDictionary *)cachePolicy {
++ (TGStorageCachePolicy *)cachePolicy {
 	return [[TGClient shared] cachePolicy];
 }
 
-+ (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray *)excludedChatIds {
-	[[TGClient shared] setCachePolicyMaxBytes:maxBytes
-								   ttlSeconds:ttlSeconds
-							  excludedChatIds:excludedChatIds];
++ (void)setCachePolicy:(TGStorageCachePolicy *)policy {
+	[[TGClient shared] setCachePolicy:policy];
 }
 
 + (void)applyCachePolicyMaxBytes:(long long)maxBytes
