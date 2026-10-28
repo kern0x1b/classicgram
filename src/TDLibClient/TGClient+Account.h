@@ -67,11 +67,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 
 - (void)acceptTermsOfService:(NSString *)termsId completion:(void (^ _Nullable)(BOOL ok))completion;
 
-#pragma mark - login: QR code
-
-- (void)confirmQrCodeLogin:(NSString *)link
-				completion:(void (^ _Nullable)(NSDictionary *session))completion;
-
 #pragma mark - login: email address as second factor
 
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
@@ -192,9 +187,6 @@ extern NSString *const TGTermsOfServiceDidChangeNotification;
 #pragma mark - account lifetime and sessions
 
 - (void)setAccountTtlDays:(NSInteger)days completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)sessionInfoForId:(long long)sessionId
-			  completion:(void (^ _Nullable)(NSDictionary *session))completion;
 
 - (void)logOutWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
 

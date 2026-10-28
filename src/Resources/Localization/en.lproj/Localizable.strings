@@ -98,6 +98,7 @@ on your other device";
 "AuthSessions.PasswordPendingTitle" = "Password Needed";
 "AuthSessions.ScanFooter" = "Scan the QR code shown by Telegram on a computer to log that computer in. You are asked to confirm before anything is sent.";
 "AuthSessions.SessionDetailTitle" = "Session";
+"AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
 "AuthSessions.SwipeToDisconnectWebsite" = "Swipe a website to log out of it.";
 "AuthSessions.TapToSeeDetails" = "Tap a session to see its details, or swipe it away to terminate it.";
 "AuthSessions.Terminate" = "Terminate";

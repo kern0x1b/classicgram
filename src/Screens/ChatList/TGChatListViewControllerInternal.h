@@ -6,6 +6,7 @@
 
 @class TGChatListDataSource;
 @class TGAvatarArrivalCoalescer;
+@class TDSession;
 
 extern const NSTimeInterval kChatListDeferredActionDelay;
 
@@ -72,7 +73,7 @@ NSString *TGChatDateParts(NSTimeInterval unix, NSString **suffix, BOOL *bold);
 @property (nonatomic, strong) NSMutableDictionary *secretStatuses;
 @property (nonatomic, strong) NSMutableSet *secretStatusesRequested;
 @property (nonatomic, strong) NSMutableDictionary *muteRemaining;
-@property (nonatomic, strong) NSDictionary *unconfirmedSession;
+@property (nonatomic, strong) TDSession *unconfirmedSession;
 @property (nonatomic, strong) NSArray *folderSheetItems;
 @property (nonatomic, strong) NSArray *rowActionKinds;
 @property (nonatomic, assign) int64_t chatPendingCustomMute;

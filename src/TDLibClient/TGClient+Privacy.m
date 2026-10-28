@@ -3,6 +3,7 @@
 #import "TGClient+Account.h"
 #import "TGClient+Notifications.h"
 #import "TGClient+Privacy.h"
+#import "TGClient+Sessions.h"
 #import "TGLocalization.h"
 #import "TGPrivacySettingTitle.h"
 #import "TGFlattenPrivacy.h"
@@ -37,32 +38,6 @@ static NSDictionary *TGPrivacySettingObject(NSString *setting) {
 	return @{@"@type" : [@"userPrivacySetting" stringByAppendingString:TGPrivacyString(setting)]};
 }
 
-NSString *TGSessionPlatformString(NSString *platform, NSString *systemVersion) {
-	NSString *combined = [[platform stringByAppendingString:@" "] stringByAppendingString:systemVersion];
-	return [combined stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-}
-
-static NSDictionary *TGPrivacySessionDict(NSDictionary *session) {
-	if (![session isKindOfClass:[NSDictionary class]])
-		return nil;
-	return @{
-		@"id" : TGPrivacyNumber(session[@"id"]),
-		@"appName" : TGPrivacyString(session[@"application_name"]),
-		@"appVersion" : TGPrivacyString(session[@"application_version"]),
-		@"deviceModel" : TGPrivacyString(session[@"device_model"]),
-		@"platform" : TGSessionPlatformString(TGPrivacyString(session[@"platform"]), TGPrivacyString(session[@"system_version"])),
-		@"ip" : TGPrivacyString(session[@"ip_address"]),
-		@"location" : TGPrivacyString(session[@"location"]),
-		@"isCurrent" : TGPrivacyBool(session[@"is_current"]),
-		@"isOfficial" : TGPrivacyBool(session[@"is_official_application"]),
-		@"isUnconfirmed" : TGPrivacyBool(session[@"is_unconfirmed"]),
-		@"canAcceptCalls" : TGPrivacyBool(session[@"can_accept_calls"]),
-		@"canAcceptSecretChats" : TGPrivacyBool(session[@"can_accept_secret_chats"]),
-		@"loginDate" : TGPrivacyNumber(session[@"log_in_date"]),
-		@"lastActive" : TGPrivacyNumber(session[@"last_active_date"]),
-	};
-}
-
 static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 	if (TGResultIsError(state))
 		return nil;
@@ -80,7 +55,6 @@ static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 	};
 }
 
-NSString *const TGUnconfirmedSessionDidChangeNotification = @"TGUnconfirmedSessionDidChangeNotification";
 
 @interface TGClient (PrivacyInternal)
 - (void)tgPrivacyWriteNewChatAllow:(BOOL)allow
@@ -459,92 +433,6 @@ NSString *const TGUnconfirmedSessionDidChangeNotification = @"TGUnconfirmedSessi
 		postNotificationName:TGUnconfirmedSessionDidChangeNotification
 					  object:nil
 					userInfo:@{@"unconfirmedSessionCount" : count}];
-}
-
-- (void)activeSessionsWithCompletion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:@{@"@type" : @"getActiveSessions"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array], 0);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *session in TGPrivacyArray(result[@"sessions"])) {
-			NSDictionary *flat = TGPrivacySessionDict(session);
-			if (flat)
-				[out addObject:flat];
-		}
-		completion(out, [TGPrivacyNumber(result[@"inactive_session_ttl_days"]) integerValue]);
-	}];
-}
-
-- (void)unconfirmedSessionsWithCompletion:(void (^)(NSArray *))completion {
-	[self activeSessionsWithCompletion:^(NSArray *sessions, NSInteger ttlDays) {
-		if (!completion)
-			return;
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *session in sessions) {
-			if ([session[@"isUnconfirmed"] boolValue])
-				[out addObject:session];
-		}
-		completion(out);
-	}];
-}
-
-- (void)terminateSession:(long long)sessionId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"terminateSession", @"session_id" : @(sessionId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
-- (void)terminateAllOtherSessionsWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"terminateAllOtherSessions"}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
-- (void)confirmSession:(long long)sessionId completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"confirmSession", @"session_id" : @(sessionId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
-- (void)setSession:(long long)sessionId
-	  canAcceptCalls:(BOOL)canAcceptCalls
-	canAcceptSecrets:(BOOL)canAcceptSecretChats
-		  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"toggleSessionCanAcceptCalls",
-		@"session_id" : @(sessionId),
-		@"can_accept_calls" : canAcceptCalls ? @YES : @NO,
-	} completion:^(NSDictionary *callsResult) {
-		BOOL callsOk = !TGResultIsError(callsResult);
-		[self request:@{
-			@"@type" : @"toggleSessionCanAcceptSecretChats",
-			@"session_id" : @(sessionId),
-			@"can_accept_secret_chats" : canAcceptSecretChats ? @YES : @NO,
-		} completion:^(NSDictionary *secretsResult) {
-			if (completion)
-				completion(callsOk && !TGResultIsError(secretsResult));
-		}];
-	}];
-}
-
-- (void)setInactiveSessionTtlDays:(NSInteger)days completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setInactiveSessionTtl",
-		@"inactive_session_ttl_days" : @(days),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
 }
 
 #pragma mark - connected websites

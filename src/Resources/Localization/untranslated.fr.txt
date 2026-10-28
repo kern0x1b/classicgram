@@ -80,6 +80,7 @@ AuthSessions.OtherSessions
 AuthSessions.PasswordPendingText
 AuthSessions.PasswordPendingTitle
 AuthSessions.SessionDetailTitle
+AuthSessions.SessionsLoadFailed
 AuthSessions.Terminate
 AuthSessions.TerminateAllSessionsFailed
 AuthSessions.TerminateIfAwayFor

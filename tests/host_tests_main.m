@@ -254,6 +254,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_history_cache/tg_chat_history_cache_tests.h"
 #import "disk_cache/tg_disk_cache_tests.h"
 #import "database_encryption_key/tg_database_encryption_key_tests.h"
+#import "session_text/tg_session_text_tests.h"
 #import "account_manager/tg_account_manager_tests.h"
 #import "reachability/tg_reachability_tests.h"
 #import "auto_download/tg_auto_download_tests.h"
@@ -991,14 +992,6 @@ int main(void) {
 				TGFlattenAccountTestEmailCodeInfoComposesPatternAndLength},
 			{"flatten_account_email_code_info_returns_nil_for_non_dictionary_input",
 				TGFlattenAccountTestEmailCodeInfoReturnsNilForNonDictionaryInput},
-			{"flatten_account_session_dict_keeps_id_when_tdlib_sends_it_as_a_string",
-				TGFlattenAccountTestSessionDictKeepsIdWhenTdlibSendsItAsAString},
-			{"flatten_account_session_dict_keeps_id_when_tdlib_sends_it_as_a_number",
-				TGFlattenAccountTestSessionDictKeepsIdWhenTdlibSendsItAsANumber},
-			{"flatten_account_session_dict_carries_password_pending_and_unconfirmed_flags",
-				TGFlattenAccountTestSessionDictCarriesPasswordPendingAndUnconfirmedFlags},
-			{"flatten_account_session_dict_returns_nil_for_non_dictionary_input",
-				TGFlattenAccountTestSessionDictReturnsNilForNonDictionaryInput},
 			{"flatten_calls_maps_echo",
 				TGFlattenCallsTestMapsEcho},
 			{"flatten_calls_maps_noise",
@@ -2759,6 +2752,16 @@ int main(void) {
 				TGDiskCacheTestClearImagesRemovesStoredImage},
 			{"disk_cache_image_for_key_with_corrupt_file_removes_it",
 				TGDiskCacheTestImageForKeyWithCorruptFileRemovesIt},
+			{"session_text_application_joins_name_and_version",
+				TGSessionTextTestApplicationJoinsNameAndVersion},
+			{"session_text_application_without_version_is_name_only",
+				TGSessionTextTestApplicationWithoutVersionIsNameOnly},
+			{"session_text_application_without_name_is_empty",
+				TGSessionTextTestApplicationWithoutNameIsEmpty},
+			{"session_text_platform_joins_platform_and_system_version",
+				TGSessionTextTestPlatformJoinsPlatformAndSystemVersion},
+			{"session_text_platform_with_one_part_keeps_that_part",
+				TGSessionTextTestPlatformWithOnePartKeepsThatPart},
 			{"database_encryption_key_decide_generates_new_key_on_fresh_install",
 				TGDatabaseEncryptionKeyTestDecideGeneratesNewKeyOnFreshInstall},
 			{"database_encryption_key_decide_leaves_unset_when_database_exists_without_key",

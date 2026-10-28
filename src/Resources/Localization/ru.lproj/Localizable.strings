@@ -3961,3 +3961,4 @@
 "Login.LocalDataKeyRejected" = "The local data on this device can't be opened. Reset local data to delete it and sign in again.";
 "Login.ResetLocalData" = "Reset local data";
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
+"AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";

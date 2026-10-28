@@ -6,22 +6,26 @@
 #import "TGSnackbar.h"
 #import "TGAlertView.h"
 #import "TGLoginLinkRecognition.h"
-#import "TGClient+Privacy.h"
-#import "TGClient+Account.h"
+#import "TGClient+Sessions.h"
 #import "TGDateUtils.h"
+#import "TGSessionText.h"
 #import "TGStrings.h"
 #import "TGTheme.h"
+#import "TDError.h"
+#import "TDSession.h"
+#import "TDSessions.h"
 
 @interface TGSessionsDataSource ()
 
 @property (nonatomic, strong) NSArray *sessions;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, assign) BOOL loaded;
+@property (nonatomic, assign) BOOL failed;
 @property (nonatomic, assign) BOOL refreshing;
 @property (nonatomic, assign) NSInteger ttlDays;
 @property (nonatomic, weak) TGQRViewController *scanner;
 @property (nonatomic, weak) UIView *loginToastView;
-@property (nonatomic, assign) long long loginToastSessionId;
+@property (nonatomic, assign) int64_t loginToastSessionId;
 @property (nonatomic, strong) id unconfirmedSessionObserver;
 
 @end
@@ -68,59 +72,42 @@
 		return;
 	self.refreshing = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeSessionsWithCompletion:^(NSArray *sessions, NSInteger inactiveTtlDays) {
+	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.refreshing = NO;
 		strongSelf.loaded = YES;
-		strongSelf.ttlDays = inactiveTtlDays;
-		strongSelf.sessions = sessions ?: [NSArray array];
+		strongSelf.failed = error != nil;
+		strongSelf.sessions = error ? [NSArray array] : sessions.sessions;
+		if (!error)
+			strongSelf.ttlDays = sessions.inactiveSessionTtlDays;
 		[strongSelf.controller refreshScreen];
 	}];
 }
 
-- (NSString *)stringIn:(NSDictionary *)session forKey:(NSString *)key {
-	id value = session[key];
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return [value stringByTrimmingCharactersInSet:
-			[NSCharacterSet whitespaceCharacterSet]];
+- (NSString *)titleForSession:(TDSession *)session {
+	NSString *application = session.applicationName.length ? session.applicationName : TGStr_AuthSessions_UnknownApplication();
+	return TGSessionApplicationText(application, session.applicationVersion);
 }
 
-- (NSString *)titleForSession:(NSDictionary *)session {
-	NSString *app = [self stringIn:session forKey:@"appName"];
-	if (!app.length)
-		app = [self stringIn:session forKey:@"name"];
-	if (!app.length)
-		app = TGStr_AuthSessions_UnknownApplication();
-	NSString *version = [self stringIn:session forKey:@"appVersion"];
-	if (version.length)
-		return [NSString stringWithFormat:@"%@ %@", app, version];
-	return app;
-}
-
-- (NSString *)subtitleForSession:(NSDictionary *)session {
-	NSString *device = [self stringIn:session forKey:@"deviceModel"];
-	NSString *platform = [self stringIn:session forKey:@"platform"];
-	NSString *ip = [self stringIn:session forKey:@"ip"];
-	NSString *location = [self stringIn:session forKey:@"location"];
-
+- (NSString *)subtitleForSession:(TDSession *)session {
 	NSMutableArray *first = [NSMutableArray array];
-	if (device.length)
-		[first addObject:device];
+	if (session.deviceModel.length)
+		[first addObject:session.deviceModel];
+	NSString *platform = TGSessionPlatformText(session.platform, session.systemVersion);
 	if (platform.length)
 		[first addObject:platform];
 
 	NSMutableArray *second = [NSMutableArray array];
-	if (ip.length)
-		[second addObject:ip];
-	if (location.length)
-		[second addObject:location];
+	if (session.ipAddress.length)
+		[second addObject:session.ipAddress];
+	if (session.location.length)
+		[second addObject:session.location];
 
-	if ([session[@"isCurrent"] boolValue]) {
+	if (session.isCurrent) {
 		[second addObject:TGStr_Presence_online()];
-	} else if ([session[@"isUnconfirmed"] boolValue]) {
+	} else if (session.isUnconfirmed) {
 		[second addObject:TGStr_AuthSessions_NotConfirmedBadge()];
 	} else {
 		NSString *seen = [self lastActiveTextForSession:session];
@@ -136,8 +123,8 @@
 	return [lines componentsJoinedByString:@"\n"];
 }
 
-- (NSString *)lastActiveTextForSession:(NSDictionary *)session {
-	long long stamp = [session[@"lastActive"] longLongValue];
+- (NSString *)lastActiveTextForSession:(TDSession *)session {
+	int32_t stamp = session.lastActiveDate;
 	if (stamp <= 0)
 		return nil;
 
@@ -150,21 +137,21 @@
 		return TGStr_Time_JustNow();
 
 	if (age < 60 * 60 * 12)
-		return [TGDateUtils stringForShortTime:(int)stamp];
-	return [TGDateUtils stringForShortDate:(int)stamp];
+		return [TGDateUtils stringForShortTime:stamp];
+	return [TGDateUtils stringForShortDate:stamp];
 }
 
 - (NSArray *)othersOnly {
 	NSMutableArray *others = [NSMutableArray array];
-	for (NSDictionary *session in self.sessions)
-		if (![session[@"isCurrent"] boolValue])
+	for (TDSession *session in self.sessions)
+		if (!session.isCurrent)
 			[others addObject:session];
 	return others;
 }
 
-- (NSDictionary *)currentSession {
-	for (NSDictionary *session in self.sessions)
-		if ([session[@"isCurrent"] boolValue])
+- (TDSession *)currentSession {
+	for (TDSession *session in self.sessions)
+		if (session.isCurrent)
 			return session;
 	return nil;
 }
@@ -215,7 +202,11 @@
 }
 
 - (BOOL)isLoaded {
-	return self.loaded;
+	return self.loaded && !self.failed;
+}
+
+- (BOOL)loadFailed {
+	return self.failed;
 }
 
 - (NSString *)othersTitle {
@@ -227,7 +218,7 @@
 }
 
 - (NSArray *)currentRows {
-	NSDictionary *session = [self currentSession];
+	TDSession *session = [self currentSession];
 	if (!session)
 		return [NSArray array];
 	return [NSArray arrayWithObject:[self rowForSession:session action:nil]];
@@ -236,7 +227,7 @@
 - (NSArray *)otherRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *session in [self othersOnly]) {
+	for (TDSession *session in [self othersOnly]) {
 		[rows addObject:[self rowForSession:session action:^{
 			[weakSelf openSession:session];
 		}]];
@@ -244,8 +235,8 @@
 	return rows;
 }
 
-- (TGTableRow *)rowForSession:(NSDictionary *)session action:(dispatch_block_t)action {
-	TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"session.%lld", [session[@"id"] longLongValue]]
+- (TGTableRow *)rowForSession:(TDSession *)session action:(dispatch_block_t)action {
+	TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"session.%lld", session.identifier]
 													  title:[self titleForSession:session]
 												   subtitle:[self subtitleForSession:session]
 													 action:action];
@@ -253,12 +244,10 @@
 						detailStyle:TGTableTextStyleDefault
 						detailLines:2
 						  disclosed:action != nil];
-	return [row withDetailTone:[session[@"isUnconfirmed"] boolValue] ? TGTableRowToneDestructive : TGTableRowToneDisabled];
+	return [row withDetailTone:session.isUnconfirmed ? TGTableRowToneDestructive : TGTableRowToneDisabled];
 }
 
-- (void)openSession:(NSDictionary *)session {
-	if (![session[@"id"] longLongValue])
-		return;
+- (void)openSession:(TDSession *)session {
 	TGSessionDetailViewController *detail = [[TGSessionDetailViewController alloc] initWithSession:session];
 	detail.detailDelegate = self;
 	[self.controller.navigationController pushViewController:detail animated:YES];
@@ -275,14 +264,9 @@
 	if (!targets.count)
 		return;
 
-	NSMutableArray *validTargets = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *session in targets) {
-		long long sessionId = [session[@"id"] longLongValue];
-		if (!sessionId)
-			continue;
-		[validTargets addObject:session];
-		[[TGClient shared] terminateSession:sessionId completion:^(BOOL ok) {
+	for (TDSession *session in targets) {
+		[[TGClient shared] terminateSession:session.identifier completion:^(BOOL ok) {
 			TGSessionsDataSource *strongSelf = weakSelf;
 			if (!ok) {
 				[strongSelf refresh];
@@ -294,7 +278,7 @@
 			}
 		}];
 	}
-	[self removeSessionsFromListLocally:validTargets];
+	[self removeSessionsFromListLocally:targets];
 }
 
 - (void)removeSessionsFromListLocally:(NSArray *)targets {
@@ -302,8 +286,7 @@
 		return;
 
 	NSMutableArray *remaining = [NSMutableArray arrayWithArray:self.sessions ?: [NSArray array]];
-	for (NSDictionary *session in targets)
-		[remaining removeObject:session];
+	[remaining removeObjectsInArray:targets];
 	self.sessions = remaining;
 
 	[NSObject cancelPreviousPerformRequestsWithTarget:self
@@ -313,7 +296,7 @@
 }
 
 - (void)performTerminateAll {
-	NSDictionary *current = [self currentSession];
+	TDSession *current = [self currentSession];
 	self.sessions = current ? [NSArray arrayWithObject:current] : [NSArray array];
 	[self refreshScreenIfAttached];
 
@@ -379,7 +362,7 @@
 			  NSInteger previous = strongSelf.ttlDays;
 			  strongSelf.ttlDays = days;
 			  [strongSelf refreshScreenIfAttached];
-			  [[TGClient shared] setInactiveSessionTtlDays:days completion:^(BOOL ok) {
+			  [[TGClient shared] setInactiveSessionTtlDays:(int32_t)days completion:^(BOOL ok) {
 				  __strong typeof(weakSelf) innerSelf = weakSelf;
 				  if (ok || !innerSelf)
 					  return;
@@ -435,7 +418,7 @@
 
 - (void)performLoginLinkConfirmation:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmQrCodeLogin:link completion:^(NSDictionary *session) {
+	[[TGClient shared] confirmQrCodeLogin:link completion:^(TDSession *session) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -457,7 +440,7 @@
 	}];
 }
 
-- (void)showLoginSuccessToastForSession:(NSDictionary *)session {
+- (void)showLoginSuccessToastForSession:(TDSession *)session {
 	if (!self.controller.isViewLoaded)
 		return;
 	[self dismissLoginToastAnimated:NO];
@@ -466,12 +449,12 @@
 	if (!host)
 		return;
 
-	NSString *appName = session[@"appName"];
-	if (![appName isKindOfClass:[NSString class]] || !appName.length)
-		appName = session[@"deviceModel"];
-	if (![appName isKindOfClass:[NSString class]] || !appName.length)
+	NSString *appName = session.applicationName;
+	if (!appName.length)
+		appName = session.deviceModel;
+	if (!appName.length)
 		appName = TGStr_Settings_Devices();
-	BOOL passwordPending = [session[@"isPasswordPending"] boolValue];
+	BOOL passwordPending = session.isPasswordPending;
 
 	CGFloat width = host.bounds.size.width - 24;
 	UIView *toast = [[UIView alloc] initWithFrame:CGRectZero];
@@ -515,7 +498,7 @@
 
 	[host addSubview:toast];
 	self.loginToastView = toast;
-	self.loginToastSessionId = [session[@"id"] longLongValue];
+	self.loginToastSessionId = session.identifier;
 
 	[UIView animateWithDuration:0.2 animations:^{ toast.alpha = 1; }];
 	[self performSelector:@selector(autoDismissLoginToast) withObject:nil afterDelay:5.0];
@@ -544,7 +527,7 @@
 }
 
 - (void)loginToastTerminateTapped {
-	long long sessionId = self.loginToastSessionId;
+	int64_t sessionId = self.loginToastSessionId;
 	[self dismissLoginToastAnimated:YES];
 	if (!sessionId)
 		return;
@@ -579,7 +562,7 @@
 	[self refresh];
 }
 
-- (void)sessionDetail:(__unused TGSessionDetailViewController *)controller didTerminateSession:(NSDictionary *)session {
+- (void)sessionDetail:(__unused TGSessionDetailViewController *)controller didTerminateSession:(TDSession *)session {
 	[self removeSessionsFromListLocally:[NSArray arrayWithObject:session]];
 	[self refreshScreenIfAttached];
 }

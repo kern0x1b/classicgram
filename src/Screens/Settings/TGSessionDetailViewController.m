@@ -2,6 +2,7 @@
 #import "TGSessionDetailDataSource.h"
 #import "TGSessionDetailScreen.h"
 #import "TGTheme.h"
+#import "TDSession.h"
 
 @interface TGSessionDetailViewController ()
 
@@ -11,7 +12,7 @@
 
 @implementation TGSessionDetailViewController
 
-- (instancetype)initWithSession:(NSDictionary *)session {
+- (instancetype)initWithSession:(TDSession *)session {
 	TGSessionDetailDataSource *source = [[TGSessionDetailDataSource alloc] initWithSession:session];
 	self = [super initWithBuilder:^{ return TGSessionDetailScreenBuild(source); } style:TGSessionDetailScreenStyle()];
 	if (self) {

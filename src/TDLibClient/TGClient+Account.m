@@ -365,24 +365,6 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	}];
 }
 
-#pragma mark - login: QR code
-
-- (void)confirmQrCodeLogin:(NSString *)link
-				completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"confirmQrCodeAuthentication",
-		@"link" : link ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGAccountSessionDict(result));
-	}];
-}
-
 #pragma mark - login: email address as second factor
 
 - (void)setAuthenticationEmailAddress:(NSString *)emailAddress
@@ -901,38 +883,6 @@ static NSDictionary *TGAccountFlattenUser(NSDictionary *user) {
 	};
 }
 
-static NSString *TGAccountSessionDeviceType(id value) {
-	NSString *name = TGAccountString(value);
-	if ([name hasPrefix:@"sessionDeviceType"])
-		return [name substringFromIndex:[@"sessionDeviceType" length]];
-	return @"Unknown";
-}
-
-static NSDictionary *TGAccountFlattenSession(NSDictionary *session) {
-	if (!session)
-		return nil;
-	return @{
-		@"id" : TGAccountNumber(session[@"id"]),
-		@"isCurrent" : TGAccountBool(session[@"is_current"]),
-		@"isPasswordPending" : TGAccountBool(session[@"is_password_pending"]),
-		@"isUnconfirmed" : TGAccountBool(session[@"is_unconfirmed"]),
-		@"isOfficialApplication" : TGAccountBool(session[@"is_official_application"]),
-		@"canAcceptCalls" : TGAccountBool(session[@"can_accept_calls"]),
-		@"canAcceptSecretChats" : TGAccountBool(session[@"can_accept_secret_chats"]),
-		@"appName" : TGAccountString(session[@"application_name"]),
-		@"appVersion" : TGAccountString(session[@"application_version"]),
-		@"deviceModel" : TGAccountString(session[@"device_model"]),
-		@"deviceType" : TGAccountSessionDeviceType(TGAccountDict(session[@"device_type"])[@"@type"]),
-		@"platform" : TGSessionPlatformString(TGAccountString(session[@"platform"]), TGAccountString(session[@"system_version"])),
-		@"systemVersion" : TGAccountString(session[@"system_version"]),
-		@"ipAddress" : TGAccountString(session[@"ip_address"]),
-		@"location" : TGAccountString(session[@"location"]),
-		@"loginDate" : TGAccountNumber(session[@"log_in_date"]),
-		@"lastActiveDate" : TGAccountNumber(session[@"last_active_date"]),
-		@"apiId" : TGAccountNumber(session[@"api_id"]),
-	};
-}
-
 - (void)accountInfoWithCompletion:(void (^)(NSDictionary *))completion {
 	[self request:@{@"@type" : @"getMe"} completion:^(NSDictionary *result) {
 		if (!completion)
@@ -1108,28 +1058,6 @@ static NSDictionary *TGAccountFlattenSession(NSDictionary *session) {
 	} completion:^(NSDictionary *result) {
 		if (completion)
 			completion(!TGResultIsError(result));
-	}];
-}
-
-- (void)sessionInfoForId:(long long)sessionId
-			  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getActiveSessions"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		for (id entry in TGAccountArray(result[@"sessions"])) {
-			NSDictionary *session = TGAccountDict(entry);
-			if (!session)
-				continue;
-			if ([session[@"id"] longLongValue] == sessionId) {
-				completion(TGAccountFlattenSession(session));
-				return;
-			}
-		}
-		completion(nil);
 	}];
 }
 

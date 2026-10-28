@@ -2,8 +2,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern NSString *const TGUnconfirmedSessionDidChangeNotification;
-
 @interface TGClient (Privacy)
 
 #pragma mark - privacy rules
@@ -74,23 +72,6 @@ extern NSString *const TGUnconfirmedSessionDidChangeNotification;
 #pragma mark - sessions
 
 - (void)handleUpdateUnconfirmedSession:(NSDictionary *)update;
-
-- (void)activeSessionsWithCompletion:(void (^ _Nullable)(NSArray *sessions, NSInteger inactiveTtlDays))completion;
-
-- (void)unconfirmedSessionsWithCompletion:(void (^ _Nullable)(NSArray *sessions))completion;
-
-- (void)terminateSession:(long long)sessionId completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)terminateAllOtherSessionsWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)confirmSession:(long long)sessionId completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setSession:(long long)sessionId
-	  canAcceptCalls:(BOOL)canAcceptCalls
-	canAcceptSecrets:(BOOL)canAcceptSecretChats
-		  completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setInactiveSessionTtlDays:(NSInteger)days completion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - connected websites
 

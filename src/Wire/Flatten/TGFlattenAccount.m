@@ -105,20 +105,3 @@ NSDictionary *TGAccountEmailCodeInfo(NSDictionary *codeInfo) {
 	};
 }
 
-NSDictionary *TGAccountSessionDict(NSDictionary *session) {
-	NSDictionary *safe = TGFADict(session);
-	if (!safe)
-		return nil;
-	return @{
-		@"id" : TGFlattenDictOf(safe)[@"id"] ?: @0,
-		@"appName" : TGFAString(TGFlattenDictOf(safe)[@"application_name"]),
-		@"deviceModel" : TGFAString(TGFlattenDictOf(safe)[@"device_model"]),
-		@"platform" : [NSString stringWithFormat:@"%@ %@",
-			TGFAString(TGFlattenDictOf(safe)[@"platform"]),
-			TGFAString(TGFlattenDictOf(safe)[@"system_version"])],
-		@"ip" : TGFAString(TGFlattenDictOf(safe)[@"ip_address"]),
-		@"location" : TGFAString(TGFlattenDictOf(safe)[@"location"]),
-		@"isPasswordPending" : TGFABool(TGFlattenDictOf(safe)[@"is_password_pending"]),
-		@"isUnconfirmed" : TGFABool(TGFlattenDictOf(safe)[@"is_unconfirmed"]),
-	};
-}
