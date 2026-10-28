@@ -3958,3 +3958,6 @@
 "Chat.SimilarBotsLoading" = "Loading…";
 "AuthSessions.LogOutApplicationsConfirmTitle" = "Disconnect websites";
 "AuthSessions.LogOutApplicationsConfirmText" = "Are you sure you want to disconnect all websites where you logged in with Telegram?";
+"Login.LocalDataKeyRejected" = "The local data on this device can't be opened. Reset local data to delete it and sign in again.";
+"Login.ResetLocalData" = "Reset local data";
+"Login.SecureStorageUnavailable" = "Secure storage is not available on this device";

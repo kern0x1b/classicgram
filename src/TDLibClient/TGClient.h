@@ -64,6 +64,7 @@ extern NSString *const TGAuthStateKey;
 
 extern NSString *const TGClientErrorNotification;
 extern NSString *const TGClientErrorMessageKey;
+extern NSString *const TGClientErrorResetsLocalDataKey;
 
 extern NSString *const TGChatsDidChangeNotification;
 extern NSString *const TGArchivedChatsDidChangeNotification;
@@ -143,6 +144,7 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 - (void)suspendForBackgroundWithCompletion:(nullable void (^)(void))completion;
 - (void)resumeFromBackground;
+- (void)resetLocalDatabaseAfterRejectedKey;
 
 @property (nonatomic, copy) NSString *pendingEmailAddressPattern;
 @property (nonatomic, copy) NSString *pendingPasswordHint;

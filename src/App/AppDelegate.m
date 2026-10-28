@@ -23,6 +23,7 @@
 #import "TGHacks.h"
 #import "TGLaunchScreenChoice.h"
 #import "TGAccountManager.h"
+#import "TGAlertView.h"
 #import "TGChatHistoryCache.h"
 #import "TGClient.h"
 #import "TGClient+Account.h"
@@ -1169,7 +1170,10 @@ static void TGWatchForIncomingCalls(void) {
 		AppDelegate *strongSelf = weakSelf;
 		NSString *msg = note.userInfo[TGClientErrorMessageKey];
 		[strongSelf.loginCoordinator.loginViewController setBusy:NO];
-		[strongSelf showMessage:msg];
+		if ([note.userInfo[TGClientErrorResetsLocalDataKey] boolValue])
+				[strongSelf confirmResetLocalDataWithMessage:msg];
+			else
+				[strongSelf showMessage:msg];
 	}];
 
 	self.floodWaitObserverToken = [[NSNotificationCenter defaultCenter]
@@ -1447,6 +1451,15 @@ static void TGWatchForIncomingCalls(void) {
 	self.loginCoordinator = coordinator;
 	[coordinator start];
 	self.rootViewController = nil;
+}
+
+- (void)confirmResetLocalDataWithMessage:(NSString *)msg {
+	TGAlertView *alert = [[TGAlertView alloc] initWithTitle:@"" message:msg cancelButtonTitle:TGStr_Common_Cancel()
+		otherButtonTitles:@[TGStr_Login_ResetLocalData()] completionBlock:^(bool okButtonPressed) {
+		if (okButtonPressed)
+			[[TGClient shared] resetLocalDatabaseAfterRejectedKey];
+	}];
+	[alert show];
 }
 
 - (void)showMessage:(NSString *)msg {

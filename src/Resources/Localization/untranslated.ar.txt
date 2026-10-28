@@ -1396,6 +1396,7 @@ Login.InvalidCodeError
 Login.InvalidCountryCode
 Login.InvalidNameError
 Login.InvalidPhoneError
+Login.LocalDataKeyRejected
 Login.PhoneAndCountryHelp
 Login.PhoneBannedError
 Login.PhoneNumberAlreadyAuthorized
@@ -1408,6 +1409,8 @@ Login.PremiumPurchaseRequiredWithEmail
 Login.RecoveryCodeNoticeWithEmail
 Login.ResendCodeCountdownFormat
 Login.ResendCodeFailedMessage
+Login.ResetLocalData
+Login.SecureStorageUnavailable
 Login.SelectCountry.Title
 Login.SendCodeViaCall
 Login.SendCodeViaSms
