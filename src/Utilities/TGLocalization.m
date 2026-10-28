@@ -77,6 +77,7 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 
 - (instancetype)initWithDirectory:(NSString *)directory;
 - (NSString *)stringForKey:(NSString *)key;
+- (NSArray *)keys;
 
 @end
 
@@ -85,17 +86,16 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 	NSUInteger _count;
 	const uint32_t *_rows;
 	const uint8_t *_bytes;
-	NSDictionary *_dictionary;
 }
 
 - (instancetype)initWithDirectory:(NSString *)directory {
 	self = [super init];
-	if (!self || !directory.length)
-		return self;
-	NSData *index = [NSData dataWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.index"]
-		options:NSDataReadingMappedIfSafe error:nil];
+	NSData *index = directory.length
+		? [NSData dataWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.index"]
+			options:NSDataReadingMappedIfSafe error:nil]
+		: nil;
 	if (![self adoptIndex:index])
-		_dictionary = [NSDictionary dictionaryWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.strings"]];
+		NSLog(@"TGLocalization: no valid index in %@", directory);
 	return self;
 }
 
@@ -115,12 +115,8 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 }
 
 - (NSString *)stringForKey:(NSString *)key {
-	if (!key)
+	if (!key || !_index)
 		return nil;
-	if (!_index) {
-		id value = _dictionary[key];
-		return [value isKindOfClass:[NSString class]] ? value : nil;
-	}
 	const char *query = key.UTF8String;
 	size_t queryLength = strlen(query);
 	NSUInteger low = 0;
@@ -139,17 +135,59 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 	return nil;
 }
 
+- (NSArray *)keys {
+	NSMutableArray *keys = [NSMutableArray arrayWithCapacity:_count];
+	for (NSUInteger row = 0; row < _count; row++) {
+		const uint32_t *fields = _rows + row * 4;
+		[keys addObject:[[NSString alloc] initWithBytes:_bytes + fields[0] length:fields[1] encoding:NSUTF8StringEncoding]];
+	}
+	return keys;
+}
+
 @end
 
+static NSString *TGLocalizationLanguageDirectory(NSString *language) {
+	NSString *directory = [[[NSBundle mainBundle] resourcePath]
+		stringByAppendingPathComponent:[language stringByAppendingPathExtension:@"lproj"]];
+	return [[NSFileManager defaultManager] fileExistsAtPath:directory] ? directory : nil;
+}
+
 static TGLocalizationBundle *TGLocalizationBundleTable(NSString *packId) {
-	NSBundle *bundle = [NSBundle mainBundle];
 	NSString *code = [[packId componentsSeparatedByString:@"-"] firstObject];
-	NSString *directory = packId.length ? [bundle pathForResource:packId ofType:@"lproj"] : nil;
-	if (!directory.length && code.length)
-		directory = [bundle pathForResource:code ofType:@"lproj"];
-	if (!directory.length)
-		directory = [bundle pathForResource:@"en" ofType:@"lproj"];
+	NSString *directory = packId.length ? TGLocalizationLanguageDirectory(packId) : nil;
+	if (!directory && code.length)
+		directory = TGLocalizationLanguageDirectory(code);
+	if (!directory)
+		directory = TGLocalizationLanguageDirectory(@"en");
 	return [[TGLocalizationBundle alloc] initWithDirectory:directory];
+}
+
+static TGLocalizationBundle *TGLocalizationBundledTable(NSString *language) {
+	static NSMutableDictionary *tables = nil;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		tables = [NSMutableDictionary dictionary];
+	});
+	@synchronized (tables) {
+		TGLocalizationBundle *table = tables[language];
+		if (!table) {
+			table = TGLocalizationBundleTable(language);
+			tables[language] = table;
+		}
+		return table;
+	}
+}
+
+NSString *TGLocalizationBundledString(NSString *language, NSString *key) {
+	return [TGLocalizationBundledTable(language) stringForKey:key];
+}
+
+NSArray *TGLocalizationBundledKeys(NSString *language) {
+	return [TGLocalizationBundledTable(language) keys];
+}
+
+static NSString *TGLocalizationMissingMarker(NSString *key) {
+	return [NSString stringWithFormat:@"<missing: %@>", key];
 }
 
 static NSRegularExpression *TGLocalizationSpecifierExpression(void) {
@@ -412,10 +450,14 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 	@synchronized (self) {
 		id value = self.resolved[key];
 		if (!value) {
-			value = [self resolveLocked:key] ?: [NSNull null];
+			value = [self resolveLocked:key];
+			if (!value) {
+				NSLog(@"TGLocalization: missing key %@", key);
+				value = TGLocalizationMissingMarker(key);
+			}
 			self.resolved[key] = value;
 		}
-		return value == [NSNull null] ? nil : value;
+		return value;
 	}
 }
 
@@ -487,7 +529,9 @@ NSString *TGLocalizedLiteralPercent(NSString *text) {
 
 NSString *TGLocalizedPlural(NSString *key, NSInteger count) {
 	TGLocalization *shared = [TGLocalization shared];
-	NSDictionary *forms = [shared localizedValueForKey:key];
-	NSString *pattern = forms[TGPluralFormName(count, [shared installedPackPluralCode])];
+	id value = [shared localizedValueForKey:key];
+	if (![value isKindOfClass:[NSDictionary class]])
+		return value;
+	NSString *pattern = value[TGPluralFormName(count, [shared installedPackPluralCode])];
 	return TGPluralSubstituteCount(pattern, count);
 }

@@ -5,6 +5,9 @@ extern NSString *const TGLocalizationDidChangeNotification;
 
 void TGLocalizationLaunchTimes(double *tableMs, double *packReadMs, double *packBundleMs, double *packMergeMs);
 
+NSString *TGLocalizationBundledString(NSString *language, NSString *key);
+NSArray *TGLocalizationBundledKeys(NSString *language);
+
 #ifdef __cplusplus
 extern "C" {
 #endif
