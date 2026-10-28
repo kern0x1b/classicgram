@@ -195,8 +195,8 @@ A third pass swept the last handful of category files a prior survey hadn't reac
 - `tests/flatten_groups/` (25 cases) extracts eleven functions plus two converted instance methods
   (`titleForAdministratorRightKey:`, `titleForMemberPermissionKey:`) from `TGClient+Groups.m`
   (1602 → 1438 lines), the single largest cluster of extraction candidates found in this pass.
-- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
-  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
+- `tests/flatten_translation/` (5 cases) extracts `TGTrTranscript` from `TGFlattenTranslation.m`,
+  which reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host

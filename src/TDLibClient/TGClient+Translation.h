@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDLanguagePackInfo;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Translation)
@@ -26,9 +28,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - language packs
 
-- (void)languagePacksWithCompletion:(void (^ _Nullable)(NSArray *packs,
-	NSString *current,
-	BOOL failed))completion;
+- (void)languagePacksWithCompletion:(void (^_Nullable)(NSArray<TDLanguagePackInfo *> *packs,
+										NSString *current,
+										BOOL failed))completion;
 
 - (void)synchronizeLanguagePack:(NSString *)packId;
 
@@ -40,7 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
 				completion:(void (^ _Nullable)(BOOL deleted))completion;
 
 - (void)languagePackInfoForId:(NSString *)packId
-				   completion:(void (^ _Nullable)(NSDictionary *pack))completion;
+				   completion:(void (^_Nullable)(TDLanguagePackInfo *pack))completion;
 
 - (void)addCustomServerLanguagePack:(NSString *)packId
 						 completion:(void (^ _Nullable)(BOOL ok))completion;

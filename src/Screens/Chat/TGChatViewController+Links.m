@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -422,7 +423,7 @@
 		if (!packId.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] languagePackInfoForId:packId completion:^(NSDictionary *pack) {
+		[[TGClient shared] languagePackInfoForId:packId completion:^(TDLanguagePackInfo *pack) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -430,11 +431,11 @@
 				[strongSelf showAlertTitle:@"" message:TGStr_ApplyLanguage_LanguageNotSupportedError()];
 				return;
 			}
-			NSString *name = pack[@"nativeName"];
-			if (!name.length)
-				name = pack[@"name"];
-			if (!name.length)
-				name = packId;
+			NSString *name = pack.nativeName;
+			if (!name.length) {
+				NSLog(@"language pack %@ has no native name", packId);
+				name = TGStr_Settings_AppLanguage();
+			}
 			strongSelf.pendingLanguagePackId = packId;
 			UIAlertView *ask = [UIAlertView alloc];
 			ask = [ask initWithTitle:name
