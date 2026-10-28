@@ -2,6 +2,7 @@
 #import "TGEmoji.h"
 
 void TGWarmChatCellImages(void);
+void TGWarmChatCellTitleLayout(void);
 
 @interface TGChatCell : UITableViewCell
 @property (nonatomic, strong) UIImageView *avatar;

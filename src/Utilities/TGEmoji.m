@@ -70,26 +70,24 @@ static NSUInteger TGEmojiAppendScalar(UTF32Char code, unichar *units) {
 
 static CTFontRef TGEmojiSystemFont(void) {
 	static CTFontRef font = NULL;
-	static BOOL resolved = NO;
-	if (resolved)
-		return font;
-	resolved = YES;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		CTFontRef candidate = CTFontCreateWithName(CFSTR("AppleColorEmoji"), 16.0f, NULL);
+		if (!candidate)
+			return;
 
-	CTFontRef candidate = CTFontCreateWithName(CFSTR("AppleColorEmoji"), 16.0f, NULL);
-	if (!candidate)
-		return NULL;
-
-	NSString *family = CFBridgingRelease(CTFontCopyFamilyName(candidate));
-	unichar probe[2];
-	CGGlyph glyphs[2] = {0, 0};
-	NSInteger count = TGEmojiAppendScalar(0x1F604, probe);
-	CTFontGetGlyphsForCharacters(candidate, probe, glyphs, (CFIndex)count);
-	BOOL usable = [family rangeOfString:@"Emoji"].location != NSNotFound && glyphs[0] != 0;
-	if (!usable) {
-		CFRelease(candidate);
-		return NULL;
-	}
-	font = candidate;
+		NSString *family = CFBridgingRelease(CTFontCopyFamilyName(candidate));
+		unichar probe[2];
+		CGGlyph glyphs[2] = {0, 0};
+		NSInteger count = TGEmojiAppendScalar(0x1F604, probe);
+		CTFontGetGlyphsForCharacters(candidate, probe, glyphs, (CFIndex)count);
+		BOOL usable = [family rangeOfString:@"Emoji"].location != NSNotFound && glyphs[0] != 0;
+		if (!usable) {
+			CFRelease(candidate);
+			return;
+		}
+		font = candidate;
+	});
 	return font;
 }
 
@@ -101,14 +99,22 @@ UIFont *TGEmojiFontOfSize(CGFloat size) {
 	return [UIFont fontWithName:@"AppleColorEmoji" size:size] ?: [UIFont systemFontOfSize:size];
 }
 
+static NSCache *TGEmojiDrawsCache(BOOL pair) {
+	static NSCache *caches[2] = {nil, nil};
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		caches[0] = [[NSCache alloc] init];
+		caches[1] = [[NSCache alloc] init];
+	});
+	return caches[pair ? 1 : 0];
+}
+
 static BOOL TGEmojiSystemDrawsScalar(UTF32Char code) {
 	CTFontRef font = TGEmojiSystemFont();
 	if (!font)
 		return NO;
 
-	static NSMutableDictionary *cache = nil;
-	if (!cache)
-		cache = [[NSMutableDictionary alloc] init];
+	NSCache *cache = TGEmojiDrawsCache(NO);
 	NSNumber *slot = [NSNumber numberWithUnsignedInt:code];
 	NSNumber *known = [cache objectForKey:slot];
 	if (known)
@@ -128,9 +134,7 @@ static BOOL TGEmojiSystemDrawsPair(UTF32Char first, UTF32Char second) {
 	if (!font)
 		return NO;
 
-	static NSMutableDictionary *cache = nil;
-	if (!cache)
-		cache = [[NSMutableDictionary alloc] init];
+	NSCache *cache = TGEmojiDrawsCache(YES);
 	NSNumber *slot = [NSNumber numberWithUnsignedLongLong:
 			((unsigned long long)first << 32) | second];
 	NSNumber *known = [cache objectForKey:slot];
@@ -170,15 +174,24 @@ static NSString *TGEmojiKeyForScalars(const UTF32Char *scalars, NSUInteger count
 
 static NSString *TGEmojiDirectory(void) {
 	static NSString *path = nil;
-	if (!path)
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
 		path = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"emoji"];
+	});
 	return path;
 }
 
+static NSCache *TGEmojiKnownImagesCache(void) {
+	static NSCache *known = nil;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		known = [[NSCache alloc] init];
+	});
+	return known;
+}
+
 static BOOL TGEmojiHasImage(NSString *key) {
-	static NSMutableDictionary *known = nil;
-	if (!known)
-		known = [[NSMutableDictionary alloc] init];
+	NSCache *known = TGEmojiKnownImagesCache();
 
 	NSNumber *cached = [known objectForKey:key];
 	if (cached)
@@ -193,10 +206,11 @@ static BOOL TGEmojiHasImage(NSString *key) {
 
 static NSCache *TGEmojiImageCache(void) {
 	static NSCache *cache = nil;
-	if (!cache) {
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
 		cache = [[NSCache alloc] init];
 		[cache setCountLimit:96];
-	}
+	});
 	return cache;
 }
 
@@ -855,6 +869,25 @@ static NSString *TGEmojiProbeVerdict(NSString *sample) {
 	if (TGEmojiSubstituteInString(source))
 		return @"atlas";
 	return TGEmojiSystemDrawsScalar(TGEmojiFirstScalar(sample)) ? @"font" : @"MISSING";
+}
+
+void TGEmojiWarmTextLayout(NSString *sample, UIFont *font) {
+	@autoreleasepool {
+		if (!sample.length || !font)
+			return;
+		UIColor *ink = [UIColor blackColor];
+		if (TGEmojiTextCarriesSymbols(sample)) {
+			NSMutableArray *paragraphs = [NSMutableArray array];
+			if (TGEmojiWalk(sample, font, ink, nil, paragraphs) && paragraphs.count) {
+				CGFloat widest = 0;
+				TGEmojiBuildLines(paragraphs, TGEmojiPlainAttributes(font, ink),
+					kTGEmojiUnboundedWidth, 1, &widest);
+			}
+		}
+		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 1);
+		TGEmojiTextDraw(sample, font, ink, CGRectMake(0, 0, 200, 40), NSTextAlignmentLeft, 1);
+		UIGraphicsEndImageContext();
+	}
 }
 
 void TGEmojiLogHealthOnce(void) {

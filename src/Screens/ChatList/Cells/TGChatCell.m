@@ -8,6 +8,7 @@
 #import "TGChatTitlePremium.h"
 #import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
+#import "AppDelegate.h"
 
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
@@ -47,6 +48,16 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 		}];
 	});
 	return cache;
+}
+
+void TGWarmChatCellTitleLayout(void) {
+	UIFont *font = [TGChatRowFonts() fontForRole:TGChatRowFontRoleTitle delta:[TGTheme shared].listFontDelta];
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		TGEmojiWarmTextLayout(@"Ванюша 👶 ❤️", font);
+		dispatch_async(dispatch_get_main_queue(), ^{
+			TGMarkLaunchStage(@"chat title layout warmed");
+		});
+	});
 }
 
 @implementation TGChatCell {

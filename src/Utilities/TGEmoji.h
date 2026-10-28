@@ -19,6 +19,8 @@ void TGEmojiLogHealthOnce(void);
 
 UIFont *TGEmojiFontOfSize(CGFloat size);
 
+void TGEmojiWarmTextLayout(NSString *sample, UIFont *font);
+
 @interface TGEmojiLabel : UILabel
 
 @property (nonatomic, strong) TGRichTextLayout *richLayout;
