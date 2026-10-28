@@ -87,7 +87,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 
 - (void)buildTextLabels {
 	self.titleLabel = [[TGEmojiLabel alloc] init];
-	self.titleLabel.font = [UIFont boldSystemFontOfSize:16];
 	self.titleLabel.textColor = TGChatListTitleColour();
 	self.titleLabel.highlightedTextColor = [UIColor whiteColor];
 
@@ -95,7 +94,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.titleLabel];
 
 	self.previewLabel = [[TGEmojiLabel alloc] init];
-	self.previewLabel.font = [UIFont systemFontOfSize:14];
 	self.previewLabel.textColor = TGChatListMessageColour();
 	self.previewLabel.highlightedTextColor = [UIColor whiteColor];
 	self.previewLabel.numberOfLines = 2;
@@ -103,7 +101,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.previewLabel];
 
 	self.authorLabel = [[UILabel alloc] init];
-	self.authorLabel.font = [UIFont boldSystemFontOfSize:14];
 	self.authorLabel.backgroundColor = [UIColor clearColor];
 	self.authorLabel.textColor = TGChatListAuthorColour();
 	self.authorLabel.highlightedTextColor = [UIColor whiteColor];
@@ -112,7 +109,6 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 	[self.contentView addSubview:self.authorLabel];
 
 	self.draftLabel = [[UILabel alloc] init];
-	self.draftLabel.font = [UIFont systemFontOfSize:14];
 	self.draftLabel.backgroundColor = [UIColor clearColor];
 	self.draftLabel.textColor = [UIColor colorWithRed:0xC4 / 255.0f green:0x2B / 255.0f
 												 blue:0x1E / 255.0f
