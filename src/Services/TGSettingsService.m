@@ -309,7 +309,7 @@
 }
 
 + (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *settings))completion {
+						  completion:(void (^)(TDScopeNotificationSettings *settings, TDError *error))completion {
 	[[TGClient shared] notificationSettingsForScope:scope completion:completion];
 }
 
@@ -373,9 +373,9 @@
 }
 
 + (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] updateScope:scope values:changes completion:completion];
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }
 
 + (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion {

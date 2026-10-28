@@ -10,10 +10,6 @@ NSDictionary *TGNotifReactionSettingsMerged(NSDictionary * _Nullable current,
 		NSDictionary * _Nullable changes);
 NSDictionary *TGNotifReactionSettingsPayload(NSDictionary * _Nullable settings);
 
-NSDictionary *TGNotifScopeSettingsFrom(NSDictionary * _Nullable s);
-
 id TGNotifPick(NSDictionary * _Nullable changes, NSDictionary * _Nullable current, NSString *key);
-
-NSDictionary *TGNotifScopeMutedOverrides(NSDictionary * _Nullable changes);
 
 NS_ASSUME_NONNULL_END

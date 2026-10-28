@@ -9,6 +9,7 @@
 #import "TGNotificationSoundsViewController.h"
 #import "TGNotificationToneViewController.h"
 #import "TGPreferenceFlags.h"
+#import "TGScopeNotificationDraft.h"
 #import "TGSettingsService.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
@@ -84,21 +85,19 @@ static BOOL TGNotificationReactionPreview(void) {
 	return [stored boolValue];
 }
 
-static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
+static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *kind, BOOL on) {
 	if ([kind isEqualToString:@"alert"])
-		return @{@"muteFor" : @(on ? 0 : [TGSettingsService notificationMuteForever])};
-	if ([kind isEqualToString:@"preview"])
-		return @{@"showPreview" : @(on)};
-	if ([kind isEqualToString:@"pinned"])
-		return @{@"disablePinnedMessageNotifications" : @(!on)};
-	if ([kind isEqualToString:@"mentions"])
-		return @{@"disableMentionNotifications" : @(!on)};
-	return nil;
+		draft.muteFor = on ? 0 : (int32_t)[TGSettingsService notificationMuteForever];
+	else if ([kind isEqualToString:@"preview"])
+		draft.showPreview = on;
+	else if ([kind isEqualToString:@"pinned"])
+		draft.disablePinnedMessageNotifications = !on;
+	else if ([kind isEqualToString:@"mentions"])
+		draft.disableMentionNotifications = !on;
 }
 
 @interface TGNotificationSettingsViewController () <TGNotificationsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate>
 
-@property (nonatomic, strong) NSMutableDictionary *muted;
 @property (nonatomic, strong) NSMutableDictionary *scopeSettings;
 @property (nonatomic, strong) NSMutableDictionary *exceptionCounts;
 @property (nonatomic, assign) BOOL contactRegisteredMuted;
@@ -117,7 +116,6 @@ static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
 	if (!self)
 		return nil;
 	source = self;
-	_muted = [NSMutableDictionary dictionary];
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
 	_savedSounds = @[];
@@ -150,11 +148,11 @@ static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
 - (void)loadNotificationsPage {
 	__weak typeof(self) weakSelf = self;
 	for (NSString *scope in TGNotificationScopes()) {
-		[TGSettingsService notificationSettingsForScope:scope completion:^(NSDictionary *settings) {
-			if (![settings isKindOfClass:[NSDictionary class]])
+		[TGSettingsService notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
+			(void)error;
+			if (!settings)
 				return;
 			weakSelf.scopeSettings[scope] = settings;
-			weakSelf.muted[scope] = @([settings[@"muted"] boolValue]);
 			[weakSelf refreshScreen];
 		}];
 		[TGSettingsService notificationExceptionsForScope:scope compareSound:YES completion:^(NSArray *chats, BOOL failed) {
@@ -194,19 +192,16 @@ static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
 	}];
 }
 
-- (NSDictionary *)settingsForScope:(NSString *)scope {
-	NSDictionary *settings = self.scopeSettings[scope];
-	return [settings isKindOfClass:[NSDictionary class]] ? settings : nil;
-}
-
 - (NSArray *)scopeRowsForIndex:(NSInteger)index {
 	__weak typeof(self) weakSelf = self;
 	NSString *scope = TGNotificationScopes()[index];
-	NSDictionary *settings = [self settingsForScope:scope];
+	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:self.scopeSettings[scope]];
 	NSMutableArray *rows = [NSMutableArray array];
 	for (NSString *kind in TGNotificationScopeKinds(index)) {
 		NSString *identifier = [NSString stringWithFormat:@"%@.%@", scope, kind];
 		BOOL isExceptions = [kind isEqualToString:@"exceptions"];
+		if (!isExceptions && !draft)
+			continue;
 		TGTableRow *row = nil;
 		if (isExceptions) {
 			NSNumber *count = self.exceptionCounts[scope];
@@ -221,16 +216,16 @@ static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
 			BOOL on = NO;
 			if ([kind isEqualToString:@"alert"]) {
 				title = TGStr_Notifications_MessageNotificationsAlert();
-				on = ![settings[@"muted"] boolValue];
+				on = !draft.muted;
 			} else if ([kind isEqualToString:@"preview"]) {
 				title = TGStr_Notifications_MessageNotificationsPreview();
-				on = [settings[@"showPreview"] boolValue];
+				on = draft.showPreview;
 			} else if ([kind isEqualToString:@"pinned"]) {
 				title = TGStr_Channel_AdminLogFilter_EventsPinned();
-				on = ![settings[@"disablePinnedMessageNotifications"] boolValue];
+				on = !draft.disablePinnedMessageNotifications;
 			} else {
 				title = TGStr_Settings_Mentions();
-				on = ![settings[@"disableMentionNotifications"] boolValue];
+				on = !draft.disableMentionNotifications;
 			}
 			row = [TGTableRow switchRowWithIdentifier:identifier
 				title:title
@@ -248,38 +243,23 @@ static NSDictionary *TGNotificationScopeChanges(NSString *kind, BOOL on) {
 }
 
 - (void)changeScope:(NSString *)scope kind:(NSString *)kind on:(BOOL)on {
-	NSDictionary *changes = TGNotificationScopeChanges(kind, on);
-	if (!changes)
+	TDScopeNotificationSettings *previousSettings = self.scopeSettings[scope];
+	TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:previousSettings];
+	if (!draft)
 		return;
-
-	NSDictionary *previousSettings = self.scopeSettings[scope];
-	NSNumber *previousMuted = self.muted[scope];
-
-	NSMutableDictionary *merged = [NSMutableDictionary dictionary];
-	if (previousSettings)
-		[merged addEntriesFromDictionary:previousSettings];
-	[merged addEntriesFromDictionary:changes];
-	if ([kind isEqualToString:@"alert"]) {
-		merged[@"muted"] = @(!on);
-		self.muted[scope] = @(!on);
-	}
-	self.scopeSettings[scope] = merged;
+	TGNotificationScopeApply(draft, kind, on);
+	self.scopeSettings[scope] = [draft settings];
 
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService updateScope:scope values:changes completion:^(BOOL ok) {
-		if (ok)
+	[TGSettingsService updateScope:scope edit:^(TGScopeNotificationDraft *current) {
+		TGNotificationScopeApply(current, kind, on);
+	} completion:^(TDError *error) {
+		if (!error)
 			return;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (previousSettings)
-			strongSelf.scopeSettings[scope] = previousSettings;
-		else
-			[strongSelf.scopeSettings removeObjectForKey:scope];
-		if (previousMuted)
-			strongSelf.muted[scope] = previousMuted;
-		else
-			[strongSelf.muted removeObjectForKey:scope];
+		strongSelf.scopeSettings[scope] = previousSettings;
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
 						   text:TGStr_Toast_CouldNotChangeNotificationSettings()

@@ -3,7 +3,9 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TDScopeNotificationSettings;
 @class TGChatNotificationDraft;
+@class TGScopeNotificationDraft;
 
 extern const NSInteger kNotificationMuteForever;
 
@@ -17,11 +19,12 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 #pragma mark - scope settings
 
 - (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^ _Nullable)(NSDictionary *settings))completion;
+						  completion:(void (^ _Nullable)(TDScopeNotificationSettings * _Nullable settings,
+							  TDError * _Nullable error))completion;
 
 - (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^ _Nullable)(BOOL ok))completion;
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(nullable void (^)(TDError * _Nullable error))completion;
 
 #pragma mark - per-chat settings
 

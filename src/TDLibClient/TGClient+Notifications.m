@@ -9,16 +9,24 @@
 #import "TGFlattenMessage.h"
 #import "TGPushExtraLine.h"
 #import "TDMessageContent.h"
+#import "TDNotificationSettingsScope.h"
+#import "TDNotificationSettingsScopeChannelChats.h"
+#import "TDNotificationSettingsScopeGroupChats.h"
+#import "TDNotificationSettingsScopePrivateChats.h"
 #import "TDNotificationType.h"
 #import "TDPushMessageContent.h"
+#import "TDScopeNotificationSettings.h"
 #import "TGClient+TypedAnswer.h"
 #import "TDChat.h"
 #import "TDChatNotificationSettings.h"
 #import "TDError.h"
 #import "TDGetChat.h"
+#import "TDGetScopeNotificationSettings.h"
 #import "TDOk.h"
 #import "TDSetChatNotificationSettings.h"
+#import "TDSetScopeNotificationSettings.h"
 #import "TGChatNotificationDraft.h"
+#import "TGScopeNotificationDraft.h"
 
 NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
@@ -134,11 +142,26 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 	return type.length && [narrating containsObject:type];
 }
 
-static const int32_t TGChatNotificationSettingsMissingCode = 500;
+static const int32_t TGNotificationSettingsErrorCode = 500;
 
 static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 	NSString *message = [NSString stringWithFormat:@"chat %lld has no notification settings", chatId];
-	return [[TDError alloc] initWithCode:TGChatNotificationSettingsMissingCode message:message];
+	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
+}
+
+static TDError *TGNotificationScopeFailure(NSString *scope, NSString *reason) {
+	NSString *message = [NSString stringWithFormat:@"notification scope %@ %@", scope, reason];
+	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
+}
+
+static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *scope) {
+	if ([scope isEqualToString:@"private"])
+		return [[TDNotificationSettingsScopePrivateChats alloc] init];
+	if ([scope isEqualToString:@"groups"])
+		return [[TDNotificationSettingsScopeGroupChats alloc] init];
+	if ([scope isEqualToString:@"channels"])
+		return [[TDNotificationSettingsScopeChannelChats alloc] init];
+	return nil;
 }
 
 @implementation TGClient (Notifications)
@@ -146,66 +169,53 @@ static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 #pragma mark - scope settings
 
 - (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getScopeNotificationSettings",
-		@"scope" : @{@"@type" : TGNotifScopeType(scope)},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGNotifScopeSettingsFrom(result));
-	}];
+						  completion:(void (^)(TDScopeNotificationSettings *, TDError *))completion {
+	TDNotificationSettingsScope *typed = TGNotificationSettingsScopeNamed(scope);
+	if (!typed) {
+		if (completion)
+			completion(nil, TGNotificationScopeFailure(scope, @"is unknown"));
+		return;
+	}
+	[self sendFunction:[[TDGetScopeNotificationSettings alloc] initWithScope:typed]
+		typedCompletion:^(TDScopeNotificationSettings *settings, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			if (!settings) {
+				completion(nil, TGNotificationScopeFailure(scope, @"has no notification settings"));
+				return;
+			}
+			completion(settings, nil);
+		}];
 }
 
-- (NSDictionary *)scopeNotificationRequestFor:(NSString *)scope settings:(NSDictionary *)settings {
-	return @{
-		@"@type" : @"setScopeNotificationSettings",
-		@"scope" : @{@"@type" : TGNotifScopeType(scope)},
-		@"notification_settings" : @{
-			@"@type" : @"scopeNotificationSettings",
-			@"mute_for" : settings[@"muteFor"] ?: @(0),
-			@"sound_id" : settings[@"soundId"] ?: @(0),
-			@"show_preview" : settings[@"showPreview"] ?: @YES,
-			@"use_default_mute_stories" : settings[@"useDefaultMuteStories"] ?: @YES,
-			@"mute_stories" : settings[@"muteStories"] ?: @NO,
-			@"story_sound_id" : settings[@"storySoundId"] ?: @(0),
-			@"show_story_poster" : settings[@"showStoryPoster"] ?: @NO,
-			@"disable_pinned_message_notifications" :
-					settings[@"disablePinnedMessageNotifications"] ?: @NO,
-			@"disable_mention_notifications" :
-					settings[@"disableMentionNotifications"] ?: @NO,
-		},
-	};
-}
-
-- (void)writeScope:(NSString *)scope settings:(NSDictionary *)settings {
-	[self send:[self scopeNotificationRequestFor:scope settings:settings]];
+- (void)writeScope:(NSString *)scope
+		  settings:(TDScopeNotificationSettings *)settings
+		completion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetScopeNotificationSettings alloc] initWithScope:TGNotificationSettingsScopeNamed(scope)
+												notificationSettings:settings]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL))completion {
+			   edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self notificationSettingsForScope:scope completion:^(NSDictionary *current) {
-		if (!current) {
+	[self notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
+		TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:settings];
+		if (!draft) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		for (NSString *key in [merged allKeys])
-			merged[key] = TGNotifPick(changes, current, key);
-		[merged addEntriesFromDictionary:TGNotifScopeMutedOverrides(changes)];
-
-		[weakSelf request:[weakSelf scopeNotificationRequestFor:scope settings:merged]
-			   completion:^(NSDictionary *result) {
-				   if (completion)
-					   completion(!TGResultIsError(result));
-			   }];
+		edit(draft);
+		[weakSelf writeScope:scope settings:draft.settings completion:completion];
 	}];
 }
 

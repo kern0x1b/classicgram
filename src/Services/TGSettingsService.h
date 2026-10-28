@@ -3,6 +3,8 @@
 #import "TDAutosaveSettingsScope.h"
 
 @class TDError;
+@class TDScopeNotificationSettings;
+@class TGScopeNotificationDraft;
 @class TDNetworkStatistics;
 @class TDAutosaveSettings;
 @class TDAutoDownloadSettings;
@@ -161,7 +163,7 @@
 + (void)acceptArchiveAndMuteSuggestion;
 
 + (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *settings))completion;
+						  completion:(void (^)(TDScopeNotificationSettings *settings, TDError *error))completion;
 
 + (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
@@ -194,8 +196,8 @@
 							   completion:(void (^)(TDError *error))completion;
 
 + (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL ok))completion;
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(void (^)(TDError *error))completion;
 
 + (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion;
 

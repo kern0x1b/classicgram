@@ -10,11 +10,6 @@ static NSNumber *TGFlatNotifBool(NSDictionary *d, NSString *key) {
 	return @([value respondsToSelector:@selector(boolValue)] ? TGFlattenBool(value) : NO);
 }
 
-static NSNumber *TGFlatNotifNumber(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] ? value : @(0);
-}
-
 static NSNumber *TGFlatNotifInt64(NSDictionary *d, NSString *key) {
 	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
 	if (![value isKindOfClass:[NSNumber class]] && ![value isKindOfClass:[NSString class]])
@@ -90,37 +85,9 @@ NSDictionary *TGNotifReactionSettingsPayload(NSDictionary *settings) {
 	};
 }
 
-NSDictionary *TGNotifScopeSettingsFrom(NSDictionary *s) {
-	return @{
-		@"muted" : @(TGFlattenInteger(TGFlatNotifNumber(s, @"mute_for")) > 0),
-		@"muteFor" : TGFlatNotifNumber(s, @"mute_for"),
-		@"showPreview" : TGFlatNotifBool(s, @"show_preview"),
-		@"soundId" : TGFlatNotifInt64(s, @"sound_id"),
-		@"useDefaultMuteStories" : TGFlatNotifBool(s, @"use_default_mute_stories"),
-		@"muteStories" : TGFlatNotifBool(s, @"mute_stories"),
-		@"storySoundId" : TGFlatNotifInt64(s, @"story_sound_id"),
-		@"showStoryPoster" : TGFlatNotifBool(s, @"show_story_poster"),
-		@"disablePinnedMessageNotifications" :
-			TGFlatNotifBool(s, @"disable_pinned_message_notifications"),
-		@"disableMentionNotifications" :
-			TGFlatNotifBool(s, @"disable_mention_notifications"),
-	};
-}
-
 id TGNotifPick(NSDictionary *changes, NSDictionary *current, NSString *key) {
 	id value = [changes isKindOfClass:[NSDictionary class]] ? changes[key] : nil;
 	if ([value isKindOfClass:[NSNumber class]])
 		return value;
 	return current[key] ?: @(0);
-}
-
-NSDictionary *TGNotifScopeMutedOverrides(NSDictionary *changes) {
-	if (![changes isKindOfClass:[NSDictionary class]])
-		return @{};
-	if (![TGFlattenDictOf(changes)[@"muted"] isKindOfClass:[NSNumber class]] ||
-		[TGFlattenDictOf(changes)[@"muteFor"] isKindOfClass:[NSNumber class]])
-		return @{};
-	return @{
-		@"muteFor" : @(TGFlattenBool(TGFlattenDictOf(changes)[@"muted"]) ? kNotificationMuteForever : 0),
-	};
 }
