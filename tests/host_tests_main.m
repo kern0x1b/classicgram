@@ -436,6 +436,8 @@ int main(void) {
 				TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere},
 			{"flatten_message_the_shared_kind_table_names_what_each_surface_needs",
 				TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds},
+			{"flatten_message_gifts_read_tdlib_int64_strings_and_int32_numbers",
+				TGFlattenMessageTestGiftsReadTDLibIntegerShapes},
 			{"mosaic_layout_count_two_landscape_pair_stacks_top_and_bottom",
 				TGMosaicLayoutTestCountTwoLandscapePairStacksTopAndBottom},
 			{"mosaic_layout_count_two_side_by_side_for_ww_and_qq_proportions",

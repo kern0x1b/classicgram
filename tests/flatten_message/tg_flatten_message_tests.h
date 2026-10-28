@@ -38,5 +38,6 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void);
 TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void);
 TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void);
 TGTestOutcome TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds(void);
+TGTestOutcome TGFlattenMessageTestGiftsReadTDLibIntegerShapes(void);
 
 #endif
