@@ -541,6 +541,7 @@ static void TGStartMemorySamplerIfRequested(void) {
 				constrainedToSize:CGSizeMake(1000, 40)
 					lineBreakMode:NSLineBreakByWordWrapping];
 		TGNoteTextWarm();
+		TGMarkLaunchStage(@"emoji font warmed");
 	}
 }
 
@@ -644,9 +645,11 @@ static void TGWatchForIncomingCalls(void) {
 	if (self.window)
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+	TGMarkLaunchStage(@"window created");
 	[TGLocalization shared];
 	TGMarkLaunchStage(@"localization loaded");
 	TGAuthState knownState = [TGClient shared].authState;
+	TGMarkLaunchStage(@"client state read");
 	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
 	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
 		case TGLaunchScreenMain:
@@ -734,6 +737,7 @@ static void TGWatchForIncomingCalls(void) {
 	TGMarkLaunchStage(@"accounts and watchers ready");
 
 	NSString *databaseDirectory = [TGDiskCache databaseDirectory];
+	TGMarkLaunchStage(@"database directory ready");
 
 	if (isBackgroundLaunch) {
 		self.deferredUIBuild = YES;
