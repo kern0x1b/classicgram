@@ -1006,6 +1006,8 @@ static NSString *const TGFolderSnapshotName = @"folders";
 	id plist = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:NULL];
 	if (![plist isKindOfClass:NSArray.class])
 		return;
+	TGMarkLaunchStage([NSString stringWithFormat:@"snapshot parsed: %lu entries",
+		(unsigned long)[(NSArray *)plist count]]);
 
 	for (id entry in (NSArray *)plist) {
 		if (![entry isKindOfClass:NSDictionary.class])

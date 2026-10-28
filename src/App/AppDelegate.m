@@ -644,10 +644,13 @@ static void TGWatchForIncomingCalls(void) {
 	if (self.window)
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+	[TGLocalization shared];
+	TGMarkLaunchStage(@"localization loaded");
 	TGAuthState knownState = [TGClient shared].authState;
 	BOOL wasSignedIn = [NSUserDefaults.standardUserDefaults boolForKey:@"tgWasSignedIn"];
 	switch (TGLaunchScreenForAuthState(knownState, wasSignedIn)) {
 		case TGLaunchScreenMain:
+			TGMarkLaunchStage(@"before snapshot read");
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			[self showMainUI];
@@ -721,6 +724,7 @@ static void TGWatchForIncomingCalls(void) {
 	[[NSFileManager defaultManager] changeCurrentDirectoryPath:
 			[[NSBundle mainBundle] bundlePath]];
 
+	TGMarkLaunchStage(@"before accounts");
 	[[TGAccountManager shared] prepareForLaunch];
 	[[TGChatHistoryCache shared] setAccountScope:
 			[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
@@ -747,6 +751,7 @@ static void TGWatchForIncomingCalls(void) {
 						return;
 					[strongSelf openPendingNotificationChat];
 				}];
+	TGMarkLaunchStage(@"before passcode check");
 	[[TGPasscodeLock shared] applicationDidFinishLaunching];
 	TGMarkLaunchStage(@"passcode lock checked");
 

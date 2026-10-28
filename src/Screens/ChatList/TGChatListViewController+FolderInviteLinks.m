@@ -466,6 +466,7 @@
 }
 
 - (void)reload {
+	static BOOL firstScreenMarked = NO;
 	if (self.interactiveMoveInProgress) {
 		self.reloadPendingAfterInteractiveMove = YES;
 		return;
@@ -512,6 +513,11 @@
 		[self warmAvatarPlaceholders];
 	}
 	[self refreshScreen];
+	if (!firstScreenMarked) {
+		firstScreenMarked = YES;
+		TGMarkLaunchStage([NSString stringWithFormat:@"first chat screen built: %lu rows",
+			(unsigned long)self.chats.count]);
+	}
 	[self pinHeaderIfSearchBarClipped];
 	[self refreshUnreadCounters];
 	[self rebuildTableHeader];

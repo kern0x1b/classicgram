@@ -157,6 +157,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 
 	[self buildTabs];
+	TGMarkLaunchStage(@"tabs built");
 }
 
 - (UINavigationController *)placeholderTab {
