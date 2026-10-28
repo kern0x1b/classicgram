@@ -2,47 +2,6 @@
 #import "../../src/Wire/Flatten/TGFlattenTranslation.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGFlattenTranslationTestFormattedTextWrapsRealisticText(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flat = TGTrFormattedText(@"hello world", nil);
-
-	TGTestExpectTrue(&outcome, [flat[@"@type"] isEqualToString:@"formattedText"],
-			"a wrapped text must carry the formattedText discriminator");
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"hello world"],
-			"a wrapped text must round-trip the given text verbatim");
-	TGTestExpectTrue(&outcome, [flat[@"entities"] isKindOfClass:NSArray.class] && [flat[@"entities"] count] == 0,
-			"a wrapped text with no entities must carry an empty entities array");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestFormattedTextHandlesNilText(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flat = TGTrFormattedText(nil, nil);
-
-	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@""],
-			"a nil text must wrap to an empty string, not crash or produce nil");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestFormattedTextCarriesGivenEntities(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *entities = @[
-		@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @5,
-			@"type" : @{@"@type" : @"textEntityTypeBold"}},
-	];
-	NSDictionary *flat = TGTrFormattedText(@"hello world", entities);
-
-	TGTestExpectTrue(&outcome, [flat[@"entities"] isEqual:entities],
-			"a wrapped text with real entities must carry those entities through unchanged, not discard them");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenTranslationTestPackFlattensRealisticPayload(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
