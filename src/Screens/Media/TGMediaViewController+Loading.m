@@ -251,7 +251,7 @@
 								  onlyCompleted:NO
 										 offset:@""
 										  limit:1
-									 completion:^(TDDownloadedFileCounts *page) {
+									 completion:^(TDDownloadedFileCounts *page, TDError *error) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || !strongSelf.isViewLoaded)
 											 return;
@@ -261,7 +261,14 @@
 										 NSInteger completed = page.completedCount;
 										 NSInteger total = active + paused + completed;
 
-										 if (!page || total == 0) {
+										 if (!page) {
+											 strongSelf.bannerDetail.text = TGStr_Settings_ValueUnavailable();
+											 strongSelf.bannerVisible = YES;
+											 [strongSelf refreshScreen];
+											 return;
+										 }
+
+										 if (total == 0) {
 											 strongSelf.bannerVisible = NO;
 											 [strongSelf refreshScreen];
 											 return;

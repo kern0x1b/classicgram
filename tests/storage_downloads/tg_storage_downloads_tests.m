@@ -185,7 +185,7 @@ TGTestOutcome TGStorageDownloadsTestCompletedEntryReportsItsSize(void) {
 	return outcome;
 }
 
-TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenNumbered(void) {
+TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenTheKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGStorageDownloadEntry *unnamed = TGStorageDownloadsTestEntry(
@@ -202,11 +202,23 @@ TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenNumbered(void) 
 			[[TGStorageDownloadsText titleForEntry:unnamed suggestedNames:@{@(42) : @"suggested.bin"}] isEqualToString:@"suggested.bin"],
 			"a download with no name of its own is titled by the name the system suggests");
 	TGTestExpectTrue(&outcome,
-			[[TGStorageDownloadsText titleForEntry:unnamed suggestedNames:@{}] isEqualToString:TGStr_Storage_FileNumbered(42)],
-			"and with no suggestion yet it is titled by its number");
+			[[TGStorageDownloadsText titleForEntry:unnamed suggestedNames:@{}] isEqualToString:TGStr_Settings_ValueUnavailable()],
+			"and with no suggestion and no kind of file it has no name, so the title is unavailable");
 	TGTestExpectTrue(&outcome,
 			[[TGStorageDownloadsText titleForEntry:named suggestedNames:@{@(43) : @"suggested.bin"}] isEqualToString:@"report.pdf"],
 			"a download with a name keeps its name over any suggestion");
+
+	TGStorageDownloadEntry *photo = TGStorageDownloadsTestEntry(
+		TGStorageDownloadsTestDownload(44,
+			TGStorageDownloadsTestMessage(@{
+				@"@type" : @"messagePhoto",
+				@"photo" : @{@"@type" : @"photo", @"sizes" : @[
+					@{@"@type" : @"photoSize", @"type" : @"x", @"photo" : TGStorageDownloadsTestFile(44, 900, 0), @"width" : @(80), @"height" : @(80)},
+				]},
+			}), 0, NO));
+	TGTestExpectTrue(&outcome,
+			[[TGStorageDownloadsText titleForEntry:photo suggestedNames:@{}] isEqualToString:TGStr_Message_Photo()],
+			"an unnamed photo is titled by the official word for a photo, not by an invented name");
 
 	return outcome;
 }

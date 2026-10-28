@@ -17,7 +17,13 @@ function description()
             {
                 id = "types",
                 header = {key = "Cache.ByTypeHeader"},
-                visible = "hasTypeRows",
+                status = {
+                    loading = "isLoading",
+                    loading_text = {key = "Channel.NotificationLoading"},
+                    failed = "loadFailed",
+                    failed_text = {key = "Stats.LoadFailed"},
+                    empty_text = {key = "Storage.NoCachedMedia"},
+                },
                 dynamic = "typeRows",
             },
             {

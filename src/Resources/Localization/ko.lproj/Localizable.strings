@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "다운로드됨";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld개 진행 중, %ld개 완료";
 "Storage.DownloadsNone" = "없음";
-"Storage.FileNumbered" = "파일 %lld";
 "Storage.NoCachedMedia" = "캐시된 미디어 없음";
 "Storage.NothingDownloaded" = "다운로드된 항목 없음";
 "Storage.NothingToClear" = "지울 항목이 없습니다.";

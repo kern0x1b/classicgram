@@ -11,7 +11,9 @@
 	NSString *suggested = suggestedNames[@(entry.fileId)];
 	if (suggested.length)
 		return suggested;
-	return TGStr_Storage_FileNumbered(entry.fileId);
+	if (entry.kindLabel.length)
+		return entry.kindLabel;
+	return TGStr_Settings_ValueUnavailable();
 }
 
 + (NSString *)detailForEntry:(TGStorageDownloadEntry *)entry {

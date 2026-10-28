@@ -3515,7 +3515,6 @@ Tap on a sticker to view and add the whole set.";
 "Stars.Transaction.Subscription" = "Subscription";
 "Storage.ClearKind" = "Clear %@";
 "Storage.Downloaded" = "Downloaded";
-"Storage.FileNumbered" = "File %lld";
 "Storage.NothingToClear" = "There was nothing to clear.";
 "Storage.Paused" = "paused, %@";
 "Storage.SizeProgress" = "%@ of %@";

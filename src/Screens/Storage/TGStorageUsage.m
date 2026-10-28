@@ -74,3 +74,13 @@ TDStorageStatisticsByChat *TGStorageChatUsage(TDStorageStatistics *statistics, i
 	}
 	return nil;
 }
+
+long long TGStorageChatUsageBytes(TDStorageStatistics *statistics, int64_t chatId) {
+	TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, chatId);
+	return usage ? usage.size : 0;
+}
+
+NSInteger TGStorageChatUsageFiles(TDStorageStatistics *statistics, int64_t chatId) {
+	TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, chatId);
+	return usage ? usage.count : 0;
+}

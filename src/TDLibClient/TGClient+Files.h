@@ -2,6 +2,7 @@
 #import "TGClient.h"
 
 @class TDDownloadedFileCounts;
+@class TDError;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -43,7 +44,7 @@ extern NSString *const TGNetworkTypeOther;
 				   onlyCompleted:(BOOL)onlyCompleted
 						  offset:(NSString *)offset
 						   limit:(int32_t)limit
-					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts))completion;
+					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
 
 #pragma mark - streaming and partial reads
 

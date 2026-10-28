@@ -48,8 +48,8 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 			return;
 		}
 		TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, strongSelf.chatId);
-		strongSelf.bytes = usage.size;
-		strongSelf.files = usage.count;
+		strongSelf.bytes = TGStorageChatUsageBytes(statistics, strongSelf.chatId);
+		strongSelf.files = TGStorageChatUsageFiles(statistics, strongSelf.chatId);
 		strongSelf.typeSizes = [strongSelf sortedTypeSizesFrom:TGStorageSizesByFileTypeAcrossChats(usage ? @[ usage ] : @[])];
 		[strongSelf.controller refreshScreen];
 	}];
@@ -84,7 +84,7 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 - (NSString *)sizeText {
 	if (!self.loaded || self.loadFailed)
 		return @"";
-	return self.bytes > 0 ? TGMediaFormatBytes(self.bytes) : TGStr_Cache_ClearEmpty();
+	return TGMediaFormatBytes(self.bytes);
 }
 
 - (NSString *)fileCountText {
@@ -104,8 +104,8 @@ static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 	[self reload];
 }
 
-- (BOOL)hasTypeRows {
-	return self.typeSizes.count > 0;
+- (BOOL)isLoading {
+	return !self.loaded;
 }
 
 - (NSArray *)typeRows {

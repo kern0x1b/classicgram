@@ -21,6 +21,7 @@
 #import "TDVideo.h"
 #import "TDVideoNote.h"
 #import "TDVoiceNote.h"
+#import "TGStrings.h"
 
 static NSString *TGStorageDownloadNonEmpty(NSString *text) {
 	if (text.length)
@@ -96,6 +97,21 @@ BOOL TGStorageDownloadsListShowsFileId(NSArray *entries, int32_t fileId) {
 	return NO;
 }
 
+static NSString *TGStorageDownloadKindLabelInMessage(TDMessage *message) {
+	switch (message.content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			return TGStr_Message_Photo();
+		case TDMessageContentKindMessageVoiceNote:
+			return TGStr_Message_VoiceMessage();
+		case TDMessageContentKindMessageVideoNote:
+			return TGStr_Message_VideoMessage();
+		case TDMessageContentKindMessageSticker:
+			return TGStr_Message_Sticker();
+		default:
+			return nil;
+	}
+}
+
 @implementation TGStorageDownloadEntry
 
 + (instancetype)entryWithDownload:(TDFileDownload *)download {
@@ -111,6 +127,7 @@ BOOL TGStorageDownloadsListShowsFileId(NSArray *entries, int32_t fileId) {
 		if (file.local)
 			entry->_downloaded = @(file.local.downloadedSize);
 	}
+	entry->_kindLabel = TGStorageDownloadKindLabelInMessage(download.message);
 	entry->_isPaused = download.isPaused;
 	entry->_isComplete = download.completeDate != 0;
 	return entry;

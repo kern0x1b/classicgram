@@ -148,7 +148,7 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 				   onlyCompleted:(BOOL)onlyCompleted
 						  offset:(NSString *)offset
 						   limit:(int32_t)limit
-					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts))completion {
+					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
 	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:query
 														 onlyActive:onlyActive
 													  onlyCompleted:onlyCompleted
@@ -156,7 +156,7 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 															  limit:limit]
 		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
 			if (completion)
-				completion(found.totalCounts);
+				completion(found.totalCounts, error);
 		}];
 }
 

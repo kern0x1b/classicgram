@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Terunduh";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld sedang berlangsung, %ld selesai";
 "Storage.DownloadsNone" = "Tidak Ada";
-"Storage.FileNumbered" = "File %lld";
 "Storage.NoCachedMedia" = "Tidak ada media cache";
 "Storage.NothingDownloaded" = "Tidak ada yang diunduh";
 "Storage.NothingToClear" = "Tidak ada yang perlu dihapus.";

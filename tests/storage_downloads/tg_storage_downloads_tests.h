@@ -11,7 +11,7 @@ TGTestOutcome TGStorageDownloadsTestAFileNotInTheMessageIsUnsized(void);
 TGTestOutcome TGStorageDownloadsTestAnUnlistedContentNamesNothing(void);
 TGTestOutcome TGStorageDownloadsTestCompletedEntryReportsItsSize(void);
 TGTestOutcome TGStorageDownloadsTestDetailReadsProgressCompletionAndPause(void);
-TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenNumbered(void);
+TGTestOutcome TGStorageDownloadsTestTitleFallsBackToSuggestedThenTheKind(void);
 TGTestOutcome TGStorageDownloadsTestListMembershipDecidesTheReload(void);
 
 #endif

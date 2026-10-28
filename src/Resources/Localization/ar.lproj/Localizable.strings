@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "تم التنزيل";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld قيد التنفيذ، %ld مكتمل";
 "Storage.DownloadsNone" = "لا شيء";
-"Storage.FileNumbered" = "الملف %lld";
 "Storage.NoCachedMedia" = "لا وسائط مخزَّنة مؤقتًا";
 "Storage.NothingDownloaded" = "لا شيء منزَّل";
 "Storage.NothingToClear" = "لم يكن هناك ما يُمسح.";

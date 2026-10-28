@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Загружено";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld выполняется, %ld завершено";
 "Storage.DownloadsNone" = "Нет";
-"Storage.FileNumbered" = "Файл %lld";
 "Storage.NoCachedMedia" = "Нет кэшированных медиа";
 "Storage.NothingDownloaded" = "Ничего не загружено";
 "Storage.NothingToClear" = "Нечего было очищать.";

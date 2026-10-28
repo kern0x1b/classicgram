@@ -2470,7 +2470,6 @@ Storage.DownloadsCompletedCount_1
 Storage.DownloadsCompletedCount_any
 Storage.DownloadsInProgressCount_1
 Storage.DownloadsInProgressCount_any
-Storage.FileNumbered
 StorageManagement.ClearAll
 StorageManagement.SectionFiles
 StorageManagement.SectionStickers

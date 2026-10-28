@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Descarregat";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld en curs, %ld fetes";
 "Storage.DownloadsNone" = "Cap";
-"Storage.FileNumbered" = "Fitxer %lld";
 "Storage.NoCachedMedia" = "Sense contingut a la memòria cau";
 "Storage.NothingDownloaded" = "Res descarregat";
 "Storage.NothingToClear" = "No hi havia res a netejar.";

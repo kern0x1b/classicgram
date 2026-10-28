@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Scaricato";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld in corso, %ld completati";
 "Storage.DownloadsNone" = "Nessuno";
-"Storage.FileNumbered" = "File %lld";
 "Storage.NoCachedMedia" = "Nessun contenuto in cache";
 "Storage.NothingDownloaded" = "Niente scaricato";
 "Storage.NothingToClear" = "Non c'era niente da cancellare.";

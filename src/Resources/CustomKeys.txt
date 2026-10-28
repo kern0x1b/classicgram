@@ -931,7 +931,6 @@ Storage.ClearKind
 Storage.Downloaded
 Storage.DownloadsInProgressAndCompletedCount
 Storage.DownloadsNone
-Storage.FileNumbered
 Storage.NoCachedMedia
 Storage.NothingDownloaded
 Storage.NothingToClear

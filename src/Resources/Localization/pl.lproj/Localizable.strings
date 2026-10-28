@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Pobrano";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld w toku, %ld ukończonych";
 "Storage.DownloadsNone" = "Brak";
-"Storage.FileNumbered" = "Plik %lld";
 "Storage.NoCachedMedia" = "Brak multimediów w pamięci podręcznej";
 "Storage.NothingDownloaded" = "Nic nie pobrano";
 "Storage.NothingToClear" = "Nie było nic do wyczyszczenia.";

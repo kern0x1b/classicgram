@@ -7,5 +7,6 @@ TGTestOutcome TGStorageUsageTestNamesEveryFileTypeTheSchemaHas(void);
 TGTestOutcome TGStorageUsageTestSizesAddUpAcrossChats(void);
 TGTestOutcome TGStorageUsageTestLargestChatsAreSortedAndCapped(void);
 TGTestOutcome TGStorageUsageTestChatUsageFindsOnlyThatChat(void);
+TGTestOutcome TGStorageUsageTestAChatAbsentFromByChatHasNoCachedFiles(void);
 
 #endif

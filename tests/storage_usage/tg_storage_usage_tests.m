@@ -98,6 +98,23 @@ TGTestOutcome TGStorageUsageTestLargestChatsAreSortedAndCapped(void) {
 	return outcome;
 }
 
+TGTestOutcome TGStorageUsageTestAChatAbsentFromByChatHasNoCachedFiles(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDStorageStatistics *statistics = TGStorageUsageTestStatistics();
+
+	TGTestExpectEqualLongLong(&outcome, TGStorageChatUsageBytes(statistics, 555), 0,
+			"a chat the statistics do not list has no cached files, which is zero bytes");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatUsageFiles(statistics, 555), 0,
+			"and zero files");
+	TGTestExpectEqualInteger(&outcome, TGStorageSizesByFileTypeAcrossChats(@[]).count, 0,
+			"so it has no file type rows, and the screen says there is no cached media");
+	TGTestExpectEqualLongLong(&outcome, TGStorageChatUsageBytes(statistics, -1001234567890LL), 500,
+			"while a chat that is listed keeps its own size");
+
+	return outcome;
+}
+
 TGTestOutcome TGStorageUsageTestChatUsageFindsOnlyThatChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

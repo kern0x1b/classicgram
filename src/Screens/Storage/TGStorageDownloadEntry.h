@@ -10,6 +10,7 @@
 @property (nonatomic, readonly, copy, nullable) NSString *name;
 @property (nonatomic, readonly, strong, nullable) NSNumber *size;
 @property (nonatomic, readonly, strong, nullable) NSNumber *downloaded;
+@property (nonatomic, readonly, copy, nullable) NSString *kindLabel;
 @property (nonatomic, readonly, assign) BOOL isPaused;
 @property (nonatomic, readonly, assign) BOOL isComplete;
 

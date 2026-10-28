@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Dimuat Turun";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld sedang berjalan, %ld selesai";
 "Storage.DownloadsNone" = "Tiada";
-"Storage.FileNumbered" = "Fail %lld";
 "Storage.NoCachedMedia" = "Tiada media cache";
 "Storage.NothingDownloaded" = "Tiada apa-apa dimuat turun";
 "Storage.NothingToClear" = "Tiada apa-apa untuk dikosongkan.";
