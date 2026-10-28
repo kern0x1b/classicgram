@@ -3,7 +3,7 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGStorageChatTitlesTestAsksOnlyForTheRowsWithoutATitle(void);
-TGTestOutcome TGStorageChatTitlesTestFillsTheResolvedTitlesAndKeepsTheRest(void);
+TGTestOutcome TGStorageChatTitlesTestNamesAChatByItsResolvedTitle(void);
+TGTestOutcome TGStorageChatTitlesTestMarksAChatWithoutATitleUnavailable(void);
 
 #endif

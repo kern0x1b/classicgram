@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Yuklab olindi";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld ta jarayonda, %ld ta tugallandi";
 "Storage.DownloadsNone" = "Yo'q";
-"Storage.FileNumbered" = "%lld-fayl";
 "Storage.NoCachedMedia" = "Keshlangan media yo'q";
 "Storage.NothingDownloaded" = "Hech narsa yuklanmagan";
 "Storage.NothingToClear" = "Tozalash uchun hech narsa yo'q edi.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "to'xtatilgan, %@";
 "Storage.SizeOnDisk" = "Diskdagi hajm";
 "Storage.SizeProgress" = "%@ / %@";
-"Storage.UnknownChat" = "Noma'lum suhbat";
 "Stories.AccountCannotPostStories" = "Bu hisob hikoya joylay olmaydi.";
 "Stories.CannotBePostedRightNow" = "Hozir hikoyalarni joylab bo'lmaydi.";
 "Stories.ChooseVideo" = "Videoni tanlash";

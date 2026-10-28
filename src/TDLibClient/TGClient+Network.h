@@ -1,5 +1,7 @@
 #import "TGClient.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGProxyListDidChangeNotification;
@@ -58,15 +60,11 @@ extern NSString *const TGConnectionStateTitleKey;
 
 #pragma mark - data usage
 
-- (void)resetNetworkStatisticsWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)resetNetworkStatisticsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - auto-download
 
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					networkKind:(NSString *)kind
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - diagnostics
 

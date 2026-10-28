@@ -4,5 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGStorageKindNameTestNamesEveryFileTypeTheSchemaHas(void);
+TGTestOutcome TGStorageKindNameTestTitlesEveryFileTypeKind(void);
 
 #endif

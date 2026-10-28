@@ -20,6 +20,15 @@ The generator refuses to write the header and names the key and the file when an
 
 Change the English text or add the key in `en.lproj`, then run `complete.lua` (see below). It writes the English text into every other language for each key that language lacks, and it rewrites each `untranslated.<lang>.txt` so that it lists the keys whose text is still English. Commit both the table changes and the refreshed lists together.
 
+## Removing a string
+
+When a key stops being used, delete its line from `en.lproj`, then run `prune.lua`. It removes every key that `en.lproj` no longer has from every other language table, from each `untranslated.<lang>.txt` and from `src/Resources/CustomKeys.txt`, and it prints what it removed. Then run `complete.lua`, and commit the removal with the code change that stopped using the key.
+
+```
+xmake lua tools/strings/prune.lua
+xmake lua tools/strings/complete.lua
+```
+
 Translations are not invented. A language file either holds a translation or the English text marked by its untranslated list. Keys that Telegram's official language pack provides are translated by the server pack when it is selected.
 
 ## Untranslated lists

@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_TD_DECODE_TESTS_H
+#define TG_HOST_TESTS_TD_DECODE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGTDDecodeTestStorageStatisticsFastReadsEverySize(void);
+TGTestOutcome TGTDDecodeTestStorageStatisticsKeepsEveryChatIdentifierExact(void);
+TGTestOutcome TGTDDecodeTestStorageStatisticsRefusesAnotherConstructor(void);
+TGTestOutcome TGTDDecodeTestUnknownFileTypeIsAnUnknownObjectNotAGuess(void);
+TGTestOutcome TGTDDecodeTestSessionsReadTheIdentifierExactly(void);
+
+#endif

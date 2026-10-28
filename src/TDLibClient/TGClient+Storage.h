@@ -1,4 +1,20 @@
 #import "TGClient.h"
+#import "TDAutosaveSettingsScope.h"
+
+@class TDStorageStatisticsFast;
+@class TDStorageStatistics;
+@class TDError;
+@class TDDownloadedFileCounts;
+@class TDFoundFileDownloads;
+@class TDFileType;
+@class TDNetworkStatistics;
+@class TDAutosaveSettings;
+@class TDScopeAutosaveSettings;
+@class TDUpdateAutosaveSettings;
+@class TDAutoDownloadSettings;
+@class TDNetworkType;
+@class TDAutoDownloadSettingsPresets;
+@class TGStorageCachePolicy;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -6,47 +22,25 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - statistics
 
-- (void)storageOverviewWithCompletion:(void (^ _Nullable)(NSDictionary *overview))completion;
+- (void)storageStatisticsFastWithCompletion:(void (^ _Nullable)(TDStorageStatisticsFast * _Nullable statistics, TDError * _Nullable error))completion;
 
-- (void)storageUsageByFileTypeWithCompletion:
-	(void (^ _Nullable)(NSDictionary *sizes, long long totalBytes))completion;
-
-- (void)storageUsageByChatWithLimit:(NSInteger)limit
-						 completion:(void (^ _Nullable)(NSArray *chats))completion;
-
-- (void)storageUsageDetailWithChatLimit:(NSInteger)limit
-							  completion:(void (^ _Nullable)(NSDictionary *sizes, long long totalBytes,
-											  NSArray *chats))completion;
-
-- (void)storageUsageForChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(long long bytes, NSInteger files))completion;
-
-- (void)storageUsageByFileTypeForChat:(int64_t)chatId
-							completion:(void (^ _Nullable)(NSDictionary *sizes))completion;
-
-- (void)databaseStatisticsWithCompletion:(void (^ _Nullable)(NSString *text))completion;
+- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
+							completion:(void (^ _Nullable)(TDStorageStatistics * _Nullable statistics, TDError * _Nullable error))completion;
 
 #pragma mark - clearing
 
-- (void)clearCacheCategories:(NSArray *)kinds
-				  completion:(void (^ _Nullable)(long long freed))completion;
+- (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
+				  completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
-- (void)clearAllCacheWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)clearAllCacheWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^ _Nullable)(long long freed))completion;
-
-- (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray * _Nullable)excludedChatIds
-				   completion:(void (^ _Nullable)(long long freed))completion;
+			   completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray * _Nullable)excludedChatIds
-					  completion:(void (^ _Nullable)(long long freed))completion;
+					  completion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 - (void)deleteCachedFile:(long long)fileId;
 
@@ -68,89 +62,70 @@ NS_ASSUME_NONNULL_BEGIN
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^ _Nullable)(NSArray *files, NSDictionary *counts,
-							   NSString *nextOffset))completion;
+					 limit:(int32_t)limit
+				completion:(void (^ _Nullable)(TDFoundFileDownloads * _Nullable found, TDError * _Nullable error))completion;
 
-- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(NSDictionary *counts))completion;
+- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
 
 #pragma mark - network usage
 
-- (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^ _Nullable)(NSArray *entries, NSInteger sinceDate))completion;
-
-- (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^ _Nullable)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion;
+- (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^ _Nullable)(TDNetworkStatistics * _Nullable statistics, TDError * _Nullable error))completion;
 
 #pragma mark - auto-download
 
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(nullable void (^)(BOOL ok))completion;
+- (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type;
+- (void)applyAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					   toNetworks:(NSArray<TDNetworkType *> *)types
+					   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+
+- (TDAutoDownloadSettings * _Nullable)autoDownloadSettingsForNetwork:(TDNetworkType * _Nullable)type;
+
+- (void)autoDownloadPresetNamed:(NSString *)name
+					 completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion;
+
+- (void)applyAutoDownloadPresetNamed:(NSString *)name
+						  toNetworks:(NSArray<TDNetworkType *> *)types
+						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)forgetAutoDownloadSettingsMirror;
 
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^ _Nullable)(NSDictionary *settings))completion;
-
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)migrateLegacyAutoDownloadMirror;
 
 #pragma mark - cache policy
 
-- (NSDictionary *)cachePolicy;
+- (TGStorageCachePolicy *)cachePolicy;
 
-- (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray * _Nullable)excludedChatIds;
+- (void)setCachePolicy:(TGStorageCachePolicy *)policy;
 
-- (void)applyPersistedCachePolicyWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)applyPersistedCachePolicyWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
-- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^ _Nullable)(long long freed))completion;
+- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^ _Nullable)(long long freed, TDError * _Nullable error))completion;
 
 #pragma mark - autosave
 
-- (void)autosaveSettingsWithCompletion:
-	(void (^ _Nullable)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion;
+- (void)autosaveSettingsWithCompletion:(void (^ _Nullable)(TDAutosaveSettings * _Nullable settings, TDError * _Nullable error))completion;
 
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope;
+- (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(nullable void (^)(BOOL ok))completion;
-
-- (void)autosaveExceptionsWithCompletion:(void (^ _Nullable)(NSArray *exceptions))completion;
-
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				  forChat:(int64_t)chatId;
-
-- (void)clearAutosaveExceptionsWithCompletion:(nullable void (^)(BOOL ok))completion;
+- (void)clearAutosaveExceptionsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)loadAutosaveSettingsDefaults;
-- (void)applyAutosaveSettingsUpdate:(NSDictionary *)update;
-- (NSDictionary *)autosaveSettingsForScope:(NSString *)scope;
-- (NSString *)autosaveScopeForChat:(int64_t)chatId;
-- (NSDictionary *)autosaveExceptionForChat:(int64_t)chatId;
+- (void)applyAutosaveSettingsUpdate:(TDUpdateAutosaveSettings *)update;
+- (TDScopeAutosaveSettings *)autosaveSettingsForScope:(TDAutosaveSettingsScopeKind)scope;
+- (TDAutosaveSettingsScopeKind)autosaveScopeForChat:(int64_t)chatId;
+- (TDScopeAutosaveSettings *)autosaveExceptionForChat:(int64_t)chatId;
 
 #pragma mark - file name helpers
 
 - (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory
 					  completion:(void (^ _Nullable)(NSString *name))completion;
-
-- (void)storageStatsWithCompletion:(void (^ _Nullable)(long long size, NSInteger count))completion;
 
 @end
 

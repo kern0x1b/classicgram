@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "دانلودشده";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld در حال انجام، %ld انجام‌شده";
 "Storage.DownloadsNone" = "هیچ‌کدام";
-"Storage.FileNumbered" = "فایل %lld";
 "Storage.NoCachedMedia" = "بدون رسانهٔ ذخیره‌شده";
 "Storage.NothingDownloaded" = "چیزی دانلود نشده";
 "Storage.NothingToClear" = "چیزی برای پاک کردن نبود.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "متوقف‌شده، %@";
 "Storage.SizeOnDisk" = "اندازه روی دیسک";
 "Storage.SizeProgress" = "%@ از %@";
-"Storage.UnknownChat" = "گفتگوی ناشناخته";
 "Stories.AccountCannotPostStories" = "این حساب نمی‌تواند استوری منتشر کند.";
 "Stories.CannotBePostedRightNow" = "هم‌اکنون نمی‌توان استوری منتشر کرد.";
 "Stories.ChooseVideo" = "انتخاب ویدیو";

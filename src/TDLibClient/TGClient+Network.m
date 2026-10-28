@@ -1,13 +1,16 @@
 #import "TGClient+Private.h"
 #import "TGClient+Network.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGFlattenNetwork.h"
+#import "TGClient+Storage.h"
+#import "TGAutoDownloadSettings.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
+#import "TDNetworkType.h"
+#import "TDOk.h"
+#import "TDResetNetworkStatistics.h"
 
 @interface TGClient (NetworkInternal)
-- (void)tgNetworkAutoDownloadPresetsWithCompletion:(void (^)(NSDictionary *presets))completion;
-- (void)tgNetworkApplyAutoDownloadSettings:(NSDictionary *)settings
-						toEveryNetworkKind:(void (^)(BOOL ok))completion;
 - (void)tgNetworkConnectionStateTick:(NSTimer *)timer;
 @end
 
@@ -305,71 +308,24 @@ static NSString *TGNetErrorMessage(NSDictionary *result) {
 
 #pragma mark - data usage
 
-- (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"resetNetworkStatistics"}
-		completion:^(NSDictionary *result) {
+- (void)resetNetworkStatisticsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	[self sendFunction:[[TDResetNetworkStatistics alloc] init]
+		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
 #pragma mark - auto-download
 
-- (void)tgNetworkAutoDownloadPresetsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getAutoDownloadSettingsPresets"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSDictionary *low = TGNetSettingsDict(TGNetDict(result[@"low"]));
-			NSDictionary *medium = TGNetSettingsDict(TGNetDict(result[@"medium"]));
-			NSDictionary *high = TGNetSettingsDict(TGNetDict(result[@"high"]));
-			if (TGResultIsError(result) || !low || !medium || !high) {
-				completion(nil);
-				return;
-			}
-			completion(@{@"low" : low, @"medium" : medium, @"high" : high});
-		}];
-}
-
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					networkKind:(NSString *)kind
-					 completion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"setAutoDownloadSettings",
-		@"settings" : TGNetSettingsObject(settings),
-		@"type" : @{@"@type" : TGNetNetworkTypeName(kind)}}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
-}
-
-- (void)tgNetworkApplyAutoDownloadSettings:(NSDictionary *)settings
-						toEveryNetworkKind:(void (^)(BOOL ok))completion {
-	NSArray *kinds = [NSArray arrayWithObjects:@"mobile", @"mobileRoaming", @"wifi", @"other", nil];
-	__block NSUInteger remaining = kinds.count;
-	__block BOOL allOk = YES;
-	for (NSString *kind in kinds) {
-		[self setAutoDownloadSettings:settings networkKind:kind completion:^(BOOL ok) {
-			if (!ok)
-				allOk = NO;
-			remaining--;
-			if (remaining == 0 && completion)
-				completion(allOk);
-		}];
-	}
-}
-
-- (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(BOOL))completion {
-	__weak typeof(self) weakSelf = self;
-	[self tgNetworkAutoDownloadPresetsWithCompletion:^(NSDictionary *presets) {
-		NSDictionary *preset = TGNetDict(presets[enabled ? @"low" : @"high"]);
-		if (!preset) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		[weakSelf tgNetworkApplyAutoDownloadSettings:preset toEveryNetworkKind:completion];
-	}];
+- (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	NSArray<TDNetworkType *> *networks = @[
+		TGAutoDownloadNetworkTypeNamed(@"mobile"),
+		TGAutoDownloadNetworkTypeNamed(@"roaming"),
+		TGAutoDownloadNetworkTypeNamed(@"wifi"),
+		TGAutoDownloadNetworkTypeNamed(@"other")
+	];
+	[self applyAutoDownloadPresetNamed:enabled ? @"low" : @"high" toNetworks:networks completion:completion];
 }
 
 #pragma mark - diagnostics

@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Terunduh";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld sedang berlangsung, %ld selesai";
 "Storage.DownloadsNone" = "Tidak Ada";
-"Storage.FileNumbered" = "File %lld";
 "Storage.NoCachedMedia" = "Tidak ada media cache";
 "Storage.NothingDownloaded" = "Tidak ada yang diunduh";
 "Storage.NothingToClear" = "Tidak ada yang perlu dihapus.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "dijeda, %@";
 "Storage.SizeOnDisk" = "Ukuran di disk";
 "Storage.SizeProgress" = "%@ dari %@";
-"Storage.UnknownChat" = "Obrolan tidak dikenal";
 "Stories.AccountCannotPostStories" = "Akun ini tidak dapat memposting story.";
 "Stories.CannotBePostedRightNow" = "Story tidak dapat diposting sekarang.";
 "Stories.ChooseVideo" = "Pilih Video";

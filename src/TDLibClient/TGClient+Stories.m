@@ -4,6 +4,10 @@
 #import "TGClient+Stories.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+Storage.h"
+#import "TGAutoDownloadDraft.h"
+#import "TGAutoDownloadSettings.h"
+#import "TDAutoDownloadSettings.h"
+#import "TDNetworkType.h"
 #import "TGAccountManager.h"
 #import "TGFlattenStory.h"
 #import "TGStoryComposer.h"
@@ -100,24 +104,6 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 }
 
 NSString *const TGStoryUpdateNotification = @"TGStoryUpdateNotification";
-
-static NSDictionary *TGStoryAutoDownloadFromMirror(NSDictionary *values) {
-	NSDictionary *source = TGStoryDict(values);
-	if (!source)
-		return nil;
-	return @{
-		@"@type" : @"autoDownloadSettings",
-		@"is_auto_download_enabled" : source[@"enabled"] ?: @NO,
-		@"max_photo_file_size" : source[@"maxPhotoSize"] ?: @(1024 * 1024),
-		@"max_video_file_size" : source[@"maxVideoSize"] ?: @(0),
-		@"max_other_file_size" : source[@"maxOtherSize"] ?: @(0),
-		@"video_upload_bitrate" : source[@"videoUploadBitrate"] ?: @(0),
-		@"preload_large_videos" : source[@"preloadLargeVideos"] ?: @NO,
-		@"preload_next_audio" : source[@"preloadNextAudio"] ?: @NO,
-		@"preload_stories" : @NO,
-		@"use_less_data_for_calls" : source[@"useLessDataForCalls"] ?: @YES,
-	};
-}
 
 @interface TGStoryPostWatcher : NSObject
 
@@ -1676,50 +1662,26 @@ static NSDictionary *TGStoryGraph(NSString *key, NSString *title, id raw) {
 
 - (void)setStoryPreloading:(BOOL)preload
 				  onNetwork:(NSString *)type
-				 completion:(void (^)(BOOL ok))completion {
-	NSDictionary *current =
-		TGStoryAutoDownloadFromMirror([self autoDownloadSettingsForNetworkType:type]);
+				 completion:(void (^)(TDError *error))completion {
+	TDNetworkType *network = TGAutoDownloadNetworkTypeNamed(type);
+	void (^send)(TDAutoDownloadSettings *) = ^(TDAutoDownloadSettings *base) {
+		TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:base];
+		draft.preloadStories = preload;
+		[self setAutoDownloadSettings:[draft settings] forNetwork:network completion:completion];
+	};
+	TDAutoDownloadSettings *current = [self autoDownloadSettingsForNetwork:network];
 	if (current) {
-		NSMutableDictionary *settings = [current mutableCopy];
-		settings[@"preload_stories"] = @(preload);
-		[self request:@{
-			@"@type" : @"setAutoDownloadSettings",
-			@"settings" : settings,
-			@"type" : @{@"@type" : TGStoryNetworkType(type)},
-		}
-			completion:^(NSDictionary *result) {
-				if (completion)
-					completion(!TGResultIsError(result));
-			}];
+		send(current);
 		return;
 	}
-	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getAutoDownloadSettingsPresets"}
-		completion:^(NSDictionary *presets) {
-			if (TGResultIsError(presets)) {
-				if (completion)
-					completion(NO);
-				return;
-			}
-			NSDictionary *base = TGStoryDict(presets[@"low"]);
-			if (!base) {
-				if (completion)
-					completion(NO);
-				return;
-			}
-			NSMutableDictionary *settings = [base mutableCopy];
-			settings[@"@type"] = @"autoDownloadSettings";
-			settings[@"preload_stories"] = @(preload);
-			[weakSelf request:@{
-				@"@type" : @"setAutoDownloadSettings",
-				@"settings" : settings,
-				@"type" : @{@"@type" : TGStoryNetworkType(type)},
-			}
-				completion:^(NSDictionary *result) {
-					if (completion)
-						completion(!TGResultIsError(result));
-				}];
-		}];
+	[self autoDownloadPresetNamed:@"low" completion:^(TDAutoDownloadSettings *settings, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(error);
+			return;
+		}
+		send(settings);
+	}];
 }
 
 #pragma mark - account switch

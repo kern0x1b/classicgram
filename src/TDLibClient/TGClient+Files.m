@@ -2,6 +2,10 @@
 #import "TGClient+Private.h"
 #import "TGClient+Files.h"
 #import "TGFlattenFiles.h"
+#import "TGClient+TypedAnswer.h"
+#import "TDSearchFileDownloads.h"
+#import "TDFoundFileDownloads.h"
+#import "TDDownloadedFileCounts.h"
 
 NSString *const TGFileTypePhoto = @"fileTypePhoto";
 NSString *const TGFileTypeVideo = @"fileTypeVideo";
@@ -143,54 +147,17 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 					  onlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
 						  offset:(NSString *)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^)(NSDictionary *))completion {
-	if (limit <= 0)
-		limit = 30;
-	[self request:@{
-		@"@type" : @"searchFileDownloads",
-		@"query" : query ?: @"",
-		@"only_active" : @(onlyActive),
-		@"only_completed" : @(onlyCompleted),
-		@"offset" : offset ?: @"",
-		@"limit" : @(limit),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-
-		NSMutableArray *downloads = [NSMutableArray array];
-		for (NSDictionary *entry in TGFilesArray(result[@"files"])) {
-			if (![entry isKindOfClass:NSDictionary.class])
-				continue;
-			NSDictionary *message = TGFilesDict(entry[@"message"]) ?: @{};
-			NSDictionary *media = TGFileOfMessageContent(TGFilesDict(message[@"content"]),
-				[entry[@"file_id"] longLongValue]);
-			NSDictionary *file = TGFileInfo(media[@"file"]);
-			[downloads addObject:@{
-				@"fileId" : entry[@"file_id"] ?: @0,
-				@"chatId" : message[@"chat_id"] ?: @0,
-				@"messageId" : message[@"id"] ?: @0,
-				@"addDate" : entry[@"add_date"] ?: @0,
-				@"completeDate" : entry[@"complete_date"] ?: @0,
-				@"isPaused" : entry[@"is_paused"] ?: @NO,
-				@"fileName" : TGFilesString(media[@"name"]),
-				@"file" : file ?: @{},
-			}];
-		}
-
-		NSDictionary *counts = TGFilesDict(result[@"total_counts"]) ?: @{};
-		completion(@{
-			@"downloads" : downloads,
-			@"nextOffset" : TGFilesString(result[@"next_offset"]),
-			@"activeCount" : counts[@"active_count"] ?: @0,
-			@"pausedCount" : counts[@"paused_count"] ?: @0,
-			@"completedCount" : counts[@"completed_count"] ?: @0,
-		});
-	}];
+						   limit:(int32_t)limit
+					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:query
+														 onlyActive:onlyActive
+													  onlyCompleted:onlyCompleted
+															 offset:offset
+															  limit:limit]
+		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
+			if (completion)
+				completion(found.totalCounts, error);
+		}];
 }
 
 #pragma mark - streaming and partial reads
@@ -336,35 +303,6 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 }
 
 #pragma mark - uploading
-
-#pragma mark - auto-download settings
-
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					 forNetwork:(NSString *)networkType
-					 completion:(void (^)(BOOL))completion {
-	NSDictionary *from = TGFilesDict(settings) ?: @{};
-	id lessDataForCalls = from[@"useLessDataForCalls"] ?: @NO;
-	NSDictionary *payload = @{
-		@"@type" : @"autoDownloadSettings",
-		@"is_auto_download_enabled" : from[@"enabled"] ?: @NO,
-		@"max_photo_file_size" : from[@"maxPhotoSize"] ?: @(1048576),
-		@"max_video_file_size" : from[@"maxVideoSize"] ?: @(1048576),
-		@"max_other_file_size" : from[@"maxOtherSize"] ?: @(1048576),
-		@"video_upload_bitrate" : from[@"videoUploadBitrate"] ?: @(0),
-		@"preload_large_videos" : from[@"preloadLargeVideos"] ?: @NO,
-		@"preload_next_audio" : from[@"preloadNextAudio"] ?: @NO,
-		@"preload_stories" : from[@"preloadStories"] ?: @NO,
-		@"use_less_data_for_calls" : lessDataForCalls,
-	};
-	[self request:@{
-		@"@type" : @"setAutoDownloadSettings",
-		@"settings" : payload,
-		@"type" : @{@"@type" : networkType.length ? networkType : TGNetworkTypeOther},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
 
 #pragma mark - statistics
 

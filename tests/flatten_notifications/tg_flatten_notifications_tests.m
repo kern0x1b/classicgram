@@ -105,67 +105,6 @@ TGTestOutcome TGFlattenNotificationsTestScopeSettingsFromFillsDefaultsForEmptyIn
 	return outcome;
 }
 
-TGTestOutcome TGFlattenNotificationsTestChatSettingsFromComposesFullInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *s = @{
-		@"mute_for" : @1800,
-		@"use_default_mute_for" : @NO,
-		@"show_preview" : @NO,
-		@"use_default_show_preview" : @NO,
-		@"sound_id" : @9,
-		@"use_default_sound" : @NO,
-		@"disable_pinned_message_notifications" : @YES,
-		@"use_default_disable_pinned_message_notifications" : @NO,
-		@"disable_mention_notifications" : @YES,
-		@"use_default_disable_mention_notifications" : @NO,
-	};
-
-	NSDictionary *flat = TGNotifChatSettingsFrom(s, YES);
-
-	TGTestExpectTrue(&outcome, [flat[@"muted"] boolValue],
-			"a positive mute_for must flatten to muted = YES");
-	TGTestExpectEqualInteger(&outcome, [flat[@"muteFor"] integerValue], 1800,
-			"muteFor must round-trip from mute_for");
-	TGTestExpectTrue(&outcome, ![flat[@"useDefaultMuteFor"] boolValue],
-			"useDefaultMuteFor must round-trip from use_default_mute_for");
-	TGTestExpectTrue(&outcome, ![flat[@"showPreview"] boolValue],
-			"showPreview must round-trip from show_preview");
-	TGTestExpectEqualInteger(&outcome, [flat[@"soundId"] integerValue], 9,
-			"soundId must round-trip from sound_id");
-	TGTestExpectTrue(&outcome, [flat[@"disablePinnedMessageNotifications"] boolValue],
-			"disablePinnedMessageNotifications must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"disableMentionNotifications"] boolValue],
-			"disableMentionNotifications must round-trip");
-	TGTestExpectTrue(&outcome, [flat[@"defaultDisableNotification"] boolValue],
-			"defaultDisableNotification must come from the separate defaultSilent argument, not the settings dictionary");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatSettingsFromFillsDefaultsForEmptyInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flat = TGNotifChatSettingsFrom(@{}, NO);
-
-	TGTestExpectTrue(&outcome, ![flat[@"muted"] boolValue],
-			"a missing mute_for must flatten to muted = NO");
-	TGTestExpectEqualInteger(&outcome, [flat[@"muteFor"] integerValue], 0,
-			"a missing mute_for must default muteFor to 0");
-	TGTestExpectTrue(&outcome, ![flat[@"useDefaultMuteFor"] boolValue],
-			"a missing use_default_mute_for must default to NO");
-	TGTestExpectTrue(&outcome, ![flat[@"defaultDisableNotification"] boolValue],
-			"defaultDisableNotification must reflect the defaultSilent argument even when settings is empty");
-
-	NSDictionary *flatFromNonDict = TGNotifChatSettingsFrom((NSDictionary *)@42, YES);
-	TGTestExpectTrue(&outcome, ![flatFromNonDict[@"muted"] boolValue],
-			"a non-dictionary settings input must not crash and must default muted to NO");
-	TGTestExpectTrue(&outcome, [flatFromNonDict[@"defaultDisableNotification"] boolValue],
-			"defaultDisableNotification must still reflect the defaultSilent argument for a non-dictionary settings input");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenNotificationsTestPickPrefersChangesOverCurrentAndFallsBackToZero(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -240,111 +179,6 @@ TGTestOutcome TGFlattenNotificationsTestScopeMutedOverridesIsEmptyForNonDictiona
 	return outcome;
 }
 
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesSetsMuteForAndClearsUseDefaultWhenMutedTrue(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *overrides = TGNotifChatMutedOverrides(@{@"muted" : @YES});
-
-	TGTestExpectEqualLongLong(&outcome, [overrides[@"muteFor"] longLongValue],
-			kNotificationMuteForever,
-			"muted = YES without an explicit muteFor must derive muteFor = forever");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultMuteFor"] boolValue],
-			"deriving muteFor from muted must also clear useDefaultMuteFor");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesSetsZeroMuteForWhenMutedFalse(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *overrides = TGNotifChatMutedOverrides(@{@"muted" : @NO});
-
-	TGTestExpectEqualLongLong(&outcome, [overrides[@"muteFor"] longLongValue], 0,
-			"muted = NO without an explicit muteFor must derive muteFor = 0");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultMuteFor"] boolValue],
-			"deriving muteFor from muted = NO must also clear useDefaultMuteFor");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesDefersToExplicitMuteFor(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *overrides = TGNotifChatMutedOverrides(@{
-		@"muted" : @YES,
-		@"muteFor" : @600,
-		@"useDefaultMuteFor" : @YES,
-	});
-
-	TGTestExpectTrue(&outcome, overrides[@"muteFor"] == nil,
-			"when the caller supplies an explicit numeric muteFor alongside muted, the derivation must not override it");
-	TGTestExpectTrue(&outcome, overrides[@"useDefaultMuteFor"] == nil,
-			"when the caller supplies an explicit useDefaultMuteFor alongside an explicit muteFor, neither must be overridden");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesClearsUseDefaultFlagsWhenTheirValuesChange(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *overrides = TGNotifChatMutedOverrides(@{
-		@"muteFor" : @600,
-		@"showPreview" : @YES,
-		@"soundId" : @3,
-		@"disablePinnedMessageNotifications" : @YES,
-		@"disableMentionNotifications" : @YES,
-	});
-
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultMuteFor"] boolValue],
-			"an explicit muteFor without an explicit useDefaultMuteFor must clear useDefaultMuteFor");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultShowPreview"] boolValue],
-			"an explicit showPreview without an explicit useDefaultShowPreview must clear useDefaultShowPreview");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultSound"] boolValue],
-			"an explicit soundId without an explicit useDefaultSound must clear useDefaultSound");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultDisablePinnedMessageNotifications"] boolValue],
-			"an explicit disablePinnedMessageNotifications without its useDefault flag must clear useDefaultDisablePinnedMessageNotifications");
-	TGTestExpectTrue(&outcome, ![overrides[@"useDefaultDisableMentionNotifications"] boolValue],
-			"an explicit disableMentionNotifications without its useDefault flag must clear useDefaultDisableMentionNotifications");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesDoesNotOverrideWhenUseDefaultFlagsAreExplicit(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *overrides = TGNotifChatMutedOverrides(@{
-		@"muteFor" : @600,
-		@"useDefaultMuteFor" : @YES,
-		@"showPreview" : @YES,
-		@"useDefaultShowPreview" : @YES,
-		@"soundId" : @3,
-		@"useDefaultSound" : @YES,
-		@"disablePinnedMessageNotifications" : @YES,
-		@"useDefaultDisablePinnedMessageNotifications" : @YES,
-		@"disableMentionNotifications" : @YES,
-		@"useDefaultDisableMentionNotifications" : @YES,
-	});
-
-	TGTestExpectEqualInteger(&outcome, overrides.count, 0,
-			"when the caller explicitly sets every useDefault companion flag, the derivation must not add any overrides of its own");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenNotificationsTestChatMutedOverridesIsEmptyForNonDictionaryChanges(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualInteger(&outcome, TGNotifChatMutedOverrides(nil).count, 0,
-			"a nil changes argument must produce no overrides, not crash");
-	TGTestExpectEqualInteger(&outcome,
-			TGNotifChatMutedOverrides((NSDictionary *)@42).count, 0,
-			"a non-dictionary changes argument must produce no overrides, not crash");
-	TGTestExpectEqualInteger(&outcome, TGNotifChatMutedOverrides(@{}).count, 0,
-			"an empty changes dictionary must produce no overrides");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenNotificationsTestSoundIdsSurviveArrivingAsStrings(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -357,16 +191,6 @@ TGTestOutcome TGFlattenNotificationsTestSoundIdsSurviveArrivingAsStrings(void) {
 			"an int64 sound id arrives as a string and must not be dropped");
 	TGTestExpectTrue(&outcome, [scope[@"storySoundId"] longLongValue] == 4916474540642132838LL,
 			"the story sound id is int64 too");
-
-	NSDictionary *chat = TGNotifChatSettingsFrom(@{
-		@"sound_id" : @"4916474540642132837",
-		@"story_sound_id" : @"4916474540642132838",
-		@"use_default_sound" : @NO
-	}, NO);
-	TGTestExpectTrue(&outcome, [chat[@"soundId"] longLongValue] == 4916474540642132837LL,
-			"a chat's custom sound id must survive being read back for a settings save");
-	TGTestExpectTrue(&outcome, [chat[@"storySoundId"] longLongValue] == 4916474540642132838LL,
-			"a chat's custom story sound id must survive too");
 
 	NSDictionary *numeric = TGNotifScopeSettingsFrom(@{@"sound_id" : @12345});
 	TGTestExpectTrue(&outcome, [numeric[@"soundId"] longLongValue] == 12345,

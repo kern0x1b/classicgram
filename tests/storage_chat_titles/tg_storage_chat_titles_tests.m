@@ -1,55 +1,41 @@
 #import "tg_storage_chat_titles_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenStorage.h"
+#import "../../src/Utilities/TGStorageChatTitle.h"
+#import "TGStrings.h"
 
-static NSDictionary *TGStorageTestRow(long long chatId, NSString *title, long long size) {
-	return @{@"chatId" : @(chatId), @"title" : title ?: @"", @"size" : @(size), @"count" : @1};
+static NSString *TGStorageChatTitlesTestTextFor(int64_t chatId, NSDictionary *titles) {
+	return TGStorageChatTitleText(TGStorageChatTitleStateFor(chatId, titles), titles[@(chatId)]);
 }
 
-TGTestOutcome TGStorageChatTitlesTestAsksOnlyForTheRowsWithoutATitle(void) {
+TGTestOutcome TGStorageChatTitlesTestNamesAChatByItsResolvedTitle(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *rows = @[
-		TGStorageTestRow(-100500, @"", 900),
-		TGStorageTestRow(77, @"Мамуля", 800),
-		TGStorageTestRow(0, @"", 700),
-		TGStorageTestRow(-100500, @"", 600),
-		@"not a row",
-	];
-	NSArray *missing = TGStorageChatIdsMissingTitles(rows);
+	NSDictionary *titles = @{@(-100500) : @"Kolos", @(77) : @"Мамуля"};
 
-	TGTestExpectEqualLongLong(&outcome, (long long)missing.count, 1,
-			"only the untitled chat needs a lookup, asked for once");
-	TGTestExpectEqualLongLong(&outcome, [[missing firstObject] longLongValue], -100500,
-			"the untitled chat's own id is the one to look up");
-	TGTestExpectEqualLongLong(&outcome, (long long)TGStorageChatIdsMissingTitles(nil).count, 0,
-			"no rows means nothing to look up, not a crash");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatTitleStateFor(-100500, titles), TGStorageChatTitleStateNamed,
+			"a chat the lookup resolved is in the named state");
+	TGTestExpectTrue(&outcome, [TGStorageChatTitlesTestTextFor(-100500, titles) isEqualToString:@"Kolos"],
+			"a chat is named by the title the lookup resolved for it");
+	TGTestExpectTrue(&outcome, [TGStorageChatTitlesTestTextFor(77, titles) isEqualToString:@"Мамуля"],
+			"a chat with a title of its own keeps it");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatTitleStateFor(0, titles), TGStorageChatTitleStateOtherFiles,
+			"the chatless bucket is the other files category, not a chat");
+	TGTestExpectTrue(&outcome, [TGStorageChatTitlesTestTextFor(0, titles) isEqualToString:TGStr_Storage_OtherFiles()],
+			"the chatless bucket is labelled as the other files category");
 
 	return outcome;
 }
 
-TGTestOutcome TGStorageChatTitlesTestFillsTheResolvedTitlesAndKeepsTheRest(void) {
+TGTestOutcome TGStorageChatTitlesTestMarksAChatWithoutATitleUnavailable(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *rows = @[
-		TGStorageTestRow(-100500, @"", 900),
-		TGStorageTestRow(77, @"Мамуля", 800),
-		TGStorageTestRow(0, @"", 700),
-		TGStorageTestRow(-100999, @"", 600),
-	];
-	NSArray *filled = TGStorageChatRowsWithTitles(rows, @{@(-100500) : @"Kolos", @(-100999) : @""});
-
-	TGTestExpectEqualLongLong(&outcome, (long long)filled.count, 4,
-			"every row survives the title merge");
-	TGTestExpectTrue(&outcome, [filled[0][@"title"] isEqualToString:@"Kolos"],
-			"a resolved title lands on its row");
-	TGTestExpectEqualLongLong(&outcome, [filled[0][@"size"] longLongValue], 900,
-			"the row keeps the size it was measured with");
-	TGTestExpectTrue(&outcome, [filled[1][@"title"] isEqualToString:@"Мамуля"],
-			"a row that already had a title keeps it");
-	TGTestExpectTrue(&outcome, [filled[2][@"title"] isEqualToString:@""],
-			"the chatless row stays untitled so the screen can call it other files");
-	TGTestExpectTrue(&outcome, [filled[3][@"title"] isEqualToString:@""],
-			"a lookup that came back empty leaves the row as it was");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatTitleStateFor(-100999, @{@(-100999) : @""}), TGStorageChatTitleStateUnavailable,
+			"a lookup that came back empty leaves the chat unavailable");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatTitleStateFor(-100999, @{}), TGStorageChatTitleStateUnavailable,
+			"a chat missing from the lookup is unavailable");
+	TGTestExpectEqualInteger(&outcome, TGStorageChatTitleStateFor(-100999, nil), TGStorageChatTitleStateUnavailable,
+			"no lookup at all leaves the chat unavailable, not a crash");
+	TGTestExpectTrue(&outcome, [TGStorageChatTitlesTestTextFor(-100999, @{@(-100999) : @""}) isEqualToString:TGStr_Settings_ValueUnavailable()],
+			"an unavailable chat is shown as unavailable, not as a made-up name");
 
 	return outcome;
 }

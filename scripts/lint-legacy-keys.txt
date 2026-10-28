@@ -1,0 +1,4 @@
+maxPhotoSize remove with the legacy auto-download migration in the next release
+videoUploadBitrate remove with the legacy auto-download migration in the next release
+preloadLargeVideos remove with the legacy auto-download migration in the next release
+useLessDataForCalls remove with the legacy auto-download migration in the next release

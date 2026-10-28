@@ -1,12 +1,20 @@
 #import "TGAutoDownloadViewController.h"
 #import "TGAutoDownloadScreen.h"
 #import "TGAutoDownloadKindViewController.h"
+#import "TGAutoDownloadDraft.h"
 #import "TGAutoDownloadPresets.h"
+#import "TGAutoDownloadSettings.h"
 #import "TGSettingsService.h"
 #import "TGSettingsDefaults.h"
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+
+static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDownloadSettings *settings, BOOL useLess) {
+	TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:settings];
+	draft.useLessDataForCalls = useLess;
+	return [draft settings];
+}
 
 @interface TGAutoDownloadViewController () <TGAutoDownloadScreenSource>
 
@@ -59,8 +67,8 @@
 	[[NSUserDefaults standardUserDefaults] synchronize];
 
 	__weak typeof(self) weakSelf = self;
-	[self writeLessCallData:useLess completion:^(BOOL ok) {
-		if (ok)
+	[self writeLessCallData:useLess completion:^(TDError *error) {
+		if (!error)
 			return;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -76,73 +84,40 @@
 	}];
 }
 
-- (void)writeLessCallData:(BOOL)useLess completion:(void (^)(BOOL ok))completion {
+- (void)writeLessCallData:(BOOL)useLess completion:(void (^)(TDError *error))completion {
 	NSArray *kinds = @[ @"wifi", @"mobile", @"roaming", @"other" ];
-	NSMutableArray *mirroredKinds = [NSMutableArray array];
-	NSMutableArray *mirroredValues = [NSMutableArray array];
-	NSMutableArray *unmirrored = [NSMutableArray array];
-	for (NSString *kind in kinds) {
-		NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:kind];
-		if (![mirror isKindOfClass:[NSDictionary class]] || !mirror.count) {
-			[unmirrored addObject:kind];
-			continue;
-		}
-		NSMutableDictionary *values = [mirror mutableCopy];
-		values[@"useLessDataForCalls"] = @(useLess);
-		[mirroredKinds addObject:kind];
-		[mirroredValues addObject:values];
-	}
-
-	__block NSInteger remaining = (NSInteger)(mirroredKinds.count + (unmirrored.count ? 1 : 0));
-	__block BOOL anyFailed = NO;
-	void (^finishOne)(BOOL) = ^(BOOL ok) {
-		if (!ok)
-			anyFailed = YES;
+	__block NSUInteger remaining = kinds.count;
+	__block TDError *firstError = nil;
+	void (^finishOne)(TDError *) = ^(TDError *error) {
+		if (error && !firstError)
+			firstError = error;
 		remaining--;
 		if (remaining > 0)
 			return;
 		if (completion)
-			completion(!anyFailed);
+			completion(firstError);
 	};
 
-	if (!remaining) {
-		if (completion)
-			completion(YES);
-		return;
+	for (NSString *kind in kinds) {
+		TDNetworkType *type = TGAutoDownloadNetworkTypeNamed(kind);
+		TDAutoDownloadSettings *stored = [TGSettingsService autoDownloadSettingsForNetwork:type];
+		if (stored) {
+			[TGSettingsService setAutoDownloadSettings:TGAutoDownloadSettingsWithLessCallData(stored, useLess)
+											forNetwork:type
+											completion:finishOne];
+			continue;
+		}
+		[TGSettingsService autoDownloadPresetNamed:@"medium"
+										completion:^(TDAutoDownloadSettings *preset, TDError *error) {
+			if (!preset) {
+				finishOne(error);
+				return;
+			}
+			[TGSettingsService setAutoDownloadSettings:TGAutoDownloadSettingsWithLessCallData(preset, useLess)
+											forNetwork:type
+											completion:finishOne];
+		}];
 	}
-
-	for (NSUInteger i = 0; i < mirroredKinds.count; i++) {
-		[TGSettingsService setAutoDownloadSettings:mirroredValues[i]
-									 forNetworkType:mirroredKinds[i]
-										 completion:finishOne];
-	}
-
-	if (!unmirrored.count)
-		return;
-
-	[TGSettingsService autoDownloadPresetNamed:@"medium"
-									completion:^(NSDictionary *preset) {
-										if (![preset isKindOfClass:[NSDictionary class]]) {
-											finishOne(NO);
-											return;
-										}
-										NSMutableDictionary *values = [preset mutableCopy];
-										values[@"useLessDataForCalls"] = @(useLess);
-										__block NSInteger unmirroredRemaining = (NSInteger)unmirrored.count;
-										__block BOOL anyUnmirroredFailed = NO;
-										for (NSString *kind in unmirrored) {
-											[TGSettingsService setAutoDownloadSettings:values
-																		 forNetworkType:kind
-																			 completion:^(BOOL innerOk) {
-												if (!innerOk)
-													anyUnmirroredFailed = YES;
-												unmirroredRemaining--;
-												if (unmirroredRemaining > 0)
-													return;
-												finishOne(!anyUnmirroredFailed);
-											}];
-										}
-									}];
 }
 
 @end

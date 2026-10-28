@@ -13,7 +13,17 @@ function description()
                 status = {
                     loading = "isLoading",
                     loading_text = {key = "Channel.NotificationLoading"},
+                    failed = "loadFailed",
+                    failed_text = {key = "Stats.LoadFailed"},
                     empty_text = {key = "Storage.NothingDownloaded"},
+                },
+            },
+            {
+                id = "retry",
+                untitled_header = 14,
+                visible = "loadFailed",
+                rows = {
+                    {id = "retry", kind = "action", title = {key = "Common.Retry"}, action = "retryPressed"},
                 },
             },
             {

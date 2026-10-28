@@ -718,7 +718,7 @@ check("lint-self-tests", {"scripts/lint.py", "--self-test"}, {"scripts/lint.py",
 check("grouped-row-font", {"scripts/lint.py", "grouped-row-font", "src"}, implementation)
 check("text-field-style", {"scripts/lint.py", "text-field-style", "src"}, implementation)
 check("screen-backgrounds", {"scripts/lint.py", "screen-backgrounds", "src", "scripts/baselines/screen-backgrounds.txt"}, implementation)
-check("unset-dictionary-keys", {"scripts/lint.py", "unset-dictionary-keys", "src", "", "scripts/baselines/unset-dictionary-keys.txt"}, headers_and_implementation)
+check("unset-dictionary-keys", {"scripts/lint.py", "unset-dictionary-keys", "src", "", "scripts/baselines/unset-dictionary-keys.txt", "scripts/lint-legacy-keys.txt"}, headers_and_implementation)
 check("centred-action-rows", {"scripts/lint.py", "centred-action-rows", "src"}, implementation)
 check("destructive-rows", {"scripts/lint.py", "destructive-rows", "src"}, implementation)
 check("grouped-captions", {"scripts/lint.py", "grouped-captions", "src"}, implementation)

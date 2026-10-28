@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_STORAGE_CLEARING_TESTS_H
+#define TG_HOST_TESTS_STORAGE_CLEARING_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStorageClearingTestFreedBytesSumsEveryFileTypeAcrossEveryChat(void);
+TGTestOutcome TGStorageClearingTestFreedBytesIsZeroWithoutChats(void);
+TGTestOutcome TGStorageClearingTestEveryFileTypeKindBuildsItsOwnObject(void);
+TGTestOutcome TGStorageClearingTestUserMediaIsTheSevenUserMediaTypes(void);
+TGTestOutcome TGStorageClearingTestAllFileTypesAddsTheFourCacheOnlyTypes(void);
+TGTestOutcome TGStorageClearingTestAFailedClearIsNeverNothingToClear(void);
+
+#endif

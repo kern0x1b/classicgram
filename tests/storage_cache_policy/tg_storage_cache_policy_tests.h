@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_STORAGE_CACHE_POLICY_TESTS_H
+#define TG_HOST_TESTS_STORAGE_CACHE_POLICY_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGStorageCachePolicyModelTestStoredValueRoundTrips(void);
+TGTestOutcome TGStorageCachePolicyModelTestMissingStoredValueIsUnlimited(void);
+TGTestOutcome TGStorageCachePolicyModelTestMissingSizeIsUnlimitedNotZero(void);
+TGTestOutcome TGStorageCachePolicyModelTestMissingExcludedListIsUnlimited(void);
+TGTestOutcome TGStorageCachePolicyModelTestZeroBytesIsARealCap(void);
+TGTestOutcome TGStorageCachePolicyModelTestUnlimitedPolicySkipsTheDailyJob(void);
+
+#endif

@@ -12,19 +12,20 @@
 #import "TGAutoDownloadDecision.h"
 #import "TGReachabilityMonitor.h"
 #import "TGSettingsService.h"
+#import "TGAutoDownloadSettings.h"
 
-static NSDictionary *TGChatCurrentAutoDownloadSettings(void) {
+static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	NSString *liveKind = [TGReachabilityMonitor shared].currentNetworkTypeKind;
-	if (![liveKind isKindOfClass:[NSString class]] || !liveKind.length)
+	if (!liveKind.length)
 		liveKind = @"other";
 	if ([liveKind isEqualToString:@"mobile"]) {
-		NSDictionary *mobile = [TGSettingsService autoDownloadSettingsForNetworkType:@"mobile"];
-		NSDictionary *roaming = [TGSettingsService autoDownloadSettingsForNetworkType:@"roaming"];
+		TDAutoDownloadSettings *mobile = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"mobile")];
+		TDAutoDownloadSettings *roaming = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"roaming")];
 		return TGAutoDownloadSettingsMergedForMobile(mobile, roaming);
 	}
 	if ([liveKind isEqualToString:@"none"])
-		return [TGSettingsService autoDownloadSettingsForNetworkType:@"other"];
-	return [TGSettingsService autoDownloadSettingsForNetworkType:liveKind];
+		return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(@"other")];
+	return [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(liveKind)];
 }
 
 @implementation TGChatViewController (Downloads)
@@ -209,7 +210,7 @@ static NSDictionary *TGChatCurrentAutoDownloadSettings(void) {
 		[self.imagesRequested removeObject:fileId];
 	}
 
-	NSDictionary *autoDownloadSettings = TGChatCurrentAutoDownloadSettings();
+	TDAutoDownloadSettings *autoDownloadSettings = TGChatCurrentAutoDownloadSettings();
 	for (NSNumber *fileId in wanted) {
 		if (self.images[fileId])
 			continue;

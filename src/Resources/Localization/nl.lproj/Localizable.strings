@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Gedownload";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld bezig, %ld gereed";
 "Storage.DownloadsNone" = "Geen";
-"Storage.FileNumbered" = "Bestand %lld";
 "Storage.NoCachedMedia" = "Geen gecachete media";
 "Storage.NothingDownloaded" = "Niets gedownload";
 "Storage.NothingToClear" = "Er was niets om te wissen.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "gepauzeerd, %@";
 "Storage.SizeOnDisk" = "Grootte op schijf";
 "Storage.SizeProgress" = "%@ van %@";
-"Storage.UnknownChat" = "Onbekende chat";
 "Stories.AccountCannotPostStories" = "Dit account kan geen verhalen plaatsen.";
 "Stories.CannotBePostedRightNow" = "Verhalen kunnen op dit moment niet worden geplaatst.";
 "Stories.ChooseVideo" = "Video kiezen";

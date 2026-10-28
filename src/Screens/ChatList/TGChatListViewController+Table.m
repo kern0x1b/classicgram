@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+Notifications.h"
+#import "TGChatNotificationDraft.h"
 #import "TGClient+Messages.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
@@ -375,14 +376,16 @@
 - (void)togglePreviewForChat:(int64_t)chatId currentlyOn:(BOOL)preview {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] updateChat:chatId
-						   values:@{@"showPreview" : @(!preview),
-							   @"useDefaultShowPreview" : @NO}
-					   completion:^(BOOL ok) {
+						   edit:^(TGChatNotificationDraft *draft) {
+							   draft.showPreview = !preview;
+							   draft.useDefaultShowPreview = NO;
+						   }
+					   completion:^(TDError *error) {
 						   TGChatListViewController *strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
 						   strongSelf.actionChat = nil;
-						   if (!ok) {
+						   if (error) {
 							   [strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 							   return;
 						   }
@@ -402,11 +405,11 @@
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] setChat:chatId
 					muteForSeconds:0
-						completion:^(BOOL ok) {
+						completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}
@@ -419,11 +422,11 @@
 		self.actionChat = nil;
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] resetNotificationSettingsForChat:chatId
-												  completion:^(BOOL ok) {
+												  completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}
@@ -437,21 +440,20 @@
 
 - (void)showNotificationOptionsForChat:(int64_t)chatId {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(NSDictionary *reply) {
+	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSDictionary *settings = TGReplyDictionary(reply);
-		if (!settings) {
+		if (!draft) {
 			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_NotificationSettingsCouldNotBeReadMessage()];
 			return;
 		}
 
-		BOOL muted = [settings[@"muted"] boolValue];
-		BOOL preview = [settings[@"showPreview"] boolValue];
-		BOOL usesDefault = [settings[@"useDefaultMuteFor"] boolValue] &&
-			[settings[@"useDefaultShowPreview"] boolValue];
-		strongSelf.muteRemaining[@(chatId)] = @([settings[@"muteFor"] integerValue]);
+		BOOL muted = draft.muted;
+		BOOL preview = draft.showPreview;
+		BOOL usesDefault = draft.usesDefaultMuteAndPreview;
+		strongSelf.muteRemaining[@(chatId)] = @(draft.muteFor);
 
 		NSArray *items = [strongSelf notificationMenuItemsForChat:chatId muted:muted preview:preview usesDefault:usesDefault];
 		NSArray *kinds = [strongSelf notificationMenuKindsForChatMuted:muted usesDefault:usesDefault];
@@ -492,11 +494,11 @@
 					  strongSelf.actionChat = nil;
 					  [[TGClient shared] setChat:chatId
 								  muteForSeconds:value
-									  completion:^(BOOL ok) {
+									  completion:^(TDError *error) {
 						  TGChatListViewController *innerSelf = weakSelf;
 						  if (!innerSelf)
 							  return;
-						  if (!ok) {
+						  if (error) {
 							  [innerSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 							  return;
 						  }
@@ -586,11 +588,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setChat:chatId
 				muteForSeconds:seconds
-					completion:^(BOOL ok) {
+					completion:^(TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 			return;
 		}
@@ -618,12 +620,12 @@
 	if (!chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] notificationSettingsForChat:chatId completion:^(NSDictionary *settings) {
+	[[TGClient shared] notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
-		NSDictionary *values = TGReplyDictionary(settings);
-		if (!strongSelf || !values)
+		if (!strongSelf || !draft)
 			return;
-		strongSelf.muteRemaining[@(chatId)] = @([values[@"muteFor"] integerValue]);
+		strongSelf.muteRemaining[@(chatId)] = @(draft.muteFor);
 	}];
 }
 

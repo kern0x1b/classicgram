@@ -11,6 +11,14 @@
 #import "TDMessageContent.h"
 #import "TDNotificationType.h"
 #import "TDPushMessageContent.h"
+#import "TGClient+TypedAnswer.h"
+#import "TDChat.h"
+#import "TDChatNotificationSettings.h"
+#import "TDError.h"
+#import "TDGetChat.h"
+#import "TDOk.h"
+#import "TDSetChatNotificationSettings.h"
+#import "TGChatNotificationDraft.h"
 
 NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
@@ -126,6 +134,13 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 	return type.length && [narrating containsObject:type];
 }
 
+static const int32_t TGChatNotificationSettingsMissingCode = 500;
+
+static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
+	NSString *message = [NSString stringWithFormat:@"chat %lld has no notification settings", chatId];
+	return [[TDError alloc] initWithCode:TGChatNotificationSettingsMissingCode message:message];
+}
+
 @implementation TGClient (Notifications)
 
 #pragma mark - scope settings
@@ -197,103 +212,57 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 #pragma mark - per-chat settings
 
 - (void)notificationSettingsForChat:(int64_t)chatId
-						 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getChat", @"chat_id" : @(chatId)}
-		completion:^(NSDictionary *chat) {
+						 completion:(void (^)(TGChatNotificationDraft *, TDError *))completion {
+	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
+		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
-			if (TGResultIsError(chat)) {
-				completion(nil);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSDictionary *s = chat[@"notification_settings"];
-			if (![s isKindOfClass:[NSDictionary class]])
-				s = [NSDictionary dictionary];
-			completion(TGNotifChatSettingsFrom(s,
-				[chat[@"default_disable_notification"] boolValue]));
+			TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
+			if (!draft) {
+				completion(nil, TGChatNotificationSettingsMissingError(chatId));
+				return;
+			}
+			completion(draft, nil);
 		}];
-}
-
-- (NSDictionary *)chatNotificationPayloadFrom:(NSDictionary *)settings {
-	return @{
-		@"@type" : @"chatNotificationSettings",
-		@"use_default_mute_for" : settings[@"useDefaultMuteFor"] ?: @NO,
-		@"mute_for" : settings[@"muteFor"] ?: @(0),
-		@"use_default_sound" : settings[@"useDefaultSound"] ?: @YES,
-		@"sound_id" : settings[@"soundId"] ?: @(0),
-		@"use_default_show_preview" : settings[@"useDefaultShowPreview"] ?: @YES,
-		@"show_preview" : settings[@"showPreview"] ?: @YES,
-		@"use_default_mute_stories" : settings[@"useDefaultMuteStories"] ?: @YES,
-		@"mute_stories" : settings[@"muteStories"] ?: @NO,
-		@"use_default_story_sound" : settings[@"useDefaultStorySound"] ?: @YES,
-		@"story_sound_id" : settings[@"storySoundId"] ?: @(0),
-		@"use_default_show_story_poster" : settings[@"useDefaultShowStoryPoster"] ?: @YES,
-		@"show_story_poster" : settings[@"showStoryPoster"] ?: @NO,
-		@"use_default_disable_pinned_message_notifications" :
-				settings[@"useDefaultDisablePinnedMessageNotifications"] ?: @YES,
-		@"disable_pinned_message_notifications" :
-				settings[@"disablePinnedMessageNotifications"] ?: @NO,
-		@"use_default_disable_mention_notifications" :
-				settings[@"useDefaultDisableMentionNotifications"] ?: @YES,
-		@"disable_mention_notifications" :
-				settings[@"disableMentionNotifications"] ?: @NO,
-	};
-}
-
-- (NSDictionary *)chatNotificationRequestFor:(int64_t)chatId settings:(NSDictionary *)settings {
-	return @{
-		@"@type" : @"setChatNotificationSettings",
-		@"chat_id" : @(chatId),
-		@"notification_settings" : [self chatNotificationPayloadFrom:settings],
-	};
-}
-
-- (void)writeChat:(int64_t)chatId settings:(NSDictionary *)settings {
-	[self writeChat:chatId settings:settings completion:nil];
 }
 
 - (void)writeChat:(int64_t)chatId
-		 settings:(NSDictionary *)settings
-	   completion:(void (^)(BOOL ok))completion {
-	[self request:[self chatNotificationRequestFor:chatId settings:settings]
-		completion:^(NSDictionary *result) {
+		 settings:(TDChatNotificationSettings *)settings
+	   completion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetChatNotificationSettings alloc] initWithChatId:chatId notificationSettings:settings]
+		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
-}
-
-- (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds {
-	[self setChat:chatId muteForSeconds:seconds completion:nil];
 }
 
 - (void)setChat:(int64_t)chatId
 	muteForSeconds:(NSInteger)seconds
-		completion:(void (^)(BOOL ok))completion {
+		completion:(nullable void (^)(TDError *error))completion {
 	[self updateChat:chatId
-			  values:@{@"muteFor" : @(seconds), @"useDefaultMuteFor" : @NO}
+				edit:^(TGChatNotificationDraft *draft) {
+					draft.muteFor = (int32_t)seconds;
+					draft.useDefaultMuteFor = NO;
+				}
 		  completion:completion];
 }
 
 - (void)updateChat:(int64_t)chatId
-			values:(NSDictionary *)changes
-		completion:(void (^)(BOOL))completion {
+			  edit:(void (^)(TGChatNotificationDraft *))edit
+		completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self notificationSettingsForChat:chatId completion:^(NSDictionary *current) {
-		if (!current) {
+	[self notificationSettingsForChat:chatId completion:^(TGChatNotificationDraft *draft, TDError *error) {
+		if (!draft) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		for (NSString *key in [merged allKeys])
-			merged[key] = TGNotifPick(changes, current, key);
-		[merged addEntriesFromDictionary:TGNotifChatMutedOverrides(changes)];
-
-		[weakSelf request:[weakSelf chatNotificationRequestFor:chatId settings:merged]
-			   completion:^(NSDictionary *result) {
-				   if (completion)
-					   completion(!TGResultIsError(result));
-			   }];
+		edit(draft);
+		[weakSelf writeChat:chatId settings:draft.settings completion:completion];
 	}];
 }
 
@@ -302,24 +271,8 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 }
 
 - (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion {
-	[self writeChat:chatId
-		   settings:@{
-			   @"useDefaultMuteFor" : @YES,
-			   @"useDefaultSound" : @YES,
-			   @"useDefaultShowPreview" : @YES,
-			   @"useDefaultDisablePinnedMessageNotifications" : @YES,
-			   @"useDefaultDisableMentionNotifications" : @YES,
-		   }
-		 completion:completion];
-}
-
-- (void)setChat:(int64_t)chatId defaultDisableNotification:(BOOL)silent {
-	[self send:@{
-		@"@type" : @"toggleChatDefaultDisableNotification",
-		@"chat_id" : @(chatId),
-		@"default_disable_notification" : @(silent),
-	}];
+							   completion:(nullable void (^)(TDError *error))completion {
+	[self writeChat:chatId settings:[TGChatNotificationDraft resetSettings] completion:completion];
 }
 
 #pragma mark - exceptions
@@ -365,19 +318,17 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 					completion(rows, NO);
 				continue;
 			}
-			[weakSelf request:@{@"@type" : @"getChat", @"chat_id" : chatId}
-				   completion:^(NSDictionary *chat) {
-					   if (!TGResultIsError(chat)) {
-						   NSDictionary *s = chat[@"notification_settings"];
-						   if (![s isKindOfClass:[NSDictionary class]])
-							   s = [NSDictionary dictionary];
+			[weakSelf sendFunction:[[TDGetChat alloc] initWithChatId:chatId.longLongValue]
+				   typedCompletion:^(TDChat *chat, TDError *error) {
+					   TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
+					   if (!error && draft) {
 						   [rows addObject:@{
 							   @"id" : chatId,
-							   @"title" : TGNotifString(chat, @"title"),
-							   @"muted" : @([TGNotifNumber(s, @"mute_for") integerValue] > 0),
-							   @"muteFor" : TGNotifNumber(s, @"mute_for"),
-							   @"showPreview" : TGNotifBool(s, @"show_preview"),
-							   @"customSound" : @(![TGNotifBool(s, @"use_default_sound") boolValue]),
+							   @"title" : chat.title,
+							   @"muted" : @(draft.muted),
+							   @"muteFor" : @(draft.muteFor),
+							   @"showPreview" : @(draft.showPreview),
+							   @"customSound" : @(!draft.useDefaultSound),
 						   }];
 					   }
 					   if (--pending == 0)

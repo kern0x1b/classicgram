@@ -88,6 +88,18 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return kindDefault;
 }
 
+static UIFont *TGTableScreenSubtitleDetailFont(void) {
+	static UIFont *font = nil;
+	if (!font)
+		font = [[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:nil] detailTextLabel].font;
+	return font;
+}
+
+static CGFloat TGTableScreenDetailLineHeight(TGTableTextStyle style) {
+	UIFont *font = TGTableTextFont(style, [UIFont systemFontOfSize:13]);
+	return (font ?: TGTableScreenSubtitleDetailFont()).lineHeight;
+}
+
 @implementation TGTableScreenController
 
 - (instancetype)initWithBuilder:(TGTableScreenBuilder)builder style:(TGTableStyle)style {
@@ -448,7 +460,8 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 		if (section.rows.count || section.loading)
 			showsEmpty = NO;
 	}
-	if (!showsEmpty) {
+	NSString *status = showsEmpty ? nil : [self centredStatusText];
+	if (!showsEmpty && !status.length) {
 		self.tableView.backgroundView = nil;
 		return;
 	}
@@ -483,10 +496,10 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	UILabel *titleLabel = (UILabel *)[self.tableEmptyView viewWithTag:701];
 	UILabel *textLabel = (UILabel *)[self.tableEmptyView viewWithTag:702];
 	UIButton *button = (UIButton *)[self.tableEmptyView viewWithTag:703];
-	titleLabel.text = self.screen.emptyTitle;
-	textLabel.text = self.screen.emptyText ?: @"";
+	titleLabel.text = showsEmpty ? self.screen.emptyTitle : @"";
+	textLabel.text = showsEmpty ? (self.screen.emptyText ?: @"") : status;
 	[button setTitle:(self.screen.emptyButtonTitle ?: @"") forState:UIControlStateNormal];
-	button.hidden = !self.screen.emptyButtonTitle.length;
+	button.hidden = !showsEmpty || !self.screen.emptyButtonTitle.length;
 	self.tableView.backgroundView = self.tableEmptyView;
 	[self layoutTableEmptyState];
 }
@@ -500,9 +513,9 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	CGRect bounds = self.tableView.bounds;
 	CGFloat inset = 32.0f;
 	CGFloat textWidth = bounds.size.width - inset * 2;
-	CGSize titleSize = [titleLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)];
+	CGSize titleSize = titleLabel.text.length ? [titleLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)] : CGSizeZero;
 	CGSize textSize = textLabel.text.length ? [textLabel sizeThatFits:CGSizeMake(textWidth, CGFLOAT_MAX)] : CGSizeZero;
-	CGFloat gap = textLabel.text.length ? 8.0f : 0.0f;
+	CGFloat gap = titleLabel.text.length && textLabel.text.length ? 8.0f : 0.0f;
 	CGFloat buttonHeight = button.hidden ? 0.0f : 52.0f;
 	CGFloat total = titleSize.height + gap + textSize.height + buttonHeight;
 	CGFloat top = floor((bounds.size.height - total) / 2.0f) - 40.0f;
@@ -788,15 +801,36 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	return own ? own.doubleValue : self.screen.fidelity.untitledFooterHeight;
 }
 
-- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+- (NSString *)centredStatusText {
+	if (self.tableStyle != TGTableStylePlain)
+		return nil;
+	for (TGTableSection *section in self.screen.sections) {
+		if (section.rows.count)
+			return nil;
+	}
+	for (TGTableSection *section in self.screen.sections) {
+		NSString *status = [section statusText];
+		if (status.length)
+			return status;
+	}
+	return nil;
+}
+
+- (NSString *)footerTextForSection:(NSInteger)section {
+	if ([self centredStatusText].length)
+		return nil;
 	return [self sectionAtIndex:section].effectiveFooter;
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+	return [self footerTextForSection:section];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
 	TGTableSection *own = [self sectionAtIndex:section];
 	if (own.richFooter.length)
 		return TGTableRichFooterHeight(own.richFooter, tableView.bounds.size.width);
-	NSString *footer = own.effectiveFooter;
+	NSString *footer = [self footerTextForSection:section];
 	if (self.tableStyle == TGTableStylePlain)
 		return footer.length ? tableView.sectionFooterHeight : 0;
 	CGFloat measured = [[TGTheme shared] groupedCommentHeightForText:footer width:tableView.bounds.size.width];
@@ -821,10 +855,11 @@ static UIFont *TGTableTextFont(TGTableTextStyle style, UIFont *kindDefault) {
 	TGTableRow *row = [self rowAtIndexPath:indexPath];
 	if (row.kind == TGTableRowKindComponent)
 		return row.componentHeight;
+	CGFloat detailLineHeight = row.detailLines > 1 ? TGTableScreenDetailLineHeight(row.detailStyle) : 0;
 	if (row.kind == TGTableRowKindAvatar)
-		return TGTableScreenDetailRowHeight(kContactRowHeight, row.detailLines);
+		return TGTableScreenDetailRowHeight(kContactRowHeight, row.detailLines, detailLineHeight);
 	CGFloat height = TGTableScreenRowHeight(row.kind, TGActionRowHeight(), self.screen.fidelity.rowHeight);
-	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines);
+	return TGTableScreenDetailRowHeight(height == TGTableFidelityUIKit ? tableView.rowHeight : height, row.detailLines, detailLineHeight);
 }
 
 - (UITableViewCell *)componentCellForRow:(TGTableRow *)row tableView:(UITableView *)tableView {

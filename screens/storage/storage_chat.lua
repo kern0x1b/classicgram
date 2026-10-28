@@ -7,15 +7,23 @@ function description()
             {
                 id = "summary",
                 header = {key = "Storage.CachedInThisChat"},
+                status = {failed = "loadFailed", failed_text = {key = "Stats.LoadFailed"}},
                 rows = {
-                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText"},
-                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "fileCountText"},
+                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText", visible = "showsStatistics"},
+                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "fileCountText", visible = "showsStatistics"},
+                    {id = "retry", kind = "action", title = {key = "Common.Retry"}, visible = "loadFailed", action = "retry"},
                 },
             },
             {
                 id = "types",
                 header = {key = "Cache.ByTypeHeader"},
-                visible = "hasTypeRows",
+                status = {
+                    loading = "isLoading",
+                    loading_text = {key = "Channel.NotificationLoading"},
+                    failed = "loadFailed",
+                    failed_text = {key = "Stats.LoadFailed"},
+                    empty_text = {key = "Storage.NoCachedMedia"},
+                },
                 dynamic = "typeRows",
             },
             {
@@ -34,7 +42,7 @@ function description()
                                 button = {key = "Conversation.ClearCache"},
                             },
                             on_success = {"reload", "alert"},
-                            on_failure = {},
+                            on_failure = {"reload", "alert"},
                             alert = {source = "clearResultText"},
                         },
                     },

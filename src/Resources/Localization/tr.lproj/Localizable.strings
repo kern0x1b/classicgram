@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "İndirildi";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld sürüyor, %ld tamamlandı";
 "Storage.DownloadsNone" = "Yok";
-"Storage.FileNumbered" = "Dosya %lld";
 "Storage.NoCachedMedia" = "Önbellekte medya yok";
 "Storage.NothingDownloaded" = "İndirilen bir şey yok";
 "Storage.NothingToClear" = "Temizlenecek bir şey yoktu.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "duraklatıldı, %@";
 "Storage.SizeOnDisk" = "Disk üzerindeki boyut";
 "Storage.SizeProgress" = "%@ / %@";
-"Storage.UnknownChat" = "Bilinmeyen sohbet";
 "Stories.AccountCannotPostStories" = "Bu hesap hikaye paylaşamaz.";
 "Stories.CannotBePostedRightNow" = "Hikayeler şu anda paylaşılamıyor.";
 "Stories.ChooseVideo" = "Video Seç";

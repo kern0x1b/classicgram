@@ -546,9 +546,9 @@
 		return;
 
 	long long knownSize = [[[TGClient shared] knownStateOfFile:fileId.longLongValue][@"size"] longLongValue];
-	NSString *scope = [[TGClient shared] autosaveScopeForChat:self.chatId];
-	NSDictionary *scopeSettings = [[TGClient shared] autosaveSettingsForScope:scope];
-	NSDictionary *exception = [[TGClient shared] autosaveExceptionForChat:self.chatId];
+	TDAutosaveSettingsScopeKind scope = [[TGClient shared] autosaveScopeForChat:self.chatId];
+	TDScopeAutosaveSettings *scopeSettings = [[TGClient shared] autosaveSettingsForScope:scope];
+	TDScopeAutosaveSettings *exception = [[TGClient shared] autosaveExceptionForChat:self.chatId];
 	if (!TGShouldAutosaveFile(scopeSettings, exception, category, knownSize))
 		return;
 

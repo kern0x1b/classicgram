@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "تم التنزيل";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld قيد التنفيذ، %ld مكتمل";
 "Storage.DownloadsNone" = "لا شيء";
-"Storage.FileNumbered" = "الملف %lld";
 "Storage.NoCachedMedia" = "لا وسائط مخزَّنة مؤقتًا";
 "Storage.NothingDownloaded" = "لا شيء منزَّل";
 "Storage.NothingToClear" = "لم يكن هناك ما يُمسح.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "متوقف مؤقتًا، %@";
 "Storage.SizeOnDisk" = "الحجم على القرص";
 "Storage.SizeProgress" = "%@ من %@";
-"Storage.UnknownChat" = "محادثة غير معروفة";
 "Stories.AccountCannotPostStories" = "لا يمكن لهذا الحساب نشر قصص.";
 "Stories.CannotBePostedRightNow" = "لا يمكن نشر القصص الآن.";
 "Stories.ChooseVideo" = "اختيار فيديو";

@@ -5,7 +5,6 @@
 
 TGTestOutcome TGDownloadsUpdateTestSummaryReadsTheTotals(void);
 TGTestOutcome TGDownloadsUpdateTestAnotherUpdateCarriesNoSummary(void);
-TGTestOutcome TGDownloadsUpdateTestListMembershipDecidesTheReload(void);
 TGTestOutcome TGDownloadsUpdateTestMissingInputIsHandled(void);
 
 #endif

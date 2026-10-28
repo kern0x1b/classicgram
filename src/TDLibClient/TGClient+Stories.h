@@ -1,6 +1,8 @@
 #import "TGClient.h"
 #import "TGStoryPeriod.h"
 
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGStoryUpdateNotification;
@@ -319,7 +321,7 @@ typedef NS_ENUM(NSInteger, TGStoryViewerSortMode) {
 
 - (void)setStoryPreloading:(BOOL)preload
 				  onNetwork:(NSString *)type
-				 completion:(nullable void (^)(BOOL ok))completion;
+				 completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - account switch
 

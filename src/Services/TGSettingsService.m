@@ -127,7 +127,7 @@
 	[[TGClient shared] logOutWithCompletion:completion];
 }
 
-+ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed))completion {
++ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearLocalDatabaseWithCompletion:completion];
 }
 
@@ -170,7 +170,7 @@
 	return [[TGClient shared] connectionStateTitleForState:state];
 }
 
-+ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion {
++ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setDataSaverEnabled:enabled completion:completion];
 }
 
@@ -186,63 +186,37 @@
 	[[TGClient shared] setProxy:proxyId enabled:enabled completion:completion];
 }
 
-+ (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNetworkStatisticsWithCompletion:completion];
 }
 
-+ (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(NSArray *entries, NSInteger sinceDate))completion {
-	[[TGClient shared] networkStatsOnlyCurrent:onlyCurrent completion:completion];
++ (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^)(TDNetworkStatistics *statistics, TDError *error))completion {
+	[[TGClient shared] networkUsageOnlyCurrent:onlyCurrent completion:completion];
 }
 
-+ (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion {
-	[[TGClient shared] networkTotalsOnlyCurrent:onlyCurrent completion:completion];
-}
-
-+ (void)autosaveSettingsWithCompletion:
-	(void (^)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion {
++ (void)autosaveSettingsWithCompletion:(void (^)(TDAutosaveSettings *settings, TDError *error))completion {
 	[[TGClient shared] autosaveSettingsWithCompletion:completion];
 }
 
-+ (void)autosaveExceptionsWithCompletion:(void (^)(NSArray *exceptions))completion {
-	[[TGClient shared] autosaveExceptionsWithCompletion:completion];
++ (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setAutosaveSettings:settings forScope:scope completion:completion];
 }
 
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope {
-	[[TGClient shared] setAutosavePhotos:photos videos:videos maxVideoBytes:maxVideoBytes
-								forScope:scope];
-}
-
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setAutosavePhotos:photos
-								   videos:videos
-							maxVideoBytes:maxVideoBytes
-								 forScope:scope
-							   completion:completion];
-}
-
-+ (void)clearAutosaveExceptionsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)clearAutosaveExceptionsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] clearAutosaveExceptionsWithCompletion:completion];
 }
 
-+ (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setAutoDownloadSettings:settings forNetworkType:type completion:completion];
++ (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setAutoDownloadSettings:settings forNetwork:type completion:completion];
 }
 
-+ (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type {
-	return [[TGClient shared] autoDownloadSettingsForNetworkType:type];
++ (TDAutoDownloadSettings *)autoDownloadSettingsForNetwork:(TDNetworkType *)type {
+	return [[TGClient shared] autoDownloadSettingsForNetwork:type];
 }
 
 + (void)forgetAutoDownloadSettingsMirror {
@@ -250,14 +224,14 @@
 }
 
 + (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^)(NSDictionary *settings))completion {
+					 completion:(void (^)(TDAutoDownloadSettings *settings, TDError *error))completion {
 	[[TGClient shared] autoDownloadPresetNamed:name completion:completion];
 }
 
 + (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] applyAutoDownloadPresetNamed:name toNetworkTypes:types completion:completion];
+						  toNetworks:(NSArray *)types
+						  completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] applyAutoDownloadPresetNamed:name toNetworks:types completion:completion];
 }
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
@@ -393,12 +367,8 @@
 	[[TGClient shared] updateArchiveChatListSettings:changes completion:completion];
 }
 
-+ (void)resetNotificationSettingsForChat:(int64_t)chatId {
-	[[TGClient shared] resetNotificationSettingsForChat:chatId];
-}
-
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion {
+							   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNotificationSettingsForChat:chatId completion:completion];
 }
 

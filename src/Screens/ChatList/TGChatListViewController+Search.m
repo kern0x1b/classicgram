@@ -219,11 +219,11 @@
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] setChat:chatId
 					muteForSeconds:0
-						completion:^(BOOL ok) {
+						completion:^(TDError *error) {
 			TGChatListViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error) {
 				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
 				return;
 			}

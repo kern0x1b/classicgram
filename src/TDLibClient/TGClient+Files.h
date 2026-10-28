@@ -1,6 +1,9 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import "TGClient.h"
 
+@class TDDownloadedFileCounts;
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGFileTypePhoto;
@@ -39,9 +42,9 @@ extern NSString *const TGNetworkTypeOther;
 - (void)searchDownloadsWithQuery:(NSString *)query
 					  onlyActive:(BOOL)onlyActive
 				   onlyCompleted:(BOOL)onlyCompleted
-						  offset:(nullable NSString *)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^ _Nullable)(NSDictionary *page))completion;
+						  offset:(NSString *)offset
+						   limit:(int32_t)limit
+					  completion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion;
 
 #pragma mark - streaming and partial reads
 
@@ -74,12 +77,6 @@ extern NSString *const TGNetworkTypeOther;
 - (NSData *)minithumbnailData:(NSDictionary *)minithumbnail;
 
 #pragma mark - uploading
-
-#pragma mark - auto-download settings
-
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					 forNetwork:(NSString *)networkType
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - statistics
 

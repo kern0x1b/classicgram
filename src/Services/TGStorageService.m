@@ -4,100 +4,57 @@
 
 @implementation TGStorageService
 
-+ (void)storageStatsWithCompletion:(void (^)(long long bytes, NSInteger files))completion {
-	[[TGClient shared] storageStatsWithCompletion:completion];
++ (void)storageStatisticsFastWithCompletion:(void (^)(TDStorageStatisticsFast *statistics, TDError *error))completion {
+	[[TGClient shared] storageStatisticsFastWithCompletion:completion];
 }
 
-+ (void)storageOverviewWithCompletion:(void (^)(NSDictionary *overview))completion {
-	[[TGClient shared] storageOverviewWithCompletion:completion];
++ (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
+							completion:(void (^)(TDStorageStatistics *statistics, TDError *error))completion {
+	[[TGClient shared] storageStatisticsWithChatLimit:chatLimit completion:completion];
 }
 
-+ (void)downloadTotalsWithCompletion:(void (^)(NSDictionary *counts))completion {
++ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion {
+	[[TGClient shared] titlesForChatIds:chatIds completion:completion];
+}
+
++ (void)downloadTotalsWithCompletion:(void (^)(TDDownloadedFileCounts *counts, TDError *error))completion {
 	[[TGClient shared] downloadTotalsWithCompletion:completion];
 }
 
-+ (void)storageUsageByFileTypeWithCompletion:
-	(void (^)(NSDictionary *sizes, long long totalBytes))completion {
-	[[TGClient shared] storageUsageByFileTypeWithCompletion:completion];
-}
-
-+ (void)storageUsageByChatWithLimit:(NSInteger)limit
-						 completion:(void (^)(NSArray *chats))completion {
-	[[TGClient shared] storageUsageByChatWithLimit:limit completion:completion];
-}
-
-+ (void)storageUsageDetailWithChatLimit:(NSInteger)limit
-							  completion:(void (^)(NSDictionary *sizes, long long totalBytes,
-											  NSArray *chats))completion {
-	[[TGClient shared] storageUsageDetailWithChatLimit:limit completion:completion];
-}
-
-+ (void)storageUsageForChat:(int64_t)chatId
-				 completion:(void (^)(long long bytes, NSInteger files))completion {
-	[[TGClient shared] storageUsageForChat:chatId completion:completion];
-}
-
-+ (void)storageUsageByFileTypeForChat:(int64_t)chatId
-							completion:(void (^)(NSDictionary *sizes))completion {
-	[[TGClient shared] storageUsageByFileTypeForChat:chatId completion:completion];
-}
-
-+ (void)databaseStatisticsWithCompletion:(void (^)(NSString *text))completion {
-	[[TGClient shared] databaseStatisticsWithCompletion:completion];
-}
-
-+ (NSDictionary *)cachePolicy {
++ (TGStorageCachePolicy *)cachePolicy {
 	return [[TGClient shared] cachePolicy];
 }
 
-+ (void)setCachePolicyMaxBytes:(long long)maxBytes
-					ttlSeconds:(NSInteger)ttlSeconds
-			   excludedChatIds:(NSArray *)excludedChatIds {
-	[[TGClient shared] setCachePolicyMaxBytes:maxBytes
-								   ttlSeconds:ttlSeconds
-							  excludedChatIds:excludedChatIds];
++ (void)setCachePolicy:(TGStorageCachePolicy *)policy {
+	[[TGClient shared] setCachePolicy:policy];
 }
 
 + (void)applyCachePolicyMaxBytes:(long long)maxBytes
 					  ttlSeconds:(NSInteger)ttlSeconds
 				 excludedChatIds:(NSArray *)excludedChatIds
-					  completion:(void (^)(long long freed))completion {
+					  completion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] applyCachePolicyMaxBytes:maxBytes
 									 ttlSeconds:ttlSeconds
 								excludedChatIds:excludedChatIds
 									 completion:completion];
 }
 
-+ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed))completion {
++ (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] applyPersistedCachePolicyWithCompletion:completion];
 }
 
-+ (void)clearCacheCategories:(NSArray *)kinds
-				  completion:(void (^)(long long freed))completion {
-	[[TGClient shared] clearCacheCategories:kinds completion:completion];
++ (void)clearCacheCategories:(NSArray<TDFileType *> *)fileTypes
+				  completion:(void (^)(long long freed, TDError *error))completion {
+	[[TGClient shared] clearCacheCategories:fileTypes completion:completion];
 }
 
-+ (void)clearAllCacheWithCompletion:(void (^)(long long freed))completion {
++ (void)clearAllCacheWithCompletion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearAllCacheWithCompletion:completion];
 }
 
 + (void)clearCacheForChat:(int64_t)chatId
-			   completion:(void (^)(long long freed))completion {
+			   completion:(void (^)(long long freed, TDError *error))completion {
 	[[TGClient shared] clearCacheForChat:chatId completion:completion];
-}
-
-+ (void)optimizeStorageToSize:(long long)maxBytes
-				   ttlSeconds:(NSInteger)ttlSeconds
-		 immunityDelaySeconds:(NSInteger)immunityDelaySeconds
-					fileTypes:(NSArray *)kinds
-			  excludedChatIds:(NSArray *)excludedChatIds
-				   completion:(void (^)(long long freed))completion {
-	[[TGClient shared] optimizeStorageToSize:maxBytes
-								  ttlSeconds:ttlSeconds
-						immunityDelaySeconds:immunityDelaySeconds
-								   fileTypes:kinds
-							 excludedChatIds:excludedChatIds
-								  completion:completion];
 }
 
 + (void)clearAllDraftMessagesExcludingSecretChats:(BOOL)excludeSecretChats
@@ -115,9 +72,9 @@
 				onlyActive:(BOOL)onlyActive
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
-					 limit:(NSInteger)limit
-				completion:(void (^)(NSArray *files, NSDictionary *counts,
-							   NSString *nextOffset))completion {
+					 limit:(int32_t)limit
+				completion:(void (^)(TDFoundFileDownloads *found,
+							   TDError *error))completion {
 	[[TGClient shared] downloadsWithQuery:query
 							   onlyActive:onlyActive
 							onlyCompleted:onlyCompleted

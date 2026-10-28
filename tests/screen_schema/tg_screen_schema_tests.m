@@ -103,6 +103,9 @@ TGTestOutcome TGScreenSchemaTestRowKindsAndHeights(void) {
 	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindSwitch, 45, 44), 44, 0.0001, "a switch row is 44 points");
 	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindAction, 45, 44), 45, 0.0001, "an action plate takes the plate height");
 	TGTestExpectEqualDouble(&outcome, TGTableScreenRowHeight(TGTableRowKindDestructiveAction, 52, 44), 52, 0.0001, "a destructive plate takes the plate height it is given");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenDetailRowHeight(44, 1, 16), 44, 0.0001, "a row with one detail line keeps its height");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenDetailRowHeight(44, 2, 16), 60, 0.0001, "a row with two detail lines adds one measured detail line");
+	TGTestExpectEqualDouble(&outcome, TGTableScreenDetailRowHeight(56, 3, 16), 88, 0.0001, "every extra detail line adds its measured height");
 
 	return outcome;
 }

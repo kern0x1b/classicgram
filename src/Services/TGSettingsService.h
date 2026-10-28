@@ -1,5 +1,13 @@
 #import <Foundation/Foundation.h>
 #import "TGClient.h"
+#import "TDAutosaveSettingsScope.h"
+
+@class TDError;
+@class TDNetworkStatistics;
+@class TDAutosaveSettings;
+@class TDAutoDownloadSettings;
+@class TDNetworkType;
+@class TDScopeAutosaveSettings;
 
 @interface TGSettingsService : NSObject
 
@@ -50,7 +58,7 @@
 
 + (void)logOutWithCompletion:(void (^)(BOOL ok))completion;
 
-+ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed))completion;
++ (void)clearLocalDatabaseWithCompletion:(void (^)(long long freed, TDError *error))completion;
 
 + (void)premiumStateWithCompletion:(void (^)(NSString *state))completion;
 
@@ -73,7 +81,7 @@
 
 + (NSString *)connectionStateTitleForState:(TGConnectionState)state;
 
-+ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
++ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion;
 
 + (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion;
 
@@ -81,48 +89,33 @@
 
 + (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
 
-+ (void)resetNetworkStatisticsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)networkStatsOnlyCurrent:(BOOL)onlyCurrent
-					 completion:(void (^)(NSArray *entries, NSInteger sinceDate))completion;
++ (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
+					 completion:(void (^)(TDNetworkStatistics *statistics, TDError *error))completion;
 
-+ (void)networkTotalsOnlyCurrent:(BOOL)onlyCurrent
-					  completion:(void (^)(long long sent, long long received,
-									 NSDictionary *byNetwork))completion;
++ (void)autosaveSettingsWithCompletion:(void (^)(TDAutosaveSettings *settings, TDError *error))completion;
 
-+ (void)autosaveSettingsWithCompletion:
-	(void (^)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion;
++ (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^)(TDError *error))completion;
 
-+ (void)autosaveExceptionsWithCompletion:(void (^)(NSArray *exceptions))completion;
++ (void)clearAutosaveExceptionsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope;
++ (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^)(TDError *error))completion;
 
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(void (^)(BOOL ok))completion;
-
-+ (void)clearAutosaveExceptionsWithCompletion:(void (^)(BOOL ok))completion;
-
-+ (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(void (^)(BOOL ok))completion;
-
-+ (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type;
++ (TDAutoDownloadSettings *)autoDownloadSettingsForNetwork:(TDNetworkType *)type;
 
 + (void)forgetAutoDownloadSettingsMirror;
 
 + (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^)(NSDictionary *settings))completion;
+					 completion:(void (^)(TDAutoDownloadSettings *settings, TDError *error))completion;
 
 + (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^)(BOOL ok))completion;
+						  toNetworks:(NSArray *)types
+						  completion:(void (^)(TDError *error))completion;
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
 							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion;
@@ -197,10 +190,8 @@
 + (void)updateArchiveChatListSettings:(NSDictionary *)changes
 						   completion:(void (^)(BOOL ok))completion;
 
-+ (void)resetNotificationSettingsForChat:(int64_t)chatId;
-
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(BOOL ok))completion;
+							   completion:(void (^)(TDError *error))completion;
 
 + (void)updateScope:(NSString *)scope
 			 values:(NSDictionary *)changes

@@ -2,6 +2,7 @@ local DECLARATIONS = {
     value = "- (NSString *)%s;",
     count = "- (NSInteger)%s;",
     bytes = "- (long long)%s;",
+    optional_bytes = "- (NSNumber *)%s;",
     timestamp = "- (long long)%s;",
     user_id = "- (int64_t)%s;",
     chat_id = "- (int64_t)%s;",

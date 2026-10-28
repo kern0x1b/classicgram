@@ -7,23 +7,27 @@ function description()
             {
                 id = "summary",
                 header = {key = "Cache.Title"},
-                header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", mine = "diskMine"},
+                header_slot = {slot = "disk_usage", height = 18, total = "diskTotal", free = "diskFree", telegramBytes = "diskTelegramBytes"},
+                status = {failed = "statisticsFailed", failed_text = {key = "Stats.LoadFailed"}},
                 rows = {
-                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText", busy = "isBusy"},
-                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "filesText", busy = "isBusy"},
+                    {id = "size", kind = "value", title = {key = "Storage.SizeOnDisk"}, value = "sizeText", busy = "isBusy", visible = "showsStatistics"},
+                    {id = "files", kind = "value", title = {key = "PeerInfo.PaneFiles"}, value = "filesText", busy = "isBusy", visible = "showsStatistics"},
                     {id = "total", kind = "value", title = {key = "Checkout.TotalAmount"}, value = "totalText", visible = "hasOverview"},
                     {id = "free", kind = "value", title = {key = "ClearCache.StorageFree"}, value = "freeText"},
+                    {id = "retry", kind = "action", title = {key = "Common.Retry"}, visible = "showsRetry", action = "retryPressed"},
                 },
             },
             {
                 id = "types",
                 header = {key = "Cache.ByTypeHeader"},
+                status = {failed = "detailFailed", failed_text = {key = "Stats.LoadFailed"}},
                 dynamic = "typeRows",
             },
             {
                 id = "chats",
                 header = {key = "Cache.ByChatHeader"},
                 visible = "showsChatSection",
+                status = {failed = "detailFailed", failed_text = {key = "Stats.LoadFailed"}},
                 dynamic = "chatRows",
             },
             {

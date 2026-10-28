@@ -1,4 +1,6 @@
 #import "TGAutoDownloadDecision.h"
+#import "TGAutoDownloadDraft.h"
+#import "TDAutoDownloadSettings.h"
 
 NSString *const TGAutoDownloadCategoryPhoto = @"photo";
 NSString *const TGAutoDownloadCategoryVideo = @"video";
@@ -12,18 +14,18 @@ NSString *TGAutoDownloadCategoryForKind(NSString *kind) {
 	return TGAutoDownloadCategoryOther;
 }
 
-static long long TGAutoDownloadCapForCategory(NSDictionary *settings, NSString *category) {
+static int64_t TGAutoDownloadCapForCategory(TDAutoDownloadSettings *settings, NSString *category) {
 	if ([category isEqualToString:TGAutoDownloadCategoryPhoto])
-		return [settings[@"maxPhotoSize"] longLongValue];
+		return settings.maxPhotoFileSize;
 	if ([category isEqualToString:TGAutoDownloadCategoryVideo])
-		return [settings[@"maxVideoSize"] longLongValue];
-	return [settings[@"maxOtherSize"] longLongValue];
+		return settings.maxVideoFileSize;
+	return settings.maxOtherFileSize;
 }
 
-BOOL TGShouldAutoDownloadFile(NSDictionary *settings, NSString *category, long long fileSize) {
-	if (![settings isKindOfClass:[NSDictionary class]])
+BOOL TGShouldAutoDownloadFile(TDAutoDownloadSettings *settings, NSString *category, long long fileSize) {
+	if (!settings)
 		return YES;
-	if (![settings[@"enabled"] boolValue])
+	if (!settings.isAutoDownloadEnabled)
 		return NO;
 	long long cap = TGAutoDownloadCapForCategory(settings, category);
 	if (cap <= 0)
@@ -33,15 +35,15 @@ BOOL TGShouldAutoDownloadFile(NSDictionary *settings, NSString *category, long l
 	return YES;
 }
 
-NSDictionary *TGAutoDownloadSettingsMergedForMobile(NSDictionary *mobile, NSDictionary *roaming) {
-	if (![mobile isKindOfClass:[NSDictionary class]])
+TDAutoDownloadSettings *TGAutoDownloadSettingsMergedForMobile(TDAutoDownloadSettings *mobile, TDAutoDownloadSettings *roaming) {
+	if (!mobile)
 		return roaming;
-	if (![roaming isKindOfClass:[NSDictionary class]])
+	if (!roaming)
 		return mobile;
-	return @{
-		@"enabled" : @([mobile[@"enabled"] boolValue] && [roaming[@"enabled"] boolValue]),
-		@"maxPhotoSize" : @(MIN([mobile[@"maxPhotoSize"] longLongValue], [roaming[@"maxPhotoSize"] longLongValue])),
-		@"maxVideoSize" : @(MIN([mobile[@"maxVideoSize"] longLongValue], [roaming[@"maxVideoSize"] longLongValue])),
-		@"maxOtherSize" : @(MIN([mobile[@"maxOtherSize"] longLongValue], [roaming[@"maxOtherSize"] longLongValue])),
-	};
+	TGAutoDownloadDraft *merged = [TGAutoDownloadDraft draftFromSettings:mobile];
+	merged.isAutoDownloadEnabled = mobile.isAutoDownloadEnabled && roaming.isAutoDownloadEnabled;
+	merged.maxPhotoFileSize = MIN(mobile.maxPhotoFileSize, roaming.maxPhotoFileSize);
+	merged.maxVideoFileSize = MIN(mobile.maxVideoFileSize, roaming.maxVideoFileSize);
+	merged.maxOtherFileSize = MIN(mobile.maxOtherFileSize, roaming.maxOtherFileSize);
+	return [merged settings];
 }

@@ -2,6 +2,8 @@
 #import "TGSettingsDefaults.h"
 #import "TGSettingsService.h"
 #import "TGStrings.h"
+#import "TGAutoDownloadSettings.h"
+#import "TDAutoDownloadSettings.h"
 
 static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 	if ([name isEqualToString:@"low"])
@@ -37,10 +39,10 @@ static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 }
 
 + (NSString *)detailForNetwork:(NSString *)kind {
-	NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:kind];
-	if (!mirror)
+	TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(kind)];
+	if (!settings)
 		return TGStr_AutoDownloadSettings_NotSet();
-	if (![mirror[@"enabled"] boolValue])
+	if (!settings.isAutoDownloadEnabled)
 		return TGStr_PrivacySettings_PasscodeOff();
 
 	NSString *name = [self presetNameForNetwork:kind];
@@ -48,11 +50,11 @@ static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 		return TGAutoDownloadPresetTitle(name);
 
 	NSMutableArray *on = [NSMutableArray array];
-	if ([mirror[@"maxPhotoSize"] longLongValue] > 0)
+	if (settings.maxPhotoFileSize > 0)
 		[on addObject:TGStr_AutoDownloadSettings_Photos()];
-	if ([mirror[@"maxVideoSize"] longLongValue] > 0)
+	if (settings.maxVideoFileSize > 0)
 		[on addObject:TGStr_AutoDownloadSettings_Videos()];
-	if ([mirror[@"maxOtherSize"] longLongValue] > 0)
+	if (settings.maxOtherFileSize > 0)
 		[on addObject:TGStr_AutoDownloadSettings_Files()];
 	if (!on.count)
 		return TGStr_AutoDownloadSettings_Nothing();
@@ -64,6 +66,13 @@ static NSString *TGAutoDownloadPresetTitle(NSString *name) {
 	if (!kinds)
 		kinds = @[ @"wifi", @"mobile", @"roaming" ];
 	return kinds;
+}
+
++ (NSArray *)networkTypes {
+	NSMutableArray *types = [NSMutableArray array];
+	for (NSString *kind in [self networkKinds])
+		[types addObject:TGAutoDownloadNetworkTypeNamed(kind)];
+	return types;
 }
 
 + (NSArray *)networkTitles {

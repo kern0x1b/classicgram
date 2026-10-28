@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_NETWORK_USAGE_TESTS_H
+#define TG_HOST_TESTS_NETWORK_USAGE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGNetworkUsageTestDecodesEveryEntryKind(void);
+TGTestOutcome TGNetworkUsageTestRefusesAnotherStatisticsType(void);
+TGTestOutcome TGNetworkUsageTestTotalsCountCallsAndFilesOnEveryNetwork(void);
+TGTestOutcome TGNetworkUsageTestMediaKeepsTheFourFixedTypesAndSortsLargestFirst(void);
+TGTestOutcome TGNetworkUsageTestNetworksKeepOnlyNonEmptyRowsAndSkipNone(void);
+TGTestOutcome TGNetworkUsageTestEmptyStatisticsKeepTheFixedMediaRowsAtZero(void);
+
+#endif

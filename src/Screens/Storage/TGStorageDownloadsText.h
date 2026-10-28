@@ -1,8 +1,10 @@
 #import <Foundation/Foundation.h>
 
+@class TGStorageDownloadEntry;
+
 @interface TGStorageDownloadsText : NSObject
 
-+ (NSString *)titleForEntry:(NSDictionary *)entry suggestedNames:(NSDictionary *)suggestedNames;
-+ (NSString *)detailForEntry:(NSDictionary *)entry;
++ (NSString *)titleForEntry:(TGStorageDownloadEntry *)entry suggestedNames:(NSDictionary *)suggestedNames;
++ (NSString *)detailForEntry:(TGStorageDownloadEntry *)entry;
 
 @end

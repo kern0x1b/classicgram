@@ -107,33 +107,6 @@ NSDictionary *TGNotifScopeSettingsFrom(NSDictionary *s) {
 	};
 }
 
-NSDictionary *TGNotifChatSettingsFrom(NSDictionary *s, BOOL defaultSilent) {
-	return @{
-		@"muted" : @(TGFlattenInteger(TGFlatNotifNumber(s, @"mute_for")) > 0),
-		@"muteFor" : TGFlatNotifNumber(s, @"mute_for"),
-		@"useDefaultMuteFor" : TGFlatNotifBool(s, @"use_default_mute_for"),
-		@"showPreview" : TGFlatNotifBool(s, @"show_preview"),
-		@"useDefaultShowPreview" : TGFlatNotifBool(s, @"use_default_show_preview"),
-		@"soundId" : TGFlatNotifInt64(s, @"sound_id"),
-		@"useDefaultSound" : TGFlatNotifBool(s, @"use_default_sound"),
-		@"useDefaultMuteStories" : TGFlatNotifBool(s, @"use_default_mute_stories"),
-		@"muteStories" : TGFlatNotifBool(s, @"mute_stories"),
-		@"useDefaultStorySound" : TGFlatNotifBool(s, @"use_default_story_sound"),
-		@"storySoundId" : TGFlatNotifInt64(s, @"story_sound_id"),
-		@"useDefaultShowStoryPoster" : TGFlatNotifBool(s, @"use_default_show_story_poster"),
-		@"showStoryPoster" : TGFlatNotifBool(s, @"show_story_poster"),
-		@"disablePinnedMessageNotifications" :
-			TGFlatNotifBool(s, @"disable_pinned_message_notifications"),
-		@"useDefaultDisablePinnedMessageNotifications" :
-			TGFlatNotifBool(s, @"use_default_disable_pinned_message_notifications"),
-		@"disableMentionNotifications" :
-			TGFlatNotifBool(s, @"disable_mention_notifications"),
-		@"useDefaultDisableMentionNotifications" :
-			TGFlatNotifBool(s, @"use_default_disable_mention_notifications"),
-		@"defaultDisableNotification" : @(defaultSilent),
-	};
-}
-
 id TGNotifPick(NSDictionary *changes, NSDictionary *current, NSString *key) {
 	id value = [changes isKindOfClass:[NSDictionary class]] ? changes[key] : nil;
 	if ([value isKindOfClass:[NSNumber class]])
@@ -150,43 +123,4 @@ NSDictionary *TGNotifScopeMutedOverrides(NSDictionary *changes) {
 	return @{
 		@"muteFor" : @(TGFlattenBool(TGFlattenDictOf(changes)[@"muted"]) ? kNotificationMuteForever : 0),
 	};
-}
-
-NSDictionary *TGNotifChatMutedOverrides(NSDictionary *changes) {
-	if (![changes isKindOfClass:[NSDictionary class]])
-		return @{};
-
-	NSMutableDictionary *overrides = [NSMutableDictionary dictionary];
-
-	if ([TGFlattenDictOf(changes)[@"muted"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"muteFor"] isKindOfClass:[NSNumber class]]) {
-		overrides[@"muteFor"] = @(TGFlattenBool(TGFlattenDictOf(changes)[@"muted"]) ? kNotificationMuteForever : 0);
-		overrides[@"useDefaultMuteFor"] = @NO;
-	}
-	if ([TGFlattenDictOf(changes)[@"muteFor"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultMuteFor"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultMuteFor"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"showPreview"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultShowPreview"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultShowPreview"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"soundId"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultSound"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultSound"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"muteStories"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultMuteStories"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultMuteStories"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"storySoundId"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultStorySound"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultStorySound"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"showStoryPoster"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultShowStoryPoster"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultShowStoryPoster"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"disablePinnedMessageNotifications"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultDisablePinnedMessageNotifications"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultDisablePinnedMessageNotifications"] = @NO;
-	if ([TGFlattenDictOf(changes)[@"disableMentionNotifications"] isKindOfClass:[NSNumber class]] &&
-		![TGFlattenDictOf(changes)[@"useDefaultDisableMentionNotifications"] isKindOfClass:[NSNumber class]])
-		overrides[@"useDefaultDisableMentionNotifications"] = @NO;
-
-	return overrides;
 }

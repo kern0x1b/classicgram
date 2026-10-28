@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Scaricato";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld in corso, %ld completati";
 "Storage.DownloadsNone" = "Nessuno";
-"Storage.FileNumbered" = "File %lld";
 "Storage.NoCachedMedia" = "Nessun contenuto in cache";
 "Storage.NothingDownloaded" = "Niente scaricato";
 "Storage.NothingToClear" = "Non c'era niente da cancellare.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "in pausa, %@";
 "Storage.SizeOnDisk" = "Dimensione su disco";
 "Storage.SizeProgress" = "%@ di %@";
-"Storage.UnknownChat" = "Chat sconosciuta";
 "Stories.AccountCannotPostStories" = "Questo account non può pubblicare storie.";
 "Stories.CannotBePostedRightNow" = "Al momento non è possibile pubblicare storie.";
 "Stories.ChooseVideo" = "Scegli Video";

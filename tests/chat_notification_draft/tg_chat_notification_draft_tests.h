@@ -1,0 +1,17 @@
+#ifndef TG_HOST_TESTS_CHAT_NOTIFICATION_DRAFT_TESTS_H
+#define TG_HOST_TESTS_CHAT_NOTIFICATION_DRAFT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChatNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON(void);
+TGTestOutcome TGChatNotificationDraftTestDecodeReadsInt64IdsArrivingAsStrings(void);
+TGTestOutcome TGChatNotificationDraftTestDecodeOfAnotherTypeIsRejected(void);
+TGTestOutcome TGChatNotificationDraftTestDraftFromNilIsNil(void);
+TGTestOutcome TGChatNotificationDraftTestMutedFollowsMuteFor(void);
+TGTestOutcome TGChatNotificationDraftTestUsesDefaultMuteAndPreviewNeedsBothFlags(void);
+TGTestOutcome TGChatNotificationDraftTestSettingsRoundTripsEveryField(void);
+TGTestOutcome TGChatNotificationDraftTestResetSettingsHandsEveryFieldBackToDefault(void);
+TGTestOutcome TGChatNotificationDraftTestEditingMuteForClearsUseDefaultMute(void);
+TGTestOutcome TGChatNotificationDraftTestEditingPreviewClearsUseDefaultPreview(void);
+
+#endif

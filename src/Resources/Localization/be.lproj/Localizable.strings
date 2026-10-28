@@ -824,7 +824,6 @@
 "Storage.Downloaded" = "Спампавана";
 "Storage.DownloadsInProgressAndCompletedCount" = "%ld у працэсе, %ld завершана";
 "Storage.DownloadsNone" = "Няма";
-"Storage.FileNumbered" = "Файл %lld";
 "Storage.NoCachedMedia" = "Няма закэшаваных медыя";
 "Storage.NothingDownloaded" = "Нічога не спампавана";
 "Storage.NothingToClear" = "Не было чаго ачышчаць.";
@@ -832,7 +831,6 @@
 "Storage.Paused" = "прыпынена, %@";
 "Storage.SizeOnDisk" = "Памер на дыску";
 "Storage.SizeProgress" = "%@ з %@";
-"Storage.UnknownChat" = "Невядомы чат";
 "Stories.AccountCannotPostStories" = "Гэты акаўнт не можа публікаваць гісторыі.";
 "Stories.CannotBePostedRightNow" = "Гісторыі зараз нельга апублікаваць.";
 "Stories.ChooseVideo" = "Выбраць відэа";

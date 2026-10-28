@@ -2,6 +2,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDError;
+@class TGChatNotificationDraft;
+
 extern const NSInteger kNotificationMuteForever;
 
 extern NSString *const TGScopeNotificationSettingsDidChangeNotification;
@@ -23,24 +26,21 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 #pragma mark - per-chat settings
 
 - (void)notificationSettingsForChat:(int64_t)chatId
-						 completion:(void (^ _Nullable)(NSDictionary *settings))completion;
-
-- (void)setChat:(int64_t)chatId muteForSeconds:(NSInteger)seconds;
+						 completion:(void (^ _Nullable)(TGChatNotificationDraft * _Nullable draft,
+							 TDError * _Nullable error))completion;
 
 - (void)setChat:(int64_t)chatId
 	muteForSeconds:(NSInteger)seconds
-		completion:(nullable void (^)(BOOL ok))completion;
+		completion:(nullable void (^)(TDError * _Nullable error))completion;
 
 - (void)updateChat:(int64_t)chatId
-			values:(NSDictionary *)changes
-		completion:(void (^ _Nullable)(BOOL ok))completion;
+			  edit:(void (^)(TGChatNotificationDraft *draft))edit
+		completion:(nullable void (^)(TDError * _Nullable error))completion;
 
 - (void)resetNotificationSettingsForChat:(int64_t)chatId;
 
 - (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(nullable void (^)(BOOL ok))completion;
-
-- (void)setChat:(int64_t)chatId defaultDisableNotification:(BOOL)silent;
+							   completion:(nullable void (^)(TDError * _Nullable error))completion;
 
 #pragma mark - exceptions
 

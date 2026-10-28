@@ -4,12 +4,21 @@
 #import "TGSnackbar.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+#import "TGFriendlyError.h"
+#import "TDAutosaveSettings.h"
+#import "TDAutosaveSettingsException.h"
+#import "TDAutosaveSettingsScope.h"
+#import "TDError.h"
+#import "TDScopeAutosaveSettings.h"
+
+static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 
 @interface TGAutosaveViewController () <TGAutosaveScreenSource, UIAlertViewDelegate>
 
-@property (nonatomic, strong) NSMutableDictionary *autosave;
-@property (nonatomic, strong) NSArray *autosaveExceptions;
-@property (nonatomic, assign) BOOL autosaveExceptionsLoaded;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, TDScopeAutosaveSettings *> *autosave;
+@property (nonatomic, strong) NSArray<TDAutosaveSettingsException *> *autosaveExceptions;
+@property (nonatomic, assign) BOOL autosaveLoaded;
+@property (nonatomic, assign) BOOL autosaveFailed;
 @property (nonatomic, strong) NSMutableDictionary *chatTitles;
 
 @end
@@ -33,35 +42,52 @@
 	[self loadAutosavePage];
 }
 
+- (void)retryPressed {
+	self.autosaveFailed = NO;
+	[self refreshScreen];
+	[self loadAutosavePage];
+}
+
+- (BOOL)isLoading {
+	return !self.autosaveLoaded && !self.autosaveFailed;
+}
+
 - (void)loadAutosavePage {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService autosaveSettingsWithCompletion:^(NSDictionary *privateChats,
-		NSDictionary *groups,
-		NSDictionary *channels) {
-		if ([privateChats isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"private"] = privateChats;
-		if ([groups isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"groups"] = groups;
-		if ([channels isKindOfClass:[NSDictionary class]])
-			weakSelf.autosave[@"channels"] = channels;
-		[weakSelf refreshScreen];
+	[TGSettingsService autosaveSettingsWithCompletion:^(TDAutosaveSettings *settings, TDError *error) {
+		TGAutosaveViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (!settings || !settings.privateChatSettings || !settings.groupSettings || !settings.channelSettings) {
+			strongSelf.autosaveFailed = YES;
+			[strongSelf refreshScreen];
+			return;
+		}
+		strongSelf.autosaveFailed = NO;
+		strongSelf.autosaveLoaded = YES;
+		[strongSelf setSettings:settings.privateChatSettings
+					   forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats];
+		[strongSelf setSettings:settings.groupSettings
+					   forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats];
+		[strongSelf setSettings:settings.channelSettings
+					   forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
+		strongSelf.autosaveExceptions = settings.exceptions;
+		[strongSelf loadTitlesForAutosaveExceptions];
+		[strongSelf refreshScreen];
 	}];
-	[TGSettingsService autosaveExceptionsWithCompletion:^(NSArray *exceptions) {
-		weakSelf.autosaveExceptions = [exceptions isKindOfClass:[NSArray class]]
-			? exceptions
-			: @[];
-		weakSelf.autosaveExceptionsLoaded = YES;
-		[weakSelf loadTitlesForAutosaveExceptions];
-		[weakSelf refreshScreen];
-	}];
+}
+
+- (void)setSettings:(TDScopeAutosaveSettings *)settings forScope:(TDAutosaveSettingsScopeKind)scope {
+	if (settings)
+		self.autosave[@(scope)] = settings;
+	else
+		[self.autosave removeObjectForKey:@(scope)];
 }
 
 - (void)loadTitlesForAutosaveExceptions {
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *entry in self.autosaveExceptions) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		int64_t chatId = [entry[@"chatId"] longLongValue];
+	for (TDAutosaveSettingsException *exception in self.autosaveExceptions) {
+		int64_t chatId = exception.chatId;
 		if (!chatId || self.chatTitles[@(chatId)])
 			continue;
 		[TGSettingsService titleForChatId:chatId completion:^(NSString *title) {
@@ -74,32 +100,33 @@
 }
 
 - (NSArray *)privateRows {
-	return [self rowsForScope:@"private"];
+	return [self rowsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats];
 }
 
 - (NSArray *)groupRows {
-	return [self rowsForScope:@"groups"];
+	return [self rowsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats];
 }
 
 - (NSArray *)channelRows {
-	return [self rowsForScope:@"channels"];
+	return [self rowsForScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
 }
 
-- (NSArray *)rowsForScope:(NSString *)scope {
-	NSDictionary *settings = self.autosave[scope];
+- (NSArray *)rowsForScope:(TDAutosaveSettingsScopeKind)scope {
+	TDScopeAutosaveSettings *settings = self.autosave[@(scope)];
+	NSString *prefix = [NSString stringWithFormat:@"scope.%ld", (long)scope];
 	__weak typeof(self) weakSelf = self;
-	TGTableRow *photos = [[TGTableRow switchRowWithIdentifier:[scope stringByAppendingString:@".photos"]
+	TGTableRow *photos = [[TGTableRow switchRowWithIdentifier:[prefix stringByAppendingString:@".photos"]
 		title:TGStr_Cache_Photos()
-		on:[settings[@"photos"] boolValue]
+		on:settings.autosavePhotos
 		changed:^(BOOL on) {
 			[weakSelf changeAutosave:on forScope:scope photos:YES];
 		}] styledWithTitleStyle:TGTableTextStyleBold17
 		detailStyle:TGTableTextStyleSystem
 		detailLines:1
 		disclosed:NO];
-	TGTableRow *videos = [[TGTableRow switchRowWithIdentifier:[scope stringByAppendingString:@".videos"]
+	TGTableRow *videos = [[TGTableRow switchRowWithIdentifier:[prefix stringByAppendingString:@".videos"]
 		title:TGStr_Cache_Videos()
-		on:[settings[@"videos"] boolValue]
+		on:settings.autosaveVideos
 		changed:^(BOOL on) {
 			[weakSelf changeAutosave:on forScope:scope photos:NO];
 		}] styledWithTitleStyle:TGTableTextStyleBold17
@@ -109,53 +136,53 @@
 	return @[ photos, videos ];
 }
 
-- (void)changeAutosave:(BOOL)on forScope:(NSString *)scope photos:(BOOL)changesPhotos {
-	NSDictionary *settings = self.autosave[scope];
-	BOOL photos = [settings[@"photos"] boolValue];
-	BOOL videos = [settings[@"videos"] boolValue];
-	long long maxVideo = [settings[@"maxVideoBytes"] longLongValue];
-	if (maxVideo <= 0)
-		maxVideo = 10 * 1024 * 1024;
+- (void)changeAutosave:(BOOL)on forScope:(TDAutosaveSettingsScopeKind)scope photos:(BOOL)changesPhotos {
+	TDScopeAutosaveSettings *previous = self.autosave[@(scope)];
+	BOOL photos = previous.autosavePhotos;
+	BOOL videos = previous.autosaveVideos;
 	if (changesPhotos)
 		photos = on;
 	else
 		videos = on;
+	long long maxVideo = previous.maxVideoFileSize;
+	if (maxVideo <= 0)
+		maxVideo = TGAutosaveDefaultMaxVideoBytes;
 
-	NSDictionary *previousSettings = self.autosave[scope];
-	self.autosave[scope] = @{@"photos" : @(photos),
-		@"videos" : @(videos),
-		@"maxVideoBytes" : @(maxVideo)};
+	TDScopeAutosaveSettings *updated = [[TDScopeAutosaveSettings alloc] initWithAutosavePhotos:photos
+		autosaveVideos:videos
+		maxVideoFileSize:maxVideo];
+	[self setSettings:updated forScope:scope];
 
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setAutosavePhotos:photos
-								  videos:videos
-						   maxVideoBytes:maxVideo
-								forScope:scope
-							  completion:^(BOOL ok) {
-		if (ok)
+	[TGSettingsService setAutosaveSettings:updated
+								  forScope:scope
+								completion:^(TDError *error) {
+		if (!error)
 			return;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (previousSettings)
-			strongSelf.autosave[scope] = previousSettings;
-		else
-			[strongSelf.autosave removeObjectForKey:scope];
+		[strongSelf setSettings:previous forScope:scope];
 		[strongSelf refreshScreen];
 		[TGSnackbar showInView:strongSelf.view
-						   text:TGStr_Toast_CouldNotChangeAutosave()
-						seconds:2
-					   onCommit:nil];
+						  text:TGStr_Toast_CouldNotChangeAutosave()
+					   seconds:2
+					  onCommit:nil];
 	}];
+}
+
+- (NSString *)exceptionsPlaceholderText {
+	if (self.autosaveFailed)
+		return TGStr_Stats_LoadFailed();
+	if (!self.autosaveLoaded)
+		return TGStr_Channel_NotificationLoading();
+	return TGStr_Notifications_ExceptionsNone();
 }
 
 - (NSArray *)exceptionRows {
 	if (!self.autosaveExceptions.count) {
-		NSString *text = self.autosaveExceptionsLoaded
-			? TGStr_Notifications_ExceptionsNone()
-			: TGStr_Channel_NotificationLoading();
 		TGTableRow *row = [[TGTableRow actionRowWithIdentifier:@"exceptions.placeholder"
-			title:text
+			title:[self exceptionsPlaceholderText]
 			enabled:NO
 			action:nil] withTitleTone:TGTableRowToneMuted];
 		return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
@@ -164,15 +191,16 @@
 			disclosed:NO] ];
 	}
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *entry in self.autosaveExceptions) {
-		if (![entry isKindOfClass:[NSDictionary class]])
+	for (TDAutosaveSettingsException *exception in self.autosaveExceptions) {
+		TDScopeAutosaveSettings *settings = exception.settings;
+		if (!settings)
 			continue;
-		int64_t chatId = [entry[@"chatId"] longLongValue];
+		int64_t chatId = exception.chatId;
 		NSString *title = self.chatTitles[@(chatId)];
 		NSMutableArray *parts = [NSMutableArray array];
-		if ([entry[@"photos"] boolValue])
+		if (settings.autosavePhotos)
 			[parts addObject:TGStr_Cache_Photos()];
-		if ([entry[@"videos"] boolValue])
+		if (settings.autosaveVideos)
 			[parts addObject:TGStr_Cache_Videos()];
 		NSString *detail = parts.count
 			? [parts componentsJoinedByString:@", "]
@@ -208,11 +236,19 @@
 
 - (void)confirmedClearAutosaveExceptions {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService clearAutosaveExceptionsWithCompletion:^(BOOL ok) {
-		if (!ok)
+	[TGSettingsService clearAutosaveExceptionsWithCompletion:^(TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
 			return;
-		weakSelf.autosaveExceptions = @[];
-		[weakSelf refreshScreen];
+		if (error) {
+			[TGSnackbar showInView:strongSelf.view
+							  text:TGFriendlyErrorText(error.message, TGStr_Error_RequestDidNotFinish())
+						   seconds:2
+						  onCommit:nil];
+			return;
+		}
+		strongSelf.autosaveExceptions = @[];
+		[strongSelf refreshScreen];
 	}];
 }
 
