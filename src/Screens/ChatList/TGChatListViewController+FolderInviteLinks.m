@@ -475,6 +475,8 @@
 	self.openSwipeCell = nil;
 	[self reportFirstRows];
 	[self refreshUnconfirmedSession];
+	if (!firstScreenBuilt)
+		TGMarkLaunchStage(@"chat list reload started");
 	if (self.showsArchive) {
 		self.chats = TGChatRows([TGClient shared].archivedChats);
 		[self refreshScreen];
@@ -509,6 +511,8 @@
 
 	self.chats = TGChatRows([TGClient shared].chats);
 	self.loadingMore = NO;
+	if (!firstScreenBuilt)
+		TGMarkLaunchStage(@"chat list rows read");
 	BOOL firstScreen = !firstScreenBuilt;
 	firstScreenBuilt = YES;
 	NSInteger rowLimit = (NSInteger)ceil([UIScreen mainScreen].bounds.size.height / kRowHeight) + kFirstScreenExtraRows;
@@ -519,6 +523,8 @@
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
+	if (firstScreen)
+		TGMarkLaunchStage(@"chat list avatars prepared");
 	CFAbsoluteTime screenStarted = CFAbsoluteTimeGetCurrent();
 	[self refreshScreen];
 	if (firstScreen) {

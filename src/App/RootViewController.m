@@ -134,7 +134,9 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 @implementation RootViewController
 
 - (void)loadView {
+	TGMarkLaunchStage(@"root view load begin");
 	[super loadView];
+	TGMarkLaunchStage(@"root view tab container created");
 	self.layoutDelegate = [[TGTabsContainerViewDelegate alloc] init];
 	[TGHacks setLayoutDelegateForContainerView:self.view layoutDelegate:self.layoutDelegate];
 }

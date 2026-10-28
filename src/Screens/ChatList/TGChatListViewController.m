@@ -122,6 +122,12 @@
 	[[TGTheme shared] styleTabBar:self.tabBarController.tabBar];
 }
 
+- (void)loadView {
+	TGMarkLaunchStage(@"chat list load view");
+	[super loadView];
+	TGMarkLaunchStage(@"chat list view created");
+}
+
 - (void)viewDidLoad {
 	TGMarkLaunchStage(@"chat list view did load");
 	[super viewDidLoad];
@@ -621,20 +627,30 @@
 - (void)viewWillAppear:(BOOL)animated {
 	[super viewWillAppear:animated];
 	static BOOL firstAppearMarked = NO;
-	if (!firstAppearMarked) {
-		firstAppearMarked = YES;
+	BOOL firstAppear = !firstAppearMarked;
+	firstAppearMarked = YES;
+	if (firstAppear)
 		TGMarkLaunchStage(@"chat list will appear");
-	}
 	[self installClientHandlers];
+	if (firstAppear)
+		TGMarkLaunchStage(@"chat list handlers installed");
 	[self applyTitleView];
+	if (firstAppear)
+		TGMarkLaunchStage(@"chat list title applied");
 	[self applyBottomBarInset];
+	if (firstAppear)
+		TGMarkLaunchStage(@"chat list bottom inset applied");
 	[self rebuildTableHeader];
+	if (firstAppear)
+		TGMarkLaunchStage(@"chat list table header built");
 	[self resetSearchBarRevealOnAppear];
 	NSIndexPath *selected = [self.tableView indexPathForSelectedRow];
 	if (selected && ![self splitLayoutActive])
 		[self.tableView deselectRowAtIndexPath:selected animated:animated];
 	if ([self.tabBarController isKindOfClass:[RootViewController class]])
 		[(RootViewController *)self.tabBarController updateUnreadBadge];
+	if (firstAppear)
+		TGMarkLaunchStage(@"chat list badge updated");
 	[self reload];
 }
 

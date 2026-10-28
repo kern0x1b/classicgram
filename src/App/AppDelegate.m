@@ -1389,8 +1389,10 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)showMainUI {
-	if (!self.rootViewController)
+	if (!self.rootViewController) {
 		self.rootViewController = [[RootViewController alloc] init];
+		TGMarkLaunchStage(@"root view controller created");
+	}
 	UIViewController *wanted = self.rootViewController;
 	if ([wanted isKindOfClass:[RootViewController class]]) {
 		UISplitViewController *split = [(RootViewController *)wanted splitLayoutController];
@@ -1404,6 +1406,7 @@ static void TGWatchForIncomingCalls(void) {
 	if (self.window.rootViewController != wanted) {
 		self.loginCoordinator = nil;
 		[self.window setRootViewController:wanted];
+		TGMarkLaunchStage(@"root view controller set");
 	}
 }
 
