@@ -50,6 +50,28 @@
 #import "TGChatListDataSource.h"
 #import "TGChatListRowCell.h"
 
+static void TGMarkFirstLayoutCommit(void) {
+	CFAbsoluteTime laidOutAt = CFAbsoluteTimeGetCurrent();
+	CFRunLoopObserverRef turnEnd = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
+		kCFRunLoopBeforeWaiting, NO, 0, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+			(void)activity;
+			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+			TGMarkLaunchStage([NSString stringWithFormat:@"first layout turn ended: +%.1f ms",
+				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
+		});
+	CFRunLoopObserverRef committed = CFRunLoopObserverCreateWithHandler(kCFAllocatorDefault,
+		kCFRunLoopBeforeWaiting, NO, 2000001, ^(CFRunLoopObserverRef observer, CFRunLoopActivity activity) {
+			(void)activity;
+			CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
+			TGMarkLaunchStage([NSString stringWithFormat:@"first layout commit done: +%.1f ms",
+				(CFAbsoluteTimeGetCurrent() - laidOutAt) * 1000.0]);
+		});
+	CFRunLoopAddObserver(CFRunLoopGetMain(), turnEnd, kCFRunLoopCommonModes);
+	CFRunLoopAddObserver(CFRunLoopGetMain(), committed, kCFRunLoopCommonModes);
+	CFRelease(turnEnd);
+	CFRelease(committed);
+}
+
 @implementation TGChatListViewController
 
 - (instancetype)init {
@@ -821,6 +843,7 @@
 	if (!firstLayoutMarked) {
 		firstLayoutMarked = YES;
 		TGMarkLaunchStage(@"chat list first layout");
+		TGMarkFirstLayoutCommit();
 	}
 	UIView *header = self.tableView.tableHeaderView;
 	CGFloat width = self.tableView.bounds.size.width;

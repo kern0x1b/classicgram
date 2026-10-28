@@ -36,6 +36,7 @@ static int32_t gTGEmojiMeasureLogs = 0;
 static int32_t gTGEmojiDrawLogs = 0;
 static int32_t gTGEmojiPlainLogs = 0;
 static int32_t gTGEmojiPlainDrawLogs = 0;
+static int32_t gTGEmojiLabelDrawLogs = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
 	if (code < 0x2000)
@@ -1004,6 +1005,14 @@ void TGEmojiLogHealthOnce(void) {
 }
 
 - (void)drawTextInRect:(CGRect)rect {
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+	[self drawEmojiTextInRect:rect];
+	if ([NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiLabelDrawLogs, 1) < 8)
+		NSLog(@"PERF emoji label draw: %.1f ms, %@", (CFAbsoluteTimeGetCurrent() - started) * 1000.0,
+			self.richLayout ? @"rich" : @"text");
+}
+
+- (void)drawEmojiTextInRect:(CGRect)rect {
 	if (self.richLayout) {
 		[self.richLayout drawInRect:self.bounds];
 		TGEmojiLogHealthOnce();
