@@ -717,7 +717,10 @@ static void TGWatchForIncomingCalls(void) {
 		return;
 	self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
 	TGMarkLaunchStage(@"window created");
+	CFAbsoluteTime localizationWaiting = CFAbsoluteTimeGetCurrent();
 	[TGLocalization shared];
+	TGMarkLaunchStage([NSString stringWithFormat:@"localization wait: %.1f ms",
+		(CFAbsoluteTimeGetCurrent() - localizationWaiting) * 1000.0]);
 	double localizationTableMs = 0;
 	double localizationPackReadMs = 0;
 	double localizationPackBundleMs = 0;
@@ -763,6 +766,10 @@ static void TGWatchForIncomingCalls(void) {
 - (BOOL)application:(UIApplication *)application
 	didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
 	TGMarkLaunchStage(@"didFinishLaunching");
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		[TGLocalization shared];
+		TGMarkLaunchStage(@"localization loaded in background");
+	});
 	TGWarmChatCellTitleLayout();
 	[[TGPasscodeLock shared] prefetchRecordInBackground];
 	TGInstallCrashLogging();
