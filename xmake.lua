@@ -747,6 +747,7 @@ check("compile-commands", {"xmake", "compile-commands", "-P", ".", "-o", "build/
 check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua", "--compile-commands", "build/compile-commands.json"}, {"src/**.h"}, {pass_files = true, needs_files = true})
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
+check("no-foreign-scripts", {"xmake", "lua", "scripts/check-foreign-scripts.lua"}, {"**"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
