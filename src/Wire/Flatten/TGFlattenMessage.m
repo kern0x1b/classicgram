@@ -924,7 +924,7 @@ static NSDictionary *TGServiceAction(TGFlattenContext *context, NSDictionary *m,
 	}
 
 	if (!TGFlattenLength(line))
-		line = TGServiceSharedLine(content, ctype, isChannel ? nil : actor);
+		line = TGServiceSharedLine([TDMessageContent objectWithJSON:content], isChannel ? nil : actor);
 	if (!TGFlattenLength(line))
 		line = TGServiceTopicLine(content, ctype, actor, named);
 	if (!TGFlattenLength(line))
@@ -1441,7 +1441,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *transcript = nil;
 	BOOL isService = NO;
 	BOOL invoicePaid = NO;
-	NSNumber *invoiceReceiptMessageId = @0;
 	BOOL paidMediaUnlocked = NO;
 	NSNumber *paidMediaStarCount = @0;
 	BOOL serviceNamesAuthor = NO;
@@ -1451,7 +1450,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL isVideoCall = NO;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSNumber *albumCoverId = nil;
-	NSNumber *audioSize = nil;
 	BOOL audioIsLocal = NO;
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
@@ -1612,10 +1610,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				if (![albumCoverId isKindOfClass:NSNumber.class])
 					albumCoverId = nil;
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
-				NSNumber *rawSize = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"size"];
-				if (![rawSize isKindOfClass:NSNumber.class])
-					rawSize = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"expected_size"];
-				audioSize = [rawSize isKindOfClass:NSNumber.class] ? rawSize : nil;
 				audioIsLocal = TGFlattenBool(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"local"])[@"is_downloading_completed"]);
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
@@ -1780,8 +1774,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			case TDMessageContentKindMessageInvoice: {
 				NSInteger amount = TGFlattenInteger(TGFlattenDictOf(content)[@"total_amount"]);
 				NSString *currency = TGFlattenDictOf(content)[@"currency"] ?: @"";
-				invoiceReceiptMessageId = TGFlattenDictOf(content)[@"receipt_message_id"] ?: @0;
-				invoicePaid = TGFlattenLongLong(invoiceReceiptMessageId) != 0;
+				invoicePaid = TGFlattenLongLong(TGFlattenDictOf(content)[@"receipt_message_id"]) != 0;
 				id productTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"product_info"])[@"title"] ?: TGFlattenDictOf(content)[@"title"];
 				NSString *invoiceTitle = productTitle ?: TGStr_Watch_Message_Invoice();
 				NSString *amountLine = amount > 0
@@ -2159,9 +2152,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"linkPreviewOptions" : ([TGFlattenDictOf(content)[@"link_preview_options"] isKindOfClass:NSDictionary.class]
 				? TGFlattenDictOf(content)[@"link_preview_options"]
 				: (id)[NSNull null]),
-		@"replyMarkup" : ([TGFlattenDictOf(m)[@"reply_markup"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(m)[@"reply_markup"]
-				: (id)[NSNull null]),
 		@"canRetry" : TGFlattenDictOf(sending)[@"can_retry"] ?: @NO,
 		@"needAnotherReplyQuote" : TGFlattenDictOf(sending)[@"need_another_reply_quote"] ?: @NO,
 		@"needDropReply" : TGFlattenDictOf(sending)[@"need_drop_reply"] ?: @NO,
@@ -2227,7 +2217,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
 		@"albumCoverId" : albumCoverId ?: [NSNull null],
-		@"audioSize" : audioSize ?: @0,
 		@"audioIsLocal" : @(audioIsLocal),
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
@@ -2264,7 +2253,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
 		@"invoicePaid" : @(invoicePaid),
-		@"invoiceReceiptMessageId" : invoiceReceiptMessageId,
 		@"paidMediaUnlocked" : @(paidMediaUnlocked),
 		@"paidMediaStarCount" : paidMediaStarCount,
 		@"suggestedPostPrice" : suggestedPostPrice,
