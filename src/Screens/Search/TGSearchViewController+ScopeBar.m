@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGClient+ChatManagement.h"
 #import "TGDateUtils.h"
 #import "TGSearchViewController.h"
@@ -178,7 +179,11 @@
 							   filter:@"recent"
 							   offset:0
 								limit:20
-						   completion:^(NSArray *members, NSInteger totalCount) {
+						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
+							   if (error) {
+								   [[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+								   return;
+							   }
 							   TGSearchViewController *strongSelf = weakSelf;
 							   if (!strongSelf)
 								   return;

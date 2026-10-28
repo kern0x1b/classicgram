@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGTopicsViewControllerInternal.h"
 #import "TGStrings.h"
 #import "TGClient.h"
@@ -29,11 +30,11 @@
 		int64_t myId = [[TGClient shared].me[@"id"] longLongValue];
 		[[TGClient shared] permissionsOfUser:myId
 									 inGroup:strongSelf.chatId
-								  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
+								  completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 									  TGTopicsViewController *innerSelf = weakSelf;
 									  if (!innerSelf)
 										  return;
-									  innerSelf.canCreateTopics = [permissions[@"can_create_topics"] boolValue];
+									  innerSelf.canCreateTopics = !error && [permissions[@"can_create_topics"] boolValue];
 									  innerSelf.rightsLoaded = YES;
 									  [innerSelf refreshScreen];
 								  }];

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGGroupAddMembersViewController.h"
 #import "TGGroupAddMembersScreen.h"
 #import "TGTableRow.h"
@@ -144,15 +145,15 @@
 
 	NSArray *ids = [self.picked copy];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, NSString *errorMessage) {
+	[[TGClient shared] addMembers:ids toGroup:_chatId completion:^(NSArray *failedUserIds, TDError *error) {
 		TGGroupAddMembersViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.adding = NO;
 
-		if (errorMessage.length) {
+		if (error) {
 			[strongSelf refreshScreen];
-			[[[TGAlertView alloc] initWithTitle:nil message:errorMessage cancelButtonTitle:TGStr_Common_OK()
+			[[[TGAlertView alloc] initWithTitle:nil message:error.message cancelButtonTitle:TGStr_Common_OK()
 										  okButtonTitle:nil
 									completionBlock:nil] show];
 			return;

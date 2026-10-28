@@ -34,7 +34,7 @@ void TGOfferInviteLinkToRestrictedUsers(UIViewController *presenter,
 										 NSDictionary *namesByUserId,
 										 void (^completion)(void)) {
 	__weak UIViewController *weakPresenter = presenter;
-	[[TGClient shared] primaryInviteLinkForGroup:chatId completion:^(NSDictionary *link) {
+	[[TGClient shared] primaryInviteLinkForGroup:chatId completion:^(NSDictionary *link, TDError *error) {
 		if (!weakPresenter)
 			return;
 		NSString *url = [link[@"link"] isKindOfClass:NSString.class] ? link[@"link"] : nil;

@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMemberRightsViewController.h"
 #import "TGMemberRightsScreen.h"
 #import "TGTableRow.h"
@@ -91,11 +92,11 @@
 	if (_defaults) {
 		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
 		TGClient *client = [TGClient shared];
-		[client defaultPermissionsInGroup:_chatId completion:^(NSDictionary *permissions) {
+		[client defaultPermissionsInGroup:_chatId completion:^(NSDictionary *permissions, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (![permissions isKindOfClass:NSDictionary.class]) {
+			if (error) {
 				[strongSelf showLoadFailure];
 				return;
 			}
@@ -112,11 +113,11 @@
 	if (_restricting) {
 		self.keys = [[TGClient shared] memberPermissionKeys] ?: [NSArray array];
 		TGClient *client = [TGClient shared];
-		void (^apply)(NSDictionary *, BOOL, NSInteger) = ^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
+		void (^apply)(NSDictionary *, BOOL, NSInteger, TDError *) = ^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (![permissions isKindOfClass:NSDictionary.class]) {
+			if (error) {
 				[strongSelf showLoadFailure];
 				return;
 			}
@@ -135,12 +136,12 @@
 
 	self.keys = self.basicGroupAdmin ? [NSArray array] : ([[TGClient shared] administratorRightKeys] ?: [NSArray array]);
 	TGClient *client = [TGClient shared];
-	void (^apply)(NSDictionary *, NSString *, BOOL, NSString *) =
-		^(NSDictionary *rights, NSString *status, BOOL canBeEdited, NSString *customTitle) {
+	void (^apply)(NSDictionary *, NSString *, BOOL, NSString *, TDError *) =
+		^(NSDictionary *rights, NSString *status, BOOL canBeEdited, NSString *customTitle, TDError *error) {
 			TGMemberRightsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (![rights isKindOfClass:NSDictionary.class]) {
+			if (error) {
 				[strongSelf showLoadFailure];
 				return;
 			}
@@ -340,12 +341,12 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	void (^done)(BOOL) = ^(BOOL ok) {
+	void (^done)(TDError *) = ^(TDError *error) {
 		TGMemberRightsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.saving = NO;
-		if (!ok) {
+		if (error) {
 			[strongSelf refreshScreen];
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_GroupMembers_CouldNotSaveChanges()
@@ -385,12 +386,12 @@
 							 inGroup:_chatId
 							  rights:payload
 						 customTitle:_customTitleEdited ? (self.rankTitle ?: @"") : nil
-						  completion:^(BOOL statusOk, BOOL tagOk) {
+						  completion:^(TDError *statusError, TDError *tagError) {
 							  TGMemberRightsViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
 							  strongSelf.saving = NO;
-							  if (!statusOk) {
+							  if (statusError) {
 								  [strongSelf refreshScreen];
 								  [[[UIAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveChanges()
@@ -399,7 +400,7 @@
 													otherButtonTitles:nil] show];
 								  return;
 							  }
-							  if (!tagOk) {
+							  if (tagError) {
 								  [[[UIAlertView alloc] initWithTitle:nil
 															  message:TGStr_GroupMembers_CouldNotSaveCustomTitle()
 															 delegate:nil

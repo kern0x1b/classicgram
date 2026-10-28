@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDReportOption.h"
 #import "TGClient+ChatManagement.h"
 #import "TGVCard.h"
 #import "TGProfileViewController.h"
@@ -292,7 +293,11 @@
 - (void)confirmLeaveGroup {
 	if (self.chatOwner && self.chatId) {
 		__weak typeof(self) weakSelf = self;
-		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name) {
+		[TGProfileService ownerAfterLeavingGroup:self.chatId completion:^(NSString *name, TDError *error) {
+			if (error) {
+				[weakSelf showToast:TGStr_Login_UnknownError()];
+				return;
+			}
 			[weakSelf presentLeaveGroupConfirmationWithSuccessorName:name];
 		}];
 		return;
@@ -679,8 +684,8 @@
 - (void)handleReportOptionSheetIndex:(NSInteger)index {
 	if (index < 0 || index >= (NSInteger)self.reportOptions.count)
 		return;
-	NSDictionary *option = self.reportOptions[index];
-	[self reportGroupWithOption:TGProfileText(option[@"id"]) text:nil];
+	TDReportOption *option = self.reportOptions[index];
+	[self reportGroupWithOption:option.identifier text:nil];
 }
 
 - (void)handleChatPhotoSheetIndex:(NSInteger)index {

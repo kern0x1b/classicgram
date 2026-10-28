@@ -1,3 +1,4 @@
+#import "TDError.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
@@ -267,9 +268,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if (!self.group) {
 		[self addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 	} else {
-		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info) {
+		[[TGClient shared] groupInfoForChat:chatId completion:^(NSDictionary *info, TDError *error) {
 			TGMessageInfoViewController *strongSelf = weakSelf;
-			if (!strongSelf || [info[@"isSupergroup"] boolValue])
+			if (!strongSelf || error || [info[@"isSupergroup"] boolValue])
 				return;
 			[strongSelf addRow:TGStr_MessageCalendar_ClearHistoryForThisDay() detail:nil action:@"deleteDay" to:@"Actions"];
 		}];

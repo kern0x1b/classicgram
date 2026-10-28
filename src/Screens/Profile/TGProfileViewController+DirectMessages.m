@@ -1,4 +1,8 @@
 #import "TDError.h"
+#import "TDReportChatResult.h"
+#import "TDReportChatResultOptionRequired.h"
+#import "TDReportChatResultTextRequired.h"
+#import "TDReportOption.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
 #import "TGProfileViewController.h"
@@ -122,12 +126,12 @@
 	NSInteger count = index;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setGroup:self.chatId unrestrictBoostCount:count
-					completion:^(BOOL ok) {
-						if (ok) {
+					completion:^(TDError *error) {
+						if (!error) {
 							weakSelf.unrestrictBoostCount = count;
 							[weakSelf rebuildManageRows];
 						}
-						[weakSelf showToast:(ok ? TGStr_Toast_BoostBypassUpdated()
+						[weakSelf showToast:(!error ? TGStr_Toast_BoostBypassUpdated()
 												: TGStr_Toast_CouldNotChangeBoostBypass())];
 					}];
 }
@@ -155,11 +159,11 @@
 	self.channelMainProfileTab = tab;
 	[self rebuildManageRows];
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService setGroup:self.chatId mainProfileTab:tab completion:^(BOOL ok) {
+	[TGProfileService setGroup:self.chatId mainProfileTab:tab completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			strongSelf.channelMainProfileTab = previous;
 			[strongSelf rebuildManageRows];
 			[strongSelf showToast:TGStr_Toast_CouldNotChangeProfileTab()];
@@ -437,8 +441,8 @@
 - (void)upgradeToSupergroup {
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService upgradeBasicGroupToSupergroup:self.chatId
-										 completion:^(int64_t newChatId) {
-											 if (!newChatId) {
+										 completion:^(int64_t newChatId, TDError *error) {
+											 if (error) {
 												 [weakSelf showToast:TGStr_Login_UnknownError()];
 												 return;
 											 }
@@ -463,10 +467,10 @@
 
 - (void)convertToBroadcastGroup {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService convertGroupToBroadcastGroup:self.chatId completion:^(BOOL ok) {
-		if (ok)
+	[TGProfileService convertGroupToBroadcastGroup:self.chatId completion:^(TDError *error) {
+		if (!error)
 			[weakSelf loadManagement];
-		[weakSelf showToast:(ok ? TGStr_Toast_ConvertedToBroadcastGroup()
+		[weakSelf showToast:(!error ? TGStr_Toast_ConvertedToBroadcastGroup()
 								: TGStr_Toast_CouldNotConvertGroup())];
 	}];
 }
@@ -475,8 +479,8 @@
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setGroup:self.chatId
 				stickerSetName:(name.length ? name : nil)
-		completion:^(BOOL ok) {
-			if (ok) {
+		completion:^(TDError *error) {
+			if (!error) {
 				[weakSelf showToast:(name.length ? TGStr_Toast_GroupStickersSet()
 												 : TGStr_Toast_GroupStickersRemoved())];
 				return;
@@ -531,7 +535,7 @@
 	}];
 }
 
-- (void)reportGroupWithOption:(NSString *)optionId text:(NSString *)text {
+- (void)reportGroupWithOption:(NSData *)optionId text:(NSString *)text {
 	int64_t target = self.reportChatId ? self.reportChatId : self.chatId;
 	if (!target) {
 		[self showToast:TGStr_Toast_CouldNotSendReport()];
@@ -539,36 +543,39 @@
 	}
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService reportGroup:target optionId:optionId text:text
-					   completion:^(NSString *status, NSString *title,
-						   NSArray *options, NSString *newOptionId, BOOL optional) {
-						   if ([status isEqualToString:@"ok"]) {
-							   [weakSelf showToast:TGStr_Report_Succeed()];
+					   completion:^(TDReportChatResult *result, TDError *error) {
+						   if (error) {
+							   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 							   return;
 						   }
-						   if ([status isEqualToString:@"options"]) {
-							   [weakSelf showReportOptionsSheet:options title:title];
-							   return;
+						   switch (result.kind) {
+							   case TDReportChatResultKindReportChatResultOk:
+								   [weakSelf showToast:TGStr_Report_Succeed()];
+								   return;
+							   case TDReportChatResultKindReportChatResultOptionRequired: {
+								   TDReportChatResultOptionRequired *required = (TDReportChatResultOptionRequired *)result;
+								   [weakSelf showReportOptionsSheet:required.options title:required.title];
+								   return;
+							   }
+							   case TDReportChatResultKindReportChatResultTextRequired: {
+								   TDReportChatResultTextRequired *required = (TDReportChatResultTextRequired *)result;
+								   [weakSelf promptForReportTextWithTitle:nil optionId:required.optionId optional:required.isOptional];
+								   return;
+							   }
+							   case TDReportChatResultKindReportChatResultMessagesRequired:
+								   [weakSelf showToast:TGStr_Report_SelectMessagesInChat()];
+								   return;
+							   default:
+								   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
+								   return;
 						   }
-						   if ([status isEqualToString:@"text"]) {
-							   [weakSelf promptForReportTextWithTitle:title optionId:(newOptionId ?: optionId) optional:optional];
-							   return;
-						   }
-						   if ([status isEqualToString:@"messagesRequired"]) {
-							   [weakSelf showToast:TGStr_Report_SelectMessagesInChat()];
-							   return;
-						   }
-						   [weakSelf showToast:TGStr_Toast_CouldNotSendReport()];
 					   }];
 }
 
-- (void)showReportOptionsSheet:(NSArray *)options title:(NSString *)title {
+- (void)showReportOptionsSheet:(NSArray<TDReportOption *> *)options title:(NSString *)title {
 	NSMutableArray *usable = [NSMutableArray array];
-	if (![options isKindOfClass:[NSArray class]])
-		options = @[];
-	for (id option in options) {
-		if (![option isKindOfClass:[NSDictionary class]])
-			continue;
-		if (TGProfileText(option[@"id"]) && TGProfileText(option[@"text"]))
+	for (TDReportOption *option in options) {
+		if (option.identifier.length && option.text.length)
 			[usable addObject:option];
 	}
 	if (!usable.count) {
@@ -577,8 +584,8 @@
 	}
 	self.reportOptions = usable;
 	NSMutableArray *titles = [NSMutableArray array];
-	for (NSDictionary *option in usable)
-		[titles addObject:TGProfileText(option[@"text"])];
+	for (TDReportOption *option in usable)
+		[titles addObject:option.text];
 	NSInteger cancelIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
 				sheetWithTitle:(TGProfileText(title) ?: TGStr_ReportPeer_Report())
@@ -592,7 +599,7 @@
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
-- (void)promptForReportTextWithTitle:(NSString *)title optionId:(NSString *)optionId optional:(BOOL)optional {
+- (void)promptForReportTextWithTitle:(NSString *)title optionId:(NSData *)optionId optional:(BOOL)optional {
 	self.reportOptionId = optionId;
 	self.reportTextOptional = optional;
 	NSString *message = TGProfileText(title) ?: TGStr_ReportPeer_ReasonOther_Placeholder();

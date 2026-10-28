@@ -299,13 +299,13 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 									  query:text
 									 filter:[self searchFilterForMode:self.mode]
 									  limit:kMemberPageSize
-								 completion:^(NSArray *members, BOOL failed) {
+								 completion:^(NSArray *members, TDError *error) {
 									 TGGroupMembersDataSource *strongSelf = weakSelf;
 									 if (!strongSelf || strongSelf.generation != generation)
 										 return;
 									 strongSelf.loading = NO;
 									 strongSelf.loaded = YES;
-									 strongSelf.failed = failed;
+									 strongSelf.failed = error != nil;
 									 strongSelf.searchResults = [members isKindOfClass:NSArray.class] ? members : [NSArray array];
 									 [strongSelf.controller refreshScreen];
 								 }];
@@ -376,12 +376,12 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   filter:[self listFilterForMode:self.mode]
 							   offset:0
 								limit:kMemberPageSize
-						   completion:^(NSArray *members, NSInteger totalCount) {
+						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
 							   TGGroupMembersDataSource *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)
 								   return;
 							   strongSelf.loading = NO;
-							   if (![members isKindOfClass:NSArray.class]) {
+							   if (error) {
 								   strongSelf.failed = YES;
 								   [strongSelf.controller refreshScreen];
 								   return;
@@ -407,12 +407,12 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 							   filter:[self listFilterForMode:self.mode]
 							   offset:offset
 								limit:kMemberPageSize
-						   completion:^(NSArray *members, NSInteger totalCount) {
+						   completion:^(NSArray *members, NSInteger totalCount, TDError *error) {
 							   TGGroupMembersDataSource *strongSelf = weakSelf;
 							   if (!strongSelf || strongSelf.generation != generation)
 								   return;
 							   strongSelf.loadingMore = NO;
-							   if (![members isKindOfClass:NSArray.class])
+							   if (error)
 								   return;
 							   if (members.count == 0) {
 								   strongSelf.totalCount = (NSInteger)strongSelf.members.count;
@@ -429,7 +429,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 
 - (void)loadGroupInfo {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] groupInfoForChat:self.controller.chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] groupInfoForChat:self.controller.chatId completion:^(NSDictionary *info, TDError *error) {
 		TGGroupMembersDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -440,7 +440,7 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	}];
 
 	[[TGClient shared] myAdministratorRightsInGroup:self.controller.chatId
-										 completion:^(NSDictionary *rights, NSString *status) {
+										 completion:^(NSDictionary *rights, NSString *status, TDError *error) {
 											 TGGroupMembersDataSource *strongSelf = weakSelf;
 											 if (!strongSelf)
 												 return;
@@ -522,13 +522,16 @@ NSString *TGMembersDurationText(NSInteger untilDate) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] memberStatusOfUser:userId
 								  inGroup:self.controller.chatId
-							   completion:^(NSDictionary *member) {
+							   completion:^(NSDictionary *member, TDError *error) {
 								   TGGroupMembersDataSource *strongSelf = weakSelf;
 								   if (!strongSelf || strongSelf.generation != generation)
 									   return;
 								   NSInteger index = [strongSelf rowIndexForUser:userId];
 								   if (index < 0)
 									   return;
+								   if (error) {
+									   return;
+								   }
 								   if (![member isKindOfClass:NSDictionary.class]) {
 									   [strongSelf replaceMemberAtIndex:index withMember:nil];
 									   return;

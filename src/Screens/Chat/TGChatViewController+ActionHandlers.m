@@ -507,7 +507,7 @@
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
 	[client myAdministratorRightsInGroup:self.chatId
-							  completion:^(NSDictionary *rights, NSString *status) {
+							  completion:^(NSDictionary *rights, NSString *status, TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
 								  if (!strongSelf || !rights || !strongSelf.view.window)
 									  return;
@@ -518,11 +518,11 @@
 									  return;
 
 								  [client groupInfoForChat:strongSelf.chatId
-												 completion:^(NSDictionary *info) {
+												 completion:^(NSDictionary *info, TDError *error) {
 													 TGChatViewController *innerSelf = weakSelf;
 													 if (!innerSelf || !innerSelf.view.window)
 														 return;
-													 BOOL canDeleteAllFromUser = canDeleteMessages && [info[@"isSupergroup"] boolValue];
+													 BOOL canDeleteAllFromUser = canDeleteMessages && !error && [info[@"isSupergroup"] boolValue];
 													 if (!canRestrict && !canDeleteAllFromUser)
 														 return;
 
@@ -610,11 +610,11 @@
 				   inGroup:self.chatId
 				 untilDate:0
 			revokeMessages:NO
-				completion:^(BOOL ok) {
+				completion:^(TDError *error) {
 					TGChatViewController *strongSelf = weakSelf;
 					if (!strongSelf)
 						return;
-					if (!ok)
+					if (error)
 						[strongSelf showAlertTitle:@"" message:TGStr_Chat_CouldNotBanMember()];
 				}];
 		return;
@@ -622,11 +622,11 @@
 	if ([action isEqualToString:TGStr_Conversation_ReportSpam()] && self.moderationMessageIds.count) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] reportSpamMessages:self.moderationMessageIds inGroup:self.chatId
-									completion:^(BOOL ok) {
+									completion:^(TDError *error) {
 										TGChatViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										[strongSelf showAlertTitle:@"" message:(ok
+										[strongSelf showAlertTitle:@"" message:(error == nil
 												? TGStr_Report_Succeed()
 												: TGStr_Report_Failed())];
 									}];

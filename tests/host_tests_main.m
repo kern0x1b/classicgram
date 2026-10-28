@@ -116,6 +116,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
+#import "groups_derivation/tg_groups_derivation_tests.h"
 #import "typed_requests/tg_typed_requests_tests.h"
 #import "typed_answer/tg_typed_answer_tests.h"
 #import "translation_answer/tg_translation_answer_tests.h"
@@ -1406,6 +1407,30 @@ int main(void) {
 				TGTDModelsTestKindIsKnownFromTheTypeNameAlone},
 			{"td_models_kind_lookup_rejects_an_embedded_nul",
 				TGTDModelsTestKindLookupRejectsAnEmbeddedNul},
+			{"groups_derivation_decodes_chat_permissions_from_wire",
+				TGGroupsDerivationTestDecodesChatPermissionsFromWire},
+			{"groups_derivation_decodes_member_status_with_restrictions",
+				TGGroupsDerivationTestDecodesMemberStatusWithRestrictions},
+			{"groups_derivation_decodes_supergroup_full_info_with_invite_link",
+				TGGroupsDerivationTestDecodesSupergroupFullInfoWithInviteLink},
+			{"groups_derivation_decodes_ownership_password_too_fresh",
+				TGGroupsDerivationTestDecodesOwnershipPasswordTooFresh},
+			{"groups_derivation_decodes_report_options_and_text_prompt_from_wire",
+				TGGroupsDerivationTestDecodesReportOptionsAndTextPromptFromWire},
+			{"groups_derivation_basic_group_info_reads_title_counts_and_status",
+				TGGroupsDerivationTestBasicGroupInfoReadsTitleCountsAndStatus},
+			{"groups_derivation_supergroup_info_reads_flags_usernames_and_counts",
+				TGGroupsDerivationTestSupergroupInfoReadsFlagsUsernamesAndCounts},
+			{"groups_derivation_supergroup_info_uses_empty_defaults_without_link_or_usernames",
+				TGGroupsDerivationTestSupergroupInfoUsesEmptyDefaultsWithoutLinkOrUsernames},
+			{"groups_derivation_restricted_flag_follows_each_send_permission",
+				TGGroupsDerivationTestRestrictedFlagFollowsEachSendPermission},
+			{"groups_derivation_permissions_encode_flags_into_typed_object",
+				TGGroupsDerivationTestPermissionsEncodeFlagsIntoTypedObject},
+			{"groups_derivation_administrator_rights_encode_flags_into_typed_object",
+				TGGroupsDerivationTestAdministratorRightsEncodeFlagsIntoTypedObject},
+			{"groups_derivation_missing_flags_encode_as_nothing_allowed",
+				TGGroupsDerivationTestMissingFlagsEncodeAsNothingAllowed},
 			{"typed_requests_every_migrated_site_sends_its_legacy_dictionary",
 				TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary},
 			{"typed_requests_missing_entity_offset_is_sent_as_its_default",

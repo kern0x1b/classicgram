@@ -1146,7 +1146,11 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			int64_t myId = [innerSelf.me[@"id"] longLongValue];
 			[innerSelf permissionsOfUser:myId
 								  inGroup:chatId
-							   completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate) {
+							   completion:^(NSDictionary *permissions, BOOL isRestricted, NSInteger untilDate, TDError *permissionsError) {
+								   if (permissionsError) {
+									   completion(NO, isChannel, TGCMFlatComposerPermissions(nil, NO, isMember, 0, 0), permissionsError);
+									   return;
+								   }
 								   BOOL canSend = [permissions[@"can_send_basic_messages"] boolValue];
 								   int64_t supergroupId = TGCMSupergroupIdOf(chat);
 								   if (!isChannel && supergroupId) {

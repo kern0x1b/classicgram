@@ -1,11 +1,12 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TDReportChatResult;
 
 @interface TGProfileService : NSObject
 
 + (void)ownerAfterLeavingGroup:(int64_t)chatId
-					completion:(void (^)(NSString *name))completion;
+					completion:(void (^)(NSString *name, TDError *error))completion;
 
 + (void)sendContactFirstName:(NSString *)firstName
 					 lastName:(NSString *)lastName
@@ -42,29 +43,28 @@
 
 + (void)setGroup:(int64_t)chatId
 	unrestrictBoostCount:(NSInteger)count
-			  completion:(void (^)(BOOL ok))completion;
+			  completion:(void (^)(TDError *error))completion;
 
 + (void)setGroup:(int64_t)chatId
 	mainProfileTab:(NSString *)tab
-		completion:(void (^)(BOOL ok))completion;
+		completion:(void (^)(TDError *error))completion;
 
 + (void)removePhotoForChat:(int64_t)chatId completion:(void (^)(TDError *error))completion;
 
 + (void)upgradeBasicGroupToSupergroup:(int64_t)chatId
-						   completion:(void (^)(int64_t newChatId))completion;
+						   completion:(void (^)(int64_t newChatId, TDError *error))completion;
 
 + (void)convertGroupToBroadcastGroup:(int64_t)chatId
-						  completion:(void (^)(BOOL ok))completion;
+						  completion:(void (^)(TDError *error))completion;
 
 + (void)setDescription:(NSString *)description
 			   forChat:(int64_t)chatId
 			completion:(void (^)(TDError *error))completion;
 
 + (void)reportGroup:(int64_t)chatId
-		   optionId:(NSString *)optionId
+		   optionId:(NSData *)optionId
 			   text:(NSString *)text
-		 completion:(void (^)(NSString *status, NSString *title, NSArray *options,
-						NSString *newOptionId, BOOL optional))completion;
+		 completion:(void (^)(TDReportChatResult *result, TDError *error))completion;
 
 + (void)setPhotoAtPath:(NSString *)path
 			   forChat:(int64_t)chatId
@@ -76,10 +76,10 @@
 		   completion:(void (^)(TDError *error))completion;
 
 + (void)groupInfoForChat:(int64_t)chatId
-			  completion:(void (^)(NSDictionary *info))completion;
+			  completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)groupMemberCount:(int64_t)chatId
-			  completion:(void (^)(NSInteger count))completion;
+			  completion:(void (^)(NSInteger count, TDError *error))completion;
 
 + (void)canGetStatisticsForChat:(int64_t)chatId
 					 completion:(void (^)(BOOL canGet))completion;
@@ -97,13 +97,13 @@
 					   completion:(void (^)(NSNumber *linkedChatId))completion;
 
 + (void)administratorsInGroup:(int64_t)chatId
-				   completion:(void (^)(NSArray *admins))completion;
+				   completion:(void (^)(NSArray *admins, TDError *error))completion;
 
 + (void)myAdministratorRightsForChat:(int64_t)chatId
 						  completion:(void (^)(NSDictionary *rights, TDError *error))completion;
 
 + (void)inviteLinkCountsInGroup:(int64_t)chatId
-					 completion:(void (^)(NSArray *counts))completion;
+					 completion:(void (^)(NSArray *counts, TDError *error))completion;
 
 + (void)pendingJoinRequestCountForChat:(int64_t)chatId
 							completion:(void (^)(NSInteger count, TDError *error))completion;
@@ -114,10 +114,10 @@
 													NSInteger total, TDError *error))completion;
 
 + (void)primaryInviteLinkForGroup:(int64_t)chatId
-					   completion:(void (^)(NSDictionary *link))completion;
+					   completion:(void (^)(NSDictionary *link, TDError *error))completion;
 
 + (void)replacePrimaryInviteLinkForGroup:(int64_t)chatId
-							  completion:(void (^)(NSDictionary *link))completion;
+							  completion:(void (^)(NSDictionary *link, TDError *error))completion;
 
 + (void)setChannelSignaturesForChat:(int64_t)chatId
 					   signMessages:(BOOL)sign
@@ -159,7 +159,7 @@
 
 + (void)setGroup:(int64_t)chatId
 	hasAutomaticTranslation:(BOOL)enabled
-				 completion:(void (^)(BOOL ok))completion;
+				 completion:(void (^)(TDError *error))completion;
 
 + (void)chatsToPostStoriesWithCompletion:(void (^)(NSArray *chats, TDError *error))completion;
 
@@ -217,7 +217,7 @@
 
 + (void)setGroup:(int64_t)chatId
 	stickerSetName:(NSString *)name
-		completion:(void (^)(BOOL ok))completion;
+		completion:(void (^)(TDError *error))completion;
 
 + (void)membersOfChat:(int64_t)chatId completion:(void (^)(NSArray *members, TDError *error))completion;
 

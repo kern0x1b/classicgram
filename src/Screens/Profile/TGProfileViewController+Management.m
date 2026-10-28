@@ -59,8 +59,8 @@
 											 [strongSelf refreshDerivedManagementRights];
 											 [strongSelf rebuildManageRows];
 										 }];
-	[TGProfileService groupInfoForChat:self.chatId completion:^(NSDictionary *info) {
-		if (![info isKindOfClass:[NSDictionary class]]) {
+	[TGProfileService groupInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
+		if (error || ![info isKindOfClass:[NSDictionary class]]) {
 			if (!weakSelf.managementLoaded) {
 				weakSelf.managementLoaded = YES;
 				weakSelf.canListMembers = !weakSelf.channelChat;
@@ -284,8 +284,8 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 
-	[TGProfileService groupMemberCount:self.chatId completion:^(NSInteger count) {
-		if (count <= 0 || count == weakSelf.memberCount)
+	[TGProfileService groupMemberCount:self.chatId completion:^(NSInteger count, TDError *error) {
+		if (error || count <= 0 || count == weakSelf.memberCount)
 			return;
 		weakSelf.memberCount = count;
 		[weakSelf rebuildManageRows];
@@ -397,15 +397,15 @@
 		return;
 	__weak typeof(self) weakSelf = self;
 
-	[TGProfileService administratorsInGroup:self.chatId completion:^(NSArray *admins) {
-		if (![admins isKindOfClass:[NSArray class]])
+	[TGProfileService administratorsInGroup:self.chatId completion:^(NSArray *admins, TDError *error) {
+		if (error || ![admins isKindOfClass:[NSArray class]])
 			return;
 		weakSelf.adminCount = (NSInteger)admins.count;
 		[weakSelf rebuildManageRows];
 	}];
 
-	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray *counts) {
-		if (![counts isKindOfClass:[NSArray class]])
+	[TGProfileService inviteLinkCountsInGroup:self.chatId completion:^(NSArray *counts, TDError *error) {
+		if (error || ![counts isKindOfClass:[NSArray class]])
 			return;
 		NSInteger total = 0;
 		for (id entry in counts) {
@@ -439,8 +439,8 @@
 	if (self.primaryInviteLink.length)
 		return;
 	[TGProfileService primaryInviteLinkForGroup:self.chatId
-									 completion:^(NSDictionary *link) {
-										 NSString *text = [link isKindOfClass:[NSDictionary class]]
+									 completion:^(NSDictionary *link, TDError *error) {
+										 NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
 											 ? TGProfileText(link[@"link"])
 											 : nil;
 										 if (!text)
@@ -481,8 +481,8 @@
 
 - (void)replacePrimaryInviteLink {
 	__weak typeof(self) weakSelf = self;
-	[TGProfileService replacePrimaryInviteLinkForGroup:self.chatId completion:^(NSDictionary *link) {
-		NSString *text = [link isKindOfClass:[NSDictionary class]]
+	[TGProfileService replacePrimaryInviteLinkForGroup:self.chatId completion:^(NSDictionary *link, TDError *error) {
+		NSString *text = !error && [link isKindOfClass:[NSDictionary class]]
 			? TGProfileText(link[@"link"])
 			: nil;
 		if (!text) {
@@ -960,13 +960,13 @@
 	BOOL enabled = !self.automaticTranslation;
 	__weak typeof(self) weakSelf = self;
 	[TGProfileService setGroup:self.chatId hasAutomaticTranslation:enabled
-					 completion:^(BOOL ok) {
-						 if (ok) {
+					 completion:^(TDError *error) {
+						 if (!error) {
 							 weakSelf.automaticTranslation = enabled;
 							 [weakSelf rebuildManageRows];
 						 }
 						 NSString *changed = enabled ? TGStr_Toast_AutoTranslationOn() : TGStr_Toast_AutoTranslationOff();
-						 [weakSelf showToast:(ok ? changed : TGStr_Toast_CouldNotChangeAutoTranslation())];
+						 [weakSelf showToast:(!error ? changed : TGStr_Toast_CouldNotChangeAutoTranslation())];
 					 }];
 }
 

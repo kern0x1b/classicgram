@@ -251,12 +251,12 @@
 									  description:@""
 										isChannel:YES
 										  isForum:NO
-									   completion:^(int64_t chatId) {
+									   completion:^(int64_t chatId, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.creatingChannel = NO;
-		if (chatId == 0) {
+		if (error) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_Channel_CreateFailed()
 									   delegate:nil
