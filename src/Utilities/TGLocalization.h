@@ -60,6 +60,6 @@ void TGApplyRTLHeaderMirroring(UIView *headerOrFooterView);
 
 - (BOOL)installedPackIsRTL;
 
-- (NSDictionary *)mergedTable;
+- (id)localizedValueForKey:(NSString *)key;
 
 @end
