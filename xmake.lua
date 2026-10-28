@@ -338,7 +338,27 @@ package("tgcalls")
         os.vrunv("git", {"clone", "--no-checkout", "--filter=blob:none", "https://github.com/desktop-app/tg_owt.git", "tg_owt"})
         os.vrunv("git", {"-C", "tg_owt", "checkout", "19d51d3c19632a63fdbe17c62f10332d978cb940"})
         os.vrunv("git", {"-C", "tg_owt", "submodule", "update", "--init", "--depth", "1"})
-        os.vrunv("python3", {"tg_owt/src/experiments/field_trials.py", "header", "--output", "gen/experiments/registered_field_trials.h"})
+        local trials = io.readfile("tg_owt/src/experiments/field_trials.py"):match("ACTIVE_FIELD_TRIALS: FrozenSet(.-)REGISTERED_FIELD_TRIALS: FrozenSet")
+        local _, declared = trials:gsub("FieldTrial%(", "")
+        local keys, matched = {}, 0
+        for key in trials:gmatch("FieldTrial%(%s*'([^']*)'") do
+            matched = matched + 1
+            keys[#keys + 1] = key
+        end
+        if matched ~= declared then
+            raise("tg_owt field_trials.py declares %d field trials but %d keys parsed", declared, matched)
+        end
+        table.sort(keys)
+        local lines = {"// This file was automatically generated. Do not edit.", "", "#ifndef GEN_REGISTERED_FIELD_TRIALS_H_",
+            "#define GEN_REGISTERED_FIELD_TRIALS_H_", "", '#include "absl/strings/string_view.h"', "", "namespace webrtc {", "",
+            "inline constexpr absl::string_view kRegisteredFieldTrials[] = {"}
+        for index, key in ipairs(keys) do
+            if keys[index - 1] ~= key then
+                lines[#lines + 1] = '    "' .. key .. '",'
+            end
+        end
+        lines = table.join(lines, {"};", "", "}  // namespace webrtc", "", "#endif  // GEN_REGISTERED_FIELD_TRIALS_H_", ""})
+        io.writefile("gen/experiments/registered_field_trials.h", table.concat(lines, "\n"))
         io.writefile("gen/crc32c/crc32c_config.h", table.concat({"#ifndef CRC32C_CRC32C_CONFIG_H_", "#define CRC32C_CRC32C_CONFIG_H_",
             "#define BYTE_ORDER_BIG_ENDIAN 0", "#define HAVE_BUILTIN_PREFETCH 1", "#define HAVE_MM_PREFETCH 0", "#define HAVE_SSE42 0",
             "#define HAVE_ARM64_CRC32C 0", "#define HAVE_STRONG_GETAUXVAL 0", "#define HAVE_WEAK_GETAUXVAL 0",
