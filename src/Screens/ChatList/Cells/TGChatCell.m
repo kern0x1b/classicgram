@@ -583,6 +583,7 @@ void TGWarmChatCellTitleLayout(void) {
 		CGRectMake(kAvatarLeft + kAvatar - 10, 8 + kAvatar - 10, 14, 14), w);
 
 	rightPadding += [self layoutBadgeInWidth:w];
+	CFAbsoluteTime badged = CFAbsoluteTimeGetCurrent();
 
 	CGFloat dateWidth = _dateWidth;
 	CGFloat dateX = w - dateWidth - 9;
@@ -613,7 +614,9 @@ void TGWarmChatCellTitleLayout(void) {
 		tagWidth = MIN(64, tagTextWidth + 10);
 		titleWidth -= tagWidth + 6;
 	}
+	CFAbsoluteTime titleStarted = CFAbsoluteTimeGetCurrent();
 	titleWidth = MIN(titleWidth, TGEmojiTextSize(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
+	CFAbsoluteTime titled = CFAbsoluteTimeGetCurrent();
 	if (titleWidth < 0)
 		titleWidth = 0;
 	CGFloat titleHeight = MAX(20.0f, ceil(self.titleLabel.font.lineHeight));
@@ -656,8 +659,10 @@ void TGWarmChatCellTitleLayout(void) {
 		previewFrame.origin.y += authorHeight - 2;
 		previewFrame.size.height -= authorHeight - 2;
 	}
+	CFAbsoluteTime previewStarted = CFAbsoluteTimeGetCurrent();
 	CGSize previewFits = TGEmojiTextSize(self.previewLabel.text, self.previewLabel.font,
 		previewFrame.size, NSLineBreakByTruncatingTail, 2);
+	CFAbsoluteTime previewed = CFAbsoluteTimeGetCurrent();
 	if (previewFits.height > 0)
 		previewFrame.size.height = MIN(previewFrame.size.height,
 			ceil(previewFits.height));
@@ -687,8 +692,10 @@ void TGWarmChatCellTitleLayout(void) {
 	static NSUInteger TGChatCellLayoutsLogged = 0;
 	if (TGChatCellLayoutsLogged < 8) {
 		TGChatCellLayoutsLogged++;
-		NSLog(@"PERF chat cell layout %lu %.1f ms", (unsigned long)TGChatCellLayoutsLogged,
-			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);
+		NSLog(@"PERF chat cell layout %lu %.1f ms (badge %.1f, labels %.1f, title %.1f, preview %.1f)",
+			(unsigned long)TGChatCellLayoutsLogged, (CFAbsoluteTimeGetCurrent() - started) * 1000.0,
+			(badged - started) * 1000.0, (titleStarted - badged) * 1000.0,
+			(titled - titleStarted) * 1000.0, (previewed - previewStarted) * 1000.0);
 	}
 }
 
