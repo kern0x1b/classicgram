@@ -5,11 +5,38 @@
 NSString *const TGLocalizationDidChangeNotification = @"TGLocalizationDidChangeNotification";
 
 static double gTGLocalizationTableMs = 0;
-static double gTGLocalizationPackMs = 0;
+static double gTGLocalizationPackReadMs = 0;
+static double gTGLocalizationPackBundleMs = 0;
+static double gTGLocalizationPackMergeMs = 0;
 
-void TGLocalizationLaunchTimes(double *tableMs, double *packMs) {
+void TGLocalizationLaunchTimes(double *tableMs, double *packReadMs, double *packBundleMs, double *packMergeMs) {
 	*tableMs = gTGLocalizationTableMs;
-	*packMs = gTGLocalizationPackMs;
+	*packReadMs = gTGLocalizationPackReadMs;
+	*packBundleMs = gTGLocalizationPackBundleMs;
+	*packMergeMs = gTGLocalizationPackMergeMs;
+}
+
+static BOOL TGLocalizationPackIsBinary(NSString *path) {
+	NSFileHandle *handle = [NSFileHandle fileHandleForReadingAtPath:path];
+	NSData *head = [handle readDataOfLength:6];
+	[handle closeFile];
+	return [head isEqualToData:[@"bplist" dataUsingEncoding:NSASCIIStringEncoding]];
+}
+
+static void TGLocalizationStorePackBinary(NSString *path, NSDictionary *stored) {
+	NSData *data = [NSPropertyListSerialization dataWithPropertyList:stored
+		format:NSPropertyListBinaryFormat_v1_0 options:0 error:nil];
+	if (data)
+		[data writeToFile:path atomically:YES];
+}
+
+static dispatch_queue_t TGLocalizationPackQueue(void) {
+	static dispatch_queue_t queue = NULL;
+	static dispatch_once_t onceToken;
+	dispatch_once(&onceToken, ^{
+		queue = dispatch_queue_create("TGLocalizationPack", DISPATCH_QUEUE_SERIAL);
+	});
+	return queue;
 }
 
 static NSString *TGLocalizationPackFilePath(void) {
@@ -204,10 +231,8 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 	dispatch_once(&onceToken, ^{
 		CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 		instance = [[TGLocalization alloc] init];
-		CFAbsoluteTime loaded = CFAbsoluteTimeGetCurrent();
+		gTGLocalizationTableMs = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
 		[instance loadInstalledPack];
-		gTGLocalizationTableMs = (loaded - started) * 1000.0;
-		gTGLocalizationPackMs = (CFAbsoluteTimeGetCurrent() - loaded) * 1000.0;
 	});
 	return instance;
 }
@@ -217,8 +242,10 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 }
 
 - (void)loadInstalledPack {
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	NSString *path = TGLocalizationPackFilePath();
 	NSDictionary *stored = path.length ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+	CFAbsoluteTime readAt = CFAbsoluteTimeGetCurrent();
 	NSString *packId = [stored[@"packId"] isKindOfClass:[NSString class]] ? stored[@"packId"] : nil;
 	NSDictionary *strings = [stored[@"strings"] isKindOfClass:[NSDictionary class]] ? stored[@"strings"] : nil;
 	NSString *pluralCode = [stored[@"pluralCode"] isKindOfClass:[NSString class]] ? stored[@"pluralCode"] : nil;
@@ -228,10 +255,20 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 	@synchronized (self) {
 		self.packId = language;
 		self.bundleTable = TGLocalizationBundleTable(language);
+		CFAbsoluteTime bundledAt = CFAbsoluteTimeGetCurrent();
 		self.overlay = usable ? strings : nil;
 		self.pluralCode = usable ? (pluralCode.length ? pluralCode : packId) : @"en";
 		self.rtl = usable ? rtl : NO;
 		[self rebuildTableLocked];
+		CFAbsoluteTime mergedAt = CFAbsoluteTimeGetCurrent();
+		gTGLocalizationPackReadMs = (readAt - started) * 1000.0;
+		gTGLocalizationPackBundleMs = (bundledAt - readAt) * 1000.0;
+		gTGLocalizationPackMergeMs = (mergedAt - bundledAt) * 1000.0;
+	}
+	if (stored && !TGLocalizationPackIsBinary(path)) {
+		dispatch_async(TGLocalizationPackQueue(), ^{
+			TGLocalizationStorePackBinary(path, stored);
+		});
 	}
 }
 
@@ -276,7 +313,7 @@ static NSDictionary *TGLocalizationMergedTable(NSDictionary *bundle, NSDictionar
 			@"pluralCode" : code,
 			@"rtl" : @(rtl),
 		};
-		[stored writeToFile:path atomically:YES];
+		TGLocalizationStorePackBinary(path, stored);
 	}
 
 	[[NSNotificationCenter defaultCenter] postNotificationName:TGLocalizationDidChangeNotification object:self];
