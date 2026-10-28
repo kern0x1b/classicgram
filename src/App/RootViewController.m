@@ -104,6 +104,7 @@ static const NSInteger kRootServiceNotificationAlertTag = 941;
 @property (nonatomic, strong) TGTabBar *customTabBar;
 @property (nonatomic, strong) id layoutDelegate;
 @property (nonatomic, strong) NSMutableIndexSet *insetTabs;
+@property (nonatomic, assign) BOOL attachingTabs;
 @property (nonatomic, strong) NSMutableIndexSet *builtTabs;
 @property (nonatomic, assign) BOOL isSplitMaster;
 @property (nonatomic, strong) UISplitViewController *splitController;
@@ -187,6 +188,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	if (index >= tabs.count)
 		return;
 	UIViewController *root = [self rootControllerForTab:index];
+	TGMarkLaunchStage([NSString stringWithFormat:@"tab %lu root created", (unsigned long)index]);
 	UINavigationController *nc =
 		[[UINavigationController alloc] initWithRootViewController:root];
 	nc.delegate = self;
@@ -197,6 +199,7 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	[super setSelectedIndex:selected];
 	[self.insetTabs removeIndex:index];
 	[self applyTabBarInsetForIndex:index];
+	TGMarkLaunchStage([NSString stringWithFormat:@"tab %lu materialised", (unsigned long)index]);
 }
 
 - (void)buildTabs {
@@ -237,7 +240,9 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	TGMarkLaunchStage(@"placeholder tabs created");
 
 	TGMarkLaunchStage(@"tab controllers attaching");
+	self.attachingTabs = YES;
 	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
+	self.attachingTabs = NO;
 	TGMarkLaunchStage(@"tab controllers attached");
 	[self setSelectedIndex:kTabIndexChats];
 	TGMarkLaunchStage(@"tab controllers set");
@@ -255,8 +260,10 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 				self.view.bounds.size.width, kTabBarHeight)];
 	self.customTabBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
 	self.customTabBar.tabDelegate = self;
+	TGMarkLaunchStage(@"tab bar created");
 	self.customTabBar.selectedIndex = kTabIndexChats;
 	self.customTabBar.visibleTabs = [TGTabBar defaultVisibleTabs];
+	TGMarkLaunchStage(@"tab bar visible tabs set");
 	[self.view insertSubview:self.customTabBar aboveSubview:self.tabBar];
 
 	NSNotificationCenter *centre = [NSNotificationCenter defaultCenter];
@@ -803,6 +810,11 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	}
 	if (selectedIndex >= [super viewControllers].count)
 		return;
+	if (self.attachingTabs) {
+		[super setSelectedIndex:selectedIndex];
+		TGMarkLaunchStage([NSString stringWithFormat:@"tab attach selected %lu", (unsigned long)selectedIndex]);
+		return;
+	}
 	static BOOL selectionMarked = NO;
 	[self materialiseTab:selectedIndex];
 	if (!selectionMarked)
