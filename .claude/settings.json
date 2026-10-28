@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "xmake lua \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-device.lua\""
+            "command": "xmake lua \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-device.lua\" || exit 2"
           }
         ]
       }

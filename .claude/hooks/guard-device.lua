@@ -79,7 +79,15 @@ function main(...)
     if type(command) ~= "string" or command == "" then
         os.exit(0)
     end
-    local reason = refusal(command)
+    local reason, checked = nil, false
+    try { function()
+        reason = refusal(command)
+        checked = true
+    end }
+    if not checked then
+        io.stderr:write("Blocked by .claude/hooks/guard-device.lua: the command could not be checked\n")
+        os.exit(2)
+    end
     if reason then
         io.stderr:write("Blocked by .claude/hooks/guard-device.lua: " .. reason .. "\n")
         os.exit(2)
