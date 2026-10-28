@@ -234,7 +234,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenTranslation.m",
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",
-    "../src/Wire/Flatten/TGCallRtcServers.m",
+    "../src/Calls/TGCallRtcServer.m",
     "../src/Media/TGAnimatedStickerFormat.m",
     "../src/Stores/TGChatHistoryCache.m",
     "../src/Storage/TGDiskCache.m",

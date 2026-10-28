@@ -1,4 +1,5 @@
 #import "TGCallsEngineSession.h"
+#import "TGCallRtcServer.h"
 
 #import <AVFoundation/AVFoundation.h>
 
@@ -290,15 +291,15 @@ std::unique_ptr<PlatformInterface> CreatePlatformInterface() {
 
 - (std::vector<tgcalls::RtcServer>)parsedRtcServers {
 	std::vector<tgcalls::RtcServer> servers;
-	for (NSDictionary *entry in _rtcServers) {
+	for (TGCallRtcServer *entry in _rtcServers) {
 		tgcalls::RtcServer server;
-		server.id = (uint8_t)[entry[@"id"] unsignedCharValue];
-		server.host = [entry[@"host"] UTF8String] ?: "";
-		server.port = (uint16_t)[entry[@"port"] unsignedShortValue];
-		server.login = [entry[@"login"] UTF8String] ?: "";
-		server.password = [entry[@"password"] UTF8String] ?: "";
-		server.isTurn = [entry[@"turn"] boolValue];
-		server.isTcp = [entry[@"tcp"] boolValue];
+		server.id = (uint8_t)entry.identifier;
+		server.host = entry.host.UTF8String;
+		server.port = (uint16_t)entry.port;
+		server.login = entry.login.UTF8String;
+		server.password = entry.password.UTF8String;
+		server.isTurn = entry.isTurn;
+		server.isTcp = entry.isTcp;
 		servers.push_back(server);
 	}
 	return servers;

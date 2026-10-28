@@ -49,6 +49,7 @@
 #import "TGBase64.h"
 #import "TGUpdateRoute.h"
 #import "TDUpdate.h"
+#import "TDUpdateCall.h"
 #import "TDUpdateAutosaveSettings.h"
 #import "TDUpdateReactionNotificationSettings.h"
 #import "TDAuthorizationState.h"
@@ -684,7 +685,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupCall:
-			[[TGCall shared] handleUpdate:obj[@"call"]];
+			[[TGCall shared] handleUpdate:[TDUpdateCall objectWithJSON:obj].call];
 			break;
 		case TGUpdateGroupGroupCall: {
 			NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;
