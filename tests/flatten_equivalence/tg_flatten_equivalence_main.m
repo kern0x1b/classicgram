@@ -4,8 +4,7 @@
 #import "TGFlattenMessageContent.h"
 #import "TGFlattenMessages.h"
 #import "TGFlattenFiles.h"
-#import "TGFlattenForums.h"
-#import "TDForumTopic.h"
+#import "TGForumsDerivation.h"
 #import "TGFlattenSavedMessages.h"
 #import "TDLib.h"
 #import "TGSearchDerivation.h"
@@ -148,7 +147,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGQuickReplyContentLabel(ctype));
 			break;
 		case 14:
-			TGEquivAppend(out, TGForumsMessagePreview(m));
+			TGEquivAppend(out, TGForumsMessagePreview([TDMessage objectWithJSON:m]));
 			break;
 		case 16:
 			TGEquivAppend(out, TGSavedPreview(m));
@@ -161,9 +160,6 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			break;
 		case 19:
 			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
-			break;
-		case 21:
-			TGEquivAppend(out, TGForumsFlattenTopic([TDForumTopic objectWithJSON:m], 2001));
 			break;
 		case 22:
 			TGEquivAppend(out, TGStatusName(m[@"@type"]));

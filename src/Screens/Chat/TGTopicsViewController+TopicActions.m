@@ -1,5 +1,6 @@
 #import "TGTopicsViewControllerInternal.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Forums.h"
@@ -7,11 +8,8 @@
 
 @implementation TGTopicsViewController (TopicActions)
 
-- (int32_t)topicIdOf:(NSDictionary *)topic {
-	int32_t topicId = (int32_t)TGTopicInteger(topic, @"topicId");
-	if (topicId == 0)
-		topicId = (int32_t)TGTopicLongLong(topic, @"threadId");
-	return topicId;
+- (int32_t)topicIdOf:(TDForumTopic *)topic {
+	return topic.info.forumTopicId;
 }
 
 - (void)showError:(NSString *)message {
@@ -20,14 +18,14 @@
 					  otherButtonTitles:nil] show];
 }
 
-- (BOOL)topicIsMuted:(NSDictionary *)topic {
-	return TGTopicInteger(topic, @"muteFor") > 0;
+- (BOOL)topicIsMuted:(TDForumTopic *)topic {
+	return topic.notificationSettings.muteFor > 0;
 }
 
 - (NSInteger)pinnedCount {
 	NSInteger count = 0;
-	for (NSDictionary *topic in self.topics) {
-		if (TGTopicFlag(topic, @"isPinned"))
+	for (TDForumTopic *topic in self.topics) {
+		if (topic.isPinned)
 			count++;
 		else
 			break;
@@ -35,7 +33,7 @@
 	return count;
 }
 
-- (void)showMenuForTopic:(NSDictionary *)topic topicId:(int32_t)topicId {
+- (void)showMenuForTopic:(TDForumTopic *)topic topicId:(int32_t)topicId {
 	if (self.reordering)
 		return;
 
@@ -68,13 +66,13 @@
 				  }];
 }
 
-- (void)appendMenuItemsForTopic:(NSDictionary *)t
+- (void)appendMenuItemsForTopic:(TDForumTopic *)t
 					  intoItems:(NSMutableArray *)items
 						   keys:(NSMutableArray *)keys {
-	BOOL general = TGTopicFlag(t, @"isGeneral");
-	BOOL closed = TGTopicFlag(t, @"isClosed");
-	BOOL pinned = TGTopicFlag(t, @"isPinned");
-	BOOL hidden = TGTopicFlag(t, @"isHidden");
+	BOOL general = t.info.isGeneral;
+	BOOL closed = t.info.isClosed;
+	BOOL pinned = t.isPinned;
+	BOOL hidden = t.info.isHidden;
 
 	BOOL canEdit = [self canEditTopic:t];
 
@@ -104,7 +102,7 @@
 		@"icon" : (muted ? @"unmute" : @"mute")}];
 	[keys addObject:@"mute"];
 
-	if (TGTopicInteger(t, @"unread") > 0 || TGTopicInteger(t, @"unreadMentions") > 0 || TGTopicInteger(t, @"unreadReactions") > 0) {
+	if (t.unreadCount > 0 || t.unreadMentionCount > 0 || t.unreadReactionCount > 0) {
 		[items addObject:@{@"title" : TGStr_ChatList_Context_MarkAsRead(), @"icon" : @"unmute"}];
 		[keys addObject:@"read"];
 	}
@@ -129,7 +127,7 @@
 }
 
 - (void)runTopicAction:(NSString *)key {
-	NSDictionary *t = self.actionTopic;
+	TDForumTopic *t = self.actionTopic;
 	if (!t)
 		return;
 
@@ -146,9 +144,9 @@
 	}
 
 	if ([key isEqualToString:@"pin"]) {
-		[self setTopic:topicId pinned:!TGTopicFlag(t, @"isPinned")];
+		[self setTopic:topicId pinned:!t.isPinned];
 	} else if ([key isEqualToString:@"close"]) {
-		[self setTopic:topicId closed:!TGTopicFlag(t, @"isClosed")];
+		[self setTopic:topicId closed:!t.info.isClosed];
 	} else if ([key isEqualToString:@"mute"]) {
 		if ([self topicIsMuted:t]) {
 			[self unmuteTopic:topicId];
@@ -167,13 +165,13 @@
 		[self confirmDeleteTopic:t];
 		return;
 	} else if ([key isEqualToString:@"hide"]) {
-		[self setGeneralTopicHidden:!TGTopicFlag(t, @"isHidden")];
+		[self setGeneralTopicHidden:!t.info.isHidden];
 	}
 
 	self.actionTopic = nil;
 }
 
-- (void)openTopicInfoForTopic:(NSDictionary *)t topicId:(int32_t)topicId {
+- (void)openTopicInfoForTopic:(TDForumTopic *)t topicId:(int32_t)topicId {
 	self.actionTopic = nil;
 	if (topicId == 0) {
 		[self showError:TGStr_Topics_CouldNotLoad()];
@@ -182,7 +180,7 @@
 	TGTopicInfoController *info = [[TGTopicInfoController alloc] init];
 	info.chatId = self.chatId;
 	info.topicId = topicId;
-	info.topicName = TGTopicString(t, @"name");
+	info.topicName = t.info.name;
 	info.canPinMessages = self.canPinMessages;
 	[self.navigationController pushViewController:info animated:YES];
 }
@@ -288,9 +286,9 @@
 	}];
 }
 
-- (void)confirmDeleteTopic:(NSDictionary *)topic {
+- (void)confirmDeleteTopic:(TDForumTopic *)topic {
 	self.actionTopic = topic;
-	NSString *name = TGTopicString(topic, @"name");
+	NSString *name = topic.info.name;
 	if (!name.length)
 		name = TGStr_Topics_FallbackName();
 	NSString *question = TGStr_ChatList_DeleteTopicConfirmationText(name);

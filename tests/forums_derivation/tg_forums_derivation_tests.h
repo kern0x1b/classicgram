@@ -1,0 +1,25 @@
+#ifndef TG_HOST_TESTS_FORUMS_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_FORUMS_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGForumsDerivationTestMessagePreviewForPhoto(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForVideo(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForVideoNote(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForVoiceNote(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForAudio(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForDocument(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForSticker(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForAnimation(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForLocation(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForContact(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForPoll(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicCreated(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedRenamed(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedIconOnly(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForTopicEditedWithNoDetail(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewFallsBackForUnknownKind(void);
+TGTestOutcome TGForumsDerivationTestMessagePreviewForMissingMessage(void);
+TGTestOutcome TGForumsDerivationTestTopicRowsNameEveryKind(void);
+
+#endif
