@@ -8,6 +8,7 @@
 #import "TGChatTitlePremium.h"
 #import "TGChatTitleCredibility.h"
 #import "TGChatRowFontCache.h"
+#import "TGChatCellWidths.h"
 #import "AppDelegate.h"
 
 static const CGFloat kPendingSide = 12.0f;
@@ -619,7 +620,7 @@ void TGWarmChatCellTitleLayout(void) {
 		titleWidth -= tagWidth + 6;
 	}
 	CFAbsoluteTime titleStarted = CFAbsoluteTimeGetCurrent();
-	titleWidth = MIN(titleWidth, TGEmojiTextSize(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
+	titleWidth = MIN(titleWidth, TGChatCellMeasure(self.titleLabel.text, self.titleLabel.font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1).width);
 	CFAbsoluteTime titled = CFAbsoluteTimeGetCurrent();
 	if (titleWidth < 0)
 		titleWidth = 0;
@@ -664,7 +665,7 @@ void TGWarmChatCellTitleLayout(void) {
 		previewFrame.size.height -= authorHeight - 2;
 	}
 	CFAbsoluteTime previewStarted = CFAbsoluteTimeGetCurrent();
-	CGSize previewFits = TGEmojiTextSize(self.previewLabel.text, self.previewLabel.font,
+	CGSize previewFits = TGChatCellMeasure(self.previewLabel.text, self.previewLabel.font,
 		previewFrame.size, NSLineBreakByTruncatingTail, 2);
 	CFAbsoluteTime previewed = CFAbsoluteTimeGetCurrent();
 	if (previewFits.height > 0)

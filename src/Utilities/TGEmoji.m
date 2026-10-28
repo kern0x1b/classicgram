@@ -662,6 +662,13 @@ CGSize TGEmojiTextSize(NSString *text, UIFont *font, CGSize limit,
 	return size;
 }
 
+CGSize TGEmojiTextSizeUncached(NSString *text, UIFont *font, CGSize limit,
+	NSLineBreakMode mode, NSInteger maxLines) {
+	if (!text.length)
+		return CGSizeZero;
+	return TGEmojiMeasure(text, font, limit, mode, maxLines);
+}
+
 void TGEmojiDrawImagesInLine(CTLineRef line, CGFloat left, CGFloat baseline) {
 	CGContextRef context = UIGraphicsGetCurrentContext();
 	if (!context || !line)

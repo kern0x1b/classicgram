@@ -37,6 +37,7 @@
 #import "TGSnackbar.h"
 #import "TGChatListHelpers.h"
 #import "TGChatCell.h"
+#import "TGChatCellWidths.h"
 #import "TGSearchViewController.h"
 #import "TGDeviceViewController.h"
 #import "TGCall.h"
@@ -750,6 +751,7 @@ static void TGWatchForIncomingCalls(void) {
 			[[TGClient shared] loadCachedChats];
 			TGMarkLaunchStage(@"snapshot loaded");
 			TGChatListPrefetchFirstAvatars([TGClient shared].chats);
+			TGChatCellWidthsLoad();
 			[self showMainUI];
 			break;
 		case TGLaunchScreenLogin:
