@@ -39,7 +39,6 @@ TGTestOutcome TGFlattenStoryTestFlattenExposesPrivacyUserIdLists(void);
 TGTestOutcome TGFlattenStoryTestReactionEmojiExtractsAndFallsBack(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdPicksLastSize(void);
 TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void);
-TGTestOutcome TGFlattenStoryTestNetworkTypeMapsAllVariants(void);
 
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void);
 TGTestOutcome TGFlattenStoryTestFlattenCarriesTheAlbumPermission(void);

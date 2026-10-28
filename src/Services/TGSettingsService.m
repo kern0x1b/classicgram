@@ -170,7 +170,7 @@
 	return [[TGClient shared] connectionStateTitleForState:state];
 }
 
-+ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion {
++ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setDataSaverEnabled:enabled completion:completion];
 }
 
@@ -209,14 +209,14 @@
 	[[TGClient shared] clearAutosaveExceptionsWithCompletion:completion];
 }
 
-+ (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setAutoDownloadSettings:settings forNetworkType:type completion:completion];
++ (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setAutoDownloadSettings:settings forNetwork:type completion:completion];
 }
 
-+ (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type {
-	return [[TGClient shared] autoDownloadSettingsForNetworkType:type];
++ (TDAutoDownloadSettings *)autoDownloadSettingsForNetwork:(TDNetworkType *)type {
+	return [[TGClient shared] autoDownloadSettingsForNetwork:type];
 }
 
 + (void)forgetAutoDownloadSettingsMirror {
@@ -224,14 +224,14 @@
 }
 
 + (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^)(NSDictionary *settings))completion {
+					 completion:(void (^)(TDAutoDownloadSettings *settings, TDError *error))completion {
 	[[TGClient shared] autoDownloadPresetNamed:name completion:completion];
 }
 
 + (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] applyAutoDownloadPresetNamed:name toNetworkTypes:types completion:completion];
+						  toNetworks:(NSArray *)types
+						  completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] applyAutoDownloadPresetNamed:name toNetworks:types completion:completion];
 }
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme

@@ -1,6 +1,8 @@
 #import "TGDataViewController.h"
 #import "TGDataScreen.h"
 #import "TGAutoDownloadPresets.h"
+#import "TGAutoDownloadSettings.h"
+#import "TDAutoDownloadSettings.h"
 #import "TGAutoDownloadViewController.h"
 #import "TGAutosaveViewController.h"
 #import "TGByteFormat.h"
@@ -19,6 +21,22 @@
 #import "TGWebBrowserSettingsViewController.h"
 
 static NSString *const TGSettingsTopChatsOption = @"disable_top_chats";
+
+typedef NS_ENUM(NSInteger, TGDataSaverRestore) {
+	TGDataSaverRestoreCustomSettings,
+	TGDataSaverRestorePreset,
+	TGDataSaverRestoreUnsavedPreset,
+};
+
+static NSString *const TGDataSaverUnsavedPresetName = @"high";
+
+static TGDataSaverRestore TGDataSaverRestoreFor(TDAutoDownloadSettings *customSettings, NSString *presetName) {
+	if (customSettings)
+		return TGDataSaverRestoreCustomSettings;
+	if (presetName)
+		return TGDataSaverRestorePreset;
+	return TGDataSaverRestoreUnsavedPreset;
+}
 
 static NSArray *TGDataArchiveKeys(void) {
 	return @[ @"archiveUnknownSenders", @"keepUnmutedArchived", @"keepFoldersArchived" ];
@@ -100,11 +118,11 @@ static NSArray *TGDataArchiveTitles(void) {
 
 - (void)setDataSaver:(BOOL)enabled {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setDataSaverEnabled:enabled completion:^(BOOL ok) {
+	[TGSettingsService setDataSaverEnabled:enabled completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf refreshScreen];
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Toast_CouldNotChangeDataSaver()
@@ -142,24 +160,24 @@ static NSArray *TGDataArchiveTitles(void) {
 				: nil;
 			if (name)
 				continue;
-			NSDictionary *mirror = [TGSettingsService autoDownloadSettingsForNetworkType:kind];
-			if ([mirror isKindOfClass:[NSDictionary class]] && mirror.count)
-				customSettings[kind] = mirror;
+			TDAutoDownloadSettings *settings = [TGSettingsService autoDownloadSettingsForNetwork:TGAutoDownloadNetworkTypeNamed(kind)];
+			if (settings)
+				customSettings[kind] = [settings jsonRepresentation];
 		}
 		[defaults setObject:customSettings forKey:TGSettingsSavedCustomSettingsKey];
 		[defaults synchronize];
 		for (NSString *kind in [TGAutoDownloadPresets networkKinds])
 			[TGAutoDownloadPresets rememberPreset:@"low" forNetwork:kind];
 		[TGSettingsService applyAutoDownloadPresetNamed:@"low"
-										 toNetworkTypes:[TGAutoDownloadPresets networkKinds]
-											 completion:^(BOOL ok) {
-			if (!ok)
+										 toNetworks:[TGAutoDownloadPresets networkTypes]
+											 completion:^(TDError *error) {
+			if (error)
 				reportFailure();
 		}];
 		return;
 	}
 
-	NSDictionary *saved = [defaults objectForKey:TGSettingsSavedPresetsKey];
+	NSDictionary *saved = [defaults dictionaryForKey:TGSettingsSavedPresetsKey];
 	NSDictionary *savedCustom = [defaults objectForKey:TGSettingsSavedCustomSettingsKey];
 	[defaults synchronize];
 
@@ -169,8 +187,8 @@ static NSArray *TGDataArchiveTitles(void) {
 
 	__block NSInteger remaining = (NSInteger)kinds.count;
 	__block BOOL anyFailed = NO;
-	void (^finishOne)(BOOL) = ^(BOOL ok) {
-		if (!ok)
+	void (^finishOne)(TDError *) = ^(TDError *error) {
+		if (error)
 			anyFailed = YES;
 		remaining--;
 		if (remaining > 0)
@@ -180,23 +198,29 @@ static NSArray *TGDataArchiveTitles(void) {
 	};
 
 	for (NSString *kind in kinds) {
-		NSDictionary *customSettings = ([savedCustom isKindOfClass:[NSDictionary class]] && [savedCustom[kind] isKindOfClass:[NSDictionary class]])
-			? savedCustom[kind]
-			: nil;
-		if (customSettings) {
-			[TGAutoDownloadPresets rememberPreset:nil forNetwork:kind];
-			[TGSettingsService setAutoDownloadSettings:customSettings
-										 forNetworkType:kind
-											 completion:finishOne];
-			continue;
+		TDAutoDownloadSettings *customSettings = TGAutoDownloadSettingsFromStored(savedCustom[kind]);
+		NSString *presetName = saved[kind];
+		TDNetworkType *type = TGAutoDownloadNetworkTypeNamed(kind);
+		switch (TGDataSaverRestoreFor(customSettings, presetName)) {
+			case TGDataSaverRestoreCustomSettings:
+				[TGAutoDownloadPresets rememberPreset:nil forNetwork:kind];
+				[TGSettingsService setAutoDownloadSettings:customSettings
+												forNetwork:type
+												completion:finishOne];
+				break;
+			case TGDataSaverRestorePreset:
+				[TGAutoDownloadPresets rememberPreset:presetName forNetwork:kind];
+				[TGSettingsService applyAutoDownloadPresetNamed:presetName
+													toNetworks:@[ type ]
+													completion:finishOne];
+				break;
+			case TGDataSaverRestoreUnsavedPreset:
+				[TGAutoDownloadPresets rememberPreset:TGDataSaverUnsavedPresetName forNetwork:kind];
+				[TGSettingsService applyAutoDownloadPresetNamed:TGDataSaverUnsavedPresetName
+													toNetworks:@[ type ]
+													completion:finishOne];
+				break;
 		}
-		NSString *name = ([saved isKindOfClass:[NSDictionary class]] && [saved[kind] isKindOfClass:[NSString class]])
-			? saved[kind]
-			: @"high";
-		[TGAutoDownloadPresets rememberPreset:name forNetwork:kind];
-		[TGSettingsService applyAutoDownloadPresetNamed:name
-										 toNetworkTypes:@[ kind ]
-											 completion:finishOne];
 	}
 }
 

@@ -120,12 +120,12 @@
 	[[NSUserDefaults standardUserDefaults] synchronize];
 	[[TGClient shared] setStoryPreloading:on
 								onNetwork:type
-							   completion:^(BOOL ok) {
-		if (!ok) {
+							   completion:^(TDError *error) {
+		if (error) {
 			[[NSUserDefaults standardUserDefaults] setBool:!on forKey:key];
 			[[NSUserDefaults standardUserDefaults] synchronize];
 		}
-		completion(ok);
+		completion(!error);
 	}];
 }
 

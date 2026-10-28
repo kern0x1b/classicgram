@@ -17,6 +17,5 @@ NSString *TGStoryPrivacyName(NSDictionary *_Nullable settings);
 
 NSString *TGStoryReactionEmoji(NSDictionary *_Nullable type);
 NSNumber *_Nullable TGStoryLargestPhotoId(NSDictionary *_Nullable photo);
-NSString *TGStoryNetworkType(NSString *_Nullable type);
 
 NS_ASSUME_NONNULL_END

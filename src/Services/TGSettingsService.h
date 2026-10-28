@@ -5,6 +5,8 @@
 @class TDError;
 @class TDNetworkStatistics;
 @class TDAutosaveSettings;
+@class TDAutoDownloadSettings;
+@class TDNetworkType;
 @class TDScopeAutosaveSettings;
 
 @interface TGSettingsService : NSObject
@@ -79,7 +81,7 @@
 
 + (NSString *)connectionStateTitleForState:(TGConnectionState)state;
 
-+ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
++ (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion;
 
 + (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion;
 
@@ -100,20 +102,20 @@
 
 + (void)clearAutosaveExceptionsWithCompletion:(void (^)(TDError *error))completion;
 
-+ (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(void (^)(BOOL ok))completion;
++ (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^)(TDError *error))completion;
 
-+ (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type;
++ (TDAutoDownloadSettings *)autoDownloadSettingsForNetwork:(TDNetworkType *)type;
 
 + (void)forgetAutoDownloadSettingsMirror;
 
 + (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^)(NSDictionary *settings))completion;
+					 completion:(void (^)(TDAutoDownloadSettings *settings, TDError *error))completion;
 
 + (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^)(BOOL ok))completion;
+						  toNetworks:(NSArray *)types
+						  completion:(void (^)(TDError *error))completion;
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
 							  completion:(void (^)(NSArray *backgrounds, BOOL failed))completion;

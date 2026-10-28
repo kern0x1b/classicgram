@@ -78,12 +78,6 @@ extern NSString *const TGNetworkTypeOther;
 
 #pragma mark - uploading
 
-#pragma mark - auto-download settings
-
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					 forNetwork:(NSString *)networkType
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
-
 #pragma mark - statistics
 
 #pragma mark - small helpers

@@ -764,30 +764,6 @@ TGTestOutcome TGFlattenStoryTestLargestPhotoIdEmptySizesReturnsNil(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenStoryTestNetworkTypeMapsAllVariants(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"wifi") isEqualToString:@"networkTypeWiFi"],
-			"\"wifi\" must map to networkTypeWiFi");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"WiFi") isEqualToString:@"networkTypeWiFi"],
-			"network type matching must be case-insensitive");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"roaming") isEqualToString:@"networkTypeMobileRoaming"],
-			"\"roaming\" must map to networkTypeMobileRoaming");
-	TGTestExpectTrue(&outcome,
-			[TGStoryNetworkType(@"mobileroaming") isEqualToString:@"networkTypeMobileRoaming"],
-			"\"mobileroaming\" must also map to networkTypeMobileRoaming");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"other") isEqualToString:@"networkTypeOther"],
-			"\"other\" must map to networkTypeOther");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"none") isEqualToString:@"networkTypeNone"],
-			"\"none\" must map to networkTypeNone");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(@"cellular") isEqualToString:@"networkTypeMobile"],
-			"an unrecognised network type must fall back to networkTypeMobile");
-	TGTestExpectTrue(&outcome, [TGStoryNetworkType(nil) isEqualToString:@"networkTypeMobile"],
-			"a nil network type must fall back to networkTypeMobile, not crash");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenStoryTestSenderIdHandlesUserAndChat(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

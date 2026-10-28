@@ -356,16 +356,3 @@ NSDictionary *TGStoryAlbumFlattened(NSDictionary *raw) {
 		@"name" : TGStoryString(TGFlattenDictOf(album)[@"name"]),
 	};
 }
-
-NSString *TGStoryNetworkType(NSString *type) {
-	NSString *lower = [(type ?: @"") lowercaseString];
-	if ([TGFlattenStringOf(lower) isEqualToString:@"wifi"])
-		return @"networkTypeWiFi";
-	if ([TGFlattenStringOf(lower) isEqualToString:@"roaming"] || [TGFlattenStringOf(lower) isEqualToString:@"mobileroaming"])
-		return @"networkTypeMobileRoaming";
-	if ([TGFlattenStringOf(lower) isEqualToString:@"other"])
-		return @"networkTypeOther";
-	if ([TGFlattenStringOf(lower) isEqualToString:@"none"])
-		return @"networkTypeNone";
-	return @"networkTypeMobile";
-}

@@ -11,6 +11,9 @@
 @class TDAutosaveSettings;
 @class TDScopeAutosaveSettings;
 @class TDUpdateAutosaveSettings;
+@class TDAutoDownloadSettings;
+@class TDNetworkType;
+@class TDAutoDownloadSettingsPresets;
 @class TGStorageCachePolicy;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -71,20 +74,26 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - auto-download
 
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(nullable void (^)(BOOL ok))completion;
+- (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type;
+- (void)applyAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					   toNetworks:(NSArray<TDNetworkType *> *)types
+					   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+
+- (TDAutoDownloadSettings * _Nullable)autoDownloadSettingsForNetwork:(TDNetworkType * _Nullable)type;
+
+- (void)autoDownloadPresetNamed:(NSString *)name
+					 completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion;
+
+- (void)applyAutoDownloadPresetNamed:(NSString *)name
+						  toNetworks:(NSArray<TDNetworkType *> *)types
+						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)forgetAutoDownloadSettingsMirror;
 
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^ _Nullable)(NSDictionary *settings))completion;
-
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)migrateLegacyAutoDownloadMirror;
 
 #pragma mark - cache policy
 

@@ -304,35 +304,6 @@ static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 #pragma mark - uploading
 
-#pragma mark - auto-download settings
-
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-					 forNetwork:(NSString *)networkType
-					 completion:(void (^)(BOOL))completion {
-	NSDictionary *from = TGFilesDict(settings) ?: @{};
-	id lessDataForCalls = from[@"useLessDataForCalls"] ?: @NO;
-	NSDictionary *payload = @{
-		@"@type" : @"autoDownloadSettings",
-		@"is_auto_download_enabled" : from[@"enabled"] ?: @NO,
-		@"max_photo_file_size" : from[@"maxPhotoSize"] ?: @(1048576),
-		@"max_video_file_size" : from[@"maxVideoSize"] ?: @(1048576),
-		@"max_other_file_size" : from[@"maxOtherSize"] ?: @(1048576),
-		@"video_upload_bitrate" : from[@"videoUploadBitrate"] ?: @(0),
-		@"preload_large_videos" : from[@"preloadLargeVideos"] ?: @NO,
-		@"preload_next_audio" : from[@"preloadNextAudio"] ?: @NO,
-		@"preload_stories" : from[@"preloadStories"] ?: @NO,
-		@"use_less_data_for_calls" : lessDataForCalls,
-	};
-	[self request:@{
-		@"@type" : @"setAutoDownloadSettings",
-		@"settings" : payload,
-		@"type" : @{@"@type" : networkType.length ? networkType : TGNetworkTypeOther},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
 #pragma mark - statistics
 
 #pragma mark - small helpers

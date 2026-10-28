@@ -93,37 +93,3 @@ NSDictionary *TGNetAddedProxyDict(NSDictionary *added) {
 	return TGNetProxyDict(TGFNDict(TGFlattenDictOf(safe)[@"proxy"]), safe);
 }
 
-NSDictionary *TGNetSettingsDict(NSDictionary *settings) {
-	NSDictionary *safe = TGFNDict(settings);
-	if (!safe)
-		return nil;
-	return @{
-		@"enabled" : TGFNBool(TGFlattenDictOf(safe)[@"is_auto_download_enabled"]),
-		@"maxPhotoSize" : TGFNNumber(TGFlattenDictOf(safe)[@"max_photo_file_size"]),
-		@"maxVideoSize" : TGFNNumber(TGFlattenDictOf(safe)[@"max_video_file_size"]),
-		@"maxOtherSize" : TGFNNumber(TGFlattenDictOf(safe)[@"max_other_file_size"]),
-		@"videoUploadBitrate" : TGFNNumber(TGFlattenDictOf(safe)[@"video_upload_bitrate"]),
-		@"preloadLargeVideos" : TGFNBool(TGFlattenDictOf(safe)[@"preload_large_videos"]),
-		@"preloadNextAudio" : TGFNBool(TGFlattenDictOf(safe)[@"preload_next_audio"]),
-		@"preloadStories" : TGFNBool(TGFlattenDictOf(safe)[@"preload_stories"]),
-		@"useLessDataForCalls" : TGFNBool(TGFlattenDictOf(safe)[@"use_less_data_for_calls"]),
-	};
-}
-
-NSDictionary *TGNetSettingsObject(NSDictionary *settings) {
-	NSDictionary *safe = TGFNDict(settings);
-	if (!safe)
-		safe = [NSDictionary dictionary];
-	return @{
-		@"@type" : @"autoDownloadSettings",
-		@"is_auto_download_enabled" : TGFNBool(TGFlattenDictOf(safe)[@"enabled"]),
-		@"max_photo_file_size" : TGFNNumber(TGFlattenDictOf(safe)[@"maxPhotoSize"]),
-		@"max_video_file_size" : TGFNNumber(TGFlattenDictOf(safe)[@"maxVideoSize"]),
-		@"max_other_file_size" : TGFNNumber(TGFlattenDictOf(safe)[@"maxOtherSize"]),
-		@"video_upload_bitrate" : TGFNNumber(TGFlattenDictOf(safe)[@"videoUploadBitrate"]),
-		@"preload_large_videos" : TGFNBool(TGFlattenDictOf(safe)[@"preloadLargeVideos"]),
-		@"preload_next_audio" : TGFNBool(TGFlattenDictOf(safe)[@"preloadNextAudio"]),
-		@"preload_stories" : TGFNBool(TGFlattenDictOf(safe)[@"preloadStories"]),
-		@"use_less_data_for_calls" : TGFNBool(TGFlattenDictOf(safe)[@"useLessDataForCalls"]),
-	};
-}

@@ -1495,6 +1495,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		[self send:@{@"@type" : @"getMe"}];
 		[self loadChats];
 		[self loadNotificationScopeDefaults];
+		[self migrateLegacyAutoDownloadMirror];
 		[self loadAutosaveSettingsDefaults];
 		[self applyPersistedCachePolicyIfDueWithCompletion:nil];
 		[[NSNotificationCenter defaultCenter]

@@ -7,6 +7,7 @@
 + (NSString *)detailForNetwork:(NSString *)kind;
 
 + (NSArray *)networkKinds;
++ (NSArray *)networkTypes;
 + (NSArray *)networkTitles;
 + (NSArray *)presetNames;
 

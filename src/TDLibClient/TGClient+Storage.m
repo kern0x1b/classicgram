@@ -3,7 +3,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TDGetStorageStatistics.h"
 #import "TDGetStorageStatisticsFast.h"
-#import "TGFlattenStorage.h"
 #import "TGClient+ChatList.h"
 #import "TGLocalization.h"
 #import "TGStorageCachePolicyLimits.h"
@@ -31,6 +30,12 @@
 #import "TDAutosaveSettingsScopeGroupChats.h"
 #import "TDAutosaveSettingsScopeChannelChats.h"
 #import "TDOk.h"
+#import "TDSetAutoDownloadSettings.h"
+#import "TDGetAutoDownloadSettingsPresets.h"
+#import "TDAutoDownloadSettings.h"
+#import "TDAutoDownloadSettingsPresets.h"
+#import "TDNetworkType.h"
+#import "TGAutoDownloadSettings.h"
 #import "TGStorageClearing.h"
 #import "TGStorageCachePolicy.h"
 
@@ -47,7 +52,9 @@ static BOOL TGStorageFailed(NSDictionary *result) {
 		[result[@"@type"] isEqualToString:@"error"];
 }
 
-static NSString *const TGStorageAutoDownloadDefaultsKey = @"TGStorageAutoDownloadMirror";
+static NSString *const TGStorageAutoDownloadSettingsDefaultsKey = @"TGStorageAutoDownloadSettings";
+
+static NSString *const TGStorageLegacyAutoDownloadMirrorDefaultsKey = @"TGStorageAutoDownloadMirror";
 
 static NSString *TGStorageCachePolicyDefaultsKey(void) {
 	return [TGAccountManager defaultsKey:@"TGStorageCachePolicy"];
@@ -73,18 +80,15 @@ static TDAutosaveSettingsScope *TGStorageAutosaveScopeObject(TDAutosaveSettingsS
 	return nil;
 }
 
-static NSString *TGStorageNetworkKey(NSString *type) {
-	return TGStorageNetworkShortName(TGStorageNetworkTypeName(type));
-}
-
-static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) {
+static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNetworkType *type) {
+	NSString *name = TGAutoDownloadNetworkName(type);
+	if (!name || !settings)
+		return;
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id stored = [defaults objectForKey:TGStorageAutoDownloadDefaultsKey];
-	NSMutableDictionary *mirror = [TGStorageDictionary(stored) mutableCopy];
-	if (!mirror)
-		mirror = [NSMutableDictionary dictionary];
-	mirror[TGStorageNetworkKey(type)] = TGStorageNormalizedAutoDownload(values);
-	[defaults setObject:mirror forKey:TGStorageAutoDownloadDefaultsKey];
+	NSDictionary *stored = [defaults dictionaryForKey:TGStorageAutoDownloadSettingsDefaultsKey];
+	NSMutableDictionary *mirror = stored ? [stored mutableCopy] : [NSMutableDictionary dictionary];
+	mirror[name] = [settings jsonRepresentation];
+	[defaults setObject:mirror forKey:TGStorageAutoDownloadSettingsDefaultsKey];
 	[defaults synchronize];
 }
 
@@ -251,30 +255,141 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - auto-download
 
-- (void)setAutoDownloadSettings:(NSDictionary *)settings
-				 forNetworkType:(NSString *)type
-					 completion:(void (^)(BOOL ok))completion {
-	NSDictionary *values = TGStorageDictionary(settings) ?: [NSDictionary dictionary];
-	TGStorageRememberAutoDownload(values, type);
-	[self request:@{
-		@"@type" : @"setAutoDownloadSettings",
-		@"settings" : @{
-			@"@type" : @"autoDownloadSettings",
-			@"is_auto_download_enabled" : values[@"enabled"] ?: @NO,
-			@"max_photo_file_size" : values[@"maxPhotoSize"] ?: @(1024 * 1024),
-			@"max_video_file_size" : values[@"maxVideoSize"] ?: @(0),
-			@"max_other_file_size" : values[@"maxOtherSize"] ?: @(0),
-			@"video_upload_bitrate" : values[@"videoUploadBitrate"] ?: @(0),
-			@"preload_large_videos" : values[@"preloadLargeVideos"] ?: @NO,
-			@"preload_next_audio" : values[@"preloadNextAudio"] ?: @NO,
-			@"preload_stories" : values[@"preloadStories"] ?: @NO,
-			@"use_less_data_for_calls" : values[@"useLessDataForCalls"] ?: @YES,
-		},
-		@"type" : @{@"@type" : TGStorageNetworkTypeName(type)},
-	}
-		completion:^(NSDictionary *result) {
+- (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					 forNetwork:(TDNetworkType *)type
+					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSetAutoDownloadSettings alloc] initWithSettings:settings type:type]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (!error)
+				TGStorageRememberAutoDownload(settings, type);
 			if (completion)
-				completion(!TGStorageFailed(result));
+				completion(error);
+		}];
+}
+
+- (void)applyAutoDownloadSettings:(TDAutoDownloadSettings *)settings
+					   toNetworks:(NSArray<TDNetworkType *> *)types
+					   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	if (!types.count) {
+		if (completion)
+			completion(nil);
+		return;
+	}
+	__block NSUInteger remaining = types.count;
+	__block TDError *firstError = nil;
+	for (TDNetworkType *type in types) {
+		[self setAutoDownloadSettings:settings forNetwork:type completion:^(TDError *error) {
+			if (error && !firstError)
+				firstError = error;
+			remaining--;
+			if (remaining > 0)
+				return;
+			if (completion)
+				completion(firstError);
+		}];
+	}
+}
+
+- (TDAutoDownloadSettings *)autoDownloadSettingsForNetwork:(TDNetworkType *)type {
+	NSString *name = TGAutoDownloadNetworkName(type);
+	if (!name)
+		return nil;
+	NSDictionary *mirror = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageAutoDownloadSettingsDefaultsKey];
+	return [TDAutoDownloadSettings objectWithJSON:mirror[name]];
+}
+
+- (void)autoDownloadPresetNamed:(NSString *)name
+					 completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetAutoDownloadSettingsPresets alloc] init]
+		typedCompletion:^(TDAutoDownloadSettingsPresets *presets, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			TDAutoDownloadSettings *settings = TGAutoDownloadPresetNamed(presets, name);
+			completion(settings, settings ? nil : TGAutoDownloadMissingPresetError(name));
+		}];
+}
+
+- (void)applyAutoDownloadPresetNamed:(NSString *)name
+						  toNetworks:(NSArray<TDNetworkType *> *)types
+						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	__weak typeof(self) weakSelf = self;
+	[self autoDownloadPresetNamed:name completion:^(TDAutoDownloadSettings *settings, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			if (completion)
+				completion(error);
+			return;
+		}
+		[strongSelf applyAutoDownloadSettings:settings toNetworks:types completion:completion];
+	}];
+}
+
+- (void)forgetAutoDownloadSettingsMirror {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	[defaults removeObjectForKey:TGStorageAutoDownloadSettingsDefaultsKey];
+	[defaults removeObjectForKey:TGStorageLegacyAutoDownloadMirrorDefaultsKey];
+	[defaults synchronize];
+}
+
+- (void)migrateLegacyAutoDownloadMirror {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSDictionary *legacy = [defaults dictionaryForKey:TGStorageLegacyAutoDownloadMirrorDefaultsKey];
+	if (!legacy)
+		return;
+	NSDictionary *stored = [defaults dictionaryForKey:TGStorageAutoDownloadSettingsDefaultsKey];
+	[defaults setObject:TGAutoDownloadMirrorAfterLegacyMigration(stored, legacy) forKey:TGStorageAutoDownloadSettingsDefaultsKey];
+	[defaults removeObjectForKey:TGStorageLegacyAutoDownloadMirrorDefaultsKey];
+	[defaults synchronize];
+}
+
+#pragma mark - cache policy
+
+- (TGStorageCachePolicy *)cachePolicy {
+	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey()];
+	return [TGStorageCachePolicy policyFromStoredValue:stored];
+}
+
+- (void)setCachePolicy:(TGStorageCachePolicy *)policy {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey()];
+	[defaults synchronize];
+}
+
+- (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long, TDError *))completion {
+	TGStorageCachePolicy *policy = [self cachePolicy];
+	[self applyCachePolicyMaxBytes:policy.maxBytes
+						ttlSeconds:policy.ttlSeconds
+				   excludedChatIds:policy.excludedChatIds
+						completion:completion];
+}
+
+- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long, TDError *))completion {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
+	NSTimeInterval last = [defaults doubleForKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
+	if (last > 0 && now - last < kStorageCachePolicyReapplyInterval) {
+		if (completion)
+			completion(0, nil);
+		return;
+	}
+	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
+	[defaults synchronize];
+	[self applyPersistedCachePolicyWithCompletion:completion];
+}
+
+#pragma mark - download totals
+
+- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:@"" onlyActive:NO onlyCompleted:NO offset:@"" limit:1]
+		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
+			if (completion)
+				completion(found.totalCounts, error);
 		}];
 }
 
@@ -292,7 +407,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 				   forScope:(TDAutosaveSettingsScopeKind)scope
 				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
 	[self sendFunction:[[TDSetAutosaveSettings alloc] initWithScope:TGStorageAutosaveScopeObject(scope)
-															settings:settings]
+														   settings:settings]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);
@@ -383,122 +498,6 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 		NSString *text = TGStorageFailed(result) ? nil : result[@"text"];
 		completion([text isKindOfClass:[NSString class]] ? text : nil);
 	}];
-}
-
-#pragma mark - auto-download mirror and presets
-
-- (NSDictionary *)autoDownloadSettingsForNetworkType:(NSString *)type {
-	id stored = [[NSUserDefaults standardUserDefaults]
-		objectForKey:TGStorageAutoDownloadDefaultsKey];
-	NSDictionary *mirror = TGStorageDictionary(stored);
-	return TGStorageDictionary(mirror[TGStorageNetworkKey(type)]);
-}
-
-- (void)forgetAutoDownloadSettingsMirror {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults removeObjectForKey:TGStorageAutoDownloadDefaultsKey];
-	[defaults synchronize];
-}
-
-- (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^)(NSDictionary *))completion {
-	NSString *wanted = [(name ?: @"medium") lowercaseString];
-	if (![wanted isEqualToString:@"low"] && ![wanted isEqualToString:@"high"])
-		wanted = @"medium";
-	[self request:@{@"@type" : @"getAutoDownloadSettingsPresets"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion(nil);
-				return;
-			}
-			NSDictionary *preset = TGStorageDictionary(result[wanted]);
-			completion(preset ? TGStorageAutoDownloadFromPreset(preset) : nil);
-		}];
-}
-
-- (void)applyAutoDownloadPresetNamed:(NSString *)name
-					  toNetworkTypes:(NSArray *)types
-						  completion:(void (^)(BOOL))completion {
-	NSArray *targets = [types isKindOfClass:[NSArray class]] && types.count ? types : [NSArray arrayWithObjects:@"wifi", @"mobile", @"roaming", @"other", nil];
-	[self autoDownloadPresetNamed:name completion:^(NSDictionary *settings) {
-		if (!settings) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		NSMutableArray *stringTargets = [NSMutableArray array];
-		for (id target in targets) {
-			if ([target isKindOfClass:[NSString class]])
-				[stringTargets addObject:target];
-		}
-		if (!stringTargets.count) {
-			if (completion)
-				completion(YES);
-			return;
-		}
-		__block NSInteger remaining = (NSInteger)stringTargets.count;
-		__block BOOL anyFailed = NO;
-		for (NSString *target in stringTargets) {
-			[self setAutoDownloadSettings:settings
-							forNetworkType:target
-								completion:^(BOOL ok) {
-				if (!ok)
-					anyFailed = YES;
-				remaining--;
-				if (remaining > 0)
-					return;
-				if (completion)
-					completion(!anyFailed);
-			}];
-		}
-	}];
-}
-
-#pragma mark - cache policy
-
-- (TGStorageCachePolicy *)cachePolicy {
-	NSDictionary *stored = [[NSUserDefaults standardUserDefaults] dictionaryForKey:TGStorageCachePolicyDefaultsKey()];
-	return [TGStorageCachePolicy policyFromStoredValue:stored];
-}
-
-- (void)setCachePolicy:(TGStorageCachePolicy *)policy {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:[policy storedValue] forKey:TGStorageCachePolicyDefaultsKey()];
-	[defaults synchronize];
-}
-
-- (void)applyPersistedCachePolicyWithCompletion:(void (^)(long long, TDError *))completion {
-	TGStorageCachePolicy *policy = [self cachePolicy];
-	[self applyCachePolicyMaxBytes:policy.maxBytes
-						ttlSeconds:policy.ttlSeconds
-				   excludedChatIds:policy.excludedChatIds
-						completion:completion];
-}
-
-- (void)applyPersistedCachePolicyIfDueWithCompletion:(void (^)(long long, TDError *))completion {
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-	NSTimeInterval last = [defaults doubleForKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
-	if (last > 0 && now - last < kStorageCachePolicyReapplyInterval) {
-		if (completion)
-			completion(0, nil);
-		return;
-	}
-	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
-	[defaults synchronize];
-	[self applyPersistedCachePolicyWithCompletion:completion];
-}
-
-#pragma mark - download totals
-
-- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
-	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:@"" onlyActive:NO onlyCompleted:NO offset:@"" limit:1]
-		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
-			if (completion)
-				completion(found.totalCounts, error);
-		}];
 }
 
 @end
