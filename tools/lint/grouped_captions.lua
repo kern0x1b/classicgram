@@ -3,9 +3,8 @@ import("regex", {rootdir = os.scriptdir()})
 
 local TITLE_FOR_FOOTER = [==[^- \(NSString \*\)tableView:\(UITableView \*\)tableView\s*\n?\s*titleForFooterInSection:]==]
 local TITLE_FOR_HEADER = [==[^- \(NSString \*\)tableView:\(UITableView \*\)tableView\s*\n?\s*titleForHeaderInSection:]==]
-local VIEW_FOR_FOOTER = "viewForFooterInSection:"
-local VIEW_FOR_HEADER = "viewForHeaderInSection:"
-local GROUPED = "UITableViewStyleGrouped"
+
+local CHECKS = {{TITLE_FOR_FOOTER, "viewForFooterInSection:", "footer"}, {TITLE_FOR_HEADER, "viewForHeaderInSection:", "heading"}}
 
 local function offenders_in_tree(entries)
     local by_class = {}
@@ -19,19 +18,14 @@ local function offenders_in_tree(entries)
     local found = {}
     for _, entry in ipairs(entries) do
         local parts = {}
-        for name in pairs(tree.classes_in(entry.text)) do
-            table.join2(parts, by_class[name] or {})
-        end
+        for name in pairs(tree.classes_in(entry.text)) do table.join2(parts, by_class[name] or {}) end
         local grouped_somewhere = false
         for _, body in ipairs(parts) do
-            grouped_somewhere = grouped_somewhere or tree.contains_text(body, GROUPED)
+            grouped_somewhere = grouped_somewhere or tree.contains_text(body, "UITableViewStyleGrouped")
         end
         if grouped_somewhere then
             local whole = table.concat(parts, "\n")
-            for _, check in ipairs({
-                {TITLE_FOR_FOOTER, VIEW_FOR_FOOTER, "footer"},
-                {TITLE_FOR_HEADER, VIEW_FOR_HEADER, "heading"},
-            }) do
+            for _, check in ipairs(CHECKS) do
                 local m = regex.search(check[1], entry.text, "m")
                 if m and not tree.contains_text(whole, check[2]) then
                     found[#found + 1] = {path = entry.path, line = tree.line_at(entry.text, m.start),
@@ -58,16 +52,10 @@ function self_test()
     tree.ensure(#offenders_in_tree({
         {path = "a.m", text = "@implementation TGExampleViewController\n\tstyle:UITableViewStylePlain\n" .. footer},
     }) == 0, "a plain list keeps UIKit's own header and footer")
-    print("lint-grouped-captions: self-test passed")
-    return 0
 end
 
 function main(args)
-    if tree.has_flag(args, "--self-test") then
-        return self_test()
-    end
-    local found = offenders_in_tree(tree.texts(tree.root_argument(args)))
-    return tree.report("lint-grouped-captions", found,
+    return tree.report("lint-grouped-captions", offenders_in_tree(tree.texts(tree.root_argument(args))),
         "every heading and footer over a grouped list is drawn by the theme",
         "%d caption(s) left to UIKit")
 end

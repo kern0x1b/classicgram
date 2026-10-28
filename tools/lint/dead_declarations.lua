@@ -7,84 +7,57 @@ local SIGNATURE = [==[^[-+]\s*\([\w\s\*<>]+\)\s*(\w+)\s*[;{]?\s*$]==]
 local GETTER = [==[getter\s*=\s*(\w+)]==]
 local WORD = [==[[A-Za-z_]\w*]==]
 
-local function strip(line)
-    return (line:match("^%s*(.-)%s*$"))
-end
-
 local function count_words(text, counts)
-    for _, word in ipairs(regex.findall(WORD, text, "")) do
-        counts[word] = (counts[word] or 0) + 1
-    end
-end
-
-local function count_of(counts, name)
-    return counts[name] or 0
+    for _, word in ipairs(regex.findall(WORD, text, "")) do counts[word] = (counts[word] or 0) + 1 end
 end
 
 function main(args)
-    local baseline_file = nil
-    for index, arg in ipairs(args) do
-        if arg == "--baseline" then
-            baseline_file = args[index + 1]
-        end
-    end
-    local known = tree.baseline(baseline_file)
+    local known = tree.baseline(tree.option(args, "--baseline"))
     local words, generated, signatures = {}, {}, {}
     local declarations, methods = {}, {}
     count_words(tree.read(path.join(tree.root(), "tools", "screens", "emit.lua")), generated)
     for _, file in ipairs(tree.walk(tree.src(), tree.implementation_and_headers())) do
         local text = tree.read(file)
         count_words(text, words)
-        local lines = tree.split(text)
-        for _, line in ipairs(lines) do
-            local signature = regex.match(SIGNATURE, strip(line), "")
+        local header = file:sub(-2) == ".h"
+        for number, line in ipairs(tree.split(text)) do
+            local stripped = line:match("^%s*(.-)%s*$")
+            local signature = regex.match(SIGNATURE, stripped, "")
             if signature then
                 local name = regex.group(signature, 1)
                 signatures[name] = (signatures[name] or 0) + 1
             end
-        end
-        if file:sub(-2) == ".h" then
-            for number, line in ipairs(lines) do
-                local text_line = strip(line)
-                local property = regex.match(PROPERTY, text_line, "")
+            if header then
+                local property = regex.match(PROPERTY, stripped, "")
                 if property then
                     local getter = regex.search(GETTER, regex.group(property, 1), "")
                     declarations[#declarations + 1] = {file, number, regex.group(property, 2),
                         getter and regex.group(getter, 1) or nil}
                 else
-                    local method = regex.match(METHOD, text_line, "")
-                    if method then
-                        methods[#methods + 1] = {file, number, regex.group(method, 1)}
-                    end
+                    local method = regex.match(METHOD, stripped, "")
+                    if method then methods[#methods + 1] = {file, number, regex.group(method, 1)} end
                 end
             end
         end
     end
 
+    local function uses(name)
+        return words[name] or 0
+    end
+
     local dead = {}
     for _, declaration in ipairs(declarations) do
         local file, number, name, getter = declaration[1], declaration[2], declaration[3], declaration[4]
-        local spellings = {name, "_" .. name, "set" .. name:sub(1, 1):upper() .. name:sub(2)}
-        if getter then
-            spellings[#spellings + 1] = getter
-        end
-        local uses = 0
-        for _, spelling in ipairs(spellings) do
-            uses = uses + count_of(words, spelling)
-        end
+        local count = uses(name) + uses("_" .. name) + uses("set" .. name:sub(1, 1):upper() .. name:sub(2))
+            + (getter and uses(getter) or 0)
         local relative = tree.relative(file)
-        if uses <= 1 and not known[relative .. " " .. name] then
-            dead[#dead + 1] = {relative, number, name}
-        end
+        if count <= 1 and not known[relative .. " " .. name] then dead[#dead + 1] = {relative, number, name} end
     end
-
     for _, method in ipairs(methods) do
         local file, number, name = method[1], method[2], method[3]
-        if count_of(words, name) + count_of(generated, name) - count_of(signatures, name) <= 0 then
-            local relative = tree.relative(file)
-            if not known[relative .. " " .. name] then
-                dead[#dead + 1] = {relative, number, name}
-            end
+        local relative = tree.relative(file)
+        if uses(name) + (generated[name] or 0) - (signatures[name] or 0) <= 0 and not known[relative .. " " .. name] then
+            dead[#dead + 1] = {relative, number, name}
         end
     end
 

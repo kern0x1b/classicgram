@@ -19,14 +19,11 @@ local function blocks(lines)
 end
 
 local function declarations(lines, low, high)
-    local found = {}
-    local index = low
+    local found, index = {}, low
     while index < high do
         if regex.match(DECLARATION, lines[index], "") then
             local last = index
-            while not tree.contains_text(lines[last], ";") and last + 1 < high do
-                last = last + 1
-            end
+            while not tree.contains_text(lines[last], ";") and last + 1 < high do last = last + 1 end
             local joined = table.concat(lines, " ", index, last)
             found[#found + 1] = {index, (joined:gsub("%s+", " "):match("^%s*(.-)%s*$"))}
             index = last

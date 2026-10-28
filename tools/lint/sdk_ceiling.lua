@@ -1,7 +1,8 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
-local TINT_RECEIVER_OK = [[(navigationBar|toolbar|tabBar|searchBar|navigationController|barTintColor|tg_setTintColor|UISearchBar|UINavigationBar|UIToolbar|UITabBar)]]
+local TINT_RECEIVER_OK = {"navigationBar", "toolbar", "tabBar", "searchBar", "navigationController",
+    "barTintColor", "tg_setTintColor", "UISearchBar", "UINavigationBar", "UIToolbar", "UITabBar"}
 local BANNED = {
     {"UICollectionView", [[\bUICollectionView\w*\b]], "iOS 6 has no UICollectionView; every list here is a UITableView"},
     {"UIAlertController", [[\bUIAlertController\b]], "iOS 8; use UIAlertView or UIActionSheet"},
@@ -25,13 +26,8 @@ local function inside_string_literal(line, start)
     local cps = regex.decode(line).cps
     local quotes, index = 0, 0
     while index < start do
-        local character = cps[index + 1]
-        if character == 92 then
-            index = index + 2
-        else
-            if character == 34 then
-                quotes = quotes + 1
-            end
+        if cps[index + 1] == 92 then index = index + 2 else
+            if cps[index + 1] == 34 then quotes = quotes + 1 end
             index = index + 1
         end
     end
@@ -46,7 +42,7 @@ local function offenders()
                 local label, pattern, why = rule[1], rule[2], rule[3]
                 local m = regex.search(pattern, line, "")
                 if m and not inside_string_literal(line, m.start)
-                    and not (label == "UIView.tintColor" and regex.search(TINT_RECEIVER_OK, line, "")) then
+                    and not (label == "UIView.tintColor" and tree.contains_any(line, TINT_RECEIVER_OK)) then
                     found[#found + 1] = {path = tree.relative(file), line = number, label = label, why = why,
                         text = line:match("^%s*(.-)%s*$")}
                 end

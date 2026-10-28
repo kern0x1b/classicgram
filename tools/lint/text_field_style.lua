@@ -8,34 +8,14 @@ local ATTRIBUTED = [==[(\w[\w.]*)\.attributedPlaceholder\s*=]==]
 local STYLED = [==[TGStyle(?:TextField|TextFieldOverDarkness|SearchField)\(]==]
 local EXEMPT = {"src/Theme/", "src/Screens/Login/", "src/Screens/Search/", "src/Views/TGSearchBar", "src/Storage/TGPasscodeLock"}
 
-local function exempt(file)
-    return tree.contains_any(file, EXEMPT)
-end
-
-local function set_of(list)
-    local set = {}
-    for _, value in ipairs(list) do
-        set[value] = true
-    end
-    return set
-end
-
 local function offenders_in(file, text)
-    if exempt(file) then
-        return {}
-    end
-    local found = {}
-    for _, m in ipairs(regex.finditer(ATTRIBUTED, text, "")) do
-        found[#found + 1] = {path = file, line = tree.line_at(text, m.start),
-            reason = "paints a placeholder of its own; the colour of a placeholder in this app is decided once, in TGStyleTextField"}
-    end
-    if regex.search(STYLED, text, "") then
-        return found
-    end
-    local declared = set_of(regex.findall(DECLARED, text, ""))
-    for _, name in ipairs(regex.findall(FROM_ALERT, text, "")) do
-        declared[name] = nil
-    end
+    if tree.contains_any(file, EXEMPT) then return {} end
+    local found = tree.hits(file, text, ATTRIBUTED,
+        "paints a placeholder of its own; the colour of a placeholder in this app is decided once, in TGStyleTextField")
+    if regex.search(STYLED, text, "") then return found end
+    local declared = {}
+    for _, name in ipairs(regex.findall(DECLARED, text, "")) do declared[name] = true end
+    for _, name in ipairs(regex.findall(FROM_ALERT, text, "")) do declared[name] = nil end
     for _, m in ipairs(regex.finditer(PLACEHOLDER, text, "")) do
         local receiver = regex.group(m, 1):match("([^.]*)$"):gsub("^_+", "")
         if declared[receiver] then
@@ -65,18 +45,9 @@ function self_test()
         "the field inside a system alert is the alert's own, not a field this app draws")
     tree.ensure(#offenders_in("src/Screens/Login/TGLoginViewController+Chrome.m", '\tfield.placeholder = @"Phone";\n') == 0,
         "the login screens carry their own chrome and are left alone")
-    print("lint-text-field-style: self-test passed")
-    return 0
 end
 
 function main(args)
-    if tree.has_flag(args, "--self-test") then
-        return self_test()
-    end
-    local found = {}
-    for _, file in ipairs(tree.walk(tree.root_argument(args))) do
-        table.join2(found, offenders_in(file, tree.read(file)))
-    end
-    return tree.report("lint-text-field-style", found,
+    return tree.report("lint-text-field-style", tree.scan(tree.root_argument(args), offenders_in),
         "every field a screen puts a placeholder in is styled by TGStyleTextField", "%d unstyled field(s)")
 end

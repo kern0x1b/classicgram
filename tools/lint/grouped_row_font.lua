@@ -1,15 +1,11 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
-local GROUPED = "UITableViewStyleGrouped"
-local PLAIN = "UITableViewStylePlain"
 local CELL_STYLE = [==[initWithStyle:UITableViewCellStyle(\w+)]==]
 local TITLE_FONT = [==[\w[\w.]*\.textLabel\.font\s*=\s*\[UIFont systemFontOfSize:17\]]==]
 
-local function offenders_in(file, text, skip_style_check)
-    if not skip_style_check and (not tree.contains_text(text, GROUPED) or tree.contains_text(text, PLAIN)) then
-        return {}
-    end
+local function offenders_in(file, text, shared)
+    if not shared and not tree.grouped_style(text) then return {} end
     local found = {}
     for _, m in ipairs(regex.finditer(TITLE_FONT, text, "")) do
         local styles = regex.findall(CELL_STYLE, regex.slice(text, 0, m.start), "")
@@ -40,16 +36,10 @@ function self_test()
         .. '\tcell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"row"];\n'
         .. "\tcell.textLabel.font = [UIFont systemFontOfSize:17];\n") == 0,
         "a plain list is not the grouped settings look")
-    print("lint-grouped-row-font: self-test passed")
-    return 0
 end
 
 function main(args)
-    if tree.has_flag(args, "--self-test") then
-        return self_test()
-    end
-    local found = tree.grouped_offenders(tree.root_argument(args), offenders_in)
-    return tree.report("lint-grouped-row-font", found,
+    return tree.report("lint-grouped-row-font", tree.grouped_offenders(tree.root_argument(args), offenders_in),
         "every grouped row's title is the bold 17 of the original",
         "%d row title(s) in regular 17")
 end

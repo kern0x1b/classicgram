@@ -1,12 +1,11 @@
 import("tree", {rootdir = os.scriptdir()})
 import("regex", {rootdir = os.scriptdir()})
 
-local SCANNED = {"TDLibClient", "Wire"}
 local ACCESSOR = [==[static\s+(?:int64_t|long long)\s+(\w+)\(id\s+\w+\)\s*\{(.*?)\n\}]==]
 
-local function offenders()
+function main()
     local found = {}
-    for _, scanned in ipairs(SCANNED) do
+    for _, scanned in ipairs({"TDLibClient", "Wire"}) do
         for _, file in ipairs(tree.walk(path.join(tree.src(), scanned), {".m"}, {})) do
             local text = tree.read(file)
             for _, m in ipairs(regex.finditer(ACCESSOR, text, "s")) do
@@ -17,11 +16,6 @@ local function offenders()
             end
         end
     end
-    return found
-end
-
-function main()
-    local found = offenders()
     for _, entry in ipairs(found) do
         print(string.format("%s:%d: %s reads an int64 as NSNumber only", entry[1], entry[2], entry[3]))
     end

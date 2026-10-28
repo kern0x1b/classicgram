@@ -10,10 +10,7 @@ local function squeeze(text)
 end
 
 local function signatures(text)
-    local lines = tree.split(text)
-    local out = {}
-    local current = nil
-    local i = 1
+    local lines, out, current, i = tree.split(text), {}, nil, 1
     while i <= #lines do
         local impl = regex.match(IMPLEMENTATION_LINE, lines[i], "")
         if impl then
@@ -22,14 +19,10 @@ local function signatures(text)
             current = nil
         elseif current and regex.match(METHOD_START, lines[i], "") then
             local j = i
-            while not tree.contains_text(lines[j], "{") and not tree.contains_text(lines[j], ";") and j + 1 <= #lines do
-                j = j + 1
-            end
+            while not tree.contains_text(lines[j], "{") and not tree.contains_text(lines[j], ";") and j < #lines do j = j + 1 end
             if tree.contains_text(lines[j], "{") then
                 local parts = {}
-                for k = i, j do
-                    parts[#parts + 1] = lines[k]:match("^[^{]*")
-                end
+                for k = i, j do parts[#parts + 1] = lines[k]:match("^[^{]*") end
                 out[#out + 1] = {current, squeeze(table.concat(parts, " ")), i}
             end
             i = j
@@ -40,7 +33,7 @@ local function signatures(text)
 end
 
 local function find_duplicates()
-    local seen, order = {}, {}
+    local seen, order, duplicates = {}, {}, {}
     for _, file in ipairs(tree.walk(tree.src(), nil, {})) do
         for _, entry in ipairs(signatures(tree.read(file))) do
             local key = entry[1] .. "\0" .. entry[2]
@@ -51,59 +44,33 @@ local function find_duplicates()
             table.insert(seen[key].hits, {tree.relative(file), entry[3]})
         end
     end
-    table.sort(order, function(a, b)
-        return seen[a].class < seen[b].class or (seen[a].class == seen[b].class and seen[a].sig < seen[b].sig)
-    end)
-    local duplicates = {}
+    table.sort(order)
     for _, key in ipairs(order) do
-        if #seen[key].hits > 1 then
-            duplicates[#duplicates + 1] = seen[key]
-        end
+        if #seen[key].hits > 1 then duplicates[#duplicates + 1] = seen[key] end
     end
     return duplicates
 end
 
 function self_test()
-    local body = "@implementation TGProbe\n- (void)twice {\n}\n- (void)twice {\n}\n- (void)once {\n}\n@end\n"
-    local clean = "@implementation TGProbe\n- (void)once {\n}\n@end\n"
-    local found = signatures(body)
-    local count = 0
-    for _, entry in ipairs(found) do
-        if entry[2] == "- (void)twice" then
-            count = count + 1
-        end
+    local twice = 0
+    for _, entry in ipairs(signatures("@implementation TGProbe\n- (void)twice {\n}\n- (void)twice {\n}\n- (void)once {\n}\n@end\n")) do
+        if entry[2] == "- (void)twice" then twice = twice + 1 end
     end
-    tree.ensure(count == 2, "a selector defined twice in one file must be seen twice, even when the file is not named after the class")
-    found = signatures(clean)
-    tree.ensure(#found == 1, "a class that defines each selector once has no duplicate")
-    tree.ensure(found[1][1] == "TGProbe", "the class is taken from @implementation, not the file name")
-    print("lint-duplicate-selectors: self-test passed")
-    return 0
+    tree.ensure(twice == 2, "a selector defined twice in one file must be seen twice, even when the file is not named after the class")
+    local once = signatures("@implementation TGProbe\n- (void)once {\n}\n@end\n")
+    tree.ensure(#once == 1, "a class that defines each selector once has no duplicate")
+    tree.ensure(once[1][1] == "TGProbe", "the class is taken from @implementation, not the file name")
 end
 
 function main(args)
-    if tree.has_flag(args, "--self-test") then
-        return self_test()
-    end
-    local baseline_file = path.join(tree.root(), "scripts", "baselines", "duplicate-selectors.txt")
-    for index, arg in ipairs(args) do
-        if arg == "--baseline" then
-            baseline_file = args[index + 1]
-        end
-    end
-    local baseline = tree.baseline(baseline_file)
-    local duplicates = find_duplicates()
-    local new_found = false
+    local baseline = tree.baseline(tree.option(args, "--baseline", path.join(tree.root(), "scripts", "baselines", "duplicate-selectors.txt")))
+    local duplicates, new_found = find_duplicates(), false
     for _, duplicate in ipairs(duplicates) do
         local entry = duplicate.class .. " | " .. duplicate.sig
         local marker = baseline[entry] and "" or " [NEW]"
-        if marker ~= "" then
-            new_found = true
-        end
+        new_found = new_found or marker ~= ""
         print(entry .. marker)
-        for _, hit in ipairs(duplicate.hits) do
-            print(string.format("  %s:%d", hit[1], hit[2]))
-        end
+        for _, hit in ipairs(duplicate.hits) do print(string.format("  %s:%d", hit[1], hit[2])) end
     end
     if #duplicates == 0 then
         print("lint-duplicate-selectors: no class defines the same selector twice, wherever the parts of that class live")

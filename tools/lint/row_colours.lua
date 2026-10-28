@@ -5,9 +5,7 @@ local RAW_COLOUR = [[\.(?:text|detailText)Label\.textColor\s*=\s*(TGColourFromHe
 local ALLOWED = {"[UIColor whiteColor]", "[UIColor clearColor]"}
 
 local function offenders_in(file, text)
-    if file:sub(1, 10) == "src/Theme/" then
-        return {}
-    end
+    if file:sub(1, 10) == "src/Theme/" then return {} end
     local found = {}
     for _, m in ipairs(regex.finditer(RAW_COLOUR, text, "")) do
         local colour = regex.group(m, 1)
@@ -34,18 +32,9 @@ function self_test()
         "a colour spelled out in components is a palette choice too, and the fence missed those")
     tree.ensure(#offenders_in("src/Theme/TGTheme.m", "\tcell.textLabel.textColor = [UIColor blackColor];\n") == 0,
         "the theme itself is where a colour is allowed to be named")
-    print("lint-row-colours: self-test passed")
-    return 0
 end
 
 function main(args)
-    if tree.has_flag(args, "--self-test") then
-        return self_test()
-    end
-    local found = {}
-    for _, file in ipairs(tree.walk(tree.root_argument(args))) do
-        table.join2(found, offenders_in(file, tree.read(file)))
-    end
-    return tree.report("lint-row-colours", found,
+    return tree.report("lint-row-colours", tree.scan(tree.root_argument(args), offenders_in),
         "every row's text takes its colour from the theme", "%d row colour(s) written out by hand")
 end

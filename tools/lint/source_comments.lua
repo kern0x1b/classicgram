@@ -1,16 +1,12 @@
 import("tree", {rootdir = os.scriptdir()})
 
 function main(args)
-    local check = tree.has_flag(args, "--check")
+    local check = table.contains(args, "--check")
     local paths = {}
     for _, arg in ipairs(args) do
-        if arg:sub(1, 1) ~= "-" then
-            paths[#paths + 1] = arg
-        end
+        if arg:sub(1, 1) ~= "-" then paths[#paths + 1] = arg end
     end
-    if #paths == 0 then
-        paths = {"src"}
-    end
+    if #paths == 0 then paths = {"src"} end
     local files = {}
     for _, p in ipairs(paths) do
         if os.isdir(p) then
@@ -34,13 +30,9 @@ function main(args)
         end
     end
     if check and #offenders > 0 then
-        for _, file in ipairs(offenders) do
-            print("comment in " .. file)
-        end
+        for _, file in ipairs(offenders) do print("comment in " .. file) end
         return 1
     end
-    if not check then
-        print("stripped " .. #offenders .. " files")
-    end
+    if not check then print("stripped " .. #offenders .. " files") end
     return 0
 end
