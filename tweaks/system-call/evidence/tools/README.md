@@ -19,8 +19,10 @@ decode. `NEEDLE` is only used for a dyld shared cache (`-` for none).
 ## How the disassembly runs
 
 `llvm-objdump` is found from `build/compile-commands.json`: the first entry's
-clang directory plus `llvm-objdump`. The tool stops with a message if that file
-is missing. `build/compile-commands.json` is git-ignored and must be copied
+clang directory plus `llvm-objdump`. The clang package of the current build has
+no `llvm-objdump`, so when that is missing the tool takes the first
+`llvm-objdump` under the other packages of the same LLVM root. The tool stops
+with a message if none exists or if the compile commands file is missing. `build/compile-commands.json` is git-ignored and must be copied
 into a fresh worktree.
 
 Instructions are passed to llvm as a synthetic 32-bit Mach-O object (cputype 12,

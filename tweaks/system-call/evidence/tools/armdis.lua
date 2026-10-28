@@ -104,11 +104,17 @@ local function llvm_objdump()
         raise("%s", "compile-commands.json not found at " .. json_file)
     end
     local entries = json.decode(io.readfile(json_file))
-    local tool = path.join(path.directory(entries[1].arguments[1]), "llvm-objdump")
-    if not os.isfile(tool) then
-        raise("%s", "llvm-objdump not found at " .. tool .. " (no llvm-objdump beside the clang of the first compile-commands entry)")
+    local clang = entries[1].arguments[1]
+    local tool = path.join(path.directory(clang), "llvm-objdump")
+    if os.isfile(tool) then
+        return tool
     end
-    return tool
+    local found = os.files(path.join(path.directory(path.directory(path.directory(path.directory(clang)))), "*", "*", "bin", "llvm-objdump"))
+    table.sort(found)
+    if #found == 0 then
+        raise("%s", "llvm-objdump not found beside " .. clang .. " or in any other package of its llvm version")
+    end
+    return found[1]
 end
 
 local function write_object(file, addr, bytes)
