@@ -10,6 +10,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
+#import "TGMessageModel.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -316,7 +317,7 @@
 - (void)tg_invalidateLayoutForRepliesToMessageId:(int64_t)originId {
 	for (NSDictionary *m in self.messages) {
 		NSNumber *replyId = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-		NSNumber *pinnedId = [m[@"pinnedId"] isKindOfClass:NSNumber.class] ? m[@"pinnedId"] : nil;
+		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
 		BOOL referencesOrigin = (replyId && replyId.longLongValue == originId) ||
 			(pinnedId && pinnedId.longLongValue == originId);
 		if (!referencesOrigin)

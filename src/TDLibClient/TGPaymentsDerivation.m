@@ -34,12 +34,6 @@ NSString *TGPayDecimalAmount(long long minorUnitsAmount, NSString *currencyCode)
 		minorUnitsAmount / pow(10.0, exponent)];
 }
 
-long long TGPayStars(id starAmount) {
-	if ([starAmount isKindOfClass:NSDictionary.class])
-		return TGPayLongLong(((NSDictionary *)starAmount)[@"star_count"]);
-	return [starAmount isKindOfClass:NSNumber.class] ? TGPayLongLong(starAmount) : 0;
-}
-
 NSString *TGPayShortType(NSString *type, NSString *prefix) {
 	if (![type isKindOfClass:NSString.class])
 		return @"";

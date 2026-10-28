@@ -75,42 +75,6 @@ TGTestOutcome TGFlattenPaymentsTestShortTypeAndHumanTypeRoundTrip(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenPaymentsTestStarsFromDictionaryRepresentation(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(@{@"star_count" : @150}), 150,
-			"a starAmount dictionary must yield its star_count as the stars value");
-	TGTestExpectEqualLongLong(&outcome,
-			TGPayStars(@{@"@type" : @"starAmount", @"star_count" : @999}), 999,
-			"a starAmount dictionary carrying an @type discriminator must still yield its star_count");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenPaymentsTestStarsFromNumberRepresentation(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(@500), 500,
-			"a bare NSNumber star amount must be read directly as the stars value");
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(@0), 0,
-			"a bare NSNumber star amount of zero must yield zero, not fall through to some other path");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenPaymentsTestStarsReturnsZeroForUnrecognisedInput(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(nil), 0,
-			"a nil star amount must yield zero, not crash");
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(@"not a number or dictionary"), 0,
-			"a string star amount must yield zero, since it is neither a dictionary nor a number");
-	TGTestExpectEqualLongLong(&outcome, TGPayStars(@[]), 0,
-			"an array star amount must yield zero, since it is neither a dictionary nor a number");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenPaymentsTestDecimalAmountDividesMinorUnitsByOneHundred(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
