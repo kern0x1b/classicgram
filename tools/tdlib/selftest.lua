@@ -87,6 +87,10 @@ function main()
     expect(#m.functions == 1, "bot-only functions are left out by default")
     expect(m.decode.holder and m.decode.shapeCircle and m.decode.shapeBox and m.decode.error, "decoding must reach everything an answer contains")
     expect(table.empty(m.encode),"a request with only scalar parameters encodes no other type")
+    local everything = model.build(parsed)
+    model.select_roots(everything, {encode_all = true})
+    expect(everything.encode.holder and everything.encode.shapeCircle, "encode_all must encode every decodable type")
+    expect(contains(emit.implementation(everything, parsed.by_name.holder, false), "- (NSDictionary *)jsonRepresentation {"), "an encodable decoded type must write its JSON representation")
 
     local circle = parsed.by_name.shapeCircle
     local header_text = emit.header(m, circle, false)
