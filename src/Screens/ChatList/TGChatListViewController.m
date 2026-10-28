@@ -156,8 +156,6 @@
 
 	[self applyTitleView];
 	[self installClientHandlers];
-	[self reload];
-	TGMarkLaunchStage(@"chat list view loaded and reloaded");
 }
 
 - (void)installComposeButton {
