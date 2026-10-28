@@ -65,38 +65,6 @@ NSDictionary *TGFlattenSticker(id object) {
 	};
 }
 
-BOOL TGIsFlattenableSticker(id object) {
-	NSDictionary *sticker = TGStickerDict(object);
-	return [TGFlattenDictOf(TGStickerDict(TGFlattenDictOf(sticker)[@"sticker"]))[@"id"] isKindOfClass:[NSNumber class]];
-}
-
-NSArray *TGFlattenStickerRange(id list, NSUInteger location, NSUInteger length) {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:length];
-	NSInteger index = 0;
-	for (id item in TGFlattenCollectionOf(TGStickerArray(list))) {
-		if (!TGIsFlattenableSticker(item))
-			continue;
-		if (index++ < location)
-			continue;
-		if ([TGFlattenCollectionOf(out) count] >= length)
-			break;
-		@autoreleasepool {
-			NSDictionary *sticker = TGFlattenSticker(item);
-			if (sticker)
-				[out addObject:sticker];
-		}
-	}
-	return out;
-}
-
-NSUInteger TGCountFlattenableStickers(id list) {
-	NSInteger count = 0;
-	for (id item in TGFlattenCollectionOf(TGStickerArray(list)))
-		if (TGIsFlattenableSticker(item))
-			count++;
-	return count;
-}
-
 NSArray *TGFlattenStickers(id list) {
 	NSMutableArray *out = [NSMutableArray array];
 	for (id item in TGFlattenCollectionOf(TGStickerArray(list))) {

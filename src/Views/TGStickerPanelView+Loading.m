@@ -104,7 +104,7 @@
 		emojiSets = installed;
 		finish();
 	}];
-	void (^trendingCompletion)(NSArray *, NSInteger) = ^(NSArray *featured, __unused NSInteger totalCount) {
+	void (^trendingCompletion)(NSArray *, NSInteger, TDError *) = ^(NSArray *featured, __unused NSInteger totalCount, __unused TDError *error) {
 		trending = featured;
 		if (featured == nil)
 			anyFailure = YES;
@@ -265,7 +265,7 @@
 
 	__weak TGStickerPanelView *weakSelf = self;
 	[TGStickerCatalogService stickersFromSetId:setId offset:loaded limit:limit
-							  completion:^(NSArray *stickers, NSInteger totalCount){
+							  completion:^(NSArray *stickers, NSInteger totalCount, __unused TDError *error){
 		TGStickerPanelView *strongSelf = weakSelf;
 		if (strongSelf == nil || strongSelf.generation != generation)
 			return;

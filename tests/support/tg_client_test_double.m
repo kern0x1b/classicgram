@@ -70,6 +70,17 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
 }
 
+- (void)request:(NSDictionary *)request
+	   deadline:(NSTimeInterval)deadline
+	 completion:(void (^ _Nullable)(NSDictionary *))completion {
+	if (!self.tgTestSentRequests) {
+		self.tgTestSentRequests = [NSMutableArray array];
+		self.tgTestSentCompletions = [NSMutableArray array];
+	}
+	[self.tgTestSentRequests addObject:request];
+	[self.tgTestSentCompletions addObject:completion ? (id)[completion copy] : (id)[NSNull null]];
+}
+
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
 	if ([kind isEqualToString:@"messageExpiredPhoto"])
 		return TGStr_Message_ImageExpired();

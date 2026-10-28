@@ -19,15 +19,4 @@ TGTestOutcome TGFlattenStickersTestSetIsEmojiTrueForCustomEmojiType(void);
 TGTestOutcome TGFlattenStickersTestSetIsMaskTrueForMaskType(void);
 TGTestOutcome TGFlattenStickersTestSetIsMaskFalseForRegularType(void);
 
-TGTestOutcome TGFlattenStickersTestIsFlattenableRecognizesValidAndInvalid(void);
-
-TGTestOutcome TGFlattenStickersTestRangeAtStart(void);
-TGTestOutcome TGFlattenStickersTestRangeAtMiddle(void);
-TGTestOutcome TGFlattenStickersTestRangeAtEnd(void);
-TGTestOutcome TGFlattenStickersTestRangePastTheEnd(void);
-TGTestOutcome TGFlattenStickersTestRangeSkipsNonFlattenableEntriesInterspersed(void);
-TGTestOutcome TGFlattenStickersTestRangeEmptyStreamReturnsEmptyArray(void);
-
-TGTestOutcome TGFlattenStickersTestCountSkipsInvalidEntries(void);
-
 #endif

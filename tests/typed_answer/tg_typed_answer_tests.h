@@ -11,6 +11,7 @@ TGTestOutcome TGTypedAnswerTestNonDictionaryIsADefinedError(void);
 TGTestOutcome TGTypedAnswerTestDecodeRunsOffTheMainThread(void);
 TGTestOutcome TGTypedAnswerTestDeliversOnTheMainQueueInArrivalOrder(void);
 TGTestOutcome TGTypedAnswerTestTypedSendDecodesThroughTheRawSend(void);
+TGTestOutcome TGTypedAnswerTestDeadlineSendDecodesThroughTheRawSend(void);
 TGTestOutcome TGTypedAnswerTestNilCompletionOnlySends(void);
 
 #endif

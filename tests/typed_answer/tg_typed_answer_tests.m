@@ -188,6 +188,36 @@ TGTestOutcome TGTypedAnswerTestTypedSendDecodesThroughTheRawSend(void) {
 	return outcome;
 }
 
+TGTestOutcome TGTypedAnswerTestDeadlineSendDecodesThroughTheRawSend(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGClient *client = [[TGClient alloc] init];
+	TDGetMessage *request = [[TDGetMessage alloc] initWithChatId:1001 messageId:77];
+	__block id delivered = nil;
+	__block TDError *failure = nil;
+	__block BOOL done = NO;
+	[client sendFunction:request deadline:600.0 typedCompletion:^(id result, TDError *error) {
+		delivered = result;
+		failure = error;
+		done = YES;
+	}];
+
+	TGTestExpectEqualInteger(&outcome, client.tgTestSentRequests.count, 1,
+			"the deadline send goes out as one raw request");
+	TGTestExpectTrue(&outcome, [client.tgTestSentRequests[0] isEqualToDictionary:[request jsonRepresentation]],
+			"the raw request is the request's JSON");
+
+	void (^raw)(NSDictionary *) = client.tgTestSentCompletions[0];
+	raw(@{@"@type" : @"message", @"id" : @77});
+
+	TGTestExpectTrue(&outcome, TGTypedAnswerWait(^BOOL{ return done; }), "the deadline typed completion is delivered");
+	TGTestExpectTrue(&outcome, [delivered isKindOfClass:TDMessage.class], "the deadline typed completion receives the result class");
+	TGTestExpectEqualLongLong(&outcome, [(TDMessage *)delivered identifier], 77, "the deadline result carries the answer's id");
+	TGTestExpectTrue(&outcome, failure == nil, "a delivered deadline result carries no error");
+
+	return outcome;
+}
+
 TGTestOutcome TGTypedAnswerTestNilCompletionOnlySends(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

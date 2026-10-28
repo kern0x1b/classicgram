@@ -43,31 +43,31 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 
 + (void)archivedStickerSetsFromSetId:(int64_t)offsetSetId
 							   limit:(NSInteger)limit
-						  completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+						  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] archivedStickerSetsFromSetId:offsetSetId limit:limit completion:completion];
 }
 
 + (void)archivedEmojiStickerSetsFromSetId:(int64_t)offsetSetId
 									limit:(NSInteger)limit
-							   completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+							   completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] archivedEmojiStickerSetsFromSetId:offsetSetId limit:limit completion:completion];
 }
 
 + (void)archivedMaskStickerSetsFromSetId:(int64_t)offsetSetId
 								   limit:(NSInteger)limit
-							  completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+							  completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] archivedMaskStickerSetsFromSetId:offsetSetId limit:limit completion:completion];
 }
 
 + (void)trendingStickerSetsWithOffset:(NSInteger)offset
 								limit:(NSInteger)limit
-						   completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+						   completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] trendingStickerSetsWithOffset:offset limit:limit completion:completion];
 }
 
 + (void)trendingEmojiStickerSetsWithOffset:(NSInteger)offset
 									 limit:(NSInteger)limit
-								completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+								completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] trendingEmojiStickerSetsWithOffset:offset limit:limit completion:completion];
 }
 
@@ -83,27 +83,27 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 	[[TGClient shared] stickerSetWithName:name completion:completion];
 }
 
-+ (void)installStickerSet:(int64_t)setId completion:(void (^)(BOOL ok))completion {
++ (void)installStickerSet:(int64_t)setId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] installStickerSet:setId completion:completion];
 }
 
-+ (void)uninstallStickerSet:(int64_t)setId completion:(void (^)(BOOL ok))completion {
++ (void)uninstallStickerSet:(int64_t)setId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] uninstallStickerSet:setId completion:completion];
 }
 
-+ (void)archiveStickerSet:(int64_t)setId completion:(void (^)(BOOL ok))completion {
++ (void)archiveStickerSet:(int64_t)setId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] archiveStickerSet:setId completion:completion];
 }
 
-+ (void)reorderInstalledStickerSets:(NSArray *)setIds completion:(void (^)(BOOL ok))completion {
++ (void)reorderInstalledStickerSets:(NSArray *)setIds completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] reorderInstalledStickerSets:setIds completion:completion];
 }
 
-+ (void)reorderInstalledEmojiStickerSets:(NSArray *)setIds completion:(void (^)(BOOL ok))completion {
++ (void)reorderInstalledEmojiStickerSets:(NSArray *)setIds completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] reorderInstalledEmojiStickerSets:setIds completion:completion];
 }
 
-+ (void)reorderInstalledMaskStickerSets:(NSArray *)setIds completion:(void (^)(BOOL ok))completion {
++ (void)reorderInstalledMaskStickerSets:(NSArray *)setIds completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] reorderInstalledMaskStickerSets:setIds completion:completion];
 }
 
@@ -127,15 +127,15 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 	[[TGClient shared] searchStickerSets:query completion:completion];
 }
 
-+ (void)addFavoriteStickerWithFileId:(long long)fileId completion:(void (^)(BOOL ok))completion {
++ (void)addFavoriteStickerWithFileId:(long long)fileId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] addFavoriteStickerWithFileId:fileId completion:completion];
 }
 
-+ (void)removeFavoriteStickerWithFileId:(long long)fileId completion:(void (^)(BOOL ok))completion {
++ (void)removeFavoriteStickerWithFileId:(long long)fileId completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] removeFavoriteStickerWithFileId:fileId completion:completion];
 }
 
-+ (void)isStickerFavoriteWithFileId:(long long)fileId completion:(void (^)(BOOL favorite, BOOL failed))completion {
++ (void)isStickerFavoriteWithFileId:(long long)fileId completion:(void (^)(BOOL favorite, TDError *error))completion {
 	[[TGClient shared] isStickerFavoriteWithFileId:fileId completion:completion];
 }
 
@@ -172,7 +172,7 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 + (void)stickersFromSetId:(int64_t)setId
 				   offset:(NSInteger)offset
 					limit:(NSInteger)limit
-			   completion:(void (^)(NSArray *stickers, NSInteger totalCount))completion {
+			   completion:(void (^)(NSArray *stickers, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] stickersFromSetId:setId offset:offset limit:limit completion:completion];
 }
 
@@ -183,7 +183,7 @@ TGStickerSuggestMode TGStickersSuggestMode(void) {
 
 + (void)ownedStickerSetsFromSetId:(int64_t)offsetSetId
 							limit:(NSInteger)limit
-					   completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+					   completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	[[TGClient shared] ownedStickerSetsFromSetId:offsetSetId limit:limit completion:completion];
 }
 

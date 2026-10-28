@@ -3,6 +3,7 @@
 #import "TGClient+Files.h"
 #import "TGStickersViewControllerInternal.h"
 #import "TGClient+Stickers.h"
+#import "TDError.h"
 #import "TGHexColour.h"
 #import "TGIcons.h"
 #import "TGStrings.h"
@@ -60,7 +61,7 @@
 }
 
 - (void)fetchArchivedFromSetId:(int64_t)offsetSetId
-					completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+					completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	TGClient *client = [TGClient shared];
 	if ((NSInteger)self.page == kStickersPageEmojiArchived)
 		[client archivedEmojiStickerSetsFromSetId:offsetSetId limit:kArchivedPageSize completion:completion];
@@ -71,7 +72,7 @@
 }
 
 - (void)fetchTrendingFromOffset:(NSInteger)offset
-					 completion:(void (^)(NSArray *sets, NSInteger totalCount))completion {
+					 completion:(void (^)(NSArray *sets, NSInteger totalCount, TDError *error))completion {
 	TGClient *client = [TGClient shared];
 	if ((NSInteger)self.page == kStickersPageEmojiTrending)
 		[client trendingEmojiStickerSetsWithOffset:offset limit:kTrendingPageSize completion:completion];
@@ -92,7 +93,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total) {
+	[[TGClient shared] archivedEmojiStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -100,7 +101,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] trendingEmojiStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total) {
+	[[TGClient shared] trendingEmojiStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -171,7 +172,7 @@
 	}];
 
 	[[TGClient shared] archivedStickerSetsFromSetId:0 limit:kArchivedPageSize
-										 completion:^(NSArray *sets, NSInteger total) {
+										 completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 											 __strong typeof(weakSelf) strongSelf = weakSelf;
 											 if (!strongSelf || !sets)
 												 return;
@@ -179,7 +180,7 @@
 											 [strongSelf refreshScreen];
 										 }];
 
-	[[TGClient shared] trendingStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total) {
+	[[TGClient shared] trendingStickerSetsWithOffset:0 limit:kTrendingPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -241,7 +242,7 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total) {
+	[[TGClient shared] archivedMaskStickerSetsFromSetId:0 limit:kArchivedPageSize completion:^(NSArray *sets, NSInteger total, __unused TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || !sets)
 			return;
@@ -252,16 +253,16 @@
 
 - (void)reloadTrending {
 	__weak typeof(self) weakSelf = self;
-	[self fetchTrendingFromOffset:0 completion:^(NSArray *sets, NSInteger total) {
+	[self fetchTrendingFromOffset:0 completion:^(NSArray *sets, NSInteger total, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
-		strongSelf.totalRemote = total;
-		if (!sets) {
+		if (error) {
 			[strongSelf refreshScreen];
 			return;
 		}
+		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.trendingOffset = (NSInteger)sets.count;
 		strongSelf.exhausted = total > 0 ? (strongSelf.trendingOffset >= total)
@@ -280,11 +281,15 @@
 
 	__weak typeof(self) weakSelf = self;
 	[self fetchTrendingFromOffset:self.trendingOffset
-					   completion:^(NSArray *sets, NSInteger total) {
+					   completion:^(NSArray *sets, NSInteger total, TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf)
 							   return;
 						   strongSelf.loadingMore = NO;
+						   if (error) {
+							   [strongSelf refreshScreen];
+							   return;
+						   }
 						   if (total > 0)
 							   strongSelf.totalRemote = total;
 						   if (sets.count == 0) {
@@ -329,16 +334,16 @@
 
 - (void)reloadArchived {
 	__weak typeof(self) weakSelf = self;
-	[self fetchArchivedFromSetId:0 completion:^(NSArray *sets, NSInteger total) {
+	[self fetchArchivedFromSetId:0 completion:^(NSArray *sets, NSInteger total, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loaded = YES;
-		strongSelf.totalRemote = total;
-		if (!sets) {
+		if (error) {
 			[strongSelf refreshScreen];
 			return;
 		}
+		strongSelf.totalRemote = total;
 		strongSelf.sets = [NSMutableArray arrayWithArray:sets];
 		strongSelf.exhausted = ((NSInteger)sets.count < kArchivedPageSize);
 		if (strongSelf.sets.count == 0) {
@@ -358,11 +363,15 @@
 	int64_t last = [[self.sets lastObject][@"id"] longLongValue];
 
 	__weak typeof(self) weakSelf = self;
-	[self fetchArchivedFromSetId:last completion:^(NSArray *sets, NSInteger total) {
+	[self fetchArchivedFromSetId:last completion:^(NSArray *sets, NSInteger total, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		strongSelf.loadingMore = NO;
+		if (error) {
+			[strongSelf refreshScreen];
+			return;
+		}
 		strongSelf.totalRemote = total;
 		if (sets.count == 0) {
 			strongSelf.exhausted = YES;

@@ -146,9 +146,9 @@
 	NSInteger sectionIndex = tile.sectionIndex;
 	NSInteger generation = self.generation;
 	__weak TGStickerPanelView *weakSelf = self;
-	[TGStickerCatalogService isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, BOOL failed) {
+	[TGStickerCatalogService isStickerFavoriteWithFileId:fileId completion:^(BOOL favourite, TDError *error) {
 		TGStickerPanelView *strongSelf = weakSelf;
-		if (strongSelf == nil || strongSelf.generation != generation || failed)
+		if (strongSelf == nil || strongSelf.generation != generation || error)
 			return;
 		[strongSelf presentMenuForSticker:sticker sectionIndex:sectionIndex favourite:favourite];
 	}];
@@ -245,11 +245,11 @@
 	if ([action isEqualToString:@"favourite"]) {
 		if (favourite) {
 			__weak TGStickerPanelView *weakSelf = self;
-			[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(BOOL ok) {
+			[TGStickerCatalogService removeFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 				TGStickerPanelView *strongSelf = weakSelf;
 				if (!strongSelf)
 					return;
-				if (!ok) {
+				if (error) {
 					[TGSnackbar showInView:strongSelf.window ?: strongSelf
 									   text:TGStr_Stickers_CouldNotRemoveFromFavorites()
 									seconds:2
@@ -261,11 +261,11 @@
 			return;
 		}
 		__weak TGStickerPanelView *weakSelf = self;
-		[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(BOOL ok) {
+		[TGStickerCatalogService addFavoriteStickerWithFileId:fileId completion:^(TDError *error) {
 			TGStickerPanelView *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok)
+			if (error)
 				[TGSnackbar showInView:strongSelf.window ?: strongSelf
 								   text:TGStr_Stickers_CouldNotAddToFavorites()
 								seconds:2

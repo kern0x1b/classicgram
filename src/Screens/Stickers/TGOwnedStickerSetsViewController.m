@@ -61,7 +61,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	[TGStickerCatalogService
 		ownedStickerSetsFromSetId:0
 							limit:kOwnedSetsPageSize
-					   completion:^(NSArray *sets, __unused NSInteger total) {
+					   completion:^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf || strongSelf.generation != generation)
 							   return;
@@ -185,7 +185,7 @@ static const NSInteger kOwnedSetsPageSize = 100;
 	[TGStickerCatalogService
 		ownedStickerSetsFromSetId:offsetSetId
 							limit:kOwnedSetsPageSize
-					   completion:^(NSArray *sets, __unused NSInteger total) {
+					   completion:^(NSArray *sets, __unused NSInteger total, __unused TDError *error) {
 						   __strong typeof(weakSelf) strongSelf = weakSelf;
 						   if (!strongSelf || strongSelf.generation != generation)
 							   return;

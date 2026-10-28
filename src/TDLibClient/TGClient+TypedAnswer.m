@@ -15,4 +15,15 @@
 	}];
 }
 
+- (void)sendFunction:(TDFunction *)function deadline:(NSTimeInterval)deadline typedCompletion:(TDAnswerCompletion)completion {
+	if (!completion) {
+		[self request:[function jsonRepresentation] deadline:deadline completion:nil];
+		return;
+	}
+	Class resultClass = [[function class] resultClass];
+	[self request:[function jsonRepresentation] deadline:deadline completion:^(NSDictionary *answer) {
+		TDDeliverAnswer(answer, resultClass, completion);
+	}];
+}
+
 @end

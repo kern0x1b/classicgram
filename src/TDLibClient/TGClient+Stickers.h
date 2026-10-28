@@ -1,5 +1,8 @@
 #import "TGClient.h"
 
+@class TDCheckStickerSetNameResult;
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Stickers)
@@ -10,11 +13,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)archivedStickerSetsFromSetId:(int64_t)offsetSetId
 							   limit:(NSInteger)limit
-						  completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+						  completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)trendingStickerSetsWithOffset:(NSInteger)offset
 								limit:(NSInteger)limit
-						   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+						   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)markTrendingStickerSetsViewed:(NSArray *)setIds;
 
@@ -22,11 +25,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)stickerSetWithName:(NSString *)name completion:(void (^ _Nullable)(NSDictionary *set))completion;
 
-- (void)installStickerSet:(int64_t)setId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)installStickerSet:(int64_t)setId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)uninstallStickerSet:(int64_t)setId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)uninstallStickerSet:(int64_t)setId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)archiveStickerSet:(int64_t)setId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)archiveStickerSet:(int64_t)setId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)searchInstalledStickerSets:(NSString *)query
 							 limit:(NSInteger)limit
@@ -36,9 +39,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)favoriteStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion;
 
-- (void)addFavoriteStickerWithFileId:(long long)fileId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)addFavoriteStickerWithFileId:(long long)fileId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)removeFavoriteStickerWithFileId:(long long)fileId completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)removeFavoriteStickerWithFileId:(long long)fileId completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)addRecentStickerWithFileId:(long long)fileId;
 
@@ -82,15 +85,15 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)archivedEmojiStickerSetsFromSetId:(int64_t)offsetSetId
 									limit:(NSInteger)limit
-							   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+							   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)archivedMaskStickerSetsFromSetId:(int64_t)offsetSetId
 								   limit:(NSInteger)limit
-							  completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+							  completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)trendingEmojiStickerSetsWithOffset:(NSInteger)offset
 									 limit:(NSInteger)limit
-								completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+								completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)searchInstalledMaskStickerSets:(NSString *)query
 								 limit:(NSInteger)limit
@@ -100,18 +103,19 @@ NS_ASSUME_NONNULL_BEGIN
 					completion:(void (^ _Nullable)(NSArray *sets))completion;
 
 - (void)reorderInstalledStickerSets:(NSArray *)setIds
-						 completion:(void (^ _Nullable)(BOOL ok))completion;
+						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)reorderInstalledEmojiStickerSets:(NSArray *)setIds
-							  completion:(void (^ _Nullable)(BOOL ok))completion;
+							  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)reorderInstalledMaskStickerSets:(NSArray *)setIds
-							 completion:(void (^ _Nullable)(BOOL ok))completion;
+							 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)isStickerFavoriteWithFileId:(long long)fileId
-						 completion:(void (^ _Nullable)(BOOL favorite, BOOL failed))completion;
+						 completion:(void (^ _Nullable)(BOOL favorite, TDError * _Nullable error))completion;
 
-- (void)stickerSetNameForId:(int64_t)setId completion:(void (^ _Nullable)(NSString *name))completion;
+- (void)stickerSetNameForId:(int64_t)setId
+				 completion:(void (^ _Nullable)(NSString * _Nullable name, TDError * _Nullable error))completion;
 
 - (void)premiumStickersWithLimit:(NSInteger)limit
 					  completion:(void (^ _Nullable)(NSArray *stickers))completion;
@@ -119,7 +123,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)stickersFromSetId:(int64_t)setId
 				   offset:(NSInteger)offset
 					limit:(NSInteger)limit
-			   completion:(void (^ _Nullable)(NSArray *stickers, NSInteger totalCount))completion;
+			   completion:(void (^ _Nullable)(NSArray *stickers, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)stickerOutlineForFileId:(long long)fileId
 					 completion:(void (^ _Nullable)(NSArray *paths))completion;
@@ -128,52 +132,52 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)ownedStickerSetsFromSetId:(int64_t)offsetSetId
 							limit:(NSInteger)limit
-					   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount))completion;
+					   completion:(void (^ _Nullable)(NSArray *sets, NSInteger totalCount, TDError * _Nullable error))completion;
 
 - (void)suggestedStickerSetNameForTitle:(NSString *)title
 							 completion:(void (^ _Nullable)(NSString *name))completion;
 
 - (void)checkStickerSetNameAvailability:(NSString *)name
-							 completion:(void (^ _Nullable)(NSString *status))completion;
+							 completion:(void (^ _Nullable)(TDCheckStickerSetNameResult * _Nullable result, TDError * _Nullable error))completion;
 
 - (void)createStickerSetForUser:(int64_t)userId
 						  title:(NSString *)title
 						   name:(NSString *)name
 					   stickers:(NSArray *)stickers
-					 completion:(void (^ _Nullable)(NSDictionary *set, NSString *errorText))completion;
+					 completion:(void (^ _Nullable)(NSDictionary *set, TDError * _Nullable error))completion;
 
 - (void)addStickerForUser:(int64_t)userId
 			   toSetNamed:(NSString *)name
 		  stickerFilePath:(NSString *)path
 					emoji:(NSString *)emoji
-			   completion:(void (^ _Nullable)(NSString *errorText))completion;
+			   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)removeStickerWithFileId:(long long)fileId
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
+					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setPosition:(NSInteger)position
 	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(BOOL ok))completion;
+			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setEmoji:(NSString *)emoji
 	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(BOOL ok))completion;
+			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setKeywords:(NSArray *)keywords
 	forStickerWithFileId:(long long)fileId
-			  completion:(void (^ _Nullable)(BOOL ok))completion;
+			  completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)renameStickerSetNamed:(NSString *)name
 						title:(NSString *)title
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
+				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setThumbnailForStickerSetNamed:(NSString *)name
 								userId:(int64_t)userId
 								atPath:(NSString *)path
-							completion:(void (^ _Nullable)(BOOL ok, NSString *errorText))completion;
+							completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)deleteStickerSetNamed:(NSString *)name
-				   completion:(void (^ _Nullable)(BOOL ok))completion;
+				   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 @end
 

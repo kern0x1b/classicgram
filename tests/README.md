@@ -17,7 +17,7 @@ xmake run host-tests
 1652 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1652 test case(s), 9925 check(s), 0 failure(s)
+PASSED: 1652 test case(s), 9930 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -143,7 +143,7 @@ category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits 
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
 - `tests/flatten_business/` (14), `tests/flatten_app_settings/` (14), `tests/flatten_network/` (17),
-  `tests/flatten_stickers/` (20), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
+  `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
@@ -156,6 +156,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `+Storage.m`, `+Search.m`, `+Channels.m`, `+Privacy.m`, `+ChatList.m`, `+History.m`, `+Gifs.m`,
   `+SecretChats.m`, `+Reactions.m`, `+Bots.m`, `+Notifications.m`, `+MessageContent.m`, `+Forums.m`,
   `+SavedMessages.m`, and `+DirectMessages.m` respectively.
+- `tests/stickers/` (7 cases) exercises `TGStickerDerivation`, the outline, emoji category and emoji suggestion
+  derivations that `TGClient+Stickers.m` used to carry inline, plus the typed decode of installed sets, name-check
+  results and sticker file identifiers.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.

@@ -1,0 +1,201 @@
+#import "tg_stickers_tests.h"
+#import "TDStickerSets.h"
+#import "TDStickerSetInfo.h"
+#import "TDCheckStickerSetNameResult.h"
+#import "TDSticker.h"
+#import "TDFile.h"
+#import "TDOutline.h"
+#import "TDEmojiCategory.h"
+#import "TDEmojiKeywords.h"
+#import "../../src/TDLibClient/TGStickerDerivation.h"
+
+TGTestOutcome TGStickersTestDecodesInstalledSetListAndTotal(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDStickerSets *sets = [TDStickerSets objectWithJSON:@{
+		@"@type" : @"stickerSets",
+		@"total_count" : @2,
+		@"sets" : @[
+			@{@"@type" : @"stickerSetInfo", @"id" : @11, @"title" : @"Cats", @"name" : @"cats",
+				@"is_installed" : @YES, @"is_archived" : @NO, @"is_viewed" : @YES},
+			@{@"@type" : @"stickerSetInfo", @"id" : @12, @"title" : @"Dogs", @"name" : @"dogs",
+				@"is_installed" : @NO, @"is_archived" : @YES, @"is_viewed" : @NO},
+		],
+	}];
+
+	TGTestExpectEqualInteger(&outcome, sets.totalCount, 2,
+			"the total count is the one TDLib sent");
+	TGTestExpectEqualInteger(&outcome, sets.sets.count, 2,
+			"both sets decode");
+	TGTestExpectTrue(&outcome, [sets.sets[0].name isEqualToString:@"cats"],
+			"a set keeps its short name");
+	TGTestExpectEqualLongLong(&outcome, sets.sets[1].identifier, 12,
+			"a set keeps its identifier");
+	TGTestExpectTrue(&outcome, sets.sets[0].isInstalled && !sets.sets[1].isInstalled,
+			"installed state is read per set");
+	TGTestExpectTrue(&outcome, sets.sets[1].isArchived && !sets.sets[1].isViewed,
+			"archived and viewed state are read per set");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestCheckNameResultKinds(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDCheckStickerSetNameResult *available = [TDCheckStickerSetNameResult objectWithJSON:@{
+		@"@type" : @"checkStickerSetNameResultOk"}];
+	TDCheckStickerSetNameResult *taken = [TDCheckStickerSetNameResult objectWithJSON:@{
+		@"@type" : @"checkStickerSetNameResultNameOccupied"}];
+	TDCheckStickerSetNameResult *malformed = [TDCheckStickerSetNameResult objectWithJSON:@{
+		@"@type" : @"checkStickerSetNameResultNameInvalid"}];
+
+	TGTestExpectTrue(&outcome, available.kind ==TDCheckStickerSetNameResultKindCheckStickerSetNameResultOk,
+			"a free name is the ok result");
+	TGTestExpectTrue(&outcome, taken.kind == TDCheckStickerSetNameResultKindCheckStickerSetNameResultNameOccupied,
+			"a taken name is the occupied result");
+	TGTestExpectTrue(&outcome, malformed.kind == TDCheckStickerSetNameResultKindCheckStickerSetNameResultNameInvalid,
+			"a malformed name is the invalid result");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestStickerDecodesFileIdentifierForFavourites(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDSticker *sticker = [TDSticker objectWithJSON:@{
+		@"@type" : @"sticker",
+		@"set_id" : @11,
+		@"width" : @512,
+		@"height" : @512,
+		@"emoji" : @"🙂",
+		@"sticker" : @{@"@type" : @"file", @"id" : @42},
+	}];
+
+	TGTestExpectEqualLongLong(&outcome, sticker.sticker.identifier, 42,
+			"the favourite lookup compares the file identifier of the sticker");
+	TGTestExpectEqualLongLong(&outcome, sticker.setId, 11,
+			"a sticker keeps the identifier of its set");
+	TGTestExpectTrue(&outcome, [sticker.emoji isEqualToString:@"🙂"],
+			"a sticker keeps its emoji");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestOutlineDerivesLinesAndCurves(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDOutline *outline = [TDOutline objectWithJSON:@{
+		@"@type" : @"outline",
+		@"paths" : @[
+			@{@"@type" : @"closedVectorPath", @"commands" : @[
+				@{@"@type" : @"vectorPathCommandLine",
+					@"end_point" : @{@"@type" : @"point", @"x" : @1.5, @"y" : @2.0}},
+				@{@"@type" : @"vectorPathCommandCubicBezierCurve",
+					@"start_control_point" : @{@"@type" : @"point", @"x" : @3.0, @"y" : @4.0},
+					@"end_control_point" : @{@"@type" : @"point", @"x" : @5.0, @"y" : @6.0},
+					@"end_point" : @{@"@type" : @"point", @"x" : @7.0, @"y" : @8.0}},
+			]},
+		],
+	}];
+
+	NSArray *paths = TGStickerOutlinePaths(outline);
+	TGTestExpectEqualInteger(&outcome, paths.count, 1,
+			"a closed path with commands is kept as one path");
+	NSArray *commands = paths.firstObject;
+	TGTestExpectEqualInteger(&outcome, commands.count, 2,
+			"both commands of the path are kept");
+	if (commands.count == 2) {
+		NSDictionary *line = commands[0];
+		NSDictionary *curve = commands[1];
+		TGTestExpectTrue(&outcome, [line[@"type"] isEqualToString:@"line"],
+				"a command without control points is a line");
+		TGTestExpectEqualDouble(&outcome, [line[@"x"] doubleValue], 1.5, 0.0001,
+				"a line ends at its end point");
+		TGTestExpectEqualDouble(&outcome, [line[@"y"] doubleValue], 2.0, 0.0001,
+				"a line ends at its end point on the y axis");
+		TGTestExpectTrue(&outcome, [curve[@"type"] isEqualToString:@"curve"],
+				"a cubic command is a curve");
+		TGTestExpectEqualDouble(&outcome, [curve[@"c1x"] doubleValue], 3.0, 0.0001,
+				"a curve keeps its start control point");
+		TGTestExpectEqualDouble(&outcome, [curve[@"c2y"] doubleValue], 6.0, 0.0001,
+				"a curve keeps its end control point");
+		TGTestExpectEqualDouble(&outcome, [curve[@"x"] doubleValue], 7.0, 0.0001,
+				"a curve ends at its end point");
+	}
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestOutlineDropsCommandsWithoutEndOrControlPoints(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDOutline *outline = [TDOutline objectWithJSON:@{
+		@"@type" : @"outline",
+		@"paths" : @[
+			@{@"@type" : @"closedVectorPath", @"commands" : @[
+				@{@"@type" : @"vectorPathCommandLine"},
+			]},
+			@{@"@type" : @"closedVectorPath", @"commands" : @[
+				@{@"@type" : @"vectorPathCommandCubicBezierCurve",
+					@"end_point" : @{@"@type" : @"point", @"x" : @1.0, @"y" : @1.0}},
+			]},
+		],
+	}];
+
+	TGTestExpectEqualInteger(&outcome, TGStickerOutlinePaths(outline).count, 0,
+			"a path whose commands have no end point, or a curve without its control points, is dropped");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDEmojiCategory *search = [TDEmojiCategory objectWithJSON:@{
+		@"@type" : @"emojiCategory",
+		@"name" : @"Smiles",
+		@"source" : @{@"@type" : @"emojiCategorySourceSearch", @"emojis" : @[@"😀", @"😃"]},
+		@"is_greeting" : @YES,
+	}];
+	NSDictionary *entry = TGStickerEmojiCategoryEntry(search);
+
+	TGTestExpectTrue(&outcome, [entry[@"name"] isEqualToString:@"Smiles"],
+			"a category keeps its name");
+	TGTestExpectTrue(&outcome, [entry[@"isGreeting"] boolValue],
+			"a greeting category is marked as one");
+	TGTestExpectEqualInteger(&outcome, [entry[@"emojis"] count], 2,
+			"a search category lists its emojis");
+	TGTestExpectTrue(&outcome, entry[@"icon"] == nil,
+			"a category without an icon has no icon entry");
+
+	TDEmojiCategory *premium = [TDEmojiCategory objectWithJSON:@{
+		@"@type" : @"emojiCategory",
+		@"name" : @"Premium",
+		@"source" : @{@"@type" : @"emojiCategorySourcePremium"},
+		@"is_greeting" : @NO,
+	}];
+	TGTestExpectEqualInteger(&outcome, [TGStickerEmojiCategoryEntry(premium)[@"emojis"] count], 0,
+			"a premium category lists no emojis of its own");
+
+	return outcome;
+}
+
+TGTestOutcome TGStickersTestEmojiSuggestionsSkipEntriesWithoutAnEmoji(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDEmojiKeywords *keywords = [TDEmojiKeywords objectWithJSON:@{
+		@"@type" : @"emojiKeywords",
+		@"emoji_keywords" : @[
+			@{@"@type" : @"emojiKeyword", @"emoji" : @"🙂", @"keyword" : @"smile"},
+			@{@"@type" : @"emojiKeyword", @"emoji" : @"", @"keyword" : @"empty"},
+		],
+	}];
+	NSArray *entries = TGStickerEmojiSuggestionEntries(keywords);
+
+	TGTestExpectEqualInteger(&outcome, entries.count, 1,
+			"an entry without an emoji is not a suggestion");
+	TGTestExpectTrue(&outcome, [entries.firstObject[@"keyword"] isEqualToString:@"smile"],
+			"a suggestion keeps the keyword of its emoji");
+
+	return outcome;
+}
