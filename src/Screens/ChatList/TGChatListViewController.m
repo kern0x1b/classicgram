@@ -123,6 +123,7 @@
 }
 
 - (void)viewDidLoad {
+	TGMarkLaunchStage(@"chat list view did load");
 	[super viewDidLoad];
 	TGMarkLaunchStage(@"chat list view loaded");
 
