@@ -338,7 +338,27 @@ package("tgcalls")
         os.vrunv("git", {"clone", "--no-checkout", "--filter=blob:none", "https://github.com/desktop-app/tg_owt.git", "tg_owt"})
         os.vrunv("git", {"-C", "tg_owt", "checkout", "19d51d3c19632a63fdbe17c62f10332d978cb940"})
         os.vrunv("git", {"-C", "tg_owt", "submodule", "update", "--init", "--depth", "1"})
-        os.vrunv("python3", {"tg_owt/src/experiments/field_trials.py", "header", "--output", "gen/experiments/registered_field_trials.h"})
+        local trials = io.readfile("tg_owt/src/experiments/field_trials.py"):match("ACTIVE_FIELD_TRIALS: FrozenSet(.-)REGISTERED_FIELD_TRIALS: FrozenSet")
+        local _, declared = trials:gsub("FieldTrial%(", "")
+        local keys, matched = {}, 0
+        for key in trials:gmatch("FieldTrial%(%s*'([^']*)'") do
+            matched = matched + 1
+            keys[#keys + 1] = key
+        end
+        if matched ~= declared then
+            raise("tg_owt field_trials.py declares %d field trials but %d keys parsed", declared, matched)
+        end
+        table.sort(keys)
+        local lines = {"// This file was automatically generated. Do not edit.", "", "#ifndef GEN_REGISTERED_FIELD_TRIALS_H_",
+            "#define GEN_REGISTERED_FIELD_TRIALS_H_", "", '#include "absl/strings/string_view.h"', "", "namespace webrtc {", "",
+            "inline constexpr absl::string_view kRegisteredFieldTrials[] = {"}
+        for index, key in ipairs(keys) do
+            if keys[index - 1] ~= key then
+                lines[#lines + 1] = '    "' .. key .. '",'
+            end
+        end
+        lines = table.join(lines, {"};", "", "}  // namespace webrtc", "", "#endif  // GEN_REGISTERED_FIELD_TRIALS_H_", ""})
+        io.writefile("gen/experiments/registered_field_trials.h", table.concat(lines, "\n"))
         io.writefile("gen/crc32c/crc32c_config.h", table.concat({"#ifndef CRC32C_CRC32C_CONFIG_H_", "#define CRC32C_CRC32C_CONFIG_H_",
             "#define BYTE_ORDER_BIG_ENDIAN 0", "#define HAVE_BUILTIN_PREFETCH 1", "#define HAVE_MM_PREFETCH 0", "#define HAVE_SSE42 0",
             "#define HAVE_ARM64_CRC32C 0", "#define HAVE_STRONG_GETAUXVAL 0", "#define HAVE_WEAK_GETAUXVAL 0",
@@ -610,7 +630,7 @@ local function telegram_application(harness)
     end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
-            raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run scripts/worktree-prepare.sh in a worktree")
+            raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run xmake lua scripts/worktree-prepare.lua in a worktree")
         end
     end)
 end
@@ -682,13 +702,7 @@ local function check(name, script, files, opt)
     opt = opt or {}
     target("check-" .. name)
         add_rules("@addon/revenant/check")
-        if script[1] == "xmake" then
-            set_values("check.command", os.programfile(), table.unpack(script, 2))
-        elseif path.extension(script[1]) == ".py" then
-            set_values("check.command", "python3", table.unpack(script))
-        else
-            set_values("check.script", table.unpack(script))
-        end
+        set_values("check.command", os.programfile(), table.unpack(script, 2))
         if #files > 0 then
             add_values("check.files", table.unpack(files))
         end
@@ -701,41 +715,44 @@ local function check(name, script, files, opt)
     target_end()
 end
 
-check("source-comments", {"scripts/lint.py", "source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c"}, {pass_files = true, needs_files = true})
-check("sdk-ceiling", {"scripts/lint.py", "sdk-ceiling"}, sources)
-check("recursive-setters", {"scripts/lint.py", "recursive-setters"}, sources)
-check("layer-imports", {"scripts/lint.py", "layer-imports", "--baseline-rank", "scripts/baselines/layer-rank.txt", "--baseline-screen-wall", "scripts/baselines/layer-screen-wall.txt", "--baseline-tdlib-schema", "scripts/baselines/tdlib-schema.txt"}, sources)
-check("bare-ui-strings", {"scripts/lint.py", "bare-ui-strings"}, table.join(implementation, {english}))
-check("dead-client-api", {"scripts/lint.py", "dead-client-api"}, {"src/TDLibClient/**.h", "src/TDLibClient/**.m"})
-check("dead-declarations", {"scripts/lint.py", "dead-declarations", "src"}, headers_and_implementation)
-check("tdlib-type-names", {"scripts/lint.py", "tdlib-type-names", "src"}, implementation)
-check("tdlib-request-fields", {"scripts/lint.py", "tdlib-request-fields"}, wire)
-check("tdlib-int64-reads", {"scripts/lint.py", "tdlib-int64-reads"}, wire)
-check("topic-threading", {"scripts/lint.py", "topic-threading", "src"}, wire)
-check("text-truncation", {"scripts/lint.py", "text-truncation", "src"}, implementation)
-check("navbar-buttons", {"scripts/lint.py", "navbar-buttons", "src"}, implementation)
-check("grouped-background", {"scripts/lint.py", "grouped-background", "src"}, implementation)
-check("row-colours", {"scripts/lint.py", "row-colours", "src"}, implementation)
-check("lint-self-tests", {"scripts/lint.py", "--self-test"}, {"scripts/lint.py", "scripts/tglint/**.py"})
-check("grouped-row-font", {"scripts/lint.py", "grouped-row-font", "src"}, implementation)
-check("text-field-style", {"scripts/lint.py", "text-field-style", "src"}, implementation)
-check("screen-backgrounds", {"scripts/lint.py", "screen-backgrounds", "src", "scripts/baselines/screen-backgrounds.txt"}, implementation)
-check("unset-dictionary-keys", {"scripts/lint.py", "unset-dictionary-keys", "src", "", "scripts/baselines/unset-dictionary-keys.txt", "scripts/lint-legacy-keys.txt"}, headers_and_implementation)
-check("centred-action-rows", {"scripts/lint.py", "centred-action-rows", "src"}, implementation)
-check("destructive-rows", {"scripts/lint.py", "destructive-rows", "src"}, implementation)
-check("grouped-captions", {"scripts/lint.py", "grouped-captions", "src"}, implementation)
-check("caption-reads", {"scripts/lint.py", "caption-reads", "src"}, implementation)
-check("preview-tables", {"scripts/lint.py", "preview-tables", "src"}, implementation)
-check("date-formatting", {"scripts/lint.py", "date-formatting", "src"}, implementation)
-check("duplicate-selectors", {"scripts/lint.py", "duplicate-selectors"}, {"src/**.m"})
-check("duplicate-declarations", {"scripts/lint.py", "duplicate-declarations"}, {"src/**.h"})
-check("header-standalone", {"scripts/lint-header-standalone.sh", "--xmake", os.programfile()}, {"src/**.h"}, {pass_files = true, needs_files = true})
-check("bubble-geometry", {"scripts/check-bubble-geometry.py", "--commit-gate"}, {"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
-check("image-scales", {"scripts/lint.py", "image-scales"}, {"src/Resources/images/**.png"})
+check("source-comments", {"xmake", "lua", "tools/lint/lint.lua","source-comments", "--check"}, {"**.m", "**.mm", "**.h", "**.c"}, {pass_files = true, needs_files = true})
+check("sdk-ceiling", {"xmake", "lua", "tools/lint/lint.lua","sdk-ceiling"}, sources)
+check("recursive-setters", {"xmake", "lua", "tools/lint/lint.lua","recursive-setters"}, sources)
+check("layer-imports", {"xmake", "lua", "tools/lint/lint.lua","layer-imports", "--baseline-rank", "scripts/baselines/layer-rank.txt", "--baseline-screen-wall", "scripts/baselines/layer-screen-wall.txt", "--baseline-tdlib-schema", "scripts/baselines/tdlib-schema.txt"}, sources)
+check("bare-ui-strings", {"xmake", "lua", "tools/lint/lint.lua","bare-ui-strings"}, table.join(implementation, {english}))
+check("dead-client-api", {"xmake", "lua", "tools/lint/lint.lua","dead-client-api"}, {"src/TDLibClient/**.h", "src/TDLibClient/**.m"})
+check("dead-declarations", {"xmake", "lua", "tools/lint/lint.lua","dead-declarations", "src"}, headers_and_implementation)
+check("tdlib-type-names", {"xmake", "lua", "tools/lint/lint.lua","tdlib-type-names", "src"}, implementation)
+check("tdlib-request-fields", {"xmake", "lua", "tools/lint/lint.lua","tdlib-request-fields"}, wire)
+check("tdlib-int64-reads", {"xmake", "lua", "tools/lint/lint.lua","tdlib-int64-reads"}, wire)
+check("topic-threading", {"xmake", "lua", "tools/lint/lint.lua","topic-threading", "src"}, wire)
+check("text-truncation", {"xmake", "lua", "tools/lint/lint.lua","text-truncation", "src"}, implementation)
+check("navbar-buttons", {"xmake", "lua", "tools/lint/lint.lua","navbar-buttons", "src"}, implementation)
+check("grouped-background", {"xmake", "lua", "tools/lint/lint.lua","grouped-background", "src"}, implementation)
+check("row-colours", {"xmake", "lua", "tools/lint/lint.lua","row-colours", "src"}, implementation)
+check("lint-self-tests", {"xmake", "lua", "tools/lint/lint.lua", "--self-test"}, {"tools/lint/**.lua"})
+check("grouped-row-font", {"xmake", "lua", "tools/lint/lint.lua","grouped-row-font", "src"}, implementation)
+check("text-field-style", {"xmake", "lua", "tools/lint/lint.lua","text-field-style", "src"}, implementation)
+check("screen-backgrounds", {"xmake", "lua", "tools/lint/lint.lua","screen-backgrounds", "src", "scripts/baselines/screen-backgrounds.txt"}, implementation)
+check("unset-dictionary-keys", {"xmake", "lua", "tools/lint/lint.lua","unset-dictionary-keys", "src", "", "scripts/baselines/unset-dictionary-keys.txt", "scripts/lint-legacy-keys.txt"}, headers_and_implementation)
+check("centred-action-rows", {"xmake", "lua", "tools/lint/lint.lua","centred-action-rows", "src"}, implementation)
+check("destructive-rows", {"xmake", "lua", "tools/lint/lint.lua","destructive-rows", "src"}, implementation)
+check("grouped-captions", {"xmake", "lua", "tools/lint/lint.lua","grouped-captions", "src"}, implementation)
+check("caption-reads", {"xmake", "lua", "tools/lint/lint.lua","caption-reads", "src"}, implementation)
+check("preview-tables", {"xmake", "lua", "tools/lint/lint.lua","preview-tables", "src"}, implementation)
+check("date-formatting", {"xmake", "lua", "tools/lint/lint.lua","date-formatting", "src"}, implementation)
+check("duplicate-selectors", {"xmake", "lua", "tools/lint/lint.lua","duplicate-selectors"}, {"src/**.m"})
+check("duplicate-declarations", {"xmake", "lua", "tools/lint/lint.lua","duplicate-declarations"}, {"src/**.h"})
+check("compile-commands", {"xmake", "compile-commands", "-P", ".", "-o", "build/compile-commands.json", "Telegram"}, {"src/**.h"}, {needs_files = true})
+check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua", "--compile-commands", "build/compile-commands.json"}, {"src/**.h"}, {pass_files = true, needs_files = true})
+check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
+check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
+check("no-foreign-scripts", {"xmake", "lua", "scripts/check-foreign-scripts.lua"}, {"**"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
 check("nofallback", {"xmake", "lua", "tools/strings/nofallback.lua", "--check"}, {})
 check("nofallback-self-test", {"xmake", "lua", "tools/strings/nofallback.lua", "--self-test"}, {})
 check("table-controller-properties", {"xmake", "lua", "tools/screens/hierarchy_check.lua"}, {})
 check("screens-self-test", {"xmake", "lua", "tools/screens/selftest.lua"}, {})
+check("guard-device-self-test", {"xmake", "lua", ".claude/hooks/guard-device.lua", "--self-test"}, {".claude/hooks/**.lua"})
 
 includes("tests")
