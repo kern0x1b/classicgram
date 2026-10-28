@@ -2,77 +2,65 @@
 #import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
-#import "TGFlattenValues.h"
 
-static NSString *TGSharedLineString(id value) {
-	return [value isKindOfClass:[NSString class]] && [value length] ? value : nil;
+static NSString *TGSharedLineString(NSString *value) {
+	return value.length ? value : nil;
 }
 
-static NSString *TGSharedUserName(NSDictionary *user) {
-	if (![user isKindOfClass:[NSDictionary class]])
-		return nil;
-	NSString *first = TGSharedLineString(TGFlattenDictOf(user)[@"first_name"]);
-	NSString *last = TGSharedLineString(TGFlattenDictOf(user)[@"last_name"]);
+static NSString *TGSharedUserName(TDSharedUser *user) {
+	NSString *first = TGSharedLineString(user.firstName);
+	NSString *last = TGSharedLineString(user.lastName);
 	if (first && last)
 		return [NSString stringWithFormat:@"%@ %@", first, last];
 	if (first)
 		return first;
 	if (last)
 		return last;
-	NSString *username = TGSharedLineString(TGFlattenDictOf(user)[@"username"]);
+	NSString *username = TGSharedLineString(user.username);
 	return username ? [@"@" stringByAppendingString:username] : nil;
 }
 
-static NSString *TGSharedUsersName(NSArray *users) {
-	if (![users isKindOfClass:[NSArray class]] || ![TGFlattenCollectionOf(users) count])
-		return nil;
+static NSString *TGSharedUsersName(NSArray<TDSharedUser *> *users) {
 	NSMutableArray *names = [NSMutableArray array];
-	for (NSDictionary *user in TGFlattenCollectionOf(users)) {
+	for (TDSharedUser *user in users) {
 		NSString *name = TGSharedUserName(user);
 		if (name)
 			[names addObject:name];
 	}
-	if (![TGFlattenCollectionOf(names) count])
-		return nil;
-	return [names componentsJoinedByString:@", "];
+	return names.count ? [names componentsJoinedByString:@", "] : nil;
 }
 
-static NSString *TGBotWriteAccessLine(NSDictionary *content) {
-	NSString *reason = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"reason"])[@"@type"]);
-	if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp ||
-		TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonAcceptedRequest)
-		return TGStr_Notification_BotWriteAllowedRequest();
-	if (TDBotWriteAccessAllowReasonKindForTypeName(reason) == TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonConnectedWebsite) {
-		NSString *domain = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"reason"])[@"domain_name"]);
-		if (domain)
-			return TGStr_Notification_BotWriteAllowedWebsite(domain);
+static NSString *TGBotWriteAccessLine(TDBotWriteAccessAllowReason *reason) {
+	switch (reason.kind) {
+		case TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonLaunchedWebApp:
+		case TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonAcceptedRequest:
+			return TGStr_Notification_BotWriteAllowedRequest();
+		case TDBotWriteAccessAllowReasonKindBotWriteAccessAllowReasonConnectedWebsite: {
+			NSString *domain = TGSharedLineString(((TDBotWriteAccessAllowReasonConnectedWebsite *)reason).domainName);
+			if (domain)
+				return TGStr_Notification_BotWriteAllowedWebsite(domain);
+			break;
+		}
+		default:
+			break;
 	}
 	return TGStr_Notification_BotWriteAllowedMenu();
 }
 
-NSString *TGServiceSharedLine(NSDictionary *content, NSString *ctype, NSString *botName) {
-	if (![content isKindOfClass:[NSDictionary class]] || !TGFlattenLength(ctype))
-		return nil;
+NSString *TGServiceSharedLine(TDMessageContent *content, NSString *botName) {
 	NSString *bot = TGSharedLineString(botName) ?: TGStr_Chat_ServiceBot();
-
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
-	switch (contentKind) {
+	switch (content.kind) {
 		case TDMessageContentKindMessageUsersShared: {
-			NSString *shared = TGSharedUsersName(TGFlattenDictOf(content)[@"users"]);
-			if (!shared)
-				return nil;
-			return TGStr_Notification_RequestedPeer(shared, bot);
+			NSString *shared = TGSharedUsersName(((TDMessageUsersShared *)content).users);
+			return shared ? TGStr_Notification_RequestedPeer(shared, bot) : nil;
 		}
 		case TDMessageContentKindMessageChatShared: {
-			NSString *title = TGSharedLineString(TGFlattenDictOf(TGFlattenDictOf(content)[@"chat"])[@"title"]);
-			if (!title)
-				return nil;
-			return TGStr_Notification_RequestedPeer(title, bot);
+			NSString *title = TGSharedLineString(((TDMessageChatShared *)content).chat.title);
+			return title ? TGStr_Notification_RequestedPeer(title, bot) : nil;
 		}
 		case TDMessageContentKindMessageBotWriteAccessAllowed:
-			return TGBotWriteAccessLine(content);
+			return TGBotWriteAccessLine(((TDMessageBotWriteAccessAllowed *)content).reason);
 		default:
-			break;
+			return nil;
 	}
-	return nil;
 }

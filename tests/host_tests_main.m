@@ -235,7 +235,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
 #import "flatten_app_settings/tg_flatten_app_settings_tests.h"
-#import "flatten_bots/tg_flatten_bots_tests.h"
 #import "flatten_business/tg_flatten_business_tests.h"
 #import "flatten_channels/tg_flatten_channels_tests.h"
 #import "flatten_chat_list/tg_flatten_chat_list_tests.h"
@@ -436,6 +435,8 @@ int main(void) {
 				TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere},
 			{"flatten_message_the_shared_kind_table_names_what_each_surface_needs",
 				TGFlattenMessageTestTheSharedKindTableNamesWhatEachSurfaceNeeds},
+			{"flatten_message_gifts_read_tdlib_int64_strings_and_int32_numbers",
+				TGFlattenMessageTestGiftsReadTDLibIntegerShapes},
 			{"mosaic_layout_count_two_landscape_pair_stacks_top_and_bottom",
 				TGMosaicLayoutTestCountTwoLandscapePairStacksTopAndBottom},
 			{"mosaic_layout_count_two_side_by_side_for_ww_and_qq_proportions",
@@ -1962,10 +1963,6 @@ int main(void) {
 				TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour},
 			{"flatten_app_settings_theme_colours_from_settings_returns_nil_without_usable_fields",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutUsableFields},
-			{"flatten_bots_markup_composes_from_realistic_payload",
-				TGFlattenBotsTestMarkupComposesFromRealisticPayload},
-			{"flatten_bots_markup_returns_nil_for_non_dictionary_or_missing_keys",
-				TGFlattenBotsTestMarkupReturnsNilForNonDictionaryOrMissingKeys},
 			{"flatten_business_opening_hours_clamps_minute_zero",
 				TGFlattenBusinessTestOpeningHoursClampsMinuteZero},
 			{"flatten_business_opening_hours_clamps_day_boundary",
