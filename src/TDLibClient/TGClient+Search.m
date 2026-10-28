@@ -16,7 +16,25 @@
 #import "TDGetSearchedForTags.h"
 #import "TDGetSupergroup.h"
 #import "TDHashtags.h"
+#import "TDGetChatMessageByDate.h"
+#import "TDGetChatMessageCalendar.h"
+#import "TDGetChatSparseMessagePositions.h"
+#import "TDMessage.h"
+#import "TDMessageCalendar.h"
+#import "TDMessagePositions.h"
 #import "TDMessageSender.h"
+#import "TDSearchMessagesFilter.h"
+#import "TDSearchMessagesFilterAnimation.h"
+#import "TDSearchMessagesFilterAudio.h"
+#import "TDSearchMessagesFilterDocument.h"
+#import "TDSearchMessagesFilterEmpty.h"
+#import "TDSearchMessagesFilterPhotoAndVideo.h"
+#import "TDSearchMessagesFilterPinned.h"
+#import "TDSearchMessagesFilterUnreadMention.h"
+#import "TDSearchMessagesFilterUnreadReaction.h"
+#import "TDSearchMessagesFilterUrl.h"
+#import "TDSearchMessagesFilterVoiceAndVideoNote.h"
+#import "TDSearchMessagesFilterVoiceNote.h"
 #import "TDRemoveSearchedForTag.h"
 #import "TDSearchChatAffiliateProgram.h"
 #import "TDSearchChatTypeFilter.h"
@@ -40,6 +58,24 @@ static TDError *TGSearchFailure(NSString *reason) {
 static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 	id value = client.chatsById[@(chatId)][@"isForum"];
 	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+}
+
+static TDSearchMessagesFilter *TGSearchFilterNamed(NSString *name) {
+	NSDictionary *classes = @{
+		@"searchMessagesFilterEmpty" : TDSearchMessagesFilterEmpty.class,
+		@"searchMessagesFilterPhotoAndVideo" : TDSearchMessagesFilterPhotoAndVideo.class,
+		@"searchMessagesFilterAudio" : TDSearchMessagesFilterAudio.class,
+		@"searchMessagesFilterDocument" : TDSearchMessagesFilterDocument.class,
+		@"searchMessagesFilterUrl" : TDSearchMessagesFilterUrl.class,
+		@"searchMessagesFilterVoiceAndVideoNote" : TDSearchMessagesFilterVoiceAndVideoNote.class,
+		@"searchMessagesFilterVoiceNote" : TDSearchMessagesFilterVoiceNote.class,
+		@"searchMessagesFilterUnreadReaction" : TDSearchMessagesFilterUnreadReaction.class,
+		@"searchMessagesFilterUnreadMention" : TDSearchMessagesFilterUnreadMention.class,
+		@"searchMessagesFilterPinned" : TDSearchMessagesFilterPinned.class,
+		@"searchMessagesFilterAnimation" : TDSearchMessagesFilterAnimation.class,
+	};
+	Class filterClass = classes[name];
+	return filterClass ? [[filterClass alloc] init] : nil;
 }
 
 @implementation TGClient (Search)
@@ -597,54 +633,38 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 
 - (void)messageInChat:(int64_t)chatId
 		closestToDate:(NSInteger)date
-		   completion:(void (^)(int64_t))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getChatMessageByDate", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id",
-					  [NSNumber numberWithInteger:date], @"date", nil]
-		completion:^(NSDictionary *result) {
+		   completion:(void (^)(int64_t, TDError *))completion {
+	[self sendFunction:[[TDGetChatMessageByDate alloc] initWithChatId:chatId date:(int32_t)date]
+		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
 				return;
-			if (![result isKindOfClass:NSDictionary.class] ||
-				![result[@"@type"] isEqualToString:@"message"]) {
-				completion(0);
+			if (error) {
+				completion(0, error);
 				return;
 			}
-			completion([result[@"id"] longLongValue]);
+			completion(message.identifier, nil);
 		}];
 }
 
 - (void)messageCalendarForChat:(int64_t)chatId
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
-					completion:(void (^)(NSArray *, NSInteger))completion {
-	NSString *effectiveFilter = filter.length ? filter : @"searchMessagesFilterPhotoAndVideo";
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getChatMessageCalendar", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id",
-					  [self tgs_filterObject:effectiveFilter], @"filter",
-					  [NSNumber numberWithLongLong:fromMessageId], @"from_message_id", nil]
-		completion:^(NSDictionary *result) {
+					completion:(void (^)(TDMessageCalendar *, TDError *))completion {
+	TDSearchMessagesFilter *searchFilter = TGSearchFilterNamed(filter);
+	if (!searchFilter) {
+		if (completion)
+			completion(nil, TGSearchFailure(@"has an unknown filter"));
+		return;
+	}
+	[self sendFunction:[[TDGetChatMessageCalendar alloc] initWithChatId:chatId topicId:nil filter:searchFilter fromMessageId:fromMessageId]
+		typedCompletion:^(TDMessageCalendar *calendar, TDError *error) {
 			if (!completion)
 				return;
-			NSArray *days = [result isKindOfClass:NSDictionary.class] ? result[@"days"] : nil;
-			if (![days isKindOfClass:NSArray.class]) {
-				completion([NSArray array], 0);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (NSDictionary *day in days) {
-				if (![day isKindOfClass:NSDictionary.class])
-					continue;
-				NSDictionary *message = day[@"message"];
-				if (![message isKindOfClass:NSDictionary.class])
-					continue;
-				[out addObject:[NSDictionary dictionaryWithObjectsAndKeys:
-									   message[@"date"] ?: [NSNumber numberWithInt:0], @"date",
-								   day[@"total_count"] ?: [NSNumber numberWithInt:0], @"count",
-								   message[@"id"] ?: [NSNumber numberWithInt:0], @"messageId", nil]];
-			}
-			completion(out, [result[@"total_count"] integerValue]);
+			completion(calendar, nil);
 		}];
 }
 
@@ -652,34 +672,24 @@ static BOOL TGSearchChatIsForum(TGClient *client, int64_t chatId) {
 							  filter:(NSString *)filter
 					   fromMessageId:(int64_t)fromMessageId
 							   limit:(NSInteger)limit
-						  completion:(void (^)(NSArray *, NSInteger))completion {
-	[self request:[NSDictionary dictionaryWithObjectsAndKeys:
-						  @"getChatSparseMessagePositions", @"@type",
-					  [NSNumber numberWithLongLong:chatId], @"chat_id",
-					  [self tgs_filterObject:filter], @"filter",
-					  [NSNumber numberWithLongLong:fromMessageId], @"from_message_id",
-					  [NSNumber numberWithInteger:limit > 0 ? limit : 100], @"limit",
-					  [NSNumber numberWithInt:0], @"saved_messages_topic_id", nil]
-		completion:^(NSDictionary *result) {
+						  completion:(void (^)(TDMessagePositions *, TDError *))completion {
+	TDSearchMessagesFilter *searchFilter = TGSearchFilterNamed(filter);
+	if (!searchFilter) {
+		if (completion)
+			completion(nil, TGSearchFailure(@"has an unknown filter"));
+		return;
+	}
+	[self sendFunction:[[TDGetChatSparseMessagePositions alloc] initWithChatId:chatId filter:searchFilter
+																	fromMessageId:fromMessageId limit:(int32_t)limit
+															 savedMessagesTopicId:0]
+		typedCompletion:^(TDMessagePositions *positions, TDError *error) {
 			if (!completion)
 				return;
-			NSArray *positions = [result isKindOfClass:NSDictionary.class]
-				? result[@"positions"]
-				: nil;
-			if (![positions isKindOfClass:NSArray.class]) {
-				completion([NSArray array], 0);
+			if (error) {
+				completion(nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (NSDictionary *p in positions) {
-				if (![p isKindOfClass:NSDictionary.class])
-					continue;
-				[out addObject:[NSDictionary dictionaryWithObjectsAndKeys:
-									   p[@"position"] ?: [NSNumber numberWithInt:0], @"position",
-								   p[@"message_id"] ?: [NSNumber numberWithInt:0], @"messageId",
-								   p[@"date"] ?: [NSNumber numberWithInt:0], @"date", nil]];
-			}
-			completion(out, [result[@"total_count"] integerValue]);
+			completion(positions, nil);
 		}];
 }
 

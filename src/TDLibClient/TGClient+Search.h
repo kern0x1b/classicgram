@@ -1,6 +1,8 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDMessageCalendar;
+@class TDMessagePositions;
 @class TGChatSummary;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -120,18 +122,18 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)messageInChat:(int64_t)chatId
 		closestToDate:(NSInteger)date
-		   completion:(void (^ _Nullable)(int64_t messageId))completion;
+		   completion:(void (^ _Nullable)(int64_t messageId, TDError *error))completion;
 
 - (void)messageCalendarForChat:(int64_t)chatId
 						filter:(NSString *)filter
 				 fromMessageId:(int64_t)fromMessageId
-					completion:(void (^ _Nullable)(NSArray *days, NSInteger totalCount))completion;
+					completion:(void (^ _Nullable)(TDMessageCalendar *calendar, TDError *error))completion;
 
 - (void)sparseMessagePositionsInChat:(int64_t)chatId
 							  filter:(NSString *)filter
 					   fromMessageId:(int64_t)fromMessageId
 							   limit:(NSInteger)limit
-						  completion:(void (^ _Nullable)(NSArray *positions, NSInteger totalCount))completion;
+						  completion:(void (^ _Nullable)(TDMessagePositions *positions, TDError *error))completion;
 
 #pragma mark - text helpers
 

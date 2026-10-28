@@ -193,11 +193,11 @@
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageInChat:self.chatId
 					   closestToDate:(NSInteger)seek
-						  completion:^(int64_t messageId) {
+						  completion:^(int64_t messageId, TDError *error) {
 							  TGChatViewController *strongSelf = weakSelf;
 							  if (!strongSelf)
 								  return;
-							  if (messageId == 0)
+							  if (error)
 								  return;
 							  [strongSelf landOnDatedMessage:messageId dayStart:dayStart];
 						  }];
