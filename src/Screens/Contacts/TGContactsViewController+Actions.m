@@ -171,11 +171,11 @@
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService
 		createSecretChatWithUser:[u[@"id"] longLongValue]
-					  completion:^(NSDictionary *info) {
+					  completion:^(NSDictionary *info, TDError *error) {
 						  TGContactsViewController *strongSelf = weakSelf;
 						  if (!strongSelf)
 							  return;
-						  if (![info isKindOfClass:NSDictionary.class]) {
+						  if (error != nil) {
 							  UIAlertView *alert = [[UIAlertView alloc]
 									  initWithTitle:nil
 											message:TGStr_Profile_CreateEncryptedChatError()
@@ -201,11 +201,11 @@
 							  return;
 						  }
 						  if (vc.chatId == 0) {
-							  [TGContactsService openSecretChatId:vc.secretChatId completion:^(int64_t chatId) {
+							  [TGContactsService openSecretChatId:vc.secretChatId completion:^(int64_t chatId, TDError *error) {
 								  TGContactsViewController *innerSelf = weakSelf;
 								  if (!innerSelf)
 									  return;
-								  if (chatId == 0)
+								  if (error != nil)
 									  return;
 								  vc.chatId = chatId;
 								  [innerSelf openTarget:vc];

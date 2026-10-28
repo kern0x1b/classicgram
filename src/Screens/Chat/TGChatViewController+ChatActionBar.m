@@ -643,9 +643,9 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 - (void)refreshSecretChatBlockedStatusText {
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status) {
+	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || strongSelf.chatId != chatId || !status.length)
+		if (!strongSelf || strongSelf.chatId != chatId || error != nil || !status.length)
 			return;
 		strongSelf.secretChatBlockedStatusText = status;
 		if (strongSelf.postingBlocked && [[TGClient shared] isSecretChat:chatId])

@@ -775,8 +775,8 @@
 	NSString *name = TGProfileText(self.name) ?: @"";
 	__weak typeof(self) weakSelf = self;
 	[TGContactsService createSecretChatWithUser:self.userId
-									 completion:^(NSDictionary *info) {
-										 int64_t chatId = [info isKindOfClass:[NSDictionary class]]
+									 completion:^(NSDictionary *info, TDError *error) {
+										 int64_t chatId = error == nil
 											 ? TGProfileInt64(info[@"chatId"])
 											 : 0;
 										 if (!chatId) {

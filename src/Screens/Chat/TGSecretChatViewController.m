@@ -118,11 +118,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (void)reloadState {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![info isKindOfClass:NSDictionary.class]) {
+		if (error != nil) {
 			strongSelf.stateText = TGStr_SecretChat_Unavailable();
 			[strongSelf refreshScreen];
 			return;
@@ -142,26 +142,29 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		[strongSelf refreshScreen];
 	}];
 	[[TGClient shared] canSendInSecretChat:self.chatId
-								completion:^(BOOL canSend, NSString *state) {
+								completion:^(BOOL canSend, NSString *state, TDError *error) {
 									TGSecretChatViewController *strongSelf = weakSelf;
 									if (!strongSelf)
 										return;
-									strongSelf.sendText = canSend ? @"" : TGStr_SecretChat_CannotSendYet();
+									strongSelf.sendText = error != nil ? TGStr_SecretChat_Unavailable() : (canSend ? @"" : TGStr_SecretChat_CannotSendYet());
 									[strongSelf refreshScreen];
 								}];
 }
 
 - (void)reloadTimers {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] autoDeleteTimeForChat:self.chatId completion:^(NSInteger seconds) {
+	[[TGClient shared] autoDeleteTimeForChat:self.chatId completion:^(NSInteger seconds, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.ttl = seconds;
+		if (error == nil) {
+			strongSelf.ttl = seconds;
 		strongSelf.ttlKnown = YES;
+		}
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] defaultAutoDeleteTimeWithCompletion:^(NSInteger seconds, BOOL failed) {
+	[[TGClient shared] defaultAutoDeleteTimeWithCompletion:^(NSInteger seconds, TDError *error) {
+		BOOL failed = error != nil;
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -174,14 +177,18 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 - (void)reloadKey {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] encryptionKeyGridForChat:self.chatId completion:^(NSArray *cells) {
+	[[TGClient shared] encryptionKeyGridForChat:self.chatId completion:^(NSArray *cells, TDError *error) {
+		if (error != nil)
+			return;
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		UIImage *image = TGSecretKeyImage(cells);
 		if (!image)
 			return;
-		[[TGClient shared] encryptionKeyHashForChat:strongSelf.chatId completion:^(NSString *base64) {
+		[[TGClient shared] encryptionKeyHashForChat:strongSelf.chatId completion:^(NSString *base64, TDError *error) {
+			if (error != nil)
+				return;
 			TGSecretChatViewController *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
@@ -327,11 +334,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] openSecretChatId:self.secretChatId completion:^(int64_t chatId) {
+	[[TGClient shared] openSecretChatId:self.secretChatId completion:^(int64_t chatId, TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (chatId == 0) {
+		if (error != nil) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_Contacts_CouldNotOpenThisSecretChat()
 									   delegate:nil
@@ -352,11 +359,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] closeSecretChatForChat:self.chatId
 									deleteHistory:deleteHistory
-									   completion:^(BOOL ok) {
+									   completion:^(TDError *error) {
 			TGSecretChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			if (!ok) {
+			if (error != nil) {
 				[TGSnackbar showInView:strongSelf.navigationController.view
 								  text:TGStr_Toast_CouldNotTerminateSecretChat()
 							   seconds:2
@@ -410,11 +417,11 @@ static UIImage *TGSecretKeyImage(NSArray *cells) {
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setDefaultAutoDeleteTime:seconds
-									 completion:^(BOOL ok) {
+									 completion:^(TDError *error) {
 		TGSecretChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error != nil) {
 			strongSelf.defaultTtl = previousDefault;
 			[strongSelf refreshScreen];
 			[[[UIAlertView alloc] initWithTitle:nil

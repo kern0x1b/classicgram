@@ -79,10 +79,10 @@
 + (int)secretChatIdForChat:(int64_t)chatId;
 
 + (void)createSecretChatWithUser:(int64_t)userId
-					  completion:(void (^)(NSDictionary *info))completion;
+					  completion:(void (^)(NSDictionary *info, TDError *error))completion;
 
 + (void)openSecretChatId:(int)secretChatId
-			  completion:(void (^)(int64_t chatId))completion;
+			  completion:(void (^)(int64_t chatId, TDError *error))completion;
 
 + (void)privateChatWithUser:(int64_t)userId completion:(void (^)(int64_t chatId, TDError *error))completion;
 

@@ -23,8 +23,8 @@ TGTestOutcome TGFlattenFilesTestBase64DecodeEmptyInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@"") == nil,
-			"an empty string must decode to nil, not an empty NSData or a crash - this matches TGScBase64Decode's "
-			"convention and differs from TGMCBase64, which returns an empty NSData for empty input instead of nil");
+			"an empty string must decode to nil, not an empty NSData or a crash - this differs from TGMCBase64, "
+			"which returns an empty NSData for empty input instead of nil");
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(nil) == nil,
 			"a nil value must decode to nil, not crash");
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@42) == nil,
@@ -37,8 +37,8 @@ TGTestOutcome TGFlattenFilesTestBase64DecodeMalformedInput(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome, TGFilesDataFromBase64(@"!!!@@@") == nil,
-			"a string with no valid base64 characters at all must decode to nil, again matching "
-			"TGScBase64Decode rather than TGMCBase64's empty-NSData behavior for the same input");
+			"a string with no valid base64 characters at all must decode to nil, not "
+			"TGMCBase64's empty-NSData result for the same input");
 
 	NSData *decoded = TGFilesDataFromBase64(@"SGVs bG8=");
 	NSData *expected = [@"Hello" dataUsingEncoding:NSUTF8StringEncoding];

@@ -1710,7 +1710,7 @@ NSString *TGDraftText(id draftMessage) {
 			}
 
 			if (TDChatTypeKindForTypeName(kind) == TDChatTypeKindChatTypeSecret) {
-				[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState) {
+				[strongSelf canSendInSecretChat:chatId completion:^(BOOL canSend, NSString *secretState, TDError *error) {
 					if (completion)
 						completion(canSend, NO, TGCMFlatComposerPermissions(nil, canSend, YES, 0, 0));
 				}];

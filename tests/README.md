@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1666 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1664 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1666 test case(s), 10004 check(s), 0 failure(s)
+PASSED: 1664 test case(s), 10022 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -147,7 +147,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
-  `tests/flatten_gifs/` (4), `tests/flatten_secret_chats/` (7), `tests/flatten_reactions/` (12),
+  `tests/flatten_gifs/` (4), `tests/flatten_reactions/` (12),
   `tests/flatten_bots/` (7),
   `tests/flatten_message_content/` (21), `tests/flatten_forums/` (13),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
@@ -168,6 +168,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
   page and location inputs.
 - `tests/contact_derivation/` (4 cases) exercises `TGContactDerivation`: the username check kinds, the gift and premium
   gift acceptance, the block list state, and the block reason for sending a message.
+- `tests/secret_chat_derivation/` (5 cases) exercises `TGSecretChatDerivation`: the state names, the secret chat id and
+  peer read from a chat type, the status for a state, the info dictionary built from a secret chat, and the key grid
+  cells cut from a key hash.
 - `tests/phone_strip/` (6 cases) exercises `TGPhoneFormat.strip:`, which turned out to already be
   host-compilable as-is (no ivars, no ambient state); the only change needed was declaring it in the
   header so a test in another translation unit could call it.
@@ -198,8 +201,7 @@ consolidated:
 
 - `TGMCBase64` (`TGFlattenMessageContent.m`) returns an *empty* `NSData` for empty or all-invalid
   input.
-- `TGScBase64Decode` (`TGFlattenSecretChats.m`) and `TGFilesDataFromBase64` (`TGFlattenFiles.m`)
-  agree with each other — both return `nil` for the same inputs — but disagree with `TGMCBase64`.
+- `TGFilesDataFromBase64` (`TGFlattenFiles.m`) returns `nil` for the same inputs, unlike `TGMCBase64`.
 
 All three accept the standard alphabet plus URL-safe `-`/`_` and silently skip invalid characters;
 only the nil-vs-empty convention for "nothing decoded" differs. A future consolidation needs to pick

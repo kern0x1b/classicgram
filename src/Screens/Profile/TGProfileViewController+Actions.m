@@ -398,11 +398,11 @@
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info) {
+	[[TGClient shared] secretChatInfoForChat:self.chatId completion:^(NSDictionary *info, TDError *error) {
 		TGProfileViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *state = [info isKindOfClass:NSDictionary.class] ? info[@"state"] : nil;
+		NSString *state = error == nil ? info[@"state"] : nil;
 		if (![state isEqualToString:@"ready"]) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_SecretChat_CannotChangeTimerNow()

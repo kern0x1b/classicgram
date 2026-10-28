@@ -1461,9 +1461,11 @@ UIColor *TGSecretChatColour(void) {
 	[self.secretStatusesRequested addObject:key];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status) {
+	[[TGClient shared] secretChatStatusForChat:chatId completion:^(NSString *status, TDError *error) {
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
+			return;
+		if (error != nil)
 			return;
 		NSString *line = TGReplyString(status) ?: @"";
 		strongSelf.secretStatuses[key] = line;

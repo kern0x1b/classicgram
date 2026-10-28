@@ -188,6 +188,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "premium_derivation/tg_premium_derivation_tests.h"
 #import "business_derivation/tg_business_derivation_tests.h"
 #import "contact_derivation/tg_contact_derivation_tests.h"
+#import "secret_chat_derivation/tg_secret_chat_derivation_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -256,7 +257,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "flatten_reactions/tg_flatten_reactions_tests.h"
 #import "flatten_saved_messages/tg_flatten_saved_messages_tests.h"
 #import "flatten_search/tg_flatten_search_tests.h"
-#import "flatten_secret_chats/tg_flatten_secret_chats_tests.h"
 #import "flatten_stickers/tg_flatten_stickers_tests.h"
 #import "flatten_user_status/tg_flatten_user_status_tests.h"
 #import "phone_strip/tg_phone_strip_tests.h"
@@ -1684,6 +1684,16 @@ int main(void) {
 						TGContactDerivationTestBlockState},
 				{"contact_derivation_block_reason",
 						TGContactDerivationTestBlockReason},
+				{"secret_chat_derivation_state_names",
+						TGSecretChatDerivationTestStateNames},
+				{"secret_chat_derivation_secret_id_for_type",
+						TGSecretChatDerivationTestSecretIdForType},
+				{"secret_chat_derivation_status_for_state",
+						TGSecretChatDerivationTestStatusForState},
+				{"secret_chat_derivation_info_from_secret_chat",
+						TGSecretChatDerivationTestInfoFromSecretChat},
+				{"secret_chat_derivation_key_grid_cells",
+						TGSecretChatDerivationTestKeyGridCells},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",
@@ -2538,20 +2548,6 @@ int main(void) {
 				TGFlattenSearchTestPhotoIdForContentReturnsNilForNonDictionaryInput},
 			{"flatten_search_rows_name_the_kinds_they_cannot_quote",
 				TGFlattenSearchTestRowsNameTheKindsTheyCannotQuote},
-			{"flatten_secret_chats_state_name_for_ready",
-				TGFlattenSecretChatsTestStateNameForReady},
-			{"flatten_secret_chats_state_name_for_closed",
-				TGFlattenSecretChatsTestStateNameForClosed},
-			{"flatten_secret_chats_state_name_falls_back_to_pending",
-				TGFlattenSecretChatsTestStateNameFallsBackToPending},
-			{"flatten_secret_chats_base64_decode_valid_input",
-				TGFlattenSecretChatsTestBase64DecodeValidInput},
-			{"flatten_secret_chats_base64_decode_empty_input",
-				TGFlattenSecretChatsTestBase64DecodeEmptyInput},
-			{"flatten_secret_chats_base64_decode_input_needing_padding",
-				TGFlattenSecretChatsTestBase64DecodeInputNeedingPadding},
-			{"flatten_secret_chats_base64_decode_malformed_input",
-				TGFlattenSecretChatsTestBase64DecodeMalformedInput},
 			{"flatten_stickers_flattens_webp_format",
 				TGFlattenStickersTestFlattensWebpFormat},
 			{"flatten_stickers_flattens_animated_format",
