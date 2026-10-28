@@ -54,7 +54,7 @@ void TGWarmChatCellTitleLayout(void) {
 	UIFont *font = [UIFont boldSystemFontOfSize:16.0f];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		TGMarkLaunchStage(@"title warm started");
-		TGEmojiWarmTextLayout(@"Ванюша 👶 ❤️", font);
+		TGEmojiWarmTextLayout(@"Ванюша 👶 ★ ❤️", font);
 		TGMarkLaunchStage(@"title warm finished");
 	});
 }

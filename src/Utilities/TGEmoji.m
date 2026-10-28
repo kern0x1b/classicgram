@@ -34,6 +34,7 @@ static NSUInteger gTGEmojiPlaceholdersBuilt = 0;
 static NSUInteger gTGEmojiImagesDrawn = 0;
 static int32_t gTGEmojiMeasureLogs = 0;
 static int32_t gTGEmojiDrawLogs = 0;
+static int32_t gTGEmojiPlainLogs = 0;
 
 static BOOL TGEmojiScalarIsCandidate(UTF32Char code) {
 	if (code < 0x2000)
@@ -591,8 +592,14 @@ static CGSize TGEmojiMeasure(NSString *text, UIFont *font, CGSize limit,
 			paragraphs = nil;
 	}
 	CFAbsoluteTime walked = CFAbsoluteTimeGetCurrent();
-	if (!paragraphs.count)
-		return [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
+	if (!paragraphs.count) {
+		CGSize plain = [text sizeWithFont:font constrainedToSize:limit lineBreakMode:mode];
+		double spent = (CFAbsoluteTimeGetCurrent() - started) * 1000.0;
+		if (spent > 3.0 && [NSThread isMainThread] && __sync_fetch_and_add(&gTGEmojiPlainLogs, 1) < 8)
+			NSLog(@"PERF emoji plain measure: %.1f ms, %lu chars, symbols %d",
+				spent, (unsigned long)text.length, TGEmojiTextCarriesSymbols(text) ? 1 : 0);
+		return plain;
+	}
 
 	CGFloat widest = 0;
 	NSDictionary *plain = TGEmojiPlainAttributes(font, [UIColor blackColor]);
@@ -905,6 +912,7 @@ void TGEmojiWarmTextLayout(NSString *sample, UIFont *font) {
 					kTGEmojiUnboundedWidth, 1, &widest);
 			}
 		}
+		TGEmojiTextSize(sample, font, CGSizeMake(10000, 40), NSLineBreakByWordWrapping, 1);
 		UIGraphicsBeginImageContextWithOptions(CGSizeMake(1, 1), NO, 1);
 		TGEmojiTextDraw(sample, font, ink, CGRectMake(0, 0, 200, 40), NSTextAlignmentLeft, 1);
 		UIGraphicsEndImageContext();
