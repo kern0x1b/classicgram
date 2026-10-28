@@ -3,9 +3,15 @@
 #import "TGDevice.h"
 #import "TGStorageKindName.h"
 #import "TGStorageService.h"
+#import "TGStorageUsage.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTableScreenController.h"
+#import "TDError.h"
+#import "TDStorageStatistics.h"
+#import "TDStorageStatisticsByChat.h"
+
+static const int32_t kTGStorageChatAllChatsLimit = INT32_MAX;
 
 @interface TGStorageChatDataSource ()
 @property (nonatomic, assign) BOOL loaded;
@@ -29,24 +35,17 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService storageUsageForChat:self.chatId
-							   completion:^(long long bytes, NSInteger files) {
-								   TGStorageChatDataSource *strongSelf = weakSelf;
-								   if (!strongSelf)
-									   return;
-								   strongSelf.loaded = YES;
-								   strongSelf.bytes = bytes < 0 ? 0 : bytes;
-								   strongSelf.files = files < 0 ? 0 : files;
-								   [strongSelf.controller refreshScreen];
-							   }];
-	[TGStorageService storageUsageByFileTypeForChat:self.chatId
-										 completion:^(NSDictionary *sizes) {
-											 TGStorageChatDataSource *strongSelf = weakSelf;
-											 if (!strongSelf)
-												 return;
-											 strongSelf.typeSizes = [strongSelf sortedTypeSizesFrom:sizes];
-											 [strongSelf.controller refreshScreen];
-										 }];
+	[TGStorageService storageStatisticsWithChatLimit:kTGStorageChatAllChatsLimit completion:^(TDStorageStatistics *statistics, TDError *error) {
+		TGStorageChatDataSource *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		TDStorageStatisticsByChat *usage = TGStorageChatUsage(statistics, strongSelf.chatId);
+		strongSelf.loaded = YES;
+		strongSelf.bytes = usage.size;
+		strongSelf.files = usage.count;
+		strongSelf.typeSizes = [strongSelf sortedTypeSizesFrom:TGStorageSizesByFileTypeAcrossChats(usage ? @[ usage ] : @[])];
+		[strongSelf.controller refreshScreen];
+	}];
 }
 
 - (NSArray *)sortedTypeSizesFrom:(NSDictionary *)sizes {

@@ -6,6 +6,11 @@
 #import "TGStorageDownloadsViewController.h"
 #import "TGStorageKindName.h"
 #import "TGStorageService.h"
+#import "TGStorageChatTitle.h"
+#import "TGStorageUsage.h"
+#import "TDStorageStatistics.h"
+#import "TDStorageStatisticsByChat.h"
+#import "TDStorageStatisticsFast.h"
 #import "TGDiskCache.h"
 #import "TGRemoteImageView.h"
 #import "TGStrings.h"
@@ -109,15 +114,13 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 
 @interface TGStorageDataSource ()
 
-@property (nonatomic, assign) long long bytes;
-@property (nonatomic, assign) NSInteger files;
 @property (nonatomic, assign) BOOL working;
 @property (nonatomic, assign) BOOL clearingDrafts;
 @property (nonatomic, assign) BOOL loaded;
 @property (nonatomic, assign) BOOL refreshing;
 @property (nonatomic, assign) BOOL detailLoading;
 @property (nonatomic, assign) BOOL detailLoaded;
-@property (nonatomic, strong) NSDictionary *overview;
+@property (nonatomic, strong) TDStorageStatisticsFast *storage;
 @property (nonatomic, strong) NSArray *typeEntries;
 @property (nonatomic, assign) long long localThumbnailBytes;
 @property (nonatomic, strong) NSArray *chatEntries;
@@ -157,23 +160,15 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 											   object:nil];
 
 	__weak typeof(self) weakSelf = self;
-	[TGStorageService storageStatsWithCompletion:^(long long bytes, NSInteger files) {
+	[TGStorageService storageStatisticsFastWithCompletion:^(TDStorageStatisticsFast *statistics, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.refreshing)
 			return;
 		[NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(statsTimedOut) object:nil];
 		strongSelf.refreshing = NO;
 		strongSelf.loaded = YES;
-		strongSelf.bytes = bytes < 0 ? 0 : bytes;
-		strongSelf.files = files < 0 ? 0 : files;
-		[strongSelf refreshScreenIfAttached];
-	}];
-
-	[TGStorageService storageOverviewWithCompletion:^(NSDictionary *overview) {
-		typeof(self) strongSelf = weakSelf;
-		if (!strongSelf || !overview)
-			return;
-		strongSelf.overview = overview;
+		if (statistics)
+			strongSelf.storage = statistics;
 		[strongSelf refreshScreenIfAttached];
 	}];
 
@@ -214,17 +209,27 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 				[strongSelf refreshScreenIfAttached];
 		});
 	});
-	[TGStorageService storageUsageDetailWithChatLimit:24
-										   completion:^(NSDictionary *sizes, long long totalBytes, NSArray *chats) {
+	[TGStorageService storageStatisticsWithChatLimit:24 completion:^(TDStorageStatistics *statistics, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[NSObject cancelPreviousPerformRequestsWithTarget:strongSelf selector:@selector(detailTimedOut) object:nil];
-		strongSelf.typeEntries = [strongSelf sortedTypeEntriesFrom:sizes];
-		strongSelf.chatEntries = [strongSelf filteredChatEntriesFrom:chats];
-		strongSelf.detailLoading = NO;
-		strongSelf.detailLoaded = YES;
-		[strongSelf refreshScreenIfAttached];
+		NSArray *chats = TGStorageLargestChats(statistics.byChat, 24);
+		NSMutableArray *chatIds = [NSMutableArray array];
+		for (TDStorageStatisticsByChat *chat in chats) {
+			if (chat.chatId != 0)
+				[chatIds addObject:@(chat.chatId)];
+		}
+		strongSelf.typeEntries = [strongSelf sortedTypeEntriesFrom:TGStorageSizesByFileTypeAcrossChats(chats)];
+		[TGStorageService titlesForChatIds:chatIds completion:^(NSDictionary *titles) {
+			typeof(self) innerSelf = weakSelf;
+			if (!innerSelf)
+				return;
+			innerSelf.chatEntries = [innerSelf chatEntriesFrom:chats titles:titles];
+			innerSelf.detailLoading = NO;
+			innerSelf.detailLoaded = YES;
+			[innerSelf refreshScreenIfAttached];
+		}];
 	}];
 
 	[self performSelector:@selector(detailTimedOut) withObject:nil afterDelay:90.0];
@@ -262,23 +267,12 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 	return rows;
 }
 
-- (NSArray *)filteredChatEntriesFrom:(NSArray *)chats {
+- (NSArray *)chatEntriesFrom:(NSArray *)chats titles:(NSDictionary *)titles {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *chat in chats) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		long long size = [[chat objectForKey:@"size"] longLongValue];
-		if (size <= 0)
-			continue;
-		int64_t chatId = (int64_t)[[chat objectForKey:@"chatId"] longLongValue];
-		NSString *title = [chat objectForKey:@"title"];
-		if (![title isKindOfClass:[NSString class]] || !title.length)
-			title = chatId == 0 ? TGStr_Storage_OtherFiles() : TGStr_Storage_UnknownChat();
-		[rows addObject:@{@"chatId" : [NSNumber numberWithLongLong:chatId],
-			@"title" : title,
-			@"size" : [NSNumber numberWithLongLong:size]}];
-		if (rows.count >= 24)
-			break;
+	for (TDStorageStatisticsByChat *chat in chats) {
+		[rows addObject:@{@"chatId" : @(chat.chatId),
+			@"title" : TGStorageChatRowTitle(chat.chatId, titles),
+			@"size" : @(chat.size)}];
 	}
 	return rows;
 }
@@ -301,18 +295,19 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (BOOL)cacheIsEmpty {
-	return self.loaded && self.bytes <= 0 && self.files <= 0;
+	return self.loaded && self.storage.filesSize <= 0 && self.storage.fileCount <= 0;
 }
 
 - (BOOL)canClear {
 	return self.loaded && !self.working && ![self cacheIsEmpty];
 }
 
+- (long long)storageTotalBytes {
+	return self.storage.filesSize + self.storage.databaseSize + self.storage.languagePackDatabaseSize + self.storage.logSize;
+}
+
 - (long long)telegramBytesOnDisk {
-	long long total = [[self.overview objectForKey:@"total"] longLongValue];
-	if (total > 0)
-		return total + self.localThumbnailBytes;
-	return (self.bytes > 0 ? self.bytes : 0) + self.localThumbnailBytes;
+	return [self storageTotalBytes] + self.localThumbnailBytes;
 }
 
 - (NSInteger)policyTTLSeconds {
@@ -624,19 +619,19 @@ static NSString *TGStorageSizeName(long long maxBytes) {
 }
 
 - (NSString *)sizeText {
-	return [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.bytes);
+	return [self cacheIsEmpty] ? TGStr_Cache_ClearEmpty() : TGMediaFormatBytes(self.storage.filesSize);
 }
 
 - (NSString *)filesText {
-	return [NSString stringWithFormat:@"%ld", (long)self.files];
+	return [NSString stringWithFormat:@"%ld", (long)self.storage.fileCount];
 }
 
 - (BOOL)hasOverview {
-	return self.overview != nil;
+	return self.storage != nil;
 }
 
 - (NSString *)totalText {
-	return TGMediaFormatBytes([[self.overview objectForKey:@"total"] longLongValue]);
+	return TGMediaFormatBytes([self storageTotalBytes]);
 }
 
 - (NSString *)freeText {

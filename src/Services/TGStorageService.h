@@ -1,30 +1,19 @@
 #import <Foundation/Foundation.h>
 
+@class TDStorageStatisticsFast;
+@class TDStorageStatistics;
+@class TDError;
+
 @interface TGStorageService : NSObject
 
-+ (void)storageStatsWithCompletion:(void (^)(long long bytes, NSInteger files))completion;
++ (void)storageStatisticsFastWithCompletion:(void (^)(TDStorageStatisticsFast *statistics, TDError *error))completion;
 
-+ (void)storageOverviewWithCompletion:(void (^)(NSDictionary *overview))completion;
++ (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
+							completion:(void (^)(TDStorageStatistics *statistics, TDError *error))completion;
+
++ (void)titlesForChatIds:(NSArray *)chatIds completion:(void (^)(NSDictionary *titles))completion;
 
 + (void)downloadTotalsWithCompletion:(void (^)(NSDictionary *counts))completion;
-
-+ (void)storageUsageByFileTypeWithCompletion:
-	(void (^)(NSDictionary *sizes, long long totalBytes))completion;
-
-+ (void)storageUsageByChatWithLimit:(NSInteger)limit
-						 completion:(void (^)(NSArray *chats))completion;
-
-+ (void)storageUsageDetailWithChatLimit:(NSInteger)limit
-							  completion:(void (^)(NSDictionary *sizes, long long totalBytes,
-											  NSArray *chats))completion;
-
-+ (void)storageUsageForChat:(int64_t)chatId
-				 completion:(void (^)(long long bytes, NSInteger files))completion;
-
-+ (void)storageUsageByFileTypeForChat:(int64_t)chatId
-							completion:(void (^)(NSDictionary *sizes))completion;
-
-+ (void)databaseStatisticsWithCompletion:(void (^)(NSString *text))completion;
 
 + (NSDictionary *)cachePolicy;
 

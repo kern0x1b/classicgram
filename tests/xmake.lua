@@ -78,6 +78,7 @@ local host_sources = {
     "../src/Screens/Stories/TGStoryComposerPrivacyReset.m",
     "../src/Screens/Stories/TGStoryPaging.m",
     "../src/Screens/Settings/TGBlockedListPaging.m",
+    "../src/Utilities/TGStorageChatTitle.m",
     "../src/Utilities/TGStorageKindName.m",
     "../src/Views/TGVisibleAlerts.m",
     "../src/Screens/Profile/TGProfileDetailRowHeight.m",

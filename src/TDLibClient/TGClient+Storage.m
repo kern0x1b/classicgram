@@ -1,6 +1,9 @@
 #import "TGClient+Storage.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGClient+Private.h"
+#import "TGClient+TypedAnswer.h"
+#import "TDGetStorageStatistics.h"
+#import "TDGetStorageStatisticsFast.h"
 #import "TGFlattenStorage.h"
 #import "TGClient+ChatList.h"
 #import "TGFlattenChatState.h"
@@ -49,7 +52,6 @@ static NSString *TGStorageCachePolicyLastAppliedDefaultsKey(void) {
 }
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
 static const long long TGStorageDefaultAutosaveMaxVideoBytes = 10 * 1024 * 1024;
-static const NSInteger kTGStorageAllChatsLimit = 2147483647;
 
 static NSString *TGStorageNetworkKey(NSString *type) {
 	return TGStorageNetworkShortName(TGStorageNetworkTypeName(type));
@@ -84,173 +86,13 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - statistics
 
-- (void)storageOverviewWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getStorageStatisticsFast"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion(nil);
-				return;
-			}
-			long long files = [result[@"files_size"] longLongValue];
-			long long database = [result[@"database_size"] longLongValue];
-			long long pack = [result[@"language_pack_database_size"] longLongValue];
-			long long log = [result[@"log_size"] longLongValue];
-			completion(@{
-				@"files" : @(files),
-				@"fileCount" : @([result[@"file_count"] integerValue]),
-				@"database" : @(database),
-				@"languagePack" : @(pack),
-				@"log" : @(log),
-				@"total" : @(files + database + pack + log),
-			});
-		}];
+- (void)storageStatisticsFastWithCompletion:(void (^)(TDStorageStatisticsFast *, TDError *))completion {
+	[self sendFunction:[[TDGetStorageStatisticsFast alloc] init] typedCompletion:completion];
 }
 
-- (void)storageUsageByFileTypeWithCompletion:
-	(void (^)(NSDictionary *, long long))completion {
-	[self request:@{@"@type" : @"getStorageStatistics", @"chat_limit" : @(0)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSDictionary dictionary], 0);
-				return;
-			}
-			completion(TGStorageSizesByFileType(result), [result[@"size"] longLongValue]);
-		}];
-}
-
-- (NSArray *)chatRowsFromByChatArray:(NSArray *)byChatArray {
-	NSMutableArray *out = [NSMutableArray array];
-	for (id chatEntry in byChatArray) {
-		NSDictionary *byChat = TGStorageDictionary(chatEntry);
-		if (!byChat)
-			continue;
-		NSNumber *chatId = [byChat[@"chat_id"] isKindOfClass:[NSNumber class]]
-			? byChat[@"chat_id"]
-			: @0;
-		NSDictionary *known = TGStorageDictionary(self.chatsById[chatId]);
-		NSString *title = known[@"title"];
-		if (![title isKindOfClass:[NSString class]])
-			title = @"";
-		[out addObject:@{
-			@"chatId" : chatId,
-			@"title" : title,
-			@"size" : @([byChat[@"size"] longLongValue]),
-			@"count" : @([byChat[@"count"] integerValue]),
-		}];
-	}
-	[out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
-		long long sa = [a[@"size"] longLongValue];
-		long long sb = [b[@"size"] longLongValue];
-		if (sa == sb)
-			return NSOrderedSame;
-		return sa > sb ? NSOrderedAscending : NSOrderedDescending;
-	}];
-	return out;
-}
-
-- (void)resolveTitlesForChatRows:(NSArray *)rows completion:(void (^)(NSArray *))completion {
-	NSArray *missing = TGStorageChatIdsMissingTitles(rows);
-	if (!missing.count) {
-		completion(rows);
-		return;
-	}
-	[self titlesForChatIds:missing completion:^(NSDictionary *titles) {
-		completion(TGStorageChatRowsWithTitles(rows, titles));
-	}];
-}
-
-- (void)storageUsageByChatWithLimit:(NSInteger)limit
-						 completion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getStorageStatistics", @"chat_limit" : @(limit)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSArray array]);
-				return;
-			}
-			[self resolveTitlesForChatRows:[self chatRowsFromByChatArray:TGStorageArray(result[@"by_chat"])]
-								completion:completion];
-		}];
-}
-
-- (void)storageUsageDetailWithChatLimit:(NSInteger)limit
-							  completion:(void (^)(NSDictionary *, long long, NSArray *))completion {
-	[self request:@{@"@type" : @"getStorageStatistics", @"chat_limit" : @(limit)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSDictionary dictionary], 0, [NSArray array]);
-				return;
-			}
-			NSDictionary *sizes = TGStorageSizesByFileType(result);
-			long long total = [result[@"size"] longLongValue];
-			[self resolveTitlesForChatRows:[self chatRowsFromByChatArray:TGStorageArray(result[@"by_chat"])]
-								completion:^(NSArray *chats) {
-									completion(sizes, total, chats);
-								}];
-		}];
-}
-
-- (void)storageUsageForChat:(int64_t)chatId
-				 completion:(void (^)(long long, NSInteger))completion {
-	[self storageUsageByChatWithLimit:kTGStorageAllChatsLimit completion:^(NSArray *chats) {
-		if (!completion)
-			return;
-		for (NSDictionary *entry in chats) {
-			if ([entry[@"chatId"] longLongValue] == chatId) {
-				completion([entry[@"size"] longLongValue],
-					[entry[@"count"] integerValue]);
-				return;
-			}
-		}
-		completion(0, 0);
-	}];
-}
-
-- (void)storageUsageByFileTypeForChat:(int64_t)chatId
-							completion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getStorageStatistics", @"chat_limit" : @(kTGStorageAllChatsLimit)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSDictionary dictionary]);
-				return;
-			}
-			NSMutableDictionary *sizes = [NSMutableDictionary dictionary];
-			for (id chatEntry in TGStorageArray(result[@"by_chat"])) {
-				NSDictionary *byChat = TGStorageDictionary(chatEntry);
-				if (!byChat || [byChat[@"chat_id"] longLongValue] != chatId)
-					continue;
-				for (id typeEntry in TGStorageArray(byChat[@"by_file_type"])) {
-					NSDictionary *byType = TGStorageDictionary(typeEntry);
-					NSDictionary *kind = TGStorageDictionary(byType[@"file_type"]);
-					NSString *name = kind[@"@type"];
-					if (![name isKindOfClass:[NSString class]])
-						continue;
-					sizes[name] = @{@"size" : byType[@"size"] ?: @0,
-						@"count" : byType[@"count"] ?: @0};
-				}
-				break;
-			}
-			completion(sizes);
-		}];
-}
-
-- (void)databaseStatisticsWithCompletion:(void (^)(NSString *))completion {
-	[self request:@{@"@type" : @"getDatabaseStatistics"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSString *text = TGStorageFailed(result) ? nil : result[@"statistics"];
-			completion([text isKindOfClass:[NSString class]] ? text : nil);
-		}];
+- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
+							completion:(void (^)(TDStorageStatistics *, TDError *))completion {
+	[self sendFunction:[[TDGetStorageStatistics alloc] initWithChatLimit:chatLimit] typedCompletion:completion];
 }
 
 #pragma mark - clearing
@@ -940,15 +782,6 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 			@"completed" : totals[@"completed_count"] ?: @0,
 		});
 	}];
-}
-
-- (void)storageStatsWithCompletion:(void (^)(long long, NSInteger))completion {
-	[self request:@{@"@type" : @"getStorageStatisticsFast"}
-		completion:^(NSDictionary *stats) {
-			if (completion)
-				completion([stats[@"files_size"] longLongValue],
-					[stats[@"file_count"] integerValue]);
-		}];
 }
 
 @end

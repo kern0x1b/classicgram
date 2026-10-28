@@ -1,30 +1,19 @@
 #import "TGClient.h"
 
+@class TDStorageStatisticsFast;
+@class TDStorageStatistics;
+@class TDError;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Storage)
 
 #pragma mark - statistics
 
-- (void)storageOverviewWithCompletion:(void (^ _Nullable)(NSDictionary *overview))completion;
+- (void)storageStatisticsFastWithCompletion:(void (^ _Nullable)(TDStorageStatisticsFast * _Nullable statistics, TDError * _Nullable error))completion;
 
-- (void)storageUsageByFileTypeWithCompletion:
-	(void (^ _Nullable)(NSDictionary *sizes, long long totalBytes))completion;
-
-- (void)storageUsageByChatWithLimit:(NSInteger)limit
-						 completion:(void (^ _Nullable)(NSArray *chats))completion;
-
-- (void)storageUsageDetailWithChatLimit:(NSInteger)limit
-							  completion:(void (^ _Nullable)(NSDictionary *sizes, long long totalBytes,
-											  NSArray *chats))completion;
-
-- (void)storageUsageForChat:(int64_t)chatId
-				 completion:(void (^ _Nullable)(long long bytes, NSInteger files))completion;
-
-- (void)storageUsageByFileTypeForChat:(int64_t)chatId
-							completion:(void (^ _Nullable)(NSDictionary *sizes))completion;
-
-- (void)databaseStatisticsWithCompletion:(void (^ _Nullable)(NSString *text))completion;
+- (void)storageStatisticsWithChatLimit:(int32_t)chatLimit
+							completion:(void (^ _Nullable)(TDStorageStatistics * _Nullable statistics, TDError * _Nullable error))completion;
 
 #pragma mark - clearing
 
@@ -149,8 +138,6 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)suggestedFileNameForFile:(long long)fileId
 					 inDirectory:(NSString *)directory
 					  completion:(void (^ _Nullable)(NSString *name))completion;
-
-- (void)storageStatsWithCompletion:(void (^ _Nullable)(long long size, NSInteger count))completion;
 
 @end
 
