@@ -159,11 +159,12 @@
 	[[TGClient shared] deleteLanguagePack:packId completion:completion];
 }
 
-+ (void)setOptionNamed:(NSString *)name value:(id)value isBoolean:(BOOL)isBoolean {
-	[[TGClient shared] setOptionNamed:name value:value isBoolean:isBoolean];
++ (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value {
+	[[TGClient shared] setOptionNamed:name value:value];
 }
 
-+ (void)optionNamed:(NSString *)name completion:(void (^)(id value))completion {
++ (void)optionNamed:(NSString *)name
+		 completion:(void (^)(TDOptionValue *value, TDError *error))completion {
 	[[TGClient shared] optionNamed:name completion:completion];
 }
 
@@ -175,16 +176,8 @@
 	[[TGClient shared] setDataSaverEnabled:enabled completion:completion];
 }
 
-+ (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion {
++ (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *proxy, TDError *error))completion {
 	[[TGClient shared] activeProxyWithCompletion:completion];
-}
-
-+ (void)activeProxyIdWithCompletion:(void (^)(NSInteger proxyId))completion {
-	[[TGClient shared] activeProxyIdWithCompletion:completion];
-}
-
-+ (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setProxy:proxyId enabled:enabled completion:completion];
 }
 
 + (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion {

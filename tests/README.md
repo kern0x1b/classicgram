@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1673 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1669 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1673 test case(s), 10118 check(s), 0 failure(s)
+PASSED: 1669 test case(s), 10097 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -142,7 +142,7 @@ A second extraction pass pulled the same shape of logic out of every remaining `
 category file worth the trouble — each `TGFlatten<Area>.h/.m` pair below sits next to the category
 file it came from and that file now just `#import`s it, same call sites, same behavior:
 
-- `tests/flatten_business/` (14), `tests/flatten_app_settings/` (14), `tests/flatten_network/` (17),
+- `tests/flatten_business/` (14), `tests/flatten_app_settings/` (14), `tests/flatten_network/` (8),
   `tests/flatten_stickers/` (14), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),

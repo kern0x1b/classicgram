@@ -1,5 +1,7 @@
 #import "TDError.h"
 #import "TGDataViewController.h"
+#import "TDOptionValue.h"
+#import "TGFlattenNetwork.h"
 #import "TGDataScreen.h"
 #import "TGAutoDownloadPresets.h"
 #import "TGAutoDownloadSettings.h"
@@ -82,8 +84,10 @@ static NSArray *TGDataArchiveTitles(void) {
 		[weakSelf refreshScreen];
 	}];
 
-	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(id value) {
-		weakSelf.topChatsDisabled = [value boolValue];
+	[TGSettingsService optionNamed:TGSettingsTopChatsOption completion:^(TDOptionValue *value, TDError *error) {
+		if (error)
+			return;
+		weakSelf.topChatsDisabled = [TGNetworkOptionNumber(value) boolValue];
 		weakSelf.topChatsLoaded = YES;
 		[weakSelf refreshScreen];
 	}];
@@ -239,8 +243,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		changed:^(BOOL on) {
 			weakSelf.topChatsDisabled = !on;
 			[TGSettingsService setOptionNamed:TGSettingsTopChatsOption
-										value:@(weakSelf.topChatsDisabled)
-									isBoolean:YES];
+										value:TGNetworkOptionBoolean(weakSelf.topChatsDisabled)];
 		}];
 	TGTableRow *linkPreviews = [TGTableRow switchRowWithIdentifier:@"privacy.secret_link_previews"
 		title:TGStr_Privacy_SecretChatsLinkPreviews()

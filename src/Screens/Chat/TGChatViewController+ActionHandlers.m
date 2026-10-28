@@ -1,5 +1,8 @@
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
+#import "TDError.h"
+#import "TDOptionValue.h"
+#import "TGFlattenNetwork.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"
 #import "TGTranslationLanguageCode.h"
@@ -433,11 +436,12 @@
 	self.pendingDeleteForEveryone = forEveryone;
 	NSTimeInterval sentAt = [m[@"date"] doubleValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(id value) {
+	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSTimeInterval lifetimeMin = [value isKindOfClass:NSNumber.class] ? [value doubleValue] : -1;
+		NSNumber *lifetime = error ? nil : TGNetworkOptionNumber(value);
+		NSTimeInterval lifetimeMin = lifetime ? [lifetime doubleValue] : -1;
 		NSTimeInterval elapsed = [[NSDate date] timeIntervalSince1970] - sentAt;
 		if (lifetimeMin >= 0 && sentAt > 0 && elapsed >= lifetimeMin) {
 			NSDictionary *readyMessage = strongSelf.pendingDeleteMessage;

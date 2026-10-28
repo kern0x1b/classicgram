@@ -1,4 +1,7 @@
 #import "TGNotificationSettingsViewController.h"
+#import "TDError.h"
+#import "TDOptionValue.h"
+#import "TGFlattenNetwork.h"
 #import "TGNotificationsScreen.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -139,10 +142,10 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		[weakSelf refreshScreen];
 	}];
 	[TGSettingsService optionNamed:TGSettingsContactRegisteredOption
-						completion:^(id value) {
-							weakSelf.contactRegisteredMuted = [value respondsToSelector:@selector(boolValue)]
-								? [value boolValue]
-								: NO;
+						completion:^(TDOptionValue *value, TDError *error) {
+							if (error)
+								return;
+							weakSelf.contactRegisteredMuted = [TGNetworkOptionNumber(value) boolValue];
 							[weakSelf refreshScreen];
 						}];
 	[self loadSavedSounds];
@@ -400,8 +403,7 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 		changed:^(BOOL isOn) {
 			weakSelf.contactRegisteredMuted = !isOn;
 			[TGSettingsService setOptionNamed:TGSettingsContactRegisteredOption
-										value:@(!isOn)
-									isBoolean:YES];
+										value:TGNetworkOptionBoolean(!isOn)];
 		}];
 	return @[ [row styledWithTitleStyle:TGTableTextStyleBold17
 		detailStyle:TGTableTextStyleSystem

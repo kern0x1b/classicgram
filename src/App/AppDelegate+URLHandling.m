@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "AppDelegate+Private.h"
+#import "TDProxy.h"
 #import "TGClient.h"
 #import "TGClient+WebLinks.h"
 #import "TGClient+MessageContent.h"
@@ -359,11 +360,11 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 - (void)resolveAndHandleProxyLinkURL:(NSURL *)url {
 	NSString *link = url.absoluteString;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] proxyFromLink:link completion:^(NSDictionary *proxy) {
+	[[TGClient shared] proxyFromLink:link completion:^(TDProxy *proxy, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![proxy isKindOfClass:[NSDictionary class]] || !proxy.count) {
+		if (error || !proxy) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}

@@ -1,95 +1,99 @@
 #import "TGFlattenNetwork.h"
-#import "TGFlattenValues.h"
+#import "TDNetworkTypeMobile.h"
+#import "TDNetworkTypeMobileRoaming.h"
+#import "TDNetworkTypeNone.h"
+#import "TDNetworkTypeOther.h"
+#import "TDNetworkTypeWiFi.h"
+#import "TDOptionValue.h"
+#import "TDOptionValueBoolean.h"
+#import "TDOptionValueInteger.h"
+#import "TDProxy.h"
 #import "TDProxyType.h"
+#import "TDProxyTypeHttp.h"
+#import "TDProxyTypeMtproto.h"
+#import "TDProxyTypeSocks5.h"
 
-static NSString *TGFNString(id value) {
-	if (![value isKindOfClass:[NSString class]])
-		return @"";
-	return value;
+TDNetworkType *TGNetworkTypeForKind(NSString *kind) {
+	NSString *name = [kind lowercaseString];
+	if ([name isEqualToString:@"none"])
+		return [[TDNetworkTypeNone alloc] init];
+	if ([name isEqualToString:@"mobile"])
+		return [[TDNetworkTypeMobile alloc] init];
+	if ([name isEqualToString:@"mobileroaming"] || [name isEqualToString:@"roaming"])
+		return [[TDNetworkTypeMobileRoaming alloc] init];
+	if ([name isEqualToString:@"wifi"])
+		return [[TDNetworkTypeWiFi alloc] init];
+	return [[TDNetworkTypeOther alloc] init];
 }
 
-static NSNumber *TGFNNumber(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @0;
-	return value;
+TDOptionValue *TGNetworkOptionBoolean(BOOL value) {
+	return [[TDOptionValueBoolean alloc] initWithValue:value];
 }
 
-static NSNumber *TGFNBool(id value) {
-	if (![value isKindOfClass:[NSNumber class]])
-		return @NO;
-	return TGFlattenBool(value) ? @YES : @NO;
+TDOptionValue *TGNetworkOptionInteger(int64_t value) {
+	return [[TDOptionValueInteger alloc] initWithValue:value];
 }
 
-static NSDictionary *TGFNDict(id value) {
-	if (![value isKindOfClass:[NSDictionary class]])
-		return nil;
-	return value;
-}
-
-NSString *TGNetNetworkTypeName(NSString *kind) {
-	NSString *name = [TGFNString(kind) lowercaseString];
-	if ([TGFlattenStringOf(name) isEqualToString:@"none"])
-		return @"networkTypeNone";
-	if ([TGFlattenStringOf(name) isEqualToString:@"mobile"])
-		return @"networkTypeMobile";
-	if ([TGFlattenStringOf(name) isEqualToString:@"mobileroaming"] || [TGFlattenStringOf(name) isEqualToString:@"roaming"])
-		return @"networkTypeMobileRoaming";
-	if ([TGFlattenStringOf(name) isEqualToString:@"wifi"])
-		return @"networkTypeWiFi";
-	return @"networkTypeOther";
-}
-
-NSDictionary *TGNetProxyTypeObject(NSDictionary *proxy) {
-	NSString *kind = [TGFNString(TGFlattenDictOf(proxy)[@"type"]) lowercaseString];
-	if ([TGFlattenStringOf(kind) isEqualToString:@"mtproto"]) {
-		return @{@"@type" : @"proxyTypeMtproto",
-			@"secret" : TGFNString(TGFlattenDictOf(proxy)[@"secret"])};
+NSNumber *TGNetworkOptionNumber(TDOptionValue *value) {
+	switch (value.kind) {
+		case TDOptionValueKindOptionValueBoolean:
+			return @(((TDOptionValueBoolean *)value).value);
+		case TDOptionValueKindOptionValueInteger:
+			return @(((TDOptionValueInteger *)value).value);
+		default:
+			return nil;
 	}
-	if ([TGFlattenStringOf(kind) isEqualToString:@"http"]) {
-		return @{@"@type" : @"proxyTypeHttp",
-			@"username" : TGFNString(TGFlattenDictOf(proxy)[@"username"]),
-			@"password" : TGFNString(TGFlattenDictOf(proxy)[@"password"]),
-			@"http_only" : TGFNBool(TGFlattenDictOf(proxy)[@"httpOnly"])};
+}
+
+TDProxy *TGNetworkProxyForForm(NSString *server, NSInteger port, NSString *kind, NSString *secret,
+	NSString *username, NSString *password) {
+	NSString *text = username ?: @"";
+	NSString *pass = password ?: @"";
+	TDProxyType *type = nil;
+	if ([kind isEqualToString:@"mtproto"])
+		type = [[TDProxyTypeMtproto alloc] initWithSecret:secret ?: @""];
+	else if ([kind isEqualToString:@"http"])
+		type = [[TDProxyTypeHttp alloc] initWithUsername:text password:pass httpOnly:NO];
+	else
+		type = [[TDProxyTypeSocks5 alloc] initWithUsername:text password:pass];
+	return [[TDProxy alloc] initWithServer:server ?: @"" port:(int32_t)port type:type];
+}
+
+NSString *TGNetworkProxyKind(TDProxyType *type) {
+	switch (type.kind) {
+		case TDProxyTypeKindProxyTypeMtproto:
+			return @"mtproto";
+		case TDProxyTypeKindProxyTypeHttp:
+			return @"http";
+		default:
+			return @"socks5";
 	}
-	return @{@"@type" : @"proxyTypeSocks5",
-		@"username" : TGFNString(TGFlattenDictOf(proxy)[@"username"]),
-		@"password" : TGFNString(TGFlattenDictOf(proxy)[@"password"])};
 }
 
-NSDictionary *TGNetProxyDict(NSDictionary *proxy, NSDictionary *added) {
-	NSDictionary *inner = TGFNDict(proxy);
-	if (!inner)
-		return nil;
-	NSDictionary *type = TGFNDict(TGFlattenDictOf(inner)[@"type"]);
-	NSString *typeName = TGFNString(TGFlattenDictOf(type)[@"@type"]);
-	NSString *kind = @"socks5";
-	TDProxyTypeKind proxyKind = TDProxyTypeKindForTypeName(typeName);
-	if (proxyKind == TDProxyTypeKindProxyTypeHttp)
-		kind = @"http";
-	else if (proxyKind == TDProxyTypeKindProxyTypeMtproto)
-		kind = @"mtproto";
+NSString *TGNetworkProxySecret(TDProxyType *type) {
+	if (type.kind == TDProxyTypeKindProxyTypeMtproto)
+		return ((TDProxyTypeMtproto *)type).secret;
+	return @"";
+}
 
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	[out setObject:TGFNString(TGFlattenDictOf(inner)[@"server"]) forKey:@"server"];
-	[out setObject:TGFNNumber(TGFlattenDictOf(inner)[@"port"]) forKey:@"port"];
-	[out setObject:kind forKey:@"type"];
-	[out setObject:TGFNString(TGFlattenDictOf(type)[@"username"]) forKey:@"username"];
-	[out setObject:TGFNString(TGFlattenDictOf(type)[@"password"]) forKey:@"password"];
-	[out setObject:TGFNString(TGFlattenDictOf(type)[@"secret"]) forKey:@"secret"];
-	[out setObject:TGFNBool(TGFlattenDictOf(type)[@"http_only"]) forKey:@"httpOnly"];
-	if (added) {
-		[out setObject:TGFNNumber(TGFlattenDictOf(added)[@"id"]) forKey:@"id"];
-		[out setObject:TGFNBool(TGFlattenDictOf(added)[@"is_enabled"]) forKey:@"isEnabled"];
-		[out setObject:TGFNString(TGFlattenDictOf(added)[@"comment"]) forKey:@"comment"];
-		[out setObject:TGFNNumber(TGFlattenDictOf(added)[@"last_used_date"]) forKey:@"lastUsedDate"];
+NSString *TGNetworkProxyUsername(TDProxyType *type) {
+	switch (type.kind) {
+		case TDProxyTypeKindProxyTypeSocks5:
+			return ((TDProxyTypeSocks5 *)type).username;
+		case TDProxyTypeKindProxyTypeHttp:
+			return ((TDProxyTypeHttp *)type).username;
+		default:
+			return @"";
 	}
-	return out;
 }
 
-NSDictionary *TGNetAddedProxyDict(NSDictionary *added) {
-	NSDictionary *safe = TGFNDict(added);
-	if (!safe)
-		return nil;
-	return TGNetProxyDict(TGFNDict(TGFlattenDictOf(safe)[@"proxy"]), safe);
+NSString *TGNetworkProxyPassword(TDProxyType *type) {
+	switch (type.kind) {
+		case TDProxyTypeKindProxyTypeSocks5:
+			return ((TDProxyTypeSocks5 *)type).password;
+		case TDProxyTypeKindProxyTypeHttp:
+			return ((TDProxyTypeHttp *)type).password;
+		default:
+			return @"";
+	}
 }
-

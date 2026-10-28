@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
+#import "TGFlattenNetwork.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Notifications.h"
@@ -221,12 +222,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 
 	TGClient *tg = [TGClient shared];
-	[tg setOptionNamed:@"notification_group_count_max"
-				 value:@(kNotificationGroupCountMax)
-			 isBoolean:NO];
-	[tg setOptionNamed:@"notification_group_size_max"
-				 value:@(kNotificationGroupSizeMax)
-			 isBoolean:NO];
+	[tg setOptionNamed:@"notification_group_count_max" value:TGNetworkOptionInteger(kNotificationGroupCountMax)];
+	[tg setOptionNamed:@"notification_group_size_max" value:TGNetworkOptionInteger(kNotificationGroupSizeMax)];
 }
 
 - (void)requestAlertPermission {

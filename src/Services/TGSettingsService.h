@@ -3,7 +3,9 @@
 #import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
 
+@class TDAddedProxy;
 @class TDError;
+@class TDOptionValue;
 @class TDScopeNotificationSettings;
 @class TGScopeNotificationDraft;
 @class TDNetworkStatistics;
@@ -78,19 +80,16 @@
 + (void)deleteLanguagePack:(NSString *)packId
 				completion:(void (^)(BOOL deleted))completion;
 
-+ (void)setOptionNamed:(NSString *)name value:(id)value isBoolean:(BOOL)isBoolean;
++ (void)setOptionNamed:(NSString *)name value:(TDOptionValue *)value;
 
-+ (void)optionNamed:(NSString *)name completion:(void (^)(id value))completion;
++ (void)optionNamed:(NSString *)name
+		 completion:(void (^)(TDOptionValue *value, TDError *error))completion;
 
 + (NSString *)connectionStateTitleForState:(TGConnectionState)state;
 
 + (void)setDataSaverEnabled:(BOOL)enabled completion:(void (^)(TDError *error))completion;
 
-+ (void)activeProxyWithCompletion:(void (^)(NSDictionary *proxy))completion;
-
-+ (void)activeProxyIdWithCompletion:(void (^)(NSInteger proxyId))completion;
-
-+ (void)setProxy:(NSInteger)proxyId enabled:(BOOL)enabled completion:(void (^)(BOOL ok))completion;
++ (void)activeProxyWithCompletion:(void (^)(TDAddedProxy *proxy, TDError *error))completion;
 
 + (void)resetNetworkStatisticsWithCompletion:(void (^)(TDError *error))completion;
 

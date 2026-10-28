@@ -1,4 +1,8 @@
 #import "TGRootSettingsViewController.h"
+#import "TDAddedProxy.h"
+#import "TDError.h"
+#import "TDProxy.h"
+#import "TGFlattenNetwork.h"
 
 #import "TGAccountManager.h"
 #import "TGAccountSettingsViewController.h"
@@ -537,34 +541,28 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 - (void)loadProxyStatus {
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService activeProxyIdWithCompletion:^(NSInteger proxyId) {
-		if (proxyId >= 0) {
-			NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-			[defaults setInteger:proxyId forKey:TGSettingsLastProxyKey];
-			[defaults synchronize];
+	[TGSettingsService activeProxyWithCompletion:^(TDAddedProxy *proxy, TDError *error) {
+		if (error) {
+			weakSelf.proxyDetail = nil;
+			[weakSelf refreshScreen];
+			return;
 		}
-		if (proxyId < 0) {
+		if (!proxy) {
 			weakSelf.proxyDetail = TGStr_VoiceOver_Common_Off();
 			[weakSelf refreshScreen];
 			return;
 		}
-		[TGSettingsService activeProxyWithCompletion:^(NSDictionary *proxy) {
-			NSString *server = [proxy[@"server"] isKindOfClass:[NSString class]]
-				? proxy[@"server"]
-				: nil;
-			NSString *type = [proxy[@"type"] isKindOfClass:[NSString class]]
-				? proxy[@"type"]
-				: nil;
-			if (!server.length) {
-				weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
-			} else if (type.length) {
-				weakSelf.proxyDetail = [NSString stringWithFormat:@"%@ (%@)",
-					server, type];
-			} else {
-				weakSelf.proxyDetail = server;
-			}
-			[weakSelf refreshScreen];
-		}];
+		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+		[defaults setInteger:proxy.identifier forKey:TGSettingsLastProxyKey];
+		[defaults synchronize];
+		NSString *server = proxy.proxy.server;
+		NSString *type = TGNetworkProxyKind(proxy.proxy.type);
+		if (!server.length) {
+			weakSelf.proxyDetail = TGStr_VoiceOver_Common_On();
+		} else {
+			weakSelf.proxyDetail = [NSString stringWithFormat:@"%@ (%@)", server, type];
+		}
+		[weakSelf refreshScreen];
 	}];
 }
 

@@ -1,4 +1,5 @@
 #import "TGPrivacyViewController.h"
+#import "TGFlattenNetwork.h"
 #import "TGPrivacyScreen.h"
 #import "TGAlertView.h"
 #import "TGClient+ChatState.h"
@@ -257,8 +258,7 @@
 														changed:^(BOOL on) {
 															[TGClient shared].ignoresSensitiveContentRestrictions = on;
 															[[TGClient shared] setOptionNamed:@"ignore_sensitive_content_restrictions"
-																						value:@(on)
-																					isBoolean:YES];
+																						value:TGNetworkOptionBoolean(on)];
 														}];
 	sensitive.enabled = [TGClient shared].canIgnoreSensitiveContentRestrictions;
 	[rows addObject:sensitive];
