@@ -900,32 +900,6 @@ static NSArray *TGReactionChips(TGFlattenContext *context, NSDictionary *m) {
 	return context.reactionChips ? context.reactionChips(TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"]), chatId) : @[];
 }
 
-static NSDictionary *TGCommentInfo(NSDictionary *m) {
-	NSDictionary *interaction = TGFlattenDictOf(m)[@"interaction_info"];
-	NSDictionary *replyInfo = [interaction isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(interaction)[@"reply_info"]
-		: nil;
-	if (![replyInfo isKindOfClass:NSDictionary.class])
-		return nil;
-
-	NSInteger count = TGFlattenInteger(TGFlattenDictOf(replyInfo)[@"reply_count"]);
-
-	NSMutableArray *repliers = [NSMutableArray array];
-	for (NSDictionary *sender in TGFlattenCollectionOf(TGFlattenDictOf(replyInfo)[@"recent_replier_ids"])) {
-		if (![sender isKindOfClass:NSDictionary.class])
-			continue;
-		if (TDMessageSenderKindForTypeName(TGFlattenDictOf(sender)[@"@type"]) != TDMessageSenderKindMessageSenderUser)
-			continue;
-		[repliers addObject:TGFlattenDictOf(sender)[@"user_id"] ?: @0];
-	}
-
-	return @{
-		@"count" : @(count),
-		@"lastMessageId" : TGFlattenDictOf(replyInfo)[@"last_message_id"] ?: @0,
-		@"replierIds" : repliers,
-	};
-}
-
 static NSString *TGEntityKindName(id typeName) {
 	NSString *name = [typeName isKindOfClass:NSString.class] ? typeName : @"";
 	return [name hasPrefix:@"textEntityType"] ? [name substringFromIndex:14] : name;
@@ -1928,7 +1902,13 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		emptyWaveform = [NSData data];
 
 	NSArray *reactionChips = TGReactionChips(context, m);
-	NSDictionary *commentInfo = TGCommentInfo(m);
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
+	TDMessageReplyInfo *replyInfo = typedMessage.interactionInfo.replyInfo;
+	NSMutableArray *commentReplierIds = [NSMutableArray array];
+	for (TDMessageSender *sender in replyInfo.recentReplierIds) {
+		if ([sender isKindOfClass:TDMessageSenderUser.class])
+			[commentReplierIds addObject:@(((TDMessageSenderUser *)sender).userId)];
+	}
 
 	NSDictionary *sending = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
@@ -1986,7 +1966,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		TGFlattenInteger(TGFlattenDictOf(context.chatsById[TGFlattenDictOf(m)[@"chat_id"]])[@"slowModeDelay"]) > 0;
 
 	NSDictionary *flat = @{
-		TGMessageModelKey : [TDMessage objectWithJSON:m] ?: (id)[NSNull null],
+		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendState" : sendState,
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
 		@"viewOnce" : @(viewOnce),
@@ -2084,10 +2064,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				? TGFlattenDictOf(m)[@"author_signature"]
 				: @""),
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
-		@"commentCount" : TGFlattenDictOf(commentInfo)[@"count"] ?: @0,
-		@"commentLastMessageId" : TGFlattenDictOf(commentInfo)[@"lastMessageId"] ?: @0,
-		@"commentReplierIds" : TGFlattenDictOf(commentInfo)[@"replierIds"] ?: @[],
-		@"hasCommentThread" : @(commentInfo != nil),
+		@"commentCount" : @(replyInfo.replyCount),
+		@"commentLastMessageId" : @(replyInfo.lastMessageId),
+		@"commentReplierIds" : commentReplierIds,
+		@"hasCommentThread" : @(replyInfo != nil),
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],
 		@"callState" : callState ?: @"",
