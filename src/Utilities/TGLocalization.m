@@ -76,6 +76,7 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 @interface TGLocalizationBundle : NSObject
 
 - (instancetype)initWithDirectory:(NSString *)directory;
+- (BOOL)hasIndex;
 - (NSString *)stringForKey:(NSString *)key;
 - (NSArray *)keys;
 
@@ -94,9 +95,12 @@ static int TGLocalizationCompareKey(const uint8_t *key, uint32_t keyLength, cons
 		? [NSData dataWithContentsOfFile:[directory stringByAppendingPathComponent:@"Localizable.index"]
 			options:NSDataReadingMappedIfSafe error:nil]
 		: nil;
-	if (![self adoptIndex:index])
-		NSLog(@"TGLocalization: no valid index in %@", directory);
+	[self adoptIndex:index];
 	return self;
+}
+
+- (BOOL)hasIndex {
+	return _index != nil;
 }
 
 - (BOOL)adoptIndex:(NSData *)index {
@@ -152,14 +156,13 @@ static NSString *TGLocalizationLanguageDirectory(NSString *language) {
 	return [[NSFileManager defaultManager] fileExistsAtPath:directory] ? directory : nil;
 }
 
-static TGLocalizationBundle *TGLocalizationBundleTable(NSString *packId) {
-	NSString *code = [[packId componentsSeparatedByString:@"-"] firstObject];
-	NSString *directory = packId.length ? TGLocalizationLanguageDirectory(packId) : nil;
-	if (!directory && code.length)
-		directory = TGLocalizationLanguageDirectory(code);
-	if (!directory)
-		directory = TGLocalizationLanguageDirectory(@"en");
-	return [[TGLocalizationBundle alloc] initWithDirectory:directory];
+static TGLocalizationBundle *TGLocalizationBundleTable(NSString *language) {
+	NSString *code = language ?: @"en";
+	TGLocalizationBundle *bundle = [[TGLocalizationBundle alloc]
+		initWithDirectory:TGLocalizationLanguageDirectory(code)];
+	if (!bundle.hasIndex)
+		NSLog(@"TGLocalization: no bundled index for language %@, its strings show markers", code);
+	return bundle;
 }
 
 static TGLocalizationBundle *TGLocalizationBundledTable(NSString *language) {
@@ -452,7 +455,8 @@ static NSString *const TGLocalizationSystemPackAttemptKey = @"TGLocalizationSyst
 		if (!value) {
 			value = [self resolveLocked:key];
 			if (!value) {
-				NSLog(@"TGLocalization: missing key %@", key);
+				if (self.bundle.hasIndex)
+					NSLog(@"TGLocalization: missing key %@", key);
 				value = TGLocalizationMissingMarker(key);
 			}
 			self.resolved[key] = value;
