@@ -4,13 +4,9 @@
 
 static const NSUInteger kChatHistoryCacheChats = 3;
 
-static __strong NSString *gTGChatHistoryCacheScope = nil;
-
-static NSString *TGChatHistoryCachePath(void) {
-	NSString *caches = [NSSearchPathForDirectoriesInDomains(
+static NSString *TGChatHistoryCacheDefaultDirectory(void) {
+	return [NSSearchPathForDirectoriesInDomains(
 		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
-	return [caches stringByAppendingPathComponent:
-			TGChatHistoryCacheFileName(gTGChatHistoryCacheScope)];
 }
 
 static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
@@ -65,6 +61,8 @@ static id TGChatHistoryPlistSafe(id value) {
 	BOOL _loadPending;
 	dispatch_group_t _loadGroup;
 	NSDictionary *_loadedStored;
+	NSString *_directory;
+	NSString *_scope;
 	id _memoryWarningObserverToken;
 	id _didEnterBackgroundObserverToken;
 }
@@ -77,10 +75,15 @@ static id TGChatHistoryPlistSafe(id value) {
 }
 
 - (instancetype)init {
+	return [self initWithDirectory:TGChatHistoryCacheDefaultDirectory()];
+}
+
+- (instancetype)initWithDirectory:(NSString *)directory {
 	self = [super init];
 	if (!self)
 		return nil;
 
+	_directory = [directory copy];
 	_messagesByKey = [NSMutableDictionary dictionary];
 	_keysByAge = [NSMutableArray array];
 	_loadGroup = dispatch_group_create();
@@ -155,17 +158,21 @@ static id TGChatHistoryPlistSafe(id value) {
 
 - (void)setAccountScope:(NSString *)accountScope {
 	NSString *next = accountScope.length ? [accountScope copy] : nil;
-	if (next == gTGChatHistoryCacheScope || [next isEqualToString:gTGChatHistoryCacheScope])
+	if (next == _scope || [next isEqualToString:_scope])
 		return;
 	[self mergeLoadedIfNeeded];
 	[self persist];
 	[self clear];
-	gTGChatHistoryCacheScope = next;
+	_scope = next;
 	[self scheduleLoad];
 }
 
+- (NSString *)cachePath {
+	return [_directory stringByAppendingPathComponent:TGChatHistoryCacheFileName(_scope)];
+}
+
 - (void)scheduleLoad {
-	NSString *path = TGChatHistoryCachePath();
+	NSString *path = [self cachePath];
 	_loadPending = YES;
 	dispatch_group_enter(_loadGroup);
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -213,7 +220,7 @@ static id TGChatHistoryPlistSafe(id value) {
 
 - (void)persist {
 	[self mergeLoadedIfNeeded];
-	NSString *path = TGChatHistoryCachePath();
+	NSString *path = [self cachePath];
 	if (!_messagesByKey.count) {
 		[[NSFileManager defaultManager] removeItemAtPath:path error:nil];
 		return;

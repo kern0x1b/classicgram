@@ -4,19 +4,21 @@
 #import <UIKit/UIKit.h>
 #include <unistd.h>
 
-static NSString *TGTestChatHistoryCachePath(void) {
-	NSString *caches = [NSSearchPathForDirectoriesInDomains(
-		NSCachesDirectory, NSUserDomainMask, YES) objectAtIndex:0];
-	return [caches stringByAppendingPathComponent:@"chat-history.plist"];
+static NSString *TGTestCacheDirectory(void) {
+	NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:
+			[NSString stringWithFormat:@"tg-chat-history-host-test-%d", (int)getpid()]];
+	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
+	[[NSFileManager defaultManager] createDirectoryAtPath:directory
+							  withIntermediateDirectories:YES attributes:nil error:NULL];
+	return directory;
 }
 
-static void TGTestCreateChatHistoryCachesDirectory(void) {
-	NSString *caches = [TGTestChatHistoryCachePath() stringByDeletingLastPathComponent];
-	[[NSFileManager defaultManager] createDirectoryAtPath:caches withIntermediateDirectories:YES attributes:nil error:NULL];
+static void TGTestRemoveCacheDirectory(NSString *directory) {
+	[[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
 }
 
-static void TGTestRemoveChatHistoryCacheFile(void) {
-	[[NSFileManager defaultManager] removeItemAtPath:TGTestChatHistoryCachePath() error:NULL];
+static NSString *TGTestChatHistoryCachePath(NSString *directory) {
+	return [directory stringByAppendingPathComponent:@"chat-history.plist"];
 }
 
 static BOOL TGTestWaitForCondition(BOOL (^condition)(void)) {
@@ -30,19 +32,22 @@ static BOOL TGTestWaitForCondition(BOOL (^condition)(void)) {
 
 TGTestOutcome TGChatHistoryCacheTestMissingChatReturnsNil(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	NSArray *messages = [cache messagesForChat:999 thread:0];
 
 	TGTestExpectTrue(&outcome, messages == nil, "a chat that was never stored must return nil");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestSetThenGetReturnsSameMessages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	NSArray *stored = @[ @{@"id" : @1}, @{@"id" : @2} ];
 	[cache setMessages:stored forChat:100 thread:0];
 	NSArray *fetched = [cache messagesForChat:100 thread:0];
@@ -50,26 +55,30 @@ TGTestOutcome TGChatHistoryCacheTestSetThenGetReturnsSameMessages(void) {
 	TGTestExpectTrue(&outcome, [fetched isEqualToArray:stored],
 			"the messages fetched back must equal the messages stored");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestSettingEmptyArrayRemovesEntry(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:100 thread:0];
 	[cache setMessages:@[] forChat:100 thread:0];
 	NSArray *fetched = [cache messagesForChat:100 thread:0];
 
 	TGTestExpectTrue(&outcome, fetched == nil, "setting an empty array must remove the entry entirely");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestDifferentThreadsSameChatAreDistinctKeys(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:5 thread:0];
 	[cache setMessages:@[ @{@"id" : @2} ] forChat:5 thread:7];
 
@@ -81,13 +90,15 @@ TGTestOutcome TGChatHistoryCacheTestDifferentThreadsSameChatAreDistinctKeys(void
 	TGTestExpectEqualInteger(&outcome, [otherThread.firstObject[@"id"] integerValue], 2,
 			"a different thread of the same chat must not share the main thread's entry");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestOverCapacityEvictsOldestEntry(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:1 thread:0];
 	[cache setMessages:@[ @{@"id" : @2} ] forChat:2 thread:0];
 	[cache setMessages:@[ @{@"id" : @3} ] forChat:3 thread:0];
@@ -102,13 +113,15 @@ TGTestOutcome TGChatHistoryCacheTestOverCapacityEvictsOldestEntry(void) {
 	TGTestExpectTrue(&outcome, [cache messagesForChat:4 thread:0] != nil,
 			"the newest chat must survive");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestReinsertingKeyMovesItToNewest(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:1 thread:0];
 	[cache setMessages:@[ @{@"id" : @2} ] forChat:2 thread:0];
 	[cache setMessages:@[ @{@"id" : @3} ] forChat:3 thread:0];
@@ -125,13 +138,15 @@ TGTestOutcome TGChatHistoryCacheTestReinsertingKeyMovesItToNewest(void) {
 	TGTestExpectTrue(&outcome, [cache messagesForChat:4 thread:0] != nil,
 			"chat 4 must survive");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestClearRemovesEveryEntry(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:1 thread:0];
 	[cache setMessages:@[ @{@"id" : @2} ] forChat:2 thread:0];
 	[cache clear];
@@ -139,13 +154,15 @@ TGTestOutcome TGChatHistoryCacheTestClearRemovesEveryEntry(void) {
 	TGTestExpectTrue(&outcome, [cache messagesForChat:1 thread:0] == nil, "clear must drop chat 1");
 	TGTestExpectTrue(&outcome, [cache messagesForChat:2 thread:0] == nil, "clear must drop chat 2");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestMemoryWarningNotificationClearsCache(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:1 thread:0];
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:UIApplicationDidReceiveMemoryWarningNotification
@@ -154,58 +171,55 @@ TGTestOutcome TGChatHistoryCacheTestMemoryWarningNotificationClearsCache(void) {
 	TGTestExpectTrue(&outcome, [cache messagesForChat:1 thread:0] == nil,
 			"a memory warning must clear every cached chat's history");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestPersistThenFreshInstanceLoadsSameMessages(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestCreateChatHistoryCachesDirectory();
-	TGTestRemoveChatHistoryCacheFile();
+	NSString *directory = TGTestCacheDirectory();
 
 	@autoreleasepool {
-		TGChatHistoryCache *writer = [[TGChatHistoryCache alloc] init];
+		TGChatHistoryCache *writer = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 		[writer setMessages:@[ @{@"id" : @1, @"text" : @"hello"} ] forChat:42 thread:0];
 		[writer persist];
 
 		BOOL wroteFile = TGTestWaitForCondition(^BOOL{
-			return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath()];
+			return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
 		});
 		TGTestExpectTrue(&outcome, wroteFile, "persist must eventually write the cache file to disk");
 	}
 
-	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *reader = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	NSArray *reloaded = [reader messagesForChat:42 thread:0];
 
 	TGTestExpectEqualInteger(&outcome, reloaded.count, 1, "a fresh instance must load the persisted chat");
 	TGTestExpectTrue(&outcome, [reloaded.firstObject[@"text"] isEqualToString:@"hello"],
 			"the reloaded message must carry the same fields that were persisted");
 
-	TGTestRemoveChatHistoryCacheFile();
-
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
 
 TGTestOutcome TGChatHistoryCacheTestPersistWithNoMessagesRemovesStaleFile(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
 
-	TGTestCreateChatHistoryCachesDirectory();
-	TGTestRemoveChatHistoryCacheFile();
-
-	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] init];
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
 	[cache setMessages:@[ @{@"id" : @1} ] forChat:7 thread:0];
 	[cache persist];
 	TGTestWaitForCondition(^BOOL{
-		return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath()];
+		return [[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
 	});
 
 	[cache clear];
 	[cache persist];
 	BOOL fileGone = TGTestWaitForCondition(^BOOL{
-		return ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath()];
+		return ![[NSFileManager defaultManager] fileExistsAtPath:TGTestChatHistoryCachePath(directory)];
 	});
 
 	TGTestExpectTrue(&outcome, fileGone, "persisting an empty cache must remove the stale file on disk");
 
+	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
