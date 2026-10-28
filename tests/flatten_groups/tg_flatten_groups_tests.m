@@ -4,6 +4,7 @@
 #import "TDMessageSender.h"
 #import "TDChatMemberStatus.h"
 #import "TDChatInviteLink.h"
+#import "TDChatPermissions.h"
 #import "TDSupergroupMembersFilter.h"
 #import "TDChatMembersFilter.h"
 #import <Foundation/Foundation.h>
@@ -105,7 +106,7 @@ TGTestOutcome TGFlattenGroupsTestFlattenMemberIdentityDefaultsSafelyForNilOrNonD
 TGTestOutcome TGFlattenGroupsTestPermissionKeysContainsExpectedKeysInOrder(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *keys = TGPermissionKeys();
+	NSArray *keys = [TDChatPermissions flagNames];
 
 	TGTestExpectEqualInteger(&outcome, (NSInteger)keys.count, 16,
 			"the member permission key list must have exactly sixteen entries");
@@ -136,31 +137,28 @@ TGTestOutcome TGFlattenGroupsTestAdminRightKeysContainsExpectedKeysInOrder(void)
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestBuildFlagsSetsTypeAndReadsEachKeyAsBool(void) {
+TGTestOutcome TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *source = @{@"can_pin_messages" : @YES, @"can_invite_users" : @NO};
-	NSArray *keys = @[ @"can_pin_messages", @"can_invite_users" ];
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{@"can_pin_messages" : @YES, @"can_invite_users" : @NO}];
 
-	NSDictionary *flags = TGBuildFlags(source, keys, @"chatPermissions");
-
-	TGTestExpectTrue(&outcome, [flags[@"@type"] isEqualToString:@"chatPermissions"],
-			"TGBuildFlags must stamp the given @type discriminator");
-	TGTestExpectTrue(&outcome, [flags[@"can_pin_messages"] boolValue] == YES,
-			"TGBuildFlags must read a truthy source value as YES");
-	TGTestExpectTrue(&outcome, [flags[@"can_invite_users"] boolValue] == NO,
-			"TGBuildFlags must read a falsy source value as NO");
+	TGTestExpectTrue(&outcome, [[permissions jsonRepresentation][@"@type"] isEqualToString:@"chatPermissions"],
+			"objectWithFlags must stamp the chatPermissions @type discriminator");
+	TGTestExpectTrue(&outcome, permissions.canPinMessages == YES,
+			"objectWithFlags must read a truthy flag value as YES");
+	TGTestExpectTrue(&outcome, permissions.canInviteUsers == NO,
+			"objectWithFlags must read a falsy flag value as NO");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenGroupsTestBuildFlagsDefaultsMissingSourceKeysToFalse(void) {
+TGTestOutcome TGFlattenGroupsTestObjectWithFlagsDefaultsMissingKeysToFalse(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *flags = TGBuildFlags(@{}, @[ @"can_change_info" ], @"chatPermissions");
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{}];
 
-	TGTestExpectTrue(&outcome, [flags[@"can_change_info"] boolValue] == NO,
-			"a key absent from the source dictionary must default to NO rather than crash");
+	TGTestExpectTrue(&outcome, permissions.canChangeInfo == NO,
+			"a flag absent from the dictionary must default to NO rather than crash");
 
 	return outcome;
 }
@@ -174,7 +172,7 @@ TGTestOutcome TGFlattenGroupsTestReadFlagsReadsEachKeyAsBoolWithoutType(void) {
 	NSDictionary *flags = TGReadFlags(source, keys);
 
 	TGTestExpectTrue(&outcome, flags[@"@type"] == nil,
-			"TGReadFlags must not add an @type discriminator, unlike TGBuildFlags");
+			"TGReadFlags must not add an @type discriminator, unlike objectWithFlags");
 	TGTestExpectTrue(&outcome, [flags[@"can_send_photos"] boolValue] == YES,
 			"TGReadFlags must read a truthy source value as YES");
 	TGTestExpectTrue(&outcome, [flags[@"can_send_videos"] boolValue] == NO,

@@ -3,9 +3,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGGroupProfileTabName(NSString * _Nullable type);
-NSArray *TGPermissionKeys(void);
 NSArray *TGAdminRightKeys(void);
-NSDictionary *TGBuildFlags(NSDictionary * _Nullable source, NSArray *keys, NSString *type);
 NSDictionary *TGReadFlags(NSDictionary * _Nullable source, NSArray *keys);
 NSString *TGStatusName(NSString * _Nullable type);
 NSString *TGTitleForAdministratorRightKey(NSString * _Nullable key);

@@ -99,6 +99,15 @@ function generate(schema_path, out_dir, options)
     end
     outputs["TDRegistry.m"] = emit.registry(m, registry_pairs)
 
+    local headers = {}
+    for file in pairs(outputs) do
+        if file:sub(-2) == ".h" then
+            table.insert(headers, file)
+        end
+    end
+    table.sort(headers)
+    outputs["TDLib.h"] = emit.umbrella(headers)
+
     os.mkdir(out_dir)
     local written, removed = 0, 0
     for file, content in pairs(outputs) do

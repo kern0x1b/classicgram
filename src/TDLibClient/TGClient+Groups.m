@@ -162,7 +162,7 @@ static NSString *TGString(id value) {
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
 		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
 		untilDate = restricted.restrictedUntilDate;
-		permissions = restricted.permissions.rawJSON;
+		permissions = [restricted.permissions flagDictionary];
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned) {
 		untilDate = ((TDChatMemberStatusBanned *)status).bannedUntilDate;
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusMember) {
@@ -170,7 +170,7 @@ static NSString *TGString(id value) {
 	} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
 		TDChatMemberStatusAdministrator *administrator = (TDChatMemberStatusAdministrator *)status;
 		canBeEdited = administrator.canBeEdited;
-		rights = administrator.rights.rawJSON;
+		rights = [administrator.rights flagDictionary];
 	}
 
 	NSDictionary *userRecord = isChat ? nil : TGDict(self.userRecordsById[@(userId)]);
@@ -191,7 +191,7 @@ static NSString *TGString(id value) {
 		@"joinedDate" : @(member.joinedChatDate),
 		@"canBeEdited" : @(canBeEdited),
 		@"rights" : rights ? TGReadFlags(rights, TGAdminRightKeys()) : @{},
-		@"permissions" : permissions ? TGReadFlags(permissions, TGPermissionKeys()) : @{},
+		@"permissions" : permissions ? TGReadFlags(permissions, [TDChatPermissions flagNames]) : @{},
 		@"presenceText" : TGString(presence[@"text"]),
 		@"presenceIsOnline" : @([presence[@"isOnline"] boolValue]),
 	};
@@ -601,7 +601,7 @@ static NSString *TGString(id value) {
 }
 
 - (NSArray *)memberPermissionKeys {
-	return TGPermissionKeys();
+	return [TDChatPermissions flagNames];
 }
 
 - (void)administratorRightsOfUser:(int64_t)userId
@@ -627,7 +627,7 @@ static NSString *TGString(id value) {
 			} else if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator) {
 				TDChatMemberStatusAdministrator *administrator = (TDChatMemberStatusAdministrator *)status;
 				canBeEdited = administrator.canBeEdited;
-				NSDictionary *raw = administrator.rights.rawJSON ?: @{};
+				NSDictionary *raw = [administrator.rights flagDictionary] ?: @{};
 				for (NSString *key in keys)
 					rights[key] = @([raw[key] boolValue]);
 			} else {
@@ -652,7 +652,7 @@ static NSString *TGString(id value) {
 			}
 			NSDictionary *restriction = TGGroupsMemberRestriction(member.status);
 			if (![restriction[@"usesChatDefaults"] boolValue]) {
-				completion(TGReadFlags(TGDict(restriction[@"permissions"]), TGPermissionKeys()),
+				completion(TGReadFlags(TGDict(restriction[@"permissions"]), [TDChatPermissions flagNames]),
 					[restriction[@"isRestricted"] boolValue],
 					[restriction[@"untilDate"] integerValue], nil);
 				return;
@@ -890,7 +890,7 @@ static NSString *TGString(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion(TGReadFlags(chat.permissions.rawJSON ?: @{}, TGPermissionKeys()), nil);
+		completion(TGReadFlags([chat.permissions flagDictionary] ?: @{}, [TDChatPermissions flagNames]), nil);
 	}];
 }
 

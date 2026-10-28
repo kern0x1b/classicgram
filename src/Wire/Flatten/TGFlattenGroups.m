@@ -14,18 +14,6 @@ NSString *TGGroupProfileTabName(NSString *type) {
 	return [[type substringFromIndex:10] lowercaseString];
 }
 
-NSArray *TGPermissionKeys(void) {
-	static NSArray *keys = nil;
-	if (!keys)
-		keys = @[ @"can_send_basic_messages", @"can_send_audios", @"can_send_documents",
-			@"can_send_photos", @"can_send_videos", @"can_send_video_notes",
-			@"can_send_voice_notes", @"can_send_polls", @"can_send_other_messages",
-			@"can_add_link_previews", @"can_react_to_messages", @"can_edit_tag",
-			@"can_change_info", @"can_invite_users", @"can_pin_messages",
-			@"can_create_topics" ];
-	return keys;
-}
-
 NSArray *TGAdminRightKeys(void) {
 	static NSArray *keys = nil;
 	if (!keys)
@@ -36,14 +24,6 @@ NSArray *TGAdminRightKeys(void) {
 			@"can_edit_stories", @"can_delete_stories", @"can_manage_direct_messages",
 			@"can_manage_tags", @"is_anonymous" ];
 	return keys;
-}
-
-NSDictionary *TGBuildFlags(NSDictionary *source, NSArray *keys, NSString *type) {
-	NSMutableDictionary *out = [NSMutableDictionary dictionaryWithCapacity:[TGFlattenCollectionOf(keys) count] + 1];
-	out[@"@type"] = type;
-	for (NSString *key in TGFlattenCollectionOf(keys))
-		out[key] = TGFlattenBool(source[key]) ? @YES : @NO;
-	return out;
 }
 
 NSDictionary *TGReadFlags(NSDictionary *source, NSArray *keys) {

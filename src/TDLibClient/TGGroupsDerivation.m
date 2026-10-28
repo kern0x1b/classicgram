@@ -48,7 +48,7 @@ NSDictionary *TGGroupsMemberRestriction(TDChatMemberStatus *status) {
 			@"usesChatDefaults" : @NO,
 			@"isRestricted" : @YES,
 			@"untilDate" : @(restricted.restrictedUntilDate),
-			@"permissions" : restricted.permissions.rawJSON ?: @{},
+			@"permissions" : [restricted.permissions flagDictionary] ?: @{},
 		};
 	}
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned)
@@ -116,12 +116,11 @@ TDChatMembersFilter *TGGroupsChatMembersFilter(NSString *filter) {
 }
 
 TDChatPermissions *TGGroupsChatPermissions(NSDictionary *flags) {
-	return [TDChatPermissions objectWithJSON:TGBuildFlags(flags ?: @{}, TGPermissionKeys(), @"chatPermissions")];
+	return [TDChatPermissions objectWithFlags:flags];
 }
 
 TDChatAdministratorRights *TGGroupsAdministratorRights(NSDictionary *flags) {
-	return [TDChatAdministratorRights objectWithJSON:TGBuildFlags(flags ?: @{}, TGAdminRightKeys(),
-		@"chatAdministratorRights")];
+	return [TDChatAdministratorRights objectWithFlags:flags];
 }
 
 BOOL TGGroupsChatPermissionsRestricted(TDChatPermissions *permissions) {

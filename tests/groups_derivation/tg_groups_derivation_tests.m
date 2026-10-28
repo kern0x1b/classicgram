@@ -22,7 +22,7 @@
 
 static NSMutableDictionary *TGGroupsDerivationPermissionJSON(BOOL value) {
 	NSMutableDictionary *json = [NSMutableDictionary dictionaryWithObject:@"chatPermissions" forKey:@"@type"];
-	for (NSString *key in TGPermissionKeys())
+	for (NSString *key in [TDChatPermissions flagNames])
 		json[key] = @(value);
 	return json;
 }
@@ -338,7 +338,7 @@ TGTestOutcome TGGroupsDerivationTestPermissionsEncodeFlagsIntoTypedObject(void) 
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSMutableDictionary *flags = [NSMutableDictionary dictionary];
-	for (NSString *key in TGPermissionKeys())
+	for (NSString *key in [TDChatPermissions flagNames])
 		flags[key] = @YES;
 	flags[@"can_send_polls"] = @NO;
 

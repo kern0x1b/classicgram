@@ -242,6 +242,18 @@ local function object_fields(m, item)
     return fields
 end
 
+local function is_flag_record(fields)
+    if #fields == 0 then
+        return false
+    end
+    for _, field in ipairs(fields) do
+        if field.kind ~= "Bool" or field.depth ~= 0 then
+            return false
+        end
+    end
+    return true
+end
+
 function header(m, item, is_function)
     local objc = is_function and m.fn_class[item.name] or m.ctor_class[item.name]
     local fields = object_fields(m, item)
@@ -276,6 +288,12 @@ function header(m, item, is_function)
     local encodes = is_function or m.encode[item.name]
     if encodes and signature then
         table.insert(lines, signature .. ";")
+        table.insert(lines, "")
+    end
+    if not is_function and is_flag_record(fields) then
+        table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
+        table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;")
         table.insert(lines, "")
     end
     table.insert(lines, "@end")
@@ -339,6 +357,33 @@ function implementation(m, item, is_function)
         table.insert(lines, "}")
         table.insert(lines, "")
     end
+    if not is_function and is_flag_record(fields) then
+        table.insert(lines, "+ (NSArray<NSString *> *)flagNames {")
+        table.insert(lines, "\treturn @[")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\t\t@"%s",', field.json))
+        end
+        table.insert(lines, "\t];")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags {")
+        table.insert(lines, string.format('\tNSMutableDictionary *json = [NSMutableDictionary dictionaryWithCapacity:%d];', #fields + 1))
+        table.insert(lines, string.format('\tjson[@"@type"] = @"%s";', item.name))
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\tjson[@"%s"] = @([flags[@"%s"] boolValue]);', field.json, field.json))
+        end
+        table.insert(lines, "\treturn [self objectWithJSON:json];")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary {")
+        table.insert(lines, "\treturn @{")
+        for _, field in ipairs(fields) do
+            table.insert(lines, string.format('\t\t@"%s" : @(_%s),', field.json, field.name))
+        end
+        table.insert(lines, "\t};")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
     table.insert(lines, "@end")
     table.insert(lines, "")
     return table.concat(lines, "\n"), fields
@@ -375,6 +420,14 @@ function registry(m, names)
     table.insert(lines, "\t\t[names addObject:@(TDTypeTable[index][0])];")
     table.insert(lines, "\treturn names;")
     table.insert(lines, "}")
+    return table.concat(lines, "\n") .. "\n"
+end
+
+function umbrella(names)
+    local lines = {}
+    for _, name in ipairs(names) do
+        table.insert(lines, string.format('#import "%s"', name))
+    end
     return table.concat(lines, "\n") .. "\n"
 end
 

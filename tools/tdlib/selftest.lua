@@ -33,6 +33,9 @@ shapeBox size:int32 grid:vector<vector<int32>> = Shape;
 //@description Holder @shape The shape; may be null
 holder shape:Shape = Holder;
 
+//@description Flags @can_a A @can_b B
+flagRecord can_a:Bool can_b:Bool = FlagRecord;
+
 ---functions---
 
 //@description Gets a holder @id Identifier
@@ -108,6 +111,14 @@ function main()
     expect(base_implementation:find('{"shapeBox", TDShapeKindShapeBox},', 1, true) < base_implementation:find('{"shapeCircle", TDShapeKindShapeCircle},', 1, true), "the lookup table must be sorted by byte order for the binary search")
     local registry_text = emit.registry(m, {{"holder", "TDHolder"}})
     expect(contains(registry_text, '{"holder", "TDHolder"}'), "the registry must map a type name to its class")
+
+    local flag_header = emit.header(m, parsed.by_name.flagRecord, false)
+    expect(contains(flag_header, "+ (NSArray<NSString *> *)flagNames;") and contains(flag_header, "- (NSDictionary<NSString *, NSNumber *> *)flagDictionary;"), "a record of only booleans must declare its flag accessors")
+    local flag_text = emit.implementation(m, parsed.by_name.flagRecord, false)
+    expect(contains(flag_text, '@"can_a",') and contains(flag_text, '@"can_b" : @(_canB),'), "a flag accessor must name each wire field and read its property")
+    expect(contains(flag_text, 'json[@"can_a"] = @([flags[@"can_a"] boolValue]);'), "objectWithFlags must read each wire field as a bool")
+    expect(not contains(holder_text, "flagDictionary"), "a record with a non-boolean field must not get flag accessors")
+    expect(emit.umbrella({"TDHolder.h", "TDShape.h"}) == '#import "TDHolder.h"\n#import "TDShape.h"\n', "the umbrella must import each header in the order given")
 
     print("tdlib generator self-test passed")
 end
