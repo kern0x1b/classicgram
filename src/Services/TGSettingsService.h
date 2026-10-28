@@ -1,8 +1,11 @@
 #import <Foundation/Foundation.h>
 #import "TGClient.h"
+#import "TDAutosaveSettingsScope.h"
 
 @class TDError;
 @class TDNetworkStatistics;
+@class TDAutosaveSettings;
+@class TDScopeAutosaveSettings;
 
 @interface TGSettingsService : NSObject
 
@@ -89,24 +92,13 @@
 + (void)networkUsageOnlyCurrent:(BOOL)onlyCurrent
 					 completion:(void (^)(TDNetworkStatistics *statistics, TDError *error))completion;
 
-+ (void)autosaveSettingsWithCompletion:
-	(void (^)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion;
++ (void)autosaveSettingsWithCompletion:(void (^)(TDAutosaveSettings *settings, TDError *error))completion;
 
-+ (void)autosaveExceptionsWithCompletion:(void (^)(NSArray *exceptions))completion;
++ (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^)(TDError *error))completion;
 
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope;
-
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(void (^)(BOOL ok))completion;
-
-+ (void)clearAutosaveExceptionsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)clearAutosaveExceptionsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)setAutoDownloadSettings:(NSDictionary *)settings
 				 forNetworkType:(NSString *)type

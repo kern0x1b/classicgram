@@ -195,37 +195,17 @@
 	[[TGClient shared] networkUsageOnlyCurrent:onlyCurrent completion:completion];
 }
 
-+ (void)autosaveSettingsWithCompletion:
-	(void (^)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion {
++ (void)autosaveSettingsWithCompletion:(void (^)(TDAutosaveSettings *settings, TDError *error))completion {
 	[[TGClient shared] autosaveSettingsWithCompletion:completion];
 }
 
-+ (void)autosaveExceptionsWithCompletion:(void (^)(NSArray *exceptions))completion {
-	[[TGClient shared] autosaveExceptionsWithCompletion:completion];
++ (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setAutosaveSettings:settings forScope:scope completion:completion];
 }
 
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope {
-	[[TGClient shared] setAutosavePhotos:photos videos:videos maxVideoBytes:maxVideoBytes
-								forScope:scope];
-}
-
-+ (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] setAutosavePhotos:photos
-								   videos:videos
-							maxVideoBytes:maxVideoBytes
-								 forScope:scope
-							   completion:completion];
-}
-
-+ (void)clearAutosaveExceptionsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)clearAutosaveExceptionsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] clearAutosaveExceptionsWithCompletion:completion];
 }
 

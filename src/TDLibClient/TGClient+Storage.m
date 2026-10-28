@@ -5,7 +5,6 @@
 #import "TDGetStorageStatisticsFast.h"
 #import "TGFlattenStorage.h"
 #import "TGClient+ChatList.h"
-#import "TGFlattenChatState.h"
 #import "TGLocalization.h"
 #import "TGStorageCachePolicyLimits.h"
 #import "TGAccountManager.h"
@@ -20,6 +19,18 @@
 #import "TDOptimizeStorage.h"
 #import "TDGetNetworkStatistics.h"
 #import "TDDeleteFile.h"
+#import "TDGetAutosaveSettings.h"
+#import "TDSetAutosaveSettings.h"
+#import "TDClearAutosaveSettingsExceptions.h"
+#import "TDAutosaveSettings.h"
+#import "TDAutosaveSettingsException.h"
+#import "TDScopeAutosaveSettings.h"
+#import "TDUpdateAutosaveSettings.h"
+#import "TDAutosaveSettingsScopeChat.h"
+#import "TDAutosaveSettingsScopePrivateChats.h"
+#import "TDAutosaveSettingsScopeGroupChats.h"
+#import "TDAutosaveSettingsScopeChannelChats.h"
+#import "TDOk.h"
 #import "TGStorageClearing.h"
 
 static NSDictionary *TGStorageDictionary(id value) {
@@ -45,7 +56,21 @@ static NSString *TGStorageCachePolicyLastAppliedDefaultsKey(void) {
 	return [TGAccountManager defaultsKey:@"TGStorageCachePolicyLastApplied"];
 }
 static const NSTimeInterval kStorageCachePolicyReapplyInterval = 24 * 60 * 60;
-static const long long TGStorageDefaultAutosaveMaxVideoBytes = 10 * 1024 * 1024;
+
+static TDAutosaveSettingsScope *TGStorageAutosaveScopeObject(TDAutosaveSettingsScopeKind kind) {
+	switch (kind) {
+		case TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats:
+			return [[TDAutosaveSettingsScopePrivateChats alloc] init];
+		case TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats:
+			return [[TDAutosaveSettingsScopeGroupChats alloc] init];
+		case TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats:
+			return [[TDAutosaveSettingsScopeChannelChats alloc] init];
+		case TDAutosaveSettingsScopeKindAutosaveSettingsScopeChat:
+		case TDAutosaveSettingsScopeKindUnknown:
+			return nil;
+	}
+	return nil;
+}
 
 static NSString *TGStorageNetworkKey(NSString *type) {
 	return TGStorageNetworkShortName(TGStorageNetworkTypeName(type));
@@ -70,8 +95,7 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 					  chatIds:(NSArray<NSNumber *> *)chatIds
 			  excludedChatIds:(NSArray<NSNumber *> *)excludedChatIds
 				   completion:(void (^)(long long, TDError *))completion;
-- (NSDictionary *)flattenAutosave:(id)value;
-- (void)storeAutosaveSettings:(NSDictionary *)settings forScope:(NSString *)scope;
+- (void)storeAutosaveSettings:(TDScopeAutosaveSettings *)settings forScope:(TDAutosaveSettingsScopeKind)scope;
 @end
 
 @implementation TGClient (Storage)
@@ -255,146 +279,91 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 
 #pragma mark - autosave
 
-- (NSDictionary *)flattenAutosave:(id)value {
-	NSDictionary *scope = TGStorageDictionary(value);
-	if (!scope)
-		return nil;
-	return @{
-		@"photos" : scope[@"autosave_photos"] ?: @NO,
-		@"videos" : scope[@"autosave_videos"] ?: @NO,
-		@"maxVideoBytes" : scope[@"max_video_file_size"] ?: @0,
-	};
-}
-
-- (void)autosaveSettingsWithCompletion:
-	(void (^)(NSDictionary *, NSDictionary *, NSDictionary *))completion {
-	[self request:@{@"@type" : @"getAutosaveSettings"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion(nil, nil, nil);
-				return;
-			}
-			completion([self flattenAutosave:result[@"private_chat_settings"]],
-				[self flattenAutosave:result[@"group_settings"]],
-				[self flattenAutosave:result[@"channel_settings"]]);
-		}];
-}
-
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope {
-	[self setAutosavePhotos:photos videos:videos maxVideoBytes:maxVideoBytes forScope:scope completion:nil];
-}
-
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(void (^)(BOOL ok))completion {
-	NSString *scopeType = @"autosaveSettingsScopePrivateChats";
-	if ([scope isEqualToString:@"groups"])
-		scopeType = @"autosaveSettingsScopeGroupChats";
-	else if ([scope isEqualToString:@"channels"])
-		scopeType = @"autosaveSettingsScopeChannelChats";
-	[self request:@{
-		@"@type" : @"setAutosaveSettings",
-		@"scope" : @{@"@type" : scopeType},
-		@"settings" : @{
-			@"@type" : @"scopeAutosaveSettings",
-			@"autosave_photos" : @(photos),
-			@"autosave_videos" : @(videos),
-			@"max_video_file_size" : @(maxVideoBytes > 0 ? maxVideoBytes : TGStorageDefaultAutosaveMaxVideoBytes),
-		},
-	}
-		completion:^(NSDictionary *result) {
+- (void)autosaveSettingsWithCompletion:(void (^ _Nullable)(TDAutosaveSettings * _Nullable settings, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetAutosaveSettings alloc] init]
+		typedCompletion:^(TDAutosaveSettings *settings, TDError *error) {
 			if (completion)
-				completion(!TGStorageFailed(result));
+				completion(settings, error);
 		}];
 }
 
-- (void)clearAutosaveExceptionsWithCompletion:(void (^)(BOOL ok))completion {
-	[self request:@{@"@type" : @"clearAutosaveSettingsExceptions"}
-		completion:^(NSDictionary *result) {
+- (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	[self sendFunction:[[TDSetAutosaveSettings alloc] initWithScope:TGStorageAutosaveScopeObject(scope)
+															settings:settings]
+		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
-				completion(!TGStorageFailed(result));
+				completion(error);
 		}];
 }
 
-- (void)storeAutosaveSettings:(NSDictionary *)settings forScope:(NSString *)scope {
+- (void)clearAutosaveExceptionsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+	[self sendFunction:[[TDClearAutosaveSettingsExceptions alloc] init]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (!error)
+				[self.autosaveExceptionsByChatId removeAllObjects];
+			if (completion)
+				completion(error);
+		}];
+}
+
+- (void)storeAutosaveSettings:(TDScopeAutosaveSettings *)settings forScope:(TDAutosaveSettingsScopeKind)scope {
 	if (settings)
-		self.autosaveSettingsByScope[scope] = settings;
+		self.autosaveSettingsByScope[@(scope)] = settings;
 	else
-		[self.autosaveSettingsByScope removeObjectForKey:scope];
+		[self.autosaveSettingsByScope removeObjectForKey:@(scope)];
 }
 
 - (void)loadAutosaveSettingsDefaults {
 	__weak typeof(self) weakSelf = self;
-	[self autosaveSettingsWithCompletion:^(NSDictionary *privateChats, NSDictionary *groups,
-			NSDictionary *channels) {
+	[self autosaveSettingsWithCompletion:^(TDAutosaveSettings *settings, TDError *error) {
 		TGClient *strongSelf = weakSelf;
-		if (!strongSelf)
+		if (!strongSelf || !settings)
 			return;
-		[strongSelf storeAutosaveSettings:privateChats forScope:@"private"];
-		[strongSelf storeAutosaveSettings:groups forScope:@"groups"];
-		[strongSelf storeAutosaveSettings:channels forScope:@"channels"];
-	}];
-	[self autosaveExceptionsWithCompletion:^(NSArray *exceptions) {
-		TGClient *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
+		[strongSelf storeAutosaveSettings:settings.privateChatSettings
+								 forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats];
+		[strongSelf storeAutosaveSettings:settings.groupSettings
+								 forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats];
+		[strongSelf storeAutosaveSettings:settings.channelSettings
+								 forScope:TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats];
 		[strongSelf.autosaveExceptionsByChatId removeAllObjects];
-		for (NSDictionary *entry in exceptions) {
-			NSNumber *chatId = [entry[@"chatId"] isKindOfClass:[NSNumber class]]
-				? entry[@"chatId"]
-				: nil;
-			if (chatId)
-				strongSelf.autosaveExceptionsByChatId[chatId] = entry;
+		for (TDAutosaveSettingsException *exception in settings.exceptions) {
+			if (exception.settings)
+				strongSelf.autosaveExceptionsByChatId[@(exception.chatId)] = exception.settings;
 		}
 	}];
 }
 
-- (void)applyAutosaveSettingsUpdate:(NSDictionary *)update {
-	NSDictionary *scope = TGStorageDictionary(update[@"scope"]);
-	NSString *scopeType = scope[@"@type"];
-	NSDictionary *settings = [self flattenAutosave:update[@"settings"]];
-
-	if ([scopeType isEqualToString:@"autosaveSettingsScopeChat"]) {
-		NSNumber *chatId = [scope[@"chat_id"] isKindOfClass:[NSNumber class]]
-			? scope[@"chat_id"]
-			: nil;
-		if (!chatId)
-			return;
-		if (settings) {
-			NSMutableDictionary *row = [settings mutableCopy];
-			row[@"chatId"] = chatId;
-			self.autosaveExceptionsByChatId[chatId] = row;
-		} else {
-			[self.autosaveExceptionsByChatId removeObjectForKey:chatId];
-		}
+- (void)applyAutosaveSettingsUpdate:(TDUpdateAutosaveSettings *)update {
+	TDAutosaveSettingsScope *scope = update.scope;
+	if (!scope)
+		return;
+	if (scope.kind == TDAutosaveSettingsScopeKindAutosaveSettingsScopeChat) {
+		int64_t chatId = ((TDAutosaveSettingsScopeChat *)scope).chatId;
+		if (update.settings)
+			self.autosaveExceptionsByChatId[@(chatId)] = update.settings;
+		else
+			[self.autosaveExceptionsByChatId removeObjectForKey:@(chatId)];
 		return;
 	}
-
-	NSString *scopeName = @"private";
-	if ([scopeType isEqualToString:@"autosaveSettingsScopeGroupChats"])
-		scopeName = @"groups";
-	else if ([scopeType isEqualToString:@"autosaveSettingsScopeChannelChats"])
-		scopeName = @"channels";
-	[self storeAutosaveSettings:settings forScope:scopeName];
+	[self storeAutosaveSettings:update.settings forScope:scope.kind];
 }
 
-- (NSDictionary *)autosaveSettingsForScope:(NSString *)scope {
-	return self.autosaveSettingsByScope[scope ?: @""];
+- (TDScopeAutosaveSettings *)autosaveSettingsForScope:(TDAutosaveSettingsScopeKind)scope {
+	return self.autosaveSettingsByScope[@(scope)];
 }
 
-- (NSString *)autosaveScopeForChat:(int64_t)chatId {
+- (TDAutosaveSettingsScopeKind)autosaveScopeForChat:(int64_t)chatId {
 	NSDictionary *info = self.chatsById[@(chatId)];
-	return TGScopeForChatFlags([info[@"isChannel"] boolValue], [info[@"isGroup"] boolValue]);
+	if ([info[@"isChannel"] boolValue])
+		return TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats;
+	if ([info[@"isGroup"] boolValue])
+		return TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats;
+	return TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats;
 }
 
-- (NSDictionary *)autosaveExceptionForChat:(int64_t)chatId {
+- (TDScopeAutosaveSettings *)autosaveExceptionForChat:(int64_t)chatId {
 	return self.autosaveExceptionsByChatId[@(chatId)];
 }
 
@@ -538,50 +507,6 @@ static void TGStorageRememberAutoDownload(NSDictionary *values, NSString *type) 
 	[defaults setDouble:now forKey:TGStorageCachePolicyLastAppliedDefaultsKey()];
 	[defaults synchronize];
 	[self applyPersistedCachePolicyWithCompletion:completion];
-}
-
-#pragma mark - autosave exceptions
-
-- (void)autosaveExceptionsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getAutosaveSettings"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGStorageFailed(result)) {
-				completion([NSArray array]);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (id item in TGStorageArray(result[@"exceptions"])) {
-				NSDictionary *exception = TGStorageDictionary(item);
-				if (!exception)
-					continue;
-				NSDictionary *settings = [self flattenAutosave:exception[@"settings"]];
-				if (!settings)
-					continue;
-				NSMutableDictionary *row = [settings mutableCopy];
-				row[@"chatId"] = exception[@"chat_id"] ?: @0;
-				[out addObject:row];
-			}
-			completion(out);
-		}];
-}
-
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				  forChat:(int64_t)chatId {
-	[self send:@{
-		@"@type" : @"setAutosaveSettings",
-		@"scope" : @{@"@type" : @"autosaveSettingsScopeChat",
-			@"chat_id" : @(chatId)},
-		@"settings" : @{
-			@"@type" : @"scopeAutosaveSettings",
-			@"autosave_photos" : @(photos),
-			@"autosave_videos" : @(videos),
-			@"max_video_file_size" : @(maxVideoBytes > 0 ? maxVideoBytes : TGStorageDefaultAutosaveMaxVideoBytes),
-		},
-	}];
 }
 
 #pragma mark - download totals

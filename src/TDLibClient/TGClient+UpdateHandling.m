@@ -49,6 +49,7 @@
 #import "TGBase64.h"
 #import "TGUpdateRoute.h"
 #import "TDUpdate.h"
+#import "TDUpdateAutosaveSettings.h"
 #import "TDAuthorizationState.h"
 #import "TDRegistry.h"
 #import "TDError.h"
@@ -405,7 +406,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self applyReactionNotificationSettingsUpdate:obj];
 			break;
 		case TGUpdateGroupAutosaveSettings:
-			[self applyAutosaveSettingsUpdate:obj];
+			[self applyAutosaveSettingsUpdate:[TDUpdateAutosaveSettings objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupUser:
 			[self handleUpdateUser:obj];

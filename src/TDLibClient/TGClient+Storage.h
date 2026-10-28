@@ -1,4 +1,5 @@
 #import "TGClient.h"
+#import "TDAutosaveSettingsScope.h"
 
 @class TDStorageStatisticsFast;
 @class TDStorageStatistics;
@@ -7,6 +8,9 @@
 @class TDFoundFileDownloads;
 @class TDFileType;
 @class TDNetworkStatistics;
+@class TDAutosaveSettings;
+@class TDScopeAutosaveSettings;
+@class TDUpdateAutosaveSettings;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -95,35 +99,19 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - autosave
 
-- (void)autosaveSettingsWithCompletion:
-	(void (^ _Nullable)(NSDictionary *privateChats, NSDictionary *groups,
-		NSDictionary *channels))completion;
+- (void)autosaveSettingsWithCompletion:(void (^ _Nullable)(TDAutosaveSettings * _Nullable settings, TDError * _Nullable error))completion;
 
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope;
+- (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
+				   forScope:(TDAutosaveSettingsScopeKind)scope
+				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				 forScope:(NSString *)scope
-			   completion:(nullable void (^)(BOOL ok))completion;
-
-- (void)autosaveExceptionsWithCompletion:(void (^ _Nullable)(NSArray *exceptions))completion;
-
-- (void)setAutosavePhotos:(BOOL)photos
-				   videos:(BOOL)videos
-			maxVideoBytes:(long long)maxVideoBytes
-				  forChat:(int64_t)chatId;
-
-- (void)clearAutosaveExceptionsWithCompletion:(nullable void (^)(BOOL ok))completion;
+- (void)clearAutosaveExceptionsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)loadAutosaveSettingsDefaults;
-- (void)applyAutosaveSettingsUpdate:(NSDictionary *)update;
-- (NSDictionary *)autosaveSettingsForScope:(NSString *)scope;
-- (NSString *)autosaveScopeForChat:(int64_t)chatId;
-- (NSDictionary *)autosaveExceptionForChat:(int64_t)chatId;
+- (void)applyAutosaveSettingsUpdate:(TDUpdateAutosaveSettings *)update;
+- (TDScopeAutosaveSettings *)autosaveSettingsForScope:(TDAutosaveSettingsScopeKind)scope;
+- (TDAutosaveSettingsScopeKind)autosaveScopeForChat:(int64_t)chatId;
+- (TDScopeAutosaveSettings *)autosaveExceptionForChat:(int64_t)chatId;
 
 #pragma mark - file name helpers
 

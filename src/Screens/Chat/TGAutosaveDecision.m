@@ -1,4 +1,5 @@
 #import "TGAutosaveDecision.h"
+#import "TDScopeAutosaveSettings.h"
 
 NSString *const TGAutosaveCategoryPhoto = @"photo";
 NSString *const TGAutosaveCategoryVideo = @"video";
@@ -13,20 +14,20 @@ NSString *TGAutosaveCategoryForKind(NSString *kind) {
 	return nil;
 }
 
-BOOL TGShouldAutosaveFile(NSDictionary *scopeSettings, NSDictionary *chatException,
+BOOL TGShouldAutosaveFile(TDScopeAutosaveSettings *scopeSettings, TDScopeAutosaveSettings *chatException,
 		NSString *category, long long fileSize) {
-	NSDictionary *settings = [chatException isKindOfClass:[NSDictionary class]]
-		? chatException
-		: scopeSettings;
-	if (![settings isKindOfClass:[NSDictionary class]])
+	TDScopeAutosaveSettings *settings = chatException;
+	if (!settings)
+		settings = scopeSettings;
+	if (!settings)
 		return NO;
 	if ([category isEqualToString:TGAutosaveCategoryPhoto])
-		return [settings[@"photos"] boolValue];
+		return settings.autosavePhotos;
 	if (![category isEqualToString:TGAutosaveCategoryVideo])
 		return NO;
-	if (![settings[@"videos"] boolValue])
+	if (!settings.autosaveVideos)
 		return NO;
-	long long cap = [settings[@"maxVideoBytes"] longLongValue];
+	long long cap = settings.maxVideoFileSize;
 	if (cap <= 0)
 		cap = TGAutosaveDefaultMaxVideoBytes;
 	return fileSize <= 0 || fileSize <= cap;

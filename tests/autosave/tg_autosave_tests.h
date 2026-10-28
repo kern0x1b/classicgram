@@ -13,5 +13,7 @@ TGTestOutcome TGAutosaveTestVideoOverCapIsBlocked(void);
 TGTestOutcome TGAutosaveTestZeroCapFallsBackToTenMegabyteDefault(void);
 TGTestOutcome TGAutosaveTestChatExceptionOverridesScopeSettings(void);
 TGTestOutcome TGAutosaveTestNilExceptionFallsBackToScopeSettings(void);
+TGTestOutcome TGAutosaveTestDecodesScopesAndExceptions(void);
+TGTestOutcome TGAutosaveTestDecodedExceptionOverridesDecodedScope(void);
 
 #endif
