@@ -840,6 +840,8 @@ static void TGMarkFirstLayoutCommit(void) {
 	[self applyBottomBarInset];
 	[super viewDidLayoutSubviews];
 	static BOOL firstLayoutMarked = NO;
+	BOOL firstLayout = !firstLayoutMarked;
+	CFAbsoluteTime layoutStarted = CFAbsoluteTimeGetCurrent();
 	if (!firstLayoutMarked) {
 		firstLayoutMarked = YES;
 		TGMarkLaunchStage(@"chat list first layout");
@@ -850,6 +852,9 @@ static void TGMarkFirstLayoutCommit(void) {
 	if (header && width >= 1 && width != self.headerBuiltWidth)
 		[self rebuildTableHeader];
 	[self updateEmptyState];
+	if (firstLayout)
+		TGMarkLaunchStage([NSString stringWithFormat:@"chat list first layout body: %.1f ms",
+			(CFAbsoluteTimeGetCurrent() - layoutStarted) * 1000.0]);
 }
 
 - (void)applyBottomBarInset {

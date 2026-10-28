@@ -655,8 +655,11 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 
 - (void)viewDidAppear:(BOOL)animated {
 	[super viewDidAppear:animated];
+	CFAbsoluteTime appearing = CFAbsoluteTimeGetCurrent();
 	[self applyTabBarInsetsToAllTabs];
 	[self updateUnreadBadge];
+	TGMarkLaunchStage([NSString stringWithFormat:@"root view appeared: %.1f ms",
+		(CFAbsoluteTimeGetCurrent() - appearing) * 1000.0]);
 }
 
 - (void)viewDidLayoutSubviews {

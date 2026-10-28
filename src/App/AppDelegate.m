@@ -392,6 +392,7 @@ static void TGCensusViews(UIView *view, NSUInteger *counts) {
 static void TGCensusFirstFrame(UIWindow *window) {
 	[CATransaction begin];
 	[CATransaction setCompletionBlock:^{
+		CFAbsoluteTime censusStarted = CFAbsoluteTimeGetCurrent();
 		NSUInteger layers[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 		TGCensusLayers(window.layer, layers);
 		NSUInteger views[5] = {0, 0, 0, 0, 0};
@@ -409,6 +410,8 @@ static void TGCensusFirstFrame(UIWindow *window) {
 				TGMarkLaunchStage(@"main idle after first frame");
 				CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
 			});
+		TGMarkLaunchStage([NSString stringWithFormat:@"first frame census: %.1f ms",
+			(CFAbsoluteTimeGetCurrent() - censusStarted) * 1000.0]);
 		CFRunLoopAddObserver(CFRunLoopGetMain(), idle, kCFRunLoopCommonModes);
 		CFRelease(idle);
 	}];
@@ -749,8 +752,12 @@ static void TGWatchForIncomingCalls(void) {
 	TGMarkFirstFrame(@"FIRST FRAME");
 	TGCensusFirstFrame(self.window);
 	self.deferredUIBuild = NO;
-	if (knownState != TGAuthStateUnknown)
+	if (knownState != TGAuthStateUnknown) {
+		CFAbsoluteTime authApplying = CFAbsoluteTimeGetCurrent();
 		[self applyAuthState:knownState];
+		TGMarkLaunchStage([NSString stringWithFormat:@"auth state applied: %.1f ms",
+			(CFAbsoluteTimeGetCurrent() - authApplying) * 1000.0]);
+	}
 }
 
 - (BOOL)application:(UIApplication *)application
@@ -1024,6 +1031,7 @@ static void TGWatchForIncomingCalls(void) {
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
+	CFAbsoluteTime activating = CFAbsoluteTimeGetCurrent();
 	[[TGPasscodeLock shared] applicationDidBecomeActive];
 	[[TGNotificationManager shared] applicationDidBecomeActive];
 	[self openPendingNotificationChat];
@@ -1038,6 +1046,8 @@ static void TGWatchForIncomingCalls(void) {
 			if ([UIApplication sharedApplication].applicationState == UIApplicationStateActive)
 				TGClearUncleanLaunches();
 		});
+	TGMarkLaunchStage([NSString stringWithFormat:@"application became active: %.1f ms",
+		(CFAbsoluteTimeGetCurrent() - activating) * 1000.0]);
 }
 
 - (void)openPendingNotificationChat {
