@@ -665,17 +665,17 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 
 #pragma mark - moved from TGClient.m core
 
-- (NSDictionary *)contactRowFromUser:(NSDictionary *)u {
-	TGUserPresence *status = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:u[@"status"]]];
-	NSDictionary *photo = TGDict(TGDict(u[@"profile_photo"])[@"small"]);
+- (NSDictionary *)contactRowFromUser:(TDUser *)u {
+	TGUserPresence *status = [TGUserPresence presenceForStatus:u.status];
+	TDFile *photo = u.profilePhoto.small;
 	return @{
-		@"id" : u[@"id"] ?: @(0),
-		@"first_name" : u[@"first_name"] ?: @"",
-		@"last_name" : u[@"last_name"] ?: @"",
-		@"phone" : u[@"phone_number"] ?: @"",
+		@"id" : @(u.identifier),
+		@"first_name" : u.firstName ?: @"",
+		@"last_name" : u.lastName ?: @"",
+		@"phone" : u.phoneNumber ?: @"",
 		@"username" : TGActiveUsername(u) ?: @"",
-		@"photoFileId" : photo[@"id"] ?: [NSNull null],
-		@"photoUniqueId" : TGDict(photo[@"remote"])[@"unique_id"] ?: [NSNull null],
+		@"photoFileId" : photo ? @(photo.identifier) : [NSNull null],
+		@"photoUniqueId" : photo.remote.uniqueId ?: [NSNull null],
 		@"isOnline" : @(status.isOnline),
 		@"statusText" : status.text,
 		@"statusRank" : @(status.rank),
@@ -730,7 +730,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		NSMutableArray *users = [NSMutableArray arrayWithCapacity:ids.count];
 		NSMutableArray *missing = [NSMutableArray array];
 		for (NSNumber *uid in ids) {
-			NSDictionary *known = strongSelf.userRecordsById[uid];
+			TDUser *known = strongSelf.userRecordsById[uid];
 			if (known)
 				[users addObject:[strongSelf contactRowFromUser:known]];
 			else
@@ -756,11 +756,10 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 						if (!firstError)
 							firstError = userError;
 					} else {
-						NSDictionary *wire = user.rawJSON;
 						[innerSelf capUserRegistriesIfNeeded];
-						innerSelf.userRecordsById[@(user.identifier)] = wire;
-						[innerSelf cacheProfilePhoto:wire];
-						[users addObject:[innerSelf contactRowFromUser:wire]];
+						innerSelf.userRecordsById[@(user.identifier)] = user;
+						[innerSelf cacheProfilePhoto:user.rawJSON];
+						[users addObject:[innerSelf contactRowFromUser:user]];
 					}
 					if (--left == 0 && innerSelf) {
 						if (firstError)
@@ -826,7 +825,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 				@"last_name" : user.lastName,
 				@"phone" : user.phoneNumber,
 			} mutableCopy];
-			NSString *username = TGActiveUsername(user.rawJSON);
+			NSString *username = TGActiveUsername(user);
 			if (username)
 				row[@"username"] = username;
 			completion(row, nil);

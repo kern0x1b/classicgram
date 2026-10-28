@@ -107,8 +107,7 @@ static NSMutableArray *TGProfileAccentColorAvailableIdsCache(void) {
 }
 
 - (TGUserPresence *)cachedPresenceForUserId:(int64_t)userId {
-	NSDictionary *record = self.userRecordsById[@(userId)];
-	TDUser *user = [record isKindOfClass:NSDictionary.class] ? [TDUser objectWithJSON:record] : nil;
+	TDUser *user = self.userRecordsById[@(userId)];
 	return user ? [TGUserPresence presenceForStatus:user.status] : nil;
 }
 
@@ -505,11 +504,10 @@ NSString *const TGAccentColorCatalogDidChangeNotification =
 }
 
 - (NSNumber *)cachedAccentRgbForSenderId:(int64_t)senderId {
-	NSDictionary *record = self.userRecordsById[@(senderId)];
-	id accentId = [record isKindOfClass:NSDictionary.class] ? record[@"accent_color_id"] : nil;
-	if (![accentId isKindOfClass:NSNumber.class])
+	TDUser *record = self.userRecordsById[@(senderId)];
+	if (!record)
 		return nil;
-	return [TGClient rgbForAccentColorId:[accentId integerValue]];
+	return [TGClient rgbForAccentColorId:record.accentColorId];
 }
 
 + (NSArray *)profileGradientForColorId:(NSInteger)colorId {

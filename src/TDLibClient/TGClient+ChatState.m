@@ -164,14 +164,10 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	NSDictionary *info = self.chatsById[@(chatId)];
 	NSDictionary *source = info;
 	if ([info[@"isPrivate"] boolValue]) {
-		NSDictionary *user = self.userRecordsById[@(chatId)];
-		NSDictionary *verification = user[@"verification_status"];
-		if (![verification isKindOfClass:NSDictionary.class])
+		TDVerificationStatus *verification = self.userRecordsById[@(chatId)].verificationStatus;
+		if (!verification)
 			return nil;
-		return [TGPeerBadges badgesWithVerified:[verification[@"is_verified"] boolValue]
-										   scam:[verification[@"is_scam"] boolValue]
-										   fake:[verification[@"is_fake"] boolValue]
-										premium:NO];
+		return [TGPeerBadges badgesWithVerification:verification isPremium:NO];
 	}
 	if (!source)
 		return nil;
@@ -185,7 +181,7 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 	NSDictionary *info = self.chatsById[@(chatId)];
 	if (![info[@"isPrivate"] boolValue])
 		return NO;
-	return [self.userRecordsById[@(chatId)][@"is_premium"] boolValue];
+	return self.userRecordsById[@(chatId)].isPremium;
 }
 
 - (void)photoFileIdForChat:(int64_t)chatId completion:(void (^)(NSNumber *))completion {
@@ -280,20 +276,20 @@ static NSString *TGScopeNameOf(TDNotificationSettingsScope *scope) {
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[self request:@{@"@type" : @"getUser", @"user_id" : @(userId)}
-		completion:^(NSDictionary *u) {
-			TGClient *strongSelf = weakSelf;
-			if (strongSelf && [u[@"@type"] isEqualToString:@"user"]) {
-				[strongSelf capUserRegistriesIfNeeded];
-				NSString *name = TGUserDisplayName(u);
-				if (name.length)
-					strongSelf.usersById[@(userId)] = name;
-				strongSelf.userRecordsById[@(userId)] = u;
-				[strongSelf cacheProfilePhoto:u];
-			}
-			if (completion)
-				completion();
-		}];
+	[self tdGetUserWithUserId:userId completion:^(TDUser *u, TDError *error) {
+		TGClient *strongSelf = weakSelf;
+		if (strongSelf && u) {
+			[strongSelf capUserRegistriesIfNeeded];
+			NSDictionary *wire = u.rawJSON;
+			NSString *name = TGUserDisplayName(wire);
+			if (name.length)
+				strongSelf.usersById[@(userId)] = name;
+			strongSelf.userRecordsById[@(userId)] = u;
+			[strongSelf cacheProfilePhoto:wire];
+		}
+		if (completion)
+			completion();
+	}];
 }
 
 - (void)mergeForumFlagFromChat:(NSDictionary *)chat

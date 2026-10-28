@@ -1,6 +1,8 @@
 #import "TGClient.h"
 #import "TGChatPositions.h"
 
+@class TDUser;
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef void *_Nullable (*td_create_fn)(void);
@@ -32,7 +34,7 @@ typedef void (*td_destroy_fn)(void *_Nonnull client);
 @property (nonatomic, strong) NSMutableDictionary *userPhotosById;
 @property (nonatomic, strong) NSMutableDictionary *userPhotoKeysById;
 
-@property (nonatomic, strong) NSMutableDictionary *userRecordsById;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, TDUser *> *userRecordsById;
 @property (nonatomic, strong) NSMutableArray *contactWaiters;
 @property (nonatomic, assign) BOOL contactsFetchInFlight;
 @property (nonatomic, assign) NSTimeInterval contactsFetchIssuedAt;
@@ -109,6 +111,6 @@ NSString *TGDraftText(id draftMessage);
 @class TGFlattenContext;
 TGFlattenContext *TGCurrentFlattenContext(void);
 NSDictionary *TGUserStatusInfo(NSDictionary *status);
-NSString *TGActiveUsername(NSDictionary *user);
+NSString *TGActiveUsername(TDUser *user);
 
 NS_ASSUME_NONNULL_END

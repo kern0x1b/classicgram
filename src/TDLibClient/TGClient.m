@@ -3,7 +3,7 @@
 #import "TGFloodWaitMessage.h"
 #import "TGRedactedRequestForLogging.h"
 #import "TGClient+Private.h"
-#import "TDObject.h"
+#import "TDLib.h"
 #import "TGClient+UpdateHandling.h"
 #import "TGClient+ChatState.h"
 #import "TGFlattenChatState.h"
@@ -59,12 +59,8 @@ NSString *TGSavedMessagesTitle(void) {
 	return TGStr_Settings_SavedMessages();
 }
 
-NSString *TGActiveUsername(NSDictionary *user) {
-	NSArray *active = user[@"usernames"][@"active_usernames"];
-	if (![active isKindOfClass:NSArray.class] || !active.count)
-		return nil;
-	NSString *name = [active objectAtIndex:0];
-	return [name isKindOfClass:NSString.class] ? name : nil;
+NSString *TGActiveUsername(TDUser *user) {
+	return user.usernames.activeUsernames.firstObject;
 }
 
 static const NSTimeInterval kRequestDeadline = 300.0;

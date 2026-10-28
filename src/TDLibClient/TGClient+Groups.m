@@ -69,8 +69,8 @@ static NSString *TGString(id value) {
 		rights = [administrator.rights flagDictionary];
 	}
 
-	NSDictionary *userRecord = isChat ? nil : TGDict(self.userRecordsById[@(userId)]);
-	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:userRecord[@"status"]]] : nil;
+	TDUser *userRecord = isChat ? nil : self.userRecordsById[@(userId)];
+	TGUserPresence *presence = userRecord ? [TGUserPresence presenceForStatus:userRecord.status] : nil;
 	NSString *displayName = isChat ? ([self cachedTitleForChatId:chatId] ?: @"")
 									: ([self nameForUserId:userId] ?: @"");
 	return @{
@@ -450,10 +450,10 @@ static NSString *TGString(id value) {
 					finish();
 				return;
 			}
-			NSDictionary *known = self.userRecordsById[@(userId)];
+			TDUser *known = self.userRecordsById[@(userId)];
 			if (known) {
 				candidates[idx] = TGMentionCandidate(userId, TGActiveUsername(known),
-					known[@"first_name"], known[@"last_name"], member[@"name"]);
+					known.firstName, known.lastName, member[@"name"]);
 				if (--left == 0)
 					finish();
 				return;
@@ -463,11 +463,10 @@ static NSString *TGString(id value) {
 					if (userError) {
 						failure = failure ?: userError;
 					} else {
-						NSDictionary *json = user.rawJSON;
 						[self capUserRegistriesIfNeeded];
-						self.userRecordsById[@(userId)] = json;
-						candidates[idx] = TGMentionCandidate(userId, TGActiveUsername(json),
-							json[@"first_name"], json[@"last_name"], member[@"name"]);
+						self.userRecordsById[@(userId)] = user;
+						candidates[idx] = TGMentionCandidate(userId, TGActiveUsername(user),
+							user.firstName, user.lastName, member[@"name"]);
 					}
 					if (--left == 0)
 						finish();
