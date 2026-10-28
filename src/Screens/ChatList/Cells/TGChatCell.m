@@ -560,6 +560,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 }
 
 - (void)layoutSubviews {
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	[super layoutSubviews];
 	CGFloat w = self.contentView.bounds.size.width;
 	CGFloat left = kTextLeft;
@@ -672,6 +673,13 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 
 	if (_swipeActionsVisible && _swipeButtons.count)
 		[self layoutSwipeButtonsCollapsed:NO];
+
+	static NSUInteger TGChatCellLayoutsLogged = 0;
+	if (TGChatCellLayoutsLogged < 8) {
+		TGChatCellLayoutsLogged++;
+		NSLog(@"PERF chat cell layout %lu %.1f ms", (unsigned long)TGChatCellLayoutsLogged,
+			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);
+	}
 }
 
 @end
