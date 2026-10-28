@@ -4,7 +4,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Privacy.h"
-#import "TGFlattenPrivacy.h"
+#import "TDError.h"
+#import "TGPrivacyRule.h"
 #import "TGTheme.h"
 #import "TGTableRow.h"
 
@@ -40,34 +41,24 @@
 	[super viewDidLoad];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] privacyRuleDetailed:self.setting completion:^(NSDictionary *info) {
+	[[TGClient shared] privacyRuleDetailed:self.setting completion:^(TGPrivacyRule *rule, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![info isKindOfClass:[NSDictionary class]]) {
+		if (error || !rule.value) {
 			TGPrivacyComplain(TGStr_Privacy_TheSettingCouldNotBeRead());
 			[strongSelf refreshScreen];
 			return;
 		}
 		strongSelf.loaded = YES;
-		{
-			id value = info[@"value"];
-			strongSelf.value = [value isKindOfClass:[NSString class]] ? value : @"everybody";
-			id allowed = info[@"allowedUserIds"];
-			id restricted = info[@"restrictedUserIds"];
-			strongSelf.allowedUsers = [allowed isKindOfClass:[NSArray class]] ? allowed : nil;
-			strongSelf.restrictedUsers =
-				[restricted isKindOfClass:[NSArray class]] ? restricted : nil;
-			id allowedChats = info[@"allowedChatIds"];
-			id restrictedChats = info[@"restrictedChatIds"];
-			strongSelf.allowedChats =
-				[allowedChats isKindOfClass:[NSArray class]] ? allowedChats : nil;
-			strongSelf.restrictedChats =
-				[restrictedChats isKindOfClass:[NSArray class]] ? restrictedChats : nil;
-			strongSelf.allowBots = [info[@"allowBots"] boolValue];
-			strongSelf.restrictBots = [info[@"restrictBots"] boolValue];
-			strongSelf.allowPremiumUsers = [info[@"allowPremiumUsers"] boolValue];
-		}
+		strongSelf.value = rule.value;
+		strongSelf.allowedUsers = rule.allowedUserIds;
+		strongSelf.restrictedUsers = rule.restrictedUserIds;
+		strongSelf.allowedChats = rule.allowedChatIds;
+		strongSelf.restrictedChats = rule.restrictedChatIds;
+		strongSelf.allowBots = rule.allowBots;
+		strongSelf.restrictBots = rule.restrictBots;
+		strongSelf.allowPremiumUsers = rule.allowPremiumUsers;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -96,13 +87,13 @@
 }
 
 - (BOOL)showsAllowedRow {
-	if (!TGPrivacySettingSupportsExceptions(self.setting))
+	if (![TGPrivacyRule settingSupportsExceptions:self.setting])
 		return NO;
 	return ![self.value isEqualToString:@"everybody"];
 }
 
 - (BOOL)showsRestrictedRow {
-	if (!TGPrivacySettingSupportsExceptions(self.setting))
+	if (![TGPrivacyRule settingSupportsExceptions:self.setting])
 		return NO;
 	return ![self.value isEqualToString:@"nobody"];
 }
@@ -214,9 +205,9 @@
 							allowBots:effectiveAllowBots
 						 restrictBots:effectiveRestrictBots
 					allowPremiumUsers:self.allowPremiumUsers
-						   completion:^(BOOL ok) {
+						   completion:^(TDError *error) {
 							   __strong typeof(weakSelf) strongSelf = weakSelf;
-							   if (ok || !strongSelf)
+							   if (!error || !strongSelf)
 								   return;
 							   strongSelf.allowedUsers = previousAllowed;
 							   strongSelf.restrictedUsers = previousRestricted;
@@ -264,9 +255,9 @@
 							allowBots:effectiveAllowBots
 						 restrictBots:effectiveRestrictBots
 					allowPremiumUsers:self.allowPremiumUsers
-						   completion:^(BOOL ok) {
+						   completion:^(TDError *error) {
 							   __strong typeof(weakSelf) strongSelf = weakSelf;
-							   if (ok || !strongSelf)
+							   if (!error || !strongSelf)
 								   return;
 							   strongSelf.allowBots = previousBots;
 							   strongSelf.restrictBots = previousRestrictBots;
@@ -291,10 +282,10 @@
 				   if (!strongSelf)
 					   return;
 				   if (allowed) {
-					   NSArray *restricted = TGPrivacyExceptionListRemoving(strongSelf.restrictedUsers, userIds);
+					   NSArray *restricted = [TGPrivacyRule idsRemoving:userIds from:strongSelf.restrictedUsers];
 					   [strongSelf saveExceptionsAllowed:userIds restricted:restricted];
 				   } else {
-					   NSArray *stillAllowed = TGPrivacyExceptionListRemoving(strongSelf.allowedUsers, userIds);
+					   NSArray *stillAllowed = [TGPrivacyRule idsRemoving:userIds from:strongSelf.allowedUsers];
 					   [strongSelf saveExceptionsAllowed:stillAllowed restricted:userIds];
 				   }
 			   }];
@@ -326,9 +317,9 @@
 							allowBots:effectiveAllowBots
 						 restrictBots:effectiveRestrictBots
 					allowPremiumUsers:self.allowPremiumUsers
-						   completion:^(BOOL ok) {
+						   completion:^(TDError *error) {
 							   __strong typeof(weakSelf) strongSelf = weakSelf;
-							   if (ok || !strongSelf)
+							   if (!error || !strongSelf)
 								   return;
 							   strongSelf.value = previous;
 							   [strongSelf refreshScreen];

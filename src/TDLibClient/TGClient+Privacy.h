@@ -1,5 +1,11 @@
 #import "TGClient.h"
 
+@class TDError;
+@class TDNewChatPrivacySettings;
+@class TDReadDatePrivacySettings;
+@class TGBlockedSender;
+@class TGPrivacyRule;
+
 NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Privacy)
@@ -11,63 +17,49 @@ NS_ASSUME_NONNULL_BEGIN
 + (NSString *)titleForPrivacySetting:(NSString *)setting;
 
 - (void)privacyRuleDetailed:(NSString *)setting
-				 completion:(void (^ _Nullable)(NSDictionary *info))completion;
+				 completion:(void (^ _Nullable)(TGPrivacyRule * _Nullable rule, TDError * _Nullable error))completion;
 
 - (void)setPrivacyRule:(NSString *)setting
 					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-			completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-		  allowedChats:(NSArray * _Nullable)allowedChatIds
-	   restrictedChats:(NSArray * _Nullable)restrictedChatIds
-			completion:(void (^ _Nullable)(BOOL ok))completion;
-
-- (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-		  allowedChats:(NSArray * _Nullable)allowedChatIds
-	   restrictedChats:(NSArray * _Nullable)restrictedChatIds
+		  allowedUsers:(NSArray<NSNumber *> *)allowedUserIds
+	   restrictedUsers:(NSArray<NSNumber *> *)restrictedUserIds
+		  allowedChats:(NSArray<NSNumber *> *)allowedChatIds
+	   restrictedChats:(NSArray<NSNumber *> *)restrictedChatIds
 			 allowBots:(BOOL)allowBots
 		  restrictBots:(BOOL)restrictBots
 	 allowPremiumUsers:(BOOL)allowPremiumUsers
-			completion:(void (^ _Nullable)(BOOL ok))completion;
+			completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - read-date privacy
 
-- (void)readDatePrivacyShowWithCompletion:(void (^ _Nullable)(BOOL show, BOOL failed))completion;
+- (void)readDatePrivacyShowWithCompletion:(void (^ _Nullable)(TDReadDatePrivacySettings * _Nullable settings, TDError * _Nullable error))completion;
 
-- (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - who may start a chat
 
-- (void)newChatPrivacySettingsWithCompletion:(void (^ _Nullable)(NSDictionary *info))completion;
+- (void)newChatPrivacySettingsWithCompletion:(void (^ _Nullable)(TDNewChatPrivacySettings * _Nullable settings, TDError * _Nullable error))completion;
 
 - (void)setNewChatPrivacyAllowsUnknownUsers:(BOOL)allow
-								 completion:(void (^ _Nullable)(BOOL ok))completion;
+								 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setNewChatPrivacyStarCount:(long long)starCount
-						 completion:(void (^ _Nullable)(BOOL ok))completion;
+						 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - block list
 
 - (void)setUser:(int64_t)userId
 		blocked:(BOOL)blocked
-	 completion:(void (^ _Nullable)(BOOL ok))completion;
+	 completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)setSender:(int64_t)senderId
 		   isChat:(BOOL)isChat
 		  blocked:(BOOL)blocked
-	   completion:(void (^ _Nullable)(BOOL ok))completion;
+	   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 - (void)blockedSendersFromOffset:(NSInteger)offset
 						   limit:(NSInteger)limit
-					  completion:(void (^ _Nullable)(NSArray *senders, NSInteger total))completion;
+					  completion:(void (^ _Nullable)(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError * _Nullable error))completion;
 
 #pragma mark - sessions
 

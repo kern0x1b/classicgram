@@ -1,0 +1,18 @@
+#ifndef TG_HOST_TESTS_PRIVACY_RULE_TESTS_H
+#define TG_HOST_TESTS_PRIVACY_RULE_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGPrivacyRuleTestDecodeReadsEveryListAndFlag(void);
+TGTestOutcome TGPrivacyRuleTestBaseValueMapsEachBaseKind(void);
+TGTestOutcome TGPrivacyRuleTestFirstBaseRuleWins(void);
+TGTestOutcome TGPrivacyRuleTestMissingBaseRuleLeavesValueNil(void);
+TGTestOutcome TGPrivacyRuleTestApplyingWritesBaseAndExceptionsWithBaseLast(void);
+TGTestOutcome TGPrivacyRuleTestApplyingKeepsExistingOrderAndUnmodelledRules(void);
+TGTestOutcome TGPrivacyRuleTestApplyingCollapsesDuplicateExceptions(void);
+TGTestOutcome TGPrivacyRuleTestApplyingWritesBotsAndPremiumFlags(void);
+TGTestOutcome TGPrivacyRuleTestApplyingRefusesAnUnknownValue(void);
+TGTestOutcome TGPrivacyRuleTestIdsRemovingKeepsTheOrderOfTheRest(void);
+TGTestOutcome TGPrivacyRuleTestFindingByPhoneNumberSupportsNoExceptions(void);
+
+#endif

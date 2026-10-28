@@ -4,9 +4,46 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Sessions.h"
+#import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
 #import "TGPrivacySettingTitle.h"
-#import "TGFlattenPrivacy.h"
+#import "TGStringTruncation.h"
+#import "TGBlockedSender.h"
+#import "TGPrivacyRule.h"
+#import "TDBlockList.h"
+#import "TDBlockListMain.h"
+#import "TDError.h"
+#import "TDGetBlockedMessageSenders.h"
+#import "TDGetNewChatPrivacySettings.h"
+#import "TDGetReadDatePrivacySettings.h"
+#import "TDGetUserPrivacySettingRules.h"
+#import "TDMessageSender.h"
+#import "TDMessageSenderChat.h"
+#import "TDMessageSenderUser.h"
+#import "TDMessageSenders.h"
+#import "TDNewChatPrivacySettings.h"
+#import "TDOk.h"
+#import "TDReadDatePrivacySettings.h"
+#import "TDSetMessageSenderBlockList.h"
+#import "TDSetNewChatPrivacySettings.h"
+#import "TDSetReadDatePrivacySettings.h"
+#import "TDSetUserPrivacySettingRules.h"
+#import "TDUserPrivacySetting.h"
+#import "TDUserPrivacySettingAllowCalls.h"
+#import "TDUserPrivacySettingAllowChatInvites.h"
+#import "TDUserPrivacySettingAllowFindingByPhoneNumber.h"
+#import "TDUserPrivacySettingAllowPeerToPeerCalls.h"
+#import "TDUserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages.h"
+#import "TDUserPrivacySettingAllowUnpaidMessages.h"
+#import "TDUserPrivacySettingAutosaveGifts.h"
+#import "TDUserPrivacySettingShowBio.h"
+#import "TDUserPrivacySettingShowBirthdate.h"
+#import "TDUserPrivacySettingShowLinkInForwardedMessages.h"
+#import "TDUserPrivacySettingShowPhoneNumber.h"
+#import "TDUserPrivacySettingShowProfileAudio.h"
+#import "TDUserPrivacySettingShowProfilePhoto.h"
+#import "TDUserPrivacySettingShowStatus.h"
+#import "TDUserPrivacySettingRules.h"
 
 static NSArray *TGPrivacyArray(id value) {
 	if (![value isKindOfClass:[NSArray class]])
@@ -34,10 +71,6 @@ static NSNumber *TGPrivacyNumber(id value) {
 	return @0;
 }
 
-static NSDictionary *TGPrivacySettingObject(NSString *setting) {
-	return @{@"@type" : [@"userPrivacySetting" stringByAppendingString:TGPrivacyString(setting)]};
-}
-
 static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 	if (TGResultIsError(state))
 		return nil;
@@ -55,10 +88,54 @@ static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 	};
 }
 
+static const int32_t TGPrivacyFailureCode = 500;
+
+static TDError *TGPrivacyFailure(NSString *reason) {
+	NSString *message = [@"privacy " stringByAppendingString:reason];
+	return [[TDError alloc] initWithCode:TGPrivacyFailureCode message:message];
+}
+
+static NSDictionary<NSString *, Class> *TGPrivacySettingClasses(void) {
+	return @{
+		@"ShowStatus" : [TDUserPrivacySettingShowStatus class],
+		@"ShowProfilePhoto" : [TDUserPrivacySettingShowProfilePhoto class],
+		@"ShowBio" : [TDUserPrivacySettingShowBio class],
+		@"ShowBirthdate" : [TDUserPrivacySettingShowBirthdate class],
+		@"ShowPhoneNumber" : [TDUserPrivacySettingShowPhoneNumber class],
+		@"ShowProfileAudio" : [TDUserPrivacySettingShowProfileAudio class],
+		@"ShowLinkInForwardedMessages" : [TDUserPrivacySettingShowLinkInForwardedMessages class],
+		@"AllowChatInvites" : [TDUserPrivacySettingAllowChatInvites class],
+		@"AllowCalls" : [TDUserPrivacySettingAllowCalls class],
+		@"AllowPeerToPeerCalls" : [TDUserPrivacySettingAllowPeerToPeerCalls class],
+		@"AllowPrivateVoiceAndVideoNoteMessages" : [TDUserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages class],
+		@"AllowFindingByPhoneNumber" : [TDUserPrivacySettingAllowFindingByPhoneNumber class],
+		@"AutosaveGifts" : [TDUserPrivacySettingAutosaveGifts class],
+		@"AllowUnpaidMessages" : [TDUserPrivacySettingAllowUnpaidMessages class],
+	};
+}
+
+static TDUserPrivacySetting *TGPrivacySettingNamed(NSString *name) {
+	Class settingClass = TGPrivacySettingClasses()[name];
+	if (!settingClass)
+		return nil;
+	return [[settingClass alloc] init];
+}
+
+static NSString *TGPrivacyReportReasonType(NSString *reason) {
+	NSArray *known = @[ @"spam", @"violence", @"pornography", @"childAbuse",
+		@"copyright", @"unrelatedLocation", @"fake",
+		@"illegalDrugs", @"personalDetails", @"custom" ];
+	NSString *name = [TGPrivacyString(reason) length] ? reason : @"custom";
+	if (![known containsObject:name])
+		name = @"custom";
+	return [NSString stringWithFormat:@"reportReason%@",
+		TGStringWithFirstCharacterUppercased(name)];
+}
+
 @interface TGClient (PrivacyInternal)
 - (void)tgPrivacyWriteNewChatAllow:(BOOL)allow
 						 starCount:(long long)starCount
-						completion:(void (^)(BOOL ok))completion;
+						completion:(void (^)(TDError *error))completion;
 @end
 
 @implementation TGClient (Privacy)
@@ -89,338 +166,205 @@ static NSDictionary *TGPrivacyPasswordState(NSDictionary *state) {
 #pragma mark - privacy rules
 
 - (void)privacyRuleDetailed:(NSString *)setting
-				 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getUserPrivacySettingRules",
-		@"setting" : TGPrivacySettingObject(setting),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-
-		NSMutableArray *allowedUsers = [NSMutableArray array];
-		NSMutableArray *restrictedUsers = [NSMutableArray array];
-		NSMutableArray *allowedChats = [NSMutableArray array];
-		NSMutableArray *restrictedChats = [NSMutableArray array];
-		NSString *value = @"nobody";
-		BOOL haveBase = NO;
-		BOOL allowBots = NO;
-		BOOL restrictBots = NO;
-		BOOL allowPremiumUsers = NO;
-
-		for (NSDictionary *rule in TGPrivacyArray(result[@"rules"])) {
-			if (![rule isKindOfClass:[NSDictionary class]])
-				continue;
-			NSString *type = TGPrivacyString(rule[@"@type"]);
-			if ([type isEqualToString:@"userPrivacySettingRuleAllowUsers"])
-				[allowedUsers addObjectsFromArray:TGPrivacyArray(rule[@"user_ids"])];
-			else if ([type isEqualToString:@"userPrivacySettingRuleRestrictUsers"])
-				[restrictedUsers addObjectsFromArray:TGPrivacyArray(rule[@"user_ids"])];
-			else if ([type isEqualToString:@"userPrivacySettingRuleAllowChatMembers"])
-				[allowedChats addObjectsFromArray:TGPrivacyArray(rule[@"chat_ids"])];
-			else if ([type isEqualToString:@"userPrivacySettingRuleRestrictChatMembers"])
-				[restrictedChats addObjectsFromArray:TGPrivacyArray(rule[@"chat_ids"])];
-			else if ([type isEqualToString:@"userPrivacySettingRuleAllowBots"])
-				allowBots = YES;
-			else if ([type isEqualToString:@"userPrivacySettingRuleRestrictBots"])
-				restrictBots = YES;
-			else if ([type isEqualToString:@"userPrivacySettingRuleAllowPremiumUsers"])
-				allowPremiumUsers = YES;
-			else if (!haveBase) {
-				if ([type isEqualToString:@"userPrivacySettingRuleAllowAll"]) {
-					value = @"everybody";
-					haveBase = YES;
-				} else if ([type isEqualToString:@"userPrivacySettingRuleAllowContacts"]) {
-					value = @"contacts";
-					haveBase = YES;
-				} else if ([type isEqualToString:@"userPrivacySettingRuleRestrictAll"]) {
-					value = @"nobody";
-					haveBase = YES;
-				} else if ([type isEqualToString:@"userPrivacySettingRuleRestrictContacts"]) {
-					value = @"nobody";
-					haveBase = YES;
-				}
+				 completion:(void (^)(TGPrivacyRule *rule, TDError *error))completion {
+	TDUserPrivacySetting *typed = TGPrivacySettingNamed(setting);
+	if (!typed) {
+		if (completion)
+			completion(nil, TGPrivacyFailure(@"names no known setting"));
+		return;
+	}
+	[self sendFunction:[[TDGetUserPrivacySettingRules alloc] initWithSetting:typed]
+		typedCompletion:^(TDUserPrivacySettingRules *rules, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
 			}
-		}
-
-		completion(@{
-			@"value" : value,
-			@"allowedUserIds" : allowedUsers,
-			@"restrictedUserIds" : restrictedUsers,
-			@"allowedChatIds" : allowedChats,
-			@"restrictedChatIds" : restrictedChats,
-			@"allowBots" : @(allowBots),
-			@"restrictBots" : @(restrictBots),
-			@"allowPremiumUsers" : @(allowPremiumUsers),
-		});
-	}];
+			completion([TGPrivacyRule ruleFromRules:rules], nil);
+		}];
 }
 
 - (void)setPrivacyRule:(NSString *)setting
 					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-			completion:(void (^)(BOOL))completion {
-	[self setPrivacyRule:setting
-					   to:value
-			 allowedUsers:allowedUserIds
-		  restrictedUsers:restrictedUserIds
-			 allowedChats:nil
-		  restrictedChats:nil
-				allowBots:NO
-			 restrictBots:NO
-		allowPremiumUsers:NO
-			   completion:completion];
-}
-
-- (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-		  allowedChats:(NSArray *)allowedChatIds
-	   restrictedChats:(NSArray *)restrictedChatIds
-			completion:(void (^)(BOOL))completion {
-	[self setPrivacyRule:setting
-					   to:value
-			 allowedUsers:allowedUserIds
-		  restrictedUsers:restrictedUserIds
-			 allowedChats:allowedChatIds
-		  restrictedChats:restrictedChatIds
-				allowBots:NO
-			 restrictBots:NO
-		allowPremiumUsers:NO
-			   completion:completion];
-}
-
-- (void)setPrivacyRule:(NSString *)setting
-					to:(NSString *)value
-		  allowedUsers:(NSArray *)allowedUserIds
-	   restrictedUsers:(NSArray *)restrictedUserIds
-		  allowedChats:(NSArray *)allowedChatIds
-	   restrictedChats:(NSArray *)restrictedChatIds
+		  allowedUsers:(NSArray<NSNumber *> *)allowedUserIds
+	   restrictedUsers:(NSArray<NSNumber *> *)restrictedUserIds
+		  allowedChats:(NSArray<NSNumber *> *)allowedChatIds
+	   restrictedChats:(NSArray<NSNumber *> *)restrictedChatIds
 			 allowBots:(BOOL)allowBots
 		  restrictBots:(BOOL)restrictBots
 	 allowPremiumUsers:(BOOL)allowPremiumUsers
-			completion:(void (^)(BOOL))completion {
-	__weak TGClient *weakSelf = self;
-	[self request:@{
-		@"@type" : @"getUserPrivacySettingRules",
-		@"setting" : TGPrivacySettingObject(setting),
-	} completion:^(NSDictionary *current) {
-		__strong TGClient *strongSelf = weakSelf;
-		if (!strongSelf) {
-			if (completion)
-				completion(NO);
-			return;
-		}
-		[strongSelf writePrivacyRule:setting
-								  to:value
-						allowedUsers:allowedUserIds
-					 restrictedUsers:restrictedUserIds
-						allowedChats:allowedChatIds
-					 restrictedChats:restrictedChatIds
-						   allowBots:allowBots
-						restrictBots:restrictBots
-				   allowPremiumUsers:allowPremiumUsers
-						 keepingFrom:current
-						  completion:completion];
-	}];
-}
-
-- (void)writePrivacyRule:(NSString *)setting
-					  to:(NSString *)value
-			allowedUsers:(NSArray *)allowedUserIds
-		 restrictedUsers:(NSArray *)restrictedUserIds
-			allowedChats:(NSArray *)allowedChatIds
-		 restrictedChats:(NSArray *)restrictedChatIds
-			   allowBots:(BOOL)allowBots
-			restrictBots:(BOOL)restrictBots
-	   allowPremiumUsers:(BOOL)allowPremiumUsers
-			 keepingFrom:(NSDictionary *)current
-			  completion:(void (^)(BOOL))completion {
-	NSString *base = @"userPrivacySettingRuleRestrictAll";
-	if ([value isEqualToString:@"everybody"])
-		base = @"userPrivacySettingRuleAllowAll";
-	else if ([value isEqualToString:@"contacts"])
-		base = @"userPrivacySettingRuleAllowContacts";
-
-	NSArray *currentRules = TGResultIsError(current) ? nil : TGPrivacyArray(current[@"rules"]);
-	NSArray *rules = TGPrivacyRebuiltRules(currentRules, base, allowedUserIds, restrictedUserIds,
-		allowedChatIds, restrictedChatIds, allowBots, restrictBots, allowPremiumUsers);
-
-	[self request:@{
-		@"@type" : @"setUserPrivacySettingRules",
-		@"setting" : TGPrivacySettingObject(setting),
-		@"rules" : @{@"@type" : @"userPrivacySettingRules", @"rules" : rules},
-	} completion:^(NSDictionary *result) {
+			completion:(void (^)(TDError *error))completion {
+	TDUserPrivacySetting *typed = TGPrivacySettingNamed(setting);
+	if (!typed) {
 		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+			completion(TGPrivacyFailure(@"names no known setting"));
+		return;
+	}
+	TGPrivacyRule *edit = [[TGPrivacyRule alloc] initWithValue:value
+												allowedUserIds:allowedUserIds
+											 restrictedUserIds:restrictedUserIds
+												allowedChatIds:allowedChatIds
+											 restrictedChatIds:restrictedChatIds
+													 allowBots:allowBots
+												  restrictBots:restrictBots
+											 allowPremiumUsers:allowPremiumUsers];
+	[self sendFunction:[[TDGetUserPrivacySettingRules alloc] initWithSetting:typed]
+		typedCompletion:^(TDUserPrivacySettingRules *current, TDError *error) {
+			if (error) {
+				if (completion)
+					completion(error);
+				return;
+			}
+			TDUserPrivacySettingRules *rules = [TGPrivacyRule rulesApplying:edit toCurrent:current];
+			if (!rules) {
+				if (completion)
+					completion(TGPrivacyFailure(@"has no rule for the value"));
+				return;
+			}
+			[self sendFunction:[[TDSetUserPrivacySettingRules alloc] initWithSetting:typed rules:rules]
+				typedCompletion:^(TDOk *ok, TDError *writeError) {
+					if (completion)
+						completion(writeError);
+				}];
+		}];
 }
 
 #pragma mark - who may start a chat
 
-- (void)newChatPrivacySettingsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getNewChatPrivacySettings"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(@{
-			@"allowUnknownUsers" : TGPrivacyBool(result[@"allow_new_chats_from_unknown_users"]),
-			@"paidMessageStarCount" : TGPrivacyNumber(result[@"incoming_paid_message_star_count"]),
-		});
-	}];
+- (void)newChatPrivacySettingsWithCompletion:(void (^)(TDNewChatPrivacySettings *settings, TDError *error))completion {
+	[self sendFunction:[[TDGetNewChatPrivacySettings alloc] init]
+		typedCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
+			if (completion)
+				completion(settings, error);
+		}];
 }
 
 - (void)tgPrivacyWriteNewChatAllow:(BOOL)allow
 						 starCount:(long long)starCount
-						completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setNewChatPrivacySettings",
-		@"settings" : @{
-			@"@type" : @"newChatPrivacySettings",
-			@"allow_new_chats_from_unknown_users" : allow ? @YES : @NO,
-			@"incoming_paid_message_star_count" : @(starCount),
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+						completion:(void (^)(TDError *error))completion {
+	TDNewChatPrivacySettings *settings = [[TDNewChatPrivacySettings alloc] initWithAllowNewChatsFromUnknownUsers:allow
+																	incomingPaidMessageStarCount:starCount];
+	[self sendFunction:[[TDSetNewChatPrivacySettings alloc] initWithSettings:settings]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)setNewChatPrivacyAllowsUnknownUsers:(BOOL)allow
-								 completion:(void (^)(BOOL))completion {
-	__weak TGClient *weakSelf = self;
-	[self newChatPrivacySettingsWithCompletion:^(NSDictionary *current) {
-		__strong TGClient *strongSelf = weakSelf;
-		if (!strongSelf || ![current isKindOfClass:[NSDictionary class]]) {
+								 completion:(void (^)(TDError *error))completion {
+	[self newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *current, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		long long stars = [TGPrivacyNumber(current[@"paidMessageStarCount"]) longLongValue];
-		[strongSelf tgPrivacyWriteNewChatAllow:allow starCount:stars completion:completion];
+		[self tgPrivacyWriteNewChatAllow:allow starCount:current.incomingPaidMessageStarCount completion:completion];
 	}];
 }
 
 - (void)setNewChatPrivacyStarCount:(long long)starCount
-						 completion:(void (^)(BOOL))completion {
-	__weak TGClient *weakSelf = self;
-	[self newChatPrivacySettingsWithCompletion:^(NSDictionary *current) {
-		__strong TGClient *strongSelf = weakSelf;
-		if (!strongSelf || ![current isKindOfClass:[NSDictionary class]]) {
+						completion:(void (^)(TDError *error))completion {
+	[self newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *current, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		BOOL allow = [current[@"allowUnknownUsers"] boolValue];
-		[strongSelf tgPrivacyWriteNewChatAllow:allow starCount:starCount completion:completion];
+		[self tgPrivacyWriteNewChatAllow:current.allowNewChatsFromUnknownUsers starCount:starCount completion:completion];
 	}];
 }
 
 #pragma mark - read-date privacy
 
-- (void)readDatePrivacyShowWithCompletion:(void (^)(BOOL, BOOL))completion {
-	[self request:@{@"@type" : @"getReadDatePrivacySettings"} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(NO, YES);
-			return;
-		}
-		completion([TGPrivacyBool(result[@"show_read_date"]) boolValue], NO);
-	}];
+- (void)readDatePrivacyShowWithCompletion:(void (^)(TDReadDatePrivacySettings *settings, TDError *error))completion {
+	[self sendFunction:[[TDGetReadDatePrivacySettings alloc] init]
+		typedCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
+			if (completion)
+				completion(settings, error);
+		}];
 }
 
-- (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"setReadDatePrivacySettings",
-		@"settings" : @{
-			@"@type" : @"readDatePrivacySettings",
-			@"show_read_date" : show ? @YES : @NO,
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+- (void)setReadDatePrivacyShow:(BOOL)show completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetReadDatePrivacySettings alloc] initWithSettings:[[TDReadDatePrivacySettings alloc] initWithShowReadDate:show]]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - block list
 
 - (void)setUser:(int64_t)userId
 		blocked:(BOOL)blocked
-	 completion:(void (^)(BOOL))completion {
+	 completion:(void (^)(TDError *error))completion {
 	[self setSender:userId isChat:NO blocked:blocked completion:completion];
 }
 
 - (void)setSender:(int64_t)senderId
 		   isChat:(BOOL)isChat
 		  blocked:(BOOL)blocked
-	   completion:(void (^)(BOOL))completion {
-	NSDictionary *request = @{
-		@"@type" : @"setMessageSenderBlockList",
-		@"sender_id" : isChat
-			? @{@"@type" : @"messageSenderChat", @"chat_id" : @(senderId)}
-			: @{@"@type" : @"messageSenderUser", @"user_id" : @(senderId)},
-		@"block_list" : blocked ? (id) @{@"@type" : @"blockListMain"} : (id)[NSNull null],
-	};
-	[self request:request completion:^(NSDictionary *result) {
-		BOOL ok = !TGResultIsError(result);
-		if (ok) {
-			[[NSNotificationCenter defaultCenter]
-				postNotificationName:TGUserBlockedStateDidChangeNotification
-							  object:@(senderId)];
-		}
-		if (completion)
-			completion(ok);
-	}];
+	   completion:(void (^)(TDError *error))completion {
+	TDMessageSender *sender = nil;
+	if (isChat)
+		sender = [[TDMessageSenderChat alloc] initWithChatId:senderId];
+	else
+		sender = [[TDMessageSenderUser alloc] initWithUserId:senderId];
+	TDBlockList *blockList = nil;
+	if (blocked)
+		blockList = [[TDBlockListMain alloc] init];
+	[self sendFunction:[[TDSetMessageSenderBlockList alloc] initWithSenderId:sender blockList:blockList]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (!error) {
+				[[NSNotificationCenter defaultCenter]
+					postNotificationName:TGUserBlockedStateDidChangeNotification
+								  object:@(senderId)];
+			}
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)blockedSendersFromOffset:(NSInteger)offset
-						   limit:(NSInteger)limit
-					  completion:(void (^)(NSArray *, NSInteger))completion {
-	__weak TGClient *weakSelf = self;
-	[self request:@{
-		@"@type" : @"getBlockedMessageSenders",
-		@"block_list" : @{@"@type" : @"blockListMain"},
-		@"offset" : @(offset),
-		@"limit" : @(limit > 0 ? limit : 100),
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil, 0);
-			return;
-		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (NSDictionary *sender in TGPrivacyArray(result[@"senders"])) {
-			if (![sender isKindOfClass:[NSDictionary class]])
-				continue;
-			NSNumber *userId = sender[@"user_id"];
-			NSNumber *chatId = sender[@"chat_id"];
-			if ([userId isKindOfClass:[NSNumber class]]) {
-				[out addObject:@{
-					@"id" : userId,
-					@"name" : [weakSelf nameForUserId:[userId longLongValue]] ?: @"",
-					@"username" : [weakSelf usernameForUserId:[userId longLongValue]] ?: @"",
-					@"isChat" : @NO,
-				}];
-			} else if ([chatId isKindOfClass:[NSNumber class]]) {
-				[out addObject:@{
-					@"id" : chatId,
-					@"name" : [weakSelf titleForChatId:[chatId longLongValue]] ?: @"",
-					@"isChat" : @YES,
-				}];
+							   limit:(NSInteger)limit
+						  completion:(void (^)(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error))completion {
+	[self sendFunction:[[TDGetBlockedMessageSenders alloc] initWithBlockList:[[TDBlockListMain alloc] init]
+																	  offset:(int32_t)offset
+																	   limit:(int32_t)limit]
+		typedCompletion:^(TDMessageSenders *page, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, 0, error);
+				return;
 			}
-		}
-		completion(out, [TGPrivacyNumber(result[@"total_count"]) integerValue]);
-	}];
+			NSMutableArray<TGBlockedSender *> *senders = [NSMutableArray array];
+			for (TDMessageSender *sender in page.senders) {
+				switch (sender.kind) {
+					case TDMessageSenderKindMessageSenderUser: {
+						int64_t userId = ((TDMessageSenderUser *)sender).userId;
+						[senders addObject:[[TGBlockedSender alloc] initWithSenderId:userId
+																			  isChat:NO
+																				name:[self nameForUserId:userId]
+																			username:[self usernameForUserId:userId]]];
+						break;
+					}
+					case TDMessageSenderKindMessageSenderChat: {
+						int64_t chatId = ((TDMessageSenderChat *)sender).chatId;
+						[senders addObject:[[TGBlockedSender alloc] initWithSenderId:chatId
+																			  isChat:YES
+																				name:[self titleForChatId:chatId]
+																			username:nil]];
+						break;
+					}
+					default:
+						completion(nil, 0, TGPrivacyFailure(@"lists a sender of unknown kind"));
+						return;
+				}
+			}
+			completion(senders, page.totalCount, nil);
+		}];
 }
 
 #pragma mark - sessions

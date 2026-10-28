@@ -4,6 +4,10 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
+#import "TDError.h"
+#import "TDNewChatPrivacySettings.h"
+#import "TDReadDatePrivacySettings.h"
+#import "TGPrivacyRule.h"
 #import "TGClient+Network.h"
 #import "TGCloseFriendsViewController.h"
 #import "TGComplaintAlert.h"
@@ -51,13 +55,14 @@
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
 	for (NSString *setting in [TGClient privacySettingNames]) {
-		[[TGClient shared] privacyRuleDetailed:setting completion:^(NSDictionary *info) {
+		[[TGClient shared] privacyRuleDetailed:setting completion:^(TGPrivacyRule *rule, TDError *error) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf || ![info isKindOfClass:[NSDictionary class]])
+			if (!strongSelf || error)
 				return;
-			id value = info[@"value"];
-			if ([value isKindOfClass:[NSString class]])
-				strongSelf.ruleValues[setting] = value;
+			if (rule.value)
+				strongSelf.ruleValues[setting] = rule.value;
+			else
+				[strongSelf.ruleValues removeObjectForKey:setting];
 			[strongSelf refreshScreen];
 		}];
 	}
@@ -85,12 +90,12 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] newChatPrivacySettingsWithCompletion:^(NSDictionary *info) {
+	[[TGClient shared] newChatPrivacySettingsWithCompletion:^(TDNewChatPrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ![info isKindOfClass:[NSDictionary class]])
+		if (!strongSelf || error)
 			return;
 		strongSelf.newChatsLoaded = YES;
-		strongSelf.newChatsFromEverybody = [info[@"allowUnknownUsers"] boolValue];
+		strongSelf.newChatsFromEverybody = settings.allowNewChatsFromUnknownUsers;
 		[strongSelf refreshScreen];
 	}];
 
@@ -103,12 +108,12 @@
 		[strongSelf refreshScreen];
 	}];
 
-	[[TGClient shared] readDatePrivacyShowWithCompletion:^(BOOL show, BOOL failed) {
+	[[TGClient shared] readDatePrivacyShowWithCompletion:^(TDReadDatePrivacySettings *settings, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || failed)
+		if (!strongSelf || error)
 			return;
 		strongSelf.readDateLoaded = YES;
-		strongSelf.readDateShown = show;
+		strongSelf.readDateShown = settings.showReadDate;
 		[strongSelf refreshScreen];
 	}];
 }
@@ -272,9 +277,9 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setReadDatePrivacyShow:shown completion:^(BOOL ok) {
+	[[TGClient shared] setReadDatePrivacyShow:shown completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (ok || !strongSelf)
+		if (!error || !strongSelf)
 			return;
 		strongSelf.readDateShown = previous;
 		strongSelf.readDateLoaded = previouslyLoaded;
@@ -293,9 +298,9 @@
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(BOOL ok) {
+	[[TGClient shared] setNewChatPrivacyAllowsUnknownUsers:fromEverybody completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (ok || !strongSelf)
+		if (!error || !strongSelf)
 			return;
 		strongSelf.newChatsFromEverybody = previous;
 		strongSelf.newChatsLoaded = previouslyLoaded;

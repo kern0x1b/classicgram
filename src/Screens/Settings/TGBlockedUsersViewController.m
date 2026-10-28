@@ -3,6 +3,8 @@
 #import "TGBlockedUsersDataSource.h"
 #import "TGBlockedUsersScreen.h"
 #import "TGClient+Privacy.h"
+#import "TDError.h"
+#import "TGBlockedSender.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGBlockedListPaging.h"
@@ -34,7 +36,7 @@ static const NSInteger kBlockedUsersPageSize = 100;
 		source.onLoadMore = ^{
 			[weakSelf loadMoreBlockedSenders];
 		};
-		source.onUnblock = ^(NSDictionary *sender) {
+		source.onUnblock = ^(TGBlockedSender *sender) {
 			[weakSelf unblockSender:sender];
 		};
 	}
@@ -84,8 +86,8 @@ static const NSInteger kBlockedUsersPageSize = 100;
 			outstanding--;
 			continue;
 		}
-		[[TGClient shared] setUser:[userId longLongValue] blocked:YES completion:^(BOOL ok) {
-			if (!ok)
+		[[TGClient shared] setUser:[userId longLongValue] blocked:YES completion:^(TDError *error) {
+			if (error)
 				anyFailed = YES;
 			if (--outstanding > 0)
 				return;
@@ -107,11 +109,11 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] blockedSendersFromOffset:0 limit:kBlockedUsersPageSize
-									 completion:^(NSArray *senders, NSInteger total) {
+									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
-										 if (![senders isKindOfClass:[NSArray class]]) {
+										 if (error) {
 											 strongSelf.source.loadFailed = YES;
 											 [strongSelf refreshScreen];
 											 return;
@@ -136,12 +138,12 @@ static const NSInteger kBlockedUsersPageSize = 100;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] blockedSendersFromOffset:self.loadedOffset limit:kBlockedUsersPageSize
-									 completion:^(NSArray *senders, NSInteger total) {
+									 completion:^(NSArray<TGBlockedSender *> *senders, NSInteger total, TDError *error) {
 										 __strong typeof(weakSelf) strongSelf = weakSelf;
 										 if (!strongSelf || strongSelf.loadGeneration != generation)
 											 return;
 										 strongSelf.loadingMore = NO;
-										 if ([senders isKindOfClass:[NSArray class]]) {
+										 if (!error) {
 											 NSInteger fetchedCount = (NSInteger)senders.count;
 											 strongSelf.loadedOffset += fetchedCount;
 											 strongSelf.exhausted = TGBlockedListIsExhausted(fetchedCount,
@@ -153,13 +155,11 @@ static const NSInteger kBlockedUsersPageSize = 100;
 									 }];
 }
 
-- (void)unblockSender:(NSDictionary *)sender {
+- (void)unblockSender:(TGBlockedSender *)sender {
 	self.loadedOffset = MAX(0, self.loadedOffset - 1);
-	id senderId = sender[@"id"];
-	BOOL isChat = [sender[@"isChat"] boolValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setSender:[senderId longLongValue] isChat:isChat blocked:NO completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setSender:sender.senderId isChat:sender.isChat blocked:NO completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGPrivacyComplain(TGStr_BlockedUsers_CouldNotBeUnblocked());
 		[weakSelf reload];

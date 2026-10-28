@@ -1,5 +1,6 @@
 #import "tg_screen_schema_blocked_users_tests.h"
 #import <Foundation/Foundation.h>
+#import "TGBlockedSender.h"
 #import "TGBlockedUsersDataSource.h"
 #import "TGBlockedUsersScreen.h"
 #import "TGStrings.h"
@@ -11,6 +12,10 @@ static TGBlockedUsersDataSource *TGScreenSchemaBlockedUsersSource(NSArray *sende
 	source.senders = [senders mutableCopy];
 	source.loaded = YES;
 	return source;
+}
+
+static TGBlockedSender *TGScreenSchemaBlockedSender(int64_t senderId, BOOL isChat, NSString *name, NSString *username) {
+	return [[TGBlockedSender alloc] initWithSenderId:senderId isChat:isChat name:name username:username];
 }
 
 TGTestOutcome TGScreenSchemaBlockedUsersTestScreen(void) {
@@ -31,7 +36,7 @@ TGTestOutcome TGScreenSchemaBlockedUsersTestScreen(void) {
 	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailedNotice],
 		"a list that failed before any sender arrived shows the failure, not the loading footer");
 
-	NSArray *one = @[ @{ @"name" : @"Alice", @"id" : @7 } ];
+	NSArray *one = @[ TGScreenSchemaBlockedSender(7, NO, @"Alice", nil) ];
 	TGBlockedUsersDataSource *partial = TGScreenSchemaBlockedUsersSource(one);
 	partial.loadFailed = YES;
 	TGTestExpectTrue(&outcome, ![partial isLoading] && ![partial loadFailedNotice],
@@ -43,7 +48,7 @@ TGTestOutcome TGScreenSchemaBlockedUsersTestScreen(void) {
 TGTestOutcome TGScreenSchemaBlockedUsersTestNames(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *senders = @[ @{ @"name" : @"Alice", @"id" : @7, @"username" : @"alice" }, @{ @"id" : @8, @"isChat" : @YES } ];
+	NSArray *senders = @[ TGScreenSchemaBlockedSender(7, NO, @"Alice", @"alice"), TGScreenSchemaBlockedSender(8, YES, nil, nil) ];
 	NSArray *rows = [TGScreenSchemaBlockedUsersSource(senders) senderRows];
 	TGTestExpectTrue(&outcome, rows.count == 2, "each blocked sender is one row");
 	TGTableRow *named = rows.count ? rows[0] : nil;
@@ -58,17 +63,17 @@ TGTestOutcome TGScreenSchemaBlockedUsersTestNames(void) {
 TGTestOutcome TGScreenSchemaBlockedUsersTestUnblock(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *senders = @[ @{ @"name" : @"Alice", @"id" : @7 }, @{ @"name" : @"Bob", @"id" : @8 } ];
+	NSArray *senders = @[ TGScreenSchemaBlockedSender(7, NO, @"Alice", nil), TGScreenSchemaBlockedSender(8, NO, @"Bob", nil) ];
 	TGBlockedUsersDataSource *source = TGScreenSchemaBlockedUsersSource(senders);
-	__block NSDictionary *unblocked = nil;
-	source.onUnblock = ^(NSDictionary *sender) {
+	__block TGBlockedSender *unblocked = nil;
+	source.onUnblock = ^(TGBlockedSender *sender) {
 		unblocked = sender;
 	};
 	[source unblockSenderAt:0];
 	TGTestExpectTrue(&outcome, source.senders.count == 1, "unblocking a sender removes its row");
-	TGTestExpectTrue(&outcome, [unblocked[@"id"] longLongValue] == 7,
+	TGTestExpectTrue(&outcome, unblocked.senderId == 7,
 		"unblocking reports the sender that was removed");
-	TGTestExpectTrue(&outcome, [source.senders[0][@"name"] isEqualToString:@"Bob"],
+	TGTestExpectTrue(&outcome, [((TGBlockedSender *)source.senders[0]).name isEqualToString:@"Bob"],
 		"the senders after the removed one keep their place");
 
 	[source unblockSenderAt:5];

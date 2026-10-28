@@ -523,11 +523,11 @@
 
 - (void)applyBlockedState:(BOOL)blocked {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:self.userId blocked:blocked completion:^(BOOL ok) {
+	[[TGClient shared] setUser:self.userId blocked:blocked completion:^(TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (ok) {
+		if (!error) {
 			strongSelf.blocked = blocked;
 			[strongSelf showToast:(blocked ? TGStr_Toast_UserBlocked() : TGStr_Toast_UserUnblocked())];
 		} else {
