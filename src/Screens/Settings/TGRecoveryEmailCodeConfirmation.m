@@ -1,10 +1,8 @@
 #import "TGRecoveryEmailCodeConfirmation.h"
+#import "TDLib.h"
 
-BOOL TGRecoveryEmailCodeWasConfirmed(NSDictionary *state) {
-	if (![state isKindOfClass:[NSDictionary class]])
+BOOL TGRecoveryEmailCodeWasConfirmed(TDPasswordState *state) {
+	if (!state)
 		return NO;
-	id pattern = state[@"recoveryEmailPattern"];
-	if ([pattern isKindOfClass:[NSString class]] && [pattern length])
-		return NO;
-	return YES;
+	return !state.recoveryEmailAddressCodeInfo.emailAddressPattern.length;
 }

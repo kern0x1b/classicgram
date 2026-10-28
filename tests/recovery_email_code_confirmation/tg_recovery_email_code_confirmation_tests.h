@@ -3,10 +3,9 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonDictionaryStateIsNotConfirmed(void);
+TGTestOutcome TGRecoveryEmailCodeConfirmationTestNilStateIsNotConfirmed(void);
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestMissingPatternIsConfirmed(void);
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestEmptyPatternIsConfirmed(void);
-TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonStringPatternIsConfirmed(void);
 TGTestOutcome TGRecoveryEmailCodeConfirmationTestNonEmptyPatternIsNotConfirmed(void);
 
 #endif

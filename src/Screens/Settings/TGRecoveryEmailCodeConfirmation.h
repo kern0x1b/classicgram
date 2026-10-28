@@ -1,7 +1,9 @@
 #import <Foundation/Foundation.h>
 
+@class TDPasswordState;
+
 NS_ASSUME_NONNULL_BEGIN
 
-BOOL TGRecoveryEmailCodeWasConfirmed(NSDictionary *_Nullable state);
+BOOL TGRecoveryEmailCodeWasConfirmed(TDPasswordState *_Nullable state);
 
 NS_ASSUME_NONNULL_END
