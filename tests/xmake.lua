@@ -230,7 +230,6 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenAppSettings.m",
     "../src/Wire/Flatten/TGFlattenNetwork.m",
     "../src/Wire/Flatten/TGFlattenStickers.m",
-    "../src/Wire/Flatten/TGFlattenPremium.m",
     "../src/Wire/Flatten/TGFlattenUserStatus.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/Wire/Flatten/TGFlattenPayments.m",

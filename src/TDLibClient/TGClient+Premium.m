@@ -5,7 +5,6 @@
 #import "TGClient+Notifications.h"
 #import "TGClient+Payments.h"
 #import "TGPremiumDerivation.h"
-#import "TGFlattenPremium.h"
 #import "TGFlattenPayments.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -179,7 +178,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 #pragma mark - limits
 
 - (void)premiumLimit:(NSString *)limitType
-		  completion:(void (^)(NSDictionary *, TDError *))completion {
+		  completion:(void (^)(TDPremiumLimit *, TDError *))completion {
 	NSString *type = TGPremiumFullType(limitType, @"premiumLimitType");
 	if (!type) {
 		if (completion)
@@ -194,15 +193,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			completion(nil, error);
 			return;
 		}
-		NSString *tag = TGPremiumTag(result.type.typeName, @"premiumLimitType");
-		if (!tag.length)
-			tag = limitType;
-		completion(@{
-			@"type" : tag,
-			@"title" : TGPremiumLimitTitle(tag),
-			@"default" : @(result.defaultValue),
-			@"premium" : @(result.premiumValue)
-		}, nil);
+		completion(result, nil);
 	}];
 }
 
@@ -212,7 +203,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	__block NSUInteger pending = types.count;
 	__block TDError *firstError = nil;
 	for (NSString *type in types) {
-		[self premiumLimit:type completion:^(NSDictionary *limit, TDError *error) {
+		[self premiumLimit:type completion:^(TDPremiumLimit *limit, TDError *error) {
 			if (error != nil && firstError == nil)
 				firstError = error;
 			if (limit)
@@ -227,7 +218,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 				}
 				NSMutableArray *out = [NSMutableArray array];
 				for (NSString *ordered in types) {
-					NSDictionary *ordered_limit = [byType objectForKey:ordered];
+					TDPremiumLimit *ordered_limit = [byType objectForKey:ordered];
 					if (ordered_limit)
 						[out addObject:ordered_limit];
 				}
@@ -240,14 +231,14 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 - (void)effectivePremiumLimit:(NSString *)limitType
 				   completion:(void (^)(NSInteger, TDError *))completion {
 	BOOL premium = [self isPremiumAccount];
-	[self premiumLimit:limitType completion:^(NSDictionary *limit, TDError *error) {
+	[self premiumLimit:limitType completion:^(TDPremiumLimit *limit, TDError *error) {
 		if (!completion)
 			return;
 		if (error != nil) {
 			completion(0, error);
 			return;
 		}
-		completion([limit[premium ? @"premium" : @"default"] integerValue], nil);
+		completion(premium ? limit.premiumValue : limit.defaultValue, nil);
 	}];
 }
 
@@ -264,15 +255,8 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		}
 		NSMutableArray *out = [NSMutableArray array];
 		for (TDPremiumFeature *feature in result.features) {
-			NSString *tag = TGPremiumTag(feature.typeName, @"premiumFeature");
-			if (!tag.length)
-				continue;
-			[out addObject:@{
-				@"type" : tag,
-				@"title" : TGPremiumFeatureTitle(tag),
-				@"subtitle" : TGPremiumFeatureSubtitle(tag),
-				@"supported" : [NSNumber numberWithBool:TGPremiumFeatureSupported(tag)]
-			}];
+			if (TGPremiumFeatureTag(feature).length)
+				[out addObject:feature];
 		}
 		completion(out, nil);
 	}];
@@ -288,15 +272,8 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		}
 		NSMutableArray *out = [NSMutableArray array];
 		for (TDBusinessFeature *feature in result.features) {
-			NSString *tag = TGPremiumTag(feature.typeName, @"businessFeature");
-			if (!tag.length)
-				continue;
-			[out addObject:@{
-				@"type" : tag,
-				@"title" : TGPremiumBusinessTitle(tag),
-				@"subtitle" : TGPremiumBusinessSubtitle(tag),
-				@"supported" : [NSNumber numberWithBool:NO]
-			}];
+			if (TGPremiumBusinessFeatureTag(feature).length)
+				[out addObject:feature];
 		}
 		completion(out, nil);
 	}];

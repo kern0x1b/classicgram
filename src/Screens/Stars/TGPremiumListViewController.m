@@ -8,6 +8,8 @@
 #import "TGStrings.h"
 #import "TGDateUtils.h"
 #import "TGClient+Premium.h"
+#import "TGPremiumDerivation.h"
+#import "TDLib.h"
 #import "TGClient+ChatList.h"
 #import "TGTheme.h"
 #import "TGAlertView.h"
@@ -65,7 +67,7 @@ enum {
 - (void)addRowWithTitle:(NSString *)title
 				 detail:(NSString *)detail
 				   kind:(NSInteger)kind
-				payload:(NSDictionary *)payload {
+				payload:(id)payload {
 	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:4];
 	row[@"title"] = title.length ? title : @" ";
 	row[@"detail"] = detail.length ? detail : @"";
@@ -327,14 +329,12 @@ enum {
 		if (!weakSelf)
 			return;
 		[weakSelf.rows removeAllObjects];
-		for (id raw in ([features isKindOfClass:[NSArray class]] ? features : @[])) {
-			if (![raw isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *feature = raw;
-			NSString *title = [feature[@"title"] isKindOfClass:[NSString class]] && [feature[@"title"] length] ? feature[@"title"] : feature[@"type"];
-			NSString *subtitle = [feature[@"subtitle"] isKindOfClass:[NSString class]]
-				? feature[@"subtitle"]
-				: @"";
+		for (TDBusinessFeature *feature in ([features isKindOfClass:[NSArray class]] ? features : @[])) {
+			NSString *tag = TGPremiumBusinessFeatureTag(feature);
+			NSString *title = TGPremiumBusinessTitle(tag);
+			if (!title.length)
+				title = tag;
+			NSString *subtitle = TGPremiumBusinessSubtitle(tag);
 			[weakSelf addRowWithTitle:title
 							   detail:subtitle
 								 kind:subtitle.length ? TGPremiumRowTappable : TGPremiumRowPlain
@@ -382,7 +382,7 @@ enum {
 }
 
 - (void)tapRow:(NSDictionary *)row identifier:(NSString *)identifier {
-	NSDictionary *payload = row[@"payload"];
+	id payload = row[@"payload"];
 	switch (self.mode) {
 		case TGPremiumListGiftCodes:
 			[self showGiftCode:payload];
@@ -395,7 +395,7 @@ enum {
 				[self showSlotActions:payload identifier:identifier];
 			break;
 		case TGPremiumListBusiness: {
-			NSString *type = payload[@"type"];
+			NSString *type = TGPremiumBusinessFeatureTag(payload);
 			if ([type isEqualToString:@"greetingMessage"]) {
 				TGBusinessMessageViewController *editor = [[TGBusinessMessageViewController alloc]
 					initWithKind:TGBusinessMessageGreeting];
