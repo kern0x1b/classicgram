@@ -610,7 +610,7 @@ local function telegram_application(harness)
     end)
     on_config(function (target)
         if not os.isfile(path.join(os.projectdir(), "src", "Resources", "Config", "tg_config.h")) then
-            raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run scripts/worktree-prepare.sh in a worktree")
+            raise("src/Resources/Config/tg_config.h is missing: copy src/Resources/Config/tg_config.h.example to it and fill in the API credentials, or run xmake lua scripts/worktree-prepare.lua in a worktree")
         end
     end)
 end
@@ -682,11 +682,7 @@ local function check(name, script, files, opt)
     opt = opt or {}
     target("check-" .. name)
         add_rules("@addon/revenant/check")
-        if script[1] == "xmake" then
-            set_values("check.command", os.programfile(), table.unpack(script, 2))
-        else
-            set_values("check.script", table.unpack(script))
-        end
+        set_values("check.command", os.programfile(), table.unpack(script, 2))
         if #files > 0 then
             add_values("check.files", table.unpack(files))
         end
@@ -727,7 +723,8 @@ check("preview-tables", {"xmake", "lua", "tools/lint/lint.lua","preview-tables",
 check("date-formatting", {"xmake", "lua", "tools/lint/lint.lua","date-formatting", "src"}, implementation)
 check("duplicate-selectors", {"xmake", "lua", "tools/lint/lint.lua","duplicate-selectors"}, {"src/**.m"})
 check("duplicate-declarations", {"xmake", "lua", "tools/lint/lint.lua","duplicate-declarations"}, {"src/**.h"})
-check("header-standalone", {"scripts/lint-header-standalone.sh", "--xmake", os.programfile()}, {"src/**.h"}, {pass_files = true, needs_files = true})
+check("compile-commands", {"xmake", "compile-commands", "-P", ".", "-o", "build/compile-commands.json", "Telegram"}, {"src/**.h"}, {needs_files = true})
+check("header-standalone", {"xmake", "lua", "scripts/lint-header-standalone.lua", "--compile-commands", "build/compile-commands.json"}, {"src/**.h"}, {pass_files = true, needs_files = true})
 check("bubble-geometry", {"xmake", "lua", "scripts/check-bubble-geometry.lua", "--commit-gate"},{"src/Screens/Chat/Cells/**.m", "src/Screens/Chat/Cells/**.h", "src/Views/Cells/TGBubbleCell.m", "src/Views/Cells/TGBubbleCell.h"}, {pass_files = true, needs_files = true})
 check("image-scales", {"xmake", "lua", "tools/lint/lint.lua","image-scales"}, {"src/Resources/images/**.png"})
 check("strings-self-test", {"xmake", "lua", "tools/strings/selftest.lua"}, {})
