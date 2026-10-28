@@ -761,6 +761,10 @@ static UIImage *TGPlayerRowTile(UIImage *cover, BOOL current, BOOL playing) {
 									  reuseIdentifier:identifier];
 		cell.textLabel.font = [UIFont systemFontOfSize:15];
 		cell.detailTextLabel.font = [UIFont systemFontOfSize:13];
+		cell.textLabel.backgroundColor = [UIColor clearColor];
+		cell.textLabel.opaque = NO;
+		cell.detailTextLabel.backgroundColor = [UIColor clearColor];
+		cell.detailTextLabel.opaque = NO;
 		UIView *clockBox = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 54, kRowHeight)];
 		clockBox.backgroundColor = [UIColor clearColor];
 		UILabel *clock = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, 46, kRowHeight)];
