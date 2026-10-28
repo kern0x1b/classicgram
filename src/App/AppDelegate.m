@@ -731,9 +731,13 @@ static void TGWatchForIncomingCalls(void) {
 			[[NSBundle mainBundle] bundlePath]];
 
 	TGMarkLaunchStage(@"before accounts");
-	[[TGAccountManager shared] prepareForLaunch];
+	TGAccountManager *accounts = [TGAccountManager shared];
+	TGMarkLaunchStage(@"account manager ready");
+	[accounts prepareForLaunch];
+	TGMarkLaunchStage(@"account launch prepared");
 	[[TGChatHistoryCache shared] setAccountScope:
-			[TGAccountManager scopeForSlot:[TGAccountManager shared].currentSlot]];
+			[TGAccountManager scopeForSlot:accounts.currentSlot]];
+	TGMarkLaunchStage(@"chat history scope set");
 	[self watchAccountSwitching];
 	TGMarkLaunchStage(@"accounts and watchers ready");
 

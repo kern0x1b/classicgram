@@ -12,6 +12,7 @@
 static const CGFloat kPendingSide = 12.0f;
 static const CGFloat kErrorBadgeWidth = 26.0f;
 static const CGFloat kErrorBadgeHeight = 20.0f;
+static NSUInteger TGChatCellsLogged = 0;
 
 static TGChatRowFontCache *TGChatRowFonts(void) {
 	static TGChatRowFontCache *cache = nil;
@@ -42,6 +43,7 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 }
 
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+	CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
 	self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
 	if (!self)
 		return nil;
@@ -58,6 +60,11 @@ static TGChatRowFontCache *TGChatRowFonts(void) {
 				action:@selector(swipeRecognised:)];
 	[self addGestureRecognizer:swipe];
 
+	if (TGChatCellsLogged < 16) {
+		TGChatCellsLogged++;
+		NSLog(@"PERF chat cell %lu init %.1f ms", (unsigned long)TGChatCellsLogged,
+			(CFAbsoluteTimeGetCurrent() - started) * 1000.0);
+	}
 	return self;
 }
 

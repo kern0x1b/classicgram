@@ -227,13 +227,16 @@ static BOOL gTermsOfServiceScreenPresented = NO;
 	TGChatListViewController *chats = [[TGChatListViewController alloc] init];
 	UINavigationController *chatsNC =
 		[[UINavigationController alloc] initWithRootViewController:chats];
+	TGMarkLaunchStage(@"chat list controller created");
 
 	UINavigationController *contactsNC = [self placeholderTab];
 	UINavigationController *callsNC = [self placeholderTab];
 	UINavigationController *settingsNC = [self placeholderTab];
+	TGMarkLaunchStage(@"placeholder tabs created");
 
 	[self setViewControllers:@[ contactsNC, callsNC, chatsNC, settingsNC ] animated:NO];
 	[self setSelectedIndex:kTabIndexChats];
+	TGMarkLaunchStage(@"tab controllers set");
 	if ([TGDevice isPadIdiom]) {
 		__weak RootViewController *weakSelf = self;
 		dispatch_async(dispatch_get_main_queue(), ^{

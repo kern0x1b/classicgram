@@ -512,11 +512,12 @@
 		[self loadCachedAvatarsForFirstFrame];
 		[self warmAvatarPlaceholders];
 	}
+	CFAbsoluteTime screenStarted = CFAbsoluteTimeGetCurrent();
 	[self refreshScreen];
 	if (!firstScreenMarked) {
 		firstScreenMarked = YES;
-		TGMarkLaunchStage([NSString stringWithFormat:@"first chat screen built: %lu rows",
-			(unsigned long)self.chats.count]);
+		TGMarkLaunchStage([NSString stringWithFormat:@"first chat screen built: %lu rows in %.1f ms",
+			(unsigned long)self.chats.count, (CFAbsoluteTimeGetCurrent() - screenStarted) * 1000.0]);
 	}
 	[self pinHeaderIfSearchBarClipped];
 	[self refreshUnreadCounters];
