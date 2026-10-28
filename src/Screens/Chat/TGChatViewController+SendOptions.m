@@ -409,11 +409,11 @@
 								  inChat:self.chatId
 								sendDate:stamp
 							  whenOnline:NO
-							  completion:^(BOOL ok) {
+							  completion:^(TDError *error) {
 								  TGChatViewController *strongSelf = weakSelf;
 								  if (!strongSelf)
 									  return;
-								  if (!ok) {
+								  if (error) {
 									  [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotRescheduleMessage()];
 									  return;
 								  }

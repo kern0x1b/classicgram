@@ -11,6 +11,8 @@ TGTestOutcome TGMessagesDerivationTestChecklistTasksMapToInputTasks(void);
 TGTestOutcome TGMessagesDerivationTestChecklistTasksRejectMalformedEntries(void);
 TGTestOutcome TGMessagesDerivationTestEmptyChecklistIsValid(void);
 TGTestOutcome TGMessagesDerivationTestChecklistTaskWireShapeMatchesLegacy(void);
+TGTestOutcome TGMessagesDerivationTestSchedulingStateWhenOnlineHasNoDate(void);
+TGTestOutcome TGMessagesDerivationTestSchedulingStateKeepsTheDate(void);
 TGTestOutcome TGMessagesDerivationTestPlainFormattedTextHasNoEntities(void);
 
 #endif

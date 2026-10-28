@@ -288,7 +288,7 @@
 
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] sendScheduledMessageNow:messageId inChat:chatId
-										completion:^(BOOL ok) {
+										completion:^(TDError *error) {
 											[weakSelf reloadReminders];
 										}];
 	}

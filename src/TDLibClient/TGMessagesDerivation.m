@@ -1,6 +1,8 @@
 #import "TGMessagesDerivation.h"
 #import "TDFormattedText.h"
 #import "TDInputChecklistTask.h"
+#import "TDMessageSchedulingStateSendAtDate.h"
+#import "TDMessageSchedulingStateSendWhenOnline.h"
 
 BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 	for (id message in messages) {
@@ -30,4 +32,10 @@ NSArray<TDInputChecklistTask *> *TGMessagesInputChecklistTasks(NSArray *tasks) {
 																		  text:TGMessagesPlainFormattedText(text)]];
 	}
 	return inputTasks;
+}
+
+TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInterval sendDate) {
+	if (whenOnline && sendDate <= 0)
+		return (TDMessageSchedulingState *)[[TDMessageSchedulingStateSendWhenOnline alloc] init];
+	return [[TDMessageSchedulingStateSendAtDate alloc] initWithSendDate:(int32_t)sendDate repeatPeriod:0];
 }

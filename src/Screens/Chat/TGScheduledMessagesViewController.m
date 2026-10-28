@@ -240,11 +240,11 @@ static const NSInteger kItemSheetTag = 71;
 - (void)sendMessageNow:(int64_t)messageId {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client sendScheduledMessageNow:messageId inChat:self.chatId completion:^(BOOL ok) {
+	[client sendScheduledMessageNow:messageId inChat:self.chatId completion:^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							  text:TGStr_Toast_CouldNotSendScheduledMessage()
 						   seconds:3

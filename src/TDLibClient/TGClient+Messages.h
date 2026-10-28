@@ -78,18 +78,18 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 
 - (void)approveSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)declineSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					 comment:(NSString *)comment
-				  completion:(void (^ _Nullable)(BOOL ok))completion;
+				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount
 				  sendDate:(int64_t)sendDate
-				completion:(void (^ _Nullable)(BOOL ok))completion;
+				completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - pinning a message
 
@@ -173,11 +173,11 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 				   inChat:(int64_t)chatId
 				 sendDate:(NSTimeInterval)sendDate
 			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^ _Nullable)(BOOL ok))completion;
+			   completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 - (void)sendScheduledMessageNow:(int64_t)messageId
 						 inChat:(int64_t)chatId
-					 completion:(void (^ _Nullable)(BOOL ok))completion;
+					 completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - read state
 

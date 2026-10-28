@@ -263,11 +263,11 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(BOOL ok) {
+	[[TGClient shared] approveSuggestedPost:messageId inChat:chatId completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotApproveSuggestedPost()];
 			return;
 		}
@@ -342,11 +342,11 @@
 						inChat:chatId
 					 starCount:starCount
 					  sendDate:sendDate
-					completion:^(BOOL ok) {
+					completion:^(TDError *error) {
 						TGChatViewController *strongSelf = weakSelf;
 						if (!strongSelf)
 							return;
-						if (!ok) {
+						if (error) {
 							[strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotSuggestPost()];
 							return;
 						}
@@ -361,11 +361,11 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] declineSuggestedPost:messageId inChat:chatId comment:comment
-								 completion:^(BOOL ok) {
+								 completion:^(TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
-									 if (!ok) {
+									 if (error) {
 										 [strongSelf showAlertTitle:@"" message:TGStr_Toast_CouldNotDeclineSuggestedPost()];
 										 return;
 									 }

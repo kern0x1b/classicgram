@@ -37,6 +37,16 @@
 #import "TDInputChecklist.h"
 #import "TDEditMessageChecklist.h"
 #import "TDMessage.h"
+#import "TDApproveSuggestedPost.h"
+#import "TDDeclineSuggestedPost.h"
+#import "TDAddOffer.h"
+#import "TDMessageSendOptions.h"
+#import "TDInputSuggestedPostInfo.h"
+#import "TDSuggestedPostPriceStar.h"
+#import "TDEditMessageSchedulingState.h"
+#import "TDSuggestedPostPrice.h"
+#import "TDSuggestedPostPriceStar.h"
+#import "TDMessageSchedulingState.h"
 #import "TGMessagesDerivation.h"
 
 static TDError *TGMessagesFailure(NSString *message) {
@@ -528,58 +538,47 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 - (void)approveSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
-				  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"approveSuggestedPost",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"send_date" : @0,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				  completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDApproveSuggestedPost alloc] initWithChatId:chatId messageId:messageId sendDate:0]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)declineSuggestedPost:(int64_t)messageId
 					  inChat:(int64_t)chatId
 					 comment:(NSString *)comment
-				  completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"declineSuggestedPost",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"comment" : comment ?: @"",
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				  completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDDeclineSuggestedPost alloc] initWithChatId:chatId messageId:messageId comment:comment ?: @""]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount
 				  sendDate:(int64_t)sendDate
-				completion:(void (^)(BOOL))completion {
-	NSMutableDictionary *suggestedPostInfo = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"inputSuggestedPostInfo",
-		@"send_date" : @(sendDate),
-	}];
-	suggestedPostInfo[@"price"] = starCount > 0
-		? @{@"@type" : @"suggestedPostPriceStar", @"star_count" : @(starCount)}
-		: (id)[NSNull null];
-
-	[self request:@{
-		@"@type" : @"addOffer",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"options" : @{
-			@"@type" : @"messageSendOptions",
-			@"suggested_post_info" : suggestedPostInfo,
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				completion:(void (^)(TDError *error))completion {
+	TDSuggestedPostPrice *price = starCount > 0 ? [[TDSuggestedPostPriceStar alloc] initWithStarCount:starCount] : nil;
+	TDInputSuggestedPostInfo *suggestedPostInfo = [[TDInputSuggestedPostInfo alloc] initWithPrice:price sendDate:(int32_t)sendDate];
+	TDMessageSendOptions *options = [[TDMessageSendOptions alloc] initWithSuggestedPostInfo:suggestedPostInfo disableNotification:NO
+																			 fromBackground:NO
+																			 protectContent:NO
+																		 allowPaidBroadcast:NO
+																	  paidMessageStarCount:0
+									updateOrderOfInstalledStickerSets:NO
+																		  schedulingState:nil
+																				 effectId:0
+																				sendingId:0
+																			  onlyPreview:NO];
+	[self sendFunction:[[TDAddOffer alloc] initWithChatId:chatId messageId:messageId options:options]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - pinning a message
@@ -891,34 +890,23 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				   inChat:(int64_t)chatId
 				 sendDate:(NSTimeInterval)sendDate
 			   whenOnline:(BOOL)whenOnline
-			   completion:(void (^)(BOOL))completion {
-	NSDictionary *state = whenOnline && sendDate <= 0
-		? @{@"@type" : @"messageSchedulingStateSendWhenOnline"}
-		: @{@"@type" : @"messageSchedulingStateSendAtDate",
-			  @"send_date" : @((int32_t)sendDate)};
-
-	[self request:@{
-		@"@type" : @"editMessageSchedulingState",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"scheduling_state" : state,
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+			   completion:(void (^)(TDError *error))completion {
+	TDMessageSchedulingState *state = TGMessagesSchedulingState(whenOnline, sendDate);
+	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:state]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)sendScheduledMessageNow:(int64_t)messageId
 						 inChat:(int64_t)chatId
-					 completion:(void (^)(BOOL))completion {
-	[self request:@{
-		@"@type" : @"editMessageSchedulingState",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+					 completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDEditMessageSchedulingState alloc] initWithChatId:chatId messageId:messageId schedulingState:nil]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - read state

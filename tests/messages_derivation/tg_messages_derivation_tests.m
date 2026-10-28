@@ -3,6 +3,8 @@
 #import "TGMessagesDerivation.h"
 #import "TDFormattedText.h"
 #import "TDInputChecklistTask.h"
+#import "TDMessageSchedulingStateSendAtDate.h"
+#import "TDMessageSchedulingStateSendWhenOnline.h"
 #import "TDOk.h"
 
 TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void) {
@@ -110,6 +112,31 @@ TGTestOutcome TGMessagesDerivationTestChecklistTaskWireShapeMatchesLegacy(void) 
 	};
 	TGTestExpectTrue(&outcome, [wire isEqualToDictionary:legacy],
 			"a checklist task must be sent with the wire shape the legacy dictionary used");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestSchedulingStateWhenOnlineHasNoDate(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, [TGMessagesSchedulingState(YES, 0) isKindOfClass:TDMessageSchedulingStateSendWhenOnline.class],
+			"send when online without a date must send when online");
+	TGTestExpectTrue(&outcome, [TGMessagesSchedulingState(NO, 0) isKindOfClass:TDMessageSchedulingStateSendAtDate.class],
+			"a message that is not set to send when online must be scheduled at its date");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestSchedulingStateKeepsTheDate(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessageSchedulingStateSendAtDate *atDate = (TDMessageSchedulingStateSendAtDate *)TGMessagesSchedulingState(YES, 1700000000);
+	TGTestExpectTrue(&outcome, [atDate isKindOfClass:TDMessageSchedulingStateSendAtDate.class],
+			"a scheduled date must win over send when online");
+	TGTestExpectEqualInteger(&outcome, atDate.sendDate, 1700000000,
+			"the scheduled date must be sent as given");
+	TGTestExpectEqualInteger(&outcome, atDate.repeatPeriod, 0,
+			"a scheduled message must not repeat");
 
 	return outcome;
 }
