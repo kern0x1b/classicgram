@@ -28,6 +28,15 @@
 #import "TDDeleteMessages.h"
 #import "TDDeleteChatMessagesBySender.h"
 #import "TDDeleteChatMessagesByDate.h"
+#import "TDSetPollAnswer.h"
+#import "TDAddPollOption.h"
+#import "TDInputPollOption.h"
+#import "TDMarkChecklistTasksAsDone.h"
+#import "TDAddChecklistTasks.h"
+#import "TDInputChecklistTask.h"
+#import "TDInputChecklist.h"
+#import "TDEditMessageChecklist.h"
+#import "TDMessage.h"
 #import "TGMessagesDerivation.h"
 
 static TDError *TGMessagesFailure(NSString *message) {
@@ -1800,89 +1809,62 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	}];
 }
 
-- (void)votePoll:(int64_t)messageId inChat:(int64_t)chatId options:(NSArray *)optionIds {
-	[self votePoll:messageId inChat:chatId options:optionIds completion:nil];
-}
-
 - (void)votePoll:(int64_t)messageId
 		  inChat:(int64_t)chatId
 		 options:(NSArray *)optionIds
-	  completion:(void (^)(BOOL ok))completion {
-	[self request:@{
-		@"@type" : @"setPollAnswer",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"option_ids" : optionIds ?: @[],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
-}
-
-- (void)addPollOptionText:(NSString *)text inMessage:(int64_t)messageId chat:(int64_t)chatId {
-	[self addPollOptionText:text inMessage:messageId chat:chatId completion:nil];
+	  completion:(void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetPollAnswer alloc] initWithChatId:chatId messageId:messageId optionIds:optionIds]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)addPollOptionText:(NSString *)text
 				inMessage:(int64_t)messageId
 					 chat:(int64_t)chatId
-			   completion:(void (^)(BOOL ok))completion {
+			   completion:(void (^)(TDError *error))completion {
 	if (!text.length) {
 		if (completion)
-			completion(NO);
+			completion(TGMessagesFailure(@"Empty poll option"));
 		return;
 	}
-	[self request:@{
-		@"@type" : @"addPollOption",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"option" : @{
-			@"@type" : @"inputPollOption",
-			@"text" : @{@"@type" : @"formattedText", @"text" : text, @"entities" : @[]},
-		},
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+	TDInputPollOption *option = [[TDInputPollOption alloc] initWithText:TGMessagesPlainFormattedText(text) media:nil];
+	[self sendFunction:[[TDAddPollOption alloc] initWithChatId:chatId messageId:messageId option:option]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)markChecklistTask:(int32_t)taskId
 					 done:(BOOL)done
 				inMessage:(int64_t)messageId
 					 chat:(int64_t)chatId
-			   completion:(void (^)(BOOL ok))completion {
-	[self request:@{
-		@"@type" : @"markChecklistTasksAsDone",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"marked_as_done_task_ids" : done ? @[ @(taskId) ] : @[],
-		@"marked_as_not_done_task_ids" : done ? @[] : @[ @(taskId) ],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+			   completion:(void (^)(TDError *error))completion {
+	NSArray<NSNumber *> *markedAsDone = done ? @[ @(taskId) ] : @[];
+	NSArray<NSNumber *> *markedAsNotDone = done ? @[] : @[ @(taskId) ];
+	[self sendFunction:[[TDMarkChecklistTasksAsDone alloc] initWithChatId:chatId
+																messageId:messageId
+													markedAsDoneTaskIds:markedAsDone
+												 markedAsNotDoneTaskIds:markedAsNotDone]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)addChecklistTaskId:(int32_t)taskId
 					  text:(NSString *)text
 				 inMessage:(int64_t)messageId
 					  chat:(int64_t)chatId
-				completion:(void (^)(BOOL ok))completion {
-	[self request:@{
-		@"@type" : @"addChecklistTasks",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"tasks" : @[ @{
-			@"@type" : @"inputChecklistTask",
-			@"id" : @(taskId),
-			@"text" : @{@"@type" : @"formattedText",
-				@"text" : text ?: @"",
-				@"entities" : @[]},
-		} ],
-	} completion:^(NSDictionary *result) {
-		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+				completion:(void (^)(TDError *error))completion {
+	TDInputChecklistTask *task = [[TDInputChecklistTask alloc] initWithIdentifier:taskId text:TGMessagesPlainFormattedText(text)];
+	[self sendFunction:[[TDAddChecklistTasks alloc] initWithChatId:chatId messageId:messageId tasks:@[ task ]]
+		typedCompletion:^(TDOk *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)replaceChecklistTasks:(NSArray *)tasks
@@ -1891,36 +1873,25 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				othersCanMark:(BOOL)othersCanMark
 					inMessage:(int64_t)messageId
 						 chat:(int64_t)chatId
-				   completion:(void (^)(BOOL ok))completion {
-	NSMutableArray *inputTasks = [NSMutableArray arrayWithCapacity:tasks.count];
-	for (NSDictionary *task in tasks) {
-		if (![task isKindOfClass:NSDictionary.class])
-			continue;
-		[inputTasks addObject:@{
-			@"@type" : @"inputChecklistTask",
-			@"id" : task[@"id"] ?: @0,
-			@"text" : @{@"@type" : @"formattedText",
-				@"text" : task[@"text"] ?: @"",
-				@"entities" : @[]},
-		}];
-	}
-	[self request:@{
-		@"@type" : @"editMessageChecklist",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"checklist" : @{
-			@"@type" : @"inputChecklist",
-			@"title" : @{@"@type" : @"formattedText",
-				@"text" : title ?: @"",
-				@"entities" : @[]},
-			@"tasks" : inputTasks,
-			@"others_can_add_tasks" : @(othersCanAdd),
-			@"others_can_mark_tasks_as_done" : @(othersCanMark),
-		},
-	} completion:^(NSDictionary *result) {
+				   completion:(void (^)(TDError *error))completion {
+	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(tasks);
+	if (!inputTasks) {
 		if (completion)
-			completion(!TGResultIsError(result));
-	}];
+			completion(TGMessagesFailure(@"Malformed checklist task"));
+		return;
+	}
+	TDInputChecklist *checklist = [[TDInputChecklist alloc] initWithTitle:TGMessagesPlainFormattedText(title)
+																	tasks:inputTasks
+														 othersCanAddTasks:othersCanAdd
+												  othersCanMarkTasksAsDone:othersCanMark];
+	[self sendFunction:[[TDEditMessageChecklist alloc] initWithChatId:chatId
+															messageId:messageId
+														  replyMarkup:nil
+															checklist:checklist]
+		typedCompletion:^(TDMessage *result, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)markRead:(NSArray *)messageIds inChat:(int64_t)chatId {

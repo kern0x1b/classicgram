@@ -1,6 +1,8 @@
 #import "tg_messages_derivation_tests.h"
 #import <Foundation/Foundation.h>
 #import "TGMessagesDerivation.h"
+#import "TDFormattedText.h"
+#import "TDInputChecklistTask.h"
 #import "TDOk.h"
 
 TGTestOutcome TGMessagesDerivationTestPinnedListFindsItsMessage(void) {
@@ -48,6 +50,78 @@ TGTestOutcome TGMessagesDerivationTestPinOkDecodesFromWire(void) {
 
 	TDOk *ok = [TDOk objectWithJSON:@{@"@type" : @"ok"}];
 	TGTestExpectTrue(&outcome, ok != nil, "the ok result of a pin or delete must decode as a typed object");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestChecklistTasksMapToInputTasks(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(@[
+		@{@"id" : @1, @"text" : @"milk"},
+		@{@"id" : @2, @"text" : @""},
+	]);
+	TGTestExpectEqualInteger(&outcome, inputTasks.count, 2,
+			"every well-formed checklist task must be converted");
+	TGTestExpectEqualInteger(&outcome, inputTasks.firstObject.identifier, 1,
+			"a checklist task must keep its identifier");
+	TGTestExpectTrue(&outcome, [inputTasks.firstObject.text.text isEqualToString:@"milk"],
+			"a checklist task must keep its text");
+	TGTestExpectTrue(&outcome, [inputTasks.lastObject.text.text isEqualToString:@""],
+			"an empty checklist task text must be kept as empty, not dropped");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestChecklistTasksRejectMalformedEntries(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome, TGMessagesInputChecklistTasks(@[ @"not a task" ]) == nil,
+			"a checklist entry that is not a dictionary must reject the whole list");
+	TGTestExpectTrue(&outcome, TGMessagesInputChecklistTasks(@[ @{@"text" : @"no identifier"} ]) == nil,
+			"a checklist task without an identifier must reject the whole list");
+	TGTestExpectTrue(&outcome, TGMessagesInputChecklistTasks(@[ @{@"id" : @"3", @"text" : @"string id"} ]) == nil,
+			"a checklist task whose identifier is not a number must reject the whole list");
+	TGTestExpectTrue(&outcome, TGMessagesInputChecklistTasks(@[ @{@"id" : @4, @"text" : @7} ]) == nil,
+			"a checklist task whose text is not a string must reject the whole list");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestEmptyChecklistIsValid(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray *inputTasks = TGMessagesInputChecklistTasks(@[]);
+	TGTestExpectTrue(&outcome, inputTasks != nil && inputTasks.count == 0,
+			"an empty checklist must convert to an empty list rather than an error");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestChecklistTaskWireShapeMatchesLegacy(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSArray<TDInputChecklistTask *> *inputTasks = TGMessagesInputChecklistTasks(@[ @{@"id" : @4, @"text" : @"Buy eggs"} ]);
+	NSDictionary *wire = [inputTasks.firstObject jsonRepresentation];
+	NSDictionary *legacy = @{
+		@"@type" : @"inputChecklistTask",
+		@"id" : @4,
+		@"text" : @{@"@type" : @"formattedText", @"text" : @"Buy eggs", @"entities" : @[]},
+	};
+	TGTestExpectTrue(&outcome, [wire isEqualToDictionary:legacy],
+			"a checklist task must be sent with the wire shape the legacy dictionary used");
+
+	return outcome;
+}
+
+TGTestOutcome TGMessagesDerivationTestPlainFormattedTextHasNoEntities(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDFormattedText *text = TGMessagesPlainFormattedText(@"Shopping");
+	TGTestExpectTrue(&outcome, [text.text isEqualToString:@"Shopping"],
+			"plain formatted text must carry the given text");
+	TGTestExpectEqualInteger(&outcome, text.entities.count, 0,
+			"plain formatted text must carry no entities");
 
 	return outcome;
 }

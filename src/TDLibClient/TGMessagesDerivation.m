@@ -1,4 +1,6 @@
 #import "TGMessagesDerivation.h"
+#import "TDFormattedText.h"
+#import "TDInputChecklistTask.h"
 
 BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 	for (id message in messages) {
@@ -9,4 +11,23 @@ BOOL TGMessagesContainsMessageId(NSArray *messages, int64_t messageId) {
 			return YES;
 	}
 	return NO;
+}
+
+TDFormattedText *TGMessagesPlainFormattedText(NSString *text) {
+	return [[TDFormattedText alloc] initWithText:text ?: @"" entities:@[]];
+}
+
+NSArray<TDInputChecklistTask *> *TGMessagesInputChecklistTasks(NSArray *tasks) {
+	NSMutableArray<TDInputChecklistTask *> *inputTasks = [NSMutableArray arrayWithCapacity:tasks.count];
+	for (id task in tasks) {
+		if (![task isKindOfClass:NSDictionary.class])
+			return nil;
+		id identifier = task[@"id"];
+		id text = task[@"text"];
+		if (![identifier isKindOfClass:NSNumber.class] || ![text isKindOfClass:NSString.class])
+			return nil;
+		[inputTasks addObject:[[TDInputChecklistTask alloc] initWithIdentifier:[identifier intValue]
+																		  text:TGMessagesPlainFormattedText(text)]];
+	}
+	return inputTasks;
 }

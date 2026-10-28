@@ -80,11 +80,11 @@
 									done:!currentlyDone
 							   inMessage:messageId
 									chat:self.chatId
-							  completion:^(BOOL ok) {
+							  completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Toast_CouldNotUpdateChecklistTask()
 							seconds:3
@@ -112,11 +112,11 @@
 									 text:text
 								inMessage:messageId
 									 chat:self.chatId
-							   completion:^(BOOL ok) {
+							   completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Toast_CouldNotAddChecklistTask()
 							seconds:3
@@ -231,11 +231,11 @@
 							   othersCanMark:[m[@"checklistOthersCanMark"] boolValue]
 								   inMessage:messageId
 										chat:self.chatId
-								  completion:^(BOOL ok) {
+								  completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Toast_CouldNotEditChecklistTask()
 							seconds:3
@@ -267,11 +267,11 @@
 							   othersCanMark:[m[@"checklistOthersCanMark"] boolValue]
 								   inMessage:messageId
 										chat:self.chatId
-								  completion:^(BOOL ok) {
+								  completion:^(TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!ok) {
+		if (error) {
 			[TGSnackbar showInView:strongSelf.view
 							   text:TGStr_Toast_CouldNotDeleteChecklistTask()
 							seconds:3
