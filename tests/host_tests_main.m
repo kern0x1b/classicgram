@@ -182,7 +182,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "screen_schema/tg_screen_schema_age_verification_tests.h"
 #import "screen_schema/tg_screen_schema_gallery_tests.h"
 #import "service_shared_line/tg_service_shared_line_tests.h"
-#import "push_extra_line/tg_push_extra_line_tests.h"
+#import "push_text/tg_push_text_tests.h"
 #import "service_notification_alert/tg_service_notification_alert_tests.h"
 #import "chat_title_credibility/tg_chat_title_credibility_tests.h"
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
@@ -1626,8 +1626,14 @@ int main(void) {
 					TGTDLibInt64TestAnIdentifierSurvivesTheWayTDLibSendsIt},
 			{"service_shared_line_sharing_with_a_bot_reads_as_a_sentence",
 					TGServiceSharedLineTestSharingWithABotReadsAsASentence},
-			{"push_extra_line_kinds_that_read_as_a_new_message",
-					TGPushExtraLineTestKindsThatReadAsANewMessage},
+			{"push_text_kinds_that_read_as_a_new_message",
+					TGPushTextTestKindsThatReadAsANewMessage},
+			{"push_text_pinned_text_quotes_the_text",
+					TGPushTextTestPinnedTextQuotesTheText},
+			{"push_text_forum_topic_id_from_notification",
+					TGPushTextTestForumTopicIdFromNotification},
+			{"push_text_forum_topic_id_is_zero_for_other_topics_and_notifications",
+					TGPushTextTestForumTopicIdIsZeroForOtherTopicsAndNotifications},
 			{"service_notification_alert_server_notices_reach_the_user",
 					TGServiceNotificationAlertTestServerNoticesReachTheUser},
 			{"chat_title_credibility_the_mark_the_header_shows",
@@ -2022,12 +2028,6 @@ int main(void) {
 				TGFlattenForumsTestFlattenTopicComposesFullPayload},
 			{"flatten_forums_flatten_topic_defaults_for_minimal_payload",
 				TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload},
-			{"flatten_forums_topic_id_for_notification_extracts_forum_topic_id",
-				TGFlattenForumsTestTopicIdForNotificationExtractsForumTopicId},
-			{"flatten_forums_topic_id_for_notification_is_zero_for_non_forum_topic",
-				TGFlattenForumsTestTopicIdForNotificationIsZeroForNonForumTopic},
-			{"flatten_forums_topic_id_for_notification_is_zero_for_non_message_notification",
-				TGFlattenForumsTestTopicIdForNotificationIsZeroForNonMessageNotification},
 			{"flatten_forums_topic_rows_name_every_kind",
 				TGFlattenForumsTestTopicRowsNameEveryKind},
 			{"flatten_gifs_webm_format_suppresses_thumb_id",

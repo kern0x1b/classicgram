@@ -17,7 +17,7 @@ xmake run host-tests
 1647 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1647 test case(s), 9912 check(s), 0 failure(s)
+PASSED: 1647 test case(s), 9914 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -37,7 +37,7 @@ per content name (three seeded variants each), an object for every constructor o
 and constructor with that constructor forced into every position of its type, plus 1000 seeded
 mutants. It sends the same inputs to two binaries in one run: the old one linked from the base
 commit's copies of the changed `src/` files, the new one linked from the objects in the host object
-directory. Each input gets 41 probes (`tests/flatten_equivalence/`), one per exported function the
+directory. Each input gets 40 probes (`tests/flatten_equivalence/`), one per exported function the
 Flatten helpers changed or reach. A probe is one tab-separated field of the output line. The old build
 marks a probe that raised with `!`; for such a probe the new build may differ, and it may not raise.
 Every other probe must match exactly. The run fails when the new build raises in any probe, when a
@@ -149,7 +149,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
   `tests/flatten_gifs/` (4), `tests/flatten_secret_chats/` (7), `tests/flatten_reactions/` (12),
   `tests/flatten_bots/` (7),
-  `tests/flatten_message_content/` (21), `tests/flatten_forums/` (16),
+  `tests/flatten_message_content/` (21), `tests/flatten_forums/` (13),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,

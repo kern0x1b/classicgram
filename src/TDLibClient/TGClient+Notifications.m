@@ -7,7 +7,14 @@
 #import "TGAccountManager.h"
 #import "TGArchiveChatListSettings.h"
 #import "TGFlattenMessage.h"
-#import "TGPushExtraLine.h"
+#import "TGNotificationPushText.h"
+#import "TDNotification.h"
+#import "TDNotificationType.h"
+#import "TDNotificationTypeNewMessage.h"
+#import "TDNotificationTypeNewPushMessage.h"
+#import "TDMessage.h"
+#import "TDMessageSender.h"
+#import "TDMessageSenderUser.h"
 #import "TDMessageContent.h"
 #import "TDNotificationSettingsScope.h"
 #import "TDNotificationSettingsScopeChannelChats.h"
@@ -71,70 +78,6 @@ static NSString *TGNotifPipeFragment(NSString *localized) {
 	NSRange bar = [localized rangeOfString:@"|"];
 	return bar.location != NSNotFound ? [localized substringFromIndex:bar.location + 1]
 									   : localized;
-}
-
-static BOOL TGNotifPushContentIsSelfNarrating(NSDictionary *content) {
-	if (![content isKindOfClass:[NSDictionary class]])
-		return NO;
-	NSString *type = content[@"@type"];
-	if ([content[@"is_pinned"] boolValue])
-		return YES;
-	static NSSet *narrating = nil;
-	if (!narrating)
-		narrating = [[NSSet alloc] initWithObjects:
-				@"pushMessageContentChatAddMembers", @"pushMessageContentChatDeleteMember",
-			@"pushMessageContentChatChangeTitle", @"pushMessageContentChatChangePhoto",
-			@"pushMessageContentChatJoinByLink", @"pushMessageContentChatJoinByRequest",
-			@"pushMessageContentBasicGroupChatCreate", @"pushMessageContentVideoChatStarted",
-			@"pushMessageContentVideoChatEnded", @"pushMessageContentScreenshotTaken",
-			@"pushMessageContentGameScore", nil];
-	return (type.length && [narrating containsObject:type]) ||
-		TGPushExtraLineIsSelfNarrating(type);
-}
-
-static NSString *TGNotifPinnedDescriptorForPushType(NSString *type) {
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPhoto)
-		return TGPinnedDescriptorForContentKind(@"messagePhoto");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideo)
-		return TGPinnedDescriptorForContentKind(@"messageVideo");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAnimation)
-		return TGPinnedDescriptorForContentKind(@"messageAnimation");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVoiceNote)
-		return TGPinnedDescriptorForContentKind(@"messageVoiceNote");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoNote)
-		return TGPinnedDescriptorForContentKind(@"messageVideoNote");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAudio)
-		return TGPinnedDescriptorForContentKind(@"messageAudio");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentDocument)
-		return TGPinnedDescriptorForContentKind(@"messageDocument");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentSticker)
-		return TGPinnedDescriptorForContentKind(@"messageSticker");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentContact)
-		return TGPinnedDescriptorForContentKind(@"messageContact");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentLocation)
-		return TGPinnedDescriptorForContentKind(@"messageLocation");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPoll)
-		return TGPinnedDescriptorForContentKind(@"messagePoll");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGame)
-		return TGPinnedDescriptorForContentKind(@"messageGame");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChecklist)
-		return TGPinnedDescriptorForContentKind(@"messageChecklist");
-	return nil;
-}
-
-static NSString *TGNotifPinnedNoticeForPushContent(NSDictionary *content, NSString *actorName) {
-	NSString *type = content[@"@type"];
-	NSString *actor = TGNotifActorOrSomeone(actorName);
-	NSString *descriptor = TGNotifPinnedDescriptorForPushType(type);
-	if (!descriptor.length && TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentText) {
-		NSString *text = TGNotifString(content, @"text");
-		descriptor = text.length
-			? [NSString stringWithFormat:@"\"%@\"", text]
-			: TGStr_Chat_PinnedDescriptor_Message();
-	}
-	return descriptor.length
-		? TGComposePinnedNotice(actor, descriptor)
-		: TGStr_Message_PinnedGenericMessage(actor);
 }
 
 static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
@@ -508,122 +451,6 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 	}];
 }
 
-- (NSString *)previewTextForPushContent:(NSDictionary *)content actorName:(NSString *)actorName {
-	if (![content isKindOfClass:[NSDictionary class]])
-		return @"";
-	NSString *type = content[@"@type"];
-	if (![type isKindOfClass:[NSString class]])
-		return @"";
-
-	if ([content[@"is_pinned"] boolValue])
-		return TGNotifPinnedNoticeForPushContent(content, actorName);
-
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentText)
-		return TGNotifString(content, @"text");
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPhoto) {
-		NSString *caption = TGNotifString(content, @"caption");
-		if ([content[@"is_secret"] boolValue])
-			return TGStr_SecretImage_Title();
-		return caption.length ? caption : TGStr_Message_Photo();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideo) {
-		NSString *caption = TGNotifString(content, @"caption");
-		if ([content[@"is_secret"] boolValue])
-			return TGStr_SecretVideo_Title();
-		return caption.length ? caption : TGStr_Message_Video();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAnimation) {
-		NSString *caption = TGNotifString(content, @"caption");
-		return caption.length ? caption : TGStr_Message_Animation();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVoiceNote)
-		return TGStr_Message_Audio();
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoNote)
-		return TGStr_Message_VideoMessage();
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentAudio)
-		return TGStr_SharedMedia_CategoryOther();
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentDocument)
-		return TGStr_Message_File();
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentSticker) {
-		NSString *emoji = TGNotifString(content, @"emoji");
-		return emoji.length
-			? TGStr_Message_StickerText(emoji)
-			: TGStr_Message_Sticker();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentContact) {
-		NSString *name = TGNotifString(content, @"name");
-		return name.length ? name : TGStr_Message_Contact();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentContactRegistered)
-		return TGNotifPipeFragment(TGStr_PUSH_CONTACT_JOINED(TGNotifActorOrSomeone(actorName)));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentLocation)
-		return [content[@"is_live"] boolValue] ? TGStr_Message_LiveLocation()
-												: TGStr_Message_Location();
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentPoll) {
-		NSString *question = TGNotifString(content, @"question");
-		return question.length ? question : TGStr_Watch_Message_Poll();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGame) {
-		NSString *title = TGNotifString(content, @"title");
-		return title.length ? title : TGStr_Message_Game();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentGameScore) {
-		NSInteger score = [TGNotifNumber(content, @"score") integerValue];
-		return TGStr_Notification_GameScore(TGNotifActorOrSomeone(actorName), (long) score);
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentInvoice) {
-		NSString *price = TGNotifString(content, @"price");
-		return price.length ? price : TGStr_Watch_Message_Invoice();
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentScreenshotTaken)
-		return TGStr_Notification_SecretChatMessageScreenshot(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatAddMembers) {
-		NSString *name = TGNotifString(content, @"member_name");
-		if ([content[@"is_returned"] boolValue])
-			return TGStr_Notification_JoinedChat(TGNotifActorOrSomeone(actorName));
-		return TGStr_Notification_Invited(TGNotifActorOrSomeone(actorName), name.length ? name : TGStr_Notification_UnknownUserListLowercase());
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatDeleteMember) {
-		NSString *name = TGNotifString(content, @"member_name");
-		if ([content[@"is_left"] boolValue])
-			return TGStr_Notification_LeftChat(TGNotifActorOrSomeone(actorName));
-		return TGStr_Notification_Kicked(TGNotifActorOrSomeone(actorName), name.length ? name : TGStr_Notification_UnknownUserListLowercase());
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatChangeTitle) {
-		NSString *title = TGNotifString(content, @"title");
-		return TGStr_Notification_ChangedGroupName(TGNotifActorOrSomeone(actorName), title);
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatChangePhoto)
-		return TGStr_Notification_ChangedGroupPhoto(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatJoinByLink)
-		return TGStr_Notification_JoinedGroupByLink(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentChatJoinByRequest)
-		return TGStr_Notification_JoinedGroupByRequest(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentBasicGroupChatCreate)
-		return TGStr_Notification_CreatedChat(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoChatStarted)
-		return TGStr_Notification_VoiceChatStarted(TGNotifActorOrSomeone(actorName));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentVideoChatEnded)
-		return TGNotifPipeFragment(TGStr_PUSH_CHAT_VOICECHAT_END(TGNotifActorOrSomeone(actorName), @""));
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentMessageForwards) {
-		NSInteger count = [TGNotifNumber(content, @"total_count") integerValue];
-		return TGStr_PUSH_MESSAGE_FWDS_TEXT(count);
-	}
-	if (TDPushMessageContentKindForTypeName(type) == TDPushMessageContentKindPushMessageContentMediaAlbum) {
-		NSInteger count = [TGNotifNumber(content, @"total_count") integerValue];
-		if ([content[@"has_photos"] boolValue])
-			return TGStr_PUSH_MESSAGE_PHOTOS_TEXT(count);
-		if ([content[@"has_videos"] boolValue])
-			return TGStr_PUSH_MESSAGE_VIDEOS_TEXT(count);
-		return TGStr_PUSH_MESSAGE_FILES_TEXT(count);
-	}
-	NSString *extra = TGPushExtraLine(content, actorName);
-	if (extra.length)
-		return extra;
-
-	return TGStr_PUSH_LOCKED_MESSAGE(@"");
-}
-
 - (NSString *)previewTextForMessageContent:(NSDictionary *)content actorName:(NSString *)actorName {
 	if (![content isKindOfClass:[NSDictionary class]])
 		return @"";
@@ -745,72 +572,70 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 	return [self nameForUserId:chatId];
 }
 
-- (NSDictionary *)alertForNotification:(NSDictionary *)notification
+- (int32_t)forumTopicIdForNotification:(TDNotification *)notification {
+	return TGNotificationForumTopicId(notification);
+}
+
+- (NSDictionary *)alertForNotification:(TDNotification *)notification
 							  chatName:(NSString *)chatName {
-	if (![notification isKindOfClass:[NSDictionary class]])
-		return nil;
-	NSDictionary *type = notification[@"type"];
-	if (![type isKindOfClass:[NSDictionary class]])
+	TDNotificationType *type = notification.type;
+	if (!type)
 		return nil;
 
-	NSString *typeName = type[@"@type"];
-	NSString *title = chatName.length ? chatName : @"Telegram";
+	NSString *title = @"Telegram";
+	if (chatName.length)
+		title = chatName;
 	NSString *body = nil;
 	int64_t chatId = 0;
 
-	switch (TDNotificationTypeKindForTypeName(typeName)) {
+	switch (type.kind) {
 		case TDNotificationTypeKindNotificationTypeNewPushMessage: {
-			NSString *sender = TGNotifString(type, @"sender_name");
+			TDNotificationTypeNewPushMessage *push = (TDNotificationTypeNewPushMessage *) type;
+			NSString *sender = push.senderName;
 			if (sender.length && !chatName.length)
 				title = sender;
-			NSDictionary *pushContent = type[@"content"];
-			body = [self previewTextForPushContent:type[@"content"] actorName:sender];
+			body = TGPushNotificationText(push.content, sender);
 			if (sender.length && chatName.length && ![sender isEqualToString:chatName] &&
-				!TGNotifPushContentIsSelfNarrating(pushContent))
+				!TGPushNotificationIsSelfNarrating(push.content))
 				body = [NSString stringWithFormat:@"%@: %@", sender, body];
 			break;
 		}
 		case TDNotificationTypeKindNotificationTypeNewMessage: {
-			NSDictionary *message = type[@"message"];
-			if ([message isKindOfClass:[NSDictionary class]]) {
-				chatId = [message[@"chat_id"] longLongValue];
-				int64_t senderId = 0;
-				NSDictionary *sender = message[@"sender_id"];
-				if ([sender isKindOfClass:[NSDictionary class]])
-					senderId = [sender[@"user_id"] longLongValue];
-				NSString *name = senderId ? [self nameForUserId:senderId] : nil;
-				if (![type[@"show_preview"] boolValue]) {
-					title = @"Telegram";
-					body = TGStr_PUSH_LOCKED_MESSAGE(@"");
-				} else {
-					NSDictionary *messageContent = message[@"content"];
-					NSString *contentType =
-						[messageContent isKindOfClass:[NSDictionary class]] &&
-								[messageContent[@"@type"] isKindOfClass:[NSString class]]
-							? messageContent[@"@type"]
-							: @"";
-					NSString *preview = [self previewTextForMessageContent:message[@"content"]
-																   actorName:name];
-					body = preview.length
-						? preview
-						: TGStr_PUSH_LOCKED_MESSAGE(@"");
-					if (name.length && chatName.length && ![name isEqualToString:chatName] &&
-						!TGNotifMessageContentIsSelfNarrating(contentType))
-						body = [NSString stringWithFormat:@"%@: %@", name, body];
-					else if (name.length && !chatName.length)
-						title = name;
-				}
+			TDNotificationTypeNewMessage *newMessage = (TDNotificationTypeNewMessage *) type;
+			TDMessage *message = newMessage.message;
+			if (!message)
+				break;
+			chatId = message.chatId;
+			int64_t senderId = 0;
+			if (message.senderId.kind == TDMessageSenderKindMessageSenderUser)
+				senderId = ((TDMessageSenderUser *) message.senderId).userId;
+			NSString *name = nil;
+			if (senderId)
+				name = [self nameForUserId:senderId];
+			if (!newMessage.showPreview) {
+				title = @"Telegram";
+				body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+				break;
 			}
+			NSDictionary *messageContent = message.content.rawJSON;
+			NSString *contentType = messageContent[@"@type"];
+			NSString *preview = [self previewTextForMessageContent:messageContent actorName:name];
+			body = TGStr_PUSH_LOCKED_MESSAGE(@"");
+			if (preview.length)
+				body = preview;
+			if (name.length && chatName.length && ![name isEqualToString:chatName] &&
+				!TGNotifMessageContentIsSelfNarrating(contentType))
+				body = [NSString stringWithFormat:@"%@: %@", name, body];
+			else if (name.length && !chatName.length)
+				title = name;
 			break;
 		}
-		case TDNotificationTypeKindNotificationTypeNewSecretChat: {
+		case TDNotificationTypeKindNotificationTypeNewSecretChat:
 			body = TGStr_PUSH_ENCRYPTION_REQUEST(@"");
 			break;
-		}
-		case TDNotificationTypeKindNotificationTypeNewCall: {
+		case TDNotificationTypeKindNotificationTypeNewCall:
 			body = TGStr_Notification_CallIncoming();
 			break;
-		}
 		default:
 			break;
 	}

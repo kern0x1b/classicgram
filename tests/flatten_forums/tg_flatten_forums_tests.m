@@ -302,57 +302,6 @@ TGTestOutcome TGFlattenForumsTestFlattenTopicDefaultsForMinimalPayload(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationExtractsForumTopicId(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *notification = @{
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"topic_id" : @{
-					@"@type" : @"messageTopicForum",
-					@"forum_topic_id" : @42,
-				},
-			},
-		},
-	};
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(notification), 42,
-			"a notification for a forum message must yield its forum_topic_id");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationIsZeroForNonForumTopic(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *notification = @{
-		@"type" : @{
-			@"@type" : @"notificationTypeNewMessage",
-			@"message" : @{
-				@"topic_id" : @{@"@type" : @"messageTopicThread", @"message_thread_id" : @42},
-			},
-		},
-	};
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(notification), 0,
-			"a non-forum message topic must not be reported as a forum topic id");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenForumsTestTopicIdForNotificationIsZeroForNonMessageNotification(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectEqualInteger(&outcome, TGForumsTopicIdForNotification(nil), 0,
-			"a nil notification must yield 0, not crash");
-	TGTestExpectEqualInteger(&outcome,
-			TGForumsTopicIdForNotification(@{@"type" : @{@"@type" : @"notificationTypeMessageTimeout"}}),
-			0, "a non-new-message notification type must yield 0");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenForumsTestTopicRowsNameEveryKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

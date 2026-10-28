@@ -1,13 +1,21 @@
-#import "tg_push_extra_line_tests.h"
-#import "../../src/Wire/Flatten/TGPushExtraLine.h"
+#import "tg_push_text_tests.h"
+#import "TDNotification.h"
+#import "TDPushMessageContent.h"
+#import "../../src/TDLibClient/TGNotificationPushText.h"
+#import "../../src/Wire/Flatten/TGFlattenMessage.h"
+#import "TGStrings.h"
 
-static NSString *TGPushLine(NSString *type, NSDictionary *fields) {
+static TDPushMessageContent *TGPushContent(NSString *type, NSDictionary *fields) {
 	NSMutableDictionary *content = [NSMutableDictionary dictionaryWithDictionary:fields];
 	content[@"@type"] = type;
-	return TGPushExtraLine(content, @"Marianna");
+	return [TDPushMessageContent objectWithJSON:content];
 }
 
-TGTestOutcome TGPushExtraLineTestKindsThatReadAsANewMessage(void) {
+static NSString *TGPushLine(NSString *type, NSDictionary *fields) {
+	return TGPushNotificationText(TGPushContent(type, fields), @"Marianna");
+}
+
+TGTestOutcome TGPushTextTestKindsThatReadAsANewMessage(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectTrue(&outcome,
@@ -84,17 +92,84 @@ TGTestOutcome TGPushExtraLineTestKindsThatReadAsANewMessage(void) {
 					@"You have a new message"],
 			"a hidden push is the one kind that really is just a new message");
 
-	TGTestExpectTrue(&outcome, TGPushExtraLine(@{@"@type" : @"pushMessageContentText"}, @"M") == nil,
-			"a kind the older path already writes is left to it");
-	TGTestExpectTrue(&outcome, TGPushExtraLine(nil, @"M") == nil,
-			"no content at all is not a line");
+	TGTestExpectTrue(&outcome,
+			[TGPushNotificationText(nil, @"M") isEqualToString:TGStr_PUSH_LOCKED_MESSAGE(@"")],
+			"no content at all reads as the locked line");
 
 	TGTestExpectTrue(&outcome,
-			TGPushExtraLineIsSelfNarrating(@"pushMessageContentRecurringPayment"),
+			TGPushNotificationIsSelfNarrating(TGPushContent(@"pushMessageContentRecurringPayment", @{})),
 			"a line that does not name its actor must not be prefixed with the sender's name");
 	TGTestExpectTrue(&outcome,
-			!TGPushExtraLineIsSelfNarrating(@"pushMessageContentSuggestBirthdate"),
+			!TGPushNotificationIsSelfNarrating(TGPushContent(@"pushMessageContentSuggestBirthdate", @{})),
 			"a bare noun phrase still wants the sender's name in front of it");
+
+	return outcome;
+}
+
+TGTestOutcome TGPushTextTestPinnedTextQuotesTheText(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGTestExpectTrue(&outcome,
+			[TGPushLine(@"pushMessageContentText", @{@"text" : @"Hi", @"is_pinned" : @YES}) isEqualToString:
+					TGComposePinnedNotice(@"Marianna", @"\"Hi\"")],
+			"a pinned text message quotes its text in the pinned notice");
+	TGTestExpectTrue(&outcome,
+			[TGPushLine(@"pushMessageContentText", @{@"text" : @"Hi"}) isEqualToString:@"Hi"],
+			"a text push that is not pinned is its own text");
+	TGTestExpectTrue(&outcome,
+			TGPushNotificationIsSelfNarrating(TGPushContent(@"pushMessageContentText", @{@"is_pinned" : @YES})),
+			"a pinned notice names the actor itself, so the sender is not prefixed again");
+
+	return outcome;
+}
+
+TGTestOutcome TGPushTextTestForumTopicIdFromNotification(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDNotification *notification = [TDNotification objectWithJSON:@{
+		@"@type" : @"notification",
+		@"type" : @{
+			@"@type" : @"notificationTypeNewMessage",
+			@"message" : @{
+				@"@type" : @"message",
+				@"topic_id" : @{
+					@"@type" : @"messageTopicForum",
+					@"forum_topic_id" : @42,
+				},
+			},
+		},
+	}];
+
+	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(notification), 42,
+			"a notification for a forum message must yield its forum_topic_id");
+
+	return outcome;
+}
+
+TGTestOutcome TGPushTextTestForumTopicIdIsZeroForOtherTopicsAndNotifications(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDNotification *thread = [TDNotification objectWithJSON:@{
+		@"@type" : @"notification",
+		@"type" : @{
+			@"@type" : @"notificationTypeNewMessage",
+			@"message" : @{
+				@"@type" : @"message",
+				@"topic_id" : @{@"@type" : @"messageTopicThread", @"message_thread_id" : @42},
+			},
+		},
+	}];
+	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(thread), 0,
+			"a non-forum message topic must not be reported as a forum topic id");
+
+	TDNotification *timeout = [TDNotification objectWithJSON:@{
+		@"@type" : @"notification",
+		@"type" : @{@"@type" : @"notificationTypeMessageTimeout"},
+	}];
+	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(timeout), 0,
+			"a non-new-message notification type must yield 0");
+	TGTestExpectEqualInteger(&outcome, TGNotificationForumTopicId(nil), 0,
+			"a nil notification must yield 0, not crash");
 
 	return outcome;
 }

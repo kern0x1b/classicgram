@@ -75,25 +75,6 @@ NSString *TGForumsMessagePreview(NSDictionary *message) {
 	return TGMessageContentKindLabel(content) ?: @"";
 }
 
-int32_t TGForumsTopicIdForNotification(NSDictionary *notification) {
-	if (![notification isKindOfClass:NSDictionary.class])
-		return 0;
-	NSDictionary *type = TGFlattenDictOf(notification)[@"type"];
-	if (![type isKindOfClass:NSDictionary.class])
-		return 0;
-	if (TDNotificationTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDNotificationTypeKindNotificationTypeNewMessage)
-		return 0;
-	NSDictionary *message = TGFlattenDictOf(type)[@"message"];
-	if (![message isKindOfClass:NSDictionary.class])
-		return 0;
-	NSDictionary *topicId = TGFlattenDictOf(message)[@"topic_id"];
-	if (![topicId isKindOfClass:NSDictionary.class])
-		return 0;
-	if (TDMessageTopicKindForTypeName(TGFlattenDictOf(topicId)[@"@type"]) != TDMessageTopicKindMessageTopicForum)
-		return 0;
-	return (int32_t)TGFlattenLongLong(TGFlattenDictOf(topicId)[@"forum_topic_id"]);
-}
-
 static NSNumber *TGForumsInt64(id value) {
 	if ([value isKindOfClass:NSNumber.class])
 		return value;

@@ -7,7 +7,14 @@
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Forums.h"
-#import "TGFlattenForums.h"
+#import "TDUpdate.h"
+#import "TDUpdateNotificationGroup.h"
+#import "TDNotification.h"
+#import "TDNotificationType.h"
+#import "TDNotificationTypeNewMessage.h"
+#import "TDMessage.h"
+#import "TDMessageTopic.h"
+#import "TDMessageTopicForum.h"
 #import "TGPasscodeLock.h"
 #import "TGInAppNotificationPreferences.h"
 #import "TGSettingsService.h"
@@ -283,7 +290,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		return;
 
 	if ([type isEqualToString:@"updateNotificationGroup"])
-		[self applyNotificationGroup:update];
+		[self applyNotificationGroup:(TDUpdateNotificationGroup *) [TDUpdate objectWithJSON:update]];
 	else if ([type isEqualToString:@"updateActiveNotifications"])
 		[self applyActiveNotifications:update[@"groups"]];
 	else if ([type isEqualToString:@"updateChatReadInbox"])
@@ -307,23 +314,23 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	}
 }
 
-- (void)applyNotificationGroup:(NSDictionary *)update {
-	NSInteger groupId = [update[@"notification_group_id"] integerValue];
-	int64_t chatId = [update[@"chat_id"] longLongValue];
-	int64_t settingsChatId = [update[@"notification_settings_chat_id"] longLongValue];
+- (void)applyNotificationGroup:(TDUpdateNotificationGroup *)update {
+	NSInteger groupId = update.notificationGroupId;
+	int64_t chatId = update.chatId;
+	int64_t settingsChatId = update.notificationSettingsChatId;
 	if (!settingsChatId)
 		settingsChatId = chatId;
-	long long soundId = [update[@"notification_sound_id"] longLongValue];
+	long long soundId = update.notificationSoundId;
 
 	if (chatId)
 		self.chatIdByGroup[@(groupId)] = @(chatId);
 
-	NSArray *removed = update[@"removed_notification_ids"];
-	if ([removed isKindOfClass:[NSArray class]] && removed.count)
+	NSArray<NSNumber *> *removed = update.removedNotificationIds;
+	if (removed.count)
 		[self cancelPendingLocalNotificationsForChat:chatId matchingIds:[NSSet setWithArray:removed]];
 
-	NSArray *added = update[@"added_notifications"];
-	if (![added isKindOfClass:[NSArray class]] || !added.count)
+	NSArray<TDNotification *> *added = update.addedNotifications;
+	if (!added.count)
 		return;
 
 	if ([[TGClient shared] isChatMuted:settingsChatId]) {
@@ -332,8 +339,8 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		return;
 	}
 
-	for (NSDictionary *notification in added) {
-		int32_t topicId = TGForumsTopicIdForNotification(notification);
+	for (TDNotification *notification in added) {
+		int32_t topicId = [[TGClient shared] forumTopicIdForNotification:notification];
 		if (topicId && [[TGClient shared] isForumTopicMuted:topicId inChat:chatId])
 			continue;
 		[self presentNotification:notification
@@ -401,20 +408,17 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 #pragma mark - presentation
 
-- (void)presentNotification:(NSDictionary *)notification
+- (void)presentNotification:(TDNotification *)notification
 					  group:(NSInteger)groupId
 					   chat:(int64_t)chatId
 					soundId:(long long)soundId
 					  batch:(NSUInteger)batchCount {
-	if (![notification isKindOfClass:[NSDictionary class]])
-		return;
-
 	UIApplication *app = [UIApplication sharedApplication];
 	BOOL foreground = app.applicationState == UIApplicationStateActive;
 	if (foreground && chatId != 0 && chatId == [TGClient shared].openChatId)
 		return;
 
-	NSInteger notificationId = [notification[@"id"] integerValue];
+	NSInteger notificationId = notification.identifier;
 	NSString *key = [NSString stringWithFormat:@"%d:%d", (int)groupId, (int)notificationId];
 	if ([self.recentKeySet containsObject:key])
 		return;
@@ -429,12 +433,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (!alert)
 		return;
 
-	NSDictionary *type = notification[@"type"];
+	TDNotificationType *type = notification.type;
 	BOOL locked = foreground ? [[TGPasscodeLock shared] isLocked]
 							  : [[TGPasscodeLock shared] isLockedOrWillLockOnReturn];
 	BOOL previewHidden = locked ||
-		([TGTDLibTypeOf(type) isEqualToString:@"notificationTypeNewMessage"] &&
-			![type[@"show_preview"] boolValue]);
+		(type.kind == TDNotificationTypeKindNotificationTypeNewMessage &&
+			!((TDNotificationTypeNewMessage *) type).showPreview);
 
 	NSString *title = locked ? nil : alert[@"title"];
 	NSString *body = alert[@"body"];
@@ -458,7 +462,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		self.aggregateBlockUntil = now + kNotificationAggregateBlock;
 
 	if (foreground) {
-		BOOL silent = [notification[@"is_silent"] boolValue];
+		BOOL silent = notification.isSilent;
 		dispatch_async(dispatch_get_main_queue(), ^{
 			[self presentInAppFeedbackChatId:chatId title:title body:safe silent:silent];
 		});
@@ -480,13 +484,13 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		@"chatId" : @(chatId),
 		@"groupId" : @(groupId),
 		@"notificationId" : @(notificationId),
-		@"topicId" : @(TGForumsTopicIdForNotification(notification)),
+		@"topicId" : @([[TGClient shared] forumTopicIdForNotification:notification]),
 	};
 
 	NSInteger approximateBadge = [TGSettingsService totalUnreadBadgeCount];
 	local.applicationIconBadgeNumber = approximateBadge < 0 ? 0 : approximateBadge;
 
-	NSString *sound = [notification[@"is_silent"] boolValue]
+	NSString *sound = notification.isSilent
 		? nil
 		: TGNotificationSoundName(soundId);
 	if (sound) {
