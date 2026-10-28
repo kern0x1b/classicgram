@@ -15,6 +15,8 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 	TGCallStateFailed
 };
 
+@class TDCall;
+
 @interface TGCall : NSObject
 
 + (instancetype)shared;
@@ -52,7 +54,7 @@ typedef NS_ENUM(NSInteger, TGCallState) {
 
 - (void)handleSignalingData:(NSData *)data;
 
-- (void)handleUpdate:(NSDictionary *)call;
+- (void)handleUpdate:(TDCall *)call;
 
 - (void)reactivateAudioSessionAfterInterruption;
 

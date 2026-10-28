@@ -2,11 +2,18 @@
 #import "TGLazyFramework.h"
 #import "TGClient.h"
 #import "TGClient+Calls.h"
-#import "TGCallRtcServers.h"
+#import "TGCallRtcServer.h"
 #import "TGCallsEngineSession.h"
 #import "TGVideoCapture.h"
 #import "TGVideoFrameView.h"
-#import "TGBase64.h"
+#import "TDCall.h"
+#import "TDCallDiscardReason.h"
+#import "TDCallProtocol.h"
+#import "TDCallState.h"
+#import "TDCallStateDiscarded.h"
+#import "TDCallStateError.h"
+#import "TDCallStateReady.h"
+#import "TDError.h"
 #import <AVFoundation/AVFoundation.h>
 #import <dlfcn.h>
 
@@ -131,17 +138,17 @@ static Class TGCallsEngineClass(void) {
 	__weak __typeof__(self) weakSelf = self;
 	[[TGClient shared] createCallToUserId:userId
 									 video:video
-								completion:^(int32_t callId, BOOL success){
-		[weakSelf handleCreatedCallId:callId success:success];
+								completion:^(int32_t callId, TDError *error){
+		[weakSelf handleCreatedCallId:callId error:error];
 	}];
 }
 
-- (void)handleCreatedCallId:(int32_t)callId success:(BOOL)success {
+- (void)handleCreatedCallId:(int32_t)callId error:(TDError *)error {
 	if (!self.awaitingCallId)
 		return;
 	self.awaitingCallId = NO;
 
-	if (!success || callId == 0){
+	if (error || callId == 0){
 		self.pendingHangup = NO;
 		if (self.state == TGCallStateEnded || self.state == TGCallStateFailed)
 			return;
@@ -193,13 +200,14 @@ static Class TGCallsEngineClass(void) {
 								 connectionId:[self.engine preferredRelayId]];
 }
 
-- (void)handleUpdate:(NSDictionary *)call {
-	int32_t callId = [call[@"id"] intValue];
-	NSDictionary *state = call[@"state"];
-	NSString *kind = TGTDLibTypeOf(state);
-	BOOL incomingIsTerminal = [kind isEqualToString:@"callStateDiscarded"] ||
-			[kind isEqualToString:@"callStateHangingUp"] ||
-			[kind isEqualToString:@"callStateError"];
+- (void)handleUpdate:(TDCall *)call {
+	if (!call)
+		return;
+	int32_t callId = call.identifier;
+	TDCallState *state = call.state;
+	BOOL incomingIsTerminal = state.kind == TDCallStateKindCallStateDiscarded ||
+			state.kind == TDCallStateKindCallStateHangingUp ||
+			state.kind == TDCallStateKindCallStateError;
 
 	if (callId != 0 && callId == self.cancelledCallId){
 		if (incomingIsTerminal){
@@ -207,7 +215,7 @@ static Class TGCallsEngineClass(void) {
 		} else {
 			[[TGClient shared] discardCallId:callId
 									 duration:0
-										video:[call[@"is_video"] boolValue]
+										video:call.isVideo
 								isDisconnected:NO
 								  connectionId:0];
 		}
@@ -222,7 +230,7 @@ static Class TGCallsEngineClass(void) {
 			if (!incomingIsTerminal)
 				[[TGClient shared] discardCallId:callId
 										 duration:0
-											video:[call[@"is_video"] boolValue]
+											video:call.isVideo
 									isDisconnected:NO
 									  connectionId:0];
 			return;
@@ -240,54 +248,61 @@ static Class TGCallsEngineClass(void) {
 		if (!incomingIsTerminal && callId != 0)
 			[[TGClient shared] discardCallId:callId
 									 duration:0
-										video:[call[@"is_video"] boolValue]
+										video:call.isVideo
 								isDisconnected:NO
 								  connectionId:0];
 		return;
 	}
 
-	BOOL outgoing = [call[@"is_outgoing"] boolValue];
-	if (!outgoing && callId != self.callId){
+	if (!call.isOutgoing && callId != self.callId){
 		self.muted = NO;
 		self.endReason = nil;
 		self.pendingSignaling = nil;
 	}
 	self.callId = callId;
-	self.peerUserId = [call[@"user_id"] longLongValue];
-	self.outgoing = outgoing;
-	self.video = [call[@"is_video"] boolValue];
+	self.peerUserId = call.userId;
+	self.outgoing = call.isOutgoing;
+	self.video = call.isVideo;
 	if (!self.outgoing)
 		self.localVideoRequested = self.video;
 
-	NSLog(@"TGCall: %@ (call %d, outgoing %d)", kind, self.callId, self.outgoing);
+	NSLog(@"TGCall: state %ld (call %d, outgoing %d)", (long)state.kind, self.callId, self.outgoing);
 
-	if ([kind isEqualToString:@"callStatePending"]){
+	if (state.kind == TDCallStateKindCallStatePending){
 		self.state = TGCallStatePending;
-	} else if ([kind isEqualToString:@"callStateExchangingKeys"]){
+	} else if (state.kind == TDCallStateKindCallStateExchangingKeys){
 		self.state = TGCallStateExchangingKeys;
-	} else if ([kind isEqualToString:@"callStateReady"]){
-		[self startMediaWithState:state];
-	} else if ([kind isEqualToString:@"callStateDiscarded"] ||
-			   [kind isEqualToString:@"callStateHangingUp"]){
-		NSString *reason = TGTDLibTypeOf(state[@"reason"]);
-		NSLog(@"TGCall: discarded, reason %@", reason ?: @"(none)");
+	} else if (state.kind == TDCallStateKindCallStateReady){
+		[self startMediaWithState:(TDCallStateReady *)state];
+	} else if (state.kind == TDCallStateKindCallStateDiscarded ||
+			   state.kind == TDCallStateKindCallStateHangingUp){
+		TDCallDiscardReasonKind reason = TDCallDiscardReasonKindUnknown;
+		if (state.kind == TDCallStateKindCallStateDiscarded)
+			reason = ((TDCallStateDiscarded *)state).reason.kind;
+		NSLog(@"TGCall: discarded, reason %ld", (long)reason);
 		self.endReason = [self humanReason:reason];
 		[self teardown];
 		self.state = TGCallStateEnded;
-	} else if ([kind isEqualToString:@"callStateError"]){
-		NSLog(@"TGCall: error %@ %@", state[@"error"][@"code"], state[@"error"][@"message"]);
-		self.endReason = state[@"error"][@"message"];
+	} else if (state.kind == TDCallStateKindCallStateError){
+		TDError *error = ((TDCallStateError *)state).error;
+		NSLog(@"TGCall: error %d %@", error.code, error.message);
+		self.endReason = error.message;
 		[self teardown];
 		self.state = TGCallStateFailed;
 	}
 }
 
-- (NSString *)humanReason:(NSString *)reason {
-	if ([reason isEqualToString:@"callDiscardReasonDeclined"])       return @"Declined";
-	if ([reason isEqualToString:@"callDiscardReasonMissed"])         return @"No answer";
-	if ([reason isEqualToString:@"callDiscardReasonDisconnected"])   return @"Disconnected";
-	if ([reason isEqualToString:@"callDiscardReasonHungUp"])         return @"Call ended";
-	if ([reason isEqualToString:@"callDiscardReasonUpgradeToGroupCall"]) return @"Moved to a group call";
+- (NSString *)humanReason:(TDCallDiscardReasonKind)reason {
+	if (reason == TDCallDiscardReasonKindCallDiscardReasonDeclined)
+		return @"Declined";
+	if (reason == TDCallDiscardReasonKindCallDiscardReasonMissed)
+		return @"No answer";
+	if (reason == TDCallDiscardReasonKindCallDiscardReasonDisconnected)
+		return @"Disconnected";
+	if (reason == TDCallDiscardReasonKindCallDiscardReasonHungUp)
+		return @"Call ended";
+	if (reason == TDCallDiscardReasonKindCallDiscardReasonUpgradeToGroupCall)
+		return @"Moved to a group call";
 	return nil;
 }
 
@@ -317,12 +332,11 @@ static Class TGCallsEngineClass(void) {
 	self.state = TGCallStateFailed;
 }
 
-- (void)startMediaWithState:(NSDictionary *)state {
+- (void)startMediaWithState:(TDCallStateReady *)state {
 	if (self.engine)
 		return;
 
-	NSArray *emojis = state[@"emojis"];
-	self.verificationEmojis = [emojis isKindOfClass:NSArray.class] ? emojis : nil;
+	self.verificationEmojis = state.emojis;
 
 	Class engineClass = TGCallsEngineClass();
 	if (!engineClass){
@@ -330,26 +344,24 @@ static Class TGCallsEngineClass(void) {
 		return;
 	}
 
-	NSData *key = TGBase64Decode(state[@"encryption_key"]);
+	NSData *key = state.encryptionKey;
 	if (key.length != 256){
 		[self failMediaStart:[NSString stringWithFormat:@"encryption key is %lu bytes, expected 256", (unsigned long)key.length]];
 		return;
 	}
 
-	NSArray *versions = state[@"protocol"][@"library_versions"];
-	NSString *version = [versions isKindOfClass:NSArray.class] ? versions.firstObject : nil;
-	if (![version isKindOfClass:NSString.class] || ![[engineClass libraryVersions] containsObject:version]){
+	NSString *version = state.protocol.libraryVersions.firstObject;
+	if (!version || ![[engineClass libraryVersions] containsObject:version]){
 		[self failMediaStart:[NSString stringWithFormat:@"the peer settled on protocol %@, which the engine does not speak", version]];
 		return;
 	}
 
-	NSString *customParameters = [state[@"custom_parameters"] isKindOfClass:NSString.class] ? state[@"custom_parameters"] : nil;
 	id<TGCallsEngineSession> engine = [[engineClass alloc] initWithVersion:version
 															 encryptionKey:key
 																  outgoing:self.outgoing
-																  allowP2P:[state[@"allow_p2p"] boolValue]
-																rtcServers:TGCallRtcServers(state[@"servers"], version)
-														  customParameters:customParameters];
+																  allowP2P:state.allowP2p
+																rtcServers:[TGCallRtcServer serversForCallServers:state.servers version:version]
+														  customParameters:state.customParameters];
 
 	__weak __typeof__(self) weakSelf = self;
 	engine.onStateChanged = ^(TGCallsEngineState engineState){
@@ -358,7 +370,7 @@ static Class TGCallsEngineClass(void) {
 	engine.onSignalingData = ^(NSData *data){
 		TGCall *strongSelf = weakSelf;
 		if (strongSelf.callId)
-			[[TGClient shared] sendSignalingData:TGBase64Encode(data) forCallId:strongSelf.callId];
+			[[TGClient shared] sendSignalingData:data forCallId:strongSelf.callId];
 	};
 	engine.onRemoteMediaChanged = ^(BOOL audioMuted, BOOL videoActive){
 		[weakSelf peerMediaChangedAudioMuted:audioMuted videoActive:videoActive];
@@ -367,7 +379,7 @@ static Class TGCallsEngineClass(void) {
 		[weakSelf.remoteVideoView presentBGRABytes:bgra width:width height:height bytesPerRow:bytesPerRow];
 	};
 
-	NSLog(@"TGCall: starting engine protocol %@ with %lu servers", version, (unsigned long)[state[@"servers"] count]);
+	NSLog(@"TGCall: starting engine protocol %@ with %lu servers", version, (unsigned long)state.servers.count);
 	self.state = TGCallStateConnecting;
 	self.engine = engine;
 	[engine start];

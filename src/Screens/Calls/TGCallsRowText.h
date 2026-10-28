@@ -1,9 +1,10 @@
 #import <UIKit/UIKit.h>
 
+@class TGCallHistoryItem;
+
 NSString *TGCallsInitials(NSString *name);
-NSString *TGCallsDisplayName(NSDictionary *group);
-BOOL TGCallsWasMissedByMe(NSDictionary *call);
+NSString *TGCallsDisplayName(NSString *name);
 UIColor *TGCallsMissedColour(void);
 NSString *TGCallsDurationText(NSInteger seconds);
-NSString *TGCallsKindText(NSDictionary *call);
-NSString *TGCallsSubtitleText(NSDictionary *call);
+NSString *TGCallsKindText(TGCallHistoryItem *call);
+NSString *TGCallsSubtitleText(TGCallHistoryItem *call);

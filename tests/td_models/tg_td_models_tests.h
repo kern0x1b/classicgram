@@ -5,6 +5,7 @@
 
 TGTestOutcome TGTDModelsTestDecodesATextMessageIntoTypedObjects(void);
 TGTestOutcome TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType(void);
+TGTestOutcome TGTDModelsTestKeepsTheDecodedJSONOfEveryObject(void);
 TGTestOutcome TGTDModelsTestRefusesAMismatchedConcreteType(void);
 TGTestOutcome TGTDModelsTestReadsInt64FromAStringWithoutLoss(void);
 TGTestOutcome TGTDModelsTestDecodesBytesFromBase64(void);

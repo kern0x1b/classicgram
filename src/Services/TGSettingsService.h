@@ -1,8 +1,11 @@
 #import <Foundation/Foundation.h>
 #import "TGClient.h"
+#import "TGArchiveChatListSettings.h"
 #import "TDAutosaveSettingsScope.h"
 
 @class TDError;
+@class TDScopeNotificationSettings;
+@class TGScopeNotificationDraft;
 @class TDNetworkStatistics;
 @class TDAutosaveSettings;
 @class TDAutoDownloadSettings;
@@ -161,16 +164,13 @@
 + (void)acceptArchiveAndMuteSuggestion;
 
 + (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *settings))completion;
+						  completion:(void (^)(TDScopeNotificationSettings *settings, TDError *error))completion;
 
 + (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^)(NSArray *chats, BOOL failed))completion;
+							completion:(void (^)(NSArray *chats, TDError *error))completion;
 
-+ (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(NSInteger resetCount))completion;
-
-+ (void)resetAllNotificationSettingsWithCompletion:(void (^)(BOOL ok))completion;
++ (void)resetAllNotificationSettingsWithCompletion:(void (^)(TDError *error))completion;
 
 + (void)setReactionNotificationsSource:(NSString *)source
 						pollVoteSource:(NSString *)pollVoteSource
@@ -181,21 +181,23 @@
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion;
 
-+ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds))completion;
++ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds, TDError *error))completion;
 
-+ (void)removeSavedNotificationSound:(long long)soundId;
++ (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(void (^)(TDError *error))completion;
 
-+ (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion;
++ (void)archiveChatListSettingsWithCompletion:(void (^)(TDArchiveChatListSettings *settings, TDError *error))completion;
 
-+ (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL ok))completion;
++ (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+						   completion:(void (^)(TDError *error))completion;
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
 							   completion:(void (^)(TDError *error))completion;
 
 + (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL ok))completion;
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(void (^)(TDError *error))completion;
 
 + (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion;
 

@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "jemand";
 "Notification.ViewAction" = "Anzeigen";
 "NotificationExceptions.ChatOverrideFooter" = "Diese Chats haben eigene Benachrichtigungseinstellungen. Tippen Sie einen an, um ihn auf die Standardeinstellung des Bereichs zurückzusetzen.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Jeder Chat in der obigen Liste wird auf die Standardeinstellung des Bereichs zurückgesetzt.";
 "NotificationExceptions.StoryOverrideFooter" = "Diese Chats haben eine eigene Story-Einstellung. Tippen Sie einen an, um ihn auf die Standardeinstellung zurückzusetzen.";
 "Notifications.BadgeSectionFooter" = "Steuert die Zahl, die auf dem App-Symbol angezeigt wird.";
 "Notifications.ContactsSectionFooter" = "Telegram meldet einen Kontakt aus dem Telefonbuch, sobald er sich zum ersten Mal registriert. Schalten Sie dies aus, um das zu unterdrücken.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";
@@ -3958,3 +3956,4 @@
 "Login.ResetLocalData" = "Reset local data";
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
+"Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";

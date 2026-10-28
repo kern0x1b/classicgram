@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "хтось";
 "Notification.ViewAction" = "Переглянути";
 "NotificationExceptions.ChatOverrideFooter" = "Ці чати мають власні налаштування сповіщень. Торкніться чату, щоб повернути йому налаштування області за замовчуванням.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Кожен чат у списку вище повертається до налаштувань області за замовчуванням.";
 "NotificationExceptions.StoryOverrideFooter" = "Ці чати мають власне налаштування історій. Торкніться чату, щоб повернути йому значення за замовчуванням.";
 "Notifications.BadgeSectionFooter" = "Керує числом на значку застосунку.";
 "Notifications.ContactsSectionFooter" = "Telegram повідомляє про контакт із телефонної книги, щойно він реєструється вперше. Вимкніть це, щоб не отримувати таких сповіщень.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";
@@ -3958,3 +3956,4 @@
 "Login.ResetLocalData" = "Reset local data";
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
+"Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";

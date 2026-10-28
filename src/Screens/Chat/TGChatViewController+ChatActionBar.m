@@ -309,8 +309,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	__weak typeof(self) weakSelf = self;
 	[self setChatActionBarInfo:nil];
 	if (block && userId) {
-		[[TGClient shared] setUser:userId blocked:YES completion:^(BOOL ok) {
-			if (ok)
+		[[TGClient shared] setUser:userId blocked:YES completion:^(TDError *error) {
+			if (!error)
 				return;
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -624,8 +624,8 @@ static const CGFloat kChatActionBarHeight = 40.0f;
 	button.userInteractionEnabled = NO;
 	int64_t userId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] setUser:userId blocked:NO completion:^(BOOL ok) {
-		if (ok)
+	[[TGClient shared] setUser:userId blocked:NO completion:^(TDError *error) {
+		if (!error)
 			return;
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)

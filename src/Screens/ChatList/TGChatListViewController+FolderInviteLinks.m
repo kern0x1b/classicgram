@@ -919,16 +919,20 @@ typedef NS_ENUM(NSInteger, TGFirstAvatarLookupResult) {
 }
 
 - (void)toggleArchiveSettingWithKey:(NSString *)key {
-	static NSDictionary *serverKeys = nil;
-	if (!serverKeys)
-		serverKeys = @{@"archiveUnknownSenders" : @"archiveAndMuteNewChatsFromUnknownUsers",
-			@"keepUnmutedArchived" : @"keepUnmutedChatsArchived",
-			@"keepFoldersArchived" : @"keepChatsFromFoldersArchived"};
+	static NSDictionary *flags = nil;
+	if (!flags)
+		flags = @{@"archiveUnknownSenders" : @(TGArchiveChatListFlagUnknownSenders),
+			@"keepUnmutedArchived" : @(TGArchiveChatListFlagUnmutedChats),
+			@"keepFoldersArchived" : @(TGArchiveChatListFlagFolderChats)};
+	NSNumber *flag = flags[key];
+	if (!flag)
+		return;
 
 	BOOL on = ![self.archiveSettings[key] boolValue];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] updateArchiveChatListSettings:@{serverKeys[key] : @(on)}
-										   completion:^(BOOL success) {
+	[[TGClient shared] setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on
+								   completion:^(TDError *error) {
+		(void)error;
 		TGChatListViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

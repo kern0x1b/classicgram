@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1641 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1647 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1641 test case(s), 9849 check(s), 0 failure(s)
+PASSED: 1647 test case(s), 9912 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -115,15 +115,19 @@ impure file the same way `TGFlattenMessage.m` itself was split out of `TGClient.
   different placeholders would get the same value in both — fine for every string this app actually
   ships today, asserted as current behavior, worth knowing if that ever changes.
 - `tests/flatten_story/` (30 cases), `tests/flatten_weblinks/` (17 cases),
-  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (12 cases), and
-  `tests/flatten_calls/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
-  `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, `+Account.m`, and `+Calls.m` respectively
+  `tests/flatten_chat_management/` (8 cases), `tests/flatten_account/` (12 cases) exercise pure TDLib-JSON-to-app-shape transforms extracted from
+  `TGClient+Stories.m`, `+WebLinks.m`, `+ChatManagement.m`, and `+Account.m` respectively
   — each of those category files is otherwise real TDLib RPC code and can't be host-compiled as a
   whole, but the parsing/formatting logic inside them (story-area/rich-text/page-block flattening,
-  admin-rights composition, login-code copy, call-problem mapping) is exactly as pure as
+  admin-rights composition, login-code copy) is exactly as pure as
   `TGFlattenMessage` and moved out the same way, as `TGFlatten<Area>.h/.m`. The remaining
   `TGClient+*.m` category files almost certainly hold more of this same shape — see a prior
   inventory pass for the specific candidates not yet extracted.
+- `tests/call_problem/` (3 cases) exercises `TGCallProblemForName`, which maps the call-feedback problem
+  names onto typed `TDCallProblem` objects; the written-JSON case pins the TDLib `@type` each one carries.
+- `tests/group_call_info/` (5 cases) decodes a TDLib `groupCall` and derives `TGGroupCallInfo` from it with
+  stub name resolvers: user and chat speakers keep their own ids, an unknown name stays nil, and a speaker
+  with no participant is dropped.
 - `tests/call_end_text/` (7 cases) exercises `TGCallEndText`, extracted from
   `TGCallViewController.m`'s `endText:`. The call screen's end-of-call status maps five known
   backend reason strings onto localized statuses; the reason itself can also be a raw TDLib error
@@ -142,9 +146,9 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_stickers/` (20), `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (11),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
-  `tests/flatten_privacy/` (5), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
+  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (8), `tests/flatten_history/` (8),
   `tests/flatten_gifs/` (4), `tests/flatten_secret_chats/` (7), `tests/flatten_reactions/` (12),
-  `tests/flatten_bots/` (7), `tests/flatten_notifications/` (9),
+  `tests/flatten_bots/` (7),
   `tests/flatten_message_content/` (21), `tests/flatten_forums/` (16),
   `tests/flatten_saved_messages/` (21), and `tests/flatten_direct_messages/` (16) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`

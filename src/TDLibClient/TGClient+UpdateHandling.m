@@ -49,7 +49,9 @@
 #import "TGBase64.h"
 #import "TGUpdateRoute.h"
 #import "TDUpdate.h"
+#import "TDUpdateCall.h"
 #import "TDUpdateAutosaveSettings.h"
+#import "TDUpdateReactionNotificationSettings.h"
 #import "TDAuthorizationState.h"
 #import "TDRegistry.h"
 #import "TDError.h"
@@ -403,7 +405,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleAuthState:obj[@"authorization_state"]];
 			break;
 		case TGUpdateGroupReactionNotificationSettings:
-			[self applyReactionNotificationSettingsUpdate:obj];
+			[self applyReactionNotificationSettingsUpdate:[TDUpdateReactionNotificationSettings objectWithJSON:obj]];
 			break;
 		case TGUpdateGroupAutosaveSettings:
 			[self applyAutosaveSettingsUpdate:[TDUpdateAutosaveSettings objectWithJSON:obj]];
@@ -683,7 +685,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupCall:
-			[[TGCall shared] handleUpdate:obj[@"call"]];
+			[[TGCall shared] handleUpdate:[TDUpdateCall objectWithJSON:obj].call];
 			break;
 		case TGUpdateGroupGroupCall: {
 			NSDictionary *groupCall = [obj[@"group_call"] isKindOfClass:NSDictionary.class] ? obj[@"group_call"] : nil;

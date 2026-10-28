@@ -10,6 +10,7 @@
 #import "AppDelegate.h"
 #import "TGImageDecode.h"
 #import "TGClient+Search.h"
+#import "TGChatSummary.h"
 #import "TGClient+ChatList.h"
 #import "TGClient+SecretChats.h"
 #import "TGTheme.h"
@@ -78,8 +79,8 @@
 	[[NSUserDefaults standardUserDefaults] synchronize];
 
 	NSMutableArray *keptRemote = [NSMutableArray array];
-	for (NSDictionary *old in self.remoteRecents) {
-		if (![old isKindOfClass:NSDictionary.class] || [old[@"id"] longLongValue] == chatId)
+	for (TGChatSummary *old in self.remoteRecents) {
+		if (old.chatId == chatId)
 			continue;
 		[keptRemote addObject:old];
 	}
@@ -282,23 +283,17 @@
 			@"fileId" : ([[TGClient shared] photoFileIdForChat:chatId]
 					?: [NSNull null])}];
 	}
-	for (NSDictionary *r in self.remoteRecents) {
-		if (![r isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t chatId = [r[@"id"] longLongValue];
-		NSString *title = [r[@"title"] isKindOfClass:NSString.class] ? r[@"title"] : @"";
+	for (TGChatSummary *r in self.remoteRecents) {
+		int64_t chatId = r.chatId;
+		NSString *title = r.title;
 		if (!chatId || !title.length || [seen containsObject:@(chatId)])
 			continue;
 		[seen addObject:@(chatId)];
 		[rows addObject:@{@"title" : title,
 			@"subtitle" : @"",
 			@"chatId" : @(chatId),
-			@"isGroup" : @NO,
-			@"unknownType" : @YES,
-			@"fileId" : ([r[@"photoFileId"] isKindOfClass:NSNumber.class]
-					? r[@"photoFileId"]
-					: ([[TGClient shared] photoFileIdForChat:chatId]
-							  ?: [NSNull null]))}];
+			@"isGroup" : @(r.isGroup || r.isChannel),
+			@"fileId" : (r.photoFileId ? r.photoFileId : [NSNull null])}];
 	}
 	return rows;
 }
@@ -572,13 +567,12 @@
 - (void)loadHashtagSuggestions:(NSString *)tag generation:(NSUInteger)generation {
 	NSString *prefix = [tag substringFromIndex:1];
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchHashtagsWithPrefix:prefix limit:10 completion:^(NSArray *hashtags) {
+	[[TGClient shared] searchHashtagsWithPrefix:prefix limit:10 completion:^(NSArray<NSString *> *hashtags, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
 		NSMutableArray *rows = [NSMutableArray array];
-		for (id entry in hashtags) {
-			NSString *entryString = [entry isKindOfClass:NSString.class] ? entry : nil;
+		for (NSString *entryString in hashtags) {
 			if (!entryString.length)
 				continue;
 			[rows addObject:@{@"title" : [@"#" stringByAppendingString:entryString],
@@ -588,7 +582,7 @@
 				@"isGroup" : @NO,
 				@"fileId" : [NSNull null]}];
 		}
-		strongSelf.hashtagHits = rows;
+		strongSelf.hashtagHits = error ? @[] : rows;
 		if (strongSelf->_pending > 0)
 			strongSelf->_pending--;
 		[strongSelf rebuildSections];
@@ -626,79 +620,7 @@
 	TGClient *client = [TGClient shared];
 	[client searchPublicChatsWithQuery:query
 								  type:type
-							completion:^(NSArray *chats) {
-								TGSearchViewController *strongSelf = weakSelf;
-								if (!strongSelf || generation != strongSelf->_generation)
-									return;
-
-								NSMutableSet *known = [NSMutableSet set];
-								for (NSDictionary *row in strongSelf.chatHits)
-									[known addObject:@([row[@"chatId"] longLongValue])];
-
-								NSMutableArray *rows = [NSMutableArray array];
-								for (NSDictionary *chat in chats) {
-									if (![chat isKindOfClass:NSDictionary.class])
-										continue;
-									int64_t chatId = [chat[@"id"] longLongValue];
-									NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
-									if (!chatId || !title.length || [known containsObject:@(chatId)])
-										continue;
-									if (strongSelf->_chatTypeIndex == 1 && ![chat[@"isPrivate"] boolValue])
-										continue;
-									if (strongSelf->_chatTypeIndex == 2 && ![chat[@"isGroup"] boolValue])
-										continue;
-									if (strongSelf->_chatTypeIndex == 3 && ![chat[@"isChannel"] boolValue])
-										continue;
-									[known addObject:@(chatId)];
-
-									NSString *username = [chat[@"username"] isKindOfClass:NSString.class]
-										? chat[@"username"]
-										: @"";
-									NSInteger members = [chat[@"memberCount"] integerValue];
-									NSString *subtitle = username.length
-										? [@"@" stringByAppendingString:username]
-										: @"";
-									if (members > 0) {
-										BOOL isChannel = [chat[@"isChannel"] boolValue];
-										NSString *count = isChannel
-											? TGStr_Conversation_StatusSubscribers(members)
-											: TGStr_Conversation_StatusMembers(members);
-										subtitle = subtitle.length
-											? [NSString stringWithFormat:@"%@, %@", subtitle, count]
-											: count;
-									}
-
-									id fileId = [chat[@"photoFileId"] isKindOfClass:NSNumber.class]
-										? chat[@"photoFileId"]
-										: ([client photoFileIdForChat:chatId] ?: [NSNull null]);
-									[rows addObject:@{@"title" : title,
-										@"subtitle" : subtitle,
-										@"chatId" : @(chatId),
-										@"isGroup" : @([chat[@"isGroup"] boolValue] ||
-											[chat[@"isChannel"] boolValue]),
-										@"fileId" : fileId}];
-									if (rows.count >= 8)
-										break;
-								}
-
-								strongSelf.globalHits = rows;
-								if (strongSelf->_chatSearchPending > 0)
-									strongSelf->_chatSearchPending--;
-								if (strongSelf->_chatSearchPending == 0)
-									[strongSelf dedupeGlobalHitsAgainstChatHitsIfBothSearchesFinished];
-								if (strongSelf->_pending > 0)
-									strongSelf->_pending--;
-								[strongSelf rebuildSections];
-							}];
-}
-
-- (BOOL)localChatListIsShort {
-	return [TGClient shared].chats.count < 50;
-}
-
-- (void)searchChatsOnServer:(NSString *)query generation:(NSUInteger)generation {
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchChatsOnServerWithQuery:query limit:20 completion:^(NSArray *chats) {
+							completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf || generation != strongSelf->_generation)
 			return;
@@ -707,23 +629,81 @@
 		for (NSDictionary *row in strongSelf.chatHits)
 			[known addObject:@([row[@"chatId"] longLongValue])];
 
-		NSMutableArray *extra = [NSMutableArray array];
-		for (NSDictionary *chat in chats) {
-			if (![chat isKindOfClass:NSDictionary.class])
+		NSArray<TGChatSummary *> *found = error ? @[] : chats;
+		NSMutableArray *rows = [NSMutableArray array];
+		for (TGChatSummary *chat in found) {
+			int64_t chatId = chat.chatId;
+			NSString *title = chat.title;
+			if (!chatId || !title.length || [known containsObject:@(chatId)])
 				continue;
-			int64_t chatId = [chat[@"id"] longLongValue];
-			NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+			if (strongSelf->_chatTypeIndex == 1 && !chat.isPrivate)
+				continue;
+			if (strongSelf->_chatTypeIndex == 2 && !chat.isGroup)
+				continue;
+			if (strongSelf->_chatTypeIndex == 3 && !chat.isChannel)
+				continue;
+			[known addObject:@(chatId)];
+
+			NSString *subtitle = chat.username.length
+				? [@"@" stringByAppendingString:chat.username]
+				: @"";
+			NSInteger members = chat.memberCount.integerValue;
+			if (members > 0) {
+				NSString *count = chat.isChannel
+					? TGStr_Conversation_StatusSubscribers(members)
+					: TGStr_Conversation_StatusMembers(members);
+				subtitle = subtitle.length
+					? [NSString stringWithFormat:@"%@, %@", subtitle, count]
+					: count;
+			}
+			[rows addObject:@{@"title" : title,
+				@"subtitle" : subtitle,
+				@"chatId" : @(chatId),
+				@"isGroup" : @(chat.isGroup || chat.isChannel),
+				@"fileId" : (chat.photoFileId ? chat.photoFileId : [NSNull null])}];
+			if (rows.count >= 8)
+				break;
+		}
+
+		strongSelf.globalHits = rows;
+		if (strongSelf->_chatSearchPending > 0)
+			strongSelf->_chatSearchPending--;
+		if (strongSelf->_chatSearchPending == 0)
+			[strongSelf dedupeGlobalHitsAgainstChatHitsIfBothSearchesFinished];
+		if (strongSelf->_pending > 0)
+			strongSelf->_pending--;
+		[strongSelf rebuildSections];
+	}];
+}
+
+- (BOOL)localChatListIsShort {
+	return [TGClient shared].chats.count < 50;
+}
+
+- (void)searchChatsOnServer:(NSString *)query generation:(NSUInteger)generation {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] searchChatsOnServerWithQuery:query limit:20 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
+		TGSearchViewController *strongSelf = weakSelf;
+		if (!strongSelf || generation != strongSelf->_generation)
+			return;
+
+		NSMutableSet *known = [NSMutableSet set];
+		for (NSDictionary *row in strongSelf.chatHits)
+			[known addObject:@([row[@"chatId"] longLongValue])];
+
+		NSArray<TGChatSummary *> *found = error ? @[] : chats;
+		NSMutableArray *extra = [NSMutableArray array];
+		for (TGChatSummary *chat in found) {
+			int64_t chatId = chat.chatId;
+			NSString *title = chat.title;
 			if (!chatId || !title.length || [known containsObject:@(chatId)])
 				continue;
 			[known addObject:@(chatId)];
 			[extra addObject:@{@"title" : title,
 				@"subtitle" : @"",
 				@"chatId" : @(chatId),
-				@"isGroup" : @([chat[@"isGroup"] boolValue] ||
-					[chat[@"isChannel"] boolValue]),
-				@"fileId" : ([chat[@"photoFileId"] isKindOfClass:NSNumber.class]
-						? chat[@"photoFileId"]
-						: [NSNull null])}];
+				@"isGroup" : @(chat.isGroup || chat.isChannel),
+				@"fileId" : (chat.photoFileId ? chat.photoFileId : [NSNull null])}];
 		}
 		if (extra.count)
 			strongSelf.chatHits = [strongSelf.chatHits arrayByAddingObjectsFromArray:extra];

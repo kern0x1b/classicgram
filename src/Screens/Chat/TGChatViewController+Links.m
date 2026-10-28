@@ -13,6 +13,7 @@
 #import "TGClient+Bots.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+WebLinks.h"
+#import "TGChatSummary.h"
 #import "TGClient+Search.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatManagement.h"
@@ -358,20 +359,15 @@
 		if (!username.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicChatWithUsername:username completion:^(NSDictionary *chat) {
+		[[TGClient shared] publicChatWithUsername:username completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			int64_t target = [chat[@"id"] longLongValue];
-			if (!target)
-				target = [chat[@"chatId"] longLongValue];
-			if (!target) {
+			if (error) {
 				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
 				return;
 			}
-			[strongSelf openChatId:target
-					 title:(chat[@"title"] ?: [NSString stringWithFormat:@"@%@", username])
-				isGroup:[chat[@"isGroup"] boolValue]];
+			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
 		}];
 		return YES;
 	}
@@ -458,19 +454,15 @@
 		__weak typeof(self) weakSelf = self;
 		TGClient *client = [TGClient shared];
 		NSString *referrer = link[@"referrer"];
-		[client chatAffiliateProgramWithUsername:username referrer:referrer completion:^(NSDictionary *chat) {
+		[client chatAffiliateProgramWithUsername:username referrer:referrer completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			int64_t target = [chat[@"id"] longLongValue];
-			if (!target)
-				target = [chat[@"chatId"] longLongValue];
-			if (!target) {
+			if (error) {
 				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
 				return;
 			}
-			NSString *chatTitle = chat[@"title"] ?: [NSString stringWithFormat:@"@%@", username];
-			[strongSelf openChatId:target title:chatTitle isGroup:[chat[@"isGroup"] boolValue]];
+			[strongSelf openChatId:chat.chatId title:chat.title isGroup:chat.isGroup];
 		}];
 		return YES;
 	}
@@ -653,18 +645,15 @@
 
 	if ([section isEqualToString:@"askQuestion"]) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] publicChatWithUsername:@"BotSupport" completion:^(NSDictionary *chat) {
+		[[TGClient shared] publicChatWithUsername:@"BotSupport" completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			int64_t target = [chat[@"id"] longLongValue];
-			if (!target)
-				target = [chat[@"chatId"] longLongValue];
-			if (!target)
+			if (error) {
+				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ChannelErrorNotFound()];
 				return;
-			[strongSelf openChatId:target
-					 title:(chat[@"title"] ?: TGStr_Profile_ContactTelegramSupport())
-				isGroup:NO];
+			}
+			[strongSelf openChatId:chat.chatId title:chat.title isGroup:NO];
 		}];
 		return YES;
 	}

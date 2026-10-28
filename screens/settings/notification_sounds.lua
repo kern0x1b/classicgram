@@ -11,6 +11,8 @@ function description()
                 status = {
                     loading = "isLoading",
                     loading_text = {key = "Channel.NotificationLoading"},
+                    failed = "loadFailedNotice",
+                    failed_text = {key = "Notifications.SavedSoundsLoadFailed"},
                 },
             },
         },

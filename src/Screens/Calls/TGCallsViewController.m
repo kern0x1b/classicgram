@@ -10,6 +10,8 @@
 #import "TGCallsScreen.h"
 #import "TGCallsItem.h"
 #import "TGCallsItemBuilder.h"
+#import "TGCallHistoryGroup.h"
+#import "TGCallHistoryItem.h"
 #import "TGFileDownloadService.h"
 #import "TGCallService.h"
 #import "TGSettingsService.h"
@@ -44,13 +46,13 @@ static BOOL TGCallsTabletLayout(void) {
 #pragma mark - detail screen
 
 @interface TGCallDetailViewController : TGTableScreenController
-- (instancetype)initWithGroup:(NSDictionary *)group;
+- (instancetype)initWithGroup:(TGCallHistoryGroup *)group;
 @end
 
 #pragma mark - calls list
 
 @interface TGCallsViewController () <TGCallsScreenSource>
-@property (nonatomic, strong) NSArray *groups;
+@property (nonatomic, strong) NSArray<TGCallHistoryGroup *> *groups;
 @property (nonatomic, strong) NSString *nextOffset;
 @property (nonatomic, assign) BOOL onlyMissed;
 @property (nonatomic, assign) BOOL loading;
@@ -89,7 +91,7 @@ static BOOL TGCallsTabletLayout(void) {
 		TGCallsViewController *strongSelf = weakSelf;
 		if (!strongSelf || row < 0 || row >= (NSInteger)strongSelf.groups.count)
 			return nil;
-		return [strongSelf.groups objectAtIndex:(NSUInteger)row][@"userId"];
+		return @([strongSelf.groups objectAtIndex:(NSUInteger)row].userId);
 	};
 	self.avatarPrefetcher.fileIdProvider = ^NSNumber *(int64_t userId) {
 		return [TGSettingsService photoFileIdForUserId:userId];
@@ -218,14 +220,14 @@ static BOOL TGCallsTabletLayout(void) {
 	[TGCallService callHistoryOnlyMissed:missed
 								  offset:offset
 								   limit:kCallPageSize
-							  completion:^(NSArray *calls, NSString *nextOffset, BOOL failed) {
+							  completion:^(NSArray<TGCallHistoryItem *> *items, NSString *nextOffset, TDError *error) {
 								  TGCallsViewController *strongSelf = weakSelf;
 								  if (!strongSelf || strongSelf.reloadGeneration != generation)
 									  return;
 								  strongSelf.loading = NO;
-								  if (!calls) {
+								  if (error) {
 									  strongSelf.loadedOnce = YES;
-									  strongSelf.loadFailed = failed;
+									  strongSelf.loadFailed = YES;
 									  [strongSelf refreshScreen];
 									  return;
 								  }
@@ -233,17 +235,17 @@ static BOOL TGCallsTabletLayout(void) {
 								  strongSelf.loadFailed = NO;
 								  strongSelf.lastLoadedAt = [NSDate timeIntervalSinceReferenceDate];
 
-								  if (calls.count == 0 || !nextOffset.length)
+								  if (items.count == 0 || !nextOffset.length)
 									  strongSelf.reachedEnd = YES;
-								  strongSelf.nextOffset = nextOffset ?: @"";
+								  strongSelf.nextOffset = nextOffset;
 
 								  if (strongSelf.pendingRebuild) {
 									  strongSelf.pendingRebuild = NO;
 									  strongSelf.groups = [NSArray array];
 									  [strongSelf.avatarPrefetcher.photosRequested removeAllObjects];
 								  }
-								  if (calls.count)
-									  [strongSelf appendCalls:calls];
+								  if (items.count)
+									  [strongSelf appendItems:items];
 
 								  [strongSelf refreshScreen];
 								  [strongSelf resolveMissingNames];
@@ -251,29 +253,16 @@ static BOOL TGCallsTabletLayout(void) {
 							  }];
 }
 
-- (void)appendCalls:(NSArray *)calls {
-	NSMutableArray *merged = [self.groups mutableCopy];
+- (void)appendItems:(NSArray<TGCallHistoryItem *> *)items {
+	NSMutableArray<TGCallHistoryGroup *> *merged = [self.groups mutableCopy];
 
-	for (NSDictionary *call in calls) {
-		NSMutableDictionary *last = [merged lastObject];
-		BOOL sameRun = last != nil && [last[@"userId"] longLongValue] == [call[@"userId"] longLongValue] && [last[@"missed"] boolValue] == [call[@"missed"] boolValue] && [last[@"declined"] boolValue] == [call[@"declined"] boolValue] && [last[@"outgoing"] boolValue] == [call[@"outgoing"] boolValue];
-
-		if (sameRun) {
-			[last[@"calls"] addObject:call];
+	for (TGCallHistoryItem *item in items) {
+		TGCallHistoryGroup *last = merged.lastObject;
+		if (last && [last continuesWithItem:item]) {
+			[last appendItem:item];
 			continue;
 		}
-
-		NSMutableDictionary *group = [NSMutableDictionary dictionary];
-		group[@"userId"] = call[@"userId"];
-		group[@"chatId"] = call[@"chatId"];
-		group[@"name"] = call[@"name"] ?: @"";
-		group[@"missed"] = call[@"missed"];
-		group[@"declined"] = call[@"declined"];
-		group[@"outgoing"] = call[@"outgoing"];
-		group[@"video"] = call[@"video"];
-		group[@"date"] = call[@"date"];
-		group[@"calls"] = [NSMutableArray arrayWithObject:call];
-		[merged addObject:group];
+		[merged addObject:[[TGCallHistoryGroup alloc] initWithFirstCall:item]];
 	}
 
 	self.groups = merged;
@@ -281,24 +270,23 @@ static BOOL TGCallsTabletLayout(void) {
 
 - (void)resolveMissingNames {
 	__weak typeof(self) weakSelf = self;
-	for (NSMutableDictionary *group in self.groups) {
-		NSString *name = group[@"name"];
-		if ([name isKindOfClass:NSString.class] && name.length)
+	for (TGCallHistoryGroup *group in self.groups) {
+		if (group.name.length)
 			continue;
-		NSNumber *key = group[@"userId"];
-		if (!key || [self.namesRequested containsObject:key])
+		NSNumber *key = @(group.userId);
+		if ([self.namesRequested containsObject:key])
 			continue;
 		[self.namesRequested addObject:key];
-		[TGUserDisplayNameStore ensureUserName:[key longLongValue] completion:^{
+		[TGUserDisplayNameStore ensureUserName:group.userId completion:^{
 			TGCallsViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			NSString *resolved = [TGUserDisplayNameStore nameForUserId:[key longLongValue]];
+			NSString *resolved = [TGUserDisplayNameStore nameForUserId:group.userId];
 			if (!resolved.length)
 				return;
-			for (NSMutableDictionary *entry in strongSelf.groups)
-				if ([entry[@"userId"] isEqualToNumber:key])
-					entry[@"name"] = resolved;
+			for (TGCallHistoryGroup *entry in strongSelf.groups)
+				if (entry.userId == group.userId)
+					entry.name = resolved;
 			[strongSelf refreshScreen];
 		}];
 	}
@@ -324,9 +312,9 @@ static BOOL TGCallsTabletLayout(void) {
 - (NSArray *)callRows {
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.groups.count];
 	__weak typeof(self) weakSelf = self;
-	[self.groups enumerateObjectsUsingBlock:^(NSDictionary *group, NSUInteger index, BOOL *stop) {
-		NSNumber *key = group[@"userId"];
-		UIImage *photo = key ? [self.avatarPrefetcher.photos objectForKey:key] : nil;
+	[self.groups enumerateObjectsUsingBlock:^(TGCallHistoryGroup *group, NSUInteger index, BOOL *stop) {
+		NSNumber *key = @(group.userId);
+		UIImage *photo = [self.avatarPrefetcher.photos objectForKey:key];
 		TGCallsItem *item = [TGCallsItemBuilder itemFromGroup:group photo:photo];
 		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
 		TGTableRow *row = [[TGTableRow componentRowWithIdentifier:identifier
@@ -348,7 +336,7 @@ static BOOL TGCallsTabletLayout(void) {
 	[self.navigationController pushViewController:target animated:YES];
 }
 
-- (void)openDetailForGroup:(NSDictionary *)group {
+- (void)openDetailForGroup:(TGCallHistoryGroup *)group {
 	[self openTarget:[[TGCallDetailViewController alloc] initWithGroup:group]];
 }
 
@@ -424,11 +412,11 @@ static BOOL TGCallsTabletLayout(void) {
 			  BOOL forEveryone = [action isEqualToString:@"clearForEveryone"];
 			  if ((!forEveryone && ![action isEqualToString:@"clearForMe"]) || !strongSelf)
 				  return;
-			  [TGCallService clearCallHistoryForEveryone:forEveryone completion:^(BOOL ok) {
+			  [TGCallService clearCallHistoryForEveryone:forEveryone completion:^(TDError *error) {
 				  TGCallsViewController *innerSelf = weakSelf;
 				  if (!innerSelf)
 					  return;
-				  if (ok) {
+				  if (!error) {
 					  [innerSelf reloadClearingRows:YES];
 					  return;
 				  }
@@ -489,53 +477,51 @@ static BOOL TGCallsTabletLayout(void) {
 #pragma mark - detail screen
 
 @interface TGCallDetailViewController () <TGCallDetailScreenSource>
-@property (nonatomic, strong) NSDictionary *group;
-@property (nonatomic, strong) NSArray *calls;
+@property (nonatomic, strong) TGCallHistoryGroup *group;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @end
 
 @implementation TGCallDetailViewController
 
-- (instancetype)initWithGroup:(NSDictionary *)group {
+- (instancetype)initWithGroup:(TGCallHistoryGroup *)group {
 	__block __weak TGCallDetailViewController *source = nil;
 	self = [super initWithBuilder:^{ return TGCallDetailScreenBuild(source); } style:TGCallDetailScreenStyle()];
 	if (self) {
 		source = self;
 		self.group = group;
-		self.calls = [group[@"calls"] isKindOfClass:NSArray.class] ? [group[@"calls"] copy] : @[];
 	}
 	return self;
 }
 
 - (int64_t)userId {
-	return [self.group[@"userId"] longLongValue];
+	return self.group.userId;
 }
 
 - (NSString *)peerName {
-	return TGCallsDisplayName(self.group);
+	return TGCallsDisplayName(self.group.name);
 }
 
 - (NSString *)kindText {
-	NSInteger total = (NSInteger)self.calls.count;
-	NSString *kindText = TGCallsKindText([self.calls firstObject] ?: self.group);
+	NSInteger total = (NSInteger)self.group.calls.count;
+	NSString *kindText = TGCallsKindText(self.group.newest);
 	return total > 1 ? [NSString stringWithFormat:@"%@ (%d)", kindText, (int)total] : kindText;
 }
 
 - (NSString *)callsHeader {
-	return self.calls.count > 1 ? TGStr_CallSettings_RecentCalls() : TGStr_Conversation_Call();
+	return self.group.calls.count > 1 ? TGStr_CallSettings_RecentCalls() : TGStr_Conversation_Call();
 }
 
 - (NSArray *)callRows {
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.calls.count];
-	[self.calls enumerateObjectsUsingBlock:^(NSDictionary *call, NSUInteger index, BOOL *stop) {
+	NSArray<TGCallHistoryItem *> *calls = self.group.calls;
+	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:calls.count];
+	[calls enumerateObjectsUsingBlock:^(TGCallHistoryItem *call, NSUInteger index, BOOL *stop) {
 		NSString *identifier = [NSString stringWithFormat:@"call_%lu", (unsigned long)index];
-		BOOL outgoing = [call[@"outgoing"] boolValue];
 		TGTableRow *row = [[TGTableRow imageRowWithIdentifier:identifier
 														title:TGCallsSubtitleText(call)
-													 subtitle:[TGDateUtils stringForMessageListDate:[call[@"date"] intValue]]
-														image:[TGIcons callArrowOutgoing:outgoing missed:TGCallsWasMissedByMe(call)]
+													 subtitle:[TGDateUtils stringForMessageListDate:call.date]
+														image:[TGIcons callArrowOutgoing:call.outgoing missed:call.wasMissedByMe]
 													   action:nil]
-			destructiveTitleWhen:TGCallsWasMissedByMe(call)];
+			destructiveTitleWhen:call.wasMissedByMe];
 		[rows addObject:row];
 	}];
 	return rows;
@@ -551,13 +537,13 @@ static BOOL TGCallsTabletLayout(void) {
 
 - (void)openProfile {
 	[self openTarget:[[TGProfileViewController alloc]
-						 initWithChatId:[self.group[@"chatId"] longLongValue]
+						 initWithChatId:self.group.chatId
 								 userId:[self userId]
 								  title:[self peerName]]];
 }
 
 - (void)openConversation {
-	int64_t chatId = [self.group[@"chatId"] longLongValue];
+	int64_t chatId = self.group.chatId;
 	NSString *name = [self peerName];
 	if (chatId == 0)
 		return;

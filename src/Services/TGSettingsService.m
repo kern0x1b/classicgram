@@ -10,6 +10,7 @@
 #import "TGClient+Storage.h"
 #import "TGClient+AppSettings.h"
 #import "TGClient+Notifications.h"
+#import "TGReactionNotificationDraft.h"
 #import "TGClient+Stories.h"
 #import "TGClient+UserStatus.h"
 #import "TGClient+Premium.h"
@@ -309,23 +310,18 @@
 }
 
 + (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *settings))completion {
+						  completion:(void (^)(TDScopeNotificationSettings *settings, TDError *error))completion {
 	[[TGClient shared] notificationSettingsForScope:scope completion:completion];
 }
 
 + (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^)(NSArray *chats, BOOL failed))completion {
+							completion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] notificationExceptionsForScope:scope compareSound:compareSound
 										   completion:completion];
 }
 
-+ (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(NSInteger resetCount))completion {
-	[[TGClient shared] clearNotificationExceptionsForScope:scope completion:completion];
-}
-
-+ (void)resetAllNotificationSettingsWithCompletion:(void (^)(BOOL ok))completion {
++ (void)resetAllNotificationSettingsWithCompletion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetAllNotificationSettingsWithCompletion:completion];
 }
 
@@ -342,29 +338,33 @@
 						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview
 							completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] changeReactionNotificationSettings:@{
-		@"messageSource" : source ?: @"none",
-		@"pollVoteSource" : pollVoteSource ?: @"none",
-		@"showPreview" : @(showPreview),
-	}
-											  completion:completion];
+	[[TGClient shared] updateReactionNotificationSettings:^(TGReactionNotificationDraft *draft) {
+		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:source];
+		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
+		draft.showPreview = showPreview;
+	} completion:^(TDError *error) {
+		if (completion)
+			completion(!error);
+	}];
 }
 
-+ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds))completion {
++ (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *sounds, TDError *error))completion {
 	[[TGClient shared] savedNotificationSoundsWithCompletion:completion];
 }
 
-+ (void)removeSavedNotificationSound:(long long)soundId {
-	[[TGClient shared] removeSavedNotificationSound:soundId];
++ (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] removeSavedNotificationSound:soundId completion:completion];
 }
 
-+ (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *settings))completion {
++ (void)archiveChatListSettingsWithCompletion:(void (^)(TDArchiveChatListSettings *settings, TDError *error))completion {
 	[[TGClient shared] archiveChatListSettingsWithCompletion:completion];
 }
 
-+ (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] updateArchiveChatListSettings:changes completion:completion];
++ (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+						   completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setArchiveChatListFlag:flag on:on completion:completion];
 }
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
@@ -373,9 +373,9 @@
 }
 
 + (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL ok))completion {
-	[[TGClient shared] updateScope:scope values:changes completion:completion];
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }
 
 + (void)storyNotificationExceptionsWithCompletion:(void (^)(NSArray *chats, BOOL failed))completion {

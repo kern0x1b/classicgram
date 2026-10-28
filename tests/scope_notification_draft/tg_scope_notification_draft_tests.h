@@ -1,0 +1,15 @@
+#ifndef TG_HOST_TESTS_SCOPE_NOTIFICATION_DRAFT_TESTS_H
+#define TG_HOST_TESTS_SCOPE_NOTIFICATION_DRAFT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGScopeNotificationDraftTestDecodeReadsEveryFieldFromTDLibJSON(void);
+TGTestOutcome TGScopeNotificationDraftTestDecodeReadsInt64IdsArrivingAsStrings(void);
+TGTestOutcome TGScopeNotificationDraftTestDecodeOfAnotherTypeIsRejected(void);
+TGTestOutcome TGScopeNotificationDraftTestDraftFromNilIsNil(void);
+TGTestOutcome TGScopeNotificationDraftTestMutedFollowsMuteFor(void);
+TGTestOutcome TGScopeNotificationDraftTestSettingsRoundTripsEveryField(void);
+TGTestOutcome TGScopeNotificationDraftTestEditingOneFieldLeavesTheRestUntouched(void);
+TGTestOutcome TGScopeNotificationDraftTestEditingMuteForToForeverIsWritten(void);
+
+#endif

@@ -4,45 +4,58 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Private.h"
-#import "TGFlattenNotifications.h"
 #import "TGAccountManager.h"
+#import "TGArchiveChatListSettings.h"
 #import "TGFlattenMessage.h"
 #import "TGPushExtraLine.h"
 #import "TDMessageContent.h"
+#import "TDNotificationSettingsScope.h"
+#import "TDNotificationSettingsScopeChannelChats.h"
+#import "TDNotificationSettingsScopeGroupChats.h"
+#import "TDNotificationSettingsScopePrivateChats.h"
 #import "TDNotificationType.h"
 #import "TDPushMessageContent.h"
+#import "TDGetSavedNotificationSounds.h"
+#import "TDNotificationSounds.h"
+#import "TDNotificationSound.h"
+#import "TDAddSavedNotificationSound.h"
+#import "TDInputFileLocal.h"
+#import "TDRemoveSavedNotificationSound.h"
+#import "TDGetArchiveChatListSettings.h"
+#import "TDSetArchiveChatListSettings.h"
+#import "TDArchiveChatListSettings.h"
+#import "TDUpdateReactionNotificationSettings.h"
+#import "TDScopeNotificationSettings.h"
 #import "TGClient+TypedAnswer.h"
 #import "TDChat.h"
 #import "TDChatNotificationSettings.h"
+#import "TDChats.h"
 #import "TDError.h"
 #import "TDGetChat.h"
+#import "TDGetChatNotificationSettingsExceptions.h"
+#import "TDGetScopeNotificationSettings.h"
 #import "TDOk.h"
+#import "TDResetAllNotificationSettings.h"
 #import "TDSetChatNotificationSettings.h"
+#import "TDSetReactionNotificationSettings.h"
+#import "TDSetScopeNotificationSettings.h"
 #import "TGChatNotificationDraft.h"
+#import "TGReactionNotificationDraft.h"
+#import "TGScopeNotificationDraft.h"
 
 NSString *const TGScopeNotificationSettingsDidChangeNotification =
 	@"TGScopeNotificationSettingsDidChangeNotification";
+
+const NSInteger kNotificationMuteForever = INT32_MAX;
 
 NSString *const TGNotificationUpdateNotification =
 	@"TGNotificationUpdateNotification";
 NSString *const TGServiceNotificationDidArriveNotification =
 	@"TGServiceNotificationDidArriveNotification";
 
-static NSNumber *TGNotifBool(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	return @([value respondsToSelector:@selector(boolValue)] ? [value boolValue] : NO);
-}
-
 static NSNumber *TGNotifNumber(NSDictionary *d, NSString *key) {
 	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
 	return [value isKindOfClass:[NSNumber class]] ? value : @(0);
-}
-
-static NSNumber *TGNotifInt64(NSDictionary *d, NSString *key) {
-	id value = [d isKindOfClass:[NSDictionary class]] ? d[key] : nil;
-	if (![value isKindOfClass:[NSNumber class]] && ![value isKindOfClass:[NSString class]])
-		return @(0);
-	return @([value longLongValue]);
 }
 
 static NSString *TGNotifString(NSDictionary *d, NSString *key) {
@@ -134,11 +147,26 @@ static BOOL TGNotifMessageContentIsSelfNarrating(NSString *type) {
 	return type.length && [narrating containsObject:type];
 }
 
-static const int32_t TGChatNotificationSettingsMissingCode = 500;
+static const int32_t TGNotificationSettingsErrorCode = 500;
 
 static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 	NSString *message = [NSString stringWithFormat:@"chat %lld has no notification settings", chatId];
-	return [[TDError alloc] initWithCode:TGChatNotificationSettingsMissingCode message:message];
+	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
+}
+
+static TDError *TGNotificationScopeFailure(NSString *scope, NSString *reason) {
+	NSString *message = [NSString stringWithFormat:@"notification scope %@ %@", scope, reason];
+	return [[TDError alloc] initWithCode:TGNotificationSettingsErrorCode message:message];
+}
+
+static TDNotificationSettingsScope *TGNotificationSettingsScopeNamed(NSString *scope) {
+	if ([scope isEqualToString:@"private"])
+		return [[TDNotificationSettingsScopePrivateChats alloc] init];
+	if ([scope isEqualToString:@"groups"])
+		return [[TDNotificationSettingsScopeGroupChats alloc] init];
+	if ([scope isEqualToString:@"channels"])
+		return [[TDNotificationSettingsScopeChannelChats alloc] init];
+	return nil;
 }
 
 @implementation TGClient (Notifications)
@@ -146,66 +174,53 @@ static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 #pragma mark - scope settings
 
 - (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"getScopeNotificationSettings",
-		@"scope" : @{@"@type" : TGNotifScopeType(scope)},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion(nil);
-			return;
-		}
-		completion(TGNotifScopeSettingsFrom(result));
-	}];
+						  completion:(void (^)(TDScopeNotificationSettings *, TDError *))completion {
+	TDNotificationSettingsScope *typed = TGNotificationSettingsScopeNamed(scope);
+	if (!typed) {
+		if (completion)
+			completion(nil, TGNotificationScopeFailure(scope, @"is unknown"));
+		return;
+	}
+	[self sendFunction:[[TDGetScopeNotificationSettings alloc] initWithScope:typed]
+		typedCompletion:^(TDScopeNotificationSettings *settings, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			if (!settings) {
+				completion(nil, TGNotificationScopeFailure(scope, @"has no notification settings"));
+				return;
+			}
+			completion(settings, nil);
+		}];
 }
 
-- (NSDictionary *)scopeNotificationRequestFor:(NSString *)scope settings:(NSDictionary *)settings {
-	return @{
-		@"@type" : @"setScopeNotificationSettings",
-		@"scope" : @{@"@type" : TGNotifScopeType(scope)},
-		@"notification_settings" : @{
-			@"@type" : @"scopeNotificationSettings",
-			@"mute_for" : settings[@"muteFor"] ?: @(0),
-			@"sound_id" : settings[@"soundId"] ?: @(0),
-			@"show_preview" : settings[@"showPreview"] ?: @YES,
-			@"use_default_mute_stories" : settings[@"useDefaultMuteStories"] ?: @YES,
-			@"mute_stories" : settings[@"muteStories"] ?: @NO,
-			@"story_sound_id" : settings[@"storySoundId"] ?: @(0),
-			@"show_story_poster" : settings[@"showStoryPoster"] ?: @NO,
-			@"disable_pinned_message_notifications" :
-					settings[@"disablePinnedMessageNotifications"] ?: @NO,
-			@"disable_mention_notifications" :
-					settings[@"disableMentionNotifications"] ?: @NO,
-		},
-	};
-}
-
-- (void)writeScope:(NSString *)scope settings:(NSDictionary *)settings {
-	[self send:[self scopeNotificationRequestFor:scope settings:settings]];
+- (void)writeScope:(NSString *)scope
+		  settings:(TDScopeNotificationSettings *)settings
+		completion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDSetScopeNotificationSettings alloc] initWithScope:TGNotificationSettingsScopeNamed(scope)
+												notificationSettings:settings]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 - (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^)(BOOL))completion {
+			   edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self notificationSettingsForScope:scope completion:^(NSDictionary *current) {
-		if (!current) {
+	[self notificationSettingsForScope:scope completion:^(TDScopeNotificationSettings *settings, TDError *error) {
+		TGScopeNotificationDraft *draft = [TGScopeNotificationDraft draftFromSettings:settings];
+		if (!draft) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		for (NSString *key in [merged allKeys])
-			merged[key] = TGNotifPick(changes, current, key);
-		[merged addEntriesFromDictionary:TGNotifScopeMutedOverrides(changes)];
-
-		[weakSelf request:[weakSelf scopeNotificationRequestFor:scope settings:merged]
-			   completion:^(NSDictionary *result) {
-				   if (completion)
-					   completion(!TGResultIsError(result));
-			   }];
+		edit(draft);
+		[weakSelf writeScope:scope settings:draft.settings completion:completion];
 	}];
 }
 
@@ -279,87 +294,82 @@ static TDError *TGChatNotificationSettingsMissingError(int64_t chatId) {
 
 - (void)exceptionChatIdsForScope:(NSString *)scope
 					compareSound:(BOOL)compareSound
-					  completion:(void (^)(NSArray *, BOOL))completion {
-	NSMutableDictionary *query = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"@type" : @"getChatNotificationSettingsExceptions",
-		@"compare_sound" : @(compareSound),
-	}];
-	query[@"scope"] = scope.length ? (id) @{@"@type" : TGNotifScopeType(scope)} : (id)[NSNull null];
-
-	[self request:query completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		if (TGResultIsError(result)) {
-			completion([NSArray array], YES);
+					  completion:(void (^)(NSArray *chatIds, TDError *error))completion {
+	TDNotificationSettingsScope *typed = nil;
+	if (scope.length) {
+		typed = TGNotificationSettingsScopeNamed(scope);
+		if (!typed) {
+			if (completion)
+				completion(@[], TGNotificationScopeFailure(scope, @"is unknown"));
 			return;
 		}
-		NSArray *ids = result[@"chat_ids"];
-		completion([ids isKindOfClass:[NSArray class]] ? ids : [NSArray array], NO);
-	}];
+	}
+	[self sendFunction:[[TDGetChatNotificationSettingsExceptions alloc] initWithScope:typed compareSound:compareSound]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(@[], error);
+				return;
+			}
+			completion(chats.chatIds, nil);
+		}];
 }
 
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^)(NSArray *, BOOL))completion {
+							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
-	void (^collectRows)(NSArray *, BOOL) = ^(NSArray *chatIds, BOOL failed) {
-		if (!completion)
-			return;
-		if (!chatIds.count) {
-			completion([NSArray array], failed);
+	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:^(NSArray *chatIds, TDError *error) {
+		if (error) {
+			if (completion)
+				completion(@[], error);
 			return;
 		}
-
 		NSMutableArray *rows = [NSMutableArray array];
 		__block NSUInteger pending = chatIds.count;
+		__block TDError *firstError = nil;
+		if (!pending) {
+			if (completion)
+				completion(rows, nil);
+			return;
+		}
 		for (NSNumber *chatId in chatIds) {
-			if (![chatId isKindOfClass:[NSNumber class]]) {
-				if (--pending == 0)
-					completion(rows, NO);
-				continue;
-			}
 			[weakSelf sendFunction:[[TDGetChat alloc] initWithChatId:chatId.longLongValue]
-				   typedCompletion:^(TDChat *chat, TDError *error) {
-					   TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
-					   if (!error && draft) {
-						   [rows addObject:@{
-							   @"id" : chatId,
-							   @"title" : chat.title,
-							   @"muted" : @(draft.muted),
-							   @"muteFor" : @(draft.muteFor),
-							   @"showPreview" : @(draft.showPreview),
-							   @"customSound" : @(!draft.useDefaultSound),
-						   }];
-					   }
-					   if (--pending == 0)
-						   completion(rows, NO);
-				   }];
+				typedCompletion:^(TDChat *chat, TDError *chatError) {
+					if (!firstError && chatError)
+						firstError = chatError;
+					TGChatNotificationDraft *draft = [TGChatNotificationDraft draftFromSettings:chat.notificationSettings];
+					if (!firstError && !draft)
+						firstError = TGChatNotificationSettingsMissingError(chatId.longLongValue);
+					if (!firstError)
+						[rows addObject:@{
+							@"id" : chatId,
+							@"title" : chat.title,
+							@"muted" : @(draft.muted),
+							@"muteFor" : @(draft.muteFor),
+							@"showPreview" : @(draft.showPreview),
+							@"customSound" : @(!draft.useDefaultSound),
+						}];
+					if (--pending)
+						return;
+					if (!completion)
+						return;
+					if (firstError) {
+						completion(@[], firstError);
+						return;
+					}
+					completion(rows, nil);
+				}];
 		}
-	};
-	[self exceptionChatIdsForScope:scope compareSound:compareSound completion:collectRows];
-}
-
-- (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^)(NSInteger))completion {
-	__weak typeof(self) weakSelf = self;
-	[self exceptionChatIdsForScope:scope compareSound:YES completion:^(NSArray *chatIds, BOOL failed) {
-		NSInteger reset = 0;
-		for (NSNumber *chatId in chatIds) {
-			if (![chatId isKindOfClass:[NSNumber class]])
-				continue;
-			[weakSelf resetNotificationSettingsForChat:chatId.longLongValue];
-			reset++;
-		}
-		if (completion)
-			completion(reset);
 	}];
 }
 
-- (void)resetAllNotificationSettingsWithCompletion:(void (^)(BOOL))completion {
-	[self request:@{@"@type" : @"resetAllNotificationSettings"}
-		completion:^(NSDictionary *result) {
+- (void)resetAllNotificationSettingsWithCompletion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDResetAllNotificationSettings alloc] init]
+		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (completion)
-				completion(!TGResultIsError(result));
+				completion(error);
 		}];
 }
 
@@ -371,162 +381,116 @@ NSString *const TGReactionNotificationPollVoteSourceKey = @"TGPollVoteNotificati
 NSString *const TGReactionNotificationPreviewKey = @"TGReactionNotificationPreview";
 NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSoundId";
 
-static NSString *TGReactionMirrorSource(NSString *base, NSString *fallback) {
-	NSString *stored = [[NSUserDefaults standardUserDefaults]
-			stringForKey:[TGAccountManager defaultsKey:base]];
-	return stored.length ? stored : fallback;
+- (TGReactionNotificationDraft *)reactionNotificationSettings {
+	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft initialState];
+	NSString *messageSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
+	if (messageSource.length)
+		draft.messageSource = [TGReactionNotificationDraft sourceKindForName:messageSource];
+	NSString *storySource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
+	if (storySource.length)
+		draft.storySource = [TGReactionNotificationDraft sourceKindForName:storySource];
+	NSString *pollVoteSource = [defaults stringForKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
+	if (pollVoteSource.length)
+		draft.pollVoteSource = [TGReactionNotificationDraft sourceKindForName:pollVoteSource];
+	NSNumber *soundId = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
+	if (soundId)
+		draft.soundId = soundId.longLongValue;
+	NSNumber *preview = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
+	if (preview)
+		draft.showPreview = preview.boolValue;
+	return draft;
 }
 
-- (NSDictionary *)reactionNotificationSettings {
+- (void)rememberReactionNotificationSettings:(TGReactionNotificationDraft *)draft {
 	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	id preview = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	id soundId = [defaults objectForKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
-	return TGNotifReactionSettingsMerged(@{
-		@"messageSource" : TGReactionMirrorSource(TGReactionNotificationMessageSourceKey, @"contacts"),
-		@"storySource" : TGReactionMirrorSource(TGReactionNotificationStorySourceKey, @"contacts"),
-		@"pollVoteSource" : TGReactionMirrorSource(TGReactionNotificationPollVoteSourceKey, @"contacts"),
-		@"soundId" : soundId ?: @(0),
-		@"showPreview" : preview ?: @YES,
-	}, nil);
-}
-
-- (void)rememberReactionNotificationSettings:(NSDictionary *)settings {
-	NSDictionary *full = TGNotifReactionSettingsMerged(settings, nil);
-	NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-	[defaults setObject:full[@"messageSource"]
+	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.messageSource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationMessageSourceKey]];
-	[defaults setObject:full[@"storySource"]
+	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.storySource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationStorySourceKey]];
-	[defaults setObject:full[@"pollVoteSource"]
+	[defaults setObject:[TGReactionNotificationDraft nameForSourceKind:draft.pollVoteSource]
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPollVoteSourceKey]];
-	[defaults setObject:@([full[@"showPreview"] boolValue])
+	[defaults setObject:@(draft.showPreview)
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationPreviewKey]];
-	[defaults setObject:@([full[@"soundId"] longLongValue])
+	[defaults setObject:@(draft.soundId)
 				 forKey:[TGAccountManager defaultsKey:TGReactionNotificationSoundIdKey]];
 	[defaults synchronize];
 }
 
-- (void)changeReactionNotificationSettings:(NSDictionary *)changes
-								completion:(void (^)(BOOL ok))completion {
-	NSDictionary *merged = TGNotifReactionSettingsMerged([self reactionNotificationSettings], changes);
+- (void)updateReactionNotificationSettings:(void (^)(TGReactionNotificationDraft *draft))edit
+								completion:(nullable void (^)(TDError *error))completion {
+	TGReactionNotificationDraft *draft = [self reactionNotificationSettings];
+	edit(draft);
 	__weak typeof(self) weakSelf = self;
-	[self request:@{
-		@"@type" : @"setReactionNotificationSettings",
-		@"notification_settings" : TGNotifReactionSettingsPayload(merged),
-	}
-		completion:^(NSDictionary *result) {
-			BOOL ok = !TGResultIsError(result);
-			if (ok)
-				[weakSelf rememberReactionNotificationSettings:merged];
+	[self sendFunction:[[TDSetReactionNotificationSettings alloc] initWithNotificationSettings:[draft settings]]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (!error)
+				[weakSelf rememberReactionNotificationSettings:draft];
 			if (completion)
-				completion(ok);
+				completion(error);
 		}];
 }
 
-- (void)applyReactionNotificationSettingsUpdate:(NSDictionary *)update {
-	[self rememberReactionNotificationSettings:
-			TGNotifReactionSettingsFrom(update[@"notification_settings"])];
+- (void)applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)update {
+	TGReactionNotificationDraft *draft = [TGReactionNotificationDraft draftFromSettings:update.notificationSettings];
+	if (!draft)
+		return;
+	[self rememberReactionNotificationSettings:draft];
 }
 
 #pragma mark - sounds
 
-static NSDictionary *TGNotifSoundFrom(NSDictionary *sound) {
-	NSDictionary *file = sound[@"sound"];
-	NSNumber *fileId = [file isKindOfClass:[NSDictionary class]] ? file[@"id"] : nil;
-	return @{
-		@"id" : TGNotifInt64(sound, @"id"),
-		@"title" : TGNotifString(sound, @"title"),
-		@"duration" : TGNotifNumber(sound, @"duration"),
-		@"date" : TGNotifNumber(sound, @"date"),
-		@"fileId" : [fileId isKindOfClass:[NSNumber class]] ? fileId : @(0),
-	};
-}
-
-- (void)savedNotificationSoundsWithCompletion:(void (^)(NSArray *))completion {
-	[self request:@{@"@type" : @"getSavedNotificationSounds"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			NSMutableArray *out = [NSMutableArray array];
-			NSArray *sounds = result[@"notification_sounds"];
-			if ([sounds isKindOfClass:[NSArray class]]) {
-				for (NSDictionary *sound in sounds)
-					if ([sound isKindOfClass:[NSDictionary class]])
-						[out addObject:TGNotifSoundFrom(sound)];
-			}
-			completion(out);
+- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetSavedNotificationSounds alloc] init]
+		typedCompletion:^(TDNotificationSounds *result, TDError *error) {
+			if (completion)
+				completion(result.notificationSounds, error);
 		}];
 }
 
 - (void)addSavedNotificationSoundAtPath:(NSString *)path
-							 completion:(void (^)(NSDictionary *))completion {
-	[self request:@{
-		@"@type" : @"addSavedNotificationSound",
-		@"sound" : @{@"@type" : @"inputFileLocal", @"path" : path ?: @""},
-	} completion:^(NSDictionary *result) {
-		if (!completion)
-			return;
-		completion(TGResultIsError(result) ? nil : TGNotifSoundFrom(result));
-	}];
+							 completion:(void (^ _Nullable)(TDNotificationSound *sound, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDAddSavedNotificationSound alloc] initWithSound:[[TDInputFileLocal alloc] initWithPath:path]]
+		typedCompletion:^(TDNotificationSound *sound, TDError *error) {
+			if (completion)
+				completion(sound, error);
+		}];
 }
 
-- (void)removeSavedNotificationSound:(long long)soundId {
-	[self send:@{
-		@"@type" : @"removeSavedNotificationSound",
-		@"notification_sound_id" : @(soundId),
-	}];
+- (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(nullable void (^)(TDError *error))completion {
+	[self sendFunction:[[TDRemoveSavedNotificationSound alloc] initWithNotificationSoundId:soundId]
+		typedCompletion:^(TDOk *ok, TDError *error) {
+			if (completion)
+				completion(error);
+		}];
 }
 
 #pragma mark - archive settings
 
-- (void)archiveChatListSettingsWithCompletion:(void (^)(NSDictionary *))completion {
-	[self request:@{@"@type" : @"getArchiveChatListSettings"}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"archiveAndMuteNewChatsFromUnknownUsers" :
-					TGNotifBool(result, @"archive_and_mute_new_chats_from_unknown_users"),
-				@"keepUnmutedChatsArchived" :
-					TGNotifBool(result, @"keep_unmuted_chats_archived"),
-				@"keepChatsFromFoldersArchived" :
-					TGNotifBool(result, @"keep_chats_from_folders_archived"),
-			});
+- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(TDArchiveChatListSettings *settings, TDError * _Nullable error))completion {
+	[self sendFunction:[[TDGetArchiveChatListSettings alloc] init]
+		typedCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
+			if (completion)
+				completion(settings, error);
 		}];
 }
 
-- (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^)(BOOL))completion {
+- (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+							on:(BOOL)on
+					completion:(nullable void (^)(TDError *error))completion {
 	__weak typeof(self) weakSelf = self;
-	[self archiveChatListSettingsWithCompletion:^(NSDictionary *current) {
-		if (!current) {
+	[self archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *current, TDError *error) {
+		if (error) {
 			if (completion)
-				completion(NO);
+				completion(error);
 			return;
 		}
-		NSMutableDictionary *merged = [NSMutableDictionary dictionaryWithDictionary:current];
-		for (NSString *key in [merged allKeys])
-			merged[key] = TGNotifPick(changes, current, key);
-
-		[weakSelf request:@{
-			@"@type" : @"setArchiveChatListSettings",
-			@"settings" : @{
-				@"@type" : @"archiveChatListSettings",
-				@"archive_and_mute_new_chats_from_unknown_users" :
-					merged[@"archiveAndMuteNewChatsFromUnknownUsers"],
-				@"keep_unmuted_chats_archived" :
-					merged[@"keepUnmutedChatsArchived"],
-				@"keep_chats_from_folders_archived" :
-					merged[@"keepChatsFromFoldersArchived"],
-			},
-		} completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+		[weakSelf sendFunction:[[TDSetArchiveChatListSettings alloc] initWithSettings:TGArchiveChatListSettingsWithFlag(current, flag, on)]
+			typedCompletion:^(TDOk *ok, TDError *setError) {
+				if (completion)
+					completion(setError);
+			}];
 	}];
 }
 

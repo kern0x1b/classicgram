@@ -292,18 +292,21 @@ static NSArray *TGDataArchiveTitles(void) {
 }
 
 - (void)changeArchiveValue:(BOOL)on forKey:(NSString *)key {
-	static NSDictionary *serverKeys = nil;
-	if (!serverKeys)
-		serverKeys = @{@"archiveUnknownSenders" : @"archiveAndMuteNewChatsFromUnknownUsers",
-			@"keepUnmutedArchived" : @"keepUnmutedChatsArchived",
-			@"keepFoldersArchived" : @"keepChatsFromFoldersArchived"};
+	static NSDictionary *flags = nil;
+	if (!flags)
+		flags = @{@"archiveUnknownSenders" : @(TGArchiveChatListFlagUnknownSenders),
+			@"keepUnmutedArchived" : @(TGArchiveChatListFlagUnmutedChats),
+			@"keepFoldersArchived" : @(TGArchiveChatListFlagFolderChats)};
+	NSNumber *flag = flags[key];
+	if (!flag)
+		return;
 
 	BOOL previous = [self.archive[key] boolValue];
 	self.archive[key] = @(on);
 
 	__weak typeof(self) weakSelf = self;
-	void (^revert)(BOOL) = ^(BOOL ok) {
-		if (ok)
+	void (^revert)(TDError *) = ^(TDError *error) {
+		if (!error)
 			return;
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
@@ -311,7 +314,7 @@ static NSArray *TGDataArchiveTitles(void) {
 		strongSelf.archive[key] = @(previous);
 		[strongSelf refreshScreen];
 	};
-	[TGSettingsService updateArchiveChatListSettings:@{serverKeys[key] : @(on)} completion:revert];
+	[TGSettingsService setArchiveChatListFlag:(TGArchiveChatListFlag)flag.integerValue on:on completion:revert];
 }
 
 - (void)confirmClearDatabase {

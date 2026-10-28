@@ -1,9 +1,16 @@
 #import "TGClient.h"
+#import "TGArchiveChatListSettings.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
 @class TDError;
+@class TDArchiveChatListSettings;
+@class TDScopeNotificationSettings;
 @class TGChatNotificationDraft;
+@class TGScopeNotificationDraft;
+@class TGReactionNotificationDraft;
+@class TDUpdateReactionNotificationSettings;
+@class TDNotificationSound;
 
 extern const NSInteger kNotificationMuteForever;
 
@@ -17,11 +24,12 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 #pragma mark - scope settings
 
 - (void)notificationSettingsForScope:(NSString *)scope
-						  completion:(void (^ _Nullable)(NSDictionary *settings))completion;
+						  completion:(void (^ _Nullable)(TDScopeNotificationSettings * _Nullable settings,
+							  TDError * _Nullable error))completion;
 
 - (void)updateScope:(NSString *)scope
-			 values:(NSDictionary *)changes
-		 completion:(void (^ _Nullable)(BOOL ok))completion;
+			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+		 completion:(nullable void (^)(TDError * _Nullable error))completion;
 
 #pragma mark - per-chat settings
 
@@ -46,12 +54,9 @@ extern NSString *const TGServiceNotificationDidArriveNotification;
 
 - (void)notificationExceptionsForScope:(NSString *)scope
 						  compareSound:(BOOL)compareSound
-							completion:(void (^ _Nullable)(NSArray *chats, BOOL failed))completion;
+							completion:(void (^ _Nullable)(NSArray *chats, TDError * _Nullable error))completion;
 
-- (void)clearNotificationExceptionsForScope:(NSString *)scope
-								 completion:(void (^ _Nullable)(NSInteger resetCount))completion;
-
-- (void)resetAllNotificationSettingsWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)resetAllNotificationSettingsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
 #pragma mark - reactions
 
@@ -61,28 +66,30 @@ extern NSString *const TGReactionNotificationPollVoteSourceKey;
 extern NSString *const TGReactionNotificationPreviewKey;
 extern NSString *const TGReactionNotificationSoundIdKey;
 
-- (NSDictionary *)reactionNotificationSettings;
+- (TGReactionNotificationDraft *)reactionNotificationSettings;
 
-- (void)changeReactionNotificationSettings:(NSDictionary *)changes
-								completion:(nullable void (^)(BOOL ok))completion;
+- (void)updateReactionNotificationSettings:(void (^)(TGReactionNotificationDraft *draft))edit
+								completion:(nullable void (^)(TDError *error))completion;
 
-- (void)applyReactionNotificationSettingsUpdate:(NSDictionary *)update;
+- (void)applyReactionNotificationSettingsUpdate:(TDUpdateReactionNotificationSettings *)update;
 
 #pragma mark - sounds
 
-- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds))completion;
+- (void)savedNotificationSoundsWithCompletion:(void (^ _Nullable)(NSArray *sounds, TDError * _Nullable error))completion;
 
 - (void)addSavedNotificationSoundAtPath:(NSString *)path
-							 completion:(void (^ _Nullable)(NSDictionary *sound))completion;
+							 completion:(void (^ _Nullable)(TDNotificationSound * _Nullable sound, TDError * _Nullable error))completion;
 
-- (void)removeSavedNotificationSound:(long long)soundId;
+- (void)removeSavedNotificationSound:(long long)soundId
+						  completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - archive settings
 
-- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(NSDictionary *settings))completion;
+- (void)archiveChatListSettingsWithCompletion:(void (^ _Nullable)(TDArchiveChatListSettings *settings, TDError * _Nullable error))completion;
 
-- (void)updateArchiveChatListSettings:(NSDictionary *)changes
-						   completion:(void (^ _Nullable)(BOOL ok))completion;
+- (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
+						   on:(BOOL)on
+							completion:(nullable void (^)(TDError *error))completion;
 
 #pragma mark - local alerts
 

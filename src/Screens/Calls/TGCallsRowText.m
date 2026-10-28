@@ -1,4 +1,5 @@
 #import "TGCallsRowText.h"
+#import "TGCallHistoryItem.h"
 #import "TGTheme.h"
 #import "TGStringTruncation.h"
 #import "TGDurationText.h"
@@ -15,15 +16,11 @@ NSString *TGCallsDurationText(NSInteger seconds) {
 	return TGDurationText(seconds);
 }
 
-BOOL TGCallsWasMissedByMe(NSDictionary *call) {
-	return [call[@"missed"] boolValue] && ![call[@"declined"] boolValue] && ![call[@"outgoing"] boolValue];
-}
+NSString *TGCallsKindText(TGCallHistoryItem *call) {
+	BOOL outgoing = call.outgoing;
+	BOOL video = call.video;
 
-NSString *TGCallsKindText(NSDictionary *call) {
-	BOOL outgoing = [call[@"outgoing"] boolValue];
-	BOOL video = [call[@"video"] boolValue];
-
-	if (TGCallsWasMissedByMe(call))
+	if (call.wasMissedByMe)
 		return video ? TGStr_Notification_VideoCallMissed()
 					 : TGStr_Notification_CallMissed();
 	return outgoing ? (video ? TGStr_Notification_VideoCallOutgoing()
@@ -32,25 +29,24 @@ NSString *TGCallsKindText(NSDictionary *call) {
 								: TGStr_Notification_CallIncoming());
 }
 
-NSString *TGCallsSubtitleText(NSDictionary *call) {
+NSString *TGCallsSubtitleText(TGCallHistoryItem *call) {
 	NSString *kind = TGCallsKindText(call);
-	NSString *duration = TGCallsDurationText([call[@"duration"] integerValue]);
+	NSString *duration = TGCallsDurationText(call.duration);
 	if (!duration.length)
 		return kind;
 	return [NSString stringWithFormat:@"%@ (%@)", kind, duration];
 }
 
 NSString *TGCallsInitials(NSString *name) {
-	NSString *trimmed = [(name ?: @"") stringByTrimmingCharactersInSet:
+	NSString *trimmed = [name stringByTrimmingCharactersInSet:
 			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!trimmed.length)
 		return @"?";
 	return [TGSafeFirstCharacter(trimmed) uppercaseString];
 }
 
-NSString *TGCallsDisplayName(NSDictionary *group) {
-	NSString *name = group[@"name"];
-	if ([name isKindOfClass:NSString.class] && name.length)
+NSString *TGCallsDisplayName(NSString *name) {
+	if (name.length)
 		return name;
 	return TGStr_Contacts_UnknownName();
 }

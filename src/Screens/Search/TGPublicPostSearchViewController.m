@@ -3,6 +3,7 @@
 #import "TGStrings.h"
 
 #import "TGClient+Search.h"
+#import "TGChatSummary.h"
 #import "TGLocalization.h"
 #import "TGChatViewController.h"
 #import "TGDateUtils.h"
@@ -241,24 +242,23 @@
 
 - (void)openPost:(NSDictionary *)post {
 	int64_t chatId = [post[@"chatId"] longLongValue];
-	NSString *fallbackTitle = [post[@"chatTitle"] isKindOfClass:NSString.class] ? post[@"chatTitle"] : @"";
 	int64_t messageId = [post[@"id"] longLongValue];
 	if (!chatId)
 		return;
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatSummaryForChatId:chatId completion:^(NSDictionary *chat) {
+	[[TGClient shared] chatSummaryForChatId:chatId completion:^(TGChatSummary *chat, TDError *error) {
 		typeof(self) strongSelf = weakSelf;
 		if (strongSelf == nil)
 			return;
-		BOOL isGroup = [chat[@"isGroup"] boolValue] || [chat[@"isChannel"] boolValue];
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] && [chat[@"title"] length]
-			? chat[@"title"]
-			: fallbackTitle;
+		if (error) {
+			[[[UIAlertView alloc] initWithTitle:@"" message:TGStr_Login_UnknownError() delegate:nil cancelButtonTitle:TGStr_Common_OK() otherButtonTitles:nil] show];
+			return;
+		}
 		TGChatViewController *controller = [[TGChatViewController alloc] init];
 		controller.chatId = chatId;
-		controller.chatTitle = title;
-		controller.group = isGroup;
+		controller.chatTitle = chat.title;
+		controller.group = chat.isGroup || chat.isChannel;
 		controller.focusMessageId = messageId;
 		[strongSelf.navigationController pushViewController:controller animated:YES];
 	}];

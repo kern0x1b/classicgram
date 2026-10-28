@@ -290,9 +290,10 @@
 		[[TGSearchCalendarViewController alloc] initWithStyle:UITableViewStylePlain];
 	calendar.chatId = chatId;
 	calendar.chatTitle = title;
-	calendar.filterName = (_scopedChatId == chatId)
-		? [[self class] filterForScope:_scope]
-		: nil;
+	NSString *scopeFilter = [[self class] filterForScope:_scope];
+	BOOL scoped = _scopedChatId == chatId && scopeFilter != nil;
+	calendar.calendarFilterName = scoped ? scopeFilter : @"searchMessagesFilterPhotoAndVideo";
+	calendar.positionsFilterName = scoped ? scopeFilter : @"searchMessagesFilterEmpty";
 
 	NSString *name = title ?: @"";
 	__weak typeof(self) weakSelf = self;
@@ -310,12 +311,12 @@
 		   isGroup:(BOOL)isGroup {
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	void (^jump)(int64_t) = ^(int64_t messageId) {
+	void (^jump)(int64_t, TDError *) = ^(int64_t messageId, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
 		[strongSelf.navigationController popToViewController:strongSelf animated:YES];
-		if (!messageId)
+		if (error)
 			return;
 		NSString *label = [TGDateUtils stringForFullDate:(int)date];
 		[strongSelf anchorChat:chatId title:title isGroup:isGroup atMessage:messageId label:label];

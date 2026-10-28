@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "algú";
 "Notification.ViewAction" = "Veure";
 "NotificationExceptions.ChatOverrideFooter" = "Aquests xats tenen una configuració de notificacions pròpia. Toca'n un per tornar-lo al valor per defecte de l'àmbit.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Tots els xats de la llista anterior tornaran al valor per defecte de l'àmbit.";
 "NotificationExceptions.StoryOverrideFooter" = "Aquests xats tenen una configuració d'històries pròpia. Toca'n un per tornar-lo al valor per defecte.";
 "Notifications.BadgeSectionFooter" = "Controla el número que es mostra a la icona de l'aplicació.";
 "Notifications.ContactsSectionFooter" = "Telegram avisa quan un contacte de la llibreta d'adreces s'hi registra per primer cop. Desactiva-ho per no rebre'n avís.";
@@ -3099,7 +3098,6 @@
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";
@@ -3958,3 +3956,4 @@
 "Login.ResetLocalData" = "Reset local data";
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
+"Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";

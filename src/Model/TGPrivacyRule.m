@@ -1,0 +1,223 @@
+#import "TGPrivacyRule.h"
+#import "TDUserPrivacySettingRules.h"
+#import "TDUserPrivacySettingRule.h"
+#import "TDUserPrivacySettingRuleAllowAll.h"
+#import "TDUserPrivacySettingRuleAllowBots.h"
+#import "TDUserPrivacySettingRuleAllowChatMembers.h"
+#import "TDUserPrivacySettingRuleAllowContacts.h"
+#import "TDUserPrivacySettingRuleAllowPremiumUsers.h"
+#import "TDUserPrivacySettingRuleAllowUsers.h"
+#import "TDUserPrivacySettingRuleRestrictAll.h"
+#import "TDUserPrivacySettingRuleRestrictBots.h"
+#import "TDUserPrivacySettingRuleRestrictChatMembers.h"
+#import "TDUserPrivacySettingRuleRestrictContacts.h"
+#import "TDUserPrivacySettingRuleRestrictUsers.h"
+
+static NSArray<NSNumber *> *TGPrivacyExceptionKinds(void) {
+	return @[
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictUsers),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictChatMembers),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictBots),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowUsers),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowChatMembers),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowBots),
+		@(TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowPremiumUsers),
+	];
+}
+
+static BOOL TGPrivacyRuleKindIsBase(TDUserPrivacySettingRuleKind kind) {
+	switch (kind) {
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowAll:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowContacts:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictAll:
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictContacts:
+			return YES;
+		default:
+			return NO;
+	}
+}
+
+static TDUserPrivacySettingRule *TGPrivacyBaseRule(NSString *value) {
+	if ([value isEqualToString:@"everybody"])
+		return [[TDUserPrivacySettingRuleAllowAll alloc] init];
+	if ([value isEqualToString:@"contacts"])
+		return [[TDUserPrivacySettingRuleAllowContacts alloc] init];
+	if ([value isEqualToString:@"nobody"])
+		return [[TDUserPrivacySettingRuleRestrictAll alloc] init];
+	return nil;
+}
+
+static TDUserPrivacySettingRule *TGPrivacyExceptionRule(TDUserPrivacySettingRuleKind kind, TGPrivacyRule *rule) {
+	switch (kind) {
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictUsers:
+			if (rule.restrictedUserIds.count == 0)
+				return nil;
+			return [[TDUserPrivacySettingRuleRestrictUsers alloc] initWithUserIds:rule.restrictedUserIds];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictChatMembers:
+			if (rule.restrictedChatIds.count == 0)
+				return nil;
+			return [[TDUserPrivacySettingRuleRestrictChatMembers alloc] initWithChatIds:rule.restrictedChatIds];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictBots:
+			if (!rule.restrictBots)
+				return nil;
+			return [[TDUserPrivacySettingRuleRestrictBots alloc] init];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowUsers:
+			if (rule.allowedUserIds.count == 0)
+				return nil;
+			return [[TDUserPrivacySettingRuleAllowUsers alloc] initWithUserIds:rule.allowedUserIds];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowChatMembers:
+			if (rule.allowedChatIds.count == 0)
+				return nil;
+			return [[TDUserPrivacySettingRuleAllowChatMembers alloc] initWithChatIds:rule.allowedChatIds];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowBots:
+			if (!rule.allowBots)
+				return nil;
+			return [[TDUserPrivacySettingRuleAllowBots alloc] init];
+		case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowPremiumUsers:
+			if (!rule.allowPremiumUsers)
+				return nil;
+			return [[TDUserPrivacySettingRuleAllowPremiumUsers alloc] init];
+		default:
+			return nil;
+	}
+}
+
+@implementation TGPrivacyRule
+
+- (instancetype)initWithValue:(NSString *)value
+			   allowedUserIds:(NSArray<NSNumber *> *)allowedUserIds
+			restrictedUserIds:(NSArray<NSNumber *> *)restrictedUserIds
+			   allowedChatIds:(NSArray<NSNumber *> *)allowedChatIds
+			restrictedChatIds:(NSArray<NSNumber *> *)restrictedChatIds
+					allowBots:(BOOL)allowBots
+				 restrictBots:(BOOL)restrictBots
+			allowPremiumUsers:(BOOL)allowPremiumUsers {
+	self = [super init];
+	if (self) {
+		_value = [value copy];
+		_allowedUserIds = [allowedUserIds copy];
+		_restrictedUserIds = [restrictedUserIds copy];
+		_allowedChatIds = [allowedChatIds copy];
+		_restrictedChatIds = [restrictedChatIds copy];
+		_allowBots = allowBots;
+		_restrictBots = restrictBots;
+		_allowPremiumUsers = allowPremiumUsers;
+	}
+	return self;
+}
+
++ (instancetype)ruleFromRules:(TDUserPrivacySettingRules *)rules {
+	NSString *value = nil;
+	NSMutableArray<NSNumber *> *allowedUserIds = [NSMutableArray array];
+	NSMutableArray<NSNumber *> *restrictedUserIds = [NSMutableArray array];
+	NSMutableArray<NSNumber *> *allowedChatIds = [NSMutableArray array];
+	NSMutableArray<NSNumber *> *restrictedChatIds = [NSMutableArray array];
+	BOOL allowBots = NO;
+	BOOL restrictBots = NO;
+	BOOL allowPremiumUsers = NO;
+
+	for (TDUserPrivacySettingRule *rule in rules.rules) {
+		switch (rule.kind) {
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowUsers:
+				[allowedUserIds addObjectsFromArray:((TDUserPrivacySettingRuleAllowUsers *)rule).userIds];
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictUsers:
+				[restrictedUserIds addObjectsFromArray:((TDUserPrivacySettingRuleRestrictUsers *)rule).userIds];
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowChatMembers:
+				[allowedChatIds addObjectsFromArray:((TDUserPrivacySettingRuleAllowChatMembers *)rule).chatIds];
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictChatMembers:
+				[restrictedChatIds addObjectsFromArray:((TDUserPrivacySettingRuleRestrictChatMembers *)rule).chatIds];
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowBots:
+				allowBots = YES;
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictBots:
+				restrictBots = YES;
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowPremiumUsers:
+				allowPremiumUsers = YES;
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowAll:
+				if (!value)
+					value = @"everybody";
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleAllowContacts:
+				if (!value)
+					value = @"contacts";
+				break;
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictAll:
+			case TDUserPrivacySettingRuleKindUserPrivacySettingRuleRestrictContacts:
+				if (!value)
+					value = @"nobody";
+				break;
+			default:
+				break;
+		}
+	}
+
+	return [[TGPrivacyRule alloc] initWithValue:value
+								 allowedUserIds:allowedUserIds
+							  restrictedUserIds:restrictedUserIds
+								 allowedChatIds:allowedChatIds
+							  restrictedChatIds:restrictedChatIds
+									  allowBots:allowBots
+								   restrictBots:restrictBots
+							  allowPremiumUsers:allowPremiumUsers];
+}
+
++ (TDUserPrivacySettingRules *)rulesApplying:(TGPrivacyRule *)rule
+								   toCurrent:(TDUserPrivacySettingRules *)current {
+	TDUserPrivacySettingRule *base = TGPrivacyBaseRule(rule.value);
+	if (!base)
+		return nil;
+
+	NSArray<NSNumber *> *exceptionKinds = TGPrivacyExceptionKinds();
+	NSMutableSet<NSNumber *> *placed = [NSMutableSet set];
+	NSMutableArray<TDUserPrivacySettingRule *> *rules = [NSMutableArray array];
+
+	for (TDUserPrivacySettingRule *existing in current.rules) {
+		if (TGPrivacyRuleKindIsBase(existing.kind))
+			continue;
+		NSNumber *kind = @(existing.kind);
+		if (![exceptionKinds containsObject:kind]) {
+			[rules addObject:existing];
+			continue;
+		}
+		if ([placed containsObject:kind])
+			continue;
+		[placed addObject:kind];
+		TDUserPrivacySettingRule *rebuilt = TGPrivacyExceptionRule(existing.kind, rule);
+		if (rebuilt)
+			[rules addObject:rebuilt];
+	}
+
+	for (NSNumber *kind in exceptionKinds) {
+		if ([placed containsObject:kind])
+			continue;
+		TDUserPrivacySettingRule *rebuilt = TGPrivacyExceptionRule((TDUserPrivacySettingRuleKind)kind.integerValue, rule);
+		if (rebuilt)
+			[rules addObject:rebuilt];
+	}
+
+	[rules addObject:base];
+	return [[TDUserPrivacySettingRules alloc] initWithRules:rules];
+}
+
++ (NSArray<NSNumber *> *)idsRemoving:(NSArray<NSNumber *> *)excluded
+								from:(NSArray<NSNumber *> *)ids {
+	NSSet<NSNumber *> *excludedSet = [NSSet setWithArray:excluded];
+	NSMutableArray<NSNumber *> *kept = [NSMutableArray array];
+	for (NSNumber *identifier in ids) {
+		if (![excludedSet containsObject:identifier])
+			[kept addObject:identifier];
+	}
+	return kept;
+}
+
++ (BOOL)settingSupportsExceptions:(NSString *)setting {
+	return ![setting isEqualToString:@"AllowFindingByPhoneNumber"];
+}
+
+@end

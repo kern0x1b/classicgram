@@ -450,7 +450,6 @@
 "Notification.UnknownUserListLowercase" = "alguém";
 "Notification.ViewAction" = "Ver";
 "NotificationExceptions.ChatOverrideFooter" = "Estas conversas têm configurações de notificação próprias. Toque em uma para devolvê-la ao padrão do escopo.";
-"NotificationExceptions.ReturnToDefaultFooter" = "Toda conversa na lista acima volta ao padrão do escopo.";
 "NotificationExceptions.StoryOverrideFooter" = "Estas conversas têm uma configuração de stories própria. Toque em uma para devolvê-la ao padrão.";
 "Notifications.BadgeSectionFooter" = "Controla o número mostrado no ícone do aplicativo.";
 "Notifications.ContactsSectionFooter" = "O Telegram anuncia um contato da agenda na primeira vez que ele se cadastra. Desative isso para manter isso em silêncio.";
@@ -3101,7 +3100,6 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "NotificationSettings.ContactJoined" = "New Contacts";
 "Notifications.AlertTones" = "Notification Sounds";
 "Notifications.Badge.IncludeMutedChats" = "Include Muted Chats";
-"Notifications.DeleteAllExceptions" = "Delete All Exceptions";
 "Notifications.ExceptionsResetToDefaults" = "Use Default Settings";
 "Notifications.MessageNotificationsAlert" = "Alert";
 "Notifications.MessageNotificationsExceptions" = "Exceptions";
@@ -3960,3 +3958,4 @@ Você pode usar letras de a a z, números de 0 a 9 e sublinhados. O tamanho mín
 "Login.ResetLocalData" = "Reset local data";
 "Login.SecureStorageUnavailable" = "Secure storage is not available on this device";
 "AuthSessions.SessionsLoadFailed" = "The list of sessions could not be loaded.";
+"Notifications.SavedSoundsLoadFailed" = "Saved sounds could not be read.";

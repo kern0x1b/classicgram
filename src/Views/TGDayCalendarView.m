@@ -1,5 +1,9 @@
 #import "TGDayCalendarView.h"
 #import "TGDateUtils.h"
+#import "TDError.h"
+#import "TDMessage.h"
+#import "TDMessageCalendar.h"
+#import "TDMessageCalendarDay.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -737,26 +741,27 @@ static UIWindow *sPreviousKeyWindow = nil;
 	int64_t fromMessageId = _cache.calendarStarted ? _cache.calendarCursorMessageId : 0;
 
 	__weak typeof(self) weakSelf = self;
-	void (^apply)(NSArray *, NSInteger) = ^(NSArray *days, NSInteger totalCount) {
+	void (^apply)(TDMessageCalendar *, TDError *) = ^(TDMessageCalendar *calendar, TDError *error) {
 		TGDayCalendarView *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf->_probeToken != token)
 			return;
-		[strongSelf applyCalendarBatch:days];
+		if (!error)
+			[strongSelf applyCalendarBatch:calendar.days];
 		strongSelf->_loading = NO;
 		[strongSelf refreshChrome];
 	};
-	[TGMessageCalendarService messageCalendarForChat:_chatId filter:nil fromMessageId:fromMessageId completion:apply];
+	[TGMessageCalendarService messageCalendarForChat:_chatId filter:@"searchMessagesFilterPhotoAndVideo" fromMessageId:fromMessageId completion:apply];
 }
 
-- (void)applyCalendarBatch:(NSArray *)days {
+- (void)applyCalendarBatch:(NSArray<TDMessageCalendarDay *> *)days {
 	_cache.calendarStarted = YES;
 
 	NSTimeInterval oldestDayStart = 0;
 	int64_t oldestMessageId = 0;
-	for (NSDictionary *entry in days) {
-		if (![entry isKindOfClass:NSDictionary.class])
+	for (TDMessageCalendarDay *entry in days) {
+		if (!entry.message)
 			continue;
-		NSTimeInterval when = [entry[@"date"] doubleValue];
+		NSTimeInterval when = entry.message.date;
 		if (when <= 0)
 			continue;
 		NSDate *day = [self startOfDay:[NSDate dateWithTimeIntervalSince1970:when]];
@@ -764,7 +769,7 @@ static UIWindow *sPreviousKeyWindow = nil;
 		[_cache.daysWithMessages addObject:[NSNumber numberWithInteger:[self dayKeyOf:day]]];
 		if (oldestDayStart == 0 || dayStart < oldestDayStart) {
 			oldestDayStart = dayStart;
-			oldestMessageId = [entry[@"messageId"] longLongValue];
+			oldestMessageId = entry.message.identifier;
 		}
 	}
 

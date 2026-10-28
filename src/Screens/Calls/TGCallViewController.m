@@ -1100,13 +1100,13 @@ static NSData *TGCallToneWrap(NSData *samples, double rate) {
 	__weak typeof(self) weakSelf = self;
 	[TGCallService rateCallId:self.lastCallId
 					   rating:self.stars
-					  comment:(comment.length ? comment : nil)
+					  comment:comment
 		problems:[self selectedProblems]
-				   completion:^(BOOL ok) {
+				   completion:^(TDError *error) {
 					   TGCallViewController *strongSelf = weakSelf;
 					   if (strongSelf == nil)
 						   return;
-					   strongSelf.statusLabel.text = ok ? TGStr_CallFeedback_Success()
+					   strongSelf.statusLabel.text = !error ? TGStr_CallFeedback_Success()
 														: TGStr_Call_RatingSendFailed();
 					   [strongSelf closeRating];
 				   }];

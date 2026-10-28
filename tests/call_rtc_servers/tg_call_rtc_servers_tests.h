@@ -9,7 +9,6 @@ TGTestOutcome TGCallRtcServersTestReflectorWithBothAddressesYieldsTwoEntries(voi
 TGTestOutcome TGCallRtcServersTestTcpReflectorIsSkippedOutsideVersionTwelve(void);
 TGTestOutcome TGCallRtcServersTestTcpReflectorIsKeptForVersionTwelve(void);
 TGTestOutcome TGCallRtcServersTestWebrtcServerSplitsIntoStunAndTurn(void);
-TGTestOutcome TGCallRtcServersTestDuplicateServersAppearOnce(void);
-TGTestOutcome TGCallRtcServersTestMalformedInputYieldsNoServers(void);
+TGTestOutcome TGCallRtcServersTestNoServersYieldNoEntries(void);
 
 #endif

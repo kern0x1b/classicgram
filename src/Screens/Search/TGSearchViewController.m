@@ -131,11 +131,11 @@ const NSInteger kSheetSender = 4;
 		[strongSelf runLocalSearch];
 	}];
 
-	[[TGClient shared] recentlyFoundChatsWithQuery:@"" limit:12 completion:^(NSArray *chats) {
+	[[TGClient shared] recentlyFoundChatsWithQuery:@"" limit:12 completion:^(NSArray<TGChatSummary *> *chats, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.remoteRecents = chats ?: @[];
+		strongSelf.remoteRecents = error ? @[] : chats;
 		if (![strongSelf hasActiveQuery])
 			[strongSelf rebuildSections];
 	}];
@@ -244,11 +244,11 @@ const NSInteger kSheetSender = 4;
 
 - (void)reloadRecentTags {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray *tags) {
+	[[TGClient shared] searchedForTagsWithPrefix:@"" limit:12 completion:^(NSArray<NSString *> *tags, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		strongSelf.recentTags = tags ?: @[];
+		strongSelf.recentTags = error ? @[] : tags;
 		if (![strongSelf hasActiveQuery])
 			[strongSelf rebuildSections];
 	}];

@@ -21,6 +21,8 @@
 #import "TGTextSelectionOverlay.h"
 #import "TGClient+Gifs.h"
 #import "TGClient+Notifications.h"
+#import "TDNotificationSound.h"
+#import "TDError.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Groups.h"
 #import "TGClient+Premium.h"
@@ -167,10 +169,14 @@
 										  (void)error;
 										  if (!path.length)
 											  return;
-										  [client addSavedNotificationSoundAtPath:path completion:^(NSDictionary *sound) {
+										  [client addSavedNotificationSoundAtPath:path completion:^(TDNotificationSound *sound, TDError *soundError) {
 											  TGChatViewController *innerSelf = weakSelf;
-											  if (!innerSelf || !sound)
+											  if (!innerSelf)
 												  return;
+											  if (soundError) {
+												  [TGSnackbar showInView:innerSelf.view text:TGStr_Toast_CouldNotChangeNotificationSettings() seconds:2 onCommit:nil];
+												  return;
+											  }
 											  [TGSnackbar showInView:innerSelf.view text:TGStr_Notifications_UploadSuccess_Title() seconds:2 onCommit:nil];
 										  }];
 									  }];

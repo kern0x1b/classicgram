@@ -2,6 +2,7 @@
 
 #import "TGAccountManager.h"
 #import "TGAccountSettingsViewController.h"
+#import "TDArchiveChatListSettings.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGAppLanguageViewController.h"
@@ -572,10 +573,10 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 			boolForKey:[TGAccountManager defaultsKey:TGSettingsArchiveSuggestionKey]])
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService archiveChatListSettingsWithCompletion:^(NSDictionary *settings) {
-		if (![settings isKindOfClass:[NSDictionary class]])
+	[TGSettingsService archiveChatListSettingsWithCompletion:^(TDArchiveChatListSettings *settings, TDError *error) {
+		if (error)
 			return;
-		if ([settings[@"archiveAndMuteNewChatsFromUnknownUsers"] boolValue])
+		if (settings.archiveAndMuteNewChatsFromUnknownUsers)
 			return;
 		weakSelf.suggestions = @[ @{
 			@"name" : @"suggestedActionEnableArchiveAndMuteNewChats",

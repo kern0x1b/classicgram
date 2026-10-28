@@ -1,4 +1,5 @@
 #import "TGBlockedUsersDataSource.h"
+#import "TGBlockedSender.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
 #import "TGListLoadFailure.h"
@@ -25,14 +26,16 @@
 
 - (NSArray *)senderRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *sender in self.senders) {
-		id name = sender[@"name"];
-		NSString *title = [name isKindOfClass:[NSString class]] ? name : TGStr_User_DeletedAccount();
-		NSString *username = [sender[@"username"] isKindOfClass:[NSString class]] ? sender[@"username"] : @"";
-		NSString *detail = [sender[@"isChat"] boolValue]
-			? TGStr_Conversation_InfoGroup()
-			: (username.length ? [@"@" stringByAppendingString:username] : @"");
-		NSString *identifier = [NSString stringWithFormat:@"blocked.%lld", [sender[@"id"] longLongValue]];
+	for (TGBlockedSender *sender in self.senders) {
+		NSString *title = sender.name;
+		if (!title)
+			title = TGStr_User_DeletedAccount();
+		NSString *detail = @"";
+		if (sender.isChat)
+			detail = TGStr_Conversation_InfoGroup();
+		else if (sender.username.length)
+			detail = [@"@" stringByAppendingString:sender.username];
+		NSString *identifier = [NSString stringWithFormat:@"blocked.%lld", sender.senderId];
 		[rows addObject:[[TGTableRow subtitleRowWithIdentifier:identifier
 			title:title
 			subtitle:detail
@@ -47,9 +50,7 @@
 - (void)unblockSenderAt:(NSInteger)value {
 	if (value < 0 || (NSUInteger)value >= self.senders.count)
 		return;
-	NSDictionary *sender = self.senders[(NSUInteger)value];
-	if (![sender[@"id"] isKindOfClass:[NSNumber class]])
-		return;
+	TGBlockedSender *sender = self.senders[(NSUInteger)value];
 	[self.senders removeObjectAtIndex:(NSUInteger)value];
 	if (self.onUnblock)
 		self.onUnblock(sender);

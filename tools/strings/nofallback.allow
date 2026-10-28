@@ -26,7 +26,6 @@
 1 src/Screens/Media/TGMediaViewControllerInternal.h
 2 src/Screens/Profile/TGProfileViewController+DirectMessages.m
 1 src/Screens/Profile/TGProfileViewControllerInternal.h
-2 src/Screens/Search/TGPublicPostSearchViewController.m
 4 src/Screens/Stars/TGStarsViewController+GiftCatalogue.m
 5 src/Screens/Stars/TGStarsViewController+Taps.m
 2 src/Screens/Stars/TGStarsViewControllerInternal.h
@@ -37,7 +36,6 @@
 4 src/Screens/Stories/TGStoryAreaEditorViewController.m
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
-2 src/TDLibClient/TGClient+Notifications.m
 7 src/TDLibClient/TGClient+Payments.m
 2 src/TDLibClient/TGClient+UserStatus.m
 2 src/TDLibClient/TGClient+WebLinks.m
