@@ -16,12 +16,18 @@ end
 
 function decode(s)
     if s ~= last_text then
-        local cps, n, i = {}, 0, 1
-        while i <= #s do
-            local cp, width = sequence(s, i, byte(s, i))
-            n = n + 1
-            cps[n] = cp
-            i = i + width
+        local cps, n = {}, #s
+        if s:find("[\128-\255]") then
+            local i = 1
+            n = 0
+            while i <= #s do
+                local cp, width = sequence(s, i, byte(s, i))
+                n = n + 1
+                cps[n] = cp
+                i = i + width
+            end
+        else
+            for i = 1, n, 4096 do table.move({byte(s, i, math.min(i + 4095, n))}, 1, 4096, i, cps) end
         end
         last_text, last_hit = s, {cps = cps, n = n}
     end
@@ -33,6 +39,7 @@ function encode(cps, from, to)
     for i = from, to do out[#out + 1] = utf8.char(cps[i]) end
     return table.concat(out)
 end
+
 
 function slice(s, a, b)
     local hit = decode(s)
@@ -51,18 +58,20 @@ function line_at(s, offset)
     return line
 end
 
-local function ranges(list)
-    return function(c)
-        for _, r in ipairs(list) do
-            if c >= r[1] and c <= r[2] then return true end
-        end
-        return false
-    end
+local function lookup(test)
+    local low = {}
+    for c = 0, 255 do low[c] = test(c) end
+    return function(c) if c < 256 then return low[c] end return test(c) end
 end
 
-local function negate(test)
-    return function(c) return not test(c) end
+local function ranges(list)
+    return lookup(function(c)
+        for _, r in ipairs(list) do if c >= r[1] and c <= r[2] then return true end end
+        return false
+    end)
 end
+
+local function negate(test) return function(c) return not test(c) end end
 
 local WORD = ranges({{48, 57}, {65, 90}, {95, 95}, {97, 122}, {170, 170}, {181, 181}, {186, 186}, {192, 214},
     {216, 246}, {248, 767}, {880, 8191}, {12352, 40959}, {44032, 55203}, {63744, 65023}, {65136, 65276}, {65313, 65370}})
@@ -73,18 +82,17 @@ local CLASS = {w = WORD, W = negate(WORD), s = SPACE, S = negate(SPACE), d = DIG
 local ESCAPED = {n = 10, t = 9, r = 13, f = 12, v = 11}
 local GROUP_PREFIXES = {{"?:", "plain"}, {"?!", "neg"}, {"?=", "look"}, {"?<!", "behind"}}
 
-local function escaped(c)
-    return ESCAPED[c] or byte(c)
-end
+local function escaped(c) return ESCAPED[c] or byte(c) end
 
-local function literal(code)
-    return function(x) return x == code end
-end
+local function literal(code) return function(x) return x == code end end
 
 local function first_of(node)
     if node.t == "set" then return node.test end
     if node.t == "cap" then return first_of(node.inner) end
-    if node.t == "seq" then return node.list[1] and first_of(node.list[1]) end
+    if node.t == "seq" then
+        for _, item in ipairs(node.list) do if item.t ~= "at" and item.t ~= "look" and item.t ~= "behind" then return first_of(item) end end
+        return nil
+    end
     if node.t == "rep" and node.min >= 1 then return first_of(node.inner) end
     if node.t ~= "alt" then return nil end
     local tests = {}
@@ -100,23 +108,27 @@ local function first_of(node)
     end
 end
 
+local function literal_run(root)
+    local best, run = "", ""
+    for _, node in ipairs(root.t == "seq" and root.list or {root}) do
+        run = node.lit and node.lit < 128 and run .. string.char(node.lit) or ""
+        if #run > #best then best = run end
+    end
+    return best
+end
+
 local function compile(pattern, flags)
     local st = {multi = flags:find("m", 1, true) ~= nil, dotall = flags:find("s", 1, true) ~= nil, caps = {}}
     local p = {i = 1, groups = 0}
     local alternation, group, run
 
-    local function fail(message)
-        error("regex: " .. message .. " in " .. pattern, 0)
-    end
+    local function fail(message) error("regex: " .. message .. " in " .. pattern, 0) end
 
-    local function look(offset)
-        local at = p.i + (offset or 0)
-        return pattern:sub(at, at)
-    end
+    local function look(offset) local at = p.i + (offset or 0) return pattern:sub(at, at) end
 
     local function eat(text)
         local hit = pattern:sub(p.i, p.i + #text - 1) == text
-        if hit then p.i = p.i + #text end
+        p.i = hit and p.i + #text or p.i
         return hit
     end
 
@@ -146,12 +158,12 @@ local function compile(pattern, flags)
                 items[#items + 1] = function(x) return x >= lo and x <= hi end
             end
         end
-        return function(x)
+        return lookup(function(x)
             for _, item in ipairs(items) do
                 if item(x) then return not negated end
             end
             return negated
-        end
+        end)
     end
 
     local function quantifier()
@@ -173,13 +185,8 @@ local function compile(pattern, flags)
         if c == "[" then return {t = "set", test = class()} end
         if c == "." then return {t = "set", test = function(x) return st.dotall or x ~= 10 end} end
         if c == "^" then return {t = "at", f = function(i) return i == 1 or (st.multi and st.cps[i - 1] == 10) end} end
-        if c == "$" then
-            return {t = "at", f = function(i)
-                local n = st.n
-                return i == n + 1 or (st.multi and st.cps[i] == 10) or (not st.multi and i == n and st.cps[n] == 10)
-            end}
-        end
-        if c ~= "\\" then return {t = "set", test = literal(byte(c))} end
+        if c == "$" then return {t = "at", f = function(i) local n = st.n return i == n + 1 or (st.multi and st.cps[i] == 10) or (not st.multi and i == n and st.cps[n] == 10) end} end
+        if c ~= "\\" then return {t = "set", test = literal(byte(c)), lit = byte(c)} end
         local e = take()
         if e == "b" or e == "B" then
             local negated = e == "B"
@@ -189,7 +196,8 @@ local function compile(pattern, flags)
                 return (before ~= after) ~= negated
             end}
         end
-        return {t = "set", test = CLASS[e] or literal(escaped(e))}
+        if CLASS[e] then return {t = "set", test = CLASS[e]} end
+        return {t = "set", test = literal(escaped(e)), lit = escaped(e)}
     end
 
     local function sequence()
@@ -206,18 +214,9 @@ local function compile(pattern, flags)
 
     group = function()
         local kind = "cap"
-        for _, entry in ipairs(GROUP_PREFIXES) do
-            if eat(entry[1]) then
-                kind = entry[2]
-                break
-            end
-        end
-        local index
-        if kind == "cap" then
-            p.groups = p.groups + 1
-            index = p.groups
-        end
-        local inner = alternation()
+        for _, entry in ipairs(GROUP_PREFIXES) do if eat(entry[1]) then kind = entry[2] break end end
+        if kind == "cap" then p.groups = p.groups + 1 end
+        local index, inner = p.groups, alternation()
         if not eat(")") then fail("unclosed group") end
         if kind == "plain" then return inner end
         if kind == "cap" then return {t = "cap", n = index, inner = inner} end
@@ -300,7 +299,10 @@ local function compile(pattern, flags)
 
     local root = alternation()
     if p.i <= #pattern then fail("unbalanced parenthesis") end
-    return {st = st, groups = p.groups, first = first_of(root), run = function(i, k) return run(root, i, k) end}
+    local needles = {}
+    for _, alt in ipairs(root.t == "alt" and root.list or {root}) do needles[#needles + 1] = literal_run(alt) end
+    return {st = st, groups = p.groups, first = first_of(root), needles = needles,
+        run = function(i, k) return run(root, i, k) end}
 end
 
 local function compiled(pattern, flags)
@@ -311,14 +313,14 @@ end
 
 local function exec(pattern, text, from, flags, anchored)
     local prog = compiled(pattern, flags or "")
+    local present = false
+    for _, needle in ipairs(prog.needles) do present = present or needle == "" or string.find(text, needle, from, true) ~= nil end
+    if not present then return nil end
     local hit = decode(text)
     local st = prog.st
     st.cps, st.n, st.caps = hit.cps, hit.n, {}
     local stop
-    local function accept(j)
-        stop = j
-        return true
-    end
+    local function accept(j) stop = j return true end
     for start = from, anchored and from or hit.n + 1 do
         if (not prog.first or (start <= hit.n and prog.first(hit.cps[start]))) and prog.run(start, accept) then
             return {start = start - 1, stop = stop - 1, text = text, caps = st.caps}
@@ -327,13 +329,9 @@ local function exec(pattern, text, from, flags, anchored)
     return nil
 end
 
-function search(pattern, text, flags, from)
-    return exec(pattern, text, (from or 0) + 1, flags, false)
-end
+function search(pattern, text, flags, from) return exec(pattern, text, (from or 0) + 1, flags, false) end
 
-function match(pattern, text, flags)
-    return exec(pattern, text, 1, flags, true)
-end
+function match(pattern, text, flags) return exec(pattern, text, 1, flags, true) end
 
 function group(m, n)
     if n == 0 then return slice(m.text, m.start, m.stop) end
