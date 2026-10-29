@@ -50,7 +50,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "sticker_tab_title/tg_sticker_tab_title_tests.h"
 #import "clock_marker/tg_clock_marker_tests.h"
 #import "poll_update_merge/tg_poll_update_merge_tests.h"
-#import "downloads_update/tg_downloads_update_tests.h"
 #import "story_viewers_footer/tg_story_viewers_footer_tests.h"
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
@@ -837,12 +836,6 @@ int main(void) {
 				TGStoryViewersFooterTestRowsSayNothing},
 			{"story_viewers_footer_rows_outrank_a_later_failure",
 				TGStoryViewersFooterTestRowsOutrankALaterFailure},
-			{"downloads_update_summary_reads_the_totals",
-				TGDownloadsUpdateTestSummaryReadsTheTotals},
-			{"downloads_update_another_update_carries_no_summary",
-				TGDownloadsUpdateTestAnotherUpdateCarriesNoSummary},
-			{"downloads_update_missing_input_is_handled",
-				TGDownloadsUpdateTestMissingInputIsHandled},
 			{"poll_update_merge_votes_reach_the_message_that_shows_the_poll",
 				TGPollUpdateMergeTestVotesReachTheMessageThatShowsThePoll},
 			{"poll_update_merge_other_messages_are_left_alone",

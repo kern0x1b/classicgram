@@ -10,7 +10,6 @@
 #import "TGStorageInternal.h"
 #import "TGStorageDownloadsText.h"
 #import "TGStorageDownloadEntry.h"
-#import "TGDownloadsUpdate.h"
 #import "TDLib.h"
 
 static const NSInteger kDownloadNameRequestsPerPass = 24;
