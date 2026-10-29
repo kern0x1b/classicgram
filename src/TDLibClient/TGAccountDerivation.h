@@ -1,12 +1,9 @@
 #import <Foundation/Foundation.h>
 
 @class TDAuthenticationCodeType;
-@class TDChatPhotos;
 @class TDReceivedGifts;
-@class TDUser;
-@class TDUserFullInfo;
-@class TDUsernames;
 @class TDAudios;
+@class TDUsernames;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,10 +11,8 @@ NSString *TGAccountCodeDescription(TDAuthenticationCodeType *_Nullable type, NSS
 NSString *TGAccountNextTitle(TDAuthenticationCodeType *_Nullable type);
 NSInteger TGAccountCodeLength(TDAuthenticationCodeType *_Nullable type);
 
-NSDictionary *_Nullable TGAccountUserRow(TDUser *_Nullable user);
-NSDictionary *_Nullable TGAccountProfileRow(TDUser *_Nullable user, TDUserFullInfo *_Nullable fullInfo);
-NSDictionary *TGAccountUsernamesRow(TDUsernames *usernames);
-NSArray *TGAccountProfilePhotoRows(TDChatPhotos *photos);
+TDUsernames *TGAccountUsernamesWithLists(TDUsernames *usernames, NSArray<NSString *> *active, NSArray<NSString *> *disabled);
+
 NSArray *TGAccountProfileAudioRows(TDAudios *audios);
 NSArray *TGAccountGiftRows(TDReceivedGifts *gifts);
 

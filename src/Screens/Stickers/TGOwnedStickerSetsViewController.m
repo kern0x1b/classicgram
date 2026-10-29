@@ -4,7 +4,7 @@
 #import "TGStickerCatalogService.h"
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
-#import "TGAccountInfoService.h"
+#import "TGClient+Account.h"
 #import "TGStickerSetEditorViewController.h"
 #import "TGStickerThumbnailCache.h"
 #import "TGStringTruncation.h"
@@ -44,8 +44,8 @@ static const NSInteger kOwnedSetsPageSize = 100;
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGAccountInfoService accountInfoWithCompletion:^(NSDictionary *account, TDError *error) {
-		weakSelf.userId = [account[@"id"] longLongValue];
+	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
+		weakSelf.userId = user.identifier;
 	}];
 }
 
