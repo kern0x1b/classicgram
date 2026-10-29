@@ -260,7 +260,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 	if (![message[@"canBeEdited"] boolValue])
 		return;
-	if (![message[@"kind"] isEqualToString:@"messageText"])
+	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageText"])
 		return;
 	[self presentEditMessageAlertWithMessage:message];
 }

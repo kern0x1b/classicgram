@@ -57,7 +57,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)pinnedNoticeFor:(NSDictionary *)m {
-	if (![m[@"kind"] isEqualToString:@"messagePinMessage"])
+	if (![TGMessageModel(m).content.typeName isEqualToString:@"messagePinMessage"])
 		return nil;
 	NSDictionary *target = [self pinnedTargetFor:m];
 	if (!target)
@@ -185,7 +185,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)fileCaptionFor:(NSDictionary *)m {
-	if ([m[@"kind"] isEqualToString:@"messageContact"])
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageContact"])
 		return nil;
 	if (![m[@"caption"] isKindOfClass:NSString.class] || ![m[@"caption"] length])
 		return nil;
@@ -194,7 +194,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (CGFloat)fileCellTileSideFor:(NSDictionary *)m {
-	if ([m[@"kind"] isEqualToString:@"messageContact"])
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageContact"])
 		return 44.0f;
 	return [self fileCellShowsThumbnailFor:m] ? 60.0f : 44.0f;
 }
