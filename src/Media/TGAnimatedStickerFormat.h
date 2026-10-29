@@ -8,4 +8,3 @@ typedef NS_ENUM(NSInteger, TGAnimatedStickerFormat) {
 
 TGAnimatedStickerFormat TGAnimatedStickerFormatOfBytes(NSData *bytes);
 TGAnimatedStickerFormat TGAnimatedStickerFormatOfFile(NSString *path);
-BOOL TGIsAnimatedStickerDocName(id docName);

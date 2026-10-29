@@ -58,13 +58,3 @@ TGTestOutcome TGAnimatedStickerFormatTestFileSignatureIsReadFromDisk(void) {
 	return outcome;
 }
 
-TGTestOutcome TGAnimatedStickerFormatTestDocNamesThatPlay(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGIsAnimatedStickerDocName(@"tgs") && TGIsAnimatedStickerDocName(@"webm"),
-			"TGS and WebM sticker messages are both fetched and played");
-	TGTestExpectTrue(&outcome, !TGIsAnimatedStickerDocName(@"") && !TGIsAnimatedStickerDocName(@"photo.webm.jpg") && !TGIsAnimatedStickerDocName(nil) && !TGIsAnimatedStickerDocName(@1),
-			"any other document name, or none, stays a still sticker");
-
-	return outcome;
-}

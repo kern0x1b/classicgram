@@ -7,6 +7,5 @@ TGTestOutcome TGAnimatedStickerFormatTestEbmlHeaderIsWebM(void);
 TGTestOutcome TGAnimatedStickerFormatTestGzipHeaderIsTGS(void);
 TGTestOutcome TGAnimatedStickerFormatTestWebPAndShortInputAreUnknown(void);
 TGTestOutcome TGAnimatedStickerFormatTestFileSignatureIsReadFromDisk(void);
-TGTestOutcome TGAnimatedStickerFormatTestDocNamesThatPlay(void);
 
 #endif

@@ -201,14 +201,6 @@ void TGChatRowsCheckTypedAccessors(TGChatRowsRun *run, NSDictionary *flat, TDMes
 	}];
 }
 
-static long long TGChatRowsMediaNumber(id value) {
-	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
-}
-
-void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed) {
-	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-}
-
 #define TGChatRowsReadRect(run, layout, path) \
 	[run guardStage:@"layout" key:@#path work:^{ (void)(CGRectGetMaxX(layout.path) + CGRectGetMaxY(layout.path)); }]
 

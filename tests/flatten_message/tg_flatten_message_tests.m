@@ -585,8 +585,6 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 		},
 	};
 
-	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
-
 	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
 	TGTestExpectTrue(&outcome, media.isAnimatedSticker,
 		"a WebM sticker is marked as the playable webm kind, not left a still picture");

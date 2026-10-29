@@ -68,24 +68,6 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	};
 	context.rememberFileState = ^(NSDictionary *file) {
 	};
-	context.fileState = ^NSDictionary *(NSDictionary *file) {
-		if (![file isKindOfClass:NSDictionary.class])
-			return nil;
-		NSDictionary *local = [TGFlattenDictOf(file)[@"local"] isKindOfClass:NSDictionary.class]
-			? TGFlattenDictOf(file)[@"local"]
-			: @{};
-		long long size = [TGFlattenDictOf(file)[@"size"] longLongValue];
-		if (size <= 0)
-			size = [TGFlattenDictOf(file)[@"expected_size"] longLongValue];
-		return @{
-			@"fileId" : TGFlattenDictOf(file)[@"id"] ?: @0,
-			@"size" : @(size),
-			@"downloaded" : TGFlattenDictOf(local)[@"downloaded_size"] ?: @0,
-			@"complete" : @([TGFlattenDictOf(local)[@"is_downloading_completed"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(local)[@"is_downloading_completed"] boolValue]),
-			@"active" : @([TGFlattenDictOf(local)[@"is_downloading_active"] respondsToSelector:@selector(boolValue)] && [TGFlattenDictOf(local)[@"is_downloading_active"] boolValue]),
-			@"path" : [TGFlattenDictOf(local)[@"path"] isKindOfClass:NSString.class] ? TGFlattenDictOf(local)[@"path"] : @"",
-		};
-	};
 	context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t __unused chatId) {
 		NSArray *reactions = TGFlattenDictOf(TGFlattenDictOf(interactionInfo)[@"reactions"])[@"reactions"];
 		if (![reactions isKindOfClass:NSArray.class])

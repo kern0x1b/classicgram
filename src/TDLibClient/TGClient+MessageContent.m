@@ -286,16 +286,16 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 
 #pragma mark - inspecting media
 
-- (void)mediaInfoForMessage:(int64_t)messageId
-					 inChat:(int64_t)chatId
-				 completion:(void (^)(NSDictionary *))completion {
+- (void)hasMediaForMessage:(int64_t)messageId
+					inChat:(int64_t)chatId
+				completion:(void (^)(BOOL))completion {
 	[self request:@{@"@type" : @"getMessage",
 		@"chat_id" : @(chatId),
 		@"message_id" : @(messageId)}
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? nil : TGMCMediaInfo(result));
+			completion(!TGResultIsError(result) && TGMCHasMediaInfo(result));
 		}];
 }
 

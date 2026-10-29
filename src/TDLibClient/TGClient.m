@@ -798,9 +798,6 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 		context.rememberFileState = ^(NSDictionary *file) {
 			[[TGClient shared] rememberStateOfFileObject:file notify:NO];
 		};
-		context.fileState = ^NSDictionary *(NSDictionary *file) {
-			return TGFlattenFileObjectState(file);
-		};
 		context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t chatId) {
 			return [TGClient reactionChipsFromInteractionInfo:interactionInfo chatId:chatId];
 		};

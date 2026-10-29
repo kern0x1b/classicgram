@@ -140,7 +140,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, @(TGMessageDisappears(m)));
 			break;
 		case 11:
-			TGEquivAppend(out, TGMCMediaInfo(m));
+			TGEquivAppend(out, @(TGMCHasMediaInfo(m)));
 			break;
 		case 12:
 			TGEquivAppend(out, TGMsgBrief(m));

@@ -24,8 +24,3 @@ TGAnimatedStickerFormat TGAnimatedStickerFormatOfFile(NSString *path) {
 	[handle closeFile];
 	return TGAnimatedStickerFormatOfBytes(head);
 }
-
-BOOL TGIsAnimatedStickerDocName(id docName) {
-	return [docName isKindOfClass:NSString.class] &&
-		([docName isEqualToString:@"tgs"] || [docName isEqualToString:@"webm"]);
-}
