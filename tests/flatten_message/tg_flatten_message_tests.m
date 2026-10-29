@@ -1718,6 +1718,7 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 			"and alongside it");
 
 	NSDictionary *replyToSecret = @{
+		@"@type" : @"message",
 		@"id" : @9303,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1747,6 +1748,7 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 
 	NSDictionary *(^replyTo)(NSDictionary *) = ^NSDictionary *(NSDictionary *repliedContent) {
 		return @{
+			@"@type" : @"message",
 			@"id" : @9401,
 			@"chat_id" : @2001,
 			@"is_outgoing" : @NO,
@@ -1824,6 +1826,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 			"a kind this build cannot draw says so in the chat list");
 
 	NSDictionary *replyToPaid = @{
+		@"@type" : @"message",
 		@"id" : @9503,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
