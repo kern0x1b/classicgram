@@ -389,13 +389,12 @@
 
 - (void)beginEditingScheduledMessage:(NSDictionary *)m messageId:(int64_t)messageId {
 	[self setComposeMode:TGComposeModeEdit messageId:messageId];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
 		@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m[@"kind"]];
 	self.editingCaptionAboveMedia = [m[@"captionAboveMedia"] boolValue];
-	self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-		? m[@"linkPreviewOptions"] : nil;
+	self.editingLinkPreviewOptions = presented.linkPreviewOptions;
 	self.preEditDraftText = self.input.text;
-	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	[self seedPendingStyleEntitiesFromMessage:presented];
 	self.input.text = [self originalTextOf:presented] ?: @"";
 	[self inputChanged];

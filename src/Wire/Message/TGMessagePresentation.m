@@ -92,6 +92,42 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 	return nil;
 }
 
+- (NSString *)albumId {
+	int64_t album = self.message.mediaAlbumId;
+	return album ? [NSString stringWithFormat:@"%lld", (long long)album] : @"";
+}
+
+- (int64_t)effectId {
+	return self.message.effectId;
+}
+
+- (NSArray *)commentReplierIds {
+	NSMutableArray *ids = [NSMutableArray array];
+	for (TDMessageSender *sender in self.message.interactionInfo.replyInfo.recentReplierIds) {
+		if ([sender isKindOfClass:TDMessageSenderUser.class])
+			[ids addObject:@(((TDMessageSenderUser *)sender).userId)];
+	}
+	return ids;
+}
+
+- (NSString *)giftCode {
+	TDMessageContent *content = self.message.content;
+	if (![content isKindOfClass:TDMessagePremiumGiftCode.class])
+		return @"";
+	return ((TDMessagePremiumGiftCode *)content).code ?: @"";
+}
+
+- (nullable NSDictionary *)linkPreviewOptions {
+	TDMessageContent *content = self.message.content;
+	if (![content isKindOfClass:TDMessageText.class])
+		return nil;
+	return ((TDMessageText *)content).linkPreviewOptions.rawJSON;
+}
+
+- (NSString *)factCheckText {
+	return self.message.factCheck.text.text ?: @"";
+}
+
 - (BOOL)isEqual:(id)object {
 	return [object isKindOfClass:TGMessagePresentation.class] && [self.flat isEqualToDictionary:[object flat]];
 }

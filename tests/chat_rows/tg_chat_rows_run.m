@@ -166,7 +166,8 @@ static void TGChatRowsCheckReactionChips(TGChatRowsRun *run, NSDictionary *flat)
 	}
 }
 
-static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run, NSDictionary *flat) {
+static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run, NSDictionary *flat,
+	TGMessagePresentation *presentation) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	__block BOOL mine = NO;
 	__block BOOL isChannelPost = NO;
@@ -217,7 +218,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		resolved.reactionChips = [flat[@"reactionChips"] isKindOfClass:NSArray.class] ? flat[@"reactionChips"] : nil;
 	}];
 	[run guardStage:@"resolve" key:@"linkPreviewOptions" work:^{
-		resolved.linkPreview = [flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class] ? flat[@"linkPreviewOptions"] : nil;
+		resolved.linkPreview = presentation.linkPreviewOptions;
 	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
 		(void)[flat[@"date"] doubleValue];
@@ -238,7 +239,7 @@ static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
 static TGMessageItem *TGChatRowsBuildItem(TGChatRowsRun *run, TGMessagePresentation *presentation,
 	TGMessageItemResolvedInputs *resolved, NSDictionary *flat) {
 	__block TGMessageItem *item = nil;
-	BOOL isAlbum = [flat[@"albumId"] isKindOfClass:NSString.class] && [flat[@"albumId"] length] > 0;
+	BOOL isAlbum = presentation.albumId.length > 0;
 	NSString *reuse = TGChatRowsReuseIdentifier(flat, isAlbum);
 	[run guardStage:@"item" key:@"itemFromPresentation" work:^{
 		item = [TGMessageItemBuilder itemFromPresentation:presentation chatId:run.chatId
@@ -265,7 +266,7 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	TGChatRowsCheckFlat(run, flat);
 	TGChatRowsCheckReactionChips(run, flat);
 	TGChatRowsCheckTypedAccessors(run, flat, presentation.message);
-	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat);
+	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat, presentation);
 	TGMessageItem *item = TGChatRowsBuildItem(run, presentation, resolved, flat);
 	if (!item) {
 		[run expect:NO stage:@"item" key:@"itemFromPresentation" reason:@"no item"];

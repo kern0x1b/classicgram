@@ -1191,7 +1191,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 		"a channel post carrying reply_info has a linked discussion thread");
 	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId, 5000000099,
 		"the discussion thread's last_message_id must round-trip into commentLastMessageId");
-	NSArray *repliers = flat[@"commentReplierIds"];
+	NSArray *repliers = [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].commentReplierIds;
 	TGTestExpectEqualLongLong(&outcome, (long long)repliers.count, 2,
 		"only messageSenderUser entries count as repliers; an anonymous messageSenderChat replier is dropped");
 	TGTestExpectEqualLongLong(&outcome, [repliers[0] longLongValue], 1001,
@@ -1267,7 +1267,7 @@ TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void) {
 		},
 	};
 	NSDictionary *flat = TGFlattenMessage(withEffect, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [flat[@"effectId"] longLongValue], 1234567890123LL,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].effectId, 1234567890123LL,
 		"a message's effect_id must round-trip into effectId");
 
 	NSDictionary *withoutEffect = @{
@@ -1283,7 +1283,7 @@ TGTestOutcome TGFlattenMessageTestFlattensMessageEffectId(void) {
 		},
 	};
 	NSDictionary *bareFlat = TGFlattenMessage(withoutEffect, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [bareFlat[@"effectId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:bareFlat context:TGFlattenMessageTestContext()].effectId, 0,
 		"a message with no effect_id at all must flatten to zero, not crash");
 
 	return outcome;
@@ -1529,9 +1529,10 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	};
 
 	NSDictionary *previewFlat = TGFlattenMessage(textWithCustomPreview, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, [previewFlat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class],
+	TGMessagePresentation *previewPresented = [TGMessagePresentation presentationOfFlat:previewFlat context:TGFlattenMessageTestContext()];
+	TGTestExpectTrue(&outcome, [previewPresented.linkPreviewOptions isKindOfClass:NSDictionary.class],
 		"a text message's link_preview_options must flatten to a dictionary the edit path can replay unchanged");
-	TGTestExpectTrue(&outcome, [previewFlat[@"linkPreviewOptions"][@"is_disabled"] boolValue],
+	TGTestExpectTrue(&outcome, [previewPresented.linkPreviewOptions[@"is_disabled"] boolValue],
 		"a text message whose preview was explicitly disabled must flatten that state so an unrelated edit can preserve it");
 
 	NSDictionary *textWithoutPreviewOptions = @{
@@ -1548,8 +1549,8 @@ TGTestOutcome TGFlattenMessageTestFlattensCaptionAboveMediaAndLinkPreviewOptions
 	};
 
 	NSDictionary *noPreviewFlat = TGFlattenMessage(textWithoutPreviewOptions, TGFlattenMessageTestContext());
-	TGTestExpectTrue(&outcome, noPreviewFlat[@"linkPreviewOptions"] == [NSNull null],
-		"a text message with no link_preview_options key must flatten to NSNull, not crash or fabricate one");
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:noPreviewFlat context:TGFlattenMessageTestContext()].linkPreviewOptions == nil,
+		"a text message with no link_preview_options key must present no link preview options, not crash or fabricate one");
 
 	return outcome;
 }

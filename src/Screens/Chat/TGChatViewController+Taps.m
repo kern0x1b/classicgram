@@ -139,10 +139,10 @@
 	}
 
 	if ([kind isEqualToString:@"messagePremiumGiftCode"] &&
-			[m.flat[@"giftCode"] isKindOfClass:NSString.class] && [m.flat[@"giftCode"] length]) {
+			m.giftCode.length) {
 		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
 		[self.navigationController pushViewController:premium animated:YES];
-		[premium checkCode:m.flat[@"giftCode"]];
+		[premium checkCode:m.giftCode];
 		return;
 	}
 

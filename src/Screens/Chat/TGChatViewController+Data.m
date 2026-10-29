@@ -1006,9 +1006,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		NSString *text = m.flat[@"text"];
 		if (!TGLinkPreviewFetchCandidateText(text))
 			continue;
-		NSDictionary *linkPreviewOptions = [m.flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-			? m.flat[@"linkPreviewOptions"]
-			: nil;
+		NSDictionary *linkPreviewOptions = m.linkPreviewOptions;
 		if (TGLinkPreviewOptionsAreDisabled(linkPreviewOptions))
 			continue;
 		if (self.linkPreviews[messageId] ||

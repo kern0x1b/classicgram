@@ -377,7 +377,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocat
 						  reactionRowSize:resolved.reactionRowSize
 							 commentCount:typed.interactionInfo.replyInfo.replyCount
 					 commentLastMessageId:TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId
-						commentReplierIds:flat[@"commentReplierIds"] ?: @[]
+						commentReplierIds:presentation.commentReplierIds
 						 hasCommentThread:TGMessageModel(flat).interactionInfo.replyInfo != nil
 							  linkPreview:resolved.linkPreview
 					 linkPreviewImageSize:resolved.linkPreviewImageSize

@@ -16,9 +16,8 @@
 - (BOOL)messageCanTile:(TGMessagePresentation *)m {
 	if ([m.flat[@"service"] boolValue])
 		return NO;
-	NSString *album = m.flat[@"albumId"];
-	if (![album isKindOfClass:NSString.class] || !album.length ||
-		[album isEqualToString:@"0"])
+	NSString *album = m.albumId;
+	if (!album.length)
 		return NO;
 	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return NO;

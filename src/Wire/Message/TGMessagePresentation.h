@@ -22,6 +22,12 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
 @property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;
 @property (nonatomic, readonly, nullable) TDLocation *location;
+@property (nonatomic, readonly) NSString *albumId;
+@property (nonatomic, readonly) int64_t effectId;
+@property (nonatomic, readonly) NSArray *commentReplierIds;
+@property (nonatomic, readonly) NSString *giftCode;
+@property (nonatomic, readonly, nullable) NSDictionary *linkPreviewOptions;
+@property (nonatomic, readonly) NSString *factCheckText;
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context;
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context;

@@ -120,9 +120,7 @@
 	sheet.transcriptShown = (self.transcripts[@(messageId)] != nil);
 	sheet.summaryShown = (self.aiSummaries[@(messageId)] != nil);
 	sheet.translationShown = (self.translations[@(messageId)] != nil);
-	sheet.factCheckText = [m.flat[@"factCheckText"] isKindOfClass:NSString.class]
-		? m.flat[@"factCheckText"]
-		: nil;
+	sheet.factCheckText = m.factCheckText;
 	self.actionsSheet = sheet;
 	[self setPressedRow:row];
 

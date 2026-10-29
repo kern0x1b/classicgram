@@ -1127,7 +1127,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSNumber *docFileId = nil;
 	NSString *docName = nil;
 	NSString *extra = nil;
-	NSNumber *latitude = nil, *longitude = nil;
+	NSNumber *latitude = nil;
 	NSNumber *duration = nil;
 	BOOL isService = NO;
 	BOOL invoicePaid = NO;
@@ -1278,7 +1278,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				venueAddress = [TGFlattenDictOf(v)[@"address"] isKindOfClass:NSString.class] ? TGFlattenDictOf(v)[@"address"] : @"";
 				extra = [NSString stringWithFormat:@"%@\n%@", venueTitle, venueAddress];
 				latitude = TGFlattenDictOf(TGFlattenDictOf(v)[@"location"])[@"latitude"];
-				longitude = TGFlattenDictOf(TGFlattenDictOf(v)[@"location"])[@"longitude"];
 				break;
 			}
 			case TDMessageContentKindMessageCall: {
@@ -1373,7 +1372,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			case TDMessageContentKindMessageLocation: {
 				NSDictionary *loc = TGFlattenDictOf(content)[@"location"];
 				latitude = TGFlattenDictOf(loc)[@"latitude"];
-				longitude = TGFlattenDictOf(loc)[@"longitude"];
 				break;
 			}
 			case TDMessageContentKindMessageLiveLocation: {
@@ -1383,7 +1381,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					: live;
 				extra = TGStr_Message_LiveLocation();
 				latitude = TGFlattenDictOf(loc)[@"latitude"];
-				longitude = TGFlattenDictOf(loc)[@"longitude"];
 				livePeriod = TGFlattenInteger(TGFlattenDictOf(live)[@"live_period"]);
 				liveExpiresIn = TGFlattenInteger(TGFlattenDictOf(content)[@"expires_in"]);
 				liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
@@ -1592,26 +1589,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	NSArray *reactionChips = TGReactionChips(context, m);
-	TDMessageReplyInfo *replyInfo = typedMessage.interactionInfo.replyInfo;
-	NSMutableArray *commentReplierIds = [NSMutableArray array];
-	for (TDMessageSender *sender in replyInfo.recentReplierIds) {
-		if ([sender isKindOfClass:TDMessageSenderUser.class])
-			[commentReplierIds addObject:@(((TDMessageSenderUser *)sender).userId)];
-	}
-
 	NSDictionary *sending = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
-
-	NSDictionary *factCheck = [TGFlattenDictOf(m)[@"fact_check"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"fact_check"]
-		: nil;
-	NSDictionary *factCheckBody = [TGFlattenDictOf(factCheck)[@"text"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(factCheck)[@"text"]
-		: nil;
-	NSString *factCheckText = [TGFlattenDictOf(factCheckBody)[@"text"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(factCheckBody)[@"text"]
-		: @"";
 
 	BOOL slowModeActiveForChat =
 		TGFlattenInteger(context.slowModeDelayByChatId[TGFlattenDictOf(m)[@"chat_id"]]) > 0;
@@ -1620,9 +1600,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
-		@"linkPreviewOptions" : ([TGFlattenDictOf(content)[@"link_preview_options"] isKindOfClass:NSDictionary.class]
-				? TGFlattenDictOf(content)[@"link_preview_options"]
-				: (id)[NSNull null]),
 		@"canRetry" : TGFlattenDictOf(sending)[@"can_retry"] ?: @NO,
 		@"needAnotherReplyQuote" : TGFlattenDictOf(sending)[@"need_another_reply_quote"] ?: @NO,
 		@"needDropReply" : TGFlattenDictOf(sending)[@"need_drop_reply"] ?: @NO,
@@ -1644,7 +1621,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
 		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
 		@"kind" : ctype ?: @"",
-		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"caption" : caption ?: @"",
@@ -1654,12 +1630,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
 
-		@"albumId" : TGFlattenDictOf(m)[@"media_album_id"] ?: @"",
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
-		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
-		@"commentReplierIds" : commentReplierIds,
-		@"factCheckText" : factCheckText,
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),

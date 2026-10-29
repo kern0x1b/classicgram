@@ -107,8 +107,7 @@
 		self.editingIsCaption = [@[ @"messagePhoto", @"messageVideo", @"messageAnimation",
 			@"messageDocument", @"messageAudio", @"messageVoiceNote" ] containsObject:m.flat[@"kind"]];
 		self.editingCaptionAboveMedia = [m.flat[@"captionAboveMedia"] boolValue];
-		self.editingLinkPreviewOptions = [m.flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
-			? m.flat[@"linkPreviewOptions"] : nil;
+		self.editingLinkPreviewOptions = m.linkPreviewOptions;
 		self.preEditDraftText = self.input.text;
 		[self seedPendingStyleEntitiesFromMessage:m];
 		self.input.text = bodyText ?: @"";
@@ -227,7 +226,7 @@
 
 	} else if ([action isEqualToString:TGMessageActionFactCheck]) {
 		[self showFactCheckPromptForMessage:messageId
-								   existing:m.flat[@"factCheckText"]];
+								   existing:m.factCheckText];
 
 	} else if ([action isEqualToString:TGMessageActionApprovePost]) {
 		NSString *senderName = [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];

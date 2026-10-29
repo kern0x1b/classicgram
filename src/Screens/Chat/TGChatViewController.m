@@ -864,7 +864,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (newId && follow)
 				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
 			if (follow && !message.message.isOutgoing) {
-				int64_t effectId = [message.flat[@"effectId"] longLongValue];
+				int64_t effectId = message.effectId;
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
 					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
@@ -911,11 +911,11 @@ NSString *TGFormatByteCount(long long bytes) {
 		TGMessagePresentation *head = messages[index];
 		NSInteger run = 1;
 		if ([self messageCanTile:head]) {
-			NSString *album = head.flat[@"albumId"];
+			NSString *album = head.albumId;
 			while (index + run < messages.count && run < kMosaicMaxItems) {
 				TGMessagePresentation *next = messages[index + run];
 				if (![self messageCanTile:next] ||
-					![next.flat[@"albumId"] isEqualToString:album] ||
+					![next.albumId isEqualToString:album] ||
 					next.message.isOutgoing != head.message.isOutgoing)
 					break;
 				run++;

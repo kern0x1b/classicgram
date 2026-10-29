@@ -652,10 +652,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 }
 
 - (NSString *)factCheckTextFor:(TGMessagePresentation *)m {
-	NSString *text = [m.flat[@"factCheckText"] isKindOfClass:NSString.class]
-		? m.flat[@"factCheckText"]
-		: nil;
-	return text.length ? text : nil;
+	return m.factCheckText.length ? m.factCheckText : nil;
 }
 
 - (NSString *)appendingFactCheckTo:(NSString *)base
