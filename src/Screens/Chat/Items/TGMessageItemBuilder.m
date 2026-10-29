@@ -141,12 +141,13 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		}
 		case TGMessageContentKindAudio: {
 			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
-			NSNumber *coverId = [flat[@"albumCoverId"] isKindOfClass:NSNumber.class] ? flat[@"albumCoverId"] : nil;
+			TDMessageContent *typed = TGMessageModel(flat).content;
+			int64_t coverId = [typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0;
 			TGAudioContent *audioContent = [TGAudioContent alloc];
 			return [audioContent initWithFileId:fileId ? fileId.longLongValue : 0
 									   fileName:flat[@"docName"] ?: @""
 									   mimeType:flat[@"docMime"] ?: @""
-							   albumCoverFileId:coverId ? coverId.longLongValue : 0
+							   albumCoverFileId:coverId
 										   size:[flat[@"docSize"] longLongValue]
 										isLocal:[flat[@"docLocal"] boolValue]
 										  title:flat[@"audioTitle"] ?: @""

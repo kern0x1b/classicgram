@@ -1303,7 +1303,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *callTitle = nil;
 	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
-	NSNumber *albumCoverId = nil;
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
@@ -1449,9 +1448,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				docName = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"file_name"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"];
 				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"mime_type"];
-				albumCoverId = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"album_cover_thumbnail"])[@"file"])[@"id"];
-				if (![albumCoverId isKindOfClass:NSNumber.class])
-					albumCoverId = nil;
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
@@ -1947,7 +1943,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
-		@"albumCoverId" : albumCoverId ?: [NSNull null],
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
