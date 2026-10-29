@@ -147,6 +147,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "media_preview_name/tg_media_preview_name_tests.h"
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
+#import "update_replay/tg_update_replay_tests.h"
 #import "screen_schema/tg_screen_schema_tests.h"
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
@@ -303,6 +304,47 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_composer_privacy_reset/tg_story_composer_privacy_reset_tests.h"
 #import "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.h"
 #import "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.h"
+
+static int TGRunCaseTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *totalFailures) {
+	int failedCases = 0;
+	for (size_t i = 0; i < count; i++) {
+		strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
+		fprintf(stdout, "RUN  %s\n", cases[i].name);
+		fflush(stdout);
+		TGTestOutcome outcome = cases[i].function();
+		*totalChecks += outcome.checkCount;
+		*totalFailures += outcome.failureCount;
+		if (outcome.failureCount > 0) {
+			failedCases++;
+			fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
+				cases[i].name, outcome.failureCount, outcome.checkCount);
+		} else {
+			fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
+		}
+	}
+	return failedCases;
+}
+
+static void TGRunKnownCrashCases(const TGTestCaseEntry *cases, size_t count) {
+	int reproduced = 0;
+	int fixed = 0;
+	for (size_t i = 0; i < count; i++) {
+		strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
+		fprintf(stdout, "RUN  %s\n", cases[i].name);
+		fflush(stdout);
+		TGTestOutcome outcome = cases[i].function();
+		if (outcome.failureCount > 0) {
+			reproduced++;
+			fprintf(stdout, "KNOWN %s (%d/%d checks fail; registered, not gating)\n",
+				cases[i].name, outcome.failureCount, outcome.checkCount);
+		} else {
+			fixed++;
+			fprintf(stdout, "FIXED %s (passes now: move it to TGUpdateReplayCases)\n", cases[i].name);
+		}
+	}
+	fprintf(stdout, "KNOWN CRASHES: %d registered, %d reproduced, %d fixed; not part of the gate\n",
+		(int)count, reproduced, fixed);
+}
 
 int main(void) {
 	@autoreleasepool {
@@ -3616,25 +3658,15 @@ int main(void) {
 		int totalFailures = 0;
 		int failedCaseCount = 0;
 
-		for (size_t i = 0; i < caseCount; i++) {
-			strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
-			fprintf(stdout, "RUN  %s\n", cases[i].name);
-			fflush(stdout);
-			TGTestOutcome outcome = cases[i].function();
-			totalChecks += outcome.checkCount;
-			totalFailures += outcome.failureCount;
-			if (outcome.failureCount > 0) {
-				failedCaseCount++;
-				fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
-					cases[i].name, outcome.failureCount, outcome.checkCount);
-			} else {
-				fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
-			}
-		}
+		failedCaseCount += TGRunCaseTable(cases, caseCount, &totalChecks, &totalFailures);
+		failedCaseCount += TGRunCaseTable(TGUpdateReplayCases, TGUpdateReplayCaseCount, &totalChecks, &totalFailures);
+		caseCount += TGUpdateReplayCaseCount;
 
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
 			failedCaseCount ? "FAILED" : "PASSED",
 			(int)caseCount, totalChecks, totalFailures);
+
+		TGRunKnownCrashCases(TGUpdateReplayKnownCrashCases, TGUpdateReplayKnownCrashCaseCount);
 
 		return failedCaseCount ? 1 : 0;
 	}

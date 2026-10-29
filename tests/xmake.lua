@@ -472,6 +472,9 @@ local host_tests = {
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
     "update_routing/tg_update_routing_tests.m",
+    "update_replay/tg_update_replay_tests.m",
+    "update_replay/tg_update_replay_harness.m",
+    "update_replay/tg_update_replay_accessors.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
@@ -696,7 +699,9 @@ target("host-tests")
         target:add("runenvs", "HOME", home)
         local replay = path.join(os.projectdir(), "build", "generated", "update_replay")
         import("update_replay.globals", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
         target:add("files", path.join(replay, "*.m"))
+        target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
     end)
 target_end()
 
