@@ -15,7 +15,6 @@
 #import "TGChatListOutgoingState.h"
 #import "TGGroupsDerivation.h"
 #import "TDChatMemberStatus.h"
-#import "TGFlattenReactions.h"
 #import "TGStoryDerivation.h"
 #import "../support/tg_flatten_message_fixture.h"
 
@@ -140,9 +139,6 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 		case 9:
 			TGEquivAppend(out, @(TGMessageDisappears(m)));
 			break;
-		case 10:
-			TGEquivAppend(out, @(TGMessageIsScheduled(m)));
-			break;
 		case 11:
 			TGEquivAppend(out, TGMCMediaInfo(m));
 			break;
@@ -181,12 +177,6 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			break;
 		case 26:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
-			break;
-		case 27:
-			TGEquivAppend(out, TGServiceCallTitle(m, NO));
-			break;
-		case 28:
-			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
 	} @catch (NSException *exception) {

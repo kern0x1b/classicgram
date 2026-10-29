@@ -9,6 +9,7 @@
 #import "TGBase64.h"
 #import "TGClient+MessageContent.h"
 #import "TGChatDerivation.h"
+#import "TGWebPageDerivation.h"
 #import "TGFlattenMessages.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
@@ -1492,14 +1493,10 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				break;
 			}
 			case TDMessageContentKindMessageRichMessage: {
-				NSDictionary *rich = [TGFlattenDictOf(content)[@"message"] isKindOfClass:NSDictionary.class]
-					? TGFlattenDictOf(content)[@"message"]
-					: nil;
-				richBlocks = context.flattenedPageBlocks
-					? context.flattenedPageBlocks(TGFlattenDictOf(rich)[@"blocks"])
-					: @[];
-				richIsFull = TGFlattenBool(TGFlattenDictOf(rich)[@"is_full"]) || ![TGFlattenCollectionOf(richBlocks) count];
-				richIsRtl = TGFlattenBool(TGFlattenDictOf(rich)[@"is_rtl"]);
+				TDRichMessage *rich = [TDMessageRichMessage objectWithJSON:content].message;
+				richBlocks = TGWebPageBlocks(rich.blocks);
+				richIsFull = rich.isFull || ![richBlocks count];
+				richIsRtl = rich.isRtl;
 				NSDictionary *summary = TGRichMessageSummary(richBlocks);
 				richKicker = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"kicker"]) length] ? TGFlattenDictOf(summary)[@"kicker"] : nil;
 				richTitle = [TGFlattenStringOf(TGFlattenDictOf(summary)[@"title"]) length] ? TGFlattenDictOf(summary)[@"title"] : nil;

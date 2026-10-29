@@ -807,9 +807,6 @@ TGFlattenContext *TGCurrentFlattenContext(void) {
 		context.reactionSummary = ^NSString *(NSArray *chips) {
 			return [TGClient reactionSummaryFromChips:chips];
 		};
-		context.flattenedPageBlocks = ^NSArray *(NSArray *rawBlocks) {
-			return [TGClient flattenedPageBlocks:rawBlocks];
-		};
 	}
 	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
 	context.ignoresSensitiveContentRestrictions =

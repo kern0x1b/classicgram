@@ -1,12 +1,27 @@
-#import "tg_flatten_weblinks_tests.h"
-#import "../../src/Wire/Flatten/TGFlattenWebLinks.h"
+#import "tg_web_page_blocks_tests.h"
+#import "../../src/TDLibClient/TGWebPageDerivation.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGFlattenWebLinksTestFlattensPlainTextWithNoRuns(void) {
+static NSDictionary *TGWPRichPairOf(id node, NSString *textKey, NSString *runsKey) {
+	return TGWebPageRichPair([TDRichText objectWithJSON:node], textKey, runsKey);
+}
+
+static NSArray *TGWPBlocksOf(NSArray *rawBlocks) {
+	NSMutableArray *blocks = [NSMutableArray array];
+	for (id raw in rawBlocks) {
+		TDPageBlock *block = [TDPageBlock objectWithJSON:raw];
+		if (block)
+			[blocks addObject:block];
+	}
+	return TGWebPageBlocks(blocks);
+}
+
+TGTestOutcome TGWebPageBlocksTestFlattensPlainTextWithNoRuns(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{@"@type" : @"richTextPlain", @"text" : @"hello"};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 
 	TGTestExpectTrue(&outcome, pair != nil,
 			"a plain text node must flatten to a non-nil pair");
@@ -18,7 +33,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPlainTextWithNoRuns(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensGenericFormattingKinds(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensGenericFormattingKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -30,7 +45,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensGenericFormattingKinds(void) {
 			@{@"@type" : @"richTextStrikethrough", @"text" : @{@"@type" : @"richTextPlain", @"text" : @"S"}},
 		],
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSArray *runs = pair[@"runs"];
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"BIUS"],
@@ -54,7 +69,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensGenericFormattingKinds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensUrlLink(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensUrlLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -62,7 +77,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensUrlLink(void) {
 		@"url" : @"https://telegram.org",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"telegram.org"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"telegram.org"],
@@ -77,7 +92,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensUrlLink(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensEmailAddress(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensEmailAddress(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -85,7 +100,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensEmailAddress(void) {
 		@"email_address" : @"a@b.com",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"a@b.com"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"emailAddress"],
@@ -98,7 +113,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensEmailAddress(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensPhoneNumber(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensPhoneNumber(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -106,7 +121,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPhoneNumber(void) {
 		@"phone_number" : @"+123456789",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"+123456789"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"phoneNumber"],
@@ -119,7 +134,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPhoneNumber(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensMention(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensMention(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -127,7 +142,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensMention(void) {
 		@"username" : @"durov",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"@durov"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"mention"],
@@ -140,7 +155,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensMention(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensHashtagAndCashtag(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensHashtagAndCashtag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -153,7 +168,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensHashtagAndCashtag(void) {
 			  @"text" : @{@"@type" : @"richTextPlain", @"text" : @"$BTC"}},
 		],
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSArray *runs = pair[@"runs"];
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"#telegram $BTC"],
@@ -182,7 +197,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensHashtagAndCashtag(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensBankCardNumber(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensBankCardNumber(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -190,7 +205,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensBankCardNumber(void) {
 		@"bank_card_number" : @"4111111111111111",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"4111 1111 1111 1111"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"bankCardNumber"],
@@ -203,7 +218,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensBankCardNumber(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensAnchorLink(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensAnchorLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -212,7 +227,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensAnchorLink(void) {
 		@"url" : @"https://example.com/article#sec1",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"jump"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"anchorLink"],
@@ -227,7 +242,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensAnchorLink(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensMentionName(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensMentionName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -235,7 +250,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensMentionName(void) {
 		@"user_id" : @12345,
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"Alice"},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSDictionary *run = [pair[@"runs"] firstObject];
 
 	TGTestExpectTrue(&outcome, [run[@"kind"] isEqualToString:@"mentionName"],
@@ -248,7 +263,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensMentionName(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensConcatenatedTextsList(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensConcatenatedTextsList(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -259,7 +274,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensConcatenatedTextsList(void) {
 			@{@"@type" : @"richTextPlain", @"text" : @"!"},
 		],
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSArray *runs = pair[@"runs"];
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"Hello, world!"],
@@ -276,7 +291,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensConcatenatedTextsList(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensNestedBoldContainingLink(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensNestedBoldContainingLink(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -290,7 +305,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensNestedBoldContainingLink(void) {
 			],
 		},
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 	NSArray *runs = pair[@"runs"];
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"see here"],
@@ -317,7 +332,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensNestedBoldContainingLink(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensNonRunProducingKinds(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensNonRunProducingKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *node = @{
@@ -330,7 +345,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensNonRunProducingKinds(void) {
 			@{@"@type" : @"richTextPlain", @"text" : @" done"},
 		],
 	};
-	NSDictionary *pair = TGWLRichPair(node, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(node, @"text", @"runs");
 
 	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"E=mc^2🙂 done"],
 			"mathematical expressions and custom emoji must contribute their fallback text");
@@ -340,39 +355,33 @@ TGTestOutcome TGFlattenWebLinksTestFlattensNonRunProducingKinds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensEmptyOrNilNode(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensEmptyOrNilNode(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, TGWLRichPair(nil, @"text", @"runs") == nil,
+	TGTestExpectTrue(&outcome, TGWPRichPairOf(nil, @"text", @"runs") == nil,
 			"a nil rich text node must flatten to nil, not an empty dictionary");
-	TGTestExpectTrue(&outcome, TGWLRichPair(@"not a dictionary", @"text", @"runs") == nil,
+	TGTestExpectTrue(&outcome, TGWPRichPairOf(@"not a dictionary", @"text", @"runs") == nil,
 			"a non-dictionary rich text node must be coerced away safely, not crash");
-	TGTestExpectTrue(&outcome, TGWLRichPair(@{}, @"text", @"runs") == nil,
+	TGTestExpectTrue(&outcome, TGWPRichPairOf(@{}, @"text", @"runs") == nil,
 			"an empty dictionary with no @type must flatten to nil rather than a run of unknown kind");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensUnknownNodeTypeFallsThroughSafely(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensUnknownNodeTypeFallsThroughSafely(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *nodeWithChild = @{
 		@"@type" : @"richTextFutureFancyStyle",
 		@"text" : @{@"@type" : @"richTextPlain", @"text" : @"abc"},
 	};
-	NSDictionary *pair = TGWLRichPair(nodeWithChild, @"text", @"runs");
+	NSDictionary *pair = TGWPRichPairOf(nodeWithChild, @"text", @"runs");
 
-	TGTestExpectTrue(&outcome, [pair[@"text"] isEqualToString:@"abc"],
-			"an unrecognised wrapper kind must still surface its child's text");
-	TGTestExpectEqualInteger(&outcome, [pair[@"runs"] count], 1,
-			"an unrecognised wrapper kind must still produce a generic run rather than crash");
-	TGTestExpectTrue(&outcome, [pair[@"runs"][0][@"kind"] isEqualToString:@"futureFancyStyle"],
-			"an unrecognised kind's run must still carry its stripped type name");
-	TGTestExpectTrue(&outcome, [pair[@"runs"][0][@"tappable"] boolValue] == NO,
-			"an unrecognised kind must default to non-tappable since it has no known link fields");
+	TGTestExpectTrue(&outcome, pair == nil,
+			"a rich text kind TDLib does not define cannot decode, so it must flatten to nil rather than a guessed run");
 
 	NSDictionary *leafWithNoChild = @{@"@type" : @"richTextTotallyUnknownLeaf"};
-	NSDictionary *leafPair = TGWLRichPair(leafWithNoChild, @"text", @"runs");
+	NSDictionary *leafPair = TGWPRichPairOf(leafWithNoChild, @"text", @"runs");
 
 	TGTestExpectTrue(&outcome, leafPair == nil,
 			"an unrecognised leaf kind with no text child must flatten to nil, not crash");
@@ -380,7 +389,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensUnknownNodeTypeFallsThroughSafely(voi
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksWithMultipleKinds(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensPageBlocksWithMultipleKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *rawBlocks = @[
@@ -418,7 +427,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksWithMultipleKinds(void) {
 		},
 	];
 
-	NSArray *flat = TGWLBlocks(rawBlocks);
+	NSArray *flat = TGWPBlocksOf(rawBlocks);
 
 	TGTestExpectEqualInteger(&outcome, flat.count, 3,
 			"three well-formed page blocks must all survive flattening");
@@ -451,7 +460,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksWithMultipleKinds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksSkipsMalformedEntries(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensPageBlocksSkipsMalformedEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *rawBlocks = @[
@@ -463,7 +472,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksSkipsMalformedEntries(void)
 		[NSNull null],
 	];
 
-	NSArray *flat = TGWLBlocks(rawBlocks);
+	NSArray *flat = TGWPBlocksOf(rawBlocks);
 
 	TGTestExpectEqualInteger(&outcome, flat.count, 1,
 			"malformed entries in the raw blocks array must be dropped, not crash or produce placeholders");
@@ -475,7 +484,7 @@ TGTestOutcome TGFlattenWebLinksTestFlattensPageBlocksSkipsMalformedEntries(void)
 	return outcome;
 }
 
-TGTestOutcome TGFlattenWebLinksTestFlattensCoverHoistsInnerPhotoFields(void) {
+TGTestOutcome TGWebPageBlocksTestFlattensCoverHoistsInnerPhotoFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSArray *rawBlocks = @[
@@ -491,13 +500,15 @@ TGTestOutcome TGFlattenWebLinksTestFlattensCoverHoistsInnerPhotoFields(void) {
 					],
 				},
 				@"caption" : @{
-					@"text" : @{@"@type" : @"richTextPlain", @"text" : @"Lead photo"},
+					@"@type" : @"pageBlockCaption",
+						@"text" : @{@"@type" : @"richTextPlain", @"text" : @"Lead photo"},
+						@"credit" : @{@"@type" : @"richTextPlain", @"text" : @""},
 				},
 			},
 		},
 	];
 
-	NSArray *flat = TGWLBlocks(rawBlocks);
+	NSArray *flat = TGWPBlocksOf(rawBlocks);
 
 	TGTestExpectEqualInteger(&outcome, flat.count, 1,
 			"a pageBlockCover must flatten to exactly one row");

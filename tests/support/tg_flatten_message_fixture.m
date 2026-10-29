@@ -107,8 +107,5 @@ TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 								 TGFlattenDictOf(chip)[@"emoji"], (long)[TGFlattenDictOf(chip)[@"count"] integerValue]]];
 		return [parts componentsJoinedByString:@"  "];
 	};
-	context.flattenedPageBlocks = ^NSArray *(NSArray *rawBlocks) {
-		return @[];
-	};
 	return context;
 }

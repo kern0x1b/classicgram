@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_PAGE_BLOCKS_TYPED_TESTS_H
+#define TG_HOST_TESTS_PAGE_BLOCKS_TYPED_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGPageBlocksTypedTestRichTextEntitiesFollowNesting(void);
+TGTestOutcome TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities(void);
+TGTestOutcome TGPageBlocksTypedTestMentionNameCarriesUserId(void);
+TGTestOutcome TGPageBlocksTypedTestPlainTextJoinsNestedBlocks(void);
+TGTestOutcome TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL(void);
+
+#endif
