@@ -219,7 +219,6 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 		resolved.linkPreview = [flat[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class] ? flat[@"linkPreviewOptions"] : nil;
 	}];
 	[run guardStage:@"resolve" key:@"kind" work:^{
-		NSString *rowKind = flat[@"kind"];
 		(void)[flat[@"date"] doubleValue];
 	}];
 	return resolved;
@@ -265,7 +264,6 @@ static void TGChatRowsCheckPresentation(TGChatRowsRun *run, TGMessagePresentatio
 	TGChatRowsCheckFlat(run, flat);
 	TGChatRowsCheckReactionChips(run, flat);
 	TGChatRowsCheckTypedAccessors(run, flat, presentation.message);
-	TGChatRowsCheckMediaFacts(run, flat, presentation.message);
 	TGMessageItemResolvedInputs *resolved = TGChatRowsResolvedInputs(run, flat);
 	TGMessageItem *item = TGChatRowsBuildItem(run, presentation, resolved, flat);
 	if (!item) {
