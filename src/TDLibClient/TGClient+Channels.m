@@ -339,7 +339,7 @@ static TDError *TGChFailure(NSString *message) {
 - (void)statisticalGraphForChat:(int64_t)chatId
 						  token:(NSString *)token
 						zoomAtX:(int64_t)x
-					 completion:(void (^)(NSDictionary *graph, TDError *error))completion {
+					 completion:(void (^)(TDStatisticalGraph *graph, TDError *error))completion {
 	if (token.length == 0) {
 		if (completion)
 			completion(nil, TGChFailure(@"Statistics token is empty"));
@@ -357,7 +357,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, TGChFailure(((TDStatisticalGraphError *)result).errorMessage));
 				return;
 			}
-			completion(TGChannelsGraph(@"graph", @"", result), nil);
+			completion(result, nil);
 		}];
 }
 
@@ -383,7 +383,7 @@ static TDError *TGChFailure(NSString *message) {
 - (void)pollVoteStatisticsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark
-						  completion:(void (^)(NSDictionary *graph, TDError *error))completion {
+						  completion:(void (^)(TDStatisticalGraph *graph, TDError *error))completion {
 	[self sendFunction:[[TDGetPollVoteStatistics alloc] initWithChatId:chatId messageId:messageId isDark:isDark]
 		typedCompletion:^(TDPollVoteStatistics *result, TDError *error) {
 			if (!completion)
@@ -392,8 +392,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *graph = TGChannelsGraph(@"vote_graph", TGStr_Stats_VotesOverTime(), result.voteGraph);
-			completion(graph[@"json"] ? graph : nil, nil);
+			completion(TGChannelsGraphJson(result.voteGraph) ? result.voteGraph : nil, nil);
 		}];
 }
 

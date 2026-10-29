@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChannelsDerivation.h"
 #import "TGMessageInfoViewController.h"
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
@@ -579,7 +580,7 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(NSDictionary *graph, TDError *error) {
+	[client pollVoteStatisticsForMessage:self.messageId inChat:self.chatId isDark:NO completion:^(TDStatisticalGraph *graph, TDError *error) {
 		TGPollVoteStatisticsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -587,9 +588,9 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			[strongSelf showLoadFailure];
 			return;
 		}
-		NSString *token = [graph[@"token"] isKindOfClass:NSString.class] ? graph[@"token"] : nil;
-		if (!graph[@"json"] && token.length) {
-			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(NSDictionary *loaded, TDError *loadError) {
+		NSString *token = TGChannelsGraphToken(graph);
+		if (!TGChannelsGraphJson(graph) && token.length) {
+			[client statisticalGraphForChat:strongSelf.chatId token:token zoomAtX:0 completion:^(TDStatisticalGraph *loaded, TDError *loadError) {
 				if (loadError) {
 					[strongSelf showLoadFailure];
 					return;
@@ -619,8 +620,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 					  otherButtonTitles:nil] show];
 }
 
-- (void)applyGraph:(NSDictionary *)graph {
-	NSString *json = [graph[@"json"] isKindOfClass:NSString.class] ? graph[@"json"] : nil;
+- (void)applyGraph:(TDStatisticalGraph *)graph {
+	NSString *json = TGChannelsGraphJson(graph);
 	NSArray *points = nil;
 	NSString *left = nil, *right = nil;
 	if (json.length) {

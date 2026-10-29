@@ -32,33 +32,22 @@ NSDictionary *TGChannelsValue(NSString *key, NSString *title, TDStatisticalValue
 	};
 }
 
-NSDictionary *TGChannelsGraph(NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	if (!graph)
+NSString *TGChannelsGraphJson(TDStatisticalGraph *graph) {
+	if (graph.kind != TDStatisticalGraphKindStatisticalGraphData)
 		return nil;
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphData) {
-		TDStatisticalGraphData *data = (TDStatisticalGraphData *)graph;
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"json" : data.jsonData ?: @"",
-			@"zoom_token" : data.zoomToken ?: @"",
-		};
-	}
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphAsync) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"token" : ((TDStatisticalGraphAsync *)graph).token ?: @"",
-		};
-	}
-	if (graph.kind == TDStatisticalGraphKindStatisticalGraphError) {
-		return @{
-			@"key" : key,
-			@"title" : title,
-			@"error" : ((TDStatisticalGraphError *)graph).errorMessage ?: @"",
-		};
-	}
-	return nil;
+	return ((TDStatisticalGraphData *)graph).jsonData;
+}
+
+NSString *TGChannelsGraphToken(TDStatisticalGraph *graph) {
+	if (graph.kind != TDStatisticalGraphKindStatisticalGraphAsync)
+		return nil;
+	return ((TDStatisticalGraphAsync *)graph).token;
+}
+
+NSString *TGChannelsGraphError(TDStatisticalGraph *graph) {
+	if (graph.kind != TDStatisticalGraphKindStatisticalGraphError)
+		return nil;
+	return ((TDStatisticalGraphError *)graph).errorMessage;
 }
 
 void TGChannelsAddValue(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalValue *value) {
@@ -68,9 +57,8 @@ void TGChannelsAddValue(NSMutableArray *out, NSString *key, NSString *title, TDS
 }
 
 void TGChannelsAddGraph(NSMutableArray *out, NSString *key, NSString *title, TDStatisticalGraph *graph) {
-	NSDictionary *g = TGChannelsGraph(key, title, graph);
-	if (g)
-		[out addObject:g];
+	if (graph)
+		[out addObject:@{@"key" : key, @"title" : title, @"graph" : graph}];
 }
 
 NSArray *TGChannelsFlattenPrepaidGiveaways(NSArray<TDPrepaidGiveaway *> *giveaways) {

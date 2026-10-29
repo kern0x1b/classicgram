@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChannelsDerivation.h"
 #import "TGMessageStatisticsViewController.h"
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
@@ -111,18 +112,19 @@
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)resolveGraph:(NSDictionary *)graph intoChart:(TGProfileChartView *)chart {
-	NSString *error = TGProfileText(graph[@"error"]);
+- (void)resolveGraph:(NSDictionary *)descriptor intoChart:(TGProfileChartView *)chart {
+	TDStatisticalGraph *graph = descriptor[@"graph"];
+	NSString *error = TGProfileText(TGChannelsGraphError(graph));
 	if (error) {
 		[self applyError:error toChart:chart];
 		return;
 	}
-	NSString *json = TGProfileText(graph[@"json"]);
+	NSString *json = TGProfileText(TGChannelsGraphJson(graph));
 	if (json) {
 		[self applyJson:json toChart:chart];
 		return;
 	}
-	NSString *token = TGProfileText(graph[@"token"]);
+	NSString *token = TGProfileText(TGChannelsGraphToken(graph));
 	if (!token.length) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
@@ -131,16 +133,12 @@
 	[[TGClient shared] statisticalGraphForChat:self.chatId
 										 token:token
 									   zoomAtX:0
-									completion:^(NSDictionary *loaded, TDError *error) {
+									completion:^(TDStatisticalGraph *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										NSString *loadedJson = [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"json"])
-											: nil;
-										NSString *loadedError = error ? TGProfileText(error.message) : [loaded isKindOfClass:[NSDictionary class]]
-											? TGProfileText(loaded[@"error"])
-											: nil;
+										NSString *loadedJson = TGProfileText(TGChannelsGraphJson(loaded));
+										NSString *loadedError = error ? TGProfileText(error.message) : TGProfileText(TGChannelsGraphError(loaded));
 										if (loadedJson) {
 											[strongSelf applyJson:loadedJson toChart:chart];
 											return;

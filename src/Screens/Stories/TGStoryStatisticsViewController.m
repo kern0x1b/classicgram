@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGChannelsDerivation.h"
 #import "TGStoryStatisticsViewController.h"
 #import "TGStoryChartView.h"
 #import "TGLocalization.h"
@@ -96,26 +97,27 @@
 	((UIScrollView *)self.view).contentSize = CGSizeMake(width, y);
 }
 
-- (void)loadGraphIfAsync:(NSDictionary *)graph {
-	NSString *token = graph[@"token"];
-	if (![token isKindOfClass:[NSString class]] || !token.length)
+- (void)loadGraphIfAsync:(NSDictionary *)descriptor {
+	NSString *token = TGChannelsGraphToken(descriptor[@"graph"]);
+	if (!token.length)
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] statisticalGraphForChat:self.chatId token:token zoomAtX:0
-									completion:^(NSDictionary *loaded, TDError *error) {
+									completion:^(TDStatisticalGraph *loaded, TDError *error) {
 										typeof(self) strongSelf = weakSelf;
-										if (!strongSelf || error || ![loaded[@"json"] isKindOfClass:[NSString class]])
+										NSString *json = TGChannelsGraphJson(loaded);
+										if (!strongSelf || error || !json)
 											return;
-										TGStoryChartView *chart = strongSelf->_charts[graph[@"key"]];
+										TGStoryChartView *chart = strongSelf->_charts[descriptor[@"key"]];
 										if (!chart)
 											return;
-										[strongSelf applyGraphJson:loaded[@"json"] toChart:chart];
+										[strongSelf applyGraphJson:json toChart:chart];
 									}];
 }
 
-- (void)applyGraph:(NSDictionary *)graph toChart:(TGStoryChartView *)chart {
-	NSString *json = graph[@"json"];
-	if ([json isKindOfClass:[NSString class]] && json.length)
+- (void)applyGraph:(NSDictionary *)descriptor toChart:(TGStoryChartView *)chart {
+	NSString *json = TGChannelsGraphJson(descriptor[@"graph"]);
+	if (json.length)
 		[self applyGraphJson:json toChart:chart];
 }
 
