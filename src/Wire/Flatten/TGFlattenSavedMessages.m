@@ -1,38 +1,50 @@
 #import "TGFlattenSavedMessages.h"
 #import "TGFlattenMessage.h"
 #import "TGDisappearingMedia.h"
+#import "TGMediaPreviewName.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
-#import "TGMediaPreviewName.h"
-#import "TGFlattenValues.h"
 
-NSString *TGSavedPreview(NSDictionary *message) {
-	if (![message isKindOfClass:NSDictionary.class])
+static TDFormattedText *TGSavedPreviewCaption(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			return ((TDMessagePhoto *)content).caption;
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).caption;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).caption;
+		case TDMessageContentKindMessageAudio:
+			return ((TDMessageAudio *)content).caption;
+		case TDMessageContentKindMessageDocument:
+			return ((TDMessageDocument *)content).caption;
+		case TDMessageContentKindMessageVoiceNote:
+			return ((TDMessageVoiceNote *)content).caption;
+		default:
+			return nil;
+	}
+}
+
+NSString *TGSavedPreview(TDMessage *message) {
+	TDMessageContent *content = message.content;
+	if (!content)
 		return @"";
-	NSDictionary *content = TGFlattenDictOf(message)[@"content"];
-	if (![content isKindOfClass:NSDictionary.class])
-		return @"";
-	NSString *type = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"@type"] : @"";
-	NSString *disappearing = TGMessageDisappears(message) ? TGDisappearingMediaLabel([TDMessageContent objectWithJSON:content]) : nil;
-	if (disappearing)
-		return disappearing;
-	NSDictionary *text = TGFlattenDictOf(content)[@"text"];
-	if ([text isKindOfClass:NSDictionary.class]) {
-		NSString *body = TGFlattenDictOf(text)[@"text"];
-		if ([body isKindOfClass:NSString.class] && TGFlattenLength(body))
+	if (message.selfDestructType || TGMediaContentDisappears(content)) {
+		NSString *disappearing = TGDisappearingMediaLabel(content);
+		if (disappearing)
+			return disappearing;
+	}
+	if ([content isKindOfClass:TDMessageText.class]) {
+		NSString *body = ((TDMessageText *)content).text.text;
+		if (body.length)
 			return body;
 	}
-	NSDictionary *caption = TGFlattenDictOf(content)[@"caption"];
-	if ([caption isKindOfClass:NSDictionary.class]) {
-		NSString *body = TGFlattenDictOf(caption)[@"text"];
-		if ([body isKindOfClass:NSString.class] && TGFlattenLength(body))
-			return body;
-	}
-	if (!TGFlattenLength(type))
+	NSString *caption = TGSavedPreviewCaption(content).text;
+	if (caption.length)
+		return caption;
+	if (!content.typeName.length)
 		return @"";
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(type);
-	switch (contentKind) {
+	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Message_Photo();
 		case TDMessageContentKindMessageVideo:
@@ -50,7 +62,7 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		case TDMessageContentKindMessageAnimation:
 			return TGStr_Message_Animation();
 		case TDMessageContentKindMessageAnimatedEmoji:
-			return TGFlattenDictOf(content)[@"emoji"] ?: TGStr_Message_Emoji();
+			return ((TDMessageAnimatedEmoji *)content).emoji ?: TGStr_Message_Emoji();
 		case TDMessageContentKindMessageLocation:
 			return TGStr_Message_Location();
 		case TDMessageContentKindMessageLiveLocation:
@@ -62,37 +74,29 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		case TDMessageContentKindMessagePoll:
 			return TGStr_Watch_Message_Poll();
 		case TDMessageContentKindMessageDice: {
-			NSString *emoji = TGFlattenDictOf(content)[@"emoji"];
-			return [emoji isKindOfClass:NSString.class] && TGFlattenLength(emoji)
-				? emoji
-				: TGStr_Message_Dice();
+			NSString *emoji = ((TDMessageDice *)content).emoji;
+			return emoji.length ? emoji : TGStr_Message_Dice();
 		}
 		case TDMessageContentKindMessageGame: {
-			NSString *gameTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"game"])[@"title"];
-			return [gameTitle isKindOfClass:NSString.class] && TGFlattenLength(gameTitle)
-				? gameTitle
-				: TGStr_Message_Game();
+			NSString *gameTitle = ((TDMessageGame *)content).game.title;
+			return gameTitle.length ? gameTitle : TGStr_Message_Game();
 		}
 		case TDMessageContentKindMessageInvoice: {
-			id productTitle = TGFlattenDictOf(TGFlattenDictOf(content)[@"product_info"])[@"title"] ?: TGFlattenDictOf(content)[@"title"];
-			return [productTitle isKindOfClass:NSString.class] && [productTitle length]
-				? productTitle
-				: TGStr_Watch_Message_Invoice();
+			NSString *productTitle = ((TDMessageInvoice *)content).productInfo.title;
+			return productTitle.length ? productTitle : TGStr_Watch_Message_Invoice();
 		}
 		case TDMessageContentKindMessageStory:
 			return TGStr_Message_Story();
 		case TDMessageContentKindMessagePaidMedia:
 			return TGStr_Message_PaidMedia();
 		case TDMessageContentKindMessageChecklist: {
-			NSString *checklistTitle = TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"list"])[@"title"])[@"text"];
-			return [checklistTitle isKindOfClass:NSString.class] && TGFlattenLength(checklistTitle)
-				? checklistTitle
-				: TGStr_Attachment_Todo();
+			NSString *checklistTitle = ((TDMessageChecklist *)content).list.title.text;
+			return checklistTitle.length ? checklistTitle : TGStr_Attachment_Todo();
 		}
 		case TDMessageContentKindMessageRichMessage:
 			return TGStr_Attachment_Article();
 		default:
 			break;
 	}
-	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:content]) ?: @"";
+	return TGMessageContentKindLabel(content) ?: @"";
 }

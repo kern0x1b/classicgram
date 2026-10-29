@@ -2,6 +2,7 @@
 
 #import "../../src/Wire/Flatten/TGDisappearingMedia.h"
 #import "TDMessageContent.h"
+#import "TDMessage.h"
 #import "../../src/Wire/Flatten/TGFlattenSavedMessages.h"
 
 #import <Foundation/Foundation.h>
@@ -43,15 +44,16 @@ TGTestOutcome TGMessageDisappearsTestContentStillCounts(void) {
 TGTestOutcome TGMessageDisappearsTestAnOrdinaryMessageStays(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *ordinary = @{@"id" : @13,
+	NSDictionary *ordinary = @{@"@type" : @"message",
+		@"id" : @13,
 		@"content" : @{@"@type" : @"messagePhoto",
 			@"caption" : @{@"@type" : @"formattedText", @"text" : @"the harbour"}}};
 
 	TGTestExpectTrue(&outcome, !TGMessageDisappears(ordinary),
 			"an ordinary photo is not disappearing media");
 	TGTestExpectTrue(&outcome,
-			[TGSavedPreview(ordinary) isEqualToString:@"the harbour"],
-			"and its caption is still what a preview shows");
+		[TGSavedPreview([TDMessage objectWithJSON:ordinary]) isEqualToString:@"the harbour"],
+		"and its caption is still what a preview shows");
 
 	return outcome;
 }
@@ -60,6 +62,7 @@ TGTestOutcome TGMessageDisappearsTestAVoiceNoteOnATimerIsNamed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *voice = @{
+		@"@type" : @"message",
 		@"id" : @14,
 		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer",
 			@"self_destruct_time" : @60},
@@ -68,9 +71,9 @@ TGTestOutcome TGMessageDisappearsTestAVoiceNoteOnATimerIsNamed(void) {
 	};
 
 	TGTestExpectTrue(&outcome,
-			[TGSavedPreview(voice) isEqualToString:@"Disappearing Voice Message"],
-			"a voice note has no is_secret flag of its own, so only the message-level timer "
-			"keeps its caption out of a preview");
+		[TGSavedPreview([TDMessage objectWithJSON:voice]) isEqualToString:@"Disappearing Voice Message"],
+		"a voice note has no is_secret flag of its own, so only the message-level timer "
+		"keeps its caption out of a preview");
 
 	return outcome;
 }

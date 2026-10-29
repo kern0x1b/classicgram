@@ -260,3 +260,29 @@ TGTestOutcome TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved(void) {
 	TGTestRemoveCacheDirectory(directory);
 	return outcome;
 }
+
+TGTestOutcome TGChatHistoryCacheTestRestoredMessagesDropStaleReactionChips(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	NSString *directory = TGTestCacheDirectory();
+
+	NSDictionary *stale = @{@"id" : @1,
+		@"reactions" : @"\U0001F44D 3",
+		@"reactionChips" : @[ @{@"emoji" : @"\U0001F44D",
+			@"count" : @3,
+			@"chosen" : @YES} ]};
+	[@{@"100:0" : @[ stale ]} writeToFile:TGTestChatHistoryCachePath(directory) atomically:YES];
+
+	TGChatHistoryCache *cache = [[TGChatHistoryCache alloc] initWithDirectory:directory];
+	NSArray *restored = [cache messagesForChat:100 thread:0];
+
+	TGTestExpectEqualInteger(&outcome, restored.count, 1,
+		"the message written by an older build must still restore");
+	TGTestExpectTrue(&outcome, restored.firstObject[@"reactionChips"] == nil,
+		"chips written as dictionaries by an older build must be dropped on restore, "
+		"so no reader ever gets a dictionary where it expects a reaction chip");
+	TGTestExpectTrue(&outcome, [restored.firstObject[@"reactions"] isEqualToString:@"\U0001F44D 3"],
+		"the rest of the message, including its reactions summary, must survive");
+
+	TGTestRemoveCacheDirectory(directory);
+	return outcome;
+}

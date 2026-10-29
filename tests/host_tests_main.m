@@ -271,6 +271,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "call_rtc_servers/tg_call_rtc_servers_tests.h"
 #import "animated_sticker_format/tg_animated_sticker_format_tests.h"
 #import "chat_history_cache/tg_chat_history_cache_tests.h"
+#import "chat_row_reactions/tg_chat_row_reactions_tests.h"
 #import "disk_cache/tg_disk_cache_tests.h"
 #import "database_encryption_key/tg_database_encryption_key_tests.h"
 #import "session_text/tg_session_text_tests.h"
@@ -2791,6 +2792,14 @@ int main(void) {
 				TGChatHistoryCacheTestSwitchingAwayAndBackKeepsQueuedWrites},
 			{"chat_history_cache_removal_after_queued_write_stays_removed",
 				TGChatHistoryCacheTestRemovalAfterQueuedWriteStaysRemoved},
+			{"chat_history_cache_restored_messages_drop_stale_reaction_chips",
+				TGChatHistoryCacheTestRestoredMessagesDropStaleReactionChips},
+			{"chat_row_reactions_every_chip_accessor_reads_the_typed_chip",
+				TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip},
+			{"chat_row_reactions_item_builder_keeps_the_typed_chips",
+				TGChatRowReactionsTestItemBuilderKeepsTheTypedChips},
+			{"chat_row_reactions_stale_dictionary_chips_never_reach_a_reader",
+				TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader},
 			{"disk_cache_database_directory_differs_by_scope",
 				TGDiskCacheTestDatabaseDirectoryDiffersByScope},
 			{"disk_cache_database_directory_lives_in_lockable_caches",

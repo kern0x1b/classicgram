@@ -109,7 +109,7 @@ static const NSInteger kTagsMessagePageSize = 50;
 	__weak typeof(self) weakSelf = self;
 	NSInteger index = 0;
 	for (TDMessage *message in self.messages) {
-		NSString *text = TGSavedPreview(message.jsonRepresentation);
+		NSString *text = TGSavedPreview(message);
 		if (![text isKindOfClass:[NSString class]] || !text.length)
 			text = @"Media";
 		int date = message.date;

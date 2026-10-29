@@ -417,26 +417,34 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	return TGReactionChipsFromInfo([TDMessageInteractionInfo objectWithJSON:info], chatId);
 }
 
++ (NSArray *)typedReactionChips:(id)chips {
+	if (![chips isKindOfClass:NSArray.class])
+		return @[];
+	NSIndexSet *typed = [chips indexesOfObjectsPassingTest:^BOOL(id chip, NSUInteger __unused index, BOOL __unused *stop) {
+		return [chip isKindOfClass:TGReactionChip.class];
+	}];
+	return typed.count == [chips count] ? chips : [chips objectsAtIndexes:typed];
+}
+
 + (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId {
 	if (![message isKindOfClass:NSDictionary.class])
 		return @[];
 
 	id ready = message[@"reactionChips"];
 	if ([ready isKindOfClass:NSArray.class])
-		return ready;
+		return [self typedReactionChips:ready];
 
 	return TGReactionChipsFromInfo(TGMessageModel(message).interactionInfo, chatId);
 }
 
-+ (NSArray *)resolvedChips:(NSArray *)chips {
-	if (![chips isKindOfClass:NSArray.class] || !chips.count)
++ (NSArray *)resolvedChips:(NSArray *)input {
+	NSArray *chips = [self typedReactionChips:input];
+	if (!chips.count)
 		return chips;
 
 	NSMutableArray *out = nil;
 	for (NSInteger i = 0; i < chips.count; i++) {
 		TGReactionChip *chip = chips[i];
-		if (![chip isKindOfClass:TGReactionChip.class])
-			continue;
 		NSString *key = chip.customEmojiId;
 		if (!key.length)
 			continue;

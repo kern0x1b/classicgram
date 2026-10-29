@@ -1,9 +1,16 @@
 #import "tg_flatten_saved_messages_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenSavedMessages.h"
+#import "TDMessage.h"
 #import <Foundation/Foundation.h>
 
-static NSDictionary *TGFlattenSavedMessagesMessageOfType(NSString *type) {
-	return @{@"content" : @{@"@type" : type}};
+static TDMessage *TGFlattenSavedMessagesMessageWithContent(NSDictionary *content) {
+	return [TDMessage objectWithJSON:@{@"@type" : @"message",
+		@"id" : @1,
+		@"content" : content}];
+}
+
+static TDMessage *TGFlattenSavedMessagesMessageOfType(NSString *type) {
+	return TGFlattenSavedMessagesMessageWithContent(@{@"@type" : type});
 }
 
 TGTestOutcome TGFlattenSavedMessagesTestPreviewForPhoto(void) {
@@ -146,24 +153,25 @@ TGTestOutcome TGFlattenSavedMessagesTestPreviewFallsBackForUnknownKind(void) {
 TGTestOutcome TGFlattenSavedMessagesTestTopicRowsNameEveryKind(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *call = @{@"content" : @{@"@type" : @"messageCall",
+	TDMessage *call = TGFlattenSavedMessagesMessageWithContent(@{@"@type" : @"messageCall",
 		@"is_video" : @NO,
-		@"discard_reason" : @{@"@type" : @"callDiscardReasonHungUp"}}};
+		@"discard_reason" : @{@"@type" : @"callDiscardReasonHungUp"}});
 	TGTestExpectTrue(&outcome, [TGSavedPreview(call) isEqualToString:@"Incoming Call"],
 			"a saved call names itself, where the topic row used to be blank");
 
-	NSDictionary *expired = @{@"content" : @{@"@type" : @"messageExpiredPhoto"}};
+	TDMessage *expired = TGFlattenSavedMessagesMessageWithContent(@{@"@type" : @"messageExpiredPhoto"});
 	TGTestExpectTrue(&outcome,
 			[TGSavedPreview(expired) isEqualToString:@"Photo has expired"],
 			"an expired photo says so");
 
-	NSDictionary *secret = @{@"content" : @{@"@type" : @"messagePhoto", @"is_secret" : @YES,
-		@"caption" : @{@"text" : @"the words meant to be seen once"}}};
+	TDMessage *secret = TGFlattenSavedMessagesMessageWithContent(@{@"@type" : @"messagePhoto",
+		@"is_secret" : @YES,
+		@"caption" : @{@"@type" : @"formattedText", @"text" : @"the words meant to be seen once"}});
 	TGTestExpectTrue(&outcome,
 			[TGSavedPreview(secret) isEqualToString:@"Disappearing Photo"],
 			"a disappearing photo names itself rather than lending its caption to the row");
 
-	NSDictionary *unknown = @{@"content" : @{@"@type" : @"messageSomethingTelegramAddedLater"}};
+	TDMessage *unknown = TGFlattenSavedMessagesMessageWithContent(@{@"@type" : @"messageSomethingTelegramAddedLater"});
 	TGTestExpectTrue(&outcome, [TGSavedPreview(unknown) isEqualToString:@""],
 			"a kind this build has never heard of leaves the row empty rather than inventing "
 			"a name");

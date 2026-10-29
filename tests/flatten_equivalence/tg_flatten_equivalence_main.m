@@ -132,7 +132,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGDisappearingMediaLabel(ctype));
 			break;
 		case 7:
-			TGEquivAppend(out, TGMediaPreviewName(m[@"content"]));
+			TGEquivAppend(out, TGMediaPreviewName([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 8:
 			TGEquivAppend(out, @(TGMediaContentDisappears(m[@"content"])));
@@ -156,7 +156,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGForumsMessagePreview([TDMessage objectWithJSON:m]));
 			break;
 		case 16:
-			TGEquivAppend(out, TGSavedPreview(m));
+			TGEquivAppend(out, TGSavedPreview([TDMessage objectWithJSON:m]));
 			break;
 		case 17:
 			TGEquivAppend(out, TGSearchTextForContent([TDMessageContent objectWithJSON:m[@"content"]]));

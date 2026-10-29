@@ -1,3 +1,5 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGMediaPreviewName(NSDictionary *content);
+@class TDMessageContent;
+
+NSString *TGMediaPreviewName(TDMessageContent *content);

@@ -492,7 +492,7 @@
 - (NSArray *)flattenSavedMessages:(NSArray<TDMessage *> *)messages {
 	NSMutableArray *rows = [NSMutableArray array];
 	for (TDMessage *m in messages) {
-		NSString *text = TGSavedPreview(m.jsonRepresentation);
+		NSString *text = TGSavedPreview(m);
 		int64_t chatId = m.chatId;
 		if (!chatId)
 			chatId = _scopedChatId;

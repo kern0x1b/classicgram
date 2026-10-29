@@ -194,7 +194,7 @@ static void TGSavedReportFailure(TDError *error, NSString *operation) {
 }
 
 - (NSString *)previewForSavedMessagesTopic:(TDSavedMessagesTopic *)topic {
-	return TGSavedPreview(topic.lastMessage.jsonRepresentation) ?: @"";
+	return TGSavedPreview(topic.lastMessage) ?: @"";
 }
 
 - (NSString *)draftTextForSavedMessagesTopic:(TDSavedMessagesTopic *)topic {

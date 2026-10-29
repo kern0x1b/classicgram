@@ -990,7 +990,7 @@ NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
 			return TGStr_Message_VideoMessageExpired();
 		case TDMessageContentKindMessageDocument:
 		case TDMessageContentKindMessageAudio:
-			return TGMediaPreviewName(typed.rawJSON) ?: TGStr_Message_File();
+			return TGMediaPreviewName(typed) ?: TGStr_Message_File();
 		case TDMessageContentKindMessageSticker:
 		case TDMessageContentKindMessageAnimatedEmoji: {
 			NSString *emoji = contentKind == TDMessageContentKindMessageSticker
