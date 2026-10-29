@@ -121,7 +121,7 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
 	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
-	if (!typed || !TGSharedMediaShowsMessage(message))
+	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
 	TDMessageContent *content = typed.content;
@@ -344,7 +344,7 @@ NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope)
 	if (![message isKindOfClass:NSDictionary.class])
 		return nil;
 	TDMessage *typed = TGMessageModel(message) ?: [TDMessage objectWithJSON:message];
-	if (!typed || !TGSharedMediaShowsMessage(message))
+	if (!typed || !TGSharedMediaShowsMessage(typed))
 		return nil;
 
 	TDMessageContent *content = typed.content;
