@@ -86,6 +86,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "plural_rules/tg_plural_rules_tests.h"
 #import "flatten_story/tg_flatten_story_tests.h"
 #import "web_page_blocks/tg_web_page_blocks_tests.h"
+#import "web_page_blocks/tg_page_blocks_typed_tests.h"
 #import "flatten_chat_management/tg_flatten_chat_management_tests.h"
 #import "flatten_account/tg_flatten_account_tests.h"
 #import "flatten_variant_coverage/tg_flatten_variant_coverage_tests.h"
@@ -1092,6 +1093,16 @@ int main(void) {
 				TGWebPageBlocksTestFlattensPageBlocksSkipsMalformedEntries},
 			{"web_page_blocks_flattens_cover_hoists_inner_photo_fields",
 				TGWebPageBlocksTestFlattensCoverHoistsInnerPhotoFields},
+			{"page_blocks_typed_rich_text_entities_follow_nesting",
+				TGPageBlocksTypedTestRichTextEntitiesFollowNesting},
+			{"page_blocks_typed_anchor_and_empty_rich_text_entities",
+				TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities},
+			{"page_blocks_typed_mention_name_carries_user_id",
+				TGPageBlocksTypedTestMentionNameCarriesUserId},
+			{"page_blocks_typed_plain_text_joins_nested_blocks",
+				TGPageBlocksTypedTestPlainTextJoinsNestedBlocks},
+			{"page_blocks_typed_photo_size_file_id_and_cover_url",
+				TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL},
 			{"flatten_chat_management_status_name_maps_creator_and_administrator",
 				TGFlattenChatManagementTestStatusNameMapsCreatorAndAdministrator},
 			{"flatten_chat_management_status_name_falls_back_to_member_for_other_known_statuses",
