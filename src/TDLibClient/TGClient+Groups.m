@@ -460,8 +460,7 @@ static NSString *TGString(id value) {
 			}
 			TDUser *known = self.userRecordsById[@(userId)];
 			if (known) {
-				candidates[idx] = TGMentionCandidate(userId, TGActiveUsername(known),
-					known.firstName, known.lastName, member[@"name"]);
+				candidates[idx] = known;
 				if (--left == 0)
 					finish();
 				return;
@@ -473,8 +472,7 @@ static NSString *TGString(id value) {
 					} else {
 						[self capUserRegistriesIfNeeded];
 						self.userRecordsById[@(userId)] = user;
-						candidates[idx] = TGMentionCandidate(userId, TGActiveUsername(user),
-							user.firstName, user.lastName, member[@"name"]);
+						candidates[idx] = user;
 					}
 					if (--left == 0)
 						finish();

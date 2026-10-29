@@ -338,16 +338,8 @@ static TDInputFile *TGInputFileWithId(long long fileId) {
 
 	[self sendFunction:[[TDGetEmojiCategories alloc] initWithType:type]
 		typedCompletion:^(TDEmojiCategories *categories, TDError *error) {
-			if (!completion)
-				return;
-			if (error) {
-				completion(nil);
-				return;
-			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDEmojiCategory *category in categories.categories)
-				[out addObject:TGStickerEmojiCategoryEntry(category)];
-			completion(out);
+			if (completion)
+				completion(error ? nil : categories.categories);
 		}];
 }
 

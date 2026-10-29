@@ -1,5 +1,6 @@
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
+#import "TGStrings.h"
 
 TDFormattedText *TGMessageContentText(TDMessageContent *content) {
 	switch (content.kind) {
@@ -120,4 +121,43 @@ TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInter
 	if (whenOnline && sendDate <= 0)
 		return (TDMessageSchedulingState *)[[TDMessageSchedulingStateSendWhenOnline alloc] init];
 	return [[TDMessageSchedulingStateSendAtDate alloc] initWithSendDate:(int32_t)sendDate repeatPeriod:0];
+}
+
+NSString *TGQuickReplyContentLabel(TDMessageContentKind kind) {
+	switch (kind) {
+		case TDMessageContentKindMessagePhoto:
+			return TGStr_Message_Photo();
+		case TDMessageContentKindMessageVideo:
+			return TGStr_Message_Video();
+		case TDMessageContentKindMessageAnimation:
+			return TGStr_Message_Animation();
+		case TDMessageContentKindMessageSticker:
+			return TGStr_Message_Sticker();
+		case TDMessageContentKindMessageVoiceNote:
+			return TGStr_Message_Audio();
+		case TDMessageContentKindMessageVideoNote:
+			return TGStr_Message_VideoMessage();
+		case TDMessageContentKindMessageDocument:
+			return TGStr_Message_File();
+		case TDMessageContentKindMessageAudio:
+			return TGStr_SharedMedia_CategoryOther();
+		case TDMessageContentKindMessageContact:
+			return TGStr_Message_Contact();
+		case TDMessageContentKindMessagePoll:
+			return TGStr_Watch_Message_Poll();
+		case TDMessageContentKindMessageLocation:
+			return TGStr_Message_Location();
+		case TDMessageContentKindMessageRichMessage:
+			return TGStr_Attachment_Article();
+		default:
+			return TGStr_Watch_Message_Unsupported();
+	}
+}
+
+NSString *TGQuickReplyPreview(TDQuickReplyMessage *message) {
+	if (!message)
+		return @"";
+	TDMessageContent *content = message.content;
+	NSString *text = TGMessageContentText(content).text ?: TGMessageContentCaption(content).text;
+	return text.length ? text : TGQuickReplyContentLabel(content.kind);
 }

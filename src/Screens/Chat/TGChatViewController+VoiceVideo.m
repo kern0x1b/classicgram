@@ -6,6 +6,7 @@
 #import "TDLib.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
+#import "TGMessageModel.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -356,7 +357,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		return nil;
 	NSString *sender = [m[@"outgoing"] boolValue]
 		? TGStr_DialogList_You()
-		: [TGUserDisplayNameStore nameForUserId:[m[@"senderId"] longLongValue]];
+		: [TGUserDisplayNameStore nameForUserId:TGMessageSenderUserId(m)];
 	if (!sender.length)
 		sender = self.chatTitle;
 	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();

@@ -86,17 +86,10 @@ NSArray *TGStickerOutlinePaths(TDOutline *outline) {
 	return paths;
 }
 
-NSDictionary *TGStickerEmojiCategoryEntry(TDEmojiCategory *category) {
-	NSMutableArray *emojis = [NSMutableArray array];
+NSArray<NSString *> *TGStickerEmojiCategoryEmojis(TDEmojiCategory *category) {
 	if (category.source.kind == TDEmojiCategorySourceKindEmojiCategorySourceSearch)
-		[emojis addObjectsFromArray:((TDEmojiCategorySourceSearch *) category.source).emojis];
-	NSMutableDictionary *entry = [NSMutableDictionary dictionary];
-	[entry setObject:category.name forKey:@"name"];
-	[entry setObject:@(category.isGreeting) forKey:@"isGreeting"];
-	[entry setObject:emojis forKey:@"emojis"];
-	if (category.icon)
-		[entry setObject:category.icon forKey:@"icon"];
-	return entry;
+		return ((TDEmojiCategorySourceSearch *)category.source).emojis;
+	return @[];
 }
 
 NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords) {

@@ -7,6 +7,7 @@
 #import "TGForumsDerivation.h"
 #import "TGFlattenSavedMessages.h"
 #import "TDLib.h"
+#import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
@@ -19,6 +20,10 @@
 #import "../support/tg_flatten_message_fixture.h"
 
 static void TGEquivAppend(NSMutableString *out, id value);
+
+static NSString *TGEquivQuickReplyLabel(NSString *ctype) {
+	return ctype.length ? TGQuickReplyContentLabel(TDMessageContentKindForTypeName(ctype)) : @"";
+}
 
 static void TGEquivAppendString(NSMutableString *out, NSString *value) {
 	NSData *units = [value dataUsingEncoding:NSUTF16LittleEndianStringEncoding];
@@ -145,7 +150,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMsgBrief(m));
 			break;
 		case 13:
-			TGEquivAppend(out, TGQuickReplyContentLabel(ctype));
+			TGEquivAppend(out, TGEquivQuickReplyLabel(ctype));
 			break;
 		case 14:
 			TGEquivAppend(out, TGForumsMessagePreview([TDMessage objectWithJSON:m]));

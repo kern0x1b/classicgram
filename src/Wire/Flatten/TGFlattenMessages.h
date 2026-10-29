@@ -13,9 +13,6 @@ TDMessageSendOptions *TGMsgSendOptions(NSDictionary *_Nullable options);
 
 BOOL TGMsgCanReactTo(NSDictionary *reactions);
 
-NSString *TGQuickReplyContentLabel(NSString *kind);
-NSDictionary * _Nullable TGQuickReplyShortcutFromUpdate(NSDictionary * _Nullable shortcut);
-
 NSArray *TGCustomEmojiRunsFromEntities(NSArray * _Nullable entities, NSString *text);
 NSArray *TGMentionNameRunsFromEntities(NSArray * _Nullable entities, NSString *text);
 

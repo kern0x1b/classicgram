@@ -1,4 +1,6 @@
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGGroupsDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -61,23 +63,23 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 			[[TGClient shared] mentionCandidatesInGroup:chatId
 												  query:query
 												  limit:kMentionSuggestionLimit
-											 completion:^(NSArray *candidates, TDError *error) {
-				TGChatViewController *innerSelf = weakSelf;
-				if (!innerSelf || generation != innerSelf.mentionQueryGeneration)
-					return;
-				if (![innerSelf mentionAutocompleteEligible])
-					return;
-				NSRange stillTrigger = TGMentionTriggerRangeInText(
-						innerSelf.input.text ?: @"", innerSelf.input.selectedRange.location);
-				if (stillTrigger.location == NSNotFound ||
-					!NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
-					return;
-				if (error) {
-					[innerSelf clearMentionSuggestions];
-					return;
-				}
-				[innerSelf showMentionCandidates:candidates];
-			}];
+											 completion:^(NSArray<TDUser *> *candidates, TDError *error) {
+												 TGChatViewController *innerSelf = weakSelf;
+												 if (!innerSelf || generation != innerSelf.mentionQueryGeneration)
+													 return;
+												 if (![innerSelf mentionAutocompleteEligible])
+													 return;
+												 NSRange stillTrigger = TGMentionTriggerRangeInText(
+													 innerSelf.input.text ?: @"", innerSelf.input.selectedRange.location);
+												 if (stillTrigger.location == NSNotFound ||
+													 !NSEqualRanges(stillTrigger, innerSelf.mentionTriggerRange))
+													 return;
+												 if (error) {
+													 [innerSelf clearMentionSuggestions];
+													 return;
+												 }
+												 [innerSelf showMentionCandidates:candidates];
+											 }];
 		});
 }
 
@@ -105,7 +107,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		UIViewAutoresizingFlexibleTopMargin;
 
 	__weak typeof(self) weakSelf = self;
-	strip.onCandidatePicked = ^(NSDictionary *candidate) {
+	strip.onCandidatePicked = ^(id candidate) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -133,7 +135,7 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		[self.mentionSuggestions clear];
 }
 
-- (void)insertMentionCandidate:(NSDictionary *)candidate {
+- (void)insertMentionCandidate:(TDUser *)candidate {
 	NSRange trigger = self.mentionTriggerRange;
 	NSString *text = self.input.text ?: @"";
 	if (trigger.location == NSNotFound || NSMaxRange(trigger) > text.length) {
@@ -141,13 +143,9 @@ static const NSTimeInterval kMentionSuggestionDebounce = 0.35;
 		return;
 	}
 
-	NSString *username = [candidate[@"username"] isKindOfClass:NSString.class]
-		? candidate[@"username"]
-		: nil;
-	NSString *name = [candidate[@"name"] isKindOfClass:NSString.class]
-		? candidate[@"name"]
-		: nil;
-	int64_t userId = [candidate[@"id"] longLongValue];
+	NSString *username = TGMentionCandidateUsername(candidate);
+	NSString *name = TGMentionCandidateName(candidate);
+	int64_t userId = candidate.identifier;
 
 	NSString *replacement = nil;
 	NSString *mentionText = nil;

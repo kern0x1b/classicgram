@@ -1367,9 +1367,9 @@ TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void) {
 	};
 
 	NSDictionary *userFlat = TGFlattenMessage(fromUser, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [userFlat[@"senderId"] longLongValue], 1001,
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(userFlat), 1001,
 		"a messageSenderUser must flatten its user_id into senderId");
-	TGTestExpectEqualLongLong(&outcome, [userFlat[@"senderChatId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderChatId(userFlat), 0,
 		"a messageSenderUser must flatten to a zero senderChatId, not the missing chat_id");
 
 	NSDictionary *fromChat = @{
@@ -1386,9 +1386,9 @@ TGTestOutcome TGFlattenMessageTestFlattensSenderIdentity(void) {
 	};
 
 	NSDictionary *chatFlat = TGFlattenMessage(fromChat, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [chatFlat[@"senderId"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(chatFlat), 0,
 		"a messageSenderChat must not collapse into a fake user id of the chat_id");
-	TGTestExpectEqualLongLong(&outcome, [chatFlat[@"senderChatId"] longLongValue], 3003,
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderChatId(chatFlat), 3003,
 		"a messageSenderChat must flatten its chat_id into senderChatId so the identity is not lost");
 
 	return outcome;

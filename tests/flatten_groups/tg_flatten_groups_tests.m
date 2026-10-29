@@ -1,5 +1,6 @@
 #import "tg_flatten_groups_tests.h"
 #import "TGGroupsDerivation.h"
+#import "TDUser.h"
 #import "TDProfileTab.h"
 #import "TDMessageSender.h"
 #import "TDChatMemberStatus.h"
@@ -429,17 +430,26 @@ TGTestOutcome TGFlattenGroupsTestTitleForMemberPermissionKeyNilOrEmptyReturnsEmp
 	return outcome;
 }
 
+static TDUser *TGMentionTestUser(int64_t userId, NSString *firstName, NSString *lastName, NSString *username) {
+	return [TDUser objectWithJSON:@{
+		@"@type" : @"user",
+		@"id" : @(userId),
+		@"first_name" : firstName ?: @"",
+		@"last_name" : lastName ?: @"",
+		@"usernames" : username ? @{@"@type" : @"usernames", @"active_usernames" : @[ username ]}
+								: @{@"@type" : @"usernames"},
+	}];
+}
+
 TGTestOutcome TGFlattenGroupsTestMentionCandidateJoinsFirstAndLastName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *candidate = TGMentionCandidate(42, @"johnd", @"John", @"Doe", @"fallback");
+	TDUser *user = TGMentionTestUser(42, @"John", @"Doe", @"johnd");
 
-	TGTestExpectEqualLongLong(&outcome, [candidate[@"id"] longLongValue], 42,
-			"the candidate must carry the given user id");
-	TGTestExpectTrue(&outcome, [candidate[@"username"] isEqualToString:@"johnd"],
-			"the candidate must carry the given username verbatim");
-	TGTestExpectTrue(&outcome, [candidate[@"name"] isEqualToString:@"John Doe"],
-			"a present first and last name must take priority over the fallback name and the username");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateName(user) isEqualToString:@"John Doe"],
+		"a present first and last name must be the display name, ahead of the username");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateUsername(user) isEqualToString:@"johnd"],
+		"the candidate must carry the active username verbatim");
 
 	return outcome;
 }
@@ -447,17 +457,15 @@ TGTestOutcome TGFlattenGroupsTestMentionCandidateJoinsFirstAndLastName(void) {
 TGTestOutcome TGFlattenGroupsTestMentionCandidateFallsBackToFallbackNameThenUsername(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *withFallback = TGMentionCandidate(1, @"alice", nil, nil, @"cached name");
-	TGTestExpectTrue(&outcome, [withFallback[@"name"] isEqualToString:@"cached name"],
-			"a blank first and last name must fall through to the fallback name before the username");
+	TDUser *withUsername = TGMentionTestUser(2, @"", @"", @"bob");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateName(withUsername) isEqualToString:@"bob"],
+		"a blank first and last name must fall through to the username");
 
-	NSDictionary *withoutFallback = TGMentionCandidate(2, @"bob", @"", @"", @"");
-	TGTestExpectTrue(&outcome, [withoutFallback[@"name"] isEqualToString:@"bob"],
-			"a blank first, last and fallback name must fall through to the username");
-
-	NSDictionary *withNothing = TGMentionCandidate(3, nil, nil, nil, nil);
-	TGTestExpectTrue(&outcome, [withNothing[@"name"] isEqualToString:@""],
-			"every name source missing must resolve to an empty string, not crash");
+	TDUser *withNothing = TGMentionTestUser(3, nil, nil, nil);
+	TGTestExpectTrue(&outcome, [TGMentionCandidateName(withNothing) isEqualToString:@""],
+		"every name source missing must resolve to an empty string, not crash");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateUsername(withNothing) isEqualToString:@""],
+		"a missing username must resolve to an empty string so callers can check .length safely");
 
 	return outcome;
 }
@@ -465,14 +473,14 @@ TGTestOutcome TGFlattenGroupsTestMentionCandidateFallsBackToFallbackNameThenUser
 TGTestOutcome TGFlattenGroupsTestMentionCandidateCarriesUserIdAndUsernameRegardlessOfName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *candidate = TGMentionCandidate(7, nil, @"Solo", nil, nil);
+	TDUser *candidate = TGMentionTestUser(7, @"Solo", nil, nil);
 
-	TGTestExpectEqualLongLong(&outcome, [candidate[@"id"] longLongValue], 7,
-			"the user id must be carried even when there is no username");
-	TGTestExpectTrue(&outcome, [candidate[@"username"] isEqualToString:@""],
-			"a nil username must resolve to an empty string rather than nil, so callers can check .length safely");
-	TGTestExpectTrue(&outcome, [candidate[@"name"] isEqualToString:@"Solo"],
-			"a first name alone must be used without a trailing space");
+	TGTestExpectEqualLongLong(&outcome, candidate.identifier, 7,
+		"the user id must be carried even when there is no username");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateUsername(candidate) isEqualToString:@""],
+		"a nil username must resolve to an empty string rather than nil");
+	TGTestExpectTrue(&outcome, [TGMentionCandidateName(candidate) isEqualToString:@"Solo"],
+		"a first name alone must be used without a trailing space");
 
 	return outcome;
 }
