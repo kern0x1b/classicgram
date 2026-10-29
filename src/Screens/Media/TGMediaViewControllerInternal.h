@@ -30,7 +30,8 @@ NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale);
 TDPhoto *TGMediaPhotoForItem(NSDictionary *item);
 NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale);
 NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
-	TDMinithumbnail *minithumbnail, int32_t duration, NSString *fileType);
+	int32_t duration, NSString *fileType);
+TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item);
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
 NSString *TGMediaFilterForScope(NSInteger scope);

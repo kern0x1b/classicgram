@@ -7,12 +7,8 @@
 #import "TGStickersViewController.h"
 
 UIImage *TGMediaMinithumbImage(NSDictionary *item) {
-	NSDictionary *minithumb = item[@"minithumb"];
-	if (![minithumb isKindOfClass:NSDictionary.class])
-		return nil;
-
-	NSString *key = minithumb[@"data"];
-	if (![key isKindOfClass:NSString.class] || key.length == 0)
+	NSData *bytes = TGMediaMinithumbForItem(item).data;
+	if (bytes.length == 0)
 		return nil;
 
 	static NSCache *cache = nil;
@@ -29,18 +25,15 @@ UIImage *TGMediaMinithumbImage(NSDictionary *item) {
 					}];
 	});
 
-	UIImage *image = [cache objectForKey:key];
+	UIImage *image = [cache objectForKey:bytes];
 	if (image)
 		return image;
 
-	NSData *bytes = [[TGClient shared] minithumbnailData:minithumb];
-	if (bytes.length == 0)
-		return nil;
 	image = [UIImage imageWithData:bytes];
 	if (!image)
 		return nil;
 
-	[cache setObject:image forKey:key];
+	[cache setObject:image forKey:bytes];
 	return image;
 }
 
