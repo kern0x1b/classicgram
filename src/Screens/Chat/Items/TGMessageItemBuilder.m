@@ -336,7 +336,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								senderId:senderId
 									date:typed.date
 							  isOutgoing:isOutgoing
-						   isChannelPost:[flat[@"channelPost"] boolValue]
+						   isChannelPost:typed.isChannelPost
 						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
 								isEdited:TGMessageModel(flat).editDate > 0
 							   isService:isService

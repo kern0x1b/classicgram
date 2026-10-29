@@ -472,7 +472,7 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		return;
 	BOOL isChannel = NO;
 	for (NSDictionary *m in self.messages) {
-		if ([m[@"channelPost"] boolValue]) {
+		if (TGMessageModel(m).isChannelPost) {
 			isChannel = YES;
 			break;
 		}
@@ -784,7 +784,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		if (sender != 0 && ![[TGClient shared] nameForUserId:sender])
 			[wanted addObject:@(sender)];
 
-		int64_t viaBotId = [m[@"viaBotId"] longLongValue];
+		int64_t viaBotId = TGMessageModel(m).viaBotUserId;
 		if (viaBotId != 0 && ![[TGClient shared] usernameForUserId:viaBotId])
 			[wanted addObject:@(viaBotId)];
 	}

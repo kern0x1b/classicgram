@@ -1,4 +1,5 @@
 #import "TGSavedMessagesDataSourceInternal.h"
+#import "TGMessageModel.h"
 
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"
@@ -262,7 +263,7 @@
 		self.actionReminder = nil;
 		if (!reminder)
 			return;
-		int64_t messageId = [reminder[@"id"] longLongValue];
+		int64_t messageId = TGMessageModel(reminder).identifier;
 		int64_t chatId = [[TGClient shared] savedMessagesChatId];
 		if (!messageId || !chatId)
 			return;

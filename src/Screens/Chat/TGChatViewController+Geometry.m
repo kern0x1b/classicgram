@@ -50,7 +50,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return nil;
 	NSDictionary *original = self.quotes[replyId];
 	if (original) {
-		if ([original[@"outgoing"] boolValue])
+		if (TGMessageModel(original).isOutgoing)
 			return TGStr_DialogList_You();
 		int64_t senderChatId = TGMessageSenderChatId(original);
 		NSString *known = senderChatId != 0
@@ -317,7 +317,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 		stamps = [NSMutableDictionary dictionary];
 
 	BOOL edited = TGMessageModel(m).editDate > 0;
-	long long minute = (long long)floor([m[@"date"] doubleValue] / 60.0);
+	long long minute = (long long)floor(TGMessageModel(m).date / 60.0);
 	NSNumber *key = @(edited ? -minute - 1 : minute);
 	NSString *known = stamps[key];
 	if (known)
@@ -333,7 +333,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 }
 
 - (CGFloat)stampGutterWidthFor:(NSDictionary *)m {
-	BOOL mine = [m[@"outgoing"] boolValue];
+	BOOL mine = TGMessageModel(m).isOutgoing;
 
 	static CGFloat widestTick = 0;
 	if (mine && widestTick < 1) {
@@ -390,11 +390,11 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 
 - (CGFloat)maxBubbleWidthFor:(NSDictionary *)m {
 	CGFloat w = [self bubbleWidthBudget];
-	if ([m[@"outgoing"] boolValue]) {
+	if (TGMessageModel(m).isOutgoing) {
 		w -= kBubbleOutgoingTrim;
 	} else if (self.group) {
 		int64_t senderChatId = TGMessageSenderChatId(m);
-		BOOL isChannelPost = [m[@"channelPost"] boolValue];
+		BOOL isChannelPost = TGMessageModel(m).isChannelPost;
 		NSString *senderName = (senderChatId != 0 && !isChannelPost)
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
 			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
@@ -633,7 +633,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 		return nil;
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
 	NSInteger timer = [m[@"destructTimer"] integerValue];
-	NSString *line = TGBurnLabelLineForKind(kind, [m[@"outgoing"] boolValue], timer);
+	NSString *line = TGBurnLabelLineForKind(kind, TGMessageModel(m).isOutgoing, timer);
 
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : nil;
 	if (!caption.length)
@@ -1403,24 +1403,24 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 }
 
 - (long)dayOrdinalForMessage:(NSDictionary *)m {
-	time_t stamp = (time_t)[m[@"date"] doubleValue];
+	time_t stamp = (time_t)TGMessageModel(m).date;
 	struct tm parts;
 	localtime_r(&stamp, &parts);
 	return (long)parts.tm_year * 512 + parts.tm_yday;
 }
 
 - (NSString *)dayStringForMessage:(NSDictionary *)m {
-	return [TGDateUtils stringForDayDivider:(int)[m[@"date"] doubleValue]];
+	return [TGDateUtils stringForDayDivider:(int)TGMessageModel(m).date];
 }
 
 - (BOOL)rowOpensNewDay:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	if (!m || ![m[@"date"] doubleValue])
+	if (!m || !TGMessageModel(m).date)
 		return NO;
 	if (row == 0)
 		return YES;
 	NSDictionary *prev = [self messageAtRow:row - 1];
-	if (![prev[@"date"] doubleValue])
+	if (!TGMessageModel(prev).date)
 		return NO;
 	return [self dayOrdinalForMessage:prev] != [self dayOrdinalForMessage:m];
 }
@@ -1429,7 +1429,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSInteger count = [self displayRowCount];
 	for (NSInteger i = 0; i < count; i++) {
 		NSDictionary *m = [self messageAtRow:i];
-		if ([m[@"outgoing"] boolValue] || [m[@"service"] boolValue])
+		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
 			continue;
 		if (![m[@"id"] isKindOfClass:NSNumber.class])
 			continue;
@@ -1444,7 +1444,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSInteger row = NSNotFound;
 	for (NSInteger i = [self displayRowCount] - 1; i >= 0; i--) {
 		NSDictionary *m = [self messageAtRow:i];
-		if ([m[@"outgoing"] boolValue] || [m[@"service"] boolValue])
+		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
 			continue;
 		row = i;
 		remaining -= (NSInteger)[self messagesAtRow:i].count;
