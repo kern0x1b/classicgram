@@ -58,7 +58,6 @@ addTextCompositionStyle | not implemented: messages
 removeTextCompositionStyle | not implemented: messages
 translateRichMessage | not implemented: messages
 translateMessageRichMessage | not implemented: messages
-summarizeMessage | not implemented: messages
 composeTextWithAi | not implemented: messages
 composeRichMessageWithAi | not implemented: messages
 createRichMessageWithAi | not implemented: messages

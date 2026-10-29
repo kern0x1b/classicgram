@@ -1,5 +1,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+AiWriting.h"
+#import "TGClient+TDSenders.h"
+#import "TDLib.h"
 
 NSString *const TGAiWritingStylesDidChangeNotification =
 	@"TGAiWritingStylesDidChangeNotification";
@@ -82,20 +84,18 @@ static NSDictionary *TGAiFormattedText(NSString *text) {
 	translateToLanguageCode:(NSString *)languageCode
 					   tone:(NSString *)tone
 				 completion:(void (^)(NSString *, NSString *))completion {
-	[self request:@{
-		@"@type" : @"summarizeMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"translate_to_language_code" : languageCode ?: @"",
-		@"tone" : tone ?: @"",
-	} completion:^(NSDictionary *result) {
+	[self tdSummarizeMessageStrictWithChatId:chatId
+								   messageId:messageId
+					 translateToLanguageCode:languageCode ?: @""
+										tone:tone ?: @""
+								  completion:^(TDFormattedText *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
-			completion(nil, TGAiErrorMessage(result));
+		if (error) {
+			completion(nil, error.message);
 			return;
 		}
-		NSString *out = TGAiString(result[@"text"]);
+		NSString *out = result.text;
 		completion(out.length ? out : nil, @"");
 	}];
 }
