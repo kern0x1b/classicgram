@@ -25,6 +25,8 @@
 #import "TGBotCommandsViewController.h"
 #import "TGSimilarBotsViewController.h"
 #import "TGStarsViewController.h"
+#import "TGWebAppViewController.h"
+#import "TGClient+WebApps.h"
 
 @implementation TGChatViewController (Bots)
 
@@ -181,7 +183,7 @@
 				[strongSelf runBotMenu:TGStr_Chat_Commands()];
 				return;
 			}
-			[strongSelf openLink:url];
+			[strongSelf tgb_openWebAppURL:url botUserId:botId];
 		}];
 		return;
 	}
@@ -337,6 +339,7 @@
 
 	self.botButtons = buttons;
 	self.botButtonsMessageId = TGMessageModel(m).identifier;
+	self.botButtonsBotUserId = [self tgb_botUserIdForMessage:m];
 	self.botButtonsMessageInvoicePaid = [TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
 		((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0;
 	self.botButtonsRow = row;
@@ -361,6 +364,41 @@
 	return YES;
 }
 
+- (void)tgb_openKeyboardWebAppURL:(NSString *)url botUserId:(int64_t)botUserId {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] webAppUrlForBot:botUserId
+								   url:url
+								 theme:[TGWebAppViewController themeParameters]
+							completion:^(NSString *webAppUrl, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf];
+	}];
+}
+
+- (void)tgb_openWebAppURL:(NSString *)url botUserId:(int64_t)botUserId {
+	__weak typeof(self) weakSelf = self;
+	[[TGClient shared] openWebAppInChat:self.chatId
+							  botUserId:botUserId
+									url:url
+								  theme:[TGWebAppViewController themeParameters]
+							 completion:^(int64_t launchId, NSString *webAppUrl, TDError *error) {
+		TGChatViewController *strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error) {
+			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+			return;
+		}
+		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf];
+	}];
+}
+
 - (void)runBotButtonAtIndex:(NSInteger)index {
 	NSInteger shown = MIN((NSUInteger)8, self.botButtons.count);
 	if (index < 0 || index >= (NSInteger)shown) {
@@ -377,8 +415,13 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"url"] || [kind isEqualToString:@"webApp"]) {
+	if ([kind isEqualToString:@"url"]) {
 		[self openLink:button[@"url"]];
+		return;
+	}
+
+	if ([kind isEqualToString:@"webApp"]) {
+		[self tgb_openWebAppURL:button[@"url"] botUserId:self.botButtonsBotUserId];
 		return;
 	}
 
@@ -640,7 +683,7 @@
 	}
 
 	if ([kind isEqualToString:@"webApp"]) {
-		[self openLink:button[@"url"]];
+		[self tgb_openKeyboardWebAppURL:button[@"url"] botUserId:self.botButtonsBotUserId];
 		return;
 	}
 

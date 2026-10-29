@@ -104,11 +104,8 @@ searchWebApp | not implemented: bots
 getWebAppPlaceholder | not implemented: bots
 getWebAppLinkUrl | not implemented: bots
 getMainWebApp | not implemented: bots
-getWebAppUrl | not implemented: bots
 getGuardBotWebAppUrl | not implemented: bots
 sendWebAppData | not implemented: bots
-openWebApp | not implemented: bots
-closeWebApp | not implemented: bots
 checkWebAppFileDownload | not implemented: bots
 deleteChatReplyMarkup | not implemented: messages
 stopPendingMessage | not implemented: messages

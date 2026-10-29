@@ -595,6 +595,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, strong) NSMutableSet *mapTilesRequested;
 @property (nonatomic, strong) NSArray *botButtons;
 @property (nonatomic, assign) int64_t botButtonsMessageId;
+@property (nonatomic, assign) int64_t botButtonsBotUserId;
 @property (nonatomic, assign) BOOL botButtonsMessageInvoicePaid;
 @property (nonatomic, assign) NSInteger botButtonsRow;
 @property (nonatomic, strong) NSDictionary *pendingCallbackButton;

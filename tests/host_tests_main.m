@@ -199,6 +199,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_title_premium/tg_chat_title_premium_tests.h"
 #import "sender_name_colour/tg_sender_name_colour_tests.h"
 #import "bot_admin_rights/tg_bot_admin_rights_tests.h"
+#import "web_app_bridge/tg_web_app_bridge_tests.h"
 #import "story_audience/tg_story_audience_tests.h"
 #import "paid_reactors/tg_paid_reactors_tests.h"
 #import "vcard/tg_vcard_tests.h"
@@ -1896,6 +1897,14 @@ int main(void) {
 				TGBotAdminRightsTestWhenALinkAsksForRights},
 			{"bot_admin_rights_what_the_request_carries",
 				TGBotAdminRightsTestWhatTheRequestCarries},
+			{"web_app_bridge_which_events_are_read",
+				TGWebAppBridgeTestWhichEventsAreRead},
+			{"web_app_bridge_what_each_event_does",
+				TGWebAppBridgeTestWhatEachEventDoes},
+			{"web_app_bridge_which_links_open",
+				TGWebAppBridgeTestWhichLinksOpen},
+			{"web_app_bridge_what_the_page_sees_of_the_host",
+				TGWebAppBridgeTestWhatThePageSeesOfTheHost},
 			{"paid_reactors_who_leads_the_board", TGPaidReactorsTestWhoLeadsTheBoard},
 			{"paid_reactors_what_the_board_adds_up_to",
 				TGPaidReactorsTestWhatTheBoardAddsUpTo},
