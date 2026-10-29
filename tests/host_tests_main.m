@@ -1859,8 +1859,6 @@ int main(void) {
 				TGSecretChatDerivationTestKeyGridCells},
 			{"web_link_derivation_internal_link_kinds",
 				TGWebLinkDerivationTestInternalLinkKinds},
-			{"web_link_derivation_oauth_info",
-				TGWebLinkDerivationTestOauthInfo},
 			{"web_link_derivation_link_preview",
 				TGWebLinkDerivationTestLinkPreview},
 			{"web_link_derivation_page_blocks",

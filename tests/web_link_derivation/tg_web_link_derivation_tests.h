@@ -4,7 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void);
-TGTestOutcome TGWebLinkDerivationTestOauthInfo(void);
 TGTestOutcome TGWebLinkDerivationTestLinkPreview(void);
 TGTestOutcome TGWebLinkDerivationTestPageBlocks(void);
 TGTestOutcome TGWebLinkDerivationTestInstantView(void);

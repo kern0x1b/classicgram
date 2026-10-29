@@ -4,6 +4,7 @@
 @class TDInternalLinkType;
 @class TDLinkPreviewOptions;
 @class TDLoginUrlInfo;
+@class TDOauthLinkInfo;
 @class TDTMeUrl;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -48,7 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - third-party login (oauth)
 
 - (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+				 completion:(void (^ _Nullable)(TDOauthLinkInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)checkOauthMatchCode:(NSString *)matchCode
 					 forUrl:(NSString *)url

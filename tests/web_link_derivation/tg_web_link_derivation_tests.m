@@ -45,31 +45,6 @@ TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 	return outcome;
 }
 
-TGTestOutcome TGWebLinkDerivationTestOauthInfo(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDOauthLinkInfo *oauth = [TDOauthLinkInfo objectWithJSON:@{
-		@"@type" : @"oauthLinkInfo",
-		@"user_id" : @7,
-		@"domain" : @"example.com",
-		@"from_app" : @YES,
-		@"match_code_first" : @YES,
-		@"match_codes" : @[ @"12", @"", @"34" ],
-	}];
-	NSDictionary *info = TGWebLinkOauthInfo(oauth);
-	TGTestExpectTrue(&outcome, [info[@"userId"] longLongValue] == 7,
-			"an oauth request carries the user id");
-	TGTestExpectTrue(&outcome, [info[@"domain"] isEqualToString:@"example.com"],
-			"an oauth request carries its domain");
-	TGTestExpectTrue(&outcome, [info[@"fromApp"] boolValue] && [info[@"matchCodeFirst"] boolValue],
-			"an oauth request carries its origin and match code order");
-	TGTestExpectTrue(&outcome, [info[@"matchCodes"] count] == 2,
-			"empty match codes are dropped, leaving the two real codes");
-	TGTestExpectTrue(&outcome, TGWebLinkOauthInfo(nil) == nil,
-			"a missing oauth info yields no info");
-	return outcome;
-}
-
 TGTestOutcome TGWebLinkDerivationTestLinkPreview(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

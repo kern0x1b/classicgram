@@ -679,7 +679,7 @@
 
 - (void)presentOauthLoginForUrl:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] oauthLinkInfoForUrl:url completion:^(TDOauthLinkInfo *info, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -687,8 +687,12 @@
 			[strongSelf openExternalLink:url];
 			return;
 		}
-		NSArray *codes = info[@"matchCodes"];
-		if ([info[@"matchCodeFirst"] boolValue] && codes.count > 0) {
+		NSMutableArray *codes = [NSMutableArray array];
+		for (NSString *code in info.matchCodes) {
+			if (code.length)
+				[codes addObject:code];
+		}
+		if (info.matchCodeFirst && codes.count > 0) {
 			[strongSelf presentOauthMatchCodePickerForUrl:url info:info codes:codes];
 			return;
 		}
@@ -697,7 +701,7 @@
 }
 
 - (void)presentOauthMatchCodePickerForUrl:(NSString *)url
-									 info:(NSDictionary *)info
+									 info:(TDOauthLinkInfo *)info
 									codes:(NSArray *)codes {
 	NSMutableArray *actions = [NSMutableArray array];
 	for (NSString *code in codes) {
@@ -737,19 +741,19 @@
 	[sheet tg_showFromRect:CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1) inView:self.view];
 }
 
-- (void)presentOauthConfirmForUrl:(NSString *)url info:(NSDictionary *)info matchCode:(NSString *)matchCode {
-	NSString *domain = [info[@"domain"] isKindOfClass:[NSString class]] && [info[@"domain"] length]
-		? info[@"domain"]
+- (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode {
+	NSString *domain = info.domain.length
+		? info.domain
 		: url;
-	NSString *appName = info[@"verifiedAppName"];
+	NSString *appName = info.verifiedAppName;
 	NSMutableString *message = [NSMutableString string];
 	if ([appName isKindOfClass:[NSString class]] && appName.length) {
 		[message appendString:TGStr_Conversation_OpenBotLinkLogin(domain, appName)];
 	} else {
 		[message appendString:TGStr_AuthConfirmation_Title(domain)];
 	}
-	NSString *platform = info[@"platform"];
-	NSString *location = info[@"location"];
+	NSString *platform = info.platform;
+	NSString *location = info.location;
 	if ([platform isKindOfClass:[NSString class]] && platform.length) {
 		[message appendFormat:@"\n\n%@", platform];
 		if ([location isKindOfClass:[NSString class]] && location.length)
@@ -757,8 +761,8 @@
 	}
 
 	__weak typeof(self) weakSelf = self;
-	BOOL allowWrite = [info[@"requestWriteAccess"] boolValue];
-	BOOL allowPhone = [info[@"requestPhoneNumberAccess"] boolValue];
+	BOOL allowWrite = info.requestWriteAccess;
+	BOOL allowPhone = info.requestPhoneNumberAccess;
 	TGAlertView *alert = [[TGAlertView alloc]
 			initWithTitle:TGStr_AuthConfirmation_LogIn()
 				  message:message

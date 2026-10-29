@@ -199,7 +199,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - third-party login (oauth)
 
 - (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^)(NSDictionary *, TDError *))completion {
+				 completion:(void (^)(TDOauthLinkInfo *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -213,12 +213,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkOauthInfo(result);
-			if (!info) {
+			if (!result) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 

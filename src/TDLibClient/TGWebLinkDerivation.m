@@ -174,31 +174,6 @@ NSDictionary *TGWebLinkInternalInfo(TDInternalLinkType *type, NSString *original
 	return out;
 }
 
-NSDictionary *TGWebLinkOauthInfo(TDOauthLinkInfo *info) {
-	if (!info)
-		return nil;
-	NSMutableDictionary *out = [NSMutableDictionary dictionary];
-	out[@"userId"] = @(info.userId);
-	TGWebPageSetString(out, @"url", info.url);
-	TGWebPageSetString(out, @"domain", info.domain);
-	out[@"fromApp"] = @(info.fromApp);
-	TGWebPageSetString(out, @"verifiedAppName", info.verifiedAppName);
-	out[@"botUserId"] = @(info.botUserId);
-	out[@"requestWriteAccess"] = @(info.requestWriteAccess);
-	out[@"requestPhoneNumberAccess"] = @(info.requestPhoneNumberAccess);
-	TGWebPageSetString(out, @"browser", info.browser);
-	TGWebPageSetString(out, @"platform", info.platform);
-	TGWebPageSetString(out, @"location", info.location);
-	out[@"matchCodeFirst"] = @(info.matchCodeFirst);
-	NSMutableArray *codes = [NSMutableArray array];
-	for (NSString *code in info.matchCodes) {
-		if (code.length)
-			[codes addObject:code];
-	}
-	out[@"matchCodes"] = codes;
-	return out;
-}
-
 NSString *TGWebLinkDeepLinkText(TDDeepLinkInfo *info) {
 	NSString *text = info.text.text;
 	if (text.length)
