@@ -4,6 +4,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 #import "TGDisappearingMedia.h"
 #import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
@@ -302,6 +303,18 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 					   reuseIdentifier:(NSString *)reuseIdentifier
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
+	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat] chatId:chatId
+					  reuseIdentifier:reuseIdentifier
+						 albumMembers:albumMembers
+							 resolved:resolved];
+}
+
++ (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
+								 chatId:(int64_t)chatId
+						reuseIdentifier:(NSString *)reuseIdentifier
+						   albumMembers:(NSArray *)albumMembers
+							   resolved:(TGMessageItemResolvedInputs *)resolved {
+	NSDictionary *flat = presentation.flat;
 	int64_t messageId = [flat[@"id"] longLongValue];
 	int64_t senderId = TGMessageSenderUserId(flat);
 	int64_t senderChatId = resolved.senderChatId;
