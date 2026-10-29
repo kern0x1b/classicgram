@@ -96,14 +96,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)boostLevelFeatureTableForChannel:(BOOL)isChannel
 							  completion:(void (^_Nullable)(NSArray<TDChatBoostLevelFeatures *> *_Nullable levels, NSDictionary *_Nullable minimums, TDError *_Nullable error))completion;
 
-#pragma mark - similar channels
-
 - (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)similarChatCountForChat:(int64_t)chatId
 					 completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
-
 
 @end
 
