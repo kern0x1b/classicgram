@@ -15,7 +15,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSString * (^botServiceText)(NSDictionary *message);
 @property (nonatomic, copy) NSString * (^secretServiceText)(NSDictionary *message);
 @property (nonatomic, copy) void (^rememberFileState)(NSDictionary *file);
-@property (nonatomic, copy) NSDictionary * (^fileState)(NSDictionary *file);
 @property (nonatomic, copy) NSArray * (^reactionChips)(NSDictionary *interactionInfo, int64_t chatId);
 @property (nonatomic, copy) NSString * (^reactionSummary)(NSArray *chips);
 @property (nonatomic, copy) NSArray * (^flattenedPageBlocks)(NSArray *rawBlocks);
