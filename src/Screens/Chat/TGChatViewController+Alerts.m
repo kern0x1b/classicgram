@@ -369,8 +369,8 @@
 	int64_t paidStarCount = 0;
 	for (NSNumber *messageId in messageIds) {
 		NSInteger row = [self rowForMessageId:messageId.longLongValue];
-		NSDictionary *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
-		paidStarCount += [found[@"requiredPaidMessageStarCount"] longLongValue];
+		TGMessagePresentation *found = (row != NSNotFound) ? [self messageAtRow:row] : nil;
+		paidStarCount += [found.flat[@"requiredPaidMessageStarCount"] longLongValue];
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] resendMessages:messageIds inChat:self.chatId dropQuote:YES
@@ -501,7 +501,7 @@
 		return;
 	}
 	if (alertView.tag == kSuggestedPostDeleteWarningAlertTag) {
-		NSDictionary *pendingMessage = self.pendingDeleteMessage;
+		TGMessagePresentation *pendingMessage = self.pendingDeleteMessage;
 		BOOL pendingForEveryone = self.pendingDeleteForEveryone;
 		self.pendingDeleteMessage = nil;
 		if (buttonIndex != alertView.cancelButtonIndex && pendingMessage)

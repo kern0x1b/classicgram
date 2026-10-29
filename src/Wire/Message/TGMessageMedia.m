@@ -123,8 +123,8 @@ static void TGMessageMediaSetSticker(TGMessageMedia *media, TDSticker *sticker) 
 	media.stickerSetId = sticker.setId;
 }
 
-+ (instancetype)mediaOf:(nullable id)message {
-	TDMessageContent *content = TGMessageModel(message).content;
++ (instancetype)mediaOf:(nullable TDMessage *)message {
+	TDMessageContent *content = message.content;
 	TGMessageMedia *media = [[self alloc] init];
 	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:

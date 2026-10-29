@@ -88,8 +88,8 @@ const NSInteger kPinnedBannerHighlightTag = 991;
 const NSInteger kPinnedBannerCaptionTag = 992;
 const NSInteger kPinnedBannerBodyTag = 993;
 static void TGApplyIncomingTranscript(NSMutableDictionary *transcripts,
-	NSMutableSet *transcriptsPending, NSNumber *messageId, NSDictionary *message) {
-	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(TGMessageModel(message));
+	NSMutableSet *transcriptsPending, NSNumber *messageId, TGMessagePresentation *message) {
+	TDSpeechRecognitionResult *transcript = TGTranscriptOfMessage(message.message);
 	if (transcript.kind == TDSpeechRecognitionResultKindSpeechRecognitionResultText) {
 		NSString *text = TGTranscriptText(transcript);
 		transcripts[messageId] = text.length ? text : TGStr_Message_AudioTranscription_ErrorEmpty();
@@ -703,8 +703,8 @@ NSString *TGFormatByteCount(long long bytes) {
 		strongSelf.messages = [merged mutableCopy];
 		[changed enumerateIndexesUsingBlock:^(NSUInteger index, BOOL *stop) {
 			(void)stop;
-			NSDictionary *message = strongSelf.messages[index];
-			[strongSelf tg_invalidateLayoutForMessageId:TGMessageModel(message).identifier];
+			TGMessagePresentation *message = strongSelf.messages[index];
+			[strongSelf tg_invalidateLayoutForMessageId:message.message.identifier];
 		}];
 		[strongSelf.table reloadData];
 	}];
@@ -723,10 +723,10 @@ NSString *TGFormatByteCount(long long bytes) {
 		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
 		if (!strongSelf || chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
+		TGMessagePresentation *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? note.userInfo[TGMessageDataKey] : nil;
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
 
-		if (TGMessageModel(message).schedulingState)
+		if (message.message.schedulingState)
 			return;
 
 		if (TGMessageIsChatUpgradeMarker(message))
@@ -736,17 +736,17 @@ NSString *TGFormatByteCount(long long bytes) {
 			NSMutableArray *behind = [(strongSelf.messagesBeforeSearch ?: @[]) mutableCopy];
 			if (deletedId != 0) {
 				NSUInteger staleIndex = [behind indexOfObjectPassingTest:
-						^BOOL(NSDictionary *candidate, NSUInteger idx, BOOL *stop) {
-							return TGMessageModel(candidate).identifier == deletedId;
+						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
+							return candidate.message.identifier == deletedId;
 						}];
 				if (staleIndex != NSNotFound)
 					[behind removeObjectAtIndex:staleIndex];
 			}
 			if (message) {
-				NSNumber *newId = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+				NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
 				NSUInteger existingIndex = newId ? [behind indexOfObjectPassingTest:
-						^BOOL(NSDictionary *candidate, NSUInteger idx, BOOL *stop) {
-					return [candidate[@"id"] isEqual:newId];
+						^BOOL(TGMessagePresentation *candidate, NSUInteger idx, BOOL *stop) {
+					return candidate.message.identifier == newId.longLongValue;
 				}] : NSNotFound;
 				if (existingIndex != NSNotFound)
 					[behind replaceObjectAtIndex:existingIndex withObject:message];
@@ -758,7 +758,7 @@ NSString *TGFormatByteCount(long long bytes) {
 		}
 
 		if (message) {
-			NSNumber *newId = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
+			NSNumber *newId = message.message.identifier ? @(message.message.identifier) : nil;
 			if (deletedId && newId) {
 				strongSelf.liveLocationMessageId = TGRemappedLiveLocationMessageId(
 						strongSelf.liveLocationMessageId, deletedId, newId.longLongValue);
@@ -766,10 +766,10 @@ NSString *TGFormatByteCount(long long bytes) {
 				[strongSelf.sendStatesRequested removeObject:@(deletedId)];
 				[strongSelf.sendStates removeObjectForKey:newId];
 				[strongSelf.sendStatesRequested removeObject:newId];
-				NSMutableArray *swapped = [strongSelf.messages mutableCopy];
+				NSMutableArray<TGMessagePresentation *> *swapped = [strongSelf.messages mutableCopy];
 				BOOL found = NO;
 				for (NSInteger i = 0; i < swapped.count; i++) {
-					if ([swapped[i][@"id"] longLongValue] != deletedId)
+					if (swapped[i].message.identifier != deletedId)
 						continue;
 					[swapped replaceObjectAtIndex:i withObject:message];
 					found = YES;
@@ -787,12 +787,12 @@ NSString *TGFormatByteCount(long long bytes) {
 					[strongSelf invalidateMapCacheForMessage:message];
 					[strongSelf invalidateLinkPreviewForMessage:message];
 					[strongSelf fetchMissingImages];
-					NSArray *swappedChips = [TGClient reactionChipsFromMessage:message chatId:strongSelf.chatId];
+					NSArray *swappedChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
 					if (swappedChips.count) {
 						strongSelf.reactionChips[newId] = swappedChips;
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested addObject:newId];
-					} else if (![message[@"reactions"] length]) {
+					} else if (![message.flat[@"reactions"] length]) {
 						[strongSelf.reactionChips removeObjectForKey:newId];
 						[strongSelf.chipsRowSizes removeObjectForKey:newId];
 						[strongSelf.reactionChipsRequested removeObject:newId];
@@ -806,7 +806,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				if ([newId longLongValue] == deletedId)
 					return;
 			}
-			NSArray *liveChips = [TGClient reactionChipsFromMessage:message chatId:strongSelf.chatId];
+			NSArray *liveChips = [TGClient reactionChipsFromMessage:message.flat chatId:strongSelf.chatId];
 			if (newId && liveChips.count) {
 				strongSelf.reactionChips[newId] = liveChips;
 				[strongSelf.chipsRowSizes removeObjectForKey:newId];
@@ -845,13 +845,13 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (strongSelf.savedTopicId != 0)
 				return;
 			if ([strongSelf historyStopsShortOfTheNewest]) {
-				if (TGMessageModel(message).isOutgoing)
+				if (message.message.isOutgoing)
 					[strongSelf loadNewestHistoryAndShowIt];
 				else
 					[strongSelf updateScrollDownButton];
 				return;
 			}
-			BOOL follow = TGMessageModel(message).isOutgoing || [strongSelf historyIsAtBottom];
+			BOOL follow = message.message.isOutgoing || [strongSelf historyIsAtBottom];
 			NSMutableArray *next = [strongSelf.messages mutableCopy];
 			[next addObject:message];
 			strongSelf.messages = next;
@@ -863,8 +863,8 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf fetchMissingQuotes];
 			if (newId && follow)
 				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
-			if (follow && !TGMessageModel(message).isOutgoing) {
-				int64_t effectId = [message[@"effectId"] longLongValue];
+			if (follow && !message.message.isOutgoing) {
+				int64_t effectId = [message.flat[@"effectId"] longLongValue];
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
 					[[TGClient shared] messageEffect:effectId completion:^(TDMessageEffect *effect) {
@@ -880,8 +880,8 @@ NSString *TGFormatByteCount(long long bytes) {
 		if (deletedId) {
 			[strongSelf purgeDeletedPinnedMessageId:deletedId];
 			NSMutableArray *left = [NSMutableArray arrayWithCapacity:strongSelf.messages.count];
-			for (NSDictionary *existing in strongSelf.messages)
-				if (TGMessageModel(existing).identifier != deletedId)
+			for (TGMessagePresentation *existing in strongSelf.messages)
+				if (existing.message.identifier != deletedId)
 					[left addObject:existing];
 			if (left.count == strongSelf.messages.count)
 				return;
@@ -908,15 +908,15 @@ NSString *TGFormatByteCount(long long bytes) {
 
 	NSInteger index = 0;
 	while (index < messages.count) {
-		NSDictionary *head = messages[index];
+		TGMessagePresentation *head = messages[index];
 		NSInteger run = 1;
 		if ([self messageCanTile:head]) {
-			NSString *album = head[@"albumId"];
+			NSString *album = head.flat[@"albumId"];
 			while (index + run < messages.count && run < kMosaicMaxItems) {
-				NSDictionary *next = messages[index + run];
+				TGMessagePresentation *next = messages[index + run];
 				if (![self messageCanTile:next] ||
-					![next[@"albumId"] isEqualToString:album] ||
-					TGMessageModel(next).isOutgoing != TGMessageModel(head).isOutgoing)
+					![next.flat[@"albumId"] isEqualToString:album] ||
+					next.message.isOutgoing != head.message.isOutgoing)
 					break;
 				run++;
 			}
@@ -927,11 +927,11 @@ NSString *TGFormatByteCount(long long bytes) {
 		if (run > 1) {
 			NSArray *members = [messages subarrayWithRange:NSMakeRange(index, run)];
 			albums[row] = members;
-			for (NSDictionary *member in members)
-				if ([member[@"id"] isKindOfClass:NSNumber.class])
-					rowById[member[@"id"]] = row;
-		} else if ([head[@"id"] isKindOfClass:NSNumber.class]) {
-			rowById[head[@"id"]] = row;
+			for (TGMessagePresentation *member in members)
+				if ([member.flat[@"id"] isKindOfClass:NSNumber.class])
+					rowById[member.flat[@"id"]] = row;
+		} else if ([head.flat[@"id"] isKindOfClass:NSNumber.class]) {
+			rowById[head.flat[@"id"]] = row;
 		}
 		index += run;
 	}

@@ -232,12 +232,12 @@ static UIImage *TGReplySwipeArrowImage(void) {
 }
 
 - (BOOL)canReplyToRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	if (!m)
 		return NO;
-	if ([m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
+	if ([m.flat[@"service"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return NO;
-	return (TGMessageModel(m).identifier != 0);
+	return (m.message.identifier != 0);
 }
 
 - (void)attachReplySwipeToRowCell:(UITableViewCell<TGReplySwipeCell> *)cell {
@@ -286,14 +286,14 @@ static UIImage *TGReplySwipeArrowImage(void) {
 }
 
 - (CGFloat)replySwipeTriggerForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingTrigger
+	TGMessagePresentation *m = [self messageAtRow:row];
+	return m.message.isOutgoing ? kReplySwipeOutgoingTrigger
 										: kReplySwipeIncomingTrigger;
 }
 
 - (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingInset
+	TGMessagePresentation *m = [self messageAtRow:row];
+	return m.message.isOutgoing ? kReplySwipeOutgoingInset
 										: kReplySwipeIncomingInset;
 }
 
@@ -462,27 +462,27 @@ static UIImage *TGReplySwipeArrowImage(void) {
 - (void)beginReplyToRow:(NSInteger)row {
 	if (![self canReplyToRow:row])
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	[self setComposeMode:TGComposeModeReply messageId:TGMessageModel(m).identifier];
+	TGMessagePresentation *m = [self messageAtRow:row];
+	[self setComposeMode:TGComposeModeReply messageId:m.message.identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.flat[@"kind"] ?: @"message"))];
 	[self.input becomeFirstResponder];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] viaBotForMessage:m completion:^(NSString *username, TDError *error) {
+	[[TGClient shared] viaBotForMessage:m.flat completion:^(NSString *username, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || !username.length || strongSelf.replyToId != TGMessageModel(m).identifier)
+		if (!strongSelf || error || !username.length || strongSelf.replyToId != m.message.identifier)
 			return;
-		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
+		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m.flat[@"kind"] ?: @"message"))];
 	}];
 }
 
 - (UIView *)bubbleViewForMessageId:(int64_t)messageId {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || ![m[@"id"] isKindOfClass:NSNumber.class] ||
-			TGMessageModel(m).identifier != messageId)
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		if (!m || ![m.flat[@"id"] isKindOfClass:NSNumber.class] ||
+			m.message.identifier != messageId)
 			continue;
 		UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 		if ([cell isKindOfClass:TGBubbleCellBase.class])

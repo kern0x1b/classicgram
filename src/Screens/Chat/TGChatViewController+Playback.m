@@ -89,9 +89,9 @@
 	NSNumber *fileId = [note.userInfo[TGAudioMetadataFileIdKey] isKindOfClass:NSNumber.class]
 		? note.userInfo[TGAudioMetadataFileIdKey]
 		: nil;
-	for (NSDictionary *m in self.messages) {
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+	for (TGMessagePresentation *m in self.messages) {
+		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!messageId || !docId)
 			continue;
 		if (fileId && ![docId isEqualToNumber:fileId])

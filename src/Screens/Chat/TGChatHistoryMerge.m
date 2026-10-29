@@ -1,30 +1,26 @@
 #import "TGChatHistoryMerge.h"
+#import "TGMessagePresentation.h"
+#import "TDLib.h"
 
-static NSNumber *TGHistoryMessageId(id message) {
-	if (![message isKindOfClass:[NSDictionary class]])
-		return nil;
-	id identifier = ((NSDictionary *)message)[@"id"];
-	return [identifier isKindOfClass:[NSNumber class]] ? identifier : nil;
+static NSNumber *TGHistoryMessageId(TGMessagePresentation *message) {
+	return @(message.message.identifier);
 }
 
-NSArray *TGHistoryWithOlderPagePrepended(NSArray *existing,
-	NSArray *incoming,
+NSArray<TGMessagePresentation *> *TGHistoryWithOlderPagePrepended(NSArray<TGMessagePresentation *> *existing,
+	NSArray<TGMessagePresentation *> *incoming,
 	long long anchorMessageId) {
 	if (![incoming isKindOfClass:[NSArray class]] || !incoming.count)
 		return nil;
-	NSArray *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
+	NSArray<TGMessagePresentation *> *kept = [existing isKindOfClass:[NSArray class]] ? existing : @[];
 
 	NSMutableSet *known = [NSMutableSet set];
-	for (id message in kept) {
-		NSNumber *identifier = TGHistoryMessageId(message);
-		if (identifier)
-			[known addObject:identifier];
-	}
+	for (TGMessagePresentation *message in kept)
+		[known addObject:TGHistoryMessageId(message)];
 
-	NSMutableArray *older = [NSMutableArray array];
-	for (id message in incoming) {
+	NSMutableArray<TGMessagePresentation *> *older = [NSMutableArray array];
+	for (TGMessagePresentation *message in incoming) {
 		NSNumber *identifier = TGHistoryMessageId(message);
-		if (!identifier || [known containsObject:identifier])
+		if ([known containsObject:identifier])
 			continue;
 		if (anchorMessageId != 0 && identifier.longLongValue >= anchorMessageId)
 			continue;
@@ -34,7 +30,7 @@ NSArray *TGHistoryWithOlderPagePrepended(NSArray *existing,
 	if (!older.count)
 		return nil;
 
-	[older sortUsingComparator:^NSComparisonResult(id left, id right) {
+	[older sortUsingComparator:^NSComparisonResult(TGMessagePresentation *left, TGMessagePresentation *right) {
 		long long a = TGHistoryMessageId(left).longLongValue;
 		long long b = TGHistoryMessageId(right).longLongValue;
 		if (a == b)

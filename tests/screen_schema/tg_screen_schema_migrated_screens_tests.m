@@ -10,6 +10,7 @@
 #import "TDChatInviteLinkMember.h"
 #import "TGBotSearchDataSource.h"
 #import "TGBotSearchScreen.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGStoryMessagePickerDataSource.h"
 #import "TGStoryMessagePickerScreen.h"
 #import "TGStrings.h"
@@ -194,7 +195,10 @@ TGTestOutcome TGScreenSchemaStoryMessagePickerTestRows(void) {
 		"the story message picker is titled with the chat's title");
 	TGTestExpectTrue(&outcome, [loading isLoading], "messages that have not loaded are loading");
 
-	NSArray *messages = @[ @{ @"id" : @7, @"text" : @"Hello", @"date" : @0 }, @{ @"kind" : @"messagePhoto" } ];
+	NSArray *messages = @[
+		TGFlattenMessageFixturePresentation(@{ @"id" : @7, @"text" : @"Hello", @"date" : @0 }),
+		TGFlattenMessageFixturePresentation(@{ @"kind" : @"messagePhoto" }),
+	];
 	TGStoryMessagePickerDataSource *listed = [[TGStoryMessagePickerDataSource alloc] init];
 	listed.messages = messages;
 	listed.loaded = YES;

@@ -675,7 +675,7 @@ static NSMutableArray *TGShiftPendingRuns(NSArray *runs, NSRange range, NSIntege
 	return entities.count ? entities : nil;
 }
 
-- (void)seedPendingStyleEntitiesFromMessage:(NSDictionary *)m {
+- (void)seedPendingStyleEntitiesFromMessage:(TGMessagePresentation *)m {
 	NSMutableArray *runs = [NSMutableArray array];
 	for (TDTextEntity *entity in [self originalEntitiesOf:m]) {
 		if (![entity isKindOfClass:TDTextEntity.class])

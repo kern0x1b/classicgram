@@ -227,7 +227,7 @@ static TGMessageItemResolvedInputs *TGChatRowsResolvedInputs(TGChatRowsRun *run,
 static NSString *TGChatRowsReuseIdentifier(NSDictionary *flat, BOOL isAlbum) {
 	NSString *kind = [flat[@"kind"] isKindOfClass:NSString.class] ? flat[@"kind"] : @"";
 	BOOL isService = [flat[@"service"] boolValue];
-	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:flat].isAnimatedSticker;
+	BOOL isAnimatedSticker = [TGMessageMedia mediaOf:TGMessageModel(flat)].isAnimatedSticker;
 	BOOL rendersAsSticker = [kind isEqualToString:@"messageSticker"] ||
 		[kind isEqualToString:@"messageAnimatedEmoji"] || [kind isEqualToString:@"messageDice"];
 	BOOL burns = TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;

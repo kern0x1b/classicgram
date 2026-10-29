@@ -1219,8 +1219,6 @@ int main(void) {
 				TGLiveLocationRehydrationTestOwnStaticLocationIsIgnored},
 			{"live_location_rehydration_multiple_own_shares_picks_the_most_recent",
 				TGLiveLocationRehydrationTestMultipleOwnSharesPicksTheMostRecent},
-			{"live_location_rehydration_non_dictionary_entries_do_not_crash",
-				TGLiveLocationRehydrationTestNonDictionaryEntriesDoNotCrash},
 			{"burn_label_line_outgoing_with_timer_shows_timer_not_opened_once",
 				TGBurnLabelLineTestOutgoingWithTimerShowsTimerNotOpenedOnce},
 			{"burn_label_line_outgoing_without_timer_shows_can_be_opened_once",

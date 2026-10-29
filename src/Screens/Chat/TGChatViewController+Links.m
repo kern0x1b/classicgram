@@ -93,7 +93,7 @@
 		[self toggleStickerPanel];
 }
 
-- (void)openLinkInMessage:(NSDictionary *)m {
+- (void)openLinkInMessage:(TGMessagePresentation *)m {
 	NSString *text = [self originalTextOf:m];
 	if (!text.length) {
 		[self touchedMessageBackground];
@@ -212,9 +212,9 @@
 	if ([kind isEqualToString:@"timestamp"]) {
 		NSTimeInterval seconds = [value doubleValue];
 		if (![self openMediaTimestamp:seconds forRow:row]) {
-			NSDictionary *m = [self messageAtRow:row];
-			if ([m[@"kind"] isEqualToString:@"messageVoiceNote"] ||
-				[m[@"kind"] isEqualToString:@"messageAudio"])
+			TGMessagePresentation *m = [self messageAtRow:row];
+			if ([m.flat[@"kind"] isEqualToString:@"messageVoiceNote"] ||
+				[m.flat[@"kind"] isEqualToString:@"messageAudio"])
 				[self playAudioMessage:m fromSeconds:seconds];
 		}
 		return;
@@ -239,8 +239,8 @@
 	CGPoint point = [body convertPoint:[touchTracked lastTouchInCell]
 							  fromView:raw.contentView];
 	CGRect box = body.bounds;
-	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 
 	NSDictionary *link = [layout linkAtPoint:point inRect:box];
 	if (link) {
@@ -920,18 +920,18 @@
 	[self.navigationController pushViewController:reader animated:YES];
 }
 
-- (void)openRichMessage:(NSDictionary *)m {
-	NSArray *blocks = [m[@"richMessageBlocks"] isKindOfClass:NSArray.class]
-		? m[@"richMessageBlocks"]
+- (void)openRichMessage:(TGMessagePresentation *)m {
+	NSArray *blocks = [m.flat[@"richMessageBlocks"] isKindOfClass:NSArray.class]
+		? m.flat[@"richMessageBlocks"]
 		: @[];
-	NSString *title = m[@"richTitle"];
+	NSString *title = m.flat[@"richTitle"];
 
-	if ([m[@"richMessageIsFull"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class]) {
+	if ([m.flat[@"richMessageIsFull"] boolValue] || ![m.flat[@"id"] isKindOfClass:NSNumber.class]) {
 		[self pushRichMessageReaderWithBlocks:blocks title:title];
 		return;
 	}
 
-	int64_t messageId = TGMessageModel(m).identifier;
+	int64_t messageId = m.message.identifier;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
 									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {
@@ -943,7 +943,7 @@
 									  }];
 }
 
-- (NSTimeInterval)mediaTimestampInMessage:(NSDictionary *)m {
+- (NSTimeInterval)mediaTimestampInMessage:(TGMessagePresentation *)m {
 	NSString *text = [self textOf:m];
 	if (!text.length)
 		return -1;
@@ -980,20 +980,20 @@
 }
 
 - (BOOL)openMediaTimestamp:(NSTimeInterval)seconds forRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
-	NSDictionary *target = nil;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	TGMessagePresentation *target = nil;
 
-	NSNumber *replyTo = [m[@"replyId"] isKindOfClass:NSNumber.class] ? m[@"replyId"] : nil;
-	int64_t replyChatId = [m[@"replyChatId"] longLongValue];
+	NSNumber *replyTo = [m.flat[@"replyId"] isKindOfClass:NSNumber.class] ? m.flat[@"replyId"] : nil;
+	int64_t replyChatId = [m.flat[@"replyChatId"] longLongValue];
 	if (replyTo && (!replyChatId || replyChatId == self.chatId)) {
-		for (NSDictionary *candidate in self.messages)
-			if ([candidate[@"id"] isEqual:replyTo])
+		for (TGMessagePresentation *candidate in self.messages)
+			if ([candidate.flat[@"id"] isEqual:replyTo])
 				target = candidate;
 	}
 	if (!target)
 		return NO;
 
-	NSString *kind = target[@"kind"];
+	NSString *kind = target.flat[@"kind"];
 	if (![@"messageVoiceNote" isEqualToString:kind] &&
 		![@"messageAudio" isEqualToString:kind])
 		return NO;

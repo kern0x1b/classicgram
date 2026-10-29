@@ -14,13 +14,7 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:messages.count];
-	for (TDMessage *message in messages) {
-		NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-		if (flat)
-			[out addObject:flat];
-	}
-	return out;
+	return [TGClient presentationsOfMessages:messages];
 }
 
 static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,

@@ -3,6 +3,7 @@
 #import "TGFlattenValues.h"
 #import "TDLib.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 
 static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
 	NSMutableDictionary *content = [@{@"@type" : flat[@"kind"] ?: @"messageText"} mutableCopy];
@@ -28,6 +29,25 @@ NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 	}];
 	return withTyped;
 }
+
+TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
+	return flat ? [TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat)] : nil;
+}
+
+@implementation TGMessageItemBuilder (TGFlatFixture)
+
++ (TGMessageItem *)itemFromFlatMessage:(NSDictionary *)flat
+								chatId:(int64_t)chatId
+					   reuseIdentifier:(NSString *)reuseIdentifier
+						  albumMembers:(NSArray *)albumMembers
+							  resolved:(TGMessageItemResolvedInputs *)resolved {
+	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat] chatId:chatId
+					  reuseIdentifier:reuseIdentifier
+						 albumMembers:albumMembers
+							 resolved:resolved];
+}
+
+@end
 
 TGFlattenContext *TGFlattenMessageFixtureContext(void) {
 	TGFlattenContext *context = [TGFlattenContext new];

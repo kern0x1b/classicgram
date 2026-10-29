@@ -2,6 +2,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Files.h"
 #import "TGMessageRowCell.h"
@@ -162,14 +163,14 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			if (row < (NSInteger)window.location ||
 				row >= (NSInteger)(window.location + window.length))
 				continue;
-			for (NSDictionary *m in [self messagesAtRow:row]) {
+			for (TGMessagePresentation *m in [self messagesAtRow:row]) {
 				NSNumber *fileId = [self pictureFileIdFor:m];
 				if (!fileId)
 					continue;
 				CGFloat limit = [self decodeLimitFor:m];
 				if (limit > [limits[fileId] floatValue])
 					limits[fileId] = @(limit);
-				kinds[fileId] = m[@"kind"];
+				kinds[fileId] = m.flat[@"kind"];
 				messagesByFileId[fileId] = m;
 				if ([wanted containsObject:fileId])
 					continue;
@@ -180,14 +181,15 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 				break;
 		}
 	}
-	for (NSDictionary *quoted in [self.quotes allValues]) {
+	for (NSDictionary *original in [self.quotes allValues]) {
+		TGMessagePresentation *quoted = [TGMessagePresentation presentationOfFlat:original];
 		NSNumber *fileId = [self pictureFileIdFor:quoted];
 		if (!fileId)
 			continue;
 		CGFloat limit = [self decodeLimitFor:quoted];
 		if (limit > [limits[fileId] floatValue])
 			limits[fileId] = @(limit);
-		kinds[fileId] = quoted[@"kind"];
+		kinds[fileId] = quoted.flat[@"kind"];
 		if (![wanted containsObject:fileId]) {
 			[wanted addObject:fileId];
 			[byProximity insertObject:fileId atIndex:0];
@@ -233,7 +235,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		[self startPictureDownload:fileId
 					   decodeLimit:limit >= 1 ? limit : [self pictureDecodeLimit]];
 		if ([kind isEqualToString:@"messagePhoto"]) {
-			NSDictionary *m = messagesByFileId[fileId];
+			TGMessagePresentation *m = messagesByFileId[fileId];
 			if (m)
 				[self autosaveMessageIfNeeded:m];
 		}
@@ -370,7 +372,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 }
 
 - (BOOL)heightDependsOnBitmapForFile:(NSNumber *)fileId {
-	for (NSDictionary *m in self.messages) {
+	for (TGMessagePresentation *m in self.messages) {
 		NSNumber *pictureId = [self pictureFileIdFor:m];
 		if (!pictureId || ![pictureId isEqualToNumber:fileId])
 			continue;
@@ -401,7 +403,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 - (void)refreshQuotesShowingFile:(NSNumber *)fileId {
 	BOOL matched = NO;
 	for (NSDictionary *original in [self.quotes allValues]) {
-		NSNumber *photoId = [TGMessageMedia mediaOf:original].thumbnailFileId;
+		NSNumber *photoId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
 		if (!photoId || ![photoId isEqualToNumber:fileId])
 			continue;
 		NSNumber *originalId = [original[@"id"] isKindOfClass:NSNumber.class]
@@ -421,7 +423,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		NSArray *album = [self albumAtRow:path.row];
 		if (album) {
-			for (NSDictionary *member in album) {
+			for (TGMessagePresentation *member in album) {
 				NSNumber *tileId = [self pictureFileIdFor:member];
 				if (tileId && [tileId isEqualToNumber:fileId]) {
 					[stale addObject:path];
@@ -430,7 +432,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 			}
 			continue;
 		}
-		NSDictionary *m = [self messageAtRow:path.row];
+		TGMessagePresentation *m = [self messageAtRow:path.row];
 		NSNumber *pictureId = m ? [self pictureFileIdFor:m] : nil;
 		if (!pictureId || ![pictureId isEqualToNumber:fileId])
 			continue;
@@ -457,13 +459,13 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		return;
 	[self refreshFileStatusForFile:fileId];
 
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageVoiceNote"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.flat[@"kind"] isEqualToString:@"messageVoiceNote"])
 			continue;
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}
@@ -472,8 +474,8 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 
 - (void)refreshFileStatusForFile:(NSNumber *)fileId {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 		if (!docId || ![docId isEqualToNumber:fileId])
 			continue;
 		UITableViewCell *raw = [self.table cellForRowAtIndexPath:path];

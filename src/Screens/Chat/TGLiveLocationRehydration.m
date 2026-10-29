@@ -1,22 +1,22 @@
 #import "TGLiveLocationRehydration.h"
 #import "TGLiveLocationExpiry.h"
+#import "TGMessagePresentation.h"
+#import "TDLib.h"
 
-int64_t TGOwnActiveLiveLocationMessageId(NSArray<NSDictionary *> *messages, NSTimeInterval now) {
+int64_t TGOwnActiveLiveLocationMessageId(NSArray<TGMessagePresentation *> *messages, NSTimeInterval now) {
 	int64_t bestMessageId = 0;
 	double bestDate = -1;
-	for (NSDictionary *m in messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in messages) {
+		if (![m.flat[@"kind"] isEqualToString:@"messageLiveLocation"])
 			continue;
-		if (![m[@"kind"] isEqualToString:@"messageLiveLocation"])
+		if (![m.flat[@"outgoing"] boolValue])
 			continue;
-		if (![m[@"outgoing"] boolValue])
+		if (TGLiveLocationHasExpired([m.flat[@"livePeriod"] integerValue], [m.flat[@"liveExpiresAt"] doubleValue], now))
 			continue;
-		if (TGLiveLocationHasExpired([m[@"livePeriod"] integerValue], [m[@"liveExpiresAt"] doubleValue], now))
-			continue;
-		double date = [m[@"date"] doubleValue];
+		double date = [m.flat[@"date"] doubleValue];
 		if (bestMessageId != 0 && date <= bestDate)
 			continue;
-		bestMessageId = [m[@"id"] longLongValue];
+		bestMessageId = m.message.identifier;
 		bestDate = date;
 	}
 	return bestMessageId;

@@ -287,17 +287,6 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 
 @implementation TGMessageItemBuilder
 
-+ (TGMessageItem *)itemFromFlatMessage:(NSDictionary *)flat
-								chatId:(int64_t)chatId
-					   reuseIdentifier:(NSString *)reuseIdentifier
-						  albumMembers:(NSArray *)albumMembers
-							  resolved:(TGMessageItemResolvedInputs *)resolved {
-	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat] chatId:chatId
-					  reuseIdentifier:reuseIdentifier
-						 albumMembers:albumMembers
-							 resolved:resolved];
-}
-
 + (TGMessageItem *)itemFromPresentation:(TGMessagePresentation *)presentation
 								 chatId:(int64_t)chatId
 						reuseIdentifier:(NSString *)reuseIdentifier

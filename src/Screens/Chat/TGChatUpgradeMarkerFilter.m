@@ -1,17 +1,18 @@
 #import "TGChatUpgradeMarkerFilter.h"
+#import "TGMessagePresentation.h"
 
-BOOL TGMessageIsChatUpgradeMarker(NSDictionary *message) {
-	NSString *kind = message[@"kind"];
+BOOL TGMessageIsChatUpgradeMarker(TGMessagePresentation *message) {
+	NSString *kind = message.flat[@"kind"];
 	return [kind isEqualToString:@"messageChatUpgradeTo"] ||
 		[kind isEqualToString:@"messageChatUpgradeFrom"];
 }
 
-NSArray *TGMessagesWithChatUpgradeMarkersRemoved(NSArray *messages) {
+NSArray<TGMessagePresentation *> *TGMessagesWithChatUpgradeMarkersRemoved(NSArray<TGMessagePresentation *> *messages) {
 	if (!messages.count)
 		return messages;
 
 	BOOL anyMarker = NO;
-	for (NSDictionary *message in messages) {
+	for (TGMessagePresentation *message in messages) {
 		if (TGMessageIsChatUpgradeMarker(message)) {
 			anyMarker = YES;
 			break;
@@ -20,8 +21,8 @@ NSArray *TGMessagesWithChatUpgradeMarkersRemoved(NSArray *messages) {
 	if (!anyMarker)
 		return messages;
 
-	NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:messages.count];
-	for (NSDictionary *message in messages)
+	NSMutableArray<TGMessagePresentation *> *filtered = [NSMutableArray arrayWithCapacity:messages.count];
+	for (TGMessagePresentation *message in messages)
 		if (!TGMessageIsChatUpgradeMarker(message))
 			[filtered addObject:message];
 	return filtered;

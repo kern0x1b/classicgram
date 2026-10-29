@@ -160,7 +160,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
 	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
 		return nil;
-	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:TGMessageModel(message)];
 	if (!media.fileId || ![message[@"id"] isKindOfClass:NSNumber.class])
 		return nil;
 

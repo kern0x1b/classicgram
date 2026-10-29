@@ -353,18 +353,18 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	return badge;
 }
 
-- (NSDictionary *)videoNoteTrackForMessage:(NSDictionary *)m {
-	if (![m isKindOfClass:NSDictionary.class])
+- (NSDictionary *)videoNoteTrackForMessage:(TGMessagePresentation *)m {
+	if (!m.flat)
 		return nil;
-	NSString *sender = TGMessageModel(m).isOutgoing
+	NSString *sender = m.message.isOutgoing
 		? TGStr_DialogList_You()
 		: [TGUserDisplayNameStore nameForUserId:TGMessageSenderUserId(m)];
 	if (!sender.length)
 		sender = self.chatTitle;
 	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();
-	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m.message];
 	return @{
-		TGMusicTrackMessageId : m[@"id"] ?: @(0),
+		TGMusicTrackMessageId : m.flat[@"id"] ?: @(0),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],
 		TGMusicTrackFileId : media.fileId ?: @(0),
 		TGMusicTrackTitle : sender.length ? sender : fallback,
@@ -373,18 +373,18 @@ UIImage *TGRoundNoteMuteBadge(void) {
 		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : @YES,
 		TGMusicTrackSender : sender.length ? sender : fallback,
-		TGMusicTrackDate : m[@"date"] ?: @(0),
+		TGMusicTrackDate : m.flat[@"date"] ?: @(0),
 	};
 }
 
 - (void)rebuildVideoNotePlaylistAround:(int64_t)messageId {
 	NSMutableArray *ids = [NSMutableArray array];
-	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageVideoNote"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.flat[@"kind"] isEqualToString:@"messageVideoNote"])
 			continue;
-		if (![m[@"id"] isKindOfClass:NSNumber.class])
+		if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
 			continue;
-		[ids addObject:m[@"id"]];
+		[ids addObject:m.flat[@"id"]];
 	}
 	[ids sortUsingSelector:@selector(compare:)];
 
@@ -411,8 +411,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	NSInteger row = [self rowForMessageId:messageId];
 	if (row == NSNotFound)
 		return;
-	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+	TGMessagePresentation *m = [self messageAtRow:row];
+	NSNumber *docId = [TGMessageMedia mediaOf:m.message].fileId;
 	if (!docId)
 		return;
 
@@ -487,8 +487,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 			[NSIndexPath indexPathForRow:row inSection:0]];
 	CGRect inView = [self.table convertRect:rect toView:self.view];
 	CGFloat side = MIN(inView.size.height - 20, inView.size.width);
-	NSDictionary *m = [self messageAtRow:row];
-	CGFloat x = TGMessageModel(m).isOutgoing
+	TGMessagePresentation *m = [self messageAtRow:row];
+	CGFloat x = m.message.isOutgoing
 		? CGRectGetMaxX(inView) - side - 8
 		: 8;
 
@@ -519,7 +519,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	self.videoNoteLayer = layer;
 	self.videoNoteMuted = !self.videoNoteAutoUnmute;
 	self.videoNoteAutoUnmute = NO;
-	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[TGMessageMedia mediaOf:m].duration);
+	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[TGMessageMedia mediaOf:m.message].duration);
 	[self applyVideoNoteVolume:self.videoNoteMuted ? 0.0f : 1.0f];
 
 	CAShapeLayer *ring = [CAShapeLayer layer];
@@ -569,7 +569,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 						return;
 					[strongSelf videoNoteAudioSessionInterruptionDidChange:note];
 				}];
-	self.videoNoteMessageId = TGMessageModel(m).identifier;
+	self.videoNoteMessageId = m.message.identifier;
 
 	[[TGMusicPlayer shared] attachExternalTrack:[self videoNoteTrackForMessage:m]
 									   delegate:self];

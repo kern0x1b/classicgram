@@ -172,7 +172,7 @@
 	[self loadChatWallpaper];
 }
 
-- (void)offerWallpaperRevertForMessage:(NSDictionary *)m {
+- (void)offerWallpaperRevertForMessage:(TGMessagePresentation *)m {
 	if (![self wallpaperRevertTargetFor:m])
 		return;
 	UIAlertView *ask = [TGAlertView alloc];

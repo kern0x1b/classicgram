@@ -271,21 +271,21 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	[self.locationManager stopUpdatingLocation];
 }
 
-- (NSDictionary *)trackedLiveLocationMessage {
+- (TGMessagePresentation *)trackedLiveLocationMessage {
 	if (!self.liveLocationMessageId)
 		return nil;
-	for (NSDictionary *m in self.messages)
-		if (TGMessageModel(m).identifier == self.liveLocationMessageId)
+	for (TGMessagePresentation *m in self.messages)
+		if (m.message.identifier == self.liveLocationMessageId)
 			return m;
 	return nil;
 }
 
 - (BOOL)liveLocationTrackingHasExpired {
-	NSDictionary *tracked = [self trackedLiveLocationMessage];
+	TGMessagePresentation *tracked = [self trackedLiveLocationMessage];
 	if (!tracked)
 		return NO;
-	return TGLiveLocationHasExpired([tracked[@"livePeriod"] integerValue],
-		[tracked[@"liveExpiresAt"] doubleValue], [NSDate timeIntervalSinceReferenceDate]);
+	return TGLiveLocationHasExpired([tracked.flat[@"livePeriod"] integerValue],
+		[tracked.flat[@"liveExpiresAt"] doubleValue], [NSDate timeIntervalSinceReferenceDate]);
 }
 
 - (void)stopExpiredLiveLocationTracking {
@@ -301,10 +301,10 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (self.liveLocationMessageId)
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
-	for (NSDictionary *m in self.messages) {
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
-		if (!TGLiveLocationHasExpired([m[@"livePeriod"] integerValue], [m[@"liveExpiresAt"] doubleValue], now))
+		if (!TGLiveLocationHasExpired([m.flat[@"livePeriod"] integerValue], [m.flat[@"liveExpiresAt"] doubleValue], now))
 			return YES;
 	}
 	return NO;
@@ -329,10 +329,10 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 - (void)liveLocationRefreshTimerFired {
 	if ([self liveLocationTrackingHasExpired])
 		[self stopExpiredLiveLocationTracking];
-	for (NSDictionary *m in self.messages) {
-		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
+	for (TGMessagePresentation *m in self.messages) {
+		if (![m.message.content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
-		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+		NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 		if (messageId)
 			[self tg_invalidateLayoutForMessageId:messageId.longLongValue];
 	}

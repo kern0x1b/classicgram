@@ -354,7 +354,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:m];
+		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m]];
 		if (body.length)
 			return body;
 		return [strongSelf quoteKindLabelFor:m];
@@ -394,8 +394,9 @@
 	self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
 		? m[@"linkPreviewOptions"] : nil;
 	self.preEditDraftText = self.input.text;
-	[self seedPendingStyleEntitiesFromMessage:m];
-	self.input.text = [self originalTextOf:m] ?: @"";
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m];
+	[self seedPendingStyleEntitiesFromMessage:presented];
+	self.input.text = [self originalTextOf:presented] ?: @"";
 	[self inputChanged];
 	[self.sendButton setTitle:TGStr_Conversation_LinkDialogSave() forState:UIControlStateNormal];
 	[self showComposeBanner:TGStr_Chat_SendMessageMenu_EditMessage()];

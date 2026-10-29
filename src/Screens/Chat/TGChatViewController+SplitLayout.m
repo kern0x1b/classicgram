@@ -128,11 +128,11 @@
 	NSMutableSet *keepReplies = [NSMutableSet set];
 	NSMutableSet *keepSenders = [NSMutableSet set];
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
-		for (NSDictionary *m in [self messagesAtRow:path.row]) {
-			if ([m[@"id"] isKindOfClass:NSNumber.class])
-				[keep addObject:m[@"id"]];
-			if ([m[@"replyId"] isKindOfClass:NSNumber.class])
-				[keepReplies addObject:m[@"replyId"]];
+		for (TGMessagePresentation *m in [self messagesAtRow:path.row]) {
+			if ([m.flat[@"id"] isKindOfClass:NSNumber.class])
+				[keep addObject:m.flat[@"id"]];
+			if ([m.flat[@"replyId"] isKindOfClass:NSNumber.class])
+				[keepReplies addObject:m.flat[@"replyId"]];
 			[keepSenders addObject:@(TGMessageSenderUserId(m))];
 			NSNumber *fileId = [self pictureFileIdFor:m];
 			if (fileId)
@@ -321,10 +321,10 @@
 	long long readTo = [[TGClient shared] lastReadOutgoingMessageInChat:self.chatId];
 	NSMutableArray *changedPaths = [NSMutableArray array];
 	for (NSIndexPath *path in visible) {
-		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || !TGMessageModel(m).isOutgoing)
+		TGMessagePresentation *m = [self messageAtRow:path.row];
+		if (!m || !m.message.isOutgoing)
 			continue;
-		long long thisId = TGMessageModel(m).identifier;
+		long long thisId = m.message.identifier;
 		if (thisId == 0 || thisId > readTo)
 			continue;
 		[self tg_invalidateLayoutForMessageId:thisId];

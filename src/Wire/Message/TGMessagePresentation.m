@@ -16,4 +16,12 @@
 	return self;
 }
 
+- (BOOL)isEqual:(id)object {
+	return [object isKindOfClass:TGMessagePresentation.class] && [self.flat isEqualToDictionary:[object flat]];
+}
+
+- (NSUInteger)hash {
+	return self.flat.hash;
+}
+
 @end

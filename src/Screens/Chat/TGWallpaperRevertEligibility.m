@@ -1,7 +1,9 @@
 #import "TGWallpaperRevertEligibility.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 
-NSNumber *TGWallpaperRevertTarget(NSDictionary *message, NSString *currentBackgroundId) {
+NSNumber *TGWallpaperRevertTarget(TGMessagePresentation *presented, NSString *currentBackgroundId) {
+	NSDictionary *message = presented.flat;
 	if (![message[@"kind"] isEqualToString:@"messageChatSetBackground"])
 		return nil;
 	if ([message[@"outgoing"] boolValue])

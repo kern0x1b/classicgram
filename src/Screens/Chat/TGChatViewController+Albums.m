@@ -13,16 +13,16 @@
 
 @implementation TGChatViewController (Albums)
 
-- (BOOL)messageCanTile:(NSDictionary *)m {
-	if ([m[@"service"] boolValue])
+- (BOOL)messageCanTile:(TGMessagePresentation *)m {
+	if ([m.flat[@"service"] boolValue])
 		return NO;
-	NSString *album = m[@"albumId"];
+	NSString *album = m.flat[@"albumId"];
 	if (![album isKindOfClass:NSString.class] || !album.length ||
 		[album isEqualToString:@"0"])
 		return NO;
-	if (![m[@"id"] isKindOfClass:NSNumber.class])
+	if (![m.flat[@"id"] isKindOfClass:NSNumber.class])
 		return NO;
-	NSString *kind = m[@"kind"];
+	NSString *kind = m.flat[@"kind"];
 	return [kind isEqualToString:@"messagePhoto"] ||
 		[kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messageAnimation"];
@@ -32,7 +32,7 @@
 	return (NSInteger)self.displayRows.count;
 }
 
-- (NSDictionary *)messageAtRow:(NSInteger)row {
+- (TGMessagePresentation *)messageAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.displayRows.count)
 		return nil;
 	NSInteger index = [self.displayRows[row] unsignedIntegerValue];
@@ -43,11 +43,11 @@
 	NSArray *album = [self albumAtRow:row];
 	if (album)
 		return album;
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	return m ? @[ m ] : @[];
 }
 
-- (NSArray *)albumAtRow:(NSInteger)row {
+- (NSArray<TGMessagePresentation *> *)albumAtRow:(NSInteger)row {
 	if (row < 0 || row >= (NSInteger)self.displayRows.count)
 		return nil;
 	return self.albumsByRow[@(row)];
@@ -58,7 +58,7 @@
 	return row ? [row integerValue] : NSNotFound;
 }
 
-- (CGSize)mosaicBoundsFor:(NSDictionary *)m {
+- (CGSize)mosaicBoundsFor:(TGMessagePresentation *)m {
 	CGSize maxDimensions = TGChatIsPad() ? CGSizeMake(440, 440)
 										 : CGSizeMake(300, 380);
 	CGFloat budget = [self maxBubbleWidthFor:m] - 2 * kPadH;
@@ -70,11 +70,11 @@
 }
 
 - (NSDictionary *)mosaicForRow:(NSInteger)row {
-	NSArray *album = [self albumAtRow:row];
+	NSArray<TGMessagePresentation *> *album = [self albumAtRow:row];
 	if (album.count < 2)
 		return nil;
 
-	NSNumber *key = album[0][@"id"];
+	NSNumber *key = album[0].flat[@"id"];
 	if (![key isKindOfClass:NSNumber.class])
 		return nil;
 	NSDictionary *cached = self.mosaics[key];
@@ -102,7 +102,7 @@
 	NSMutableArray *frames = [NSMutableArray arrayWithCapacity:laid];
 	for (NSInteger i = 0; i < laid; i++) {
 		[frames addObject:[NSValue valueWithCGRect:tiles[i].frame]];
-		NSNumber *memberId = album[i][@"id"];
+		NSNumber *memberId = album[i].flat[@"id"];
 		if ([memberId isKindOfClass:NSNumber.class])
 			self.tileSizes[memberId] = [NSValue valueWithCGSize:tiles[i].frame.size];
 	}
@@ -113,8 +113,8 @@
 	return mosaic;
 }
 
-- (CGSize)tileSizeForMessage:(NSDictionary *)m {
-	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
+- (CGSize)tileSizeForMessage:(TGMessagePresentation *)m {
+	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 	if (!messageId)
 		return CGSizeZero;
 	NSValue *known = self.tileSizes[messageId];
@@ -129,7 +129,7 @@
 }
 
 - (CGSize)imageSizeForRow:(NSInteger)row {
-	NSDictionary *m = [self messageAtRow:row];
+	TGMessagePresentation *m = [self messageAtRow:row];
 	return m ? [self imageSizeFor:m] : CGSizeZero;
 }
 
@@ -171,10 +171,10 @@
 	[self touchedMessageBackground];
 
 	NSMutableArray *loadedDates = [NSMutableArray arrayWithCapacity:self.messages.count];
-	for (NSDictionary *m in self.messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in self.messages) {
+		if (!m.flat)
 			continue;
-		NSNumber *when = [m[@"date"] isKindOfClass:NSNumber.class] ? m[@"date"] : nil;
+		NSNumber *when = [m.flat[@"date"] isKindOfClass:NSNumber.class] ? m.flat[@"date"] : nil;
 		if (when)
 			[loadedDates addObject:when];
 	}
@@ -211,12 +211,12 @@
 }
 
 - (int64_t)firstLoadedMessageOnDayStartingAt:(NSTimeInterval)dayStart {
-	for (NSDictionary *m in self.messages) {
-		if (![m isKindOfClass:NSDictionary.class])
+	for (TGMessagePresentation *m in self.messages) {
+		if (!m.flat)
 			continue;
-		if (!TGTimestampFallsOnDayStartingAt(TGMessageModel(m).date, dayStart))
+		if (!TGTimestampFallsOnDayStartingAt(m.message.date, dayStart))
 			continue;
-		return TGMessageModel(m).identifier;
+		return m.message.identifier;
 	}
 	return 0;
 }

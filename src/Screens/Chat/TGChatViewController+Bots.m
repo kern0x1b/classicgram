@@ -291,14 +291,14 @@
 
 #pragma mark - bot keyboards
 
-- (NSArray *)botButtonsForMessage:(NSDictionary *)m {
+- (NSArray *)botButtonsForMessage:(TGMessagePresentation *)m {
 	NSMutableArray *flat = [NSMutableArray array];
-	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:TGMessageModel(m)])
+	for (NSArray *row in [[TGClient shared] inlineKeyboardRowsForMessage:m.message])
 		for (NSDictionary *button in row)
 			if ([button isKindOfClass:NSDictionary.class])
 				[flat addObject:button];
 
-	NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
+	NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:m.message];
 	for (NSArray *row in replyKeyboard[@"rows"]) {
 		for (NSDictionary *button in row) {
 			if (![button isKindOfClass:NSDictionary.class])
@@ -311,34 +311,34 @@
 	return flat;
 }
 
-- (BOOL)tgb_beginForceReplyToMessage:(NSDictionary *)m {
-	int64_t messageId = TGMessageModel(m).identifier;
+- (BOOL)tgb_beginForceReplyToMessage:(TGMessagePresentation *)m {
+	int64_t messageId = m.message.identifier;
 	if (!messageId)
 		return NO;
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
-	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
-	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)][@"placeholder"];
+	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m.flat[@"kind"] ?: @"message"))];
+	NSString *placeholder = [[TGClient shared] replyKeyboardForMessage:m.message][@"placeholder"];
 	if (placeholder.length)
 		self.inputPlaceholder.text = placeholder;
 	[self.input becomeFirstResponder];
 	return YES;
 }
 
-- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(NSDictionary *)m {
+- (BOOL)offerBotButtonsForRow:(NSInteger)row message:(TGMessagePresentation *)m {
 	NSArray *buttons = [self botButtonsForMessage:m];
 	if (!buttons.count) {
-		NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:TGMessageModel(m)];
+		NSDictionary *replyKeyboard = [[TGClient shared] replyKeyboardForMessage:m.message];
 		if ([replyKeyboard[@"mode"] isEqualToString:@"forceReply"])
 			return [self tgb_beginForceReplyToMessage:m];
 		return NO;
 	}
 
 	self.botButtons = buttons;
-	self.botButtonsMessageId = TGMessageModel(m).identifier;
-	self.botButtonsMessageInvoicePaid = [TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
-		((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0;
+	self.botButtonsMessageId = m.message.identifier;
+	self.botButtonsMessageInvoicePaid = [m.message.content isKindOfClass:TDMessageInvoice.class] &&
+		((TDMessageInvoice *)m.message.content).receiptMessageId != 0;
 	self.botButtonsRow = row;
 
 	UIActionSheet *sheet = [UIActionSheet alloc];
@@ -407,7 +407,7 @@
 	if ([kind isEqualToString:@"switchInline"]) {
 		NSString *query = button[@"query"] ?: @"";
 		NSString *target = button[@"target"];
-		NSDictionary *sourceMessage = [self messageAtRow:self.botButtonsRow];
+		TGMessagePresentation *sourceMessage = [self messageAtRow:self.botButtonsRow];
 		int64_t botUserId = [self tgb_botUserIdForMessage:sourceMessage];
 		NSString *botUsername = botUserId ? [[TGClient shared] usernameForUserId:botUserId] : nil;
 		NSString *composedText = botUsername.length
@@ -467,8 +467,8 @@
 	}
 }
 
-- (int64_t)tgb_botUserIdForMessage:(NSDictionary *)m {
-	int64_t viaBotId = TGMessageModel(m).viaBotUserId;
+- (int64_t)tgb_botUserIdForMessage:(TGMessagePresentation *)m {
+	int64_t viaBotId = m.message.viaBotUserId;
 	if (viaBotId != 0)
 		return viaBotId;
 	return TGMessageSenderUserId(m);

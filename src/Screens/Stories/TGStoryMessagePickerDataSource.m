@@ -1,4 +1,5 @@
 #import "TGStoryMessagePickerDataSource.h"
+#import "TGMessagePresentation.h"
 #import "TGTableRow.h"
 #import "TGFlattenMessage.h"
 #import "TGDateUtils.h"
@@ -15,15 +16,15 @@
 		self.onCancel();
 }
 
-- (NSString *)previewForMessage:(NSDictionary *)m {
-	NSString *text = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
+- (NSString *)previewForMessage:(TGMessagePresentation *)m {
+	NSString *text = [m.flat[@"text"] isKindOfClass:NSString.class] ? m.flat[@"text"] : @"";
 	if (text.length)
 		return text;
-	NSString *caption = [m[@"captionText"] isKindOfClass:NSString.class] ? m[@"captionText"] : @"";
+	NSString *caption = [m.flat[@"captionText"] isKindOfClass:NSString.class] ? m.flat[@"captionText"] : @"";
 	if (caption.length)
 		return caption;
 
-	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
+	NSString *kind = [m.flat[@"kind"] isKindOfClass:NSString.class] ? m.flat[@"kind"] : @"";
 	if ([kind isEqualToString:@"messagePhoto"])
 		return TGStr_Message_Photo();
 	if ([kind isEqualToString:@"messageVideo"])
@@ -47,8 +48,8 @@
 	return TGMessageKindLabel(kind) ?: @"";
 }
 
-- (NSString *)stampForMessage:(NSDictionary *)m {
-	double when = [m[@"date"] isKindOfClass:NSNumber.class] ? [m[@"date"] doubleValue] : 0;
+- (NSString *)stampForMessage:(TGMessagePresentation *)m {
+	double when = [m.flat[@"date"] isKindOfClass:NSNumber.class] ? [m.flat[@"date"] doubleValue] : 0;
 	if (when <= 0)
 		return @"";
 	return [TGDateUtils stringForFullDateAndTime:(int)when];
@@ -57,9 +58,9 @@
 - (NSArray *)messageRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	for (NSDictionary *m in self.messages) {
-		BOOL hasId = [m[@"id"] isKindOfClass:NSNumber.class];
-		int64_t messageId = hasId ? [m[@"id"] longLongValue] : 0;
+	for (TGMessagePresentation *m in self.messages) {
+		BOOL hasId = [m.flat[@"id"] isKindOfClass:NSNumber.class];
+		int64_t messageId = hasId ? [m.flat[@"id"] longLongValue] : 0;
 		NSString *identifier = [NSString stringWithFormat:@"storyPicker.%lu", (unsigned long)rows.count];
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
 			title:[self previewForMessage:m]
