@@ -1,7 +1,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+Network.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGClient+Storage.h"
 #import "TGAutoDownloadSettings.h"
 #import "TGLocalization.h"

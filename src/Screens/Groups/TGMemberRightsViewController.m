@@ -6,7 +6,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Groups.h"
-#import "TGFlattenGroups.h"
+#import "TGGroupsDerivation.h"
 #import "TGAlertView.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"

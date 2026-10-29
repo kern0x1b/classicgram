@@ -5,7 +5,7 @@
 #import "TGCountryPickerViewController.h"
 #import "TGPhoneFormat.h"
 #import "TGLoginService.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGAccountManager.h"

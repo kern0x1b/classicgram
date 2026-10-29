@@ -1,6 +1,6 @@
 #import "TGRootSettingsViewController.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 
 #import "TGAccountManager.h"
 #import "TGAccountSettingsViewController.h"

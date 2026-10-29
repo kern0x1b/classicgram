@@ -7,7 +7,7 @@
 #import "TGRequestExpiry.h"
 #import "TGClient+Private.h"
 #import "TGAuthErrorMessage.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TGServiceNotificationAlert.h"
 #import "TGClient+Storage.h"
 #import "TGClient+ChatState.h"
