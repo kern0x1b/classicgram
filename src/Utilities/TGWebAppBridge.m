@@ -69,10 +69,12 @@ static NSString *const TGWebAppBridgeOpenLinkType = @"web_app_open_link";
 	if (![link isKindOfClass:NSString.class] || !link.length)
 		return nil;
 	NSURL *url = [NSURL URLWithString:link];
+	return [self mayLoadURL:url] ? url : nil;
+}
+
++ (BOOL)mayLoadURL:(NSURL *)url {
 	NSString *scheme = url.scheme.lowercaseString;
-	if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"])
-		return nil;
-	return url;
+	return [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
 }
 
 @end

@@ -131,12 +131,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 		[self handleEvent:event];
 		return NO;
 	}
-	NSString *scheme = request.URL.scheme.lowercaseString;
-	if ([scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"])
-		return YES;
-	if (request.URL && navigationType == UIWebViewNavigationTypeLinkClicked)
-		[[UIApplication sharedApplication] openURL:request.URL];
-	return NO;
+	return [TGWebAppBridge mayLoadURL:request.URL];
 }
 
 - (void)webViewDidStartLoad:(UIWebView *)webView {

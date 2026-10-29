@@ -81,6 +81,16 @@ TGTestOutcome TGWebAppBridgeTestWhichLinksOpen(void) {
 		"a url that is not text opens nothing");
 	TGTestExpectTrue(&outcome, TGWebAppBridgeTestLinkOf(@"web_app_close", @"https://example.com") == nil,
 		"only the open-link event carries a link");
+	TGTestExpectTrue(&outcome, [TGWebAppBridge mayLoadURL:[NSURL URLWithString:@"https://example.com/page"]],
+		"a page on a web address may load inside the web app");
+	TGTestExpectTrue(&outcome, [TGWebAppBridge mayLoadURL:[NSURL URLWithString:@"HTTP://example.com"]],
+		"the scheme is compared without regard to case");
+	TGTestExpectTrue(&outcome, ![TGWebAppBridge mayLoadURL:[NSURL URLWithString:@"tg://resolve?domain=x"]],
+		"a page cannot hand a Telegram link to the system");
+	TGTestExpectTrue(&outcome, ![TGWebAppBridge mayLoadURL:[NSURL URLWithString:@"mailto:someone@example.com"]],
+		"a page cannot open another app through its scheme");
+	TGTestExpectTrue(&outcome, ![TGWebAppBridge mayLoadURL:[NSURL URLWithString:@"javascript:alert(1)"]],
+		"a page cannot run script in a navigation");
 
 	return outcome;
 }

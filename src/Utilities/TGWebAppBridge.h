@@ -13,5 +13,6 @@ typedef NS_ENUM(NSInteger, TGWebAppBridgeAction) {
 + (NSDictionary *)eventFromURL:(NSURL *)url;
 + (TGWebAppBridgeAction)actionForEvent:(NSDictionary *)event;
 + (NSURL *)linkURLForEvent:(NSDictionary *)event;
++ (BOOL)mayLoadURL:(NSURL *)url;
 
 @end
