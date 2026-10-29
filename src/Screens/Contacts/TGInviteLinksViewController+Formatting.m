@@ -71,11 +71,10 @@
 	return [parts componentsJoinedByString:@" - "];
 }
 
-- (NSString *)subtitleForRequest:(NSDictionary *)request {
-	NSString *bio = request[@"bio"];
-	if ([bio isKindOfClass:[NSString class]] && bio.length)
-		return bio;
-	NSString *date = [self dateText:[request[@"date"] longLongValue]];
+- (NSString *)subtitleForRequest:(TDChatJoinRequest *)request {
+	if (request.bio.length)
+		return request.bio;
+	NSString *date = [self dateText:request.date];
 	if (date.length)
 		return TGStr_InviteLink_RequestedOn(date);
 	return TGStr_InviteLink_WantsToJoin();

@@ -3,6 +3,7 @@
 #import "TGActionSheet.h"
 
 @class TDChatInviteLink;
+@class TDChatJoinRequest;
 
 static const NSInteger kInviteSubscriptionPriceAlertTag = 7813;
 
@@ -13,15 +14,15 @@ extern const NSInteger kInviteRequestPageLimit;
 @property (nonatomic, strong) NSString *primaryLink;
 @property (nonatomic, strong) NSArray<TDChatInviteLink *> *links;
 @property (nonatomic, strong) NSArray<TDChatInviteLink *> *revokedLinks;
-@property (nonatomic, strong) NSArray *requests;
+@property (nonatomic, strong) NSArray<TDChatJoinRequest *> *requests;
 @property (nonatomic, assign) NSInteger requestTotal;
 @property (nonatomic, strong) TGActionSheet *currentActionSheet;
 @property (nonatomic, strong) TDChatInviteLink *pendingLink;
-@property (nonatomic, strong) NSDictionary *pendingRequest;
+@property (nonatomic, strong) TDChatJoinRequest *pendingRequest;
 @property (nonatomic, strong) TDChatInviteLink *editingLink;
 @property (nonatomic, strong) UIView *expiryPanel;
 @property (nonatomic, strong) UIDatePicker *expiryPicker;
-@property (nonatomic, strong) NSDictionary *nextRequestOffset;
+@property (nonatomic, strong) TDChatJoinRequest *nextRequestOffset;
 @property (nonatomic, strong) id pendingJoinRequestsObserverToken;
 @property (nonatomic, assign) BOOL canManage;
 @property (nonatomic, assign) BOOL loadingMoreRequests;
@@ -49,7 +50,7 @@ extern const NSInteger kInviteRequestPageLimit;
 - (NSString *)shortLink:(NSString *)link;
 - (NSString *)titleForLink:(TDChatInviteLink *)link;
 - (NSString *)subtitleForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked;
-- (NSString *)subtitleForRequest:(NSDictionary *)request;
+- (NSString *)subtitleForRequest:(TDChatJoinRequest *)request;
 
 @end
 
@@ -64,8 +65,8 @@ extern const NSInteger kInviteRequestPageLimit;
 - (void)revokeLink:(TDChatInviteLink *)link;
 - (void)deleteRevokedLink:(TDChatInviteLink *)link;
 - (void)confirmDeleteAllRevoked;
-- (void)showSheetForRequest:(NSDictionary *)request;
-- (void)processRequest:(NSDictionary *)request approve:(BOOL)approve;
+- (void)showSheetForRequest:(TDChatJoinRequest *)request;
+- (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve;
 
 @end
 

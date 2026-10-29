@@ -82,9 +82,9 @@
 + (void)joinRequestsForChat:(int64_t)chatId
 				 inviteLink:(NSString *)inviteLink
 					  query:(NSString *)query
-			  offsetRequest:(NSDictionary *)offsetRequest
+			  offsetRequest:(TDChatJoinRequest *)offsetRequest
 					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error))completion {
+				 completion:(void (^)(NSArray<TDChatJoinRequest *> *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error))completion {
 	[[TGClient shared] joinRequestsForChat:chatId inviteLink:inviteLink query:query
 							  offsetRequest:offsetRequest
 									 limit:limit

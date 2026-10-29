@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDChatInviteLink;
+@class TDChatJoinRequest;
 @class TDError;
 
 NS_ASSUME_NONNULL_BEGIN
@@ -161,9 +162,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)joinRequestsForChat:(int64_t)chatId
 				 inviteLink:(NSString *)inviteLink
 					  query:(NSString *)query
-			  offsetRequest:(NSDictionary *)offsetRequest
+			  offsetRequest:(TDChatJoinRequest *_Nullable)offsetRequest
 					  limit:(NSInteger)limit
-				 completion:(void (^ _Nullable)(NSArray *requests, NSInteger total, NSDictionary *_Nullable nextOffset, TDError *_Nullable error))completion;
+				 completion:(void (^_Nullable)(NSArray<TDChatJoinRequest *> *requests, NSInteger total, TDChatJoinRequest *_Nullable nextOffset, TDError *_Nullable error))completion;
 
 - (void)processJoinRequestFromUser:(int64_t)userId
 							inChat:(int64_t)chatId

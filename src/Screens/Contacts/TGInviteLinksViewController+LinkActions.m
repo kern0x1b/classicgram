@@ -9,6 +9,7 @@
 #import "TGForwardPicker.h"
 #import "TGSnackbar.h"
 #import "TDLib.h"
+#import "TGClient+ChatState.h"
 
 @implementation TGInviteLinksViewController (LinkActions)
 
@@ -255,14 +256,12 @@
 
 #pragma mark - join requests
 
-- (void)showSheetForRequest:(NSDictionary *)request {
+- (void)showSheetForRequest:(TDChatJoinRequest *)request {
 	if (!request || !self.canManage)
 		return;
 	self.pendingRequest = request;
 
-	NSString *name = request[@"name"];
-	if (![name isKindOfClass:[NSString class]])
-		name = @"";
+	NSString *name = [[TGClient shared] nameForUserId:request.userId];
 
 	TGActionSheetAction *approveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_RequestApprove() action:@"approve"];
 	TGActionSheetAction *declineAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Call_Decline() action:@"decline" type:TGActionSheetActionTypeDestructive];
@@ -276,7 +275,7 @@
 		  actionBlock:^(__unused id target, NSString *action) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  strongSelf.currentActionSheet = nil;
-			  NSDictionary *pending = strongSelf.pendingRequest;
+			  TDChatJoinRequest *pending = strongSelf.pendingRequest;
 			  strongSelf.pendingRequest = nil;
 			  if ([action isEqualToString:@"approve"])
 				  [strongSelf processRequest:pending approve:YES];
@@ -290,8 +289,8 @@
 									   inView:presentationHost];
 }
 
-- (void)processRequest:(NSDictionary *)request approve:(BOOL)approve {
-	int64_t userId = [request[@"userId"] longLongValue];
+- (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve {
+	int64_t userId = request.userId;
 	if (!userId)
 		return;
 

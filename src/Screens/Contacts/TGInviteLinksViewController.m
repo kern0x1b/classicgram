@@ -5,6 +5,7 @@
 #import "TGStrings.h"
 #import "TGInviteLinkService.h"
 #import "TGClient.h"
+#import "TGClient+ChatState.h"
 #import "TGTableRow.h"
 #import "TGIcons.h"
 #import "TGStringTruncation.h"
@@ -133,13 +134,13 @@
 	__weak typeof(self) weakSelf = self;
 	BOOL canManage = self.canManage;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.requests enumerateObjectsUsingBlock:^(NSDictionary *request, NSUInteger index, BOOL *stop) {
-		NSString *name = request[@"name"];
-		if (![name isKindOfClass:[NSString class]] || !name.length)
+	[self.requests enumerateObjectsUsingBlock:^(TDChatJoinRequest *request, NSUInteger index, BOOL *stop) {
+		NSString *name = [[TGClient shared] nameForUserId:request.userId];
+		if (!name.length)
 			name = TGStr_Contacts_UnknownName();
 		UIImage *avatar = [TGIcons avatarWithInitials:[weakSelf initialsForName:name]
 												 size:30
-											 colourId:[request[@"userId"] longLongValue]];
+											 colourId:request.userId];
 		dispatch_block_t action = nil;
 		if (canManage)
 			action = ^{ [weakSelf showSheetForRequest:request]; };

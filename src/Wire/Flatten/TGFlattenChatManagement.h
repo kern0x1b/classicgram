@@ -27,7 +27,6 @@ NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions * _Nullable memberPe
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup * _Nullable supergroup,
 	TDSupergroupFullInfo * _Nullable supergroupFull, TDBasicGroupFullInfo * _Nullable basicGroupFull);
 NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name);
-NSDictionary *TGCMFlatJoinRequest(TDChatJoinRequest *request, NSString *name);
 NSDictionary *TGCMFlatInviteLinkMember(TDChatInviteLinkMember *member, NSString *name);
 NSDictionary *TGCMFlatInviteLinkPreview(TDChatInviteLinkInfo *info);
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup);

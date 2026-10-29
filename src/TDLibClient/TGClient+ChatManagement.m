@@ -727,15 +727,9 @@ static NSDictionary *TGCMDict(id value) {
 - (void)joinRequestsForChat:(int64_t)chatId
 				 inviteLink:(NSString *)inviteLink
 					  query:(NSString *)query
-			  offsetRequest:(NSDictionary *)offsetRequest
+			  offsetRequest:(TDChatJoinRequest *)offset
 					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error))completion {
-	TDChatJoinRequest *offset = nil;
-	if (offsetRequest)
-		offset = [[TDChatJoinRequest alloc] initWithUserId:[offsetRequest[@"userId"] longLongValue]
-													  date:[offsetRequest[@"date"] intValue]
-													   bio:offsetRequest[@"bio"] ?: @""];
-	__weak typeof(self) weakSelf = self;
+				 completion:(void (^)(NSArray<TDChatJoinRequest *> *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error))completion {
 	[self sendFunction:[[TDGetChatJoinRequests alloc] initWithChatId:chatId inviteLink:inviteLink ?: @""
 															   query:query ?: @""
 													   offsetRequest:offset
@@ -747,10 +741,7 @@ static NSDictionary *TGCMDict(id value) {
 				completion(@[], 0, nil, error);
 				return;
 			}
-			NSMutableArray *out = [NSMutableArray array];
-			for (TDChatJoinRequest *request in result.requests)
-				[out addObject:TGCMFlatJoinRequest(request, [weakSelf nameForUserId:request.userId])];
-			completion(out, result.totalCount, out.lastObject, nil);
+			completion(result.requests, result.totalCount, result.requests.lastObject, nil);
 		}];
 }
 
