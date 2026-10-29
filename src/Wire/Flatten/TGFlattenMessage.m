@@ -1286,8 +1286,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		: @"";
 	NSDictionary *mainFile = nil;
 	NSString *docMime = nil;
-	BOOL supportsStreaming = NO;
-	NSDictionary *contactInfo = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
 	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
@@ -1308,7 +1306,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSNumber *albumCoverId = nil;
-	BOOL audioIsLocal = NO;
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
@@ -1376,7 +1373,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"minithumbnail"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"video"];
 				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"mime_type"];
-				supportsStreaming = TGFlattenBool(TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"supports_streaming"]);
 				break;
 			}
 			case TDMessageContentKindMessageVideoNote: {
@@ -1463,7 +1459,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				if (![albumCoverId isKindOfClass:NSNumber.class])
 					albumCoverId = nil;
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"duration"];
-				audioIsLocal = TGFlattenBool(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"audio"])[@"local"])[@"is_downloading_completed"]);
 				NSString *title = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"title"];
 				NSString *performer = TGFlattenDictOf(TGFlattenDictOf(content)[@"audio"])[@"performer"];
 				audioTitle = [title isKindOfClass:NSString.class] ? title : nil;
@@ -1488,7 +1483,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					TGFlattenDictOf(c)[@"first_name"] ?: @"", TGFlattenDictOf(c)[@"last_name"] ?: @""]
 					stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 				extra = [NSString stringWithFormat:@"%@\n%@", name, TGFlattenDictOf(c)[@"phone_number"] ?: @""];
-				contactInfo = [c isKindOfClass:NSDictionary.class] ? c : nil;
 				break;
 			}
 			case TDMessageContentKindMessageVenue: {
@@ -1799,8 +1793,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	int64_t forwardUserId = 0;
 	int64_t forwardChatId = 0;
 	int64_t forwardMessageId = 0;
-	BOOL forwardIsChannel = NO;
-	BOOL forwardIsHiddenUser = NO;
 	switch (origin.kind) {
 		case TDMessageOriginKindMessageOriginUser: {
 			forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
@@ -1810,7 +1802,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		}
 		case TDMessageOriginKindMessageOriginHiddenUser: {
 			forwardFrom = ((TDMessageOriginHiddenUser *)origin).senderName;
-			forwardIsHiddenUser = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChannel: {
@@ -1818,7 +1809,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			forwardFrom = channel.authorSignature.length ? channel.authorSignature : TGStr_Notification_ForwardFromUnknownChannel();
 			forwardChatId = channel.chatId;
 			forwardMessageId = channel.messageId;
-			forwardIsChannel = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChat: {
@@ -1951,10 +1941,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"forwardUserId" : [NSNumber numberWithLongLong:forwardUserId],
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
 		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
-		@"forwardIsChannel" : @(forwardIsChannel),
-		@"forwardIsHiddenUser" : @(forwardIsHiddenUser),
 		@"viaBotId" : [NSNumber numberWithLongLong:TGFlattenLongLong(TGFlattenDictOf(m)[@"via_bot_user_id"])],
-		@"edited" : @(TGFlattenDouble(TGFlattenDictOf(m)[@"edit_date"]) > 0),
 		@"kind" : ctype ?: @"",
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
@@ -1977,18 +1964,11 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"docLocal" : @(docIsLocal),
 		@"docDownloading" : @(docIsDownloading),
 		@"docPath" : docPath ?: @"",
-		@"supportsStreaming" : @(supportsStreaming),
-		@"contactFirstName" : TGFlattenDictOf(contactInfo)[@"first_name"] ?: @"",
-		@"contactLastName" : TGFlattenDictOf(contactInfo)[@"last_name"] ?: @"",
-		@"contactPhone" : TGFlattenDictOf(contactInfo)[@"phone_number"] ?: @"",
-		@"contactVcard" : [TGFlattenDictOf(contactInfo)[@"vcard"] isKindOfClass:NSString.class] ? TGFlattenDictOf(contactInfo)[@"vcard"] : @"",
-		@"contactUserId" : TGFlattenDictOf(contactInfo)[@"user_id"] ?: @0,
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
 		@"albumCoverId" : albumCoverId ?: [NSNull null],
-		@"audioIsLocal" : @(audioIsLocal),
 		@"service" : @(isService),
 		@"serviceNamesAuthor" : @(serviceNamesAuthor),
 		@"serviceActor" : (isService ? actorName : @""),
@@ -2001,9 +1981,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"transcript" : transcript ?: [NSNull null],
 		@"channelPost" : TGFlattenDictOf(m)[@"is_channel_post"] ?: @NO,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
-		@"signature" : ([TGFlattenDictOf(m)[@"author_signature"] isKindOfClass:NSString.class]
-				? TGFlattenDictOf(m)[@"author_signature"]
-				: @""),
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),
 		@"commentLastMessageId" : @(replyInfo.lastMessageId),

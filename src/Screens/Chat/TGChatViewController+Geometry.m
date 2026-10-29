@@ -314,7 +314,7 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if (!stamps)
 		stamps = [NSMutableDictionary dictionary];
 
-	BOOL edited = [m[@"edited"] boolValue];
+	BOOL edited = TGMessageModel(m).editDate > 0;
 	long long minute = (long long)floor([m[@"date"] doubleValue] / 60.0);
 	NSNumber *key = @(edited ? -minute - 1 : minute);
 	NSString *known = stamps[key];
@@ -365,10 +365,10 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if ([m[@"forward"] length] == 0)
 		return NO;
 
-	if ([m[@"forwardIsHiddenUser"] boolValue])
+	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginHiddenUser.class])
 		return NO;
 
-	if ([m[@"forwardIsChannel"] boolValue])
+	if ([TGMessageModel(m).forwardInfo.origin isKindOfClass:TDMessageOriginChannel.class])
 		return [m[@"forwardChatId"] longLongValue] != 0 &&
 			[m[@"forwardMessageId"] longLongValue] != 0;
 
@@ -979,7 +979,7 @@ static const CGFloat kCaptionMinWrapWidth = 120.0f;
 								 state:(NSDictionary *)state {
 	if ([state[@"active"] boolValue] && ![state[@"local"] boolValue])
 		return TGFileStatusKindProgress;
-	if ([state[@"local"] boolValue] || [m[@"supportsStreaming"] boolValue])
+	if ([state[@"local"] boolValue] || ([TGMessageModel(m).content isKindOfClass:TDMessageVideo.class] && ((TDMessageVideo *)TGMessageModel(m).content).video.supportsStreaming))
 		return TGFileStatusKindPlay;
 	if ([state[@"size"] longLongValue] > 0)
 		return TGFileStatusKindDownload;

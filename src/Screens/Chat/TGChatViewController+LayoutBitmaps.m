@@ -1,6 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGMessageRowCell.h"
+#import "TGMessageModel.h"
 #import "TGBubbleCellBase.h"
 #import "TGQuoteBadgeView.h"
 #import "TGPhotoBubbleCell.h"
@@ -146,7 +147,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 	if (!cell.picture.hidden) {
 		if (isContact) {
-			int64_t contactId = [m[@"contactUserId"] longLongValue];
+			int64_t contactId = ((TDMessageContact *)TGMessageModel(m).content).contact.userId;
 			NSString *name = [self contactNameFor:m];
 			UIImage *avatar = [self avatarForUser:contactId name:name];
 			cell.picture.image = avatar;

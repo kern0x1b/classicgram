@@ -108,7 +108,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 										 height:TGFlatInteger(flat, @"photoHeight")
 									   duration:[flat[@"duration"] integerValue]
 								  minithumbnail:nil
-							  supportsStreaming:[flat[@"supportsStreaming"] boolValue]];
+							  supportsStreaming:((TDMessageVideo *)TGMessageModel(flat).content).video.supportsStreaming];
 		}
 		case TGMessageContentKindAnimation: {
 			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
@@ -155,11 +155,12 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		}
 		case TGMessageContentKindContact: {
 			TGContactContent *contactContent = [TGContactContent alloc];
-			return [contactContent initWithFirstName:flat[@"contactFirstName"] ?: @""
-											lastName:flat[@"contactLastName"] ?: @""
-										 phoneNumber:flat[@"contactPhone"] ?: @""
-											  userId:[flat[@"contactUserId"] longLongValue]
-											   vcard:flat[@"contactVcard"] ?: @""];
+			TDContact *contact = ((TDMessageContact *)TGMessageModel(flat).content).contact;
+			return [contactContent initWithFirstName:contact.firstName ?: @""
+											lastName:contact.lastName ?: @""
+										 phoneNumber:contact.phoneNumber ?: @""
+											  userId:contact.userId
+											   vcard:contact.vcard ?: @""];
 		}
 		case TGMessageContentKindVoiceNote: {
 			NSData *waveform = [flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : nil;
@@ -327,8 +328,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									date:[flat[@"date"] doubleValue]
 							  isOutgoing:isOutgoing
 						   isChannelPost:[flat[@"channelPost"] boolValue]
-						 authorSignature:flat[@"signature"] ?: @""
-								isEdited:[flat[@"edited"] boolValue]
+						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
+								isEdited:TGMessageModel(flat).editDate > 0
 							   isService:isService
 					  serviceNamesAuthor:[flat[@"serviceNamesAuthor"] boolValue]
 						serviceActorName:flat[@"serviceActor"] ?: @""
@@ -372,7 +373,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								  dayText:resolved.dayText
 						senderDisplayName:resolved.senderDisplayName
 					   forwardDisplayName:resolved.forwardDisplayName
-					    viaBotDisplayName:resolved.viaBotDisplayName
+						viaBotDisplayName:resolved.viaBotDisplayName
 				 forwardOriginIsReachable:resolved.forwardOriginIsReachable
 					  forwardAvatarUserId:resolved.forwardAvatarUserId
 					  forwardAvatarChatId:resolved.forwardAvatarChatId
@@ -380,7 +381,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						   bodyRichLayout:resolved.bodyRichLayout
 								stampText:resolved.stampText
 							viewCountText:resolved.viewCountText
-							signatureText:flat[@"signature"] ?: @""
+							signatureText:TGMessageModel(flat).authorSignature ?: @""
 						  serviceLineText:resolved.serviceLineText
 						  quoteAuthorText:resolved.quoteAuthorText
 							quoteBodyText:resolved.quoteBodyText
