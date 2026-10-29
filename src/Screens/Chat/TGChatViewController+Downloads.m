@@ -2,6 +2,7 @@
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient+Files.h"
@@ -182,7 +183,7 @@ static TDAutoDownloadSettings *TGChatCurrentAutoDownloadSettings(void) {
 		}
 	}
 	for (NSDictionary *original in [self.quotes allValues]) {
-		TGMessagePresentation *quoted = [TGMessagePresentation presentationOfFlat:original];
+		TGMessagePresentation *quoted = [TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()];
 		NSNumber *fileId = [self pictureFileIdFor:quoted];
 		if (!fileId)
 			continue;

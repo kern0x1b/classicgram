@@ -1222,7 +1222,7 @@ static void TGMsgLinkCompletion(TDMessageLink *result, TDError *error, void (^co
 			  completion:^(NSDictionary *message, BOOL confirmedNotFound) {
 				  (void)confirmedNotFound;
 				  if (completion)
-					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message] : nil);
+					  completion(message ? [[TGMessagePresentation alloc] initWithMessage:TGMessageModel(message) flat:message context:TGCurrentFlattenContext()] : nil);
 			  }];
 }
 

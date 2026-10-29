@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
@@ -69,7 +70,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 			TGChatViewController *innerSelf = weakSelf;
 			if (!innerSelf || innerError)
 				return;
-			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m] ] : @[]];
+			[innerSelf adoptPinnedMessages:[m isKindOfClass:NSDictionary.class] ? @[ [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()] ] : @[]];
 		}];
 	}];
 }
@@ -389,7 +390,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 							   }
 							   if ([strongSelf scrollToMessageId:messageId])
 								   return;
-							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched]]) {
+							   if ([strongSelf insertMessagePlaceholder:[TGMessagePresentation presentationOfFlat:fetched context:TGCurrentFlattenContext()]]) {
 								   [strongSelf.table reloadData];
 								   if ([strongSelf scrollToMessageId:messageId])
 									   return;

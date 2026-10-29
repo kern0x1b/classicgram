@@ -1610,13 +1610,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
 
-	NSTimeInterval destructAt = TGDestructDeadlineFromRemaining(typedMessage.selfDestructIn,
-		[NSDate timeIntervalSinceReferenceDate]);
-
-	BOOL hasSensitiveContent = TGFlattenBool(TGFlattenDictOf(restrictionInfo)[@"has_sensitive_content"]) &&
-		!context.ignoresSensitiveContentRestrictions;
-	BOOL hasSpoiler = TGFlattenBool(TGFlattenDictOf(content)[@"has_spoiler"]) || hasSensitiveContent;
-
 	NSDictionary *factCheck = [TGFlattenDictOf(m)[@"fact_check"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"fact_check"]
 		: nil;
@@ -1633,9 +1626,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
-		@"destructAt" : @(destructAt),
-		@"hasSpoiler" : @(hasSpoiler),
-		@"restrictionReason" : restrictionReason ?: @"",
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),
 		@"linkPreviewOptions" : ([TGFlattenDictOf(content)[@"link_preview_options"] isKindOfClass:NSDictionary.class]
 				? TGFlattenDictOf(content)[@"link_preview_options"]

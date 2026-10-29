@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGClient+Private.h"
 #import "TGStickerDerivation.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
@@ -194,7 +195,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return nil;
 	NSNumber *fileId = [TGMessageMedia mediaOf:TGMessageModel(original)].thumbnailFileId;
 	UIImage *loaded = fileId ? self.images[fileId] : nil;
-	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original]];
+	return loaded ?: [self minithumbnailImageFor:[TGMessagePresentation presentationOfFlat:original context:TGCurrentFlattenContext()]];
 }
 
 static NSString *TGCompactCount(long long count) {
@@ -1221,7 +1222,7 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 }
 
 - (BOOL)mediaSpoilerActiveForMessage:(TGMessagePresentation *)m {
-	if (![m.flat[@"hasSpoiler"] boolValue])
+	if (!m.hasSpoiler)
 		return NO;
 	NSNumber *messageId = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
 	return !messageId || ![self.revealedMediaSpoilers containsObject:messageId];

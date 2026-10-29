@@ -39,10 +39,9 @@ static double TGFlatDouble(NSDictionary *flat, NSString *key) {
 	return [value isKindOfClass:NSNumber.class] ? [value doubleValue] : 0;
 }
 
-static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, BOOL isService) {
+static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
-	NSString *restrictionReason = flat[@"restrictionReason"];
 	if ([restrictionReason isKindOfClass:NSString.class] && restrictionReason.length)
 		return TGMessageContentKindText;
 	NSString *kind = flat[@"kind"];
@@ -300,7 +299,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 	BOOL isService = [flat[@"service"] boolValue];
 	BOOL isOutgoing = typed.isOutgoing;
 
-	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, isService);
+	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, presentation.restrictionReason, isService);
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
 	TGMessageContent *content = TGMessageItemBuilderContent(flat, kind, media);
 
@@ -336,7 +335,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						   destructTimer:TGMessageDestructTimer(typed)
 							  destructIn:typed.selfDestructIn
 						   isSecretMedia:TGMediaContentDisappears(TGMessageModel(flat).content)
-							  hasSpoiler:[flat[@"hasSpoiler"] boolValue]
+							  hasSpoiler:presentation.hasSpoiler
 						   factCheckText:@""
 							   replyInfo:nil
 							 forwardInfo:nil

@@ -1613,10 +1613,10 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	NSDictionary *flatAnswered = TGFlattenMessage(answered, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
-		[[TGMessagePresentation presentationOfFlat:flatAnswered].callTitle isEqualToString:@"Outgoing Call"],
+		[[TGMessagePresentation presentationOfFlat:flatAnswered context:TGFlattenMessageTestContext()].callTitle isEqualToString:@"Outgoing Call"],
 		"a call carries its title on its own, so the chat bubble never has to parse it back "
 		"out of a sentence that another language writes differently");
-	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatAnswered].callDuration, 5412,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatAnswered context:TGFlattenMessageTestContext()].callDuration, 5412,
 		"and its length in seconds, rather than as words inside brackets");
 	TGTestExpectTrue(&outcome,
 		[flatAnswered[@"extra"] rangeOfString:@"Outgoing Call"].location != NSNotFound,
@@ -1638,9 +1638,9 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	NSDictionary *flatMissed = TGFlattenMessage(missed, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
-		[[TGMessagePresentation presentationOfFlat:flatMissed].callTitle isEqualToString:@"Missed Video Call"],
+		[[TGMessagePresentation presentationOfFlat:flatMissed context:TGFlattenMessageTestContext()].callTitle isEqualToString:@"Missed Video Call"],
 		"a missed video call names itself as one");
-	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatMissed].callDuration, 0,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatMissed context:TGFlattenMessageTestContext()].callDuration, 0,
 		"a missed call has no length to show");
 
 	NSDictionary *missedWithDuration = @{
@@ -1660,7 +1660,7 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 		TGFlattenMessage(missedWithDuration, TGFlattenMessageTestContext());
 
 	TGTestExpectEqualLongLong(&outcome,
-		[TGMessagePresentation presentationOfFlat:flatMissedWithDuration].callDuration, 0,
+		[TGMessagePresentation presentationOfFlat:flatMissedWithDuration context:TGFlattenMessageTestContext()].callDuration, 0,
 		"a missed call that the server still gave a duration shows none, the way the "
 		"one-line form has always behaved");
 

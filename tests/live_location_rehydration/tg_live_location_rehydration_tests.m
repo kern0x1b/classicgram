@@ -6,7 +6,7 @@
 static NSArray *TGLiveLocationPresented(NSArray *flats) {
 	NSMutableArray *presented = [NSMutableArray array];
 	for (NSDictionary *flat in flats)
-		[presented addObject:[TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat)]];
+		[presented addObject:[TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat) context:TGFlattenMessageFixtureContext()]];
 	return presented;
 }
 

@@ -31,7 +31,7 @@ NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 }
 
 TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
-	return flat ? [TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat)] : nil;
+	return flat ? [TGMessagePresentation presentationOfFlat:TGFlattenMessageFixtureWithTypedMessage(flat) context:TGFlattenMessageFixtureContext()] : nil;
 }
 
 @implementation TGMessageItemBuilder (TGFlatFixture)
@@ -41,7 +41,7 @@ TGMessagePresentation *TGFlattenMessageFixturePresentation(NSDictionary *flat) {
 					   reuseIdentifier:(NSString *)reuseIdentifier
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
-	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat] chatId:chatId
+	return [self itemFromPresentation:[TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()] chatId:chatId
 					  reuseIdentifier:reuseIdentifier
 						 albumMembers:albumMembers
 							 resolved:resolved];

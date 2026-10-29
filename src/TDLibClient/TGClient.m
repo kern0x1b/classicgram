@@ -125,7 +125,7 @@ static TGClient *gSharedInstanceOverride = nil;
 
 + (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
 	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat context:TGCurrentFlattenContext()] : nil;
 }
 
 + (NSArray<TGMessagePresentation *> *)presentationsOfMessages:(NSArray<TDMessage *> *)messages {

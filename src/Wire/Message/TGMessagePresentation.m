@@ -2,6 +2,17 @@
 #import "TGMessageModel.h"
 #import "TDLib.h"
 #import "TGStrings.h"
+#import "TGFlattenMessage.h"
+
+static BOOL TGContentHasSpoiler(TDMessageContent *content) {
+	if ([content isKindOfClass:TDMessagePhoto.class])
+		return ((TDMessagePhoto *)content).hasSpoiler;
+	if ([content isKindOfClass:TDMessageVideo.class])
+		return ((TDMessageVideo *)content).hasSpoiler;
+	if ([content isKindOfClass:TDMessageAnimation.class])
+		return ((TDMessageAnimation *)content).hasSpoiler;
+	return NO;
+}
 
 NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine) {
 	TDCallDiscardReasonKind reason = call.discardReason.kind;
@@ -30,17 +41,24 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 
 @implementation TGMessagePresentation
 
-+ (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat {
-	return flat ? [[self alloc] initWithMessage:TGMessageModel(flat) flat:flat] : nil;
++ (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context {
+	return flat ? [[self alloc] initWithMessage:TGMessageModel(flat) flat:flat context:context] : nil;
 }
 
-- (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat {
+- (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context {
 	self = [super init];
 	if (self) {
 		_message = message;
 		_flat = [flat copy];
+		_destructAt = TGDestructDeadlineFromRemaining(message.selfDestructIn, [NSDate timeIntervalSinceReferenceDate]);
+		_hasSpoiler = TGContentHasSpoiler(message.content) ||
+			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
 	return self;
+}
+
+- (nullable NSString *)restrictionReason {
+	return self.message.restrictionInfo.restrictionReason;
 }
 
 - (BOOL)isEqual:(id)object {

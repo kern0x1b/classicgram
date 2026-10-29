@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGClient+Private.h"
 #import "TGMessageModel.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
@@ -354,7 +355,7 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return nil;
-		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m]];
+		NSString *body = [strongSelf textOf:[TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()]];
 		if (body.length)
 			return body;
 		return [strongSelf quoteKindLabelFor:m];
@@ -394,7 +395,7 @@
 	self.editingLinkPreviewOptions = [m[@"linkPreviewOptions"] isKindOfClass:NSDictionary.class]
 		? m[@"linkPreviewOptions"] : nil;
 	self.preEditDraftText = self.input.text;
-	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m context:TGCurrentFlattenContext()];
 	[self seedPendingStyleEntitiesFromMessage:presented];
 	self.input.text = [self originalTextOf:presented] ?: @"";
 	[self inputChanged];

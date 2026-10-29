@@ -2,6 +2,7 @@
 #import "tg_chat_rows_tests.h"
 #import <objc/runtime.h>
 #import "TDLib.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGMessageModel.h"
 #import "TGMessageMedia.h"
 #import "TGClient.h"
@@ -323,7 +324,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 	if (flat) {
 		__block TGMessagePresentation *historyPresentation = nil;
 		[run guardStage:@"presentation" key:@"presentationOfFlat" work:^{
-			historyPresentation = [TGMessagePresentation presentationOfFlat:flat];
+			historyPresentation = [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageFixtureContext()];
 		}];
 		TGChatRowsCheckPresentation(run, historyPresentation);
 	}
@@ -350,7 +351,7 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 	__block TGMessagePresentation *productionPresentation = nil;
 	[run guardStage:@"update" key:@"presentationOfFlat" work:^{
 		NSDictionary *updateFlat = TGFlattenMessage(updatePresentation.message.rawJSON, TGCurrentFlattenContext());
-		productionPresentation = [TGMessagePresentation presentationOfFlat:updateFlat];
+		productionPresentation = [TGMessagePresentation presentationOfFlat:updateFlat context:TGFlattenMessageFixtureContext()];
 	}];
 	TGChatRowsCheckPresentation(run, productionPresentation);
 

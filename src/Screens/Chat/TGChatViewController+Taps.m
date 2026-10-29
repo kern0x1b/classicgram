@@ -628,7 +628,7 @@
 				  ? ([TGUserDisplayNameStore nameForUserId:senderUserId] ?: @"")
 				  : ([[TGClient shared] titleForChatId:senderChatId] ?: @""));
 
-	NSTimeInterval destructAt = [m.flat[@"destructAt"] doubleValue];
+	NSTimeInterval destructAt = m.destructAt;
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,
 		[NSDate timeIntervalSinceReferenceDate]);
 
