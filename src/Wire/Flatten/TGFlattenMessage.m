@@ -1255,7 +1255,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSNumber *photoW = nil, *photoH = nil;
 	NSArray *photoSizes = nil;
 	NSDictionary *minithumb = nil;
-	int64_t stickerSetId = 0;
 	NSArray *richBlocks = nil;
 	NSString *richKicker = nil, *richTitle = nil, *richSubtitle = nil, *richSnippet = nil;
 	NSNumber *richCoverFileId = nil, *richCoverW = nil, *richCoverH = nil;
@@ -1368,7 +1367,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 				photoW = TGFlattenDictOf(sticker)[@"width"];
 				photoH = TGFlattenDictOf(sticker)[@"height"];
-				stickerSetId = TGFlattenLongLong(TGFlattenDictOf(sticker)[@"set_id"]);
 
 				extra = TGFlattenDictOf(content)[@"emoji"] ?: TGFlattenDictOf(sticker)[@"emoji"];
 				break;
@@ -1489,7 +1487,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					}
 					photoW = TGFlattenDictOf(diceSticker)[@"width"];
 					photoH = TGFlattenDictOf(diceSticker)[@"height"];
-					stickerSetId = TGFlattenLongLong(TGFlattenDictOf(diceSticker)[@"set_id"]);
 				}
 				extra = [NSString stringWithFormat:@"%@  %@",
 					TGFlattenDictOf(content)[@"emoji"] ?: TGStr_Message_Dice(), TGFlattenDictOf(content)[@"value"] ?: @""];
@@ -1864,7 +1861,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				: (id)[NSNull null]),
 		@"docId" : docFileId ?: [NSNull null],
 		@"docName" : docName ?: @"",
-		@"stickerSetId" : [NSNumber numberWithLongLong:stickerSetId],
 		@"caption" : caption ?: @"",
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),

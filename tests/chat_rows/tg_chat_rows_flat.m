@@ -52,7 +52,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"minithumbnail": @[NSDictionary.class, NSNull.class],
 			@"docId": @[NSNumber.class, NSNull.class],
 			@"docName": @[NSString.class],
-			@"stickerSetId": @[NSNumber.class],
 			@"caption": @[NSString.class],
 			@"livePeriod": @[NSNumber.class],
 			@"liveExpiresAt": @[NSNumber.class],
@@ -248,8 +247,6 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
 	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
 		stage:@"media" key:@"waveform" reason:@"typed waveform differs from the flat waveform"];
-	[run expect:TGChatRowsMediaNumber(flat[@"stickerSetId"]) == media.stickerSetId stage:@"media"
-		key:@"stickerSetId" reason:@"typed stickerSetId differs from the flat stickerSetId"];
 }
 
 #define TGChatRowsReadRect(run, layout, path) \

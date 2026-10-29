@@ -549,7 +549,7 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 		"a dice message must keep messageDice as its flattened kind");
 	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 999,
 		"a webp dice sticker's file id must become the flattened photoId");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"stickerSetId"] longLongValue], 123,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 123,
 		"the dice sticker's set id must round-trip");
 	TGTestExpectTrue(&outcome, [flat[@"text"] rangeOfString:@"4"].location != NSNotFound,
 		"the dice's rolled value must appear in the flattened text");
@@ -590,7 +590,7 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 		"the video file itself must be the document the chat downloads and plays");
 	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 778,
 		"the still thumbnail stays the picture shown until the video is ready");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"stickerSetId"] longLongValue], 321,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 321,
 		"the sticker's set id must round-trip");
 
 	return outcome;
