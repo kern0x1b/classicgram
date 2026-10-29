@@ -9,7 +9,7 @@
 #import "TGDateUtils.h"
 #import "TGChatViewController.h"
 #import "TDLib.h"
-#import "TGFlattenSavedMessages.h"
+#import "TGMessageModel.h"
 #import "TGTableRow.h"
 
 static const NSInteger kTagsMessagePageSize = 50;

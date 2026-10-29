@@ -69,10 +69,8 @@ static NSArray *TGPhoneCountries(void) {
 @implementation TGCountryPickerViewController
 
 - (instancetype)init {
-	__block __weak TGCountryPickerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGCountryPickerScreenBuild(source); } style:TGCountryPickerScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_countries = TGPhoneCountries();
 		[self rebuildSections];
 	}

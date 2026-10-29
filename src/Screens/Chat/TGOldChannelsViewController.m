@@ -17,10 +17,8 @@
 @implementation TGOldChannelsViewController
 
 - (instancetype)init {
-	__block __weak TGOldChannelsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGOldChannelsScreenBuild(source); } style:TGOldChannelsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_chosen = [NSMutableSet set];
 	}
 	return self;

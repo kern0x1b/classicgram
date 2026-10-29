@@ -1,7 +1,7 @@
 #import "TGClient+AppSettings.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGClient+Notifications.h"
 #import "TDLib.h"
 
@@ -435,14 +435,14 @@ static void TGASWebBrowserSettingsChanged(void) {
 		}];
 }
 
-- (void)chatThemeColoursForChat:(int64_t)chatId
-					 completion:(void (^)(NSDictionary *colours, TDError *error))completion {
+- (void)chatThemeSettingsForChat:(int64_t)chatId
+					  completion:(void (^)(TDThemeSettings *settings, BOOL unresolved, TDError *error))completion {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (!completion)
 				return;
 			if (error) {
-				completion(nil, error);
+				completion(nil, NO, error);
 				return;
 			}
 			TDThemeSettings *settings = nil;
@@ -465,13 +465,7 @@ static void TGASWebBrowserSettingsChanged(void) {
 				default:
 					break;
 			}
-			NSDictionary *colours = TGASThemeColoursFromSettings(settings);
-			NSMutableDictionary *combined = colours ? [colours mutableCopy] : [NSMutableDictionary dictionary];
-			if (settings.background)
-				combined[@"backgroundRow"] = settings.background;
-			if (hasUnresolvedThemeName)
-				combined[@"unresolved"] = @YES;
-			completion(combined.count > 0 ? combined : nil, nil);
+			completion(settings, hasUnresolvedThemeName, nil);
 		}];
 }
 
@@ -486,19 +480,12 @@ static void TGASWebBrowserSettingsChanged(void) {
 		}];
 }
 
-- (NSArray *)emojiChatThemeRows {
-	NSMutableArray *rows = [NSMutableArray array];
-	for (TDEmojiChatTheme *theme in TGASEmojiChatThemesCache()) {
-		if (!theme.name.length)
-			continue;
-		NSMutableDictionary *row = [NSMutableDictionary dictionary];
-		row[@"name"] = theme.name;
-		NSDictionary *colours = TGASThemeColoursFromSettings(theme.lightSettings);
-		if (colours)
-			[row addEntriesFromDictionary:colours];
-		[rows addObject:row];
-	}
-	return rows;
+- (NSArray<NSString *> *)emojiChatThemeNames {
+	NSMutableArray *names = [NSMutableArray array];
+	for (TDEmojiChatTheme *theme in TGASEmojiChatThemesCache())
+		if (theme.name.length)
+			[names addObject:theme.name];
+	return names;
 }
 
 - (void)handleUpdateEmojiChatThemes:(TDUpdateEmojiChatThemes *)update {

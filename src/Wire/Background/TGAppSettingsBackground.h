@@ -2,7 +2,6 @@
 
 @class TDBackground;
 @class TDBackgroundFill;
-@class TDThemeSettings;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -11,6 +10,5 @@ BOOL TGASFillEnds(TDBackgroundFill * _Nullable fill, int32_t *top, int32_t *bott
 BOOL TGASIsBlurred(TDBackground *background);
 NSString *TGASBackgroundIdentifier(TDBackground *background);
 int32_t TGASNormalizedRotationAngle(NSInteger rotation);
-NSDictionary * _Nullable TGASThemeColoursFromSettings(TDThemeSettings * _Nullable settings);
 
 NS_ASSUME_NONNULL_END

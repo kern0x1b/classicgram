@@ -60,11 +60,9 @@ static NSArray *TGDataArchiveTitles(void) {
 @implementation TGDataViewController
 
 - (instancetype)init {
-	__block __weak TGDataViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGDataScreenBuild(source); } style:TGDataScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_archive = [NSMutableDictionary dictionary];
 	return self;
 }

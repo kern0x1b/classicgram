@@ -5,7 +5,7 @@
 #import "TGClient+ChatList.h"
 #import "TGClient+Messages.h"
 #import "TGClient+TDSenders.h"
-#import "TGFlattenSavedMessages.h"
+#import "TGMessageModel.h"
 #import "TGSavedMessagesRoute.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"

@@ -27,10 +27,8 @@ static const NSInteger kTGPollOptionCountMin = 2;
 @implementation TGPollComposerViewController
 
 - (instancetype)init {
-	__block __weak TGPollComposerViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPollComposerScreenBuild(source); } style:TGPollComposerScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_questionText = @"";
 		_explanationText = @"";
 		_optionTexts = [NSMutableArray arrayWithObjects:@"", @"", nil];

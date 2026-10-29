@@ -26,11 +26,9 @@ NSString *const TGSettingsStoriesExceptionsScope = @"stories";
 @implementation TGNotificationExceptionsViewController
 
 - (instancetype)initWithScope:(NSString *)scope {
-	__block __weak TGNotificationExceptionsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNotificationExceptionsScreenBuild(source); } style:TGNotificationExceptionsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_exceptionsScope = scope;
 	_exceptions = @[];
 	return self;

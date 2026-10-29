@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGCloseFriendsScreenController.h"
 
-@interface TGCloseFriendsViewController : TGTableScreenController
+@interface TGCloseFriendsViewController : TGCloseFriendsScreenController
 
 @end

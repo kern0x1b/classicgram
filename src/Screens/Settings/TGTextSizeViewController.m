@@ -10,15 +10,6 @@
 
 @implementation TGTextSizeViewController
 
-- (instancetype)init {
-	__block __weak TGTextSizeViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTextSizeScreenBuild(source); } style:TGTextSizeScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (NSArray *)sizeRows {
 	__weak typeof(self) weakSelf = self;
 	NSArray *sizes = [TGTheme messageFontSizes];

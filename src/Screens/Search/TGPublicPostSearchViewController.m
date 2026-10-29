@@ -31,10 +31,8 @@
 @implementation TGPublicPostSearchViewController
 
 - (instancetype)init {
-	__block __weak TGPublicPostSearchViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPublicPostSearchScreenBuild(source); } style:TGPublicPostSearchScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		self.posts = [NSMutableArray array];
 		self.typedQuery = @"";
 		self.query = @"";

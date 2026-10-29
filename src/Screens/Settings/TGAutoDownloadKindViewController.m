@@ -85,11 +85,9 @@ static void TGAutoDownloadDraftSetPreload(TGAutoDownloadDraft *draft, NSInteger 
 @implementation TGAutoDownloadKindViewController
 
 - (instancetype)initWithNetworkKind:(NSString *)kind {
-	__block __weak TGAutoDownloadKindViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAutoDownloadKindScreenBuild(source); } style:TGAutoDownloadKindScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_networkKind = [kind copy];
 	return self;
 }

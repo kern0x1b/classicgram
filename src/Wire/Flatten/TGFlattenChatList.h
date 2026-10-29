@@ -11,6 +11,5 @@ TDChatList *TGChatListToTD(TGChatListId list);
 TGChatListId TGChatListIdFromTD(TDChatList *_Nullable list);
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *_Nullable wireName, NSString *_Nullable title);
 NSDictionary *_Nullable TGChatFolderRow(TDChatFolder *_Nullable folder, NSNumber *_Nullable folderId);
-NSInteger TGUnreadChatCountFromUpdate(NSDictionary *_Nullable update, BOOL includesMuted);
 
 NS_ASSUME_NONNULL_END

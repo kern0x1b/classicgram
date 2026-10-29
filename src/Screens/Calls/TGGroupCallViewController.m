@@ -28,11 +28,9 @@ static NSString *TGGroupCallParticipantCountText(NSInteger participantCount) {
 - (instancetype)initWithChatId:(int64_t)chatId
 				   groupCallId:(int32_t)groupCallId
 						 title:(NSString *)title {
-	__block __weak TGGroupCallViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGroupCallScreenBuild(source); } style:TGGroupCallScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_groupCallId = groupCallId;
 	_fallbackTitle = title.length ? title : TGStr_VoiceChat_Title();

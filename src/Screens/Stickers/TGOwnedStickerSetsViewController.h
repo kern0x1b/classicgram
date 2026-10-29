@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGOwnedSetsScreenController.h"
 
-@interface TGOwnedStickerSetsViewController : TGTableScreenController
+@interface TGOwnedStickerSetsViewController : TGOwnedSetsScreenController
 
 @end

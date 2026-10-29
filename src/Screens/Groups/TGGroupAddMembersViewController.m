@@ -31,11 +31,9 @@
 @implementation TGGroupAddMembersViewController
 
 - (id)initWithChatId:(int64_t)chatId {
-	__block __weak TGGroupAddMembersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGroupAddMembersScreenBuild(source); } style:TGGroupAddMembersScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	self.picked = [NSMutableArray array];
 	self.pickedNames = [NSMutableDictionary dictionary];

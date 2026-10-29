@@ -24,11 +24,9 @@
 @implementation TGAppLanguageViewController
 
 - (instancetype)init {
-	__block __weak TGAppLanguageViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAppLanguageScreenBuild(source); } style:TGAppLanguageScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_languages = @[];
 	return self;
 }

@@ -4,7 +4,7 @@
 #import "TGClient+AppSettings.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGTheme.h"
 #import "TGCapabilities.h"
 #import "TGFileDownloadService.h"

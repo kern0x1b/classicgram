@@ -22,15 +22,6 @@ static TDAutoDownloadSettings *TGAutoDownloadSettingsWithLessCallData(TDAutoDown
 
 @implementation TGAutoDownloadViewController
 
-- (instancetype)init {
-	__block __weak TGAutoDownloadViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAutoDownloadScreenBuild(source); } style:TGAutoDownloadScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (NSArray *)networkRows {
 	NSArray *kinds = [TGAutoDownloadPresets networkKinds];
 	NSArray *titles = [TGAutoDownloadPresets networkTitles];

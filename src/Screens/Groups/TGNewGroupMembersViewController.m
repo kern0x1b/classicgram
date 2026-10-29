@@ -20,10 +20,8 @@
 @implementation TGNewGroupMembersViewController
 
 - (instancetype)init {
-	__block __weak TGNewGroupMembersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNewGroupMembersScreenBuild(source); } style:TGNewGroupMembersScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_selected = [NSMutableArray array];
 	}
 	return self;

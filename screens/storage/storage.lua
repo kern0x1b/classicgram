@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGStorageDataSource",
         style = "grouped",
         title = {key = "Cache.Title"},
         fidelity = "settings_leading",

@@ -26,10 +26,8 @@ static NSString *const kTGGiftValueRowKind = @"value";
 @implementation TGUpgradedGiftInfoViewController
 
 - (instancetype)initWithGiftName:(NSString *)name title:(NSString *)title {
-	__block __weak TGUpgradedGiftInfoViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGUpgradedGiftInfoScreenBuild(source); } style:TGUpgradedGiftInfoScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_giftName = [name copy];
 		_requestedTitle = [title copy];
 		_infoPairs = @[];

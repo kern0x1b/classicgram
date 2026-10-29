@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGColourScreenController.h"
 
-@interface TGColourViewController : TGTableScreenController
+@interface TGColourViewController : TGColourScreenController
 
 - (instancetype)init;
 

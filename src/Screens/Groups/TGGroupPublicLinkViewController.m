@@ -26,11 +26,9 @@
 @implementation TGGroupPublicLinkViewController
 
 - (id)initWithChatId:(int64_t)chatId username:(NSString *)username isChannel:(BOOL)isChannel {
-	__block __weak TGGroupPublicLinkViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGroupPublicLinkScreenBuild(source); } style:TGGroupPublicLinkScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	self.channel = isChannel;
 	self.existingUsername = username.length ? username : nil;

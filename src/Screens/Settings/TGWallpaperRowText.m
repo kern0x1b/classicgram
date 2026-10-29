@@ -1,6 +1,6 @@
 #import "TGWallpaperRowText.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 

@@ -49,11 +49,9 @@ NSString *TGPremiumDateText(id value) {
 @implementation TGPremiumViewController
 
 - (instancetype)init {
-	__block __weak TGPremiumViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPremiumScreenBuild(source); } style:TGPremiumScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_limits = @[];
 	_features = @[];
 	_slots = @[];

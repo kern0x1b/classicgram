@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGNewContactDataSource",
         style = "grouped",
         title = {source = "screenTitle"},
         fidelity = "settings_grouped",

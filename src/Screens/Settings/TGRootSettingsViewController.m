@@ -73,15 +73,6 @@ static BOOL TGRootShowInDetailPane(UIViewController *target) {
 
 @implementation TGRootSettingsViewController
 
-- (instancetype)init {
-	__block __weak TGRootSettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGRootScreenBuild(source); } style:TGRootScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)dealloc {
 	if (_connectionStateObserverToken)
 		[[NSNotificationCenter defaultCenter] removeObserver:_connectionStateObserverToken];

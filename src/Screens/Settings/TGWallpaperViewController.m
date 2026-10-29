@@ -20,7 +20,7 @@
 #import "TGThemeGeometry.h"
 #import "TDError.h"
 #import "TDLib.h"
-#import "TGFlattenAppSettings.h"
+#import "TGAppSettingsBackground.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -56,11 +56,9 @@ static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
 @implementation TGWallpaperViewController
 
 - (instancetype)init {
-	__block __weak TGWallpaperViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGWallpaperScreenBuild(source); } style:TGWallpaperScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_backgrounds = @[];
 	_wallpaperBlurred = [[NSUserDefaults standardUserDefaults] boolForKey:TGSettingsWallpaperBlurKey];
 	return self;

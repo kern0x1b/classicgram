@@ -15,10 +15,8 @@ NSString *const TGGiftValueInfoFragmentRowKind = @"fragment";
 @implementation TGGiftValueInfoViewController
 
 - (instancetype)initWithRows:(NSArray *)rows fragmentUrl:(NSString *)fragmentUrl {
-	__block __weak TGGiftValueInfoViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGiftValueInfoScreenBuild(source); } style:TGGiftValueInfoScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_rows = [rows copy];
 		_fragmentUrl = [fragmentUrl copy];
 	}
