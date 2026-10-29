@@ -2420,6 +2420,7 @@ StickerPacksSettings.TrendingStickers
 StickerSettings.ContextHide
 Stickers.AddToFavorites
 Stickers.ClearRecent
+Stickers.ClearRecentReactions
 Stickers.CouldNotAddToFavorites
 Stickers.CouldNotRemoveFromFavorites
 Stickers.Delete.ForEveryone

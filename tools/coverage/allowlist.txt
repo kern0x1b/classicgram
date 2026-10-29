@@ -72,7 +72,6 @@ addLoginPasskey | deliberately not implemented: passkeys need the platform passk
 getLoginPasskeys | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 removeLoginPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 getCustomEmojiReactionAnimations | not implemented: messages
-clearRecentReactions | not implemented: messages
 setPaidMessageReactionType | not implemented: payments
 parseTextEntities | not implemented: messages
 getMarkdownText | not implemented: messages

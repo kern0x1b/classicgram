@@ -3969,3 +3969,4 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";
 "EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
 "EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";
+"Stickers.ClearRecentReactions" = "Clear Recent Reactions";

@@ -131,6 +131,8 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId;
 
+- (void)clearRecentReactionsWithCompletion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId
 								completion:(nullable void (^)(BOOL ok))completion;

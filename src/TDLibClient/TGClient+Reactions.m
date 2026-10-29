@@ -930,4 +930,11 @@ static NSArray *TGReactionChipsFromInfo(TDMessageInteractionInfo *info, int64_t 
 	}
 }
 
+- (void)clearRecentReactionsWithCompletion:(void (^)(TDError *error))completion {
+	[self tdClearRecentReactionsStrictWithCompletion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
+}
+
 @end

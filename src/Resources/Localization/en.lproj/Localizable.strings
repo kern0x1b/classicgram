@@ -3019,6 +3019,7 @@ Tap on a sticker to view and add the whole set.";
 "Stickers.CategoryEmpty" = "This category is empty.";
 "Stickers.ChangeEmoji" = "Change Emoji";
 "Stickers.ClearRecent" = "Clear Recent Stickers";
+"Stickers.ClearRecentReactions" = "Clear Recent Reactions";
 "Stickers.CopiedTitle" = "Copied";
 "Stickers.CouldNotAddSticker" = "Couldn't Add That Sticker";
 "Stickers.CouldNotAddToFavorites" = "Couldn't add the sticker to favourites.";

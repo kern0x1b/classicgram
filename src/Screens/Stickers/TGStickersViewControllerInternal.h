@@ -180,6 +180,8 @@ NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 - (void)presentTileSheetForFileId:(long long)fileId;
 - (void)clearRecentTapped;
 - (void)clearRecent;
+- (void)clearRecentReactionsTapped;
+- (void)clearRecentReactions;
 - (void)removeCurrentFavourite;
 - (void)toggleEditing;
 - (void)commitOrder;
