@@ -34,7 +34,6 @@
 @property (nonatomic, strong) UIView *localPreviewContainer;
 @property (nonatomic, strong) UIButton *videoToggleButton;
 @property (nonatomic, strong) UIButton *cameraSwitchButton;
-@property (nonatomic, assign) BOOL videoUIVisible;
 @property (nonatomic, strong) UIButton *muteButton;
 @property (nonatomic, strong) UIButton *speakerButton;
 @property (nonatomic, assign) BOOL speakerOn;

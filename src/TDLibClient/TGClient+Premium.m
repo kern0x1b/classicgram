@@ -87,11 +87,6 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		[me[@"is_premium"] boolValue];
 }
 
-+ (BOOL)isPremiumUser:(NSDictionary *)user {
-	return [user isKindOfClass:[NSDictionary class]] &&
-		[user[@"is_premium"] boolValue];
-}
-
 - (void)premiumOptionNamed:(NSString *)name completion:(void (^)(NSNumber *, TDError *))completion {
 	[self sendFunction:[[TDGetOption alloc] initWithName:name] typedCompletion:^(TDOptionValue *option, TDError *error) {
 		if (!completion)

@@ -9,7 +9,6 @@ TGTestOutcome TGContactNameTestLastNameOnly(void);
 TGTestOutcome TGContactNameTestBlankNameFallsThroughToUsername(void);
 TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void);
 TGTestOutcome TGContactNameTestEverythingMissingReturnsEmptyString(void);
-TGTestOutcome TGContactNameTestWrongTypeValueDoesNotCrash(void);
 TGTestOutcome TGContactStringTestReturnsEmptyForMissingOrWrongTypeKey(void);
 
 #endif

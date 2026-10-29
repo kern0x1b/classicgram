@@ -228,11 +228,11 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openUserTokenLinkURL:(NSString *)token {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
+	[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		int64_t userId = [user[@"id"] longLongValue];
+		int64_t userId = user.identifier;
 		if (!userId) {
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;

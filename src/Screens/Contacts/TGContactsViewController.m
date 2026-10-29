@@ -1,3 +1,4 @@
+#import "TDUser.h"
 #import "TGContactsViewController.h"
 #import "TGStringTruncation.h"
 #import "TGContactsViewControllerInternal.h"
@@ -155,17 +156,17 @@ NSString *TGContactsSortedByPresenceTitle(void) {
 	[NSObject cancelPreviousPerformRequestsWithTarget:self];
 }
 
-NSString *TGContactSortKey(NSDictionary *u, BOOL byFirstName) {
-	NSString *primary = TGContactString(u, byFirstName ? @"first_name" : @"last_name");
+NSString *TGContactSortKey(TDUser *u, BOOL byFirstName) {
+	NSString *primary = byFirstName ? u.firstName : u.lastName;
 	if (primary.length)
 		return primary;
-	NSString *secondary = TGContactString(u, byFirstName ? @"last_name" : @"first_name");
+	NSString *secondary = byFirstName ? u.lastName : u.firstName;
 	if (secondary.length)
 		return secondary;
 	return TGContactName(u);
 }
 
-NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
+NSString *TGContactSectionLetter(TDUser *u, BOOL byFirstName) {
 	NSString *key = TGContactSortKey(u, byFirstName);
 	if (!key.length)
 		return @"#";
@@ -194,9 +195,12 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
 - (void)sortUsers {
 	BOOL byFirstName = self.sortByFirstName;
 	if (self.sortByLastSeen && !self.pickerMode) {
-		self.users = [self.users sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
-			long long rankA = [[a objectForKey:@"statusRank"] longLongValue];
-			long long rankB = [[b objectForKey:@"statusRank"] longLongValue];
+		NSMutableDictionary *ranks = [NSMutableDictionary dictionaryWithCapacity:self.users.count];
+		for (TDUser *u in self.users)
+			ranks[@(u.identifier)] = @([TGUserPresence presenceForStatus:u.status].rank);
+		self.users = [self.users sortedArrayUsingComparator:^NSComparisonResult(TDUser *a, TDUser *b) {
+			long long rankA = [ranks[@(a.identifier)] longLongValue];
+			long long rankB = [ranks[@(b.identifier)] longLongValue];
 			if (rankA != rankB)
 				return rankA > rankB ? NSOrderedAscending : NSOrderedDescending;
 			return [TGContactSortKey(a, byFirstName)
@@ -204,7 +208,7 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
 		}];
 		return;
 	}
-	self.users = [self.users sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
+	self.users = [self.users sortedArrayUsingComparator:^NSComparisonResult(TDUser *a, TDUser *b) {
 		NSString *letterA = TGContactSectionLetter(a, byFirstName);
 		NSString *letterB = TGContactSectionLetter(b, byFirstName);
 		BOOL hashA = [letterA isEqualToString:@"#"];
@@ -220,17 +224,16 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
 			localizedCaseInsensitiveCompare:TGContactSortKey(b, byFirstName)];
 		if (result != NSOrderedSame)
 			return result;
-		NSString *otherA = TGContactString(a, byFirstName ? @"last_name" : @"first_name");
-		NSString *otherB = TGContactString(b, byFirstName ? @"last_name" : @"first_name");
+		NSString *otherA = byFirstName ? a.lastName : a.firstName;
+		NSString *otherB = byFirstName ? b.lastName : b.firstName;
 		if (!otherA.length || !otherB.length)
 			return NSOrderedSame;
 		return [otherA localizedCaseInsensitiveCompare:otherB];
 	}];
 }
 
-- (BOOL)isCloseFriend:(NSDictionary *)u {
-	NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-	return userId && [self.closeFriendIds containsObject:@(userId.longLongValue)];
+- (BOOL)isCloseFriend:(TDUser *)u {
+	return [self.closeFriendIds containsObject:@(u.identifier)];
 }
 
 - (void)reloadCloseFriends {
@@ -241,13 +244,8 @@ NSString *TGContactSectionLetter(NSDictionary *u, BOOL byFirstName) {
 			return;
 		NSMutableSet *ids = [NSMutableSet set];
 		if ([users isKindOfClass:NSArray.class]) {
-			for (NSDictionary *u in users) {
-				if (![u isKindOfClass:NSDictionary.class])
-					continue;
-				NSNumber *userId = [u[@"id"] isKindOfClass:NSNumber.class] ? u[@"id"] : nil;
-				if (userId)
-					[ids addObject:@(userId.longLongValue)];
-			}
+			for (TDUser *u in users)
+				[ids addObject:@(u.identifier)];
 		}
 		strongSelf.closeFriendIds = ids;
 		[strongSelf reloadTableSoon];

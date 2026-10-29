@@ -1,3 +1,5 @@
+#import "TDUser.h"
+#import "TDUsernames.h"
 #import "TDError.h"
 #import "TGStoryContactPicker.h"
 #import "TGStoryContactPickerScreen.h"
@@ -80,16 +82,16 @@
 	}];
 }
 
-- (NSString *)nameForContact:(NSDictionary *)contact {
-	NSString *first = TGStoryString(contact, @"first_name");
-	NSString *last = TGStoryString(contact, @"last_name");
+- (NSString *)nameForContact:(TDUser *)contact {
+	NSString *first = contact.firstName ?: @"";
+	NSString *last = contact.lastName ?: @"";
 	if (first.length > 0 && last.length > 0)
 		return [NSString stringWithFormat:@"%@ %@", first, last];
 	if (first.length > 0)
 		return first;
 	if (last.length > 0)
 		return last;
-	NSString *username = TGStoryString(contact, @"username");
+	NSString *username = contact.usernames.activeUsernames.firstObject;
 	return username.length > 0 ? username : TGStr_Attachment_Contact();
 }
 
@@ -104,8 +106,8 @@
 - (NSArray *)contactRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak TGStoryContactPicker *weakSelf = self;
-	for (NSDictionary *contact in self.contacts) {
-		NSNumber *identifier = [NSNumber numberWithLongLong:TGStoryChatId(contact, @"id")];
+	for (TDUser *contact in self.contacts) {
+		NSNumber *identifier = @(contact.identifier);
 		TGTableRow *row = [TGTableRow valueRowWithIdentifier:[NSString stringWithFormat:@"contact_%@", identifier]
 			title:[self nameForContact:contact]
 			detail:nil

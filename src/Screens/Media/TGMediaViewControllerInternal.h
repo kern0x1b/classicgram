@@ -19,8 +19,6 @@ extern const NSInteger kMediaPageSize;
 extern const CGFloat kMediaPageGap;
 extern const CGFloat kMediaScopeHeight;
 extern const CGFloat kMediaScopeButtonHeight;
-extern const CGFloat kMediaSearchBarHeight;
-extern const CGFloat kMediaListRowHeight;
 extern const CGFloat kMediaTopBarFallbackHeight;
 
 CGFloat TGMediaTopBarHeight(void);

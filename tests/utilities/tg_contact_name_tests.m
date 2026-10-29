@@ -1,14 +1,22 @@
 #import "tg_contact_name_tests.h"
 #import "../../src/Utilities/TGContactName.h"
+#import "TDUser.h"
 #import <Foundation/Foundation.h>
+
+static TDUser *TGContactNameTestUser(NSDictionary *fields) {
+	NSMutableDictionary *json = [@{@"@type" : @"user",
+		@"id" : @1} mutableCopy];
+	[json addEntriesFromDictionary:fields];
+	return [TDUser objectWithJSON:json];
+}
 
 TGTestOutcome TGContactNameTestFullFirstAndLastName(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{
+	TDUser *u = TGContactNameTestUser(@{
 		@"first_name" : @"John",
 		@"last_name" : @"Doe",
-	};
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"John Doe"],
 			"first and last name present must join as first, space, last");
@@ -19,9 +27,9 @@ TGTestOutcome TGContactNameTestFullFirstAndLastName(void) {
 TGTestOutcome TGContactNameTestFirstNameOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{
+	TDUser *u = TGContactNameTestUser(@{
 		@"first_name" : @"John",
-	};
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"John"],
 			"a missing last name must not leave a trailing space after the first name");
@@ -32,9 +40,9 @@ TGTestOutcome TGContactNameTestFirstNameOnly(void) {
 TGTestOutcome TGContactNameTestLastNameOnly(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{
+	TDUser *u = TGContactNameTestUser(@{
 		@"last_name" : @"Doe",
-	};
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"Doe"],
 			"a missing first name must not leave a leading space before the last name");
@@ -45,18 +53,18 @@ TGTestOutcome TGContactNameTestLastNameOnly(void) {
 TGTestOutcome TGContactNameTestBlankNameFallsThroughToUsername(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{
+	TDUser *u = TGContactNameTestUser(@{
 		@"first_name" : @"",
 		@"last_name" : @"",
-		@"username" : @"alice",
-	};
+		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"alice" ]},
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"@alice"],
 			"a blank first and last name must fall through to the @username");
 
-	NSDictionary *withoutNameKeys = @{
-		@"username" : @"bob",
-	};
+	TDUser *withoutNameKeys = TGContactNameTestUser(@{
+		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"bob" ]},
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(withoutNameKeys) isEqualToString:@"@bob"],
 			"missing first and last name keys entirely must also fall through to the @username");
@@ -67,10 +75,10 @@ TGTestOutcome TGContactNameTestBlankNameFallsThroughToUsername(void) {
 TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{
-		@"username" : @"",
-		@"phone" : @"+15551234567",
-	};
+	TDUser *u = TGContactNameTestUser(@{
+		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[]},
+		@"phone_number" : @"+15551234567",
+	});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@"+15551234567"],
 			"a blank name and blank username must fall through to the raw phone number");
@@ -81,34 +89,10 @@ TGTestOutcome TGContactNameTestBlankNameAndUsernameFallsThroughToPhone(void) {
 TGTestOutcome TGContactNameTestEverythingMissingReturnsEmptyString(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *u = @{};
+	TDUser *u = TGContactNameTestUser(@{});
 
 	TGTestExpectTrue(&outcome, [TGContactName(u) isEqualToString:@""],
-			"a dictionary with no name, username or phone must fall through to an empty string");
-
-	return outcome;
-}
-
-TGTestOutcome TGContactNameTestWrongTypeValueDoesNotCrash(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *partiallyWrong = @{
-		@"first_name" : @42,
-		@"last_name" : @"Doe",
-	};
-
-	TGTestExpectTrue(&outcome, [TGContactName(partiallyWrong) isEqualToString:@"Doe"],
-			"a non-string first_name must be treated as blank rather than crashing or stringifying the number");
-
-	NSDictionary *allWrong = @{
-		@"first_name" : @1,
-		@"last_name" : @2,
-		@"username" : @3,
-		@"phone" : @4,
-	};
-
-	TGTestExpectTrue(&outcome, [TGContactName(allWrong) isEqualToString:@""],
-			"every field being the wrong type must fall all the way through to an empty string without crashing");
+		"a user with no name, username or phone must fall through to an empty string");
 
 	return outcome;
 }

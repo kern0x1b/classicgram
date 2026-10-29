@@ -7,10 +7,6 @@ TGTestOutcome TGLayoutTestGenericHeightWithoutMedia(void);
 TGTestOutcome TGLayoutTestGenericHeightWithMedia(void);
 TGTestOutcome TGLayoutTestGenericHeightClampedAtMinimum(void);
 TGTestOutcome TGLayoutTestGenericXShiftsByAvatarShift(void);
-TGTestOutcome TGLayoutTestTailOnRightForOutgoing(void);
-TGTestOutcome TGLayoutTestTailOnLeftForIncoming(void);
-TGTestOutcome TGLayoutTestTailSizeNonZeroBothDirections(void);
-TGTestOutcome TGLayoutTestStickerArtAvoidsTailSideWhenOutgoing(void);
 TGTestOutcome TGLayoutTestCenteredDiscIsCenteredOnPicture(void);
 
 #endif

@@ -22,6 +22,7 @@ extern NSString *const TGAccentColorCatalogDidChangeNotification;
 			   completion:(void (^ _Nullable)(TGUserPresence *_Nullable presence))completion;
 
 - (nullable TGUserPresence *)cachedPresenceForUserId:(int64_t)userId;
+- (nullable TDUser *)cachedUserForUserId:(int64_t)userId;
 
 - (void)setSelfOnline:(BOOL)online;
 

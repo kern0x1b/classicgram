@@ -1,10 +1,10 @@
 #import <Foundation/Foundation.h>
 
+@class TDBirthdate;
+
 NS_ASSUME_NONNULL_BEGIN
 
-NSString *TGFirstUsername(NSDictionary * _Nullable user);
-NSDictionary * _Nullable TGFlatUser(NSDictionary * _Nullable u);
-NSDictionary * _Nullable TGBirthdateInfo(id _Nullable value);
-BOOL TGBirthdateIsToday(NSDictionary * _Nullable birthdate);
+NSString *_Nullable TGBirthdateText(TDBirthdate *_Nullable birthdate);
+BOOL TGBirthdateIsToday(TDBirthdate *_Nullable birthdate);
 
 NS_ASSUME_NONNULL_END

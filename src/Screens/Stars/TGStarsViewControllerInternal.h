@@ -6,13 +6,12 @@
 #import "TGActionSheet.h"
 
 @class TGStarsDataSource;
+@class TDUser;
 
 enum {
 	TGStarsGiftToolCatalogue = 0,
 	TGStarsGiftToolCollections,
-	TGStarsGiftToolSettings,
-	TGStarsGiftToolChannel,
-	TGStarsGiftToolCount
+	TGStarsGiftToolSettings
 };
 
 enum {
@@ -21,8 +20,7 @@ enum {
 	TGStarsMoreOutgoing,
 	TGStarsMorePaidMessages,
 	TGStarsMoreAffiliatePrograms,
-	TGStarsMoreClearPaymentInfo,
-	TGStarsMoreCount
+	TGStarsMoreClearPaymentInfo
 };
 
 @interface TGStarsViewController ()
@@ -243,7 +241,7 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 					   actionTitle:(NSString *)actionTitle
 						   handler:(void (^)(NSString *password))handler;
 
-- (NSString *)nameFromUser:(NSDictionary *)user;
+- (NSString *)nameFromUser:(TDUser *)user;
 
 - (void)pickUserWithTitle:(NSString *)title
 				  handler:(void (^)(int64_t userId, NSString *name))handler;

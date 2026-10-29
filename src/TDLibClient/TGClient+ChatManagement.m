@@ -1134,7 +1134,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				return;
 			}
 			NSDictionary *wire = full.rawJSON;
-			NSString *birthday = TGBirthdateInfo(wire[@"birthdate"])[@"text"] ?: @"";
+			NSString *birthday = TGBirthdateText(full.birthdate) ?: @"";
 			completion(@{@"bio" : full.bio.text ?: @"",
 				@"bioEntities" : TGFlattenEntities(wire[@"bio"][@"entities"]),
 				@"commonGroups" : @(full.groupInCommonCount),

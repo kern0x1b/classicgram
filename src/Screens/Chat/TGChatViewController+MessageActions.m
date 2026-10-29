@@ -10,6 +10,7 @@
 #import "TGReactionPickerView.h"
 #import "TGRichText.h"
 #import "TGClient+Contacts.h"
+#import "TDUser.h"
 #import "TGClient+Messages.h"
 #import "TGCallViewController.h"
 #import "TGNewContactViewController.h"
@@ -200,18 +201,18 @@
 						  [[TGClient shared]
 							  userForPhoneNumber:digits
 									   onlyLocal:NO
-									  completion:^(NSDictionary *user, TDError *error) {
+									  completion:^(TDUser *user, TDError *error) {
 										  TGChatViewController *innerSelf = weakSelf;
 										  if (!innerSelf)
 											  return;
-										  int64_t userId = [user[@"id"] longLongValue];
+										  int64_t userId = user.identifier;
 										  if (!userId) {
 											  NSString *absent = TGStr_Chat_Context_Phone_NotOnTelegram();
 											  [innerSelf showAlertTitle:@"" message:absent];
 											  return;
 										  }
-										  NSString *first = user[@"first_name"] ?: @"";
-										  NSString *last = user[@"last_name"] ?: @"";
+										  NSString *first = user.firstName ?: @"";
+										  NSString *last = user.lastName ?: @"";
 										  NSString *raw = [NSString stringWithFormat:@"%@ %@", first, last];
 										  NSCharacterSet *blanks = [NSCharacterSet whitespaceCharacterSet];
 										  NSString *name = [raw stringByTrimmingCharactersInSet:blanks];

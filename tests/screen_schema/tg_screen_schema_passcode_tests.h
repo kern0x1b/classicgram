@@ -7,7 +7,6 @@ TGTestOutcome TGScreenSchemaPasscodeTestLockedShape(void);
 TGTestOutcome TGScreenSchemaPasscodeTestUnlockedShape(void);
 TGTestOutcome TGScreenSchemaPasscodeTestRowRouting(void);
 TGTestOutcome TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest(void);
-TGTestOutcome TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles(void);
 TGTestOutcome TGScreenSchemaPasscodeTestFidelity(void);
 TGTestOutcome TGScreenSchemaPasscodeTestSetupRefusals(void);
 
