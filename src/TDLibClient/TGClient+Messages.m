@@ -421,17 +421,6 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 
 #pragma mark - suggested posts
 
-- (void)declineSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-					 comment:(NSString *)comment
-				  completion:(void (^)(TDError *error))completion {
-	[self sendFunction:[[TDDeclineSuggestedPost alloc] initWithChatId:chatId messageId:messageId comment:comment ?: @""]
-		typedCompletion:^(TDOk *result, TDError *error) {
-			if (completion)
-				completion(error);
-		}];
-}
-
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount

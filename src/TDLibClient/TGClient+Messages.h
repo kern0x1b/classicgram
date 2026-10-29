@@ -77,11 +77,6 @@ extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
 #pragma mark - suggested posts
 
-- (void)declineSuggestedPost:(int64_t)messageId
-					  inChat:(int64_t)chatId
-					 comment:(NSString *)comment
-				  completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
-
 - (void)addOfferForMessage:(int64_t)messageId
 					inChat:(int64_t)chatId
 				 starCount:(int64_t)starCount

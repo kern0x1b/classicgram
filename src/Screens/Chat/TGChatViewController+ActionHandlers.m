@@ -360,8 +360,7 @@
 		return;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] declineSuggestedPost:messageId inChat:chatId comment:comment
-								 completion:^(TDError *error) {
+	[[TGClient shared] tdDeclineSuggestedPostWithChatId:chatId messageId:messageId comment:(comment ?: @"") completion:^(__unused TDOk *ok, TDError *error) {
 									 TGChatViewController *strongSelf = weakSelf;
 									 if (!strongSelf)
 										 return;
