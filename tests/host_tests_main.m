@@ -123,7 +123,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_paging/tg_story_paging_tests.h"
 #import "blocked_list_paging/tg_blocked_list_paging_tests.h"
 #import "chat_badge_slots/tg_chat_badge_slots_tests.h"
-#import "frame_time_window/tg_frame_time_window_tests.h"
+
 #import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
 #import "avatar_row_key/tg_avatar_row_key_tests.h"
@@ -1490,12 +1490,6 @@ int main(void) {
 					TGContactPhotoMatchTestAnythingElseIsNotAMatch},
 			{"contact_photo_match_a_row_knows_its_own_user",
 					TGContactPhotoMatchTestARowKnowsItsOwnUser},
-			{"frame_time_window_a_steady_run_reports_its_rate",
-					TGFrameTimeWindowTestASteadyRunReportsItsRate},
-			{"frame_time_window_a_late_frame_is_counted_and_kept",
-					TGFrameTimeWindowTestALateFrameIsCountedAndKept},
-			{"frame_time_window_nonsense_deltas_are_ignored",
-					TGFrameTimeWindowTestNonsenseDeltasAreIgnored},
 			{"chat_badge_slots_the_counter_keeps_its_old_place",
 					TGChatBadgeSlotsTestTheCounterKeepsItsOldPlace},
 			{"chat_badge_slots_a_mention_sits_left_of_the_counter",

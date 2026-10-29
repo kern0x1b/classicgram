@@ -308,7 +308,7 @@ local host_tests = {
     "story_paging/tg_story_paging_tests.m",
     "blocked_list_paging/tg_blocked_list_paging_tests.m",
     "chat_badge_slots/tg_chat_badge_slots_tests.m",
-    "frame_time_window/tg_frame_time_window_tests.m",
+    
     "contact_photo_match/tg_contact_photo_match_tests.m",
     "contact_row_measurement/tg_contact_row_measurement_tests.m",
     "avatar_row_key/tg_avatar_row_key_tests.m",
@@ -369,7 +369,7 @@ local host_tests = {
     "../src/Companions/TGAvatarRowKey.m",
     "../src/Screens/Contacts/Cells/TGContactRowMeasurement.m",
     "../src/Screens/Contacts/TGContactPhotoMatch.m",
-    "../src/Utilities/TGFrameTimeWindow.m",
+    
     "../src/Screens/ChatList/TGChatBadgeSlots.m",
     "saved_mode_sheet_action/tg_saved_mode_sheet_action_tests.m",
     "../src/Screens/Chat/TGSavedModeSheetAction.m",
