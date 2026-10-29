@@ -726,7 +726,7 @@ NSString *TGFormatByteCount(long long bytes) {
 		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
 		if (!strongSelf || chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = note.userInfo[TGMessageDataKey];
+		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
 
 		if (TGMessageModel(message).schedulingState)

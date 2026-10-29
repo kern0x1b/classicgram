@@ -4,6 +4,21 @@
 #import "TGClient+Messages.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
+#import "TGMessageModel.h"
+
+static NSString *TGCarriedSendState(id message) {
+	TDMessage *typed = TGMessageModel(message);
+	if (!typed)
+		return nil;
+	switch (typed.sendingState.kind) {
+		case TDMessageSendingStateKindMessageSendingStatePending:
+			return @"pending";
+		case TDMessageSendingStateKindMessageSendingStateFailed:
+			return @"failed";
+		default:
+			return @"sent";
+	}
+}
 
 @implementation TGChatViewController (SendState)
 
@@ -15,9 +30,7 @@
 	if (known)
 		return known;
 
-	NSString *carried = [m[@"sendState"] isKindOfClass:NSString.class]
-		? m[@"sendState"]
-		: nil;
+	NSString *carried = TGCarriedSendState(m);
 	if (carried.length)
 		return carried;
 

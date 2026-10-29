@@ -837,7 +837,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 			[[TGClient shared] messageWithId:replyId.longLongValue
 									  inChat:replyChatId
-								  completion:^(NSDictionary *original) {
+								  completion:^(TGMessagePresentation *presented) {
+									  NSDictionary *original = presented.flat;
 									  TGChatViewController *strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
@@ -862,7 +863,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 		[[TGClient shared] messageWithId:pinnedId.longLongValue
 								  inChat:self.chatId
-							  completion:^(NSDictionary *original) {
+							  completion:^(TGMessagePresentation *presented) {
+								  NSDictionary *original = presented.flat;
 								  TGChatViewController *strongSelf = weakSelf;
 								  if (!strongSelf)
 									  return;

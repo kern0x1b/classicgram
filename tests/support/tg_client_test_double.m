@@ -5,6 +5,10 @@
 #import "TDObject.h"
 #import "TGChatDerivation.h"
 #import "TGResultIsError.h"
+#import "TDLib.h"
+#import "TGMessagePresentation.h"
+#import "TGFlattenMessage.h"
+#import "tg_flatten_message_fixture.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
 
@@ -26,6 +30,11 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chatsById = _tgTestChatsById;
 @synthesize userRecordsById = _tgTestUserRecordsById;
 @synthesize pendingRequests = _tgTestPendingRequests;
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
+	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+}
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
