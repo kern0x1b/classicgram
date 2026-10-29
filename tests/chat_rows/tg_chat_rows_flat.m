@@ -82,7 +82,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"callDuration": @[NSNumber.class],
 			@"factCheckText": @[NSString.class],
 			@"factCheckEntities": @[NSArray.class],
-			@"invoicePaid": @[NSNumber.class],
 			@"richMessageBlocks": @[NSArray.class],
 			@"richMessageIsFull": @[NSNumber.class],
 			@"richMessageIsRtl": @[NSNumber.class],
