@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGBusinessDerivationTestRecipientsAndRights(void);
 TGTestOutcome TGBusinessDerivationTestStartPageAndLocation(void);
 
 #endif

@@ -1,6 +1,10 @@
 #import <Foundation/Foundation.h>
 
 @class TDBusinessAwayMessageSettings;
+@class TDBusinessBotRights;
+@class TDBusinessChatLink;
+@class TDBusinessConnectedBot;
+@class TDBusinessRecipients;
 @class TDBusinessGreetingMessageSettings;
 @class TDBusinessInfo;
 @class TDBusinessOpeningHours;
@@ -32,13 +36,13 @@
 						  sticker:(TDSticker *)sticker
 					   completion:(void (^)(TDError *error))completion;
 
-+ (void)businessChatLinksWithCompletion:(void (^)(NSArray *links, TDError *error))completion;
++ (void)businessChatLinksWithCompletion:(void (^)(NSArray<TDBusinessChatLink *> *links, TDError *error))completion;
 
 + (void)businessChatLinkCountMaxWithCompletion:(void (^)(NSInteger maxCount, TDError *error))completion;
 
 + (void)createBusinessChatLinkWithText:(NSString *)text
 								 title:(NSString *)title
-							completion:(void (^)(NSDictionary *link, TDError *error))completion;
+							completion:(void (^)(TDBusinessChatLink *link, TDError *error))completion;
 
 + (void)editBusinessChatLink:(NSString *)link
 						text:(NSString *)text
@@ -49,11 +53,11 @@
 + (void)deleteBusinessChatLink:(NSString *)link
 					completion:(void (^)(TDError *error))completion;
 
-+ (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *bot, TDError *error))completion;
++ (void)businessConnectedBotWithCompletion:(void (^)(TDBusinessConnectedBot *bot, TDError *error))completion;
 
 + (void)setBusinessConnectedBotUserId:(int64_t)botUserId
-						   recipients:(NSDictionary *)recipients
-							   rights:(NSDictionary *)rights
+						   recipients:(TDBusinessRecipients *)recipients
+							   rights:(TDBusinessBotRights *)rights
 						   completion:(void (^)(TDError *error))completion;
 
 + (void)deleteBusinessConnectedBotUserId:(int64_t)botUserId

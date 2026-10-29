@@ -2,7 +2,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGBusinessDerivation.h"
-#import "TGFlattenBusiness.h"
 #import "TGStrings.h"
 #import "TDLib.h"
 #import "TDObject.h"
@@ -11,13 +10,6 @@ static const int32_t TGBusinessFailureCode = 500;
 
 static TDError *TGBusinessFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:TGBusinessFailureCode message:message];
-}
-
-static NSDictionary *TGBusinessChatLinkFlattened(TDBusinessChatLink *link) {
-	NSMutableDictionary *flat = [TGBizFlattenLink(link.rawJSON) mutableCopy];
-	if (link.text)
-		flat[@"formattedText"] = link.text;
-	return flat;
 }
 
 static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^completion)(TDFormattedText *, TDError *)) {
@@ -74,7 +66,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 	}];
 }
 
-- (void)businessChatLinksWithCompletion:(void (^)(NSArray *, TDError *))completion {
+- (void)businessChatLinksWithCompletion:(void (^)(NSArray<TDBusinessChatLink *> *, TDError *))completion {
 	[self sendFunction:[[TDGetBusinessChatLinks alloc] init] typedCompletion:^(TDBusinessChatLinks *result, TDError *error) {
 		if (!completion)
 			return;
@@ -82,10 +74,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 			completion(nil, error);
 			return;
 		}
-		NSMutableArray *out = [NSMutableArray array];
-		for (TDBusinessChatLink *link in result.links)
-			[out addObject:TGBusinessChatLinkFlattened(link)];
-		completion(out, nil);
+		completion(result.links, nil);
 	}];
 }
 
@@ -107,7 +96,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 
 - (void)createBusinessChatLinkWithText:(NSString *)text
 								 title:(NSString *)title
-							completion:(void (^)(NSDictionary *, TDError *))completion {
+							completion:(void (^)(TDBusinessChatLink *, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	TGBusinessParseMarkdown(self, text, ^(TDFormattedText *formatted, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -127,7 +116,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 					completion(nil, createError);
 					return;
 				}
-				completion(TGBusinessChatLinkFlattened(link), nil);
+				completion(link, nil);
 			}];
 	});
 }
@@ -186,7 +175,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 	}];
 }
 
-- (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *, TDError *))completion {
+- (void)businessConnectedBotWithCompletion:(void (^)(TDBusinessConnectedBot *, TDError *))completion {
 	if (!completion)
 		return;
 	[self sendFunction:[[TDGetBusinessConnectedBot alloc] init] typedCompletion:^(TDBusinessConnectedBotInfo *info, TDError *error) {
@@ -194,24 +183,17 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 			completion(nil, error);
 			return;
 		}
-		TDBusinessConnectedBot *bot = info.bot;
-		if (!bot) {
-			completion(nil, nil);
-			return;
-		}
-		completion(@{
-			@"botUserId" : @(bot.botUserId),
-			@"recipients" : TGBizRecipientsFrom(bot.recipients.rawJSON),
-			@"rights" : TGBizRightsFrom(bot.rights.rawJSON),
-		}, nil);
+		completion(info.bot, nil);
 	}];
 }
 
 - (void)setBusinessConnectedBotUserId:(int64_t)botUserId
-						   recipients:(NSDictionary *)recipients
-							   rights:(NSDictionary *)rights
+						   recipients:(TDBusinessRecipients *)recipients
+							   rights:(TDBusinessBotRights *)rights
 						   completion:(void (^)(TDError *))completion {
-	TDSetBusinessConnectedBot *function = [[TDSetBusinessConnectedBot alloc] initWithBot:TGBusinessConnectedBotInput(botUserId, recipients, rights)];
+	TDSetBusinessConnectedBot *function = [[TDSetBusinessConnectedBot alloc] initWithBot:[[TDBusinessConnectedBot alloc] initWithBotUserId:botUserId
+																																recipients:recipients
+																																	rights:rights]];
 	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {
 		if (completion)
 			completion(error);

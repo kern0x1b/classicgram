@@ -1,41 +1,9 @@
 #import "tg_business_derivation_tests.h"
-#import "TDBusinessRecipients.h"
-#import "TDBusinessBotRights.h"
 #import "TDBusinessLocation.h"
 #import "TDInputBusinessStartPage.h"
 #import "TDInputFileRemote.h"
 #import "TDSticker.h"
 #import "../../src/TDLibClient/TGBusinessDerivation.h"
-
-TGTestOutcome TGBusinessDerivationTestRecipientsAndRights(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGBusinessRecipientsInput(nil) == nil,
-			"no recipients input builds no recipients");
-
-	TDBusinessRecipients *recipients = TGBusinessRecipientsInput(@{
-		@"chatIds" : @[@1, @2],
-		@"excludedChatIds" : @[@3],
-		@"newChats" : @YES,
-		@"excludeSelected" : @YES,
-	});
-	TGTestExpectEqualInteger(&outcome, recipients.chatIds.count, 2,
-			"the selected chat ids are kept");
-	TGTestExpectEqualInteger(&outcome, recipients.excludedChatIds.count, 1,
-			"the excluded chat ids are kept");
-	TGTestExpectTrue(&outcome, recipients.selectNewChats && recipients.excludeSelected,
-			"the given selection flags are kept");
-	TGTestExpectTrue(&outcome, !recipients.selectContacts,
-			"a selection flag that is not given stays off");
-
-	TDBusinessBotRights *rights = TGBusinessRightsInput(@{@"canReply" : @YES, @"canManageStories" : @YES});
-	TGTestExpectTrue(&outcome, rights.canReply && rights.canManageStories,
-			"the given bot rights are kept");
-	TGTestExpectTrue(&outcome, !rights.canEditName,
-			"a bot right that is not given stays off");
-
-	return outcome;
-}
 
 TGTestOutcome TGBusinessDerivationTestStartPageAndLocation(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;

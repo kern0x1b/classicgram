@@ -9,6 +9,7 @@
 #import "TGBusinessBotSearchViewController.h"
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
 
 @interface TGBusinessConnectedBotViewController () <TGBusinessConnectedBotScreenSource>
 
@@ -21,7 +22,7 @@
 @property (nonatomic, copy) NSArray *recipientChatIds;
 @property (nonatomic, copy) NSArray *recipientExcludedChatIds;
 @property (nonatomic, assign) BOOL recipientExcludeSelected;
-@property (nonatomic, strong) NSMutableDictionary *rights;
+@property (nonatomic, strong) TDBusinessBotRights *rights;
 
 @end
 
@@ -32,7 +33,7 @@
 	self = [super initWithBuilder:^{ return TGBusinessConnectedBotScreenBuild(source); } style:TGBusinessConnectedBotScreenStyle()];
 	if (self) {
 		source = self;
-		_rights = [NSMutableDictionary dictionary];
+		_rights = [TDBusinessBotRights objectWithFlags:nil];
 	}
 	return self;
 }
@@ -63,7 +64,7 @@
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessConnectedBotWithCompletion:^(NSDictionary *bot, TDError *error) {
+	[TGBusinessService businessConnectedBotWithCompletion:^(TDBusinessConnectedBot *bot, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -74,20 +75,38 @@
 						  onCommit:nil];
 			return;
 		}
-		strongSelf.botUserId = [bot[@"botUserId"] longLongValue];
+		strongSelf.botUserId = bot.botUserId;
 		strongSelf.botName = strongSelf.botUserId ? [TGUserDisplayNameStore nameForUserId:strongSelf.botUserId] : nil;
-		NSDictionary *recipients = bot[@"recipients"];
-		strongSelf.recipientExistingChats = [recipients[@"existingChats"] boolValue];
-		strongSelf.recipientNewChats = [recipients[@"newChats"] boolValue];
-		strongSelf.recipientContacts = [recipients[@"contacts"] boolValue];
-		strongSelf.recipientNonContacts = [recipients[@"nonContacts"] boolValue];
-		strongSelf.recipientChatIds = [recipients[@"chatIds"] isKindOfClass:NSArray.class] ? recipients[@"chatIds"] : @[];
-		strongSelf.recipientExcludedChatIds = [recipients[@"excludedChatIds"] isKindOfClass:NSArray.class] ? recipients[@"excludedChatIds"] : @[];
-		strongSelf.recipientExcludeSelected = [recipients[@"excludeSelected"] boolValue];
-		NSDictionary *rights = bot[@"rights"];
-		strongSelf.rights = rights ? [rights mutableCopy] : [NSMutableDictionary dictionary];
+		[strongSelf applyRecipients:bot.recipients];
+		strongSelf.rights = bot.rights ?: [TDBusinessBotRights objectWithFlags:nil];
 		[strongSelf refreshScreen];
 	}];
+}
+
+- (void)applyRecipients:(TDBusinessRecipients *)recipients {
+	self.recipientExistingChats = recipients.selectExistingChats;
+	self.recipientNewChats = recipients.selectNewChats;
+	self.recipientContacts = recipients.selectContacts;
+	self.recipientNonContacts = recipients.selectNonContacts;
+	self.recipientChatIds = recipients.chatIds ?: @[];
+	self.recipientExcludedChatIds = recipients.excludedChatIds ?: @[];
+	self.recipientExcludeSelected = recipients.excludeSelected;
+}
+
+- (TDBusinessRecipients *)recipientsForSave {
+	return [[TDBusinessRecipients alloc] initWithChatIds:self.recipientChatIds ?: @[]
+										 excludedChatIds:self.recipientExcludedChatIds ?: @[]
+									 selectExistingChats:self.recipientExistingChats
+										  selectNewChats:self.recipientNewChats
+										  selectContacts:self.recipientContacts
+									   selectNonContacts:self.recipientNonContacts
+										 excludeSelected:self.recipientExcludeSelected];
+}
+
+- (TDBusinessBotRights *)rightsSetting:(NSString *)key on:(BOOL)on {
+	NSMutableDictionary *flags = [(self.rights.flagDictionary ?: @{}) mutableCopy];
+	flags[key] = @(on);
+	return [TDBusinessBotRights objectWithFlags:flags];
 }
 
 - (NSString *)botDetail {
@@ -130,9 +149,9 @@
 	for (NSArray *pair in [self rightsList]) {
 		NSString *key = pair[0];
 		TGTableRow *row = [TGTableRow switchRowWithIdentifier:key
-			title:pair[1]
-			on:[self.rights[key] boolValue]
-			changed:^(BOOL on) { weakSelf.rights[key] = @(on); }];
+														title:pair[1]
+														   on:[self.rights.flagDictionary[key] boolValue]
+													  changed:^(BOOL on) { weakSelf.rights = [weakSelf rightsSetting:key on:on]; }];
 		[rows addObject:[row wrappingTitleToLines:0]];
 	}
 	return rows;
@@ -159,15 +178,6 @@
 		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
 		return;
 	}
-	NSDictionary *recipients = @{
-		@"existingChats" : @(self.recipientExistingChats),
-		@"newChats" : @(self.recipientNewChats),
-		@"contacts" : @(self.recipientContacts),
-		@"nonContacts" : @(self.recipientNonContacts),
-		@"chatIds" : self.recipientChatIds ?: @[],
-		@"excludedChatIds" : self.recipientExcludedChatIds ?: @[],
-		@"excludeSelected" : @(self.recipientExcludeSelected),
-	};
 	__weak typeof(self) weakSelf = self;
 	void (^completion)(TDError *) = ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -187,7 +197,7 @@
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	};
 	[TGBusinessService setBusinessConnectedBotUserId:self.botUserId
-										  recipients:recipients
+										  recipients:[self recipientsForSave]
 											  rights:self.rights
 										  completion:completion];
 }

@@ -1,6 +1,7 @@
 #import "TGChatLinksDataSource.h"
 #import "TGTableRow.h"
 #import "TGStrings.h"
+#import "TDLib.h"
 
 @implementation TGChatLinksDataSource
 
@@ -21,11 +22,11 @@
 - (NSArray *)linkRows {
 	NSMutableArray *rows = [NSMutableArray array];
 	__weak typeof(self) weakSelf = self;
-	[self.links enumerateObjectsUsingBlock:^(NSDictionary *link, NSUInteger index, BOOL *stop) {
-		NSString *address = link[@"link"];
-		NSString *title = link[@"title"];
-		NSString *text = link[@"text"];
-		NSInteger views = [link[@"viewCount"] integerValue];
+	[self.links enumerateObjectsUsingBlock:^(TDBusinessChatLink *link, NSUInteger index, BOOL *stop) {
+		NSString *address = link.link;
+		NSString *title = link.title;
+		NSString *text = link.text.text;
+		NSInteger views = link.viewCount;
 		NSString *clicksText = views == 0
 			? TGStr_Business_Links_ItemNoClicks()
 			: TGStr_Business_Links_ItemClickCount(views);
@@ -52,7 +53,7 @@
 	if (value < 0 || (NSUInteger)value >= self.links.count)
 		return;
 	NSMutableArray *remaining = [self.links mutableCopy];
-	NSDictionary *link = remaining[(NSUInteger)value];
+	TDBusinessChatLink *link = remaining[(NSUInteger)value];
 	[remaining removeObjectAtIndex:(NSUInteger)value];
 	self.links = remaining;
 	if (self.onDelete)

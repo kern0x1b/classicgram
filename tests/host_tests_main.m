@@ -238,7 +238,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
 #import "flatten_app_settings/tg_flatten_app_settings_tests.h"
-#import "flatten_business/tg_flatten_business_tests.h"
 #import "flatten_channels/tg_flatten_channels_tests.h"
 #import "flatten_chat_list/tg_flatten_chat_list_tests.h"
 #import "flatten_contacts/tg_flatten_contacts_tests.h"
@@ -1852,8 +1851,6 @@ int main(void) {
 				TGPremiumDerivationTestBoostProgress},
 			{"premium_derivation_boost_slot_reassignable",
 				TGPremiumDerivationTestBoostSlotReassignable},
-			{"business_derivation_recipients_and_rights",
-				TGBusinessDerivationTestRecipientsAndRights},
 			{"business_derivation_start_page_and_location",
 				TGBusinessDerivationTestStartPageAndLocation},
 			{"contact_derivation_username_status",
@@ -2090,20 +2087,6 @@ int main(void) {
 				TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour},
 			{"flatten_app_settings_theme_colours_from_settings_returns_nil_without_usable_fields",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutUsableFields},
-			{"flatten_business_rights_round_trips_full_set",
-				TGFlattenBusinessTestRightsRoundTripsFullSet},
-			{"flatten_business_rights_round_trips_partial_set",
-				TGFlattenBusinessTestRightsRoundTripsPartialSet},
-			{"flatten_business_recipients_round_trips_both_directions",
-				TGFlattenBusinessTestRecipientsRoundTripsBothDirections},
-			{"flatten_business_recipients_preserves_exclude_selected_true_on_round_trip",
-				TGFlattenBusinessTestRecipientsPreservesExcludeSelectedTrueOnRoundTrip},
-			{"flatten_business_flatten_link_composes_realistic_payload",
-				TGFlattenBusinessTestFlattenLinkComposesRealisticPayload},
-			{"flatten_business_flatten_link_returns_nil_for_malformed_input",
-				TGFlattenBusinessTestFlattenLinkReturnsNilForMalformedInput},
-			{"flatten_business_flatten_link_preserves_text_entities",
-				TGFlattenBusinessTestFlattenLinkPreservesTextEntities},
 			{"flatten_channels_graph_flattens_statistical_graph_data",
 				TGFlattenChannelsTestGraphFlattensStatisticalGraphData},
 			{"flatten_channels_graph_flattens_statistical_graph_async",
