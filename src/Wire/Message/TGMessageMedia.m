@@ -25,6 +25,7 @@
 @property (nonatomic, readwrite, copy) NSArray<TGMessageMediaSize *> *sizes;
 @property (nonatomic, readwrite, copy) NSString *fileName;
 @property (nonatomic, readwrite, copy) NSString *mimeType;
+@property (nonatomic, readwrite, copy) NSString *fileExtension;
 @property (nonatomic, readwrite, nullable) TDFile *mainFile;
 @property (nonatomic, readwrite) NSInteger duration;
 @property (nonatomic, readwrite, copy) NSData *waveform;
@@ -48,6 +49,7 @@
 		_sizes = @[];
 		_fileName = @"";
 		_mimeType = @"";
+		_fileExtension = @"";
 		_waveform = [NSData data];
 		_title = @"";
 		_performer = @"";
@@ -57,6 +59,18 @@
 
 static NSNumber *TGMessageMediaId(int64_t identifier) {
 	return identifier ? @(identifier) : nil;
+}
+
+static NSString *TGMessageMediaFileExtension(NSString *fileName, NSString *mimeType) {
+	NSString *extension = fileName.pathExtension;
+	if (!extension.length) {
+		NSRange slash = [mimeType rangeOfString:@"/" options:NSBackwardsSearch];
+		if (slash.location != NSNotFound)
+			extension = [mimeType substringFromIndex:slash.location + 1];
+	}
+	if (extension.length > 4)
+		extension = [extension substringToIndex:4];
+	return extension.uppercaseString;
 }
 
 static void TGMessageMediaSetPhotoSizes(TGMessageMedia *media, NSArray<TDPhotoSize *> *photoSizes) {
@@ -195,6 +209,7 @@ static void TGMessageMediaSetSticker(TGMessageMedia *media, TDSticker *sticker) 
 		default:
 			break;
 	}
+	media.fileExtension = TGMessageMediaFileExtension(media.fileName, media.mimeType);
 	TDFile *file = media.mainFile;
 	media.fileSize = file.size > 0 ? file.size : file.expectedSize;
 	media.downloadedSize = file.local.downloadedSize;

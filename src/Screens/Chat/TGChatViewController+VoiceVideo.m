@@ -7,6 +7,7 @@
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
@@ -361,14 +362,15 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	if (!sender.length)
 		sender = self.chatTitle;
 	NSString *fallback = TGStr_VoiceOver_Chat_RecordModeVideoMessage();
+	TGMessageMedia *media = [TGMessageMedia mediaOf:m];
 	return @{
 		TGMusicTrackMessageId : m[@"id"] ?: @(0),
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:self.chatId],
-		TGMusicTrackFileId : m[@"docId"] ?: @(0),
+		TGMusicTrackFileId : media.fileId ?: @(0),
 		TGMusicTrackTitle : sender.length ? sender : fallback,
 		TGMusicTrackPerformer : @"",
-		TGMusicTrackFileName : m[@"docName"] ?: @"",
-		TGMusicTrackDuration : m[@"duration"] ?: @(0),
+		TGMusicTrackFileName : media.fileName,
+		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : @YES,
 		TGMusicTrackSender : sender.length ? sender : fallback,
 		TGMusicTrackDate : m[@"date"] ?: @(0),
@@ -410,8 +412,8 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	if (row == NSNotFound)
 		return;
 	NSDictionary *m = [self messageAtRow:row];
-	NSNumber *docId = m[@"docId"];
-	if (![docId isKindOfClass:NSNumber.class])
+	NSNumber *docId = [TGMessageMedia mediaOf:m].fileId;
+	if (!docId)
 		return;
 
 	[self cancelPendingVideoNoteDownload];
@@ -517,7 +519,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	self.videoNoteLayer = layer;
 	self.videoNoteMuted = !self.videoNoteAutoUnmute;
 	self.videoNoteAutoUnmute = NO;
-	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[m[@"duration"] doubleValue]);
+	self.videoNoteLength = MAX(1.0, (NSTimeInterval)[TGMessageMedia mediaOf:m].duration);
 	[self applyVideoNoteVolume:self.videoNoteMuted ? 0.0f : 1.0f];
 
 	CAShapeLayer *ring = [CAShapeLayer layer];

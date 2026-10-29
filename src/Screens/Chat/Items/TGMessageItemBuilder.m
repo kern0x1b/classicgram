@@ -127,7 +127,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								   thumbnailFileId:media.thumbnailFileId.longLongValue
 										  fileName:media.fileName
 										  mimeType:media.mimeType
-									 fileExtension:flat[@"docExtension"] ?: @""
+									 fileExtension:media.fileExtension
 											  size:media.fileSize
 									downloadedSize:media.downloadedSize
 									  isDownloaded:media.isDownloaded

@@ -4,6 +4,15 @@
 #import "TDLib.h"
 #import "TGMessageModel.h"
 
+static NSDictionary *TGFlattenMessageFixtureContent(NSDictionary *flat) {
+	NSMutableDictionary *content = [@{@"@type" : flat[@"kind"] ?: @"messageText"} mutableCopy];
+	if ([flat[@"kind"] isEqualToString:@"messagePhoto"])
+		content[@"photo"] = @{@"@type" : @"photo", @"sizes" : @[@{@"@type" : @"photoSize", @"type" : @"m",
+			@"photo" : @{@"@type" : @"file", @"id" : flat[@"photoId"] ?: @0},
+			@"width" : flat[@"photoWidth"] ?: @0, @"height" : flat[@"photoHeight"] ?: @0}]};
+	return content;
+}
+
 NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 	if (flat[TGMessageModelKey])
 		return flat;
@@ -16,7 +25,7 @@ NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat) {
 		@"via_bot_user_id" : flat[@"viaBotId"] ?: @0,
 		@"self_destruct_in" : flat[@"destructIn"] ?: @0,
 		@"date" : flat[@"date"] ?: @0,
-		@"content" : @{@"@type" : flat[@"kind"] ?: @"messageText"},
+		@"content" : TGFlattenMessageFixtureContent(flat),
 	}];
 	return withTyped;
 }

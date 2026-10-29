@@ -10,6 +10,8 @@
 #import "TGCall.h"
 #import "TGPreferenceFlags.h"
 #import "TGMessageModel.h"
+#import "TGMessageMedia.h"
+#import "TGMessageMedia.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
@@ -158,12 +160,12 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	BOOL voice = TDMessageContentKindForTypeName(kind) == TDMessageContentKindMessageVoiceNote;
 	if (!voice && TDMessageContentKindForTypeName(kind) != TDMessageContentKindMessageAudio)
 		return nil;
-	if (![message[@"docId"] isKindOfClass:NSNumber.class] ||
-		![message[@"id"] isKindOfClass:NSNumber.class])
+	TGMessageMedia *media = [TGMessageMedia mediaOf:message];
+	if (!media.fileId || ![message[@"id"] isKindOfClass:NSNumber.class])
 		return nil;
 
-	NSString *fileName = TGMusicString(message[@"docName"]);
-	NSString *title = TGMusicString(message[@"audioTitle"]);
+	NSString *fileName = media.fileName;
+	NSString *title = media.title;
 	if (title.length && fileName.length &&
 		([title isEqualToString:fileName] ||
 			[title isEqualToString:fileName.lastPathComponent]))
@@ -178,11 +180,11 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 	return @{
 		TGMusicTrackMessageId : message[@"id"],
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
-		TGMusicTrackFileId : message[@"docId"],
+		TGMusicTrackFileId : media.fileId,
 		TGMusicTrackTitle : title,
-		TGMusicTrackPerformer : TGMusicString(message[@"audioPerformer"]),
+		TGMusicTrackPerformer : media.performer,
 		TGMusicTrackFileName : fileName,
-		TGMusicTrackDuration : message[@"duration"] ?: @0,
+		TGMusicTrackDuration : @(media.duration),
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
 		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
 			[message[@"outgoing"] boolValue]),
