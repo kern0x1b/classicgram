@@ -4,21 +4,10 @@
 #import "TGWebBrowserSettingsScreen.h"
 
 @interface TGWebBrowserSettingsViewController ()
-@property (nonatomic, strong) TGWebBrowserSettingsDataSource *source;
 @property (nonatomic, strong) id settingsChangedObserverToken;
 @end
 
 @implementation TGWebBrowserSettingsViewController
-
-- (instancetype)init {
-	TGWebBrowserSettingsDataSource *source = [[TGWebBrowserSettingsDataSource alloc] init];
-	self = [super initWithBuilder:^{ return TGWebBrowserSettingsScreenBuild(source); } style:TGWebBrowserSettingsScreenStyle()];
-	if (self) {
-		self.source = source;
-		source.controller = self;
-	}
-	return self;
-}
 
 - (void)viewDidLoad {
 	[super viewDidLoad];

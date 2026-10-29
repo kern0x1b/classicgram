@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGGroupMembersDataSource",
         style = "plain",
         fidelity = "settings_grouped",
         title = {source = "screenTitle"},

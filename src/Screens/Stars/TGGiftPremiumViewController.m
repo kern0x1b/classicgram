@@ -27,11 +27,9 @@
 @implementation TGGiftPremiumViewController
 
 - (instancetype)initWithUserId:(int64_t)userId name:(NSString *)name {
-	__block __weak TGGiftPremiumViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGGiftPremiumScreenBuild(source); } style:TGGiftPremiumScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_userId = userId;
 	_name = name.length ? name : TGStr_Stars_GiftCatalogue_ThisContactLowercase();
 	_options = [NSArray array];

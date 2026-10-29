@@ -9,15 +9,6 @@
 
 @implementation TGChatListLayoutViewController
 
-- (instancetype)init {
-	__block __weak TGChatListLayoutViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatListLayoutScreenBuild(source); } style:TGChatListLayoutScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (NSArray *)layoutRows {
 	__weak typeof(self) weakSelf = self;
 	NSArray *layouts = [TGPreferenceFlags chatListLayouts];

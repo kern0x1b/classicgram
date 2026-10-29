@@ -19,11 +19,9 @@
 	  activeUsernames:(NSArray *)active
 	disabledUsernames:(NSArray *)disabled
 	 editableUsername:(NSString *)editableUsername {
-	__block __weak TGSupergroupUsernamesViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSupergroupUsernamesScreenBuild(source); } style:TGSupergroupUsernamesScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	self.chatId = chatId;
 	self.active = [NSMutableArray arrayWithArray:active];
 	self.disabled = [NSMutableArray arrayWithArray:disabled];

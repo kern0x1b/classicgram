@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGTermsOfServiceScreenController.h"
 
-@interface TGTermsOfServiceUpdateViewController : TGTableScreenController
+@interface TGTermsOfServiceUpdateViewController : TGTermsOfServiceScreenController
 
 @end

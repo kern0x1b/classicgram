@@ -16,15 +16,6 @@
 
 @implementation TGAppearanceViewController
 
-- (instancetype)init {
-	__block __weak TGAppearanceViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAppearanceScreenBuild(source); } style:TGAppearanceScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (NSArray *)backgroundRows {
 	__weak typeof(self) weakSelf = self;
 	TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:@"background.wallpaper"

@@ -1,8 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGTextSizeScreenController.h"
 
-@interface TGTextSizeViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGTextSizeViewController : TGTextSizeScreenController
 
 @end

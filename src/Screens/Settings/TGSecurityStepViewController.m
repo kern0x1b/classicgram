@@ -12,10 +12,8 @@
 @implementation TGSecurityStepViewController
 
 - (instancetype)init {
-	__block __weak TGSecurityStepViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSecurityStepScreenBuild(source); } style:TGSecurityStepScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_actionTitle = TGStr_Common_Next();
 		_secure = YES;
 		_enteredText = @"";

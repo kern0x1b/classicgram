@@ -81,11 +81,9 @@ static void TGNotificationScopeApply(TGScopeNotificationDraft *draft, NSString *
 @implementation TGNotificationSettingsViewController
 
 - (instancetype)init {
-	__block __weak TGNotificationSettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNotificationsScreenBuild(source); } style:TGNotificationsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_scopeSettings = [NSMutableDictionary dictionary];
 	_exceptionCounts = [NSMutableDictionary dictionary];
 	_reactionDraft = [[TGClient shared] reactionNotificationSettings];

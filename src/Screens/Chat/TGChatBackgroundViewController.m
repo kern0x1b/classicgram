@@ -63,11 +63,9 @@ static UIImage *TGCBFillSwatch(int32_t top) {
 @implementation TGChatBackgroundViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	__block __weak TGChatBackgroundViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatBackgroundScreenBuild(source); } style:TGChatBackgroundScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_backgrounds = @[];
 	return self;

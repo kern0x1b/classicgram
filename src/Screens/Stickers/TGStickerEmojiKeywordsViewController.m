@@ -25,15 +25,6 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
 @implementation TGStickerEmojiKeywordsViewController
 
-- (instancetype)init {
-	__block __weak TGStickerEmojiKeywordsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGEmojiKeywordsScreenBuild(source); } style:TGEmojiKeywordsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	if (self.category) {

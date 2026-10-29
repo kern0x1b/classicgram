@@ -62,11 +62,9 @@ static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) 
 @implementation TGBusinessMessageViewController
 
 - (instancetype)initWithKind:(TGBusinessMessageKind)kind {
-	__block __weak TGBusinessMessageViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGBusinessMessageScreenBuild(source); } style:TGBusinessMessageScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_kind = kind;
 	_inactivityDays = 7;
 	_schedule = TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways;

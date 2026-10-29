@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGSessionsScreenController.h"
 
-@interface TGSessionsViewController : TGTableScreenController
+@interface TGSessionsViewController : TGSessionsScreenController
 
 @end

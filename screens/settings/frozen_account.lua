@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGFrozenAccountDataSource",
         style = "grouped",
         fidelity = "settings_grouped",
         title = {key = "FrozenAccount.Title"},

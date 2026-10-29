@@ -1,5 +1,6 @@
 function description()
     return {
+        data_source = "TGAgeVerificationDataSource",
         style = "grouped",
         done = true,
         fidelity = "settings_grouped",

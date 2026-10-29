@@ -1,5 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGStorageScreenController.h"
 
-@interface TGStorageViewController : TGTableScreenController
+@interface TGStorageViewController : TGStorageScreenController
 
 @end

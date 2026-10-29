@@ -1,8 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGAutoDownloadScreenController.h"
 
-@interface TGAutoDownloadViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGAutoDownloadViewController : TGAutoDownloadScreenController
 
 @end

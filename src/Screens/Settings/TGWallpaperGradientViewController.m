@@ -63,15 +63,6 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 
 @implementation TGWallpaperGradientViewController
 
-- (instancetype)init {
-	__block __weak TGWallpaperGradientViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGWallpaperGradientScreenBuild(source); } style:TGWallpaperGradientScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	self.tableView.tableHeaderView = [self buildHeaderView];

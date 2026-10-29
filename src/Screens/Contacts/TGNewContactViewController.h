@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGNewContactScreenController.h"
 
-@interface TGNewContactViewController : TGTableScreenController
+@interface TGNewContactViewController : TGNewContactScreenController
 
 @property (nonatomic, assign) int64_t peerUserId;
 @property (nonatomic, copy) NSString *prefillFirstName;

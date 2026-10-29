@@ -33,15 +33,6 @@
 	[host.navigationController pushViewController:menu animated:YES];
 }
 
-- (instancetype)init {
-	__block __weak TGStoryMenuViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryMenuScreenBuild(source); } style:TGStoryMenuScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self loadCounts];

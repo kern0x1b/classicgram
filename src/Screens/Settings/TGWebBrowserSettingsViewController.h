@@ -1,6 +1,6 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGWebBrowserSettingsScreenController.h"
 
-@interface TGWebBrowserSettingsViewController : TGTableScreenController
+@interface TGWebBrowserSettingsViewController : TGWebBrowserSettingsScreenController
 
 @end

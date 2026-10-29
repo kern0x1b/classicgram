@@ -36,11 +36,9 @@ static NSString *TGSoundDurationText(double seconds) {
 @implementation TGNotificationSoundsViewController
 
 - (instancetype)init {
-	__block __weak TGNotificationSoundsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGNotificationSoundsScreenBuild(source); } style:TGNotificationSoundsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_sounds = @[];
 	return self;
 }

@@ -34,11 +34,9 @@ static const NSInteger kBoostersPageLimit = 50;
 @implementation TGProfileBoostsController
 
 - (instancetype)init {
-	__block __weak TGProfileBoostsController *source = nil;
-	self = [super initWithBuilder:^{ return TGProfileBoostsScreenBuild(source); } style:TGProfileBoostsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_boosters = @[];
 	_featureTable = @[];
 	return self;

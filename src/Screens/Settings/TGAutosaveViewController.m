@@ -22,11 +22,9 @@ static const long long TGAutosaveDefaultMaxVideoBytes = 10 * 1024 * 1024;
 @implementation TGAutosaveViewController
 
 - (instancetype)init {
-	__block __weak TGAutosaveViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGAutosaveScreenBuild(source); } style:TGAutosaveScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_autosave = [NSMutableDictionary dictionary];
 	_autosaveExceptions = @[];
 	_chatTitles = [NSMutableDictionary dictionary];
