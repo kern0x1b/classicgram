@@ -3,10 +3,6 @@
 #import "TGStrings.h"
 #import <math.h>
 
-static long long TGPayLongLong(id value) {
-	return [value respondsToSelector:@selector(longLongValue)] ? [value longLongValue] : 0;
-}
-
 static NSInteger TGPayCurrencyExponent(NSString *currencyCode) {
 	static NSSet *zeroExponentCurrencies;
 	static NSSet *threeExponentCurrencies;
