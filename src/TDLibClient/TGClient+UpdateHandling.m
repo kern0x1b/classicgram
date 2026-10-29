@@ -580,6 +580,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		case TGUpdateGroupDefaultPaidReactionType:
 			[self applyServerDefaultPaidReactionType:obj[@"type"]];
 			break;
+		case TGUpdateGroupOwnedStarCount:
+			[self applyOwnedStarCountUpdate:obj[@"star_amount"]];
+			break;
 		case TGUpdateGroupTextCompositionStyles: {
 			NSMutableArray *styles = [NSMutableArray array];
 			for (NSDictionary *raw in obj[@"styles"]) {

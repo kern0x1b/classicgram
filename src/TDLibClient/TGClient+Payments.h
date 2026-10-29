@@ -4,6 +4,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+extern NSString *const TGStarBalanceDidChangeNotification;
+
 @interface TGClient (Payments)
 
 #pragma mark - star balance
@@ -13,6 +15,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (long long)cachedStarBalance;
 
 - (void)resetStarBalanceCacheForAccountSwitch;
+
+- (void)applyOwnedStarCountUpdate:(NSDictionary *)starAmount;
 
 - (void)starPaymentOptionsWithCompletion:(void (^ _Nullable)(NSArray *options))completion;
 

@@ -154,6 +154,8 @@ TGUpdateGroup TGUpdateGroupForKind(TDUpdateKind kind) {
 			return TGUpdateGroupNotification;
 		case TDUpdateKindUpdateOption:
 			return TGUpdateGroupOption;
+		case TDUpdateKindUpdateOwnedStarCount:
+			return TGUpdateGroupOwnedStarCount;
 		case TDUpdateKindUpdatePoll:
 			return TGUpdateGroupPoll;
 		case TDUpdateKindUpdateProfileAccentColors:
@@ -285,7 +287,6 @@ TGUpdateGroup TGUpdateGroupForKind(TDUpdateKind kind) {
 		case TDUpdateKindUpdateNewPreCheckoutQuery:
 		case TDUpdateKindUpdateNewShippingQuery:
 		case TDUpdateKindUpdateOwnedGramCount:
-		case TDUpdateKindUpdateOwnedStarCount:
 		case TDUpdateKindUpdatePaidMediaPurchased:
 		case TDUpdateKindUpdatePendingMessage:
 		case TDUpdateKindUpdatePollAnswer:

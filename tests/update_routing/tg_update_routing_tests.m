@@ -121,6 +121,7 @@ static const TGUpdateRouteExpectation kTGUpdateRouteExpectations[] = {
 	{"updateTextCompositionStyles", TGUpdateGroupTextCompositionStyles},
 	{"updateContactCloseBirthdays", TGUpdateGroupContactCloseBirthdays},
 	{"updateAutosaveSettings", TGUpdateGroupAutosaveSettings},
+	{"updateOwnedStarCount", TGUpdateGroupOwnedStarCount},
 	{"updatePoll", TGUpdateGroupPoll},
 	{"updateChatMember", TGUpdateGroupChatMember},
 };

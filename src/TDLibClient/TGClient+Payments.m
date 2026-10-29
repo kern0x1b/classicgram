@@ -1,4 +1,5 @@
 #import "TGClient+ChatState.h"
+#import "TGStarBalanceDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Payments.h"
@@ -134,6 +135,8 @@ static NSDictionary *TGPayCollectionRow(TDGiftCollection *collection) {
 
 static long long TGPayCachedStarBalance = 0;
 
+NSString *const TGStarBalanceDidChangeNotification = @"TGStarBalanceDidChangeNotification";
+
 @implementation TGClient (Payments)
 
 #pragma mark - senders
@@ -172,6 +175,17 @@ static long long TGPayCachedStarBalance = 0;
 
 - (void)resetStarBalanceCacheForAccountSwitch {
 	TGPayCachedStarBalance = 0;
+}
+
+- (void)applyOwnedStarCountUpdate:(NSDictionary *)starAmount {
+	long long stars = 0;
+	int32_t nanos = 0;
+	if (!TGStarBalanceFromAmount(starAmount, &stars, &nanos))
+		return;
+	TGPayCachedStarBalance = stars;
+	[[NSNotificationCenter defaultCenter] postNotificationName:TGStarBalanceDidChangeNotification
+														object:nil
+													  userInfo:@{@"stars" : @(stars), @"nanos" : @(nanos)}];
 }
 
 - (void)starBalanceWithCompletion:(void (^)(long long, TDError *))completion {

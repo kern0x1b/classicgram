@@ -2,6 +2,7 @@
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
 #import "TGClient+ChatState.h"
+#import "TGClient+Payments.h"
 #import "TGStringTruncation.h"
 #import "TGDateUtils.h"
 #import "TGStarsViewController.h"
@@ -72,8 +73,23 @@ NSDictionary *TGStarsBadgeRow(NSString *title,
 		self.balanceKnown = self.balance != 0;
 		self.source = source;
 		source.controller = self;
+		[[NSNotificationCenter defaultCenter] addObserver:self
+												 selector:@selector(starBalanceChanged:)
+													 name:TGStarBalanceDidChangeNotification
+												   object:nil];
 	}
 	return self;
+}
+
+- (void)dealloc {
+	[[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)starBalanceChanged:(NSNotification *)notification {
+	self.balance = [notification.userInfo[@"stars"] longLongValue];
+	self.balanceNanos = [notification.userInfo[@"nanos"] longLongValue];
+	self.balanceKnown = YES;
+	[self refreshScreen];
 }
 
 - (void)viewDidLoad {

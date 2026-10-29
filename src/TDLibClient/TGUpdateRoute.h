@@ -45,6 +45,7 @@ typedef NS_ENUM(NSInteger, TGUpdateGroup) {
 	TGUpdateGroupAvailableMessageEffects,
 	TGUpdateGroupDefaultReactionType,
 	TGUpdateGroupDefaultPaidReactionType,
+	TGUpdateGroupOwnedStarCount,
 	TGUpdateGroupTextCompositionStyles,
 	TGUpdateGroupChatMember,
 	TGUpdateGroupChatPermissions,

@@ -200,6 +200,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "sender_name_colour/tg_sender_name_colour_tests.h"
 #import "bot_admin_rights/tg_bot_admin_rights_tests.h"
 #import "web_app_bridge/tg_web_app_bridge_tests.h"
+#import "star_balance_derivation/tg_star_balance_derivation_tests.h"
 #import "story_audience/tg_story_audience_tests.h"
 #import "paid_reactors/tg_paid_reactors_tests.h"
 #import "vcard/tg_vcard_tests.h"
@@ -1905,6 +1906,10 @@ int main(void) {
 				TGWebAppBridgeTestWhichLinksOpen},
 			{"web_app_bridge_what_the_page_sees_of_the_host",
 				TGWebAppBridgeTestWhatThePageSeesOfTheHost},
+			{"star_balance_what_the_amount_carries",
+				TGStarBalanceTestWhatTheAmountCarries},
+			{"star_balance_what_a_malformed_amount_does",
+				TGStarBalanceTestWhatAMalformedAmountDoes},
 			{"paid_reactors_who_leads_the_board", TGPaidReactorsTestWhoLeadsTheBoard},
 			{"paid_reactors_what_the_board_adds_up_to",
 				TGPaidReactorsTestWhatTheBoardAddsUpTo},
