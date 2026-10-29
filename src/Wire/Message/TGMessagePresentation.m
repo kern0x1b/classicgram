@@ -61,6 +61,37 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 	return self.message.restrictionInfo.restrictionReason;
 }
 
+- (nullable NSDictionary *)minithumbnail {
+	TDMessageContent *content = self.message.content;
+	TDMinithumbnail *thumbnail = nil;
+	if ([content isKindOfClass:TDMessagePhoto.class])
+		thumbnail = ((TDMessagePhoto *)content).photo.minithumbnail;
+	else if ([content isKindOfClass:TDMessageVideo.class])
+		thumbnail = ((TDMessageVideo *)content).video.minithumbnail;
+	else if ([content isKindOfClass:TDMessageVideoNote.class])
+		thumbnail = ((TDMessageVideoNote *)content).videoNote.minithumbnail;
+	else if ([content isKindOfClass:TDMessageAnimation.class])
+		thumbnail = ((TDMessageAnimation *)content).animation.minithumbnail;
+	else if ([content isKindOfClass:TDMessageDocument.class])
+		thumbnail = ((TDMessageDocument *)content).document.minithumbnail;
+	else if ([content isKindOfClass:TDMessageChatChangePhoto.class]) {
+		TDChatPhoto *photo = ((TDMessageChatChangePhoto *)content).photo;
+		thumbnail = photo.sizes.count ? photo.minithumbnail : nil;
+	}
+	return thumbnail.rawJSON;
+}
+
+- (nullable TDLocation *)location {
+	TDMessageContent *content = self.message.content;
+	if ([content isKindOfClass:TDMessageLocation.class])
+		return ((TDMessageLocation *)content).location;
+	if ([content isKindOfClass:TDMessageVenue.class])
+		return ((TDMessageVenue *)content).venue.location;
+	if ([content isKindOfClass:TDMessageLiveLocation.class])
+		return ((TDMessageLiveLocation *)content).location.location;
+	return nil;
+}
+
 - (BOOL)isEqual:(id)object {
 	return [object isKindOfClass:TGMessagePresentation.class] && [self.flat isEqualToDictionary:[object flat]];
 }

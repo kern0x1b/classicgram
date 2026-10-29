@@ -179,7 +179,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 		return NO;
 	if ([TGMessageMedia mediaOf:m.message].thumbnailFileId)
 		return YES;
-	return [m.flat[@"minithumbnail"] isKindOfClass:NSDictionary.class];
+	return m.minithumbnail != nil;
 }
 
 - (NSString *)fileCaptionFor:(TGMessagePresentation *)m {

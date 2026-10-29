@@ -643,8 +643,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (BOOL)messageCarriesMapCard:(TGMessagePresentation *)m {
-	return [m.flat[@"lat"] isKindOfClass:NSNumber.class] &&
-		[m.flat[@"lon"] isKindOfClass:NSNumber.class];
+	return m.location != nil;
 }
 
 - (UIImage *)mapCardFor:(TGMessagePresentation *)m {
@@ -654,8 +653,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	UIImage *card = key ? self.maps[key] : nil;
 	if (card)
 		return card;
-	card = [self mapCardForLatitude:[m.flat[@"lat"] doubleValue]
-						  longitude:[m.flat[@"lon"] doubleValue]];
+	card = [self mapCardForLatitude:m.location.latitude
+						  longitude:m.location.longitude];
 	if (key && card)
 		self.maps[key] = card;
 	if (key)
@@ -690,8 +689,8 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client mapThumbnailForLatitude:[m.flat[@"lat"] doubleValue]
-						  longitude:[m.flat[@"lon"] doubleValue]
+	[client mapThumbnailForLatitude:m.location.latitude
+						  longitude:m.location.longitude
 							   zoom:16
 							  width:(NSInteger)kMapCardW
 							 height:(NSInteger)kMapCardH

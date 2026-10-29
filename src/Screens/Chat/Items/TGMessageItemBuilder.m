@@ -34,11 +34,6 @@ static NSInteger TGFlatInteger(NSDictionary *flat, NSString *key) {
 	return [value isKindOfClass:NSNumber.class] ? [value integerValue] : 0;
 }
 
-static double TGFlatDouble(NSDictionary *flat, NSString *key) {
-	id value = flat[key];
-	return [value isKindOfClass:NSNumber.class] ? [value doubleValue] : 0;
-}
-
 static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSString *restrictionReason, BOOL isService) {
 	if (isService)
 		return TGMessageContentKindService;
@@ -85,7 +80,7 @@ static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSStrin
 	return TGMessageContentKindUnsupported;
 }
 
-static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessageContentKind kind, TGMessageMedia *media) {
+static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocation *location, TGMessageContentKind kind, TGMessageMedia *media) {
 	switch (kind) {
 		case TGMessageContentKindText:
 			return [TGTextContent new];
@@ -258,20 +253,20 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		}
 		case TGMessageContentKindLocation: {
 			TGLocationContent *locationContent = [TGLocationContent alloc];
-			return [locationContent initWithLatitude:TGFlatDouble(flat, @"lat")
-										   longitude:TGFlatDouble(flat, @"lon")];
+			return [locationContent initWithLatitude:location.latitude
+										   longitude:location.longitude];
 		}
 		case TGMessageContentKindVenue: {
 			TGVenueContent *venueContent = [TGVenueContent alloc];
-			return [venueContent initWithLatitude:TGFlatDouble(flat, @"lat")
-										longitude:TGFlatDouble(flat, @"lon")
+			return [venueContent initWithLatitude:location.latitude
+										longitude:location.longitude
 											title:((TDMessageVenue *)TGMessageModel(flat).content).venue.title ?: @""
 										  address:((TDMessageVenue *)TGMessageModel(flat).content).venue.address ?: @""];
 		}
 		case TGMessageContentKindLiveLocation: {
 			TGLiveLocationContent *liveLocationContent = [TGLiveLocationContent alloc];
-			return [liveLocationContent initWithLatitude:TGFlatDouble(flat, @"lat")
-											   longitude:TGFlatDouble(flat, @"lon")
+			return [liveLocationContent initWithLatitude:location.latitude
+											   longitude:location.longitude
 												  period:TGFlatInteger(flat, @"livePeriod")
 											   expiresIn:((TDMessageLiveLocation *)TGMessageModel(flat).content).expiresIn
 												 heading:((TDMessageLiveLocation *)TGMessageModel(flat).content).location.heading];
@@ -301,7 +296,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 
 	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, presentation.restrictionReason, isService);
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-	TGMessageContent *content = TGMessageItemBuilderContent(flat, kind, media);
+	TGMessageContent *content = TGMessageItemBuilderContent(flat, presentation.location, kind, media);
 
 	NSString *reactionsSummaryText = [flat[@"reactions"] isKindOfClass:NSString.class]
 		? flat[@"reactions"]

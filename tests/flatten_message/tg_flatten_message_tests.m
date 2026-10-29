@@ -120,8 +120,8 @@ TGTestOutcome TGFlattenMessageTestFlattensPhotoWithCaption(void) {
 		"the largest photo size's width must be exposed as the typed width");
 	TGTestExpectEqualInteger(&outcome, media.height.integerValue, 600,
 		"the largest photo size's height must be exposed as the typed height");
-	TGTestExpectTrue(&outcome, flat[@"minithumbnail"] == [NSNull null],
-		"a photo with no minithumbnail key must flatten to NSNull, not crash or fabricate one");
+	TGTestExpectTrue(&outcome, [TGMessagePresentation presentationOfFlat:flat context:TGFlattenMessageTestContext()].minithumbnail == nil,
+		"a photo with no minithumbnail key must have no thumbnail, not crash or fabricate one");
 	TGTestExpectTrue(&outcome, [flat[@"outgoing"] boolValue] == YES,
 		"an outgoing photo message must flatten with outgoing set");
 

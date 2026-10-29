@@ -1071,8 +1071,8 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 	NSMutableArray *pending = [NSMutableArray array];
 	for (TGMessagePresentation *m in messages) {
 		NSNumber *key = [m.flat[@"id"] isKindOfClass:NSNumber.class] ? m.flat[@"id"] : nil;
-		id raw = m.flat[@"minithumbnail"];
-		if (!key || !raw || raw == [NSNull null] || self.minithumbnails[key])
+		id raw = m.minithumbnail;
+		if (!key || !raw || self.minithumbnails[key])
 			continue;
 		self.minithumbnails[key] = [NSNull null];
 		[pending addObject:@[ key, raw ]];

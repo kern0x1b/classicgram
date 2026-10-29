@@ -645,8 +645,8 @@
 		@"destructTimer" : @(TGMessageDestructTimer(m)),
 		@"destructIn" : @(remainingDestructSeconds),
 	}];
-	NSDictionary *minithumb = m.flat[@"minithumbnail"];
-	if ([minithumb isKindOfClass:NSDictionary.class])
+	NSDictionary *minithumb = m.minithumbnail;
+	if (minithumb)
 		item[@"minithumb"] = minithumb;
 	return item;
 }

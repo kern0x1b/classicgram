@@ -4,6 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @class TDMessage;
 @class TDMessageCall;
+@class TDLocation;
 @class TDMessageGroupCall;
 @class TGFlattenContext;
 
@@ -19,6 +20,8 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine);
 @property (nonatomic, readonly) NSTimeInterval destructAt;
 @property (nonatomic, readonly) BOOL hasSpoiler;
 @property (nonatomic, readonly, nullable) NSString *restrictionReason;
+@property (nonatomic, readonly, nullable) NSDictionary *minithumbnail;
+@property (nonatomic, readonly, nullable) TDLocation *location;
 
 - (instancetype)initWithMessage:(TDMessage *)message flat:(NSDictionary *)flat context:(TGFlattenContext *)context;
 + (nullable instancetype)presentationOfFlat:(nullable NSDictionary *)flat context:(TGFlattenContext *)context;
