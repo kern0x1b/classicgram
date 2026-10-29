@@ -1,6 +1,11 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGWallpaperKindOfBackground(NSDictionary *background);
-NSString *TGWallpaperColourWord(NSDictionary *background);
-NSString *TGWallpaperTitleForBackground(NSDictionary *background, NSInteger index);
-NSString *TGWallpaperDetailForBackground(NSDictionary *background);
+@class TDBackground;
+
+NS_ASSUME_NONNULL_BEGIN
+
+NSString * _Nullable TGWallpaperColourWord(TDBackground *background);
+NSString *TGWallpaperTitleForBackground(TDBackground *background, NSInteger index);
+NSString *TGWallpaperDetailForBackground(TDBackground *background);
+
+NS_ASSUME_NONNULL_END

@@ -13,6 +13,7 @@
 #import "TGGifEntry.h"
 #import "TGLazyFramework.h"
 #import "TGStickerThumbnailCache.h"
+#import "TGStickerDerivation.h"
 #import "TDLib.h"
 #import "TGTheme.h"
 
@@ -276,8 +277,8 @@ static const CGFloat kGifWindowMargin = 220.0f;
 
 	CGFloat x = 8.0f;
 	NSInteger index = 0;
-	for (NSDictionary *category in self.categories) {
-		NSArray *emojis = category[@"emojis"];
+	for (TDEmojiCategory *category in self.categories) {
+		NSArray *emojis = TGStickerEmojiCategoryEmojis(category);
 		NSString *glyph = [emojis firstObject];
 		if (![glyph isKindOfClass:[NSString class]] || glyph.length == 0)
 			continue;
@@ -299,7 +300,7 @@ static const CGFloat kGifWindowMargin = 220.0f;
 	NSInteger index = button.tag;
 	if (index < 0 || index >= (NSInteger)self.categories.count)
 		return;
-	NSArray *emojis = self.categories[index][@"emojis"];
+	NSArray *emojis = TGStickerEmojiCategoryEmojis(self.categories[index]);
 	NSString *joined = [emojis componentsJoinedByString:@""];
 	if (joined.length == 0)
 		return;

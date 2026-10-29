@@ -43,3 +43,27 @@ NSString *TGMessageSuggestedPostPrice(id message) {
 		return [NSString stringWithFormat:@"%.2f TON", ((TDSuggestedPostPriceGram *)price).gramCentCount / 100.0];
 	return @"";
 }
+
+BOOL TGMessagePaidMediaUnlocked(id content) {
+	if (![content isKindOfClass:TDMessagePaidMedia.class])
+		return NO;
+	for (TDPaidMedia *item in ((TDMessagePaidMedia *)content).media)
+		if (item.kind != TDPaidMediaKindPaidMediaPreview)
+			return YES;
+	return NO;
+}
+
+int64_t TGMessageSenderUserId(id message) {
+	TDMessageSender *sender = TGMessageModel(message).senderId;
+	return [sender isKindOfClass:TDMessageSenderUser.class] ? ((TDMessageSenderUser *)sender).userId : 0;
+}
+
+int64_t TGMessageSenderChatId(id message) {
+	TDMessageSender *sender = TGMessageModel(message).senderId;
+	return [sender isKindOfClass:TDMessageSenderChat.class] ? ((TDMessageSenderChat *)sender).chatId : 0;
+}
+
+TDPoll *TGMessagePoll(id message) {
+	TDMessageContent *content = TGMessageModel(message).content;
+	return [content isKindOfClass:TDMessagePoll.class] ? ((TDMessagePoll *)content).poll : nil;
+}

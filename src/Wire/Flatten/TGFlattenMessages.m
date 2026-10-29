@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import <math.h>
 
@@ -122,18 +123,6 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 			text = TGFlattenDictOf(body)[@"text"];
 	}
 
-	NSNumber *senderId = @0;
-	NSNumber *senderChatId = @0;
-	NSDictionary *sender = [TGFlattenDictOf(m)[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sender_id"]
-		: nil;
-	if (TDMessageSenderKindForTypeName(TGFlattenDictOf(sender)[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
-		if ([TGFlattenDictOf(sender)[@"chat_id"] isKindOfClass:NSNumber.class])
-			senderChatId = TGFlattenDictOf(sender)[@"chat_id"];
-	} else if ([TGFlattenDictOf(sender)[@"user_id"] isKindOfClass:NSNumber.class]) {
-		senderId = TGFlattenDictOf(sender)[@"user_id"];
-	}
-
 	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
@@ -156,75 +145,20 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
 		: 0;
 
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	return @{
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
 		@"kind" : typedContent.typeName ?: @"",
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
-		@"senderId" : senderId,
-		@"senderChatId" : senderChatId,
+		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
 		@"canRetry" : @(canRetry),
 		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),
 		@"needDropReply" : @(needDropReply),
 		@"requiredPaidMessageStarCount" : @(requiredPaidMessageStarCount),
 		@"sendErrorMessage" : TGSendFailureMessage(sendingState, NO) ?: @"",
-	};
-}
-
-NSString *TGQuickReplyContentLabel(NSString *kind) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
-		case TDMessageContentKindMessagePhoto:
-			return TGStr_Message_Photo();
-		case TDMessageContentKindMessageVideo:
-			return TGStr_Message_Video();
-		case TDMessageContentKindMessageAnimation:
-			return TGStr_Message_Animation();
-		case TDMessageContentKindMessageSticker:
-			return TGStr_Message_Sticker();
-		case TDMessageContentKindMessageVoiceNote:
-			return TGStr_Message_Audio();
-		case TDMessageContentKindMessageVideoNote:
-			return TGStr_Message_VideoMessage();
-		case TDMessageContentKindMessageDocument:
-			return TGStr_Message_File();
-		case TDMessageContentKindMessageAudio:
-			return TGStr_SharedMedia_CategoryOther();
-		case TDMessageContentKindMessageContact:
-			return TGStr_Message_Contact();
-		case TDMessageContentKindMessagePoll:
-			return TGStr_Watch_Message_Poll();
-		case TDMessageContentKindMessageLocation:
-			return TGStr_Message_Location();
-		case TDMessageContentKindMessageRichMessage:
-			return TGStr_Attachment_Article();
-		default:
-			break;
-	}
-	return TGFlattenLength(kind) ? TGStr_Watch_Message_Unsupported() : @"";
-}
-
-NSDictionary *TGQuickReplyShortcutFromUpdate(NSDictionary *shortcut) {
-	if (![shortcut isKindOfClass:NSDictionary.class])
-		return nil;
-	NSNumber *shortcutId = TGFlattenDictOf(shortcut)[@"id"];
-	if (![shortcutId isKindOfClass:NSNumber.class])
-		return nil;
-
-	NSDictionary *brief = TGMsgBrief(TGFlattenDictOf(shortcut)[@"first_message"]);
-	NSString *preview = TGFlattenDictOf(brief)[@"text"];
-	if (!TGFlattenLength(preview))
-		preview = TGQuickReplyContentLabel(TGFlattenDictOf(brief)[@"kind"] ?: @"");
-
-	return @{
-		@"id" : shortcutId,
-		@"name" : [TGFlattenDictOf(shortcut)[@"name"] isKindOfClass:NSString.class]
-			? TGFlattenDictOf(shortcut)[@"name"]
-			: @"",
-		@"messageCount" : TGFlattenDictOf(shortcut)[@"message_count"] ?: @0,
-		@"preview" : preview ?: @"",
 	};
 }
 

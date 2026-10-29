@@ -176,3 +176,29 @@ TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGChatDerivationTestNewChatUpdateYieldsTypedChat(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	NSDictionary *update = @{
+		@"@type" : @"updateNewChat",
+		@"chat" : @{
+			@"@type" : @"chat",
+			@"id" : @77,
+			@"title" : @"Fresh",
+			@"type" : @{@"@type" : @"chatTypeBasicGroup", @"basic_group_id" : @3},
+			@"positions" : @[],
+		},
+	};
+	TDChat *chat = TGChatFromNewChatUpdate(update);
+	TGTestExpectTrue(&outcome, [chat isKindOfClass:TDChat.class],
+		"a new chat from updateNewChat must arrive as a typed TDChat, not a dictionary");
+	TGTestExpectTrue(&outcome, chat.identifier == 77 && [chat.title isEqualToString:@"Fresh"],
+		"the typed chat must keep the id and title of the update");
+	TGTestExpectTrue(&outcome, TGChatBasicGroupId(chat) == 3,
+		"the typed chat must keep its basic group");
+	TGTestExpectTrue(&outcome, TGChatFromNewChatUpdate(@{@"@type" : @"updateNewChat"}) == nil,
+		"an update without a chat must yield no chat");
+
+	return outcome;
+}

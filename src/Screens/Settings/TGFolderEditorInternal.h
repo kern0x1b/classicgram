@@ -1,5 +1,7 @@
 #import "TGFolderEditorViewController.h"
 
+@class TDChatFolderInviteLink;
+
 @interface TGFolderEditorViewController () <UIAlertViewDelegate, UIActionSheetDelegate>
 
 @property (nonatomic, assign, readonly) NSInteger folderId;
@@ -9,7 +11,7 @@
 @property (nonatomic, assign) NSInteger chosenChatLimit;
 @property (nonatomic, assign) NSInteger folderLimit;
 @property (nonatomic, strong) NSMutableArray *inviteLinks;
-@property (nonatomic, strong) NSDictionary *activeLink;
+@property (nonatomic, strong) TDChatFolderInviteLink *activeLink;
 @property (nonatomic, strong) NSString *defaultIconName;
 @property (nonatomic, strong) UILabel *statusLabel;
 
@@ -58,10 +60,10 @@
 - (void)showInviteLinkFiltersUnsupportedAlert;
 - (void)createInviteLink;
 - (void)finishCreatingInviteLinkWithChatIds:(NSArray *)chatIds;
-- (void)openLinkActionsForLink:(NSDictionary *)link;
+- (void)openLinkActionsForLink:(TDChatFolderInviteLink *)link;
 - (void)renameActiveLink;
-- (void)pushChatPickerForEditingLink:(NSDictionary *)link withName:(NSString *)name;
-- (void)finishEditingLink:(NSDictionary *)link name:(NSString *)name chatIds:(NSArray *)chatIds;
-- (void)deleteLink:(NSDictionary *)link;
+- (void)pushChatPickerForEditingLink:(TDChatFolderInviteLink *)link withName:(NSString *)name;
+- (void)finishEditingLink:(TDChatFolderInviteLink *)link name:(NSString *)name chatIds:(NSArray *)chatIds;
+- (void)deleteLink:(TDChatFolderInviteLink *)link;
 
 @end

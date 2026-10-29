@@ -8,6 +8,10 @@
 #import "TGWebPageDerivation.h"
 #import "TDLib.h"
 
+static BOOL TGWebLinkIsLoginUrlInfo(TDLoginUrlInfo *info) {
+	return info && (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen || info.kind == TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation);
+}
+
 static TDError *TGWebLinksFailure(void) {
 	return [[TDError alloc] initWithCode:500 message:TGStr_Login_UnknownError()];
 }
@@ -17,7 +21,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - link routing
 
 - (void)resolveLink:(NSString *)url
-		 completion:(void (^)(NSDictionary *, TDError *))completion {
+		 completion:(void (^)(TDInternalLinkType *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -31,12 +35,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkInternalInfo(result, url);
-			if (!info) {
+			if (!result) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 
@@ -83,7 +86,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - external links
 
 - (void)externalLinkInfoForUrl:(NSString *)url
-					completion:(void (^)(NSDictionary *, TDError *))completion {
+					completion:(void (^)(TDLoginUrlInfo *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -97,12 +100,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkLoginUrlInfo(result);
-			if (!info) {
+			if (!TGWebLinkIsLoginUrlInfo(result)) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 
@@ -133,7 +135,7 @@ static TDError *TGWebLinksFailure(void) {
 - (void)loginUrlInfoForButton:(int64_t)buttonId
 					inMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^)(NSDictionary *, TDError *))completion {
+				   completion:(void (^)(TDLoginUrlInfo *, TDError *))completion {
 	[self sendFunction:[[TDGetLoginUrlInfo alloc] initWithChatId:chatId messageId:messageId buttonId:buttonId]
 		typedCompletion:^(TDLoginUrlInfo *result, TDError *error) {
 			if (!completion)
@@ -142,12 +144,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkLoginUrlInfo(result);
-			if (!info) {
+			if (!TGWebLinkIsLoginUrlInfo(result)) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 
@@ -197,7 +198,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - third-party login (oauth)
 
 - (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^)(NSDictionary *, TDError *))completion {
+				 completion:(void (^)(TDOauthLinkInfo *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -211,12 +212,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkOauthInfo(result);
-			if (!info) {
+			if (!result) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 
@@ -383,7 +383,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer
-								completion:(void (^)(NSArray *, TDError *))completion {
+								completion:(void (^)(NSArray<TDTMeUrl *> *, TDError *))completion {
 	[self sendFunction:[[TDGetRecentlyVisitedTMeUrls alloc] initWithReferrer:referrer]
 		typedCompletion:^(TDTMeUrls *result, TDError *error) {
 			if (!completion)
@@ -392,7 +392,7 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGWebLinkTMeUrls(result.urls), nil);
+			completion(result.urls, nil);
 		}];
 }
 

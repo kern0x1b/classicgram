@@ -8,7 +8,6 @@
 #import "TGClient.h"
 #import "TGClient+Messages.h"
 #import "TGMessageModel.h"
-#import "TDMessage.h"
 #import "TGSnackbar.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGActionSheet.h"

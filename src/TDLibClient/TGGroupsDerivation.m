@@ -261,18 +261,12 @@ NSString *TGTitleForMemberPermissionKey(NSString *key) {
 	return title ?: (TGGroupsString(key).length ? key : @"");
 }
 
-NSDictionary *TGMentionCandidate(int64_t userId, NSString *username, NSString *firstName,
-	NSString *lastName, NSString *fallbackName) {
-	NSString *displayName = [[NSString stringWithFormat:@"%@ %@",
-		TGGroupsString(firstName), TGGroupsString(lastName)]
+NSString *TGMentionCandidateName(TDUser *user) {
+	NSString *displayName = [[NSString stringWithFormat:@"%@ %@", user.firstName ?: @"", user.lastName ?: @""]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-	if (!displayName.length)
-		displayName = TGGroupsString(fallbackName);
-	if (!displayName.length)
-		displayName = TGGroupsString(username);
-	return @{
-		@"id" : @(userId),
-		@"username" : TGGroupsString(username),
-		@"name" : displayName,
-	};
+	return displayName.length ? displayName : TGMentionCandidateUsername(user);
+}
+
+NSString *TGMentionCandidateUsername(TDUser *user) {
+	return user.usernames.activeUsernames.firstObject ?: @"";
 }

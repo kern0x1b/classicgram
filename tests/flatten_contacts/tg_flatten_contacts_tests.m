@@ -1,5 +1,7 @@
 #import "tg_flatten_contacts_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenContacts.h"
+#import "TDUser.h"
+#import "TDUsernames.h"
 #import <Foundation/Foundation.h>
 
 TGTestOutcome TGFlattenContactsTestBirthdateWithDayMonthAndYear(void) {
@@ -133,15 +135,15 @@ TGTestOutcome TGFlattenContactsTestFlatUserComposesRealisticPayload(void) {
 		@"first_name" : @"Ada",
 		@"last_name" : @"Lovelace",
 		@"phone_number" : @"+1234567890",
-		@"usernames" : @{@"active_usernames" : @[ @"ada" ]},
-		@"profile_photo" : @{@"small" : @{@"id" : @555}},
+		@"usernames" : @{@"@type" : @"usernames", @"active_usernames" : @[ @"ada" ]},
+		@"profile_photo" : @{@"@type" : @"profilePhoto", @"small" : @{@"@type" : @"file", @"id" : @555}},
 		@"is_contact" : @YES,
 		@"is_mutual_contact" : @YES,
 		@"is_close_friend" : @NO,
 		@"is_premium" : @YES,
 	};
 
-	NSDictionary *flat = TGFlatUser(user);
+	NSDictionary *flat = TGFlatUser([TDUser objectWithJSON:user]);
 
 	TGTestExpectTrue(&outcome, flat != nil,
 			"a well-formed user payload must compose to a dictionary, not nil");
@@ -174,9 +176,9 @@ TGTestOutcome TGFlattenContactsTestFlatUserRejectsWrongType(void) {
 
 	TGTestExpectTrue(&outcome, TGFlatUser(nil) == nil,
 			"a nil user must compose to nil, not crash");
-	TGTestExpectTrue(&outcome, TGFlatUser(@{@"@type" : @"error"}) == nil,
+	TGTestExpectTrue(&outcome, TGFlatUser([TDUser objectWithJSON:@{@"@type" : @"error"}]) == nil,
 			"a payload whose @type is not \"user\" must compose to nil");
-	TGTestExpectTrue(&outcome, TGFlatUser((NSDictionary *)@"not a dictionary") == nil,
+	TGTestExpectTrue(&outcome, TGFlatUser([TDUser objectWithJSON:@"not a dictionary"]) == nil,
 			"a non-dictionary input must compose to nil, not crash");
 
 	return outcome;
@@ -185,12 +187,13 @@ TGTestOutcome TGFlattenContactsTestFlatUserRejectsWrongType(void) {
 TGTestOutcome TGFlattenContactsTestFirstUsernamePrefersActiveUsername(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *user = @{
+	TDUser *user = [TDUser objectWithJSON:@{@"@type" : @"user",
 		@"usernames" : @{
+			@"@type" : @"usernames",
 			@"active_usernames" : @[ @"primary", @"secondary" ],
 			@"editable_username" : @"editable",
 		},
-	};
+	}];
 
 	TGTestExpectTrue(&outcome, [TGFirstUsername(user) isEqualToString:@"primary"],
 			"when active_usernames is non-empty, the first active username must win over the editable one");
@@ -201,12 +204,13 @@ TGTestOutcome TGFlattenContactsTestFirstUsernamePrefersActiveUsername(void) {
 TGTestOutcome TGFlattenContactsTestFirstUsernameFallsBackToEditableUsername(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *user = @{
+	TDUser *user = [TDUser objectWithJSON:@{@"@type" : @"user",
 		@"usernames" : @{
+			@"@type" : @"usernames",
 			@"active_usernames" : @[],
 			@"editable_username" : @"editable",
 		},
-	};
+	}];
 
 	TGTestExpectTrue(&outcome, [TGFirstUsername(user) isEqualToString:@"editable"],
 			"when active_usernames is empty, the editable username must be used");
@@ -217,7 +221,7 @@ TGTestOutcome TGFlattenContactsTestFirstUsernameFallsBackToEditableUsername(void
 TGTestOutcome TGFlattenContactsTestFirstUsernameEmptyWhenNoUsernames(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGFirstUsername(@{}) isEqualToString:@""],
+	TGTestExpectTrue(&outcome, [TGFirstUsername([TDUser objectWithJSON:@{@"@type" : @"user"}]) isEqualToString:@""],
 			"a user with no usernames dictionary at all must fall back to an empty string, not crash");
 	TGTestExpectTrue(&outcome, [TGFirstUsername(nil) isEqualToString:@""],
 			"a nil user must fall back to an empty string, not crash");

@@ -118,30 +118,6 @@ NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
 	};
 }
 
-NSDictionary * _Nullable TGCMFlatInviteLink(TDChatInviteLink *link) {
-	if (!link)
-		return nil;
-	NSMutableDictionary *out = [@{
-		@"link" : link.inviteLink ?: @"",
-		@"name" : link.name ?: @"",
-		@"creatorId" : @(link.creatorUserId),
-		@"date" : @(link.date),
-		@"editDate" : @(link.editDate),
-		@"expirationDate" : @(link.expirationDate),
-		@"memberLimit" : @(link.memberLimit),
-		@"memberCount" : @(link.memberCount),
-		@"pendingRequests" : @(link.pendingJoinRequestCount),
-		@"requiresApproval" : @(link.createsJoinRequest),
-		@"isPrimary" : @(link.isPrimary),
-		@"isRevoked" : @(link.isRevoked),
-	} mutableCopy];
-	if (link.subscriptionPricing) {
-		out[@"subscriptionStarCount"] = @(link.subscriptionPricing.starCount);
-		out[@"subscriptionPeriod"] = @(link.subscriptionPricing.period);
-	}
-	return out;
-}
-
 NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name) {
 	return @{
 		@"userId" : @(administrator.userId),
@@ -150,39 +126,6 @@ NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString
 		@"isOwner" : @(administrator.isOwner),
 		@"canBeEdited" : @(administrator.canBeEdited),
 	};
-}
-
-NSDictionary *TGCMFlatJoinRequest(TDChatJoinRequest *request, NSString *name) {
-	return @{
-		@"userId" : @(request.userId),
-		@"name" : name ?: @"",
-		@"bio" : request.bio ?: @"",
-		@"date" : @(request.date),
-	};
-}
-
-NSDictionary *TGCMFlatInviteLinkMember(TDChatInviteLinkMember *member, NSString *name) {
-	return @{
-		@"userId" : @(member.userId),
-		@"name" : name ?: @"",
-		@"date" : @(member.joinedChatDate),
-		@"approverId" : @(member.approverUserId),
-	};
-}
-
-NSDictionary *TGCMFlatInviteLinkPreview(TDChatInviteLinkInfo *info) {
-	NSMutableDictionary *out = [@{
-		@"chatId" : @(info.chatId),
-		@"title" : info.title ?: @"",
-		@"description" : info.descriptionValue ?: @"",
-		@"memberCount" : @(info.memberCount),
-		@"requiresApproval" : @(info.createsJoinRequest),
-		@"isPublic" : @(info.isPublic),
-		@"isChannel" : @(info.type.kind == TDInviteLinkChatTypeKindInviteLinkChatTypeChannel),
-	} mutableCopy];
-	if (info.photo.small)
-		out[@"photoFileId"] = @(info.photo.small.identifier);
-	return out;
 }
 
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {

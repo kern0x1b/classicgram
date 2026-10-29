@@ -5,6 +5,7 @@
 #import "TGTableScreenLayout.h"
 #import "TGTableSection.h"
 #import "TGWebBrowserExceptionRows.h"
+#import "TDLib.h"
 #import "TGWebBrowserSettingsScreen.h"
 
 static NSString *const kTGScreenSchemaWebBrowserLinksFooter = @"Links you tap in Telegram open here, unless a website below is set to always open the other way.";
@@ -71,6 +72,15 @@ static NSString *const kTGScreenSchemaWebBrowserLinksFooter = @"Links you tap in
 }
 
 @end
+
+static TDWebDomainException *TGWebBrowserTestException(NSString *domain, NSString *url) {
+	NSMutableDictionary *json = [@{@"@type" : @"webDomainException", @"title" : @""} mutableCopy];
+	if (domain)
+		json[@"domain"] = domain;
+	if (url)
+		json[@"url"] = url;
+	return [TDWebDomainException objectWithJSON:json];
+}
 
 static TGScreenSchemaStubWebBrowserSource *TGScreenSchemaWebBrowserSource(BOOL opensExternally, BOOL anyExceptions) {
 	TGScreenSchemaStubWebBrowserSource *source = [[TGScreenSchemaStubWebBrowserSource alloc] init];
@@ -141,7 +151,7 @@ TGTestOutcome TGScreenSchemaWebBrowserTestShape(void) {
 
 	source.inAppHeaderText = @"OPEN IN-APP";
 	source.inAppFooterText = @"These sites will still be opened in-app.";
-	source.inAppEntries = @[ @{ @"domain": @"a.com" } ];
+	source.inAppEntries = @[ TGWebBrowserTestException(@"a.com", nil) ];
 	TGTableScreen *withEntries = TGWebBrowserSettingsScreenBuild(source);
 	TGTestExpectTrue(&outcome, [((TGTableSection *)withEntries.sections[1]).header isEqualToString:@"OPEN IN-APP"],
 		"the in-app heading is the text the source gives");
@@ -222,8 +232,8 @@ TGTestOutcome TGScreenSchemaWebBrowserTestExceptionRowsAndRemoval(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGScreenSchemaStubWebBrowserSource *source = TGScreenSchemaWebBrowserSource(NO, YES);
-	source.inAppEntries = @[ @{ @"domain": @"a.com", @"url": @"https://a.com/x" }, @{ @"domain": @"b.org" } ];
-	source.externalEntries = @[ @{ @"domain": @"c.net" } ];
+	source.inAppEntries = @[ TGWebBrowserTestException(@"a.com", @"https://a.com/x"), TGWebBrowserTestException(@"b.org", nil) ];
+	source.externalEntries = @[ TGWebBrowserTestException(@"c.net", nil) ];
 	TGTableScreen *screen = TGWebBrowserSettingsScreenBuild(source);
 
 	TGTestExpectEqualInteger(&outcome, ((TGTableSection *)screen.sections[1]).rows.count, 2, "two in-app exceptions are two rows");
@@ -294,15 +304,15 @@ TGTestOutcome TGScreenSchemaWebBrowserTestExceptionsSection(void) {
 TGTestOutcome TGScreenSchemaWebBrowserTestRemovalURLAndRows(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(@{ @"domain": @"d", @"url": @"https://d/x" }) isEqualToString:@"https://d/x"],
+	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(TGWebBrowserTestException(@"d", @"https://d/x")) isEqualToString:@"https://d/x"],
 		"an exception with a URL is removed by its URL");
-	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(@{ @"domain": @"d" }) isEqualToString:@"d"],
+	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(TGWebBrowserTestException(@"d", nil)) isEqualToString:@"d"],
 		"an exception without a URL is removed by its domain");
-	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(@{ @"domain": @"d", @"url": @"" }) isEqualToString:@"d"],
+	TGTestExpectTrue(&outcome, [TGWebBrowserExceptionRemovalURL(TGWebBrowserTestException(@"d", @"")) isEqualToString:@"d"],
 		"an exception with an empty URL is removed by its domain");
 
 	__block NSMutableArray *removed = [NSMutableArray array];
-	NSArray *rows = TGWebBrowserExceptionRows(@[ @{ @"domain": @"a" }, @{ @"domain": @"b" }, @{ @"domain": @"c" } ], @"exception.x",
+	NSArray *rows = TGWebBrowserExceptionRows(@[ TGWebBrowserTestException(@"a", nil), TGWebBrowserTestException(@"b", nil), TGWebBrowserTestException(@"c", nil) ], @"exception.x",
 		^(NSString *url) {
 			[removed addObject:url];
 		});

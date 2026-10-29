@@ -13,6 +13,7 @@
 #import "TGClient+ChatState.h"
 #import "TGClient+ChatManagement.h"
 #import "TGFlattenChatState.h"
+#import "TGTDLibInt64.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatActionPhraseComposer.h"
@@ -36,7 +37,6 @@
 #import "TGClient+AiWriting.h"
 #import "TGClient+SecretChats.h"
 #import "TGClient+Premium.h"
-#import "TGDownloadsUpdate.h"
 #import "TGFlattenMessage.h"
 #import "TGCall.h"
 #import "TGBackgroundSession.h"
@@ -371,7 +371,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 				? obj[@"unread_unmuted_count"]
 				: nil;
 			if (unread && unmutedUnread) {
-				TGChatListId listId = TGChatListIdFromObject(obj[@"chat_list"]);
+				TGChatListId listId = TGChatListIdFromTD([TDChatList objectWithJSON:obj[@"chat_list"]]);
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGUnreadMessageCountDidChangeNotification
 								  object:self
@@ -423,7 +423,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateDeleteMessages:obj];
 			break;
 		case TGUpdateGroupNewChat:
-			[self mergeChat:obj[@"chat"]];
+			[self mergeChat:TGChatFromNewChatUpdate(obj)];
 			break;
 		case TGUpdateGroupChatState:
 			[self applyChatUpdate:obj];
@@ -488,15 +488,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupDefaultBackground: {
 			BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
-			NSDictionary *backgroundRow = TGASBackgroundRow(obj[@"background"]);
+			TDBackground *background = obj[@"background"];
 			if (!forDarkTheme) {
-				BOOL isPhoto = backgroundRow && [backgroundRow[@"kind"] isEqualToString:@"wallpaper"];
-				[TGTheme shared].defaultBackgroundId = isPhoto ? backgroundRow[@"id"] : nil;
+				BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
+				[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
 			}
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatBackgroundDidChangeNotification
-							  object:nil
-							userInfo:backgroundRow ? @{TGDefaultBackgroundRowKey : backgroundRow} : nil];
+							  object:nil];
 			break;
 		}
 		case TGUpdateGroupChatTheme:
@@ -774,7 +773,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupUnreadChatCount: {
-			TGChatListId chatCountListId = TGChatListIdFromObject(obj[@"chat_list"]);
+			TGChatListId chatCountListId = TGChatListIdFromTD([TDChatList objectWithJSON:obj[@"chat_list"]]);
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGUnreadChatCountDidChangeNotification
 							  object:self
@@ -908,14 +907,16 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	BOOL contactStatusChanged = NO;
 	if (u[@"id"]) {
 		TDUser *user = [[TDUser alloc] initWithJSON:u];
+		if (!u[@"accent_color_id"])
+			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
-			self.usersById[u[@"id"]] = name;
+			self.usersById[@(user.identifier)] = name;
 		TDUser *previous = self.userRecordsById[@(user.identifier)];
 		if (previous && (previous.isContact != user.isContact || previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
 		self.userRecordsById[@(user.identifier)] = user;
-		if (self.me[@"id"] && [self.me[@"id"] isEqual:u[@"id"]])
+		if (self.me[@"id"] && TGTDLibInt64(self.me[@"id"]) == user.identifier)
 			[self handleMeUser:u];
 	}
 	[self cacheProfilePhoto:u];
@@ -1000,13 +1001,13 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdatePoll:(NSDictionary *)obj {
-	NSDictionary *fields = TGFlattenPollFields(obj[@"poll"], nil);
-	if (![fields[@"pollId"] longLongValue])
+	TDPoll *poll = [TDPoll objectWithJSON:obj[@"poll"]];
+	if (!poll.identifier)
 		return;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGPollDidChangeNotification
 					  object:self
-					userInfo:@{TGPollDataKey : fields}];
+					userInfo:@{TGPollDataKey : poll}];
 }
 
 - (void)handleUpdateDeleteMessages:(NSDictionary *)obj {
@@ -1092,12 +1093,10 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 }
 
 - (void)handleUpdateDownloads:(NSDictionary *)obj {
-	NSDictionary *summary = TGDownloadsSummaryFromUpdate(obj);
-	NSDictionary *info = summary ? @{TGDownloadsSummaryKey : summary} : nil;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGDownloadsDidChangeNotification
 					  object:self
-					userInfo:info];
+					userInfo:nil];
 }
 
 - (void)handleUpdateFile:(NSDictionary *)obj {
@@ -1278,9 +1277,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 
 	int64_t statusUserId = [obj[@"user_id"] longLongValue];
 	BOOL wasOnline = [self cachedPresenceForUserId:statusUserId].isOnline;
-	TDUser *record = obj[@"user_id"] ? self.userRecordsById[obj[@"user_id"]] : nil;
+	TDUser *record = obj[@"user_id"] ? self.userRecordsById[@(statusUserId)] : nil;
 	if (record && obj[@"status"])
-		self.userRecordsById[obj[@"user_id"]] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
+		self.userRecordsById[@(statusUserId)] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification

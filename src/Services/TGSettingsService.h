@@ -4,6 +4,7 @@
 #import "TDAutosaveSettingsScope.h"
 
 @class TDAddedProxy;
+@class TDBackground;
 @class TDChat;
 @class TDError;
 @class TDUser;
@@ -123,41 +124,40 @@
 						  completion:(void (^)(TDError *error))completion;
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion;
+							  completion:(void (^)(NSArray<TDBackground *> *backgrounds, TDError *error))completion;
 
 + (void)setDefaultBackgroundId:(NSString *)backgroundId
 					   blurred:(BOOL)blurred
 						moving:(BOOL)moving
 				  forDarkTheme:(BOOL)forDarkTheme
-					completion:(void (^)(NSDictionary *background, TDError *error))completion;
+					completion:(void (^)(TDBackground *background, TDError *error))completion;
 
-+ (void)setDefaultBackgroundRow:(NSDictionary *)row
-						blurred:(BOOL)blurred
-				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background, TDError *error))completion;
++ (void)setDefaultBackground:(TDBackground *)background
+					 blurred:(BOOL)blurred
+				forDarkTheme:(BOOL)forDarkTheme
+				  completion:(void (^)(TDBackground *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background, TDError *error))completion;
+					   completion:(void (^)(TDBackground *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundGradientTop:(NSInteger)topColor
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background, TDError *error))completion;
+							 completion:(void (^)(TDBackground *background, TDError *error))completion;
 
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background, TDError *error))completion;
+						completion:(void (^)(TDBackground *background, TDError *error))completion;
 
 + (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^)(TDError *error))completion;
 
-+ (void)shareUrlForBackgroundNamed:(NSString *)name
-							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url, TDError *error))completion;
++ (void)shareUrlForBackground:(TDBackground *)background
+				   completion:(void (^)(NSString *url, TDError *error))completion;
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion;
++ (void)removeInstalledBackground:(TDBackground *)background completion:(void (^)(TDError *error))completion;
 
 + (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion;
 

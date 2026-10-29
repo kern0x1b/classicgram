@@ -1,4 +1,5 @@
 #import "tg_stickers_tests.h"
+#import "TDLib.h"
 #import "TDStickerSets.h"
 #import "TDStickerSetInfo.h"
 #import "TDCheckStickerSetNameResult.h"
@@ -105,22 +106,22 @@ TGTestOutcome TGStickersTestOutlineDerivesLinesAndCurves(void) {
 	TGTestExpectEqualInteger(&outcome, commands.count, 2,
 			"both commands of the path are kept");
 	if (commands.count == 2) {
-		NSDictionary *line = commands[0];
-		NSDictionary *curve = commands[1];
-		TGTestExpectTrue(&outcome, [line[@"type"] isEqualToString:@"line"],
-				"a command without control points is a line");
-		TGTestExpectEqualDouble(&outcome, [line[@"x"] doubleValue], 1.5, 0.0001,
-				"a line ends at its end point");
-		TGTestExpectEqualDouble(&outcome, [line[@"y"] doubleValue], 2.0, 0.0001,
-				"a line ends at its end point on the y axis");
-		TGTestExpectTrue(&outcome, [curve[@"type"] isEqualToString:@"curve"],
-				"a cubic command is a curve");
-		TGTestExpectEqualDouble(&outcome, [curve[@"c1x"] doubleValue], 3.0, 0.0001,
-				"a curve keeps its start control point");
-		TGTestExpectEqualDouble(&outcome, [curve[@"c2y"] doubleValue], 6.0, 0.0001,
-				"a curve keeps its end control point");
-		TGTestExpectEqualDouble(&outcome, [curve[@"x"] doubleValue], 7.0, 0.0001,
-				"a curve ends at its end point");
+		TDVectorPathCommandLine *line = commands[0];
+		TDVectorPathCommandCubicBezierCurve *curve = commands[1];
+		TGTestExpectTrue(&outcome, line.kind == TDVectorPathCommandKindVectorPathCommandLine,
+			"a command without control points is a line");
+		TGTestExpectEqualDouble(&outcome, TGStickerOutlineEndPoint(line).x, 1.5, 0.0001,
+			"a line ends at its end point");
+		TGTestExpectEqualDouble(&outcome, TGStickerOutlineEndPoint(line).y, 2.0, 0.0001,
+			"a line ends at its end point on the y axis");
+		TGTestExpectTrue(&outcome, curve.kind == TDVectorPathCommandKindVectorPathCommandCubicBezierCurve,
+			"a cubic command is a curve");
+		TGTestExpectEqualDouble(&outcome, curve.startControlPoint.x, 3.0, 0.0001,
+			"a curve keeps its start control point");
+		TGTestExpectEqualDouble(&outcome, curve.endControlPoint.y, 6.0, 0.0001,
+			"a curve keeps its end control point");
+		TGTestExpectEqualDouble(&outcome, TGStickerOutlineEndPoint(curve).x, 7.0, 0.0001,
+			"a curve ends at its end point");
 	}
 
 	return outcome;
@@ -157,16 +158,14 @@ TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
 		@"source" : @{@"@type" : @"emojiCategorySourceSearch", @"emojis" : @[@"😀", @"😃"]},
 		@"is_greeting" : @YES,
 	}];
-	NSDictionary *entry = TGStickerEmojiCategoryEntry(search);
-
-	TGTestExpectTrue(&outcome, [entry[@"name"] isEqualToString:@"Smiles"],
-			"a category keeps its name");
-	TGTestExpectTrue(&outcome, [entry[@"isGreeting"] boolValue],
-			"a greeting category is marked as one");
-	TGTestExpectEqualInteger(&outcome, [entry[@"emojis"] count], 2,
-			"a search category lists its emojis");
-	TGTestExpectTrue(&outcome, entry[@"icon"] == nil,
-			"a category without an icon has no icon entry");
+	TGTestExpectTrue(&outcome, [search.name isEqualToString:@"Smiles"],
+		"a category keeps its name");
+	TGTestExpectTrue(&outcome, search.isGreeting,
+		"a greeting category is marked as one");
+	TGTestExpectEqualInteger(&outcome, TGStickerEmojiCategoryEmojis(search).count, 2,
+		"a search category lists its emojis");
+	TGTestExpectTrue(&outcome, search.icon == nil,
+		"a category without an icon has no icon");
 
 	TDEmojiCategory *premium = [TDEmojiCategory objectWithJSON:@{
 		@"@type" : @"emojiCategory",
@@ -174,8 +173,8 @@ TGTestOutcome TGStickersTestEmojiCategoryNamesSearchEmojisOnly(void) {
 		@"source" : @{@"@type" : @"emojiCategorySourcePremium"},
 		@"is_greeting" : @NO,
 	}];
-	TGTestExpectEqualInteger(&outcome, [TGStickerEmojiCategoryEntry(premium)[@"emojis"] count], 0,
-			"a premium category lists no emojis of its own");
+	TGTestExpectEqualInteger(&outcome, TGStickerEmojiCategoryEmojis(premium).count, 0,
+		"a premium category lists no emojis of its own");
 
 	return outcome;
 }

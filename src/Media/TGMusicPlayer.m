@@ -9,6 +9,7 @@
 #import "TGVoiceDecoder.h"
 #import "TGCall.h"
 #import "TGPreferenceFlags.h"
+#import "TGMessageModel.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
@@ -173,6 +174,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 								? [fileName.lastPathComponent stringByDeletingPathExtension]
 								: TGStr_Attachment_Audio());
 
+	TDMessageContent *typed = TGMessageModel(message).content;
 	return @{
 		TGMusicTrackMessageId : message[@"id"],
 		TGMusicTrackChatId : [NSNumber numberWithLongLong:chatId],
@@ -182,12 +184,10 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 		TGMusicTrackFileName : fileName,
 		TGMusicTrackDuration : message[@"duration"] ?: @0,
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
-		TGMusicTrackSender : TGMusicSenderName([message[@"senderId"] longLongValue],
+		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
 			[message[@"outgoing"] boolValue]),
 		TGMusicTrackDate : message[@"date"] ?: @0,
-		TGMusicTrackAlbumCoverId : ([message[@"albumCoverId"] isKindOfClass:NSNumber.class]
-				? message[@"albumCoverId"]
-				: @0),
+		TGMusicTrackAlbumCoverId : @([typed isKindOfClass:TDMessageAudio.class] ? ((TDMessageAudio *)typed).audio.albumCoverThumbnail.file.identifier : 0),
 	};
 }
 

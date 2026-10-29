@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "TDLib.h"
 
 @class TDFormattedText;
 @class TDInputChecklistTask;
@@ -23,5 +24,8 @@ NSArray<TDInputChecklistTask *> * _Nullable TGMessagesInputChecklistTasks(NSArra
 TDMessageSchedulingState *TGMessagesSchedulingState(BOOL whenOnline, NSTimeInterval sendDate);
 TDFormattedText *_Nullable TGMessageContentText(TDMessageContent *_Nullable content);
 TDFormattedText *_Nullable TGMessageContentCaption(TDMessageContent *_Nullable content);
+
+NSString *TGQuickReplyContentLabel(TDMessageContentKind kind);
+NSString *TGQuickReplyPreview(TDQuickReplyMessage *_Nullable message);
 
 NS_ASSUME_NONNULL_END

@@ -22,7 +22,6 @@ extern NSString *const TGGroupCallDidChangeNotification;
 extern NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification;
 extern NSString *const TGWebBrowserSettingsDidChangeNotification;
 extern NSString *const TGChatBackgroundDidChangeNotification;
-extern NSString *const TGDefaultBackgroundRowKey;
 extern NSString *const TGChatHasScheduledMessagesDidChangeNotification;
 extern NSString *const TGChatMemberDidChangeNotification;
 extern NSString *const TGChatMemberUserIdKey;
@@ -85,7 +84,6 @@ extern NSString *const TGMessageDataKey;
 extern NSString *const TGMessageDeletedIdKey;
 
 extern NSString *const TGDownloadsDidChangeNotification;
-extern NSString *const TGDownloadsSummaryKey;
 extern NSString *const TGPollDidChangeNotification;
 extern NSString *const TGPollDataKey;
 

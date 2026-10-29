@@ -6,10 +6,17 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+@class TDBackground;
+@class TDQuickReplyShortcut;
+@class TDUser;
 #import "TGVoiceRecorder.h"
 #import "TGMusicPlayer.h"
 #import "TGAudioMetadata.h"
 #import "TGChatComposerState.h"
+#import "TDOauthLinkInfo.h"
+#import "TDChatInviteLinkInfo.h"
+@class TDInternalLinkType;
+@class TDSettingsSection;
 #import "TGFileStatusView.h"
 #import "TGRichText.h"
 #import "TGChatLayoutBridge.h"
@@ -406,7 +413,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, copy) NSString *chatBackgroundId;
 @property (nonatomic, assign) NSUInteger chatWallpaperLoadGeneration;
 @property (nonatomic, assign) NSUInteger chatThemeLoadGeneration;
-@property (nonatomic, strong) NSDictionary *chatThemeBackgroundRow;
+@property (nonatomic, strong) TDBackground *chatThemeBackgroundRow;
 @property (nonatomic, assign) BOOL chatThemeUnresolved;
 @property (nonatomic, strong) UIButton *stickerButton;
 @property (nonatomic, strong) UIView *stickerPanel;
@@ -700,7 +707,7 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Wallpaper)
 
 - (void)loadChatWallpaper;
-- (void)applyChatWallpaperRow:(NSDictionary *)row generation:(NSUInteger)generation;
+- (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
 - (void)chatBackgroundChanged:(NSNotification *)note;
 - (void)offerWallpaperRevertForMessage:(NSDictionary *)m;
 - (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;
@@ -953,13 +960,13 @@ BOOL TGChatIsPad(void);
 - (BOOL)handleRichTapInRow:(NSInteger)row;
 - (void)reloadRow:(NSInteger)row;
 - (void)resolveAndOpenLink:(NSString *)url;
-- (BOOL)routeInternalLink:(NSDictionary *)link;
-- (BOOL)routeSettingsLink:(NSDictionary *)link;
+- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl;
+- (BOOL)routeSettingsLink:(TDSettingsSection *)section;
 - (void)presentOauthLoginForUrl:(NSString *)url;
 - (void)presentOauthMatchCodePickerForUrl:(NSString *)url
-									 info:(NSDictionary *)info
+									 info:(TDOauthLinkInfo *)info
 									codes:(NSArray *)codes;
-- (void)presentOauthConfirmForUrl:(NSString *)url info:(NSDictionary *)info matchCode:(NSString *)matchCode;
+- (void)presentOauthConfirmForUrl:(NSString *)url info:(TDOauthLinkInfo *)info matchCode:(NSString *)matchCode;
 - (void)explainUnsupportedLink:(NSString *)url;
 - (void)openChatId:(int64_t)targetChatId title:(NSString *)title isGroup:(BOOL)isGroup;
 - (void)openChatId:(int64_t)targetChatId
@@ -1024,7 +1031,7 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (QuickReplyAutocomplete)
 
 - (BOOL)updateQuickReplySuggestions;
-- (void)sendQuickReplyCandidate:(NSDictionary *)candidate;
+- (void)sendQuickReplyCandidate:(TDQuickReplyShortcut *)candidate;
 
 @end
 
@@ -1034,7 +1041,7 @@ BOOL TGChatIsPad(void);
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite;
 - (void)startPendingBotLink:(NSString *)link;
 - (void)addBotFromLink:(NSString *)link;
-- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(NSDictionary *)info;
+- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(TDChatInviteLinkInfo *)info;
 - (NSString *)textInAlert:(UIAlertView *)alertView;
 - (void)presentAiSuggestion:(NSString *)suggestion original:(NSString *)original title:(NSString *)title;
 
@@ -1340,7 +1347,7 @@ BOOL TGChatIsPad(void);
 - (void)showMentionCandidates:(NSArray *)candidates;
 - (void)buildMentionSuggestions;
 - (void)clearMentionSuggestions;
-- (void)insertMentionCandidate:(NSDictionary *)candidate;
+- (void)insertMentionCandidate:(TDUser *)candidate;
 
 @end
 

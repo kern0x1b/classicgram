@@ -2,7 +2,7 @@
 
 @interface TGMentionSuggestionStrip : UIView
 
-@property (nonatomic, copy) void (^onCandidatePicked)(NSDictionary *candidate);
+@property (nonatomic, copy) void (^onCandidatePicked)(id candidate);
 
 @property (nonatomic, copy) void (^onVisibilityChanged)(BOOL visible);
 

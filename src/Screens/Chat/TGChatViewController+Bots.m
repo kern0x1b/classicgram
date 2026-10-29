@@ -470,7 +470,7 @@
 	int64_t viaBotId = [m[@"viaBotId"] longLongValue];
 	if (viaBotId != 0)
 		return viaBotId;
-	return [m[@"senderId"] longLongValue];
+	return TGMessageSenderUserId(m);
 }
 
 - (void)tgb_runLoginUrlButton:(NSDictionary *)button {
@@ -482,7 +482,7 @@
 	[[TGClient shared] loginUrlInfoForButton:buttonId
 								   inMessage:messageId
 									  inChat:chatId
-								  completion:^(NSDictionary *info, TDError *error) {
+								  completion:^(TDLoginUrlInfo *info, TDError *error) {
 									  TGChatViewController *strongSelf = weakSelf;
 									  if (!strongSelf)
 										  return;
@@ -490,8 +490,8 @@
 										  [strongSelf openLink:fallbackUrl];
 										  return;
 									  }
-									  if (![info[@"needsConfirmation"] boolValue]) {
-										  [strongSelf openLink:info[@"url"]];
+									  if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen && ((TDLoginUrlInfoOpen *)info).skipConfirmation) {
+										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url];
 										  return;
 									  }
 									  [strongSelf tgb_confirmLoginUrl:info
@@ -502,15 +502,23 @@
 								  }];
 }
 
-- (void)tgb_confirmLoginUrl:(NSDictionary *)info
+- (void)tgb_confirmLoginUrl:(TDLoginUrlInfo *)info
 				   buttonId:(int64_t)buttonId
 				  messageId:(int64_t)messageId
 					 chatId:(int64_t)chatId
 				fallbackUrl:(NSString *)fallbackUrl {
-	NSString *domain = [info[@"domain"] length] ? info[@"domain"] : fallbackUrl;
-	int64_t botUserId = [info[@"botUserId"] longLongValue];
+	NSString *domain = nil;
+	int64_t botUserId = 0;
+	BOOL allowWrite = NO;
+	if (info.kind == TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation) {
+		TDLoginUrlInfoRequestConfirmation *confirmation = (TDLoginUrlInfoRequestConfirmation *)info;
+		domain = confirmation.domain;
+		botUserId = confirmation.botUserId;
+		allowWrite = confirmation.requestWriteAccess;
+	}
+	if (!domain.length)
+		domain = fallbackUrl;
 	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
-	BOOL allowWrite = [info[@"requestWriteAccess"] boolValue];
 	NSMutableString *message = [NSMutableString stringWithString:TGStr_Conversation_OpenBotLinkLogin(domain, botName)];
 	if (allowWrite)
 		[message appendFormat:@"\n\n%@", TGStr_WebApp_AllowWriteConfirmation(botName)];

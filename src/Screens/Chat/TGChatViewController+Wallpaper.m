@@ -3,6 +3,8 @@
 #import "TGClient.h"
 #import "TGClient+AppSettings.h"
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGFlattenAppSettings.h"
 #import "TGTheme.h"
 #import "TGCapabilities.h"
 #import "TGFileDownloadService.h"
@@ -23,36 +25,35 @@
 
 	NSUInteger generation = ++self.chatWallpaperLoadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] chatBackgroundRowForChat:self.chatId
-									 completion:^(NSDictionary *row, NSInteger dimming, TDError *error) {
-										 __strong typeof(weakSelf) strongSelf = weakSelf;
-										 if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
-											 return;
-										 [strongSelf applyChatWallpaperRow:row generation:generation];
-									 }];
+	[[TGClient shared] chatBackgroundForChat:self.chatId
+								  completion:^(TDBackground *background, NSInteger dimming, TDError *error) {
+									  __strong typeof(weakSelf) strongSelf = weakSelf;
+									  if (!strongSelf || strongSelf.chatWallpaperLoadGeneration != generation)
+										  return;
+									  [strongSelf applyChatWallpaperRow:background generation:generation];
+								  }];
 }
 
-- (void)applyChatWallpaperRow:(NSDictionary *)row generation:(NSUInteger)generation {
-	NSString *rowId = [row[@"id"] isKindOfClass:NSString.class] ? row[@"id"] : nil;
-	self.chatBackgroundId = rowId;
+- (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation {
+	self.chatBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
 
 	if (!row) {
 		self.wallpaperView.image = [TGCapabilities canShowWallpaper] ? [[TGTheme shared] wallpaper] : nil;
 		return;
 	}
 
-	NSNumber *fileId = [row[@"fileId"] isKindOfClass:NSNumber.class] ? row[@"fileId"] : nil;
-	NSString *kind = [row[@"kind"] isKindOfClass:NSString.class] ? row[@"kind"] : @"wallpaper";
-	BOOL isPattern = [kind isEqualToString:@"pattern"];
-	BOOL isPhoto = fileId != nil && !isPattern && ![kind isEqualToString:@"fill"];
+	TDFile *file = row.document.document;
+	TDBackgroundTypeKind kind = row.type.kind;
+	BOOL isPattern = kind == TDBackgroundTypeKindBackgroundTypePattern;
+	BOOL isPhoto = file != nil && !isPattern && kind != TDBackgroundTypeKindBackgroundTypeFill;
 
 	if (isPhoto) {
 		if (![TGCapabilities canShowWallpaper]) {
 			self.wallpaperView.image = nil;
 			return;
 		}
-		[self downloadChatWallpaperFile:fileId.longLongValue
-								blurred:[row[@"isBlurred"] boolValue]
+		[self downloadChatWallpaperFile:file.identifier
+								blurred:TGASIsBlurred(row)
 							 generation:generation];
 		return;
 	}
@@ -64,13 +65,13 @@
 	if (swatch)
 		self.wallpaperView.image = swatch;
 
-	if (isPattern && fileId != nil && swatch && [TGCapabilities canShowWallpaper])
-		[self downloadChatWallpaperPattern:fileId.longLongValue overFill:swatch row:row generation:generation];
+	if (isPattern && file && swatch && [TGCapabilities canShowWallpaper])
+		[self downloadChatWallpaperPattern:file.identifier overFill:swatch row:row generation:generation];
 }
 
 - (void)downloadChatWallpaperFile:(long long)fileId
-						   blurred:(BOOL)blurred
-						generation:(NSUInteger)generation {
+						  blurred:(BOOL)blurred
+					   generation:(NSUInteger)generation {
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		if (!path.length)
@@ -98,13 +99,12 @@
 }
 
 - (void)downloadChatWallpaperPattern:(long long)fileId
-							 overFill:(UIImage *)fill
-								  row:(NSDictionary *)row
-						   generation:(NSUInteger)generation {
-	NSInteger intensity = [row[@"intensity"] isKindOfClass:NSNumber.class]
-		? [row[@"intensity"] integerValue]
-		: 50;
-	BOOL isInverted = [row[@"isInverted"] boolValue];
+							overFill:(UIImage *)fill
+								 row:(TDBackground *)row
+						  generation:(NSUInteger)generation {
+	TDBackgroundTypePattern *pattern = (TDBackgroundTypePattern *)row.type;
+	NSInteger intensity = pattern.intensity;
+	BOOL isInverted = pattern.isInverted;
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService downloadFile:fileId completion:^(NSString *path) {
 		if (!path.length)
@@ -131,14 +131,15 @@
 	}];
 }
 
-- (UIImage *)chatWallpaperSwatchForRow:(NSDictionary *)row size:(CGSize)size {
-	NSNumber *top = row[@"topColor"];
-	if (![top isKindOfClass:NSNumber.class])
+- (UIImage *)chatWallpaperSwatchForRow:(TDBackground *)row size:(CGSize)size {
+	int32_t top = 0;
+	int32_t bottom = 0;
+	NSInteger rotationValue = 0;
+	if (!TGASFillEnds(TGASBackgroundFill(row), &top, &bottom, &rotationValue))
 		return nil;
-	NSNumber *bottom = [row[@"bottomColor"] isKindOfClass:NSNumber.class] ? row[@"bottomColor"] : top;
-	UIColor *topColour = TGColourFromHex((unsigned int)[top unsignedIntValue]);
-	UIColor *bottomColour = TGColourFromHex((unsigned int)[bottom unsignedIntValue]);
-	CGFloat rotation = [row[@"rotation"] isKindOfClass:NSNumber.class] ? [row[@"rotation"] floatValue] : 0.0f;
+	UIColor *topColour = TGColourFromHex((unsigned int)top);
+	UIColor *bottomColour = TGColourFromHex((unsigned int)bottom);
+	CGFloat rotation = rotationValue;
 
 	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
 	CGContextRef context = UIGraphicsGetCurrentContext();
@@ -176,10 +177,10 @@
 		return;
 	UIAlertView *ask = [TGAlertView alloc];
 	ask = [ask initWithTitle:TGStr_Chat_WallpaperChangedAlertTitle()
-					  message:TGStr_Chat_WallpaperChangedAlertMessage()
-					 delegate:self
-			cancelButtonTitle:TGStr_Chat_WallpaperChangedKeep()
-			otherButtonTitles:TGStr_Chat_WallpaperChangedRevert(), nil];
+					 message:TGStr_Chat_WallpaperChangedAlertMessage()
+					delegate:self
+		   cancelButtonTitle:TGStr_Chat_WallpaperChangedKeep()
+		   otherButtonTitles:TGStr_Chat_WallpaperChangedRevert(), nil];
 	ask.tag = kWallpaperRevertAlertTag;
 	[ask show];
 }
@@ -190,23 +191,23 @@
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteChatBackgroundForChat:chatId
-									restorePrevious:YES
-										 completion:^(TDError *error) {
-											 TGChatViewController *strongSelf = weakSelf;
-											 if (!strongSelf)
-												 return;
-											 if (error) {
-												 UIAlertView *complaint = [UIAlertView alloc];
-												 complaint = [complaint initWithTitle:nil
-																			  message:TGStr_Chat_WallpaperCouldNotBeReverted()
-																			 delegate:nil
-																	cancelButtonTitle:TGStr_Common_OK()
-																	otherButtonTitles:nil];
-												 [complaint show];
-												 return;
-											 }
-											 [strongSelf loadChatWallpaper];
-										 }];
+								   restorePrevious:YES
+										completion:^(TDError *error) {
+											TGChatViewController *strongSelf = weakSelf;
+											if (!strongSelf)
+												return;
+											if (error) {
+												UIAlertView *complaint = [UIAlertView alloc];
+												complaint = [complaint initWithTitle:nil
+																			 message:TGStr_Chat_WallpaperCouldNotBeReverted()
+																			delegate:nil
+																   cancelButtonTitle:TGStr_Common_OK()
+																   otherButtonTitles:nil];
+												[complaint show];
+												return;
+											}
+											[strongSelf loadChatWallpaper];
+										}];
 }
 
 @end

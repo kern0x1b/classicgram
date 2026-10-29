@@ -1,5 +1,6 @@
 #import "TGActionSheet.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGFolderSupport.h"
 #import "TGSnackbar.h"
 #import "TGFolderLinksNotice.h"
@@ -23,7 +24,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	if (!self.folderId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inviteLinksForFolder:self.folderId completion:^(NSArray *links, TDError *error) {
+	[[TGClient shared] inviteLinksForFolder:self.folderId completion:^(NSArray<TDChatFolderInviteLink *> *links, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -35,14 +36,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		}
 		if (error)
 			return;
-		NSMutableArray *kept = [NSMutableArray array];
-		if ([links isKindOfClass:[NSArray class]]) {
-			for (NSDictionary *link in links) {
-				if ([link isKindOfClass:[NSDictionary class]] && [link[@"link"] isKindOfClass:[NSString class]])
-					[kept addObject:link];
-			}
-		}
-		strongSelf.inviteLinks = kept;
+		strongSelf.inviteLinks = [links mutableCopy];
 		[strongSelf refreshScreen];
 	}];
 }
@@ -50,13 +44,11 @@ static const NSInteger kRenameLinkAlertTag = 202;
 - (NSArray *)inviteLinkRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *link in self.inviteLinks) {
-		NSString *name = link[@"name"];
-		NSString *url = link[@"link"];
-		NSArray *chatIds = link[@"chatIds"];
-		NSInteger count = [chatIds isKindOfClass:[NSArray class]] ? (NSInteger)chatIds.count : 0;
+	for (TDChatFolderInviteLink *link in self.inviteLinks) {
+		NSString *url = link.inviteLink;
+		NSInteger count = (NSInteger)link.chatIds.count;
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"link.%@", url]
-														  title:([name isKindOfClass:[NSString class]] && name.length) ? name : url
+														  title:link.name.length ? link.name : url
 													   subtitle:TGStr_FolderLinkPreview_TextAddChatsCount(count)
 														 action:^{
 															 [weakSelf openLinkActionsForLink:link];
@@ -145,32 +137,32 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	}
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] createInviteLinkForFolder:self.folderId name:@"" chatIds:chatIds
-									  completion:^(NSDictionary *link, TDError *error) {
-		if (error || ![link isKindOfClass:[NSDictionary class]]) {
-			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGStr_FolderLinkScreen_Title()
-						  message:TGStr_ChatListFilter_CreateLinkUnknownError()
-				cancelButtonTitle:TGStr_Common_OK()
-					okButtonTitle:nil
-				  completionBlock:nil];
-			[alert show];
-			return;
-		}
-		TGFolderEditorViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (strongSelf.draft)
-			strongSelf.draft[@"isShareable"] = @(YES);
-		[strongSelf loadInviteLinks];
-	}];
+									  completion:^(TDChatFolderInviteLink *link, TDError *error) {
+										  if (error || !link) {
+											  TGAlertView *alert = [[TGAlertView alloc]
+													  initWithTitle:TGStr_FolderLinkScreen_Title()
+															message:TGStr_ChatListFilter_CreateLinkUnknownError()
+												  cancelButtonTitle:TGStr_Common_OK()
+													  okButtonTitle:nil
+													completionBlock:nil];
+											  [alert show];
+											  return;
+										  }
+										  TGFolderEditorViewController *strongSelf = weakSelf;
+										  if (!strongSelf)
+											  return;
+										  if (strongSelf.draft)
+											  strongSelf.draft[@"isShareable"] = @(YES);
+										  [strongSelf loadInviteLinks];
+									  }];
 }
 
-- (void)openLinkActionsForLink:(NSDictionary *)link {
+- (void)openLinkActionsForLink:(TDChatFolderInviteLink *)link {
 	self.activeLink = link;
 	[self.view endEditing:YES];
 	NSInteger destructiveButtonIndex, cancelButtonIndex;
 	UIActionSheet *sheet = [TGActionSheetIndexBuilder
-				sheetWithTitle:link[@"link"]
+				sheetWithTitle:link.inviteLink
 					  delegate:self
 				   otherTitles:@[ TGStr_GroupInfo_InviteLink_CopyLink(),
 					   TGStr_FolderLinkScreen_ContextActionNameLink(),
@@ -186,7 +178,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 }
 
 - (void)renameActiveLink {
-	NSDictionary *link = self.activeLink;
+	TDChatFolderInviteLink *link = self.activeLink;
 	if (!link)
 		return;
 	UIAlertView *alert = [[TGAlertView alloc]
@@ -197,13 +189,11 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		otherButtonTitles:TGStr_Conversation_LinkDialogSave(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
 	alert.tag = kRenameLinkAlertTag;
-	NSString *name = link[@"name"];
-	if ([name isKindOfClass:[NSString class]])
-		[alert textFieldAtIndex:0].text = name;
+	[alert textFieldAtIndex:0].text = link.name;
 	[alert show];
 }
 
-- (void)pushChatPickerForEditingLink:(NSDictionary *)link withName:(NSString *)name {
+- (void)pushChatPickerForEditingLink:(TDChatFolderInviteLink *)link withName:(NSString *)name {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] shareableChatsInFolder:self.folderId completion:^(NSArray *chats, TDError *error) {
 		TGFolderEditorViewController *strongSelf = weakSelf;
@@ -214,7 +204,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		}
 		NSArray *rows = [chats isKindOfClass:[NSArray class]] ? chats : @[];
-		NSArray *currentChatIds = [link[@"chatIds"] isKindOfClass:[NSArray class]] ? link[@"chatIds"] : @[];
+		NSArray *currentChatIds = link.chatIds ?: @[];
 		[strongSelf pushChatPickerWithFixedChats:rows
 										selected:currentChatIds
 										   title:TGStr_FolderLinkScreen_Title()
@@ -227,18 +217,18 @@ static const NSInteger kRenameLinkAlertTag = 202;
 	}];
 }
 
-- (void)finishEditingLink:(NSDictionary *)link name:(NSString *)name chatIds:(NSArray *)chatIds {
+- (void)finishEditingLink:(TDChatFolderInviteLink *)link name:(NSString *)name chatIds:(NSArray *)chatIds {
 	if (chatIds.count == 0) {
 		[self showNoChatsSelectedAlert];
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] editInviteLink:link[@"link"]
+	[[TGClient shared] editInviteLink:link.inviteLink
 							forFolder:self.folderId
 								 name:name
 							  chatIds:chatIds
-						   completion:^(NSDictionary *updated, TDError *error) {
-							   if (error || ![updated isKindOfClass:[NSDictionary class]]) {
+						   completion:^(TDChatFolderInviteLink *updated, TDError *error) {
+							   if (error || !updated) {
 								   TGAlertView *alert = [[TGAlertView alloc]
 										   initWithTitle:TGStr_FolderLinkScreen_Title()
 												 message:TGStr_Login_UnknownError()
@@ -252,27 +242,27 @@ static const NSInteger kRenameLinkAlertTag = 202;
 						   }];
 }
 
-- (void)deleteLink:(NSDictionary *)link {
+- (void)deleteLink:(TDChatFolderInviteLink *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] deleteInviteLink:link[@"link"] forFolder:self.folderId
+	[[TGClient shared] deleteInviteLink:link.inviteLink forFolder:self.folderId
 							 completion:^(TDError *error) {
-		TGFolderEditorViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error) {
-			TGAlertView *alert = [[TGAlertView alloc]
-					initWithTitle:TGStr_FolderLinkScreen_Title()
-						  message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
-				cancelButtonTitle:TGStr_Common_OK()
-					okButtonTitle:nil
-				  completionBlock:nil];
-			[alert show];
-			return;
-		}
-		[strongSelf.inviteLinks removeObject:link];
-		strongSelf.activeLink = nil;
-		[strongSelf refreshScreen];
-	}];
+								 TGFolderEditorViewController *strongSelf = weakSelf;
+								 if (!strongSelf)
+									 return;
+								 if (error) {
+									 TGAlertView *alert = [[TGAlertView alloc]
+											 initWithTitle:TGStr_FolderLinkScreen_Title()
+												   message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())
+										 cancelButtonTitle:TGStr_Common_OK()
+											 okButtonTitle:nil
+										   completionBlock:nil];
+									 [alert show];
+									 return;
+								 }
+								 [strongSelf.inviteLinks removeObject:link];
+								 strongSelf.activeLink = nil;
+								 [strongSelf refreshScreen];
+							 }];
 }
 
 #pragma mark - link sheet and rename alert
@@ -280,7 +270,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 - (void)alertView:(UIAlertView *)alertView clickedButtonAtIndex:(NSInteger)buttonIndex {
 	if (alertView.tag != kRenameLinkAlertTag || buttonIndex == alertView.cancelButtonIndex)
 		return;
-	NSDictionary *link = self.activeLink;
+	TDChatFolderInviteLink *link = self.activeLink;
 	if (!link)
 		return;
 	NSString *name = [alertView textFieldAtIndex:0].text ?: @"";
@@ -292,7 +282,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 		return;
 
 	if (sheet.tag == kLinkSheetTag) {
-		NSDictionary *link = self.activeLink;
+		TDChatFolderInviteLink *link = self.activeLink;
 		if (!link)
 			return;
 		if (index == sheet.destructiveButtonIndex) {
@@ -300,7 +290,7 @@ static const NSInteger kRenameLinkAlertTag = 202;
 			return;
 		}
 		if (index == 0) {
-			[UIPasteboard generalPasteboard].string = link[@"link"];
+			[UIPasteboard generalPasteboard].string = link.inviteLink;
 			return;
 		}
 		if (index == 1)

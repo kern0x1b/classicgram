@@ -10,6 +10,7 @@
 #import "TGMessageActionsSheet.h"
 #import "TGSnackbar.h"
 #import "TGPopupMenu.h"
+#import "TGMessageModel.h"
 #import "TGDayCalendarView.h"
 #import "TGReactionPickerView.h"
 #import "TGMusicPlayer.h"
@@ -132,8 +133,7 @@
 				[keep addObject:m[@"id"]];
 			if ([m[@"replyId"] isKindOfClass:NSNumber.class])
 				[keepReplies addObject:m[@"replyId"]];
-			if ([m[@"senderId"] isKindOfClass:NSNumber.class])
-				[keepSenders addObject:m[@"senderId"]];
+			[keepSenders addObject:@(TGMessageSenderUserId(m))];
 			NSNumber *fileId = [self pictureFileIdFor:m];
 			if (fileId)
 				[keepFiles addObject:fileId];

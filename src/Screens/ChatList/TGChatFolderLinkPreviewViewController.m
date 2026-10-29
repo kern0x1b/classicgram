@@ -1,5 +1,6 @@
 #import "TGChatFolderLinkPreviewViewController.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChatFolderLinkPreviewScreen.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -20,9 +21,8 @@
 	fromNavigationController:(UINavigationController *)navigationController {
 	if (![link isKindOfClass:NSString.class] || !link.length)
 		return;
-	[[TGClient shared] checkFolderInviteLink:link completion:^(NSDictionary *reply, TDError *error) {
-		NSDictionary *info = (!error && [reply isKindOfClass:NSDictionary.class]) ? reply : nil;
-		if (!info) {
+	[[TGClient shared] checkFolderInviteLink:link completion:^(TDChatFolderInviteLinkInfo *info, TDError *error) {
+		if (error || !info) {
 			UIAlertView *bad = [UIAlertView alloc];
 			bad = [bad initWithTitle:TGStr_ChatList_AddFolder()
 							 message:TGStr_Chat_ErrorFolderLinkExpired()
@@ -35,16 +35,12 @@
 
 		TGChatFolderLinkPreviewViewController *screen = [[self alloc] init];
 		screen.inviteLink = link;
-		NSString *title = info[@"title"];
+		NSString *title = info.chatFolderInfo.name.text.text;
 		screen.folderTitle = [title isKindOfClass:NSString.class] && title.length ? title : @"Folder";
-		NSString *icon = info[@"icon"];
-		screen.folderIconName = [icon isKindOfClass:NSString.class] ? icon : @"";
-		NSNumber *folderId = info[@"folderId"];
-		screen.folderId = [folderId isKindOfClass:NSNumber.class] ? folderId.integerValue : 0;
-		NSArray *missing = info[@"missingChatIds"];
-		screen.missingChatIds = [missing isKindOfClass:NSArray.class] ? missing : @[];
-		NSArray *added = info[@"addedChatIds"];
-		screen.addedChatIds = [added isKindOfClass:NSArray.class] ? added : @[];
+		screen.folderIconName = info.chatFolderInfo.icon.name ?: @"";
+		screen.folderId = info.chatFolderInfo.identifier;
+		screen.missingChatIds = info.missingChatIds;
+		screen.addedChatIds = info.addedChatIds;
 		[navigationController pushViewController:screen animated:YES];
 	}];
 }
