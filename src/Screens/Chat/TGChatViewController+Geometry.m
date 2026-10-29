@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TDLib.h"
+#import "TGStickerDerivation.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
 #import "TGQuoteBodyText.h"
@@ -1367,22 +1368,17 @@ static CGSize TGStickerFittedSize(CGSize source, BOOL animated) {
 		return nil;
 
 	UIBezierPath *bezier = [UIBezierPath bezierPath];
-	for (NSArray *path in paths) {
-		if (![path isKindOfClass:[NSArray class]] || !path.count)
-			continue;
+	for (NSArray<TDVectorPathCommand *> *path in paths) {
 		NSInteger index = 0;
-		for (NSDictionary *command in path) {
-			if (![command isKindOfClass:[NSDictionary class]])
-				continue;
-			CGPoint point = CGPointMake([command[@"x"] doubleValue] * factor,
-				[command[@"y"] doubleValue] * factor);
+		for (TDVectorPathCommand *command in path) {
+			TDPoint *end = TGStickerOutlineEndPoint(command);
+			CGPoint point = CGPointMake(end.x * factor, end.y * factor);
 			if (index == 0) {
 				[bezier moveToPoint:point];
-			} else if ([command[@"type"] isEqualToString:@"curve"]) {
-				CGPoint control1 = CGPointMake([command[@"c1x"] doubleValue] * factor,
-					[command[@"c1y"] doubleValue] * factor);
-				CGPoint control2 = CGPointMake([command[@"c2x"] doubleValue] * factor,
-					[command[@"c2y"] doubleValue] * factor);
+			} else if (command.kind == TDVectorPathCommandKindVectorPathCommandCubicBezierCurve) {
+				TDVectorPathCommandCubicBezierCurve *curve = (TDVectorPathCommandCubicBezierCurve *)command;
+				CGPoint control1 = CGPointMake(curve.startControlPoint.x * factor, curve.startControlPoint.y * factor);
+				CGPoint control2 = CGPointMake(curve.endControlPoint.x * factor, curve.endControlPoint.y * factor);
 				[bezier addCurveToPoint:point controlPoint1:control1 controlPoint2:control2];
 			} else {
 				[bezier addLineToPoint:point];

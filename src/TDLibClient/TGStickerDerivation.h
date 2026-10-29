@@ -1,6 +1,8 @@
 #import <Foundation/Foundation.h>
 
 @class TDOutline;
+@class TDPoint;
+@class TDVectorPathCommand;
 @class TDEmojiCategory;
 @class TDEmojiKeywords;
 @class TDSticker;
@@ -22,7 +24,8 @@ int64_t TGStickerCustomEmojiId(TDSticker *sticker);
 int64_t TGStickerThumbnailFileId(TDThumbnail *_Nullable thumbnail);
 NSString *TGStickerThumbnailUniqueId(TDThumbnail *_Nullable thumbnail);
 
-NSArray *TGStickerOutlinePaths(TDOutline *outline);
+NSArray<NSArray<TDVectorPathCommand *> *> *TGStickerOutlinePaths(TDOutline *outline);
+TDPoint *_Nullable TGStickerOutlineEndPoint(TDVectorPathCommand *command);
 NSArray<NSString *> *TGStickerEmojiCategoryEmojis(TDEmojiCategory *category);
 NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords);
 
