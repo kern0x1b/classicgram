@@ -40,7 +40,7 @@
 	[[TGClient shared] removeContacts:userIds completion:completion];
 }
 
-+ (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *user, TDError *error))completion {
++ (void)userForPhone:(NSString *)phone completion:(void (^)(TDUser *user, TDError *error))completion {
 	[[TGClient shared] userForPhone:phone completion:completion];
 }
 
@@ -88,7 +88,7 @@
 }
 
 + (void)userForToken:(NSString *)token
-		  completion:(void (^)(NSDictionary *user, TDError *error))completion {
+		  completion:(void (^)(TDUser *user, TDError *error))completion {
 	[[TGClient shared] userForToken:token completion:completion];
 }
 
@@ -97,7 +97,7 @@
 }
 
 + (void)resolveContactQRCode:(NSString *)payload
-				  completion:(void (^)(NSDictionary *user, BOOL recognizedCode, TDError *error))completion {
+				  completion:(void (^)(TDUser *user, BOOL recognizedCode, TDError *error))completion {
 	if (!payload.length) {
 		if (completion)
 			completion(nil, NO, nil);
@@ -111,7 +111,7 @@
 					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
+			[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
 				if (completion)
 					completion(user, YES, error);
 			}];
@@ -124,7 +124,7 @@
 					completion(nil, NO, nil);
 				return;
 			}
-			[[TGClient shared] userForUsername:username completion:^(NSDictionary *user, TDError *error) {
+			[[TGClient shared] userForUsername:username completion:^(TDUser *user, TDError *error) {
 				if (completion)
 					completion(user, YES, error);
 			}];

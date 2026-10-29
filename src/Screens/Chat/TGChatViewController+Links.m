@@ -378,11 +378,11 @@
 		if (!token.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] userForToken:token completion:^(NSDictionary *user, TDError *error) {
+		[[TGClient shared] userForToken:token completion:^(TDUser *user, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
-			int64_t userId = [user[@"id"] longLongValue];
+			int64_t userId = user.identifier;
 			if (!userId) {
 				[strongSelf showAlertTitle:@"" message:TGStr_Resolve_ErrorNotFound()];
 				return;

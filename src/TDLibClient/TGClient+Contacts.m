@@ -295,7 +295,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 
 #pragma mark - finding people
 
-- (void)userForToken:(NSString *)token completion:(void (^)(NSDictionary *, TDError *))completion {
+- (void)userForToken:(NSString *)token completion:(void (^)(TDUser *, TDError *))completion {
 	if (!token.length) {
 		if (completion)
 			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
@@ -304,11 +304,11 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	[self sendFunction:[[TDSearchUserByToken alloc] initWithToken:token]
 		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
+				completion(error == nil ? user : nil, error);
 		}];
 }
 
-- (void)userForUsername:(NSString *)username completion:(void (^)(NSDictionary *, TDError *))completion {
+- (void)userForUsername:(NSString *)username completion:(void (^)(TDUser *, TDError *))completion {
 	[self userIdForUsername:username completion:^(int64_t userId, TDError *error) {
 		if (error != nil) {
 			if (completion)
@@ -318,14 +318,14 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
 			typedCompletion:^(TDUser *user, TDError *userError) {
 				if (completion)
-					completion(userError == nil ? TGFlatUser(user.rawJSON) : nil, userError);
+					completion(userError == nil ? user : nil, userError);
 			}];
 	}];
 }
 
 - (void)userForPhoneNumber:(NSString *)phoneNumber
 				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^)(NSDictionary *, TDError *))completion {
+				completion:(void (^)(TDUser *, TDError *))completion {
 	if (!phoneNumber.length) {
 		if (completion)
 			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
@@ -334,7 +334,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phoneNumber onlyLocal:onlyLocal]
 		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
+				completion(error == nil ? user : nil, error);
 		}];
 }
 
@@ -805,7 +805,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		}];
 }
 
-- (void)userForPhone:(NSString *)phone completion:(void (^)(NSDictionary *, TDError *))completion {
+- (void)userForPhone:(NSString *)phone completion:(void (^)(TDUser *, TDError *))completion {
 	if (!phone.length) {
 		if (completion)
 			completion(nil, TGContactsFailure(TGStr_Login_UnknownError()));
@@ -813,22 +813,8 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	}
 	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phone onlyLocal:NO]
 		typedCompletion:^(TDUser *user, TDError *error) {
-			if (!completion)
-				return;
-			if (error != nil) {
-				completion(nil, error);
-				return;
-			}
-			NSMutableDictionary *row = [@{
-				@"id" : @(user.identifier),
-				@"first_name" : user.firstName,
-				@"last_name" : user.lastName,
-				@"phone" : user.phoneNumber,
-			} mutableCopy];
-			NSString *username = TGActiveUsername(user);
-			if (username)
-				row[@"username"] = username;
-			completion(row, nil);
+			if (completion)
+				completion(error == nil ? user : nil, error);
 		}];
 }
 

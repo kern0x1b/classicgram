@@ -2,6 +2,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDUser;
 @class TDError;
 
 extern NSString *const TGContactsDidChangeNotification;
@@ -49,14 +50,14 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 #pragma mark - finding people
 
 - (void)userForToken:(NSString *)token
-		  completion:(void (^ _Nullable)(NSDictionary * _Nullable user, TDError * _Nullable error))completion;
+		  completion:(void (^ _Nullable)(TDUser * _Nullable user, TDError * _Nullable error))completion;
 
 - (void)userForUsername:(NSString *)username
-			 completion:(void (^ _Nullable)(NSDictionary * _Nullable user, TDError * _Nullable error))completion;
+			 completion:(void (^ _Nullable)(TDUser * _Nullable user, TDError * _Nullable error))completion;
 
 - (void)userForPhoneNumber:(NSString *)phoneNumber
 				 onlyLocal:(BOOL)onlyLocal
-				completion:(void (^ _Nullable)(NSDictionary * _Nullable user, TDError * _Nullable error))completion;
+				completion:(void (^ _Nullable)(TDUser * _Nullable user, TDError * _Nullable error))completion;
 
 - (void)userIdForUsername:(NSString *)username
 			   completion:(void (^ _Nullable)(int64_t userId, TDError * _Nullable error))completion;
@@ -146,7 +147,7 @@ extern NSString *const TGCloseBirthdaysDidChangeNotification;
 				  completion:(void (^ _Nullable)(BOOL canSend, BOOL isPaid, NSInteger starCount, NSString * _Nullable blockReason, TDError * _Nullable error))completion;
 
 - (void)userForPhone:(NSString *)phone
-		  completion:(void (^ _Nullable)(NSDictionary * _Nullable user, TDError * _Nullable error))completion;
+		  completion:(void (^ _Nullable)(TDUser * _Nullable user, TDError * _Nullable error))completion;
 
 @end
 

@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDUser.h"
 #import "TGContactsViewController.h"
 #import "TGActionSheetIndexBuilder.h"
 #import "TGContactsViewControllerInternal.h"
@@ -343,11 +344,11 @@
 	if (!token.length)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userForToken:token completion:^(NSDictionary *user, TDError *error) {
+	[TGContactsService userForToken:token completion:^(TDUser *user, TDError *error) {
 		TGContactsViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![user isKindOfClass:NSDictionary.class] || !user[@"id"]) {
+		if (!user.identifier) {
 			[[[UIAlertView alloc] initWithTitle:nil
 										message:TGStr_Chat_ErrorFolderLinkExpired()
 									   delegate:nil
@@ -356,10 +357,10 @@
 			return;
 		}
 		TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
-		form.peerUserId = [user[@"id"] longLongValue];
-		form.prefillFirstName = TGContactString(user, @"first_name");
-		form.prefillLastName = TGContactString(user, @"last_name");
-		form.prefillPhone = TGContactString(user, @"phone");
+		form.peerUserId = user.identifier;
+		form.prefillFirstName = user.firstName;
+		form.prefillLastName = user.lastName;
+		form.prefillPhone = user.phoneNumber;
 		form.editingExistingContact = NO;
 		form.offersShareException = YES;
 		form.onDone = ^(BOOL saved, int64_t resolvedUserId) {

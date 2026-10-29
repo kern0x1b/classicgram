@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TDUser.h"
 #import "TGNewContactDataSource.h"
 #import "TGNewContactViewController.h"
 #import "TGNewContactHeaderView.h"
@@ -405,7 +406,7 @@
 	[self refreshScreenIfAttached];
 
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService userForPhone:phone completion:^(NSDictionary *user, TDError *error) {
+	[TGContactsService userForPhone:phone completion:^(TDUser *user, TDError *error) {
 		TGNewContactDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -414,9 +415,9 @@
 		strongSelf.resolving = NO;
 		strongSelf.resolveFinished = YES;
 		strongSelf.resolvedForPhone = phone;
-		strongSelf.resolvedUserId = [user[@"id"] longLongValue];
-		NSString *first = user[@"first_name"] ?: @"";
-		NSString *last = user[@"last_name"] ?: @"";
+		strongSelf.resolvedUserId = user.identifier;
+		NSString *first = user.firstName ?: @"";
+		NSString *last = user.lastName ?: @"";
 		NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 			stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 		strongSelf.resolvedName = name.length ? name : nil;
@@ -677,9 +678,9 @@
 		TGNewContactDataSource *strongSelf = weakSelf;
 		if (!strongSelf)
 			return YES;
-		[TGContactsService resolveContactQRCode:payload completion:^(NSDictionary *user, BOOL recognizedCode, TDError *error) {
+		[TGContactsService resolveContactQRCode:payload completion:^(TDUser *user, BOOL recognizedCode, TDError *error) {
 			TGNewContactDataSource *innerSelf = weakSelf;
-			int64_t userId = [user[@"id"] longLongValue];
+			int64_t userId = user.identifier;
 			if (!innerSelf)
 				return;
 			TGNewContactViewController *controller = innerSelf.controller;
@@ -698,9 +699,9 @@
 			}
 			TGNewContactViewController *form = [[TGNewContactViewController alloc] init];
 			form.peerUserId = userId;
-			form.prefillFirstName = user[@"first_name"] ?: @"";
-			form.prefillLastName = user[@"last_name"] ?: @"";
-			form.prefillPhone = user[@"phone"] ?: @"";
+			form.prefillFirstName = user.firstName ?: @"";
+			form.prefillLastName = user.lastName ?: @"";
+			form.prefillPhone = user.phoneNumber ?: @"";
 			form.onDone = controller.onDone;
 			NSMutableArray *stack = [controller.navigationController.viewControllers mutableCopy];
 			[stack removeLastObject];
