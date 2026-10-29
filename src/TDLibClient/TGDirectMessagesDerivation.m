@@ -33,7 +33,7 @@ NSString *TGDirectMessagesPreviewText(TDMessage *message) {
 	if (!content)
 		return @"";
 	if (TGMessageDisappears(message.rawJSON)) {
-		NSString *disappearing = TGDisappearingMediaLabel(content.typeName);
+		NSString *disappearing = TGDisappearingMediaLabel(content);
 		if (disappearing)
 			return disappearing;
 	}
@@ -69,5 +69,5 @@ NSString *TGDirectMessagesPreviewText(TDMessage *message) {
 		default:
 			break;
 	}
-	return TGMessageContentKindLabel(content.rawJSON) ?: @"";
+	return TGMessageContentKindLabel(content) ?: @"";
 }

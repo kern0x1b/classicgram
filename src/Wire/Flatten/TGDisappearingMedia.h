@@ -1,7 +1,9 @@
 #import <Foundation/Foundation.h>
 
-BOOL TGMediaContentDisappears(NSDictionary *content);
+@class TDMessageContent;
+
+BOOL TGMediaContentDisappears(TDMessageContent *content);
 
 BOOL TGMessageDisappears(NSDictionary *message);
 
-NSString *TGDisappearingMediaLabel(NSString *contentType);
+NSString *TGDisappearingMediaLabel(TDMessageContent *content);

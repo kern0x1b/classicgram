@@ -14,11 +14,9 @@ NSString *TGSavedPreview(NSDictionary *message) {
 	if (![content isKindOfClass:NSDictionary.class])
 		return @"";
 	NSString *type = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"@type"] : @"";
-	if (TGMessageDisappears(message)) {
-		NSString *disappearing = TGDisappearingMediaLabel(type);
-		if (disappearing)
-			return disappearing;
-	}
+	NSString *disappearing = TGMessageDisappears(message) ? TGDisappearingMediaLabel([TDMessageContent objectWithJSON:content]) : nil;
+	if (disappearing)
+		return disappearing;
 	NSDictionary *text = TGFlattenDictOf(content)[@"text"];
 	if ([text isKindOfClass:NSDictionary.class]) {
 		NSString *body = TGFlattenDictOf(text)[@"text"];
@@ -96,5 +94,5 @@ NSString *TGSavedPreview(NSDictionary *message) {
 		default:
 			break;
 	}
-	return TGMessageContentKindLabel(content) ?: @"";
+	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:content]) ?: @"";
 }

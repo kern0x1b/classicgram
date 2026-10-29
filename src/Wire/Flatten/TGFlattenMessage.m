@@ -36,10 +36,6 @@ NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeIn
 	return remaining > 0 ? remaining : 0;
 }
 
-BOOL TGMessageIsScheduled(NSDictionary *message) {
-	return [TGFlattenDictOf(message)[@"scheduling_state"] isKindOfClass:NSDictionary.class];
-}
-
 static NSArray *TGPhotoSizeList(NSArray *sizes) {
 	NSMutableArray *out = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(sizes) count]];
 	for (NSDictionary *size in TGFlattenCollectionOf(sizes)) {
@@ -977,17 +973,11 @@ NSDictionary *TGFlattenPollFields(NSDictionary *poll, NSDictionary *content) {
 	};
 }
 
-NSString *TGMessageContentKindLabel(NSDictionary *content) {
-	NSString *kind = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(content)[@"@type"]
-		: @"";
-	if (TGMediaContentDisappears(content)) {
-		NSString *disappearing = TGDisappearingMediaLabel(kind);
-		if (disappearing)
-			return disappearing;
-	}
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	TDMessageContent *typed = [TDMessageContent objectWithJSON:content];
+NSString *TGMessageContentKindLabel(TDMessageContent *typed) {
+	NSString *disappearing = TGMediaContentDisappears(typed) ? TGDisappearingMediaLabel(typed) : nil;
+	if (disappearing)
+		return disappearing;
+	TDMessageContentKind contentKind = typed.kind;
 	switch (contentKind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_Message_Photo();
@@ -1025,7 +1015,7 @@ NSString *TGMessageContentKindLabel(NSDictionary *content) {
 			return TGFlattenLength(productTitle) ? productTitle : TGStr_Watch_Message_Invoice();
 		}
 		case TDMessageContentKindMessageDice:
-			return TGFlattenDictOf(content)[@"emoji"] ?: TGStr_Message_Dice();
+			return ((TDMessageDice *)typed).emoji ?: TGStr_Message_Dice();
 		case TDMessageContentKindMessageRichMessage:
 			return TGStr_Attachment_Article();
 		case TDMessageContentKindMessageExpiredPhoto:
@@ -1038,7 +1028,7 @@ NSString *TGMessageContentKindLabel(NSDictionary *content) {
 			return TGStr_Message_VideoMessageExpired();
 		case TDMessageContentKindMessageDocument:
 		case TDMessageContentKindMessageAudio:
-			return TGMediaPreviewName(content) ?: TGStr_Message_File();
+			return TGMediaPreviewName(typed.rawJSON) ?: TGStr_Message_File();
 		case TDMessageContentKindMessageSticker:
 		case TDMessageContentKindMessageAnimatedEmoji: {
 			NSString *emoji = contentKind == TDMessageContentKindMessageSticker
@@ -1061,7 +1051,7 @@ NSString *TGMessageContentKindLabel(NSDictionary *content) {
 NSString *TGMessageKindLabel(NSString *kind) {
 	if (![kind isKindOfClass:NSString.class] || !TGFlattenLength(kind))
 		return nil;
-	return TGMessageContentKindLabel(@{@"@type" : kind});
+	return TGMessageContentKindLabel([TDMessageContent objectWithJSON:@{@"@type" : kind}]);
 }
 
 static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *origin) {
@@ -1186,8 +1176,8 @@ NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context) {
 	if (contentKind == TDMessageContentKindMessageText)
 		return ((TDMessageText *)typed).text.text ?: @"";
 
-	NSString *disappearingLabel = TGMediaContentDisappears(content)
-		? TGDisappearingMediaLabel(ctype)
+	NSString *disappearingLabel = TGMessageDisappears(message)
+		? TGDisappearingMediaLabel(typed)
 		: nil;
 	if (disappearingLabel)
 		return disappearingLabel;
@@ -1717,7 +1707,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	}
 
 	NSString *disappearingText = TGMessageDisappears(m)
-		? TGDisappearingMediaLabel(ctype)
+		? TGDisappearingMediaLabel([TDMessageContent objectWithJSON:content])
 		: nil;
 	NSString *caption = disappearingText ? @"" : TGFlattenDictOf(TGFlattenDictOf(content)[@"caption"])[@"text"];
 	NSString *text;
@@ -1788,8 +1778,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				? TGFlattenDictOf(replyTo)[@"content"]
 				: nil;
 			if (replyContent) {
-				replyKindLabel = TGMessageContentKindLabel(replyContent);
-				if (!TGFlattenLength(replyText) && !TGMediaContentDisappears(replyContent)) {
+				replyKindLabel = TGMessageContentKindLabel(reply.content);
+				if (!TGFlattenLength(replyText) && !TGMediaContentDisappears(reply.content)) {
 					NSDictionary *replyFormatted =
 						[TGFlattenDictOf(replyContent)[@"text"] isKindOfClass:NSDictionary.class]
 						? TGFlattenDictOf(replyContent)[@"text"]
@@ -1993,7 +1983,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
-		@"scheduled" : @(TGMessageIsScheduled(m)),
 		@"photoId" : photoFileId ?: [NSNull null],
 		@"photoWidth" : photoW ?: [NSNull null],
 		@"photoHeight" : photoH ?: [NSNull null],

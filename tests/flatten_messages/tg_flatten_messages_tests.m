@@ -729,8 +729,8 @@ TGTestOutcome TGFlattenMessagesTestBriefKeepsADisappearingCaptionBack(void) {
 
 	NSDictionary *viewOnce = @{
 		@"id" : @7,
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 		@"content" : @{@"@type" : @"messagePhoto",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 			@"caption" : @{@"@type" : @"formattedText", @"text" : @"meet me at six"}},
 	};
 	NSDictionary *secret = @{

@@ -9,6 +9,8 @@
 #import "TGReplySwipeRecognizer.h"
 #import "TGMessageInfoViewController.h"
 #import "TGChatViewControllerInternal.h"
+#import "TGMessageModel.h"
+#import "TDMessage.h"
 #import "TGMosaicTileView.h"
 #import "TGChatInputTextView.h"
 #import "TGChatMessageLayout.h"
@@ -728,7 +730,7 @@ NSString *TGFormatByteCount(long long bytes) {
 		NSDictionary *message = note.userInfo[TGMessageDataKey];
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
 
-		if ([message[@"scheduled"] boolValue])
+		if (TGMessageModel(message).schedulingState)
 			return;
 
 		if (TGMessageIsChatUpgradeMarker(message))
