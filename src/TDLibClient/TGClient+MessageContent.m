@@ -295,9 +295,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 }
 
 - (void)openContentOfMessage:(int64_t)messageId inChat:(int64_t)chatId {
-	[self send:@{@"@type" : @"openMessageContent",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}];
+	[self tdOpenMessageContentStrictWithChatId:chatId messageId:messageId completion:nil];
 }
 
 - (NSString *)placeholderTextForContentKind:(NSString *)kind {
@@ -981,19 +979,16 @@ NSString *const TGAnimatedEmojiClickedIsAnimatedKey = @"isAnimated";
 - (void)clickAnimatedEmojiInMessage:(int64_t)messageId
 							 inChat:(int64_t)chatId
 						 completion:(void (^)(long long, BOOL))completion {
-	[self request:@{@"@type" : @"clickAnimatedEmojiMessage",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
-			if (!completion)
-				return;
-			if (TGResultIsError(result)) {
-				completion(0, NO);
-				return;
-			}
-			BOOL isAnimated = TDStickerFormatKindForTypeName(TGMCString(result[@"format"][@"@type"])) == TDStickerFormatKindStickerFormatTgs;
-			completion([TGMCFileId(result[@"sticker"]) longLongValue], isAnimated);
-		}];
+	[self tdClickAnimatedEmojiMessageStrictWithChatId:chatId messageId:messageId completion:^(TDSticker *sticker, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, NO);
+			return;
+		}
+		BOOL isAnimated = sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
+		completion(sticker.sticker.identifier, isAnimated);
+	}];
 }
 
 - (void)storyForMessage:(int64_t)messageId

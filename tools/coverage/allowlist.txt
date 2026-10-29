@@ -103,8 +103,6 @@ closeWebApp | not implemented: bots
 checkWebAppFileDownload | not implemented: bots
 deleteChatReplyMarkup | not implemented: messages
 stopPendingMessage | not implemented: messages
-openMessageContent | not implemented: messages
-clickAnimatedEmojiMessage | not implemented: messages
 getLinkWebBrowserType | not implemented: bots
 createBasicGroupChat | not implemented: groups
 createSupergroupChat | not implemented: groups
