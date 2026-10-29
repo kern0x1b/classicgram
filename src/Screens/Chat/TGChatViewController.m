@@ -846,13 +846,13 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (strongSelf.savedTopicId != 0)
 				return;
 			if ([strongSelf historyStopsShortOfTheNewest]) {
-				if ([message[@"outgoing"] boolValue])
+				if (TGMessageModel(message).isOutgoing)
 					[strongSelf loadNewestHistoryAndShowIt];
 				else
 					[strongSelf updateScrollDownButton];
 				return;
 			}
-			BOOL follow = [message[@"outgoing"] boolValue] || [strongSelf historyIsAtBottom];
+			BOOL follow = TGMessageModel(message).isOutgoing || [strongSelf historyIsAtBottom];
 			NSMutableArray *next = [strongSelf.messages mutableCopy];
 			[next addObject:message];
 			strongSelf.messages = next;
@@ -864,7 +864,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf fetchMissingQuotes];
 			if (newId && follow)
 				[[TGClient shared] markRead:@[ newId ] inChat:chatId];
-			if (follow && ![message[@"outgoing"] boolValue]) {
+			if (follow && !TGMessageModel(message).isOutgoing) {
 				int64_t effectId = [message[@"effectId"] longLongValue];
 				if (effectId) {
 					__weak typeof(strongSelf) weakMe = strongSelf;
@@ -917,7 +917,7 @@ NSString *TGFormatByteCount(long long bytes) {
 				NSDictionary *next = messages[index + run];
 				if (![self messageCanTile:next] ||
 					![next[@"albumId"] isEqualToString:album] ||
-					[next[@"outgoing"] boolValue] != [head[@"outgoing"] boolValue])
+					TGMessageModel(next).isOutgoing != TGMessageModel(head).isOutgoing)
 					break;
 				run++;
 			}

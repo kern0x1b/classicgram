@@ -119,7 +119,7 @@
 	if ([self revealMediaSpoilerIfActiveForMessage:m row:indexPath.row])
 		return;
 
-	if ([m[@"outgoing"] boolValue] &&
+	if (TGMessageModel(m).isOutgoing &&
 		[self canResendMessage:m] &&
 		[m[@"id"] isKindOfClass:NSNumber.class]) {
 		[self offerResendOfMessage:TGMessageModel(m).identifier];
@@ -618,11 +618,11 @@
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
 	int64_t senderUserId = TGMessageSenderUserId(m);
 	int64_t senderChatId = TGMessageSenderChatId(m);
-	NSString *author = [m[@"outgoing"] boolValue]
+	NSString *author = TGMessageModel(m).isOutgoing
 		? @""
 		: (senderUserId != 0
-			? ([TGUserDisplayNameStore nameForUserId:senderUserId] ?: @"")
-			: ([[TGClient shared] titleForChatId:senderChatId] ?: @""));
+				  ? ([TGUserDisplayNameStore nameForUserId:senderUserId] ?: @"")
+				  : ([[TGClient shared] titleForChatId:senderChatId] ?: @""));
 
 	NSTimeInterval destructAt = [m[@"destructAt"] doubleValue];
 	NSTimeInterval remainingDestructSeconds = TGRemainingSecondsUntilDestruct(destructAt,

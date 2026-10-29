@@ -433,7 +433,7 @@
 
 	self.pendingDeleteMessage = m;
 	self.pendingDeleteForEveryone = forEveryone;
-	NSTimeInterval sentAt = [m[@"date"] doubleValue];
+	NSTimeInterval sentAt = TGMessageModel(m).date;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] optionNamed:@"suggested_post_lifetime_min" completion:^(TDOptionValue *value, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
@@ -495,7 +495,7 @@
 }
 
 - (void)offerModerationForMessage:(NSDictionary *)m {
-	if (!self.group || [m[@"outgoing"] boolValue])
+	if (!self.group || TGMessageModel(m).isOutgoing)
 		return;
 	int64_t senderId = TGMessageSenderUserId(m);
 	if (senderId <= 0)
@@ -847,7 +847,7 @@
 
 	NSArray *entities = [self originalEntitiesOf:m];
 	int64_t messageId = TGMessageModel(m).identifier;
-	NSString *author = [m[@"outgoing"] boolValue]
+	NSString *author = TGMessageModel(m).isOutgoing
 		? TGStr_DialogList_You()
 		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 

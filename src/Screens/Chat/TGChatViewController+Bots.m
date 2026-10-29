@@ -467,7 +467,7 @@
 }
 
 - (int64_t)tgb_botUserIdForMessage:(NSDictionary *)m {
-	int64_t viaBotId = [m[@"viaBotId"] longLongValue];
+	int64_t viaBotId = TGMessageModel(m).viaBotUserId;
 	if (viaBotId != 0)
 		return viaBotId;
 	return TGMessageSenderUserId(m);

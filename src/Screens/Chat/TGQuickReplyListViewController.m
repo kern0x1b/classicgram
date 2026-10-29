@@ -1,4 +1,5 @@
 #import "TGQuickReplyListViewController.h"
+#import "TGMessageModel.h"
 #import "TGIcons.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -265,7 +266,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 }
 
 - (void)presentEditMessageAlertWithMessage:(NSDictionary *)message {
-	self.editingMessageId = [message[@"id"] longLongValue];
+	self.editingMessageId = TGMessageModel(message).identifier;
 	NSString *text = [message[@"text"] isKindOfClass:NSString.class] ? message[@"text"] : @"";
 	TGAlertView *alert = [TGAlertView alloc];
 	alert = [alert initWithTitle:TGStr_Conversation_EditCurrentMessage()

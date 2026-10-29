@@ -101,7 +101,7 @@
 		return;
 	self.actionMessage = m;
 
-	BOOL mine = [m[@"outgoing"] boolValue];
+	BOOL mine = TGMessageModel(m).isOutgoing;
 	int64_t messageId = TGMessageModel(m).identifier;
 
 	CGRect rect = [self.table rectForRowAtIndexPath:
@@ -248,7 +248,7 @@
 	if (!m)
 		return;
 
-	BOOL mine = [m[@"outgoing"] boolValue];
+	BOOL mine = TGMessageModel(m).isOutgoing;
 	BOOL lit = (row == _pressedRow);
 	NSString *name = mine ? @"Msg_Out" : @"Msg_In";
 	if (lit)

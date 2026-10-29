@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGMessageModel.h"
 #import "TGSavedMessagesDataSourceInternal.h"
 
 #import "TGActionSheet.h"
@@ -72,7 +73,7 @@
 }
 
 - (void)deleteReminder:(NSDictionary *)reminder {
-	int64_t messageId = [reminder[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(reminder).identifier;
 	int64_t chatId = [[TGClient shared] savedMessagesChatId];
 	if (!messageId || !chatId)
 		return;

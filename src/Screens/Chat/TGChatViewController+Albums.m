@@ -208,7 +208,7 @@
 	for (NSDictionary *m in self.messages) {
 		if (![m isKindOfClass:NSDictionary.class])
 			continue;
-		if (!TGTimestampFallsOnDayStartingAt([m[@"date"] doubleValue], dayStart))
+		if (!TGTimestampFallsOnDayStartingAt(TGMessageModel(m).date, dayStart))
 			continue;
 		return TGMessageModel(m).identifier;
 	}

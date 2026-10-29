@@ -287,14 +287,14 @@ static UIImage *TGReplySwipeArrowImage(void) {
 
 - (CGFloat)replySwipeTriggerForRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	return [m[@"outgoing"] boolValue] ? kReplySwipeOutgoingTrigger
-									  : kReplySwipeIncomingTrigger;
+	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingTrigger
+										: kReplySwipeIncomingTrigger;
 }
 
 - (CGFloat)replySwipeArrowInsetForRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	return [m[@"outgoing"] boolValue] ? kReplySwipeOutgoingInset
-									  : kReplySwipeIncomingInset;
+	return TGMessageModel(m).isOutgoing ? kReplySwipeOutgoingInset
+										: kReplySwipeIncomingInset;
 }
 
 - (void)placeReplyArrowInCell:(UITableViewCell<TGReplySwipeCell> *)cell forRow:(NSInteger)row {

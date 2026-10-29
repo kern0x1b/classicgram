@@ -355,7 +355,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 - (NSDictionary *)videoNoteTrackForMessage:(NSDictionary *)m {
 	if (![m isKindOfClass:NSDictionary.class])
 		return nil;
-	NSString *sender = [m[@"outgoing"] boolValue]
+	NSString *sender = TGMessageModel(m).isOutgoing
 		? TGStr_DialogList_You()
 		: [TGUserDisplayNameStore nameForUserId:TGMessageSenderUserId(m)];
 	if (!sender.length)
@@ -486,7 +486,7 @@ UIImage *TGRoundNoteMuteBadge(void) {
 	CGRect inView = [self.table convertRect:rect toView:self.view];
 	CGFloat side = MIN(inView.size.height - 20, inView.size.width);
 	NSDictionary *m = [self messageAtRow:row];
-	CGFloat x = [m[@"outgoing"] boolValue]
+	CGFloat x = TGMessageModel(m).isOutgoing
 		? CGRectGetMaxX(inView) - side - 8
 		: 8;
 

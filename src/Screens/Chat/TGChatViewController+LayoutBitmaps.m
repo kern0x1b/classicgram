@@ -47,7 +47,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	if (!isRichMessage && ![preview[@"url"] length])
 		return;
 
-	BOOL mine = [m[@"outgoing"] boolValue];
+	BOOL mine = TGMessageModel(m).isOutgoing;
 	__weak typeof(self) weakSelf = self;
 	cell.linkPreview.buttonTitleOverride = isRichMessage
 		? TGStr_Conversation_ReadMore()
@@ -134,7 +134,7 @@ static UIColor *TGBitmapDiscColour(void) {
 	NSString *kind = m[@"kind"];
 	BOOL isContact = [kind isEqualToString:@"messageContact"];
 	BOOL isAudio = [kind isEqualToString:@"messageAudio"];
-	BOOL mine = [m[@"outgoing"] boolValue];
+	BOOL mine = TGMessageModel(m).isOutgoing;
 	BOOL hasThumb = [self fileCellShowsThumbnailFor:m];
 
 	UIImage *cover = isAudio
