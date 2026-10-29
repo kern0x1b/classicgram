@@ -56,18 +56,6 @@ static NSArray *TGPhotoSizeList(NSArray *sizes) {
 	return out;
 }
 
-static NSString *TGDocumentExtension(NSString *fileName, NSString *mimeType) {
-	NSString *extension = [fileName pathExtension];
-	if (!TGFlattenLength(extension) && [mimeType isKindOfClass:NSString.class]) {
-		NSRange slash = [mimeType rangeOfString:@"/" options:NSBackwardsSearch];
-		if (slash.location != NSNotFound)
-			extension = [mimeType substringFromIndex:slash.location + 1];
-	}
-	if (TGFlattenLength(extension) > 4)
-		extension = TGSafeSubstringToIndex(extension, 4);
-	return extension.uppercaseString ?: @"";
-}
-
 static NSString *TGUnsupportedMessageTextValue(void) {
 	return TGStr_Conversation_UnsupportedMediaPlaceholder();
 }
@@ -1893,7 +1881,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"stickerSetId" : [NSNumber numberWithLongLong:stickerSetId],
 		@"docMime" : docMime ?: @"",
 		@"caption" : caption ?: @"",
-		@"docExtension" : TGDocumentExtension(docName, docMime),
 		@"docSize" : @(docSize),
 		@"docDownloadedSize" : @(docDownloaded),
 		@"docLocal" : @(docIsLocal),

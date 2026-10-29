@@ -55,7 +55,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"stickerSetId": @[NSNumber.class],
 			@"docMime": @[NSString.class],
 			@"caption": @[NSString.class],
-			@"docExtension": @[NSString.class],
 			@"docSize": @[NSNumber.class],
 			@"docDownloadedSize": @[NSNumber.class],
 			@"docLocal": @[NSNumber.class],
@@ -255,9 +254,6 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 			key:@"docName" reason:@"typed fileName differs from the flat docName"];
 	[run expect:[TGChatRowsMediaString(flat[@"docMime"]) isEqualToString:media.mimeType] stage:@"media"
 		key:@"docMime" reason:@"typed mimeType differs from the flat docMime"];
-	if (!flatAnimated)
-		[run expect:[TGChatRowsMediaString(flat[@"docExtension"]) isEqualToString:media.fileExtension] stage:@"media"
-			key:@"docExtension" reason:@"typed fileExtension differs from the flat docExtension"];
 	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
 	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
