@@ -254,7 +254,7 @@
 				NSString *documents = [NSSearchPathForDirectoriesInDomains(
 					NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
 				NSString *savedName = name.lastPathComponent;
-				NSString *docExtension = [m[@"docExtension"] isKindOfClass:NSString.class] ? m[@"docExtension"] : nil;
+				NSString *docExtension = [TGMessageMedia mediaOf:m].fileExtension;
 				if (docExtension.length && [[savedName pathExtension] length] == 0)
 					savedName = [savedName stringByAppendingPathExtension:docExtension];
 				NSString *saved = [documents stringByAppendingPathComponent:savedName];

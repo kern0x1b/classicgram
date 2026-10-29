@@ -187,7 +187,7 @@ static UIColor *TGBitmapDiscColour(void) {
 		}
 		cell.fileStatus.extensionText = (hasThumb || statusKind != TGFileStatusKindFile)
 			? nil
-			: m[@"docExtension"];
+			: [TGMessageMedia mediaOf:m].fileExtension;
 		[cell.fileStatus setKind:statusKind progress:[state[@"progress"] floatValue]];
 	}
 
