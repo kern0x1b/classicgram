@@ -1,3 +1,9 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
@@ -150,7 +156,7 @@ const NSInteger kSheetSender = 4;
 			[strongSelf rebuildSections];
 	}];
 
-	[[TGClient shared] recentlyVisitedTMeUrlsWithReferrer:@"" completion:^(NSArray *urls, TDError *error) {
+	[[TGClient shared] recentlyVisitedTMeUrlsWithReferrer:@"" completion:^(NSArray<TDTMeUrl *> *urls, TDError *error) {
 		TGSearchViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -268,21 +274,19 @@ const NSInteger kSheetSender = 4;
 
 - (NSArray *)peerRowsFromChats:(NSArray *)chats {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *chat in chats) {
-		if (![chat isKindOfClass:NSDictionary.class])
-			continue;
-		int64_t chatId = [chat[@"id"] longLongValue];
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class] ? chat[@"title"] : @"";
+	for (TDChat *chat in chats) {
+		int64_t chatId = chat.identifier;
+		NSString *title = chat.title;
 		if (!chatId || !title.length)
 			continue;
 		[rows addObject:@{@"title" : title,
 			@"chatId" : @(chatId),
-			@"isGroup" : @([chat[@"isGroup"] boolValue]),
+			@"isGroup" : @(TGChatIsGroup(chat)),
 			@"isTopPeer" : @YES,
-			@"fileId" : ([chat[@"photoFileId"] isKindOfClass:NSNumber.class]
-					? chat[@"photoFileId"]
-					: ([[TGClient shared] photoFileIdForChat:chatId]
-							  ?: [NSNull null]))}];
+			@"fileId" : (TGChatPhotoFileId(chat, [[TGClient shared] savedMessagesChatId])
+					?: [[TGClient shared] photoFileIdForChat:chatId]
+					?
+					: [NSNull null])}];
 		if (rows.count >= 10)
 			break;
 	}
@@ -307,42 +311,51 @@ const NSInteger kSheetSender = 4;
 	return tail.length ? tail : nil;
 }
 
-- (NSArray *)linkRowsFromUrls:(NSArray *)urls {
+- (NSArray *)linkRowsFromUrls:(NSArray<TDTMeUrl *> *)urls {
 	NSMutableArray *rows = [NSMutableArray array];
 	NSMutableSet *seen = [NSMutableSet set];
-	for (NSDictionary *entry in urls) {
-		if (![entry isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *url = [entry[@"url"] isKindOfClass:NSString.class] ? entry[@"url"] : @"";
+	for (TDTMeUrl *entry in urls) {
+		NSString *url = entry.url;
 		if (!url.length || [seen containsObject:url])
 			continue;
-		NSString *kind = [entry[@"kind"] isKindOfClass:NSString.class] ? entry[@"kind"] : @"";
-		if ([kind isEqualToString:@"stickerSet"])
+		TDTMeUrlType *type = entry.type;
+		if (type.kind == TDTMeUrlTypeKindTMeUrlTypeStickerSet)
 			continue;
 		NSString *username = [self usernameFromTMeUrl:url];
-		NSString *title = [entry[@"title"] isKindOfClass:NSString.class] ? entry[@"title"] : @"";
+		NSString *title = @"";
+		NSInteger members = 0;
+		int64_t userId = 0;
+		int64_t chatId = 0;
+		NSNumber *fileId = nil;
+		if (type.kind == TDTMeUrlTypeKindTMeUrlTypeUser)
+			userId = ((TDTMeUrlTypeUser *)type).userId;
+		TDChatInviteLinkInfo *info = type.kind == TDTMeUrlTypeKindTMeUrlTypeChatInvite ? ((TDTMeUrlTypeChatInvite *)type).info : nil;
+		if (info) {
+			title = info.title ?: @"";
+			members = info.memberCount;
+			chatId = info.chatId;
+			if (info.photo.small)
+				fileId = @(info.photo.small.identifier);
+		}
 		if (!title.length)
 			title = username.length ? [@"@" stringByAppendingString:username] : url;
 
 		NSString *subtitle = @"";
-		NSInteger members = [entry[@"memberCount"] integerValue];
 		if (members > 0)
 			subtitle = TGStr_Conversation_StatusMembers(members);
 		else if (username.length && ![title isEqualToString:[@"@" stringByAppendingString:username]])
 			subtitle = [@"@" stringByAppendingString:username];
 
+		BOOL isGroup = type.kind == TDTMeUrlTypeKindTMeUrlTypeSupergroup || type.kind == TDTMeUrlTypeKindTMeUrlTypeChatInvite;
 		[seen addObject:url];
 		[rows addObject:@{@"title" : title,
 			@"subtitle" : subtitle,
 			@"tmeUrl" : url,
 			@"username" : (username ?: @""),
-			@"userId" : (entry[@"userId"] ?: @0),
-			@"chatId" : (entry[@"chatId"] ?: @0),
-			@"isGroup" : @([kind isEqualToString:@"supergroup"] ||
-				[kind isEqualToString:@"chatInvite"]),
-			@"fileId" : ([entry[@"photoFileId"] isKindOfClass:NSNumber.class]
-					? entry[@"photoFileId"]
-					: [NSNull null])}];
+			@"userId" : @(userId),
+			@"chatId" : @(chatId),
+			@"isGroup" : @(isGroup),
+			@"fileId" : (fileId ?: [NSNull null])}];
 		if (rows.count >= 6)
 			break;
 	}

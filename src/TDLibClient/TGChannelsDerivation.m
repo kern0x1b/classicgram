@@ -1,6 +1,5 @@
 #import "TGChannelsDerivation.h"
 #import "TDLib.h"
-#import "TGFlattenChannels.h"
 
 NSDictionary *TGChannelsSignatureInfo(TDSupergroup *group) {
 	return @{
@@ -93,41 +92,4 @@ NSArray *TGChannelsFlattenPrepaidGiveaways(NSArray<TDPrepaidGiveaway *> *giveawa
 		}];
 	}
 	return out;
-}
-
-NSArray *TGChannelsFlattenBoostSlots(NSArray<TDChatBoostSlot *> *slots, NSTimeInterval now) {
-	NSMutableArray *out = [NSMutableArray array];
-	for (TDChatBoostSlot *slot in slots) {
-		NSMutableDictionary *flattened = [@{
-			@"slot_id" : @(slot.slotId),
-			@"currently_boosted_chat_id" : @(slot.currentlyBoostedChatId),
-			@"start_date" : @(slot.startDate),
-			@"expiration_date" : @(slot.expirationDate),
-			@"cooldown_until_date" : @(slot.cooldownUntilDate),
-		} mutableCopy];
-		[flattened addEntriesFromDictionary:TGChBoostSlot(slot.currentlyBoostedChatId, slot.cooldownUntilDate, now)];
-		[out addObject:flattened];
-	}
-	return out;
-}
-
-NSDictionary *TGChannelsFlattenLevelFeatures(TDChatBoostLevelFeatures *level) {
-	if (!level)
-		return nil;
-	return @{
-		@"level" : @(level.level),
-		@"story_per_day_count" : @(level.storyPerDayCount),
-		@"custom_emoji_reaction_count" : @(level.customEmojiReactionCount),
-		@"title_color_count" : @(level.titleColorCount),
-		@"profile_accent_color_count" : @(level.profileAccentColorCount),
-		@"accent_color_count" : @(level.accentColorCount),
-		@"chat_theme_background_count" : @(level.chatThemeBackgroundCount),
-		@"can_set_profile_background_custom_emoji" : @(level.canSetProfileBackgroundCustomEmoji),
-		@"can_set_background_custom_emoji" : @(level.canSetBackgroundCustomEmoji),
-		@"can_set_emoji_status" : @(level.canSetEmojiStatus),
-		@"can_set_custom_background" : @(level.canSetCustomBackground),
-		@"can_set_custom_emoji_sticker_set" : @(level.canSetCustomEmojiStickerSet),
-		@"can_enable_automatic_translation" : @(level.canEnableAutomaticTranslation),
-		@"can_recognize_speech" : @(level.canRecognizeSpeech),
-	};
 }

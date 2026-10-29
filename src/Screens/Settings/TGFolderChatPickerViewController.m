@@ -1,3 +1,7 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
 #import "TGFolderChatPickerViewController.h"
 #import "TDError.h"
 #import "TGFolderChatPickerScreen.h"
@@ -92,14 +96,13 @@
 	NSMutableSet *seen = [NSMutableSet set];
 	for (NSDictionary *row in self.pickerChats)
 		[seen addObject:row[@"id"]];
-	for (NSDictionary *row in chats) {
-		if (![row isKindOfClass:[NSDictionary class]])
-			continue;
-		NSNumber *identifier = row[@"id"];
-		if (![identifier isKindOfClass:[NSNumber class]] || [seen containsObject:identifier])
+	for (TDChat *chat in chats) {
+		NSNumber *identifier = chat.identifier ? @(chat.identifier) : nil;
+		if (!identifier || [seen containsObject:identifier])
 			continue;
 		[seen addObject:identifier];
-		[self.pickerChats addObject:row];
+		[self.pickerChats addObject:@{@"id" : identifier,
+			@"title" : TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @""}];
 	}
 }
 

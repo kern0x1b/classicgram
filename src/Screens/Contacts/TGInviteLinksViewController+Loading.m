@@ -41,7 +41,7 @@ const NSInteger kInviteRequestPageLimit = 50;
 	NSInteger generation = self.requestsGeneration;
 	[TGInviteLinkService joinRequestsForChat:self.chatId inviteLink:nil query:nil offsetRequest:nil
 									   limit:requestReloadLimit
-								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error) {
+								  completion:^(NSArray *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf || strongSelf.requestsGeneration != generation)
 										  return;
@@ -60,13 +60,13 @@ const NSInteger kInviteRequestPageLimit = 50;
 	if (self.loadingMoreRequests || self.outstanding > 0 || !self.nextRequestOffset)
 		return;
 	self.loadingMoreRequests = YES;
-	NSDictionary *offset = self.nextRequestOffset;
+	TDChatJoinRequest *offset = self.nextRequestOffset;
 	NSInteger generation = self.requestsGeneration;
 
 	__weak typeof(self) weakSelf = self;
 	[TGInviteLinkService joinRequestsForChat:self.chatId inviteLink:nil query:nil offsetRequest:offset
 									   limit:kInviteRequestPageLimit
-								  completion:^(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error) {
+								  completion:^(NSArray *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error) {
 									  __strong typeof(weakSelf) strongSelf = weakSelf;
 									  if (!strongSelf || strongSelf.requestsGeneration != generation)
 										  return;

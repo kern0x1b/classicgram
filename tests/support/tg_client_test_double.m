@@ -3,7 +3,12 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDObject.h"
+#import "TGChatDerivation.h"
 #import "TGResultIsError.h"
+#import "TDLib.h"
+#import "TGMessagePresentation.h"
+#import "TGFlattenMessage.h"
+#import "tg_flatten_message_fixture.h"
 
 static TGClient *gTGTestSharedInstanceOverride = nil;
 
@@ -22,6 +27,14 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 @synthesize chats = _tgTestChats;
 @synthesize archivedChats = _tgTestArchivedChats;
 @synthesize authState = _tgTestAuthState;
+@synthesize chatsById = _tgTestChatsById;
+@synthesize userRecordsById = _tgTestUserRecordsById;
+@synthesize pendingRequests = _tgTestPendingRequests;
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {
+	NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGFlattenMessageFixtureContext());
+	return flat ? [[TGMessagePresentation alloc] initWithMessage:message flat:flat] : nil;
+}
 
 + (void)setSharedInstanceForTesting:(TGClient *)override {
 	gTGTestSharedInstanceOverride = override;
@@ -36,6 +49,10 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		fallback = [[TGClient alloc] init];
 	});
 	return fallback;
+}
+
+- (BOOL)effectiveMutedForChat:(TDChat *)chat {
+	return TGChatIsMuted(chat, 0);
 }
 
 - (void)saveCachedChats {
@@ -61,7 +78,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 		completion(nil);
 }
 
-- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion {
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion {
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];
@@ -72,7 +89,7 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 
 - (void)request:(NSDictionary *)request
 	   deadline:(NSTimeInterval)deadline
-	 completion:(void (^ _Nullable)(NSDictionary *))completion {
+	 completion:(void (^_Nullable)(NSDictionary *))completion {
 	if (!self.tgTestSentRequests) {
 		self.tgTestSentRequests = [NSMutableArray array];
 		self.tgTestSentCompletions = [NSMutableArray array];
@@ -96,7 +113,3 @@ static TGClient *gTGTestSharedInstanceOverride = nil;
 }
 
 @end
-
-NSString *TGResultErrorMessage(NSDictionary *result) {
-	return TGResultIsError(result) ? @"request failed" : nil;
-}

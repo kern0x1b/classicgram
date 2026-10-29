@@ -36,8 +36,7 @@
 4 src/Screens/Stories/TGStoryAreaEditorViewController.m
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
-7 src/TDLibClient/TGClient+Payments.m
-2 src/TDLibClient/TGWebLinkDerivation.m
+3 src/TDLibClient/TGClient+Payments.m
 1 src/Utilities/TGActionSheet.h
 2 src/Utilities/TGActionSheet.m
 1 src/Utilities/TGFriendlyError.h
@@ -46,5 +45,3 @@
 2 src/Views/TGAssetPicker.m
 2 src/Views/TGLottieView.m
 6 src/Views/TGMusicPlayerBar.m
-1 src/Wire/Flatten/TGFlattenGroups.h
-2 src/Wire/Flatten/TGFlattenGroups.m

@@ -1,5 +1,5 @@
 #import "TGSnackbar.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 #import "TDLib.h"
 #import "TGGroupedCaption.h"
 #import "TGListBackground.h"
@@ -46,12 +46,12 @@
 
 @interface TGAccountSettingsViewController () <TGAccountSettingsScreenSource, UIActionSheetDelegate, UIAlertViewDelegate,
 												 UIImagePickerControllerDelegate, UINavigationControllerDelegate>
-@property (nonatomic, strong) NSDictionary *account;
+@property (nonatomic, strong) TDUser *account;
 @property (nonatomic, strong) NSString *phoneDetail;
-@property (nonatomic, strong) NSDictionary *usernames;
+@property (nonatomic, strong) TDUsernames *usernames;
 @property (nonatomic, strong) NSString *publicLink;
 @property (nonatomic, assign) NSInteger publicLinkExpiry;
-@property (nonatomic, strong) NSArray *photos;
+@property (nonatomic, strong) NSArray<TDChatPhoto *> *photos;
 @property (nonatomic, assign) BOOL photosLoaded;
 @property (nonatomic, assign) BOOL photosFailed;
 @property (nonatomic, strong) NSString *birthdayValue;
@@ -162,17 +162,14 @@
 - (void)reloadAccountInfo {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
-		NSDictionary *info = TGAccountUserRow(user);
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![info isKindOfClass:[NSDictionary class]])
+		if (!user)
 			return;
-		strongSelf.account = info;
+		strongSelf.account = user;
 		[strongSelf refreshScreen];
-		NSString *phone = [info[@"phoneNumber"] isKindOfClass:[NSString class]]
-			? info[@"phoneNumber"]
-			: nil;
+		NSString *phone = user.phoneNumber;
 		if (!phone.length)
 			return;
 		[[TGClient shared] phoneNumberInfo:phone completion:^(TDPhoneNumberInfo *number, TDError *error) {
@@ -198,12 +195,12 @@
 - (void)reloadProfileFields {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] profileInfoWithCompletion:^(TDUser *user, TDUserFullInfo *fullInfo, TDError *error) {
-		NSDictionary *info = TGAccountProfileRow(user, fullInfo);
-		if (![info isKindOfClass:[NSDictionary class]])
+		if (!user)
 			return;
-		NSInteger day = [info[@"birthdayDay"] integerValue];
-		NSInteger month = [info[@"birthdayMonth"] integerValue];
-		NSInteger year = [info[@"birthdayYear"] integerValue];
+		TDBirthdate *birthdate = fullInfo.birthdate;
+		NSInteger day = birthdate.day;
+		NSInteger month = birthdate.month;
+		NSInteger year = birthdate.year;
 		if (day > 0 && month > 0)
 			weakSelf.birthdayValue = year > 0
 				? [NSString stringWithFormat:@"%02ld.%02ld.%04ld",
@@ -213,7 +210,7 @@
 			weakSelf.birthdayValue = nil;
 		[weakSelf refreshScreen];
 
-		int64_t personal = [info[@"personalChatId"] longLongValue];
+		int64_t personal = fullInfo.personalChatId;
 		if (!personal) {
 			weakSelf.personalChatTitle = nil;
 			[weakSelf refreshScreen];
@@ -231,8 +228,7 @@
 - (void)reloadUsernames {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] usernamesWithCompletion:^(TDUsernames *usernames, TDError *error) {
-		NSDictionary *info = error ? nil : TGAccountUsernamesRow(usernames);
-		weakSelf.usernames = [info isKindOfClass:[NSDictionary class]] ? info : nil;
+		weakSelf.usernames = error ? nil : usernames;
 		[weakSelf refreshScreen];
 	}];
 }
@@ -251,17 +247,21 @@
 	[[TGClient shared] profilePhotosWithCompletion:^(TDChatPhotos *photos, TDError *error) {
 		BOOL failed = error != nil;
 		if (!failed)
-			weakSelf.photos = TGAccountProfilePhotoRows(photos);
+			weakSelf.photos = photos.photos ?: @[];
 		weakSelf.photosLoaded = !failed;
 		weakSelf.photosFailed = failed;
 		[weakSelf refreshScreen];
 	}];
 }
 
+- (NSString *)accountName {
+	NSString *first = self.account.firstName ?: @"";
+	NSString *last = self.account.lastName ?: @"";
+	return last.length ? [NSString stringWithFormat:@"%@ %@", first, last] : first;
+}
+
 - (NSString *)nameText {
-	NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
-		? self.account[@"name"]
-		: nil;
+	NSString *name = [self accountName];
 	return name.length ? name : @"...";
 }
 
@@ -270,12 +270,10 @@
 }
 
 - (NSString *)usernameText {
-	if (![self.usernames isKindOfClass:[NSDictionary class]])
+	if (!self.usernames)
 		return @"...";
-	NSString *editable = self.usernames[@"editable"];
-	NSArray *active = self.usernames[@"active"];
-	if (![active isKindOfClass:[NSArray class]] || (editable && ![editable isKindOfClass:[NSString class]]))
-		return TGStr_Error_UnreadableData();
+	NSString *editable = self.usernames.editableUsername;
+	NSArray<NSString *> *active = self.usernames.activeUsernames;
 	if (!editable.length && !active.count)
 		return TGStr_Stickers_SuggestNone();
 	NSString *head = editable.length ? [NSString stringWithFormat:@"@%@", editable]
@@ -323,10 +321,7 @@
 		cancelButtonTitle:TGStr_Common_Cancel()
 		otherButtonTitles:TGStr_Common_Done(), nil];
 	alert.alertViewStyle = UIAlertViewStylePlainTextInput;
-	NSString *name = [self.account[@"name"] isKindOfClass:[NSString class]]
-		? self.account[@"name"]
-		: @"";
-	[alert textFieldAtIndex:0].text = name;
+	[alert textFieldAtIndex:0].text = [self accountName];
 	alert.tag = 1;
 	[alert show];
 }
@@ -430,28 +425,21 @@
 }
 
 - (void)pushUsernamesScreen {
-	NSArray *active = self.usernames[@"active"];
-	NSArray *disabled = self.usernames[@"disabled"];
-	NSString *editable = self.usernames[@"editable"];
-	if (![active isKindOfClass:[NSArray class]] || ![disabled isKindOfClass:[NSArray class]]
-		|| (editable && ![editable isKindOfClass:[NSString class]])) {
+	if (!self.usernames) {
 		[[[TGAlertView alloc] initWithTitle:nil message:TGStr_Error_UnreadableData() cancelButtonTitle:TGStr_Common_OK()
 							  okButtonTitle:nil completionBlock:nil] show];
 		return;
 	}
 	TGAccountUsernamesViewController *screen = [[TGAccountUsernamesViewController alloc]
-		initWithActiveUsernames:active
-			  disabledUsernames:disabled
-			   editableUsername:editable];
+		initWithActiveUsernames:self.usernames.activeUsernames
+			  disabledUsernames:self.usernames.disabledUsernames
+			   editableUsername:self.usernames.editableUsername];
 	__weak typeof(self) weakSelf = self;
 	screen.onChanged = ^(NSArray *newActive, NSArray *newDisabled) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSMutableDictionary *updated = [strongSelf.usernames mutableCopy];
-		updated[@"active"] = newActive;
-		updated[@"disabled"] = newDisabled;
-		strongSelf.usernames = updated;
+		strongSelf.usernames = TGAccountUsernamesWithLists(strongSelf.usernames, newActive, newDisabled);
 		[strongSelf refreshScreen];
 	};
 	if (self.navigationController)
@@ -952,7 +940,7 @@
 				   failure:TGStr_Settings_ThereIsNoProfilePhotoToRemove()];
 		return;
 	}
-	long long currentPhotoId = [self.photos.firstObject[@"id"] longLongValue];
+	long long currentPhotoId = self.photos.firstObject.identifier;
 	[[TGClient shared] deleteProfilePhoto:currentPhotoId completion:^(TDError *error) {
 		if (!error)
 			[weakSelf reload];

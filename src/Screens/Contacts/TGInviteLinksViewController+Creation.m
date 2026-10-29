@@ -90,7 +90,7 @@
 	}
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	void (^created)(NSDictionary *, TDError *) = ^(NSDictionary *link, TDError *error) {
+	void (^created)(TDChatInviteLink *, TDError *) = ^(TDChatInviteLink *link, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
@@ -115,7 +115,7 @@
 								  expirationDate:expirationDate
 									 memberLimit:limit
 								requiresApproval:requiresApproval
-									  completion:^(NSDictionary *link, TDError *error) {
+									  completion:^(TDChatInviteLink *link, TDError *error) {
 										  __strong typeof(weakSelf) strongSelf = weakSelf;
 										  strongSelf.busy = NO;
 										  if (error) {

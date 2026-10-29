@@ -1,6 +1,6 @@
 #import "TGDirectMessagesSettingsDataSource.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGStrings.h"
 #import "TGClient.h"
 #import "TGClient+Network.h"

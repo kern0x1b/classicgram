@@ -1,6 +1,6 @@
 #import "TGNotificationSettingsViewController.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGNotificationsScreen.h"
 #import "TGActionSheet.h"
 #import "TGActionSheetIndexBuilder.h"

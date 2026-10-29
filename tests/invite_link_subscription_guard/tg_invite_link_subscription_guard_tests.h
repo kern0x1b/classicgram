@@ -4,7 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGInviteLinkSubscriptionGuardTestNilLinkIsNotSubscription(void);
-TGTestOutcome TGInviteLinkSubscriptionGuardTestNonDictionaryLinkIsNotSubscription(void);
 TGTestOutcome TGInviteLinkSubscriptionGuardTestZeroStarCountIsNotSubscription(void);
 TGTestOutcome TGInviteLinkSubscriptionGuardTestMissingStarCountIsNotSubscription(void);
 TGTestOutcome TGInviteLinkSubscriptionGuardTestPositiveStarCountIsSubscription(void);

@@ -51,7 +51,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "clock_marker/tg_clock_marker_tests.h"
 #import "poll_update_merge/tg_poll_update_merge_tests.h"
 #import "message_presentation/tg_message_presentation_tests.h"
-#import "downloads_update/tg_downloads_update_tests.h"
 #import "story_viewers_footer/tg_story_viewers_footer_tests.h"
 #import "calls_empty_text/tg_calls_empty_text_tests.h"
 #import "chat_history_cache_scope/tg_chat_history_cache_scope_tests.h"
@@ -118,6 +117,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
+#import "tdlib_strict/tg_tdlib_strict_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -148,6 +148,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "media_preview_name/tg_media_preview_name_tests.h"
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
+#import "update_replay/tg_update_replay_tests.h"
 #import "screen_schema/tg_screen_schema_tests.h"
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
@@ -204,6 +205,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "paid_reactors/tg_paid_reactors_tests.h"
 #import "vcard/tg_vcard_tests.h"
 #import "business_open_state/tg_business_open_state_tests.h"
+#import "business_opening_days/tg_business_opening_days_tests.h"
 #import "quick_reply_trigger/tg_quick_reply_trigger_tests.h"
 #import "bubble_reuse_identifier/tg_bubble_reuse_identifier_tests.h"
 #import "quote_body_text/tg_quote_body_text_tests.h"
@@ -238,7 +240,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
 #import "flatten_app_settings/tg_flatten_app_settings_tests.h"
-#import "flatten_business/tg_flatten_business_tests.h"
 #import "flatten_channels/tg_flatten_channels_tests.h"
 #import "flatten_chat_list/tg_flatten_chat_list_tests.h"
 #import "flatten_contacts/tg_flatten_contacts_tests.h"
@@ -304,6 +305,26 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_composer_privacy_reset/tg_story_composer_privacy_reset_tests.h"
 #import "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.h"
 #import "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.h"
+
+static int TGRunCaseTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *totalFailures) {
+	int failedCases = 0;
+	for (size_t i = 0; i < count; i++) {
+		strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
+		fprintf(stdout, "RUN  %s\n", cases[i].name);
+		fflush(stdout);
+		TGTestOutcome outcome = cases[i].function();
+		*totalChecks += outcome.checkCount;
+		*totalFailures += outcome.failureCount;
+		if (outcome.failureCount > 0) {
+			failedCases++;
+			fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
+				cases[i].name, outcome.failureCount, outcome.checkCount);
+		} else {
+			fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
+		}
+	}
+	return failedCases;
+}
 
 int main(void) {
 	@autoreleasepool {
@@ -816,12 +837,6 @@ int main(void) {
 				TGStoryViewersFooterTestRowsSayNothing},
 			{"story_viewers_footer_rows_outrank_a_later_failure",
 				TGStoryViewersFooterTestRowsOutrankALaterFailure},
-			{"downloads_update_summary_reads_the_totals",
-				TGDownloadsUpdateTestSummaryReadsTheTotals},
-			{"downloads_update_another_update_carries_no_summary",
-				TGDownloadsUpdateTestAnotherUpdateCarriesNoSummary},
-			{"downloads_update_missing_input_is_handled",
-				TGDownloadsUpdateTestMissingInputIsHandled},
 			{"poll_update_merge_votes_reach_the_message_that_shows_the_poll",
 				TGPollUpdateMergeTestVotesReachTheMessageThatShowsThePoll},
 			{"poll_update_merge_other_messages_are_left_alone",
@@ -1114,16 +1129,6 @@ int main(void) {
 				TGFlattenAccountTestCodeDescriptionAndNextTitleFallsBackForNilType},
 			{"flatten_account_code_length_reads_typed_length",
 				TGFlattenAccountTestCodeLengthReadsTypedLength},
-			{"flatten_account_user_row_composes_name_and_file_ids",
-				TGFlattenAccountTestUserRowComposesNameAndFileIds},
-			{"flatten_account_user_row_is_nil_without_user",
-				TGFlattenAccountTestUserRowIsNilWithoutUser},
-			{"flatten_account_profile_row_adds_bio_birthday_and_personal_chat",
-				TGFlattenAccountTestProfileRowAddsBioBirthdayAndPersonalChat},
-			{"flatten_account_usernames_row_reads_editable_active_and_disabled",
-				TGFlattenAccountTestUsernamesRowReadsEditableActiveAndDisabled},
-			{"flatten_account_profile_photo_rows_pick_largest_and_smallest_sizes",
-				TGFlattenAccountTestProfilePhotoRowsPickLargestAndSmallestSizes},
 			{"flatten_account_profile_audio_rows_read_file_and_tags",
 				TGFlattenAccountTestProfileAudioRowsReadFileAndTags},
 			{"flatten_account_gift_rows_put_pinned_first",
@@ -1412,8 +1417,6 @@ int main(void) {
 				TGPrivacyBotsFlagsTestSwitchingBaseDropsTheStaleFlag},
 			{"privacy_bots_flags_tolerates_missing_base_and_null_outputs",
 				TGPrivacyBotsFlagsTestToleratesMissingBaseAndNullOutputs},
-			{"wallpaper_row_text_kind_defaults_to_wallpaper",
-				TGWallpaperRowTextTestKindDefaultsToWallpaper},
 			{"wallpaper_row_text_colour_word_for_solid_and_gradient",
 				TGWallpaperRowTextTestColourWordForSolidAndGradient},
 			{"wallpaper_row_text_colour_word_ignores_the_alpha_byte",
@@ -1484,6 +1487,20 @@ int main(void) {
 				TGOwnedSetPageMergeTestAppendsAndDeduplicates},
 			{"td_models_decodes_a_text_message_into_typed_objects",
 				TGTDModelsTestDecodesATextMessageIntoTypedObjects},
+			{"tdlib_strict_rejects_wrong_scalar_types",
+				TGTDLibStrictTestRejectsWrongScalarTypes},
+			{"tdlib_strict_rejects_wrong_container_and_object_types",
+				TGTDLibStrictTestRejectsWrongContainerAndObjectTypes},
+			{"tdlib_strict_uses_protocol_defaults_for_absent_fields",
+				TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields},
+			{"tdlib_strict_accepts_int64_strings",
+				TGTDLibStrictTestAcceptsInt64Strings},
+			{"tdlib_strict_rejects_unknown_variants",
+				TGTDLibStrictTestRejectsUnknownVariants},
+			{"tdlib_strict_reports_nested_field_paths",
+				TGTDLibStrictTestReportsNestedFieldPaths},
+			{"tdlib_strict_sender_delivers_decode_errors",
+				TGTDLibStrictTestSenderDeliversDecodeErrors},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",
@@ -1560,12 +1577,8 @@ int main(void) {
 				TGChannelsDerivationTestSimilarChatEntryReadsIdentifierTitleAndPhoto},
 			{"channels_derivation_similar_chat_entry_without_photo_has_zero_file_id",
 				TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId},
-			{"channels_derivation_boost_slots_categorize_by_boost_and_cooldown",
-				TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown},
 			{"channels_derivation_prepaid_giveaways_skip_non_dictionary_entries",
 				TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries},
-			{"channels_derivation_level_features_read_integers_and_reject_non_dictionary",
-				TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDictionary},
 			{"messages_derivation_pinned_list_finds_its_message",
 				TGMessagesDerivationTestPinnedListFindsItsMessage},
 			{"messages_derivation_pinned_list_ignores_malformed_entries",
@@ -1626,20 +1639,18 @@ int main(void) {
 				TGTranslationAnswerTestTranslateTextEmptyErrorMessageIsTheDocumentedDifference},
 			{"translation_answer_translate_text_mismatched_answer_is_the_documented_difference",
 				TGTranslationAnswerTestTranslateTextMismatchedAnswerIsTheDocumentedDifference},
-			{"translation_answer_language_packs_match_old_parser_with_remote_packs",
-				TGTranslationAnswerTestLanguagePacksMatchTheOldParserWhenRemoteHasPacks},
-			{"translation_answer_language_packs_match_old_parser_with_only_local_packs",
-				TGTranslationAnswerTestLanguagePacksMatchTheOldParserWhenOnlyLocalHasPacks},
+			{"translation_answer_language_packs_with_remote_packs",
+				TGTranslationAnswerTestLanguagePacksWithRemotePacks},
+			{"translation_answer_language_packs_with_only_local_packs",
+				TGTranslationAnswerTestLanguagePacksWithOnlyLocalPacks},
 			{"translation_answer_language_packs_fail_when_both_requests_fail",
 				TGTranslationAnswerTestLanguagePacksFailedWhenBothRequestsFail},
 			{"translation_answer_language_packs_empty_without_failure_when_neither_has_packs",
 				TGTranslationAnswerTestLanguagePacksEmptyWithoutFailureWhenNeitherHasPacks},
-			{"translation_answer_language_packs_mismatched_remote_is_the_documented_difference",
-				TGTranslationAnswerTestLanguagePacksMismatchedRemoteIsTheDocumentedDifference},
-			{"translation_answer_packs_drop_entries_without_an_id",
-				TGTranslationAnswerTestPacksDropEntriesWithoutAnId},
-			{"translation_answer_packs_of_an_absent_target_are_empty",
-				TGTranslationAnswerTestPacksOfAnAbsentTargetAreEmpty},
+			{"translation_answer_language_packs_mismatched_remote_counts_as_failure",
+				TGTranslationAnswerTestLanguagePacksMismatchedRemoteCountsAsFailure},
+			{"translation_answer_language_pack_strings_keep_ordinary_and_plural_forms",
+				TGTranslationAnswerTestLanguagePackStringsKeepOrdinaryAndPluralForms},
 			{"translation_answer_transcript_matches_old_parser_for_every_result",
 				TGTranslationAnswerTestTranscriptMatchesTheOldParserForEveryResult},
 			{"translation_answer_transcript_is_nil_without_a_speech_result",
@@ -1858,12 +1869,6 @@ int main(void) {
 				TGPremiumDerivationTestBoostProgress},
 			{"premium_derivation_boost_slot_reassignable",
 				TGPremiumDerivationTestBoostSlotReassignable},
-			{"business_derivation_opening_hours_minutes",
-				TGBusinessDerivationTestOpeningHoursMinutes},
-			{"business_derivation_away_schedule_kinds",
-				TGBusinessDerivationTestAwayScheduleKinds},
-			{"business_derivation_recipients_and_rights",
-				TGBusinessDerivationTestRecipientsAndRights},
 			{"business_derivation_start_page_and_location",
 				TGBusinessDerivationTestStartPageAndLocation},
 			{"contact_derivation_username_status",
@@ -1886,12 +1891,6 @@ int main(void) {
 				TGSecretChatDerivationTestKeyGridCells},
 			{"web_link_derivation_internal_link_kinds",
 				TGWebLinkDerivationTestInternalLinkKinds},
-			{"web_link_derivation_login_url_info",
-				TGWebLinkDerivationTestLoginUrlInfo},
-			{"web_link_derivation_oauth_info",
-				TGWebLinkDerivationTestOauthInfo},
-			{"web_link_derivation_tme_urls",
-				TGWebLinkDerivationTestTMeUrls},
 			{"web_link_derivation_link_preview",
 				TGWebLinkDerivationTestLinkPreview},
 			{"web_link_derivation_page_blocks",
@@ -1938,6 +1937,22 @@ int main(void) {
 				TGPaidReactorsTestWhatTheBoardAddsUpTo},
 			{"vcard_what_a_card_says", TGVCardTestWhatACardSays},
 			{"vcard_what_the_file_is_called", TGVCardTestWhatTheFileIsCalled},
+			{"business_opening_days_reads_interval_minutes_into_their_own_day",
+				TGBusinessOpeningDaysTestReadsIntervalMinutesIntoTheirOwnDay},
+			{"business_opening_days_clamps_minute_zero_and_the_day_boundary",
+				TGBusinessOpeningDaysTestClampsMinuteZeroAndTheDayBoundary},
+			{"business_opening_days_spills_over_midnight_into_the_next_day",
+				TGBusinessOpeningDaysTestSpillsOverMidnightIntoTheNextDay},
+			{"business_opening_days_overnight_wraps_from_sunday_to_monday",
+				TGBusinessOpeningDaysTestOvernightWrapsFromSundayToMonday},
+			{"business_opening_days_nil_hours_default_to_closed_nine_to_six",
+				TGBusinessOpeningDaysTestNilHoursDefaultToClosedNineToSix},
+			{"business_opening_days_split_intervals_are_complex",
+				TGBusinessOpeningDaysTestSplitIntervalsAreComplex},
+			{"business_opening_days_round_trips_through_opening_hours",
+				TGBusinessOpeningDaysTestRoundTripsThroughOpeningHours},
+			{"business_opening_days_drops_intervals_that_end_before_they_start",
+				TGBusinessOpeningDaysTestDropsIntervalsThatEndBeforeTheyStart},
 			{"business_open_state_when_a_place_is_open",
 				TGBusinessOpenStateTestWhenAPlaceIsOpen},
 			{"business_open_state_what_the_day_reads",
@@ -2050,84 +2065,28 @@ int main(void) {
 				TGLayoutBuilderTestServiceLineHasNoStampAndARoundedPlate},
 			{"layout_builder_video_note_without_a_size_is_still_a_round_note",
 				TGLayoutBuilderTestVideoNoteWithoutASizeIsStillARoundNote},
-			{"flatten_app_settings_apply_fill_and_fill_from_row_round_trip_solid",
-				TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripSolid},
-			{"flatten_app_settings_apply_fill_and_fill_from_row_round_trip_gradient",
-				TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripGradient},
-			{"flatten_app_settings_apply_fill_and_fill_from_row_round_trip_freeform_gradient",
-				TGFlattenAppSettingsTestApplyFillAndFillFromRowRoundTripFreeformGradient},
-			{"flatten_app_settings_fill_from_row_normalizes_angle_at_boundaries",
-				TGFlattenAppSettingsTestFillFromRowNormalizesAngleAtBoundaries},
-			{"flatten_app_settings_background_row_classifies_wallpaper_kind",
-				TGFlattenAppSettingsTestBackgroundRowClassifiesWallpaperKind},
-			{"flatten_app_settings_background_row_classifies_pattern_kind",
-				TGFlattenAppSettingsTestBackgroundRowClassifiesPatternKind},
-			{"flatten_app_settings_background_row_classifies_fill_kind",
-				TGFlattenAppSettingsTestBackgroundRowClassifiesFillKind},
-			{"flatten_app_settings_background_row_classifies_theme_kind",
-				TGFlattenAppSettingsTestBackgroundRowClassifiesThemeKind},
-			{"flatten_app_settings_background_row_returns_nil_for_nil_input",
-				TGFlattenAppSettingsTestBackgroundRowReturnsNilForNilInput},
-			{"flatten_app_settings_background_type_for_kind_returns_pattern_type",
-				TGFlattenAppSettingsTestBackgroundTypeForKindReturnsPatternType},
-			{"flatten_app_settings_background_type_for_kind_returns_fill_type",
-				TGFlattenAppSettingsTestBackgroundTypeForKindReturnsFillType},
-			{"flatten_app_settings_background_type_for_kind_falls_back_to_wallpaper_type",
-				TGFlattenAppSettingsTestBackgroundTypeForKindFallsBackToWallpaperType},
-			{"flatten_app_settings_web_domain_exceptions_parses_realistic_list",
-				TGFlattenAppSettingsTestWebDomainExceptionsParsesRealisticList},
-			{"flatten_app_settings_web_domain_exceptions_returns_empty_for_empty_input",
-				TGFlattenAppSettingsTestWebDomainExceptionsReturnsEmptyForEmptyInput},
+			{"flatten_app_settings_fill_ends_reads_solid_as_equal_ends",
+				TGFlattenAppSettingsTestFillEndsReadsSolidAsEqualEnds},
+			{"flatten_app_settings_fill_ends_reads_gradient_ends_and_rotation",
+				TGFlattenAppSettingsTestFillEndsReadsGradientEndsAndRotation},
+			{"flatten_app_settings_fill_ends_uses_first_and_last_of_freeform_gradient",
+				TGFlattenAppSettingsTestFillEndsUsesFirstAndLastOfFreeformGradient},
+			{"flatten_app_settings_fill_ends_refuses_missing_fill",
+				TGFlattenAppSettingsTestFillEndsRefusesMissingFill},
+			{"flatten_app_settings_background_fill_reads_pattern_and_fill_only",
+				TGFlattenAppSettingsTestBackgroundFillReadsPatternAndFillOnly},
+			{"flatten_app_settings_is_blurred_only_for_blurred_wallpaper",
+				TGFlattenAppSettingsTestIsBlurredOnlyForBlurredWallpaper},
+			{"flatten_app_settings_background_identifier_is_decimal_string",
+				TGFlattenAppSettingsTestBackgroundIdentifierIsDecimalString},
+			{"flatten_app_settings_normalized_rotation_angle_snaps_to_forty_five_degrees",
+				TGFlattenAppSettingsTestNormalizedRotationAngleSnapsToFortyFiveDegrees},
 			{"flatten_app_settings_theme_colours_from_settings_extracts_accent_and_outgoing_fill",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsExtractsAccentAndOutgoingFill},
 			{"flatten_app_settings_theme_colours_from_settings_ignores_gradient_bottom_colour",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsIgnoresGradientBottomColour},
 			{"flatten_app_settings_theme_colours_from_settings_returns_nil_without_usable_fields",
 				TGFlattenAppSettingsTestThemeColoursFromSettingsReturnsNilWithoutUsableFields},
-			{"flatten_business_opening_hours_clamps_minute_zero",
-				TGFlattenBusinessTestOpeningHoursClampsMinuteZero},
-			{"flatten_business_opening_hours_clamps_day_boundary",
-				TGFlattenBusinessTestOpeningHoursClampsDayBoundary},
-			{"flatten_business_opening_hours_handles_minute_wrapping_into_next_day",
-				TGFlattenBusinessTestOpeningHoursHandlesMinuteWrappingIntoNextDay},
-			{"flatten_business_opening_hours_overnight_interval_round_trips_without_truncation",
-				TGFlattenBusinessTestOpeningHoursOvernightIntervalRoundTripsWithoutTruncation},
-			{"flatten_business_opening_hours_overnight_wraps_from_sunday_to_monday",
-				TGFlattenBusinessTestOpeningHoursOvernightWrapsFromSundayToMonday},
-			{"flatten_business_opening_hours_returns_nil_for_nil_input",
-				TGFlattenBusinessTestOpeningHoursReturnsNilForNilInput},
-			{"flatten_business_opening_hours_defaults_unlisted_days_closed",
-				TGFlattenBusinessTestOpeningHoursDefaultsUnlistedDaysClosed},
-			{"flatten_business_opening_hours_accumulates_split_intervals_instead_of_overwriting",
-				TGFlattenBusinessTestOpeningHoursAccumulatesSplitIntervalsInsteadOfOverwriting},
-			{"flatten_business_opening_hours_detects_overnight_collision_as_complex",
-				TGFlattenBusinessTestOpeningHoursDetectsOvernightCollisionAsComplex},
-			{"flatten_business_opening_hours_single_carryover_is_not_flagged_complex",
-				TGFlattenBusinessTestOpeningHoursSingleCarryoverIsNotFlaggedComplex},
-			{"flatten_business_opening_hours_simple_weekly_schedule_is_not_complex",
-				TGFlattenBusinessTestOpeningHoursSimpleWeeklyScheduleIsNotComplex},
-			{"flatten_business_away_schedule_always",
-				TGFlattenBusinessTestAwayScheduleAlways},
-			{"flatten_business_away_schedule_outside_of_opening_hours",
-				TGFlattenBusinessTestAwayScheduleOutsideOfOpeningHours},
-			{"flatten_business_away_schedule_custom_dates",
-				TGFlattenBusinessTestAwayScheduleCustomDates},
-			{"flatten_business_away_returns_nil_for_nil_input",
-				TGFlattenBusinessTestAwayReturnsNilForNilInput},
-			{"flatten_business_rights_round_trips_full_set",
-				TGFlattenBusinessTestRightsRoundTripsFullSet},
-			{"flatten_business_rights_round_trips_partial_set",
-				TGFlattenBusinessTestRightsRoundTripsPartialSet},
-			{"flatten_business_recipients_round_trips_both_directions",
-				TGFlattenBusinessTestRecipientsRoundTripsBothDirections},
-			{"flatten_business_recipients_preserves_exclude_selected_true_on_round_trip",
-				TGFlattenBusinessTestRecipientsPreservesExcludeSelectedTrueOnRoundTrip},
-			{"flatten_business_flatten_link_composes_realistic_payload",
-				TGFlattenBusinessTestFlattenLinkComposesRealisticPayload},
-			{"flatten_business_flatten_link_returns_nil_for_malformed_input",
-				TGFlattenBusinessTestFlattenLinkReturnsNilForMalformedInput},
-			{"flatten_business_flatten_link_preserves_text_entities",
-				TGFlattenBusinessTestFlattenLinkPreservesTextEntities},
 			{"flatten_channels_graph_flattens_statistical_graph_data",
 				TGFlattenChannelsTestGraphFlattensStatisticalGraphData},
 			{"flatten_channels_graph_flattens_statistical_graph_async",
@@ -2148,14 +2107,6 @@ int main(void) {
 				TGFlattenChannelsTestAddValuesCollectsMultipleEntriesAndSkipsMissing},
 			{"flatten_channels_add_value_ignores_nil_value",
 				TGFlattenChannelsTestAddValueIgnoresNilValue},
-			{"flatten_channels_boost_slot_never_used_is_free_and_available",
-				TGFlattenChannelsTestBoostSlotNeverUsedIsFreeAndAvailable},
-			{"flatten_channels_boost_slot_boosting_another_chat_in_cooldown_is_committed",
-				TGFlattenChannelsTestBoostSlotBoostingAnotherChatInCooldownIsCommitted},
-			{"flatten_channels_boost_slot_boosting_another_chat_after_cooldown_is_reassignable_not_free",
-				TGFlattenChannelsTestBoostSlotBoostingAnotherChatAfterCooldownIsReassignableNotFree},
-			{"flatten_channels_boost_slot_cooldown_boundary_equals_now_is_available",
-				TGFlattenChannelsTestBoostSlotCooldownBoundaryEqualsNowIsAvailable},
 			{"flatten_chat_list_chat_list_to_td_round_trips_main",
 				TGFlattenChatListTestChatListToTDRoundTripsMain},
 			{"flatten_chat_list_chat_list_to_td_round_trips_archive",
@@ -2163,7 +2114,7 @@ int main(void) {
 			{"flatten_chat_list_chat_list_to_td_round_trips_folder",
 				TGFlattenChatListTestChatListToTDRoundTripsFolder},
 			{"flatten_chat_list_chat_list_id_from_object_still_reads_updates",
-				TGFlattenChatListTestChatListIdFromObjectStillReadsUpdates},
+				TGFlattenChatListTestChatListIdFromTDReadsUpdates},
 			{"flatten_chat_list_unread_contribution_returns_raw_count_when_positive",
 				TGFlattenChatListTestUnreadContributionReturnsRawCountWhenPositive},
 			{"flatten_chat_list_unread_contribution_returns_one_for_marked_unread_zero_count",
@@ -2171,7 +2122,7 @@ int main(void) {
 			{"flatten_chat_list_unread_contribution_returns_zero_when_neither_unread_nor_marked",
 				TGFlattenChatListTestUnreadContributionReturnsZeroWhenNeitherUnreadNorMarked},
 			{"flatten_chat_list_unread_contribution_handles_non_dictionary_input",
-				TGFlattenChatListTestUnreadContributionHandlesNonDictionaryInput},
+				TGFlattenChatListTestUnreadContributionHandlesNilChat},
 			{"flatten_chat_list_folder_exclusion_excludes_muted_chat_with_no_unread_mention",
 				TGFlattenChatListTestFolderExclusionExcludesMutedChatWithNoUnreadMention},
 			{"flatten_chat_list_folder_exclusion_keeps_muted_chat_with_unread_mention",
@@ -2185,17 +2136,13 @@ int main(void) {
 			{"flatten_chat_list_folder_exclusion_allows_non_excluded_chat",
 				TGFlattenChatListTestFolderExclusionAllowsNonExcludedChat},
 			{"flatten_chat_list_folder_exclusion_handles_non_dictionary_input",
-				TGFlattenChatListTestFolderExclusionHandlesNonDictionaryInput},
+				TGFlattenChatListTestFolderExclusionHandlesNilChat},
 			{"flatten_chat_list_folder_name_for_title_keeps_the_servers_entities",
 				TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities},
 			{"flatten_chat_list_folder_row_reads_the_servers_folder",
 				TGFlattenChatListTestFolderRowReadsTheServersFolder},
 			{"flatten_chat_list_folder_row_is_nil_without_a_folder",
 				TGFlattenChatListTestFolderRowIsNilWithoutAFolder},
-			{"flatten_chat_list_invite_link_row_carries_link_name_and_chats",
-				TGFlattenChatListTestInviteLinkRowCarriesLinkNameAndChats},
-			{"flatten_chat_list_invite_link_info_row_reads_folder_and_chat_ids",
-				TGFlattenChatListTestInviteLinkInfoRowReadsFolderAndChatIds},
 			{"flatten_chat_list_detail_row_reads_draft_pin_and_mute",
 				TGFlattenChatListTestDetailRowReadsDraftPinAndMute},
 			{"flatten_chat_list_detail_row_reads_public_service_announcement",
@@ -2414,12 +2361,12 @@ int main(void) {
 				TGFlattenMessagesTestQuickReplyContentLabelForEachKnownKind},
 			{"flatten_messages_quick_reply_content_label_falls_back_for_unknown_kind",
 				TGFlattenMessagesTestQuickReplyContentLabelFallsBackForUnknownKind},
-			{"flatten_messages_quick_reply_shortcut_from_update_composes_preview_from_text",
-				TGFlattenMessagesTestQuickReplyShortcutFromUpdateComposesPreviewFromText},
-			{"flatten_messages_quick_reply_shortcut_from_update_composes_preview_from_content_label",
-				TGFlattenMessagesTestQuickReplyShortcutFromUpdateComposesPreviewFromContentLabel},
-			{"flatten_messages_quick_reply_shortcut_from_update_returns_nil_for_invalid_input",
-				TGFlattenMessagesTestQuickReplyShortcutFromUpdateReturnsNilForInvalidInput},
+			{"flatten_messages_quick_reply_preview_uses_first_message_text",
+				TGFlattenMessagesTestQuickReplyPreviewUsesFirstMessageText},
+			{"flatten_messages_quick_reply_preview_falls_back_to_content_label",
+				TGFlattenMessagesTestQuickReplyPreviewFallsBackToContentLabel},
+			{"flatten_messages_quick_reply_preview_is_empty_without_first_message",
+				TGFlattenMessagesTestQuickReplyPreviewIsEmptyWithoutFirstMessage},
 			{"flatten_messages_custom_emoji_runs_valid_range",
 				TGFlattenMessagesTestCustomEmojiRunsValidRange},
 			{"flatten_messages_custom_emoji_runs_out_of_bounds_range",
@@ -2728,6 +2675,8 @@ int main(void) {
 				TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault},
 			{"chat_derivation_photo_and_draft_are_read",
 				TGChatDerivationTestPhotoAndDraftAreRead},
+			{"chat_derivation_new_chat_update_yields_typed_chat",
+				TGChatDerivationTestNewChatUpdateYieldsTypedChat},
 			{"phone_strip_keeps_only_digits_from_letters_spaces_and_dashes",
 				TGPhoneStripTestKeepsOnlyDigitsFromLettersSpacesAndDashes},
 			{"phone_strip_keeps_leading_plus",
@@ -2756,8 +2705,6 @@ int main(void) {
 				TGFlattenChatStateTestFileObjectStateReturnsNilForNonDictionaryInput},
 			{"typed_files_decodes_local_state_of_a_file",
 				TGTypedFilesTestDecodesLocalStateOfAFile},
-			{"typed_files_info_keeps_the_path_of_the_decoded_file",
-				TGTypedFilesTestInfoKeepsThePathOfTheDecodedFile},
 			{"typed_files_decodes_file_type_by_name",
 				TGTypedFilesTestDecodesFileTypeByName},
 			{"flatten_files_base64_decode_valid_input",
@@ -2766,12 +2713,6 @@ int main(void) {
 				TGFlattenFilesTestBase64DecodeEmptyInput},
 			{"flatten_files_base64_decode_malformed_input",
 				TGFlattenFilesTestBase64DecodeMalformedInput},
-			{"flatten_files_file_info_composes_realistic_payload",
-				TGFlattenFilesTestFileInfoComposesRealisticPayload},
-			{"flatten_files_file_info_fills_defaults_for_missing_fields",
-				TGFlattenFilesTestFileInfoFillsDefaultsForMissingFields},
-			{"flatten_files_file_info_returns_nil_for_invalid_input",
-				TGFlattenFilesTestFileInfoReturnsNilForInvalidInput},
 			{"flatten_files_best_photo_size_in_sizes_for_width_scale_picks_smallest_size_at_or_above_wanted",
 				TGFlattenFilesTestBestPhotoSizeInSizesForWidthScalePicksSmallestSizeAtOrAboveWanted},
 			{"flatten_files_best_photo_size_in_sizes_for_width_scale_falls_back_to_largest_when_none_are_big_enough",
@@ -2790,10 +2731,6 @@ int main(void) {
 				TGFlattenGroupsTestProfileTabNameStripsPrefixAndLowercases},
 			{"flatten_groups_profile_tab_name_returns_empty_for_missing_prefix_or_short_or_nil_or_empty",
 				TGFlattenGroupsTestProfileTabNameReturnsEmptyForMissingPrefixOrShortOrNilOrEmpty},
-			{"flatten_groups_member_restriction_reads_restricted_and_banned_statuses",
-				TGFlattenGroupsTestMemberRestrictionReadsRestrictedAndBannedStatuses},
-			{"flatten_groups_member_restriction_falls_back_to_chat_defaults_for_every_other_status",
-				TGFlattenGroupsTestMemberRestrictionFallsBackToChatDefaultsForEveryOtherStatus},
 			{"flatten_groups_flatten_member_identity_reads_user_id_for_message_sender_user",
 				TGFlattenGroupsTestFlattenMemberIdentityReadsUserIdForMessageSenderUser},
 			{"flatten_groups_flatten_member_identity_reads_chat_id_for_message_sender_chat",
@@ -2808,10 +2745,6 @@ int main(void) {
 				TGFlattenGroupsTestObjectWithFlagsSetsTypeAndReadsEachKeyAsBool},
 			{"flatten_groups_object_with_flags_defaults_missing_keys_to_false",
 				TGFlattenGroupsTestObjectWithFlagsDefaultsMissingKeysToFalse},
-			{"flatten_groups_read_flags_reads_each_key_as_bool_without_type",
-				TGFlattenGroupsTestReadFlagsReadsEachKeyAsBoolWithoutType},
-			{"flatten_groups_read_flags_defaults_missing_source_keys_to_false",
-				TGFlattenGroupsTestReadFlagsDefaultsMissingSourceKeysToFalse},
 			{"flatten_groups_status_name_maps_all_known_statuses",
 				TGFlattenGroupsTestStatusNameMapsAllKnownStatuses},
 			{"flatten_groups_status_name_falls_back_to_left_for_unknown_or_empty_type",
@@ -2850,12 +2783,6 @@ int main(void) {
 				TGFlattenGroupsTestMentionCandidateFallsBackToFallbackNameThenUsername},
 			{"flatten_groups_mention_candidate_carries_user_id_and_username_regardless_of_name",
 				TGFlattenGroupsTestMentionCandidateCarriesUserIdAndUsernameRegardlessOfName},
-			{"flatten_translation_pack_flattens_realistic_payload",
-				TGFlattenTranslationTestPackFlattensRealisticPayload},
-			{"flatten_translation_pack_returns_nil_without_id",
-				TGFlattenTranslationTestPackReturnsNilWithoutId},
-			{"flatten_translation_pack_name_falls_back_when_native_name_missing",
-				TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing},
 			{"flatten_translation_transcript_flattens_text_result",
 				TGFlattenTranslationTestTranscriptFlattensTextResult},
 			{"flatten_translation_transcript_flattens_pending_result",
@@ -2866,12 +2793,6 @@ int main(void) {
 				TGFlattenTranslationTestTranscriptFallsBackWhenErrorHasNoMessage},
 			{"flatten_translation_transcript_returns_nil_for_unknown_type",
 				TGFlattenTranslationTestTranscriptReturnsNilForUnknownType},
-			{"flatten_translation_string_value_returns_ordinary_string",
-				TGFlattenTranslationTestStringValueReturnsOrdinaryString},
-			{"flatten_translation_string_value_builds_plural_dict_from_present_forms",
-				TGFlattenTranslationTestStringValueBuildsPluralDictFromPresentForms},
-			{"flatten_translation_string_value_returns_nil_for_unknown_type",
-				TGFlattenTranslationTestStringValueReturnsNilForUnknownType},
 			{"chat_history_cache_missing_chat_returns_nil",
 				TGChatHistoryCacheTestMissingChatReturnsNil},
 			{"chat_history_cache_set_then_get_returns_same_messages",
@@ -3264,8 +3185,6 @@ int main(void) {
 				TGChatPositionKeyTestZeroThreadKeyDiffersFromNonzeroThreadKey},
 			{"invite_link_subscription_guard_nil_link_is_not_subscription",
 				TGInviteLinkSubscriptionGuardTestNilLinkIsNotSubscription},
-			{"invite_link_subscription_guard_non_dictionary_link_is_not_subscription",
-				TGInviteLinkSubscriptionGuardTestNonDictionaryLinkIsNotSubscription},
 			{"invite_link_subscription_guard_zero_star_count_is_not_subscription",
 				TGInviteLinkSubscriptionGuardTestZeroStarCountIsNotSubscription},
 			{"invite_link_subscription_guard_missing_star_count_is_not_subscription",
@@ -3707,25 +3626,13 @@ int main(void) {
 		int totalFailures = 0;
 		int failedCaseCount = 0;
 
-		for (size_t i = 0; i < caseCount; i++) {
-			strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
-			fprintf(stdout, "RUN  %s\n", cases[i].name);
-			fflush(stdout);
-			TGTestOutcome outcome = cases[i].function();
-			totalChecks += outcome.checkCount;
-			totalFailures += outcome.failureCount;
-			if (outcome.failureCount > 0) {
-				failedCaseCount++;
-				fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
-						cases[i].name, outcome.failureCount, outcome.checkCount);
-			} else {
-				fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
-			}
-		}
+		failedCaseCount += TGRunCaseTable(cases, caseCount, &totalChecks, &totalFailures);
+		failedCaseCount += TGRunCaseTable(TGUpdateReplayCases, TGUpdateReplayCaseCount, &totalChecks, &totalFailures);
+		caseCount += TGUpdateReplayCaseCount;
 
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
-				failedCaseCount ? "FAILED" : "PASSED",
-				(int)caseCount, totalChecks, totalFailures);
+			failedCaseCount ? "FAILED" : "PASSED",
+			(int)caseCount, totalChecks, totalFailures);
 
 		return failedCaseCount ? 1 : 0;
 	}

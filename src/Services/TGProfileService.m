@@ -12,7 +12,7 @@
 #import "TGClient+Privacy.h"
 #import "TGClient+Account.h"
 #import "TGClient+Translation.h"
-#import "TGFlattenAccount.h"
+#import "TGAccountDerivation.h"
 
 @implementation TGProfileService
 
@@ -191,7 +191,7 @@
 
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members, NSInteger total, TDError *error))completion {
+									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members, NSInteger total, TDError *error))completion {
 	TGClient *client = [TGClient shared];
 	[client membersJoinedViaPrimaryInviteLinkInChat:chatId limit:limit completion:completion];
 }

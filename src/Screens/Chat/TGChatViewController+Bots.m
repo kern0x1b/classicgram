@@ -1,3 +1,9 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGClient+Contacts.h"
 #import "TGFriendlyError.h"
@@ -182,17 +188,17 @@
 
 	if ([chosen isEqualToString:TGStr_Chat_StartBot()]) {
 		[[TGClient shared] startBot:botId inChat:self.chatId parameter:nil
-			completion:^(TDError *error) {
-				TGChatViewController *strongSelf = weakSelf;
-				if (!strongSelf)
-					return;
-				if (error) {
-					[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
-					return;
-				}
-				dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
-					dispatch_get_main_queue(), ^{ [weakSelf reload]; });
-			}];
+						 completion:^(TDError *error) {
+							 TGChatViewController *strongSelf = weakSelf;
+							 if (!strongSelf)
+								 return;
+							 if (error) {
+								 [strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
+								 return;
+							 }
+							 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)),
+								 dispatch_get_main_queue(), ^{ [weakSelf reload]; });
+						 }];
 		return;
 	}
 
@@ -265,10 +271,10 @@
 	}
 	UIActionSheet *sheetAlloc = [UIActionSheet alloc];
 	UIActionSheet *sheet = [sheetAlloc initWithTitle:TGStr_Chat_Commands()
-											 delegate:self
-									cancelButtonTitle:nil
-							   destructiveButtonTitle:nil
-									otherButtonTitles:nil];
+											delegate:self
+								   cancelButtonTitle:nil
+							  destructiveButtonTitle:nil
+								   otherButtonTitles:nil];
 	for (NSDictionary *bot in bots)
 		[sheet addButtonWithTitle:(bot[@"name"] ?: TGStr_Attachment_Bot())];
 	sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
@@ -474,37 +480,45 @@
 	NSString *fallbackUrl = button[@"url"];
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] loginUrlInfoForButton:buttonId
-									inMessage:messageId
-									   inChat:chatId
-								   completion:^(NSDictionary *info, TDError *error) {
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (!info) {
-			[strongSelf openLink:fallbackUrl];
-			return;
-		}
-		if (![info[@"needsConfirmation"] boolValue]) {
-			[strongSelf openLink:info[@"url"]];
-			return;
-		}
-		[strongSelf tgb_confirmLoginUrl:info
-							   buttonId:buttonId
-							  messageId:messageId
-								 chatId:chatId
-							fallbackUrl:fallbackUrl];
-	}];
+								   inMessage:messageId
+									  inChat:chatId
+								  completion:^(TDLoginUrlInfo *info, TDError *error) {
+									  TGChatViewController *strongSelf = weakSelf;
+									  if (!strongSelf)
+										  return;
+									  if (!info) {
+										  [strongSelf openLink:fallbackUrl];
+										  return;
+									  }
+									  if (info.kind == TDLoginUrlInfoKindLoginUrlInfoOpen && ((TDLoginUrlInfoOpen *)info).skipConfirmation) {
+										  [strongSelf openLink:((TDLoginUrlInfoOpen *)info).url];
+										  return;
+									  }
+									  [strongSelf tgb_confirmLoginUrl:info
+															 buttonId:buttonId
+															messageId:messageId
+															   chatId:chatId
+														  fallbackUrl:fallbackUrl];
+								  }];
 }
 
-- (void)tgb_confirmLoginUrl:(NSDictionary *)info
-					buttonId:(int64_t)buttonId
-				   messageId:(int64_t)messageId
-					  chatId:(int64_t)chatId
-				 fallbackUrl:(NSString *)fallbackUrl {
-	NSString *domain = [info[@"domain"] length] ? info[@"domain"] : fallbackUrl;
-	int64_t botUserId = [info[@"botUserId"] longLongValue];
+- (void)tgb_confirmLoginUrl:(TDLoginUrlInfo *)info
+				   buttonId:(int64_t)buttonId
+				  messageId:(int64_t)messageId
+					 chatId:(int64_t)chatId
+				fallbackUrl:(NSString *)fallbackUrl {
+	NSString *domain = nil;
+	int64_t botUserId = 0;
+	BOOL allowWrite = NO;
+	if (info.kind == TDLoginUrlInfoKindLoginUrlInfoRequestConfirmation) {
+		TDLoginUrlInfoRequestConfirmation *confirmation = (TDLoginUrlInfoRequestConfirmation *)info;
+		domain = confirmation.domain;
+		botUserId = confirmation.botUserId;
+		allowWrite = confirmation.requestWriteAccess;
+	}
+	if (!domain.length)
+		domain = fallbackUrl;
 	NSString *botName = [[TGClient shared] nameForUserId:botUserId] ?: TGStr_Attachment_Bot();
-	BOOL allowWrite = [info[@"requestWriteAccess"] boolValue];
 	NSMutableString *message = [NSMutableString stringWithString:TGStr_Conversation_OpenBotLinkLogin(domain, botName)];
 	if (allowWrite)
 		[message appendFormat:@"\n\n%@", TGStr_WebApp_AllowWriteConfirmation(botName)];
@@ -520,15 +534,15 @@
 			  if (!strongSelf || !okButtonPressed)
 				  return;
 			  [[TGClient shared] loginUrlForButton:buttonId
-										  inMessage:messageId
-											 inChat:chatId
-								   allowWriteAccess:allowWrite
-										 completion:^(NSString *url, TDError *error) {
-				  TGChatViewController *innerSelf = weakSelf;
-				  if (!innerSelf)
-					  return;
-				  [innerSelf openLink:url.length ? url : fallbackUrl];
-			  }];
+										 inMessage:messageId
+											inChat:chatId
+								  allowWriteAccess:allowWrite
+										completion:^(NSString *url, TDError *error) {
+											TGChatViewController *innerSelf = weakSelf;
+											if (!innerSelf)
+												return;
+											[innerSelf openLink:url.length ? url : fallbackUrl];
+										}];
 		  }];
 	[alert show];
 }
@@ -541,27 +555,24 @@
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || !pickedChatId)
 			return;
-		NSDictionary *chat = nil;
-		for (NSDictionary *candidate in [TGClient shared].chats) {
-			if ([candidate isKindOfClass:NSDictionary.class] &&
-				[candidate[@"id"] longLongValue] == pickedChatId) {
+		TDChat *chat = nil;
+		for (TDChat *candidate in [TGClient shared].chats) {
+			if (candidate.identifier == pickedChatId) {
 				chat = candidate;
 				break;
 			}
 		}
-		NSString *title = [chat[@"title"] isKindOfClass:NSString.class]
-			? chat[@"title"]
-			: TGStr_ChatList_UnnamedChat();
-		BOOL isGroup = [chat[@"isGroup"] boolValue];
+		NSString *title = chat.title.length ? chat.title : TGStr_ChatList_UnnamedChat();
+		BOOL isGroup = TGChatIsGroup(chat);
 		[strongSelf openChatId:pickedChatId
-						  title:title
-						isGroup:isGroup
-				   focusMessage:0
-					 completion:^(TGChatViewController *target) {
-						 target.input.text = query;
-						 [target inputChanged];
-						 [target.input becomeFirstResponder];
-					 }];
+						 title:title
+					   isGroup:isGroup
+				  focusMessage:0
+					completion:^(TGChatViewController *target) {
+						target.input.text = query;
+						[target inputChanged];
+						[target.input becomeFirstResponder];
+					}];
 	};
 	[self.navigationController pushViewController:picker animated:YES];
 }
@@ -674,13 +685,13 @@
 						withBotButton:self.sharePickerButtonId
 							   inChat:self.chatId
 							  message:self.sharePickerMessageId
-							completion:completion];
+						   completion:completion];
 	} else {
 		[[TGClient shared] shareChat:pickedChatId
 					   withBotButton:self.sharePickerButtonId
 							  inChat:self.chatId
 							 message:self.sharePickerMessageId
-						   completion:completion];
+						  completion:completion];
 	}
 }
 
@@ -692,30 +703,30 @@
 	if (isLoadMore)
 		self.inlineQueryLoadingMore = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] inlineQueryToBot:botId inChat:self.chatId query:(query ?: @"") offset:offset
-		completion:^(NSDictionary *results, TDError *error) {
-			TGChatViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (isLoadMore)
-				strongSelf.inlineQueryLoadingMore = NO;
-			if (generation != strongSelf.inlineQueryGeneration)
-				return;
-			if (error) {
-				if (!isLoadMore)
-					[strongSelf clearInlineBotQuery];
-				return;
-			}
-			strongSelf.inlineQueryId = results[@"queryId"];
-			strongSelf.inlineQueryBotId = botId;
-			strongSelf.inlineQueryNextOffset = results[@"nextOffset"];
-			NSString *buttonText = results[@"buttonText"];
-			strongSelf.inlineQueryButtonParameter = buttonText.length ? results[@"buttonParameter"] : nil;
-			if (isLoadMore)
-				[strongSelf appendInlineQueryResults:results[@"results"]];
-			else
-				[strongSelf showInlineQueryResults:results[@"results"] buttonText:buttonText];
-		}];
+	[[TGClient shared] inlineQueryToBot:botId inChat:self.chatId query:(query ?: @"")offset:offset
+							 completion:^(NSDictionary *results, TDError *error) {
+								 TGChatViewController *strongSelf = weakSelf;
+								 if (!strongSelf)
+									 return;
+								 if (isLoadMore)
+									 strongSelf.inlineQueryLoadingMore = NO;
+								 if (generation != strongSelf.inlineQueryGeneration)
+									 return;
+								 if (error) {
+									 if (!isLoadMore)
+										 [strongSelf clearInlineBotQuery];
+									 return;
+								 }
+								 strongSelf.inlineQueryId = results[@"queryId"];
+								 strongSelf.inlineQueryBotId = botId;
+								 strongSelf.inlineQueryNextOffset = results[@"nextOffset"];
+								 NSString *buttonText = results[@"buttonText"];
+								 strongSelf.inlineQueryButtonParameter = buttonText.length ? results[@"buttonParameter"] : nil;
+								 if (isLoadMore)
+									 [strongSelf appendInlineQueryResults:results[@"results"]];
+								 else
+									 [strongSelf showInlineQueryResults:results[@"results"] buttonText:buttonText];
+							 }];
 }
 
 @end

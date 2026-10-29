@@ -1,11 +1,13 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
 #import <Foundation/Foundation.h>
+#import "TDBusinessChatLink.h"
 #import "TGChatLinksDataSource.h"
 #import "TGChatLinksScreen.h"
 #import "TGSeenByDataSource.h"
 #import "TGSeenByScreen.h"
 #import "TGLinkJoinsDataSource.h"
 #import "TGLinkJoinsScreen.h"
+#import "TDChatInviteLinkMember.h"
 #import "TGBotSearchDataSource.h"
 #import "TGBotSearchScreen.h"
 #import "TGStoryMessagePickerDataSource.h"
@@ -13,6 +15,13 @@
 #import "TGStrings.h"
 #import "TGTableRow.h"
 #import "TGTableScreen.h"
+
+static TDBusinessChatLink *TGScreenSchemaChatLink(NSString *link, NSString *text, NSString *title) {
+	NSMutableDictionary *json = [@{ @"@type" : @"businessChatLink", @"link" : link, @"title" : title, @"view_count" : @0 } mutableCopy];
+	if (text)
+		json[@"text"] = @{ @"@type" : @"formattedText", @"text" : text, @"entities" : @[] };
+	return [TDBusinessChatLink objectWithJSON:json];
+}
 
 TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -32,7 +41,7 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailed],
 		"chat links that did not load are failed, not loading");
 
-	NSArray *links = @[ @{ @"link" : @"t.me/+a", @"title" : @"", @"text" : @"Hi", @"viewCount" : @0 } ];
+	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", @"Hi", @"") ];
 	TGChatLinksDataSource *listed = [[TGChatLinksDataSource alloc] init];
 	listed.links = links;
 	listed.loaded = YES;
@@ -48,7 +57,7 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *links = @[ @{ @"link" : @"t.me/+a" }, @{ @"link" : @"t.me/+b" } ];
+	NSArray *links = @[ TGScreenSchemaChatLink(@"t.me/+a", nil, @""), TGScreenSchemaChatLink(@"t.me/+b", nil, @"") ];
 	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
 	source.links = links;
 	source.loaded = YES;
@@ -66,8 +75,8 @@ TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 		"a new link is refused once the link limit is reached");
 
 	__block NSString *removed = nil;
-	source.onDelete = ^(NSDictionary *link) {
-		removed = link[@"link"];
+	source.onDelete = ^(TDBusinessChatLink *link) {
+		removed = link.link;
 	};
 	[source deleteLinkAt:0];
 	TGTestExpectTrue(&outcome, source.links.count == 1, "deleting a link removes its row");
@@ -120,7 +129,7 @@ TGTestOutcome TGScreenSchemaLinkJoinsTestHeader(void) {
 	TGTestExpectTrue(&outcome, [[source headerText] isEqualToString:TGStr_InviteLink_PeopleJoinedShortNone()],
 		"a link nobody has used reads as no joins");
 
-	NSArray *members = @[ @{ @"userId" : @7, @"name" : @"Alice", @"date" : @0 } ];
+	NSArray *members = @[ [[TDChatInviteLinkMember alloc] initWithUserId:7 joinedChatDate:0 viaChatFolderInviteLink:NO approverUserId:0] ];
 	source.members = members;
 	source.total = 3;
 	NSString *latest = TGStr_InviteLink_JoinedShowingLatestFormat(3, 1);

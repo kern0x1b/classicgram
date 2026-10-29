@@ -1,5 +1,6 @@
 #import "AppDelegate.h"
 #import "TGAuthState.h"
+@class TDInternalLinkTypePublicChat;
 
 extern const NSInteger kAppLanguagePackAlertTag;
 extern const NSInteger kAppJoinLinkAlertTag;
@@ -26,7 +27,7 @@ extern void TGEmojiPurgeImages(void);
 - (void)installHarnessCommandWatcher;
 - (BOOL)handleTelegramLinkURL:(NSURL *)url host:(NSString *)host;
 - (void)resolveAndHandleTelegramLinkURL:(NSURL *)url;
-- (void)openPublicChatLinkWithInfo:(NSDictionary *)info;
+- (void)openPublicChatLinkWithInfo:(TDInternalLinkTypePublicChat *)info;
 - (void)openMessageLinkURL:(NSString *)link;
 - (void)openChatInviteLinkURL:(NSString *)link;
 - (void)joinChatByInviteLinkURL:(NSString *)link;

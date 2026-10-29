@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatInviteLinkMember;
 @class TDError;
 @class TDReportChatResult;
 
@@ -110,7 +111,7 @@
 
 + (void)membersJoinedViaPrimaryInviteLinkInChat:(int64_t)chatId
 										  limit:(NSInteger)limit
-									 completion:(void (^)(NSArray *members,
+									 completion:(void (^)(NSArray<TDChatInviteLinkMember *> *members,
 													NSInteger total, TDError *error))completion;
 
 + (void)primaryInviteLinkForGroup:(int64_t)chatId

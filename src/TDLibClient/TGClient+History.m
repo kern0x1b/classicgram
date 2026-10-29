@@ -1,3 +1,5 @@
+#import "TDLib.h"
+#import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TDLib.h"
@@ -8,8 +10,7 @@
 #import "AppDelegate.h"
 
 static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static NSArray *TGHistoryFlattened(NSArray<TDMessage *> *messages) {
@@ -203,13 +204,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 }
 
 - (NSString *)titleForChat:(int64_t)chatId {
-	for (NSDictionary *c in self.chats)
-		if ([c[@"id"] longLongValue] == chatId)
-			return c[@"title"];
-	for (NSDictionary *c in self.archivedChats)
-		if ([c[@"id"] longLongValue] == chatId)
-			return c[@"title"];
-	return nil;
+	return [self chatForId:chatId].title;
 }
 
 - (void)historyForChat:(int64_t)chatId
@@ -232,7 +227,7 @@ static void TGHistoryReply(TDMessages *answer, TDError *error, NSString *source,
 			 onlyLocal:(BOOL)onlyLocal
 			  progress:(void (^)(NSArray *))progress
 			completion:(void (^)(NSArray *))completion {
-	int64_t head = [self.chatsById[@(chatId)][@"lastMessageId"] longLongValue];
+	int64_t head = [self chatForId:chatId].lastMessage.identifier;
 	if (head != 0) {
 		[self pipelinedHistoryForChat:chatId head:head limit:limit
 							onlyLocal:onlyLocal

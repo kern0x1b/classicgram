@@ -1,5 +1,6 @@
 #import "TGBotAddToChat.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
 #import "TGChatViewControllerInternal.h"
@@ -159,13 +160,13 @@
 	[self joinChatByInviteLinkRetrying:invite];
 }
 
-- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(NSDictionary *)info {
+- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(TDChatInviteLinkInfo *)info {
 	self.pendingInviteLink = invite;
-	NSString *chatTitle = info[@"title"];
+	NSString *chatTitle = info.title;
 	if (!chatTitle.length)
 		chatTitle = TGStr_InviteLink_InviteLink();
-	BOOL requiresApproval = [info[@"requiresApproval"] boolValue];
-	NSInteger memberCount = [info[@"memberCount"] integerValue];
+	BOOL requiresApproval = info.createsJoinRequest;
+	NSInteger memberCount = info.memberCount;
 	NSString *membersLine = memberCount > 0
 		? TGStr_Conversation_StatusMembers(memberCount)
 		: nil;

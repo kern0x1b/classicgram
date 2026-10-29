@@ -2,11 +2,14 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDChat;
+
 @interface TGFlattenContext : NSObject
 
 @property (nonatomic, assign) int64_t myUserId;
 @property (nonatomic, assign) BOOL ignoresSensitiveContentRestrictions;
-@property (nonatomic, copy) NSDictionary *chatsById;
+@property (nonatomic, copy) NSDictionary<NSNumber *, TDChat *> *chatsById;
+@property (nonatomic, copy) NSDictionary<NSNumber *, NSNumber *> *slowModeDelayByChatId;
 
 @property (nonatomic, copy) NSString * (^userName)(int64_t userId);
 @property (nonatomic, copy) NSString * (^botServiceText)(NSDictionary *message);

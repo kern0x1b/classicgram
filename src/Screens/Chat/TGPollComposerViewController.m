@@ -1,6 +1,6 @@
 #import "TGPollComposerViewController.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGPollComposerScreen.h"
 
 #import "TGLocalization.h"

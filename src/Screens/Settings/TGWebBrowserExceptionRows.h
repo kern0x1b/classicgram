@@ -1,4 +1,6 @@
 #import <Foundation/Foundation.h>
 
-NSString *TGWebBrowserExceptionRemovalURL(NSDictionary *entry);
+@class TDWebDomainException;
+
+NSString *TGWebBrowserExceptionRemovalURL(TDWebDomainException *entry);
 NSArray *TGWebBrowserExceptionRows(NSArray *entries, NSString *identifierPrefix, void (^remove)(NSString *url));

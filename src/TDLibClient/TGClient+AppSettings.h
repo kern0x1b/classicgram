@@ -1,5 +1,6 @@
 #import "TGClient.h"
 
+@class TDBackground;
 @class TDError;
 @class TDUpdateEmojiChatThemes;
 @class TDUpdateWebBrowserSettings;
@@ -11,53 +12,52 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - wallpapers
 
 - (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^ _Nullable)(NSArray *backgrounds, TDError *error))completion;
+							  completion:(void (^ _Nullable)(NSArray<TDBackground *> *backgrounds, TDError *error))completion;
 
 - (void)setDefaultBackgroundId:(NSString *)backgroundId
 					   blurred:(BOOL)blurred
 						moving:(BOOL)moving
 				  forDarkTheme:(BOOL)forDarkTheme
-					completion:(void (^ _Nullable)(NSDictionary *background, TDError *error))completion;
+					completion:(void (^ _Nullable)(TDBackground *background, TDError *error))completion;
 
-- (void)setDefaultBackgroundRow:(NSDictionary *)row
-						blurred:(BOOL)blurred
-				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^ _Nullable)(NSDictionary *background, TDError *error))completion;
+- (void)setDefaultBackground:(TDBackground *)background
+					 blurred:(BOOL)blurred
+				forDarkTheme:(BOOL)forDarkTheme
+				  completion:(void (^ _Nullable)(TDBackground *background, TDError *error))completion;
 
 - (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^ _Nullable)(NSDictionary *background, TDError *error))completion;
+					   completion:(void (^ _Nullable)(TDBackground *background, TDError *error))completion;
 
 - (void)setDefaultBackgroundGradientTop:(NSInteger)topColor
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^ _Nullable)(NSDictionary *background, TDError *error))completion;
+							 completion:(void (^ _Nullable)(TDBackground *background, TDError *error))completion;
 
 - (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^ _Nullable)(NSDictionary *background, TDError *error))completion;
+						completion:(void (^ _Nullable)(TDBackground *background, TDError *error))completion;
 
 - (void)resetDefaultBackgroundForDarkTheme:(BOOL)forDarkTheme completion:(void (^ _Nullable)(TDError *error))completion;
 
-- (void)shareUrlForBackgroundNamed:(NSString *)name
-							  kind:(NSString *)kind
-						completion:(void (^ _Nullable)(NSString *url, TDError *error))completion;
+- (void)shareUrlForBackground:(TDBackground *)background
+				   completion:(void (^ _Nullable)(NSString *url, TDError *error))completion;
 
-- (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^ _Nullable)(TDError *error))completion;
+- (void)removeInstalledBackground:(TDBackground *)background completion:(void (^ _Nullable)(TDError *error))completion;
 - (void)resetInstalledBackgroundsWithCompletion:(void (^ _Nullable)(TDError *error))completion;
 
 #pragma mark - per-chat wallpaper
 
-- (void)chatBackgroundRowForChat:(int64_t)chatId
-					  completion:(void (^ _Nullable)(NSDictionary *row, NSInteger darkThemeDimming, TDError *error))completion;
+- (void)chatBackgroundForChat:(int64_t)chatId
+				   completion:(void (^ _Nullable)(TDBackground *background, NSInteger darkThemeDimming, TDError *error))completion;
 
-- (void)setChatBackgroundRow:(NSDictionary *)row
-					 blurred:(BOOL)blurred
-					 forChat:(int64_t)chatId
-				 onlyForSelf:(BOOL)onlyForSelf
-				  completion:(void (^ _Nullable)(TDError *error, BOOL premiumRequired))completion;
+- (void)setChatBackground:(TDBackground *)background
+				  blurred:(BOOL)blurred
+				  forChat:(int64_t)chatId
+			  onlyForSelf:(BOOL)onlyForSelf
+			   completion:(void (^ _Nullable)(TDError *error, BOOL premiumRequired))completion;
 
 - (void)setChatBackgroundAtPath:(NSString *)path
 						blurred:(BOOL)blurred

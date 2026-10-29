@@ -61,9 +61,9 @@
 }
 
 + (int)unreadBadgeCountInChats:(NSArray *)chats {
-	return (int)TGUnreadBadgeCountInChatRows(chats,
-		[TGPreferenceFlags badgeCountsUnreadChats],
-		[TGPreferenceFlags badgeIncludesMuted]);
+	return (int)[[TGClient shared] unreadBadgeCountForChats:chats
+												countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
+											  includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
 }
 
 + (int)totalUnreadBadgeCount {
@@ -229,30 +229,31 @@
 }
 
 + (void)installedBackgroundsForDarkTheme:(BOOL)forDarkTheme
-							  completion:(void (^)(NSArray *backgrounds, TDError *error))completion {
+							  completion:(void (^)(NSArray<TDBackground *> *backgrounds, TDError *error))completion {
 	[[TGClient shared] installedBackgroundsForDarkTheme:forDarkTheme completion:completion];
 }
 
 + (void)setDefaultBackgroundId:(NSString *)backgroundId
-					blurred:(BOOL)blurred
-					 moving:(BOOL)moving
-			   forDarkTheme:(BOOL)forDarkTheme
-				 completion:(void (^)(NSDictionary *background, TDError *error))completion {
+					   blurred:(BOOL)blurred
+						moving:(BOOL)moving
+				  forDarkTheme:(BOOL)forDarkTheme
+					completion:(void (^)(TDBackground *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundId:backgroundId blurred:blurred moving:moving
-								   forDarkTheme:forDarkTheme completion:completion];
+								 forDarkTheme:forDarkTheme
+								   completion:completion];
 }
 
-+ (void)setDefaultBackgroundRow:(NSDictionary *)row
-						blurred:(BOOL)blurred
-				   forDarkTheme:(BOOL)forDarkTheme
-					 completion:(void (^)(NSDictionary *background, TDError *error))completion {
-	[[TGClient shared] setDefaultBackgroundRow:row blurred:blurred forDarkTheme:forDarkTheme
-									completion:completion];
++ (void)setDefaultBackground:(TDBackground *)background
+					 blurred:(BOOL)blurred
+				forDarkTheme:(BOOL)forDarkTheme
+				  completion:(void (^)(TDBackground *background, TDError *error))completion {
+	[[TGClient shared] setDefaultBackground:background blurred:blurred forDarkTheme:forDarkTheme
+								 completion:completion];
 }
 
 + (void)setDefaultBackgroundColor:(NSInteger)color
 					 forDarkTheme:(BOOL)forDarkTheme
-					   completion:(void (^)(NSDictionary *background, TDError *error))completion {
+					   completion:(void (^)(TDBackground *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundColor:color forDarkTheme:forDarkTheme
 									  completion:completion];
 }
@@ -261,7 +262,7 @@
 								 bottom:(NSInteger)bottomColor
 							   rotation:(NSInteger)rotation
 						   forDarkTheme:(BOOL)forDarkTheme
-							 completion:(void (^)(NSDictionary *background, TDError *error))completion {
+							 completion:(void (^)(TDBackground *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundGradientTop:topColor bottom:bottomColor
 											  rotation:rotation
 										  forDarkTheme:forDarkTheme
@@ -271,7 +272,7 @@
 + (void)setDefaultBackgroundAtPath:(NSString *)path
 						   blurred:(BOOL)blurred
 					  forDarkTheme:(BOOL)forDarkTheme
-						completion:(void (^)(NSDictionary *background, TDError *error))completion {
+						completion:(void (^)(TDBackground *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundAtPath:path blurred:blurred forDarkTheme:forDarkTheme
 									   completion:completion];
 }
@@ -280,14 +281,13 @@
 	[[TGClient shared] resetDefaultBackgroundForDarkTheme:forDarkTheme completion:completion];
 }
 
-+ (void)shareUrlForBackgroundNamed:(NSString *)name
-							  kind:(NSString *)kind
-						completion:(void (^)(NSString *url, TDError *error))completion {
-	[[TGClient shared] shareUrlForBackgroundNamed:name kind:kind completion:completion];
++ (void)shareUrlForBackground:(TDBackground *)background
+				   completion:(void (^)(NSString *url, TDError *error))completion {
+	[[TGClient shared] shareUrlForBackground:background completion:completion];
 }
 
-+ (void)removeInstalledBackgroundId:(NSString *)backgroundId completion:(void (^)(TDError *error))completion {
-	[[TGClient shared] removeInstalledBackgroundId:backgroundId completion:completion];
++ (void)removeInstalledBackground:(TDBackground *)background completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] removeInstalledBackground:background completion:completion];
 }
 
 + (void)resetInstalledBackgroundsWithCompletion:(void (^)(TDError *error))completion {
@@ -322,9 +322,9 @@
 						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview {
 	[self setReactionNotificationsSource:source
-						 pollVoteSource:pollVoteSource
-							showPreview:showPreview
-							 completion:nil];
+						  pollVoteSource:pollVoteSource
+							 showPreview:showPreview
+							  completion:nil];
 }
 
 + (void)setReactionNotificationsSource:(NSString *)source
@@ -356,17 +356,17 @@
 
 + (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
 							on:(BOOL)on
-						   completion:(void (^)(TDError *error))completion {
+					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setArchiveChatListFlag:flag on:on completion:completion];
 }
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(TDError *error))completion {
+							  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNotificationSettingsForChat:chatId completion:completion];
 }
 
 + (void)updateScope:(NSString *)scope
-			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+			   edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }

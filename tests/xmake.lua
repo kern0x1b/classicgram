@@ -26,6 +26,7 @@ local host_sources = {
     "../src/Wire/Flatten/TGServiceNotificationAlert.m",
     "../src/Wire/Flatten/TGFlattenMessage.m",
     "../src/Wire/Message/TGMessageModel.m",
+    "../src/Wire/Message/TGMessagePresentation.m",
     "../src/Wire/Flatten/TGDisappearingMedia.m",
     "../src/Wire/Flatten/TGFlattenFiles.m",
     "../src/TDLibClient/TGForumsDerivation.m",
@@ -48,6 +49,23 @@ local host_sources = {
     "../src/TDLibClient/TGAuthorizationRoute.m",
     "../src/TDLibClient/TGSavedMessagesRoute.m",
     "../src/TDLibClient/TGChatPositions.m",
+    "../src/TDLibClient/TGClient+UpdateHandling.m",
+    "../src/TDLibClient/TGClient+ChatStore.m",
+    "../src/TDLibClient/TGClient+ChatList.m",
+    "../src/TDLibClient/TGClient+ChatState.m",
+    "../src/TDLibClient/TGClient+Network.m",
+    "../src/TDLibClient/TGClient+MessageContent.m",
+    "../src/TDLibClient/TGClient+Notifications.m",
+    "../src/TDLibClient/TGClient+SecretChats.m",
+    "../src/TDLibClient/TGClient+Contacts.m",
+    "../src/TDLibClient/TGClient+AiWriting.m",
+    "../src/TDLibClient/TGClient+Messages.m",
+    "../src/TDLibClient/TGClient+Reactions.m",
+    "../src/TDLibClient/TGClient+ChatManagement.m",
+    "../src/TDLibClient/TGClient+UserStatus.m",
+    "../src/TDLibClient/TGClient+Premium.m",
+    "../src/TDLibClient/TGFloodWaitNotice.m",
+    "../src/Utilities/TGPerfLogging.m",
     "../src/Screens/Chat/TGFailedMessageTitle.m",
     "../src/Theme/TGSectionHeaderTitle.m",
     "../src/Theme/TGListBackground.m",
@@ -131,6 +149,7 @@ local host_sources = {
     "../src/Views/TGSenderNameColour.m",
     "../src/Utilities/TGVCard.m",
     "../src/Utilities/TGBusinessOpenState.m",
+    "../src/Utilities/TGBusinessOpeningDay.m",
     "../src/Utilities/TGQuickReplyTrigger.m",
     "../src/Utilities/TGPaidReactors.m",
     "../src/Model/TGReactionModels.m",
@@ -144,7 +163,6 @@ local host_sources = {
     "../src/Views/TGStickerTabTitle.m",
     "../src/Utilities/TGClockMarker.m",
     "../src/Wire/Flatten/TGPollUpdateMerge.m",
-    "../src/Wire/Flatten/TGDownloadsUpdate.m",
     "../src/Screens/Stories/TGStoryViewersFooter.m",
     "../src/Screens/Calls/TGCallsEmptyText.m",
     "../src/Stores/TGChatHistoryCacheFileName.m",
@@ -219,7 +237,7 @@ local host_sources = {
     "../src/Utilities/TGStringTruncation.m",
     "../src/Wire/Flatten/TGFlattenWebLinks.m",
     "../src/Wire/Flatten/TGFlattenChatManagement.m",
-    "../src/Wire/Flatten/TGFlattenAccount.m",
+    "../src/TDLibClient/TGAccountDerivation.m",
     "../src/Screens/Chat/TGTopicMuteText.m",
     "../src/Screens/Chat/TGLiveLocationExpiry.m",
     "../src/Screens/Chat/TGBurnLabelLine.m",
@@ -227,11 +245,10 @@ local host_sources = {
     "../src/Screens/Groups/TGMembersStatusText.m",
     "../src/Screens/Profile/TGProfileAutoDeleteSubtitle.m",
     "../src/Screens/Settings/TGProxyLinkInText.m",
-    "../src/Wire/Flatten/TGFlattenBusiness.m",
     "../src/Wire/Flatten/TGFlattenAppSettings.m",
-    "../src/Wire/Flatten/TGFlattenNetwork.m",
     "../src/TDLibClient/TGUserStatusDerivation.m",
     "../src/TDLibClient/TGChatDerivation.m",
+    "../src/TDLibClient/TGNetworkDerivation.m",
     "../src/Wire/Flatten/TGFlattenContacts.m",
     "../src/TDLibClient/TGPaymentsDerivation.m",
     "../src/Wire/Flatten/TGFlattenChannels.m",
@@ -241,7 +258,6 @@ local host_sources = {
     "../src/Wire/Flatten/TGFlattenChatList.m",
     "../src/Utilities/TGPhoneFormat.m",
     "../src/Wire/Flatten/TGFlattenChatState.m",
-    "../src/Wire/Flatten/TGFlattenGroups.m",
     "../src/Wire/Flatten/TGFlattenTranslation.m",
     "../src/TDLibClient/TGClient+TypedAnswer.m",
     "../src/TDLibClient/TGClient+Translation.m",
@@ -294,7 +310,6 @@ local host_tests = {
     "poll_update_merge/tg_poll_update_merge_tests.m",
     "message_presentation/tg_message_presentation_tests.m",
     "strings/tg_strings_tests.m",
-    "downloads_update/tg_downloads_update_tests.m",
     "story_viewers_footer/tg_story_viewers_footer_tests.m",
     "calls_empty_text/tg_calls_empty_text_tests.m",
     "chat_history_cache_scope/tg_chat_history_cache_scope_tests.m",
@@ -375,6 +390,7 @@ local host_tests = {
     "bot_admin_rights/tg_bot_admin_rights_tests.m",
     "story_audience/tg_story_audience_tests.m",
     "business_open_state/tg_business_open_state_tests.m",
+    "business_opening_days/tg_business_opening_days_tests.m",
     "quick_reply_trigger/tg_quick_reply_trigger_tests.m",
     "bubble_reuse_identifier/tg_bubble_reuse_identifier_tests.m",
     "quote_body_text/tg_quote_body_text_tests.m",
@@ -452,10 +468,14 @@ local host_tests = {
     "joined_member_page_merge/tg_joined_member_page_merge_tests.m",
     "owned_set_page_merge/tg_owned_set_page_merge_tests.m",
     "td_models/tg_td_models_tests.m",
+    "tdlib_strict/tg_tdlib_strict_tests.m",
     "groups_derivation/tg_groups_derivation_tests.m",
     "channels_derivation/tg_channels_derivation_tests.m",
     "messages_derivation/tg_messages_derivation_tests.m",
     "update_routing/tg_update_routing_tests.m",
+    "update_replay/tg_update_replay_tests.m",
+    "update_replay/tg_update_replay_harness.m",
+    "update_replay/tg_update_replay_accessors.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
@@ -477,7 +497,6 @@ local host_tests = {
     "live_location/tg_live_location_expiry_tests.m",
     "live_location_rehydration/tg_live_location_rehydration_tests.m",
     "burn_label_line/tg_burn_label_line_tests.m",
-    "flatten_business/tg_flatten_business_tests.m",
     "flatten_app_settings/tg_flatten_app_settings_tests.m",
     "flatten_network/tg_flatten_network_tests.m",
     "flatten_premium/tg_flatten_premium_tests.m",
@@ -517,6 +536,7 @@ local host_tests = {
     "database_encryption_key/tg_database_encryption_key_tests.m",
     "session_text/tg_session_text_tests.m",
     "support/tg_client_test_double.m",
+    "support/tg_update_replay_host_doubles.m",
     "account_manager/tg_account_manager_tests.m",
     "reachability/tg_reachability_tests.m",
     "auto_download/tg_auto_download_tests.m",
@@ -603,6 +623,7 @@ local host_includes = {
     "../src/Screens/Chat",
     "../src/Screens/Contacts",
     "../src/TDLibClient",
+    "../src/Resources/Config",
     "../src/Calls",
     "../src/Stores",
     "../src/Storage",
@@ -653,9 +674,13 @@ target("host-tests")
     add_tests("default")
     on_load(function (target)
         local generated = path.join(os.projectdir(), "build", "generated", "tdlib")
-        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua")})
+        local senders = path.join(os.projectdir(), "build", "generated", "tdlib-senders")
+        import("tools.tdlib.generate", {rootdir = os.projectdir()}).generate(path.join(os.projectdir(), "tdlib", "td_api.tl"), generated, {xmake_lua = path.join(os.projectdir(), "xmake.lua"), encode_all = true, senders_dir = senders})
         target:add("files", path.join(generated, "*.m"))
+        target:add("files", path.join(senders, "*.m"))
         target:add("includedirs", generated)
+        target:add("files", path.join(senders, "*.m"))
+        target:add("includedirs", senders)
         local screens = path.join(os.projectdir(), "build", "generated", "screens")
         import("tools.screens.generate", {rootdir = os.projectdir()}).generate(os.projectdir(), screens)
         target:add("files", path.join(screens, "*.m"))
@@ -675,6 +700,11 @@ target("host-tests")
         local home = path.absolute(path.join(target:targetdir(), "home"))
         os.mkdir(path.join(home, "Library", "Caches"))
         target:add("runenvs", "HOME", home)
+        local replay = path.join(os.projectdir(), "build", "generated", "update_replay")
+        import("update_replay.globals", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
+        target:add("files", path.join(replay, "*.m"))
+        target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
     end)
 target_end()
 

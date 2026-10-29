@@ -51,9 +51,7 @@ void TGResetActiveChatThemeCachesForAccountSwitch(void) {
 											 [TGChatThemeColoursCache() removeObjectForKey:@(chatId)];
 										 strongSelf.chatThemeUnresolved = [colours[@"unresolved"] boolValue];
 
-										 NSDictionary *backgroundRow = [colours[@"backgroundRow"] isKindOfClass:NSDictionary.class]
-											 ? colours[@"backgroundRow"]
-											 : nil;
+										 TDBackground *backgroundRow = colours[@"backgroundRow"];
 										 BOOL hadThemeBackground = strongSelf.chatThemeBackgroundRow != nil;
 										 strongSelf.chatThemeBackgroundRow = backgroundRow;
 										 if (backgroundRow) {

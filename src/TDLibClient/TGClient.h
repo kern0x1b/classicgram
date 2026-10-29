@@ -6,6 +6,7 @@
 
 @class TDFunction;
 @class TDMessage;
+@class TDChat;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -23,7 +24,6 @@ extern NSString *const TGGroupCallDidChangeNotification;
 extern NSString *const TGChatMessageAutoDeleteTimeDidChangeNotification;
 extern NSString *const TGWebBrowserSettingsDidChangeNotification;
 extern NSString *const TGChatBackgroundDidChangeNotification;
-extern NSString *const TGDefaultBackgroundRowKey;
 extern NSString *const TGChatHasScheduledMessagesDidChangeNotification;
 extern NSString *const TGChatMemberDidChangeNotification;
 extern NSString *const TGChatMemberUserIdKey;
@@ -86,7 +86,6 @@ extern NSString *const TGMessageDataKey;
 extern NSString *const TGMessageDeletedIdKey;
 
 extern NSString *const TGDownloadsDidChangeNotification;
-extern NSString *const TGDownloadsSummaryKey;
 extern NSString *const TGPollDidChangeNotification;
 extern NSString *const TGPollDataKey;
 
@@ -166,7 +165,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) TGConnectionState connectionState;
 
-@property (nonatomic, readonly) NSArray *archivedChats;
+@property (nonatomic, readonly) NSArray<TDChat *> *archivedChats;
 
 @property (nonatomic, readonly) NSArray *folders;
 
@@ -174,7 +173,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 @property (nonatomic, readonly) NSInteger mainChatListPosition;
 
-@property (nonatomic, readonly) NSArray *chats;
+@property (nonatomic, readonly) NSArray<TDChat *> *chats;
 
 @property (nonatomic, readonly, nullable) NSDictionary *me;
 
@@ -186,8 +185,8 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 - (void)saveCachedChats;
 - (void)clearCachedChats;
 
-- (void)request:(NSDictionary *)request completion:(void (^ _Nullable)(NSDictionary *result))completion;
-- (void)sendFunction:(TDFunction *)function completion:(void (^ _Nullable)(NSDictionary *result))completion;
+- (void)request:(NSDictionary *)request completion:(void (^_Nullable)(NSDictionary *result))completion;
+- (void)sendFunction:(TDFunction *)function completion:(void (^_Nullable)(NSDictionary *result))completion;
 
 #pragma mark - files
 
@@ -212,29 +211,29 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 
 - (void)historyForChat:(int64_t)chatId
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForChat:(int64_t)chatId
 				thread:(int64_t)threadId
 				 limit:(NSInteger)limit
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForSavedTopic:(int64_t)savedTopicId
 					   limit:(NSInteger)limit
-				  completion:(void (^ _Nullable)(NSArray *messages))completion;
+				  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForDirectMessagesTopic:(int64_t)topicId
 							   inChat:(int64_t)chatId
 								limit:(NSInteger)limit
-						   completion:(void (^ _Nullable)(NSArray *messages))completion;
+						   completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForChat:(int64_t)chatId
 				thread:(int64_t)threadId
 				 limit:(NSInteger)limit
 			 onlyLocal:(BOOL)onlyLocal
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForChat:(int64_t)chatId
 				thread:(int64_t)threadId
 				 limit:(NSInteger)limit
 			 onlyLocal:(BOOL)onlyLocal
-			  progress:(void (^ _Nullable)(NSArray *messages))progress
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			  progress:(void (^_Nullable)(NSArray *messages))progress
+			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)historyForChat:(int64_t)chatId
 				thread:(int64_t)threadId
 		 aroundMessage:(int64_t)anchorMessageId
@@ -242,7 +241,7 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 				 limit:(NSInteger)limit
 			 onlyLocal:(BOOL)onlyLocal
 			  progress:(nullable void (^)(NSArray *messages))progress
-			completion:(void (^ _Nullable)(NSArray *messages))completion;
+			completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)prefetchLocalHistoryForChat:(int64_t)chatId
 					  aroundMessage:(int64_t)anchorMessageId
 							  newer:(NSInteger)newerWanted
@@ -251,22 +250,22 @@ typedef NS_ENUM(NSInteger, TGConnectionState) {
 						   aroundMessage:(int64_t)anchorMessageId
 								   newer:(NSInteger)newerWanted
 								   limit:(NSInteger)limit
-							  completion:(void (^ _Nullable)(NSArray *messages))completion;
+							  completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)resetHistoryPrefetchCachesForAccountSwitch;
-- (void)searchMessages:(NSString *)query completion:(void (^ _Nullable)(NSArray *messages))completion;
+- (void)searchMessages:(NSString *)query completion:(void (^_Nullable)(NSArray *messages))completion;
 - (void)searchInChat:(int64_t)chatId
-				query:(NSString *)query
-			 threadId:(int64_t)threadId
- directMessagesTopic:(int64_t)directMessagesTopicId
-		   savedTopic:(int64_t)savedTopicId
-		fromMessageId:(int64_t)fromMessageId
-				limit:(NSInteger)limit
-		   completion:(void (^ _Nullable)(NSArray *messages, int64_t nextFromMessageId, NSInteger totalCount))completion;
+				  query:(NSString *)query
+			   threadId:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+		  fromMessageId:(int64_t)fromMessageId
+				  limit:(NSInteger)limit
+			 completion:(void (^_Nullable)(NSArray *messages, int64_t nextFromMessageId, NSInteger totalCount))completion;
 - (void)searchInSecretChat:(int64_t)chatId
-					  query:(NSString *)query
-					 offset:(NSString *)offset
-					  limit:(NSInteger)limit
-				 completion:(void (^ _Nullable)(NSArray *messages, NSString *nextOffset, NSInteger totalCount))completion;
+					 query:(NSString *)query
+					offset:(NSString *)offset
+					 limit:(NSInteger)limit
+				completion:(void (^_Nullable)(NSArray *messages, NSString *nextOffset, NSInteger totalCount))completion;
 
 @end
 

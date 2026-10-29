@@ -3,6 +3,9 @@
 @class TDError;
 @class TDInternalLinkType;
 @class TDLinkPreviewOptions;
+@class TDLoginUrlInfo;
+@class TDOauthLinkInfo;
+@class TDTMeUrl;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -11,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - link routing
 
 - (void)resolveLink:(NSString *)url
-		 completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+		 completion:(void (^_Nullable)(TDInternalLinkType *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)linkForInternalType:(TDInternalLinkType *)type
 					 isHttp:(BOOL)isHttp
@@ -23,7 +26,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - external links
 
 - (void)externalLinkInfoForUrl:(NSString *)url
-					completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+					completion:(void (^ _Nullable)(TDLoginUrlInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)externalLinkForUrl:(NSString *)url
 		  allowWriteAccess:(BOOL)allowWriteAccess
@@ -32,7 +35,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)loginUrlInfoForButton:(int64_t)buttonId
 					inMessage:(int64_t)messageId
 					   inChat:(int64_t)chatId
-				   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+				   completion:(void (^ _Nullable)(TDLoginUrlInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)loginUrlForButton:(int64_t)buttonId
 				inMessage:(int64_t)messageId
@@ -46,7 +49,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - third-party login (oauth)
 
 - (void)oauthLinkInfoForUrl:(NSString *)url
-				 completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+				 completion:(void (^ _Nullable)(TDOauthLinkInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)checkOauthMatchCode:(NSString *)matchCode
 					 forUrl:(NSString *)url
@@ -92,7 +95,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - misc t.me
 
 - (void)recentlyVisitedTMeUrlsWithReferrer:(NSString *)referrer
-								completion:(void (^ _Nullable)(NSArray *_Nullable urls, TDError *_Nullable error))completion;
+								completion:(void (^ _Nullable)(NSArray<TDTMeUrl *> *_Nullable urls, TDError *_Nullable error))completion;
 
 @end
 

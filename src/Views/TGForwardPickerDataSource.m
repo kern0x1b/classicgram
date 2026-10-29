@@ -1,3 +1,5 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "TDError.h"
 #import "TGForwardPickerDataSourceInternal.h"
 
@@ -101,12 +103,10 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 		if (!strongSelf || error)
 			return;
 		NSMutableArray *ids = [NSMutableArray array];
-		for (id chat in chats) {
-			if (![chat isKindOfClass:NSDictionary.class])
-				continue;
-			id chatId = ((NSDictionary *)chat)[@"id"];
-			if ([chatId isKindOfClass:NSNumber.class] && ids.count < kFrequentRowLimit)
-				[ids addObject:chatId];
+		for (TDChat *chat in chats) {
+			if (ids.count >= kFrequentRowLimit)
+				break;
+			[ids addObject:@(chat.identifier)];
 		}
 		strongSelf.frequentChatIds = ids;
 		[strongSelf refreshRows];
@@ -303,7 +303,7 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 		if (!currentLetter || ![letter isEqualToString:currentLetter]) {
 			currentLetter = letter;
 			current = [NSMutableArray array];
-			[groups addObject:@{ @"letter": letter, @"rows": current }];
+			[groups addObject:@{@"letter" : letter, @"rows" : current}];
 		}
 		[current addObject:row];
 	}
@@ -463,8 +463,21 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	return NO;
 }
 
+static NSDictionary *TGForwardPickerRowForChat(TDChat *chat, int64_t savedId) {
+	NSMutableDictionary *row = [NSMutableDictionary dictionaryWithCapacity:6];
+	row[@"id"] = @(chat.identifier);
+	row[@"title"] = TGChatTitle(chat, savedId) ?: @"";
+	row[@"isGroup"] = @(TGChatIsGroup(chat));
+	row[@"isChannel"] = @(TGChatIsChannel(chat));
+	row[@"isSaved"] = @(TGChatIsSavedMessages(chat, savedId));
+	NSNumber *photoFileId = TGChatPhotoFileId(chat, savedId);
+	if (photoFileId)
+		row[@"photoFileId"] = photoFileId;
+	return row;
+}
+
 - (NSArray *)orderedChats {
-	NSArray *source = [TGClient shared].chats;
+	NSArray<TDChat *> *source = [TGClient shared].chats;
 	if (![source isKindOfClass:NSArray.class])
 		return [NSArray array];
 
@@ -473,17 +486,16 @@ static NSString *TGForwardDateString(NSTimeInterval unix) {
 	int64_t savedId = [[TGClient shared] savedMessagesChatId];
 	BOOL groupsOnly = [self.controller.requiredKind isEqualToString:@"group"];
 	BOOL channelsOnly = [self.controller.requiredKind isEqualToString:@"channel"];
-	for (NSDictionary *chat in source) {
-		if (![chat isKindOfClass:NSDictionary.class])
+	for (TDChat *chat in source) {
+		if (groupsOnly && (!TGChatIsGroup(chat) || TGChatIsChannel(chat)))
 			continue;
-		if (groupsOnly && (![chat[@"isGroup"] boolValue] || [chat[@"isChannel"] boolValue]))
+		if (channelsOnly && !TGChatIsChannel(chat))
 			continue;
-		if (channelsOnly && ![chat[@"isChannel"] boolValue])
-			continue;
-		if (savedId != 0 && [chat[@"id"] longLongValue] == savedId)
-			[saved addObject:chat];
+		NSDictionary *row = TGForwardPickerRowForChat(chat, savedId);
+		if (savedId != 0 && chat.identifier == savedId)
+			[saved addObject:row];
 		else
-			[result addObject:chat];
+			[result addObject:row];
 	}
 	if (!groupsOnly && saved.count == 0 && savedId != 0)
 		[saved addObject:[NSDictionary dictionaryWithObjectsAndKeys:

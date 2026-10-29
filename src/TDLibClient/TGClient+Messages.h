@@ -2,6 +2,7 @@
 
 @class TDError;
 @class TGMessagePresentation;
+@class TDQuickReplyShortcut;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -270,7 +271,7 @@ NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
 
 - (void)checkQuickReplyShortcutName:(NSString *)name completion:(void (^ _Nullable)(BOOL valid))completion;
 
-- (NSArray *)quickReplyShortcuts;
+- (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts;
 
 - (void)loadQuickReplyShortcutMessages:(NSInteger)shortcutId;
 

@@ -5,6 +5,8 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGSnackbar.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 
 static const NSTimeInterval kEmojiSearchDelay = 0.3;
 
@@ -63,7 +65,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 }
 
 - (NSString *)screenTitle {
-	return self.category ? (self.category[@"name"] ?: TGStr_EmojiInput_PanelTitleEmoji())
+	return self.category ? (self.category.name ?: TGStr_EmojiInput_PanelTitleEmoji())
 						 : TGStr_Stickers_EmojiKeywords();
 }
 
@@ -131,8 +133,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 }
 
 - (NSArray *)categoryEmojis {
-	NSArray *emojis = self.category[@"emojis"];
-	return [emojis isKindOfClass:[NSArray class]] ? emojis : @[];
+	return self.category ? TGStickerEmojiCategoryEmojis(self.category) : @[];
 }
 
 - (NSString *)categoriesFooter {
@@ -162,11 +163,11 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 - (NSArray *)categoryRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.categories enumerateObjectsUsingBlock:^(NSDictionary *category, NSUInteger index, BOOL *stop) {
-		NSInteger count = (NSInteger)[category[@"emojis"] count];
+	[self.categories enumerateObjectsUsingBlock:^(TDEmojiCategory *category, NSUInteger index, BOOL *stop) {
+		NSInteger count = (NSInteger)TGStickerEmojiCategoryEmojis(category).count;
 		NSString *identifier = [NSString stringWithFormat:@"category.%lu", (unsigned long)index];
 		TGTableRow *row = [TGTableRow disclosureRowWithIdentifier:identifier
-															title:category[@"name"] ?: @""
+															title:category.name ?: @""
 														   detail:count ? [NSString stringWithFormat:@"%ld", (long)count] : @""
 														   action:^{ [weakSelf openCategory:category]; }];
 		row.titleStyle = TGTableTextStyleBold17;
@@ -219,7 +220,7 @@ static const NSTimeInterval kEmojiSearchDelay = 0.3;
 	return row;
 }
 
-- (void)openCategory:(NSDictionary *)category {
+- (void)openCategory:(TDEmojiCategory *)category {
 	TGStickerEmojiKeywordsViewController *next = [[TGStickerEmojiKeywordsViewController alloc] init];
 	next.category = category;
 	[self.navigationController pushViewController:next animated:YES];

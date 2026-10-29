@@ -7,16 +7,23 @@
 #import "TGForumsDerivation.h"
 #import "TGFlattenSavedMessages.h"
 #import "TDLib.h"
+#import "../../src/TDLibClient/TGMessagesDerivation.h"
 #import "TGSearchDerivation.h"
 #import "TGServiceSharedLine.h"
 #import "TGMediaPreviewName.h"
 #import "TGDisappearingMedia.h"
 #import "TGChatListOutgoingState.h"
-#import "TGFlattenGroups.h"
+#import "TGGroupsDerivation.h"
+#import "TDChatMemberStatus.h"
+#import "TGFlattenReactions.h"
 #import "TGStoryDerivation.h"
 #import "../support/tg_flatten_message_fixture.h"
 
 static void TGEquivAppend(NSMutableString *out, id value);
+
+static NSString *TGEquivQuickReplyLabel(NSString *ctype) {
+	return ctype.length ? TGQuickReplyContentLabel(TDMessageContentKindForTypeName(ctype)) : @"";
+}
 
 static void TGEquivAppendString(NSMutableString *out, NSString *value) {
 	NSData *units = [value dataUsingEncoding:NSUTF16LittleEndianStringEncoding];
@@ -143,7 +150,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMsgBrief(m));
 			break;
 		case 13:
-			TGEquivAppend(out, TGQuickReplyContentLabel(ctype));
+			TGEquivAppend(out, TGEquivQuickReplyLabel(ctype));
 			break;
 		case 14:
 			TGEquivAppend(out, TGForumsMessagePreview([TDMessage objectWithJSON:m]));
@@ -161,7 +168,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 22:
-			TGEquivAppend(out, TGStatusName(m[@"@type"]));
+			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
 			break;
 		case 23:
 			TGEquivAppend(out, TGSendFailureMessage(m, NO));

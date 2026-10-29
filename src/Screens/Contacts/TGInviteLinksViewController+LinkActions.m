@@ -8,6 +8,8 @@
 #import "TGAlertView.h"
 #import "TGForwardPicker.h"
 #import "TGSnackbar.h"
+#import "TDLib.h"
+#import "TGClient+ChatState.h"
 
 @implementation TGInviteLinksViewController (LinkActions)
 
@@ -93,12 +95,10 @@
 									   inView:presentationHost];
 }
 
-- (void)showSheetForLink:(NSDictionary *)link revoked:(BOOL)revoked {
+- (void)showSheetForLink:(TDChatInviteLink *)link revoked:(BOOL)revoked {
 	if (!link)
 		return;
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]])
-		url = @"";
+	NSString *url = link.inviteLink;
 	self.pendingLink = link;
 
 	NSMutableArray *actions = [NSMutableArray array];
@@ -130,7 +130,7 @@
 		  actionBlock:^(__unused id target, NSString *action) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  strongSelf.currentActionSheet = nil;
-			  NSDictionary *pending = strongSelf.pendingLink;
+			  TDChatInviteLink *pending = strongSelf.pendingLink;
 			  strongSelf.pendingLink = nil;
 			  if ([action isEqualToString:@"copy"])
 				  [strongSelf copyLink:url];
@@ -138,7 +138,7 @@
 				  [strongSelf shareLink:url];
 			  else if ([action isEqualToString:@"qr"])
 				  [strongSelf showQRCodeForLink:url
-									  expiresAt:[pending[@"expirationDate"] longLongValue]];
+									  expiresAt:pending.expirationDate];
 			  else if ([action isEqualToString:@"edit"])
 				  [strongSelf showEditSheetForLink:pending];
 			  else if ([action isEqualToString:@"revoke"])
@@ -164,7 +164,7 @@
 		return;
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	void (^done)(NSDictionary *, TDError *) = ^(NSDictionary *link, TDError *error) {
+	void (^done)(TDChatInviteLink *, TDError *) = ^(TDChatInviteLink *link, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		strongSelf.busy = NO;
 		if (error) {
@@ -176,9 +176,9 @@
 	[TGInviteLinkService replacePrimaryInviteLinkForChat:self.chatId completion:done];
 }
 
-- (void)revokeLink:(NSDictionary *)link {
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]] || !url.length)
+- (void)revokeLink:(TDChatInviteLink *)link {
+	NSString *url = link.inviteLink;
+	if (!url.length)
 		return;
 	if (self.busy)
 		return;
@@ -196,9 +196,9 @@
 	}];
 }
 
-- (void)deleteRevokedLink:(NSDictionary *)link {
-	NSString *url = link[@"link"];
-	if (![url isKindOfClass:[NSString class]] || !url.length)
+- (void)deleteRevokedLink:(TDChatInviteLink *)link {
+	NSString *url = link.inviteLink;
+	if (!url.length)
 		return;
 	if (self.busy)
 		return;
@@ -256,14 +256,12 @@
 
 #pragma mark - join requests
 
-- (void)showSheetForRequest:(NSDictionary *)request {
+- (void)showSheetForRequest:(TDChatJoinRequest *)request {
 	if (!request || !self.canManage)
 		return;
 	self.pendingRequest = request;
 
-	NSString *name = request[@"name"];
-	if (![name isKindOfClass:[NSString class]])
-		name = @"";
+	NSString *name = [[TGClient shared] nameForUserId:request.userId];
 
 	TGActionSheetAction *approveAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_InviteLink_RequestApprove() action:@"approve"];
 	TGActionSheetAction *declineAction = [[TGActionSheetAction alloc] initWithTitle:TGStr_Call_Decline() action:@"decline" type:TGActionSheetActionTypeDestructive];
@@ -277,7 +275,7 @@
 		  actionBlock:^(__unused id target, NSString *action) {
 			  __strong typeof(weakSelf) strongSelf = weakSelf;
 			  strongSelf.currentActionSheet = nil;
-			  NSDictionary *pending = strongSelf.pendingRequest;
+			  TDChatJoinRequest *pending = strongSelf.pendingRequest;
 			  strongSelf.pendingRequest = nil;
 			  if ([action isEqualToString:@"approve"])
 				  [strongSelf processRequest:pending approve:YES];
@@ -291,8 +289,8 @@
 									   inView:presentationHost];
 }
 
-- (void)processRequest:(NSDictionary *)request approve:(BOOL)approve {
-	int64_t userId = [request[@"userId"] longLongValue];
+- (void)processRequest:(TDChatJoinRequest *)request approve:(BOOL)approve {
+	int64_t userId = request.userId;
 	if (!userId)
 		return;
 

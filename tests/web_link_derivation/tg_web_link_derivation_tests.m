@@ -4,10 +4,10 @@
 #import "TDInternalLinkType.h"
 #import "TDLoginUrlInfo.h"
 #import "TDOauthLinkInfo.h"
-#import "TDTMeUrl.h"
 #import "TDLinkPreview.h"
 #import "TDPageBlock.h"
 #import "TDWebPageInstantView.h"
+#import "TDLib.h"
 
 TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -18,130 +18,22 @@ TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 		@"draft_text" : @"hi",
 		@"open_profile" : @NO,
 	}];
-	NSDictionary *info = TGWebLinkInternalInfo(publicChat, @"https://t.me/durov");
-	TGTestExpectTrue(&outcome, [info[@"kind"] isEqualToString:@"publicChat"],
-			"a public chat link reads as the publicChat kind");
-	TGTestExpectTrue(&outcome, [info[@"username"] isEqualToString:@"durov"],
-			"a public chat link carries its username");
-	TGTestExpectTrue(&outcome, [info[@"draftText"] isEqualToString:@"hi"],
-			"a public chat link carries its draft text");
-	TGTestExpectTrue(&outcome, [info[@"supported"] boolValue],
-			"a public chat link is supported by the client");
-	TGTestExpectTrue(&outcome, [info[@"link"] isEqualToString:@"https://t.me/durov"],
-			"the original link is kept on the info");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypePublicChat *)publicChat).chatUsername isEqualToString:@"durov"],
+		"a public chat link carries its username");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypePublicChat *)publicChat).draftText isEqualToString:@"hi"],
+		"a public chat link carries its draft text");
+	TGTestExpectTrue(&outcome, TGWebLinkTypeSupported(publicChat),
+		"a public chat link is supported by the client");
 
 	TDInternalLinkType *webApp = [TDInternalLinkType objectWithJSON:@{
 		@"@type" : @"internalLinkTypeWebApp",
 		@"bot_username" : @"bot",
 		@"web_app_short_name" : @"app",
 	}];
-	NSDictionary *appInfo = TGWebLinkInternalInfo(webApp, @"https://t.me/bot/app");
-	TGTestExpectTrue(&outcome, ![appInfo[@"supported"] boolValue],
-			"a web app link is reported as unsupported by the client");
-	TGTestExpectTrue(&outcome, [appInfo[@"webAppShortName"] isEqualToString:@"app"],
-			"a web app link carries its short name");
-
-	TGTestExpectTrue(&outcome, TGWebLinkInternalInfo(nil, @"https://t.me") == nil,
-			"a missing link type yields no info, so the caller reports an error");
-	return outcome;
-}
-
-TGTestOutcome TGWebLinkDerivationTestLoginUrlInfo(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDLoginUrlInfo *open = [TDLoginUrlInfo objectWithJSON:@{
-		@"@type" : @"loginUrlInfoOpen",
-		@"url" : @"https://open.example",
-		@"skip_confirmation" : @YES,
-	}];
-	NSDictionary *openInfo = TGWebLinkLoginUrlInfo(open);
-	TGTestExpectTrue(&outcome, [openInfo[@"url"] isEqualToString:@"https://open.example"],
-			"an open login url carries its url");
-	TGTestExpectTrue(&outcome, ![openInfo[@"needsConfirmation"] boolValue],
-			"a skipped confirmation needs no confirmation");
-
-	TDLoginUrlInfo *confirm = [TDLoginUrlInfo objectWithJSON:@{
-		@"@type" : @"loginUrlInfoRequestConfirmation",
-		@"url" : @"https://confirm.example",
-		@"domain" : @"example.com",
-		@"bot_user_id" : @42,
-		@"request_write_access" : @YES,
-	}];
-	NSDictionary *confirmInfo = TGWebLinkLoginUrlInfo(confirm);
-	TGTestExpectTrue(&outcome, [confirmInfo[@"needsConfirmation"] boolValue],
-			"a login url that requests confirmation needs confirmation");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"domain"] isEqualToString:@"example.com"],
-			"a confirmation login url carries its domain");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"botUserId"] longLongValue] == 42,
-			"a confirmation login url carries its bot user id");
-	TGTestExpectTrue(&outcome, [confirmInfo[@"requestWriteAccess"] boolValue],
-			"a confirmation login url carries the write access request");
-
-	TGTestExpectTrue(&outcome, TGWebLinkLoginUrlInfo(nil) == nil,
-			"a missing login url info yields no info");
-	return outcome;
-}
-
-TGTestOutcome TGWebLinkDerivationTestOauthInfo(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDOauthLinkInfo *oauth = [TDOauthLinkInfo objectWithJSON:@{
-		@"@type" : @"oauthLinkInfo",
-		@"user_id" : @7,
-		@"domain" : @"example.com",
-		@"from_app" : @YES,
-		@"match_code_first" : @YES,
-		@"match_codes" : @[ @"12", @"", @"34" ],
-	}];
-	NSDictionary *info = TGWebLinkOauthInfo(oauth);
-	TGTestExpectTrue(&outcome, [info[@"userId"] longLongValue] == 7,
-			"an oauth request carries the user id");
-	TGTestExpectTrue(&outcome, [info[@"domain"] isEqualToString:@"example.com"],
-			"an oauth request carries its domain");
-	TGTestExpectTrue(&outcome, [info[@"fromApp"] boolValue] && [info[@"matchCodeFirst"] boolValue],
-			"an oauth request carries its origin and match code order");
-	TGTestExpectTrue(&outcome, [info[@"matchCodes"] count] == 2,
-			"empty match codes are dropped, leaving the two real codes");
-	TGTestExpectTrue(&outcome, TGWebLinkOauthInfo(nil) == nil,
-			"a missing oauth info yields no info");
-	return outcome;
-}
-
-TGTestOutcome TGWebLinkDerivationTestTMeUrls(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDTMeUrl *user = [TDTMeUrl objectWithJSON:@{
-		@"@type" : @"tMeUrl",
-		@"url" : @"https://t.me/someone",
-		@"type" : @{@"@type" : @"tMeUrlTypeUser", @"user_id" : @5},
-	}];
-	TDTMeUrl *invite = [TDTMeUrl objectWithJSON:@{
-		@"@type" : @"tMeUrl",
-		@"url" : @"https://t.me/+invite",
-		@"type" : @{
-			@"@type" : @"tMeUrlTypeChatInvite",
-			@"info" : @{
-				@"@type" : @"chatInviteLinkInfo",
-				@"chat_id" : @-100,
-				@"title" : @"Group",
-				@"member_count" : @3,
-			},
-		},
-	}];
-	NSArray *urls = TGWebLinkTMeUrls(@[ user, invite ]);
-	TGTestExpectTrue(&outcome, urls.count == 2, "every recognised t.me url is kept, in order");
-	TGTestExpectTrue(&outcome, [urls[0][@"kind"] isEqualToString:@"user"],
-			"a user t.me url reads as the user kind");
-	TGTestExpectTrue(&outcome, [urls[0][@"userId"] longLongValue] == 5,
-			"a user t.me url carries the user id");
-	TGTestExpectTrue(&outcome, [urls[1][@"kind"] isEqualToString:@"chatInvite"],
-			"an invite t.me url reads as the chat invite kind");
-	TGTestExpectTrue(&outcome, [urls[1][@"title"] isEqualToString:@"Group"],
-			"an invite t.me url carries the chat title");
-	TGTestExpectTrue(&outcome, [urls[1][@"memberCount"] intValue] == 3,
-			"an invite t.me url carries the member count");
-	TGTestExpectTrue(&outcome, [urls[1][@"chatId"] longLongValue] == -100,
-			"an invite t.me url carries the chat id it resolves to");
+	TGTestExpectTrue(&outcome, !TGWebLinkTypeSupported(webApp),
+		"a web app link is reported as unsupported by the client");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypeWebApp *)webApp).webAppShortName isEqualToString:@"app"],
+		"a web app link carries its short name");
 	return outcome;
 }
 

@@ -1,7 +1,7 @@
 #import "TGChatViewController.h"
 #import "TGFriendlyError.h"
 #import "TDLib.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGTranslationResponseStaleness.h"

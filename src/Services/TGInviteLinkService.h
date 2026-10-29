@@ -1,5 +1,7 @@
 #import <Foundation/Foundation.h>
 
+@class TDChatInviteLink;
+@class TDChatJoinRequest;
 @class TDError;
 
 @interface TGInviteLinkService : NSObject
@@ -11,17 +13,17 @@
 					  completion:(void (^)(NSString *link, TDError *error))completion;
 
 + (void)replacePrimaryInviteLinkForChat:(int64_t)chatId
-							 completion:(void (^)(NSDictionary *link, TDError *error))completion;
+							 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion;
 
 + (void)inviteLinksForChat:(int64_t)chatId revoked:(BOOL)revoked
-				completion:(void (^)(NSArray *links, TDError *error))completion;
+				completion:(void (^)(NSArray<TDChatInviteLink *> *links, TDError *error))completion;
 
 + (void)createInviteLinkForChat:(int64_t)chatId
 						   name:(NSString *)name
 				 expirationDate:(NSInteger)expirationDate
 					memberLimit:(NSInteger)memberLimit
 			   requiresApproval:(BOOL)requiresApproval
-					 completion:(void (^)(NSDictionary *link, TDError *error))completion;
+					 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion;
 
 + (void)editInviteLink:(NSString *)link
 				inChat:(int64_t)chatId
@@ -29,17 +31,17 @@
 		expirationDate:(NSInteger)expirationDate
 		   memberLimit:(NSInteger)memberLimit
 	  requiresApproval:(BOOL)requiresApproval
-			completion:(void (^)(NSDictionary *link, TDError *error))completion;
+			completion:(void (^)(TDChatInviteLink *link, TDError *error))completion;
 
 + (void)createSubscriptionInviteLinkForChat:(int64_t)chatId
 									   name:(NSString *)name
 								  starCount:(int64_t)starCount
-								 completion:(void (^)(NSDictionary *link, TDError *error))completion;
+								 completion:(void (^)(TDChatInviteLink *link, TDError *error))completion;
 
 + (void)editSubscriptionInviteLink:(NSString *)link
 							inChat:(int64_t)chatId
 							  name:(NSString *)name
-						completion:(void (^)(NSDictionary *link, TDError *error))completion;
+						completion:(void (^)(TDChatInviteLink *link, TDError *error))completion;
 
 + (void)revokeInviteLink:(NSString *)link inChat:(int64_t)chatId
 			  completion:(void (^)(TDError *error))completion;
@@ -53,9 +55,9 @@
 + (void)joinRequestsForChat:(int64_t)chatId
 				 inviteLink:(NSString *)inviteLink
 					  query:(NSString *)query
-			  offsetRequest:(NSDictionary *)offsetRequest
+			  offsetRequest:(TDChatJoinRequest *)offsetRequest
 					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *requests, NSInteger total, NSDictionary *nextOffset, TDError *error))completion;
+				 completion:(void (^)(NSArray<TDChatJoinRequest *> *requests, NSInteger total, TDChatJoinRequest *nextOffset, TDError *error))completion;
 
 + (void)processJoinRequestFromUser:(int64_t)userId
 							inChat:(int64_t)chatId

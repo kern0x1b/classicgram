@@ -7,7 +7,7 @@
 #import "TGClient+WebLinks.h"
 #import "TGDateUtils.h"
 #import "TGFloodWaitMessage.h"
-#import "TGFlattenNetwork.h"
+#import "TGNetworkDerivation.h"
 #import "TGFlattenTranslationAnswer.h"
 #import "TGInternalLinkUsername.h"
 #import "TGLocalization.h"

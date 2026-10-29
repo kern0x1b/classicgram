@@ -27,11 +27,11 @@ static NSArray *TGArray(id value) {
 	return [value isKindOfClass:NSArray.class] ? value : nil;
 }
 
-static NSDictionary *TGContactFlatUserRecord(NSDictionary *wire) {
-	NSDictionary *flat = TGFlatUser(wire);
+static NSDictionary *TGContactFlatUserRecord(TDUser *user) {
+	NSDictionary *flat = TGFlatUser(user);
 	if (!flat)
 		return nil;
-	TGUserPresence *status = [TGUserPresence presenceForStatus:[TDUserStatus objectWithJSON:wire[@"status"]]];
+	TGUserPresence *status = [TGUserPresence presenceForStatus:user.status];
 	NSMutableDictionary *merged = [flat mutableCopy];
 	merged[@"isOnline"] = @(status.isOnline);
 	merged[@"statusText"] = status.text;
@@ -79,7 +79,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 					if (!firstError)
 						firstError = error;
 				} else {
-					NSDictionary *row = TGContactFlatUserRecord(user.rawJSON);
+					NSDictionary *row = TGContactFlatUserRecord(user);
 					if (row)
 						[slots replaceObjectAtIndex:index withObject:row];
 					else if (!firstError)
@@ -304,7 +304,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	[self sendFunction:[[TDSearchUserByToken alloc] initWithToken:token]
 		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
+				completion(error == nil ? TGFlatUser(user) : nil, error);
 		}];
 }
 
@@ -318,7 +318,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 		[self sendFunction:[[TDGetUser alloc] initWithUserId:userId]
 			typedCompletion:^(TDUser *user, TDError *userError) {
 				if (completion)
-					completion(userError == nil ? TGFlatUser(user.rawJSON) : nil, userError);
+					completion(userError == nil ? TGFlatUser(user) : nil, userError);
 			}];
 	}];
 }
@@ -334,7 +334,7 @@ static NSArray *TGContactImportedContactsFrom(NSArray *contacts) {
 	[self sendFunction:[[TDSearchUserByPhoneNumber alloc] initWithPhoneNumber:phoneNumber onlyLocal:onlyLocal]
 		typedCompletion:^(TDUser *user, TDError *error) {
 			if (completion)
-				completion(error == nil ? TGFlatUser(user.rawJSON) : nil, error);
+				completion(error == nil ? TGFlatUser(user) : nil, error);
 		}];
 }
 

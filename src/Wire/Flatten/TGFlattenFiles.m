@@ -19,32 +19,6 @@ NSData *TGFilesDataFromBase64(id value) {
 	return TGBase64Decode(value);
 }
 
-NSDictionary *TGFileInfo(NSDictionary *file) {
-	if (![file isKindOfClass:NSDictionary.class] || !TGFlattenDictOf(file)[@"id"])
-		return nil;
-	NSDictionary *local = TGFilesDict(TGFlattenDictOf(file)[@"local"]) ?: @{};
-	NSDictionary *remote = TGFilesDict(TGFlattenDictOf(file)[@"remote"]) ?: @{};
-	id expectedSize = TGFlattenDictOf(file)[@"expected_size"] ?: (TGFlattenDictOf(file)[@"size"] ?: @0);
-	return @{
-		@"id" : TGFlattenDictOf(file)[@"id"] ?: @0,
-		@"size" : TGFlattenDictOf(file)[@"size"] ?: @0,
-		@"expectedSize" : expectedSize,
-		@"path" : TGFilesString(TGFlattenDictOf(local)[@"path"]),
-		@"downloadedSize" : TGFlattenDictOf(local)[@"downloaded_size"] ?: @0,
-		@"prefixSize" : TGFlattenDictOf(local)[@"downloaded_prefix_size"] ?: @0,
-		@"downloadOffset" : TGFlattenDictOf(local)[@"download_offset"] ?: @0,
-		@"canBeDownloaded" : TGFlattenDictOf(local)[@"can_be_downloaded"] ?: @NO,
-		@"canBeDeleted" : TGFlattenDictOf(local)[@"can_be_deleted"] ?: @NO,
-		@"isDownloading" : TGFlattenDictOf(local)[@"is_downloading_active"] ?: @NO,
-		@"isDownloaded" : TGFlattenDictOf(local)[@"is_downloading_completed"] ?: @NO,
-		@"isUploading" : TGFlattenDictOf(remote)[@"is_uploading_active"] ?: @NO,
-		@"isUploaded" : TGFlattenDictOf(remote)[@"is_uploading_completed"] ?: @NO,
-		@"uploadedSize" : TGFlattenDictOf(remote)[@"uploaded_size"] ?: @0,
-		@"remoteId" : TGFilesString(TGFlattenDictOf(remote)[@"id"]),
-		@"uniqueId" : TGFilesString(TGFlattenDictOf(remote)[@"unique_id"]),
-	};
-}
-
 NSDictionary *TGBestPhotoSizeInSizesForWidthScale(NSArray *sizes, CGFloat width, CGFloat scale) {
 	NSArray *list = TGFilesArray(sizes);
 	if (![TGFlattenCollectionOf(list) count])

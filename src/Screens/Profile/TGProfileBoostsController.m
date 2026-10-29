@@ -12,6 +12,8 @@
 #import "TGStrings.h"
 #import "TGAlertView.h"
 #import "TGDateUtils.h"
+#import "TGPremiumDerivation.h"
+#import "TDLib.h"
 
 @interface TGProfileBoostsController () <TGProfileBoostsScreenSource>
 
@@ -22,8 +24,8 @@
 @property (nonatomic, assign) BOOL boostersExhausted;
 @property (nonatomic, assign) NSInteger boostersGeneration;
 @property (nonatomic, strong) NSString *boostLink;
-@property (nonatomic, strong) NSDictionary *nextLevelFeatures;
-@property (nonatomic, strong) NSArray *featureTable;
+@property (nonatomic, strong) TDChatBoostLevelFeatures *nextLevelFeatures;
+@property (nonatomic, strong) NSArray<TDChatBoostLevelFeatures *> *featureTable;
 
 @end
 
@@ -133,12 +135,12 @@ static const NSInteger kBoostersPageLimit = 50;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] boostLevelFeaturesForChannel:self.channel
 											  level:next
-										 completion:^(NSDictionary *features, TDError *error) {
-			if (error) {
-				[weakSelf showLoadError];
-				return;
-			}
-											 if (![features isKindOfClass:[NSDictionary class]])
+										 completion:^(TDChatBoostLevelFeatures *features, TDError *error) {
+											 if (error) {
+												 [weakSelf showLoadError];
+												 return;
+											 }
+											 if (!features)
 												 return;
 											 weakSelf.nextLevelFeatures = features;
 											 [weakSelf refreshScreen];
@@ -150,29 +152,19 @@ static const NSInteger kBoostersPageLimit = 50;
 	return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
 }
 
-+ (NSString *)summaryOfFeatures:(NSDictionary *)features {
-	if (![features isKindOfClass:[NSDictionary class]])
++ (NSString *)summaryOfFeatures:(TDChatBoostLevelFeatures *)features {
+	if (!features)
 		return nil;
 	NSMutableArray *parts = [NSMutableArray array];
-	NSInteger stories = [features[@"story_per_day_count"] isKindOfClass:[NSNumber class]]
-		? [features[@"story_per_day_count"] integerValue]
-		: 0;
-	if (stories > 0)
-		[parts addObject:TGStr_ChannelBoost_SummaryStoriesPerDay(stories)];
-	NSInteger reactions =
-		[features[@"custom_emoji_reaction_count"] isKindOfClass:[NSNumber class]]
-		? [features[@"custom_emoji_reaction_count"] integerValue]
-		: 0;
-	if (reactions > 0)
-		[parts addObject:TGStr_ChannelBoost_SummaryCustomReactions(reactions)];
-	NSInteger colours = [features[@"accent_color_count"] isKindOfClass:[NSNumber class]]
-		? [features[@"accent_color_count"] integerValue]
-		: 0;
-	if (colours > 0)
-		[parts addObject:TGStr_ChannelBoost_SummaryNameColours(colours)];
-	if (TGProfileBool(features[@"can_set_emoji_status"]))
+	if (features.storyPerDayCount > 0)
+		[parts addObject:TGStr_ChannelBoost_SummaryStoriesPerDay(features.storyPerDayCount)];
+	if (features.customEmojiReactionCount > 0)
+		[parts addObject:TGStr_ChannelBoost_SummaryCustomReactions(features.customEmojiReactionCount)];
+	if (features.accentColorCount > 0)
+		[parts addObject:TGStr_ChannelBoost_SummaryNameColours(features.accentColorCount)];
+	if (features.canSetEmojiStatus)
 		[parts addObject:TGStr_ChannelBoost_SummaryEmojiStatus()];
-	if (TGProfileBool(features[@"can_set_custom_background"]))
+	if (features.canSetCustomBackground)
 		[parts addObject:TGStr_ChannelBoost_SummaryCustomBackground()];
 	if (!parts.count)
 		return nil;
@@ -308,11 +300,8 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (NSArray *)featureRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.featureTable enumerateObjectsUsingBlock:^(id level, NSUInteger index, BOOL *stop) {
-		NSDictionary *features = [level isKindOfClass:[NSDictionary class]] ? level : @{};
-		NSInteger number = [features[@"level"] isKindOfClass:[NSNumber class]]
-			? [features[@"level"] integerValue]
-			: ((NSInteger)index + 1);
+	[self.featureTable enumerateObjectsUsingBlock:^(TDChatBoostLevelFeatures *features, NSUInteger index, BOOL *stop) {
+		NSInteger number = features.level;
 		NSString *identifier = [NSString stringWithFormat:@"feature.%lu", (unsigned long)index];
 		[rows addObject:[TGTableRow valueRowWithIdentifier:identifier
 			title:TGStr_ChannelBoost_Level([@(number) stringValue])
@@ -324,12 +313,12 @@ static const NSInteger kBoostersPageLimit = 50;
 
 - (void)boostNow {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] channelBoostSlotsWithCompletion:^(NSArray *slots, TDError *error) {
+	[[TGClient shared] channelBoostSlotsWithCompletion:^(NSArray<TDChatBoostSlot *> *slots, TDError *error) {
 		if (error) {
-		[weakSelf showLoadError];
-		return;
-	}
-	if (![slots isKindOfClass:[NSArray class]])
+			[weakSelf showLoadError];
+			return;
+		}
+		if (![slots isKindOfClass:[NSArray class]])
 			slots = @[];
 		NSNumber *freeSlotId = nil;
 		NSNumber *reassignSlotId = nil;
@@ -337,24 +326,19 @@ static const NSInteger kBoostersPageLimit = 50;
 		BOOL hasCommittedSlot = NO;
 		NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
 		NSTimeInterval earliestCooldownDate = 0;
-		for (id raw in slots) {
-			if (![raw isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *slot = raw;
-			id slotId = slot[@"slot_id"];
-			if (![slotId isKindOfClass:[NSNumber class]])
-				continue;
-			if (TGProfileBool(slot[@"is_free"])) {
+		for (TDChatBoostSlot *slot in slots) {
+			NSNumber *slotId = @(slot.slotId);
+			if (slot.currentlyBoostedChatId == 0) {
 				if (!freeSlotId)
 					freeSlotId = slotId;
-			} else if (TGProfileBool(slot[@"is_reassignable"]) && TGProfileInt64(slot[@"currently_boosted_chat_id"]) != self.chatId) {
+			} else if (TGPremiumBoostSlotIsReassignable(slot.currentlyBoostedChatId, slot.cooldownUntilDate, now) && slot.currentlyBoostedChatId != self.chatId) {
 				if (!reassignSlotId) {
 					reassignSlotId = slotId;
-					reassignFromChatId = TGProfileInt64(slot[@"currently_boosted_chat_id"]);
+					reassignFromChatId = slot.currentlyBoostedChatId;
 				}
 			} else {
 				hasCommittedSlot = YES;
-				NSTimeInterval cooldown = (NSTimeInterval)TGProfileInt64(slot[@"cooldown_until_date"]);
+				NSTimeInterval cooldown = (NSTimeInterval)slot.cooldownUntilDate;
 				if (cooldown > now && (earliestCooldownDate == 0 || cooldown < earliestCooldownDate))
 					earliestCooldownDate = cooldown;
 			}

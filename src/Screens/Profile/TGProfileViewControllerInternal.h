@@ -4,6 +4,8 @@
 #import "TGListBackground.h"
 #import "TGProfileStyle.h"
 
+@class TDBusinessOpeningHours;
+
 extern const NSInteger kPickerModeChatPhoto;
 extern const NSInteger kPickerModeStory;
 extern const NSInteger kPickerModePersonalPhoto;
@@ -29,7 +31,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) int64_t userId;
 @property (nonatomic, strong) NSString *name;
 @property (nonatomic, strong) NSArray *details;
-@property (nonatomic, strong) NSDictionary *businessHours;
+@property (nonatomic, strong) TDBusinessOpeningHours *businessHours;
 @property (nonatomic, assign) CGFloat groupedInset;
 @property (nonatomic, assign) CGFloat laidOutWidth;
 @property (nonatomic, strong) UIImageView *avatarOverlayView;

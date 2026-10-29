@@ -10,6 +10,7 @@
 #import "TGAlertView.h"
 #import "TGCapabilities.h"
 #import "TGQuickReplyPreviewLayoutHost.h"
+#import "TGMessagesDerivation.h"
 #import "TGQuickReplyPreviewViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGQuickReplyListScreen.h"
@@ -156,10 +157,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (void)shortcutRenamedIfNeeded {
 	NSInteger shortcutId = self.shortcutId;
-	for (NSDictionary *shortcut in [[TGClient shared] quickReplyShortcuts]) {
-		if ([shortcut[@"id"] integerValue] != shortcutId)
+	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts]) {
+		if (shortcut.identifier != shortcutId)
 			continue;
-		NSString *name = [shortcut[@"name"] isKindOfClass:NSString.class] ? shortcut[@"name"] : @"";
+		NSString *name = shortcut.name;
 		if ([name isEqualToString:self.shortcutName ?: @""])
 			return;
 		self.shortcutName = name;
@@ -170,8 +171,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 
 - (BOOL)shortcutStillExists {
 	NSInteger shortcutId = self.shortcutId;
-	for (NSDictionary *shortcut in [[TGClient shared] quickReplyShortcuts])
-		if ([shortcut[@"id"] integerValue] == shortcutId)
+	for (TDQuickReplyShortcut *shortcut in [[TGClient shared] quickReplyShortcuts])
+		if (shortcut.identifier == shortcutId)
 			return YES;
 	return NO;
 }
@@ -411,7 +412,7 @@ static const NSInteger kAddMessageAlertTag = 5;
 @interface TGQuickReplyListViewController () <TGQuickReplyListScreenSource, UIAlertViewDelegate>
 
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) NSArray *shortcuts;
+@property (nonatomic, strong) NSArray<TDQuickReplyShortcut *> *shortcuts;
 @property (nonatomic, assign) NSInteger renamingShortcutId;
 @property (nonatomic, copy) NSString *pendingCreateText;
 @property (nonatomic, copy) NSString *pendingCreateName;
@@ -522,11 +523,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
 	NSInteger index = 0;
-	for (NSDictionary *candidate in self.shortcuts) {
-		NSDictionary *shortcut = candidate;
-		NSString *name = shortcut[@"name"];
-		NSInteger count = [shortcut[@"messageCount"] integerValue];
-		NSString *preview = shortcut[@"preview"];
+	for (TDQuickReplyShortcut *shortcut in self.shortcuts) {
+		NSString *name = shortcut.name;
+		NSInteger count = shortcut.messageCount;
+		NSString *preview = TGQuickReplyPreview(shortcut.firstMessage);
 		NSString *detail = preview ?: @"";
 		if (count > 1) {
 			NSString *countText = TGStr_ChatList_Search_Messages(count);
@@ -557,14 +557,14 @@ static const NSInteger kAddMessageAlertTag = 5;
 	if (from == to)
 		return;
 	NSMutableArray *reordered = [self.shortcuts mutableCopy];
-	NSDictionary *moved = reordered[(NSUInteger)from];
+	TDQuickReplyShortcut *moved = reordered[(NSUInteger)from];
 	[reordered removeObjectAtIndex:(NSUInteger)from];
 	[reordered insertObject:moved atIndex:(NSUInteger)to];
 	self.shortcuts = reordered;
 
 	NSMutableArray *ids = [NSMutableArray arrayWithCapacity:reordered.count];
-	for (NSDictionary *shortcut in reordered)
-		[ids addObject:shortcut[@"id"]];
+	for (TDQuickReplyShortcut *shortcut in reordered)
+		[ids addObject:@(shortcut.identifier)];
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] reorderQuickReplyShortcuts:ids completion:^(BOOL ok) {
@@ -579,16 +579,16 @@ static const NSInteger kAddMessageAlertTag = 5;
 	}];
 }
 
-- (void)shortcutTapped:(NSDictionary *)shortcut {
-	NSInteger shortcutId = [shortcut[@"id"] integerValue];
+- (void)shortcutTapped:(TDQuickReplyShortcut *)shortcut {
+	NSInteger shortcutId = shortcut.identifier;
 
 	if (self.tableView.editing) {
-		[self renameShortcutId:shortcutId currentName:shortcut[@"name"]];
+		[self renameShortcutId:shortcutId currentName:shortcut.name];
 		return;
 	}
 
 	if (self.onPicked) {
-		self.onPicked(shortcutId, shortcut[@"name"]);
+		self.onPicked(shortcutId, shortcut.name);
 		[self.navigationController popViewControllerAnimated:YES];
 		return;
 	}
@@ -621,10 +621,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 								   }];
 }
 
-- (void)openPreviewForShortcut:(NSDictionary *)shortcut {
+- (void)openPreviewForShortcut:(TDQuickReplyShortcut *)shortcut {
 	TGQuickReplyPreviewViewController *preview = [[TGQuickReplyPreviewViewController alloc] init];
-	preview.shortcutId = [shortcut[@"id"] integerValue];
-	preview.shortcutName = shortcut[@"name"];
+	preview.shortcutId = shortcut.identifier;
+	preview.shortcutName = shortcut.name;
 	preview.chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	preview.onSent = ^{
@@ -635,8 +635,8 @@ static const NSInteger kAddMessageAlertTag = 5;
 	[self.navigationController pushViewController:preview animated:YES];
 }
 
-- (void)deleteShortcut:(NSDictionary *)shortcut {
-	NSInteger shortcutId = [shortcut[@"id"] integerValue];
+- (void)deleteShortcut:(TDQuickReplyShortcut *)shortcut {
+	NSInteger shortcutId = shortcut.identifier;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] deleteQuickReplyShortcut:shortcutId completion:^(BOOL ok) {
 		TGQuickReplyListViewController *strongSelf = weakSelf;
@@ -687,11 +687,10 @@ static const NSInteger kAddMessageAlertTag = 5;
 		return;
 
 	BOOL duplicate = NO;
-	for (NSDictionary *shortcut in self.shortcuts) {
-		if ([shortcut[@"id"] integerValue] == shortcutId)
+	for (TDQuickReplyShortcut *shortcut in self.shortcuts) {
+		if (shortcut.identifier == shortcutId)
 			continue;
-		if ([shortcut[@"name"] isKindOfClass:NSString.class]
-			&& [shortcut[@"name"] caseInsensitiveCompare:name] == NSOrderedSame) {
+		if ([shortcut.name caseInsensitiveCompare:name] == NSOrderedSame) {
 			duplicate = YES;
 			break;
 		}

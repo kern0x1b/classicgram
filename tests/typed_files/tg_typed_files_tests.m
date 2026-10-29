@@ -3,7 +3,6 @@
 #import "TDFileType.h"
 #import "TDLocalFile.h"
 #import "TDRemoteFile.h"
-#import "../../src/Wire/Flatten/TGFlattenFiles.h"
 
 static TDFile *TGTypedFilesFixture(void) {
 	return [TDFile objectWithJSON:@{
@@ -46,18 +45,6 @@ TGTestOutcome TGTypedFilesTestDecodesLocalStateOfAFile(void) {
 			"the downloaded prefix size is read as an int64");
 	TGTestExpectTrue(&outcome, [file.remote.identifier isEqualToString:@"remote-7"],
 			"the remote identifier is typed on the nested remote file");
-
-	return outcome;
-}
-
-TGTestOutcome TGTypedFilesTestInfoKeepsThePathOfTheDecodedFile(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *info = TGFileInfo(TGTypedFilesFixture().rawJSON);
-	TGTestExpectTrue(&outcome, [info[@"path"] isEqualToString:@"/tmp/a.jpg"],
-			"the derived file info reads the path from the decoded object's own JSON");
-	TGTestExpectTrue(&outcome, [info[@"remoteId"] isEqualToString:@"remote-7"],
-			"and the remote identifier");
 
 	return outcome;
 }

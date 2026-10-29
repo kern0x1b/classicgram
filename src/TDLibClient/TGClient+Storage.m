@@ -1,3 +1,4 @@
+#import "TGChatDerivation.h"
 #import "TGClient+Storage.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
@@ -98,12 +99,12 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 				   completion:(void (^)(long long, TDError *))completion {
 	[self sendFunction:[[TDOptimizeStorage alloc] initWithSize:maxBytes
 														   ttl:(int32_t)ttlSeconds
-														 countValue:-1
+													countValue:-1
 												 immunityDelay:(int32_t)immunityDelaySeconds
 													 fileTypes:fileTypes
 													   chatIds:chatIds
 												excludeChatIds:TGStorageArray(excludedChatIds)
-									returnDeletedFileStatistics:YES
+								   returnDeletedFileStatistics:YES
 													 chatLimit:0]
 		typedCompletion:^(TDStorageStatistics *statistics, TDError *error) {
 			if (completion)
@@ -207,7 +208,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 			 onlyCompleted:(BOOL)onlyCompleted
 					offset:(NSString *)offset
 					 limit:(int32_t)limit
-				completion:(void (^ _Nullable)(TDFoundFileDownloads * _Nullable found, TDError * _Nullable error))completion {
+				completion:(void (^_Nullable)(TDFoundFileDownloads *_Nullable found, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:query
 														 onlyActive:onlyActive
 													  onlyCompleted:onlyCompleted
@@ -228,7 +229,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 - (void)setAutoDownloadSettings:(TDAutoDownloadSettings *)settings
 					 forNetwork:(TDNetworkType *)type
-					 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+					 completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	[self sendFunction:[[TDSetAutoDownloadSettings alloc] initWithSettings:settings type:type]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (!error)
@@ -240,7 +241,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 - (void)applyAutoDownloadSettings:(TDAutoDownloadSettings *)settings
 					   toNetworks:(NSArray<TDNetworkType *> *)types
-					   completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+					   completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	if (!types.count) {
 		if (completion)
 			completion(nil);
@@ -270,7 +271,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 - (void)autoDownloadPresetNamed:(NSString *)name
-					 completion:(void (^ _Nullable)(TDAutoDownloadSettings * _Nullable settings, TDError * _Nullable error))completion {
+					 completion:(void (^_Nullable)(TDAutoDownloadSettings *_Nullable settings, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetAutoDownloadSettingsPresets alloc] init]
 		typedCompletion:^(TDAutoDownloadSettingsPresets *presets, TDError *error) {
 			if (!completion)
@@ -286,7 +287,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 - (void)applyAutoDownloadPresetNamed:(NSString *)name
 						  toNetworks:(NSArray<TDNetworkType *> *)types
-						  completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+						  completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	__weak typeof(self) weakSelf = self;
 	[self autoDownloadPresetNamed:name completion:^(TDAutoDownloadSettings *settings, TDError *error) {
 		TGClient *strongSelf = weakSelf;
@@ -356,7 +357,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 #pragma mark - download totals
 
-- (void)downloadTotalsWithCompletion:(void (^ _Nullable)(TDDownloadedFileCounts * _Nullable counts, TDError * _Nullable error))completion {
+- (void)downloadTotalsWithCompletion:(void (^_Nullable)(TDDownloadedFileCounts *_Nullable counts, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDSearchFileDownloads alloc] initWithQuery:@"" onlyActive:NO onlyCompleted:NO offset:@"" limit:1]
 		typedCompletion:^(TDFoundFileDownloads *found, TDError *error) {
 			if (completion)
@@ -366,7 +367,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 #pragma mark - autosave
 
-- (void)autosaveSettingsWithCompletion:(void (^ _Nullable)(TDAutosaveSettings * _Nullable settings, TDError * _Nullable error))completion {
+- (void)autosaveSettingsWithCompletion:(void (^_Nullable)(TDAutosaveSettings *_Nullable settings, TDError *_Nullable error))completion {
 	[self sendFunction:[[TDGetAutosaveSettings alloc] init]
 		typedCompletion:^(TDAutosaveSettings *settings, TDError *error) {
 			if (completion)
@@ -376,7 +377,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 
 - (void)setAutosaveSettings:(TDScopeAutosaveSettings *)settings
 				   forScope:(TDAutosaveSettingsScopeKind)scope
-				 completion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+				 completion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	[self sendFunction:[[TDSetAutosaveSettings alloc] initWithScope:TGStorageAutosaveScopeObject(scope)
 														   settings:settings]
 		typedCompletion:^(TDOk *ok, TDError *error) {
@@ -385,7 +386,7 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 		}];
 }
 
-- (void)clearAutosaveExceptionsWithCompletion:(void (^ _Nullable)(TDError * _Nullable error))completion {
+- (void)clearAutosaveExceptionsWithCompletion:(void (^_Nullable)(TDError *_Nullable error))completion {
 	[self sendFunction:[[TDClearAutosaveSettingsExceptions alloc] init]
 		typedCompletion:^(TDOk *ok, TDError *error) {
 			if (!error)
@@ -442,10 +443,10 @@ static void TGStorageRememberAutoDownload(TDAutoDownloadSettings *settings, TDNe
 }
 
 - (TDAutosaveSettingsScopeKind)autosaveScopeForChat:(int64_t)chatId {
-	NSDictionary *info = self.chatsById[@(chatId)];
-	if ([info[@"isChannel"] boolValue])
+	TDChat *info = [self chatForId:chatId];
+	if (TGChatIsChannel(info))
 		return TDAutosaveSettingsScopeKindAutosaveSettingsScopeChannelChats;
-	if ([info[@"isGroup"] boolValue])
+	if (TGChatIsGroup(info))
 		return TDAutosaveSettingsScopeKindAutosaveSettingsScopeGroupChats;
 	return TDAutosaveSettingsScopeKindAutosaveSettingsScopePrivateChats;
 }

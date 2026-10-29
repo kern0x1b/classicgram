@@ -48,37 +48,19 @@ NSString *TGStickerThumbnailUniqueId(TDThumbnail *thumbnail) {
 	return thumbnail.file.remote.uniqueId ?: @"";
 }
 
-NSArray *TGStickerOutlinePaths(TDOutline *outline) {
+NSArray<NSArray<TDVectorPathCommand *> *> *TGStickerOutlinePaths(TDOutline *outline) {
 	NSMutableArray *paths = [NSMutableArray array];
 	for (TDClosedVectorPath *path in outline.paths) {
 		NSMutableArray *commands = [NSMutableArray array];
 		for (TDVectorPathCommand *command in path.commands) {
+			if (!TGStickerOutlineEndPoint(command))
+				continue;
 			if (command.kind == TDVectorPathCommandKindVectorPathCommandCubicBezierCurve) {
-				TDVectorPathCommandCubicBezierCurve *curve = (TDVectorPathCommandCubicBezierCurve *) command;
-				TDPoint *end = curve.endPoint;
-				TDPoint *c1 = curve.startControlPoint;
-				TDPoint *c2 = curve.endControlPoint;
-				if (!end || !c1 || !c2)
+				TDVectorPathCommandCubicBezierCurve *curve = (TDVectorPathCommandCubicBezierCurve *)command;
+				if (!curve.startControlPoint || !curve.endControlPoint)
 					continue;
-				[commands addObject:@{
-					@"type" : @"curve",
-					@"x" : @(end.x),
-					@"y" : @(end.y),
-					@"c1x" : @(c1.x),
-					@"c1y" : @(c1.y),
-					@"c2x" : @(c2.x),
-					@"c2y" : @(c2.y),
-				}];
-			} else if (command.kind == TDVectorPathCommandKindVectorPathCommandLine) {
-				TDPoint *end = ((TDVectorPathCommandLine *) command).endPoint;
-				if (!end)
-					continue;
-				[commands addObject:@{
-					@"type" : @"line",
-					@"x" : @(end.x),
-					@"y" : @(end.y),
-				}];
 			}
+			[commands addObject:command];
 		}
 		if (commands.count)
 			[paths addObject:commands];
@@ -86,17 +68,18 @@ NSArray *TGStickerOutlinePaths(TDOutline *outline) {
 	return paths;
 }
 
-NSDictionary *TGStickerEmojiCategoryEntry(TDEmojiCategory *category) {
-	NSMutableArray *emojis = [NSMutableArray array];
+TDPoint *TGStickerOutlineEndPoint(TDVectorPathCommand *command) {
+	if (command.kind == TDVectorPathCommandKindVectorPathCommandCubicBezierCurve)
+		return ((TDVectorPathCommandCubicBezierCurve *)command).endPoint;
+	if (command.kind == TDVectorPathCommandKindVectorPathCommandLine)
+		return ((TDVectorPathCommandLine *)command).endPoint;
+	return nil;
+}
+
+NSArray<NSString *> *TGStickerEmojiCategoryEmojis(TDEmojiCategory *category) {
 	if (category.source.kind == TDEmojiCategorySourceKindEmojiCategorySourceSearch)
-		[emojis addObjectsFromArray:((TDEmojiCategorySourceSearch *) category.source).emojis];
-	NSMutableDictionary *entry = [NSMutableDictionary dictionary];
-	[entry setObject:category.name forKey:@"name"];
-	[entry setObject:@(category.isGreeting) forKey:@"isGreeting"];
-	[entry setObject:emojis forKey:@"emojis"];
-	if (category.icon)
-		[entry setObject:category.icon forKey:@"icon"];
-	return entry;
+		return ((TDEmojiCategorySourceSearch *)category.source).emojis;
+	return @[];
 }
 
 NSArray *TGStickerEmojiSuggestionEntries(TDEmojiKeywords *keywords) {

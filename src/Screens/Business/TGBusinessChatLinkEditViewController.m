@@ -28,13 +28,13 @@ static const CGFloat kNameRowHeight = 44;
 
 @implementation TGBusinessChatLinkEditViewController
 
-- (instancetype)initWithLink:(NSDictionary *)link {
+- (instancetype)initWithLink:(TDBusinessChatLink *)link {
 	self = [super init];
 	if (self) {
-		_linkIdentifier = link[@"link"];
-		_linkName = link[@"title"];
-		_initialText = link[@"text"] ?: @"";
-		_initialFormattedText = link[@"formattedText"];
+		_linkIdentifier = link.link;
+		_linkName = link.title;
+		_initialText = link.text.text ?: @"";
+		_initialFormattedText = link.text;
 	}
 	return self;
 }
@@ -180,29 +180,29 @@ static const CGFloat kNameRowHeight = 44;
 		}];
 	} else {
 		[TGBusinessService createBusinessChatLinkWithText:text
-													 title:name
-												completion:^(NSDictionary *link, TDError *error) {
-			__strong typeof(weakSelf) strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error != nil) {
-				strongSelf.saveItem.enabled = YES;
-				[TGSnackbar showInView:strongSelf.navigationController.view
-								   text:TGFriendlyErrorText(error.message,
-										TGStr_Toast_CouldNotSaveChatLink())
-							seconds:2
-						   onCommit:nil];
-				return;
-			}
-			void (^onSaved)(void) = strongSelf.onSaved;
-			[strongSelf.navigationController popViewControllerAnimated:YES];
-			[TGSnackbar showInView:strongSelf.navigationController.view
-							   text:TGStr_Business_Links_EditLinkToastSaved()
-							seconds:2
-						   onCommit:nil];
-			if (onSaved)
-				onSaved();
-		}];
+													title:name
+											   completion:^(TDBusinessChatLink *link, TDError *error) {
+												   __strong typeof(weakSelf) strongSelf = weakSelf;
+												   if (!strongSelf)
+													   return;
+												   if (error != nil) {
+													   strongSelf.saveItem.enabled = YES;
+													   [TGSnackbar showInView:strongSelf.navigationController.view
+																		 text:TGFriendlyErrorText(error.message,
+																				  TGStr_Toast_CouldNotSaveChatLink())
+																	  seconds:2
+																	 onCommit:nil];
+													   return;
+												   }
+												   void (^onSaved)(void) = strongSelf.onSaved;
+												   [strongSelf.navigationController popViewControllerAnimated:YES];
+												   [TGSnackbar showInView:strongSelf.navigationController.view
+																	 text:TGStr_Business_Links_EditLinkToastSaved()
+																  seconds:2
+																 onCommit:nil];
+												   if (onSaved)
+													   onSaved();
+											   }];
 	}
 }
 

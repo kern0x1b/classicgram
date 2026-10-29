@@ -4,16 +4,16 @@
 
 @implementation TGBusinessService
 
-+ (void)businessSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion {
++ (void)businessSettingsWithCompletion:(void (^)(TDBusinessInfo *info, TDError *error))completion {
 	[[TGClient shared] businessSettingsWithCompletion:completion];
 }
 
-+ (void)setBusinessGreetingMessage:(NSDictionary *)settings
++ (void)setBusinessGreetingMessage:(TDBusinessGreetingMessageSettings *)settings
 						completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessGreetingMessage:settings completion:completion];
 }
 
-+ (void)setBusinessAwayMessage:(NSDictionary *)settings
++ (void)setBusinessAwayMessage:(TDBusinessAwayMessageSettings *)settings
 					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessAwayMessage:settings completion:completion];
 }
@@ -28,10 +28,9 @@
 							   completion:completion];
 }
 
-+ (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
-									 days:(NSArray *)days
-							   completion:(void (^)(TDError *error))completion {
-	[[TGClient shared] setBusinessOpeningHoursTimeZoneId:timeZoneId days:days completion:completion];
++ (void)setBusinessOpeningHours:(TDBusinessOpeningHours *)openingHours
+					 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setBusinessOpeningHours:openingHours completion:completion];
 }
 
 + (void)setBusinessStartPageTitle:(NSString *)title
@@ -41,7 +40,7 @@
 	[[TGClient shared] setBusinessStartPageTitle:title message:message sticker:sticker completion:completion];
 }
 
-+ (void)businessChatLinksWithCompletion:(void (^)(NSArray *links, TDError *error))completion {
++ (void)businessChatLinksWithCompletion:(void (^)(NSArray<TDBusinessChatLink *> *links, TDError *error))completion {
 	[[TGClient shared] businessChatLinksWithCompletion:completion];
 }
 
@@ -51,7 +50,7 @@
 
 + (void)createBusinessChatLinkWithText:(NSString *)text
 								 title:(NSString *)title
-							completion:(void (^)(NSDictionary *link, TDError *error))completion {
+							completion:(void (^)(TDBusinessChatLink *link, TDError *error))completion {
 	[[TGClient shared] createBusinessChatLinkWithText:text title:title completion:completion];
 }
 
@@ -68,13 +67,13 @@
 	[[TGClient shared] deleteBusinessChatLink:link completion:completion];
 }
 
-+ (void)businessConnectedBotWithCompletion:(void (^)(NSDictionary *bot, TDError *error))completion {
++ (void)businessConnectedBotWithCompletion:(void (^)(TDBusinessConnectedBot *bot, TDError *error))completion {
 	[[TGClient shared] businessConnectedBotWithCompletion:completion];
 }
 
 + (void)setBusinessConnectedBotUserId:(int64_t)botUserId
-						   recipients:(NSDictionary *)recipients
-							   rights:(NSDictionary *)rights
+						   recipients:(TDBusinessRecipients *)recipients
+							   rights:(TDBusinessBotRights *)rights
 						   completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessConnectedBotUserId:botUserId recipients:recipients
 											  rights:rights

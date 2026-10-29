@@ -6,9 +6,6 @@ UIImage *TGBoxBlurredImage(UIImage *image);
 
 UIImage *TGCompositeWallpaperPattern(UIImage *fill, UIImage *pattern, NSInteger intensity, BOOL isInverted);
 
-CGFloat TGGroupedTableFooterHeight(UITableView *tableView, NSString *caption);
-UIView *TGGroupedTableFooterView(UITableView *tableView, NSString *caption);
-
 @interface TGTheme : NSObject
 
 + (instancetype)shared;
@@ -79,7 +76,6 @@ extern NSString *const TGThemeChangedNotification;
 
 #pragma mark - grouped section headers
 
-- (CGFloat)groupedHeaderHeightForTitle:(NSString *)title;
 - (UIView *)groupedHeaderViewWithTitle:(NSString *)title width:(CGFloat)width;
 
 #pragma mark - grouped rows

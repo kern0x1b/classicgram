@@ -1,3 +1,5 @@
+#import "TGClient+ChatList.h"
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
 #import "TGChatViewController.h"
@@ -408,10 +410,10 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 
 	NSTimeInterval delay = expires - [[NSDate date] timeIntervalSince1970];
 	self.userStatusExpiryTimer = [NSTimer scheduledTimerWithTimeInterval:MAX(delay, 0.1)
-																	target:self
-																  selector:@selector(userStatusExpiryTimerFired:)
-																  userInfo:nil
-																   repeats:NO];
+																  target:self
+																selector:@selector(userStatusExpiryTimerFired:)
+																userInfo:nil
+																 repeats:NO];
 }
 
 - (void)userStatusExpiryTimerFired:(NSTimer *)timer {
@@ -489,26 +491,15 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self.navigationController popViewControllerAnimated:YES];
 }
 
-- (NSInteger)unreadCountExcludingCurrentChatInList:(NSArray *)chats {
-	BOOL countChats = [TGPreferenceFlags badgeCountsUnreadChats];
-	BOOL includeMuted = [TGPreferenceFlags badgeIncludesMuted];
-	NSInteger total = 0;
-	for (id entry in chats) {
-		if (![entry isKindOfClass:[NSDictionary class]])
-			continue;
-		NSDictionary *c = (NSDictionary *)entry;
-		if ([c[@"id"] longLongValue] == self.chatId)
-			continue;
-		if ([c[@"isMuted"] boolValue] && !includeMuted)
-			continue;
-		NSInteger unread = [c[@"unread"] integerValue];
-		if (countChats) {
-			if (unread > 0 || [c[@"markedUnread"] boolValue])
-				total += 1;
-		} else {
-			total += unread;
-		}
+- (NSInteger)unreadCountExcludingCurrentChatInList:(NSArray<TDChat *> *)chats {
+	NSMutableArray<TDChat *> *others = [NSMutableArray arrayWithCapacity:chats.count];
+	for (TDChat *chat in chats) {
+		if (chat.identifier != self.chatId)
+			[others addObject:chat];
 	}
+	NSInteger total = [[TGClient shared] unreadBadgeCountForChats:others
+													  countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
+													includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
 	return total;
 }
 
@@ -590,8 +581,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	CGSize muteSize = self.titleMuteIcon.image ? self.titleMuteIcon.image.size : CGSizeZero;
 	CGFloat muteRoom = muted ? muteSize.width + kTGChatTitleMuteIconGap : 0.0f;
 	if (muted || markRoom > 0.0f || premiumRoom > 0.0f)
-		width = TGChatTitleWidthWithMuteIcon(width, muteSize.width * (muted ? 1.0f : 0.0f) +
-			markRoom + premiumRoom, maxWidth);
+		width = TGChatTitleWidthWithMuteIcon(width, muteSize.width * (muted ? 1.0f : 0.0f) + markRoom + premiumRoom, maxWidth);
 
 	self.titleHeader.frame = CGRectMake(0, 0, width + muteRoom + markRoom + premiumRoom, height);
 	CGFloat nameY = statusText.length ? 0 : 1;
@@ -712,21 +702,21 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] setChat:self.chatId
 				muteForSeconds:(muted ? kNotificationMuteForever : 0)
-					completion:^(TDError *error) {
-		if (!error)
-			return;
-		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		strongSelf.channelMuted = !muted;
-		[strongSelf updateChannelActionTitle];
-		[TGSnackbar showInView:strongSelf.view
-						   text:(muted
-									? TGStr_Toast_CouldNotMuteChat()
-									: TGStr_Toast_CouldNotUnmuteChat())
-						seconds:3
-					   onCommit:nil];
-	}];
+		completion:^(TDError *error) {
+			if (!error)
+				return;
+			TGChatViewController *strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			strongSelf.channelMuted = !muted;
+			[strongSelf updateChannelActionTitle];
+			[TGSnackbar showInView:strongSelf.view
+							  text:(muted
+										   ? TGStr_Toast_CouldNotMuteChat()
+										   : TGStr_Toast_CouldNotUnmuteChat())
+				seconds:3
+						  onCommit:nil];
+		}];
 }
 
 @end

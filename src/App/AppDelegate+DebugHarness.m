@@ -1,3 +1,9 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
+#import "TDLib.h"
+#import "TGChatDerivation.h"
 #import "AppDelegate+Private.h"
 #import <objc/runtime.h>
 #import "TGClient.h"
@@ -98,7 +104,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	[files removeItemAtPath:TGHarnessCommandPath error:NULL];
 
 	NSString *text = [body stringByTrimmingCharactersInSet:
-		[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 	if (!text.length)
 		return;
 
@@ -114,32 +120,22 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 }
 
 - (void)fillChatSnapshotWithCount:(NSInteger)count {
-	NSArray *chats = [TGClient shared].chats;
+	NSArray<TDChat *> *chats = [TGClient shared].chats;
 	if (count <= 0 || !chats.count) {
 		NSLog(@"harness: snapshotfill %ld skipped, %lu chats in memory", (long)count, (unsigned long)chats.count);
 		return;
 	}
 	NSMutableArray *entries = [NSMutableArray arrayWithCapacity:(NSUInteger)count];
 	for (NSInteger index = 0; index < count; index++) {
-		NSDictionary *chat = chats[index % chats.count];
-		NSMutableDictionary *entry = [NSMutableDictionary dictionary];
-		for (NSString *key in chat) {
-			id value = chat[key];
-			if ([key isEqualToString:@"photoFileId"])
-				continue;
-			if ([value isKindOfClass:NSString.class] || [value isKindOfClass:NSNumber.class])
-				entry[key] = value;
-		}
+		TDChat *chat = chats[index % chats.count];
+		NSMutableDictionary *entry = [chat.jsonRepresentation mutableCopy];
 		int64_t copy = index / (NSInteger)chats.count;
-		entry[@"id"] = @([chat[@"id"] longLongValue] + copy * 1000000000000000LL);
+		entry[@"id"] = @(chat.identifier + copy * 1000000000000000LL);
 		[entries addObject:entry];
 	}
-	NSData *data = [NSPropertyListSerialization dataWithPropertyList:entries
-															  format:NSPropertyListBinaryFormat_v1_0
-															 options:0
-															   error:NULL];
+	NSData *data = [NSJSONSerialization dataWithJSONObject:entries options:0 error:NULL];
 	BOOL written = data.length &&
-		[TGDiskCache writeData:data toProtectedPath:[TGDiskCache snapshotPathForName:@"chatlist"]];
+		[TGDiskCache writeData:data toProtectedPath:[TGDiskCache snapshotPathForName:@"chatlist-v2"]];
 	NSLog(@"harness: snapshotfill wrote %lu entries from %lu chats, %@",
 		(unsigned long)entries.count, (unsigned long)chats.count, written ? @"ok" : @"failed");
 }
@@ -152,10 +148,22 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 		return NO;
 
 	NSArray<NSString *> *harnessCommandsExemptFromPasscodeLock = @[
-		@"i18n", @"mem", @"bgstatus", @"memflush", @"lazyframeworks",
-		@"launchimage", @"regions", @"captureframes", @"perflog",
-		@"bridgecounts", @"stacks", @"stacksatlaunch",
-		@"phone", @"code", @"password", @"tdlog",
+		@"i18n",
+		@"mem",
+		@"bgstatus",
+		@"memflush",
+		@"lazyframeworks",
+		@"launchimage",
+		@"regions",
+		@"captureframes",
+		@"perflog",
+		@"bridgecounts",
+		@"stacks",
+		@"stacksatlaunch",
+		@"phone",
+		@"code",
+		@"password",
+		@"tdlog",
 	];
 	if (![harnessCommandsExemptFromPasscodeLock containsObject:host ?: @""] &&
 		[[TGPasscodeLock shared] isLocked])
@@ -297,8 +305,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UIScrollView *scroll = [self scrollViewToDrive];
 			if (!scroll)
 				return;
-			CGFloat reach = MAX(0, scroll.contentSize.height - scroll.bounds.size.height +
-				scroll.contentInset.bottom);
+			CGFloat reach = MAX(0, scroll.contentSize.height - scroll.bounds.size.height + scroll.contentInset.bottom);
 			CGFloat wanted = MIN(MAX(-scroll.contentInset.top, scroll.contentOffset.y + [arg floatValue]),
 				reach);
 			NSLog(@"PERF scrollrun from=%.0f to=%.0f reach=%.0f",
@@ -486,16 +493,14 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 	if ([host isEqualToString:@"chatindex"]) {
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGBeginOpenTimingFromTap();
-			NSArray *chats = [TGClient shared].chats;
+			NSArray<TDChat *> *chats = [TGClient shared].chats;
 			NSInteger idx = [arg integerValue];
 			if (idx < 0 || idx >= (NSInteger)chats.count) {
 				NSLog(@"chatindex %ld out of range (%lu)",
 					(long)idx, (unsigned long)chats.count);
 				return;
 			}
-			if (![chats[idx] isKindOfClass:[NSDictionary class]])
-				return;
-			NSDictionary *c = (NSDictionary *)chats[idx];
+			TDChat *c = chats[idx];
 
 			UITabBarController *tabs = [self tabControllerForHarness];
 			if (!tabs)
@@ -504,10 +509,10 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			UINavigationController *nc = tabs.viewControllers[kTabIndexChats];
 			[nc popToRootViewControllerAnimated:NO];
 
-			if ([c[@"isForum"] boolValue]) {
+			if ([[TGClient shared] isForumChat:c]) {
 				TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
-				topics.chatId = [c[@"id"] longLongValue];
-				topics.chatTitle = c[@"title"];
+				topics.chatId = c.identifier;
+				topics.chatTitle = c.title;
 				[nc pushViewController:topics animated:NO];
 				NSLog(@"open forum index %ld", (long)idx);
 				return;
@@ -516,12 +521,12 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 			id listController = [nc.viewControllers firstObject];
 			if ([listController isKindOfClass:[TGChatListViewController class]])
 				[(TGChatListViewController *)listController
-					prefetchOpenHistoryForChat:[c[@"id"] longLongValue]];
+					prefetchOpenHistoryForChat:c.identifier];
 
 			TGChatViewController *vc = [[TGChatViewController alloc] init];
-			vc.chatId = [c[@"id"] longLongValue];
-			vc.chatTitle = c[@"title"];
-			vc.group = [c[@"isGroup"] boolValue];
+			vc.chatId = c.identifier;
+			vc.chatTitle = c.title;
+			vc.group = TGChatIsGroup(c);
 			if (![RootViewController presentInDetail:vc])
 				[nc pushViewController:vc animated:NO];
 			NSLog(@"open chat index %ld", (long)idx);
@@ -829,8 +834,7 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				NSLog(@"scrollmaster found no master table");
 				return;
 			}
-			CGFloat reach = MAX(0, table.contentSize.height - table.bounds.size.height +
-					table.contentInset.bottom);
+			CGFloat reach = MAX(0, table.contentSize.height - table.bounds.size.height + table.contentInset.bottom);
 			CGFloat wanted = MIN(MAX(-table.contentInset.top, [arg floatValue]), reach);
 			[table setContentOffset:CGPointMake(0, wanted) animated:NO];
 		});

@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+ChatManagement.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -27,8 +28,7 @@ static NSString *TGMsgStringOf(id value) {
 }
 
 static BOOL TGMsgChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static TDChatAction *TGMsgChatActionFor(NSString *action) {
@@ -71,16 +71,19 @@ static NSDictionary *TGWireEntityTypeFromFlattened(NSDictionary *flattened) {
 	if ([kind isEqualToString:@"TextUrl"])
 		return @{@"@type" : typeName, @"url" : TGMsgStringOf(flattened[@"url"])};
 	if ([kind isEqualToString:@"MentionName"])
-		return @{@"@type" : typeName, @"user_id" : @([flattened[@"userId"] longLongValue])};
+		return @{@"@type" : typeName,
+			@"user_id" : @([flattened[@"userId"] longLongValue])};
 	if ([kind isEqualToString:@"PreCode"])
 		return @{@"@type" : typeName, @"language" : TGMsgStringOf(flattened[@"language"])};
 	if ([kind isEqualToString:@"CustomEmoji"])
 		return @{@"@type" : typeName,
 			@"custom_emoji_id" : [NSString stringWithFormat:@"%lld", [flattened[@"customEmojiId"] longLongValue]]};
 	if ([kind isEqualToString:@"MediaTimestamp"])
-		return @{@"@type" : typeName, @"media_timestamp" : @([flattened[@"timestamp"] intValue])};
+		return @{@"@type" : typeName,
+			@"media_timestamp" : @([flattened[@"timestamp"] intValue])};
 	if ([kind isEqualToString:@"DateTime"])
-		return @{@"@type" : typeName, @"unix_time" : @([flattened[@"timestamp"] intValue])};
+		return @{@"@type" : typeName,
+			@"unix_time" : @([flattened[@"timestamp"] intValue])};
 	return @{@"@type" : typeName};
 }
 
@@ -492,12 +495,12 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 																			 fromBackground:NO
 																			 protectContent:NO
 																		 allowPaidBroadcast:NO
-																	  paidMessageStarCount:0
-									updateOrderOfInstalledStickerSets:NO
-																		  schedulingState:nil
-																				 effectId:0
-																				sendingId:0
-																			  onlyPreview:NO];
+																	   paidMessageStarCount:0
+														  updateOrderOfInstalledStickerSets:NO
+																			schedulingState:nil
+																				   effectId:0
+																				  sendingId:0
+																				onlyPreview:NO];
 	[self sendFunction:[[TDAddOffer alloc] initWithChatId:chatId messageId:messageId options:options]
 		typedCompletion:^(TDMessage *result, TDError *error) {
 			if (completion)
@@ -579,7 +582,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 						inChat:(int64_t)chatId
 					completion:(void (^)(TDError *error))completion {
 	[self sendFunction:[[TDDeleteChatMessagesBySender alloc] initWithChatId:chatId
-																  senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
+																   senderId:[[TDMessageSenderUser alloc] initWithUserId:userId]]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -592,9 +595,9 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 				 forEveryone:(BOOL)forEveryone
 				  completion:(void (^)(TDError *error))completion {
 	[self sendFunction:[[TDDeleteChatMessagesByDate alloc] initWithChatId:chatId
-																 minDate:(int32_t)minDate
-																 maxDate:(int32_t)maxDate
-																  revoke:forEveryone]
+																  minDate:(int32_t)minDate
+																  maxDate:(int32_t)maxDate
+																   revoke:forEveryone]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -634,19 +637,20 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 #pragma mark - drafts
 
 - (void)setDraftText:(NSString *)text
-			entities:(NSArray *)entities
-			 replyTo:(int64_t)replyToId
-		   quoteText:(NSString *)quoteText
-	   quoteEntities:(NSArray *)quoteEntities
-	   quotePosition:(NSInteger)quotePosition
-			  inChat:(int64_t)chatId
-			  thread:(int64_t)threadId
- directMessagesTopic:(int64_t)directMessagesTopicId
-		  savedTopic:(int64_t)savedTopicId {
+			   entities:(NSArray *)entities
+				replyTo:(int64_t)replyToId
+			  quoteText:(NSString *)quoteText
+		  quoteEntities:(NSArray *)quoteEntities
+		  quotePosition:(NSInteger)quotePosition
+				 inChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId {
 	BOOL hasReplyTarget = replyToId != 0;
 	if (!text.length && !hasReplyTarget) {
 		[self clearDraftInChat:chatId thread:threadId
-			directMessagesTopic:directMessagesTopicId savedTopic:savedTopicId];
+			directMessagesTopic:directMessagesTopicId
+					 savedTopic:savedTopicId];
 		return;
 	}
 
@@ -665,19 +669,19 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)clearDraftInChat:(int64_t)chatId
-				   thread:(int64_t)threadId
+				  thread:(int64_t)threadId
 	 directMessagesTopic:(int64_t)directMessagesTopicId
-			   savedTopic:(int64_t)savedTopicId {
+			  savedTopic:(int64_t)savedTopicId {
 	TDMessageTopic *topic = TGTopicMessageTopic(threadId, directMessagesTopicId, savedTopicId,
 		TGMsgChatIsForum(self, chatId));
 	[self tdSetChatDraftMessageWithChatId:chatId topicId:topic draftMessage:nil completion:nil];
 }
 
 - (void)draftForChat:(int64_t)chatId
-			  thread:(int64_t)threadId
- directMessagesTopic:(int64_t)directMessagesTopicId
-		  savedTopic:(int64_t)savedTopicId
-		  completion:(void (^)(NSString *, int64_t, NSArray *, NSArray *, NSString *, NSArray *, NSInteger))completion {
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+			 completion:(void (^)(NSString *, int64_t, NSArray *, NSArray *, NSString *, NSArray *, NSInteger))completion {
 	void (^handleDraft)(TDDraftMessage *, TDError *) = ^(TDDraftMessage *draft, TDError *error) {
 		if (!completion)
 			return;
@@ -1073,10 +1077,10 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)editQuickReplyMessage:(int64_t)messageId
-					inShortcut:(NSInteger)shortcutId
-						  text:(NSString *)text
-					  entities:(NSArray *)entities
-					completion:(void (^)(BOOL))completion {
+				   inShortcut:(NSInteger)shortcutId
+						 text:(NSString *)text
+					 entities:(NSArray *)entities
+				   completion:(void (^)(BOOL))completion {
 	if (!text.length) {
 		if (completion)
 			completion(NO);
@@ -1122,11 +1126,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 		}];
 }
 
-- (NSArray *)quickReplyShortcuts {
+- (NSArray<TDQuickReplyShortcut *> *)quickReplyShortcuts {
 	NSMutableArray *ordered = [NSMutableArray array];
 	NSMutableSet *placed = [NSMutableSet set];
 	for (NSNumber *shortcutId in TGQuickReplyOrder()) {
-		NSDictionary *shortcut = TGQuickReplyStore()[shortcutId];
+		TDQuickReplyShortcut *shortcut = TGQuickReplyStore()[shortcutId];
 		if (shortcut) {
 			[ordered addObject:shortcut];
 			[placed addObject:shortcutId];
@@ -1136,9 +1140,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	for (NSNumber *shortcutId in TGQuickReplyStore().allKeys)
 		if (![placed containsObject:shortcutId])
 			[rest addObject:TGQuickReplyStore()[shortcutId]];
-	[rest sortUsingComparator:^NSComparisonResult(id a, id b) {
-		return [((NSDictionary *)a)[@"name"] caseInsensitiveCompare:
-				((NSDictionary *)b)[@"name"] ?: @""];
+	[rest sortUsingComparator:^NSComparisonResult(TDQuickReplyShortcut *a, TDQuickReplyShortcut *b) {
+		return [a.name caseInsensitiveCompare:b.name];
 	}];
 	[ordered addObjectsFromArray:rest];
 	return ordered;
@@ -1248,28 +1251,20 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 - (void)handleQuickReplyUpdate:(NSDictionary *)obj type:(NSString *)type {
 	TDUpdateKind updateKind = TDUpdateKindForTypeName(type);
 	if (updateKind == TDUpdateKindUpdateQuickReplyShortcuts) {
-		NSArray *ids = obj[@"shortcut_ids"];
-		NSMutableSet *keep = [NSMutableSet set];
-		for (NSNumber *shortcutId in ids)
-			if ([shortcutId isKindOfClass:NSNumber.class])
-				[keep addObject:shortcutId];
+		NSArray<NSNumber *> *ids = [TDUpdateQuickReplyShortcuts objectWithJSON:obj].shortcutIds;
+		NSSet *keep = [NSSet setWithArray:ids];
 		for (NSNumber *known in [TGQuickReplyStore().allKeys copy])
 			if (![keep containsObject:known])
 				[TGQuickReplyStore() removeObjectForKey:known];
-		[TGQuickReplyOrder() removeAllObjects];
-		for (NSNumber *shortcutId in ids)
-			if ([shortcutId isKindOfClass:NSNumber.class])
-				[TGQuickReplyOrder() addObject:shortcutId];
+		[TGQuickReplyOrder() setArray:ids];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcut) {
-		NSDictionary *flat = TGQuickReplyShortcutFromUpdate(obj[@"shortcut"]);
-		if (flat)
-			TGQuickReplyStore()[flat[@"id"]] = flat;
+		TDQuickReplyShortcut *shortcut = [TDUpdateQuickReplyShortcut objectWithJSON:obj].shortcut;
+		if (shortcut)
+			TGQuickReplyStore()[@(shortcut.identifier)] = shortcut;
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutDeleted) {
-		NSNumber *shortcutId = obj[@"shortcut_id"];
-		if ([shortcutId isKindOfClass:NSNumber.class]) {
-			[TGQuickReplyStore() removeObjectForKey:shortcutId];
-			[TGQuickReplyOrder() removeObject:shortcutId];
-		}
+		NSNumber *shortcutId = @([TDUpdateQuickReplyShortcutDeleted objectWithJSON:obj].shortcutId);
+		[TGQuickReplyStore() removeObjectForKey:shortcutId];
+		[TGQuickReplyOrder() removeObject:shortcutId];
 	} else if (updateKind == TDUpdateKindUpdateQuickReplyShortcutMessages) {
 		NSNumber *shortcutId = obj[@"shortcut_id"];
 		if ([shortcutId isKindOfClass:NSNumber.class])
@@ -1319,9 +1314,9 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)editMessage:(int64_t)messageId inChat:(int64_t)chatId text:(NSString *)text
-			entities:(NSArray *)entities
-  linkPreviewOptions:(NSDictionary *)linkPreviewOptions
-		  completion:(void (^)(BOOL ok))completion {
+			  entities:(NSArray *)entities
+	linkPreviewOptions:(NSDictionary *)linkPreviewOptions
+			completion:(void (^)(BOOL ok))completion {
 	TDLinkPreviewOptions *preview = [TDLinkPreviewOptions objectWithJSON:linkPreviewOptions] ?: TGMsgDefaultLinkPreviewOptions();
 	TDInputMessageText *content = [[TDInputMessageText alloc] initWithText:TGMessagesFormattedText(text, entities)
 														linkPreviewOptions:preview
@@ -1361,8 +1356,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)fetchMessageId:(int64_t)messageId
-				 inChat:(int64_t)chatId
-			 completion:(void (^)(NSDictionary *, BOOL))completion {
+				inChat:(int64_t)chatId
+			completion:(void (^)(NSDictionary *, BOOL))completion {
 	[self sendFunction:[[TDGetMessage alloc] initWithChatId:chatId messageId:messageId]
 		typedCompletion:^(TDMessage *message, TDError *error) {
 			if (!completion)
@@ -1395,11 +1390,11 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)sendStickerWithFileId:(long long)fileId
-						toChat:(int64_t)chatId
-						thread:(int64_t)threadId
-					savedTopic:(int64_t)savedTopicId
-					   replyTo:(int64_t)replyToId
-					   options:(NSDictionary *)options {
+					   toChat:(int64_t)chatId
+					   thread:(int64_t)threadId
+				   savedTopic:(int64_t)savedTopicId
+					  replyTo:(int64_t)replyToId
+					  options:(NSDictionary *)options {
 	TDInputSticker *sticker = [[TDInputSticker alloc] initWithSticker:[[TDInputFileId alloc] initWithIdentifier:(int32_t)fileId]
 															thumbnail:nil
 																width:0
@@ -1484,12 +1479,12 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 }
 
 - (void)sendContactFirstName:(NSString *)firstName
-					 lastName:(NSString *)lastName
-						phone:(NSString *)phone
-						vcard:(NSString *)vcard
-					   userId:(int64_t)userId
-					   toChat:(int64_t)chatId
-					  options:(NSDictionary *)options {
+					lastName:(NSString *)lastName
+					   phone:(NSString *)phone
+					   vcard:(NSString *)vcard
+					  userId:(int64_t)userId
+					  toChat:(int64_t)chatId
+					 options:(NSDictionary *)options {
 	if (!phone.length)
 		return;
 	TDContact *contact = [[TDContact alloc] initWithPhoneNumber:phone
@@ -1565,8 +1560,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	NSArray<NSNumber *> *markedAsNotDone = done ? @[] : @[ @(taskId) ];
 	[self sendFunction:[[TDMarkChecklistTasksAsDone alloc] initWithChatId:chatId
 																messageId:messageId
-													markedAsDoneTaskIds:markedAsDone
-												 markedAsNotDoneTaskIds:markedAsNotDone]
+													  markedAsDoneTaskIds:markedAsDone
+												   markedAsNotDoneTaskIds:markedAsNotDone]
 		typedCompletion:^(TDOk *result, TDError *error) {
 			if (completion)
 				completion(error);
@@ -1601,8 +1596,8 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	}
 	TDInputChecklist *checklist = [[TDInputChecklist alloc] initWithTitle:TGMessagesPlainFormattedText(title)
 																	tasks:inputTasks
-														 othersCanAddTasks:othersCanAdd
-												  othersCanMarkTasksAsDone:othersCanMark];
+														othersCanAddTasks:othersCanAdd
+												 othersCanMarkTasksAsDone:othersCanMark];
 	[self sendFunction:[[TDEditMessageChecklist alloc] initWithChatId:chatId
 															messageId:messageId
 														  replyMarkup:nil

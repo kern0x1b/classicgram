@@ -29,7 +29,7 @@
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -40,11 +40,10 @@
 						  onCommit:nil];
 			return;
 		}
-		NSDictionary *page = settings[@"startPage"];
-		strongSelf.titleText = [page[@"title"] isKindOfClass:NSString.class] ? page[@"title"] : @"";
-		strongSelf.messageText = [page[@"message"] isKindOfClass:NSString.class] ? page[@"message"] : @"";
-		id sticker = page[@"sticker"];
-		strongSelf.sticker = [sticker isKindOfClass:NSDictionary.class] ? [TDSticker objectWithJSON:sticker] : nil;
+		TDBusinessStartPage *page = info.startPage;
+		strongSelf.titleText = page.title ?: @"";
+		strongSelf.messageText = page.message ?: @"";
+		strongSelf.sticker = page.sticker;
 		[strongSelf refreshScreen];
 	}];
 }

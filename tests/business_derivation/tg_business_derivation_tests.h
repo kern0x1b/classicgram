@@ -3,9 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGBusinessDerivationTestOpeningHoursMinutes(void);
-TGTestOutcome TGBusinessDerivationTestAwayScheduleKinds(void);
-TGTestOutcome TGBusinessDerivationTestRecipientsAndRights(void);
 TGTestOutcome TGBusinessDerivationTestStartPageAndLocation(void);
 
 #endif
