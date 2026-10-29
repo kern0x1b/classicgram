@@ -100,6 +100,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "rich_text/tg_rich_text_tests.h"
 #import "pure_helpers/tg_pure_helpers_tests.h"
 #import "checklist_tasks/tg_checklist_tasks_tests.h"
+#import "search_chat_hits/tg_search_chat_hits_tests.h"
 #import "chat_row_text/tg_chat_row_text_tests.h"
 #import "date_day_difference/tg_date_day_difference_tests.h"
 #import "saved_messages_text/tg_saved_messages_text_tests.h"
@@ -1341,6 +1342,14 @@ int main(void) {
 				TGChecklistTasksTestMenuOffersOnlyAnEditableMessage},
 			{"checklist_tasks_menu_reports_a_failed_answer_rather_than_hiding_it",
 				TGChecklistTasksTestMenuReportsAFailedAnswerRatherThanHidingIt},
+			{"search_chat_hits_local_hits_come_first",
+				TGSearchChatHitsTestLocalHitsComeFirst},
+			{"search_chat_hits_a_chat_appears_once_when_both_searches_find_it",
+				TGSearchChatHitsTestAChatAppearsOnceWhenBothSearchesFindIt},
+			{"search_chat_hits_an_empty_local_list_keeps_the_existing_hits",
+				TGSearchChatHitsTestAnEmptyLocalListKeepsTheExistingHits},
+			{"search_chat_hits_a_row_without_a_chat_id_is_dropped",
+				TGSearchChatHitsTestARowWithoutAChatIdIsDropped},
 			{"web_browser_exception_url_prepends_https_only_when_no_scheme_is_present",
 				TGWebBrowserExceptionURLTestPrependsHttpsOnlyWhenNoSchemeIsPresent},
 			{"chat_row_text_pinned_descriptor_prefers_the_content_kind",

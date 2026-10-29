@@ -102,6 +102,10 @@ NS_ASSUME_NONNULL_BEGIN
 							   limit:(NSInteger)limit
 						  completion:(void (^ _Nullable)(NSArray<TGChatSummary *> *chats, TDError *error))completion;
 
+- (void)searchOwnChatsWithQuery:(NSString *)query
+						  limit:(NSInteger)limit
+					 completion:(void (^ _Nullable)(NSArray<TGChatSummary *> *chats, TDError *error))completion;
+
 - (void)publicChatWithUsername:(NSString *)username
 					completion:(void (^ _Nullable)(TGChatSummary *chat, TDError *error))completion;
 

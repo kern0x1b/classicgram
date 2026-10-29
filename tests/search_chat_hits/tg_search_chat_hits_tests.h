@@ -1,0 +1,11 @@
+#ifndef TG_HOST_TESTS_SEARCH_CHAT_HITS_TESTS_H
+#define TG_HOST_TESTS_SEARCH_CHAT_HITS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGSearchChatHitsTestLocalHitsComeFirst(void);
+TGTestOutcome TGSearchChatHitsTestAChatAppearsOnceWhenBothSearchesFindIt(void);
+TGTestOutcome TGSearchChatHitsTestAnEmptyLocalListKeepsTheExistingHits(void);
+TGTestOutcome TGSearchChatHitsTestARowWithoutAChatIdIsDropped(void);
+
+#endif

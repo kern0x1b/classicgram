@@ -18,7 +18,6 @@ getMessageLocally | not implemented: messages
 getMessages | not implemented: messages
 getPollOptionProperties | not implemented: settings
 getMessageAuthor | not implemented: messages
-searchChats | not implemented: chats
 getRecommendedChats | not implemented: chats
 getChatSimilarChatCount | not implemented: chats
 getBotSimilarBotCount | not implemented: bots

@@ -466,6 +466,21 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 		}];
 }
 
+- (void)searchOwnChatsWithQuery:(NSString *)query
+						  limit:(NSInteger)limit
+					 completion:(void (^)(NSArray<TGChatSummary *> *, TDError *))completion {
+	[self sendFunction:[[TDSearchChats alloc] initWithQuery:query typeFilter:nil limit:(int32_t)limit]
+		typedCompletion:^(TDChats *chats, TDError *error) {
+			if (!completion)
+				return;
+			if (error) {
+				completion(nil, error);
+				return;
+			}
+			[self tgs_summariesForChatIds:chats.chatIds completion:completion];
+		}];
+}
+
 #pragma mark - recents
 
 - (void)recentlyFoundChatsWithQuery:(NSString *)query
