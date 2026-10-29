@@ -1852,20 +1852,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *sending = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
-	NSString *sendingType = [TGFlattenDictOf(sending)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(sending)[@"@type"]
-		: nil;
-	NSString *sendState = @"sent";
-	switch (TDMessageSendingStateKindForTypeName(sendingType)) {
-		case TDMessageSendingStateKindMessageSendingStatePending:
-			sendState = @"pending";
-			break;
-		case TDMessageSendingStateKindMessageSendingStateFailed:
-			sendState = @"failed";
-			break;
-		case TDMessageSendingStateKindUnknown:
-			break;
-	}
 
 	NSDictionary *destructType = [TGFlattenDictOf(m)[@"self_destruct_type"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"self_destruct_type"]
@@ -1899,7 +1885,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
-		@"sendState" : sendState,
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
 		@"viewOnce" : @(viewOnce),
 		@"destructTimer" : @(destructTimer),
