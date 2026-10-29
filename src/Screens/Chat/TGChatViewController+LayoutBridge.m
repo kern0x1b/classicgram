@@ -66,15 +66,17 @@
 	[self tg_captureLayoutContextInputs];
 }
 
-- (TGMessageItemResolvedInputs *)tg_resolvedInputsForMessage:(NSDictionary *)m
+- (TGMessageItemResolvedInputs *)tg_resolvedInputsForMessage:(TGMessagePresentation *)presented
 													   atRow:(NSInteger)row
 												sideRevision:(uint32_t)sideRevision {
+	TDMessage *typed = presented.message;
+	NSDictionary *m = presented.flat;
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 
-	BOOL mine = [m[@"outgoing"] boolValue];
-	int64_t senderId = TGMessageSenderUserId(m);
-	int64_t senderChatId = TGMessageSenderChatId(m);
-	BOOL isChannelPost = [m[@"channelPost"] boolValue];
+	BOOL mine = typed.isOutgoing;
+	int64_t senderId = TGMessageSenderUserId(typed);
+	int64_t senderChatId = TGMessageSenderChatId(typed);
+	BOOL isChannelPost = typed.isChannelPost;
 	resolved.senderChatId = senderChatId;
 
 	if (self.group && !mine) {
@@ -99,7 +101,7 @@
 	}
 	resolved.forwardOriginIsReachable = [self forwardOriginIsReachable:m];
 
-	int64_t viaBotId = [m[@"viaBotId"] longLongValue];
+	int64_t viaBotId = typed.viaBotUserId;
 	if (viaBotId != 0) {
 		NSString *viaBotUsername = [[TGClient shared] usernameForUserId:viaBotId];
 		resolved.viaBotDisplayName = viaBotUsername.length
@@ -247,7 +249,8 @@
 	if (!m)
 		return nil;
 
-	int64_t messageId = [m[@"id"] longLongValue];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:m];
+	int64_t messageId = presented.message.identifier;
 	uint32_t sideRevision = [self.presenter sideRevisionForMessageId:messageId];
 
 	NSArray *cached = self.stableMessageEntries[@(messageId)];
@@ -255,7 +258,7 @@
 		[cached[3] isEqualToString:reuseIdentifier])
 		return cached[2];
 
-	TGMessageItemResolvedInputs *resolved = [self tg_resolvedInputsForMessage:m atRow:row sideRevision:sideRevision];
+	TGMessageItemResolvedInputs *resolved = [self tg_resolvedInputsForMessage:presented atRow:row sideRevision:sideRevision];
 
 	NSNumber *fresherCommentCount = self.commentCounts[@(messageId)];
 	NSDictionary *effectiveMessage = m;

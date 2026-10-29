@@ -314,12 +314,13 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						reuseIdentifier:(NSString *)reuseIdentifier
 						   albumMembers:(NSArray *)albumMembers
 							   resolved:(TGMessageItemResolvedInputs *)resolved {
+	TDMessage *typed = presentation.message;
 	NSDictionary *flat = presentation.flat;
-	int64_t messageId = [flat[@"id"] longLongValue];
-	int64_t senderId = TGMessageSenderUserId(flat);
+	int64_t messageId = typed.identifier;
+	int64_t senderId = TGMessageSenderUserId(typed);
 	int64_t senderChatId = resolved.senderChatId;
 	BOOL isService = [flat[@"service"] boolValue];
-	BOOL isOutgoing = [flat[@"outgoing"] boolValue];
+	BOOL isOutgoing = typed.isOutgoing;
 
 	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, isService);
 	TGMessageContent *content = TGMessageItemBuilderContent(flat, kind);
@@ -333,7 +334,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								  chatId:chatId
 							   chatTitle:@""
 								senderId:senderId
-									date:[flat[@"date"] doubleValue]
+									date:typed.date
 							  isOutgoing:isOutgoing
 						   isChannelPost:[flat[@"channelPost"] boolValue]
 						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
