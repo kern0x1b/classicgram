@@ -11,9 +11,7 @@
 enum {
 	TGStarsGiftToolCatalogue = 0,
 	TGStarsGiftToolCollections,
-	TGStarsGiftToolSettings,
-	TGStarsGiftToolChannel,
-	TGStarsGiftToolCount
+	TGStarsGiftToolSettings
 };
 
 enum {
@@ -22,8 +20,7 @@ enum {
 	TGStarsMoreOutgoing,
 	TGStarsMorePaidMessages,
 	TGStarsMoreAffiliatePrograms,
-	TGStarsMoreClearPaymentInfo,
-	TGStarsMoreCount
+	TGStarsMoreClearPaymentInfo
 };
 
 @interface TGStarsViewController ()

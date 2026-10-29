@@ -7,8 +7,6 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
-const CGFloat kStickersSearchBarHeight = 44.0f;
-
 const CGFloat kSetRowHeight = 51.0f;
 const CGFloat kCoverSide = 40.0f;
 
@@ -59,25 +57,6 @@ BOOL TGStickersPageIsGrid(NSInteger page) {
 
 NSString *TGStickersCacheKey(long long fileId, CGFloat side) {
 	return [NSString stringWithFormat:@"%lld-%d", fileId, (int)side];
-}
-
-static UIImageView *TGStickersDisclosureView(void) {
-	UIImage *arrow = TGLocalizedDirectionalImage([UIImage imageNamed:@"MenuDisclosureIndicator.png"]);
-	if (!arrow)
-		return nil;
-	UIImage *highlightedArrow = [UIImage imageNamed:@"MenuDisclosureIndicator_Highlighted.png"];
-	return [[UIImageView alloc] initWithImage:arrow highlightedImage:highlightedArrow];
-}
-
-void TGStickersApplyDisclosure(UITableViewCell *cell) {
-	UIImageView *arrow = TGStickersDisclosureView();
-	if (!arrow) {
-		cell.accessoryView = nil;
-		cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-		return;
-	}
-	cell.accessoryType = UITableViewCellAccessoryNone;
-	cell.accessoryView = arrow;
 }
 
 @implementation TGStickersViewController

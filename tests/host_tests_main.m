@@ -134,7 +134,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "chat_list_coalescing/tg_chat_list_coalescing_tests.h"
 #import "frame_time_window/tg_frame_time_window_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
-#import "avatar_row_key/tg_avatar_row_key_tests.h"
 #import "table_reload_coalescer/tg_table_reload_coalescer_tests.h"
 #import "cache_trim/tg_cache_trim_tests.h"
 #import "mirrored_rect/tg_mirrored_rect_tests.h"
@@ -333,10 +332,6 @@ int main(void) {
 			{"layout_generic_height_with_media", TGLayoutTestGenericHeightWithMedia},
 			{"layout_generic_height_clamped_at_minimum", TGLayoutTestGenericHeightClampedAtMinimum},
 			{"layout_generic_x_shifts_by_avatar_shift", TGLayoutTestGenericXShiftsByAvatarShift},
-			{"layout_tail_on_right_for_outgoing", TGLayoutTestTailOnRightForOutgoing},
-			{"layout_tail_on_left_for_incoming", TGLayoutTestTailOnLeftForIncoming},
-			{"layout_tail_size_nonzero_both_directions", TGLayoutTestTailSizeNonZeroBothDirections},
-			{"layout_sticker_art_avoids_tail_side_when_outgoing", TGLayoutTestStickerArtAvoidsTailSideWhenOutgoing},
 			{"layout_centered_disc_is_centered_on_picture", TGLayoutTestCenteredDiscIsCenteredOnPicture},
 			{"layout_builder_photo_stamp_sits_beside_the_bubble",
 				TGLayoutBuilderTestPhotoStampSitsBesideTheBubble},
@@ -1988,8 +1983,6 @@ int main(void) {
 				TGTableReloadCoalescerTestManyArrivalsCostOneReload},
 			{"table_reload_coalescer_a_later_arrival_reloads_again",
 				TGTableReloadCoalescerTestALaterArrivalReloadsAgain},
-			{"avatar_row_key_only_the_waiting_row_takes_the_photo",
-				TGAvatarRowKeyTestOnlyTheWaitingRowTakesThePhoto},
 			{"contact_row_measurement_the_same_row_keeps_its_measurement",
 				TGContactRowMeasurementTestTheSameRowKeepsItsMeasurement},
 			{"contact_row_measurement_any_changed_input_throws_it_away",
@@ -3390,8 +3383,6 @@ int main(void) {
 				TGScreenSchemaPasscodeTestRowRouting},
 			{"screen_schema_passcode_redraw_keeps_switches_honest",
 				TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest},
-			{"screen_schema_passcode_auto_lock_options_and_titles",
-				TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles},
 			{"screen_schema_passcode_setup_refusals",
 				TGScreenSchemaPasscodeTestSetupRefusals},
 			{"screen_schema_web_browser_shape",

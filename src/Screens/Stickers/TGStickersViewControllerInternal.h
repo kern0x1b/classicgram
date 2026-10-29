@@ -9,8 +9,6 @@
 @class TDStickerSet;
 @class TDStickerSetInfo;
 
-extern const CGFloat kStickersSearchBarHeight;
-
 extern const CGFloat kSetRowHeight;
 extern const CGFloat kCoverSide;
 
@@ -45,7 +43,6 @@ extern NSString *const TGStickerLargeEmojiKey;
 
 NSString *TGStickersSuggestModeName(TGStickerSuggestMode mode);
 BOOL TGStickersPageIsGrid(NSInteger page);
-void TGStickersApplyDisclosure(UITableViewCell *cell);
 NSString *TGStickersCacheKey(long long fileId, CGFloat side);
 
 @interface TGStickersViewController ()

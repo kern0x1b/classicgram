@@ -15,8 +15,6 @@ const NSInteger kMediaPageSize = 50;
 const CGFloat kMediaPageGap = 40.0f;
 const CGFloat kMediaScopeHeight = 44.0f;
 const CGFloat kMediaScopeButtonHeight = 30.0f;
-const CGFloat kMediaSearchBarHeight = 44.0f;
-const CGFloat kMediaListRowHeight = 56.0f;
 const CGFloat kMediaTopBarFallbackHeight = 44.0f;
 
 CGFloat TGMediaTopBarHeight(void) {

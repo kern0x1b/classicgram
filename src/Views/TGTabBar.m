@@ -22,7 +22,6 @@ const int kTabIndexContacts = 0;
 const int kTabIndexCalls = 1;
 const int kTabIndexChats = 2;
 const int kTabIndexSettings = 3;
-const int kTabCount = 4;
 
 NSString *const TGCallsTabVisibilityChangedNotification =
 	@"TGCallsTabVisibilityChangedNotification";

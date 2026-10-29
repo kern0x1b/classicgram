@@ -1,6 +1,5 @@
 #import <UIKit/UIKit.h>
 
-extern const CGFloat kActionButtonHeight;
 extern const CGFloat kButtonsRowHeight;
 extern const CGFloat kButtonGutter;
 extern const CGFloat kGroupedInset;
@@ -13,8 +12,6 @@ extern const CGFloat kProfileAvatarPhotoOffset;
 extern const CGFloat kProfileAvatarRadius;
 extern const CGFloat kProfileNameGap;
 extern const CGFloat kGroupNameGap;
-extern const CGFloat kMemberRowHeight;
-extern const CGFloat kMemberAvatarSide;
 
 CGFloat TGProfileRetinaPixel(void);
 NSString *TGProfileText(id value);

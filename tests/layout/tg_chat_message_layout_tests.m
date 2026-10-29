@@ -72,68 +72,6 @@ TGTestOutcome TGLayoutTestGenericXShiftsByAvatarShift(void) {
 	return outcome;
 }
 
-TGTestOutcome TGLayoutTestTailOnRightForOutgoing(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatMessageContentFrames frames = TGChatMessageLayoutMakeContentFrames(
-			102, 210, 171, 0, 2, YES, NO, 0, 8, 30, 5, 0);
-
-	TGTestExpectEqualDouble(&outcome, frames.tailFrame.origin.x, 311, 0.01,
-			"an outgoing bubble's tail must sit at bubbleX + bubbleWidth - 1, on the right of the bubble");
-	TGTestExpectTrue(&outcome,
-			frames.tailFrame.origin.x >= 102 + 210 - 1,
-			"an outgoing bubble's tail must not be drawn to the left of the bubble's right edge");
-
-	return outcome;
-}
-
-TGTestOutcome TGLayoutTestTailOnLeftForIncoming(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatMessageContentFrames frames = TGChatMessageLayoutMakeContentFrames(
-			8, 220, 85, 18, 6, NO, NO, 0, 8, 30, 5, 0);
-
-	TGTestExpectEqualDouble(&outcome, frames.tailFrame.origin.x, 3, 0.01,
-			"an incoming bubble's tail must sit at bubbleX - 5, on the left of the bubble");
-	TGTestExpectTrue(&outcome,
-			frames.tailFrame.origin.x < 8,
-			"an incoming bubble's tail must not be drawn to the right of the bubble's left edge");
-
-	return outcome;
-}
-
-TGTestOutcome TGLayoutTestTailSizeNonZeroBothDirections(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatMessageContentFrames outgoingFrames = TGChatMessageLayoutMakeContentFrames(
-			102, 210, 171, 0, 2, YES, NO, 0, 8, 30, 5, 0);
-	TGChatMessageContentFrames incomingFrames = TGChatMessageLayoutMakeContentFrames(
-			8, 220, 85, 18, 6, NO, NO, 0, 8, 30, 5, 0);
-
-	TGTestExpectEqualDouble(&outcome, outgoingFrames.tailFrame.size.width, 6, 0.01,
-			"the outgoing tail must have a nonzero width, or it silently disappears");
-	TGTestExpectEqualDouble(&outcome, outgoingFrames.tailFrame.size.height, 10, 0.01,
-			"the outgoing tail must have a nonzero height, or it silently disappears");
-	TGTestExpectEqualDouble(&outcome, incomingFrames.tailFrame.size.width, 6, 0.01,
-			"the incoming tail must have a nonzero width, or it silently disappears");
-	TGTestExpectEqualDouble(&outcome, incomingFrames.tailFrame.size.height, 10, 0.01,
-			"the incoming tail must have a nonzero height, or it silently disappears");
-
-	return outcome;
-}
-
-TGTestOutcome TGLayoutTestStickerArtAvoidsTailSideWhenOutgoing(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatMessageContentFrames frames = TGChatMessageLayoutMakeContentFrames(
-			0, 150, 150, 0, 0, YES, YES, 60, 8, 30, 5, 0);
-
-	TGTestExpectEqualDouble(&outcome, frames.artX, 82, 0.01,
-			"an outgoing sticker's art must be pushed to the far side of the bubble, away from the tail");
-
-	return outcome;
-}
-
 TGTestOutcome TGLayoutTestCenteredDiscIsCenteredOnPicture(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

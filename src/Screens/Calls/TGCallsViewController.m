@@ -17,7 +17,6 @@
 #import "TGSettingsService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGAvatarPrefetcher.h"
-#import "TGAvatarRowKey.h"
 #import "TGCallViewController.h"
 #import "TGChatViewController.h"
 #import "TGContactsViewController.h"
