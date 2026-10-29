@@ -2,80 +2,6 @@
 #import "../../src/Wire/Flatten/TGFlattenTranslation.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGFlattenTranslationTestPackFlattensRealisticPayload(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *raw = @{
-		@"@type" : @"languagePackInfo",
-		@"id" : @"en",
-		@"native_name" : @"English",
-		@"name" : @"English",
-		@"base_language_pack_id" : @"",
-		@"plural_code" : @"en",
-		@"is_official" : @YES,
-		@"is_rtl" : @NO,
-		@"is_beta" : @NO,
-		@"is_installed" : @YES,
-		@"total_string_count" : @1200,
-		@"translated_string_count" : @1180,
-		@"local_string_count" : @3,
-		@"translation_url" : @"https://translations.telegram.org/en/",
-	};
-
-	NSDictionary *flat = TGTrPack(raw);
-
-	TGTestExpectTrue(&outcome, [flat[@"id"] isEqualToString:@"en"],
-			"a flattened pack must carry its id");
-	TGTestExpectTrue(&outcome, [flat[@"name"] isEqualToString:@"English"],
-			"a flattened pack must carry the language's English name");
-	TGTestExpectTrue(&outcome, [flat[@"nativeName"] isEqualToString:@"English"],
-			"a flattened pack must carry the language's own name for itself");
-	TGTestExpectTrue(&outcome, [flat[@"official"] boolValue],
-			"a flattened pack must carry its official flag");
-	TGTestExpectEqualInteger(&outcome, [flat[@"totalStrings"] integerValue], 1200,
-			"a flattened pack must carry its total string count");
-	TGTestExpectTrue(&outcome, [flat[@"translationUrl"] isEqualToString:@"https://translations.telegram.org/en/"],
-			"a flattened pack must carry its translation url");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestPackReturnsNilWithoutId(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGTrPack(@{@"name" : @"English"}) == nil,
-			"a pack with no id must flatten to nil, not a half-built dict");
-	TGTestExpectTrue(&outcome, TGTrPack(nil) == nil,
-			"a nil pack must flatten to nil, not crash");
-	TGTestExpectTrue(&outcome, TGTrPack(@"not a dict") == nil,
-			"a non-dictionary pack payload must flatten to nil, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestPackNameFallsBackWhenNativeNameMissing(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *usesName = TGTrPack(@{@"id" : @"de", @"name" : @"German"});
-	TGTestExpectTrue(&outcome, [usesName[@"name"] isEqualToString:@"German"],
-			"a pack with no native_name keeps its English name");
-	TGTestExpectTrue(&outcome, [usesName[@"nativeName"] isEqualToString:@"German"],
-			"a pack with no native_name falls back to the English name for the native one");
-
-	NSDictionary *both = TGTrPack(@{@"id" : @"be", @"name" : @"Belarusian",
-		@"native_name" : @"\u0411\u0435\u043b\u0430\u0440\u0443\u0441\u043a\u0430\u044f"});
-	TGTestExpectTrue(&outcome, [both[@"name"] isEqualToString:@"Belarusian"],
-			"the English name and the native name stay separate, so a row can show both");
-	TGTestExpectTrue(&outcome, ![both[@"nativeName"] isEqualToString:both[@"name"]],
-			"a language whose own name differs from its English name keeps both");
-
-	NSDictionary *usesId = TGTrPack(@{@"id" : @"xx"});
-	TGTestExpectTrue(&outcome, [usesId[@"name"] isEqualToString:@"xx"],
-			"a pack with neither native_name nor name must fall back to its id for a display name");
-
-	return outcome;
-}
-
 TGTestOutcome TGFlattenTranslationTestTranscriptFlattensTextResult(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -149,52 +75,6 @@ TGTestOutcome TGFlattenTranslationTestTranscriptReturnsNilForUnknownType(void) {
 			"an unrecognized transcript type must flatten to nil");
 	TGTestExpectTrue(&outcome, TGTrTranscript(nil) == nil,
 			"a nil transcript payload must flatten to nil, not crash");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestStringValueReturnsOrdinaryString(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	id value = TGTrStringValue(@{
-		@"@type" : @"languagePackStringValueOrdinary",
-		@"value" : @"Cancel",
-	});
-
-	TGTestExpectTrue(&outcome, [value isKindOfClass:NSString.class] && [value isEqualToString:@"Cancel"],
-			"an ordinary string value must flatten to its plain string");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestStringValueBuildsPluralDictFromPresentForms(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	id value = TGTrStringValue(@{
-		@"@type" : @"languagePackStringValuePluralized",
-		@"one_value" : @"%d message",
-		@"other_value" : @"%d messages",
-	});
-
-	TGTestExpectTrue(&outcome, [value isKindOfClass:NSDictionary.class],
-			"a pluralized string value must flatten to a dictionary of forms");
-	TGTestExpectTrue(&outcome, [value[@"one"] isEqualToString:@"%d message"],
-			"a present plural form must be carried through under its own key");
-	TGTestExpectTrue(&outcome, [value[@"other"] isEqualToString:@"%d messages"],
-			"the other form must be carried through as well");
-	TGTestExpectTrue(&outcome, value[@"few"] == nil,
-			"a plural form that was not supplied must be absent from the flattened dictionary");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenTranslationTestStringValueReturnsNilForUnknownType(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGTestExpectTrue(&outcome, TGTrStringValue(@{@"@type" : @"somethingElse"}) == nil,
-			"an unrecognized string value type must flatten to nil");
-	TGTestExpectTrue(&outcome, TGTrStringValue(nil) == nil,
-			"a nil string value payload must flatten to nil, not crash");
 
 	return outcome;
 }

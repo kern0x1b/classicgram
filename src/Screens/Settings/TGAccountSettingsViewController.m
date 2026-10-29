@@ -120,11 +120,11 @@
 
 - (void)reloadColour {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] myAccentColorsWithCompletion:^(NSDictionary *colors) {
+	[[TGClient shared] myAccentColorsWithCompletion:^(TDUser *me) {
 		typeof(self) strongSelf = weakSelf;
-		if (![colors isKindOfClass:[NSDictionary class]] || !strongSelf)
+		if (!me || !strongSelf)
 			return;
-		NSInteger colorId = [colors[@"colorId"] integerValue];
+		NSInteger colorId = me.accentColorId;
 		NSInteger safeColorId = colorId < 0 ? 0 : colorId % 7;
 		NSString *colourName = nil;
 		switch (safeColorId) {
@@ -148,13 +148,11 @@
 		if (!strongSelf)
 			return;
 		int64_t myUserId = user.identifier;
-		[[TGClient shared] emojiStatusForUser:myUserId completion:^(NSDictionary *status) {
+		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *status) {
 			typeof(self) innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSString *glyph = [status[@"emoji"] isKindOfClass:[NSString class]]
-				? status[@"emoji"]
-				: nil;
+			NSString *glyph = status.emoji;
 			innerSelf.emojiStatusDetail = glyph.length ? glyph : TGStr_Stickers_SuggestNone();
 			[innerSelf refreshScreen];
 		}];

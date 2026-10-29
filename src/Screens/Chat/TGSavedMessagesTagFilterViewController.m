@@ -8,19 +8,9 @@
 #import "TGTheme.h"
 #import "TGDateUtils.h"
 #import "TGChatViewController.h"
+#import "TDLib.h"
 #import "TGFlattenSavedMessages.h"
 #import "TGTableRow.h"
-
-static NSDictionary *TGTagsFlattenMessage(NSDictionary *m) {
-	if (![m isKindOfClass:[NSDictionary class]])
-		return nil;
-	NSString *text = TGSavedPreview(m);
-	return @{
-		@"id" : m[@"id"] ?: @0,
-		@"text" : text,
-		@"date" : m[@"date"] ?: @0,
-	};
-}
 
 static const NSInteger kTagsMessagePageSize = 50;
 
@@ -87,16 +77,12 @@ static const NSInteger kTagsMessagePageSize = 50;
 								 topicId:self.topicId
 						   fromMessageId:self.fromMessageId
 								   limit:kTagsMessagePageSize
-							  completion:^(NSArray *messages, int64_t nextFromMessageId) {
+							  completion:^(NSArray<TDMessage *> *messages, int64_t nextFromMessageId) {
 								  typeof(self) strongSelf = weakSelf;
 								  if (!strongSelf)
 									  return;
 								  strongSelf.loadingMore = NO;
-								  for (NSDictionary *raw in messages) {
-									  NSDictionary *flat = TGTagsFlattenMessage(raw);
-									  if (flat)
-										  [strongSelf.messages addObject:flat];
-								  }
+								  [strongSelf.messages addObjectsFromArray:messages];
 								  strongSelf.fromMessageId = nextFromMessageId;
 								  if (messages.count < kTagsMessagePageSize || !strongSelf.fromMessageId)
 									  strongSelf.exhausted = YES;
@@ -122,13 +108,13 @@ static const NSInteger kTagsMessagePageSize = 50;
 	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:self.messages.count];
 	__weak typeof(self) weakSelf = self;
 	NSInteger index = 0;
-	for (NSDictionary *message in self.messages) {
-		NSString *text = message[@"text"];
+	for (TDMessage *message in self.messages) {
+		NSString *text = TGSavedPreview(message.jsonRepresentation);
 		if (![text isKindOfClass:[NSString class]] || !text.length)
 			text = @"Media";
-		int date = [message[@"date"] intValue];
+		int date = message.date;
 		NSString *detail = date ? [TGDateUtils stringForMessageListDate:date] : @"";
-		int64_t messageId = [message[@"id"] longLongValue];
+		int64_t messageId = message.identifier;
 		NSString *identifier = [NSString stringWithFormat:@"message_%ld", (long)index];
 		index++;
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:identifier
@@ -156,8 +142,8 @@ static const NSInteger kTagsMessagePageSize = 50;
 	chat.focusMessageId = messageId;
 	if (self.topicId != 0) {
 		chat.savedTopicId = self.topicId;
-		NSDictionary *topic = [[TGClient shared] cachedSavedMessagesTopic:self.topicId];
-		chat.savedTopicOriginChatId = [topic[@"chatId"] longLongValue];
+		TDSavedMessagesTopic *topic = [[TGClient shared] cachedSavedMessagesTopic:self.topicId];
+		chat.savedTopicOriginChatId = TGSavedOriginChatId(topic);
 		if (self.tagTitle.length)
 			chat.chatTitle = self.tagTitle;
 	}

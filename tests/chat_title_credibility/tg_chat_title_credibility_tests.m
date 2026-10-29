@@ -1,28 +1,29 @@
 #import "tg_chat_title_credibility_tests.h"
 #import "../../src/Views/TGChatTitleCredibility.h"
+#import "../../src/TDLibClient/TGUserStatusDerivation.h"
 
 TGTestOutcome TGChatTitleCredibilityTestTheMarkTheHeaderShows(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *scam = @{@"isScam" : @YES, @"isFake" : @NO, @"isVerified" : @NO};
+	TGPeerBadges *scam = [TGPeerBadges badgesWithVerified:NO scam:YES fake:NO premium:NO];
 	TGTestExpectTrue(&outcome, [TGChatTitleCredibilityMark(scam) isEqualToString:@"SCAM"],
 		"a chat with a scam account says so beside the name, in capitals as Telegram writes it");
 	TGTestExpectTrue(&outcome, TGChatTitleCredibilityMarkIsWarning(scam),
 		"scam is a warning, not a decoration");
 
-	NSDictionary *fake = @{@"isFake" : @YES, @"isVerified" : @YES};
+	TGPeerBadges *fake = [TGPeerBadges badgesWithVerified:YES scam:NO fake:YES premium:NO];
 	TGTestExpectTrue(&outcome, [TGChatTitleCredibilityMark(fake) isEqualToString:@"FAKE"],
 		"a fake account is named fake even when it also claims to be verified");
 	TGTestExpectTrue(&outcome, TGChatTitleCredibilityMarkIsWarning(fake),
 		"fake is a warning too");
 
-	NSDictionary *verified = @{@"isVerified" : @YES};
+	TGPeerBadges *verified = [TGPeerBadges badgesWithVerified:YES scam:NO fake:NO premium:NO];
 	TGTestExpectTrue(&outcome, [TGChatTitleCredibilityMark(verified) isEqualToString:@"✓"],
 		"a verified account gets the tick");
 	TGTestExpectTrue(&outcome, !TGChatTitleCredibilityMarkIsWarning(verified),
 		"a tick is not a warning");
 
-	TGTestExpectTrue(&outcome, TGChatTitleCredibilityMark(@{}) == nil,
+	TGTestExpectTrue(&outcome, TGChatTitleCredibilityMark([TGPeerBadges badgesWithVerified:NO scam:NO fake:NO premium:NO]) == nil,
 		"an ordinary chat gets no mark at all");
 	TGTestExpectTrue(&outcome, TGChatTitleCredibilityMark(nil) == nil,
 		"and neither does a chat whose badges never arrived");

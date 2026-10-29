@@ -1,18 +1,13 @@
 #import "TGChatTitlePremium.h"
+#import "TGUserStatusDerivation.h"
 
 const CGFloat kTGChatTitlePremiumSide = 16.0f;
 
 static const CGFloat kPremiumTopOffset = 4.0f;
 static const CGFloat kPremiumIconGap = 4.0f;
 
-static BOOL TGChatTitlePremiumBool(id value) {
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
-}
-
-BOOL TGChatTitleShowsPremium(NSDictionary *badges) {
-	if (![badges isKindOfClass:NSDictionary.class])
-		return NO;
-	return TGChatTitlePremiumBool(badges[@"isPremium"]);
+BOOL TGChatTitleShowsPremium(TGPeerBadges *badges) {
+	return badges.isPremium;
 }
 
 CGFloat TGChatTitlePremiumRoom(CGFloat iconWidth) {

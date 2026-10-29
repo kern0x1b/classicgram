@@ -1,8 +1,10 @@
 #import <UIKit/UIKit.h>
 
-NSString *TGChatTitleCredibilityMark(NSDictionary *badges);
+@class TGPeerBadges;
 
-BOOL TGChatTitleCredibilityMarkIsWarning(NSDictionary *badges);
+NSString *TGChatTitleCredibilityMark(TGPeerBadges *badges);
+
+BOOL TGChatTitleCredibilityMarkIsWarning(TGPeerBadges *badges);
 
 CGFloat TGChatTitleCredibilityRoom(CGFloat markWidth);
 

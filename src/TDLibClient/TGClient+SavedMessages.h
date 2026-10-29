@@ -1,22 +1,33 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDMessage;
+@class TDSavedMessagesTag;
+@class TDSavedMessagesTopic;
 
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const TGSavedMessagesTagsDidChangeNotification;
 extern NSString *const TGSavedMessagesTagsTopicIdKey;
 
+int64_t TGSavedOriginChatId(TDSavedMessagesTopic *topic);
+
 @interface TGClient (SavedMessages)
 
 #pragma mark - topics list
 
 - (void)loadSavedMessagesTopicsWithLimit:(NSInteger)limit
-							  completion:(void (^ _Nullable)(NSArray *topics))completion;
+							  completion:(void (^_Nullable)(NSArray<TDSavedMessagesTopic *> *topics))completion;
 
-- (NSArray *)cachedSavedMessagesTopics;
+- (NSArray<TDSavedMessagesTopic *> *)cachedSavedMessagesTopics;
 
-- (NSDictionary *)cachedSavedMessagesTopic:(int64_t)topicId;
+- (nullable TDSavedMessagesTopic *)cachedSavedMessagesTopic:(int64_t)topicId;
+
+- (NSString *)titleForSavedMessagesTopic:(TDSavedMessagesTopic *)topic;
+
+- (NSString *)previewForSavedMessagesTopic:(TDSavedMessagesTopic *)topic;
+
+- (NSString *)draftTextForSavedMessagesTopic:(TDSavedMessagesTopic *)topic;
 
 - (NSInteger)savedMessagesTopicCount;
 
@@ -74,7 +85,7 @@ extern NSString *const TGSavedMessagesTagsTopicIdKey;
 #pragma mark - tags
 
 - (void)savedMessagesTagsForTopic:(int64_t)topicId
-					   completion:(void (^ _Nullable)(NSArray *tags))completion;
+					   completion:(void (^_Nullable)(NSArray<TDSavedMessagesTag *> *tags))completion;
 
 - (void)searchSavedMessagesWithQuery:(NSString *)query
 							tagEmoji:(NSString *)tagEmoji
@@ -82,7 +93,7 @@ extern NSString *const TGSavedMessagesTagsTopicIdKey;
 							 topicId:(int64_t)topicId
 					   fromMessageId:(int64_t)fromMessageId
 							   limit:(NSInteger)limit
-						  completion:(void (^ _Nullable)(NSArray *messages, int64_t nextFromMessageId))completion;
+						  completion:(void (^_Nullable)(NSArray<TDMessage *> *messages, int64_t nextFromMessageId))completion;
 
 #pragma mark - account switch
 

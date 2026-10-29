@@ -1,10 +1,12 @@
 #import <UIKit/UIKit.h>
 
+@class TGPeerBadges;
+
 extern const CGFloat kTGChatTitlePremiumSide;
 
 UIImage *TGChatTitlePremiumImage(void);
 
-BOOL TGChatTitleShowsPremium(NSDictionary *badges);
+BOOL TGChatTitleShowsPremium(TGPeerBadges *badges);
 
 CGFloat TGChatTitlePremiumRoom(CGFloat iconWidth);
 

@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TGReactionAvailability;
 
 @interface TGReactionService : NSObject
 
@@ -32,7 +33,7 @@
 
 + (void)availableReactionsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
-						  completion:(void (^)(NSDictionary *info))completion;
+						  completion:(void (^)(TGReactionAvailability *availability))completion;
 
 + (void)availableReactionsInChat:(int64_t)chatId
 					  completion:(void (^)(NSArray *emojis, BOOL allowsAll, NSInteger maxCount,
@@ -60,7 +61,7 @@
 						inChat:(int64_t)chatId
 					completion:(void (^)(NSArray *reactors))completion;
 
-+ (NSArray *)resolvedReactorRows:(NSArray *)rows;
++ (NSArray *)resolvedReactors:(NSArray *)reactors;
 
 + (id)addCustomEmojiResolvedObserver:(void (^)(void))handler;
 

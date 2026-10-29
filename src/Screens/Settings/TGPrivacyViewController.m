@@ -66,16 +66,16 @@
 		}];
 	}
 
-	[[TGClient shared] passwordStateWithCompletion:^(NSDictionary *state) {
+	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSDictionary *info = [state isKindOfClass:[NSDictionary class]] ? state : nil;
+		TDPasswordState *info = state;
 		strongSelf.passwordLoaded = (info != nil);
-		strongSelf.passwordOn = [info[@"hasPassword"] boolValue];
-		id pattern = info[@"loginEmailPattern"];
+		strongSelf.passwordOn = info.hasPassword;
+		NSString *pattern = info.loginEmailAddressPattern;
 		strongSelf.loginEmailPattern =
-			([pattern isKindOfClass:[NSString class]] && [pattern length]) ? pattern : nil;
+			pattern.length ? pattern : nil;
 		[strongSelf refreshScreen];
 	}];
 
@@ -322,15 +322,15 @@
 
 - (void)beginAccountDeletion {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] passwordStateWithCompletion:^(NSDictionary *state) {
+	[[TGClient shared] passwordStateWithCompletion:^(TDPasswordState *state) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (![state isKindOfClass:[NSDictionary class]]) {
+		if (!state) {
 			TGPrivacyComplain(TGStr_DeleteAccount_CouldNotBeDeletedMessage());
 			return;
 		}
-		if ([state[@"hasPassword"] boolValue]) {
+		if (state.hasPassword) {
 			[strongSelf askAccountDeletionPassword];
 			return;
 		}

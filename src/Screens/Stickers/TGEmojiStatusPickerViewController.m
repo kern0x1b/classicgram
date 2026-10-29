@@ -23,15 +23,8 @@ static void TGEmojiStatusComplain(NSString *message) {
 	[alert show];
 }
 
-static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
-	NSNumber *thumb = [icon[@"thumbFileId"] isKindOfClass:[NSNumber class]]
-		? icon[@"thumbFileId"]
-		: nil;
-	if (!thumb)
-		thumb = [icon[@"stickerFileId"] isKindOfClass:[NSNumber class]]
-			? icon[@"stickerFileId"]
-			: nil;
-	return thumb;
+static int64_t TGEmojiStatusThumbFileId(TGEmojiBadge *icon) {
+	return icon.thumbFileId ?: icon.stickerFileId;
 }
 
 @interface TGEmojiStatusPickerViewController () <TGEmojiStatusPickerScreenSource>
@@ -93,8 +86,8 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 		[[NSNotificationCenter defaultCenter] removeObserver:_userProfileObserverToken];
 }
 
-- (void)applyCurrent:(NSDictionary *)current {
-	self.currentCustomEmojiId = [current[@"customEmojiId"] longLongValue];
+- (void)applyCurrent:(TGEmojiBadge *)current {
+	self.currentCustomEmojiId = current.customEmojiId;
 	__weak typeof(self) weakSelf = self;
 	void (^onIcons)(NSArray *) = ^(NSArray *icons) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
@@ -113,7 +106,7 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 - (void)reload {
 	if (self.chatId) {
 		__weak typeof(self) weakSelf = self;
-		[[TGClient shared] emojiStatusForChat:self.chatId completion:^(NSDictionary *current) {
+		[[TGClient shared] emojiStatusForChat:self.chatId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)
 				[strongSelf applyCurrent:current];
@@ -123,7 +116,7 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] accountInfoWithCompletion:^(TDUser *user, TDError *error) {
 		int64_t myUserId = user.identifier;
-		[[TGClient shared] emojiStatusForUser:myUserId completion:^(NSDictionary *current) {
+		[[TGClient shared] emojiStatusForUser:myUserId completion:^(TGEmojiBadge *current) {
 			__strong typeof(weakSelf) strongSelf = weakSelf;
 			if (strongSelf)
 				[strongSelf applyCurrent:current];
@@ -131,8 +124,8 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 	}];
 }
 
-- (void)fetchThumbnailForIcon:(NSDictionary *)icon {
-	long long fileId = [TGEmojiStatusThumbFileId(icon) longLongValue];
+- (void)fetchThumbnailForIcon:(TGEmojiBadge *)icon {
+	int64_t fileId = TGEmojiStatusThumbFileId(icon);
 	if (fileId <= 0)
 		return;
 	NSNumber *key = @(fileId);
@@ -190,10 +183,10 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 - (NSArray *)iconRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.icons enumerateObjectsUsingBlock:^(NSDictionary *icon, NSUInteger index, BOOL *stop) {
-		NSNumber *thumb = TGEmojiStatusThumbFileId(icon);
-		UIImage *thumbImage = thumb ? self.thumbnails[@([thumb integerValue])] : nil;
-		NSString *glyph = [icon[@"emoji"] isKindOfClass:[NSString class]] ? icon[@"emoji"] : @"";
+	[self.icons enumerateObjectsUsingBlock:^(TGEmojiBadge *icon, NSUInteger index, BOOL *stop) {
+		int64_t thumb = TGEmojiStatusThumbFileId(icon);
+		UIImage *thumbImage = thumb ? self.thumbnails[@(thumb)] : nil;
+		NSString *glyph = icon.emoji ?: @"";
 		if (!thumbImage)
 			[self fetchThumbnailForIcon:icon];
 		NSString *title = thumbImage ? @"" : (glyph.length ? glyph : @"?");
@@ -203,7 +196,7 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 													   image:thumbImage
 													  action:nil];
 		row = [row styledWithTitleStyle:TGTableTextStyleRegular28 detailStyle:TGTableTextStyleDefault detailLines:1 disclosed:NO];
-		int64_t emojiId = [icon[@"customEmojiId"] longLongValue];
+		int64_t emojiId = icon.customEmojiId;
 		[rows addObject:[[row tappedWith:^{ [weakSelf tapIconAtIndex:index]; }]
 			checkedWhen:emojiId != 0 && emojiId == self.currentCustomEmojiId]];
 	}];
@@ -219,8 +212,8 @@ static NSNumber *TGEmojiStatusThumbFileId(NSDictionary *icon) {
 - (void)tapIconAtIndex:(NSUInteger)index {
 	if (!self.loaded || self.applyingStatus)
 		return;
-	NSDictionary *icon = index < self.icons.count ? self.icons[index] : nil;
-	int64_t emojiId = [icon[@"customEmojiId"] longLongValue];
+	TGEmojiBadge *icon = index < self.icons.count ? self.icons[index] : nil;
+	int64_t emojiId = icon.customEmojiId;
 	if (!emojiId)
 		return;
 

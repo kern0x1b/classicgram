@@ -9,6 +9,8 @@
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Account.h"
+#import "TGClient+UserStatus.h"
+#import "TGUserStatusDerivation.h"
 #import "TGIcons.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
@@ -354,7 +356,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 							return;
 						if ([note.userInfo[@"userId"] longLongValue] != TGChatHeaderStatusUserId(strongSelf))
 							return;
-						[strongSelf applyUserStatusInfo:note.userInfo[@"status"]];
+						[strongSelf applyUserStatusInfo:[[TGClient shared] cachedPresenceForUserId:TGChatHeaderStatusUserId(strongSelf)]];
 					}];
 		[self refreshHeaderRestingSubtitle];
 		return;
@@ -390,8 +392,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self applyHeaderSubtitleText:next];
 }
 
-- (void)applyUserStatusInfo:(NSDictionary *)info {
-	NSString *text = [info isKindOfClass:NSDictionary.class] ? info[@"text"] : nil;
+- (void)applyUserStatusInfo:(TGUserPresence *)info {
+	NSString *text = info.text;
 	if (!text.length)
 		return;
 	self.chatHeaderRestingSubtitle = text;
@@ -400,9 +402,8 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	[self.userStatusExpiryTimer invalidate];
 	self.userStatusExpiryTimer = nil;
 
-	BOOL isOnline = [info[@"isOnline"] boolValue];
-	double expires = [info[@"expires"] doubleValue];
-	if (!isOnline || expires <= 0)
+	double expires = info.expires;
+	if (!info.isOnline || expires <= 0)
 		return;
 
 	NSTimeInterval delay = expires - [[NSDate date] timeIntervalSince1970];
@@ -430,7 +431,7 @@ static int64_t TGChatHeaderStatusUserId(TGChatViewController *chat) {
 	if (!self.chatId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[TGContactsService badgesForChat:self.chatId completion:^(NSDictionary *badges) {
+	[TGContactsService badgesForChat:self.chatId completion:^(TGPeerBadges *badges) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;

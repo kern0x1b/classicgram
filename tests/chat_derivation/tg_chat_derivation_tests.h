@@ -1,0 +1,12 @@
+#ifndef TG_HOST_TESTS_CHAT_DERIVATION_TESTS_H
+#define TG_HOST_TESTS_CHAT_DERIVATION_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGChatDerivationTestKindsFollowTheChatType(void);
+TGTestOutcome TGChatDerivationTestSavedMessagesOverridesTitleAndPhoto(void);
+TGTestOutcome TGChatDerivationTestOrderAndPinFollowTheChatList(void);
+TGTestOutcome TGChatDerivationTestMuteUsesTheChatOrTheScopeDefault(void);
+TGTestOutcome TGChatDerivationTestPhotoAndDraftAreRead(void);
+
+#endif

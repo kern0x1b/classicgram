@@ -13,7 +13,8 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGCustomEmojiCache.h"
-#import "TGFlattenSavedMessages.h"
+#import "TDLib.h"
+#import "TGSavedMessagesText.h"
 #import "TGTableRow.h"
 
 static const CGFloat kTagsRowHeight = 51.0f;
@@ -129,26 +130,23 @@ static NSString *TGTagsCountString(NSInteger count) {
 	[self refreshScreen];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] savedMessagesTagsForTopic:self.topicId completion:^(NSArray *tags) {
+	[[TGClient shared] savedMessagesTagsForTopic:self.topicId completion:^(NSArray<TDSavedMessagesTag *> *tags) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		for (NSDictionary *entry in tags) {
-			if (![entry isKindOfClass:[NSDictionary class]])
-				continue;
-			NSDictionary *tag = [entry[@"tag"] isKindOfClass:[NSDictionary class]] ? entry[@"tag"] : nil;
-			NSString *emoji = [tag[@"emoji"] isKindOfClass:[NSString class]] ? tag[@"emoji"] : nil;
-			NSNumber *customEmojiId = emoji.length ? nil : TGSavedTagCustomEmojiId(tag);
+		for (TDSavedMessagesTag *entry in tags) {
+			NSString *emoji = TGSavedTagEmoji(entry);
+			int64_t customEmojiId = TGSavedTagCustomEmojiId(entry);
 			if (!emoji.length && !customEmojiId)
 				continue;
 			NSString *key = emoji.length ? emoji
-				: [NSString stringWithFormat:@"custom:%lld", [customEmojiId longLongValue]];
-			NSInteger count = [entry[@"count"] integerValue];
+										 : [NSString stringWithFormat:@"custom:%lld", customEmojiId];
+			NSInteger count = entry.countValue;
 			strongSelf.counts[key] = @(count);
 			[strongSelf.tags addObject:key];
 			if (customEmojiId)
-				strongSelf.customEmojiIds[key] = customEmojiId;
-			NSString *label = [entry[@"label"] isKindOfClass:[NSString class]] ? entry[@"label"] : nil;
+				strongSelf.customEmojiIds[key] = @(customEmojiId);
+			NSString *label = entry.label;
 			if (label.length)
 				strongSelf.labels[key] = label;
 		}

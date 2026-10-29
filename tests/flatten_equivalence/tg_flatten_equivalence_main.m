@@ -160,7 +160,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGSearchPhotoIdForContent([TDMessageContent objectWithJSON:m[@"content"]]));
 			break;
 		case 19:
-			TGEquivAppend(out, TGChatListOutgoingState(m, YES));
+			TGEquivAppend(out, TGChatListOutgoingState([TDMessage objectWithJSON:m], YES));
 			break;
 		case 22:
 			TGEquivAppend(out, TGGroupsStatusName([TDChatMemberStatus objectWithJSON:m]));
@@ -175,18 +175,12 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 			TGEquivAppend(out, TGMentionNameRunsFromEntities(TGEquivArray(m[@"entities"]), @"text"));
 			break;
 		case 26:
-			TGEquivAppend(out, TGReactionUnavailability(m));
-			break;
-		case 27:
-			TGEquivAppend(out, @(TGReactionSenderId(m)));
-			break;
-		case 28:
 			TGEquivAppend(out, TGStoryLimitReason(m[@"@type"]));
 			break;
-		case 29:
+		case 27:
 			TGEquivAppend(out, TGServiceCallTitle(m, NO));
 			break;
-		case 30:
+		case 28:
 			TGEquivAppend(out, TGFlattenPollFields(m, m));
 			break;
 		}
@@ -196,7 +190,7 @@ static NSString *TGEquivProbe(NSInteger probe, NSDictionary *m, TGFlattenContext
 	return out;
 }
 
-static const NSInteger TGEquivProbeCount = 31;
+static const NSInteger TGEquivProbeCount = 29;
 
 int main(int argc, const char *argv[]) {
 	@autoreleasepool {

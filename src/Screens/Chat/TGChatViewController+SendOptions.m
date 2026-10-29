@@ -3,6 +3,7 @@
 #import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
+#import "TDMessageEffect.h"
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGLocalization.h"
@@ -42,8 +43,8 @@
 				   cancelButtonTitle:nil
 			  destructiveButtonTitle:nil
 				   otherButtonTitles:nil];
-		for (NSDictionary *effect in effects)
-			[sheet addButtonWithTitle:(effect[@"emoji"] ?: @"?")];
+		for (TDMessageEffect *effect in effects)
+			[sheet addButtonWithTitle:([TGClient emojiOfMessageEffect:effect] ?: @"?")];
 		if (strongSelf.pendingEffectId)
 			[sheet addButtonWithTitle:TGStr_Stickers_SuggestNone()];
 		sheet.cancelButtonIndex = [sheet addButtonWithTitle:TGStr_Common_Cancel()];
@@ -60,13 +61,13 @@
 		self.pendingEffectEmoji = nil;
 		return;
 	}
-	NSDictionary *effect = self.effectChoices[index];
-	if ([effect[@"isPremium"] boolValue] && ![[TGClient shared] isPremiumAccount]) {
+	TDMessageEffect *effect = self.effectChoices[index];
+	if (effect.isPremium && ![[TGClient shared] isPremiumAccount]) {
 		[self showAlertTitle:@"" message:TGStr_Chat_MessageEffectRequiresPremium()];
 		return;
 	}
-	self.pendingEffectId = [effect[@"id"] longLongValue];
-	self.pendingEffectEmoji = effect[@"emoji"];
+	self.pendingEffectId = effect.identifier;
+	self.pendingEffectEmoji = [TGClient emojiOfMessageEffect:effect];
 }
 
 - (void)playEffectBurstWithEmoji:(NSString *)emoji {

@@ -111,14 +111,44 @@ local function init_signature(fields)
     return "- (instancetype)" .. parameter_list(fields)
 end
 
-local function assignment(field)
+local function assignment(field, owner)
+    local ivar = (owner or "") .. "_" .. field.name
     if field.kind == "Object" and field.depth == 0 then
-        return string.format("_%s = %s;", field.name, field.name)
+        return string.format("%s = %s;", ivar, field.name)
     end
     if field.pointer then
-        return string.format("_%s = [%s copy];", field.name, field.name)
+        return string.format("%s = [%s copy];", ivar, field.name)
     end
-    return string.format("_%s = %s;", field.name, field.name)
+    return string.format("%s = %s;", ivar, field.name)
+end
+
+local function with_selector(field)
+    return "with" .. model.capitalize(field.name)
+end
+
+local function with_declaration(field)
+    local nullability = field.nullable and "nullable " or ""
+    return string.format("- (instancetype)%s:(%s%s)%s;", with_selector(field), nullability, field.type, field.name)
+end
+
+local function append_with_methods(lines, objc, fields)
+    table.insert(lines, "- (instancetype)copyForChange {")
+    table.insert(lines, string.format("\t%s *changed = [[%s alloc] init];", objc, objc))
+    for _, field in ipairs(fields) do
+        table.insert(lines, string.format("\tchanged->_%s = _%s;", field.name, field.name))
+    end
+    table.insert(lines, "\treturn changed;")
+    table.insert(lines, "}")
+    table.insert(lines, "")
+    for _, field in ipairs(fields) do
+        local nullability = field.nullable and "nullable " or ""
+        table.insert(lines, string.format("- (instancetype)%s:(%s%s)%s {", with_selector(field), nullability, field.type, field.name))
+        table.insert(lines, string.format("\t%s *changed = [self copyForChange];", objc))
+        table.insert(lines, "\t" .. assignment(field, "changed->"))
+        table.insert(lines, "\treturn changed;")
+        table.insert(lines, "}")
+        table.insert(lines, "")
+    end
 end
 
 local function forward_declarations(fields, own)
@@ -290,6 +320,12 @@ function header(m, item, is_function)
         table.insert(lines, signature .. ";")
         table.insert(lines, "")
     end
+    for _, field in ipairs(fields) do
+        table.insert(lines, with_declaration(field))
+    end
+    if #fields > 0 then
+        table.insert(lines, "")
+    end
     if not is_function and is_flag_record(fields) then
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames;")
         table.insert(lines, "+ (instancetype)objectWithFlags:(nullable NSDictionary *)flags;")
@@ -356,6 +392,9 @@ function implementation(m, item, is_function)
         table.insert(lines, "\treturn json;")
         table.insert(lines, "}")
         table.insert(lines, "")
+    end
+    if #fields > 0 then
+        append_with_methods(lines, objc, fields)
     end
     if not is_function and is_flag_record(fields) then
         table.insert(lines, "+ (NSArray<NSString *> *)flagNames {")

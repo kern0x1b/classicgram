@@ -5,6 +5,8 @@
 @class TDReadDatePrivacySettings;
 @class TGBlockedSender;
 @class TGPrivacyRule;
+@class TDConnectedWebsite;
+@class TDPasswordState;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -67,20 +69,20 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - connected websites
 
-- (void)connectedWebsitesWithCompletion:(void (^ _Nullable)(NSArray *websites, BOOL failed))completion;
+- (void)connectedWebsitesWithCompletion:(void (^_Nullable)(NSArray<TDConnectedWebsite *> *websites, BOOL failed))completion;
 
 - (void)disconnectWebsite:(long long)websiteId completion:(void (^ _Nullable)(BOOL ok))completion;
 - (void)disconnectAllWebsitesWithCompletion:(void (^ _Nullable)(BOOL ok))completion;
 
 #pragma mark - two-step verification
 
-- (void)passwordStateWithCompletion:(void (^ _Nullable)(NSDictionary *state))completion;
+- (void)passwordStateWithCompletion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
 - (void)setPasswordWithOldPassword:(NSString *)oldPassword
 					   newPassword:(NSString *)newPassword
 							  hint:(NSString *)hint
 					 recoveryEmail:(nullable NSString *)recoveryEmail
-						completion:(void (^ _Nullable)(NSDictionary *state))completion;
+						completion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
 - (void)disablePasswordWithOldPassword:(NSString *)oldPassword
 							completion:(void (^ _Nullable)(BOOL ok))completion;
@@ -90,12 +92,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)setRecoveryEmail:(NSString *)email
 				password:(NSString *)password
-			  completion:(void (^ _Nullable)(NSDictionary *state))completion;
+			  completion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
 - (void)checkRecoveryEmailCode:(NSString *)code
-					completion:(void (^ _Nullable)(NSDictionary *state))completion;
+					completion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
-- (void)resendRecoveryEmailCodeWithCompletion:(void (^ _Nullable)(NSDictionary *state))completion;
+- (void)resendRecoveryEmailCodeWithCompletion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
 #pragma mark - forgotten password, at the login screen
 

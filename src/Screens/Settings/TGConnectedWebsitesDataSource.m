@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGTableRow.h"
+#import "TDLib.h"
 
 @implementation TGConnectedWebsitesDataSource
 
@@ -32,8 +33,9 @@
 
 - (NSArray *)siteRows {
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *site in self.websites) {
-		TGConnectedWebsitesItem *item = [TGConnectedWebsitesItemBuilder itemFromSite:site];
+	for (TDConnectedWebsite *site in self.websites) {
+		NSString *botName = self.botNameForUserId ? self.botNameForUserId(site.botUserId) : nil;
+		TGConnectedWebsitesItem *item = [TGConnectedWebsitesItemBuilder itemFromSite:site botName:botName];
 		TGTableRow *row = [TGTableRow subtitleRowWithIdentifier:[NSString stringWithFormat:@"site.%lld", item.siteId]
 														  title:item.titleText
 													   subtitle:item.detailText

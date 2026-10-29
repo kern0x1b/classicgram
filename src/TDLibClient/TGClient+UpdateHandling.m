@@ -845,7 +845,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 		@"id" : obj[@"id"] ?: @(0),
 		@"first_name" : obj[@"first_name"] ?: @"",
 		@"last_name" : obj[@"last_name"] ?: @"",
-		@"username" : TGActiveUsername(obj) ?: (obj[@"username"] ?: @""),
+		@"username" : TGActiveUsername([[TDUser alloc] initWithJSON:obj]) ?: (obj[@"username"] ?: @""),
 		@"phone" : obj[@"phone_number"] ?: @"",
 		@"is_premium" : obj[@"is_premium"] ?: @NO,
 	};
@@ -922,16 +922,15 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	NSString *name = TGUserDisplayName(u);
 	BOOL contactStatusChanged = NO;
 	if (u[@"id"]) {
+		TDUser *user = [[TDUser alloc] initWithJSON:u];
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
 			self.usersById[u[@"id"]] = name;
-		NSDictionary *previous = self.userRecordsById[u[@"id"]];
-		if (previous &&
-			([previous[@"is_contact"] boolValue] != [u[@"is_contact"] boolValue] ||
-				[previous[@"is_mutual_contact"] boolValue] !=
-					[u[@"is_mutual_contact"] boolValue]))
+		TDUser *previous = self.userRecordsById[@(user.identifier)];
+		if (previous && (previous.isContact != user.isContact ||
+							previous.isMutualContact != user.isMutualContact))
 			contactStatusChanged = YES;
-		self.userRecordsById[u[@"id"]] = u;
+		self.userRecordsById[@(user.identifier)] = user;
 		if (self.me[@"id"] && [self.me[@"id"] isEqual:u[@"id"]])
 			[self handleMeUser:u];
 	}
@@ -1329,12 +1328,9 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 - (void)handleUpdateUserStatus:(NSDictionary *)obj {
 	NSDictionary *status = TGUserStatusInfo(obj[@"status"]);
 
-	NSDictionary *record = obj[@"user_id"] ? self.userRecordsById[obj[@"user_id"]] : nil;
-	if (record && obj[@"status"]) {
-		NSMutableDictionary *fresh = [record mutableCopy];
-		fresh[@"status"] = obj[@"status"];
-		self.userRecordsById[obj[@"user_id"]] = fresh;
-	}
+	TDUser *record = obj[@"user_id"] ? self.userRecordsById[obj[@"user_id"]] : nil;
+	if (record && obj[@"status"])
+		self.userRecordsById[obj[@"user_id"]] = [record withStatus:[TDUserStatus objectWithJSON:obj[@"status"]]];
 
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGUserStatusDidChangeNotification

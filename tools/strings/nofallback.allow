@@ -37,7 +37,6 @@
 6 src/Screens/Stories/TGStoryComposer.m
 2 src/TDLibClient/TGClient+ChatManagement.m
 3 src/TDLibClient/TGClient+Payments.m
-2 src/TDLibClient/TGClient+UserStatus.m
 1 src/TDLibClient/TGGroupsDerivation.h
 2 src/TDLibClient/TGGroupsDerivation.m
 2 src/TDLibClient/TGWebLinkDerivation.m

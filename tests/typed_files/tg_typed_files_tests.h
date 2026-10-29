@@ -4,7 +4,6 @@
 #import "../support/tg_test.h"
 
 TGTestOutcome TGTypedFilesTestDecodesLocalStateOfAFile(void);
-TGTestOutcome TGTypedFilesTestInfoKeepsThePathOfTheDecodedFile(void);
 TGTestOutcome TGTypedFilesTestDecodesFileTypeByName(void);
 
 #endif

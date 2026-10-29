@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 @class TDError;
+@class TDFile;
 
 @interface TGFileDownloadService : NSObject
 
@@ -10,15 +11,15 @@
 
 + (void)reportAudioListened:(long long)fileId durationSeconds:(NSInteger)seconds;
 
-+ (void)fileInfo:(long long)fileId completion:(void (^)(NSDictionary *file))completion;
++ (void)fileInfo:(long long)fileId completion:(void (^)(TDFile *file))completion;
 
 + (void)resolveRemoteFileId:(NSString *)remoteId
 					   type:(NSString *)type
-				 completion:(void (^)(NSDictionary *file))completion;
+				 completion:(void (^)(TDFile *file))completion;
 
 + (void)startDownloadingFile:(long long)fileId
 					priority:(NSInteger)priority
-				  completion:(void (^)(NSDictionary *file))completion;
+				  completion:(void (^)(TDFile *file))completion;
 
 + (void)downloadedPrefixSizeForFile:(long long)fileId
 							 offset:(long long)offset

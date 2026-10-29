@@ -3,6 +3,8 @@
 #import "TGConnectedWebsitesScreen.h"
 #import "TGClient+Privacy.h"
 #import "TGPrivacyViewControllerInternal.h"
+#import "TDLib.h"
+#import "TGUserDisplayNameStore.h"
 #import "TGStrings.h"
 
 @interface TGConnectedWebsitesViewController ()
@@ -17,8 +19,11 @@
 	self = [super initWithBuilder:^{ return TGConnectedWebsitesScreenBuild(source); } style:TGConnectedWebsitesScreenStyle()];
 	if (self) {
 		self.source = source;
-		__weak TGConnectedWebsitesViewController *weakSelf = self;
-		source.onRemove = ^(NSDictionary *site) {
+		source.botNameForUserId = ^(int64_t userId) {
+				return [TGUserDisplayNameStore nameForUserId:userId];
+			};
+			__weak TGConnectedWebsitesViewController *weakSelf = self;
+		source.onRemove = ^(TDConnectedWebsite *site) {
 			[weakSelf disconnectSite:site];
 		};
 		source.onDisconnectAll = ^(void (^completion)(BOOL success)) {
@@ -37,23 +42,20 @@
 	self.loadGeneration++;
 	NSUInteger generation = self.loadGeneration;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] connectedWebsitesWithCompletion:^(NSArray *websites, BOOL failed) {
+	[[TGClient shared] connectedWebsitesWithCompletion:^(NSArray<TDConnectedWebsite *> *websites, BOOL failed) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.loadGeneration != generation)
 			return;
 		strongSelf.source.loaded = YES;
 		strongSelf.source.loadFailed = failed;
-		strongSelf.source.websites = [websites isKindOfClass:[NSArray class]] ? websites : @[];
+		strongSelf.source.websites = websites;
 		[strongSelf refreshScreen];
 	}];
 }
 
-- (void)disconnectSite:(NSDictionary *)site {
-	id siteId = site[@"id"];
-	if (![siteId isKindOfClass:[NSNumber class]])
-		return;
+- (void)disconnectSite:(TDConnectedWebsite *)site {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] disconnectWebsite:[siteId longLongValue] completion:^(BOOL ok) {
+	[[TGClient shared] disconnectWebsite:site.identifier completion:^(BOOL ok) {
 		if (!ok)
 			TGPrivacyComplain(TGStr_AuthSessions_WebsiteDisconnectFailed());
 		[weakSelf reload];

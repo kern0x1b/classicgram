@@ -374,21 +374,28 @@ TGTestOutcome TGFlattenMessageTestPollAllowsRevotingRoundTrips(void) {
 	return outcome;
 }
 
+static NSNumber *TGFlattenMessageTestCorrectOptionId(id correctOptionIds) {
+	NSMutableDictionary *type = [@{@"@type" : @"pollTypeQuiz"} mutableCopy];
+	if (correctOptionIds)
+		type[@"correct_option_ids"] = correctOptionIds;
+	return TGFlattenPollFields(@{@"@type" : @"poll", @"type" : type}, nil)[@"pollCorrectOptionId"];
+}
+
 TGTestOutcome TGFlattenMessageTestPollQuizCorrectOptionIdPicksFirstElement(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@[ @2, @0 ]) longLongValue], 2,
-			"a quiz's correct option id must be the array's first element, not derived any other way");
+		[TGFlattenMessageTestCorrectOptionId(@[ @2, @0 ]) longLongValue], 2,
+		"a quiz's correct option id must be the array's first element, not derived any other way");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@[]) longLongValue], -1,
-			"an empty correct_option_ids array must fall back to -1, meaning unanswered");
+		[TGFlattenMessageTestCorrectOptionId(@[]) longLongValue], -1,
+		"an empty correct_option_ids array must fall back to -1, meaning unanswered");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(nil) longLongValue], -1,
-			"a missing correct_option_ids value must fall back to -1, not crash");
+		[TGFlattenMessageTestCorrectOptionId(nil) longLongValue], -1,
+		"a missing correct_option_ids value must fall back to -1, not crash");
 	TGTestExpectEqualLongLong(&outcome,
-			[TGPollQuizCorrectOptionId(@"not an array") longLongValue], -1,
-			"a malformed correct_option_ids value must fall back to -1, not crash");
+		[TGFlattenMessageTestCorrectOptionId(@"not an array") longLongValue], -1,
+		"a malformed correct_option_ids value must fall back to -1, not crash");
 
 	return outcome;
 }
@@ -1711,6 +1718,7 @@ TGTestOutcome TGFlattenMessageTestADisappearingCaptionNeverLeavesTheChat(void) {
 			"and alongside it");
 
 	NSDictionary *replyToSecret = @{
+		@"@type" : @"message",
 		@"id" : @9303,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1740,6 +1748,7 @@ TGTestOutcome TGFlattenMessageTestAReplyNamesEveryKindItCanQuote(void) {
 
 	NSDictionary *(^replyTo)(NSDictionary *) = ^NSDictionary *(NSDictionary *repliedContent) {
 		return @{
+			@"@type" : @"message",
 			@"id" : @9401,
 			@"chat_id" : @2001,
 			@"is_outgoing" : @NO,
@@ -1817,6 +1826,7 @@ TGTestOutcome TGFlattenMessageTestPaidAndUnsupportedKindsAreNamedEverywhere(void
 			"a kind this build cannot draw says so in the chat list");
 
 	NSDictionary *replyToPaid = @{
+		@"@type" : @"message",
 		@"id" : @9503,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,

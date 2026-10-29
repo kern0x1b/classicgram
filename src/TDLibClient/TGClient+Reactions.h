@@ -2,6 +2,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class TDMessageEffect;
+@class TGReactionAvailability;
+
 @interface TGClient (Reactions)
 
 #pragma mark - sending
@@ -24,8 +27,8 @@ NS_ASSUME_NONNULL_BEGIN
 			completion:(void (^ _Nullable)(BOOL nowChosen, BOOL succeeded))completion;
 
 - (BOOL)isReactionInFlightForMessage:(int64_t)messageId
-							   inChat:(int64_t)chatId
-								emoji:(NSString *)emoji;
+							  inChat:(int64_t)chatId
+							   emoji:(NSString *)emoji;
 
 - (NSString *)quickReactionEmoji;
 
@@ -35,8 +38,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)applyServerDefaultReactionType:(NSDictionary *)reactionType;
 
-- (void)clearRecentReactions;
-
 #pragma mark - reading
 
 + (NSArray *)reactionChipsFromMessage:(NSDictionary *)message chatId:(int64_t)chatId;
@@ -45,7 +46,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (NSArray *)resolvedChips:(NSArray *)chips;
 
++ (NSArray *)resolvedReactors:(NSArray *)reactors;
+
 + (NSString *)reactionSummaryFromChips:(NSArray *)chips;
+
++ (NSString *)emojiOfMessageEffect:(nullable TDMessageEffect *)effect;
 
 extern NSString *const TGReactionCustomEmojiResolvedNotification;
 
@@ -55,7 +60,7 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 
 - (void)availableReactionsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
-						  completion:(void (^ _Nullable)(NSDictionary *info))completion;
+						  completion:(void (^_Nullable)(TGReactionAvailability *_Nullable availability))completion;
 
 - (void)addedReactionsForMessage:(int64_t)messageId
 						  inChat:(int64_t)chatId
@@ -65,11 +70,6 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 					  completion:(void (^ _Nullable)(NSArray *reactors,
 									 NSString *nextOffset,
 									 NSInteger totalCount))completion;
-
-- (void)emojiReactionInfo:(NSString *)emoji
-			   completion:(void (^ _Nullable)(NSDictionary *info))completion;
-
-+ (NSArray *)paidReactorsFromMessage:(NSDictionary *)message;
 
 - (void)paidReactorsForMessage:(int64_t)messageId
 						inChat:(int64_t)chatId
@@ -87,7 +87,7 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 					  completion:(void (^ _Nullable)(NSString *path))completion;
 
 - (void)reactionIconPathForCustomEmojiId:(NSString *)customEmojiId
-					  completion:(void (^ _Nullable)(NSString *path))completion;
+							  completion:(void (^_Nullable)(NSString *path))completion;
 
 #pragma mark - live chip updates
 
@@ -133,7 +133,7 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 
 - (void)deleteAllRecentReactionsFromSender:(int64_t)senderId
 									inChat:(int64_t)chatId
-								 completion:(nullable void (^)(BOOL ok))completion;
+								completion:(nullable void (^)(BOOL ok))completion;
 
 - (void)reportReactionsFromSender:(int64_t)senderId
 						onMessage:(int64_t)messageId
@@ -157,7 +157,7 @@ extern NSString *const TGReactionCustomEmojiResolvedNotification;
 - (void)availableMessageEffectsWithCompletion:(void (^ _Nullable)(NSArray *effects))completion;
 
 - (void)messageEffect:(int64_t)effectId
-		   completion:(void (^ _Nullable)(NSDictionary *effect))completion;
+		   completion:(void (^_Nullable)(TDMessageEffect *_Nullable effect))completion;
 
 @end
 

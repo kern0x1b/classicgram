@@ -1,7 +1,7 @@
 # Host tests
 
 No test framework is used — none is available for this project and adding one is out of scope.
-This is a plain C/Objective-C binary built with `clang` directly against the Mac's own Foundation
+This is a plain C/Objective-C binary built by `xmake build -y host-tests` against the Mac's own Foundation
 and CoreGraphics frameworks, no iOS SDK involved, that runs a table of test-case functions and
 prints one `RUN`/`OK`/`FAIL` line per case.
 
@@ -147,8 +147,6 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (10), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
-  `tests/flatten_reactions/` (12),
-  `tests/flatten_bots/` (2),
   `tests/flatten_message_content/` (21), `tests/forums_derivation/` (18),
   `tests/flatten_saved_messages/` (21) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
@@ -192,16 +190,16 @@ A third pass swept the last handful of category files a prior survey hadn't reac
   pulled out of `TGClient+UpdateHandling.m` and turned into a plain function; a second, previously
   unnoticed call site for the same method inside `TGClient.m` itself was found and updated to match
   while extracting it.
-- `tests/flatten_files/` (12 cases) extracts `TGFilesDataFromBase64` and `TGFileInfo` from
+- `tests/flatten_files/` (10 cases) extracts `TGFilesDataFromBase64` from
   `TGClient+Files.m`, plus two instance methods
   (`bestPhotoSizeIn:forWidth:scale:`, `decodableThumbnail:`) converted to plain functions since
   neither touched `self` or instance state.
-- `tests/flatten_groups/` (23 cases) covers the helpers that `TGGroupsDerivation.m` now owns (the former
+- `tests/flatten_groups/` (28 cases) covers the helpers that `TGGroupsDerivation.m` now owns (the former
   `TGFlattenGroups.m` was deleted; the title tables, mention candidate, status name, profile tab name and
   administrator right keys moved there, the status and profile tab helpers now take typed TD objects).
   It was the single largest cluster of extraction candidates found in the earlier pass.
-- `tests/flatten_translation/` (15 cases) extracts five functions from `TGClient+Translation.m`,
-  including one (`TGTrTranscript`) that reads its localized text through a generated accessor
+- `tests/flatten_translation/` (5 cases) extracts `TGTrTranscript` from `TGFlattenTranslation.m`,
+  which reads its localized text through a generated accessor
   (`TGStr_*`, from `build/generated/strings`) — already host-linkable for free, since
   `src/Utilities/TGLocalization.m` is a host source and `TGLocalization.h`'s only iOS dependency
   (`UIKit.h`) already resolves through the existing host
@@ -224,7 +222,7 @@ One duplication this pass did fix at the root rather than baseline around it:
 `TGClient.m`'s `TGResultIsError` was the only non-`static`, genuinely pure function in that file, so
 it moved into its own `src/TDLibClient/TGResultIsError.h/.m` — `TGClient.h` now gets the declaration
 by importing it, and `TGFlattenMessages.m` calls the real function instead of carrying its own
-`static` copy. `scripts/lint.py layer-imports --rule error-check` exists precisely to catch a
+`static` copy. `xmake lua tools/lint/lint.lua layer-imports --rule error-check` exists precisely to catch a
 `TGXxxIsError` reimplementation like the one this would otherwise have left behind.
 
 - `tests/wallpaper_row_text/` (6 cases) covers `TGWallpaperRowText`, lifted out of
