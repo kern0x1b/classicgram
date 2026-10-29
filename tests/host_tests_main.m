@@ -2115,7 +2115,7 @@ int main(void) {
 			{"flatten_chat_list_chat_list_to_td_round_trips_folder",
 				TGFlattenChatListTestChatListToTDRoundTripsFolder},
 			{"flatten_chat_list_chat_list_id_from_object_still_reads_updates",
-				TGFlattenChatListTestChatListIdFromObjectStillReadsUpdates},
+				TGFlattenChatListTestChatListIdFromTDReadsUpdates},
 			{"flatten_chat_list_unread_contribution_returns_raw_count_when_positive",
 				TGFlattenChatListTestUnreadContributionReturnsRawCountWhenPositive},
 			{"flatten_chat_list_unread_contribution_returns_one_for_marked_unread_zero_count",

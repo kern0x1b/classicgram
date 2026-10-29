@@ -21,17 +21,6 @@ TGChatListId TGChatListIdFromTD(TDChatList *list) {
 	}
 }
 
-TGChatListId TGChatListIdFromObject(id object) {
-	if (![object isKindOfClass:NSDictionary.class])
-		return TGChatListMain;
-	NSString *type = TGFlattenStringOf(TGFlattenDictOf(object)[@"@type"]);
-	if (TDChatListKindForTypeName(type) == TDChatListKindChatListArchive)
-		return TGChatListArchive;
-	if (TDChatListKindForTypeName(type) == TDChatListKindChatListFolder)
-		return (TGChatListId)TGFlattenInteger(TGFlattenDictOf(object)[@"chat_folder_id"]);
-	return TGChatListMain;
-}
-
 TDChatFolderName *TGChatFolderNameForTitle(TDChatFolderName *wireName, NSString *title) {
 	NSString *text = title ?: @"";
 	if ([wireName isKindOfClass:TDChatFolderName.class] && [wireName.text.text isEqualToString:text])
