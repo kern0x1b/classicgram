@@ -13,6 +13,10 @@ function description()
                 footer = {source = "footerText"},
                 dynamic = "iconRows",
             },
+            {
+                id = "clear",
+                dynamic = "clearRows",
+            },
         },
     }
 end

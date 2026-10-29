@@ -3967,3 +3967,5 @@ Je kunt a-z, 0-9 en underscores gebruiken. De minimale lengte is 5 tekens.";
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
 "Stats.PublicForwards" = "Public Forwards";
 "TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";
+"EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
+"EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";

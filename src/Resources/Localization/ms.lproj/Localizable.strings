@@ -3967,3 +3967,5 @@ Anda boleh menggunakan a-z, 0-9 dan garis bawah. Panjang minimum ialah 5 aksara.
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
 "Stats.PublicForwards" = "Public Forwards";
 "TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";
+"EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
+"EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";

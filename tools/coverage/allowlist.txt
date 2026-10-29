@@ -116,7 +116,6 @@ startLiveStory | not implemented: stories
 getAttachmentMenuBot | not implemented: bots
 toggleBotIsAddedToAttachmentMenu | not implemented: bots
 getUpgradedGiftEmojiStatuses | not implemented: payments
-clearRecentEmojiStatuses | not implemented: chats
 preliminaryUploadFile | not implemented: files
 cancelPreliminaryUploadFile | not implemented: files
 writeGeneratedFilePart | not implemented: files

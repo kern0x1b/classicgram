@@ -3967,3 +3967,5 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
 "Stats.PublicForwards" = "Public Forwards";
 "TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";
+"EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
+"EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";

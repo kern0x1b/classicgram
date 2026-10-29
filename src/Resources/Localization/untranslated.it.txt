@@ -1070,6 +1070,8 @@ EmojiInput.TabStickers
 EmojiInput.TrendingEmoji
 EmojiSearch.SearchEmojiEmptyResult
 EmojiSearch.SearchEmojiPlaceholder
+EmojiStatusPicker.ClearRecent
+EmojiStatusPicker.ClearRecentFailed
 EmojiStickerSettings.Info
 EncryptionKey.Description
 EnterPasscode.EnterCurrentPasscode
