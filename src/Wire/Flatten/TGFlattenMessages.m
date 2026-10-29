@@ -250,6 +250,19 @@ NSString *TGSendFailureMessage(NSDictionary *sendingState, BOOL slowModeActiveFo
 	return TGFlattenLength(errorMessage) ? errorMessage : nil;
 }
 
+BOOL TGPollVoterIsChat(TDPollVoter *voter) {
+	return [voter.voterId isKindOfClass:TDMessageSenderChat.class];
+}
+
+int64_t TGPollVoterId(TDPollVoter *voter) {
+	id sender = voter.voterId;
+	if ([sender isKindOfClass:TDMessageSenderChat.class])
+		return ((TDMessageSenderChat *)sender).chatId;
+	if ([sender isKindOfClass:TDMessageSenderUser.class])
+		return ((TDMessageSenderUser *)sender).userId;
+	return 0;
+}
+
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
 	NSMutableArray *out = [NSMutableArray array];
 	NSArray *messages = result[@"messages"];

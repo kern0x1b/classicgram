@@ -95,8 +95,6 @@ getJsonValue | not implemented: other
 getJsonString | not implemented: other
 getThemeParametersJsonString | not implemented: settings
 deletePollOption | not implemented: settings
-getPollVoters | not implemented: messages
-stopPoll | not implemented: messages
 getPreparedInlineMessage | not implemented: messages
 getPreparedKeyboardButton | not implemented: bots
 getGrossingWebAppBots | not implemented: bots

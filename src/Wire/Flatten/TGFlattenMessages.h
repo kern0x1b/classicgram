@@ -20,7 +20,11 @@ NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> * _Nullable entit
 NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState, BOOL slowModeActiveForChat);
 
 @class TGFlattenContext;
+@class TDPollVoter;
 
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context);
+
+BOOL TGPollVoterIsChat(TDPollVoter *voter);
+int64_t TGPollVoterId(TDPollVoter *voter);
 
 NS_ASSUME_NONNULL_END

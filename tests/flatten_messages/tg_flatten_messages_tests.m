@@ -808,6 +808,40 @@ TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
+		@"@type" : @"pollVoter",
+		@"voter_id" : @{@"@type" : @"messageSenderUser", @"user_id" : @42},
+		@"date" : @1700000000,
+	}];
+
+	TGTestExpectTrue(&outcome, !TGPollVoterIsChat(voter),
+			"a user voter must not be read as a chat, or its name would be looked up among chats");
+	TGTestExpectEqualLongLong(&outcome, TGPollVoterId(voter), 42,
+			"a user voter's id is its user_id");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPollVoter *voter = [TDPollVoter objectWithJSON:@{
+		@"@type" : @"pollVoter",
+		@"voter_id" : @{@"@type" : @"messageSenderChat", @"chat_id" : @(-1001234)},
+		@"date" : @1700000000,
+	}];
+
+	TGTestExpectTrue(&outcome, TGPollVoterIsChat(voter),
+			"a chat voter must be read as a chat so its title, not a user name, is shown");
+	TGTestExpectEqualLongLong(&outcome, TGPollVoterId(voter), -1001234,
+			"a chat voter's id is its chat_id, which is negative for a supergroup or channel");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

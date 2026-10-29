@@ -4,6 +4,7 @@
 #import "TGClient+Messages.h"
 #import "TGClient+Private.h"
 #import "TGClient+MessageContent.h"
+#import "TGClient+TDSenders.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TGClient+Notifications.h"
@@ -793,13 +794,13 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 - (void)stopPoll:(int64_t)messageId
 		  inChat:(int64_t)chatId
 	  completion:(void (^)(BOOL ok))completion {
-	[self request:@{@"@type" : @"stopPoll",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId)}
-		completion:^(NSDictionary *result) {
-			if (completion)
-				completion(!TGResultIsError(result));
-		}];
+	[self tdStopPollStrictWithChatId:chatId
+						   messageId:messageId
+						 replyMarkup:nil
+						  completion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error == nil);
+	}];
 }
 
 - (void)votersForPollOption:(NSInteger)optionIndex
@@ -809,30 +810,23 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					  limit:(NSInteger)limit
 				 completion:(void (^)(BOOL, NSArray *, NSInteger))completion {
 	__weak TGClient *weakSelf = self;
-	[self request:@{
-		@"@type" : @"getPollVoters",
-		@"chat_id" : @(chatId),
-		@"message_id" : @(messageId),
-		@"option_id" : @(optionIndex),
-		@"offset" : @(offset > 0 ? offset : 0),
-		@"limit" : @(limit > 0 ? limit : 50),
-	} completion:^(NSDictionary *result) {
+	[self tdGetPollVotersStrictWithChatId:chatId
+								messageId:messageId
+								 optionId:(int32_t)optionIndex
+								   offset:(int32_t)(offset > 0 ? offset : 0)
+									limit:(int32_t)(limit > 0 ? limit : 50)
+							   completion:^(TDPollVoters *result, TDError *error) {
 		if (!completion)
 			return;
-		if (TGResultIsError(result)) {
+		if (error) {
 			completion(NO, @[], 0);
 			return;
 		}
 		TGClient *strongSelf = weakSelf;
 		NSMutableArray *out = [NSMutableArray array];
-		for (id item in TGMCArray(result[@"voters"])) {
-			NSDictionary *voter = TGMCDict(item);
-			NSDictionary *sender = TGMCDict(voter[@"voter_id"]);
-			BOOL isChatVoter = TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-			int64_t senderId = isChatVoter
-				? [TGMCNumber(sender[@"chat_id"]) longLongValue]
-				: [TGMCNumber(sender[@"user_id"]) longLongValue];
-			NSString *name = isChatVoter
+		for (TDPollVoter *voter in result.voters) {
+			int64_t senderId = TGPollVoterId(voter);
+			NSString *name = TGPollVoterIsChat(voter)
 				? [strongSelf titleForChatId:senderId]
 				: [strongSelf nameForUserId:senderId];
 			if (!name.length)
@@ -840,7 +834,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 			[out addObject:@{@"id" : @(senderId),
 				@"name" : name}];
 		}
-		completion(YES, out, [TGMCNumber(result[@"total_count"]) integerValue]);
+		completion(YES, out, result.totalCount);
 	}];
 }
 

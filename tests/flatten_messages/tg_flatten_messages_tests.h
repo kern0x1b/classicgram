@@ -55,5 +55,7 @@ TGTestOutcome TGFlattenMessagesTestSendFailureMessageReturnsNilWhenNothingToRepo
 
 TGTestOutcome TGFlattenMessagesTestQuickReplyCarriesTheTypedEditFlag(void);
 TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void);
+TGTestOutcome TGFlattenMessagesTestPollVoterUserIdentity(void);
+TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void);
 
 #endif
