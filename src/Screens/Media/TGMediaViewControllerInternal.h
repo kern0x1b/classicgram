@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import "TDLib.h"
 #import "TGMediaViewController.h"
 #import "TGMediaTileView.h"
 #import "TGMediaGridCell.h"
@@ -27,9 +28,9 @@ CGFloat TGMediaStatusBarInset(void);
 
 UIImage *TGMediaPauseGlyph(CGSize size);
 CGFloat TGMediaFullScreenWidth(void);
-NSMutableDictionary *TGMediaPhotoFields(NSDictionary *content, TGClient *client, CGFloat scale);
-NSMutableDictionary *TGMediaMovingImageFields(NSDictionary *content, TGClient *client,
-	NSString *key, NSString *fileType);
+NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale);
+NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
+	TDMinithumbnail *minithumbnail, int32_t duration, NSString *fileType);
 NSDictionary *TGMediaItemFromMessage(NSDictionary *message);
 NSArray *TGMediaScopeTitles(void);
 NSString *TGMediaFilterForScope(NSInteger scope);
@@ -37,11 +38,11 @@ BOOL TGMediaScopeIsGrid(NSInteger scope);
 NSString *TGMediaEmptyTextForScope(NSInteger scope);
 NSString *TGMediaMonthForDate(NSInteger date);
 NSString *TGMediaDayForDate(NSInteger date);
-NSString *TGMediaFirstUrlInText(NSString *text, NSDictionary *content);
-NSMutableDictionary *TGMediaDocumentFields(NSDictionary *content);
-NSMutableDictionary *TGMediaAudioFields(NSDictionary *content);
-NSMutableDictionary *TGMediaLinkFields(NSDictionary *content);
-NSMutableDictionary *TGMediaVoiceFields(NSDictionary *content);
+NSString *TGMediaFirstUrlInText(NSString *text, TDLinkPreview *page);
+NSMutableDictionary *TGMediaDocumentFields(TDDocument *document);
+NSMutableDictionary *TGMediaAudioFields(TDAudio *audio);
+NSMutableDictionary *TGMediaLinkFields(TDMessageContent *content);
+NSMutableDictionary *TGMediaVoiceFields(TDMessageContent *content);
 NSDictionary *TGMediaListItemFromMessage(NSDictionary *message, NSInteger scope);
 
 @interface TGMediaViewController () <UIDocumentInteractionControllerDelegate>
