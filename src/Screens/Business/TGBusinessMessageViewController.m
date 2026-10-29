@@ -10,6 +10,7 @@
 #import "TGAlertView.h"
 #import "TGSnackbar.h"
 #import "TGQuickReplyListViewController.h"
+#import "TGMessagesDerivation.h"
 #import "TGClient+Messages.h"
 
 static NSString *TGBMDayText(NSInteger days) {
@@ -150,10 +151,10 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	NSArray *shortcuts = [TGBusinessService quickReplyShortcuts];
 	NSString *name = nil;
 	NSString *preview = nil;
-	for (NSDictionary *shortcut in shortcuts) {
-		if ([shortcut[@"id"] integerValue] == self.shortcutId) {
-			name = shortcut[@"name"];
-			preview = shortcut[@"preview"];
+	for (TDQuickReplyShortcut *shortcut in shortcuts) {
+		if (shortcut.identifier == self.shortcutId) {
+			name = shortcut.name;
+			preview = TGQuickReplyPreview(shortcut.firstMessage);
 			break;
 		}
 	}

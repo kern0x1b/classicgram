@@ -175,61 +175,6 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	};
 }
 
-NSString *TGQuickReplyContentLabel(NSString *kind) {
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(kind);
-	switch (contentKind) {
-		case TDMessageContentKindMessagePhoto:
-			return TGStr_Message_Photo();
-		case TDMessageContentKindMessageVideo:
-			return TGStr_Message_Video();
-		case TDMessageContentKindMessageAnimation:
-			return TGStr_Message_Animation();
-		case TDMessageContentKindMessageSticker:
-			return TGStr_Message_Sticker();
-		case TDMessageContentKindMessageVoiceNote:
-			return TGStr_Message_Audio();
-		case TDMessageContentKindMessageVideoNote:
-			return TGStr_Message_VideoMessage();
-		case TDMessageContentKindMessageDocument:
-			return TGStr_Message_File();
-		case TDMessageContentKindMessageAudio:
-			return TGStr_SharedMedia_CategoryOther();
-		case TDMessageContentKindMessageContact:
-			return TGStr_Message_Contact();
-		case TDMessageContentKindMessagePoll:
-			return TGStr_Watch_Message_Poll();
-		case TDMessageContentKindMessageLocation:
-			return TGStr_Message_Location();
-		case TDMessageContentKindMessageRichMessage:
-			return TGStr_Attachment_Article();
-		default:
-			break;
-	}
-	return TGFlattenLength(kind) ? TGStr_Watch_Message_Unsupported() : @"";
-}
-
-NSDictionary *TGQuickReplyShortcutFromUpdate(NSDictionary *shortcut) {
-	if (![shortcut isKindOfClass:NSDictionary.class])
-		return nil;
-	NSNumber *shortcutId = TGFlattenDictOf(shortcut)[@"id"];
-	if (![shortcutId isKindOfClass:NSNumber.class])
-		return nil;
-
-	NSDictionary *brief = TGMsgBrief(TGFlattenDictOf(shortcut)[@"first_message"]);
-	NSString *preview = TGFlattenDictOf(brief)[@"text"];
-	if (!TGFlattenLength(preview))
-		preview = TGQuickReplyContentLabel(TGFlattenDictOf(brief)[@"kind"] ?: @"");
-
-	return @{
-		@"id" : shortcutId,
-		@"name" : [TGFlattenDictOf(shortcut)[@"name"] isKindOfClass:NSString.class]
-			? TGFlattenDictOf(shortcut)[@"name"]
-			: @"",
-		@"messageCount" : TGFlattenDictOf(shortcut)[@"message_count"] ?: @0,
-		@"preview" : preview ?: @"",
-	};
-}
-
 NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
 	NSMutableArray *runs = [NSMutableArray array];
 	for (NSDictionary *entity in TGFlattenCollectionOf(entities)) {

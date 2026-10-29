@@ -2,4 +2,6 @@
 
 NSRange TGQuickReplyTriggerRangeInText(NSString *text, NSUInteger caret);
 
-NSArray *TGQuickReplyMatches(NSArray *shortcuts, NSString *query);
+@class TDQuickReplyShortcut;
+
+NSArray<TDQuickReplyShortcut *> *TGQuickReplyMatches(NSArray<TDQuickReplyShortcut *> *shortcuts, NSString *query);
