@@ -132,8 +132,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "blocked_list_paging/tg_blocked_list_paging_tests.h"
 #import "chat_badge_slots/tg_chat_badge_slots_tests.h"
 #import "chat_list_coalescing/tg_chat_list_coalescing_tests.h"
-
-#import "contact_photo_match/tg_contact_photo_match_tests.h"
 #import "contact_row_measurement/tg_contact_row_measurement_tests.h"
 #import "table_reload_coalescer/tg_table_reload_coalescer_tests.h"
 #import "cache_trim/tg_cache_trim_tests.h"
@@ -1971,13 +1969,6 @@ int main(void) {
 				TGChatRowFontCacheTestBuildsEachRoleOnceForAGivenDelta},
 			{"chat_row_font_cache_rebuilds_every_role_when_delta_changes",
 				TGChatRowFontCacheTestRebuildsEveryRoleWhenDeltaChanges},
-					TGContactRowMeasurementTestAnyChangedInputThrowsItAway},
-			{"contact_photo_match_a_row_wants_its_own_photo",
-					TGContactPhotoMatchTestARowWantsItsOwnPhoto},
-			{"contact_photo_match_anything_else_is_not_a_match",
-					TGContactPhotoMatchTestAnythingElseIsNotAMatch},
-			{"contact_photo_match_a_row_knows_its_own_user",
-					TGContactPhotoMatchTestARowKnowsItsOwnUser},
 			{"chat_badge_slots_the_counter_keeps_its_old_place",
 				TGChatBadgeSlotsTestTheCounterKeepsItsOldPlace},
 			{"chat_badge_slots_a_mention_sits_left_of_the_counter",

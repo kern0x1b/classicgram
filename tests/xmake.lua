@@ -357,8 +357,6 @@ local host_tests = {
     "blocked_list_paging/tg_blocked_list_paging_tests.m",
     "chat_badge_slots/tg_chat_badge_slots_tests.m",
     "chat_list_coalescing/tg_chat_list_coalescing_tests.m",
-    
-    "contact_photo_match/tg_contact_photo_match_tests.m",
     "contact_row_measurement/tg_contact_row_measurement_tests.m",
     "table_reload_coalescer/tg_table_reload_coalescer_tests.m",
     "cache_trim/tg_cache_trim_tests.m",
@@ -421,8 +419,6 @@ local host_tests = {
     "../src/Utilities/TGCacheTrim.m",
     "../src/Views/TGTableReloadCoalescer.m",
     "../src/Screens/Contacts/Cells/TGContactRowMeasurement.m",
-    "../src/Screens/Contacts/TGContactPhotoMatch.m",
-    
     "../src/Screens/ChatList/TGChatBadgeSlots.m",
     "saved_mode_sheet_action/tg_saved_mode_sheet_action_tests.m",
     "../src/Screens/Chat/TGSavedModeSheetAction.m",
