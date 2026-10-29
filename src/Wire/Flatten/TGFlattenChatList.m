@@ -1,5 +1,4 @@
 #import "TGFlattenChatList.h"
-#import "TGFlattenValues.h"
 #import "TDLib.h"
 
 TDChatList *TGChatListToTD(TGChatListId list) {
@@ -57,19 +56,4 @@ NSDictionary *TGChatFolderRow(TDChatFolder *folder, NSNumber *folderId) {
 	row[@"includeGroups"] = @(folder.includeGroups);
 	row[@"includeChannels"] = @(folder.includeChannels);
 	return row;
-}
-
-NSInteger TGUnreadChatCountFromUpdate(NSDictionary *update, BOOL includesMuted) {
-	if (![update isKindOfClass:NSDictionary.class])
-		return 0;
-	NSString *withUnread = includesMuted ? @"unread_count" : @"unread_unmuted_count";
-	NSString *withMark = includesMuted ? @"marked_as_unread_count"
-									   : @"marked_as_unread_unmuted_count";
-	NSInteger unread = [update[withUnread] isKindOfClass:NSNumber.class]
-		? TGFlattenInteger(update[withUnread])
-		: 0;
-	NSInteger marked = [update[withMark] isKindOfClass:NSNumber.class]
-		? TGFlattenInteger(update[withMark])
-		: 0;
-	return MAX((NSInteger)0, unread) + MAX((NSInteger)0, marked);
 }

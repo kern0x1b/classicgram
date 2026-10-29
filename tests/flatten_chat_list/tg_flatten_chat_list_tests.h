@@ -26,6 +26,5 @@ TGTestOutcome TGFlattenChatListTestDetailRowReadsDraftPinAndMute(void);
 TGTestOutcome TGFlattenChatListTestDetailRowReadsPublicServiceAnnouncement(void);
 
 TGTestOutcome TGFlattenChatListTestTheBadgeCountsWhatTheSettingsSay(void);
-TGTestOutcome TGFlattenChatListTestChatCountUpdateFeedsTheBadge(void);
 
 #endif

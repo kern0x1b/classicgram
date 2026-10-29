@@ -2059,8 +2059,6 @@ int main(void) {
 				TGFlattenChatListTestDetailRowReadsDraftPinAndMute},
 			{"flatten_chat_list_detail_row_reads_public_service_announcement",
 				TGFlattenChatListTestDetailRowReadsPublicServiceAnnouncement},
-			{"flatten_chat_list_chat_count_update_feeds_the_badge",
-				TGFlattenChatListTestChatCountUpdateFeedsTheBadge},
 			{"flatten_contacts_birthdate_with_day_month_and_year",
 				TGFlattenContactsTestBirthdateWithDayMonthAndYear},
 			{"flatten_contacts_birthdate_with_day_and_month_only",

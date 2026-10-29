@@ -773,14 +773,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupUnreadChatCount: {
-			TGChatListId chatCountListId = TGChatListIdFromTD([TDChatList objectWithJSON:obj[@"chat_list"]]);
+			TDUpdateUnreadChatCount *update = [TDUpdateUnreadChatCount objectWithJSON:obj];
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGUnreadChatCountDidChangeNotification
 							  object:self
 							userInfo:@{
-								@"listId" : @(chatCountListId),
-								@"unreadChats" : @(TGUnreadChatCountFromUpdate(obj, YES)),
-								@"unmutedUnreadChats" : @(TGUnreadChatCountFromUpdate(obj, NO))
+								@"listId" : @(TGChatListIdFromTD(update.chatList)),
+								@"unreadChats" : @(MAX(0, update.unreadCount) + MAX(0, update.markedAsUnreadCount)),
+								@"unmutedUnreadChats" : @(MAX(0, update.unreadUnmutedCount) + MAX(0, update.markedAsUnreadUnmutedCount))
 							}];
 			break;
 		}
