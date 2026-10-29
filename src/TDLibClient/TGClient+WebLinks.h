@@ -86,8 +86,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - rich messages
 
-+ (NSArray *)flattenedPageBlocks:(NSArray *)rawBlocks;
-
 - (void)fullRichMessageForMessage:(int64_t)messageId
 						   inChat:(int64_t)chatId
 					   completion:(void (^ _Nullable)(NSArray *_Nullable blocks, BOOL isRtl, TDError *_Nullable error))completion;

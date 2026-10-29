@@ -1,7 +1,6 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+WebLinks.h"
-#import "TGFlattenWebLinks.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGWebLinkDerivation.h"
@@ -360,10 +359,6 @@ static TDError *TGWebLinksFailure(void) {
 }
 
 #pragma mark - rich messages
-
-+ (NSArray *)flattenedPageBlocks:(NSArray *)rawBlocks {
-	return TGWLBlocks(rawBlocks);
-}
 
 - (void)fullRichMessageForMessage:(int64_t)messageId
 						   inChat:(int64_t)chatId
