@@ -489,15 +489,14 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		case TGUpdateGroupDefaultBackground: {
 			BOOL forDarkTheme = [obj[@"for_dark_theme"] boolValue];
-			NSDictionary *backgroundRow = TGASBackgroundRow(obj[@"background"]);
+			TDBackground *background = obj[@"background"];
 			if (!forDarkTheme) {
-				BOOL isPhoto = backgroundRow && [backgroundRow[@"kind"] isEqualToString:@"wallpaper"];
-				[TGTheme shared].defaultBackgroundId = isPhoto ? backgroundRow[@"id"] : nil;
+				BOOL isPhoto = background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
+				[TGTheme shared].defaultBackgroundId = isPhoto ? TGASBackgroundIdentifier(background) : nil;
 			}
 			[[NSNotificationCenter defaultCenter]
 				postNotificationName:TGChatBackgroundDidChangeNotification
-							  object:nil
-							userInfo:backgroundRow ? @{TGDefaultBackgroundRowKey : backgroundRow} : nil];
+							  object:nil];
 			break;
 		}
 		case TGUpdateGroupChatTheme:

@@ -8,6 +8,8 @@
 #import "TGClient+AppSettings.h"
 #import "TGClient+Premium.h"
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGFlattenAppSettings.h"
 #import "TGHexColour.h"
 
 static void TGCBComplain(NSString *message) {
@@ -19,26 +21,26 @@ static void TGCBComplain(NSString *message) {
 	[alert show];
 }
 
-static NSString *TGCBTitleForRow(NSDictionary *row, NSInteger index) {
-	NSString *kind = row[@"kind"];
-	if ([kind isEqualToString:@"fill"]) {
-		NSNumber *top = row[@"topColor"];
-		NSNumber *bottom = row[@"bottomColor"];
-		BOOL gradient = [top isKindOfClass:NSNumber.class] && [bottom isKindOfClass:NSNumber.class] && [top unsignedIntValue] != [bottom unsignedIntValue];
+static NSString *TGCBTitleForRow(TDBackground *background, NSInteger index) {
+	TDBackgroundTypeKind kind = background.type.kind;
+	if (kind == TDBackgroundTypeKindBackgroundTypeFill) {
+		int32_t top = 0;
+		int32_t bottom = 0;
+		NSInteger rotation = 0;
+		BOOL gradient = TGASFillEnds(TGASBackgroundFill(background), &top, &bottom, &rotation) && top != bottom;
 		return gradient ? TGStr_Wallpaper_Gradient() : TGStr_Wallpaper_SolidColour();
 	}
-	if ([kind isEqualToString:@"pattern"])
+	if (kind == TDBackgroundTypeKindBackgroundTypePattern)
 		return TGStr_Wallpaper_PatternNumbered((long)(index + 1));
-	NSString *name = row[@"name"];
-	if ([name isKindOfClass:NSString.class] && name.length)
-		return name;
+	if (background.name.length)
+		return background.name;
 	return TGStr_Wallpaper_PhotographNumbered((long)(index + 1));
 }
 
-static UIImage *TGCBFillSwatch(NSNumber *top) {
+static UIImage *TGCBFillSwatch(int32_t top) {
 	CGRect rect = CGRectMake(0, 0, 28, 28);
 	UIGraphicsBeginImageContextWithOptions(rect.size, YES, 0.0f);
-	[TGColourFromHex((unsigned int)[top unsignedIntValue]) setFill];
+	[TGColourFromHex((unsigned int)top) setFill];
 	UIRectFill(rect);
 	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
 	UIGraphicsEndImageContext();
@@ -48,13 +50,13 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 @interface TGChatBackgroundViewController () <UIActionSheetDelegate,
 	UIImagePickerControllerDelegate, UINavigationControllerDelegate, TGChatBackgroundScreenSource>
 @property (nonatomic, assign) int64_t chatId;
-@property (nonatomic, strong) NSArray *backgrounds;
+@property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
 @property (nonatomic, strong) NSString *currentBackgroundId;
 @property (nonatomic, assign) BOOL currentLoaded;
 @property (nonatomic, assign) BOOL blurred;
-@property (nonatomic, strong) NSDictionary *pendingRow;
+@property (nonatomic, strong) TDBackground *pendingRow;
 @property (nonatomic, strong) NSString *pendingCustomPhotoPath;
 @end
 
@@ -78,7 +80,7 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, TDError *error) {
+	[[TGClient shared] installedBackgroundsForDarkTheme:NO completion:^(NSArray<TDBackground *> *backgrounds, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -89,20 +91,20 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 			return;
 		}
 		strongSelf.backgroundsFailed = NO;
-		strongSelf.backgrounds = [backgrounds isKindOfClass:NSArray.class] ? backgrounds : @[];
+		strongSelf.backgrounds = backgrounds ?: @[];
 		strongSelf.backgroundsLoaded = YES;
 		[strongSelf refreshScreen];
 	}];
-	[[TGClient shared] chatBackgroundRowForChat:self.chatId
-									 completion:^(NSDictionary *row, NSInteger dimming, TDError *error) {
-										 __strong typeof(weakSelf) strongSelf = weakSelf;
-										 if (!strongSelf)
-											 return;
-										 strongSelf.currentBackgroundId = [row[@"id"] isKindOfClass:NSString.class] ? row[@"id"] : nil;
-										 strongSelf.currentLoaded = YES;
-										 strongSelf.blurred = [row[@"isBlurred"] boolValue];
-										 [strongSelf refreshScreen];
-									 }];
+	[[TGClient shared] chatBackgroundForChat:self.chatId
+								  completion:^(TDBackground *row, NSInteger dimming, TDError *error) {
+									  __strong typeof(weakSelf) strongSelf = weakSelf;
+									  if (!strongSelf)
+										  return;
+									  strongSelf.currentBackgroundId = row ? TGASBackgroundIdentifier(row) : nil;
+									  strongSelf.currentLoaded = YES;
+									  strongSelf.blurred = TGASIsBlurred(row);
+									  [strongSelf refreshScreen];
+								  }];
 }
 
 - (BOOL)backgroundsPending {
@@ -112,10 +114,12 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 - (NSArray *)backgroundRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	[self.backgrounds enumerateObjectsUsingBlock:^(NSDictionary *row, NSUInteger index, BOOL *stop) {
-		NSNumber *top = row[@"topColor"];
-		UIImage *swatch = [top isKindOfClass:NSNumber.class] ? TGCBFillSwatch(top) : nil;
-		NSString *rowId = row[@"id"];
+	[self.backgrounds enumerateObjectsUsingBlock:^(TDBackground *row, NSUInteger index, BOOL *stop) {
+		int32_t top = 0;
+		int32_t bottom = 0;
+		NSInteger rotation = 0;
+		UIImage *swatch = TGASFillEnds(TGASBackgroundFill(row), &top, &bottom, &rotation) ? TGCBFillSwatch(top) : nil;
+		NSString *rowId = TGASBackgroundIdentifier(row);
 		BOOL checked = self.currentLoaded && self.currentBackgroundId.length && [self.currentBackgroundId isEqualToString:rowId];
 		TGTableRow *tableRow = [TGTableRow imageRowWithIdentifier:[NSString stringWithFormat:@"background.%lu", (unsigned long)index]
 															title:TGCBTitleForRow(row, (NSInteger)index)
@@ -204,28 +208,28 @@ static UIImage *TGCBFillSwatch(NSNumber *top) {
 		return;
 	}
 
-	NSDictionary *row = self.pendingRow;
+	TDBackground *row = self.pendingRow;
 	self.pendingRow = nil;
 	if (!row)
 		return;
 
-	NSString *rowId = row[@"id"];
+	NSString *rowId = TGASBackgroundIdentifier(row);
 	__weak typeof(self) weakSelf = self;
 	TGClient *client = [TGClient shared];
-	[client setChatBackgroundRow:row blurred:self.blurred forChat:self.chatId
-					 onlyForSelf:onlyForSelf
-					  completion:^(TDError *error, BOOL premiumRequired) {
-						  __strong typeof(weakSelf) strongSelf = weakSelf;
-						  if (!strongSelf)
-							  return;
-						  if (error) {
-							  NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
-							  TGCBComplain(premiumRequired ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
-							  return;
-						  }
-						  strongSelf.currentBackgroundId = rowId;
-						  [strongSelf refreshScreen];
-					  }];
+	[client setChatBackground:row blurred:self.blurred forChat:self.chatId
+				  onlyForSelf:onlyForSelf
+				   completion:^(TDError *error, BOOL premiumRequired) {
+					   __strong typeof(weakSelf) strongSelf = weakSelf;
+					   if (!strongSelf)
+						   return;
+					   if (error) {
+						   NSString *premium = TGStr_Chat_WallpaperBothSidesNeedsPremium();
+						   TGCBComplain(premiumRequired ? premium : TGStr_Chat_WallpaperCouldNotBeSet());
+						   return;
+					   }
+					   strongSelf.currentBackgroundId = rowId;
+					   [strongSelf refreshScreen];
+				   }];
 }
 
 - (void)presentCustomPhotoPicker {

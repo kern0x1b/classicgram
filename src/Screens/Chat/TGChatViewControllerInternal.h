@@ -6,6 +6,7 @@
 #import <EventKitUI/EventKitUI.h>
 #import <AVFoundation/AVFoundation.h>
 #import "TGChatViewController.h"
+@class TDBackground;
 @class TDQuickReplyShortcut;
 @class TDUser;
 #import "TGVoiceRecorder.h"
@@ -412,7 +413,7 @@ BOOL TGChatIsPad(void);
 @property (nonatomic, copy) NSString *chatBackgroundId;
 @property (nonatomic, assign) NSUInteger chatWallpaperLoadGeneration;
 @property (nonatomic, assign) NSUInteger chatThemeLoadGeneration;
-@property (nonatomic, strong) NSDictionary *chatThemeBackgroundRow;
+@property (nonatomic, strong) TDBackground *chatThemeBackgroundRow;
 @property (nonatomic, assign) BOOL chatThemeUnresolved;
 @property (nonatomic, strong) UIButton *stickerButton;
 @property (nonatomic, strong) UIView *stickerPanel;
@@ -706,7 +707,7 @@ BOOL TGChatIsPad(void);
 @interface TGChatViewController (Wallpaper)
 
 - (void)loadChatWallpaper;
-- (void)applyChatWallpaperRow:(NSDictionary *)row generation:(NSUInteger)generation;
+- (void)applyChatWallpaperRow:(TDBackground *)row generation:(NSUInteger)generation;
 - (void)chatBackgroundChanged:(NSNotification *)note;
 - (void)offerWallpaperRevertForMessage:(NSDictionary *)m;
 - (void)handleWallpaperRevertAlert:(UIAlertView *)alertView buttonIndex:(NSInteger)buttonIndex;

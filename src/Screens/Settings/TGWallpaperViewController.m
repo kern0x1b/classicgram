@@ -19,6 +19,8 @@
 #import "TGTheme.h"
 #import "TGThemeGeometry.h"
 #import "TDError.h"
+#import "TDLib.h"
+#import "TGFlattenAppSettings.h"
 
 static NSArray *TGWallpaperBuiltinNames(void) {
 	return @[ TGStr_WallpaperPreview_Pattern(),
@@ -34,18 +36,22 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 
 @interface TGWallpaperViewController () <TGWallpaperScreenSource, UIActionSheetDelegate, UIAlertViewDelegate, UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 
-@property (nonatomic, strong) NSArray *backgrounds;
+@property (nonatomic, strong) NSArray<TDBackground *> *backgrounds;
 @property (nonatomic, assign) BOOL backgroundsLoaded;
 @property (nonatomic, assign) BOOL backgroundsFailed;
 @property (nonatomic, assign) BOOL wallpaperBlurred;
 @property (nonatomic, strong) UIImage *wallpaperOriginal;
 @property (nonatomic, strong) NSString *wallpaperBackgroundId;
 @property (nonatomic, assign) BOOL wallpaperBackgroundIsMoving;
-@property (nonatomic, strong) NSDictionary *pressedBackground;
+@property (nonatomic, strong) TDBackground *pressedBackground;
 @property (nonatomic, strong) UIPopoverController *pickerPopover;
 @property (nonatomic, strong) id defaultBackgroundObserverToken;
 
 @end
+
+static BOOL TGWallpaperIsMovingPhoto(TDBackground *background) {
+	return background.type.kind == TDBackgroundTypeKindBackgroundTypeWallpaper && ((TDBackgroundTypeWallpaper *)background.type).isMoving;
+}
 
 @implementation TGWallpaperViewController
 
@@ -118,12 +124,10 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 - (void)loadWallpaperPage {
 	self.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray *backgrounds, TDError *error) {
+	[TGSettingsService installedBackgroundsForDarkTheme:NO completion:^(NSArray<TDBackground *> *backgrounds, TDError *error) {
 		weakSelf.backgroundsFailed = error != nil;
 		if (!error)
-			weakSelf.backgrounds = [backgrounds isKindOfClass:[NSArray class]]
-				? backgrounds
-				: @[];
+			weakSelf.backgrounds = backgrounds ?: @[];
 		weakSelf.backgroundsLoaded = YES;
 		weakSelf.wallpaperBackgroundId = [TGTheme shared].defaultBackgroundId;
 		[weakSelf refreshScreen];
@@ -229,10 +233,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	NSMutableArray *rows = [NSMutableArray array];
 	CGSize swatch = CGSizeMake(30, 30);
 	for (NSInteger index = 0; index < (NSInteger)self.backgrounds.count; index++) {
-		NSDictionary *background = self.backgrounds[index];
-		if (![background isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *backgroundId = [background[@"id"] isKindOfClass:[NSString class]] ? background[@"id"] : nil;
+		TDBackground *background = self.backgrounds[index];
+		NSString *backgroundId = TGASBackgroundIdentifier(background);
 		UIImage *image = [self swatchForBackground:background size:swatch] ?: [self blankSwatchOfSize:swatch];
 		NSString *identifier = [NSString stringWithFormat:@"account.%ld", (long)index];
 		TGTableRow *row = [TGTableRow imageRowWithIdentifier:identifier
@@ -315,7 +317,7 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[TGSettingsService setDefaultBackgroundAtPath:path
 										  blurred:self.wallpaperBlurred
 									 forDarkTheme:NO
-									   completion:^(NSDictionary *background, TDError *error) {
+									   completion:^(TDBackground *background, TDError *error) {
 										   if (error)
 											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 									   }];
@@ -352,20 +354,15 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	NSInteger bottomColor = [[TGWallpaperViewController wallpaperGradientValues].firstObject[1] integerValue];
 	NSInteger rotation = 45;
 
-	for (NSDictionary *background in self.backgrounds) {
-		if (![background isKindOfClass:[NSDictionary class]] || ![background[@"isDefault"] boolValue])
+	for (TDBackground *background in self.backgrounds) {
+		int32_t fillTop = 0;
+		int32_t fillBottom = 0;
+		NSInteger fillRotation = 0;
+		if (!background.isDefault || !TGASFillEnds(TGASBackgroundFill(background), &fillTop, &fillBottom, &fillRotation) || fillTop == fillBottom)
 			continue;
-		NSNumber *top = background[@"topColor"];
-		NSNumber *bottom = background[@"bottomColor"];
-		if (![top isKindOfClass:[NSNumber class]] || ![bottom isKindOfClass:[NSNumber class]])
-			continue;
-		if ([top integerValue] == [bottom integerValue])
-			continue;
-		topColor = [top integerValue];
-		bottomColor = [bottom integerValue];
-		NSNumber *rot = background[@"rotation"];
-		if ([rot isKindOfClass:[NSNumber class]])
-			rotation = [rot integerValue];
+		topColor = fillTop;
+		bottomColor = fillBottom;
+		rotation = fillRotation;
 		break;
 	}
 
@@ -374,9 +371,9 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	screen.bottomColor = bottomColor;
 	screen.rotation = rotation;
 	__weak typeof(self) weakSelf = self;
-	screen.onApplied = ^(NSDictionary *background) {
+	screen.onApplied = ^(TDBackground *background) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf || ![background isKindOfClass:[NSDictionary class]])
+		if (!strongSelf || !background)
 			return;
 		strongSelf.wallpaperOriginal = nil;
 		[strongSelf adoptBackgroundLocally:background];
@@ -384,8 +381,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[self.navigationController pushViewController:screen animated:YES];
 }
 
-- (void)applyBackground:(NSDictionary *)background {
-	BOOL isPhoto = [background[@"fileId"] isKindOfClass:[NSNumber class]] && ![TGWallpaperKindOfBackground(background) isEqualToString:@"pattern"];
+- (void)applyBackground:(TDBackground *)background {
+	BOOL isPhoto = background.document.document != nil && background.type.kind != TDBackgroundTypeKindBackgroundTypePattern;
 	if (isPhoto && ![TGCapabilities canShowWallpaper]) {
 		UIAlertView *alert = [UIAlertView alloc];
 		alert = [alert initWithTitle:TGStr_Settings_ChatBackground()
@@ -398,35 +395,33 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[TGSettingsService setDefaultBackgroundRow:background
-									   blurred:(isPhoto && self.wallpaperBlurred)
-								  forDarkTheme:NO
-									completion:^(NSDictionary *applied, TDError *error) {
-										if (error) {
-											TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
-											return;
-										}
-										[weakSelf adoptBackgroundLocally:applied];
-									}];
+	[TGSettingsService setDefaultBackground:background
+									blurred:(isPhoto && self.wallpaperBlurred)
+							   forDarkTheme:NO
+								 completion:^(TDBackground *applied, TDError *error) {
+									 if (error) {
+										 TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
+										 return;
+									 }
+									 [weakSelf adoptBackgroundLocally:applied];
+								 }];
 }
 
-- (void)adoptBackgroundLocally:(NSDictionary *)background {
-	NSNumber *fileId = background[@"fileId"];
-	NSString *kind = TGWallpaperKindOfBackground(background);
-	BOOL isPhoto = [kind isEqualToString:@"wallpaper"];
-	BOOL isPattern = [kind isEqualToString:@"pattern"];
-	if ((isPhoto || isPattern) && [fileId isKindOfClass:[NSNumber class]] && [TGCapabilities canShowWallpaper]) {
+- (void)adoptBackgroundLocally:(TDBackground *)background {
+	TDFile *file = background.document.document;
+	TDBackgroundTypeKind kind = background.type.kind;
+	BOOL isPhoto = kind == TDBackgroundTypeKindBackgroundTypeWallpaper;
+	BOOL isPattern = kind == TDBackgroundTypeKindBackgroundTypePattern;
+	if ((isPhoto || isPattern) && file && [TGCapabilities canShowWallpaper]) {
 		if (isPhoto) {
-			self.wallpaperBackgroundId = [background[@"id"] isKindOfClass:[NSString class]]
-				? background[@"id"]
-				: nil;
-			self.wallpaperBackgroundIsMoving = [background[@"isMoving"] boolValue];
+			self.wallpaperBackgroundId = TGASBackgroundIdentifier(background);
+			self.wallpaperBackgroundIsMoving = TGWallpaperIsMovingPhoto(background);
 		} else {
 			self.wallpaperBackgroundId = nil;
 		}
 		[TGTheme shared].defaultBackgroundId = self.wallpaperBackgroundId;
 		__weak typeof(self) weakSelf = self;
-		[TGFileDownloadService downloadFile:fileId.longLongValue
+		[TGFileDownloadService downloadFile:file.identifier
 								 completion:^(NSString *path) {
 									 if (!path.length) {
 										 [weakSelf refreshScreen];
@@ -487,18 +482,18 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 		return;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setDefaultBackgroundColor:[values[index] integerValue]
-									 forDarkTheme:NO
-									   completion:^(NSDictionary *background, TDError *error) {
-										   if (error) {
-											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
-											   return;
-										   }
-										   weakSelf.wallpaperOriginal = nil;
-										   [weakSelf adoptBackgroundLocally:background];
-									   }];
+									forDarkTheme:NO
+									  completion:^(TDBackground *background, TDError *error) {
+										  if (error) {
+											  TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
+											  return;
+										  }
+										  weakSelf.wallpaperOriginal = nil;
+										  [weakSelf adoptBackgroundLocally:background];
+									  }];
 }
 
-- (void)pressBackground:(NSDictionary *)background atRow:(NSInteger)row {
+- (void)pressBackground:(TDBackground *)background atRow:(NSInteger)row {
 	self.pressedBackground = background;
 	NSInteger cancelIndex;
 	NSString *sheetTitle = TGWallpaperTitleForBackground(background, [self ordinalOfBackgroundAtRow:row]);
@@ -516,17 +511,13 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 }
 
 - (void)handlePressedBackgroundSheet:(UIActionSheet *)sheet atIndex:(NSInteger)index {
-	NSDictionary *background = self.pressedBackground;
-	if (![background isKindOfClass:[NSDictionary class]])
+	TDBackground *background = self.pressedBackground;
+	if (!background)
 		return;
 	if (index == sheet.destructiveButtonIndex) {
-		NSString *backgroundId = [background[@"id"] isKindOfClass:[NSString class]]
-			? background[@"id"]
-			: nil;
-		if (!backgroundId)
-			return;
+		NSString *backgroundId = TGASBackgroundIdentifier(background);
 		__weak typeof(self) weakSelf = self;
-		[TGSettingsService removeInstalledBackgroundId:backgroundId completion:^(TDError *error) {
+		[TGSettingsService removeInstalledBackground:background completion:^(TDError *error) {
 			typeof(self) strongSelf = weakSelf;
 			if (!strongSelf)
 				return;
@@ -547,27 +538,21 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 		}];
 		return;
 	}
-	NSString *name = [background[@"name"] isKindOfClass:[NSString class]]
-		? background[@"name"]
-		: nil;
-	NSString *kind = [background[@"kind"] isKindOfClass:[NSString class]]
-		? background[@"kind"]
-		: @"wallpaper";
-	if (!name.length)
+	if (!background.name.length)
 		return;
-	[TGSettingsService shareUrlForBackgroundNamed:name kind:kind
-									   completion:^(NSString *url, TDError *error) {
-										   if (error || !url.length)
-											   return;
-										   [UIPasteboard generalPasteboard].string = url;
-										   UIAlertView *copied = [UIAlertView alloc];
-										   copied = [copied initWithTitle:TGStr_Conversation_LinkCopied()
-																  message:url
-																 delegate:nil
-														cancelButtonTitle:TGStr_Common_OK()
-														otherButtonTitles:nil];
-										   [copied show];
-									   }];
+	[TGSettingsService shareUrlForBackground:background
+								  completion:^(NSString *url, TDError *error) {
+									  if (error || !url.length)
+										  return;
+									  [UIPasteboard generalPasteboard].string = url;
+									  UIAlertView *copied = [UIAlertView alloc];
+									  copied = [copied initWithTitle:TGStr_Conversation_LinkCopied()
+															 message:url
+															delegate:nil
+												   cancelButtonTitle:TGStr_Common_OK()
+												   otherButtonTitles:nil];
+									  [copied show];
+								  }];
 }
 
 - (void)presentWallpaperPicker {
@@ -655,7 +640,7 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	[TGSettingsService setDefaultBackgroundAtPath:path
 										  blurred:self.wallpaperBlurred
 									 forDarkTheme:NO
-									   completion:^(NSDictionary *background, TDError *error) {
+									   completion:^(TDBackground *background, TDError *error) {
 										   [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
 										   __strong typeof(weakSelf) strongSelf = weakSelf;
 										   if (!strongSelf)
@@ -666,11 +651,9 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 											   TGPrivacyComplain(TGStr_Chat_WallpaperCouldNotBeSet());
 											   return;
 										   }
-										   strongSelf.wallpaperBackgroundId = [background[@"id"] isKindOfClass:[NSString class]]
-											   ? background[@"id"]
-											   : nil;
+										   strongSelf.wallpaperBackgroundId = TGASBackgroundIdentifier(background);
 										   [TGTheme shared].defaultBackgroundId = strongSelf.wallpaperBackgroundId;
-										   strongSelf.wallpaperBackgroundIsMoving = [background[@"isMoving"] boolValue];
+										   strongSelf.wallpaperBackgroundIsMoving = TGWallpaperIsMovingPhoto(background);
 										   [strongSelf loadWallpaperPage];
 									   }];
 }
@@ -736,18 +719,15 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 	}];
 }
 
-- (UIImage *)swatchForBackground:(NSDictionary *)background size:(CGSize)size {
-	NSNumber *top = background[@"topColor"];
-	NSNumber *bottom = background[@"bottomColor"];
-	if (![top isKindOfClass:[NSNumber class]])
+- (UIImage *)swatchForBackground:(TDBackground *)background size:(CGSize)size {
+	int32_t top = 0;
+	int32_t bottom = 0;
+	NSInteger rotationValue = 0;
+	if (!TGASFillEnds(TGASBackgroundFill(background), &top, &bottom, &rotationValue))
 		return nil;
-	UIColor *topColour = TGColourFromHex((unsigned int)[top unsignedIntValue]);
-	UIColor *bottomColour = [bottom isKindOfClass:[NSNumber class]]
-		? TGColourFromHex((unsigned int)[bottom unsignedIntValue])
-		: topColour;
-	CGFloat rotation = [background[@"rotation"] isKindOfClass:[NSNumber class]]
-		? [background[@"rotation"] floatValue]
-		: 0.0f;
+	UIColor *topColour = TGColourFromHex((unsigned int)top);
+	UIColor *bottomColour = TGColourFromHex((unsigned int)bottom);
+	CGFloat rotation = rotationValue;
 
 	UIGraphicsBeginImageContextWithOptions(size, YES, 1.0f);
 	CGContextRef context = UIGraphicsGetCurrentContext();
@@ -776,7 +756,7 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 }
 
 - (UIImage *)compositePatternImage:(UIImage *)pattern
-					overBackground:(NSDictionary *)background
+					overBackground:(TDBackground *)background
 							  size:(CGSize)size {
 	UIImage *fill = [self swatchForBackground:background size:size];
 	if (!pattern)
@@ -792,11 +772,8 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 		UIGraphicsEndImageContext();
 	}
 
-	NSInteger intensity = [background[@"intensity"] isKindOfClass:[NSNumber class]]
-		? [background[@"intensity"] integerValue]
-		: 50;
-	BOOL inverted = [background[@"isInverted"] boolValue];
-	return TGCompositeWallpaperPattern(fill, pattern, intensity, inverted) ?: fill;
+	TDBackgroundTypePattern *patternType = (TDBackgroundTypePattern *)background.type;
+	return TGCompositeWallpaperPattern(fill, pattern, patternType.intensity, patternType.isInverted) ?: fill;
 }
 
 - (UIImage *)swatchFromImage:(UIImage *)image size:(CGSize)size {
@@ -816,10 +793,10 @@ static NSString *TGWallpaperBuiltinFileAtIndex(NSInteger index) {
 - (NSInteger)ordinalOfBackgroundAtRow:(NSInteger)row {
 	if ((NSUInteger)row >= self.backgrounds.count)
 		return 0;
-	NSString *kind = TGWallpaperKindOfBackground(self.backgrounds[row]);
+	TDBackgroundTypeKind kind = self.backgrounds[row].type.kind;
 	NSInteger ordinal = 0;
 	for (NSInteger index = 0; index < row; index++)
-		if ([TGWallpaperKindOfBackground(self.backgrounds[index]) isEqualToString:kind])
+		if (self.backgrounds[index].type.kind == kind)
 			ordinal++;
 	return ordinal;
 }

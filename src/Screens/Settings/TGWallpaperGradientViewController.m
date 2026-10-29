@@ -200,19 +200,19 @@ static UIImage *TGWallpaperGradientSwatchCircle(NSInteger colour, CGFloat diamet
 	self.applyingGradient = YES;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService setDefaultBackgroundGradientTop:self.topColor
-												 bottom:self.bottomColor
-											   rotation:self.rotation
-										   forDarkTheme:NO
-											 completion:^(NSDictionary *background, TDError *error) {
-												 __strong typeof(weakSelf) strongSelf = weakSelf;
-												 if (!strongSelf)
-													 return;
-												 strongSelf.applyingGradient = NO;
-												 if (error)
-													 return;
-												 if (strongSelf.onApplied)
-													 strongSelf.onApplied(background);
-											 }];
+												bottom:self.bottomColor
+											  rotation:self.rotation
+										  forDarkTheme:NO
+											completion:^(TDBackground *background, TDError *error) {
+												__strong typeof(weakSelf) strongSelf = weakSelf;
+												if (!strongSelf)
+													return;
+												strongSelf.applyingGradient = NO;
+												if (error)
+													return;
+												if (strongSelf.onApplied)
+													strongSelf.onApplied(background);
+											}];
 }
 
 - (NSArray *)presetRows {

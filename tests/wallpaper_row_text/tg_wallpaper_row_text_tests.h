@@ -3,7 +3,6 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGWallpaperRowTextTestKindDefaultsToWallpaper(void);
 TGTestOutcome TGWallpaperRowTextTestColourWordForSolidAndGradient(void);
 TGTestOutcome TGWallpaperRowTextTestColourWordIgnoresTheAlphaByte(void);
 TGTestOutcome TGWallpaperRowTextTestTitleNamesGradientOnlyWhenTheEndsDiffer(void);
