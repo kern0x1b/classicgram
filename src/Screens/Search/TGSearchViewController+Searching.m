@@ -593,6 +593,7 @@ static NSString *TGSearchSenderName(TDMessage *message) {
 			[rows addObject:@{@"title" : [@"#" stringByAppendingString:entryString],
 				@"subtitle" : @"",
 				@"hashtag" : [@"#" stringByAppendingString:entryString],
+				@"usedHashtag" : entryString,
 				@"chatId" : @0,
 				@"isGroup" : @NO,
 				@"fileId" : [NSNull null]}];

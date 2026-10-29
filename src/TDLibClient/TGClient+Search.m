@@ -317,6 +317,12 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	[self sendFunction:[[TDRemoveSearchedForTag alloc] initWithTag:tag] typedCompletion:nil];
 }
 
+- (void)removeRecentHashtag:(NSString *)hashtag {
+	if (!hashtag.length)
+		return;
+	[self sendFunction:[[TDRemoveRecentHashtag alloc] initWithHashtag:hashtag] typedCompletion:nil];
+}
+
 - (void)clearSearchedForTagsIncludingCashtags:(BOOL)cashtags {
 	[self sendFunction:[[TDClearSearchedForTags alloc] initWithClearCashtags:cashtags] typedCompletion:nil];
 }

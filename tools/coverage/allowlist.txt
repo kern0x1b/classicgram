@@ -198,7 +198,6 @@ getDefaultChatPhotoCustomEmojiStickers | not implemented: chats
 getDefaultProfilePhotoCustomEmojiStickers | not implemented: users
 getDefaultBackgroundCustomEmojiStickers | not implemented: settings
 getOwnedBots | not implemented: bots
-removeRecentHashtag | not implemented: chats
 setMainProfileTab | not implemented: users
 toggleHasSponsoredMessagesEnabled | deliberately never implemented: no advertising, see AGENTS.md
 sendPhoneNumberFirebaseSms | not implemented: account

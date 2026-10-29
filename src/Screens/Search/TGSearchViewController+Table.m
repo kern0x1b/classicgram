@@ -120,7 +120,7 @@
 		if (self.globalHits.count)
 			[built addObject:@{@"title" : TGStr_DialogList_SearchSectionGlobal(), @"rows" : self.globalHits}];
 		if (self.hashtagHits.count)
-			[built addObject:@{@"title" : TGStr_Search_Hashtags(), @"rows" : self.hashtagHits}];
+			[built addObject:@{@"title" : TGStr_Search_Hashtags(), @"rows" : self.hashtagHits, @"usedHashtags" : @YES}];
 		if (self.messageHits.count) {
 			NSString *title = TGStr_DialogList_SearchSectionMessages();
 			if (_scopedChatId) {
@@ -156,7 +156,7 @@
 	}
 
 	BOOL isMessage = [info[@"messages"] boolValue];
-	BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue];
+	BOOL removable = [info[@"tags"] boolValue] || [info[@"recent"] boolValue] || [info[@"usedHashtags"] boolValue];
 	NSArray *rows = [info[@"rows"] isKindOfClass:NSArray.class] ? info[@"rows"] : @[];
 	NSUInteger rowIndex = 0;
 	for (NSDictionary *row in rows) {
@@ -220,10 +220,27 @@
 	return tableRow;
 }
 
+- (void)forgetUsedHashtag:(NSString *)hashtag {
+	[[TGClient shared] removeRecentHashtag:hashtag];
+	NSMutableArray *kept = [NSMutableArray array];
+	for (NSDictionary *old in self.hashtagHits) {
+		if ([old[@"usedHashtag"] isEqualToString:hashtag])
+			continue;
+		[kept addObject:old];
+	}
+	self.hashtagHits = kept;
+	[self rebuildSections];
+}
+
 - (void)removeModelRow:(NSDictionary *)row {
 	NSString *tag = [row[@"hashtag"] isKindOfClass:NSString.class] ? row[@"hashtag"] : nil;
 	if (!tag.length) {
 		[self forgetRecentChat:[row[@"chatId"] longLongValue]];
+		return;
+	}
+	NSString *usedTag = [row[@"usedHashtag"] isKindOfClass:NSString.class] ? row[@"usedHashtag"] : nil;
+	if (usedTag.length) {
+		[self forgetUsedHashtag:usedTag];
 		return;
 	}
 	[[TGClient shared] removeSearchedForTag:tag];
