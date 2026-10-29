@@ -34,10 +34,12 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailed],
 		"chat links that did not load are failed, not loading");
 
-	NSArray *links = @[ [[TDBusinessChatLink alloc] initWithLink:@"t.me/+a"
-															 text:[[TDFormattedText alloc] initWithText:@"Hi" entities:@[]]
-															title:@""
-														viewCount:0] ];
+	TDBusinessChatLink *link = [[TDBusinessChatLink alloc] init];
+	link = [link withLink:@"t.me/+a"];
+	link = [link withText:[[TDFormattedText alloc] initWithText:@"Hi" entities:@[]]];
+	link = [link withTitle:@""];
+	link = [link withViewCount:0];
+	NSArray *links = @[link];
 	TGChatLinksDataSource *listed = [[TGChatLinksDataSource alloc] init];
 	listed.links = links;
 	listed.loaded = YES;
@@ -53,8 +55,17 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *links = @[ [[TDBusinessChatLink alloc] initWithLink:@"t.me/+a" text:nil title:@"" viewCount:0],
-		[[TDBusinessChatLink alloc] initWithLink:@"t.me/+b" text:nil title:@"" viewCount:0] ];
+	TDBusinessChatLink *firstLink = [[TDBusinessChatLink alloc] init];
+	firstLink = [firstLink withLink:@"t.me/+a"];
+	firstLink = [firstLink withText:nil];
+	firstLink = [firstLink withTitle:@""];
+	firstLink = [firstLink withViewCount:0];
+	TDBusinessChatLink *secondLink = [[TDBusinessChatLink alloc] init];
+	secondLink = [secondLink withLink:@"t.me/+b"];
+	secondLink = [secondLink withText:nil];
+	secondLink = [secondLink withTitle:@""];
+	secondLink = [secondLink withViewCount:0];
+	NSArray *links = @[firstLink, secondLink];
 	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
 	source.links = links;
 	source.loaded = YES;
