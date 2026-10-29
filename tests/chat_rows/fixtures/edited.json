@@ -1,0 +1,11 @@
+{
+  "@type": "message",
+  "id": 55574528,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005100,
+  "edit_date": 1700005160,
+  "can_be_edited": true,
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Typo fixed", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

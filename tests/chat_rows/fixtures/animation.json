@@ -1,0 +1,27 @@
+{
+  "@type": "message",
+  "id": 14680064,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700001200,
+  "content": {
+    "@type": "messageAnimation",
+    "animation": {
+      "@type": "animation",
+      "duration": 3,
+      "width": 320,
+      "height": 240,
+      "file_name": "loop.gif.mp4",
+      "mime_type": "video/mp4",
+      "has_stickers": false,
+      "minithumbnail": {"@type": "minithumbnail", "width": 8, "height": 6, "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="},
+      "thumbnail": null,
+      "animation": {"@type": "file", "id": 1006, "size": 120000, "expected_size": 120000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "CgACAgQAAxanim", "unique_id": "AQADanim", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}
+    },
+    "caption": {"@type": "formattedText", "text": "", "entities": []},
+    "show_caption_above_media": false,
+    "has_spoiler": false,
+    "is_secret": false
+  }
+}

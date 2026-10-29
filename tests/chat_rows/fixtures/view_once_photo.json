@@ -1,0 +1,18 @@
+{
+  "@type": "message",
+  "id": 57671680,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700005500,
+  "self_destruct_type": {"@type": "messageSelfDestructTypeImmediately"},
+  "content": {
+    "@type": "messagePhoto",
+    "photo": {"@type": "photo", "has_stickers": false, "minithumbnail": null, "sizes": [{"@type": "photoSize", "type": "x", "photo": {"@type": "file", "id": 1018, "size": 42000, "expected_size": 42000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AgACAgQAAxvo", "unique_id": "AQADvo", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}, "width": 800, "height": 600, "progressive_sizes": []}]},
+    "video": null,
+    "caption": {"@type": "formattedText", "text": "", "entities": []},
+    "show_caption_above_media": false,
+    "has_spoiler": false,
+    "is_secret": true
+  }
+}

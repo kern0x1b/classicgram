@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 63963136,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700006000,
+  "content": {"@type": "messageUnsupported"}
+}

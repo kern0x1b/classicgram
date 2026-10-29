@@ -1,0 +1,14 @@
+{
+  "@type": "message",
+  "id": 16777216,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": 7000000002,
+  "is_outgoing": false,
+  "date": 1700001400,
+  "content": {
+    "@type": "messageVoiceNote",
+    "voice_note": {"@type": "voiceNote", "duration": 7, "waveform": "AAkIHBAo", "mime_type": "audio/ogg", "speech_recognition_result": null, "voice": {"@type": "file", "id": 1008, "size": 25000, "expected_size": 25000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AwACAgQAAxvoice", "unique_id": "AQADvoice", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+    "caption": {"@type": "formattedText", "text": "", "entities": []},
+    "is_listened": false
+  }
+}

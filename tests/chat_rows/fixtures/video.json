@@ -1,0 +1,32 @@
+{
+  "@type": "message",
+  "id": 13631488,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700001100,
+  "content": {
+    "@type": "messageVideo",
+    "video": {
+      "@type": "video",
+      "duration": 42,
+      "width": 1280,
+      "height": 720,
+      "file_name": "clip.mp4",
+      "mime_type": "video/mp4",
+      "has_stickers": false,
+      "supports_streaming": true,
+      "minithumbnail": {"@type": "minithumbnail", "width": 8, "height": 4, "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="},
+      "thumbnail": {"@type": "thumbnail", "format": {"@type": "thumbnailFormatJpeg"}, "width": 320, "height": 180, "file": {"@type": "file", "id": 1004, "size": 8000, "expected_size": 8000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "AAMCAgADthumb", "unique_id": "AQADthumb", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+      "video": {"@type": "file", "id": 1005, "size": 3000000, "expected_size": 3000000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "BAACAgQAAxvid", "unique_id": "AQADvideo", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}
+    },
+    "alternative_videos": [],
+    "storyboards": [],
+    "cover": null,
+    "start_timestamp": 0,
+    "caption": {"@type": "formattedText", "text": "Watch this", "entities": []},
+    "show_caption_above_media": false,
+    "has_spoiler": false,
+    "is_secret": false
+  }
+}

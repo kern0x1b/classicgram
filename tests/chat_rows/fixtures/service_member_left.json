@@ -1,0 +1,9 @@
+{
+  "@type": "message",
+  "id": 48234496,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700004400,
+  "content": {"@type": "messageChatDeleteMember", "user_id": 7000000003}
+}

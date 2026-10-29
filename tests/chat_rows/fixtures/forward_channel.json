@@ -1,0 +1,10 @@
+{
+  "@type": "message",
+  "id": 7340032,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700000600,
+  "forward_info": {"@type": "messageForwardInfo", "origin": {"@type": "messageOriginChannel", "chat_id": -1001000000012, "message_id": 8388608, "author_signature": "Editor"}, "date": 1699999100, "source": {"@type": "forwardSource", "chat_id": -1001000000012, "message_id": 8388608, "sender_id": null, "sender_name": "", "date": 1699999100, "is_outgoing": false}, "public_service_announcement_type": ""},
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Forwarded from a channel", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

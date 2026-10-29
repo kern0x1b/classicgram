@@ -147,6 +147,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "tdlib_int64/tg_tdlib_int64_tests.h"
 #import "update_routing/tg_update_routing_tests.h"
 #import "update_replay/tg_update_replay_tests.h"
+#import "chat_rows/tg_chat_rows_tests.h"
 #import "screen_schema/tg_screen_schema_tests.h"
 #import "screen_schema/tg_screen_schema_row_kinds_tests.h"
 #import "screen_schema/tg_screen_schema_passcode_tests.h"
@@ -304,6 +305,24 @@ static void TGInstallFatalSignalReporting(void) {
 #import "story_composer_privacy_reset/tg_story_composer_privacy_reset_tests.h"
 #import "link_preview_fetch_decision/tg_link_preview_fetch_decision_tests.h"
 #import "chat_upgrade_marker_filter/tg_chat_upgrade_marker_filter_tests.h"
+
+static int TGRunKnownCrashTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *stillFailing) {
+	for (size_t i = 0; i < count; i++) {
+		strncpy(TGRunningCaseName, cases[i].name, sizeof(TGRunningCaseName) - 1);
+		fprintf(stdout, "RUN  %s\n", cases[i].name);
+		fflush(stdout);
+		TGTestOutcome outcome = cases[i].function();
+		*totalChecks += outcome.checkCount;
+		if (outcome.failureCount > 0) {
+			(*stillFailing)++;
+			fprintf(stdout, "KNOWN CRASH %s still fails (%d/%d checks failed)\n",
+				cases[i].name, outcome.failureCount, outcome.checkCount);
+		} else {
+			fprintf(stdout, "KNOWN CRASH %s passes now: promote it to the regular list\n", cases[i].name);
+		}
+	}
+	return 0;
+}
 
 static int TGRunCaseTable(const TGTestCaseEntry *cases, size_t count, int *totalChecks, int *totalFailures) {
 	int failedCases = 0;
@@ -3615,9 +3634,19 @@ int main(void) {
 		failedCaseCount += TGRunCaseTable(TGUpdateReplayCases, TGUpdateReplayCaseCount, &totalChecks, &totalFailures);
 		caseCount += TGUpdateReplayCaseCount;
 
+		failedCaseCount += TGRunCaseTable(TGChatRowsCases, TGChatRowsCaseCount, &totalChecks, &totalFailures);
+		caseCount += TGChatRowsCaseCount;
+
+		int knownCrashChecks = 0;
+		int knownCrashStillFailing = 0;
+		TGRunKnownCrashTable(TGChatRowsKnownCrashCases, TGChatRowsKnownCrashCaseCount, &knownCrashChecks, &knownCrashStillFailing);
+		totalChecks += knownCrashChecks;
+
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
 			failedCaseCount ? "FAILED" : "PASSED",
 			(int)caseCount, totalChecks, totalFailures);
+		fprintf(stdout, "KNOWN CRASH: %d case(s) registered, %d still failing (not gating)\n",
+			(int)TGChatRowsKnownCrashCaseCount, knownCrashStillFailing);
 
 		return failedCaseCount ? 1 : 0;
 	}

@@ -1,0 +1,10 @@
+{
+  "@type": "message",
+  "id": 0,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "sending_state": {"@type": "messageSendingStatePending", "sending_id": 7},
+  "date": 1700005300,
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Still sending", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

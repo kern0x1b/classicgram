@@ -1,0 +1,25 @@
+{
+  "@type": "message",
+  "id": 50331648,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700004600,
+  "interaction_info": {
+    "@type": "messageInteractionInfo",
+    "view_count": 120,
+    "forward_count": 2,
+    "reply_info": null,
+    "reactions": {
+      "@type": "messageReactions",
+      "reactions": [
+        {"@type": "messageReaction", "type": {"@type": "reactionTypeEmoji", "emoji": "👍"}, "total_count": 3, "is_chosen": true, "used_sender_id": {"@type": "messageSenderUser", "user_id": 7000000002}, "recent_sender_ids": [{"@type": "messageSenderUser", "user_id": 7000000003}]},
+        {"@type": "messageReaction", "type": {"@type": "reactionTypeEmoji", "emoji": "❤️"}, "total_count": 1, "is_chosen": false, "used_sender_id": null, "recent_sender_ids": []}
+      ],
+      "are_tags": false,
+      "paid_reactors": [],
+      "can_get_added_reactions": true
+    }
+  },
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Reacted to", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

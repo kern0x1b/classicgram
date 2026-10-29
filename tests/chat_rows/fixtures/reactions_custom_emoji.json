@@ -1,0 +1,24 @@
+{
+  "@type": "message",
+  "id": 51380224,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700004700,
+  "interaction_info": {
+    "@type": "messageInteractionInfo",
+    "view_count": 45,
+    "forward_count": 0,
+    "reply_info": null,
+    "reactions": {
+      "@type": "messageReactions",
+      "reactions": [
+        {"@type": "messageReaction", "type": {"@type": "reactionTypeCustomEmoji", "custom_emoji_id": "5368324170671202286"}, "total_count": 2, "is_chosen": false, "used_sender_id": null, "recent_sender_ids": [{"@type": "messageSenderUser", "user_id": 7000000002}]}
+      ],
+      "are_tags": false,
+      "paid_reactors": [],
+      "can_get_added_reactions": true
+    }
+  },
+  "content": {"@type": "messageText", "text": {"@type": "formattedText", "text": "Custom emoji reaction", "entities": []}, "link_preview": null, "link_preview_options": null}
+}

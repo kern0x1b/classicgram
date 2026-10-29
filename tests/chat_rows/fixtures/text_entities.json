@@ -1,0 +1,31 @@
+{
+  "@type": "message",
+  "id": 2097152,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000003},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700000100,
+  "content": {
+    "@type": "messageText",
+    "text": {
+      "@type": "formattedText",
+      "text": "Ada 🙂 bold italic code pre link @bob #tag https://example.com spoiler 👍 quoted",
+      "entities": [
+        {"@type": "textEntity", "offset": 4, "length": 2, "type": {"@type": "textEntityTypeCustomEmoji", "custom_emoji_id": "5368324170671202286"}},
+        {"@type": "textEntity", "offset": 7, "length": 4, "type": {"@type": "textEntityTypeBold"}},
+        {"@type": "textEntity", "offset": 12, "length": 6, "type": {"@type": "textEntityTypeItalic"}},
+        {"@type": "textEntity", "offset": 19, "length": 4, "type": {"@type": "textEntityTypeCode"}},
+        {"@type": "textEntity", "offset": 24, "length": 3, "type": {"@type": "textEntityTypePreCode", "language": "swift"}},
+        {"@type": "textEntity", "offset": 28, "length": 4, "type": {"@type": "textEntityTypeTextUrl", "url": "https://example.org/a"}},
+        {"@type": "textEntity", "offset": 33, "length": 4, "type": {"@type": "textEntityTypeMentionName", "user_id": 7000000003}},
+        {"@type": "textEntity", "offset": 38, "length": 4, "type": {"@type": "textEntityTypeHashtag"}},
+        {"@type": "textEntity", "offset": 43, "length": 19, "type": {"@type": "textEntityTypeUrl"}},
+        {"@type": "textEntity", "offset": 63, "length": 7, "type": {"@type": "textEntityTypeSpoiler"}},
+        {"@type": "textEntity", "offset": 71, "length": 2, "type": {"@type": "textEntityTypeCustomEmoji", "custom_emoji_id": "5368324170671202287"}},
+        {"@type": "textEntity", "offset": 74, "length": 6, "type": {"@type": "textEntityTypeBlockQuote"}}
+      ]
+    },
+    "link_preview": null,
+    "link_preview_options": null
+  }
+}

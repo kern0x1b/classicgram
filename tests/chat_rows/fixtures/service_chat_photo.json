@@ -1,0 +1,12 @@
+{
+  "@type": "message",
+  "id": 44040192,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": -1001000000011,
+  "is_outgoing": false,
+  "date": 1700004000,
+  "content": {
+    "@type": "messageChatChangePhoto",
+    "photo": {"@type": "chatPhoto", "id": "7777001", "added_date": 1700004000, "minithumbnail": null, "sizes": [], "animation": null, "small_animation": null, "sticker": null}
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "@type": "message",
+  "id": 17825792,
+  "sender_id": {"@type": "messageSenderUser", "user_id": 7000000002},
+  "chat_id": 7000000002,
+  "is_outgoing": true,
+  "date": 1700001500,
+  "content": {
+    "@type": "messageVideoNote",
+    "video_note": {"@type": "videoNote", "duration": 12, "waveform": "AAAAAA", "length": 240, "minithumbnail": {"@type": "minithumbnail", "width": 8, "height": 8, "data": "/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/2Q=="}, "thumbnail": null, "speech_recognition_result": null, "video": {"@type": "file", "id": 1009, "size": 500000, "expected_size": 500000, "local": {"@type": "localFile", "path": "", "can_be_downloaded": true, "can_be_deleted": false, "is_downloading_active": false, "is_downloading_completed": false, "download_offset": 0, "downloaded_prefix_size": 0, "downloaded_size": 0}, "remote": {"@type": "remoteFile", "id": "DQACAgQAAxvnote", "unique_id": "AQADvnote", "is_uploading_active": false, "is_uploading_completed": true, "uploaded_size": 0}}},
+    "is_viewed": false,
+    "is_secret": false
+  }
+}
