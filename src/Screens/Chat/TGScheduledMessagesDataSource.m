@@ -1,4 +1,5 @@
 #import "TGScheduledMessagesDataSource.h"
+#import "TGMessageModel.h"
 #import "TGScheduledFooterText.h"
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
@@ -8,7 +9,7 @@
 @implementation TGScheduledMessagesDataSource
 
 + (NSString *)identifierForMessage:(NSDictionary *)message {
-	return [NSString stringWithFormat:@"scheduled.%lld", [message[@"id"] longLongValue]];
+	return [NSString stringWithFormat:@"scheduled.%lld", TGMessageModel(message).identifier];
 }
 
 - (NSString *)footerText {
