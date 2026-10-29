@@ -19,10 +19,8 @@
 @implementation TGBusinessStartPageViewController
 
 - (instancetype)init {
-	__block __weak TGBusinessStartPageViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGBusinessStartPageScreenBuild(source); } style:TGBusinessStartPageScreenStyle()];
+	self = [super init];
 	if (self)
-		source = self;
 	return self;
 }
 

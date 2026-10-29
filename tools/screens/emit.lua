@@ -565,3 +565,33 @@ function implementation(model)
     add(lines, "")
     return table.concat(lines, "\n")
 end
+
+function controller_header(model)
+    local lines = {'#import "TGTableScreenController.h"', ""}
+    add(lines, "@interface " .. model.class .. "Controller : TGTableScreenController")
+    add(lines, "")
+    add(lines, "- (instancetype)init;")
+    add(lines, "")
+    add(lines, "@end")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end
+
+function controller_implementation(model)
+    local source = "id<" .. model.source .. ">"
+    local lines = {'#import "' .. model.class .. 'Controller.h"', '#import "' .. model.class .. '.h"', ""}
+    add(lines, "@implementation " .. model.class .. "Controller")
+    add(lines, "")
+    add(lines, "- (instancetype)init {")
+    add(lines, "\t__block __weak " .. source .. " source = nil;")
+    add(lines, "\tself = [super initWithBuilder:^{ return " .. model.build .. "(source); } style:" .. model.style_function .. "()];")
+    add(lines, "\tif (!self)")
+    add(lines, "\t\treturn nil;")
+    add(lines, "\tsource = (" .. source .. ")self;")
+    add(lines, "\treturn self;")
+    add(lines, "}")
+    add(lines, "")
+    add(lines, "@end")
+    add(lines, "")
+    return table.concat(lines, "\n")
+end

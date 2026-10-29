@@ -21,10 +21,8 @@
 @implementation TGBusinessLocationViewController
 
 - (instancetype)init {
-	__block __weak TGBusinessLocationViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGBusinessLocationScreenBuild(source); } style:TGBusinessLocationScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_addressText = @"";
 	}
 	return self;

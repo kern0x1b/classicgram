@@ -32,11 +32,9 @@ static const NSTimeInterval kUsernameCheckDelay = 0.5;
 @implementation TGEditProfileViewController
 
 - (instancetype)init {
-	__block __weak TGEditProfileViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGEditProfileScreenBuild(source); } style:TGEditProfileScreenStyle()];
+	self = [super init];
 	if (self == nil)
 		return nil;
-	source = self;
 
 	NSDictionary *me = [TGClient shared].me;
 	if (![me isKindOfClass:NSDictionary.class])

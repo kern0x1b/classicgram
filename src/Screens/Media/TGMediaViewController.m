@@ -17,11 +17,9 @@
 @implementation TGMediaViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	__block __weak TGMediaViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGMediaScreenBuild(source); } style:TGMediaScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_items = [[NSMutableArray alloc] init];
 	_recycler = [[TGViewRecycler alloc] init];

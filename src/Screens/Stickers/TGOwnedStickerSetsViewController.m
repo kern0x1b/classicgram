@@ -32,11 +32,9 @@ static const NSInteger kOwnedSetsPageSize = 100;
 @implementation TGOwnedStickerSetsViewController
 
 - (instancetype)init {
-	__block __weak TGOwnedStickerSetsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGOwnedSetsScreenBuild(source); } style:TGOwnedSetsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_thumbnailsRequested = [NSMutableSet set];
 	return self;
 }

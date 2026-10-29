@@ -31,11 +31,9 @@ static void TGCTComplain(NSString *message) {
 @implementation TGChatThemeViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId title:(NSString *)title {
-	__block __weak TGChatThemeViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatThemeScreenBuild(source); } style:TGChatThemeScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_peerTitle = [title copy];
 	return self;

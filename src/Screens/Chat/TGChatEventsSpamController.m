@@ -22,11 +22,9 @@
 @implementation TGChatEventsSpamController
 
 - (instancetype)initWithEntries:(NSArray *)entries chatId:(int64_t)chatId {
-	__block __weak TGChatEventsSpamController *source = nil;
-	self = [super initWithBuilder:^{ return TGChatEventsSpamScreenBuild(source); } style:TGChatEventsSpamScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_entries = entries;
 	_selection = [NSMutableArray array];

@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGProfileStatisticsScreenController.h"
 
-@interface TGProfileStatisticsController : TGTableScreenController
+@interface TGProfileStatisticsController : TGProfileStatisticsScreenController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, assign) BOOL channelChat;
 @end

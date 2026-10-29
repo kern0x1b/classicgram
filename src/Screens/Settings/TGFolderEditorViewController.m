@@ -16,11 +16,9 @@ static const unsigned int kFolderTagColours[7] = {
 @implementation TGFolderEditorViewController
 
 - (instancetype)initWithFolderId:(NSInteger)folderId {
-	__block __weak TGFolderEditorViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFolderEditorScreenBuild(source); } style:TGFolderEditorScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_folderId = folderId;
 	_inviteLinks = [NSMutableArray array];
 	return self;

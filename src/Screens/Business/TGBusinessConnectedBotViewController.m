@@ -29,10 +29,8 @@
 @implementation TGBusinessConnectedBotViewController
 
 - (instancetype)init {
-	__block __weak TGBusinessConnectedBotViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGBusinessConnectedBotScreenBuild(source); } style:TGBusinessConnectedBotScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_rights = [TDBusinessBotRights objectWithFlags:nil];
 	}
 	return self;

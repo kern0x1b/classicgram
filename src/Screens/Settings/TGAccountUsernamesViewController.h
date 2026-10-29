@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGAccountUsernamesScreenController.h"
 
-@interface TGAccountUsernamesViewController : TGTableScreenController
+@interface TGAccountUsernamesViewController : TGAccountUsernamesScreenController
 @property (nonatomic, strong) NSMutableArray *active;
 @property (nonatomic, strong) NSMutableArray *disabled;
 @property (nonatomic, copy) NSString *editableUsername;

@@ -40,15 +40,6 @@ static NSString *TGStoryPrivacyTitle(NSString *privacy) {
 	UIProgressView *_overlayProgress;
 }
 
-- (instancetype)init {
-	__block __weak TGStoryPostOptions *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryPostOptionsScreenBuild(source); } style:TGStoryPostOptionsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 #pragma mark - the screen's getters
 
 - (UIImage *)previewImage {

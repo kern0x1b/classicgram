@@ -27,15 +27,6 @@ static TGTableRow *TGDataUsageValueRow(NSString *identifier, NSString *title, NS
 
 @implementation TGDataUsageViewController
 
-- (instancetype)init {
-	__block __weak TGDataUsageViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGDataUsageScreenBuild(source); } style:TGDataUsageScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self loadUsage];

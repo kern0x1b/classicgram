@@ -15,11 +15,9 @@
 @implementation TGTopicsViewController
 
 - (instancetype)init {
-	__block __weak TGTopicsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTopicsScreenBuild(source); } style:TGTopicsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_topics = @[];
 	_pinnedRowList = @[];
 	_topicRowList = @[];

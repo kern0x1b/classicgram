@@ -18,11 +18,9 @@
 
 - (instancetype)initWithCurrentIcon:(NSString *)currentIcon
 						 completion:(void (^)(NSString *iconName))completion {
-	__block __weak TGFolderIconViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGFolderIconScreenBuild(source); } style:TGFolderIconScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_currentIcon = [currentIcon copy] ?: @"";
 	_iconCompletion = [completion copy];
 	_iconNames = [[TGClient shared] folderIconNames] ?: @[];

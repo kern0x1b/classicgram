@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGEmojiStatusPickerScreenController.h"
 
-@interface TGEmojiStatusPickerViewController : TGTableScreenController
+@interface TGEmojiStatusPickerViewController : TGEmojiStatusPickerScreenController
 
 - (instancetype)init;
 

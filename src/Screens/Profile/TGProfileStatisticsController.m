@@ -52,10 +52,8 @@ static NSDictionary *TGStatsEntry(NSArray *list, NSInteger index) {
 @implementation TGProfileStatisticsController
 
 - (instancetype)init {
-	__block __weak TGProfileStatisticsController *source = nil;
-	self = [super initWithBuilder:^{ return TGProfileStatisticsScreenBuild(source); } style:TGProfileStatisticsScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_values = @[];
 		_topSenders = @[];
 		_topAdmins = @[];

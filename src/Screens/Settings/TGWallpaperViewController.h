@@ -1,7 +1,7 @@
 #import <UIKit/UIKit.h>
-#import "TGTableScreenController.h"
+#import "TGWallpaperScreenController.h"
 
-@interface TGWallpaperViewController : TGTableScreenController
+@interface TGWallpaperViewController : TGWallpaperScreenController
 
 - (instancetype)init;
 

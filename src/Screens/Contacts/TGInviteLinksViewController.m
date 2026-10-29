@@ -17,11 +17,9 @@
 @implementation TGInviteLinksViewController
 
 - (instancetype)initWithChatId:(int64_t)chatId {
-	__block __weak TGInviteLinksViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGInviteLinksScreenBuild(source); } style:TGInviteLinksScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	return self;
 }

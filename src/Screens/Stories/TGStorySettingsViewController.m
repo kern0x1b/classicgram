@@ -29,15 +29,6 @@
 
 @implementation TGStorySettingsViewController
 
-- (instancetype)init {
-	__block __weak TGStorySettingsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStorySettingsScreenBuild(source); } style:TGStorySettingsScreenStyle()];
-	if (!self)
-		return nil;
-	source = self;
-	return self;
-}
-
 - (void)viewDidLoad {
 	[super viewDidLoad];
 	[self loadCounts];

@@ -57,10 +57,8 @@ static NSString *TGOHTimeText(NSInteger minute) {
 @implementation TGBusinessOpeningHoursViewController
 
 - (instancetype)init {
-	__block __weak TGBusinessOpeningHoursViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGBusinessOpeningHoursScreenBuild(source); } style:TGBusinessOpeningHoursScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_days = [TGBusinessOpeningDay weekFromOpeningHours:nil];
 		_expandedDay = -1;
 		_expandedField = -1;

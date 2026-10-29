@@ -94,11 +94,9 @@ const NSInteger kSheetSender = 4;
 }
 
 - (instancetype)init {
-	__block __weak TGSearchViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSearchScreenBuild(source); } style:TGSearchScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 
 	self.chatHits = @[];
 	self.contactHits = @[];

@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGSearchCalendarScreenController.h"
 
-@interface TGSearchCalendarViewController : TGTableScreenController
+@interface TGSearchCalendarViewController : TGSearchCalendarScreenController
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, copy) NSString *chatTitle;
 @property (nonatomic, copy) NSString *calendarFilterName;

@@ -50,11 +50,9 @@ static NSString *TGPGDetailText(NSDictionary *giveaway) {
 }
 
 - (instancetype)initWithChatId:(int64_t)chatId giveaways:(NSArray *)giveaways {
-	__block __weak TGPrepaidGiveawayViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGPrepaidGiveawaysScreenBuild(source); } style:TGPrepaidGiveawaysScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_chatId = chatId;
 	_giveaways = giveaways ?: @[];
 	return self;

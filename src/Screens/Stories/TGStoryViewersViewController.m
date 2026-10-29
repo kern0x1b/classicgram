@@ -25,11 +25,9 @@
 @implementation TGStoryViewersViewController
 
 - (instancetype)init {
-	__block __weak TGStoryViewersViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGStoryViewersScreenBuild(source); } style:TGStoryViewersScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	self.viewers = [NSMutableArray array];
 	return self;
 }

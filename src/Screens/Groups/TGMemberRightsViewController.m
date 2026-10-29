@@ -38,11 +38,9 @@
 - (id)initWithChatId:(int64_t)chatId userId:(int64_t)userId
 				name:(NSString *)name
 		 restricting:(BOOL)restricting {
-	__block __weak TGMemberRightsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGMemberRightsScreenBuild(source); } style:TGMemberRightsScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 
 	_chatId = chatId;
 	_userId = userId;

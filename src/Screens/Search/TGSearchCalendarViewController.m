@@ -18,10 +18,8 @@
 }
 
 - (instancetype)init {
-	__block __weak TGSearchCalendarViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGSearchCalendarScreenBuild(source); } style:TGSearchCalendarScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		_days = @[];
 		_positions = [NSMutableDictionary dictionary];
 	}

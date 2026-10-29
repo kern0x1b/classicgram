@@ -1,7 +1,5 @@
-#import "TGTableScreenController.h"
+#import "TGRootScreenController.h"
 
-@interface TGRootSettingsViewController : TGTableScreenController
-
-- (instancetype)init;
+@interface TGRootSettingsViewController : TGRootScreenController
 
 @end

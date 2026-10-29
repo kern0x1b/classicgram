@@ -23,11 +23,9 @@
 @implementation TGCloseFriendsViewController
 
 - (instancetype)init {
-	__block __weak TGCloseFriendsViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGCloseFriendsScreenBuild(source); } style:TGCloseFriendsScreenStyle()];
+	self = [super init];
 	if (self == nil)
 		return nil;
-	source = self;
 	_contacts = @[];
 	_chosen = [NSMutableSet set];
 	return self;

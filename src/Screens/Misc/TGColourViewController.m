@@ -60,11 +60,9 @@ static UIColor *TGColourFromRGBInteger(NSInteger rgb) {
 @implementation TGColourViewController
 
 - (instancetype)init {
-	__block __weak TGColourViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGColourScreenBuild(source); } style:TGColourScreenStyle()];
+	self = [super init];
 	if (!self)
 		return nil;
-	source = self;
 	_accentColorId = -1;
 	_profileColorId = -1;
 	return self;

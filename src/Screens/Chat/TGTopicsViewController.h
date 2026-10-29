@@ -1,6 +1,6 @@
-#import "TGTableScreenController.h"
+#import "TGTopicsScreenController.h"
 
-@interface TGTopicsViewController : TGTableScreenController
+@interface TGTopicsViewController : TGTopicsScreenController
 
 @property (nonatomic, assign) int64_t chatId;
 @property (nonatomic, copy) NSString *chatTitle;

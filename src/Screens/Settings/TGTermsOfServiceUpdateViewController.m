@@ -32,10 +32,8 @@ static void TGTermsOfServiceComplain(NSString *message) {
 @implementation TGTermsOfServiceUpdateViewController
 
 - (instancetype)init {
-	__block __weak TGTermsOfServiceUpdateViewController *source = nil;
-	self = [super initWithBuilder:^{ return TGTermsOfServiceScreenBuild(source); } style:TGTermsOfServiceScreenStyle()];
+	self = [super init];
 	if (self) {
-		source = self;
 		self.termsId = [[TGClient shared] pendingTermsOfServiceId];
 		NSString *text = [[TGClient shared] pendingTermsOfServiceText];
 		NSArray *entities = [[TGClient shared] pendingTermsOfServiceEntities];
