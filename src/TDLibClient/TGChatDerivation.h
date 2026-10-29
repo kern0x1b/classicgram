@@ -5,6 +5,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+TDChat *_Nullable TGChatFromNewChatUpdate(NSDictionary *update);
 BOOL TGChatIsPrivate(TDChat *chat);
 BOOL TGChatIsSecret(TDChat *chat);
 BOOL TGChatIsChannel(TDChat *chat);
