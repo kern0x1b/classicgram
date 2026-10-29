@@ -2,50 +2,33 @@
 #import "TGDateUtils.h"
 #import "TGLocalization.h"
 #import "TGFlattenValues.h"
+#import "TDLib.h"
 
 static NSDictionary *TGFCDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSArray *TGFCArray(id value) {
-	return [value isKindOfClass:NSArray.class] ? value : nil;
+NSString *TGFirstUsername(TDUser *user) {
+	NSString *active = user.usernames.activeUsernames.firstObject;
+	return active ?: user.usernames.editableUsername ?: @"";
 }
 
-static NSString *TGFCString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
-static NSNumber *TGFCFileId(NSDictionary *file) {
-	NSDictionary *f = TGFCDict(file);
-	NSNumber *fid = [TGFlattenDictOf(f)[@"id"] isKindOfClass:NSNumber.class] ? TGFlattenDictOf(f)[@"id"] : nil;
-	return fid;
-}
-
-NSString *TGFirstUsername(NSDictionary *user) {
-	NSDictionary *names = TGFCDict(TGFlattenDictOf(user)[@"usernames"]);
-	NSArray *active = TGFCArray(TGFlattenDictOf(names)[@"active_usernames"]);
-	if ([TGFlattenCollectionOf(active) count] && [active[0] isKindOfClass:NSString.class])
-		return active[0];
-	return TGFCString(TGFlattenDictOf(names)[@"editable_username"]);
-}
-
-NSDictionary *TGFlatUser(NSDictionary *u) {
-	if (![u isKindOfClass:NSDictionary.class] ||
-		![TGFlattenStringOf(TGFlattenDictOf(u)[@"@type"]) isEqualToString:@"user"])
+NSDictionary *TGFlatUser(TDUser *user) {
+	if (!user)
 		return nil;
-	NSNumber *photo = TGFCFileId(TGFlattenDictOf(TGFCDict(TGFlattenDictOf(u)[@"profile_photo"]))[@"small"]);
+	NSNumber *photo = user.profilePhoto.small ? @(user.profilePhoto.small.identifier) : nil;
 	return @{
-		@"id" : TGFlattenDictOf(u)[@"id"] ?: @(0),
-		@"first_name" : TGFCString(TGFlattenDictOf(u)[@"first_name"]),
-		@"last_name" : TGFCString(TGFlattenDictOf(u)[@"last_name"]),
-		@"phone" : TGFCString(TGFlattenDictOf(u)[@"phone_number"]),
-		@"username" : TGFirstUsername(u),
+		@"id" : @(user.identifier),
+		@"first_name" : user.firstName,
+		@"last_name" : user.lastName,
+		@"phone" : user.phoneNumber,
+		@"username" : TGFirstUsername(user),
 		@"photoFileId" : photo ?: (id)[NSNull null],
-		@"isContact" : @(TGFlattenBool(TGFlattenDictOf(u)[@"is_contact"])),
-		@"isMutualContact" : @(TGFlattenBool(TGFlattenDictOf(u)[@"is_mutual_contact"])),
-		@"isCloseFriend" : @(TGFlattenBool(TGFlattenDictOf(u)[@"is_close_friend"])),
-		@"isPremium" : @(TGFlattenBool(TGFlattenDictOf(u)[@"is_premium"])),
-		@"restrictionReason" : TGFCString(TGFlattenDictOf(TGFCDict(TGFlattenDictOf(u)[@"restriction_info"]))[@"restriction_reason"]),
+		@"isContact" : @(user.isContact),
+		@"isMutualContact" : @(user.isMutualContact),
+		@"isCloseFriend" : @(user.isCloseFriend),
+		@"isPremium" : @(user.isPremium),
+		@"restrictionReason" : user.restrictionInfo.restrictionReason ?: @"",
 	};
 }
 
