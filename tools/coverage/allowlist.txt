@@ -2,8 +2,8 @@ setTdlibParameters | not implemented: account
 checkAuthenticationPremiumPurchase | not implemented: premium
 setAuthenticationPremiumPurchaseTransaction | not implemented: premium
 requestQrCodeAuthentication | not implemented: account
-getAuthenticationPasskeyParameters | not implemented: account
-checkAuthenticationPasskey | not implemented: account
+getAuthenticationPasskeyParameters | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+checkAuthenticationPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 checkAuthenticationWebToken | not implemented: account
 sendAuthenticationFirebaseSms | not implemented: account
 checkAuthenticationBotToken | not implemented: account
@@ -71,10 +71,10 @@ addChatWelcomeMessage | not implemented: messages
 editChatWelcomeMessage | not implemented: messages
 deleteChatWelcomeMessage | not implemented: messages
 deleteAllChatWelcomeMessages | not implemented: messages
-getPasskeyParameters | not implemented: account
-addLoginPasskey | not implemented: account
-getLoginPasskeys | not implemented: account
-removeLoginPasskey | not implemented: account
+getPasskeyParameters | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+addLoginPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+getLoginPasskeys | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
+removeLoginPasskey | deliberately not implemented: passkeys need the platform passkey API, which the iOS 6 SDK does not have
 getCustomEmojiReactionAnimations | not implemented: messages
 clearRecentReactions | not implemented: messages
 setPaidMessageReactionType | not implemented: payments
