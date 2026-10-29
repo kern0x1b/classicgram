@@ -221,8 +221,7 @@
 	}
 
 	if ([m.message.content.typeName isEqualToString:@"messageChecklist"])
-		resolved.checklistTitleText = m.flat[@"checklistTitle"]
-			?: TGStr_Attachment_Todo();
+		resolved.checklistTitleText = m.checklistTitle;
 
 	NSString *sendState = [self sendStateForMessage:m];
 	if ([sendState isEqualToString:@"pending"])

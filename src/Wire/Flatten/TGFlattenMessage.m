@@ -89,7 +89,7 @@ static NSString *TGServiceTitleForChat(TGFlattenContext *context, int64_t chatId
 	return title.length ? title : nil;
 }
 
-static NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId) {
+NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId) {
 	if (!userId)
 		return TGStr_Premium_GiftedTitle_Someone();
 	NSString *name = context.userName ? context.userName(userId) : nil;
@@ -106,10 +106,6 @@ static int64_t TGServiceSenderId(id sender) {
 	if (user)
 		return user;
 	return TGTDLibInt64(TGFlattenDictOf(((NSDictionary *)sender))[@"chat_id"]);
-}
-
-static NSString *TGServiceSenderName(TGFlattenContext *context, id sender) {
-	return TGServiceUserName(context, TGServiceSenderId(sender));
 }
 
 static NSString *TGServiceUserList(TGFlattenContext *context, NSArray<NSNumber *> *userIds) {
@@ -1636,32 +1632,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"richCoverW" : richCoverW ?: (id)[NSNull null],
 		@"richCoverH" : richCoverH ?: (id)[NSNull null],
 	};
-
-	NSDictionary *checklist = TGFlattenDictOf(content)[@"list"];
-	if ([checklist isKindOfClass:NSDictionary.class]) {
-		NSArray *rawTasks = TGFlattenDictOf(checklist)[@"tasks"];
-		NSMutableArray *tasks = [NSMutableArray arrayWithCapacity:[TGFlattenCollectionOf(rawTasks) count]];
-		for (NSDictionary *task in TGFlattenCollectionOf(rawTasks)) {
-			if (![task isKindOfClass:NSDictionary.class])
-				continue;
-			BOOL done = [TGFlattenDictOf(task)[@"completed_by"] isKindOfClass:NSDictionary.class];
-			[tasks addObject:@{
-				@"id" : TGFlattenDictOf(task)[@"id"] ?: @0,
-				@"text" : TGFlattenDictOf(TGFlattenDictOf(task)[@"text"])[@"text"] ?: @"",
-				@"done" : @(done),
-				@"completedByName" : (done ? TGServiceSenderName(context, TGFlattenDictOf(task)[@"completed_by"]) : nil) ?: @"",
-			}];
-		}
-		NSMutableDictionary *withChecklist = [flat mutableCopy];
-		withChecklist[@"checklistTitle"] = TGFlattenDictOf(TGFlattenDictOf(checklist)[@"title"])[@"text"]
-			?: TGStr_Attachment_Todo();
-		withChecklist[@"checklistTasks"] = tasks;
-		withChecklist[@"checklistCanAdd"] = TGFlattenDictOf(checklist)[@"can_add_tasks"] ?: @NO;
-		withChecklist[@"checklistCanMark"] = TGFlattenDictOf(checklist)[@"can_mark_tasks_as_done"] ?: @NO;
-		withChecklist[@"checklistOthersCanAdd"] = TGFlattenDictOf(checklist)[@"others_can_add_tasks"] ?: @NO;
-		withChecklist[@"checklistOthersCanMark"] = TGFlattenDictOf(checklist)[@"others_can_mark_tasks_as_done"] ?: @NO;
-		return [withChecklist copy];
-	}
 
 	return flat;
 }

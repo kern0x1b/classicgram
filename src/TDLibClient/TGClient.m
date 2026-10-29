@@ -783,28 +783,25 @@ NSString *const TGMessageDataKey = @"message";
 NSString *const TGMessageDeletedIdKey = @"deletedId";
 
 TGFlattenContext *TGCurrentFlattenContext(void) {
-	static TGFlattenContext *context = nil;
-	if (!context) {
-		context = [TGFlattenContext new];
-		context.userName = ^NSString *(int64_t userId) {
-			return [[TGClient shared] nameForUserId:userId];
-		};
-		context.botServiceText = ^NSString *(NSDictionary *message) {
-			return [[TGClient shared] botServiceTextForMessage:message];
-		};
-		context.secretServiceText = ^NSString *(NSDictionary *message) {
-			return [[TGClient shared] secretServiceTextForMessage:message];
-		};
-		context.rememberFileState = ^(NSDictionary *file) {
-			[[TGClient shared] rememberStateOfFileObject:file notify:NO];
-		};
-		context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t chatId) {
-			return [TGClient reactionChipsFromInteractionInfo:interactionInfo chatId:chatId];
-		};
-		context.reactionSummary = ^NSString *(NSArray *chips) {
-			return [TGClient reactionSummaryFromChips:chips];
-		};
-	}
+	TGFlattenContext *context = [TGFlattenContext new];
+	context.userName = ^NSString *(int64_t userId) {
+		return [[TGClient shared] nameForUserId:userId];
+	};
+	context.botServiceText = ^NSString *(NSDictionary *message) {
+		return [[TGClient shared] botServiceTextForMessage:message];
+	};
+	context.secretServiceText = ^NSString *(NSDictionary *message) {
+		return [[TGClient shared] secretServiceTextForMessage:message];
+	};
+	context.rememberFileState = ^(NSDictionary *file) {
+		[[TGClient shared] rememberStateOfFileObject:file notify:NO];
+	};
+	context.reactionChips = ^NSArray *(NSDictionary *interactionInfo, int64_t chatId) {
+		return [TGClient reactionChipsFromInteractionInfo:interactionInfo chatId:chatId];
+	};
+	context.reactionSummary = ^NSString *(NSArray *chips) {
+		return [TGClient reactionSummaryFromChips:chips];
+	};
 	context.myUserId = [[[TGClient shared].me objectForKey:@"id"] longLongValue];
 	context.ignoresSensitiveContentRestrictions =
 		[TGClient shared].ignoresSensitiveContentRestrictions;

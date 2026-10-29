@@ -75,7 +75,8 @@ static TGMessageContentKind TGMessageItemBuilderKind(NSDictionary *flat, NSStrin
 	return TGMessageContentKindUnsupported;
 }
 
-static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocation *location, TGMessageContentKind kind, TGMessageMedia *media) {
+static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessagePresentation *presentation, TGMessageContentKind kind, TGMessageMedia *media) {
+	TDLocation *location = presentation.location;
 	switch (kind) {
 		case TGMessageContentKindText:
 			return [TGTextContent new];
@@ -226,9 +227,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocat
 							 explanationEntities:TGMessagePollExplanationEntities(flat)];
 		}
 		case TGMessageContentKindChecklist: {
-			NSArray *rawTasks = [flat[@"checklistTasks"] isKindOfClass:NSArray.class]
-				? flat[@"checklistTasks"]
-				: @[];
+			NSArray *rawTasks = presentation.checklistTasks ?: @[];
 			NSMutableArray<TGChecklistTask *> *tasks = [NSMutableArray arrayWithCapacity:rawTasks.count];
 			for (NSDictionary *task in rawTasks) {
 				if (![task isKindOfClass:NSDictionary.class])
@@ -239,12 +238,12 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocat
 											 isDone:[task[@"done"] boolValue]]];
 			}
 			TGChecklistContent *checklistContent = [TGChecklistContent alloc];
-			return [checklistContent initWithTitle:flat[@"checklistTitle"] ?: TGStr_Attachment_Todo()
+			return [checklistContent initWithTitle:presentation.checklistTitle ?: TGStr_Attachment_Todo()
 											 tasks:tasks
-									   canAddTasks:[flat[@"checklistCanAdd"] boolValue]
-								canMarkTasksAsDone:[flat[@"checklistCanMark"] boolValue]
-								 othersCanAddTasks:[flat[@"checklistOthersCanAdd"] boolValue]
-						  othersCanMarkTasksAsDone:[flat[@"checklistOthersCanMark"] boolValue]];
+									   canAddTasks:presentation.checklistCanAdd
+								canMarkTasksAsDone:presentation.checklistCanMark
+								 othersCanAddTasks:presentation.checklistOthersCanAdd
+						  othersCanMarkTasksAsDone:presentation.checklistOthersCanMark];
 		}
 		case TGMessageContentKindLocation: {
 			TGLocationContent *locationContent = [TGLocationContent alloc];
@@ -291,7 +290,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TDLocat
 
 	TGMessageContentKind kind = TGMessageItemBuilderKind(flat, presentation.restrictionReason, isService);
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-	TGMessageContent *content = TGMessageItemBuilderContent(flat, presentation.location, kind, media);
+	TGMessageContent *content = TGMessageItemBuilderContent(flat, presentation, kind, media);
 
 	NSString *reactionsSummaryText = [flat[@"reactions"] isKindOfClass:NSString.class]
 		? flat[@"reactions"]

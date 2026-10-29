@@ -1583,6 +1583,49 @@ TGTestOutcome TGFlattenMessageTestPresentationDeadlinesUseContextNow(void) {
 	return outcome;
 }
 
+TGTestOutcome TGFlattenMessageTestChecklistPresentationNamesCompleters(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDMessage *checklist = [TDMessage objectWithJSON:@{
+		@"@type" : @"message",
+		@"id" : @5000000070,
+		@"is_outgoing" : @NO,
+		@"date" : @1700000070,
+		@"content" : @{
+			@"@type" : @"messageChecklist",
+			@"list" : @{
+				@"@type" : @"checklist",
+				@"title" : @{@"@type" : @"formattedText", @"text" : @"Plan", @"entities" : @[]},
+				@"tasks" : @[
+					@{@"@type" : @"checklistTask", @"id" : @1,
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"book", @"entities" : @[]},
+						@"completed_by" : @{@"@type" : @"messageSenderUser", @"user_id" : @1002},
+						@"completion_date" : @1700000071},
+					@{@"@type" : @"checklistTask", @"id" : @2,
+						@"text" : @{@"@type" : @"formattedText", @"text" : @"pack", @"entities" : @[]}},
+				],
+				@"can_add_tasks" : @YES,
+				@"can_mark_tasks_as_done" : @YES,
+				@"others_can_add_tasks" : @NO,
+				@"others_can_mark_tasks_as_done" : @YES,
+			},
+		},
+	}];
+	TGMessagePresentation *presented = [TGMessagePresentation presentationOfFlat:@{TGMessageModelKey : checklist} context:TGFlattenMessageTestContext()];
+	NSArray *tasks = presented.checklistTasks;
+	TGTestExpectEqualLongLong(&outcome, tasks.count, 2,
+		"a checklist's tasks must present one row per task, in order");
+	TGTestExpectTrue(&outcome, [tasks[0][@"done"] boolValue] && [tasks[0][@"completedByName"] isEqualToString:@"Bob"],
+		"a completed task must name the user who completed it, looked up through the context");
+	TGTestExpectTrue(&outcome, ![tasks[1][@"done"] boolValue] && [tasks[1][@"completedByName"] length] == 0,
+		"an open task must present no completer name");
+	TGTestExpectTrue(&outcome, [presented.checklistTitle isEqualToString:@"Plan"] && presented.checklistCanAdd &&
+		presented.checklistCanMark && !presented.checklistOthersCanAdd && presented.checklistOthersCanMark,
+		"the checklist's title and its four permission flags must come from the typed list");
+
+	return outcome;
+}
+
 TGTestOutcome TGFlattenMessageTestSendErrorMessageReadsSlowModeFromChatsById(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 

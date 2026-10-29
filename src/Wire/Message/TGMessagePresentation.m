@@ -4,6 +4,32 @@
 #import "TGStrings.h"
 #import "TGFlattenMessage.h"
 
+static TDChecklist *TGChecklistOf(TDMessageContent *content) {
+	return [content isKindOfClass:TDMessageChecklist.class] ? ((TDMessageChecklist *)content).list : nil;
+}
+
+static int64_t TGPresentationSenderId(TDMessageSender *sender) {
+	if ([sender isKindOfClass:TDMessageSenderUser.class])
+		return ((TDMessageSenderUser *)sender).userId;
+	if ([sender isKindOfClass:TDMessageSenderChat.class])
+		return ((TDMessageSenderChat *)sender).chatId;
+	return 0;
+}
+
+static NSArray *TGChecklistTaskDictionaries(TDChecklist *list, TGFlattenContext *context) {
+	NSMutableArray *tasks = [NSMutableArray arrayWithCapacity:list.tasks.count];
+	for (TDChecklistTask *task in list.tasks) {
+		BOOL done = task.completedBy != nil;
+		[tasks addObject:@{
+			@"id" : @(task.identifier),
+			@"text" : task.text.text ?: @"",
+			@"done" : @(done),
+			@"completedByName" : done ? TGServiceUserName(context, TGPresentationSenderId(task.completedBy)) : @"",
+		}];
+	}
+	return tasks;
+}
+
 static BOOL TGContentHasSpoiler(TDMessageContent *content) {
 	if ([content isKindOfClass:TDMessagePhoto.class])
 		return ((TDMessagePhoto *)content).hasSpoiler;
@@ -54,6 +80,8 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 		_liveExpiresAt = [message.content isKindOfClass:TDMessageLiveLocation.class]
 			? TGDestructDeadlineFromRemaining(((TDMessageLiveLocation *)message.content).expiresIn, context.now)
 			: 0;
+		TDChecklist *checklist = TGChecklistOf(message.content);
+		_checklistTasks = checklist ? TGChecklistTaskDictionaries(checklist, context) : nil;
 		_hasSpoiler = TGContentHasSpoiler(message.content) ||
 			(message.restrictionInfo.hasSensitiveContent && !context.ignoresSensitiveContentRestrictions);
 	}
@@ -89,6 +117,27 @@ NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
 	if ([content isKindOfClass:TDMessageLiveLocation.class])
 		return ((TDMessageLiveLocation *)content).location.livePeriod;
 	return 0;
+}
+
+- (nullable NSString *)checklistTitle {
+	TDChecklist *checklist = TGChecklistOf(self.message.content);
+	return checklist ? (checklist.title.text ?: TGStr_Attachment_Todo()) : nil;
+}
+
+- (BOOL)checklistCanAdd {
+	return TGChecklistOf(self.message.content).canAddTasks;
+}
+
+- (BOOL)checklistCanMark {
+	return TGChecklistOf(self.message.content).canMarkTasksAsDone;
+}
+
+- (BOOL)checklistOthersCanAdd {
+	return TGChecklistOf(self.message.content).othersCanAddTasks;
+}
+
+- (BOOL)checklistOthersCanMark {
+	return TGChecklistOf(self.message.content).othersCanMarkTasksAsDone;
 }
 
 - (nullable TDLocation *)location {

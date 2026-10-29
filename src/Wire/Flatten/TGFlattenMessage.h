@@ -27,6 +27,7 @@ NSTimeInterval TGDestructDeadlineFromRemaining(NSTimeInterval remainingSeconds, 
 NSTimeInterval TGRemainingSecondsUntilDestruct(NSTimeInterval deadline, NSTimeInterval now);
 
 NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context);
+NSString *TGServiceUserName(TGFlattenContext *context, int64_t userId);
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
 
 @class TDMessageContent;

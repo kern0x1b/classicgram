@@ -51,12 +51,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"richCoverFileId": @[NSNumber.class, NSNull.class],
 			@"richCoverW": @[NSNumber.class, NSNull.class],
 			@"richCoverH": @[NSNumber.class, NSNull.class],
-			@"checklistTitle": @[NSString.class],
-			@"checklistTasks": @[NSArray.class],
-			@"checklistCanAdd": @[NSNumber.class],
-			@"checklistCanMark": @[NSNumber.class],
-			@"checklistOthersCanAdd": @[NSNumber.class],
-			@"checklistOthersCanMark": @[NSNumber.class],
 		};
 	});
 	return table;
