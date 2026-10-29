@@ -21,7 +21,7 @@ static TDError *TGWebLinksFailure(void) {
 #pragma mark - link routing
 
 - (void)resolveLink:(NSString *)url
-		 completion:(void (^)(NSDictionary *, TDError *))completion {
+		 completion:(void (^)(TDInternalLinkType *, TDError *))completion {
 	if (url.length == 0) {
 		if (completion)
 			completion(nil, TGWebLinksFailure());
@@ -35,12 +35,11 @@ static TDError *TGWebLinksFailure(void) {
 				completion(nil, error);
 				return;
 			}
-			NSDictionary *info = TGWebLinkInternalInfo(result, url);
-			if (!info) {
+			if (!result) {
 				completion(nil, TGWebLinksFailure());
 				return;
 			}
-			completion(info, nil);
+			completion(result, nil);
 		}];
 }
 

@@ -15,6 +15,7 @@
 #import "TGClient+Bots.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+WebLinks.h"
+#import "TGWebLinkDerivation.h"
 #import "TGChatSummary.h"
 #import "TGClient+Search.h"
 #import "TGClient+Contacts.h"
@@ -323,12 +324,11 @@
 
 - (void)resolveAndOpenLink:(NSString *)url {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] resolveLink:url completion:^(NSDictionary *link, TDError *error) {
+	[[TGClient shared] resolveLink:url completion:^(TDInternalLinkType *link, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSString *kind = link[@"kind"];
-		if ([kind isEqualToString:@"message"]) {
+		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeMessage) {
 			[[TGClient shared] resolveMessageLink:url completion:^(NSDictionary *info) {
 				TGChatViewController *innerSelf = weakSelf;
 				if (!innerSelf)
@@ -341,9 +341,9 @@
 			}];
 			return;
 		}
-		if ([strongSelf routeInternalLink:link])
+		if ([strongSelf routeInternalLink:link originalUrl:url])
 			return;
-		if (link && ![link[@"supported"] boolValue]) {
+		if (link && !TGWebLinkTypeSupported(link)) {
 			[strongSelf explainUnsupportedLink:url];
 			return;
 		}
@@ -351,13 +351,12 @@
 	}];
 }
 
-- (BOOL)routeInternalLink:(NSDictionary *)link {
-	NSString *kind = link[@"kind"];
-	if (!kind.length)
+- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl {
+	if (!link)
 		return NO;
 
-	if ([kind isEqualToString:@"publicChat"] || [kind isEqualToString:@"publicChatUsername"]) {
-		NSString *username = link[@"username"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypePublicChat) {
+		NSString *username = ((TDInternalLinkTypePublicChat *)link).chatUsername;
 		if (!username.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -374,8 +373,8 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"userToken"]) {
-		NSString *token = link[@"token"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeUserToken) {
+		NSString *token = ((TDInternalLinkTypeUserToken *)link).token;
 		if (!token.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -393,8 +392,10 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"chatInvite"]) {
-		NSString *invite = link[@"inviteLink"] ?: link[@"link"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatInvite) {
+		NSString *invite = ((TDInternalLinkTypeChatInvite *)link).inviteLink;
+		if (!invite.length)
+			invite = originalUrl;
 		if (!invite.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -418,8 +419,8 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"languagePack"]) {
-		NSString *packId = link[@"languagePackId"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeLanguagePack) {
+		NSString *packId = ((TDInternalLinkTypeLanguagePack *)link).languagePackId;
 		if (!packId.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -449,13 +450,13 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"chatAffiliateProgram"]) {
-		NSString *username = link[@"username"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatAffiliateProgram) {
+		NSString *username = ((TDInternalLinkTypeChatAffiliateProgram *)link).username;
 		if (!username.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
 		TGClient *client = [TGClient shared];
-		NSString *referrer = link[@"referrer"];
+		NSString *referrer = ((TDInternalLinkTypeChatAffiliateProgram *)link).referrer;
 		[client chatAffiliateProgramWithUsername:username referrer:referrer completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
 			if (!strongSelf)
@@ -469,8 +470,8 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"stickerSet"]) {
-		NSString *name = link[@"stickerSetName"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeStickerSet) {
+		NSString *name = ((TDInternalLinkTypeStickerSet *)link).stickerSetName;
 		if (!name.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -490,16 +491,16 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"oauth"]) {
-		NSString *url = link[@"url"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeOauth) {
+		NSString *url = ((TDInternalLinkTypeOauth *)link).url;
 		if (!url.length)
 			return NO;
 		[self presentOauthLoginForUrl:url];
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"premiumGiftCode"]) {
-		NSString *code = link[@"code"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypePremiumGiftCode) {
+		NSString *code = ((TDInternalLinkTypePremiumGiftCode *)link).code;
 		if (!code.length)
 			return NO;
 		TGPremiumViewController *premium = [[TGPremiumViewController alloc] init];
@@ -508,8 +509,10 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"chatBoost"]) {
-		NSString *url = link[@"url"] ?: link[@"link"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeChatBoost) {
+		NSString *url = ((TDInternalLinkTypeChatBoost *)link).url;
+		if (!url.length)
+			url = originalUrl;
 		if (!url.length)
 			return NO;
 		__weak typeof(self) weakSelf = self;
@@ -531,24 +534,24 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"instantView"]) {
-		NSString *articleUrl = link[@"url"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeInstantView) {
+		NSString *articleUrl = ((TDInternalLinkTypeInstantView *)link).url;
 		if (!articleUrl.length)
 			return NO;
-		[self openInstantView:articleUrl fallbackURL:link[@"fallbackUrl"]];
+		[self openInstantView:articleUrl fallbackURL:((TDInternalLinkTypeInstantView *)link).fallbackUrl];
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"invoice"]) {
-		NSString *name = link[@"invoiceName"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeInvoice) {
+		NSString *name = ((TDInternalLinkTypeInvoice *)link).invoiceName;
 		if (!name.length)
 			return NO;
 		[TGStarsViewController presentInvoiceNamed:name fromViewController:self];
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"upgradedGift"]) {
-		NSString *name = link[@"upgradedGiftName"];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeUpgradedGift) {
+		NSString *name = ((TDInternalLinkTypeUpgradedGift *)link).name;
 		if (!name.length)
 			return NO;
 		TGUpgradedGiftInfoViewController *info = [[TGUpgradedGiftInfoViewController alloc]
@@ -558,83 +561,82 @@
 		return YES;
 	}
 
-	if ([kind isEqualToString:@"settings"])
-		return [self routeSettingsLink:link];
+	if (link.kind == TDInternalLinkTypeKindInternalLinkTypeSettings)
+		return [self routeSettingsLink:((TDInternalLinkTypeSettings *)link).section];
 
 	return NO;
 }
 
-- (BOOL)routeSettingsLink:(NSDictionary *)link {
-	NSString *section = link[@"section"];
-	if (!section.length)
+- (BOOL)routeSettingsLink:(TDSettingsSection *)section {
+	if (!section)
 		return NO;
 
-	if ([section isEqualToString:@"devices"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionDevices) {
 		[self.navigationController pushViewController:[[TGSessionsViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"privacyAndSecurity"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionPrivacyAndSecurity) {
 		[self.navigationController pushViewController:[[TGPrivacyViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"chatFolders"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionChatFolders) {
 		TGFolderListViewController *folders = [[TGFolderListViewController alloc] init];
 		[self.navigationController pushViewController:folders animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"editProfile"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionEditProfile) {
 		[self.navigationController pushViewController:[[TGEditProfileViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"premium"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionPremium) {
 		[self.navigationController pushViewController:[[TGPremiumViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"myStars"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionMyStars) {
 		[self.navigationController pushViewController:[[TGStarsViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"sendGift"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionSendGift) {
 		TGStarsViewController *gifts = [[TGStarsViewController alloc] init];
 		gifts.opensGiftCatalogue = YES;
 		[self.navigationController pushViewController:gifts animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"dataAndStorage"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionDataAndStorage) {
 		[self.navigationController pushViewController:[[TGDataViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"appearance"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionAppearance) {
 		[self.navigationController pushViewController:[[TGAppearanceViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"notifications"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionNotifications) {
 		[self.navigationController pushViewController:[[TGNotificationSettingsViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"language"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionLanguage) {
 		TGAppLanguageViewController *settings = [[TGAppLanguageViewController alloc] init];
 		[self.navigationController pushViewController:settings animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"inAppBrowser"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionInAppBrowser) {
 		[self.navigationController pushViewController:[[TGWebBrowserSettingsViewController alloc] init] animated:YES];
 		return YES;
 	}
 
-	if ([section isEqualToString:@"faq"] || [section isEqualToString:@"privacyPolicy"]) {
-		NSString *url = [section isEqualToString:@"faq"]
+	if (section.kind == TDSettingsSectionKindSettingsSectionFaq || section.kind == TDSettingsSectionKindSettingsSectionPrivacyPolicy) {
+		NSString *url = section.kind == TDSettingsSectionKindSettingsSectionFaq
 			? @"https://telegram.org/faq"
 			: @"https://telegram.org/privacy";
 		UIViewController *browser = [TGWebViewController controllerForURLString:url];
@@ -645,7 +647,7 @@
 		return YES;
 	}
 
-	if ([section isEqualToString:@"askQuestion"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionAskQuestion) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] publicChatWithUsername:@"BotSupport" completion:^(TGChatSummary *chat, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;
@@ -660,7 +662,7 @@
 		return YES;
 	}
 
-	if ([section isEqualToString:@"qrCode"]) {
+	if (section.kind == TDSettingsSectionKindSettingsSectionQrCode) {
 		__weak typeof(self) weakSelf = self;
 		[[TGClient shared] publicLinkWithCompletion:^(NSString *url, NSInteger expiresIn, TDError *error) {
 			TGChatViewController *strongSelf = weakSelf;

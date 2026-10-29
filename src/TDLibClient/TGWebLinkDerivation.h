@@ -8,7 +8,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-NSDictionary *_Nullable TGWebLinkInternalInfo(TDInternalLinkType *_Nullable type, NSString *_Nullable original);
+BOOL TGWebLinkTypeSupported(TDInternalLinkType *_Nullable type);
 NSString *_Nullable TGWebLinkDeepLinkText(TDDeepLinkInfo *_Nullable info);
 BOOL TGWebLinkDeepLinkNeedsUpdate(TDDeepLinkInfo *_Nullable info);
 NSDictionary *_Nullable TGWebLinkPreview(TDLinkPreview *_Nullable preview);

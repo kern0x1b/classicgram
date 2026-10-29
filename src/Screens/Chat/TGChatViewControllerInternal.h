@@ -11,6 +11,8 @@
 #import "TGAudioMetadata.h"
 #import "TGChatComposerState.h"
 #import "TDOauthLinkInfo.h"
+@class TDInternalLinkType;
+@class TDSettingsSection;
 #import "TGFileStatusView.h"
 #import "TGRichText.h"
 #import "TGChatLayoutBridge.h"
@@ -954,8 +956,8 @@ BOOL TGChatIsPad(void);
 - (BOOL)handleRichTapInRow:(NSInteger)row;
 - (void)reloadRow:(NSInteger)row;
 - (void)resolveAndOpenLink:(NSString *)url;
-- (BOOL)routeInternalLink:(NSDictionary *)link;
-- (BOOL)routeSettingsLink:(NSDictionary *)link;
+- (BOOL)routeInternalLink:(TDInternalLinkType *)link originalUrl:(NSString *)originalUrl;
+- (BOOL)routeSettingsLink:(TDSettingsSection *)section;
 - (void)presentOauthLoginForUrl:(NSString *)url;
 - (void)presentOauthMatchCodePickerForUrl:(NSString *)url
 									 info:(TDOauthLinkInfo *)info

@@ -7,6 +7,7 @@
 #import "TDLinkPreview.h"
 #import "TDPageBlock.h"
 #import "TDWebPageInstantView.h"
+#import "TDLib.h"
 
 TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -17,31 +18,22 @@ TGTestOutcome TGWebLinkDerivationTestInternalLinkKinds(void) {
 		@"draft_text" : @"hi",
 		@"open_profile" : @NO,
 	}];
-	NSDictionary *info = TGWebLinkInternalInfo(publicChat, @"https://t.me/durov");
-	TGTestExpectTrue(&outcome, [info[@"kind"] isEqualToString:@"publicChat"],
-			"a public chat link reads as the publicChat kind");
-	TGTestExpectTrue(&outcome, [info[@"username"] isEqualToString:@"durov"],
-			"a public chat link carries its username");
-	TGTestExpectTrue(&outcome, [info[@"draftText"] isEqualToString:@"hi"],
-			"a public chat link carries its draft text");
-	TGTestExpectTrue(&outcome, [info[@"supported"] boolValue],
-			"a public chat link is supported by the client");
-	TGTestExpectTrue(&outcome, [info[@"link"] isEqualToString:@"https://t.me/durov"],
-			"the original link is kept on the info");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypePublicChat *)publicChat).chatUsername isEqualToString:@"durov"],
+		"a public chat link carries its username");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypePublicChat *)publicChat).draftText isEqualToString:@"hi"],
+		"a public chat link carries its draft text");
+	TGTestExpectTrue(&outcome, TGWebLinkTypeSupported(publicChat),
+		"a public chat link is supported by the client");
 
 	TDInternalLinkType *webApp = [TDInternalLinkType objectWithJSON:@{
 		@"@type" : @"internalLinkTypeWebApp",
 		@"bot_username" : @"bot",
 		@"web_app_short_name" : @"app",
 	}];
-	NSDictionary *appInfo = TGWebLinkInternalInfo(webApp, @"https://t.me/bot/app");
-	TGTestExpectTrue(&outcome, ![appInfo[@"supported"] boolValue],
-			"a web app link is reported as unsupported by the client");
-	TGTestExpectTrue(&outcome, [appInfo[@"webAppShortName"] isEqualToString:@"app"],
-			"a web app link carries its short name");
-
-	TGTestExpectTrue(&outcome, TGWebLinkInternalInfo(nil, @"https://t.me") == nil,
-			"a missing link type yields no info, so the caller reports an error");
+	TGTestExpectTrue(&outcome, !TGWebLinkTypeSupported(webApp),
+		"a web app link is reported as unsupported by the client");
+	TGTestExpectTrue(&outcome, [((TDInternalLinkTypeWebApp *)webApp).webAppShortName isEqualToString:@"app"],
+		"a web app link carries its short name");
 	return outcome;
 }
 

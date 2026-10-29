@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TDError.h"
 #import "TGContactsService.h"
 #import "TGClient+Contacts.h"
@@ -102,10 +103,9 @@
 			completion(nil, NO, nil);
 		return;
 	}
-	[[TGClient shared] resolveLink:payload completion:^(NSDictionary *link, TDError *error) {
-		NSString *kind = link[@"kind"];
-		if ([kind isEqualToString:@"userToken"]) {
-			NSString *token = link[@"token"];
+	[[TGClient shared] resolveLink:payload completion:^(TDInternalLinkType *link, TDError *error) {
+		if (link.kind == TDInternalLinkTypeKindInternalLinkTypeUserToken) {
+			NSString *token = ((TDInternalLinkTypeUserToken *)link).token;
 			if (!token.length) {
 				if (completion)
 					completion(nil, NO, nil);
@@ -117,8 +117,8 @@
 			}];
 			return;
 		}
-		if ([kind isEqualToString:@"publicChat"]) {
-			NSString *username = link[@"username"];
+		if (link.kind == TDInternalLinkTypeKindInternalLinkTypePublicChat) {
+			NSString *username = ((TDInternalLinkTypePublicChat *)link).chatUsername;
 			if (!username.length) {
 				if (completion)
 					completion(nil, NO, nil);

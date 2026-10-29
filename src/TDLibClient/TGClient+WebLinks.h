@@ -14,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - link routing
 
 - (void)resolveLink:(NSString *)url
-		 completion:(void (^ _Nullable)(NSDictionary *_Nullable link, TDError *_Nullable error))completion;
+		 completion:(void (^_Nullable)(TDInternalLinkType *_Nullable link, TDError *_Nullable error))completion;
 
 - (void)linkForInternalType:(TDInternalLinkType *)type
 					 isHttp:(BOOL)isHttp
