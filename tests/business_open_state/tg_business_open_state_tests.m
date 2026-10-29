@@ -1,13 +1,22 @@
 #import "tg_business_open_state_tests.h"
 #import "../../src/Utilities/TGBusinessOpenState.h"
+#import "../../src/Utilities/TGBusinessOpeningDay.h"
+
+static TGBusinessOpeningDay *TGBusinessTestDay(BOOL open, NSInteger startMinute, NSInteger endMinute) {
+	TGBusinessOpeningDay *day = [[TGBusinessOpeningDay alloc] init];
+	day.open = open;
+	day.startMinute = startMinute;
+	day.endMinute = endMinute;
+	return day;
+}
 
 static NSArray *TGBusinessTestDays(void) {
 	NSMutableArray *days = [NSMutableArray array];
 	for (NSInteger i = 0; i < 7; i++)
-		[days addObject:@{@"open" : @NO, @"startMinute" : @(0), @"endMinute" : @(0)}];
-	days[0] = @{@"open" : @YES, @"startMinute" : @(9 * 60), @"endMinute" : @(18 * 60)};
-	days[1] = @{@"open" : @YES, @"startMinute" : @(0), @"endMinute" : @(24 * 60)};
-	days[2] = @{@"open" : @YES, @"startMinute" : @(10 * 60 + 30), @"endMinute" : @(10 * 60)};
+		[days addObject:TGBusinessTestDay(NO, 0, 0)];
+	days[0] = TGBusinessTestDay(YES, 9 * 60, 18 * 60);
+	days[1] = TGBusinessTestDay(YES, 0, 24 * 60);
+	days[2] = TGBusinessTestDay(YES, 10 * 60 + 30, 10 * 60);
 	return days;
 }
 

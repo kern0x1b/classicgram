@@ -1,10 +1,10 @@
 #import "TGBusinessOpenState.h"
+#import "TGBusinessOpeningDay.h"
 
-static NSDictionary *TGBusinessDay(NSArray *days, NSInteger weekday) {
-	if (![days isKindOfClass:NSArray.class] || weekday < 0 || weekday >= (NSInteger)days.count)
+static TGBusinessOpeningDay *TGBusinessDay(NSArray<TGBusinessOpeningDay *> *days, NSInteger weekday) {
+	if (weekday < 0 || weekday >= (NSInteger)days.count)
 		return nil;
-	id day = days[(NSUInteger)weekday];
-	return [day isKindOfClass:NSDictionary.class] ? day : nil;
+	return days[(NSUInteger)weekday];
 }
 
 static NSString *TGBusinessClockText(NSInteger minuteOfDay) {
@@ -12,23 +12,23 @@ static NSString *TGBusinessClockText(NSInteger minuteOfDay) {
 			(long)(minuteOfDay / 60), (long)(minuteOfDay % 60)];
 }
 
-BOOL TGBusinessIsOpenAt(NSArray *days, NSInteger weekday, NSInteger minuteOfDay) {
-	NSDictionary *day = TGBusinessDay(days, weekday);
-	if (![day[@"open"] boolValue])
+BOOL TGBusinessIsOpenAt(NSArray<TGBusinessOpeningDay *> *days, NSInteger weekday, NSInteger minuteOfDay) {
+	TGBusinessOpeningDay *day = TGBusinessDay(days, weekday);
+	if (!day.open)
 		return NO;
-	NSInteger start = [day[@"startMinute"] integerValue];
-	NSInteger end = [day[@"endMinute"] integerValue];
+	NSInteger start = day.startMinute;
+	NSInteger end = day.endMinute;
 	if (end <= start)
 		return NO;
 	return minuteOfDay >= start && minuteOfDay < end;
 }
 
-NSString *TGBusinessDayIntervalText(NSArray *days, NSInteger weekday) {
-	NSDictionary *day = TGBusinessDay(days, weekday);
-	if (![day[@"open"] boolValue])
+NSString *TGBusinessDayIntervalText(NSArray<TGBusinessOpeningDay *> *days, NSInteger weekday) {
+	TGBusinessOpeningDay *day = TGBusinessDay(days, weekday);
+	if (!day.open)
 		return nil;
-	NSInteger start = [day[@"startMinute"] integerValue];
-	NSInteger end = [day[@"endMinute"] integerValue];
+	NSInteger start = day.startMinute;
+	NSInteger end = day.endMinute;
 	if (end <= start)
 		return nil;
 	if (start == 0 && end >= 24 * 60)
