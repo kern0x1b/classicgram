@@ -29,7 +29,6 @@
 #import "AppDelegate+I18nDump.h"
 #import "TGPasscodeLock.h"
 #import "TGVisibleAlerts.h"
-#import "TGFrameTimeLogger.h"
 #import "TGChatLayoutBridge.h"
 #import "TGDiskCache.h"
 
@@ -288,15 +287,6 @@ static NSString *const TGHarnessCommandPath = @"/tmp/tgcmd";
 				[bridge cacheCountsDescription],
 				chatTable.bounds.size.width, top.view.bounds.size.width);
 		});
-		return YES;
-	}
-
-	if ([host isEqualToString:@"frametime"]) {
-		if ([arg isEqualToString:@"on"])
-			TGFrameTimeLoggingStart();
-		else
-			TGFrameTimeLoggingStop();
-		NSLog(@"PERF frametime %@", TGFrameTimeLoggingActive() ? @"on" : @"off");
 		return YES;
 	}
 
