@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGDateUtils.h"
 #import "TGStrings.h"
 #import "TGChatViewControllerInternal.h"
@@ -372,7 +373,7 @@
 			return;
 		if (![m[@"id"] isKindOfClass:NSNumber.class])
 			return;
-		int64_t messageId = [m[@"id"] longLongValue];
+		int64_t messageId = TGMessageModel(m).identifier;
 		int64_t chatId = strongSelf.chatId;
 		[[TGClient shared] messageWithId:messageId inChat:chatId completion:^(TGMessagePresentation *presented) {
 			NSDictionary *full = presented.flat;

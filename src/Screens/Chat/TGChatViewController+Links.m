@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGMessageModel.h"
 #import "TDLib.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -936,7 +937,7 @@
 		return;
 	}
 
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] fullRichMessageForMessage:messageId inChat:self.chatId
 									  completion:^(NSArray *fullBlocks, BOOL isRtl, TDError *error) {

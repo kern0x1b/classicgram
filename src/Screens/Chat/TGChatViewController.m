@@ -740,8 +740,8 @@ NSString *TGFormatByteCount(long long bytes) {
 			if (deletedId != 0) {
 				NSUInteger staleIndex = [behind indexOfObjectPassingTest:
 						^BOOL(NSDictionary *candidate, NSUInteger idx, BOOL *stop) {
-					return [candidate[@"id"] longLongValue] == deletedId;
-				}];
+							return TGMessageModel(candidate).identifier == deletedId;
+						}];
 				if (staleIndex != NSNotFound)
 					[behind removeObjectAtIndex:staleIndex];
 			}
@@ -884,7 +884,7 @@ NSString *TGFormatByteCount(long long bytes) {
 			[strongSelf purgeDeletedPinnedMessageId:deletedId];
 			NSMutableArray *left = [NSMutableArray arrayWithCapacity:strongSelf.messages.count];
 			for (NSDictionary *existing in strongSelf.messages)
-				if ([existing[@"id"] longLongValue] != deletedId)
+				if (TGMessageModel(existing).identifier != deletedId)
 					[left addObject:existing];
 			if (left.count == strongSelf.messages.count)
 				return;

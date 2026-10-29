@@ -312,7 +312,7 @@
 }
 
 - (BOOL)tgb_beginForceReplyToMessage:(NSDictionary *)m {
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return NO;
 	[self setComposeMode:TGComposeModeReply messageId:messageId];
@@ -336,7 +336,7 @@
 	}
 
 	self.botButtons = buttons;
-	self.botButtonsMessageId = [m[@"id"] longLongValue];
+	self.botButtonsMessageId = TGMessageModel(m).identifier;
 	self.botButtonsMessageInvoicePaid = [m[@"invoicePaid"] boolValue];
 	self.botButtonsRow = row;
 

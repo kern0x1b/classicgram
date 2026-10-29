@@ -1,4 +1,5 @@
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
@@ -274,7 +275,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if (!self.liveLocationMessageId)
 		return nil;
 	for (NSDictionary *m in self.messages)
-		if ([m[@"id"] longLongValue] == self.liveLocationMessageId)
+		if (TGMessageModel(m).identifier == self.liveLocationMessageId)
 			return m;
 	return nil;
 }

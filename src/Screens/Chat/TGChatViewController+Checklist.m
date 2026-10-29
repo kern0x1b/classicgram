@@ -1,4 +1,5 @@
 #import "TGClient+Messages.h"
+#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -48,7 +49,7 @@
 
 - (void)promptAddChecklistTaskForRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	if (!messageId)
 		return;
 
@@ -67,7 +68,7 @@
 
 - (void)toggleChecklistTaskAtIndex:(NSUInteger)index atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	NSArray *tasks = m[@"checklistTasks"];
 	if (!messageId || index >= tasks.count)
 		return;
@@ -129,7 +130,7 @@
 
 - (void)showChecklistTaskMenuAtIndex:(NSUInteger)index atRow:(NSInteger)row {
 	NSDictionary *m = [self messageAtRow:row];
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	NSArray *tasks = m[@"checklistTasks"];
 	if (!messageId || index >= tasks.count)
 		return;

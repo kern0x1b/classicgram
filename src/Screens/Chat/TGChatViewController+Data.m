@@ -1499,7 +1499,7 @@ static const CGFloat kEmptyPlateHeight = 116.0f;
 	NSDictionary *last = [self messageAtRow:[self displayRowCount] - 1];
 	if (![last[@"id"] isKindOfClass:NSNumber.class])
 		return YES;
-	return [last[@"id"] longLongValue] >= newest;
+	return TGMessageModel(last).identifier >= newest;
 }
 
 - (BOOL)historyStopsShortOfTheNewest {

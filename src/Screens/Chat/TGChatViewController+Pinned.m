@@ -1,4 +1,5 @@
 #import "TGClient+ChatManagement.h"
+#import "TGMessageModel.h"
 #import "TDError.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
@@ -108,7 +109,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	NSDictionary *m = self.pinnedMessages[index];
 	self.pinnedMessage = m;
-	self.pinnedMessageId = [m[@"id"] longLongValue];
+	self.pinnedMessageId = TGMessageModel(m).identifier;
 
 	NSString *text = [self pinnedBannerBodyFor:m];
 	NSString *caption = [self pinnedBannerCaption];
@@ -458,7 +459,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	BOOL affected = self.pinnedMessageId == messageId;
 	NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:self.pinnedMessages.count];
 	for (NSDictionary *m in self.pinnedMessages) {
-		if ([m[@"id"] longLongValue] == messageId)
+		if (TGMessageModel(m).identifier == messageId)
 			affected = YES;
 		else
 			[filtered addObject:m];
@@ -472,13 +473,13 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (![message isKindOfClass:NSDictionary.class] || !self.pinnedMessages.count)
 		return;
 
-	int64_t messageId = [message[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(message).identifier;
 	if (messageId == 0)
 		return;
 
 	NSInteger index = NSNotFound;
 	for (NSInteger i = 0; i < (NSInteger)self.pinnedMessages.count; i++) {
-		if ([self.pinnedMessages[i][@"id"] longLongValue] == messageId) {
+		if (TGMessageModel(self.pinnedMessages[i]).identifier == messageId) {
 			index = i;
 			break;
 		}
@@ -497,7 +498,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (messageId == 0)
 		return NO;
 	for (NSDictionary *m in self.pinnedMessages)
-		if ([m[@"id"] longLongValue] == messageId)
+		if (TGMessageModel(m).identifier == messageId)
 			return YES;
 	return self.pinnedMessageId == messageId;
 }
@@ -511,7 +512,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 	if (![message isKindOfClass:NSDictionary.class] ||
 		![message[@"id"] isKindOfClass:NSNumber.class])
 		return NO;
-	int64_t messageId = [message[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(message).identifier;
 	if (messageId == 0 || [self rowForMessageId:messageId] != NSNotFound)
 		return NO;
 
