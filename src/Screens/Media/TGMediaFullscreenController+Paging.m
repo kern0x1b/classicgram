@@ -126,7 +126,7 @@
 - (void)showMinithumbOnPage:(TGMediaPageView *)page forItem:(NSDictionary *)item {
 	if (page.imageView.image)
 		return;
-	NSData *tiny = [[TGClient shared] minithumbnailData:item[@"minithumb"]];
+	NSData *tiny = TGMediaMinithumbForItem(item).data;
 	if (tiny.length == 0)
 		return;
 	UIImage *blurred = [UIImage imageWithData:tiny];

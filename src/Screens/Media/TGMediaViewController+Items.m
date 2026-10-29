@@ -64,6 +64,20 @@ TDPhoto *TGMediaPhotoForItem(NSDictionary *item) {
 	return [message.content isKindOfClass:TDMessagePhoto.class] ? ((TDMessagePhoto *)message.content).photo : nil;
 }
 
+TDMinithumbnail *TGMediaMinithumbForItem(NSDictionary *item) {
+	TDMessageContent *content = ((TDMessage *)item[@"message"]).content;
+	switch (content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			return ((TDMessagePhoto *)content).photo.minithumbnail;
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).video.minithumbnail;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).animation.minithumbnail;
+		default:
+			return nil;
+	}
+}
+
 NSNumber *TGMediaPhotoFileIdForItem(NSDictionary *item, CGFloat width, CGFloat scale) {
 	TDPhotoSize *chosen = TGBestPhotoSizeForWidthScale(TGMediaPhotoForItem(item).sizes, width, scale);
 	return chosen ? @(chosen.photo.identifier) : nil;
@@ -81,15 +95,12 @@ NSMutableDictionary *TGMediaPhotoFields(TDPhoto *photo, CGFloat scale) {
 	if (thumbUnique.length)
 		fields[@"thumbUniqueId"] = thumbUnique;
 	fields[@"fullId"] = @(large.photo.identifier);
-	NSDictionary *minithumb = photo.minithumbnail.rawJSON;
-	if (minithumb)
-		fields[@"minithumb"] = minithumb;
 	fields[@"fileType"] = TGFileTypePhoto;
 	return fields;
 }
 
 NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *file,
-	TDMinithumbnail *minithumbnail, int32_t duration, NSString *fileType) {
+	int32_t duration, NSString *fileType) {
 	TDFile *thumbFile = TGDecodableThumbnailFile(thumbnail);
 
 	NSMutableDictionary *fields = [NSMutableDictionary dictionary];
@@ -101,9 +112,6 @@ NSMutableDictionary *TGMediaMovingImageFields(TDThumbnail *thumbnail, TDFile *fi
 	if (file)
 		fields[@"fullId"] = @(file.identifier);
 	fields[@"duration"] = @(duration);
-	NSDictionary *minithumb = minithumbnail.rawJSON;
-	if (minithumb)
-		fields[@"minithumb"] = minithumb;
 	fields[@"fileType"] = fileType;
 	fields[@"isVideo"] = @(YES);
 	return fields;
@@ -135,13 +143,13 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 			break;
 		case TDMessageContentKindMessageVideo: {
 			TDVideo *video = ((TDMessageVideo *)content).video;
-			fields = TGMediaMovingImageFields(video.thumbnail, video.video, video.minithumbnail, video.duration,
+			fields = TGMediaMovingImageFields(video.thumbnail, video.video, video.duration,
 				TGFileTypeVideo);
 			break;
 		}
 		case TDMessageContentKindMessageAnimation: {
 			TDAnimation *animation = ((TDMessageAnimation *)content).animation;
-			fields = TGMediaMovingImageFields(animation.thumbnail, animation.animation, animation.minithumbnail,
+			fields = TGMediaMovingImageFields(animation.thumbnail, animation.animation,
 				animation.duration, TGFileTypeAnimation);
 			break;
 		}
@@ -156,7 +164,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	NSNumber *fullId = fields[@"fullId"];
 	NSInteger duration = [fields[@"duration"] integerValue];
 	BOOL isVideo = [fields[@"isVideo"] boolValue];
-	NSDictionary *minithumb = fields[@"minithumb"];
 	NSString *fileType = fields[@"fileType"];
 	NSString *thumbUniqueId = fields[@"thumbUniqueId"];
 
@@ -178,8 +185,6 @@ NSDictionary *TGMediaItemFromMessage(NSDictionary *message) {
 	}];
 	if ([thumbUniqueId isKindOfClass:NSString.class] && thumbUniqueId.length)
 		item[@"thumbUniqueId"] = thumbUniqueId;
-	if ([minithumb isKindOfClass:NSDictionary.class])
-		item[@"minithumb"] = minithumb;
 	return item;
 }
 
