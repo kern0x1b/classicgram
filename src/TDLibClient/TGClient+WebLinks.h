@@ -5,7 +5,9 @@
 @class TDLinkPreviewOptions;
 @class TDLoginUrlInfo;
 @class TDOauthLinkInfo;
+@class TDPageBlock;
 @class TDTMeUrl;
+@class TDWebPageInstantView;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -78,17 +80,17 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - instant view
 
 - (void)instantViewForUrl:(NSString *)url
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable view, TDError *_Nullable error))completion;
+			   completion:(void (^ _Nullable)(TDWebPageInstantView *_Nullable view, TDError *_Nullable error))completion;
 
 - (void)instantViewForUrl:(NSString *)url
 				onlyLocal:(BOOL)onlyLocal
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable view, TDError *_Nullable error))completion;
+			   completion:(void (^ _Nullable)(TDWebPageInstantView *_Nullable view, TDError *_Nullable error))completion;
 
 #pragma mark - rich messages
 
 - (void)fullRichMessageForMessage:(int64_t)messageId
 						   inChat:(int64_t)chatId
-					   completion:(void (^ _Nullable)(NSArray *_Nullable blocks, BOOL isRtl, TDError *_Nullable error))completion;
+					   completion:(void (^ _Nullable)(NSArray<TDPageBlock *> *_Nullable blocks, BOOL isRtl, TDError *_Nullable error))completion;
 
 #pragma mark - misc t.me
 

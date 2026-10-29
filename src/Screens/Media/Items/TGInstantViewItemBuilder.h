@@ -1,9 +1,11 @@
 #import <Foundation/Foundation.h>
 #import "TGInstantViewItem.h"
 
+@class TDPageBlock;
+
 @interface TGInstantViewItemBuilder : NSObject
 
-+ (TGInstantViewRowKind)rowKindForBlock:(NSDictionary *)block;
-+ (TGInstantViewItem *)itemFromBlock:(NSDictionary *)block height:(CGFloat)height width:(CGFloat)width;
++ (TGInstantViewRowKind)rowKindForBlock:(TDPageBlock *)block;
++ (TGInstantViewItem *)itemFromBlock:(TDPageBlock *)block height:(CGFloat)height width:(CGFloat)width;
 
 @end

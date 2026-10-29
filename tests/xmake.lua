@@ -485,7 +485,6 @@ local host_tests = {
     "date_utils/tg_date_utils_tests.m",
     "plural_rules/tg_plural_rules_tests.m",
     "flatten_story/tg_flatten_story_tests.m",
-    "web_page_blocks/tg_web_page_blocks_tests.m",
     "web_page_blocks/tg_page_blocks_typed_tests.m",
     "flatten_chat_management/tg_flatten_chat_management_tests.m",
     "flatten_account/tg_flatten_account_tests.m",

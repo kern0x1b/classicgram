@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGMessageModel.h"
+#import "TGPageBlocks.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "TGInstantViewRemeasure.h"
@@ -21,9 +22,9 @@
 #import "TGRichText.h"
 #import "TGProfileViewController.h"
 #import "TGHexColour.h"
+#import "TDLib.h"
 
 static const CGFloat kPreviewBar = 2.0f;
-static NSString *const kTGIVAnchorLinkScheme = @"tg-instant-view-anchor:";
 
 @interface TGInstantViewTextCell : UITableViewCell
 @property (nonatomic, assign) CGPoint lastTouchInCell;
@@ -48,94 +49,12 @@ static NSString *const kTGIVAnchorLinkScheme = @"tg-instant-view-anchor:";
 
 @end
 
-static NSArray<TDTextEntity *> *TGIVEntitiesFromRuns(NSArray *runs) {
-	NSMutableArray<TDTextEntity *> *entities = [NSMutableArray array];
-	for (id raw in runs) {
-		if (![raw isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *run = raw;
-		NSNumber *offset = [run[@"offset"] isKindOfClass:NSNumber.class] ? run[@"offset"] : nil;
-		NSNumber *length = [run[@"length"] isKindOfClass:NSNumber.class] ? run[@"length"] : nil;
-		if (!offset || !length)
-			continue;
-		NSString *kind = [run[@"kind"] isKindOfClass:NSString.class] ? run[@"kind"] : @"";
-		NSString *typeName = nil;
-		NSMutableDictionary *type = [NSMutableDictionary dictionary];
-
-		if ([kind isEqualToString:@"bold"]) {
-			typeName = @"textEntityTypeBold";
-		} else if ([kind isEqualToString:@"italic"]) {
-			typeName = @"textEntityTypeItalic";
-		} else if ([kind isEqualToString:@"underline"]) {
-			typeName = @"textEntityTypeUnderline";
-		} else if ([kind isEqualToString:@"strikethrough"]) {
-			typeName = @"textEntityTypeStrikethrough";
-		} else if ([kind isEqualToString:@"spoiler"]) {
-			typeName = @"textEntityTypeSpoiler";
-		} else if ([kind isEqualToString:@"fixed"]) {
-			typeName = @"textEntityTypeCode";
-		} else if ([kind isEqualToString:@"url"] || [kind isEqualToString:@"referenceLink"]) {
-			NSString *url = [run[@"url"] isKindOfClass:NSString.class] ? run[@"url"] : nil;
-			if (!url.length)
-				continue;
-			typeName = @"textEntityTypeTextUrl";
-			type[@"url"] = url;
-		} else if ([kind isEqualToString:@"anchorLink"]) {
-			NSString *anchor = [run[@"anchor"] isKindOfClass:NSString.class] ? run[@"anchor"] : @"";
-			NSString *url = [run[@"url"] isKindOfClass:NSString.class] ? run[@"url"] : nil;
-			if (anchor.length) {
-				typeName = @"textEntityTypeTextUrl";
-				type[@"url"] = [kTGIVAnchorLinkScheme stringByAppendingString:anchor];
-			} else if (url.length) {
-				typeName = @"textEntityTypeTextUrl";
-				type[@"url"] = url;
-			} else {
-				continue;
-			}
-		} else if ([kind isEqualToString:@"emailAddress"]) {
-			typeName = @"textEntityTypeEmailAddress";
-		} else if ([kind isEqualToString:@"phoneNumber"]) {
-			typeName = @"textEntityTypePhoneNumber";
-		} else if ([kind isEqualToString:@"mention"]) {
-			typeName = @"textEntityTypeMention";
-		} else if ([kind isEqualToString:@"mentionName"]) {
-			NSNumber *userId = [run[@"userId"] isKindOfClass:NSNumber.class] ? run[@"userId"] : nil;
-			if (!userId)
-				continue;
-			typeName = @"textEntityTypeMentionName";
-			type[@"user_id"] = userId;
-		} else if ([kind isEqualToString:@"hashtag"]) {
-			typeName = @"textEntityTypeHashtag";
-		} else if ([kind isEqualToString:@"cashtag"]) {
-			typeName = @"textEntityTypeCashtag";
-		} else if ([kind isEqualToString:@"bankCardNumber"]) {
-			typeName = @"textEntityTypeBankCardNumber";
-		} else if ([kind isEqualToString:@"botCommand"]) {
-			typeName = @"textEntityTypeBotCommand";
-		} else {
-			continue;
-		}
-		TDTextEntity *entity = TGTypedEntityMake(offset.integerValue, length.integerValue,
-			TGTextEntityTypeJSON(typeName, type));
-		if (entity)
-			[entities addObject:entity];
-	}
-	return entities;
-}
-
-static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) {
-	NSArray *runs = [block[@"runs"] isKindOfClass:NSArray.class] ? block[@"runs"] : nil;
-	if ([kind isEqualToString:@"kicker"] || !runs.count)
-		return nil;
-	return TGIVEntitiesFromRuns(runs);
-}
-
 @interface TGInstantViewController () <TGInstantViewRowBridgeDelegate>
 @end
 
 @implementation TGInstantViewController {
 	UITableView *_table;
-	NSArray *_blocks;
+	NSArray<TDPageBlock *> *_blocks;
 	NSMutableArray *_heights;
 	NSMutableDictionary *_images;
 	NSMutableSet *_imagesRequested;
@@ -181,11 +100,11 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 	}
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] instantViewForUrl:self.url completion:^(NSDictionary *view, TDError *error) {
+	[[TGClient shared] instantViewForUrl:self.url completion:^(TDWebPageInstantView *view, TDError *error) {
 		TGInstantViewController *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		NSArray *blocks = view[@"blocks"];
+		NSArray<TDPageBlock *> *blocks = view.blocks;
 		if (!blocks.count) {
 			NSString *fallback = strongSelf.fallbackUrl.length ? strongSelf.fallbackUrl : strongSelf.url;
 			[strongSelf.navigationController popViewControllerAnimated:NO];
@@ -202,7 +121,7 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 		[self adoptBlocks:_blocks];
 }
 
-- (void)adoptBlocks:(NSArray *)blocks {
+- (void)adoptBlocks:(NSArray<TDPageBlock *> *)blocks {
 	CGFloat width = self.view.bounds.size.width;
 	if (width < 1)
 		return;
@@ -210,7 +129,7 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 	__weak typeof(self) weakSelf = self;
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		NSMutableArray *heights = [NSMutableArray array];
-		for (NSDictionary *block in blocks)
+		for (TDPageBlock *block in blocks)
 			[heights addObject:@([TGInstantViewController heightForBlock:block width:width])];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			TGInstantViewController *strongSelf = weakSelf;
@@ -225,109 +144,144 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 	});
 }
 
-+ (UIFont *)fontForKind:(NSString *)kind {
-	if ([kind isEqualToString:@"title"])
-		return [UIFont boldSystemFontOfSize:19];
-	if ([kind isEqualToString:@"subtitle"])
-		return [UIFont systemFontOfSize:15];
-	if ([kind isEqualToString:@"authorDate"])
-		return [UIFont systemFontOfSize:13];
-	if ([kind isEqualToString:@"kicker"])
-		return [UIFont boldSystemFontOfSize:12];
-	if ([kind isEqualToString:@"header"])
-		return [UIFont boldSystemFontOfSize:17];
-	if ([kind isEqualToString:@"sectionHeading"])
-		return [UIFont boldSystemFontOfSize:17];
-	if ([kind isEqualToString:@"subheader"])
-		return [UIFont boldSystemFontOfSize:15];
-	if ([kind isEqualToString:@"preformatted"])
-		return [UIFont fontWithName:@"Courier" size:13];
-	if ([kind isEqualToString:@"blockQuote"] || [kind isEqualToString:@"pullQuote"])
-		return [UIFont italicSystemFontOfSize:15];
-	if ([kind isEqualToString:@"footer"])
-		return [UIFont systemFontOfSize:13];
-	return [UIFont systemFontOfSize:15];
++ (BOOL)blockIsText:(TDPageBlock *)block {
+	switch (block.kind) {
+		case TDPageBlockKindPageBlockTitle:
+		case TDPageBlockKindPageBlockSubtitle:
+		case TDPageBlockKindPageBlockAuthorDate:
+		case TDPageBlockKindPageBlockKicker:
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSubheader:
+		case TDPageBlockKindPageBlockSectionHeading:
+		case TDPageBlockKindPageBlockParagraph:
+		case TDPageBlockKindPageBlockPreformatted:
+		case TDPageBlockKindPageBlockFooter:
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+		case TDPageBlockKindPageBlockList:
+			return YES;
+		default:
+			return NO;
+	}
 }
 
-+ (UIColor *)colourForKind:(NSString *)kind {
-	if ([kind isEqualToString:@"kicker"])
-		return TGColourFromHex(0x0E7ACD);
-	if ([kind isEqualToString:@"subtitle"])
-		return TGColourFromHex(0x62768A);
-	if ([kind isEqualToString:@"authorDate"])
-		return TGColourFromHex(0x999999);
-	if ([kind isEqualToString:@"footer"])
-		return TGColourFromHex(0x697487);
-	return TGColourFromHex(0x141617);
++ (BOOL)blockIsMedia:(TDPageBlock *)block {
+	switch (block.kind) {
+		case TDPageBlockKindPageBlockPhoto:
+		case TDPageBlockKindPageBlockCover:
+		case TDPageBlockKindPageBlockAnimation:
+		case TDPageBlockKindPageBlockVideo:
+			return YES;
+		default:
+			return NO;
+	}
 }
 
-+ (BOOL)kindIsText:(NSString *)kind {
-	static NSSet *known = nil;
-	if (!known)
-		known = [NSSet setWithObjects:@"title", @"subtitle", @"authorDate", @"kicker",
-			@"header", @"subheader", @"sectionHeading", @"paragraph", @"preformatted",
-			@"footer", @"blockQuote", @"pullQuote", @"list", nil];
-	return [known containsObject:(kind ?: @"")];
++ (UIFont *)fontForBlock:(TDPageBlock *)block {
+	switch (block.kind) {
+		case TDPageBlockKindPageBlockTitle:
+			return [UIFont boldSystemFontOfSize:19];
+		case TDPageBlockKindPageBlockSubtitle:
+			return [UIFont systemFontOfSize:15];
+		case TDPageBlockKindPageBlockAuthorDate:
+			return [UIFont systemFontOfSize:13];
+		case TDPageBlockKindPageBlockKicker:
+			return [UIFont boldSystemFontOfSize:12];
+		case TDPageBlockKindPageBlockHeader:
+		case TDPageBlockKindPageBlockSectionHeading:
+			return [UIFont boldSystemFontOfSize:17];
+		case TDPageBlockKindPageBlockSubheader:
+			return [UIFont boldSystemFontOfSize:15];
+		case TDPageBlockKindPageBlockPreformatted:
+			return [UIFont fontWithName:@"Courier" size:13];
+		case TDPageBlockKindPageBlockBlockQuote:
+		case TDPageBlockKindPageBlockPullQuote:
+			return [UIFont italicSystemFontOfSize:15];
+		case TDPageBlockKindPageBlockFooter:
+			return [UIFont systemFontOfSize:13];
+		default:
+			return [UIFont systemFontOfSize:15];
+	}
 }
 
-+ (NSString *)textOfBlock:(NSDictionary *)block {
-	NSString *kind = block[@"kind"];
-	if ([kind isEqualToString:@"list"]) {
++ (UIColor *)colourForBlock:(TDPageBlock *)block {
+	switch (block.kind) {
+		case TDPageBlockKindPageBlockKicker:
+			return TGColourFromHex(0x0E7ACD);
+		case TDPageBlockKindPageBlockSubtitle:
+			return TGColourFromHex(0x62768A);
+		case TDPageBlockKindPageBlockAuthorDate:
+			return TGColourFromHex(0x999999);
+		case TDPageBlockKindPageBlockFooter:
+			return TGColourFromHex(0x697487);
+		default:
+			return TGColourFromHex(0x141617);
+	}
+}
+
++ (NSString *)textOfBlock:(TDPageBlock *)block {
+	NSString *trimmed = nil;
+	if (block.kind == TDPageBlockKindPageBlockList) {
 		NSMutableString *lines = [NSMutableString string];
-		for (NSDictionary *item in block[@"items"]) {
-			NSString *label = item[@"label"] ?: @"•";
+		for (TDPageBlockListItem *item in ((TDPageBlockList *)block).items) {
+			NSString *label = item.label.length ? item.label : @"•";
 			NSMutableString *body = [NSMutableString string];
-			for (NSDictionary *nested in item[@"blocks"]) {
-				NSString *text = nested[@"text"];
+			for (TDPageBlock *nested in item.blocks) {
+				NSString *text = TGPageRichText(TGPageBlockText(nested), nil);
 				if (text.length)
 					[body appendFormat:@"%@ ", text];
 			}
 			[lines appendFormat:@"%@  %@\n", label, [body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]];
 		}
-		return [lines stringByTrimmingCharactersInSet:
-				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-	}
-	if ([kind isEqualToString:@"blockQuote"] || [kind isEqualToString:@"pullQuote"]) {
-		NSString *own = block[@"text"];
+		trimmed = [lines stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	} else if (block.kind == TDPageBlockKindPageBlockBlockQuote || block.kind == TDPageBlockKindPageBlockPullQuote) {
+		NSString *own = TGPageRichText(TGPageBlockText(block), nil);
 		if (own.length)
 			return own;
 		NSMutableString *body = [NSMutableString string];
-		for (NSDictionary *nested in block[@"blocks"]) {
-			NSString *text = nested[@"text"];
+		NSArray<TDPageBlock *> *nested = block.kind == TDPageBlockKindPageBlockBlockQuote
+			? ((TDPageBlockBlockQuote *)block).blocks
+			: @[];
+		for (TDPageBlock *inner in nested) {
+			NSString *text = TGPageRichText(TGPageBlockText(inner), nil);
 			if (text.length)
 				[body appendFormat:@"%@\n", text];
 		}
-		return [body stringByTrimmingCharactersInSet:
-				[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+		trimmed = [body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+	} else {
+		return TGPageRichText(TGPageBlockText(block), nil);
 	}
-	return block[@"text"] ?: @"";
+	return trimmed;
 }
 
-+ (CGFloat)textWidthForKind:(NSString *)kind width:(CGFloat)width {
++ (CGFloat)textWidthForBlock:(TDPageBlock *)block width:(CGFloat)width {
 	CGFloat inset = 15;
-	if ([kind isEqualToString:@"blockQuote"] || [kind isEqualToString:@"pullQuote"])
+	if (block.kind == TDPageBlockKindPageBlockBlockQuote || block.kind == TDPageBlockKindPageBlockPullQuote)
 		inset += 10;
-	if ([kind isEqualToString:@"list"])
+	if (block.kind == TDPageBlockKindPageBlockList)
 		inset += 20;
 	return width - inset - 15;
 }
 
-+ (NSArray *)styledEntitiesForBlock:(NSDictionary *)block kind:(NSString *)kind {
-	return TGIVStyledEntitiesForBlock(block, kind);
++ (NSArray<TDTextEntity *> *)styledEntitiesForBlock:(TDPageBlock *)block {
+	if (block.kind == TDPageBlockKindPageBlockKicker)
+		return nil;
+	NSArray<TDTextEntity *> *entities = nil;
+	TGPageRichText(TGPageBlockText(block), &entities);
+	return entities;
 }
 
-+ (CGFloat)heightForBlock:(NSDictionary *)block width:(CGFloat)width {
-	NSString *kind = block[@"kind"] ?: @"unsupported";
-
-	if ([kind isEqualToString:@"divider"])
++ (CGFloat)heightForBlock:(TDPageBlock *)block width:(CGFloat)width {
+	if (block.kind == TDPageBlockKindPageBlockDivider)
 		return 17;
-	if ([kind isEqualToString:@"anchor"])
+	if (block.kind == TDPageBlockKindPageBlockAnchor)
 		return 0;
-	if ([kind isEqualToString:@"photo"] || [kind isEqualToString:@"cover"] ||
-		[kind isEqualToString:@"animation"] || [kind isEqualToString:@"video"]) {
-		CGFloat w = [block[@"width"] floatValue], h = [block[@"height"] floatValue];
+	if ([self blockIsMedia:block]) {
+		NSInteger mediaWidth = 0, mediaHeight = 0;
+		TGPageMediaSize(block, &mediaWidth, &mediaHeight);
+		CGFloat w = mediaWidth, h = mediaHeight;
 		CGFloat picture = (w > 1 && h > 1) ? MIN(width * (h / w), width) : 180;
-		NSString *caption = block[@"captionText"];
+		NSString *caption = TGPageRichText(TGPageMediaCaptionText(block), nil);
 		CGFloat captionH = 0;
 		if (caption.length) {
 			CGSize s = [caption sizeWithFont:[UIFont systemFontOfSize:13]
@@ -337,30 +291,30 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 		}
 		return ceil(picture) + captionH + 11;
 	}
-	if (![self kindIsText:kind])
+	if (![self blockIsText:block])
 		return 66;
 
 	NSString *text = [self textOfBlock:block];
 	if (!text.length)
 		return 0;
-	CGFloat top = [kind isEqualToString:@"sectionHeading"] ? 8 : 0;
-	CGFloat textWidth = [self textWidthForKind:kind width:width];
-	NSArray *entities = TGIVStyledEntitiesForBlock(block, kind);
+	CGFloat top = block.kind == TDPageBlockKindPageBlockSectionHeading ? 8 : 0;
+	CGFloat textWidth = [self textWidthForBlock:block width:width];
+	NSArray<TDTextEntity *> *entities = [self styledEntitiesForBlock:block];
 	if (entities.count) {
-		UIFont *font = [self fontForKind:kind];
+		UIFont *font = [self fontForBlock:block];
 		TGRichTextPalette *palette = [TGRichTextPalette paletteWithFont:font
-																  colour:[self colourForKind:kind]
+																  colour:[self colourForBlock:block]
 															  linkColour:TGColourFromHex(0x0E7ACD)
 															accentColour:TGColourFromHex(0x0E7ACD)];
 		NSAttributedString *styled = TGRichTextBuild(text, entities, palette, YES);
 		TGRichTextLayout *layout = [TGRichTextLayout layoutWithText:styled
-																width:textWidth
-															 maxLines:0
-															alignment:NSTextAlignmentLeft
-													   expandedBlocks:nil];
+															  width:textWidth
+														   maxLines:0
+														  alignment:NSTextAlignmentLeft
+													 expandedBlocks:nil];
 		return ceil(layout.size.height) + 11 + top;
 	}
-	CGSize s = [text sizeWithFont:[self fontForKind:kind]
+	CGSize s = [text sizeWithFont:[self fontForBlock:block]
 				constrainedToSize:CGSizeMake(textWidth, 20000)
 					lineBreakMode:NSLineBreakByWordWrapping];
 	return ceil(s.height) + 11 + top;
@@ -376,9 +330,9 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 	return [_heights[indexPath.row] floatValue];
 }
 
-- (void)fetchImageForBlock:(NSDictionary *)block {
-	NSNumber *blockFileId = block[@"photoFileId"];
-	if (![blockFileId isKindOfClass:NSNumber.class])
+- (void)fetchImageForBlock:(TDPageBlock *)block {
+	NSNumber *blockFileId = TGPageMediaFileId(block);
+	if (!blockFileId)
 		return;
 	[self fetchImageForFileId:blockFileId.longLongValue];
 }
@@ -436,7 +390,7 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 	TGInstantViewTextCell *cell = (TGInstantViewTextCell *)[tableView dequeueReusableCellWithIdentifier:reuse];
 	if (!cell) {
 		cell = [[TGInstantViewTextCell alloc] initWithStyle:UITableViewCellStyleDefault
-											 reuseIdentifier:reuse];
+											reuseIdentifier:reuse];
 		cell.selectionStyle = UITableViewCellSelectionStyleNone;
 		cell.backgroundColor = [UIColor whiteColor];
 
@@ -482,24 +436,22 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 
 	if (indexPath.row >= (NSInteger)_blocks.count)
 		return cell;
-	NSDictionary *block = _blocks[indexPath.row];
-	NSString *kind = block[@"kind"] ?: @"unsupported";
+	TDPageBlock *block = _blocks[indexPath.row];
 	CGFloat height = [_heights[indexPath.row] floatValue];
 	CGFloat width = tableView.bounds.size.width;
 
-	if ([kind isEqualToString:@"divider"]) {
+	if (block.kind == TDPageBlockKindPageBlockDivider) {
 		bar.hidden = NO;
 		bar.backgroundColor = [[TGTheme shared] separatorColour];
 		bar.frame = CGRectMake(15, 8, width - 30, 1);
 		return cell;
 	}
 
-	if ([kind isEqualToString:@"photo"] || [kind isEqualToString:@"cover"] ||
-		[kind isEqualToString:@"animation"] || [kind isEqualToString:@"video"]) {
+	if ([TGInstantViewController blockIsMedia:block]) {
 		[self fetchImageForBlock:block];
-		NSNumber *fileId = block[@"photoFileId"];
-		UIImage *image = [fileId isKindOfClass:NSNumber.class] ? _images[fileId] : nil;
-		NSString *text = block[@"captionText"];
+		NSNumber *fileId = TGPageMediaFileId(block);
+		UIImage *image = fileId ? _images[fileId] : nil;
+		NSString *text = TGPageRichText(TGPageMediaCaptionText(block), nil);
 		CGFloat captionH = 0;
 		if (text.length) {
 			CGSize s = [text sizeWithFont:[UIFont systemFontOfSize:13]
@@ -520,11 +472,11 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 		return cell;
 	}
 
-	if (![TGInstantViewController kindIsText:kind]) {
+	if (![TGInstantViewController blockIsText:block]) {
 		body.hidden = NO;
 		body.font = [UIFont systemFontOfSize:15];
 		body.textColor = TGColourFromHex(0x141617);
-		NSString *title = block[@"text"];
+		NSString *title = TGPageRichText(TGPageBlockText(block), nil);
 		body.text = title.length
 			? TGStr_Chat_TapToOpenInSafari(title)
 			: TGStr_Chat_TapToOpenInSafariGeneric();
@@ -535,27 +487,27 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 
 	NSString *text = [TGInstantViewController textOfBlock:block];
 	CGFloat inset = 15;
-	if ([kind isEqualToString:@"blockQuote"] || [kind isEqualToString:@"pullQuote"]) {
+	if (block.kind == TDPageBlockKindPageBlockBlockQuote || block.kind == TDPageBlockKindPageBlockPullQuote) {
 		inset += 10;
 		bar.hidden = NO;
 		bar.backgroundColor = TGColourFromHex(0x0E7ACD);
 		bar.frame = CGRectMake(15, 4, kPreviewBar, MAX(0, height - 11));
 	}
-	if ([kind isEqualToString:@"list"])
+	if (block.kind == TDPageBlockKindPageBlockList)
 		inset += 20;
 
-	CGFloat top = [kind isEqualToString:@"sectionHeading"] ? 12 : 4;
+	CGFloat top = block.kind == TDPageBlockKindPageBlockSectionHeading ? 12 : 4;
 	body.hidden = NO;
-	body.font = [TGInstantViewController fontForKind:kind];
-	body.textColor = [TGInstantViewController colourForKind:kind];
-	body.text = [kind isEqualToString:@"kicker"] ? text.uppercaseString : text;
-	body.backgroundColor = [kind isEqualToString:@"preformatted"]
+	body.font = [TGInstantViewController fontForBlock:block];
+	body.textColor = [TGInstantViewController colourForBlock:block];
+	body.text = block.kind == TDPageBlockKindPageBlockKicker ? text.uppercaseString : text;
+	body.backgroundColor = block.kind == TDPageBlockKindPageBlockPreformatted
 		? TGColourFromHex(0xEEF1F4)
 		: [UIColor clearColor];
-	body.frame = CGRectMake(inset, top, [TGInstantViewController textWidthForKind:kind width:width],
+	body.frame = CGRectMake(inset, top, [TGInstantViewController textWidthForBlock:block width:width],
 		MAX(0, height - 11 - (top - 4)));
 
-	NSArray *entities = TGIVStyledEntitiesForBlock(block, kind);
+	NSArray<TDTextEntity *> *entities = [TGInstantViewController styledEntitiesForBlock:block];
 	if (entities.count) {
 		TGRichTextPalette *palette = [TGRichTextPalette paletteWithFont:body.font
 																  colour:body.textColor
@@ -574,12 +526,12 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (indexPath.row >= (NSInteger)_blocks.count)
 		return;
-	NSDictionary *block = _blocks[indexPath.row];
-	if ([TGInstantViewController kindIsText:block[@"kind"]]) {
+	TDPageBlock *block = _blocks[indexPath.row];
+	if ([TGInstantViewController blockIsText:block]) {
 		[self followTappedRichLinkAtIndexPath:indexPath];
 		return;
 	}
-	NSString *link = block[@"url"] ?: self.url;
+	NSString *link = TGPageBlockURL(block) ?: self.url;
 	if (link.length)
 		[TGWebViewController openURLString:link fromViewController:self];
 }
@@ -627,8 +579,8 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 		return;
 
 	if ([kind isEqualToString:@"url"]) {
-		if ([value hasPrefix:kTGIVAnchorLinkScheme]) {
-			[self scrollToAnchorNamed:[value substringFromIndex:kTGIVAnchorLinkScheme.length]];
+		if ([value hasPrefix:TGPageAnchorLinkScheme]) {
+			[self scrollToAnchorNamed:[value substringFromIndex:TGPageAnchorLinkScheme.length]];
 			return;
 		}
 		[TGWebViewController openURLString:value fromViewController:self];
@@ -679,8 +631,9 @@ static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, 
 		return;
 	}
 	for (NSUInteger i = 0; i < _blocks.count; i++) {
-		NSDictionary *candidate = _blocks[i];
-		if ([candidate[@"kind"] isEqualToString:@"anchor"] && [candidate[@"name"] isEqualToString:anchor]) {
+		TDPageBlock *candidate = _blocks[i];
+		if (candidate.kind == TDPageBlockKindPageBlockAnchor &&
+			[((TDPageBlockAnchor *)candidate).name isEqualToString:anchor]) {
 			[_table scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:i inSection:0]
 						   atScrollPosition:UITableViewScrollPositionTop
 								   animated:YES];

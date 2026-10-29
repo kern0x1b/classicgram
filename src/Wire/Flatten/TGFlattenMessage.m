@@ -9,7 +9,7 @@
 #import "TGBase64.h"
 #import "TGClient+MessageContent.h"
 #import "TGChatDerivation.h"
-#import "TGWebPageDerivation.h"
+#import "TGPageBlocks.h"
 #import "TGFlattenMessages.h"
 #import "TGPaymentsDerivation.h"
 #import "TGLocalization.h"
@@ -964,72 +964,40 @@ static NSString *TGReplyOriginName(TGFlattenContext *context, TDMessageOrigin *o
 	return signature.length ? signature : nil;
 }
 
-static NSString *TGRichBlockPlainText(NSDictionary *block) {
-	NSString *text = TGFlattenDictOf(block)[@"text"];
-	if ([text isKindOfClass:NSString.class] && TGFlattenLength(text))
-		return text;
-	NSArray *nested = TGFlattenDictOf(block)[@"blocks"];
-	if (![nested isKindOfClass:NSArray.class])
-		return @"";
-	NSMutableString *joined = [NSMutableString string];
-	for (NSDictionary *inner in TGFlattenCollectionOf(nested)) {
-		if (![inner isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *innerText = TGRichBlockPlainText(inner);
-		if (TGFlattenLength(innerText)) {
-			if (TGFlattenLength(joined))
-				[joined appendString:@" "];
-			[joined appendString:innerText];
-		}
-	}
-	return joined;
-}
-
-static NSDictionary *TGRichMessageSummary(NSArray *blocks) {
+static NSDictionary *TGRichMessageSummary(NSArray<TDPageBlock *> *blocks) {
 	NSString *kicker = nil, *title = nil, *subtitle = nil;
 	NSMutableString *snippet = [NSMutableString string];
 	NSNumber *coverFileId = nil, *coverW = nil, *coverH = nil;
 
-	for (NSDictionary *block in TGFlattenCollectionOf(blocks)) {
-		if (![block isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *kind = TGFlattenDictOf(block)[@"kind"];
-
-		if (!coverFileId && ([TGFlattenStringOf(kind) isEqualToString:@"photo"] || [TGFlattenStringOf(kind) isEqualToString:@"cover"])) {
-			NSNumber *fileId = TGFlattenDictOf(block)[@"photoFileId"];
-			if ([fileId isKindOfClass:NSNumber.class] && TGFlattenLongLong(fileId) != 0) {
+	for (TDPageBlock *block in blocks) {
+		if (block.kind == TDPageBlockKindPageBlockPhoto || block.kind == TDPageBlockKindPageBlockCover) {
+			NSNumber *fileId = TGPageMediaFileId(block);
+			if (!coverFileId && fileId.longLongValue != 0) {
+				NSInteger width = 0, height = 0;
+				TGPageMediaSize(block, &width, &height);
 				coverFileId = fileId;
-				coverW = TGFlattenDictOf(block)[@"width"];
-				coverH = TGFlattenDictOf(block)[@"height"];
-			}
-			for (NSDictionary *nested in TGFlattenCollectionOf(TGFlattenDictOf(block)[@"blocks"])) {
-				NSNumber *nestedFileId = TGFlattenDictOf(nested)[@"photoFileId"];
-				if (!coverFileId && [nestedFileId isKindOfClass:NSNumber.class] &&
-					TGFlattenLongLong(nestedFileId) != 0) {
-					coverFileId = nestedFileId;
-					coverW = TGFlattenDictOf(nested)[@"width"];
-					coverH = TGFlattenDictOf(nested)[@"height"];
-				}
+				coverW = @(width);
+				coverH = @(height);
 			}
 			continue;
 		}
-		if (![kicker length] && [TGFlattenStringOf(kind) isEqualToString:@"kicker"]) {
-			kicker = TGRichBlockPlainText(block);
+		if (![kicker length] && block.kind == TDPageBlockKindPageBlockKicker) {
+			kicker = TGPageBlockPlainText(block);
 			continue;
 		}
-		if (![title length] && [TGFlattenStringOf(kind) isEqualToString:@"title"]) {
-			title = TGRichBlockPlainText(block);
+		if (![title length] && block.kind == TDPageBlockKindPageBlockTitle) {
+			title = TGPageBlockPlainText(block);
 			continue;
 		}
-		if (![subtitle length] && [TGFlattenStringOf(kind) isEqualToString:@"subtitle"]) {
-			subtitle = TGRichBlockPlainText(block);
+		if (![subtitle length] && block.kind == TDPageBlockKindPageBlockSubtitle) {
+			subtitle = TGPageBlockPlainText(block);
 			continue;
 		}
-		if (TGFlattenLength(snippet) < 240 &&
-			([TGFlattenStringOf(kind) isEqualToString:@"paragraph"] || [TGFlattenStringOf(kind) isEqualToString:@"header"] ||
-				[TGFlattenStringOf(kind) isEqualToString:@"subheader"] || [TGFlattenStringOf(kind) isEqualToString:@"blockQuote"] ||
-				[TGFlattenStringOf(kind) isEqualToString:@"pullQuote"] || [TGFlattenStringOf(kind) isEqualToString:@"footer"])) {
-			NSString *text = TGRichBlockPlainText(block);
+		BOOL snippetKind = block.kind == TDPageBlockKindPageBlockParagraph || block.kind == TDPageBlockKindPageBlockHeader ||
+			block.kind == TDPageBlockKindPageBlockSubheader || block.kind == TDPageBlockKindPageBlockBlockQuote ||
+			block.kind == TDPageBlockKindPageBlockPullQuote || block.kind == TDPageBlockKindPageBlockFooter;
+		if (TGFlattenLength(snippet) < 240 && snippetKind) {
+			NSString *text = TGPageBlockPlainText(block);
 			if (TGFlattenLength(text)) {
 				if (TGFlattenLength(snippet))
 					[snippet appendString:@"  "];
@@ -1494,7 +1462,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			}
 			case TDMessageContentKindMessageRichMessage: {
 				TDRichMessage *rich = [TDMessageRichMessage objectWithJSON:content].message;
-				richBlocks = TGWebPageBlocks(rich.blocks);
+				richBlocks = rich.blocks ?: @[];
 				richIsFull = rich.isFull || ![richBlocks count];
 				richIsRtl = rich.isRtl;
 				NSDictionary *summary = TGRichMessageSummary(richBlocks);

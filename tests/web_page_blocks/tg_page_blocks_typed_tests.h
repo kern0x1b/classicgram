@@ -8,5 +8,7 @@ TGTestOutcome TGPageBlocksTypedTestAnchorAndEmptyRichTextEntities(void);
 TGTestOutcome TGPageBlocksTypedTestMentionNameCarriesUserId(void);
 TGTestOutcome TGPageBlocksTypedTestPlainTextJoinsNestedBlocks(void);
 TGTestOutcome TGPageBlocksTypedTestPhotoSizeFileIdAndCoverURL(void);
+TGTestOutcome TGPageBlocksTypedTestLinkAndFormattingKindsMapToEntityTypes(void);
+TGTestOutcome TGPageBlocksTypedTestNilNodesHaveNoText(void);
 
 #endif

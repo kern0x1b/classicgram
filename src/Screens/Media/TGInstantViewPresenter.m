@@ -9,7 +9,7 @@
 
 - (void)updateWithBlocks:(NSArray *)blocks width:(CGFloat)width {
 	NSMutableArray<TGInstantViewItem *> *items = [NSMutableArray arrayWithCapacity:blocks.count];
-	for (NSDictionary *block in blocks) {
+	for (TDPageBlock *block in blocks) {
 		CGFloat height = [TGInstantViewController heightForBlock:block width:width];
 		[items addObject:[TGInstantViewItemBuilder itemFromBlock:block height:height width:width]];
 	}
