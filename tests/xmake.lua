@@ -472,6 +472,9 @@ local host_tests = {
     "update_replay/tg_update_replay_tests.m",
     "update_replay/tg_update_replay_harness.m",
     "update_replay/tg_update_replay_accessors.m",
+    "chat_rows/tg_chat_rows_run.m",
+    "chat_rows/tg_chat_rows_flat.m",
+    "chat_rows/tg_chat_rows_host_doubles.m",
     "typed_requests/tg_typed_requests_tests.m",
     "typed_answer/tg_typed_answer_tests.m",
     "translation_answer/tg_translation_answer_tests.m",
@@ -701,6 +704,10 @@ target("host-tests")
         import("update_replay.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), replay)
         target:add("files", path.join(replay, "*.m"))
         target:add("includedirs", replay, path.join(os.projectdir(), "tests", "update_replay"))
+        local chat_rows = path.join(os.projectdir(), "build", "generated", "chat_rows")
+        import("chat_rows.fixtures", {rootdir = path.join(os.projectdir(), "tests")}).generate(os.projectdir(), chat_rows)
+        target:add("files", path.join(chat_rows, "*.m"))
+        target:add("includedirs", chat_rows, path.join(os.projectdir(), "tests", "chat_rows"))
     end)
 target_end()
 
