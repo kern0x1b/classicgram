@@ -1,16 +1,23 @@
 #import "TGDisappearingMedia.h"
 
-#import "TDMessageContent.h"
+#import "TDLib.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGFlattenValues.h"
 
-BOOL TGMediaContentDisappears(NSDictionary *content) {
-	if (![content isKindOfClass:NSDictionary.class])
-		return NO;
-	if (TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"]))
-		return YES;
-	return [TGFlattenDictOf(content)[@"self_destruct_type"] isKindOfClass:NSDictionary.class];
+BOOL TGMediaContentDisappears(TDMessageContent *content) {
+	switch (content.kind) {
+		case TDMessageContentKindMessagePhoto:
+			return ((TDMessagePhoto *)content).isSecret;
+		case TDMessageContentKindMessageVideo:
+			return ((TDMessageVideo *)content).isSecret;
+		case TDMessageContentKindMessageVideoNote:
+			return ((TDMessageVideoNote *)content).isSecret;
+		case TDMessageContentKindMessageAnimation:
+			return ((TDMessageAnimation *)content).isSecret;
+		default:
+			return NO;
+	}
 }
 
 BOOL TGMessageDisappears(NSDictionary *message) {
@@ -18,14 +25,11 @@ BOOL TGMessageDisappears(NSDictionary *message) {
 		return NO;
 	if ([TGFlattenDictOf(message)[@"self_destruct_type"] isKindOfClass:NSDictionary.class])
 		return YES;
-	return TGMediaContentDisappears(TGFlattenDictOf(message)[@"content"]);
+	return TGMediaContentDisappears([TDMessageContent objectWithJSON:TGFlattenDictOf(message)[@"content"]]);
 }
 
-NSString *TGDisappearingMediaLabel(NSString *contentType) {
-	if (![contentType isKindOfClass:NSString.class])
-		return nil;
-	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(contentType);
-	switch (contentKind) {
+NSString *TGDisappearingMediaLabel(TDMessageContent *content) {
+	switch (content.kind) {
 		case TDMessageContentKindMessagePhoto:
 			return TGStr_SecretImage_Title();
 		case TDMessageContentKindMessageVideo:

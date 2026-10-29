@@ -33,10 +33,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *message, TGFlattenContext *context)
 NSString *TGMessagePreview(NSDictionary *message, TGFlattenContext *context);
 NSArray *TGFlattenEntities(id raw);
 
-NSString *_Nullable TGMessageContentKindLabel(NSDictionary *_Nullable content);
+@class TDMessageContent;
+NSString *_Nullable TGMessageContentKindLabel(TDMessageContent *_Nullable content);
 NSString *_Nullable TGMessageKindLabel(NSString *_Nullable kind);
-
-BOOL TGMessageIsScheduled(NSDictionary *message);
 
 NSString *_Nullable TGPinnedDescriptorForContentKind(NSString *kind);
 NSString *_Nullable TGComposePinnedNotice(NSString *actor, NSString *_Nullable descriptor);

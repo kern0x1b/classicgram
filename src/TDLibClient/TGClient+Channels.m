@@ -4,7 +4,6 @@
 #import "TGClient+TypedAnswer.h"
 #import "TGClient+Channels.h"
 #import "TGChannelsDerivation.h"
-#import "TGFlattenChannels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 
@@ -436,7 +435,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGChannelsFlattenBoostSlots(result.slots, [[NSDate date] timeIntervalSince1970]), nil);
+			completion(result.slots, nil);
 		}];
 }
 
@@ -455,7 +454,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGChannelsFlattenBoostSlots(result.slots, [[NSDate date] timeIntervalSince1970]), nil);
+			completion(result.slots, nil);
 		}];
 }
 
@@ -570,7 +569,7 @@ static TDError *TGChFailure(NSString *message) {
 
 - (void)boostLevelFeaturesForChannel:(BOOL)isChannel
 							   level:(NSInteger)level
-						  completion:(void (^)(NSDictionary *features, TDError *error))completion {
+						  completion:(void (^)(TDChatBoostLevelFeatures *features, TDError *error))completion {
 	[self sendFunction:[[TDGetChatBoostLevelFeatures alloc] initWithIsChannel:isChannel level:(int32_t)level]
 		typedCompletion:^(TDChatBoostLevelFeatures *result, TDError *error) {
 			if (!completion)
@@ -579,7 +578,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGChannelsFlattenLevelFeatures(result), nil);
+			completion(result, nil);
 		}];
 }
 
@@ -593,9 +592,7 @@ static TDError *TGChFailure(NSString *message) {
 				completion(nil, nil, error);
 				return;
 			}
-			NSMutableArray *levels = [NSMutableArray array];
-			for (TDChatBoostLevelFeatures *level in result.features)
-				[levels addObject:TGChannelsFlattenLevelFeatures(level)];
+			NSArray *levels = result.features;
 			NSDictionary *minimums = @{
 				@"min_profile_background_custom_emoji_boost_level" : @(result.minProfileBackgroundCustomEmojiBoostLevel),
 				@"min_background_custom_emoji_boost_level" : @(result.minBackgroundCustomEmojiBoostLevel),

@@ -16,31 +16,6 @@ NSDictionary *TGGroupsMemberIdentity(TDMessageSender *sender) {
 	};
 }
 
-NSDictionary *TGGroupsMemberRestriction(TDChatMemberStatus *status) {
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusRestricted) {
-		TDChatMemberStatusRestricted *restricted = (TDChatMemberStatusRestricted *)status;
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @(restricted.restrictedUntilDate),
-			@"permissions" : [restricted.permissions flagDictionary] ?: @{},
-		};
-	}
-	if (status.kind == TDChatMemberStatusKindChatMemberStatusBanned)
-		return @{
-			@"usesChatDefaults" : @NO,
-			@"isRestricted" : @YES,
-			@"untilDate" : @(((TDChatMemberStatusBanned *)status).bannedUntilDate),
-			@"permissions" : @{},
-		};
-	return @{
-		@"usesChatDefaults" : @YES,
-		@"isRestricted" : @NO,
-		@"untilDate" : @0,
-		@"permissions" : @{},
-	};
-}
-
 NSDictionary *TGGroupsInviteLinkInfo(TDChatInviteLink *link) {
 	if (!link)
 		return nil;

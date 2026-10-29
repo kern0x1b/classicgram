@@ -1,8 +1,10 @@
 #import <UIKit/UIKit.h>
 
+@class TDBusinessChatLink;
+
 @interface TGBusinessChatLinkEditViewController : UIViewController
 
-- (instancetype)initWithLink:(NSDictionary *)link;
+- (instancetype)initWithLink:(TDBusinessChatLink *)link;
 
 @property (nonatomic, copy) void (^onSaved)(void);
 

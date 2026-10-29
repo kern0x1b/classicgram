@@ -11,17 +11,22 @@
 #import "TGSnackbar.h"
 #import "TGQuickReplyListViewController.h"
 #import "TGClient+Messages.h"
+#import "TDLib.h"
 
 static NSString *TGBMDayText(NSInteger days) {
 	return TGStr_MessageTimer_Days(days);
 }
 
-static NSString *TGBMScheduleText(NSString *schedule) {
-	if ([schedule isEqualToString:@"outsideHours"])
+static NSString *TGBMScheduleText(TDBusinessAwayMessageScheduleKind schedule) {
+	if (schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours)
 		return TGStr_BusinessMessageSetup_ScheduleOutsideBusinessHours();
-	if ([schedule isEqualToString:@"custom"])
+	if (schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom)
 		return TGStr_BusinessMessageSetup_ScheduleCustom();
 	return TGStr_CallSettings_Always();
+}
+
+static NSString *TGBMScheduleAction(TDBusinessAwayMessageScheduleKind schedule) {
+	return [NSString stringWithFormat:@"%ld", (long)schedule];
 }
 
 @interface TGBusinessMessageViewController () <TGBusinessMessageScreenSource, UIActionSheetDelegate>
@@ -41,7 +46,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 @property (nonatomic, copy) NSArray *recipientExcludedChatIds;
 @property (nonatomic, assign) BOOL recipientExcludeSelected;
 @property (nonatomic, assign) NSInteger inactivityDays;
-@property (nonatomic, copy) NSString *schedule;
+@property (nonatomic, assign) TDBusinessAwayMessageScheduleKind schedule;
 @property (nonatomic, assign) NSTimeInterval startDate;
 @property (nonatomic, assign) NSTimeInterval endDate;
 @property (nonatomic, assign) BOOL offlineOnly;
@@ -63,7 +68,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 	source = self;
 	_kind = kind;
 	_inactivityDays = 7;
-	_schedule = @"always";
+	_schedule = TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways;
 	return self;
 }
 
@@ -101,7 +106,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)reload {
 	__weak typeof(self) weakSelf = self;
-	[TGBusinessService businessSettingsWithCompletion:^(NSDictionary *settings, TDError *error) {
+	[TGBusinessService businessSettingsWithCompletion:^(TDBusinessInfo *info, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -114,32 +119,26 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 						  onCommit:nil];
 			return;
 		}
-		NSDictionary *entry = strongSelf.kind == TGBusinessMessageGreeting
-			? settings[@"greeting"]
-			: settings[@"away"];
-		if (![entry isKindOfClass:NSDictionary.class])
-			entry = @{};
 		strongSelf.loadFailed = NO;
-		strongSelf.enabled = [entry[@"enabled"] boolValue];
-		strongSelf.shortcutId = [entry[@"shortcutId"] integerValue];
-		NSDictionary *recipients = entry[@"recipients"];
-		strongSelf.recipientExistingChats = [recipients[@"existingChats"] boolValue];
-		strongSelf.recipientNewChats = [recipients[@"newChats"] boolValue];
-		strongSelf.recipientContacts = [recipients[@"contacts"] boolValue];
-		strongSelf.recipientNonContacts = [recipients[@"nonContacts"] boolValue];
-		strongSelf.recipientChatIds = [recipients[@"chatIds"] isKindOfClass:NSArray.class] ? recipients[@"chatIds"] : @[];
-		strongSelf.recipientExcludedChatIds = [recipients[@"excludedChatIds"] isKindOfClass:NSArray.class] ? recipients[@"excludedChatIds"] : @[];
-		strongSelf.recipientExcludeSelected = [recipients[@"excludeSelected"] boolValue];
 		if (strongSelf.kind == TGBusinessMessageGreeting) {
-			NSInteger days = [entry[@"inactivityDays"] integerValue];
+			TDBusinessGreetingMessageSettings *greeting = info.greetingMessageSettings;
+			strongSelf.enabled = greeting != nil;
+			strongSelf.shortcutId = greeting.shortcutId;
+			[strongSelf applyRecipients:greeting.recipients];
+			NSInteger days = greeting.inactivityDays;
 			strongSelf.inactivityDays = days ? days : 7;
 		} else {
-			strongSelf.schedule = [entry[@"schedule"] isKindOfClass:NSString.class]
-				? entry[@"schedule"]
-				: @"always";
-			strongSelf.startDate = [entry[@"startDate"] doubleValue];
-			strongSelf.endDate = [entry[@"endDate"] doubleValue];
-			strongSelf.offlineOnly = [entry[@"offlineOnly"] boolValue];
+			TDBusinessAwayMessageSettings *away = info.awayMessageSettings;
+			strongSelf.enabled = away != nil;
+			strongSelf.shortcutId = away.shortcutId;
+			[strongSelf applyRecipients:away.recipients];
+			strongSelf.schedule = away.schedule.kind;
+			TDBusinessAwayMessageScheduleCustom *custom = away.schedule.kind == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom
+				? (TDBusinessAwayMessageScheduleCustom *)away.schedule
+				: nil;
+			strongSelf.startDate = custom.startDate;
+			strongSelf.endDate = custom.endDate;
+			strongSelf.offlineOnly = away.offlineOnly;
 		}
 		[TGBusinessService loadQuickReplyShortcuts];
 		[strongSelf resolveShortcutName];
@@ -167,7 +166,10 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)save {
 	if (!self.enabled) {
-		[self commitWithSettings:nil];
+		if (self.kind == TGBusinessMessageGreeting)
+			[TGBusinessService setBusinessGreetingMessage:nil completion:[self saveCompletion]];
+		else
+			[TGBusinessService setBusinessAwayMessage:nil completion:[self saveCompletion]];
 		return;
 	}
 	if (!self.shortcutId) {
@@ -178,39 +180,61 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 		[self showAlert:TGStr_BusinessMessageSetup_Recipients_NoneSelected()];
 		return;
 	}
-	if (self.kind != TGBusinessMessageGreeting && [self.schedule isEqualToString:@"custom"]) {
+	if (self.kind != TGBusinessMessageGreeting && self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
 		if (self.startDate <= 0 || self.endDate <= 0 || self.endDate <= self.startDate) {
 			[self showAlert:TGStr_BusinessMessageSetup_ScheduleCustomRangeInvalid()];
 			return;
 		}
 	}
-	NSDictionary *recipients = @{
-		@"existingChats" : @(self.recipientExistingChats),
-		@"newChats" : @(self.recipientNewChats),
-		@"contacts" : @(self.recipientContacts),
-		@"nonContacts" : @(self.recipientNonContacts),
-		@"chatIds" : self.recipientChatIds ?: @[],
-		@"excludedChatIds" : self.recipientExcludedChatIds ?: @[],
-		@"excludeSelected" : @(self.recipientExcludeSelected),
-	};
-	NSMutableDictionary *settings = [NSMutableDictionary dictionaryWithDictionary:@{
-		@"shortcutId" : @(self.shortcutId),
-		@"recipients" : recipients,
-	}];
+	TDBusinessRecipients *recipients = [self recipientsForSave];
 	if (self.kind == TGBusinessMessageGreeting) {
-		settings[@"inactivityDays"] = @(self.inactivityDays);
-	} else {
-		settings[@"schedule"] = self.schedule;
-		settings[@"startDate"] = @((long long)self.startDate);
-		settings[@"endDate"] = @((long long)self.endDate);
-		settings[@"offlineOnly"] = @(self.offlineOnly);
+		TDBusinessGreetingMessageSettings *greeting = [[TDBusinessGreetingMessageSettings alloc] initWithShortcutId:(int32_t)self.shortcutId
+																										 recipients:recipients
+																									 inactivityDays:(int32_t)self.inactivityDays];
+		[TGBusinessService setBusinessGreetingMessage:greeting completion:[self saveCompletion]];
+		return;
 	}
-	[self commitWithSettings:settings];
+	TDBusinessAwayMessageSettings *away = [[TDBusinessAwayMessageSettings alloc] initWithShortcutId:(int32_t)self.shortcutId
+																						 recipients:recipients
+																						   schedule:[self scheduleForSave]
+																						offlineOnly:self.offlineOnly];
+	[TGBusinessService setBusinessAwayMessage:away completion:[self saveCompletion]];
 }
 
-- (void)commitWithSettings:(NSDictionary *)settings {
+- (void)applyRecipients:(TDBusinessRecipients *)recipients {
+	self.recipientExistingChats = recipients.selectExistingChats;
+	self.recipientNewChats = recipients.selectNewChats;
+	self.recipientContacts = recipients.selectContacts;
+	self.recipientNonContacts = recipients.selectNonContacts;
+	self.recipientChatIds = recipients.chatIds ?: @[];
+	self.recipientExcludedChatIds = recipients.excludedChatIds ?: @[];
+	self.recipientExcludeSelected = recipients.excludeSelected;
+}
+
+- (TDBusinessRecipients *)recipientsForSave {
+	return [[TDBusinessRecipients alloc] initWithChatIds:self.recipientChatIds ?: @[]
+										 excludedChatIds:self.recipientExcludedChatIds ?: @[]
+									 selectExistingChats:self.recipientExistingChats
+										  selectNewChats:self.recipientNewChats
+										  selectContacts:self.recipientContacts
+									   selectNonContacts:self.recipientNonContacts
+										 excludeSelected:self.recipientExcludeSelected];
+}
+
+- (TDBusinessAwayMessageSchedule *)scheduleForSave {
+	switch (self.schedule) {
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours:
+			return [[TDBusinessAwayMessageScheduleOutsideOfOpeningHours alloc] init];
+		case TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom:
+			return [[TDBusinessAwayMessageScheduleCustom alloc] initWithStartDate:(int32_t)self.startDate endDate:(int32_t)self.endDate];
+		default:
+			return [[TDBusinessAwayMessageScheduleAlways alloc] init];
+	}
+}
+
+- (void (^)(TDError *))saveCompletion {
 	__weak typeof(self) weakSelf = self;
-	void (^completion)(TDError *) = ^(TDError *error) {
+	return ^(TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -227,10 +251,6 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 					  onCommit:nil];
 		[strongSelf.navigationController popViewControllerAnimated:YES];
 	};
-	if (self.kind == TGBusinessMessageGreeting)
-		[TGBusinessService setBusinessGreetingMessage:settings completion:completion];
-	else
-		[TGBusinessService setBusinessAwayMessage:settings completion:completion];
 }
 
 - (void)showAlert:(NSString *)message {
@@ -326,7 +346,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 													  title:TGStr_BusinessMessageSetup_ScheduleSectionHeader()
 													 detail:TGBMScheduleText(self.schedule)
 													 action:^{ [weakSelf openSchedulePicker]; }]];
-	if ([self.schedule isEqualToString:@"custom"]) {
+	if (self.schedule == TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom) {
 		[rows addObject:[TGTableRow disclosureRowWithIdentifier:@"start"
 														  title:TGStr_BusinessMessageSetup_ScheduleStartTime()
 														 detail:[self dateText:self.startDate]
@@ -404,9 +424,12 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 
 - (void)openSchedulePicker {
 	NSArray *actions = @[
-		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"always") action:@"always"],
-		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"outsideHours") action:@"outsideHours"],
-		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(@"custom") action:@"custom"],
+		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways)
+											action:TGBMScheduleAction(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleAlways)],
+		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours)
+											action:TGBMScheduleAction(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleOutsideOfOpeningHours)],
+		[[TGActionSheetAction alloc] initWithTitle:TGBMScheduleText(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom)
+											action:TGBMScheduleAction(TDBusinessAwayMessageScheduleKindBusinessAwayMessageScheduleCustom)],
 		[[TGActionSheetAction alloc] initWithTitle:TGStr_Common_Cancel()
 											action:@"cancel"
 											  type:TGActionSheetActionTypeCancel],
@@ -418,7 +441,7 @@ static NSString *TGBMScheduleText(NSString *schedule) {
 						 __strong typeof(weakSelf) strongSelf = weakSelf;
 						 if (!strongSelf || [action isEqualToString:@"cancel"])
 							 return;
-						 strongSelf.schedule = action;
+						 strongSelf.schedule = (TDBusinessAwayMessageScheduleKind)action.integerValue;
 						 [strongSelf refreshScreen];
 					 }
 						  target:self];

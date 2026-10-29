@@ -1,5 +1,11 @@
 #import <Foundation/Foundation.h>
 
-BOOL TGBusinessIsOpenAt(NSArray *days, NSInteger weekday, NSInteger minuteOfDay);
+@class TGBusinessOpeningDay;
 
-NSString *TGBusinessDayIntervalText(NSArray *days, NSInteger weekday);
+NS_ASSUME_NONNULL_BEGIN
+
+BOOL TGBusinessIsOpenAt(NSArray<TGBusinessOpeningDay *> *days, NSInteger weekday, NSInteger minuteOfDay);
+
+NSString *_Nullable TGBusinessDayIntervalText(NSArray<TGBusinessOpeningDay *> *days, NSInteger weekday);
+
+NS_ASSUME_NONNULL_END

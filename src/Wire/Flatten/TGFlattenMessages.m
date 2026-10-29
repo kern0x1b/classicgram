@@ -107,13 +107,11 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	NSDictionary *content = [TGFlattenDictOf(m)[@"content"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"content"]
 		: @{};
-	NSString *ctype = [TGFlattenDictOf(content)[@"@type"] isKindOfClass:NSString.class]
-		? TGFlattenDictOf(content)[@"@type"]
-		: @"";
+	TDMessageContent *typedContent = [TDMessageContent objectWithJSON:content];
 
 	NSString *text = @"";
 	if (TGMessageDisappears(m)) {
-		text = TGDisappearingMediaLabel(ctype) ?: @"";
+		text = TGDisappearingMediaLabel(typedContent) ?: @"";
 	} else {
 		NSDictionary *body = [TGFlattenDictOf(content)[@"text"] isKindOfClass:NSDictionary.class]
 			? TGFlattenDictOf(content)[@"text"]
@@ -161,7 +159,7 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	return @{
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
-		@"kind" : ctype,
+		@"kind" : typedContent.typeName ?: @"",
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
 		@"senderId" : senderId,

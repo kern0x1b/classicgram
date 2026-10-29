@@ -149,45 +149,6 @@ TGTestOutcome TGChannelsDerivationTestSimilarChatEntryWithoutPhotoHasZeroFileId(
 	return outcome;
 }
 
-TGTestOutcome TGChannelsDerivationTestBoostSlotsCategorizeByBoostAndCooldown(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatBoostSlots *slots = [TDChatBoostSlots objectWithJSON:@{
-		@"@type" : @"chatBoostSlots",
-		@"slots" : @[
-			@{@"@type" : @"chatBoostSlot", @"slot_id" : @1, @"currently_boosted_chat_id" : @0,
-				@"start_date" : @10, @"expiration_date" : @20, @"cooldown_until_date" : @0},
-			@{@"@type" : @"chatBoostSlot", @"slot_id" : @2, @"currently_boosted_chat_id" : @-1005,
-				@"start_date" : @11, @"expiration_date" : @21, @"cooldown_until_date" : @5000},
-			@{@"@type" : @"chatBoostSlot", @"slot_id" : @3, @"currently_boosted_chat_id" : @-1005,
-				@"start_date" : @12, @"expiration_date" : @22, @"cooldown_until_date" : @500},
-		],
-	}];
-	NSArray *flattened = TGChannelsFlattenBoostSlots(slots.slots, 1000);
-	TGTestExpectEqualInteger(&outcome, flattened.count, 3, "every well-formed slot must be flattened");
-
-	NSDictionary *free = flattened[0];
-	TGTestExpectEqualInteger(&outcome, [free[@"slot_id"] integerValue], 1, "the slot identifier must be carried");
-	TGTestExpectEqualInteger(&outcome, [free[@"is_free"] boolValue], YES, "a slot boosting nothing must be free");
-	TGTestExpectEqualInteger(&outcome, [free[@"is_available"] boolValue], YES, "a slot with no cooldown must be available");
-	TGTestExpectEqualInteger(&outcome, [free[@"is_reassignable"] boolValue], NO, "a free slot is not reassignable");
-
-	NSDictionary *cooling = flattened[1];
-	TGTestExpectEqualInteger(&outcome, [cooling[@"is_free"] boolValue], NO, "a slot boosting a chat is not free");
-	TGTestExpectEqualInteger(&outcome, [cooling[@"is_available"] boolValue], NO,
-			"a slot whose cooldown runs past now must not be available");
-	TGTestExpectEqualInteger(&outcome, [cooling[@"is_reassignable"] boolValue], NO,
-			"a slot in cooldown must not be reassignable");
-
-	NSDictionary *reassignable = flattened[2];
-	TGTestExpectEqualLongLong(&outcome, [reassignable[@"currently_boosted_chat_id"] longLongValue], -1005,
-			"the boosted chat identifier must be carried");
-	TGTestExpectEqualInteger(&outcome, [reassignable[@"is_reassignable"] boolValue], YES,
-			"a boosting slot whose cooldown has ended must be reassignable");
-
-	return outcome;
-}
-
 TGTestOutcome TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
@@ -213,28 +174,6 @@ TGTestOutcome TGChannelsDerivationTestPrepaidGiveawaysSkipNonDictionaryEntries(v
 	TGTestExpectEqualInteger(&outcome, [giveaway[@"winner_count"] integerValue], 3, "winner_count must be carried");
 	TGTestExpectEqualInteger(&outcome, [giveaway[@"boost_count"] integerValue], 5, "boost_count must be carried");
 	TGTestExpectEqualInteger(&outcome, [giveaway[@"prize_months"] integerValue], 3, "the month prize must be read from the prize");
-
-	return outcome;
-}
-
-TGTestOutcome TGChannelsDerivationTestLevelFeaturesReadIntegersAndRejectNonDictionary(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TDChatBoostLevelFeatures *features = [TDChatBoostLevelFeatures objectWithJSON:@{
-		@"@type" : @"chatBoostLevelFeatures",
-		@"level" : @2,
-		@"story_per_day_count" : @3,
-		@"can_set_emoji_status" : @YES,
-		@"can_recognize_speech" : @NO,
-	}];
-	NSDictionary *flat = TGChannelsFlattenLevelFeatures(features);
-
-	TGTestExpectEqualInteger(&outcome, [flat[@"level"] integerValue], 2, "the level must be read as an int32");
-	TGTestExpectEqualInteger(&outcome, [flat[@"story_per_day_count"] integerValue], 3, "story_per_day_count must be read");
-	TGTestExpectEqualInteger(&outcome, [flat[@"can_set_emoji_status"] boolValue], YES,
-			"a boolean feature must keep its value");
-	TGTestExpectTrue(&outcome, TGChannelsFlattenLevelFeatures(nil) == nil,
-			"a missing level must produce no features");
 
 	return outcome;
 }

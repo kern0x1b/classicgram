@@ -1,5 +1,7 @@
 #import "tg_screen_schema_migrated_screens_tests.h"
 #import <Foundation/Foundation.h>
+#import "TDBusinessChatLink.h"
+#import "TDFormattedText.h"
 #import "TGChatLinksDataSource.h"
 #import "TGChatLinksScreen.h"
 #import "TGSeenByDataSource.h"
@@ -32,7 +34,10 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 	TGTestExpectTrue(&outcome, ![failed isLoading] && [failed loadFailed],
 		"chat links that did not load are failed, not loading");
 
-	NSArray *links = @[ @{ @"link" : @"t.me/+a", @"title" : @"", @"text" : @"Hi", @"viewCount" : @0 } ];
+	NSArray *links = @[ [[TDBusinessChatLink alloc] initWithLink:@"t.me/+a"
+															 text:[[TDFormattedText alloc] initWithText:@"Hi" entities:@[]]
+															title:@""
+														viewCount:0] ];
 	TGChatLinksDataSource *listed = [[TGChatLinksDataSource alloc] init];
 	listed.links = links;
 	listed.loaded = YES;
@@ -48,7 +53,8 @@ TGTestOutcome TGScreenSchemaChatLinksTestScreen(void) {
 TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSArray *links = @[ @{ @"link" : @"t.me/+a" }, @{ @"link" : @"t.me/+b" } ];
+	NSArray *links = @[ [[TDBusinessChatLink alloc] initWithLink:@"t.me/+a" text:nil title:@"" viewCount:0],
+		[[TDBusinessChatLink alloc] initWithLink:@"t.me/+b" text:nil title:@"" viewCount:0] ];
 	TGChatLinksDataSource *source = [[TGChatLinksDataSource alloc] init];
 	source.links = links;
 	source.loaded = YES;
@@ -66,8 +72,8 @@ TGTestOutcome TGScreenSchemaChatLinksTestRemoveAndLimit(void) {
 		"a new link is refused once the link limit is reached");
 
 	__block NSString *removed = nil;
-	source.onDelete = ^(NSDictionary *link) {
-		removed = link[@"link"];
+	source.onDelete = ^(TDBusinessChatLink *link) {
+		removed = link.link;
 	};
 	[source deleteLinkAt:0];
 	TGTestExpectTrue(&outcome, source.links.count == 1, "deleting a link removes its row");

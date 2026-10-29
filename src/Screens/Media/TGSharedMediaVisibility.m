@@ -1,11 +1,12 @@
 #import "TGSharedMediaVisibility.h"
 
 #import "TGDisappearingMedia.h"
+#import "TDMessageContent.h"
 
 BOOL TGSharedMediaShowsContent(NSDictionary *content) {
 	if (![content isKindOfClass:[NSDictionary class]])
 		return NO;
-	return !TGMediaContentDisappears(content);
+	return !TGMediaContentDisappears([TDMessageContent objectWithJSON:content]);
 }
 
 BOOL TGSharedMediaShowsMessage(NSDictionary *message) {
