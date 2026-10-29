@@ -4,6 +4,8 @@
 #import "TGResultIsError.h"
 
 @class TDFunction;
+@class TDMessage;
+@class TGMessagePresentation;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -108,6 +110,8 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 @interface TGClient : NSObject
 
 + (instancetype)shared;
+
++ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message;
 
 + (void)setSharedInstanceForTesting:(nullable TGClient *)override;
 
