@@ -142,6 +142,11 @@
 
 - (void)tapLanguage:(TDLanguagePackInfo *)language {
 	NSString *packId = language.identifier;
+	if (![packId isEqualToString:@"en"] && !language.pluralCode.length) {
+		NSLog(@"language pack %@ has no plural code", packId);
+		[self showLanguageUnavailableAlert];
+		return;
+	}
 	NSString *previousLanguage = self.currentLanguage;
 	[TGSettingsService setLanguage:packId];
 	[TGSettingsService synchronizeLanguagePack:packId];
@@ -152,7 +157,7 @@
 		[[TGLocalization shared] clearInstalledPack];
 		return;
 	}
-	NSString *pluralCode = language.pluralCode ?: packId;
+	NSString *pluralCode = language.pluralCode;
 	BOOL rtl = language.isRtl;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService languagePackStrings:packId keys:nil
@@ -164,16 +169,20 @@
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
 			[strongSelf refreshScreen];
-			UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
-				message:TGStr_Login_UnknownError()
-				delegate:nil
-				cancelButtonTitle:TGStr_Common_OK()
-				otherButtonTitles:nil];
-			[alert show];
+			[strongSelf showLanguageUnavailableAlert];
 			return;
 		}
 		[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
 	}];
+}
+
+- (void)showLanguageUnavailableAlert {
+	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
+													message:TGStr_Login_UnknownError()
+												   delegate:nil
+										  cancelButtonTitle:TGStr_Common_OK()
+										  otherButtonTitles:nil];
+	[alert show];
 }
 
 @end

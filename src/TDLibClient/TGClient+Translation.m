@@ -265,14 +265,20 @@ static NSArray *TGTrTypedEntities(NSArray *entities) {
 				completion(NO, YES);
 			return;
 		}
-		[strongSelf setLanguage:packId];
-		[strongSelf synchronizeLanguagePack:packId];
 		[strongSelf languagePackInfoForId:packId completion:^(TDLanguagePackInfo *info) {
 			TGClient *innerSelf = weakSelf;
 			if (!innerSelf)
 				return;
-			NSString *pluralCode = info.pluralCode ?: packId;
+			NSString *pluralCode = info.pluralCode;
+			if (!pluralCode.length) {
+				NSLog(@"language pack %@ has no plural code", packId);
+				if (completion)
+					completion(NO, NO);
+				return;
+			}
 			BOOL rtl = info.isRtl;
+			[innerSelf setLanguage:packId];
+			[innerSelf synchronizeLanguagePack:packId];
 			[innerSelf languagePackStrings:packId keys:nil completion:^(NSDictionary *strings) {
 				if (!strings) {
 					if (completion)
