@@ -6,5 +6,6 @@
 TGTestOutcome TGChatRowReactionsTestEveryChipAccessorReadsTheTypedChip(void);
 TGTestOutcome TGChatRowReactionsTestItemBuilderKeepsTheTypedChips(void);
 TGTestOutcome TGChatRowReactionsTestStaleDictionaryChipsNeverReachAReader(void);
+TGTestOutcome TGChatRowReactionsTestRestoredFormatFileRebuildsRowsWithoutDictionaries(void);
 
 #endif

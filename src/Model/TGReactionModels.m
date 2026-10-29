@@ -1,4 +1,23 @@
 #import "TGReactionModels.h"
+#import "TGPerfLogging.h"
+
+NSArray *TGReactionTypedElements(id value, Class expected) {
+	if (![value isKindOfClass:NSArray.class])
+		return @[];
+	NSMutableArray *out = [NSMutableArray arrayWithCapacity:[value count]];
+	for (id element in value) {
+		if ([element isKindOfClass:expected]) {
+			[out addObject:element];
+			continue;
+		}
+		if (TGPerfLogging())
+			NSLog(@"TGReactions: dropped a %@ where a %@ was expected (keys %@): %@",
+				NSStringFromClass([element class]), NSStringFromClass(expected),
+				[element isKindOfClass:NSDictionary.class] ? [[element allKeys] componentsJoinedByString:@","] : @"-",
+				[NSThread callStackSymbols]);
+	}
+	return out;
+}
 
 @implementation TGReactionChip
 
@@ -37,7 +56,7 @@
 
 + (NSString *)summaryOfChips:(NSArray<TGReactionChip *> *)chips {
 	NSMutableArray *parts = [NSMutableArray array];
-	for (TGReactionChip *chip in chips)
+	for (TGReactionChip *chip in TGReactionTypedElements(chips, TGReactionChip.class))
 		[parts addObject:[NSString stringWithFormat:@"%@ %ld", chip.emoji, (long)chip.count]];
 	return [parts componentsJoinedByString:@"  "];
 }

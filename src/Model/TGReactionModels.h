@@ -2,6 +2,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+NSArray *TGReactionTypedElements(id _Nullable value, Class expected);
+
 @interface TGReactionChip : NSObject
 
 @property (nonatomic, readonly, copy) NSString *emoji;

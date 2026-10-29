@@ -181,7 +181,7 @@
 											 return;
 
 										 strongSelf->_loading = NO;
-										 [strongSelf->_rows addObjectsFromArray:reactors];
+										 [strongSelf->_rows addObjectsFromArray:TGReactionTypedElements(reactors, TGReactionReactor.class)];
 										 if (totalCount > 0)
 											 strongSelf->_totalCount = totalCount;
 
