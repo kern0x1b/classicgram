@@ -1,3 +1,7 @@
+#import "TDLib.h"
+#import "TGChatDerivation.h"
+#import "TGClient+ChatManagement.h"
+#import "TGClient+ChatStore.h"
 #import "TGStoriesViewController.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -130,11 +134,9 @@
 - (NSString *)resolvedPosterName {
 	if (self.posterName.length > 0)
 		return self.posterName;
-	for (NSDictionary *chat in [[TGClient shared] chats]) {
-		if (![chat isKindOfClass:[NSDictionary class]])
-			continue;
-		if (TGStoryChatId(chat, @"id") == _chatId)
-			return TGStoryString(chat, @"title");
+	for (TDChat *chat in [[TGClient shared] chats]) {
+		if (chat.identifier == _chatId)
+			return TGChatTitle(chat, [[TGClient shared] savedMessagesChatId]) ?: @"";
 	}
 	return TGStr_Message_Story();
 }

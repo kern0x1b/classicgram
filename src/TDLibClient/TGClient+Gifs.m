@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGMessageReply.h"
 #import "TGClient+Gifs.h"
@@ -10,8 +11,7 @@
 #import "TGClient+TypedAnswer.h"
 
 static BOOL TGGifChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 static NSArray *TGGifArray(id value) {
@@ -183,12 +183,12 @@ static int64_t TGGifCachedSearchBotId = 0;
 #pragma mark - sending
 
 - (void)sendGif:(NSDictionary *)gif
-		 toChat:(int64_t)chatId
-		 thread:(int64_t)threadId
-directMessagesTopic:(int64_t)directMessagesTopicId
-	 savedTopic:(int64_t)savedTopicId
-		replyTo:(int64_t)replyToId
-		options:(NSDictionary *)options {
+				 toChat:(int64_t)chatId
+				 thread:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+				replyTo:(int64_t)replyToId
+				options:(NSDictionary *)options {
 	if (![gif isKindOfClass:[NSDictionary class]])
 		return;
 

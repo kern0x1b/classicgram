@@ -1,5 +1,7 @@
+#import "TGClient+ChatStore.h"
 #import "TGChatPreviewKind.h"
 #import "TDError.h"
+#import "TDLib.h"
 #import "TGStringTruncation.h"
 #import "TGChatSwipeActions.h"
 #import "TGClient+ChatManagement.h"
@@ -7,6 +9,7 @@
 #import "TGChatTitleCredibility.h"
 #import "TGChatListViewControllerInternal.h"
 #import "TGChatListRowData.h"
+#import "TGChatDerivation.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGChatViewController.h"
@@ -61,8 +64,8 @@
 		return self.chats;
 
 	NSMutableArray *rest = [NSMutableArray array];
-	for (NSDictionary *c in self.chats) {
-		int64_t chatId = [c[@"id"] longLongValue];
+	for (TDChat *c in self.chats) {
+		int64_t chatId = c.identifier;
 
 		if (chatId == saved || [self.chatsPendingDeletion containsObject:@(chatId)])
 			continue;
@@ -71,7 +74,7 @@
 	return rest;
 }
 
-- (NSDictionary *)chatAtIndexPath:(NSIndexPath *)path {
+- (TDChat *)chatAtIndexPath:(NSIndexPath *)path {
 	NSArray *sections = self.screen.sections;
 	if (path.section >= (NSInteger)sections.count)
 		return nil;
@@ -90,12 +93,12 @@
 	NSInteger first = NSIntegerMax;
 	NSInteger last = -1;
 	for (NSIndexPath *path in ([self.tableView indexPathsForVisibleRows] ?: @[])) {
-		NSDictionary *held = [self chatAtIndexPath:path];
+		TDChat *held = [self chatAtIndexPath:path];
 		if (!held)
 			continue;
 		for (NSInteger index = 0; index < (NSInteger)chats.count; index++) {
-			NSDictionary *chat = chats[index];
-			if ([chat[@"id"] longLongValue] != [held[@"id"] longLongValue])
+			TDChat *chat = chats[index];
+			if (chat.identifier != held.identifier)
 				continue;
 			first = MIN(first, index);
 			last = MAX(last, index);
@@ -115,51 +118,7 @@
 	return window;
 }
 
-- (void)fetchRowDetailForChat:(NSDictionary *)chat {
-	if (self.searchResults)
-		return;
-	NSNumber *key = chat[@"id"];
-	if (![key isKindOfClass:[NSNumber class]] || ![key longLongValue])
-		return;
-	if (self.rowDetails[key] || [self.rowDetailsRequested containsObject:key])
-		return;
-	if (self.rowDetails.count >= kRowDetailCacheLimit)
-		[self pruneRowDetails];
-	[self.rowDetailsRequested addObject:key];
-
-	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] rowDetailForChat:[key longLongValue] completion:^(NSDictionary *reply, TDError *error) {
-		TGChatListViewController *strongSelf = weakSelf;
-		NSDictionary *detail = TGReplyDictionary(reply);
-		if (!strongSelf)
-			return;
-		if (error || !detail) {
-			[strongSelf.rowDetailsRequested removeObject:key];
-			return;
-		}
-		strongSelf.rowDetails[key] = detail;
-		[strongSelf refreshScreen];
-	}];
-}
-
-- (void)pruneRowDetails {
-	NSMutableSet *keep = [NSMutableSet set];
-	for (UITableViewCell *raw in ([self.tableView visibleCells] ?: @[])) {
-		if (![raw isKindOfClass:[TGChatCell class]])
-			continue;
-		long long chatId = ((TGChatCell *)raw).chatId;
-		if (chatId)
-			[keep addObject:@(chatId)];
-	}
-	for (id key in [self.rowDetails.allKeys copy]) {
-		if ([keep containsObject:key])
-			continue;
-		[self.rowDetails removeObjectForKey:key];
-		[self.rowDetailsRequested removeObject:key];
-	}
-}
-
-- (NSString *)swipeActionTitleForKind:(NSString *)kind chat:(NSDictionary *)chat {
+- (NSString *)swipeActionTitleForKind:(NSString *)kind chat:(TDChat *)chat {
 	if ([kind isEqualToString:@"unmute"])
 		return TGStr_ChatList_Context_Unmute();
 	if ([kind isEqualToString:@"mute"])
@@ -168,13 +127,14 @@
 		return TGStr_ChatList_Context_Unarchive();
 	if ([kind isEqualToString:@"archive"])
 		return TGStr_ChatList_Context_Archive();
-	return [chat[@"isGroup"] boolValue]
+	return TGChatIsGroup(chat)
 		? TGStr_PeerInfo_AlertLeaveAction()
 		: TGStr_Common_Delete();
 }
 
-- (NSArray *)swipeActionsForChat:(NSDictionary *)chat {
-	NSArray *kinds = TGChatSwipeActionKinds(chat, self.searchResults != nil,
+- (NSArray *)swipeActionsForChat:(TDChat *)chat {
+	BOOL muted = [[TGClient shared] effectiveMutedForChat:chat];
+	NSArray *kinds = TGChatSwipeActionKinds(chat, muted, self.searchResults != nil,
 		self.multiSelecting, self.showsArchive);
 	if (!kinds.count)
 		return nil;
@@ -204,11 +164,11 @@
 	NSIndexPath *path = [self.tableView indexPathForCell:cell];
 	if (!path)
 		return;
-	NSDictionary *chat = [self chatShownByCell:cell];
+	TDChat *chat = [self chatShownByCell:cell];
 	if (!chat)
 		return;
 
-	int64_t chatId = [chat[@"id"] longLongValue];
+	int64_t chatId = chat.identifier;
 	if (!chatId)
 		return;
 
@@ -221,16 +181,16 @@
 		[[TGClient shared] setChat:chatId
 					muteForSeconds:0
 						completion:^(TDError *error) {
-			TGChatListViewController *strongSelf = weakSelf;
-			if (!strongSelf)
-				return;
-			if (error) {
-				[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
-				return;
-			}
-			[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
-			[strongSelf reload];
-		}];
+							TGChatListViewController *strongSelf = weakSelf;
+							if (!strongSelf)
+								return;
+							if (error) {
+								[strongSelf showNotificationsAlertWithMessage:TGStr_ChatList_SettingCouldNotBeChangedMessage()];
+								return;
+							}
+							[strongSelf.muteRemaining removeObjectForKey:@(chatId)];
+							[strongSelf reload];
+						}];
 	} else if ([kind isEqualToString:@"mute"]) {
 		self.actionChat = chat;
 		CGRect rect = [self.tableView rectForRowAtIndexPath:path];
@@ -250,10 +210,9 @@
 - (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
 	forRowAtIndexPath:(NSIndexPath *)indexPath {
 	[super tableView:tableView willDisplayCell:cell forRowAtIndexPath:indexPath];
-	NSDictionary *c = [self chatAtIndexPath:indexPath];
+	TDChat *c = [self chatAtIndexPath:indexPath];
 	if (!c)
 		return;
-	[self fetchRowDetailForChat:c];
 	NSString *avatarKey = TGAvatarKeyForChat(c);
 	if (avatarKey.length && !self.avatars[avatarKey] &&
 		![self.avatarsRequested containsObject:avatarKey])
@@ -261,7 +220,7 @@
 }
 
 - (void)tableView:(UITableView *)tableView didEndDisplayingCell:(UITableViewCell *)cell
-		   forRowAtIndexPath:(NSIndexPath *)indexPath {
+	   forRowAtIndexPath:(NSIndexPath *)indexPath {
 	if (!self.avatarsInFlight.count)
 		return;
 	NSSet *wanted = [self avatarKeysWanted];
@@ -289,7 +248,7 @@
 		[self openSavedMessages];
 }
 
-- (void)chatRowTapped:(NSDictionary *)c {
+- (void)chatRowTapped:(TDChat *)c {
 	TGBeginOpenTimingFromTap();
 	if (self.multiSelecting) {
 		[self toggleMultiSelectForChat:c];
@@ -301,26 +260,26 @@
 		return;
 	}
 
-	int64_t chatId = [c[@"id"] longLongValue];
+	int64_t chatId = c.identifier;
 	if (!chatId)
 		return;
 	if (chatId == [[TGClient shared] savedMessagesChatId] && [TGPreferenceFlags savedMessagesShowsTopics]) {
 		[self openSavedMessages];
 		return;
 	}
-	if ([c[@"isForum"] boolValue]) {
+	if ([[TGClient shared] isForumChat:c]) {
 		TGTopicsViewController *topics = [[TGTopicsViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGReplyString(c[@"title"]);
+		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
 
-	if ([c[@"isAdministeredDirectMessagesGroup"] boolValue]) {
+	if ([[TGClient shared] isAdministeredDirectMessagesChat:c]) {
 		TGDirectMessagesViewController *topics =
 			[[TGDirectMessagesViewController alloc] init];
 		topics.chatId = chatId;
-		topics.chatTitle = TGReplyString(c[@"title"]);
+		topics.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
 		[self presentChatController:topics];
 		return;
 	}
@@ -329,14 +288,14 @@
 
 	TGChatViewController *vc = [[TGChatViewController alloc] init];
 	vc.chatId = chatId;
-	vc.chatTitle = TGReplyString(c[@"title"]);
-	vc.group = [c[@"isGroup"] boolValue];
+	vc.chatTitle = TGChatTitle(c, [[TGClient shared] savedMessagesChatId]);
+	vc.group = TGChatIsGroup(c);
 	[self presentChatController:vc];
 }
 
 - (void)reorderPinnedChatFrom:(NSInteger)from to:(NSInteger)to {
 	NSInteger pinned = 0;
-	while (pinned < (NSInteger)self.chats.count && [self.chats[pinned][@"isPinned"] boolValue])
+	while (pinned < (NSInteger)self.chats.count && TGChatIsPinnedInMain(self.chats[pinned]))
 		pinned++;
 	if (from < 0 || to < 0 || from >= pinned || to >= pinned || from == to)
 		return;
@@ -350,7 +309,7 @@
 
 	NSMutableArray *ids = [NSMutableArray array];
 	for (NSInteger i = 0; i < pinned; i++) {
-		NSNumber *key = reordered[i][@"id"];
+		NSNumber *key = @(((TDChat *)reordered[i]).identifier);
 		if ([key isKindOfClass:[NSNumber class]])
 			[ids addObject:key];
 	}

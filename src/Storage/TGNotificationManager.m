@@ -1,6 +1,8 @@
+#import "TGChatDerivation.h"
 #import "TGClient+ChatManagement.h"
 #import "TGNotificationManager.h"
 #import "TGFlattenNetwork.h"
+#import "TGFlattenChatState.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TGClient+Notifications.h"
@@ -280,7 +282,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		return;
 
 	if ([type isEqualToString:@"updateNotificationGroup"])
-		[self applyNotificationGroup:(TDUpdateNotificationGroup *) [TDUpdate objectWithJSON:update]];
+		[self applyNotificationGroup:(TDUpdateNotificationGroup *)[TDUpdate objectWithJSON:update]];
 	else if ([type isEqualToString:@"updateActiveNotifications"])
 		[self applyActiveNotifications:update[@"groups"]];
 	else if ([type isEqualToString:@"updateChatReadInbox"])
@@ -353,10 +355,12 @@ static NSString *TGNotificationSoundName(long long soundId) {
 		return;
 	int64_t chatId = [update[@"chat_id"] longLongValue];
 	TGClient *tg = [TGClient shared];
-	NSMutableDictionary *info = [[tg chatInfoForId:chatId] mutableCopy] ?: [NSMutableDictionary dictionary];
-	info[@"chatUseDefaultMuteFor"] = @([settings[@"use_default_mute_for"] boolValue]);
-	info[@"chatMuteFor"] = settings[@"mute_for"] ?: @(0);
-	if (![tg effectiveMutedForChatInfo:info])
+	TDChat *chat = [tg chatInfoForId:chatId];
+	if (!chat)
+		return;
+	NSNumber *scopeDefault = tg.scopeMuteForByScope[TGChatNotificationScope(chat)];
+	if (!TGEffectiveChatMuted([settings[@"use_default_mute_for"] boolValue],
+			[settings[@"mute_for"] longLongValue], scopeDefault.longLongValue))
 		return;
 	[self clearNotificationsForChat:chatId];
 }
@@ -366,14 +370,15 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	if (![scope isKindOfClass:[NSString class]])
 		return;
 	TGClient *tg = [TGClient shared];
-	for (NSDictionary *info in [tg.chatsById.allValues copy]) {
-		if (![info[@"chatUseDefaultMuteFor"] boolValue])
+	NSNumber *scopeDefault = tg.scopeMuteForByScope[scope];
+	for (TDChat *chat in [tg.chatsById.allValues copy]) {
+		if (!chat.notificationSettings.useDefaultMuteFor)
 			continue;
-		if (![[tg notificationScopeForChatInfo:info] isEqualToString:scope])
+		if (![TGChatNotificationScope(chat) isEqualToString:scope])
 			continue;
-		if (![tg effectiveMutedForChatInfo:info])
+		if (!TGChatIsMuted(chat, scopeDefault.longLongValue))
 			continue;
-		[self clearNotificationsForChat:[info[@"id"] longLongValue]];
+		[self clearNotificationsForChat:chat.identifier];
 	}
 }
 
@@ -425,10 +430,10 @@ static NSString *TGNotificationSoundName(long long soundId) {
 
 	TDNotificationType *type = notification.type;
 	BOOL locked = foreground ? [[TGPasscodeLock shared] isLocked]
-							  : [[TGPasscodeLock shared] isLockedOrWillLockOnReturn];
+							 : [[TGPasscodeLock shared] isLockedOrWillLockOnReturn];
 	BOOL previewHidden = locked ||
 		(type.kind == TDNotificationTypeKindNotificationTypeNewMessage &&
-			!((TDNotificationTypeNewMessage *) type).showPreview);
+			!((TDNotificationTypeNewMessage *)type).showPreview);
 
 	NSString *title = locked ? nil : alert[@"title"];
 	NSString *body = alert[@"body"];
@@ -466,7 +471,7 @@ static NSString *TGNotificationSoundName(long long soundId) {
 	BOOL canShowAlertTitle = [local respondsToSelector:NSSelectorFromString(@"setAlertTitle:")];
 	NSString *alertBody = safe;
 	if (!isAggregate && !locked && !previewHidden && !canShowAlertTitle &&
-			title.length && ![safe hasPrefix:title])
+		title.length && ![safe hasPrefix:title])
 		alertBody = [NSString stringWithFormat:@"%@: %@", title, safe];
 	local.alertBody = alertBody;
 	local.alertAction = TGStr_Notification_ViewAction();

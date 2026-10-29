@@ -328,7 +328,7 @@ static long long TGPayCachedStarBalance = 0;
 	else if (gift)
 		title = TGPayString(gift[@"title"]);
 	if (!title.length && [chatId isKindOfClass:NSNumber.class] && [chatId longLongValue])
-		title = TGPayString(self.chatsById[chatId][@"title"]);
+		title = TGPayString(self.chatsById[chatId].title);
 	if (!title.length && [userId isKindOfClass:NSNumber.class] && [userId longLongValue])
 		title = [self nameForUserId:[userId longLongValue]];
 	if (!title.length)
@@ -681,7 +681,7 @@ static long long TGPayCachedStarBalance = 0;
 	if (senderId == 0)
 		return @"";
 	NSString *name = isChat
-		? TGPayString([self.chatsById[@(senderId)] objectForKey:@"title"])
+		? TGPayString([self chatForId:senderId].title)
 		: [self nameForUserId:senderId];
 	return name ?: @"";
 }
@@ -794,8 +794,8 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)setReceivedGift:(NSString *)giftId
-				   saved:(BOOL)saved
-			  completion:(void (^)(BOOL ok, NSString *error))completion {
+				  saved:(BOOL)saved
+			 completion:(void (^)(BOOL ok, NSString *error))completion {
 	[self tg_succeedsWithError:[[TDToggleGiftIsSaved alloc] initWithReceivedGiftId:giftId ?: @"" isSaved:saved]
 					completion:completion];
 }
@@ -874,7 +874,7 @@ static long long TGPayCachedStarBalance = 0;
 }
 
 - (void)setGiftSettings:(NSDictionary *)settings
-			  completion:(void (^)(BOOL ok, NSString *error))completion {
+			 completion:(void (^)(BOOL ok, NSString *error))completion {
 	TDAcceptedGiftTypes *accepted = [[TDAcceptedGiftTypes alloc] initWithUnlimitedGifts:[settings[@"unlimited"] boolValue]
 																		   limitedGifts:[settings[@"limited"] boolValue]
 																		  upgradedGifts:[settings[@"upgraded"] boolValue]
@@ -1255,7 +1255,7 @@ static BOOL TGPaidReactionAnonymousDefault = NO;
 				int64_t senderChatId = ((TDMessageSenderChat *)sender).chatId;
 				[out addObject:@{
 					@"id" : @(senderChatId),
-					@"name" : TGPayString([self.chatsById[@(senderChatId)] objectForKey:@"title"]),
+					@"name" : TGPayString([self chatForId:senderChatId].title),
 					@"isChat" : @(YES),
 				}];
 			}

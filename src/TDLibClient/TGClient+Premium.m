@@ -45,11 +45,11 @@ static NSArray *TGPremiumDisplayLimitTypes(void) {
 	static NSArray *types = nil;
 	if (!types)
 		types = [[NSArray alloc] initWithObjects:
-					@"pinnedChatCount", @"chatFolderCount",
-				@"chatFolderChosenChatCount", @"pinnedArchivedChatCount",
-				@"supergroupCount", @"createdPublicChatCount",
-				@"savedAnimationCount", @"favoriteStickerCount",
-				@"messageTextLength", @"captionLength", @"bioLength", nil];
+				@"pinnedChatCount", @"chatFolderCount",
+			@"chatFolderChosenChatCount", @"pinnedArchivedChatCount",
+			@"supergroupCount", @"createdPublicChatCount",
+			@"savedAnimationCount", @"favoriteStickerCount",
+			@"messageTextLength", @"captionLength", @"bioLength", nil];
 	return types;
 }
 
@@ -197,12 +197,11 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		NSString *tag = TGPremiumTag(result.type.typeName, @"premiumLimitType");
 		if (!tag.length)
 			tag = limitType;
-		completion(@{
-			@"type" : tag,
+		completion(@{@"type" : tag,
 			@"title" : TGPremiumLimitTitle(tag),
 			@"default" : @(result.defaultValue),
-			@"premium" : @(result.premiumValue)
-		}, nil);
+			@"premium" : @(result.premiumValue)},
+			nil);
 	}];
 }
 
@@ -319,13 +318,12 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			completion(nil, error);
 			return;
 		}
-		completion(@{
-			@"fileId" : @(result.sticker.identifier),
+		completion(@{@"fileId" : @(result.sticker.identifier),
 			@"thumbnailFileId" : @(result.thumbnail.file.identifier),
 			@"emoji" : result.emoji ?: @"",
 			@"width" : @(result.width),
-			@"height" : @(result.height)
-		}, nil);
+			@"height" : @(result.height)},
+			nil);
 	}];
 }
 
@@ -347,8 +345,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		}
 		BOOL creatorIsChat = NO;
 		int64_t creatorId = TGPremiumSenderId(result.creatorId, &creatorIsChat);
-		completion(@{
-			@"code" : code,
+		completion(@{@"code" : code,
 			@"creatorId" : @(creatorId),
 			@"creatorIsChat" : @(creatorIsChat),
 			@"creationDate" : @(result.creationDate),
@@ -358,8 +355,8 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			@"days" : @(result.dayCount),
 			@"userId" : @(result.userId),
 			@"useDate" : @(result.useDate),
-			@"used" : @(result.useDate > 0)
-		}, nil);
+			@"used" : @(result.useDate > 0)},
+			nil);
 	}];
 }
 
@@ -413,19 +410,19 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 							   monthCount:months
 									 text:text
 							   completion:^(NSDictionary *form, TDError *error) {
-		__strong typeof(weakSelf) strongSelf = weakSelf;
-		if (!strongSelf)
-			return;
-		if (error != nil) {
-			if (completion)
-				completion(error);
-			return;
-		}
-		[strongSelf payStarsPaymentForm:form completion:^(TDError *payError) {
-			if (completion)
-				completion(payError);
-		}];
-	}];
+								   __strong typeof(weakSelf) strongSelf = weakSelf;
+								   if (!strongSelf)
+									   return;
+								   if (error != nil) {
+									   if (completion)
+										   completion(error);
+									   return;
+								   }
+								   [strongSelf payStarsPaymentForm:form completion:^(TDError *payError) {
+									   if (completion)
+										   completion(payError);
+								   }];
+							   }];
 }
 
 #pragma mark - giveaways
@@ -533,16 +530,16 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		? prizeDescription
 		: @"";
 	TDGiveawayParameters *parameters = [[TDGiveawayParameters alloc] initWithBoostedChatId:chatId
-																		additionalChatIds:@[]
-																	 winnersSelectionDate:(int32_t)winnersDate
-																		   onlyNewMembers:onlyNewMembers
-																		 hasPublicWinners:hasPublicWinners
-																			 countryCodes:countries
-																		 prizeDescription:description];
+																		 additionalChatIds:@[]
+																	  winnersSelectionDate:(int32_t)winnersDate
+																			onlyNewMembers:onlyNewMembers
+																		  hasPublicWinners:hasPublicWinners
+																			  countryCodes:countries
+																		  prizeDescription:description];
 	[self sendFunction:[[TDLaunchPrepaidGiveaway alloc] initWithGiveawayId:giveawayId
-															parameters:parameters
-														   winnerCount:(int32_t)winnerCount
-															 starCount:stars]
+																parameters:parameters
+															   winnerCount:(int32_t)winnerCount
+																 starCount:stars]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);
@@ -600,8 +597,8 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	NSNumber *creatorId = @(TGPremiumSenderId(gift.creatorId, &creatorIsChat));
 	NSString *creatorName = @"";
 	if (creatorIsChat) {
-		id title = [self.chatsById[creatorId] objectForKey:@"title"];
-		if ([title isKindOfClass:[NSString class]])
+		NSString *title = self.chatsById[creatorId].title;
+		if (title)
 			creatorName = title;
 	} else {
 		id name = [self.usersById objectForKey:creatorId];
@@ -615,7 +612,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		@"days" : @(gift.dayCount),
 		@"stars" : @(prize.starCount),
 		@"fromGiveaway" : @(gift.isFromGiveaway ||
-				TDGiveawayPrizeKindForTypeName(tag) == TDGiveawayPrizeKindGiveawayPrizeStars),
+			TDGiveawayPrizeKindForTypeName(tag) == TDGiveawayPrizeKindGiveawayPrizeStars),
 		@"unclaimed" : @(gift.isUnclaimed || prize.isUnclaimed),
 		@"creatorId" : creatorId,
 		@"creatorIsChat" : @(creatorIsChat),
@@ -644,7 +641,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 	if (!content)
 		return nil;
 	NSNumber *chatId = @(message.chatId);
-	id title = [self.chatsById[chatId] objectForKey:@"title"];
+	NSString *title = self.chatsById[chatId].title;
 	return @{
 		@"chatId" : chatId,
 		@"chatTitle" : [title isKindOfClass:[NSString class]] ? title : @"",
@@ -794,8 +791,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			}];
 		}
 
-		completion(@{
-			@"level" : @(result.level),
+		completion(@{@"level" : @(result.level),
 			@"boostCount" : @(result.boostCount),
 			@"giftCodeBoostCount" : @(result.giftCodeBoostCount),
 			@"currentLevelBoostCount" : @(result.currentLevelBoostCount),
@@ -806,8 +802,8 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 			@"boostUrl" : result.boostUrl ?: @"",
 			@"appliedSlotIds" : applied,
 			@"boosted" : [NSNumber numberWithBool:applied.count > 0],
-			@"prepaidGiveaways" : prepaid
-		}, nil);
+			@"prepaidGiveaways" : prepaid},
+			nil);
 	}];
 }
 
@@ -885,11 +881,10 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 					@"unclaimed" : @(unclaimed)
 				}];
 			}
-			completion(@{
-				@"totalCount" : @(result.totalCount),
+			completion(@{@"totalCount" : @(result.totalCount),
 				@"nextOffset" : result.nextOffset ?: @"",
-				@"boosts" : out
-			}, nil);
+				@"boosts" : out},
+				nil);
 		}];
 }
 
@@ -997,7 +992,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 - (void)connectAffiliateProgramForBot:(int64_t)botUserId
 						   completion:(void (^)(NSString *, TDError *))completion {
 	[self sendFunction:[[TDConnectAffiliateProgram alloc] initWithAffiliate:[[TDAffiliateTypeCurrentUser alloc] init]
-																 botUserId:botUserId]
+																  botUserId:botUserId]
 		typedCompletion:^(TDConnectedAffiliateProgram *result, TDError *error) {
 			if (!completion)
 				return;
@@ -1022,7 +1017,7 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 		return;
 	}
 	[self sendFunction:[[TDDisconnectAffiliateProgram alloc] initWithAffiliate:[[TDAffiliateTypeCurrentUser alloc] init]
-																		  url:url]
+																		   url:url]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);
@@ -1065,12 +1060,11 @@ static int64_t TGPremiumPrizeStars(TDGiveawayPrize *prize) {
 					@"title" : TGPayHumanType(shortType)
 				}];
 			}
-			completion(@{
-				@"balance" : @(result.starAmount.starCount),
+			completion(@{@"balance" : @(result.starAmount.starCount),
 				@"balanceNanos" : @(result.starAmount.nanostarCount),
 				@"nextOffset" : result.nextOffset ?: @"",
-				@"transactions" : out
-			}, nil);
+				@"transactions" : out},
+				nil);
 		}];
 }
 

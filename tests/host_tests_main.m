@@ -2052,7 +2052,7 @@ int main(void) {
 			{"flatten_chat_list_unread_contribution_returns_zero_when_neither_unread_nor_marked",
 				TGFlattenChatListTestUnreadContributionReturnsZeroWhenNeitherUnreadNorMarked},
 			{"flatten_chat_list_unread_contribution_handles_non_dictionary_input",
-				TGFlattenChatListTestUnreadContributionHandlesNonDictionaryInput},
+				TGFlattenChatListTestUnreadContributionHandlesNilChat},
 			{"flatten_chat_list_folder_exclusion_excludes_muted_chat_with_no_unread_mention",
 				TGFlattenChatListTestFolderExclusionExcludesMutedChatWithNoUnreadMention},
 			{"flatten_chat_list_folder_exclusion_keeps_muted_chat_with_unread_mention",
@@ -2066,7 +2066,7 @@ int main(void) {
 			{"flatten_chat_list_folder_exclusion_allows_non_excluded_chat",
 				TGFlattenChatListTestFolderExclusionAllowsNonExcludedChat},
 			{"flatten_chat_list_folder_exclusion_handles_non_dictionary_input",
-				TGFlattenChatListTestFolderExclusionHandlesNonDictionaryInput},
+				TGFlattenChatListTestFolderExclusionHandlesNilChat},
 			{"flatten_chat_list_folder_name_for_title_keeps_the_servers_entities",
 				TGFlattenChatListTestFolderNameForTitleKeepsTheServersEntities},
 			{"flatten_chat_list_folder_row_reads_the_servers_folder",
@@ -3636,15 +3636,15 @@ int main(void) {
 			if (outcome.failureCount > 0) {
 				failedCaseCount++;
 				fprintf(stdout, "FAIL %s (%d/%d checks failed)\n",
-						cases[i].name, outcome.failureCount, outcome.checkCount);
+					cases[i].name, outcome.failureCount, outcome.checkCount);
 			} else {
 				fprintf(stdout, "OK   %s (%d checks)\n", cases[i].name, outcome.checkCount);
 			}
 		}
 
 		fprintf(stdout, "\n%s: %d test case(s), %d check(s), %d failure(s)\n",
-				failedCaseCount ? "FAILED" : "PASSED",
-				(int)caseCount, totalChecks, totalFailures);
+			failedCaseCount ? "FAILED" : "PASSED",
+			(int)caseCount, totalChecks, totalFailures);
 
 		return failedCaseCount ? 1 : 0;
 	}

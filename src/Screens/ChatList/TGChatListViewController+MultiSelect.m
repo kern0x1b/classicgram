@@ -1,3 +1,4 @@
+#import "TDLib.h"
 #import "TGClient+ChatManagement.h"
 #import "TGIcons.h"
 #import "TGChatListViewControllerInternal.h"
@@ -20,8 +21,8 @@
 		self.leftItemBeforeMultiSelect = self.navigationItem.leftBarButtonItem;
 		self.navigationItem.rightBarButtonItem = nil;
 		self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Cancel() bold:NO
-									   target:self
-									   action:@selector(endMultiSelect)];
+																			   target:self
+																			   action:@selector(endMultiSelect)];
 		[self buildBatchPanel];
 	}
 	if (chatId != 0)
@@ -49,8 +50,8 @@
 	[self refreshScreen];
 }
 
-- (void)toggleMultiSelectForChat:(NSDictionary *)c {
-	NSNumber *chatId = [c[@"id"] isKindOfClass:NSNumber.class] ? c[@"id"] : nil;
+- (void)toggleMultiSelectForChat:(TDChat *)c {
+	NSNumber *chatId = c ? @(c.identifier) : nil;
 	if (!chatId || !chatId.longLongValue)
 		return;
 
@@ -196,22 +197,22 @@
 						  [[TGClient shared] setChat:[chatId longLongValue]
 									  muteForSeconds:value
 										  completion:^(TDError *error) {
-							  TGChatListViewController *innerSelf = weakSelf;
-							  if (!error && innerSelf)
-								  innerSelf.muteRemaining[chatId] = @(value);
-							  else
-								  anyFailed = YES;
-							  remaining--;
-							  if (remaining > 0 || !innerSelf)
-								  return;
-							  [innerSelf reload];
-							  if (anyFailed) {
-								  [TGSnackbar showInView:innerSelf.navigationController.view
-													 text:TGStr_Toast_CouldNotMuteAllChats()
-												  seconds:2
-												 onCommit:nil];
-							  }
-						  }];
+											  TGChatListViewController *innerSelf = weakSelf;
+											  if (!error && innerSelf)
+												  innerSelf.muteRemaining[chatId] = @(value);
+											  else
+												  anyFailed = YES;
+											  remaining--;
+											  if (remaining > 0 || !innerSelf)
+												  return;
+											  [innerSelf reload];
+											  if (anyFailed) {
+												  [TGSnackbar showInView:innerSelf.navigationController.view
+																	text:TGStr_Toast_CouldNotMuteAllChats()
+																 seconds:2
+																onCommit:nil];
+											  }
+										  }];
 					  }
 				  }];
 }
@@ -234,9 +235,9 @@
 				[strongSelf reload];
 				if (anyFailed) {
 					[TGSnackbar showInView:strongSelf.navigationController.view
-									   text:TGStr_Toast_CouldNotLeaveChats()
-									seconds:2
-								   onCommit:nil];
+									  text:TGStr_Toast_CouldNotLeaveChats()
+								   seconds:2
+								  onCommit:nil];
 				}
 			}];
 		}

@@ -67,18 +67,9 @@ static NSString *TGStorySenderName(TGClient *client, int64_t senderId) {
 		return @"";
 	if (senderId > 0)
 		return [client nameForUserId:senderId] ?: @"";
-	NSDictionary *known = TGStoryDict(client.chatsById[@(senderId)]);
-	NSString *title = TGStoryString(known[@"title"]);
+	NSString *title = [client chatForId:senderId].title;
 	if (title.length)
 		return title;
-	for (NSDictionary *c in client.chats) {
-		if ([TGStoryDict(c)[@"id"] longLongValue] == senderId)
-			return TGStoryString(c[@"title"]);
-	}
-	for (NSDictionary *c in client.archivedChats) {
-		if ([TGStoryDict(c)[@"id"] longLongValue] == senderId)
-			return TGStoryString(c[@"title"]);
-	}
 	return @"";
 }
 
@@ -326,15 +317,15 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				}];
 			}
 			BOOL archived = result.list.kind == TDStoryListKindStoryListArchive;
-			completion(@{
-				@"chatId" : @(result.chatId),
+			completion(@{@"chatId" : @(result.chatId),
 				@"order" : @(result.order),
 				@"canBeArchived" : @(result.canBeArchived),
 				@"maxReadStoryId" : @(maxRead),
 				@"unread" : @(unread),
 				@"archived" : @(archived),
 				@"stories" : stories,
-			}, nil);
+			},
+				nil);
 		}];
 }
 
@@ -435,7 +426,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 				break;
 		}
 		TDReactionType *reaction = [one.type isKindOfClass:[TDStoryInteractionTypeView class]]
-			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType : nil;
+			? ((TDStoryInteractionTypeView *)one.type).chosenReactionType
+			: nil;
 		[out addObject:@{
 			@"id" : @(actorId),
 			@"name" : TGStorySenderName(self, actorId),
@@ -455,12 +447,12 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 			completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
 	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetStoryInteractions alloc] initWithStoryId:(int32_t)storyId
-																  query:@""
-														   onlyContacts:NO
-														 preferForwards:sortMode == TGStoryViewerSortReposts
-													 preferWithReaction:sortMode == TGStoryViewerSortReactions
-																 offset:TGStoryText(offset)
-																  limit:TGStoryPageLimit(limit, 20)]
+																 query:@""
+														  onlyContacts:NO
+														preferForwards:sortMode == TGStoryViewerSortReposts
+													preferWithReaction:sortMode == TGStoryViewerSortReactions
+																offset:TGStoryText(offset)
+																 limit:TGStoryPageLimit(limit, 20)]
 		typedCompletion:^(TDStoryInteractions *result, TDError *error) {
 			if (!completion)
 				return;
@@ -514,8 +506,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 	TDInputMessageText *content = [[TDInputMessageText alloc]
-		initWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
-	   linkPreviewOptions:nil
+			  initWithText:[[TDFormattedText alloc] initWithText:text entities:@[]]
+		linkPreviewOptions:nil
 				clearDraft:NO];
 	TDInputMessageReplyToStory *reply = [[TDInputMessageReplyToStory alloc] initWithStoryPosterChatId:chatId
 																							  storyId:(int32_t)storyId];
@@ -649,7 +641,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 												   content:content
 													 areas:[[TDInputStoryAreas alloc] initWithAreas:TGStoryArray(areas)]
 												   caption:[[TDFormattedText alloc] initWithText:TGStoryText(caption) entities:@[]]
-											privacySettings:TGStoryPrivacySettingsFor(privacy, userIds)
+										   privacySettings:TGStoryPrivacySettingsFor(privacy, userIds)
 												  albumIds:@[]
 											  activePeriod:period
 										   fromStoryFullId:nil
@@ -769,7 +761,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 													   content:content
 														 areas:[[TDInputStoryAreas alloc] initWithAreas:@[]]
 													   caption:[[TDFormattedText alloc] initWithText:TGStoryText(caption) entities:@[]]
-												privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
+											   privacySettings:TGStoryPrivacySettingsFor(privacy, nil)
 													  albumIds:@[]
 												  activePeriod:86400
 											   fromStoryFullId:[[TDStoryFullId alloc] initWithPosterChatId:fromChatId
@@ -862,7 +854,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 										 url:(NSString *)url
 									  chatId:(int64_t)areaChatId
 								   messageId:(int64_t)areaMessageId
-								reactionEmoji:(NSString *)reactionEmoji {
+							   reactionEmoji:(NSString *)reactionEmoji {
 	return TGStoryInputArea(kind, xPercent, yPercent, widthPercent, heightPercent, latitude, longitude, url, areaChatId, areaMessageId, reactionEmoji);
 }
 
@@ -970,14 +962,14 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setStorySender:(int64_t)senderId
-				 isChat:(BOOL)isChat
-		  storiesHidden:(BOOL)hidden
-			 completion:(void (^)(TDError *))completion {
+				isChat:(BOOL)isChat
+		 storiesHidden:(BOOL)hidden
+			completion:(void (^)(TDError *))completion {
 	TDBlockList *blockList = nil;
 	if (hidden)
 		blockList = [[TDBlockListStories alloc] init];
 	[self sendFunction:[[TDSetMessageSenderBlockList alloc] initWithSenderId:TGStorySenderFor(isChat, senderId)
-																  blockList:blockList]
+																   blockList:blockList]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
 				completion(error);
@@ -1045,8 +1037,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setPinnedStories:(NSArray *)storyIds
-				   inChat:(int64_t)chatId
-			   completion:(void (^)(TDError *))completion {
+				  inChat:(int64_t)chatId
+			  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDSetChatPinnedStories alloc] initWithChatId:chatId storyIds:TGStoryIdList(storyIds)]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
@@ -1121,8 +1113,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)deleteStoryAlbum:(NSInteger)albumId
-				   inChat:(int64_t)chatId
-			   completion:(void (^)(TDError *))completion {
+				  inChat:(int64_t)chatId
+			  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDDeleteStoryAlbum alloc] initWithChatId:chatId storyAlbumId:(int32_t)albumId]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
@@ -1135,8 +1127,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)reorderStoryAlbums:(NSArray *)albumIds
-					 inChat:(int64_t)chatId
-				 completion:(void (^)(TDError *))completion {
+					inChat:(int64_t)chatId
+				completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDReorderStoryAlbums alloc] initWithChatId:chatId storyAlbumIds:TGStoryIdList(albumIds)]
 		typedCompletion:^(__unused TDOk *ok, TDError *error) {
 			if (completion)
@@ -1234,9 +1226,9 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 							   limit:(NSInteger)limit
 						  completion:(void (^)(NSArray *, NSString *, NSInteger, TDError *))completion {
 	[self sendFunction:[[TDSearchPublicStoriesByVenue alloc] initWithVenueProvider:TGStoryText(provider)
-																			venueId:TGStoryText(venueId)
-																			 offset:TGStoryText(offset)
-																			  limit:TGStoryPageLimit(limit, 20)]
+																		   venueId:TGStoryText(venueId)
+																			offset:TGStoryText(offset)
+																			 limit:TGStoryPageLimit(limit, 20)]
 		typedCompletion:^(TDFoundStories *result, TDError *error) {
 			[self handleFoundStories:result error:error completion:completion];
 		}];
@@ -1357,9 +1349,9 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 		return;
 	}
 	[self sendFunction:[[TDReportStory alloc] initWithStoryPosterChatId:chatId
-																 storyId:(int32_t)storyId
-																optionId:option
-																	text:TGStoryText(text)]
+																storyId:(int32_t)storyId
+															   optionId:option
+																   text:TGStoryText(text)]
 		typedCompletion:^(TDReportStoryResult *result, TDError *error) {
 			if (!completion)
 				return;
@@ -1384,16 +1376,17 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 					@"status" : @"option",
 					@"title" : required.title ?: @"",
 					@"options" : options,
-				}, nil);
+				},
+					nil);
 				return;
 			}
 			if (result.kind == TDReportStoryResultKindReportStoryResultTextRequired) {
 				TDReportStoryResultTextRequired *textRequired = (TDReportStoryResultTextRequired *)result;
-				completion(@{
-					@"status" : @"text",
+				completion(@{@"status" : @"text",
 					@"optionId" : TGBase64Encode(textRequired.optionId),
 					@"optional" : @(textRequired.isOptional),
-				}, nil);
+				},
+					nil);
 				return;
 			}
 			completion(nil, TGStoriesFailure(TGStr_Error_RequestDidNotFinish()));
@@ -1405,8 +1398,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setChat:(int64_t)chatId
-   storiesMuted:(BOOL)muted
-	 completion:(void (^)(TDError *))completion {
+	storiesMuted:(BOOL)muted
+	  completion:(void (^)(TDError *))completion {
 	[self sendFunction:[[TDGetChat alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChat *chat, TDError *error) {
 			if (error) {
@@ -1456,7 +1449,7 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setStoryReactionNotificationSource:(NSString *)source
-								 completion:(void (^)(TDError *))completion {
+								completion:(void (^)(TDError *))completion {
 	[self updateReactionNotificationSettings:^(TGReactionNotificationDraft *draft) {
 		draft.storySource = [TGReactionNotificationDraft sourceKindForName:source];
 	} completion:^(TDError *error) {
@@ -1470,8 +1463,8 @@ static NSMutableArray *TGStoryPostWatchers(void) {
 }
 
 - (void)setStoryPreloading:(BOOL)preload
-				  onNetwork:(NSString *)type
-				 completion:(void (^)(TDError *error))completion {
+				 onNetwork:(NSString *)type
+				completion:(void (^)(TDError *error))completion {
 	TDNetworkType *network = TGAutoDownloadNetworkTypeNamed(type);
 	void (^send)(TDAutoDownloadSettings *) = ^(TDAutoDownloadSettings *base) {
 		TGAutoDownloadDraft *draft = [TGAutoDownloadDraft draftFromSettings:base];

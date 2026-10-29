@@ -61,9 +61,9 @@
 }
 
 + (int)unreadBadgeCountInChats:(NSArray *)chats {
-	return (int)TGUnreadBadgeCountInChatRows(chats,
-		[TGPreferenceFlags badgeCountsUnreadChats],
-		[TGPreferenceFlags badgeIncludesMuted]);
+	return (int)[[TGClient shared] unreadBadgeCountForChats:chats
+												countsChats:[TGPreferenceFlags badgeCountsUnreadChats]
+											  includesMuted:[TGPreferenceFlags badgeIncludesMuted]];
 }
 
 + (int)totalUnreadBadgeCount {
@@ -234,12 +234,13 @@
 }
 
 + (void)setDefaultBackgroundId:(NSString *)backgroundId
-					blurred:(BOOL)blurred
-					 moving:(BOOL)moving
-			   forDarkTheme:(BOOL)forDarkTheme
-				 completion:(void (^)(NSDictionary *background, TDError *error))completion {
+					   blurred:(BOOL)blurred
+						moving:(BOOL)moving
+				  forDarkTheme:(BOOL)forDarkTheme
+					completion:(void (^)(NSDictionary *background, TDError *error))completion {
 	[[TGClient shared] setDefaultBackgroundId:backgroundId blurred:blurred moving:moving
-								   forDarkTheme:forDarkTheme completion:completion];
+								 forDarkTheme:forDarkTheme
+								   completion:completion];
 }
 
 + (void)setDefaultBackgroundRow:(NSDictionary *)row
@@ -322,9 +323,9 @@
 						pollVoteSource:(NSString *)pollVoteSource
 						   showPreview:(BOOL)showPreview {
 	[self setReactionNotificationsSource:source
-						 pollVoteSource:pollVoteSource
-							showPreview:showPreview
-							 completion:nil];
+						  pollVoteSource:pollVoteSource
+							 showPreview:showPreview
+							  completion:nil];
 }
 
 + (void)setReactionNotificationsSource:(NSString *)source
@@ -356,17 +357,17 @@
 
 + (void)setArchiveChatListFlag:(TGArchiveChatListFlag)flag
 							on:(BOOL)on
-						   completion:(void (^)(TDError *error))completion {
+					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setArchiveChatListFlag:flag on:on completion:completion];
 }
 
 + (void)resetNotificationSettingsForChat:(int64_t)chatId
-							   completion:(void (^)(TDError *error))completion {
+							  completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] resetNotificationSettingsForChat:chatId completion:completion];
 }
 
 + (void)updateScope:(NSString *)scope
-			 edit:(void (^)(TGScopeNotificationDraft *draft))edit
+			   edit:(void (^)(TGScopeNotificationDraft *draft))edit
 		 completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] updateScope:scope edit:edit completion:completion];
 }

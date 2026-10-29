@@ -27,7 +27,6 @@ const CGFloat kFolderChipGap = 6.0f;
 const CGFloat kLoginBannerHeight = 76.0f;
 const CGFloat kFolderBannerHeight = 62.0f;
 const CGFloat kBirthdayBannerHeight = 62.0f;
-const NSUInteger kRowDetailCacheLimit = 200;
 const NSInteger kAvatarPrefetchRows = 4;
 const NSInteger kAvatarRetainRows = 14;
 const CGFloat kArchivePullThreshold = 40.0f;
@@ -74,19 +73,6 @@ NSArray *TGReplyArray(id value) {
 
 NSString *TGReplyString(id value) {
 	return [value isKindOfClass:[NSString class]] ? (NSString *)value : nil;
-}
-
-NSArray *TGChatRows(id value) {
-	NSArray *raw = TGReplyArray(value);
-	if (!raw.count)
-		return @[];
-	NSMutableArray *rows = [NSMutableArray arrayWithCapacity:raw.count];
-	for (id entry in raw) {
-		NSDictionary *chat = TGReplyDictionary(entry);
-		if (chat && [chat[@"id"] longLongValue])
-			[rows addObject:chat];
-	}
-	return rows;
 }
 
 UIImage *TGDialogListBadgeImage(BOOL highlighted) {
@@ -162,7 +148,7 @@ static UIImage *TGDialogListMentionBadgeDraw(BOOL highlighted) {
 		: [UIColor whiteColor];
 	[ink set];
 	[glyph drawAtPoint:CGPointMake((size.width - glyphSize.width) / 2,
-					(size.height - glyphSize.height) / 2)
+						   (size.height - glyphSize.height) / 2)
 			  withFont:font];
 
 	UIImage *image = UIGraphicsGetImageFromCurrentImageContext();

@@ -1,13 +1,14 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+Private.h"
 #import "TGLocalization.h"
 #import "TGFlattenMessage.h"
 #import "TGFlattenHistory.h"
+#import "TDLib.h"
 #import "TGMessageTopic.h"
 #import "AppDelegate.h"
 
 static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 @implementation TGClient (History)
@@ -194,13 +195,13 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 - (void)searchInChat:(int64_t)chatId
-				query:(NSString *)query
-			 threadId:(int64_t)threadId
- directMessagesTopic:(int64_t)directMessagesTopicId
-		   savedTopic:(int64_t)savedTopicId
-		fromMessageId:(int64_t)fromMessageId
-				limit:(NSInteger)limit
-		   completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
+				  query:(NSString *)query
+			   threadId:(int64_t)threadId
+	directMessagesTopic:(int64_t)directMessagesTopicId
+			 savedTopic:(int64_t)savedTopicId
+		  fromMessageId:(int64_t)fromMessageId
+				  limit:(NSInteger)limit
+			 completion:(void (^)(NSArray *, int64_t, NSInteger))completion {
 	NSMutableDictionary *request = [@{
 		@"@type" : @"searchChatMessages",
 		@"chat_id" : @(chatId),
@@ -229,10 +230,10 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 - (void)searchInSecretChat:(int64_t)chatId
-					  query:(NSString *)query
-					 offset:(NSString *)offset
-					  limit:(NSInteger)limit
-				 completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
+					 query:(NSString *)query
+					offset:(NSString *)offset
+					 limit:(NSInteger)limit
+				completion:(void (^)(NSArray *, NSString *, NSInteger))completion {
 	[self request:@{
 		@"@type" : @"searchSecretMessages",
 		@"chat_id" : @(chatId),
@@ -255,13 +256,7 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 - (NSString *)titleForChat:(int64_t)chatId {
-	for (NSDictionary *c in self.chats)
-		if ([c[@"id"] longLongValue] == chatId)
-			return c[@"title"];
-	for (NSDictionary *c in self.archivedChats)
-		if ([c[@"id"] longLongValue] == chatId)
-			return c[@"title"];
-	return nil;
+	return [self chatForId:chatId].title;
 }
 
 - (void)historyForChat:(int64_t)chatId
@@ -284,7 +279,7 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 			 onlyLocal:(BOOL)onlyLocal
 			  progress:(void (^)(NSArray *))progress
 			completion:(void (^)(NSArray *))completion {
-	int64_t head = [self.chatsById[@(chatId)][@"lastMessageId"] longLongValue];
+	int64_t head = [self chatForId:chatId].lastMessage.identifier;
 	if (head != 0) {
 		[self pipelinedHistoryForChat:chatId head:head limit:limit
 							onlyLocal:onlyLocal
@@ -331,12 +326,12 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 			return;
 		}
 		[strongSelf finishPipelinedHistoryForChat:chatId head:head
-								   newest:(newest ?: @[])
+										   newest:(newest ?: @[])
 			below:(below ?: @[])
 			limit:limit
-								onlyLocal:onlyLocal
-								 progress:progress
-							   completion:completion];
+										onlyLocal:onlyLocal
+										 progress:progress
+									   completion:completion];
 	};
 
 	[self request:@{
@@ -461,12 +456,12 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 
 		NSArray *soFar = progress ? TGHistoryOldestFirst(collected, 0) : nil;
 		[strongSelf fetchHistoryChunkForChat:chatId
-					   fromMessageId:oldest
-							   limit:limit
-						   onlyLocal:onlyLocal
-						   collected:collected
-							progress:progress
-						  completion:completion];
+							   fromMessageId:oldest
+									   limit:limit
+								   onlyLocal:onlyLocal
+								   collected:collected
+									progress:progress
+								  completion:completion];
 		if (progress)
 			progress(soFar);
 	}];
@@ -512,11 +507,11 @@ static BOOL TGHistoryChatIsForum(TGClient *client, int64_t chatId) {
 		if (!strongSelf)
 			return;
 		[strongSelf finishAnchoredHistoryForChat:chatId thread:threadId
-								   above:(above ?: @[])below:(below ?: @[])
+										   above:(above ?: @[])below:(below ?: @[])
 			limit:limit
-							   onlyLocal:onlyLocal
-								progress:progress
-							  completion:completion];
+									   onlyLocal:onlyLocal
+										progress:progress
+									  completion:completion];
 	};
 
 	if (newer > 0)

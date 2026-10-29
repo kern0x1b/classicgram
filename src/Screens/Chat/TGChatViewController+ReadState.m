@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -44,9 +45,9 @@
 	}
 	[self flushChannelViewMetricsExceptForIds:currentlyVisibleChannelPostIds];
 	if (fresh.count) {
-		BOOL chatIsForum = [[[TGClient shared] chatInfoForId:self.chatId][@"isForum"] boolValue];
+		BOOL chatIsForum = [[TGClient shared] isForumChat:[[TGClient shared] chatInfoForId:self.chatId]];
 		[[TGClient shared] markRead:fresh inChat:self.chatId
-							  source:TGMessageReadSource(self.threadId != 0, chatIsForum)];
+							 source:TGMessageReadSource(self.threadId != 0, chatIsForum)];
 		[self updateScrollDownButton];
 	}
 }

@@ -1,3 +1,4 @@
+#import "TGClient+ChatStore.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Private.h"
@@ -81,8 +82,7 @@ static NSNumber *TGMCThumbId(id owner) {
 @implementation TGClient (MessageContent)
 
 static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
-	id value = client.chatsById[@(chatId)][@"isForum"];
-	return [value isKindOfClass:NSNumber.class] && [value boolValue];
+	return [client isForumChat:[client chatForId:chatId]];
 }
 
 - (TDSendMessage *)mc_sendRequestForChat:(int64_t)chatId
@@ -155,7 +155,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 }
 
 - (void)formattedTextFromMarkdown:(NSString *)text
-						completion:(void (^)(NSString *, NSArray *))completion {
+					   completion:(void (^)(NSString *, NSArray *))completion {
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		if (completion)
 			completion(formatted.text,
@@ -221,7 +221,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 					  inChat:(int64_t)chatId
 					 caption:(NSString *)caption
 					entities:(NSArray *)entities
-	  showCaptionAboveMedia:(BOOL)showCaptionAboveMedia
+	   showCaptionAboveMedia:(BOOL)showCaptionAboveMedia
 				  completion:(void (^)(BOOL))completion {
 	if (entities.count > 0) {
 		TGMCSendEditCaptionRequest(self, messageId, chatId, TGMessagesFormattedText(caption, entities),
@@ -698,8 +698,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 }
 
 - (void)stopLiveLocation:(int64_t)messageId
-				   inChat:(int64_t)chatId
-			   completion:(void (^)(BOOL ok, NSInteger errorCode))completion {
+				  inChat:(int64_t)chatId
+			  completion:(void (^)(BOOL ok, NSInteger errorCode))completion {
 	[self sendFunction:[[TDEditMessageLiveLocation alloc] initWithChatId:chatId
 															   messageId:messageId
 															 replyMarkup:nil
@@ -851,7 +851,8 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 				: [strongSelf nameForUserId:senderId];
 			if (!name.length)
 				name = TGStr_Chat_UnknownVoter();
-			[out addObject:@{@"id" : @(senderId), @"name" : name}];
+			[out addObject:@{@"id" : @(senderId),
+				@"name" : name}];
 		}
 		completion(YES, out, [TGMCNumber(result[@"total_count"]) integerValue]);
 	}];
