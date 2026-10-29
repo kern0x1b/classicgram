@@ -372,7 +372,6 @@ TGTestOutcome TGChatRowsRunFixture(NSString *name) {
 		if ([payload isKindOfClass:NSDictionary.class]) {
 			TGChatRowsCheckReactionChips(run, @{@"reactionChips": payload[@"chips"] ?: @[]});
 			[run guardStage:@"interaction" key:@"views" work:^{ (void)[payload[@"views"] longLongValue]; }];
-			[run guardStage:@"interaction" key:@"commentCount" work:^{ (void)[payload[@"commentCount"] longLongValue]; }];
 			[run guardStage:@"interaction" key:@"reactions" work:^{ (void)[payload[@"reactions"] length]; }];
 		}
 	}

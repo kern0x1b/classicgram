@@ -1184,8 +1184,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 
 	NSDictionary *flat = TGFlattenMessage(withComments, TGFlattenMessageTestContext());
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"commentCount"] longLongValue], 7,
-		"a channel post's reply_count must round-trip into commentCount");
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).interactionInfo.replyInfo.replyCount, 7,
+		"a channel post's reply_count must round-trip into the typed reply count");
 	TGTestExpectTrue(&outcome, TGMessageModel(flat).interactionInfo.replyInfo != nil,
 		"a channel post carrying reply_info has a linked discussion thread");
 	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId, 5000000099,
@@ -1211,7 +1211,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	};
 
 	NSDictionary *bareFlat = TGFlattenMessage(withoutDiscussion, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [bareFlat[@"commentCount"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo.replyCount, 0,
 		"a channel post with no reply_info at all must flatten to zero comments, not crash");
 	TGTestExpectTrue(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo == nil,
 		"a channel post with no linked discussion group carries no comment thread");
@@ -1241,7 +1241,7 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	};
 
 	NSDictionary *freshFlat = TGFlattenMessage(freshDiscussion, TGFlattenMessageTestContext());
-	TGTestExpectEqualLongLong(&outcome, [freshFlat[@"commentCount"] longLongValue], 0,
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(freshFlat).interactionInfo.replyInfo.replyCount, 0,
 		"a linked discussion group with no comments yet still flattens to zero, not a missing field");
 	TGTestExpectTrue(&outcome, TGMessageModel(freshFlat).interactionInfo.replyInfo != nil,
 		"a channel post with a linked discussion group has a thread even before the first comment arrives");

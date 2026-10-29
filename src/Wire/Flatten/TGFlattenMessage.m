@@ -1721,8 +1721,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
-		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
-		@"commentCount" : @(replyInfo.replyCount),
 		@"commentReplierIds" : commentReplierIds,
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],

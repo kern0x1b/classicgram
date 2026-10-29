@@ -54,8 +54,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"reactionChips": @[NSArray.class],
 			@"reactions": @[NSString.class],
 			@"effectId": @[NSNumber.class, NSString.class],
-			@"views": @[NSNumber.class],
-			@"commentCount": @[NSNumber.class],
 			@"commentReplierIds": @[NSArray.class],
 			@"lat": @[NSNumber.class, NSNull.class],
 			@"lon": @[NSNumber.class, NSNull.class],

@@ -507,7 +507,6 @@ static void TGRememberChatPosition(int64_t chatId, int64_t threadId, int64_t mes
 		[self.reactionChipsRequested removeAllObjects];
 		[self.reactionChips removeAllObjects];
 		[self.chipsRowSizes removeAllObjects];
-		[self.commentCounts removeAllObjects];
 		[self.viewCounts removeAllObjects];
 	}
 	for (NSNumber *key in [self.sendStates allKeys]) {
@@ -927,8 +926,6 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	[self.reactionChipsRequested removeObject:messageId];
 	[self.chipsRowSizes removeObjectForKey:messageId];
 
-	if ([payload[@"commentCount"] isKindOfClass:NSNumber.class])
-		self.commentCounts[messageId] = payload[@"commentCount"];
 	if ([payload[@"views"] isKindOfClass:NSNumber.class])
 		self.viewCounts[messageId] = payload[@"views"];
 

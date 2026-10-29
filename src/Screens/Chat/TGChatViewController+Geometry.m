@@ -216,7 +216,7 @@ static NSString *TGCompactCount(long long count) {
 - (NSString *)viewCountTextFor:(NSDictionary *)m {
 	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 	NSNumber *fresherViews = messageId ? self.viewCounts[messageId] : nil;
-	long long views = fresherViews ? fresherViews.longLongValue : [m[@"views"] longLongValue];
+	long long views = fresherViews ? fresherViews.longLongValue : TGMessageModel(m).interactionInfo.viewCount;
 	return views > 0 ? TGCompactCount(views) : nil;
 }
 

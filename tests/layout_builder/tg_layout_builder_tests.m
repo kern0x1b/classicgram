@@ -61,7 +61,6 @@ static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
-		@"commentCount" : @(commentCount),
 		TGMessageModelKey : TGTestCommentCarrier(commentCount, commentCount > 0),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
@@ -472,7 +471,6 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 		@"date" : @1700000000,
 		@"albumId" : @"9002",
 		@"channelPost" : @YES,
-		@"commentCount" : @4,
 		TGMessageModelKey : TGTestCommentCarrier(4, YES),
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
@@ -499,7 +497,6 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
-		@"commentCount" : @0,
 		TGMessageModelKey : TGTestCommentCarrier(0, YES),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];

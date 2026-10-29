@@ -262,16 +262,8 @@
 
 	TGMessageItemResolvedInputs *resolved = [self tg_resolvedInputsForMessage:presented atRow:row sideRevision:sideRevision];
 
-	NSNumber *fresherCommentCount = self.commentCounts[@(messageId)];
-	NSDictionary *effectiveMessage = m;
-	if (fresherCommentCount) {
-		NSMutableDictionary *patched = [m mutableCopy];
-		patched[@"commentCount"] = fresherCommentCount;
-		effectiveMessage = patched;
-	}
-
 	TGMessageItem *item = [TGMessageItemBuilder
-		itemFromPresentation:[TGMessagePresentation presentationOfFlat:effectiveMessage]
+		itemFromPresentation:presented
 					  chatId:self.chatId
 			 reuseIdentifier:reuseIdentifier
 				albumMembers:@[]
