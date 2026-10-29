@@ -60,4 +60,7 @@ TGTestOutcome TGFlattenMessagesTestPollVoterChatIdentity(void);
 TGTestOutcome TGFlattenMessagesTestMessageLinkTargetCarriesTheMessage(void);
 TGTestOutcome TGFlattenMessagesTestMessageLinkTargetWithoutMessageIsChatOnly(void);
 
+TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void);
+TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void);
+
 #endif

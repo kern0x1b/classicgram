@@ -2379,6 +2379,7 @@ Stats.NewMembers
 Stats.NewMembersBySource
 Stats.Notifications
 Stats.PostingMembers
+Stats.PublicForwards
 Stats.Reactions
 Stats.RecentPostMessage
 Stats.RecentPostReactions_1

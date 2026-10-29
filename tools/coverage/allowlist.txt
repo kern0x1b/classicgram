@@ -266,7 +266,6 @@ getStarWithdrawalUrl | not implemented: payments
 getStarAdAccountUrl | not implemented: payments
 getGramRevenueStatistics | not implemented: payments
 getGramWithdrawalUrl | not implemented: payments
-getMessagePublicForwards | not implemented: messages
 getDatabaseStatistics | not implemented: account
 addNetworkStatistics | not implemented: network
 getBankCardInfo | not implemented: other

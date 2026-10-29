@@ -22,6 +22,9 @@ NSString * _Nullable TGSendFailureMessage(NSDictionary * _Nullable sendingState,
 @class TGFlattenContext;
 @class TDPollVoter;
 @class TDMessageLinkInfo;
+@class TDPublicForwards;
+
+NSArray *TGFlattenPublicForwards(TDPublicForwards *result);
 
 NSDictionary *TGMessageLinkTargetFromInfo(TDMessageLinkInfo *info);
 

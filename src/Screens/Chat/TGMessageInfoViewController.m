@@ -4,6 +4,7 @@
 #import "TGMessageInfoScreen.h"
 #import "TGPollOptionVotersScreen.h"
 #import "TGPollVoteStatisticsScreen.h"
+#import "TGPublicForwardsViewController.h"
 #import "TGMessageInfoRatingData.h"
 #import "TGMessageModel.h"
 #import "TGTableRow.h"
@@ -231,17 +232,20 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 			to:@"Poll"];
 	}
 	BOOL pollClosed = poll.isClosed;
-	if (options.count)
-		[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
+	[[TGClient shared] propertiesOfMessage:messageId inChat:chatId
 									completion:^(NSDictionary *properties) {
 										TGMessageInfoViewController *strongSelf = weakSelf;
 										if (!strongSelf)
 											return;
-										if (!pollClosed && [properties[@"canEdit"] boolValue])
+										if (options.count && !pollClosed && [properties[@"canEdit"] boolValue])
 											[strongSelf addRow:TGStr_Conversation_StopPoll() detail:nil
 												action:@"stopPoll"
 													to:@"Poll"];
-										if ([properties[@"canGetPollVoteStatistics"] boolValue])
+										if ([properties[@"canGetStatistics"] boolValue])
+											[strongSelf addRow:TGStr_Stats_PublicForwards() detail:nil
+												action:@"publicForwards"
+													to:@"Details"];
+										if (options.count && [properties[@"canGetPollVoteStatistics"] boolValue])
 											[strongSelf addRow:TGStr_PollStats_Title() detail:nil
 												action:@"pollStats"
 													to:@"Poll"];
@@ -342,7 +346,8 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 	if ([action isEqualToString:@"deleteDay"])
 		return [TGTableRow destructiveRowWithIdentifier:identifier title:title enabled:YES action:tapped];
 	if ([action isEqualToString:@"openThread"] || [action isEqualToString:@"seenBy"] ||
-		[action isEqualToString:@"pollStats"] || [action hasPrefix:@"voters:"])
+		[action isEqualToString:@"pollStats"] || [action isEqualToString:@"publicForwards"] ||
+		[action hasPrefix:@"voters:"])
 		return [TGTableRow disclosureRowWithIdentifier:identifier title:title detail:detail action:tapped];
 	if (action.length)
 		return [TGTableRow actionRowWithIdentifier:identifier title:title enabled:YES action:tapped];
@@ -382,6 +387,13 @@ static NSString *TGMessageInfoSectionTitle(NSString *key) {
 				 otherButtonTitles:nil];
 		sheet.tag = kInfoStopPollActionSheetTag;
 		[sheet tg_showFromRect:[self rectForRowWithIdentifier:identifier] inView:self.tableView];
+		return;
+	}
+	if ([action isEqualToString:@"publicForwards"]) {
+		TGPublicForwardsViewController *forwards = [[TGPublicForwardsViewController alloc] init];
+		forwards.chatId = self.chatId;
+		forwards.messageId = self.messageId;
+		[self.navigationController pushViewController:forwards animated:YES];
 		return;
 	}
 	if ([action isEqualToString:@"pollStats"]) {

@@ -3965,3 +3965,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Gift.View.LoadFailed" = "The gift details could not be loaded.";
 "Premium.DetailsLoadFailed" = "Telegram Premium details could not be loaded.";
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
+"Stats.PublicForwards" = "Public Forwards";

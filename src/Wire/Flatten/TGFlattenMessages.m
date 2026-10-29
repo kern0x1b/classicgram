@@ -271,6 +271,21 @@ int64_t TGPollVoterId(TDPollVoter *voter) {
 	return 0;
 }
 
+NSArray *TGFlattenPublicForwards(TDPublicForwards *result) {
+	NSMutableArray *out = [NSMutableArray array];
+	for (TDPublicForward *forward in result.forwards) {
+		if (forward.kind != TDPublicForwardKindPublicForwardMessage)
+			continue;
+		TDMessage *message = ((TDPublicForwardMessage *)forward).message;
+		if (!message)
+			continue;
+		[out addObject:@{@"chatId" : @(message.chatId),
+			@"date" : @(message.date),
+			@"views" : @(message.interactionInfo.viewCount)}];
+	}
+	return out;
+}
+
 NSArray *TGFlattenQuickReplyMessages(NSDictionary *result, TGFlattenContext *context) {
 	NSMutableArray *out = [NSMutableArray array];
 	NSArray *messages = result[@"messages"];

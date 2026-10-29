@@ -1612,6 +1612,7 @@ Learn more at telegram.org";
 "Stats.NewMembersBySource" = "New Members By Source";
 "Stats.Notifications" = "Notifications";
 "Stats.PostingMembers" = "Posting Members";
+"Stats.PublicForwards" = "Public Forwards";
 "Stats.Reactions" = "Reactions";
 "Stats.RecentPostReactions_1" = "%ld reaction";
 "Stats.RecentPostReactions_any" = "%ld reactions";

@@ -52,6 +52,12 @@ NS_ASSUME_NONNULL_BEGIN
 					  isDark:(BOOL)isDark
 				  completion:(void (^ _Nullable)(NSArray *_Nullable graphs, TDError *_Nullable error))completion;
 
+- (void)publicForwardsOfMessage:(int64_t)messageId
+						 inChat:(int64_t)chatId
+						 offset:(NSString *_Nullable)offset
+						  limit:(NSInteger)limit
+					 completion:(void (^ _Nullable)(NSArray *_Nullable forwards, NSString *_Nullable nextOffset, TDError *_Nullable error))completion;
+
 - (void)pollVoteStatisticsForMessage:(int64_t)messageId
 							  inChat:(int64_t)chatId
 							  isDark:(BOOL)isDark

@@ -902,3 +902,54 @@ TGTestOutcome TGFlattenMessagesTestPlainMessageCarriesNoEditFlag(void) {
 
 	return outcome;
 }
+
+TGTestOutcome TGFlattenMessagesTestPublicForwardsMapsEachMessageForward(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
+		@"@type" : @"publicForwards",
+		@"total_count" : @3,
+		@"forwards" : @[
+			@{@"@type" : @"publicForwardMessage",
+				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1001234), @"date" : @1700000000,
+					@"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"view_count" : @42}}},
+			@{@"@type" : @"publicForwardStory", @"story" : [NSNull null]},
+			@{@"@type" : @"publicForwardMessage",
+				@"message" : @{@"@type" : @"message", @"chat_id" : @(-1005678), @"date" : @1700000100}},
+		],
+		@"next_offset" : @"next",
+	}];
+	NSArray *flat = TGFlattenPublicForwards(result);
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 2,
+			"a story repost is not a message, so only the two message forwards are listed");
+	TGTestExpectEqualLongLong(&outcome, [flat[0][@"chatId"] longLongValue], -1001234,
+			"each forward names the public chat it was forwarded to");
+	TGTestExpectEqualInteger(&outcome, [flat[0][@"date"] integerValue], 1700000000,
+			"and the date the forwarded copy was posted");
+	TGTestExpectEqualInteger(&outcome, [flat[0][@"views"] integerValue], 42,
+			"and the views the forwarded copy has");
+	TGTestExpectEqualLongLong(&outcome, [flat[1][@"chatId"] longLongValue], -1005678,
+			"the order TDLib returned is kept");
+	TGTestExpectEqualInteger(&outcome, [flat[1][@"views"] integerValue], 0,
+			"a copy without interaction info has no views");
+
+	return outcome;
+}
+
+TGTestOutcome TGFlattenMessagesTestPublicForwardWithoutAMessageIsSkipped(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TDPublicForwards *result = [TDPublicForwards objectWithJSON:@{
+		@"@type" : @"publicForwards",
+		@"total_count" : @1,
+		@"forwards" : @[ @{@"@type" : @"publicForwardMessage", @"message" : [NSNull null]} ],
+		@"next_offset" : @"",
+	}];
+	NSArray *flat = TGFlattenPublicForwards(result);
+
+	TGTestExpectEqualInteger(&outcome, (NSInteger)flat.count, 0,
+			"a forward with no message to show has no row to draw");
+
+	return outcome;
+}
