@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDCheckStickerSetNameResult;
+@class TDEmojiCategory;
 @class TDError;
 @class TDNewSticker;
 @class TDStickerSet;
@@ -70,7 +71,7 @@ NS_ASSUME_NONNULL_BEGIN
 				  completion:(void (^ _Nullable)(NSArray *emojis))completion;
 
 - (void)emojiCategoriesForStickers:(BOOL)forStickers
-						completion:(void (^ _Nullable)(NSArray *categories))completion;
+						completion:(void (^_Nullable)(NSArray<TDEmojiCategory *> *categories))completion;
 
 - (void)greetingStickersWithCompletion:(void (^ _Nullable)(NSArray *stickers))completion;
 
