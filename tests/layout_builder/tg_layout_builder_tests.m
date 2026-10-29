@@ -422,16 +422,17 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = @{
-		@"id"            : @6060,
-		@"kind"          : @"messagePhoto",
-		@"outgoing"      : @NO,
-		@"date"          : @1700000000,
-		@"photoId"       : @55,
-		@"photoWidth"    : @400,
-		@"photoHeight"   : @300,
-		@"viewOnce"      : @YES,
+		@"id" : @6060,
+		@"kind" : @"messagePhoto",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"photoId" : @55,
+		@"photoWidth" : @400,
+		@"photoHeight" : @300,
+		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
+			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"}}],
 		@"destructTimer" : @8,
-		@"destructIn"    : @3.5,
+		@"destructIn" : @3.5,
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);

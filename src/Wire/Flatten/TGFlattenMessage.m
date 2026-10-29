@@ -1853,7 +1853,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(m)[@"self_destruct_type"]
 		: nil;
 	TDMessageSelfDestructTypeKind destructKind = TDMessageSelfDestructTypeKindForTypeName(TGFlattenDictOf(destructType)[@"@type"]);
-	BOOL viewOnce = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately;
 	NSInteger destructTimer = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeTimer
 		? TGFlattenInteger(TGFlattenDictOf(destructType)[@"self_destruct_time"])
 		: 0;
@@ -1882,11 +1881,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
-		@"viewOnce" : @(viewOnce),
 		@"destructTimer" : @(destructTimer),
 		@"destructIn" : @(destructInRaw),
 		@"destructAt" : @(destructAt),
-		@"secretMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"is_secret"])),
 		@"hasSpoiler" : @(hasSpoiler),
 		@"restrictionReason" : restrictionReason ?: @"",
 		@"captionAboveMedia" : @(TGFlattenBool(TGFlattenDictOf(content)[@"show_caption_above_media"])),

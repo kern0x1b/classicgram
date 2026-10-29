@@ -2,6 +2,7 @@
 #import "TDLib.h"
 #import "TGClient+Contacts.h"
 #import "TGMessageModel.h"
+#import "TGDisappearingMedia.h"
 #import "TGQuoteBodyText.h"
 #import "TGDurationText.h"
 #import "TGDateUtils.h"
@@ -617,7 +618,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 }
 
 - (BOOL)messageBurnsOnOpening:(NSDictionary *)m {
-	if (![m[@"viewOnce"] boolValue] && ![m[@"secretMedia"] boolValue])
+	if (TGMessageModel(m).selfDestructType.kind != TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately && !TGMediaContentDisappears(TGMessageModel(m).content))
 		return NO;
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
 	return [kind isEqualToString:@"messagePhoto"] ||

@@ -4,6 +4,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemResolvedInputs.h"
 #import "TGMessageModel.h"
+#import "TGDisappearingMedia.h"
 #import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
 #import "TGTextContent.h"
@@ -345,10 +346,10 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 					reactionsSummaryText:reactionsSummaryText
 							   sendState:resolved.sendState
 								canRetry:[flat[@"canRetry"] boolValue]
-							  isViewOnce:[flat[@"viewOnce"] boolValue]
+							  isViewOnce:TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately
 						   destructTimer:[flat[@"destructTimer"] integerValue]
 							  destructIn:[flat[@"destructIn"] doubleValue]
-						   isSecretMedia:[flat[@"secretMedia"] boolValue]
+						   isSecretMedia:TGMediaContentDisappears(TGMessageModel(flat).content)
 							  hasSpoiler:[flat[@"hasSpoiler"] boolValue]
 						   factCheckText:@""
 							   replyInfo:nil
