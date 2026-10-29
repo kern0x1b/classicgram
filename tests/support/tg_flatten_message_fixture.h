@@ -4,5 +4,6 @@
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 
 TGFlattenContext *TGFlattenMessageFixtureContext(void);
+NSDictionary *TGFlattenMessageFixtureWithTypedMessage(NSDictionary *flat);
 
 #endif

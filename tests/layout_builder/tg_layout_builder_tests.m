@@ -1,4 +1,5 @@
 #import "tg_layout_builder_tests.h"
+#import "../support/tg_flatten_message_fixture.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
@@ -29,7 +30,7 @@ static TGMessageItem *TGTestPhotoItem(TGMessageItemResolvedInputs *resolved) {
 		@"photoWidth"  : @800,
 		@"photoHeight" : @600,
 	};
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:@"TGBubbleCell.Photo"
 										albumMembers:nil
@@ -64,7 +65,7 @@ static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Breaking news from the newsroom.";
 	resolved.stampText = @"19:38";
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:9
 									 reuseIdentifier:@"TGBubbleCell.Text"
 										albumMembers:nil
@@ -157,7 +158,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumCaptionWrapsAtTheMosaicWidth(void) {
 		@"date"     : @1700000000,
 		@"albumId"  : @"9001",
 	};
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
 													reuseIdentifier:@"TGBubbleCell.Album"
 													   albumMembers:nil
@@ -187,7 +188,7 @@ static TGMessageItem *TGTestIndentedItem(NSString *kind, NSString *reuse,
 		@"outgoing" : @NO,
 		@"date"     : @1700000000,
 	};
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:reuse
 										albumMembers:nil
@@ -206,7 +207,7 @@ TGTestOutcome TGLayoutBuilderTestAnAvatarNeverPushesABubbleOffTheTable(void) {
 	mine.bodyText = @"a note I forwarded into Saved Messages myself";
 	NSDictionary *outgoingFlat = @{ @"id" : @61, @"kind" : @"messageText",
 		@"outgoing" : @YES, @"date" : @1700000000 };
-	TGMessageItem *outgoing = [TGMessageItemBuilder itemFromFlatMessage:outgoingFlat
+	TGMessageItem *outgoing = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(outgoingFlat)
 																 chatId:7
 														reuseIdentifier:@"TGBubbleCell.Text"
 														   albumMembers:nil
@@ -231,7 +232,7 @@ TGTestOutcome TGLayoutBuilderTestAnAvatarNeverPushesABubbleOffTheTable(void) {
 	theirs.bodyText = @"a note somebody else sent";
 	NSDictionary *incomingFlat = @{ @"id" : @62, @"kind" : @"messageText",
 		@"outgoing" : @NO, @"date" : @1700000000 };
-	TGMessageItem *incoming = [TGMessageItemBuilder itemFromFlatMessage:incomingFlat
+	TGMessageItem *incoming = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(incomingFlat)
 																 chatId:7
 														reuseIdentifier:@"TGBubbleCell.Text"
 														   albumMembers:nil
@@ -319,7 +320,7 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 
 	CGFloat budget = 0;
 	{
-		TGMessageItem *probe = [TGMessageItemBuilder itemFromFlatMessage:flat
+		TGMessageItem *probe = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 																  chatId:7
 														 reuseIdentifier:@"TGBubbleCell.Album"
 															albumMembers:nil
@@ -328,7 +329,7 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 	}
 	resolved.mosaicSize = CGSizeMake(budget, 300);
 
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
 													reuseIdentifier:@"TGBubbleCell.Album"
 													   albumMembers:nil
@@ -349,11 +350,11 @@ TGTestOutcome TGLayoutBuilderTestWideAlbumLeavesRoomForItsStamp(void) {
 	plain.viewCountText = @"659";
 	plain.mosaicSize = CGSizeMake(200, 300);
 	plain.pictureSize = CGSizeMake(160, 120);
-	TGMessageItem *unindented = [TGMessageItemBuilder itemFromFlatMessage:flat
-																  chatId:7
-														 reuseIdentifier:@"TGBubbleCell.Album"
-															albumMembers:nil
-																resolved:plain];
+	TGMessageItem *unindented = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
+																   chatId:7
+														  reuseIdentifier:@"TGBubbleCell.Album"
+															 albumMembers:nil
+																 resolved:plain];
 	TGTestExpectTrue(&outcome, !TGMessageLayoutRowIsAvatarIndented(unindented, context),
 			"a message with nobody's avatar beside it is not indented");
 	TGTestExpectTrue(&outcome, TGMessageLayoutRowIsAvatarIndented(item, context),
@@ -436,11 +437,11 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
-															  chatId:11
-													 reuseIdentifier:@"TGBubbleCell.Photo"
-													    albumMembers:nil
-													        resolved:resolved];
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
+															 chatId:11
+													reuseIdentifier:@"TGBubbleCell.Photo"
+													   albumMembers:nil
+														   resolved:resolved];
 
 	TGTestExpectTrue(&outcome, item.message.viewOnce == YES,
 			"a view-once photo's viewOnce flag must survive from the flattened message into TGMessage, not be hardcoded off");
@@ -471,7 +472,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 		@"commentCount" : @4,
 		TGMessageModelKey : TGTestCommentCarrier(YES),
 	};
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
 													reuseIdentifier:@"TGBubbleCell.Album"
 													   albumMembers:nil
@@ -501,11 +502,11 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Nothing said yet.";
 	resolved.stampText = @"19:38";
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
-															  chatId:9
-													 reuseIdentifier:@"TGBubbleCell.Text"
-													    albumMembers:nil
-													        resolved:resolved];
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
+															 chatId:9
+													reuseIdentifier:@"TGBubbleCell.Text"
+													   albumMembers:nil
+														   resolved:resolved];
 	TGMessageLayoutComputed computed = TGMessageLayoutBuildText(item, TGTestContext(320, NO));
 
 	TGTestExpectTrue(&outcome, item.commentCount == 0,
@@ -564,7 +565,7 @@ static TGMessageItem *TGTestPollItem(BOOL closed, BOOL isQuiz, BOOL allowsRevoti
 		@"date" : @1700000000,
 		@"pollExplanationEntities" : @[],
 	};
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:@"TGBubbleCell.Poll"
 										albumMembers:nil
@@ -618,7 +619,7 @@ static TGMessageItem *TGTestWallpaperItem(NSString *kind, NSString *reuse,
 		@"outgoing" : @NO,
 		@"date"     : @1700000000,
 	};
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:reuse
 										albumMembers:nil
@@ -727,7 +728,7 @@ static TGMessageItem *TGTestKindItem(NSString *kind, NSString *reuse) {
 		@"date"     : @1700000000,
 		@"text"     : @"body",
 	};
-	return [TGMessageItemBuilder itemFromFlatMessage:flat
+	return [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 											  chatId:7
 									 reuseIdentifier:reuse
 										albumMembers:nil
@@ -815,7 +816,7 @@ TGTestOutcome TGLayoutBuilderTestVideoNoteWithoutASizeIsStillARoundNote(void) {
 		@"outgoing" : @NO,
 		@"date" : @1700000000,
 	};
-	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
+	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
 													reuseIdentifier:@"TGBubbleCell.VideoNote"
 													   albumMembers:nil
