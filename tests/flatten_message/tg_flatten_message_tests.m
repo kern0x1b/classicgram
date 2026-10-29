@@ -162,15 +162,15 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"waveform"] isEqualToData:expectedWaveform],
+	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGTestExpectTrue(&outcome, [media.waveform isEqualToData:expectedWaveform],
 		"the voice note's base64 waveform must decode to the exact original bytes");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"docId"] longLongValue], 777,
-		"a voice note carries its audio file id under docId, not photoId");
+	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
+		"a voice note carries its audio file id as its typed file id, not photoId");
 	TGTestExpectEqualInteger(&outcome, [flat[@"duration"] integerValue], 12,
 		"the voice note's duration in seconds must round-trip");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@""],
 		"a voice note with no caption must flatten to empty text, not a placeholder");
-	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
 	TGTestExpectEqualLongLong(&outcome, media.fileSize, 34500,
 		"the voice note file's size must come from its typed file");
 	TGTestExpectTrue(&outcome, media.isDownloaded == NO,
@@ -584,9 +584,10 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 
 	NSDictionary *flat = TGFlattenMessage(message, TGFlattenMessageTestContext());
 
-	TGTestExpectTrue(&outcome, [flat[@"docName"] isEqualToString:@"webm"],
+	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGTestExpectTrue(&outcome, media.isAnimatedSticker,
 		"a WebM sticker is marked as the playable webm kind, not left a still picture");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"docId"] longLongValue], 777,
+	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
 		"the video file itself must be the document the chat downloads and plays");
 	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 778,
 		"the still thumbnail stays the picture shown until the video is ready");
@@ -1109,7 +1110,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 		"an expired video must flatten to the fixed \"Video has expired\" placeholder text");
 	TGTestExpectTrue(&outcome, flat[@"photoId"] == [NSNull null],
 		"an expired video carries no retrievable photo file id");
-	TGTestExpectTrue(&outcome, flat[@"docId"] == [NSNull null],
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
 		"an expired video carries no retrievable document file id");
 
 	return outcome;
@@ -1140,7 +1141,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 		"an expired photo must flatten to the fixed \"Photo has expired\" placeholder text");
 	TGTestExpectTrue(&outcome, flat[@"photoId"] == [NSNull null],
 		"an expired photo carries no retrievable photo file id");
-	TGTestExpectTrue(&outcome, flat[@"docId"] == [NSNull null],
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
 		"an expired photo carries no retrievable document file id");
 
 	return outcome;

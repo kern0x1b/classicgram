@@ -1243,7 +1243,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSString *extra = nil;
 	NSNumber *latitude = nil, *longitude = nil;
 	NSNumber *duration = nil;
-	NSData *waveform = nil;
 	BOOL isService = NO;
 	BOOL invoicePaid = NO;
 	BOOL paidMediaUnlocked = NO;
@@ -1385,7 +1384,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"voice"];
 				duration = TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"duration"];
 
-				waveform = TGCliBase64(TGFlattenDictOf(TGFlattenDictOf(content)[@"voice_note"])[@"waveform"]);
 				extra = @"";
 				break;
 			}
@@ -1768,10 +1766,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			context.rememberFileState(mainFile);
 	}
 
-	static NSData *emptyWaveform = nil;
-	if (!emptyWaveform)
-		emptyWaveform = [NSData data];
-
 	NSArray *reactionChips = TGReactionChips(context, m);
 	TDMessageReplyInfo *replyInfo = typedMessage.interactionInfo.replyInfo;
 	NSMutableArray *commentReplierIds = [NSMutableArray array];
@@ -1859,8 +1853,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"minithumbnail" : ([minithumb isKindOfClass:NSDictionary.class]
 				? minithumb
 				: (id)[NSNull null]),
-		@"docId" : docFileId ?: [NSNull null],
-		@"docName" : docName ?: @"",
 		@"caption" : caption ?: @"",
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
@@ -1872,7 +1864,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
 		@"duration" : duration ?: @0,
-		@"waveform" : waveform ?: emptyWaveform,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),

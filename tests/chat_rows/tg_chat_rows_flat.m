@@ -50,8 +50,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"photoHeight": @[NSNumber.class, NSNull.class],
 			@"photoSizes": @[NSArray.class],
 			@"minithumbnail": @[NSDictionary.class, NSNull.class],
-			@"docId": @[NSNumber.class, NSNull.class],
-			@"docName": @[NSString.class],
 			@"caption": @[NSString.class],
 			@"livePeriod": @[NSNumber.class],
 			@"liveExpiresAt": @[NSNumber.class],
@@ -62,7 +60,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"reactionChips": @[NSArray.class],
 			@"reactions": @[NSString.class],
 			@"duration": @[NSNumber.class],
-			@"waveform": @[NSData.class],
 			@"effectId": @[NSNumber.class, NSString.class],
 			@"views": @[NSNumber.class],
 			@"commentCount": @[NSNumber.class],
@@ -213,14 +210,8 @@ static long long TGChatRowsMediaNumber(id value) {
 	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
 }
 
-static NSString *TGChatRowsMediaString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
-
 void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed) {
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-	[run expect:TGChatRowsMediaNumber(flat[@"docId"]) == media.fileId.longLongValue stage:@"media"
-		key:@"docId" reason:@"typed fileId differs from the flat docId"];
 	[run expect:TGChatRowsMediaNumber(flat[@"photoId"]) == media.thumbnailFileId.longLongValue stage:@"media"
 		key:@"photoId" reason:@"typed thumbnailFileId differs from the flat photoId"];
 	[run expect:TGChatRowsMediaNumber(flat[@"photoWidth"]) == media.width.longLongValue stage:@"media"
@@ -237,16 +228,8 @@ void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage
 			TGChatRowsMediaNumber(size[@"h"]) == typedSizes[index].height;
 	}
 	[run expect:sizesMatch stage:@"media" key:@"photoSizes" reason:@"typed sizes differ from the flat photoSizes"];
-	BOOL flatAnimated = TGIsAnimatedStickerDocName(flat[@"docName"]);
-	[run expect:flatAnimated == media.isAnimatedSticker stage:@"media" key:@"docName"
-		reason:@"typed isAnimatedSticker differs from the flat docName marker"];
-	if (!flatAnimated)
-		[run expect:[TGChatRowsMediaString(flat[@"docName"]) isEqualToString:media.fileName] stage:@"media"
-			key:@"docName" reason:@"typed fileName differs from the flat docName"];
 	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
-	[run expect:[[flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : [NSData data] isEqualToData:media.waveform]
-		stage:@"media" key:@"waveform" reason:@"typed waveform differs from the flat waveform"];
 }
 
 #define TGChatRowsReadRect(run, layout, path) \
