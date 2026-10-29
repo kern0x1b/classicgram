@@ -14,27 +14,6 @@ NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	return @"member";
 }
 
-NSDictionary *TGCMFlatPermissions(TDChatPermissions *permissions) {
-	return @{
-		@"sendMessages" : @(permissions.canSendBasicMessages),
-		@"sendAudios" : @(permissions.canSendAudios),
-		@"sendDocuments" : @(permissions.canSendDocuments),
-		@"sendPhotos" : @(permissions.canSendPhotos),
-		@"sendVideos" : @(permissions.canSendVideos),
-		@"sendVideoNotes" : @(permissions.canSendVideoNotes),
-		@"sendVoiceNotes" : @(permissions.canSendVoiceNotes),
-		@"sendPolls" : @(permissions.canSendPolls),
-		@"sendOther" : @(permissions.canSendOtherMessages),
-		@"addLinkPreviews" : @(permissions.canAddLinkPreviews),
-		@"reactToMessages" : @(permissions.canReactToMessages),
-		@"editTag" : @(permissions.canEditTag),
-		@"changeInfo" : @(permissions.canChangeInfo),
-		@"inviteUsers" : @(permissions.canInviteUsers),
-		@"pinMessages" : @(permissions.canPinMessages),
-		@"createTopics" : @(permissions.canCreateTopics),
-	};
-}
-
 NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions *memberPermissions,
 	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining) {
 	NSInteger delay = isAdminOrOwner ? 0 : MAX((NSInteger)0, slowModeDelay);
@@ -178,7 +157,7 @@ static NSInteger TGCMAdminRightsDiffCount(TDChatAdministratorRights *oldRights, 
 }
 
 static NSInteger TGCMPermissionsDiffCount(TDChatPermissions *oldPermissions, TDChatPermissions *newPermissions) {
-	return TGCMRightsDiffCount(TGCMFlatPermissions(oldPermissions), TGCMFlatPermissions(newPermissions));
+	return TGCMRightsDiffCount(oldPermissions.flagDictionary, newPermissions.flagDictionary);
 }
 
 static NSString *TGCMFillActorAndTarget(NSString *pattern, NSString *actor, NSString *target) {

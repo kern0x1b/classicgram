@@ -25,28 +25,6 @@ static TDError *TGCMFailure(NSString *message) {
 	return [[TDError alloc] initWithCode:400 message:message];
 }
 
-static TDChatPermissions *TGCMChatPermissions(NSDictionary *flat) {
-	BOOL (^flag)(NSString *) = ^BOOL(NSString *key) {
-		return [flat[key] boolValue];
-	};
-	return [[TDChatPermissions alloc] initWithCanSendBasicMessages:flag(@"sendMessages")
-													 canSendAudios:flag(@"sendAudios")
-												  canSendDocuments:flag(@"sendDocuments")
-													 canSendPhotos:flag(@"sendPhotos")
-													 canSendVideos:flag(@"sendVideos")
-												 canSendVideoNotes:flag(@"sendVideoNotes")
-												 canSendVoiceNotes:flag(@"sendVoiceNotes")
-													  canSendPolls:flag(@"sendPolls")
-											  canSendOtherMessages:flag(@"sendOther")
-												canAddLinkPreviews:flag(@"addLinkPreviews")
-												canReactToMessages:flag(@"reactToMessages")
-														canEditTag:flag(@"editTag")
-													 canChangeInfo:flag(@"changeInfo")
-													canInviteUsers:flag(@"inviteUsers")
-													canPinMessages:flag(@"pinMessages")
-												   canCreateTopics:flag(@"createTopics")];
-}
-
 static int64_t TGCMSupergroupIdOf(TDChat *chat) {
 	if (chat.type.kind != TDChatTypeKindChatTypeSupergroup)
 		return 0;
@@ -177,15 +155,8 @@ static NSDictionary *TGCMDict(id value) {
 
 #pragma mark - permissions
 
-+ (NSArray *)permissionKeys {
-	return @[ @"sendMessages", @"sendAudios", @"sendDocuments", @"sendPhotos",
-		@"sendVideos", @"sendVideoNotes", @"sendVoiceNotes", @"sendPolls",
-		@"sendOther", @"addLinkPreviews", @"reactToMessages", @"editTag",
-		@"changeInfo", @"inviteUsers", @"pinMessages", @"createTopics" ];
-}
-
 - (void)permissionsForChat:(int64_t)chatId
-				completion:(void (^)(NSDictionary *permissions, TDError *error))completion {
+				completion:(void (^)(TDChatPermissions *permissions, TDError *error))completion {
 	[self cm_chat:chatId completion:^(TDChat *chat, TDError *error) {
 		if (!completion)
 			return;
@@ -193,14 +164,13 @@ static NSDictionary *TGCMDict(id value) {
 			completion(nil, error);
 			return;
 		}
-		completion(TGCMFlatPermissions(chat.permissions), nil);
+		completion(chat.permissions, nil);
 	}];
 }
 
-- (void)setPermissions:(NSDictionary *)permissions forChat:(int64_t)chatId
+- (void)setPermissions:(TDChatPermissions *)permissions forChat:(int64_t)chatId
 			completion:(void (^)(TDError *error))completion {
-	[self cm_runOk:[[TDSetChatPermissions alloc] initWithChatId:chatId
-													permissions:TGCMChatPermissions(permissions)]
+	[self cm_runOk:[[TDSetChatPermissions alloc] initWithChatId:chatId permissions:permissions]
 		completion:completion];
 }
 

@@ -18,7 +18,6 @@
 NS_ASSUME_NONNULL_BEGIN
 
 NSString *TGCMStatusName(TDChatMemberStatus * _Nullable status);
-NSDictionary *TGCMFlatPermissions(TDChatPermissions * _Nullable permissions);
 NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions * _Nullable memberPermissions,
 	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining);
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup * _Nullable supergroup,

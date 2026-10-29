@@ -2,6 +2,7 @@
 
 @class TDChatAdministrator;
 @class TDChatMemberStatus;
+@class TDChatPermissions;
 @class TDChatInviteLink;
 @class TDChatInviteLinkInfo;
 @class TDChatInviteLinkMember;
@@ -43,13 +44,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - permissions
 
-+ (NSArray *)permissionKeys;
-
 - (void)permissionsForChat:(int64_t)chatId
-				completion:(void (^ _Nullable)(NSDictionary *_Nullable permissions, TDError *_Nullable error))completion;
+				completion:(void (^_Nullable)(TDChatPermissions *_Nullable permissions, TDError *_Nullable error))completion;
 
-- (void)setPermissions:(NSDictionary *)permissions forChat:(int64_t)chatId
-			completion:(void (^ _Nullable)(TDError *_Nullable error))completion;
+- (void)setPermissions:(TDChatPermissions *)permissions forChat:(int64_t)chatId
+			completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 #pragma mark - slow mode
 
