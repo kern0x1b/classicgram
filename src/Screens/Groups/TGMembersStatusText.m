@@ -80,8 +80,6 @@ BOOL TGMembersStatusIsOnline(NSDictionary *member) {
 	return [[member objectForKey:@"presenceIsOnline"] boolValue];
 }
 
-const CGFloat kMemberAvatar = 40.0f;
-
 int64_t TGMembersUserId(NSDictionary *m) {
 	id value = [m objectForKey:@"id"];
 	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
