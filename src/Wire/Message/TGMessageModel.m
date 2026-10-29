@@ -43,3 +43,12 @@ NSString *TGMessageSuggestedPostPrice(id message) {
 		return [NSString stringWithFormat:@"%.2f TON", ((TDSuggestedPostPriceGram *)price).gramCentCount / 100.0];
 	return @"";
 }
+
+BOOL TGMessagePaidMediaUnlocked(id content) {
+	if (![content isKindOfClass:TDMessagePaidMedia.class])
+		return NO;
+	for (TDPaidMedia *item in ((TDMessagePaidMedia *)content).media)
+		if (item.kind != TDPaidMediaKindPaidMediaPreview)
+			return YES;
+	return NO;
+}

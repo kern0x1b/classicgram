@@ -423,7 +423,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			[self handleUpdateDeleteMessages:obj];
 			break;
 		case TGUpdateGroupNewChat:
-			[self mergeChat:obj[@"chat"]];
+			[self mergeChat:TGChatFromNewChatUpdate(obj)];
 			break;
 		case TGUpdateGroupChatState:
 			[self applyChatUpdate:obj];
@@ -908,6 +908,8 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 	BOOL contactStatusChanged = NO;
 	if (u[@"id"]) {
 		TDUser *user = [[TDUser alloc] initWithJSON:u];
+		if (!u[@"accent_color_id"])
+			NSLog(@"TGClient: user %@ arrived without accent_color_id, using the default accent", u[@"id"]);
 		[self capUserRegistriesIfNeeded];
 		if (name.length)
 			self.usersById[u[@"id"]] = name;
