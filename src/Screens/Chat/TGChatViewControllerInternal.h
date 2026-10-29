@@ -11,6 +11,7 @@
 #import "TGAudioMetadata.h"
 #import "TGChatComposerState.h"
 #import "TDOauthLinkInfo.h"
+#import "TDChatInviteLinkInfo.h"
 @class TDInternalLinkType;
 @class TDSettingsSection;
 #import "TGFileStatusView.h"
@@ -1037,7 +1038,7 @@ BOOL TGChatIsPad(void);
 - (void)joinChatByInviteLinkRetrying:(NSString *)invite;
 - (void)startPendingBotLink:(NSString *)link;
 - (void)addBotFromLink:(NSString *)link;
-- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(NSDictionary *)info;
+- (void)confirmJoinChatByInviteLink:(NSString *)invite info:(TDChatInviteLinkInfo *)info;
 - (NSString *)textInAlert:(UIAlertView *)alertView;
 - (void)presentAiSuggestion:(NSString *)suggestion original:(NSString *)original title:(NSString *)title;
 

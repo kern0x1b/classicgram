@@ -610,7 +610,7 @@ static NSDictionary *TGCMDict(id value) {
 #pragma mark - joining by link
 
 - (void)previewInviteLink:(NSString *)link
-			   completion:(void (^)(NSDictionary *info, TDError *error))completion {
+			   completion:(void (^)(TDChatInviteLinkInfo *info, TDError *error))completion {
 	if (!link.length) {
 		if (completion)
 			completion(nil, TGCMFailure(@"Invite link is empty"));
@@ -624,7 +624,7 @@ static NSDictionary *TGCMDict(id value) {
 				completion(nil, error);
 				return;
 			}
-			completion(TGCMFlatInviteLinkPreview(info), nil);
+			completion(info, nil);
 		}];
 }
 

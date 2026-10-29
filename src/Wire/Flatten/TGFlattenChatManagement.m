@@ -137,21 +137,6 @@ NSDictionary *TGCMFlatInviteLinkMember(TDChatInviteLinkMember *member, NSString 
 	};
 }
 
-NSDictionary *TGCMFlatInviteLinkPreview(TDChatInviteLinkInfo *info) {
-	NSMutableDictionary *out = [@{
-		@"chatId" : @(info.chatId),
-		@"title" : info.title ?: @"",
-		@"description" : info.descriptionValue ?: @"",
-		@"memberCount" : @(info.memberCount),
-		@"requiresApproval" : @(info.createsJoinRequest),
-		@"isPublic" : @(info.isPublic),
-		@"isChannel" : @(info.type.kind == TDInviteLinkChatTypeKindInviteLinkChatTypeChannel),
-	} mutableCopy];
-	if (info.photo.small)
-		out[@"photoFileId"] = @(info.photo.small.identifier);
-	return out;
-}
-
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {
 	return @{
 		@"id" : @(chat.identifier),

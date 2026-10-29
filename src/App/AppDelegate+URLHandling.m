@@ -132,7 +132,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 
 - (void)openChatInviteLinkURL:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] previewInviteLink:link completion:^(NSDictionary *info, TDError *error) {
+	[[TGClient shared] previewInviteLink:link completion:^(TDChatInviteLinkInfo *info, TDError *error) {
 		AppDelegate *strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -140,7 +140,7 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 			[strongSelf showLinkCouldNotBeOpenedToast];
 			return;
 		}
-		int64_t known = [info[@"chatId"] longLongValue];
+		int64_t known = info.chatId;
 		if (known) {
 			[strongSelf openChatFromNotification:known focusMessageId:0];
 			return;
@@ -149,13 +149,13 @@ const NSInteger kAppJoinLinkAlertTag = 125;
 	}];
 }
 
-- (void)confirmJoinChatByInviteLinkURL:(NSString *)link info:(NSDictionary *)info {
+- (void)confirmJoinChatByInviteLinkURL:(NSString *)link info:(TDChatInviteLinkInfo *)info {
 	self.pendingInviteLink = link;
-	NSString *chatTitle = info[@"title"];
+	NSString *chatTitle = info.title;
 	if (!chatTitle.length)
 		chatTitle = TGStr_InviteLink_InviteLink();
-	BOOL requiresApproval = [info[@"requiresApproval"] boolValue];
-	NSInteger memberCount = [info[@"memberCount"] integerValue];
+	BOOL requiresApproval = info.createsJoinRequest;
+	NSInteger memberCount = info.memberCount;
 	NSString *membersLine = memberCount > 0
 		? TGStr_Conversation_StatusMembers(memberCount)
 		: nil;

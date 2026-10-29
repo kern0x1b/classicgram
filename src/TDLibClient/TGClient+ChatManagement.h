@@ -1,6 +1,7 @@
 #import "TGClient.h"
 
 @class TDChatInviteLink;
+@class TDChatInviteLinkInfo;
 @class TDChatJoinRequest;
 @class TDError;
 
@@ -148,7 +149,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - joining by link
 
 - (void)previewInviteLink:(NSString *)link
-			   completion:(void (^ _Nullable)(NSDictionary *_Nullable info, TDError *_Nullable error))completion;
+			   completion:(void (^_Nullable)(TDChatInviteLinkInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)joinChatByInviteLink:(NSString *)link
 				  completion:(void (^ _Nullable)(int64_t chatId, BOOL requestSent, NSString *_Nullable errorCode, TDError *_Nullable error))completion;
