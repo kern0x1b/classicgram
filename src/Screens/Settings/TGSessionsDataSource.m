@@ -7,6 +7,7 @@
 #import "TGAlertView.h"
 #import "TGLoginLinkRecognition.h"
 #import "TGClient+Sessions.h"
+#import "TGClient+TDSenders.h"
 #import "TGDateUtils.h"
 #import "TGSessionText.h"
 #import "TGStrings.h"
@@ -70,7 +71,7 @@
 		return;
 	self.refreshing = YES;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] activeSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
+	[[TGClient shared] tdGetActiveSessionsWithCompletion:^(TDSessions *sessions, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
@@ -264,7 +265,7 @@
 
 	__weak typeof(self) weakSelf = self;
 	for (TDSession *session in targets) {
-		[[TGClient shared] terminateSession:session.identifier completion:^(BOOL ok) {
+		[[TGClient shared] tdTerminateSessionOkWithSessionId:session.identifier completion:^(BOOL ok, __unused TDError *error) {
 			TGSessionsDataSource *strongSelf = weakSelf;
 			if (!ok) {
 				[strongSelf refresh];
@@ -299,7 +300,7 @@
 	[self refreshScreenIfAttached];
 
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] terminateAllOtherSessionsWithCompletion:^(BOOL ok) {
+	[[TGClient shared] tdTerminateAllOtherSessionsOkWithCompletion:^(BOOL ok, __unused TDError *error) {
 		TGSessionsDataSource *strongSelf = weakSelf;
 		[strongSelf refresh];
 		if (!ok && strongSelf)
@@ -360,7 +361,7 @@
 			  NSInteger previous = strongSelf.ttlDays;
 			  strongSelf.ttlDays = days;
 			  [strongSelf refreshScreenIfAttached];
-			  [[TGClient shared] setInactiveSessionTtlDays:(int32_t)days completion:^(BOOL ok) {
+			  [[TGClient shared] tdSetInactiveSessionTtlOkWithInactiveSessionTtlDays:(int32_t)days completion:^(BOOL ok, __unused TDError *error) {
 				  __strong typeof(weakSelf) innerSelf = weakSelf;
 				  if (ok || !innerSelf)
 					  return;
@@ -416,11 +417,11 @@
 
 - (void)performLoginLinkConfirmation:(NSString *)link {
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] confirmQrCodeLogin:link completion:^(TDSession *session) {
+	[[TGClient shared] tdConfirmQrCodeAuthenticationWithLink:link completion:^(TDSession *session, TDError *error) {
 		__strong typeof(weakSelf) strongSelf = weakSelf;
 		if (!strongSelf)
 			return;
-		if (!session) {
+		if (error || !session) {
 			[strongSelf.scanner resumeScanning];
 			UIAlertView *stale = [[UIAlertView alloc]
 					initWithTitle:nil
@@ -530,7 +531,7 @@
 	if (!sessionId)
 		return;
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] terminateSession:sessionId completion:^(__unused BOOL ok) {
+	[[TGClient shared] tdTerminateSessionOkWithSessionId:sessionId completion:^(__unused BOOL ok, __unused TDError *error) {
 		[weakSelf refresh];
 	}];
 }
