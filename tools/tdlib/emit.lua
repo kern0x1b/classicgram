@@ -55,6 +55,10 @@ local function declaration(field)
     return string.format("@property (%s) %s%s%s;", field.attributes, field.type, spacer, field.name)
 end
 
+local function strict_declaration()
+    return "+ (nullable instancetype)objectWithJSON:(nullable id)json error:(TDError * _Nullable * _Nonnull)error;"
+end
+
 local function value_kind(field)
     return "TDValueKind" .. field.kind
 end
@@ -64,6 +68,14 @@ local function class_argument(field)
         return "[" .. field.class .. " class]"
     end
     return "Nil"
+end
+
+local function strict_field_statement(field, objc)
+    return string.format('\tif (!TDStrictValidateField(json, @"%s", %s, %d, %s, @"%s", error)) return nil;', field.json, value_kind(field), field.depth, class_argument(field), objc)
+end
+
+local function strict_variant_statement(objc, item)
+    return string.format('\tif (!TDStrictValidateVariant(json, @"%s", @"%s", error)) return nil;', objc, item.name)
 end
 
 local function read_expression(field)
@@ -169,7 +181,7 @@ end
 
 function abstract_header(m, class_name, members)
     local objc = m.class_class[class_name]
-    local lines = {"#import <Foundation/Foundation.h>", '#import "TDObject.h"', "", "NS_ASSUME_NONNULL_BEGIN", ""}
+    local lines = {"#import <Foundation/Foundation.h>", '#import "TDObject.h"', '#import "TDStrictDecode.h"', "", "NS_ASSUME_NONNULL_BEGIN", ""}
     table.insert(lines, string.format("typedef NS_ENUM(NSInteger, %sKind) {", objc))
     table.insert(lines, string.format("\t%sKindUnknown = 0,", objc))
     for index, item in ipairs(members) do
@@ -178,6 +190,7 @@ function abstract_header(m, class_name, members)
     table.insert(lines, "};")
     table.insert(lines, "")
     table.insert(lines, string.format("@interface %s : TDObject", objc))
+    table.insert(lines, strict_declaration())
     table.insert(lines, "")
     table.insert(lines, string.format("@property (nonatomic, readonly) %sKind kind;", objc))
     table.insert(lines, "")
@@ -248,6 +261,11 @@ function abstract_implementation(m, class_name, members)
     for _, line in ipairs({
         string.format("@implementation %s", objc),
         "",
+        "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {",
+        "\tClass target = TDStrictVariantClass(json, self, error);",
+        "\treturn target ? [target objectWithJSON:json error:error] : nil;",
+        "}",
+        "",
         "+ (BOOL)isAbstract {",
         string.format("\treturn self == [%s class];", objc),
         "}",
@@ -296,7 +314,7 @@ function header(m, item, is_function)
     else
         super, super_import = "TDObject", "TDObject"
     end
-    local lines = {"#import <Foundation/Foundation.h>", string.format('#import "%s.h"', super_import), ""}
+    local lines = {"#import <Foundation/Foundation.h>", string.format('#import "%s.h"', super_import), '#import "TDStrictDecode.h"', ""}
     local forwards = forward_declarations(fields, objc)
     for _, name in ipairs(forwards) do
         table.insert(lines, "@class " .. name .. ";")
@@ -307,6 +325,9 @@ function header(m, item, is_function)
     table.insert(lines, "NS_ASSUME_NONNULL_BEGIN")
     table.insert(lines, "")
     table.insert(lines, string.format("@interface %s : %s", objc, super))
+    if not is_function and m.decode[item.name] then
+        table.insert(lines, strict_declaration())
+    end
     table.insert(lines, "")
     for _, field in ipairs(fields) do
         table.insert(lines, declaration(field))
@@ -356,6 +377,14 @@ function implementation(m, item, is_function)
         table.insert(lines, "")
     end
     if not is_function and m.decode[item.name] then
+        table.insert(lines, "+ (instancetype)objectWithJSON:(id)json error:(TDError **)error {")
+        table.insert(lines, strict_variant_statement(objc, item))
+        for _, field in ipairs(fields) do
+            table.insert(lines, strict_field_statement(field, objc))
+        end
+        table.insert(lines, "\treturn [[self alloc] initWithJSON:json];")
+        table.insert(lines, "}")
+        table.insert(lines, "")
         table.insert(lines, "- (instancetype)initWithJSON:(NSDictionary *)json {")
         table.insert(lines, "\tself = [super initWithJSON:json];")
         if #fields > 0 then
@@ -482,13 +511,14 @@ local function sender_result(m, item)
     return model.element_class(m, model.parse_type(item.result).element)
 end
 
-local function sender_signature(objc, fields, result)
+local function sender_signature(objc, fields, result, strict)
+    local base = sender_base(objc) .. (strict and "Strict" or "")
     if #fields == 0 then
-        return string.format("- (void)%sWithCompletion:%s", sender_base(objc), sender_completion(result))
+        return string.format("- (void)%sWithCompletion:%s", base, sender_completion(result))
     end
     local parts = {}
     for index, field in ipairs(fields) do
-        local label = index == 1 and (sender_base(objc) .. "With" .. model.capitalize(field.name)) or field.name
+        local label = index == 1 and (base .. "With" .. model.capitalize(field.name)) or field.name
         local nullability = field.nullable and "nullable " or ""
         table.insert(parts, string.format("%s:(%s%s)%s", label, nullability, field.type, field.name))
     end
@@ -527,6 +557,7 @@ function senders_header(m)
             table.insert(classes, result)
         end
         table.insert(signatures, sender_signature(objc, fields, result) .. ";")
+        table.insert(signatures, sender_signature(objc, fields, result, true) .. ";")
     end
     table.sort(classes)
     for _, name in ipairs(classes) do
@@ -548,13 +579,17 @@ function senders_header(m)
 end
 
 function senders_implementation(m)
-    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', "", "@implementation TGClient (TDSenders)", ""}
+    local lines = {'#import "TGClient.h"', '#import "TGClient+TDSenders.h"', '#import "TGClient+TypedAnswer.h"', '#import "TDLib.h"', '#import "TDStrictDecode.h"', "", "static void TDStrictSend(TGClient *client, TDFunction *function, TDAnswerCompletion completion) {", "\tif (!completion) {", "\t\t[client sendFunction:function completion:nil];", "\t\treturn;", "\t}", "\tClass resultClass = [[function class] resultClass];", "\t[client sendFunction:function completion:^(NSDictionary *answer) {", "\t\tTDDeliverStrictAnswer(answer, resultClass, completion);", "\t}];", "}", "", "@implementation TGClient (TDSenders)", ""}
     for _, item in ipairs(m.functions) do
         local objc = m.fn_class[item.name]
         local fields = object_fields(m, item)
         local result = sender_result(m, item)
         table.insert(lines, sender_signature(objc, fields, result) .. " {")
         table.insert(lines, string.format("\t[self sendFunction:%s typedCompletion:completion];", sender_construction(objc, fields)))
+        table.insert(lines, "}")
+        table.insert(lines, "")
+        table.insert(lines, sender_signature(objc, fields, result, true) .. " {")
+        table.insert(lines, string.format("\tTDStrictSend(self, %s, completion);", sender_construction(objc, fields)))
         table.insert(lines, "}")
         table.insert(lines, "")
     end
