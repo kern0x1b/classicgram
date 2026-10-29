@@ -1248,10 +1248,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	TDChat *chatInfo = context.chatsById[TGFlattenDictOf(m)[@"chat_id"]];
 	BOOL isChannelChat = TGChatIsChannel(chatInfo);
 	BOOL isSecretChat = TGChatIsSecret(chatInfo);
-	NSNumber *pinnedTargetId = nil;
-	NSNumber *oldBackgroundMessageIdTarget = nil;
-	NSNumber *onlyForSelfTarget = nil;
-	NSNumber *backgroundIdTarget = nil;
 
 	TDMessageContentKind contentKind = TDMessageContentKindForTypeName(ctype);
 	NSDictionary *serviceAction = TGServiceAction(context, m, content, ctype, actorName,
