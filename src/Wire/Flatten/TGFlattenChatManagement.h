@@ -25,7 +25,6 @@ NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions * _Nullable memberPe
 	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining);
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup * _Nullable supergroup,
 	TDSupergroupFullInfo * _Nullable supergroupFull, TDBasicGroupFullInfo * _Nullable basicGroupFull);
-NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name);
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup);
 int64_t TGCMSenderUserId(TDMessageSender *sender);
 NSString *TGCMEventActionName(TDChatEventAction *action);

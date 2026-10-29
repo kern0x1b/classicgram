@@ -118,16 +118,6 @@ NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,
 	};
 }
 
-NSDictionary *TGCMFlatAdministrator(TDChatAdministrator *administrator, NSString *name) {
-	return @{
-		@"userId" : @(administrator.userId),
-		@"name" : name ?: @"",
-		@"customTitle" : administrator.customTitle ?: @"",
-		@"isOwner" : @(administrator.isOwner),
-		@"canBeEdited" : @(administrator.canBeEdited),
-	};
-}
-
 NSDictionary *TGCMFlatInactiveChat(TDChat *chat, TDSupergroup *supergroup) {
 	return @{
 		@"id" : @(chat.identifier),

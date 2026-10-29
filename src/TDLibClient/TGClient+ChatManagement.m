@@ -348,10 +348,9 @@ static NSDictionary *TGCMDict(id value) {
 #pragma mark - administrators and own rights
 
 - (void)administratorsForChat:(int64_t)chatId
-				   completion:(void (^)(NSArray *administrators, TDError *error))completion {
+				   completion:(void (^)(NSArray<TDChatAdministrator *> *administrators, TDError *error))completion {
 	if (!completion)
 		return;
-	__weak typeof(self) weakSelf = self;
 	[self sendFunction:[[TDGetChatAdministrators alloc] initWithChatId:chatId]
 		typedCompletion:^(TDChatAdministrators *result, TDError *error) {
 			if (error) {
@@ -360,11 +359,8 @@ static NSDictionary *TGCMDict(id value) {
 			}
 			NSMutableArray *owners = [NSMutableArray array];
 			NSMutableArray *others = [NSMutableArray array];
-			for (TDChatAdministrator *administrator in result.administrators) {
-				NSDictionary *flat = TGCMFlatAdministrator(administrator,
-					[weakSelf nameForUserId:administrator.userId]);
-				[(administrator.isOwner ? owners : others) addObject:flat];
-			}
+			for (TDChatAdministrator *administrator in result.administrators)
+				[(administrator.isOwner ? owners : others) addObject:administrator];
 			[owners addObjectsFromArray:others];
 			completion(owners, nil);
 		}];
