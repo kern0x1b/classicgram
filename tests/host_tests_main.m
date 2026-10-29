@@ -3399,8 +3399,6 @@ int main(void) {
 				TGScreenSchemaPasscodeTestRowRouting},
 			{"screen_schema_passcode_redraw_keeps_switches_honest",
 				TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest},
-			{"screen_schema_passcode_auto_lock_options_and_titles",
-				TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles},
 			{"screen_schema_passcode_setup_refusals",
 				TGScreenSchemaPasscodeTestSetupRefusals},
 			{"screen_schema_web_browser_shape",

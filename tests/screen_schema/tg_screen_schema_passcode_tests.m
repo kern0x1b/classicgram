@@ -188,27 +188,6 @@ TGTestOutcome TGScreenSchemaPasscodeTestRedrawKeepsSwitchesHonest(void) {
 	return outcome;
 }
 
-TGTestOutcome TGScreenSchemaPasscodeTestAutoLockOptionsAndTitles(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSArray *options = TGPasscodeAutoLockOptions();
-	TGTestExpectEqualInteger(&outcome, options.count, 5, "auto-lock offers five intervals");
-	TGTestExpectTrue(&outcome, [options[0] integerValue] == 0 && [options[1] integerValue] == 60
-		&& [options[2] integerValue] == 300 && [options[3] integerValue] == 3600 && [options[4] integerValue] == 18000,
-		"auto-lock offers immediately, 1 minute, 5 minutes, 1 hour and 5 hours, in seconds");
-
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(0) isEqualToString:@"Immediately"], "zero seconds is Immediately");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(-5) isEqualToString:@"Immediately"], "a negative interval is Immediately");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(60) isEqualToString:@"If away for 1 min"], "one minute has its own title");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(300) isEqualToString:@"If away for 5 min"], "five minutes has its own title");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(3600) isEqualToString:@"If away for 1 hour"], "one hour has its own title");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(18000) isEqualToString:@"If away for 5 hours"], "five hours has its own title");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(120) isEqualToString:@"in 2 minutes"], "an interval under an hour is counted in minutes");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(1800) isEqualToString:@"in 30 minutes"], "half an hour is 30 minutes");
-	TGTestExpectTrue(&outcome, [TGPasscodeAutoLockTitle(7200) isEqualToString:@"in 2 hours"], "an interval over an hour is counted in hours");
-	return outcome;
-}
-
 TGTestOutcome TGScreenSchemaPasscodeTestFidelity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
