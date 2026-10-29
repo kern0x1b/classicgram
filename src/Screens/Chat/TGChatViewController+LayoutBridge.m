@@ -205,10 +205,8 @@
 	}
 
 	if ([m.message.content.typeName isEqualToString:@"messageCall"] || [m.message.content.typeName isEqualToString:@"messageGroupCall"]) {
-		NSString *title = [m.flat[@"callTitle"] isKindOfClass:NSString.class] && [m.flat[@"callTitle"] length]
-			? m.flat[@"callTitle"]
-			: ([self textOf:m] ?: @"");
-		NSInteger seconds = [m.flat[@"callDuration"] integerValue];
+		NSString *title = m.callTitle.length ? m.callTitle : ([self textOf:m] ?: @"");
+		NSInteger seconds = m.callDuration;
 		NSString *length = seconds > 0 ? TGDurationText(seconds) : nil;
 		NSString *stamp = [self stampFor:m];
 		resolved.callTitleText = title;

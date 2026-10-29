@@ -1,6 +1,7 @@
 #import "tg_flatten_message_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessage.h"
 #import "../../src/Wire/Message/TGMessageModel.h"
+#import "../../src/Wire/Message/TGMessagePresentation.h"
 #import "../../src/Wire/Message/TGMessageMedia.h"
 #import "../../src/Wire/Flatten/TGFlattenTranslationAnswer.h"
 #import "../support/tg_flatten_message_fixture.h"
@@ -1597,6 +1598,7 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *answered = @{
+		@"@type" : @"message",
 		@"id" : @9101,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @YES,
@@ -1611,16 +1613,17 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	NSDictionary *flatAnswered = TGFlattenMessage(answered, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
-		[flatAnswered[@"callTitle"] isEqualToString:@"Outgoing Call"],
+		[[TGMessagePresentation presentationOfFlat:flatAnswered].callTitle isEqualToString:@"Outgoing Call"],
 		"a call carries its title on its own, so the chat bubble never has to parse it back "
 		"out of a sentence that another language writes differently");
-	TGTestExpectEqualLongLong(&outcome, [flatAnswered[@"callDuration"] integerValue], 5412,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatAnswered].callDuration, 5412,
 		"and its length in seconds, rather than as words inside brackets");
 	TGTestExpectTrue(&outcome,
 		[flatAnswered[@"extra"] rangeOfString:@"Outgoing Call"].location != NSNotFound,
 		"the one-line form the chat list shows still reads as before");
 
 	NSDictionary *missed = @{
+		@"@type" : @"message",
 		@"id" : @9102,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1635,12 +1638,13 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 	NSDictionary *flatMissed = TGFlattenMessage(missed, TGFlattenMessageTestContext());
 
 	TGTestExpectTrue(&outcome,
-		[flatMissed[@"callTitle"] isEqualToString:@"Missed Video Call"],
+		[[TGMessagePresentation presentationOfFlat:flatMissed].callTitle isEqualToString:@"Missed Video Call"],
 		"a missed video call names itself as one");
-	TGTestExpectEqualLongLong(&outcome, [flatMissed[@"callDuration"] integerValue], 0,
+	TGTestExpectEqualLongLong(&outcome, [TGMessagePresentation presentationOfFlat:flatMissed].callDuration, 0,
 		"a missed call has no length to show");
 
 	NSDictionary *missedWithDuration = @{
+		@"@type" : @"message",
 		@"id" : @9103,
 		@"chat_id" : @2001,
 		@"is_outgoing" : @NO,
@@ -1656,7 +1660,7 @@ TGTestOutcome TGFlattenMessageTestCallCarriesItsTitleAndDurationApart(void) {
 		TGFlattenMessage(missedWithDuration, TGFlattenMessageTestContext());
 
 	TGTestExpectEqualLongLong(&outcome,
-		[flatMissedWithDuration[@"callDuration"] integerValue], 0,
+		[TGMessagePresentation presentationOfFlat:flatMissedWithDuration].callDuration, 0,
 		"a missed call that the server still gave a duration shows none, the way the "
 		"one-line form has always behaved");
 

@@ -17,6 +17,7 @@
 #import "TDLib.h"
 #import "TGFlattenValues.h"
 #import "TGMessageModel.h"
+#import "TGMessagePresentation.h"
 
 @implementation TGFlattenContext
 @end
@@ -184,23 +185,6 @@ static NSString *TGServicePremiumLength(int32_t months, int32_t days) {
 	return TGStr_Notification_PremiumGift_Title();
 }
 
-static NSString *TGServiceCallTitle(TDMessageCall *call, BOOL mine) {
-	TDCallDiscardReasonKind reason = call.discardReason.kind;
-	BOOL video = call.isVideo;
-	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed;
-	BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
-
-	if (missed || declined)
-		return mine ? (video ? TGStr_Notification_VideoCallCanceled()
-							 : TGStr_Notification_CallCanceled())
-					: (video ? TGStr_Notification_VideoCallMissed()
-							 : TGStr_Notification_CallMissed());
-	return mine ? (video ? TGStr_Notification_VideoCallOutgoing()
-						 : TGStr_Notification_CallOutgoing())
-				: (video ? TGStr_Notification_VideoCallIncoming()
-						 : TGStr_Notification_CallIncoming());
-}
-
 static NSString *TGServiceCallLine(TDMessageCall *call, BOOL mine) {
 	TDCallDiscardReasonKind reason = call.discardReason.kind;
 	BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed ||
@@ -210,14 +194,6 @@ static NSString *TGServiceCallLine(TDMessageCall *call, BOOL mine) {
 	if (!missed && call.duration > 0)
 		return TGStr_Notification_CallTimeFormat(title, TGServiceTimeWords(call.duration));
 	return title;
-}
-
-static NSString *TGServiceGroupCallTitle(TDMessageGroupCall *call, BOOL mine) {
-	if (call.wasMissed)
-		return mine ? TGStr_Chat_CallMessage_DeclinedGroupCall()
-					: TGStr_Chat_CallMessage_MissedGroupCall();
-	return mine ? TGStr_Chat_CallMessage_OutgoingGroupCall()
-				: TGStr_Chat_CallMessage_IncomingGroupCall();
 }
 
 static NSString *TGServiceGroupCallLine(TDMessageGroupCall *call, BOOL mine) {
@@ -1158,8 +1134,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL paidMediaUnlocked = NO;
 	NSNumber *paidMediaStarCount = @0;
 	BOOL serviceNamesAuthor = NO;
-	NSString *callTitle = nil;
-	NSInteger callSeconds = 0;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSDictionary *minithumb = nil;
 	NSArray *richBlocks = nil;
@@ -1316,21 +1290,14 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			}
 			case TDMessageContentKindMessageCall: {
 				TDMessageCall *call = (TDMessageCall *)[TDMessageContent objectWithJSON:content];
-				TDCallDiscardReasonKind reason = call.discardReason.kind;
-				BOOL declined = reason == TDCallDiscardReasonKindCallDiscardReasonDeclined;
-				BOOL missed = reason == TDCallDiscardReasonKindCallDiscardReasonMissed || declined;
 
 				extra = TGServiceCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callTitle = TGServiceCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callSeconds = missed ? 0 : call.duration;
 				isService = NO;
 				break;
 			}
 			case TDMessageContentKindMessageGroupCall: {
 				TDMessageGroupCall *call = (TDMessageGroupCall *)[TDMessageContent objectWithJSON:content];
 				extra = TGServiceGroupCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callTitle = TGServiceGroupCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
-				callSeconds = call.wasMissed || call.isActive ? 0 : call.duration;
 				isService = NO;
 				break;
 			}
@@ -1713,8 +1680,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"commentReplierIds" : commentReplierIds,
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],
-		@"callTitle" : callTitle ?: @"",
-		@"callDuration" : @(callSeconds),
 		@"factCheckText" : factCheckText,
 
 		@"richMessageBlocks" : richBlocks ?: @[],
