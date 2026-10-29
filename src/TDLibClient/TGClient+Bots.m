@@ -1,4 +1,5 @@
 #import "TGChatDerivation.h"
+#import "TGMessageModel.h"
 #import "TGClient+ChatStore.h"
 #import "TGBotAdminRights.h"
 #import "TGBase64.h"
@@ -763,7 +764,7 @@ static int64_t TGBotPrivateUserId(TDChat *chat) {
 	NSDictionary *m = TGBDict(message);
 	NSNumber *botId = [m[@"via_bot_user_id"] isKindOfClass:NSNumber.class]
 		? m[@"via_bot_user_id"]
-		: m[@"viaBotId"];
+		: @(TGMessageModel(m).viaBotUserId);
 	if (![botId isKindOfClass:NSNumber.class] || [botId longLongValue] == 0) {
 		if (completion)
 			completion(nil, nil);

@@ -340,14 +340,14 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 								entities:@[]
 							 captionText:flat[@"caption"] ?: @""
 								 albumId:@""
-							   viewCount:[flat[@"views"] integerValue]
+							   viewCount:typed.interactionInfo.viewCount
 							   reactions:@[]
 					reactionsSummaryText:reactionsSummaryText
 							   sendState:resolved.sendState
 								canRetry:[flat[@"canRetry"] boolValue]
 							  isViewOnce:TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately
 						   destructTimer:[flat[@"destructTimer"] integerValue]
-							  destructIn:[flat[@"destructIn"] doubleValue]
+							  destructIn:typed.selfDestructIn
 						   isSecretMedia:TGMediaContentDisappears(TGMessageModel(flat).content)
 							  hasSpoiler:[flat[@"hasSpoiler"] boolValue]
 						   factCheckText:@""
@@ -394,7 +394,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							  summaryText:nil
 							reactionChips:resolved.reactionChips
 						  reactionRowSize:resolved.reactionRowSize
-							 commentCount:[flat[@"commentCount"] integerValue]
+							 commentCount:typed.interactionInfo.replyInfo.replyCount
 					 commentLastMessageId:TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId
 						commentReplierIds:flat[@"commentReplierIds"] ?: @[]
 						 hasCommentThread:TGMessageModel(flat).interactionInfo.replyInfo != nil

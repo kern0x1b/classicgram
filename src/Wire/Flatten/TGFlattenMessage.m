@@ -1881,7 +1881,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"forwardUserId" : [NSNumber numberWithLongLong:forwardUserId],
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
 		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
-		@"viaBotId" : [NSNumber numberWithLongLong:TGFlattenLongLong(TGFlattenDictOf(m)[@"via_bot_user_id"])],
 		@"kind" : ctype ?: @"",
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
@@ -1918,7 +1917,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"duration" : duration ?: @0,
 		@"waveform" : waveform ?: emptyWaveform,
 		@"transcript" : transcript ?: [NSNull null],
-		@"channelPost" : TGFlattenDictOf(m)[@"is_channel_post"] ?: @NO,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),
@@ -1929,7 +1927,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"callDuration" : @(callSeconds),
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
-		@"invoicePaid" : @(invoicePaid),
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),

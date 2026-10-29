@@ -44,11 +44,11 @@ static TGMessageItemResolvedInputs *TGTestPhotoInputs(CGSize picture) {
 	return resolved;
 }
 
-static TDMessage *TGTestCommentCarrier(BOOL hasThread) {
+static TDMessage *TGTestCommentCarrier(NSInteger replyCount, BOOL hasThread) {
 	NSDictionary *json = hasThread
 		? @{@"@type" : @"message",
 			  @"is_channel_post" : @YES,
-			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo"}}}
+			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo", @"reply_count" : @(replyCount)}}}
 		: @{@"@type" : @"message",
 			  @"is_channel_post" : @YES};
 	return [TDMessage objectWithJSON:json];
@@ -62,7 +62,7 @@ static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
 		@"commentCount" : @(commentCount),
-		TGMessageModelKey : TGTestCommentCarrier(commentCount > 0),
+		TGMessageModelKey : TGTestCommentCarrier(commentCount, commentCount > 0),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Breaking news from the newsroom.";
@@ -433,7 +433,8 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 		@"photoWidth" : @400,
 		@"photoHeight" : @300,
 		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
-			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"}}],
+			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
+			@"self_destruct_in" : @3.5}],
 		@"destructTimer" : @8,
 		@"destructIn" : @3.5,
 	};
@@ -472,7 +473,7 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 		@"albumId" : @"9002",
 		@"channelPost" : @YES,
 		@"commentCount" : @4,
-		TGMessageModelKey : TGTestCommentCarrier(YES),
+		TGMessageModelKey : TGTestCommentCarrier(4, YES),
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:TGFlattenMessageFixtureWithTypedMessage(flat)
 															 chatId:7
@@ -499,7 +500,7 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 		@"date" : @1700000000,
 		@"channelPost" : @YES,
 		@"commentCount" : @0,
-		TGMessageModelKey : TGTestCommentCarrier(YES),
+		TGMessageModelKey : TGTestCommentCarrier(0, YES),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Nothing said yet.";

@@ -337,7 +337,8 @@
 
 	self.botButtons = buttons;
 	self.botButtonsMessageId = TGMessageModel(m).identifier;
-	self.botButtonsMessageInvoicePaid = [m[@"invoicePaid"] boolValue];
+	self.botButtonsMessageInvoicePaid = [TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
+		((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0;
 	self.botButtonsRow = row;
 
 	UIActionSheet *sheet = [UIActionSheet alloc];

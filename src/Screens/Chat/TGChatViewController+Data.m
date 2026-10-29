@@ -665,7 +665,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (void)invalidateMapCacheForMessage:(NSDictionary *)message {
-	if (![message[@"kind"] isEqualToString:@"messageLiveLocation"])
+	if (![TGMessageModel(message).content.typeName isEqualToString:@"messageLiveLocation"])
 		return;
 	NSNumber *key = [message[@"id"] isKindOfClass:NSNumber.class] ? message[@"id"] : nil;
 	if (!key)
@@ -1005,7 +1005,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 		if (!messageId || [m[@"service"] boolValue])
 			continue;
-		if (![m[@"kind"] isEqualToString:@"messageText"])
+		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageText"])
 			continue;
 		NSString *text = m[@"text"];
 		if (!TGLinkPreviewFetchCandidateText(text))
@@ -1091,7 +1091,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 }
 
 - (NSDictionary *)previewFor:(NSDictionary *)m {
-	if ([m[@"kind"] isEqualToString:@"messageRichMessage"])
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"])
 		return [self richPreviewDictFor:m];
 	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 	return messageId ? self.linkPreviews[messageId] : nil;
@@ -1099,7 +1099,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 
 - (void)fetchMissingRichMessageCovers {
 	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageRichMessage"])
+		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"])
 			continue;
 		NSNumber *photo = m[@"richCoverFileId"];
 		if (![photo isKindOfClass:NSNumber.class] || photo.integerValue == 0)

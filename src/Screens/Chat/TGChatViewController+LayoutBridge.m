@@ -204,7 +204,7 @@
 		resolved.bodyRichLayout = caption ? [self bodyLayoutFor:caption] : nil;
 	}
 
-	if ([m[@"kind"] isEqualToString:@"messageCall"] || [m[@"kind"] isEqualToString:@"messageGroupCall"]) {
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageCall"] || [TGMessageModel(m).content.typeName isEqualToString:@"messageGroupCall"]) {
 		NSString *title = [m[@"callTitle"] isKindOfClass:NSString.class] && [m[@"callTitle"] length]
 			? m[@"callTitle"]
 			: ([self textOf:m] ?: @"");
@@ -217,12 +217,12 @@
 			: stamp;
 	}
 
-	if ([m[@"kind"] isEqualToString:@"messagePoll"]) {
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messagePoll"]) {
 		resolved.pollQuestionText = TGMessagePoll(m).question.text ?: TGStr_Watch_Message_Poll();
 		resolved.pollSubtitleText = [self pollSubtitleFor:m];
 	}
 
-	if ([m[@"kind"] isEqualToString:@"messageChecklist"])
+	if ([TGMessageModel(m).content.typeName isEqualToString:@"messageChecklist"])
 		resolved.checklistTitleText = m[@"checklistTitle"]
 			?: TGStr_Attachment_Todo();
 

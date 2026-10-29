@@ -302,7 +302,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 		return YES;
 	NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
 	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageLiveLocation"])
+		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
 		if (!TGLiveLocationHasExpired([m[@"livePeriod"] integerValue], [m[@"liveExpiresAt"] doubleValue], now))
 			return YES;
@@ -330,7 +330,7 @@ static void TGSetAllowsBackgroundLocationUpdates(CLLocationManager *manager, BOO
 	if ([self liveLocationTrackingHasExpired])
 		[self stopExpiredLiveLocationTracking];
 	for (NSDictionary *m in self.messages) {
-		if (![m[@"kind"] isEqualToString:@"messageLiveLocation"])
+		if (![TGMessageModel(m).content.typeName isEqualToString:@"messageLiveLocation"])
 			continue;
 		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 		if (messageId)

@@ -42,7 +42,7 @@ static UIColor *TGBitmapDiscColour(void) {
 
 - (void)tg_configureLinkPreviewBitmapsForCell:(TGBubbleCellBase *)cell message:(NSDictionary *)m {
 	NSDictionary *preview = [self previewFor:m];
-	BOOL isRichMessage = [m[@"kind"] isEqualToString:@"messageRichMessage"];
+	BOOL isRichMessage = [TGMessageModel(m).content.typeName isEqualToString:@"messageRichMessage"];
 	if (!preview)
 		return;
 	if (!isRichMessage && ![preview[@"url"] length])

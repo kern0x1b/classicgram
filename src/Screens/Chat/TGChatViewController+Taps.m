@@ -177,7 +177,8 @@
 
 	if ([kind isEqualToString:@"messageInvoice"] && [m[@"id"] isKindOfClass:NSNumber.class]) {
 		int64_t messageId = TGMessageModel(m).identifier;
-		if ([m[@"invoicePaid"] boolValue])
+		if ([TGMessageModel(m).content isKindOfClass:TDMessageInvoice.class] &&
+			((TDMessageInvoice *)TGMessageModel(m).content).receiptMessageId != 0)
 			[TGStarsViewController presentReceiptForMessage:messageId chat:self.chatId fromViewController:self];
 		else
 			[TGStarsViewController presentInvoiceForMessage:messageId chat:self.chatId fromViewController:self];
