@@ -93,10 +93,9 @@
 		if (chatId != strongSelf.chatId)
 			return;
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
-		if (![message isKindOfClass:NSDictionary.class])
-			message = nil;
-		if (TGMessageModel(message).schedulingState)
+		TGMessagePresentation *presentation = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? note.userInfo[TGMessageDataKey] : nil;
+		NSDictionary *message = presentation.flat;
+		if (presentation.message.schedulingState)
 			return;
 
 		if (!message) {
