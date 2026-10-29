@@ -4,6 +4,7 @@
 #import "TGActionSheetIndexBuilder.h"
 #import "TGByteFormat.h"
 #import "TGFileDownloadService.h"
+#import "TDLib.h"
 #import "TGTheme.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -66,7 +67,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService fileInfo:self.fileId completion:^(NSDictionary *file) {
+	[TGFileDownloadService fileInfo:self.fileId completion:^(TDFile *file) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
@@ -123,16 +124,16 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 - (void)rebuildInfoRows {
 	[self.infoRows removeAllObjects];
 
-	NSDictionary *file = self.file;
-	long long total = [file[@"size"] longLongValue];
+	TDFile *file = self.file;
+	long long total = file.size;
 	if (total <= 0)
-		total = [file[@"expectedSize"] longLongValue];
-	long long got = [file[@"downloadedSize"] longLongValue];
+		total = file.expectedSize;
+	long long got = file.local.downloadedSize;
 
 	NSString *status = TGStr_Media_NotDownloaded();
-	if ([file[@"isDownloaded"] boolValue])
+	if (file.local.isDownloadingCompleted)
 		status = TGStr_Storage_Downloaded();
-	else if ([file[@"isDownloading"] boolValue])
+	else if (file.local.isDownloadingActive)
 		status = TGStr_DownloadList_DownloadingHeader();
 	else if (got > 0)
 		status = TGStr_Media_PartlyDownloaded();
@@ -246,7 +247,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 	__weak typeof(self) weakSelf = self;
 	[TGFileDownloadService startDownloadingFile:self.fileId
 									   priority:priority
-									 completion:^(NSDictionary *file) {
+									 completion:^(TDFile *file) {
 										 typeof(self) strongSelf = weakSelf;
 										 if (!strongSelf || !strongSelf.isViewLoaded)
 											 return;
@@ -265,18 +266,18 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 - (void)fetchAgain {
 	self.busy = YES;
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService fileInfo:self.fileId completion:^(NSDictionary *file) {
+	[TGFileDownloadService fileInfo:self.fileId completion:^(TDFile *file) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
 
-		if (file && [file[@"canBeDownloaded"] boolValue]) {
+		if (file && file.local.canBeDownloaded) {
 			strongSelf.file = file;
 			[strongSelf startDownloadOfFile:strongSelf.fileId];
 			return;
 		}
 
-		NSString *remoteId = file[@"remoteId"];
+		NSString *remoteId = file.remote.identifier;
 		NSString *type = strongSelf.fileType.length ? strongSelf.fileType : [TGFileDownloadService fileTypeDocument];
 		if (![remoteId isKindOfClass:NSString.class] || remoteId.length == 0) {
 			strongSelf.busy = NO;
@@ -285,7 +286,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 		}
 
 		[TGFileDownloadService resolveRemoteFileId:remoteId type:type
-										completion:^(NSDictionary *resolved) {
+										completion:^(TDFile *resolved) {
 											typeof(self) innerSelf = weakSelf;
 											if (!innerSelf || !innerSelf.isViewLoaded)
 												return;
@@ -295,7 +296,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 												return;
 											}
 											innerSelf.file = resolved;
-											innerSelf.fileId = [resolved[@"id"] longLongValue];
+											innerSelf.fileId = resolved.identifier;
 											[innerSelf startDownloadOfFile:innerSelf.fileId];
 										}];
 	}];
@@ -303,7 +304,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 - (void)startDownloadOfFile:(long long)fileId {
 	__weak typeof(self) weakSelf = self;
-	[TGFileDownloadService startDownloadingFile:fileId priority:16 completion:^(NSDictionary *file) {
+	[TGFileDownloadService startDownloadingFile:fileId priority:16 completion:^(TDFile *file) {
 		typeof(self) strongSelf = weakSelf;
 		if (!strongSelf || !strongSelf.isViewLoaded)
 			return;
@@ -321,9 +322,9 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 #pragma mark - export a copy
 
 - (void)exportCopy {
-	long long total = [self.file[@"size"] longLongValue];
+	long long total = self.file.size;
 	if (total <= 0)
-		total = [self.file[@"expectedSize"] longLongValue];
+		total = self.file.expectedSize;
 	if (total <= 0) {
 		[self showAlert:TGStr_Media_FileSizeNotKnownYet()];
 		return;
@@ -387,7 +388,7 @@ static const long long TGMediaExportLimit = 12 * 1024 * 1024;
 
 	long long count = remaining < TGMediaExportChunk ? remaining : TGMediaExportChunk;
 	long long offset = self.exportOffset;
-	BOOL onDisk = [self.file[@"isDownloaded"] boolValue];
+	BOOL onDisk = self.file.local.isDownloadingCompleted;
 
 	__weak typeof(self) weakSelf = self;
 	void (^handleData)(NSData *) = ^(NSData *data) {

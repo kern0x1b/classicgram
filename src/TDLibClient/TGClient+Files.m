@@ -17,12 +17,6 @@ static NSDictionary *TGFilesDict(id value) {
 	return [value isKindOfClass:NSDictionary.class] ? value : nil;
 }
 
-static NSDictionary *TGFilesInfo(TDFile *file) {
-	if (!file)
-		return nil;
-	return TGFileInfo(file.rawJSON);
-}
-
 static const NSTimeInterval kSynchronousDownloadDeadline = 21600.0;
 
 static const int32_t TGFilesFailureCode = 500;
@@ -36,7 +30,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 
 #pragma mark - file state
 
-- (void)fileInfo:(long long)fileId completion:(void (^)(NSDictionary *file))completion {
+- (void)fileInfo:(long long)fileId completion:(void (^)(TDFile *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
@@ -45,13 +39,13 @@ static TDError *TGFilesFailure(NSString *reason) {
 	[self sendFunction:[[TDGetFile alloc] initWithFileId:(int32_t)fileId]
 		typedCompletion:^(TDFile *file, TDError *error) {
 			if (completion)
-				completion(TGFilesInfo(file));
+				completion(file);
 		}];
 }
 
 - (void)resolveRemoteFileId:(NSString *)remoteId
 					   type:(NSString *)type
-				 completion:(void (^)(NSDictionary *file))completion {
+				 completion:(void (^)(TDFile *file))completion {
 	if (!remoteId.length || !type.length) {
 		if (completion)
 			completion(nil);
@@ -61,7 +55,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 	[self sendFunction:[[TDGetRemoteFile alloc] initWithRemoteFileId:remoteId fileType:fileType]
 		typedCompletion:^(TDFile *file, TDError *error) {
 			if (completion)
-				completion(TGFilesInfo(file));
+				completion(file);
 		}];
 }
 
@@ -69,7 +63,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 
 - (void)startDownloadingFile:(long long)fileId
 					priority:(NSInteger)priority
-				  completion:(void (^)(NSDictionary *file))completion {
+				  completion:(void (^)(TDFile *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
@@ -87,7 +81,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 												  synchronous:NO]
 		typedCompletion:^(TDFile *file, TDError *error) {
 			if (completion)
-				completion(TGFilesInfo(file));
+				completion(file);
 		}];
 }
 
@@ -161,7 +155,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 - (void)downloadFile:(long long)fileId
 			  offset:(long long)offset
 			   limit:(long long)limit
-		  completion:(void (^)(NSDictionary *file))completion {
+		  completion:(void (^)(TDFile *file))completion {
 	if (fileId <= 0) {
 		if (completion)
 			completion(nil);
@@ -179,7 +173,7 @@ static TDError *TGFilesFailure(NSString *reason) {
 			  deadline:kSynchronousDownloadDeadline
 		typedCompletion:^(TDFile *file, TDError *error) {
 			if (completion)
-				completion(TGFilesInfo(file));
+				completion(file);
 		}];
 }
 
@@ -237,22 +231,22 @@ static TDError *TGFilesFailure(NSString *reason) {
 								   return;
 							   }
 							   [strongSelf downloadFile:fileId offset:offset limit:count
-									 completion:^(NSDictionary *file) {
-										 TGClient *innerSelf = weakSelf;
-										 if (!file || !innerSelf) {
-											 if (completion)
-												 completion(nil);
-											 return;
-										 }
-										 long long available = [file[@"prefixSize"] longLongValue];
-										 long long wanted = available < count ? available : count;
-										 if (wanted <= 0) {
-											 if (completion)
-												 completion(nil);
-											 return;
-										 }
-										 [innerSelf readFile:fileId offset:offset count:wanted completion:completion];
-									 }];
+											 completion:^(TDFile *file) {
+												 TGClient *innerSelf = weakSelf;
+												 if (!file || !innerSelf) {
+													 if (completion)
+														 completion(nil);
+													 return;
+												 }
+												 long long available = file.local.downloadedPrefixSize;
+												 long long wanted = available < count ? available : count;
+												 if (wanted <= 0) {
+													 if (completion)
+														 completion(nil);
+													 return;
+												 }
+												 [innerSelf readFile:fileId offset:offset count:wanted completion:completion];
+											 }];
 						   }];
 }
 
