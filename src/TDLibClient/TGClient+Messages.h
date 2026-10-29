@@ -9,8 +9,6 @@ NS_ASSUME_NONNULL_BEGIN
 extern NSString *const TGQuickReplyShortcutsUpdatedNotification;
 extern NSString *const TGQuickReplyShortcutMessagesUpdatedNotification;
 
-NSArray * _Nullable TGWireEntitiesFromFlattened(NSArray * _Nullable flattened);
-
 @interface TGClient (Messages)
 
 #pragma mark - sending

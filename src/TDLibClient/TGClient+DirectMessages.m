@@ -1,5 +1,4 @@
 #import "TGClient+DirectMessages.h"
-#import "TGMessageReply.h"
 #import "TGMessageTopic.h"
 #import "TGMessagesDerivation.h"
 #import "TDLib.h"
@@ -124,7 +123,7 @@ static void TGDMStoreTopic(TDDirectMessagesChatTopic *topic) {
 	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
 													 topicId:TGTopicMessageTopic(0, topicId, 0, NO)
 													 replyTo:TGMessagesReplyTo(replyToId, quoteText,
-																 TGWireEntitiesFromFlattened(options[@"quoteEntities"]), quotePosition)
+																 options[@"quoteEntities"], quotePosition)
 													 options:TGMsgSendOptions(options)
 												 replyMarkup:nil
 										 inputMessageContent:TGMessagesTextContent(text, entities, YES)]

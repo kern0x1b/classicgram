@@ -1,4 +1,5 @@
 #import "TDError.h"
+#import "TGMessageModel.h"
 #import "TGClient+Contacts.h"
 #import "TGClient+ChatState.h"
 #import "TGInstantViewRemeasure.h"
@@ -47,8 +48,8 @@ static NSString *const kTGIVAnchorLinkScheme = @"tg-instant-view-anchor:";
 
 @end
 
-static NSArray *TGIVEntitiesFromRuns(NSArray *runs) {
-	NSMutableArray *entities = [NSMutableArray array];
+static NSArray<TDTextEntity *> *TGIVEntitiesFromRuns(NSArray *runs) {
+	NSMutableArray<TDTextEntity *> *entities = [NSMutableArray array];
 	for (id raw in runs) {
 		if (![raw isKindOfClass:NSDictionary.class])
 			continue;
@@ -58,69 +59,71 @@ static NSArray *TGIVEntitiesFromRuns(NSArray *runs) {
 		if (!offset || !length)
 			continue;
 		NSString *kind = [run[@"kind"] isKindOfClass:NSString.class] ? run[@"kind"] : @"";
-		NSMutableDictionary *entity = [NSMutableDictionary dictionary];
-		entity[@"offset"] = offset;
-		entity[@"length"] = length;
+		NSString *typeName = nil;
+		NSMutableDictionary *type = [NSMutableDictionary dictionary];
 
 		if ([kind isEqualToString:@"bold"]) {
-			entity[@"kind"] = @"bold";
+			typeName = @"textEntityTypeBold";
 		} else if ([kind isEqualToString:@"italic"]) {
-			entity[@"kind"] = @"italic";
+			typeName = @"textEntityTypeItalic";
 		} else if ([kind isEqualToString:@"underline"]) {
-			entity[@"kind"] = @"underline";
+			typeName = @"textEntityTypeUnderline";
 		} else if ([kind isEqualToString:@"strikethrough"]) {
-			entity[@"kind"] = @"strikethrough";
+			typeName = @"textEntityTypeStrikethrough";
 		} else if ([kind isEqualToString:@"spoiler"]) {
-			entity[@"kind"] = @"spoiler";
+			typeName = @"textEntityTypeSpoiler";
 		} else if ([kind isEqualToString:@"fixed"]) {
-			entity[@"kind"] = @"code";
+			typeName = @"textEntityTypeCode";
 		} else if ([kind isEqualToString:@"url"] || [kind isEqualToString:@"referenceLink"]) {
 			NSString *url = [run[@"url"] isKindOfClass:NSString.class] ? run[@"url"] : nil;
 			if (!url.length)
 				continue;
-			entity[@"kind"] = @"texturl";
-			entity[@"url"] = url;
+			typeName = @"textEntityTypeTextUrl";
+			type[@"url"] = url;
 		} else if ([kind isEqualToString:@"anchorLink"]) {
 			NSString *anchor = [run[@"anchor"] isKindOfClass:NSString.class] ? run[@"anchor"] : @"";
 			NSString *url = [run[@"url"] isKindOfClass:NSString.class] ? run[@"url"] : nil;
 			if (anchor.length) {
-				entity[@"kind"] = @"texturl";
-				entity[@"url"] = [kTGIVAnchorLinkScheme stringByAppendingString:anchor];
+				typeName = @"textEntityTypeTextUrl";
+				type[@"url"] = [kTGIVAnchorLinkScheme stringByAppendingString:anchor];
 			} else if (url.length) {
-				entity[@"kind"] = @"texturl";
-				entity[@"url"] = url;
+				typeName = @"textEntityTypeTextUrl";
+				type[@"url"] = url;
 			} else {
 				continue;
 			}
 		} else if ([kind isEqualToString:@"emailAddress"]) {
-			entity[@"kind"] = @"emailaddress";
+			typeName = @"textEntityTypeEmailAddress";
 		} else if ([kind isEqualToString:@"phoneNumber"]) {
-			entity[@"kind"] = @"phonenumber";
+			typeName = @"textEntityTypePhoneNumber";
 		} else if ([kind isEqualToString:@"mention"]) {
-			entity[@"kind"] = @"mention";
+			typeName = @"textEntityTypeMention";
 		} else if ([kind isEqualToString:@"mentionName"]) {
 			NSNumber *userId = [run[@"userId"] isKindOfClass:NSNumber.class] ? run[@"userId"] : nil;
 			if (!userId)
 				continue;
-			entity[@"kind"] = @"mentionname";
-			entity[@"userId"] = userId;
+			typeName = @"textEntityTypeMentionName";
+			type[@"user_id"] = userId;
 		} else if ([kind isEqualToString:@"hashtag"]) {
-			entity[@"kind"] = @"hashtag";
+			typeName = @"textEntityTypeHashtag";
 		} else if ([kind isEqualToString:@"cashtag"]) {
-			entity[@"kind"] = @"cashtag";
+			typeName = @"textEntityTypeCashtag";
 		} else if ([kind isEqualToString:@"bankCardNumber"]) {
-			entity[@"kind"] = @"bankcardnumber";
+			typeName = @"textEntityTypeBankCardNumber";
 		} else if ([kind isEqualToString:@"botCommand"]) {
-			entity[@"kind"] = @"botcommand";
+			typeName = @"textEntityTypeBotCommand";
 		} else {
 			continue;
 		}
-		[entities addObject:entity];
+		TDTextEntity *entity = TGTypedEntityMake(offset.integerValue, length.integerValue,
+			TGTextEntityTypeJSON(typeName, type));
+		if (entity)
+			[entities addObject:entity];
 	}
 	return entities;
 }
 
-static NSArray *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) {
+static NSArray<TDTextEntity *> *TGIVStyledEntitiesForBlock(NSDictionary *block, NSString *kind) {
 	NSArray *runs = [block[@"runs"] isKindOfClass:NSArray.class] ? block[@"runs"] : nil;
 	if ([kind isEqualToString:@"kicker"] || !runs.count)
 		return nil;

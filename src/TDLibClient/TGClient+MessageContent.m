@@ -1,4 +1,5 @@
 #import "TGClient+ChatStore.h"
+#import "TGMessageModel.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+Messages.h"
 #import "TGClient+Private.h"
@@ -44,28 +45,13 @@ static TDLinkPreviewOptions *TGMCDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }
 
-NSDictionary *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
-	return @{
-		@"@type" : @"textEntity",
-		@"offset" : @((int32_t)offset),
-		@"length" : @((int32_t)length),
-		@"type" : @{
-			@"@type" : @"textEntityTypeCustomEmoji",
-			@"custom_emoji_id" : [NSString stringWithFormat:@"%lld", customEmojiId],
-		},
-	};
+TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId) {
+	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeCustomEmoji",
+		@"custom_emoji_id" : [NSString stringWithFormat:@"%lld", customEmojiId]});
 }
 
-NSDictionary *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
-	return @{
-		@"@type" : @"textEntity",
-		@"offset" : @((int32_t)offset),
-		@"length" : @((int32_t)length),
-		@"type" : @{
-			@"@type" : @"textEntityTypeMentionName",
-			@"user_id" : @(userId),
-		},
-	};
+TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId) {
+	return TGTypedEntityMake(offset, length, @{@"@type" : @"textEntityTypeMentionName", @"user_id" : @(userId)});
 }
 
 static NSNumber *TGMCFileId(id file) {
@@ -95,7 +81,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	return [[TDSendMessage alloc] initWithChatId:chatId
 										 topicId:TGTopicMessageTopic(threadId, directMessagesTopicId, 0, TGMCChatIsForum(self, chatId))
 										 replyTo:TGMessagesReplyTo(replyToId, options[@"quoteText"],
-													 TGWireEntitiesFromFlattened(options[@"quoteEntities"]),
+													 options[@"quoteEntities"],
 													 [options[@"quotePosition"] integerValue])
 										 options:TGMsgSendOptions(options)
 									 replyMarkup:nil
@@ -150,7 +136,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		if (completion)
 			completion(formatted.text,
-				TGMCFlattenEntities(TGMessagesWireEntities(formatted.entities)));
+				formatted.entities);
 	}];
 }
 
@@ -159,7 +145,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 	[self mc_parse:text completion:^(TDFormattedText *formatted) {
 		if (completion)
 			completion(formatted.text,
-				TGMessagesWireEntities(formatted.entities));
+				formatted.entities);
 	}];
 }
 
@@ -173,7 +159,7 @@ static BOOL TGMCChatIsForum(TGClient *client, int64_t chatId) {
 		completion:^(NSDictionary *result) {
 			if (!completion)
 				return;
-			completion(TGResultIsError(result) ? @[] : TGMCFlattenEntities(result[@"entities"]));
+			completion(TGResultIsError(result) ? @[] : TGTypedEntitiesFromWire(result[@"entities"]));
 		}];
 }
 
@@ -612,7 +598,7 @@ static void TGMCSendEditCaptionRequest(TGClient *client, int64_t messageId, int6
 		TDSendMessageAlbum *request = [[TDSendMessageAlbum alloc] initWithChatId:chatId
 																		 topicId:topic
 																		 replyTo:TGMessagesReplyTo(replyToId, albumOptions[@"quoteText"],
-																					 TGWireEntitiesFromFlattened(albumOptions[@"quoteEntities"]),
+																					 albumOptions[@"quoteEntities"],
 																					 [albumOptions[@"quotePosition"] integerValue])
 																		 options:TGMsgSendOptions(albumOptions)
 															inputMessageContents:contents];

@@ -733,7 +733,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	return [self appendingSuggestedPostTo:withFactCheck forMessage:m quoteRange:NULL];
 }
 
-- (NSArray *)entitiesOf:(NSDictionary *)m {
+- (NSArray<TDTextEntity *> *)entitiesOf:(NSDictionary *)m {
 	if ([self messageBurnsOnOpening:m])
 		return nil;
 	NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
@@ -756,40 +756,20 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	if (quoteRange.location == NSNotFound && postRange.location == NSNotFound)
 		return base;
 
-	NSMutableArray *out = base ? [base mutableCopy] : [NSMutableArray array];
+	NSMutableArray<TDTextEntity *> *out = base ? [base mutableCopy] : [NSMutableArray array];
 	if (quoteRange.location != NSNotFound) {
-		[out addObject:@{
-			@"kind" : @"BlockQuote",
-			@"offset" : @(quoteRange.location),
-			@"length" : @(quoteRange.length),
-			@"url" : @"",
-			@"userId" : @0,
-			@"language" : @"",
-			@"timestamp" : @0,
-		}];
+		[out addObject:TGTypedEntityMake(quoteRange.location, quoteRange.length,
+			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
 		NSInteger factCheckStart = quoteRange.location
 			+ (NSInteger)[[NSString stringWithFormat:@"%@\n", TGStr_Message_FactCheck()] length];
 		NSArray *factCheckEntities = [m[@"factCheckEntities"] isKindOfClass:NSArray.class]
 			? m[@"factCheckEntities"]
 			: nil;
-		for (NSDictionary *entity in factCheckEntities) {
-			if (![entity isKindOfClass:NSDictionary.class])
-				continue;
-			NSMutableDictionary *shifted = [entity mutableCopy];
-			shifted[@"offset"] = @([entity[@"offset"] integerValue] + factCheckStart);
-			[out addObject:shifted];
-		}
+		[out addObjectsFromArray:TGShiftedTypedEntities(factCheckEntities, factCheckStart)];
 	}
 	if (postRange.location != NSNotFound) {
-		[out addObject:@{
-			@"kind" : @"BlockQuote",
-			@"offset" : @(postRange.location),
-			@"length" : @(postRange.length),
-			@"url" : @"",
-			@"userId" : @0,
-			@"language" : @"",
-			@"timestamp" : @0,
-		}];
+		[out addObject:TGTypedEntityMake(postRange.location, postRange.length,
+			TGTextEntityTypeJSON(@"textEntityTypeBlockQuote", nil))];
 	}
 	return out;
 }

@@ -1,5 +1,6 @@
 #import "TGRichText.h"
 #import "TGEmoji.h"
+#import "TDLib.h"
 
 static UIImage * (^sCustomEmojiImageProvider)(long long) = nil;
 static void (^sCustomEmojiImageRequester)(long long) = nil;
@@ -145,17 +146,10 @@ static CTFontRef TGRichCreateMonoFont(CGFloat size) {
 
 #pragma mark - entities
 
-static NSString *TGRichEntityKind(NSDictionary *entity) {
-	id kind = entity[@"kind"];
-	if (![kind isKindOfClass:NSString.class])
-		return @"";
-	return [kind lowercaseString];
-}
-
-static BOOL TGRichKindIsBlock(NSString *kind) {
-	return [kind isEqualToString:@"pre"] || [kind isEqualToString:@"precode"] ||
-		[kind isEqualToString:@"blockquote"] ||
-		[kind isEqualToString:@"expandableblockquote"];
+static BOOL TGRichKindIsBlock(TDTextEntityTypeKind kind) {
+	return kind == TDTextEntityTypeKindTextEntityTypePre || kind == TDTextEntityTypeKindTextEntityTypePreCode ||
+		kind == TDTextEntityTypeKindTextEntityTypeBlockQuote ||
+		kind == TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote;
 }
 
 #pragma mark - building
@@ -195,7 +189,7 @@ static NSDictionary *TGRichLinkValue(NSString *kind, NSString *value) {
 	return @{TGRichLinkKindKey : kind ?: @"", TGRichLinkValueKey : value ?: @""};
 }
 
-NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
+NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *entities,
 	TGRichTextPalette *palette,
 	BOOL spoilersRevealed) {
 	if (!text.length)
@@ -228,30 +222,28 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
 	NSNumber *underline = @(kCTUnderlineStyleSingle);
 	NSMutableArray *hidden = [NSMutableArray array];
 
-	for (id item in entities) {
-		if (![item isKindOfClass:NSDictionary.class])
-			continue;
-		NSDictionary *entity = item;
-		NSInteger offset = [entity[@"offset"] integerValue];
-		NSInteger span = [entity[@"length"] integerValue];
+	for (TDTextEntity *entity in entities) {
+		NSInteger offset = entity.offset;
+		NSInteger span = entity.length;
 		if (offset < 0 || span <= 0 || (NSUInteger)offset >= length)
 			continue;
 		if ((NSUInteger)(offset + span) > length)
 			span = (NSInteger)length - offset;
 		NSRange range = NSMakeRange((NSUInteger)offset, (NSUInteger)span);
-		NSString *kind = TGRichEntityKind(entity);
+		TDTextEntityType *type = entity.type;
+		TDTextEntityTypeKind kind = type.kind;
 
-		if ([kind isEqualToString:@"bold"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeBold) {
 			for (NSInteger i = range.location; i < NSMaxRange(range); i++)
 				mask[i] |= 1;
 			continue;
 		}
-		if ([kind isEqualToString:@"italic"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeItalic) {
 			for (NSInteger i = range.location; i < NSMaxRange(range); i++)
 				mask[i] |= 2;
 			continue;
 		}
-		if ([kind isEqualToString:@"code"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeCode) {
 			for (NSInteger i = range.location; i < NSMaxRange(range); i++)
 				mask[i] |= 4;
 			[string addAttribute:TGRichCodeAttribute
@@ -260,24 +252,24 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
 				range:range];
 			continue;
 		}
-		if ([kind isEqualToString:@"underline"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeUnderline) {
 			[string addAttribute:(__bridge NSString *)kCTUnderlineStyleAttributeName
 						   value:underline
 						   range:range];
 			continue;
 		}
-		if ([kind isEqualToString:@"strikethrough"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeStrikethrough) {
 			[string addAttribute:TGRichStrikeAttribute value:@YES range:range];
 			continue;
 		}
-		if ([kind isEqualToString:@"spoiler"]) {
+		if (kind == TDTextEntityTypeKindTextEntityTypeSpoiler) {
 			[string addAttribute:TGRichSpoilerAttribute value:@YES range:range];
 			if (!spoilersRevealed)
 				[hidden addObject:[NSValue valueWithRange:range]];
 			continue;
 		}
-		if ([kind isEqualToString:@"customemoji"]) {
-			long long customEmojiId = [entity[@"customEmojiId"] longLongValue];
+		if (kind == TDTextEntityTypeKindTextEntityTypeCustomEmoji) {
+			long long customEmojiId = ((TDTextEntityTypeCustomEmoji *)type).customEmojiId;
 			if (customEmojiId != 0) {
 				[string addAttribute:TGRichCustomEmojiAttribute
 							   value:@(customEmojiId)
@@ -287,12 +279,12 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
 		}
 		if (TGRichKindIsBlock(kind)) {
 			TGRichBlockSpec *spec = [[TGRichBlockSpec alloc] init];
-			spec.code = [kind isEqualToString:@"pre"] ||
-				[kind isEqualToString:@"precode"];
-			spec.language = [entity[@"language"] isKindOfClass:NSString.class]
-				? entity[@"language"]
+			spec.code = kind == TDTextEntityTypeKindTextEntityTypePre ||
+				kind == TDTextEntityTypeKindTextEntityTypePreCode;
+			spec.language = kind == TDTextEntityTypeKindTextEntityTypePreCode
+				? ((TDTextEntityTypePreCode *)type).language
 				: nil;
-			spec.collapsible = [kind isEqualToString:@"expandableblockquote"];
+			spec.collapsible = kind == TDTextEntityTypeKindTextEntityTypeExpandableBlockQuote;
 			spec.index = blockIndex++;
 			spec.tint = spec.code ? palette.accentColour : palette.accentColour;
 			if (spec.code) {
@@ -305,59 +297,56 @@ NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
 
 		NSString *linkKind = nil;
 		NSString *linkValue = nil;
-		if ([kind isEqualToString:@"url"]) {
-			linkKind = @"url";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"texturl"]) {
-			linkKind = @"url";
-			linkValue = [entity[@"url"] isKindOfClass:NSString.class]
-				? entity[@"url"]
-				: nil;
-		} else if ([kind isEqualToString:@"emailaddress"]) {
-			linkKind = @"url";
-			linkValue = [@"mailto:" stringByAppendingString:
-					[text substringWithRange:range]];
-		} else if ([kind isEqualToString:@"phonenumber"]) {
-			linkKind = @"phone";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"mention"]) {
-			linkKind = @"mention";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"mentionname"]) {
-			linkKind = @"user";
-			linkValue = [entity[@"userId"] stringValue];
-		} else if ([kind isEqualToString:@"hashtag"] ||
-			[kind isEqualToString:@"cashtag"]) {
-			linkKind = @"hashtag";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"botcommand"]) {
-			linkKind = @"command";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"bankcardnumber"]) {
-			linkKind = @"bankcard";
-			linkValue = [text substringWithRange:range];
-		} else if ([kind isEqualToString:@"mediatimestamp"]) {
-			linkKind = @"timestamp";
-			linkValue = [entity[@"timestamp"] stringValue];
-		} else if ([kind isEqualToString:@"datetime"]) {
-			NSNumber *unixTime = [entity[@"unixTime"] isKindOfClass:NSNumber.class]
-				? entity[@"unixTime"]
-				: nil;
-			if (unixTime.longLongValue > 0) {
-				linkKind = @"date";
-				linkValue = [unixTime stringValue];
-			}
+		switch (kind) {
+			case TDTextEntityTypeKindTextEntityTypeUrl:
+				linkKind = @"url";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeTextUrl:
+				linkKind = @"url";
+				linkValue = ((TDTextEntityTypeTextUrl *)type).url;
+				break;
+			case TDTextEntityTypeKindTextEntityTypeEmailAddress:
+				linkKind = @"url";
+				linkValue = [@"mailto:" stringByAppendingString:[text substringWithRange:range]];
+				break;
+			case TDTextEntityTypeKindTextEntityTypePhoneNumber:
+				linkKind = @"phone";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeMention:
+				linkKind = @"mention";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeMentionName:
+				linkKind = @"user";
+				linkValue = [@(((TDTextEntityTypeMentionName *)type).userId) stringValue];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeHashtag:
+			case TDTextEntityTypeKindTextEntityTypeCashtag:
+				linkKind = @"hashtag";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeBotCommand:
+				linkKind = @"command";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeBankCardNumber:
+				linkKind = @"bankcard";
+				linkValue = [text substringWithRange:range];
+				break;
+			case TDTextEntityTypeKindTextEntityTypeMediaTimestamp:
+				linkKind = @"timestamp";
+				linkValue = [@(((TDTextEntityTypeMediaTimestamp *)type).mediaTimestamp) stringValue];
+				break;
+			default:
+				break;
 		}
 
 		if (!linkKind.length || !linkValue.length)
 			continue;
 
 		NSDictionary *linkDict = TGRichLinkValue(linkKind, linkValue);
-		if ([linkKind isEqualToString:@"date"]) {
-			NSMutableDictionary *withText = [linkDict mutableCopy];
-			withText[@"text"] = [text substringWithRange:range];
-			linkDict = [withText copy];
-		}
 
 		[string addAttribute:TGRichLinkAttribute
 					   value:linkDict

@@ -162,19 +162,15 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 	};
 }
 
-NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
+NSArray *TGCustomEmojiRunsFromEntities(NSArray<TDTextEntity *> *entities, NSString *text) {
 	NSMutableArray *runs = [NSMutableArray array];
-	for (NSDictionary *entity in TGFlattenCollectionOf(entities)) {
-		if (![entity isKindOfClass:NSDictionary.class])
+	for (TDTextEntity *entity in entities) {
+		if (![entity.type isKindOfClass:TDTextEntityTypeCustomEmoji.class])
 			continue;
-		NSDictionary *type = TGFlattenDictOf(entity)[@"type"];
-		if (TDTextEntityTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDTextEntityTypeKindTextEntityTypeCustomEmoji)
+		if (entity.offset < 0 || entity.length <= 0 || NSMaxRange(NSMakeRange(entity.offset, entity.length)) > TGFlattenLength(text))
 			continue;
-		NSRange range = NSMakeRange((NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"offset"]),
-			(NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"length"]));
-		if (NSMaxRange(range) > TGFlattenLength(text))
-			continue;
-		long long customEmojiId = TGFlattenLongLong(TGFlattenDictOf(type)[@"custom_emoji_id"]);
+		NSRange range = NSMakeRange((NSUInteger)entity.offset, (NSUInteger)entity.length);
+		long long customEmojiId = ((TDTextEntityTypeCustomEmoji *)entity.type).customEmojiId;
 		if (!customEmojiId)
 			continue;
 		[runs addObject:@{
@@ -186,19 +182,15 @@ NSArray *TGCustomEmojiRunsFromEntities(NSArray *entities, NSString *text) {
 	return runs;
 }
 
-NSArray *TGMentionNameRunsFromEntities(NSArray *entities, NSString *text) {
+NSArray *TGMentionNameRunsFromEntities(NSArray<TDTextEntity *> *entities, NSString *text) {
 	NSMutableArray *runs = [NSMutableArray array];
-	for (NSDictionary *entity in TGFlattenCollectionOf(entities)) {
-		if (![entity isKindOfClass:NSDictionary.class])
+	for (TDTextEntity *entity in entities) {
+		if (![entity.type isKindOfClass:TDTextEntityTypeMentionName.class])
 			continue;
-		NSDictionary *type = TGFlattenDictOf(entity)[@"type"];
-		if (TDTextEntityTypeKindForTypeName(TGFlattenDictOf(type)[@"@type"]) != TDTextEntityTypeKindTextEntityTypeMentionName)
+		if (entity.offset < 0 || entity.length <= 0 || NSMaxRange(NSMakeRange(entity.offset, entity.length)) > TGFlattenLength(text))
 			continue;
-		NSRange range = NSMakeRange((NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"offset"]),
-			(NSUInteger)TGFlattenInteger(TGFlattenDictOf(entity)[@"length"]));
-		if (NSMaxRange(range) > TGFlattenLength(text))
-			continue;
-		int64_t userId = TGFlattenLongLong(TGFlattenDictOf(type)[@"user_id"]);
+		NSRange range = NSMakeRange((NSUInteger)entity.offset, (NSUInteger)entity.length);
+		int64_t userId = ((TDTextEntityTypeMentionName *)entity.type).userId;
 		if (!userId)
 			continue;
 		[runs addObject:@{

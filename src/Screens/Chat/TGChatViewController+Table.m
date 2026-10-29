@@ -288,14 +288,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	NSString *fragment = m[@"replyText"];
 	if (text.length != fragment.length + (NSUInteger)surroundingQuoteMarks)
 		return nil;
-	NSMutableArray *shifted = [NSMutableArray arrayWithCapacity:entities.count];
-	for (NSDictionary *entity in entities) {
-		if (![entity isKindOfClass:NSDictionary.class])
-			continue;
-		NSMutableDictionary *moved = [entity mutableCopy];
-		moved[@"offset"] = @([entity[@"offset"] integerValue] + shift);
-		[shifted addObject:moved];
-	}
+	NSArray<TDTextEntity *> *shifted = TGShiftedTypedEntities(entities, shift);
 
 	TGTheme *theme = [TGTheme shared];
 	UIColor *accent = TGActiveChatThemeAccentColour(self.chatId) ?: [theme accentColour];

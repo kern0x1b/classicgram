@@ -14,10 +14,10 @@ xmake run host-tests
 
 ## Expect
 
-1714 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
+1706 `RUN`/`OK` (or `RUN`/`FAIL`) line pairs, one per test case, followed by a summary line:
 
 ```
-PASSED: 1714 test case(s), 96580 check(s), 0 failure(s)
+PASSED: 1706 test case(s), 98085 check(s), 0 failure(s)
 ```
 
 The script exits `0` when every case passes and `1` when any check inside any case fails — nothing
@@ -147,7 +147,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (9), `tests/flatten_payments/` (6),
   `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
   `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
-  `tests/flatten_message_content/` (21), `tests/forums_derivation/` (18),
+  `tests/flatten_message_content/` (19), `tests/forums_derivation/` (18),
   `tests/flatten_saved_messages/` (21) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`
   (the largest category file, 2043 lines), `+UserStatus.m`, `+Contacts.m`, `+Payments.m`,

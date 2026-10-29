@@ -32,7 +32,9 @@ extern NSString *const TGRichLinkValueKey;
 
 @end
 
-NSAttributedString *TGRichTextBuild(NSString *text, NSArray *entities,
+@class TDTextEntity;
+
+NSAttributedString *TGRichTextBuild(NSString *text, NSArray<TDTextEntity *> *entities,
 	TGRichTextPalette *palette,
 	BOOL spoilersRevealed);
 

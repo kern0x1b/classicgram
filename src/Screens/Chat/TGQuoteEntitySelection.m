@@ -1,27 +1,28 @@
 #import "TGQuoteEntitySelection.h"
+#import "TGMessageModel.h"
 
-NSArray *TGQuoteEntitiesForSelectedRange(NSArray *entities, NSRange range) {
+NSArray<TDTextEntity *> *TGQuoteEntitiesForSelectedRange(NSArray<TDTextEntity *> *entities, NSRange range) {
 	if (![entities isKindOfClass:NSArray.class] || range.length == 0)
 		return @[];
 
 	NSInteger selectionStart = (NSInteger)range.location;
 	NSInteger selectionEnd = (NSInteger)NSMaxRange(range);
-	NSMutableArray *out = [NSMutableArray array];
-	for (NSDictionary *entity in entities) {
-		if (![entity isKindOfClass:NSDictionary.class])
+	NSMutableArray<TDTextEntity *> *out = [NSMutableArray array];
+	for (TDTextEntity *entity in entities) {
+		if (![entity isKindOfClass:TDTextEntity.class])
 			continue;
 
-		NSInteger entityStart = [entity[@"offset"] integerValue];
-		NSInteger entityEnd = entityStart + [entity[@"length"] integerValue];
+		NSInteger entityStart = entity.offset;
+		NSInteger entityEnd = entityStart + entity.length;
 		NSInteger overlapStart = MAX(entityStart, selectionStart);
 		NSInteger overlapEnd = MIN(entityEnd, selectionEnd);
 		if (overlapEnd <= overlapStart)
 			continue;
 
-		NSMutableDictionary *shifted = [entity mutableCopy];
-		shifted[@"offset"] = @(overlapStart - selectionStart);
-		shifted[@"length"] = @(overlapEnd - overlapStart);
-		[out addObject:shifted];
+		TDTextEntity *shifted = TGTypedEntityMake(overlapStart - selectionStart, overlapEnd - overlapStart,
+			entity.type.rawJSON);
+		if (shifted)
+			[out addObject:shifted];
 	}
 	return out;
 }

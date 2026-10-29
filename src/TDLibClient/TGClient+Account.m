@@ -98,7 +98,7 @@ NSString *const TGTermsOfServiceDidChangeNotification = @"TGTermsOfServiceDidCha
 	TDTermsOfService *terms = update.termsOfService;
 	self.pendingTermsOfServiceId = update.termsOfServiceId;
 	self.pendingTermsOfServiceText = terms.text.text;
-	self.pendingTermsOfServiceEntities = TGFlattenTranslationEntities(terms.text.entities);
+	self.pendingTermsOfServiceEntities = terms.text.entities;
 	self.pendingTermsOfServiceMinAge = terms.minUserAge;
 	[[NSNotificationCenter defaultCenter]
 		postNotificationName:TGTermsOfServiceDidChangeNotification

@@ -7,6 +7,7 @@
 @class TDFunction;
 @class TDChat;
 @class TDMessage;
+@class TDTextEntity;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -137,7 +138,7 @@ NSInteger TGResultFloodWaitSeconds(NSDictionary *result);
 
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceId;
 @property (nonatomic, copy, nullable) NSString *pendingTermsOfServiceText;
-@property (nonatomic, copy, nullable) NSArray *pendingTermsOfServiceEntities;
+@property (nonatomic, copy, nullable) NSArray<TDTextEntity *> *pendingTermsOfServiceEntities;
 @property (nonatomic, assign) NSInteger pendingTermsOfServiceMinAge;
 
 @property (nonatomic, assign) BOOL speechRecognitionTrialKnown;

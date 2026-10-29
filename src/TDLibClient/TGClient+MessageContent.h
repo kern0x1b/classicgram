@@ -19,8 +19,8 @@ extern const NSInteger kSelfDestructViewOnce;
 - (void)formattedTextFromMarkdown:(NSString *)text
 						completion:(void (^ _Nullable)(NSString *text, NSArray *entities))completion;
 
-NSDictionary *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId);
-NSDictionary *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId);
+TDTextEntity *TGCustomEmojiEntity(NSInteger offset, NSInteger length, long long customEmojiId);
+TDTextEntity *TGMentionNameEntity(NSInteger offset, NSInteger length, int64_t userId);
 
 - (void)entitiesInText:(NSString *)text
 			completion:(void (^ _Nullable)(NSArray *entities))completion;

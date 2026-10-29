@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 			  completion:(void (^ _Nullable)(NSString *text, NSArray *entities, NSString *errorMessage))completion;
 
 - (void)translateText:(NSString *)text
-			 entities:(nullable NSArray *)entities
+			 entities:(nullable NSArray<TDTextEntity *> *)entities
 		   toLanguage:(NSString *)languageCode
 				 tone:(nullable NSString *)tone
 		   completion:(void (^ _Nullable)(NSString *text, NSArray *entities, NSString *errorMessage))completion;

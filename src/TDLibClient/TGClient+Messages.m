@@ -65,48 +65,6 @@ static TDLinkPreviewOptions *TGMsgDefaultLinkPreviewOptions(void) {
 	return [[TDLinkPreviewOptions alloc] initWithIsDisabled:NO url:@"" forceSmallMedia:NO forceLargeMedia:NO showAboveText:NO];
 }
 
-static NSDictionary *TGWireEntityTypeFromFlattened(NSDictionary *flattened) {
-	NSString *kind = TGMsgStringOf(flattened[@"kind"]);
-	NSString *typeName = [@"textEntityType" stringByAppendingString:kind];
-	if ([kind isEqualToString:@"TextUrl"])
-		return @{@"@type" : typeName, @"url" : TGMsgStringOf(flattened[@"url"])};
-	if ([kind isEqualToString:@"MentionName"])
-		return @{@"@type" : typeName,
-			@"user_id" : @([flattened[@"userId"] longLongValue])};
-	if ([kind isEqualToString:@"PreCode"])
-		return @{@"@type" : typeName, @"language" : TGMsgStringOf(flattened[@"language"])};
-	if ([kind isEqualToString:@"CustomEmoji"])
-		return @{@"@type" : typeName,
-			@"custom_emoji_id" : [NSString stringWithFormat:@"%lld", [flattened[@"customEmojiId"] longLongValue]]};
-	if ([kind isEqualToString:@"MediaTimestamp"])
-		return @{@"@type" : typeName,
-			@"media_timestamp" : @([flattened[@"timestamp"] intValue])};
-	if ([kind isEqualToString:@"DateTime"])
-		return @{@"@type" : typeName,
-			@"unix_time" : @([flattened[@"timestamp"] intValue])};
-	return @{@"@type" : typeName};
-}
-
-NSArray *TGWireEntitiesFromFlattened(NSArray *flattened) {
-	if (![flattened isKindOfClass:NSArray.class] || flattened.count == 0)
-		return nil;
-	NSMutableArray *out = [NSMutableArray arrayWithCapacity:flattened.count];
-	for (NSDictionary *entity in flattened) {
-		if (![entity isKindOfClass:NSDictionary.class])
-			continue;
-		NSString *kind = TGMsgStringOf(entity[@"kind"]);
-		if (!kind.length)
-			continue;
-		[out addObject:@{
-			@"@type" : @"textEntity",
-			@"offset" : @((int32_t)[entity[@"offset"] integerValue]),
-			@"length" : @((int32_t)[entity[@"length"] integerValue]),
-			@"type" : TGWireEntityTypeFromFlattened(entity),
-		}];
-	}
-	return out.count ? out : nil;
-}
-
 static NSString *TGMsgSenderName(int64_t userId) {
 	NSString *name = [[TGClient shared] nameForUserId:userId];
 	return name.length ? name : @"";
@@ -248,7 +206,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 	NSArray *entities = [options[@"entities"] isKindOfClass:NSArray.class]
 		? options[@"entities"]
 		: nil;
-	NSArray *quoteEntities = TGWireEntitiesFromFlattened(options[@"quoteEntities"]);
+	NSArray *quoteEntities = options[@"quoteEntities"];
 
 	[self sendFunction:[[TDSendMessage alloc] initWithChatId:chatId
 													 topicId:TGTopicMessageTopic(threadId, 0, 0, TGMsgChatIsForum(self, chatId))
@@ -658,7 +616,7 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			  initWithText:TGMessagesFormattedText(text, entities)
 		linkPreviewOptions:nil];
 	TDDraftMessage *draft = [[TDDraftMessage alloc]
-		  initWithReplyTo:TGMessagesReplyTo(replyToId, quoteText, TGWireEntitiesFromFlattened(quoteEntities), quotePosition)
+		  initWithReplyTo:TGMessagesReplyTo(replyToId, quoteText, quoteEntities, quotePosition)
 					 date:(int32_t)[[NSDate date] timeIntervalSince1970]
 				  content:content
 				 effectId:0
@@ -694,13 +652,13 @@ static NSArray *TGFlattenedQuickReplyMessageList(NSDictionary *result) {
 			? ((TDDraftMessageContentText *)draft.content).text
 			: nil;
 		NSString *text = body.text ?: @"";
-		NSArray *entities = TGMessagesWireEntities(body.entities);
+		NSArray *entities = body.entities;
 
 		TDInputMessageReplyToMessage *replyTo = [draft.replyTo isKindOfClass:TDInputMessageReplyToMessage.class]
 			? (TDInputMessageReplyToMessage *)draft.replyTo
 			: nil;
 		TDInputTextQuote *quote = replyTo.quote;
-		NSArray *quoteEntities = TGFlattenEntities(TGMessagesWireEntities(quote.text.entities));
+		NSArray *quoteEntities = quote.text.entities;
 
 		completion(text, replyTo.messageId, TGCustomEmojiRunsFromEntities(entities, text),
 			TGMentionNameRunsFromEntities(entities, text), quote.text.text, quoteEntities, quote.position);

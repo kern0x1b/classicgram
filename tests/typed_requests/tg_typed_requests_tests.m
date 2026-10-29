@@ -1,4 +1,5 @@
 #import "tg_typed_requests_tests.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import <Foundation/Foundation.h>
 #import "../support/tg_client_test_double.h"
 #import "TGClient+Translation.h"
@@ -206,7 +207,8 @@ static NSArray *TGTypedRequestsSentByTranslateMessageTextDefaults(void) {
 
 static NSArray *TGTypedRequestsSentByTranslateText(void) {
 	TGClient *client = TGTypedRequestsNewClient();
-	[client translateText:TGTypedRequestsText() entities:TGTypedRequestsEntityFixture() toLanguage:@"ru" tone:@"formal" completion:nil];
+	[client translateText:TGTypedRequestsText() entities:TGTypedEntitiesFromWire(TGTypedRequestsEntityFixture())
+			toLanguage:@"ru" tone:@"formal" completion:nil];
 	return client.tgTestSentRequests;
 }
 
@@ -359,56 +361,3 @@ TGTestOutcome TGTypedRequestsTestEveryMigratedSiteSendsItsLegacyDictionary(void)
 	return outcome;
 }
 
-TGTestOutcome TGTypedRequestsTestMissingEntityOffsetIsSentAsItsDefault(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGClient *client = TGTypedRequestsNewClient();
-	NSArray *entities = @[@{@"@type" : @"textEntity", @"length" : @3,
-		@"type" : @{@"@type" : @"textEntityTypeBold"}}];
-	[client translateText:TGTypedRequestsText() entities:entities toLanguage:@"en" tone:@"" completion:nil];
-	NSDictionary *entity = client.tgTestSentRequests.firstObject[@"text"][@"entities"][0];
-
-	TGTestExpectTrue(&outcome, [entity[@"offset"] isEqualToNumber:@0],
-			"an entity without an offset must be sent with the TDLib default offset 0");
-	TGTestExpectTrue(&outcome, [entity[@"length"] isEqualToNumber:@3],
-			"an entity without an offset must keep the length it was given");
-	TGTestExpectTrue(&outcome, [entity[@"type"] isEqualToDictionary:@{@"@type" : @"textEntityTypeBold"}],
-			"an entity without an offset must keep its type");
-
-	return outcome;
-}
-
-TGTestOutcome TGTypedRequestsTestNonEntityItemsAreDropped(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGClient *client = TGTypedRequestsNewClient();
-	NSArray *entities = @[@"junk",
-		@{@"@type" : @"textEntity", @"offset" : @1, @"length" : @2,
-			@"type" : @{@"@type" : @"textEntityTypeBold"}}];
-	[client translateText:TGTypedRequestsText() entities:entities toLanguage:@"en" tone:@"" completion:nil];
-	NSArray *sent = client.tgTestSentRequests.firstObject[@"text"][@"entities"];
-
-	TGTestExpectEqualInteger(&outcome, sent.count, 1,
-			"an item that is not a textEntity must not be forwarded to TDLib");
-	TGTestExpectTrue(&outcome, [sent.firstObject[@"offset"] isEqualToNumber:@1],
-			"the textEntity after the dropped item must still be sent");
-
-	return outcome;
-}
-
-TGTestOutcome TGTypedRequestsTestCustomEmojiNumberIsSentAsDecimalString(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	int64_t customEmojiId = 5368324170671202286LL;
-	TGClient *client = TGTypedRequestsNewClient();
-	NSArray *entities = @[@{@"@type" : @"textEntity", @"offset" : @0, @"length" : @2,
-		@"type" : @{@"@type" : @"textEntityTypeCustomEmoji", @"custom_emoji_id" : @(customEmojiId)}}];
-	[client translateText:TGTypedRequestsText() entities:entities toLanguage:@"en" tone:@"" completion:nil];
-	id sentId = client.tgTestSentRequests.firstObject[@"text"][@"entities"][0][@"type"][@"custom_emoji_id"];
-
-	NSString *normalised = [@(customEmojiId) stringValue];
-	TGTestExpectTrue(&outcome, [sentId isKindOfClass:NSString.class] && [sentId isEqualToString:normalised],
-			"an int64 sent as a number must be written as its decimal string, which TDLib accepts");
-
-	return outcome;
-}
