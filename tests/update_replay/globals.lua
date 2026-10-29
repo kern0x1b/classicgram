@@ -17,6 +17,7 @@ local IMPORTS = {
     "#import \"TGClient+UpdateHandling.h\"",
     "#import \"TGFlattenChatState.h\"",
     "#import \"TGFlattenMessage.h\"",
+    "#import \"TGMessagePresentation.h\"",
     "#import \"TGFlattenFiles.h\"",
     "#import \"TGFloodWaitMessage.h\"",
     "#import \"TGResultIsError.h\"",
@@ -36,6 +37,7 @@ local FUNCTIONS = {
 }
 
 local METHODS = {
+    "+ (nullable TGMessagePresentation *)presentationOfMessage:(nullable TDMessage *)message {",
     "- (void)capUserRegistriesIfNeeded {",
     "- (void)capSupergroupFlagRegistriesIfNeeded {",
 }

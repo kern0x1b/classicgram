@@ -78,9 +78,7 @@ static const NSInteger kItemSheetTag = 71;
 		int64_t chatId = [note.userInfo[TGMessageChatIdKey] longLongValue];
 		if (chatId != strongSelf.chatId)
 			return;
-		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:[NSDictionary class]]
-			? note.userInfo[TGMessageDataKey]
-			: nil;
+		NSDictionary *message = [note.userInfo[TGMessageDataKey] isKindOfClass:TGMessagePresentation.class] ? [note.userInfo[TGMessageDataKey] flat] : nil;
 		int64_t deletedId = [note.userInfo[TGMessageDeletedIdKey] longLongValue];
 		if (message && TGMessageModel(message).schedulingState) {
 			[strongSelf upsertScheduledMessage:message replacingId:deletedId];
