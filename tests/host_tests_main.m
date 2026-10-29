@@ -117,6 +117,7 @@ static void TGInstallFatalSignalReporting(void) {
 #import "joined_member_page_merge/tg_joined_member_page_merge_tests.h"
 #import "owned_set_page_merge/tg_owned_set_page_merge_tests.h"
 #import "td_models/tg_td_models_tests.h"
+#import "tdlib_strict/tg_tdlib_strict_tests.h"
 #import "groups_derivation/tg_groups_derivation_tests.h"
 #import "channels_derivation/tg_channels_derivation_tests.h"
 #import "messages_derivation/tg_messages_derivation_tests.h"
@@ -1469,6 +1470,18 @@ int main(void) {
 				TGOwnedSetPageMergeTestAppendsAndDeduplicates},
 			{"td_models_decodes_a_text_message_into_typed_objects",
 				TGTDModelsTestDecodesATextMessageIntoTypedObjects},
+			{"tdlib_strict_rejects_wrong_scalar_types",
+				TGTDLibStrictTestRejectsWrongScalarTypes},
+			{"tdlib_strict_rejects_wrong_container_and_object_types",
+				TGTDLibStrictTestRejectsWrongContainerAndObjectTypes},
+			{"tdlib_strict_uses_protocol_defaults_for_absent_fields",
+				TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields},
+			{"tdlib_strict_accepts_int64_strings",
+				TGTDLibStrictTestAcceptsInt64Strings},
+			{"tdlib_strict_rejects_unknown_variants",
+				TGTDLibStrictTestRejectsUnknownVariants},
+			{"tdlib_strict_reports_nested_field_paths",
+				TGTDLibStrictTestReportsNestedFieldPaths},
 			{"td_models_keeps_an_unknown_variant_as_its_base_type",
 				TGTDModelsTestKeepsAnUnknownVariantAsItsBaseType},
 			{"td_models_keeps_the_decoded_json_of_every_object",

@@ -1,0 +1,13 @@
+#ifndef TG_HOST_TESTS_TDLIB_STRICT_TESTS_H
+#define TG_HOST_TESTS_TDLIB_STRICT_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGTDLibStrictTestRejectsWrongScalarTypes(void);
+TGTestOutcome TGTDLibStrictTestRejectsWrongContainerAndObjectTypes(void);
+TGTestOutcome TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields(void);
+TGTestOutcome TGTDLibStrictTestAcceptsInt64Strings(void);
+TGTestOutcome TGTDLibStrictTestRejectsUnknownVariants(void);
+TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void);
+
+#endif

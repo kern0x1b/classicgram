@@ -1,0 +1,139 @@
+#import "tg_tdlib_strict_tests.h"
+#import "TDError.h"
+#import "TDFormattedText.h"
+#import "TDMessage.h"
+#import "TDMessageContent.h"
+#import "TDMessageText.h"
+#import "TDSticker.h"
+#import "TDTextEntity.h"
+
+static TDError *TGTDLibStrictDecode(Class model, id json, id *result) {
+	TDError *error = nil;
+	*result = [model objectWithJSON:json error:&error];
+	return error;
+}
+
+static NSDictionary *TGTDLibStrictBoldEntity(id type) {
+	return @{@"@type" : @"textEntity", @"offset" : @1, @"length" : @1, @"type" : type};
+}
+
+TGTestOutcome TGTDLibStrictTestRejectsWrongScalarTypes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDTextEntity.class, @{@"@type" : @"textEntity", @"offset" : @"2"}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDTextEntity.offset expected number, got string"],
+			"an int32 field rejects a string and the error names the type, the field and both JSON types");
+	TGTestExpectEqualInteger(&outcome, error.code, 500, "a decode error is reported with code 500");
+
+	error = TGTDLibStrictDecode(TDSticker.class, @{@"@type" : @"sticker", @"id" : @7}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDSticker.id expected string, got number"],
+			"an int64 field rejects a JSON number: TDLib writes it as a string");
+
+	error = TGTDLibStrictDecode(TDMessage.class, @{@"@type" : @"message", @"is_outgoing" : @1}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessage.is_outgoing expected boolean, got number"],
+			"a bool field rejects a JSON number");
+
+	error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText", @"text" : @3}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDFormattedText.text expected string, got number"],
+			"a string field rejects a JSON number");
+
+	error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText", @"text" : [NSNull null]}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDFormattedText.text expected string, got null"],
+			"JSON null is absent only in an object field; in a string field it is a wrong type");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestRejectsWrongContainerAndObjectTypes(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText", @"entities" : @"none"}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDFormattedText.entities expected array, got string"],
+			"a vector field rejects a string");
+
+	error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText", @"entities" : @[@"textEntity"]}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDFormattedText.entities[0] expected object, got string"],
+			"an element of a vector is checked against the element type and named by its index");
+
+	error = TGTDLibStrictDecode(TDTextEntity.class, TGTDLibStrictBoldEntity(@"bold"), &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDTextEntity.type expected object, got string"],
+			"an object field rejects a string");
+
+	error = TGTDLibStrictDecode(TDTextEntity.class, @{@"@type" : @"textEntity", @"offset" : @0, @"length" : @0, @"type" : @{@"@type" : @"bold"}}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDTextEntity.type: TDTextEntityType unsupported variant bold"],
+			"an abstract object field names the unknown variant it was given");
+
+	error = TGTDLibStrictDecode(TDTextEntity.class, @{@"@type" : @"formattedText"}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDTextEntity expected @type textEntity, got formattedText"],
+			"a constructor rejects an object whose @type is another constructor");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestUsesProtocolDefaultsForAbsentFields(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText"}, &result);
+	TDFormattedText *text = result;
+	TGTestExpectTrue(&outcome, error == nil && [text.text isEqualToString:@""] && text.entities.count == 0,
+			"absent fields take the TDLib default values and are valid");
+
+	error = TGTDLibStrictDecode(TDSticker.class, @{@"@type" : @"sticker", @"thumbnail" : [NSNull null]}, &result);
+	TDSticker *sticker = result;
+	TGTestExpectTrue(&outcome, error == nil && sticker != nil && sticker.thumbnail == nil,
+			"JSON null in an object field is an absent object");
+	TGTestExpectEqualLongLong(&outcome, sticker.identifier, 0, "an absent int64 field is zero");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestAcceptsInt64Strings(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDSticker.class, @{@"@type" : @"sticker", @"id" : @"9223372036854770000", @"set_id" : @"-5"}, &result);
+	TDSticker *sticker = result;
+	TGTestExpectTrue(&outcome, error == nil, "int64 fields accept TDLib's decimal strings");
+	TGTestExpectTrue(&outcome, sticker.identifier == 9223372036854770000LL, "a decimal string keeps every digit of an int64");
+	TGTestExpectTrue(&outcome, sticker.setId == -5, "a negative decimal string is read as a negative int64");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestRejectsUnknownVariants(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDMessageContent.class, @{@"@type" : @"messageContentNotKnown"}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessageContent unsupported variant messageContentNotKnown"],
+			"an unknown variant of an abstract type is an explicit unsupported-variant error");
+
+	error = TGTDLibStrictDecode(TDMessageContent.class, @{}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessageContent unsupported variant missing @type"],
+			"an abstract object without a @type is an explicit unsupported-variant error");
+
+	error = TGTDLibStrictDecode(TDMessage.class, @{@"@type" : @"message", @"content" : @{@"@type" : @"messageContentNotKnown"}}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessage.content: TDMessageContent unsupported variant messageContentNotKnown"],
+			"an unknown variant inside a field is reported with the path of that field");
+
+	return outcome;
+}
+
+TGTestOutcome TGTDLibStrictTestReportsNestedFieldPaths(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+	id result = nil;
+
+	TDError *error = TGTDLibStrictDecode(TDFormattedText.class, @{@"@type" : @"formattedText", @"entities" : @[TGTDLibStrictBoldEntity(@"bold")]}, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDFormattedText.entities[0]: TDTextEntity.type expected object, got string"],
+			"a nested error names the parent field and index, then the child field");
+
+	NSDictionary *content = @{@"@type" : @"messageText", @"text" : @{@"@type" : @"formattedText", @"text" : @"x", @"entities" : @[TGTDLibStrictBoldEntity(@"bold")]}};
+	error = TGTDLibStrictDecode(TDMessageContent.class, content, &result);
+	TGTestExpectTrue(&outcome, result == nil && [error.message isEqualToString:@"TDMessageText.text: TDFormattedText.entities[0]: TDTextEntity.type expected object, got string"],
+			"a path is built through every level, from the variant down to the bad field");
+
+	return outcome;
+}
