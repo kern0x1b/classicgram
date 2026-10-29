@@ -99,6 +99,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)resendRecoveryEmailCodeWithCompletion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
 
+- (void)cancelRecoveryEmailCodeWithCompletion:(void (^_Nullable)(TDPasswordState *_Nullable state))completion;
+
 #pragma mark - forgotten password, at the login screen
 
 - (void)requestPasswordRecoveryWithCompletion:(void (^ _Nullable)(NSString *emailPattern, NSInteger codeLength))completion;

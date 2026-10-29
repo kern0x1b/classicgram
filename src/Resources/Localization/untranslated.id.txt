@@ -2711,6 +2711,7 @@ TwoStepAuth.HintPlaceholder
 TwoStepAuth.PasswordNotChecked
 TwoStepAuth.ReEnterPasswordDescription
 TwoStepAuth.RecoveryCode
+TwoStepAuth.RecoveryEmailCancelFailedMessage
 TwoStepAuth.RecoveryTitle
 TwoStepAuth.RecoveryUnavailableResetAction
 TwoStepAuth.RecoveryUnavailableResetText

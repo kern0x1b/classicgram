@@ -426,6 +426,24 @@
 									: TGStr_TwoStepAuth_CodeNotSentAgainMessage());
 		}];
 	};
+	code.onCancel = ^{
+		__strong TGSecurityStepViewController *strongCode = weakCode;
+		if (!strongCode)
+			return;
+		[strongCode setBusy:YES];
+		[[TGClient shared] cancelRecoveryEmailCodeWithCompletion:^(TDPasswordState *state) {
+			__strong typeof(weakSelf) strongSelf = weakSelf;
+			if (!strongSelf)
+				return;
+			if (!state) {
+				__strong TGSecurityStepViewController *innerCode = weakCode;
+				[innerCode refuseWithMessage:TGStr_TwoStepAuth_RecoveryEmailCancelFailedMessage()];
+				return;
+			}
+			strongSelf.state = state;
+			[strongSelf popToSelfAnimated:YES];
+		}];
+	};
 	[self.navigationController pushViewController:code animated:YES];
 }
 

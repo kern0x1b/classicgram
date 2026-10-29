@@ -3,6 +3,7 @@ function description()
         style = "grouped",
         fidelity = "settings_grouped",
         title = {source = "stepTitle"},
+        left = {title = {key = "Common.Cancel"}, action = "cancelPressed", visible = "hasCancel"},
         right = {title = {source = "actionTitle"}, action = "submit", busy = "busy"},
         sections = {
             {

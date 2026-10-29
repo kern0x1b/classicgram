@@ -3966,3 +3966,4 @@ Możesz używać liter a-z, cyfr 0-9 i podkreślników. Minimalna długość to 
 "Premium.DetailsLoadFailed" = "Telegram Premium details could not be loaded.";
 "Premium.GiftOptionsLoadFailed" = "The gift options could not be loaded.";
 "Stats.PublicForwards" = "Public Forwards";
+"TwoStepAuth.RecoveryEmailCancelFailedMessage" = "The recovery e-mail could not be cancelled.";

@@ -27,6 +27,10 @@
 	return self.skipTitle.length > 0;
 }
 
+- (BOOL)hasCancel {
+	return self.onCancel != nil;
+}
+
 - (NSString *)text {
 	NSString *text = self.enteredText ?: @"";
 	if (self.secure)
@@ -61,6 +65,13 @@
 		return;
 	if (self.onSkip)
 		self.onSkip();
+}
+
+- (void)cancelPressed {
+	if (self.busy)
+		return;
+	if (self.onCancel)
+		self.onCancel();
 }
 
 @end
