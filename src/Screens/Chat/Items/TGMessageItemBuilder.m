@@ -155,11 +155,12 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 		}
 		case TGMessageContentKindContact: {
 			TGContactContent *contactContent = [TGContactContent alloc];
-			return [contactContent initWithFirstName:flat[@"contactFirstName"] ?: @""
-											lastName:flat[@"contactLastName"] ?: @""
-										 phoneNumber:flat[@"contactPhone"] ?: @""
-											  userId:[flat[@"contactUserId"] longLongValue]
-											   vcard:flat[@"contactVcard"] ?: @""];
+			TDContact *contact = ((TDMessageContact *)TGMessageModel(flat).content).contact;
+			return [contactContent initWithFirstName:contact.firstName ?: @""
+											lastName:contact.lastName ?: @""
+										 phoneNumber:contact.phoneNumber ?: @""
+											  userId:contact.userId
+											   vcard:contact.vcard ?: @""];
 		}
 		case TGMessageContentKindVoiceNote: {
 			NSData *waveform = [flat[@"waveform"] isKindOfClass:NSData.class] ? flat[@"waveform"] : nil;

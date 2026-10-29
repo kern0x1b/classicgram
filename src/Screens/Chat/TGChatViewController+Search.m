@@ -1,5 +1,6 @@
 #import "TGClient+ChatManagement.h"
 #import "TGStringTruncation.h"
+#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -386,7 +387,7 @@ static const NSTimeInterval kChatSearchDebounce = 0.35;
 			}
 		}
 
-		int64_t contactUserId = [m[@"contactUserId"] longLongValue];
+		int64_t contactUserId = [TGMessageModel(m).content isKindOfClass:TDMessageContact.class] ? ((TDMessageContact *)TGMessageModel(m).content).contact.userId : 0;
 		if (contactUserId == userId && [raw isKindOfClass:[TGFileBubbleCell class]]) {
 			TGFileBubbleCell *fileCell = (TGFileBubbleCell *)raw;
 			if (!fileCell.picture.hidden) {

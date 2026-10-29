@@ -1285,7 +1285,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *mainFile = nil;
 	NSString *docMime = nil;
 	BOOL supportsStreaming = NO;
-	NSDictionary *contactInfo = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
 	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
@@ -1480,7 +1479,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 					TGFlattenDictOf(c)[@"first_name"] ?: @"", TGFlattenDictOf(c)[@"last_name"] ?: @""]
 					stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 				extra = [NSString stringWithFormat:@"%@\n%@", name, TGFlattenDictOf(c)[@"phone_number"] ?: @""];
-				contactInfo = [c isKindOfClass:NSDictionary.class] ? c : nil;
 				break;
 			}
 			case TDMessageContentKindMessageVenue: {
@@ -1967,11 +1965,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"docDownloading" : @(docIsDownloading),
 		@"docPath" : docPath ?: @"",
 		@"supportsStreaming" : @(supportsStreaming),
-		@"contactFirstName" : TGFlattenDictOf(contactInfo)[@"first_name"] ?: @"",
-		@"contactLastName" : TGFlattenDictOf(contactInfo)[@"last_name"] ?: @"",
-		@"contactPhone" : TGFlattenDictOf(contactInfo)[@"phone_number"] ?: @"",
-		@"contactVcard" : [TGFlattenDictOf(contactInfo)[@"vcard"] isKindOfClass:NSString.class] ? TGFlattenDictOf(contactInfo)[@"vcard"] : @"",
-		@"contactUserId" : TGFlattenDictOf(contactInfo)[@"user_id"] ?: @0,
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"audioTitle" : audioTitle ?: @"",

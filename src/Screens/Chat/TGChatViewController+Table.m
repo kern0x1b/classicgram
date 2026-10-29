@@ -156,12 +156,8 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)contactNameFor:(NSDictionary *)m {
-	NSString *first = [m[@"contactFirstName"] isKindOfClass:NSString.class]
-		? m[@"contactFirstName"]
-		: @"";
-	NSString *last = [m[@"contactLastName"] isKindOfClass:NSString.class]
-		? m[@"contactLastName"]
-		: @"";
+	NSString *first = ((TDMessageContact *)TGMessageModel(m).content).contact.firstName ?: @"";
+	NSString *last = ((TDMessageContact *)TGMessageModel(m).content).contact.lastName ?: @"";
 	NSString *name = [[NSString stringWithFormat:@"%@ %@", first, last]
 		stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
 	if (name.length)
@@ -171,9 +167,7 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 }
 
 - (NSString *)contactPhoneFor:(NSDictionary *)m {
-	NSString *phone = [m[@"contactPhone"] isKindOfClass:NSString.class]
-		? m[@"contactPhone"]
-		: @"";
+	NSString *phone = ((TDMessageContact *)TGMessageModel(m).content).contact.phoneNumber ?: @"";
 	if (phone.length)
 		return [phone hasPrefix:@"+"] ? phone
 									  : [@"+" stringByAppendingString:phone];

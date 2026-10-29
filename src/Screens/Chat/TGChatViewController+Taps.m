@@ -300,7 +300,7 @@
 	}
 
 	if ([kind isEqualToString:@"messageContact"]) {
-		int64_t contactId = [m[@"contactUserId"] longLongValue];
+		int64_t contactId = ((TDMessageContact *)TGMessageModel(m).content).contact.userId;
 		if (contactId != 0) {
 			[self openProfileForUserId:contactId];
 			return;
@@ -312,8 +312,8 @@
 		CGPoint where = [self.table convertPoint:CGPointMake(CGRectGetMidX(rowRect), CGRectGetMidY(rowRect))
 										   toView:self.view];
 		[self showPhoneMenuFor:phone atPoint:where
-					  firstName:m[@"contactFirstName"]
-					   lastName:m[@"contactLastName"]];
+					 firstName:((TDMessageContact *)TGMessageModel(m).content).contact.firstName
+					  lastName:((TDMessageContact *)TGMessageModel(m).content).contact.lastName];
 		return;
 	}
 
