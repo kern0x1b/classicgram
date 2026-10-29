@@ -108,7 +108,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 										 height:TGFlatInteger(flat, @"photoHeight")
 									   duration:[flat[@"duration"] integerValue]
 								  minithumbnail:nil
-							  supportsStreaming:[flat[@"supportsStreaming"] boolValue]];
+							  supportsStreaming:((TDMessageVideo *)TGMessageModel(flat).content).video.supportsStreaming];
 		}
 		case TGMessageContentKindAnimation: {
 			NSNumber *fileId = [flat[@"docId"] isKindOfClass:NSNumber.class] ? flat[@"docId"] : nil;
@@ -329,7 +329,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							  isOutgoing:isOutgoing
 						   isChannelPost:[flat[@"channelPost"] boolValue]
 						 authorSignature:TGMessageModel(flat).authorSignature ?: @""
-								isEdited:[flat[@"edited"] boolValue]
+								isEdited:TGMessageModel(flat).editDate > 0
 							   isService:isService
 					  serviceNamesAuthor:[flat[@"serviceNamesAuthor"] boolValue]
 						serviceActorName:flat[@"serviceActor"] ?: @""

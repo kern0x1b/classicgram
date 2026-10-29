@@ -1284,7 +1284,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		: @"";
 	NSDictionary *mainFile = nil;
 	NSString *docMime = nil;
-	BOOL supportsStreaming = NO;
 	NSString *venueTitle = nil, *venueAddress = nil;
 	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
@@ -1368,7 +1367,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				minithumb = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"minithumbnail"];
 				mainFile = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"video"];
 				docMime = TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"mime_type"];
-				supportsStreaming = TGFlattenBool(TGFlattenDictOf(TGFlattenDictOf(content)[@"video"])[@"supports_streaming"]);
 				break;
 			}
 			case TDMessageContentKindMessageVideoNote: {
@@ -1789,7 +1787,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	int64_t forwardUserId = 0;
 	int64_t forwardChatId = 0;
 	int64_t forwardMessageId = 0;
-	BOOL forwardIsChannel = NO;
 	switch (origin.kind) {
 		case TDMessageOriginKindMessageOriginUser: {
 			forwardUserId = ((TDMessageOriginUser *)origin).senderUserId;
@@ -1806,7 +1803,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 			forwardFrom = channel.authorSignature.length ? channel.authorSignature : TGStr_Notification_ForwardFromUnknownChannel();
 			forwardChatId = channel.chatId;
 			forwardMessageId = channel.messageId;
-			forwardIsChannel = YES;
 			break;
 		}
 		case TDMessageOriginKindMessageOriginChat: {
@@ -1939,9 +1935,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"forwardUserId" : [NSNumber numberWithLongLong:forwardUserId],
 		@"forwardChatId" : [NSNumber numberWithLongLong:forwardChatId],
 		@"forwardMessageId" : [NSNumber numberWithLongLong:forwardMessageId],
-		@"forwardIsChannel" : @(forwardIsChannel),
 		@"viaBotId" : [NSNumber numberWithLongLong:TGFlattenLongLong(TGFlattenDictOf(m)[@"via_bot_user_id"])],
-		@"edited" : @(TGFlattenDouble(TGFlattenDictOf(m)[@"edit_date"]) > 0),
 		@"kind" : ctype ?: @"",
 		@"giftCode" : ([TGFlattenDictOf(content)[@"code"] isKindOfClass:NSString.class] ? TGFlattenDictOf(content)[@"code"] : @""),
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @(0),
@@ -1964,7 +1958,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"docLocal" : @(docIsLocal),
 		@"docDownloading" : @(docIsDownloading),
 		@"docPath" : docPath ?: @"",
-		@"supportsStreaming" : @(supportsStreaming),
 		@"livePeriod" : @(livePeriod),
 		@"liveExpiresAt" : @(liveExpiresAt),
 		@"audioTitle" : audioTitle ?: @"",
