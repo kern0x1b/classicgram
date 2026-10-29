@@ -264,6 +264,11 @@
 	[[TGClient shared] similarChatsForChat:chatId completion:completion];
 }
 
++ (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion {
+	[[TGClient shared] similarChatCountForChat:chatId completion:completion];
+}
+
 + (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
 	[[TGClient shared] openSimilarChat:openedChatId fromChat:chatId];
 }

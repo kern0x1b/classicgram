@@ -100,6 +100,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^ _Nullable)(NSArray *_Nullable chats, NSInteger totalCount, TDError *_Nullable error))completion;
 
+- (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^ _Nullable)(NSInteger count, TDError *_Nullable error))completion;
+
 - (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 
 @end

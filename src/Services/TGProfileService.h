@@ -159,6 +159,9 @@
 + (void)similarChatsForChat:(int64_t)chatId
 				 completion:(void (^)(NSArray *chats, NSInteger totalCount, TDError *error))completion;
 
++ (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion;
+
 + (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId;
 
 + (void)setGroup:(int64_t)chatId

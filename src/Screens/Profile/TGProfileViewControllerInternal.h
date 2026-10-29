@@ -148,6 +148,7 @@ extern const CGFloat kOverlayPagerHeight;
 @property (nonatomic, assign) NSInteger primaryLinkJoinCount;
 @property (nonatomic, assign) NSInteger adminCount;
 @property (nonatomic, assign) NSInteger memberCount;
+@property (nonatomic, assign) NSInteger similarChannelsCount;
 @property (nonatomic, strong) NSString *contactRelation;
 @property (nonatomic, strong) NSString *restrictionReason;
 @property (nonatomic, strong) NSArray *reportOptions;

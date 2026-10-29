@@ -701,6 +701,19 @@ static TDError *TGChFailure(NSString *message) {
 		}];
 }
 
+- (void)similarChatCountForChat:(int64_t)chatId
+					 completion:(void (^)(NSInteger count, TDError *error))completion {
+	[self tdGetChatSimilarChatCountStrictWithChatId:chatId returnLocal:NO completion:^(TDCount *result, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(0, error);
+			return;
+		}
+		completion(result.countValue, nil);
+	}];
+}
+
 - (void)openSimilarChat:(int64_t)openedChatId fromChat:(int64_t)chatId {
 	[self sendFunction:[[TDOpenChatSimilarChat alloc] initWithChatId:chatId openedChatId:openedChatId]
 		typedCompletion:nil];
