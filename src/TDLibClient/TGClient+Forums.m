@@ -1,4 +1,5 @@
 #import "TGClient+Forums.h"
+#import "TGClient+TDSenders.h"
 #import "TGClient+Private.h"
 #import "TGClient+ChatState.h"
 #import "TGClient+TypedAnswer.h"
@@ -365,6 +366,28 @@ static NSString *TGForumsTopicSettingsKey(int64_t chatId, int32_t topicId) {
 																	 isForum:isForum
 																hasForumTabs:hasTabs]
 		  completion:completion];
+}
+
+- (void)viewAsTopicsForChat:(int64_t)chatId
+				 completion:(void (^)(BOOL viewAsTopics, TDError *error))completion {
+	[self tdGetChatStrictWithChatId:chatId completion:^(TDChat *chat, TDError *error) {
+		if (!completion)
+			return;
+		if (error) {
+			completion(NO, error);
+			return;
+		}
+		completion(chat.viewAsTopics, nil);
+	}];
+}
+
+- (void)setViewAsTopics:(BOOL)viewAsTopics
+				forChat:(int64_t)chatId
+			 completion:(void (^)(TDError *error))completion {
+	[self tdToggleChatViewAsTopicsStrictWithChatId:chatId viewAsTopics:viewAsTopics completion:^(TDOk *result, TDError *error) {
+		if (completion)
+			completion(error);
+	}];
 }
 
 @end

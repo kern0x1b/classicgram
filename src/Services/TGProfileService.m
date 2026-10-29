@@ -249,6 +249,17 @@
 	[[TGClient shared] forumTopicRowsForChat:chatId completion:completion];
 }
 
++ (void)viewAsTopicsForChat:(int64_t)chatId
+				 completion:(void (^)(BOOL viewAsTopics, TDError *error))completion {
+	[[TGClient shared] viewAsTopicsForChat:chatId completion:completion];
+}
+
++ (void)setViewAsTopics:(BOOL)viewAsTopics
+				forChat:(int64_t)chatId
+			 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setViewAsTopics:viewAsTopics forChat:chatId completion:completion];
+}
+
 + (void)suitableDiscussionChatsWithCompletion:(void (^)(NSArray *chats, TDError *error))completion {
 	[[TGClient shared] suitableDiscussionChatsWithCompletion:completion];
 }

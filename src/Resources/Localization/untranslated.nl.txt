@@ -2702,12 +2702,14 @@ Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat
 Toast.SomeMessagesNotForwarded
 Toast.StartPageSaved
+Toast.ViewAsTopicsFailed
 Topics.1Topic
 Topics.DefaultName
 Topics.FallbackName
 Topics.Info.DefaultTopicName
 Topics.Info.Open
 Topics.LdTopics
+Topics.ViewAsTopics
 Tour.Title1
 Tour.Title6
 Translate.Languages.Translation

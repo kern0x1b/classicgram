@@ -16,7 +16,7 @@ getTemporaryPasswordState | not implemented: account
 getMessageLocally | not implemented: messages
 getMessages | not implemented: messages
 getPollOptionProperties | not implemented: settings
-getRecommendedChats | not implemented: chats
+getRecommendedChats | deliberately not implemented: no UI in the iOS client's channel profile (the similar channels list covers it)
 getBotSimilarBotCount | not implemented: bots
 getRecentlyOpenedChats | deliberately not implemented: the empty-query Recent section already matches the original client, and this list has no removal call, so a row the user removed from Recent would come back
 checkCreatedPublicChatsLimit | not implemented: chats
@@ -103,7 +103,6 @@ createBasicGroupChat | not implemented: groups
 createSupergroupChat | not implemented: groups
 getGiftChatThemes | not implemented: payments
 processChatHasProtectedContentDisableRequest | not implemented: chats
-toggleChatViewAsTopics | not implemented: chats
 toggleChatDefaultDisableNotification | not implemented: settings
 setChatAvailableReactions | not implemented: messages
 setChatClientData | not implemented: chats

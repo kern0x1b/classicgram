@@ -32,6 +32,11 @@
 	NSString *title = item.count > 0 ? item[0] : @"";
 	NSString *detail = item.count > 2 ? item[2] : nil;
 	__weak TGProfileViewController *weakController = self.controller;
+	if ([action isEqualToString:@"viewastopics"])
+		return [TGTableRow switchRowWithIdentifier:@"manage-viewastopics"
+											 title:title
+												on:weakController.viewAsTopics
+										   changed:^(BOOL on) { [weakController applyViewAsTopics:on]; }];
 	return [TGTableRow disclosureRowWithIdentifier:[NSString stringWithFormat:@"manage-%@", action]
 											 title:title
 											detail:detail

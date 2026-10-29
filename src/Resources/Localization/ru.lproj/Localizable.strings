@@ -3970,3 +3970,5 @@
 "EmojiStatusPicker.ClearRecent" = "Clear Recent Statuses";
 "EmojiStatusPicker.ClearRecentFailed" = "The recent statuses could not be cleared.";
 "Stickers.ClearRecentReactions" = "Clear Recent Reactions";
+"Toast.ViewAsTopicsFailed" = "The Topics view could not be changed.";
+"Topics.ViewAsTopics" = "View as Topics";

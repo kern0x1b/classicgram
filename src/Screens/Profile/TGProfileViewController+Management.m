@@ -251,6 +251,8 @@
 			[rows addObject:@[ TGStr_Stickers_GroupStickers(), @"stickers", @"" ]];
 		if (self.chatOwner)
 			[rows addObject:@[ TGStr_ChatList_Search_FilterTopics(), @"topics", [self forumRowValue] ]];
+			if (self.chatOwner && self.forumChat && self.viewAsTopicsKnown)
+				[rows addObject:@[ TGStr_Topics_ViewAsTopics(), @"viewastopics", @"" ]];
 		[self appendUsernamesManageRowTo:rows];
 		[rows addObject:@[ TGStr_GroupInfo_Permissions_BroadcastConvert(), @"broadcast", @"" ]];
 	} else {
@@ -297,6 +299,7 @@
 			weakSelf.similarChannelsCount = count;
 			[weakSelf rebuildManageRows];
 		}];
+	[self loadViewAsTopics];
 	[self loadAdministrationSummary];
 
 	[TGProfileService canGetStatisticsForChat:self.chatId completion:^(BOOL canGet, TDError *error) {
@@ -591,6 +594,33 @@
 	if (!self.forumTopicsKnown)
 		return TGStr_PrivacySettings_PasscodeOn();
 	return TGStr_GroupInfo_TopicCount(self.forumTopicCount);
+}
+
+- (void)loadViewAsTopics {
+	if (!self.chatId || !self.forumChat || !self.chatOwner)
+		return;
+	__weak typeof(self) weakSelf = self;
+	[TGProfileService viewAsTopicsForChat:self.chatId completion:^(BOOL viewAsTopics, TDError *error) {
+		if (error)
+			return;
+		weakSelf.viewAsTopics = viewAsTopics;
+		weakSelf.viewAsTopicsKnown = YES;
+		[weakSelf rebuildManageRows];
+	}];
+}
+
+- (void)applyViewAsTopics:(BOOL)viewAsTopics {
+	__weak typeof(self) weakSelf = self;
+	[TGProfileService setViewAsTopics:viewAsTopics forChat:self.chatId completion:^(TDError *error) {
+		__strong typeof(weakSelf) strongSelf = weakSelf;
+		if (!strongSelf)
+			return;
+		if (error)
+			[strongSelf showToast:TGStr_Toast_ViewAsTopicsFailed()];
+		else
+			strongSelf.viewAsTopics = viewAsTopics;
+		[strongSelf rebuildManageRows];
+	}];
 }
 
 - (void)loadForumTopicCount {

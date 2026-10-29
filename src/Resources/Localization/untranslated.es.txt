@@ -2679,8 +2679,10 @@ Toast.SlowModeWaitFormat
 Toast.SomeMessagesForwardedToChatFormat
 Toast.SomeMessagesNotForwarded
 Toast.StartPageSaved
+Toast.ViewAsTopicsFailed
 Topics.FallbackName
 Topics.Info.GeneralLabel
+Topics.ViewAsTopics
 Tour.Title1
 Tour.Title6
 Translate.Languages.Translation
