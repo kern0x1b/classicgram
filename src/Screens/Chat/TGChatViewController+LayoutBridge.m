@@ -70,8 +70,8 @@
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 
 	BOOL mine = [m[@"outgoing"] boolValue];
-	int64_t senderId = [m[@"senderId"] longLongValue];
-	int64_t senderChatId = [m[@"senderChatId"] longLongValue];
+	int64_t senderId = TGMessageSenderUserId(m);
+	int64_t senderChatId = TGMessageSenderChatId(m);
 	BOOL isChannelPost = [m[@"channelPost"] boolValue];
 	resolved.senderChatId = senderChatId;
 
@@ -334,7 +334,7 @@
 		if (!messageId)
 			continue;
 
-		BOOL ownSenderMatches = [m[@"senderId"] longLongValue] == userId;
+		BOOL ownSenderMatches = TGMessageSenderUserId(m) == userId;
 		BOOL viaBotMatches = [m[@"viaBotId"] longLongValue] == userId;
 
 		BOOL quotedSenderMatches = NO;
@@ -342,7 +342,7 @@
 		if (replyId) {
 			NSDictionary *original = self.quotes[replyId];
 			quotedSenderMatches = original &&
-				[original[@"senderId"] longLongValue] == userId;
+				TGMessageSenderUserId(original) == userId;
 		}
 
 		if (ownSenderMatches || viaBotMatches || quotedSenderMatches)

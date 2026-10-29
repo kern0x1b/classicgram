@@ -5,6 +5,7 @@
 #import "TGLocalization.h"
 #import "TGStrings.h"
 #import "TDLib.h"
+#import "TGMessageModel.h"
 #import "TGFlattenValues.h"
 #import <math.h>
 
@@ -122,18 +123,6 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 			text = TGFlattenDictOf(body)[@"text"];
 	}
 
-	NSNumber *senderId = @0;
-	NSNumber *senderChatId = @0;
-	NSDictionary *sender = [TGFlattenDictOf(m)[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sender_id"]
-		: nil;
-	if (TDMessageSenderKindForTypeName(TGFlattenDictOf(sender)[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
-		if ([TGFlattenDictOf(sender)[@"chat_id"] isKindOfClass:NSNumber.class])
-			senderChatId = TGFlattenDictOf(sender)[@"chat_id"];
-	} else if ([TGFlattenDictOf(sender)[@"user_id"] isKindOfClass:NSNumber.class]) {
-		senderId = TGFlattenDictOf(sender)[@"user_id"];
-	}
-
 	NSDictionary *sendingState = [TGFlattenDictOf(m)[@"sending_state"] isKindOfClass:NSDictionary.class]
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
@@ -156,14 +145,14 @@ NSDictionary *TGMsgBrief(NSDictionary *m) {
 		? TGFlattenLongLong(TGFlattenDictOf(sendingState)[@"required_paid_message_star_count"])
 		: 0;
 
+	TDMessage *typedMessage = [TDMessage objectWithJSON:m];
 	return @{
 		@"id" : TGFlattenDictOf(m)[@"id"] ?: @0,
 		@"text" : text,
 		@"kind" : typedContent.typeName ?: @"",
 		@"date" : TGFlattenDictOf(m)[@"date"] ?: @0,
 		@"outgoing" : TGFlattenDictOf(m)[@"is_outgoing"] ?: @NO,
-		@"senderId" : senderId,
-		@"senderChatId" : senderChatId,
+		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendingState" : sendingStatus,
 		@"canRetry" : @(canRetry),
 		@"needAnotherReplyQuote" : @(needAnotherReplyQuote),

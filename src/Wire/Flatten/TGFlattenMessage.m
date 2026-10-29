@@ -1289,7 +1289,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL supportsStreaming = NO;
 	NSDictionary *contactInfo = nil;
 	NSString *venueTitle = nil, *venueAddress = nil;
-	NSInteger livePeriod = 0, liveExpiresIn = 0, liveHeading = 0;
+	NSInteger livePeriod = 0, liveExpiresIn = 0;
 	NSTimeInterval liveExpiresAt = 0;
 	NSNumber *photoFileId = nil;
 	NSNumber *docFileId = nil;
@@ -1304,10 +1304,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	BOOL paidMediaUnlocked = NO;
 	NSNumber *paidMediaStarCount = @0;
 	BOOL serviceNamesAuthor = NO;
-	NSString *callState = nil;
 	NSString *callTitle = nil;
 	NSInteger callSeconds = 0;
-	BOOL isVideoCall = NO;
 	NSString *audioTitle = nil, *audioPerformer = nil;
 	NSNumber *albumCoverId = nil;
 	BOOL audioIsLocal = NO;
@@ -1511,8 +1509,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				extra = TGServiceCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callTitle = TGServiceCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callSeconds = missed ? 0 : call.duration;
-				callState = declined ? @"declined" : (missed ? @"missed" : @"answered");
-				isVideoCall = call.isVideo;
 				isService = NO;
 				break;
 			}
@@ -1521,7 +1517,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				extra = TGServiceGroupCallLine(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callTitle = TGServiceGroupCallTitle(call, TGFlattenBool(TGFlattenDictOf(m)[@"is_outgoing"]));
 				callSeconds = call.wasMissed || call.isActive ? 0 : call.duration;
-				callState = call.wasMissed ? @"missed" : @"answered";
 				isService = NO;
 				break;
 			}
@@ -1620,7 +1615,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				latitude = TGFlattenDictOf(loc)[@"latitude"];
 				longitude = TGFlattenDictOf(loc)[@"longitude"];
 				livePeriod = TGFlattenInteger(TGFlattenDictOf(live)[@"live_period"]);
-				liveHeading = TGFlattenInteger(TGFlattenDictOf(live)[@"heading"]);
 				liveExpiresIn = TGFlattenInteger(TGFlattenDictOf(content)[@"expires_in"]);
 				liveExpiresAt = TGDestructDeadlineFromRemaining(liveExpiresIn,
 					[NSDate timeIntervalSinceReferenceDate]);
@@ -1916,13 +1910,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		: @"";
 	NSArray *factCheckEntities = TGFlattenEntities(TGFlattenDictOf(factCheckBody)[@"entities"]);
 
-	NSDictionary *senderIdInfo = [TGFlattenDictOf(m)[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sender_id"]
-		: nil;
-	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGFlattenDictOf(senderIdInfo)[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-	int64_t senderChatId = senderIsChat ? TGFlattenLongLong(TGFlattenDictOf(senderIdInfo)[@"chat_id"]) : 0;
-	NSNumber *senderId = senderIsChat ? @(0) : (TGFlattenDictOf(senderIdInfo)[@"user_id"] ?: @(0));
-
 	BOOL slowModeActiveForChat =
 		TGFlattenInteger(context.slowModeDelayByChatId[TGFlattenDictOf(m)[@"chat_id"]]) > 0;
 
@@ -1996,12 +1983,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"contactPhone" : TGFlattenDictOf(contactInfo)[@"phone_number"] ?: @"",
 		@"contactVcard" : [TGFlattenDictOf(contactInfo)[@"vcard"] isKindOfClass:NSString.class] ? TGFlattenDictOf(contactInfo)[@"vcard"] : @"",
 		@"contactUserId" : TGFlattenDictOf(contactInfo)[@"user_id"] ?: @0,
-		@"venueTitle" : venueTitle ?: @"",
-		@"venueAddress" : venueAddress ?: @"",
 		@"livePeriod" : @(livePeriod),
-		@"liveExpiresIn" : @(liveExpiresIn),
 		@"liveExpiresAt" : @(liveExpiresAt),
-		@"liveHeading" : @(liveHeading),
 		@"audioTitle" : audioTitle ?: @"",
 		@"audioPerformer" : audioPerformer ?: @"",
 		@"albumCoverId" : albumCoverId ?: [NSNull null],
@@ -2016,8 +1999,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"duration" : duration ?: @0,
 		@"waveform" : waveform ?: emptyWaveform,
 		@"transcript" : transcript ?: [NSNull null],
-		@"senderId" : senderId,
-		@"senderChatId" : [NSNumber numberWithLongLong:senderChatId],
 		@"channelPost" : TGFlattenDictOf(m)[@"is_channel_post"] ?: @NO,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"signature" : ([TGFlattenDictOf(m)[@"author_signature"] isKindOfClass:NSString.class]
@@ -2030,10 +2011,8 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"hasCommentThread" : @(replyInfo != nil),
 		@"lat" : latitude ?: [NSNull null],
 		@"lon" : longitude ?: [NSNull null],
-		@"callState" : callState ?: @"",
 		@"callTitle" : callTitle ?: @"",
 		@"callDuration" : @(callSeconds),
-		@"isVideoCall" : @(isVideoCall),
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
 		@"invoicePaid" : @(invoicePaid),

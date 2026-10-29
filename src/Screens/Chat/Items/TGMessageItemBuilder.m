@@ -177,13 +177,13 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 									  minithumbnail:nil];
 		}
 		case TGMessageContentKindCall: {
-			NSString *state = [flat[@"callState"] isKindOfClass:NSString.class] ? flat[@"callState"] : @"";
+			TDMessageContent *typed = TGMessageModel(flat).content;
+			BOOL isGroupCall = [typed isKindOfClass:TDMessageGroupCall.class];
 			TGCallContentState callState = TGCallContentStateAnswered;
-			if ([state isEqualToString:@"missed"])
-				callState = TGCallContentStateMissed;
-			else if ([state isEqualToString:@"declined"])
+			if (!isGroupCall && ((TDMessageCall *)typed).discardReason.kind == TDCallDiscardReasonKindCallDiscardReasonDeclined)
 				callState = TGCallContentStateDeclined;
-			BOOL isGroupCall = [flat[@"kind"] isEqualToString:@"messageGroupCall"];
+			else if (isGroupCall ? ((TDMessageGroupCall *)typed).wasMissed : ((TDMessageCall *)typed).discardReason.kind == TDCallDiscardReasonKindCallDiscardReasonMissed)
+				callState = TGCallContentStateMissed;
 			return [[TGCallContent alloc] initWithState:callState isGroupCall:isGroupCall];
 		}
 		case TGMessageContentKindRichMessage: {
@@ -280,16 +280,16 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 			TGVenueContent *venueContent = [TGVenueContent alloc];
 			return [venueContent initWithLatitude:TGFlatDouble(flat, @"lat")
 										longitude:TGFlatDouble(flat, @"lon")
-											title:flat[@"venueTitle"] ?: @""
-										  address:flat[@"venueAddress"] ?: @""];
+											title:((TDMessageVenue *)TGMessageModel(flat).content).venue.title ?: @""
+										  address:((TDMessageVenue *)TGMessageModel(flat).content).venue.address ?: @""];
 		}
 		case TGMessageContentKindLiveLocation: {
 			TGLiveLocationContent *liveLocationContent = [TGLiveLocationContent alloc];
 			return [liveLocationContent initWithLatitude:TGFlatDouble(flat, @"lat")
 											   longitude:TGFlatDouble(flat, @"lon")
 												  period:TGFlatInteger(flat, @"livePeriod")
-											   expiresIn:TGFlatInteger(flat, @"liveExpiresIn")
-												 heading:TGFlatInteger(flat, @"liveHeading")];
+											   expiresIn:((TDMessageLiveLocation *)TGMessageModel(flat).content).expiresIn
+												 heading:((TDMessageLiveLocation *)TGMessageModel(flat).content).location.heading];
 		}
 		case TGMessageContentKindExpiredMedia:
 			return [TGTextContent new];
@@ -307,7 +307,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
 	int64_t messageId = [flat[@"id"] longLongValue];
-	int64_t senderId = [flat[@"senderId"] longLongValue];
+	int64_t senderId = TGMessageSenderUserId(flat);
 	int64_t senderChatId = resolved.senderChatId;
 	BOOL isService = [flat[@"service"] boolValue];
 	BOOL isOutgoing = [flat[@"outgoing"] boolValue];

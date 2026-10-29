@@ -9,6 +9,7 @@
 #import "TGVoiceDecoder.h"
 #import "TGCall.h"
 #import "TGPreferenceFlags.h"
+#import "TGMessageModel.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import "TGLazyFramework.h"
@@ -182,7 +183,7 @@ static NSString *TGMusicSenderName(int64_t senderId, BOOL outgoing) {
 		TGMusicTrackFileName : fileName,
 		TGMusicTrackDuration : message[@"duration"] ?: @0,
 		TGMusicTrackIsVoice : [NSNumber numberWithBool:voice],
-		TGMusicTrackSender : TGMusicSenderName([message[@"senderId"] longLongValue],
+		TGMusicTrackSender : TGMusicSenderName(TGMessageSenderUserId(message),
 			[message[@"outgoing"] boolValue]),
 		TGMusicTrackDate : message[@"date"] ?: @0,
 		TGMusicTrackAlbumCoverId : ([message[@"albumCoverId"] isKindOfClass:NSNumber.class]
