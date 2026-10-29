@@ -1,36 +1,33 @@
 #import "TGClient+Private.h"
 #import "TGClient+Collectibles.h"
-
-static NSString *TGCIString(id value) {
-	return [value isKindOfClass:NSString.class] ? value : @"";
-}
+#import "TDLib.h"
+#import "TGClient+TDSenders.h"
 
 @interface TGClient (CollectiblesPrivate)
-- (void)collectibleItemInfoForType:(NSDictionary *)type
+- (void)collectibleItemInfoForType:(TDCollectibleItemType *)type
 						completion:(void (^)(NSDictionary *))completion;
 @end
 
 @implementation TGClient (Collectibles)
 
-- (void)collectibleItemInfoForType:(NSDictionary *)type
+- (void)collectibleItemInfoForType:(TDCollectibleItemType *)type
 						completion:(void (^)(NSDictionary *))completion {
 	if (!completion)
 		return;
-	[self request:@{@"@type" : @"getCollectibleItemInfo", @"type" : type}
-		completion:^(NSDictionary *result) {
-			if (TGResultIsError(result)) {
-				completion(nil);
-				return;
-			}
-			completion(@{
-				@"purchaseDate" : result[@"purchase_date"] ?: @0,
-				@"currency" : TGCIString(result[@"currency"]),
-				@"amount" : result[@"amount"] ?: @0,
-				@"cryptocurrency" : TGCIString(result[@"cryptocurrency"]),
-				@"cryptocurrencyAmount" : result[@"cryptocurrency_amount"] ?: @0,
-				@"url" : TGCIString(result[@"url"]),
-			});
-		}];
+	[self tdGetCollectibleItemInfoStrictWithType:type completion:^(TDCollectibleItemInfo *result, TDError *error) {
+		if (error) {
+			completion(nil);
+			return;
+		}
+		completion(@{
+			@"purchaseDate" : @(result.purchaseDate),
+			@"currency" : result.currency ?: @"",
+			@"amount" : @(result.amount),
+			@"cryptocurrency" : result.cryptocurrency ?: @"",
+			@"cryptocurrencyAmount" : @(result.cryptocurrencyAmount),
+			@"url" : result.url ?: @"",
+		});
+	}];
 }
 
 - (void)collectibleItemInfoForUsername:(NSString *)username
@@ -40,8 +37,7 @@ static NSString *TGCIString(id value) {
 			completion(nil);
 		return;
 	}
-	[self collectibleItemInfoForType:@{@"@type" : @"collectibleItemTypeUsername",
-		@"username" : username}
+	[self collectibleItemInfoForType:[[TDCollectibleItemTypeUsername alloc] initWithUsername:username]
 						  completion:completion];
 }
 
@@ -52,8 +48,7 @@ static NSString *TGCIString(id value) {
 			completion(nil);
 		return;
 	}
-	[self collectibleItemInfoForType:@{@"@type" : @"collectibleItemTypePhoneNumber",
-		@"phone_number" : phoneNumber}
+	[self collectibleItemInfoForType:[[TDCollectibleItemTypePhoneNumber alloc] initWithPhoneNumber:phoneNumber]
 						  completion:completion];
 }
 
