@@ -122,7 +122,7 @@
 	if ([m[@"outgoing"] boolValue] &&
 		[self canResendMessage:m] &&
 		[m[@"id"] isKindOfClass:NSNumber.class]) {
-		[self offerResendOfMessage:[m[@"id"] longLongValue]];
+		[self offerResendOfMessage:TGMessageModel(m).identifier];
 		return;
 	}
 
@@ -175,7 +175,7 @@
 	}
 
 	if ([kind isEqualToString:@"messageInvoice"] && [m[@"id"] isKindOfClass:NSNumber.class]) {
-		int64_t messageId = [m[@"id"] longLongValue];
+		int64_t messageId = TGMessageModel(m).identifier;
 		if ([m[@"invoicePaid"] boolValue])
 			[TGStarsViewController presentReceiptForMessage:messageId chat:self.chatId fromViewController:self];
 		else
@@ -184,7 +184,7 @@
 	}
 
 	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(TGMessageModel(m).content)) {
-		int64_t paidMessageId = [m[@"id"] longLongValue];
+		int64_t paidMessageId = TGMessageModel(m).identifier;
 		int64_t stars = ((TDMessagePaidMedia *)TGMessageModel(m).content).starCount;
 		[TGStarsViewController
 			presentPaidMediaUnlockForMessage:paidMessageId
@@ -198,12 +198,12 @@
 		[kind isEqualToString:@"messageVideoNote"] || [kind isEqualToString:@"messageVideo"] ||
 		[kind isEqualToString:@"messagePhoto"]) {
 		if ([m[@"id"] isKindOfClass:NSNumber.class])
-			[[TGClient shared] openContentOfMessage:[m[@"id"] longLongValue]
+			[[TGClient shared] openContentOfMessage:TGMessageModel(m).identifier
 											 inChat:self.chatId];
 	}
 
 	if ([m[@"id"] isKindOfClass:NSNumber.class] && [self largeEmojiCountFor:m] > 0) {
-		[self playAnimatedEmojiEffectFor:[m[@"id"] longLongValue]];
+		[self playAnimatedEmojiEffectFor:TGMessageModel(m).identifier];
 		return;
 	}
 
@@ -378,7 +378,7 @@
 		return;
 	}
 	__weak typeof(self) weakSelf = self;
-	[[TGClient shared] repliedMessageOf:[m[@"id"] longLongValue]
+	[[TGClient shared] repliedMessageOf:TGMessageModel(m).identifier
 								 inChat:self.chatId
 							 completion:^(int64_t pinned) {
 								 TGChatViewController *strongSelf = weakSelf;
@@ -572,7 +572,7 @@
 }
 
 - (void)showGiveawayStatusForMessage:(NSDictionary *)m {
-	int64_t messageId = [m[@"id"] longLongValue];
+	int64_t messageId = TGMessageModel(m).identifier;
 	int64_t chatId = self.chatId;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] giveawayInfoForMessage:messageId
@@ -653,12 +653,12 @@
 		*index = 0;
 
 	for (NSDictionary *m in self.messages) {
-		if ([self messageBurnsOnOpening:m] && [m[@"id"] longLongValue] != messageId)
+		if ([self messageBurnsOnOpening:m] && TGMessageModel(m).identifier != messageId)
 			continue;
 		NSDictionary *item = [self galleryItemForMessage:m];
 		if (!item)
 			continue;
-		if (index && messageId != 0 && [m[@"id"] longLongValue] == messageId)
+		if (index && messageId != 0 && TGMessageModel(m).identifier == messageId)
 			*index = (NSInteger)items.count;
 		[items addObject:item];
 	}
@@ -667,7 +667,7 @@
 
 - (void)showGalleryForMessage:(NSDictionary *)m {
 	NSInteger index = 0;
-	NSArray *items = [self galleryItemsForMessageId:[m[@"id"] longLongValue] index:&index];
+	NSArray *items = [self galleryItemsForMessageId:TGMessageModel(m).identifier index:&index];
 
 	if (items.count == 0) {
 		NSDictionary *only = [self galleryItemForMessage:m];
@@ -731,7 +731,7 @@
 - (void)dropMessageWithId:(int64_t)messageId {
 	NSMutableArray *left = [NSMutableArray arrayWithCapacity:self.messages.count];
 	for (NSDictionary *m in self.messages) {
-		if ([m[@"id"] longLongValue] == messageId)
+		if (TGMessageModel(m).identifier == messageId)
 			continue;
 		[left addObject:m];
 	}

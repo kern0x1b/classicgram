@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGClient+UpdateHandling.h"
+#import "TGMessageModel.h"
 #import "TGClient+ChatState.h"
 #import "TGSelectionActionAvailability.h"
 #import "TGChatViewController.h"
@@ -420,7 +421,7 @@
 	NSDictionary *found = nil;
 	for (NSDictionary *m in self.messages) {
 		if ([m[@"id"] isKindOfClass:NSNumber.class] &&
-			[m[@"id"] longLongValue] == messageId) {
+			TGMessageModel(m).identifier == messageId) {
 			found = m;
 			break;
 		}

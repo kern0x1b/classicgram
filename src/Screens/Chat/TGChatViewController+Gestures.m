@@ -1,5 +1,6 @@
 #import "TDError.h"
 #import "TGClient+Contacts.h"
+#import "TGMessageModel.h"
 #import "TGChatViewController.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
@@ -236,7 +237,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 		return NO;
 	if ([m[@"service"] boolValue] || ![m[@"id"] isKindOfClass:NSNumber.class])
 		return NO;
-	return ([m[@"id"] longLongValue] != 0);
+	return (TGMessageModel(m).identifier != 0);
 }
 
 - (void)attachReplySwipeToRowCell:(UITableViewCell<TGReplySwipeCell> *)cell {
@@ -462,7 +463,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	if (![self canReplyToRow:row])
 		return;
 	NSDictionary *m = [self messageAtRow:row];
-	[self setComposeMode:TGComposeModeReply messageId:[m[@"id"] longLongValue]];
+	[self setComposeMode:TGComposeModeReply messageId:TGMessageModel(m).identifier];
 	[self.sendButton setTitle:TGStr_MediaPicker_Send() forState:UIControlStateNormal];
 	NSString *bodyText = [self textOf:m];
 	[self showComposeBanner:TGStr_Chat_ReplyPanel_ReplyTo(bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
@@ -471,7 +472,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] viaBotForMessage:m completion:^(NSString *username, TDError *error) {
 		TGChatViewController *strongSelf = weakSelf;
-		if (!strongSelf || error || !username.length || strongSelf.replyToId != [m[@"id"] longLongValue])
+		if (!strongSelf || error || !username.length || strongSelf.replyToId != TGMessageModel(m).identifier)
 			return;
 		[strongSelf showComposeBanner:TGStr_Chat_ReplyPanel_ReplyToBot(username, bodyText.length ? bodyText : (m[@"kind"] ?: @"message"))];
 	}];
@@ -481,7 +482,7 @@ static UIImage *TGReplySwipeArrowImage(void) {
 	for (NSIndexPath *path in [self.table indexPathsForVisibleRows]) {
 		NSDictionary *m = [self messageAtRow:path.row];
 		if (!m || ![m[@"id"] isKindOfClass:NSNumber.class] ||
-			[m[@"id"] longLongValue] != messageId)
+			TGMessageModel(m).identifier != messageId)
 			continue;
 		UITableViewCell *cell = [self.table cellForRowAtIndexPath:path];
 		if ([cell isKindOfClass:TGBubbleCellBase.class])
