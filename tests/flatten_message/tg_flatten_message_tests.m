@@ -1152,10 +1152,10 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 
 	TGTestExpectEqualLongLong(&outcome, [flat[@"commentCount"] longLongValue], 7,
 			"a channel post's reply_count must round-trip into commentCount");
-	TGTestExpectTrue(&outcome, [flat[@"hasCommentThread"] boolValue],
-			"a channel post carrying reply_info has a linked discussion thread");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"commentLastMessageId"] longLongValue], 5000000099,
-			"the discussion thread's last_message_id must round-trip into commentLastMessageId");
+	TGTestExpectTrue(&outcome, TGMessageModel(flat).interactionInfo.replyInfo != nil,
+		"a channel post carrying reply_info has a linked discussion thread");
+	TGTestExpectEqualLongLong(&outcome, TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId, 5000000099,
+		"the discussion thread's last_message_id must round-trip into commentLastMessageId");
 	NSArray *repliers = flat[@"commentReplierIds"];
 	TGTestExpectEqualLongLong(&outcome, (long long)repliers.count, 2,
 			"only messageSenderUser entries count as repliers; an anonymous messageSenderChat replier is dropped");
@@ -1179,8 +1179,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	NSDictionary *bareFlat = TGFlattenMessage(withoutDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [bareFlat[@"commentCount"] longLongValue], 0,
 			"a channel post with no reply_info at all must flatten to zero comments, not crash");
-	TGTestExpectTrue(&outcome, ![bareFlat[@"hasCommentThread"] boolValue],
-			"a channel post with no linked discussion group carries no comment thread");
+	TGTestExpectTrue(&outcome, TGMessageModel(bareFlat).interactionInfo.replyInfo == nil,
+		"a channel post with no linked discussion group carries no comment thread");
 
 	NSDictionary *freshDiscussion = @{
 		@"@type" : @"message",
@@ -1209,8 +1209,8 @@ TGTestOutcome TGFlattenMessageTestFlattensChannelPostComments(void) {
 	NSDictionary *freshFlat = TGFlattenMessage(freshDiscussion, TGFlattenMessageTestContext());
 	TGTestExpectEqualLongLong(&outcome, [freshFlat[@"commentCount"] longLongValue], 0,
 			"a linked discussion group with no comments yet still flattens to zero, not a missing field");
-	TGTestExpectTrue(&outcome, [freshFlat[@"hasCommentThread"] boolValue],
-			"a channel post with a linked discussion group has a thread even before the first comment arrives");
+	TGTestExpectTrue(&outcome, TGMessageModel(freshFlat).interactionInfo.replyInfo != nil,
+		"a channel post with a linked discussion group has a thread even before the first comment arrives");
 
 	return outcome;
 }

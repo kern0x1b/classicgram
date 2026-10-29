@@ -395,9 +395,9 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							reactionChips:resolved.reactionChips
 						  reactionRowSize:resolved.reactionRowSize
 							 commentCount:[flat[@"commentCount"] integerValue]
-					 commentLastMessageId:[flat[@"commentLastMessageId"] longLongValue]
+					 commentLastMessageId:TGMessageModel(flat).interactionInfo.replyInfo.lastMessageId
 						commentReplierIds:flat[@"commentReplierIds"] ?: @[]
-						 hasCommentThread:[flat[@"hasCommentThread"] boolValue]
+						 hasCommentThread:TGMessageModel(flat).interactionInfo.replyInfo != nil
 							  linkPreview:resolved.linkPreview
 					 linkPreviewImageSize:resolved.linkPreviewImageSize
 					   richCoverImageSize:CGSizeZero

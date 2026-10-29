@@ -2,6 +2,7 @@
 #import "TGMessageItem.h"
 #import "TGMessageItemBuilder.h"
 #import "TGMessageItemResolvedInputs.h"
+#import "TGMessageModel.h"
 #import "TGChatLayoutContext.h"
 #import "TGMessageLayoutBuilder+Private.h"
 #import <UIKit/UIKit.h>
@@ -42,15 +43,23 @@ static TGMessageItemResolvedInputs *TGTestPhotoInputs(CGSize picture) {
 	return resolved;
 }
 
+static TDMessage *TGTestCommentCarrier(BOOL hasThread) {
+	NSDictionary *json = hasThread
+		? @{@"@type" : @"message",
+			  @"interaction_info" : @{@"@type" : @"messageInteractionInfo", @"reply_info" : @{@"@type" : @"messageReplyInfo"}}}
+		: @{@"@type" : @"message"};
+	return [TDMessage objectWithJSON:json];
+}
+
 static TGMessageItem *TGTestChannelPostItem(NSInteger commentCount) {
 	NSDictionary *flat = @{
-		@"id"           : @9090,
-		@"kind"         : @"messageText",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"channelPost"  : @YES,
+		@"id" : @9090,
+		@"kind" : @"messageText",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"channelPost" : @YES,
 		@"commentCount" : @(commentCount),
-		@"hasCommentThread" : @(commentCount > 0),
+		TGMessageModelKey : TGTestCommentCarrier(commentCount > 0),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Breaking news from the newsroom.";
@@ -452,14 +461,14 @@ TGTestOutcome TGLayoutBuilderTestAlbumChannelPostShowsCommentsRow(void) {
 	resolved.pictureSize = CGSizeMake(112, 200);
 
 	NSDictionary *flat = @{
-		@"id"           : @9091,
-		@"kind"         : @"messagePhoto",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"albumId"      : @"9002",
-		@"channelPost"  : @YES,
+		@"id" : @9091,
+		@"kind" : @"messagePhoto",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"albumId" : @"9002",
+		@"channelPost" : @YES,
 		@"commentCount" : @4,
-		@"hasCommentThread" : @YES,
+		TGMessageModelKey : TGTestCommentCarrier(YES),
 	};
 	TGMessageItem *item = [TGMessageItemBuilder itemFromFlatMessage:flat
 															 chatId:7
@@ -480,13 +489,13 @@ TGTestOutcome TGLayoutBuilderTestZeroCommentThreadShowsLeaveACommentRow(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *flat = @{
-		@"id"           : @9092,
-		@"kind"         : @"messageText",
-		@"outgoing"     : @NO,
-		@"date"         : @1700000000,
-		@"channelPost"  : @YES,
+		@"id" : @9092,
+		@"kind" : @"messageText",
+		@"outgoing" : @NO,
+		@"date" : @1700000000,
+		@"channelPost" : @YES,
 		@"commentCount" : @0,
-		@"hasCommentThread" : @YES,
+		TGMessageModelKey : TGTestCommentCarrier(YES),
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.bodyText = @"Nothing said yet.";
