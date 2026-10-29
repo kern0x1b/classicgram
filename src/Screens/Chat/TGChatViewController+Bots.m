@@ -464,7 +464,7 @@
 	int64_t viaBotId = [m[@"viaBotId"] longLongValue];
 	if (viaBotId != 0)
 		return viaBotId;
-	return [m[@"senderId"] longLongValue];
+	return TGMessageSenderUserId(m);
 }
 
 - (void)tgb_runLoginUrlButton:(NSDictionary *)button {

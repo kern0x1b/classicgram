@@ -1910,13 +1910,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		: @"";
 	NSArray *factCheckEntities = TGFlattenEntities(TGFlattenDictOf(factCheckBody)[@"entities"]);
 
-	NSDictionary *senderIdInfo = [TGFlattenDictOf(m)[@"sender_id"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"sender_id"]
-		: nil;
-	BOOL senderIsChat = TDMessageSenderKindForTypeName(TGFlattenDictOf(senderIdInfo)[@"@type"]) == TDMessageSenderKindMessageSenderChat;
-	int64_t senderChatId = senderIsChat ? TGFlattenLongLong(TGFlattenDictOf(senderIdInfo)[@"chat_id"]) : 0;
-	NSNumber *senderId = senderIsChat ? @(0) : (TGFlattenDictOf(senderIdInfo)[@"user_id"] ?: @(0));
-
 	BOOL slowModeActiveForChat =
 		TGFlattenInteger(TGFlattenDictOf(context.chatsById[TGFlattenDictOf(m)[@"chat_id"]])[@"slowModeDelay"]) > 0;
 
@@ -2010,8 +2003,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"duration" : duration ?: @0,
 		@"waveform" : waveform ?: emptyWaveform,
 		@"transcript" : transcript ?: [NSNull null],
-		@"senderId" : senderId,
-		@"senderChatId" : [NSNumber numberWithLongLong:senderChatId],
 		@"channelPost" : TGFlattenDictOf(m)[@"is_channel_post"] ?: @NO,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"signature" : ([TGFlattenDictOf(m)[@"author_signature"] isKindOfClass:NSString.class]

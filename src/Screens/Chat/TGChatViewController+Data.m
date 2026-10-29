@@ -780,7 +780,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 	__weak typeof(self) weakSelf = self;
 	NSMutableSet *wanted = [NSMutableSet set];
 	for (NSDictionary *m in self.messages) {
-		int64_t sender = [m[@"senderId"] longLongValue];
+		int64_t sender = TGMessageSenderUserId(m);
 		if (sender != 0 && ![[TGClient shared] nameForUserId:sender])
 			[wanted addObject:@(sender)];
 

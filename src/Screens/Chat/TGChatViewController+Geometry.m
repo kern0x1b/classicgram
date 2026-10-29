@@ -50,10 +50,10 @@ extern UIColor *TGActiveChatThemeAccentColour(int64_t chatId);
 	if (original) {
 		if ([original[@"outgoing"] boolValue])
 			return TGStr_DialogList_You();
-		int64_t senderChatId = [original[@"senderChatId"] longLongValue];
+		int64_t senderChatId = TGMessageSenderChatId(original);
 		NSString *known = senderChatId != 0
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:[original[@"senderId"] longLongValue]];
+			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(original)];
 		if (known.length)
 			return known;
 	}
@@ -391,11 +391,11 @@ TGStampPlate TGStampPlateLayout(NSString *countText,
 	if ([m[@"outgoing"] boolValue]) {
 		w -= kBubbleOutgoingTrim;
 	} else if (self.group) {
-		int64_t senderChatId = [m[@"senderChatId"] longLongValue];
+		int64_t senderChatId = TGMessageSenderChatId(m);
 		BOOL isChannelPost = [m[@"channelPost"] boolValue];
 		NSString *senderName = (senderChatId != 0 && !isChannelPost)
 			? [[TGClient shared] cachedTitleForChatId:senderChatId]
-			: [[TGClient shared] nameForUserId:[m[@"senderId"] longLongValue]];
+			: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 		if (senderName.length)
 			w -= kBubbleAvatarTrim;
 	} else if ([self rowCarriesForwardAvatar:m]) {

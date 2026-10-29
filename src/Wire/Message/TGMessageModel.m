@@ -52,3 +52,13 @@ BOOL TGMessagePaidMediaUnlocked(id content) {
 			return YES;
 	return NO;
 }
+
+int64_t TGMessageSenderUserId(id message) {
+	TDMessageSender *sender = TGMessageModel(message).senderId;
+	return [sender isKindOfClass:TDMessageSenderUser.class] ? ((TDMessageSenderUser *)sender).userId : 0;
+}
+
+int64_t TGMessageSenderChatId(id message) {
+	TDMessageSender *sender = TGMessageModel(message).senderId;
+	return [sender isKindOfClass:TDMessageSenderChat.class] ? ((TDMessageSenderChat *)sender).chatId : 0;
+}

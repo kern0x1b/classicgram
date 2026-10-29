@@ -307,7 +307,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 						  albumMembers:(NSArray *)albumMembers
 							  resolved:(TGMessageItemResolvedInputs *)resolved {
 	int64_t messageId = [flat[@"id"] longLongValue];
-	int64_t senderId = [flat[@"senderId"] longLongValue];
+	int64_t senderId = TGMessageSenderUserId(flat);
 	int64_t senderChatId = resolved.senderChatId;
 	BOOL isService = [flat[@"service"] boolValue];
 	BOOL isOutgoing = [flat[@"outgoing"] boolValue];

@@ -1,5 +1,6 @@
 #import "tg_flatten_messages_tests.h"
 #import "../../src/Wire/Flatten/TGFlattenMessages.h"
+#import "../../src/Wire/Message/TGMessageModel.h"
 #import "TDLib.h"
 #import <Foundation/Foundation.h>
 
@@ -7,6 +8,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *message = @{
+		@"@type" : @"message",
 		@"id" : @1001,
 		@"date" : @1700000000,
 		@"is_outgoing" : @YES,
@@ -25,10 +27,10 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsSentStateWithTextFallback(void) {
 			"kind must be the raw content type");
 	TGTestExpectEqualLongLong(&outcome, [flat[@"id"] longLongValue], 1001,
 			"id must round-trip verbatim");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderId"] longLongValue], 42,
-			"senderId must come from sender_id.user_id");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderChatId"] longLongValue], 0,
-			"a messageSenderUser must flatten to a zero senderChatId");
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 42,
+		"senderId must come from sender_id.user_id");
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderChatId(flat), 0,
+		"a messageSenderUser must flatten to a zero senderChatId");
 	TGTestExpectTrue(&outcome, [flat[@"sendingState"] isEqualToString:@"sent"],
 			"a message with no sending_state must default to the sent status");
 	TGTestExpectTrue(&outcome, [flat[@"canRetry"] boolValue] == NO,
@@ -113,6 +115,7 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsChatSenderIdentity(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
 	NSDictionary *message = @{
+		@"@type" : @"message",
 		@"id" : @1002,
 		@"date" : @1700000002,
 		@"is_outgoing" : @NO,
@@ -123,10 +126,10 @@ TGTestOutcome TGFlattenMessagesTestBriefMapsChatSenderIdentity(void) {
 
 	NSDictionary *flat = TGMsgBrief(message);
 
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderId"] longLongValue], 0,
-			"a messageSenderChat must not collapse into a fake user id of the chat_id");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"senderChatId"] longLongValue], 3003,
-			"a messageSenderChat must flatten its chat_id into senderChatId so the identity is not lost");
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderUserId(flat), 0,
+		"a messageSenderChat must not collapse into a fake user id of the chat_id");
+	TGTestExpectEqualLongLong(&outcome, TGMessageSenderChatId(flat), 3003,
+		"a messageSenderChat must flatten its chat_id into senderChatId so the identity is not lost");
 
 	return outcome;
 }

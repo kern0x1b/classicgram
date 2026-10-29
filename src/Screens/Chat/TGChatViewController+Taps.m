@@ -616,8 +616,8 @@
 
 	NSNumber *thumbId = [self pictureFileIdFor:m] ?: (pictureId ?: fullId);
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
-	int64_t senderUserId = [m[@"senderId"] longLongValue];
-	int64_t senderChatId = [m[@"senderChatId"] longLongValue];
+	int64_t senderUserId = TGMessageSenderUserId(m);
+	int64_t senderChatId = TGMessageSenderChatId(m);
 	NSString *author = [m[@"outgoing"] boolValue]
 		? @""
 		: (senderUserId != 0
