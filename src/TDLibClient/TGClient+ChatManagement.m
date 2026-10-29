@@ -1116,9 +1116,9 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 			NSMutableArray *out = [NSMutableArray array];
 			for (TDMessage *message in result.messages) {
-				NSDictionary *flat = TGFlattenMessage(message.rawJSON, TGCurrentFlattenContext());
-				if (flat)
-					[out insertObject:flat atIndex:0];
+				TGMessagePresentation *presentation = [TGClient presentationOfMessage:message];
+				if (presentation)
+					[out insertObject:presentation atIndex:0];
 			}
 			completion(out, nil);
 		}];

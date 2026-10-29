@@ -60,7 +60,7 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 		if (!strongSelf || error)
 			return;
 		if (found.count || strongSelf.threadId != 0 || strongSelf.savedTopicId != 0) {
-			[strongSelf adoptPinnedMessages:found];
+			[strongSelf adoptPinnedMessages:[found valueForKey:@"flat"]];
 			return;
 		}
 		[[TGClient shared] pinnedMessageForChat:strongSelf.chatId completion:^(NSDictionary *m, TDError *innerError) {
@@ -165,7 +165,8 @@ static NSString *TGPhraseFromContentType(NSString *ctype) {
 
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] messageWithId:messageId inChat:self.chatId
-						  completion:^(NSDictionary *fetched) {
+						  completion:^(TGMessagePresentation *presented) {
+							  NSDictionary *fetched = presented.flat;
 							  TGChatViewController *strongSelf = weakSelf;
 							  if (!strongSelf || ![strongSelf pinnedMessageIsResolved:fetched])
 								  return;
