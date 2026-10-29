@@ -377,7 +377,8 @@
 			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf];
+		[TGWebAppViewController presentURLString:webAppUrl launchId:0 fromViewController:strongSelf
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
 	}];
 }
 
@@ -395,7 +396,8 @@
 			[strongSelf showAlertTitle:@"" message:TGFriendlyErrorText(error.message, TGStr_Login_UnknownError())];
 			return;
 		}
-		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf];
+		[TGWebAppViewController presentURLString:webAppUrl launchId:launchId fromViewController:strongSelf
+								openTelegramLink:^(NSString *urlString) { [weakSelf openLink:urlString]; }];
 	}];
 }
 

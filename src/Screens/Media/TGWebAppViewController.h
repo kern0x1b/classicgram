@@ -7,6 +7,7 @@
 + (TDThemeParameters *)themeParameters;
 + (void)presentURLString:(NSString *)urlString
 				launchId:(int64_t)launchId
-	  fromViewController:(UIViewController *)presenter;
+	  fromViewController:(UIViewController *)presenter
+		openTelegramLink:(void (^)(NSString *urlString))openTelegramLink;
 
 @end

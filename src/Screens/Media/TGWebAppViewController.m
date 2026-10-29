@@ -8,6 +8,8 @@
 #import "TGStrings.h"
 #import "TGTheme.h"
 
+static const CGFloat TGWebAppMainButtonBarHeight = 49;
+
 static int32_t TGWebAppThemeValue(UIColor *colour) {
 	CGFloat red = 0;
 	CGFloat green = 0;
@@ -21,6 +23,11 @@ static int32_t TGWebAppThemeValue(UIColor *colour) {
 	return ((int32_t)(red * 255 + 0.5) << 16) | ((int32_t)(green * 255 + 0.5) << 8) | (int32_t)(blue * 255 + 0.5);
 }
 
+static UIColor *TGWebAppColourOf(NSNumber *value) {
+	unsigned int rgb = value.unsignedIntValue;
+	return [UIColor colorWithRed:((rgb >> 16) & 0xff) / 255.0 green:((rgb >> 8) & 0xff) / 255.0 blue:(rgb & 0xff) / 255.0 alpha:1];
+}
+
 static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	return error.code == NSURLErrorCancelled || [error.domain isEqualToString:@"WebKitErrorDomain"];
 }
@@ -28,8 +35,12 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 @interface TGWebAppViewController ()
 @property (nonatomic, copy) NSString *urlString;
 @property (nonatomic, assign) int64_t launchId;
+@property (nonatomic, copy) void (^openTelegramLinkHandler)(NSString *urlString);
 @property (nonatomic, strong) UIWebView *webView;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, strong) UIButton *mainButtonView;
+@property (nonatomic, strong) TGWebAppMainButton *mainButton;
+@property (nonatomic, assign) BOOL backButtonVisible;
 @property (nonatomic, assign) BOOL closed;
 @end
 
@@ -44,31 +55,52 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	return self;
 }
 
-+ (TDThemeParameters *)themeParameters {
++ (NSDictionary *)themeColours {
 	TGTheme *theme = [TGTheme shared];
-	int32_t background = TGWebAppThemeValue([theme listBackgroundColour]);
-	int32_t accent = TGWebAppThemeValue([theme accentColour]);
-	return [[TDThemeParameters alloc] initWithBackgroundColor:background
-									 secondaryBackgroundColor:background
-										headerBackgroundColor:TGWebAppThemeValue([theme barColour])
-									 bottomBarBackgroundColor:TGWebAppThemeValue([theme inputBarColour])
-									   sectionBackgroundColor:background
-										sectionSeparatorColor:TGWebAppThemeValue([theme groupedSeparatorColour])
-													textColor:TGWebAppThemeValue([theme primaryTextColour])
-											  accentTextColor:accent
-									   sectionHeaderTextColor:TGWebAppThemeValue([theme groupedTitleColour])
-											subtitleTextColor:TGWebAppThemeValue([theme secondaryTextColour])
-										 destructiveTextColor:TGWebAppThemeValue([theme groupedDestructiveColour])
-													hintColor:TGWebAppThemeValue([theme cellDetailColour])
-													linkColor:accent
-												  buttonColor:accent
-											  buttonTextColor:0xFFFFFF];
+	return @{
+		@"bg_color" : @(TGWebAppThemeValue([theme listBackgroundColour])),
+		@"secondary_bg_color" : @(TGWebAppThemeValue([theme listBackgroundColour])),
+		@"header_bg_color" : @(TGWebAppThemeValue([theme barColour])),
+		@"bottom_bar_bg_color" : @(TGWebAppThemeValue([theme inputBarColour])),
+		@"section_bg_color" : @(TGWebAppThemeValue([theme listBackgroundColour])),
+		@"section_separator_color" : @(TGWebAppThemeValue([theme groupedSeparatorColour])),
+		@"text_color" : @(TGWebAppThemeValue([theme primaryTextColour])),
+		@"accent_text_color" : @(TGWebAppThemeValue([theme accentColour])),
+		@"section_header_text_color" : @(TGWebAppThemeValue([theme groupedTitleColour])),
+		@"subtitle_text_color" : @(TGWebAppThemeValue([theme secondaryTextColour])),
+		@"destructive_text_color" : @(TGWebAppThemeValue([theme groupedDestructiveColour])),
+		@"hint_color" : @(TGWebAppThemeValue([theme cellDetailColour])),
+		@"link_color" : @(TGWebAppThemeValue([theme accentColour])),
+		@"button_color" : @(TGWebAppThemeValue([theme accentColour])),
+		@"button_text_color" : @(0xFFFFFF)
+	};
+}
+
++ (TDThemeParameters *)themeParameters {
+	NSDictionary *colours = [self themeColours];
+	return [[TDThemeParameters alloc] initWithBackgroundColor:[colours[@"bg_color"] intValue]
+									 secondaryBackgroundColor:[colours[@"secondary_bg_color"] intValue]
+										headerBackgroundColor:[colours[@"header_bg_color"] intValue]
+									 bottomBarBackgroundColor:[colours[@"bottom_bar_bg_color"] intValue]
+									   sectionBackgroundColor:[colours[@"section_bg_color"] intValue]
+										sectionSeparatorColor:[colours[@"section_separator_color"] intValue]
+													textColor:[colours[@"text_color"] intValue]
+											  accentTextColor:[colours[@"accent_text_color"] intValue]
+									   sectionHeaderTextColor:[colours[@"section_header_text_color"] intValue]
+											subtitleTextColor:[colours[@"subtitle_text_color"] intValue]
+										 destructiveTextColor:[colours[@"destructive_text_color"] intValue]
+													hintColor:[colours[@"hint_color"] intValue]
+													linkColor:[colours[@"link_color"] intValue]
+												  buttonColor:[colours[@"button_color"] intValue]
+											  buttonTextColor:[colours[@"button_text_color"] intValue]];
 }
 
 + (void)presentURLString:(NSString *)urlString
 				launchId:(int64_t)launchId
-	  fromViewController:(UIViewController *)presenter {
+	  fromViewController:(UIViewController *)presenter
+		openTelegramLink:(void (^)(NSString *urlString))openTelegramLink {
 	TGWebAppViewController *controller = [[TGWebAppViewController alloc] initWithURLString:urlString launchId:launchId];
+	controller.openTelegramLinkHandler = openTelegramLink;
 	UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:controller];
 	[presenter presentModalViewController:nav animated:YES];
 }
@@ -82,9 +114,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	if ([self respondsToSelector:@selector(setEdgesForExtendedLayout:)])
 		self.edgesForExtendedLayout = UIRectEdgeNone;
 
-	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
-										   target:self
-										   action:@selector(closeTapped)];
+	[self applyNavigationItems];
 
 	self.webView = [[UIWebView alloc] initWithFrame:self.view.bounds];
 	self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
@@ -101,6 +131,53 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 		[self.webView loadRequest:[NSURLRequest requestWithURL:url]];
 }
 
+- (void)viewDidLayoutSubviews {
+	[super viewDidLayoutSubviews];
+	[self layoutViews];
+}
+
+- (void)layoutViews {
+	CGRect bounds = self.view.bounds;
+	CGFloat bar = self.mainButton.visible ? TGWebAppMainButtonBarHeight : 0;
+	self.webView.frame = CGRectMake(0, 0, CGRectGetWidth(bounds), CGRectGetHeight(bounds) - bar);
+	self.mainButtonView.frame = CGRectMake(0, CGRectGetHeight(bounds) - bar, CGRectGetWidth(bounds), bar);
+}
+
+- (void)applyNavigationItems {
+	UIBarButtonItem *done = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Done() bold:YES
+														   target:self
+														   action:@selector(closeTapped)];
+	if (!self.backButtonVisible) {
+		self.navigationItem.leftBarButtonItem = done;
+		self.navigationItem.rightBarButtonItem = nil;
+		return;
+	}
+	self.navigationItem.leftBarButtonItem = [TGIcons headerBarButtonItemWithTitle:TGStr_Common_Back() bold:NO
+																		   target:self
+																		   action:@selector(backTapped)];
+	self.navigationItem.rightBarButtonItem = done;
+}
+
+- (void)applyMainButton {
+	if (!self.mainButtonView) {
+		self.mainButtonView = [UIButton buttonWithType:UIButtonTypeCustom];
+		self.mainButtonView.titleLabel.font = [UIFont boldSystemFontOfSize:17];
+		[self.mainButtonView addTarget:self action:@selector(mainButtonTapped) forControlEvents:UIControlEventTouchUpInside];
+		[self.view addSubview:self.mainButtonView];
+	}
+	TGWebAppMainButton *button = self.mainButton;
+	self.mainButtonView.hidden = !button.visible;
+	self.mainButtonView.enabled = button.active && !button.progress;
+	self.mainButtonView.backgroundColor = button.colour ? TGWebAppColourOf(button.colour) : [[TGTheme shared] accentColour];
+	[self.mainButtonView setTitleColor:(button.textColour ? TGWebAppColourOf(button.textColour) : [UIColor whiteColor]) forState:UIControlStateNormal];
+	[self.mainButtonView setTitle:button.text forState:UIControlStateNormal];
+	[self layoutViews];
+}
+
+- (void)runScript:(NSString *)script {
+	[self.webView stringByEvaluatingJavaScriptFromString:script];
+}
+
 - (void)closeTapped {
 	if (self.closed)
 		return;
@@ -110,15 +187,53 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 	[self dismissModalViewControllerAnimated:YES];
 }
 
-- (void)handleEvent:(NSDictionary *)event {
-	switch ([TGWebAppBridge actionForEvent:event]) {
-		case TGWebAppBridgeActionClose:
+- (void)backTapped {
+	[self runScript:[TGWebAppBridge receiveScriptForEvent:@"back_button_pressed" payload:@{}]];
+}
+
+- (void)mainButtonTapped {
+	[self runScript:[TGWebAppBridge receiveScriptForEvent:@"main_button_pressed" payload:@{}]];
+}
+
+- (void)openTelegramLink:(NSURL *)link {
+	[self closeTapped];
+	if (self.openTelegramLinkHandler)
+		self.openTelegramLinkHandler(link.absoluteString);
+}
+
+- (void)handleEvent:(TGWebAppEvent *)event {
+	switch (event.kind) {
+		case TGWebAppEventKindUnsupported:
+			NSLog(@"TGWebApp: %@ is not supported, or its payload is malformed; the page gets no reply", event.name);
+			break;
+		case TGWebAppEventKindReady:
+			[self.spinner stopAnimating];
+			break;
+		case TGWebAppEventKindExpand:
+		case TGWebAppEventKindRequestViewport:
+			[self runScript:[TGWebAppBridge viewportChangedScriptForHeight:self.webView.frame.size.height]];
+			break;
+		case TGWebAppEventKindClose:
 			[self closeTapped];
 			break;
-		case TGWebAppBridgeActionOpenLink:
-			[[UIApplication sharedApplication] openURL:[TGWebAppBridge linkURLForEvent:event]];
+		case TGWebAppEventKindOpenLink:
+			[[UIApplication sharedApplication] openURL:event.link];
 			break;
-		case TGWebAppBridgeActionUnsupported:
+		case TGWebAppEventKindOpenTgLink:
+			[self openTelegramLink:event.telegramLink];
+			break;
+		case TGWebAppEventKindSetupMainButton:
+			self.mainButton = event.mainButton;
+			[self applyMainButton];
+			break;
+		case TGWebAppEventKindSetupBackButton:
+			self.backButtonVisible = event.backButtonVisible;
+			[self applyNavigationItems];
+			break;
+		case TGWebAppEventKindRequestTheme:
+			[self runScript:[TGWebAppBridge themeChangedScriptForColours:[TGWebAppViewController themeColours]]];
+			break;
+		case TGWebAppEventKindCosmetic:
 			break;
 	}
 }
@@ -126,7 +241,7 @@ static BOOL TGWebAppIsPolicyCancel(NSError *error) {
 - (BOOL)webView:(UIWebView *)webView
 	shouldStartLoadWithRequest:(NSURLRequest *)request
 				navigationType:(UIWebViewNavigationType)navigationType {
-	NSDictionary *event = [TGWebAppBridge eventFromURL:request.URL];
+	TGWebAppEvent *event = [TGWebAppBridge eventFromURL:request.URL];
 	if (event) {
 		[self handleEvent:event];
 		return NO;
