@@ -34,37 +34,6 @@ TDBusinessBotRights *TGBusinessRightsInput(NSDictionary *rights) {
 									   canManageStories:TGFlattenBool(rights[@"canManageStories"])];
 }
 
-TDBusinessAwayMessageSchedule *TGBusinessAwayScheduleInput(NSDictionary *settings) {
-	NSString *scheduleType = TGFlattenStringOf(settings[@"schedule"]);
-	if ([scheduleType isEqualToString:@"always"])
-		return [[TDBusinessAwayMessageScheduleAlways alloc] init];
-	if ([scheduleType isEqualToString:@"outsideHours"])
-		return [[TDBusinessAwayMessageScheduleOutsideOfOpeningHours alloc] init];
-	if ([scheduleType isEqualToString:@"custom"])
-		return [[TDBusinessAwayMessageScheduleCustom alloc] initWithStartDate:(int32_t)TGFlattenLongLong(settings[@"startDate"])
-																		endDate:(int32_t)TGFlattenLongLong(settings[@"endDate"])];
-	return nil;
-}
-
-TDBusinessOpeningHours *TGBusinessOpeningHoursInput(NSString *timeZoneId, NSArray *days) {
-	NSMutableArray *intervals = [NSMutableArray array];
-	NSInteger day = 0;
-	for (id entry in days) {
-		NSDictionary *slot = TGFlattenDictOf(entry);
-		if (slot && TGFlattenBool(slot[@"open"])) {
-			NSInteger start = day * 24 * 60 + TGFlattenInteger(slot[@"startMinute"]);
-			NSInteger end = day * 24 * 60 + TGFlattenInteger(slot[@"endMinute"]);
-			if (end > start)
-				[intervals addObject:[[TDBusinessOpeningHoursInterval alloc] initWithStartMinute:(int32_t)start
-																					   endMinute:(int32_t)end]];
-		}
-		day++;
-	}
-	if (!intervals.count)
-		return nil;
-	return [[TDBusinessOpeningHours alloc] initWithTimeZoneId:timeZoneId openingHours:intervals];
-}
-
 TDInputFile *TGBusinessStartPageStickerInput(TDSticker *sticker) {
 	long long pickedFileId = TGStickerFileId(sticker);
 	if (pickedFileId != 0)
@@ -88,26 +57,6 @@ TDBusinessLocation *TGBusinessLocationInput(NSString *address, double latitude, 
 		return nil;
 	TDLocation *point = hasPoint ? [[TDLocation alloc] initWithLatitude:latitude longitude:longitude horizontalAccuracy:0] : nil;
 	return [[TDBusinessLocation alloc] initWithLocation:point address:address];
-}
-
-TDBusinessGreetingMessageSettings *TGBusinessGreetingInput(NSDictionary *settings) {
-	if (!settings)
-		return nil;
-	return [[TDBusinessGreetingMessageSettings alloc] initWithShortcutId:(int32_t)TGFlattenInteger(settings[@"shortcutId"])
-															  recipients:TGBusinessRecipientsInput(TGFlattenDictOf(settings[@"recipients"]))
-														  inactivityDays:(int32_t)TGFlattenInteger(settings[@"inactivityDays"])];
-}
-
-TDBusinessAwayMessageSettings *TGBusinessAwayInput(NSDictionary *settings) {
-	if (!settings)
-		return nil;
-	TDBusinessAwayMessageSchedule *schedule = TGBusinessAwayScheduleInput(settings);
-	if (!schedule)
-		return nil;
-	return [[TDBusinessAwayMessageSettings alloc] initWithShortcutId:(int32_t)TGFlattenInteger(settings[@"shortcutId"])
-														  recipients:TGBusinessRecipientsInput(TGFlattenDictOf(settings[@"recipients"]))
-															schedule:schedule
-														 offlineOnly:TGFlattenBool(settings[@"offlineOnly"])];
 }
 
 TDBusinessConnectedBot *TGBusinessConnectedBotInput(int64_t botUserId, NSDictionary *recipients, NSDictionary *rights) {

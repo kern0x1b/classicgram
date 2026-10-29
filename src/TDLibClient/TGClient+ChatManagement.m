@@ -1,6 +1,5 @@
 #import "TDLib.h"
 #import "TGClient+ChatState.h"
-#import "TGFlattenBusiness.h"
 #import "TGUserStatusDerivation.h"
 #import "TGStrings.h"
 #import "TGChatPositions.h"
@@ -1220,8 +1219,7 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 			}
 			NSDictionary *wire = full.rawJSON;
 			NSString *birthday = TGBirthdateInfo(wire[@"birthdate"])[@"text"] ?: @"";
-			completion(@{
-				@"bio" : full.bio.text ?: @"",
+			completion(@{@"bio" : full.bio.text ?: @"",
 				@"bioEntities" : TGFlattenEntities(wire[@"bio"][@"entities"]),
 				@"commonGroups" : @(full.groupInCommonCount),
 				@"birthday" : birthday,
@@ -1229,8 +1227,9 @@ static TDChatEventLogFilters *TGCMEventLogFilters(NSArray *enabled) {
 				@"canCall" : @(full.canBeCalled),
 				@"canVideoCall" : @(full.supportsVideoCalls),
 				@"hasPersonalPhoto" : @(full.personalPhoto != nil),
-				@"businessHours" : TGBizOpeningHoursFrom(wire[@"business_info"][@"opening_hours"]) ?: [NSNull null],
-			}, nil);
+				@"businessHours" : full.businessInfo.openingHours ?: [NSNull null],
+			},
+				nil);
 		}];
 }
 

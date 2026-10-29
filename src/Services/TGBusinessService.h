@@ -1,17 +1,21 @@
 #import <Foundation/Foundation.h>
 
+@class TDBusinessAwayMessageSettings;
+@class TDBusinessGreetingMessageSettings;
+@class TDBusinessInfo;
+@class TDBusinessOpeningHours;
 @class TDError;
 @class TDFormattedText;
 @class TDSticker;
 
 @interface TGBusinessService : NSObject
 
-+ (void)businessSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion;
++ (void)businessSettingsWithCompletion:(void (^)(TDBusinessInfo *info, TDError *error))completion;
 
-+ (void)setBusinessGreetingMessage:(NSDictionary *)settings
++ (void)setBusinessGreetingMessage:(nullable TDBusinessGreetingMessageSettings *)settings
 						completion:(void (^)(TDError *error))completion;
 
-+ (void)setBusinessAwayMessage:(NSDictionary *)settings
++ (void)setBusinessAwayMessage:(nullable TDBusinessAwayMessageSettings *)settings
 					completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessAddress:(NSString *)address
@@ -20,9 +24,8 @@
 				  hasPoint:(BOOL)hasPoint
 				completion:(void (^)(TDError *error))completion;
 
-+ (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
-									 days:(NSArray *)days
-							   completion:(void (^)(TDError *error))completion;
++ (void)setBusinessOpeningHours:(nullable TDBusinessOpeningHours *)openingHours
+					 completion:(void (^)(TDError *error))completion;
 
 + (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message

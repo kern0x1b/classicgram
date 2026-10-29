@@ -4,16 +4,16 @@
 
 @implementation TGBusinessService
 
-+ (void)businessSettingsWithCompletion:(void (^)(NSDictionary *settings, TDError *error))completion {
++ (void)businessSettingsWithCompletion:(void (^)(TDBusinessInfo *info, TDError *error))completion {
 	[[TGClient shared] businessSettingsWithCompletion:completion];
 }
 
-+ (void)setBusinessGreetingMessage:(NSDictionary *)settings
++ (void)setBusinessGreetingMessage:(TDBusinessGreetingMessageSettings *)settings
 						completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessGreetingMessage:settings completion:completion];
 }
 
-+ (void)setBusinessAwayMessage:(NSDictionary *)settings
++ (void)setBusinessAwayMessage:(TDBusinessAwayMessageSettings *)settings
 					completion:(void (^)(TDError *error))completion {
 	[[TGClient shared] setBusinessAwayMessage:settings completion:completion];
 }
@@ -28,10 +28,9 @@
 							   completion:completion];
 }
 
-+ (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
-									 days:(NSArray *)days
-							   completion:(void (^)(TDError *error))completion {
-	[[TGClient shared] setBusinessOpeningHoursTimeZoneId:timeZoneId days:days completion:completion];
++ (void)setBusinessOpeningHours:(TDBusinessOpeningHours *)openingHours
+					 completion:(void (^)(TDError *error))completion {
+	[[TGClient shared] setBusinessOpeningHours:openingHours completion:completion];
 }
 
 + (void)setBusinessStartPageTitle:(NSString *)title

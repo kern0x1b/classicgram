@@ -1,0 +1,15 @@
+#ifndef TG_HOST_TESTS_BUSINESS_OPENING_DAYS_TESTS_H
+#define TG_HOST_TESTS_BUSINESS_OPENING_DAYS_TESTS_H
+
+#import "../support/tg_test.h"
+
+TGTestOutcome TGBusinessOpeningDaysTestReadsIntervalMinutesIntoTheirOwnDay(void);
+TGTestOutcome TGBusinessOpeningDaysTestClampsMinuteZeroAndTheDayBoundary(void);
+TGTestOutcome TGBusinessOpeningDaysTestSpillsOverMidnightIntoTheNextDay(void);
+TGTestOutcome TGBusinessOpeningDaysTestOvernightWrapsFromSundayToMonday(void);
+TGTestOutcome TGBusinessOpeningDaysTestNilHoursDefaultToClosedNineToSix(void);
+TGTestOutcome TGBusinessOpeningDaysTestSplitIntervalsAreComplex(void);
+TGTestOutcome TGBusinessOpeningDaysTestRoundTripsThroughOpeningHours(void);
+TGTestOutcome TGBusinessOpeningDaysTestDropsIntervalsThatEndBeforeTheyStart(void);
+
+#endif

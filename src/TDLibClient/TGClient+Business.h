@@ -1,5 +1,9 @@
 #import "TGClient.h"
 
+@class TDBusinessAwayMessageSettings;
+@class TDBusinessGreetingMessageSettings;
+@class TDBusinessInfo;
+@class TDBusinessOpeningHours;
 @class TDError;
 @class TDFormattedText;
 @class TDSticker;
@@ -8,13 +12,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface TGClient (Business)
 
-- (void)businessSettingsWithCompletion:(void (^ _Nullable)(NSDictionary * _Nullable settings, TDError * _Nullable error))completion;
+- (void)businessSettingsWithCompletion:(void (^_Nullable)(TDBusinessInfo *_Nullable info, TDError *_Nullable error))completion;
 
-- (void)setBusinessGreetingMessage:(NSDictionary *)settings
-						completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+- (void)setBusinessGreetingMessage:(nullable TDBusinessGreetingMessageSettings *)settings
+						completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
-- (void)setBusinessAwayMessage:(NSDictionary *)settings
-					completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+- (void)setBusinessAwayMessage:(nullable TDBusinessAwayMessageSettings *)settings
+					completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 - (void)setBusinessAddress:(NSString *)address
 				  latitude:(double)latitude
@@ -22,9 +26,8 @@ NS_ASSUME_NONNULL_BEGIN
 				  hasPoint:(BOOL)hasPoint
 				completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
 
-- (void)setBusinessOpeningHoursTimeZoneId:(NSString *)timeZoneId
-									 days:(NSArray *)days
-							   completion:(void (^ _Nullable)(TDError * _Nullable error))completion;
+- (void)setBusinessOpeningHours:(nullable TDBusinessOpeningHours *)openingHours
+					 completion:(void (^_Nullable)(TDError *_Nullable error))completion;
 
 - (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message

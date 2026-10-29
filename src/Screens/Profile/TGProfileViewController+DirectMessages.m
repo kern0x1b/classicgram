@@ -1,6 +1,7 @@
 #import "TDLib.h"
 #import "TGListBackground.h"
 #import "TGBusinessOpenState.h"
+#import "TGBusinessOpeningDay.h"
 #import "TGProfileViewController.h"
 #import "TGProfileViewControllerInternal.h"
 #import "TGProfileButtonsCell.h"
@@ -930,7 +931,7 @@
 		weakSelf.canCall = TGProfileBool(info[@"canCall"]);
 		weakSelf.canVideoCall = TGProfileBool(info[@"canVideoCall"]);
 		id hours = info[@"businessHours"];
-		weakSelf.businessHours = [hours isKindOfClass:NSDictionary.class] ? hours : nil;
+		weakSelf.businessHours = [hours isKindOfClass:TDBusinessOpeningHours.class] ? hours : nil;
 		weakSelf.fullProfileLoaded = YES;
 		[weakSelf rebuildDetailRows];
 	}];
@@ -950,11 +951,11 @@
 }
 
 - (NSString *)businessHoursText {
-	NSArray *days = self.businessHours[@"days"];
-	if (![days isKindOfClass:NSArray.class] || days.count < 7)
+	if (!self.businessHours)
 		return nil;
+	NSArray<TGBusinessOpeningDay *> *days = [TGBusinessOpeningDay weekFromOpeningHours:self.businessHours];
 	NSCalendar *calendar = [[NSCalendar alloc] initWithCalendarIdentifier:NSGregorianCalendar];
-	NSString *zoneId = TGProfileText(self.businessHours[@"timeZoneId"]);
+	NSString *zoneId = self.businessHours.timeZoneId;
 	NSTimeZone *zone = zoneId.length ? [NSTimeZone timeZoneWithName:zoneId] : nil;
 	if (zone)
 		calendar.timeZone = zone;
