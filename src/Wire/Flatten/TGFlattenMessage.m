@@ -1640,20 +1640,9 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 				break;
 			}
 			case TDMessageContentKindMessagePaidMedia: {
-				paidMediaStarCount = TGFlattenDictOf(content)[@"star_count"] ?: @0;
-				NSArray *paidItems = TGFlattenDictOf(content)[@"media"];
-				paidMediaUnlocked = NO;
-				if ([paidItems isKindOfClass:[NSArray class]]) {
-					for (NSDictionary *paidItem in TGFlattenCollectionOf(paidItems)) {
-						NSString *paidType = [paidItem isKindOfClass:[NSDictionary class]]
-							? TGFlattenDictOf(paidItem)[@"@type"]
-							: nil;
-						if (TGFlattenLength(paidType) && TDPaidMediaKindForTypeName(paidType) != TDPaidMediaKindPaidMediaPreview) {
-							paidMediaUnlocked = YES;
-							break;
-						}
-					}
-				}
+				TDMessagePaidMedia *paid = [TDMessagePaidMedia objectWithJSON:content];
+				paidMediaStarCount = @(paid.starCount);
+				paidMediaUnlocked = TGMessagePaidMediaUnlocked(paid);
 				extra = TGStr_Message_PaidMediaSummary([paidMediaStarCount stringValue], paidMediaUnlocked ? TGStr_Message_PaidMediaUnlockedSuffix() : @"");
 				break;
 			}
@@ -2042,8 +2031,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"factCheckText" : factCheckText,
 		@"factCheckEntities" : factCheckEntities,
 		@"invoicePaid" : @(invoicePaid),
-		@"paidMediaUnlocked" : @(paidMediaUnlocked),
-		@"paidMediaStarCount" : paidMediaStarCount,
 
 		@"richMessageBlocks" : richBlocks ?: @[],
 		@"richMessageIsFull" : @(richIsFull),

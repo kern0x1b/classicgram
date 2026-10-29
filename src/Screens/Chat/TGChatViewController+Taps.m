@@ -10,6 +10,8 @@
 #import "TGClient+Messages.h"
 #import "TGClient+MessageContent.h"
 #import "TGClient+Premium.h"
+#import "TGMessageModel.h"
+#import "TDLib.h"
 #import "TGClient+Notifications.h"
 #import "TGFlattenMessage.h"
 #import "TGFileDownloadService.h"
@@ -182,9 +184,9 @@
 		return;
 	}
 
-	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && ![m[@"paidMediaUnlocked"] boolValue]) {
+	if ([kind isEqualToString:@"messagePaidMedia"] && [m[@"id"] isKindOfClass:NSNumber.class] && !TGMessagePaidMediaUnlocked(TGMessageModel(m).content)) {
 		int64_t paidMessageId = [m[@"id"] longLongValue];
-		int64_t stars = [m[@"paidMediaStarCount"] longLongValue];
+		int64_t stars = ((TDMessagePaidMedia *)TGMessageModel(m).content).starCount;
 		[TGStarsViewController
 			presentPaidMediaUnlockForMessage:paidMessageId
 										chat:self.chatId
