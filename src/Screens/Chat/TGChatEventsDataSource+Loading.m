@@ -31,7 +31,7 @@ static const NSTimeInterval kTGChatEventsSearchDelay = 0.4;
 		return;
 	__weak typeof(self) weakSelf = self;
 	[[TGClient shared] canSendInChat:chatId
-						  completion:^(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *error) {
+						  completion:^(BOOL canSend, BOOL isChannel, TDChatPermissions *permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *error) {
 							  __strong typeof(weakSelf) strongSelf = weakSelf;
 							  if (!strongSelf || error)
 								  return;

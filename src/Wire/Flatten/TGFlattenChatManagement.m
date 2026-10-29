@@ -4,7 +4,6 @@
 #import "TGForumsDerivation.h"
 #import "TGStrings.h"
 #import "TGLocalization.h"
-#import <math.h>
 
 NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusCreator)
@@ -12,25 +11,6 @@ NSString *TGCMStatusName(TDChatMemberStatus *status) {
 	if (status.kind == TDChatMemberStatusKindChatMemberStatusAdministrator)
 		return @"administrator";
 	return @"member";
-}
-
-NSDictionary *TGCMFlatComposerPermissions(TDChatPermissions *memberPermissions,
-	BOOL isAdminOrOwner, BOOL isMember, NSInteger slowModeDelay, double slowModeSecondsRemaining) {
-	NSInteger delay = isAdminOrOwner ? 0 : MAX((NSInteger)0, slowModeDelay);
-	NSInteger secondsRemaining = isAdminOrOwner ? 0 : MAX((NSInteger)0, (NSInteger)ceil(slowModeSecondsRemaining));
-	return @{
-		@"canSendPhotos" : @(isAdminOrOwner || memberPermissions.canSendPhotos),
-		@"canSendVideos" : @(isAdminOrOwner || memberPermissions.canSendVideos),
-		@"canSendVideoNotes" : @(isAdminOrOwner || memberPermissions.canSendVideoNotes),
-		@"canSendVoiceNotes" : @(isAdminOrOwner || memberPermissions.canSendVoiceNotes),
-		@"canSendAudios" : @(isAdminOrOwner || memberPermissions.canSendAudios),
-		@"canSendDocuments" : @(isAdminOrOwner || memberPermissions.canSendDocuments),
-		@"canSendPolls" : @(isAdminOrOwner || memberPermissions.canSendPolls),
-		@"canSendOtherMessages" : @(isAdminOrOwner || memberPermissions.canSendOtherMessages),
-		@"slowModeDelay" : @(delay),
-		@"slowModeSecondsRemaining" : @(secondsRemaining),
-		@"isMember" : @(isAdminOrOwner || isMember),
-	};
 }
 
 NSDictionary *TGCMManagementInfo(TDChat *chat, TDSupergroup *supergroup,

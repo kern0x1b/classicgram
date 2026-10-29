@@ -1,62 +1,68 @@
 #import "tg_composer_state_tests.h"
 #import "../../src/Model/TGChatComposerState.h"
+#import "../../src/TDLibClient/TGChatManagementDerivation.h"
+#import "TDLib.h"
 #import <Foundation/Foundation.h>
 
-TGTestOutcome TGComposerStateTestNilPermissionsFallBackToCanSendForEveryAttachmentFlag(void) {
+TGTestOutcome TGComposerStateTestNilPermissionsGiveNoAttachmentFlagsEvenWhenSendingIsAllowed(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatComposerState *blocked = [TGChatComposerState stateWithCanSend:NO isChannel:NO permissions:nil];
-	TGTestExpectTrue(&outcome, blocked.canSendPhotos == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendVideos == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendVideoNotes == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendVoiceNotes == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendAudios == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendDocuments == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendPolls == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-	TGTestExpectTrue(&outcome, blocked.canSendOtherMessages == NO,
-			"with no permissions dict, every attachment flag must fall back to canSend");
-
-	TGChatComposerState *allowed = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil];
-	TGTestExpectTrue(&outcome, allowed.canSendPhotos == YES,
-			"with no permissions dict and canSend true, every attachment flag must default to true");
-	TGTestExpectTrue(&outcome, allowed.canSendOtherMessages == YES,
-			"with no permissions dict and canSend true, every attachment flag must default to true");
+	TGChatComposerState *allowed = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil
+												slowModeSecondsRemaining:0
+																isMember:YES
+															 topicClosed:NO];
+	TGTestExpectTrue(&outcome, allowed.canSendPhotos == NO,
+		"with no member permissions, a regular member has no attachment flags even when canSend is true");
+	TGTestExpectTrue(&outcome, allowed.canSendVideos == NO,
+		"with no member permissions, a regular member has no attachment flags even when canSend is true");
+	TGTestExpectTrue(&outcome, allowed.canSendOtherMessages == NO,
+		"with no member permissions, a regular member has no attachment flags even when canSend is true");
+	TGTestExpectTrue(&outcome, allowed.canPost == YES,
+		"canSend must still be reported as the posting flag");
 	TGTestExpectTrue(&outcome, allowed.slowModeBlocked == NO,
-			"with no permissions dict, slow mode must never be reported as blocking");
+		"with no slow mode seconds left, slow mode must not block");
 
 	return outcome;
 }
 
-TGTestOutcome TGComposerStateTestExplicitPermissionsOverrideTheCanSendFallback(void) {
+TGTestOutcome TGComposerStateTestExplicitPermissionsDriveEveryAttachmentFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *permissions = @{
-		@"canSendPhotos" : @NO,
-		@"canSendVideos" : @YES,
-		@"canSendPolls" : @NO,
-		@"canSendOtherMessages" : @YES,
-	};
-	TGChatComposerState *state = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:permissions];
+	TDChatPermissions *permissions = [TDChatPermissions objectWithFlags:@{
+		@"can_send_photos" : @NO,
+		@"can_send_videos" : @YES,
+		@"can_send_polls" : @NO,
+		@"can_send_other_messages" : @YES,
+	}];
+	TGChatComposerState *state = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:permissions
+											  slowModeSecondsRemaining:0
+															  isMember:YES
+														   topicClosed:NO];
 
 	TGTestExpectTrue(&outcome, state.canSendPhotos == NO,
-			"an explicit false in the permissions dict must override a true canSend fallback");
+		"a false photo permission must be honoured even when canSend is true");
 	TGTestExpectTrue(&outcome, state.canSendVideos == YES,
-			"an explicit true in the permissions dict must be honoured");
+		"a true video permission must be honoured");
 	TGTestExpectTrue(&outcome, state.canSendPolls == NO,
-			"an explicit false in the permissions dict must override a true canSend fallback");
+		"a false poll permission must be honoured");
 	TGTestExpectTrue(&outcome, state.canSendOtherMessages == YES,
-			"an explicit true in the permissions dict must be honoured");
-	TGTestExpectTrue(&outcome, state.canSendVideoNotes == YES,
-			"a key missing from the permissions dict must still fall back to canSend");
-	TGTestExpectTrue(&outcome, state.canSendAudios == YES,
-			"a key missing from the permissions dict must still fall back to canSend");
+		"a true other-messages permission must be honoured");
+	TGTestExpectTrue(&outcome, state.canSendVideoNotes == NO,
+		"an unset video-note permission must read as false");
+
+	return outcome;
+}
+
+TGTestOutcome TGComposerStateTestPrivilegedPermissionsGrantEveryFlag(void) {
+	TGTestOutcome outcome = TGTestOutcomeZero;
+
+	TGChatComposerState *owner = [TGChatComposerState stateWithCanSend:YES isChannel:NO
+														   permissions:TGChatAllPermissions()
+											  slowModeSecondsRemaining:0
+															  isMember:YES
+														   topicClosed:NO];
+	TGTestExpectTrue(&outcome, owner.canSendPhotos && owner.canSendVideoNotes && owner.canSendAudios && owner.canSendDocuments && owner.canSendPolls && owner.canSendOtherMessages && owner.canSendVoiceNotes && owner.canSendVideos,
+		"all permissions must grant every attachment flag");
 
 	return outcome;
 }
@@ -64,78 +70,61 @@ TGTestOutcome TGComposerStateTestExplicitPermissionsOverrideTheCanSendFallback(v
 TGTestOutcome TGComposerStateTestSlowModeBlockedReflectsSecondsRemaining(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *stillWaiting = @{@"slowModeDelay" : @30, @"slowModeSecondsRemaining" : @12};
-	TGChatComposerState *waiting = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:stillWaiting];
-	TGTestExpectTrue(&outcome, waiting.slowModeDelay == 30,
-			"slowModeDelay must round-trip from the permissions dict");
+	TGChatComposerState *waiting = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil
+												slowModeSecondsRemaining:12
+																isMember:YES
+															 topicClosed:NO];
 	TGTestExpectEqualInteger(&outcome, waiting.slowModeSecondsRemaining, 12,
-			"slowModeSecondsRemaining must round-trip from the permissions dict");
+		"slowModeSecondsRemaining must round-trip");
 	TGTestExpectTrue(&outcome, waiting.slowModeBlocked == YES,
 			"a positive slowModeSecondsRemaining must report slowModeBlocked as true");
 
-	NSDictionary *notWaiting = @{@"slowModeDelay" : @30, @"slowModeSecondsRemaining" : @0};
-	TGChatComposerState *clear = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:notWaiting];
+	TGChatComposerState *clear = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil
+											  slowModeSecondsRemaining:0
+															  isMember:YES
+														   topicClosed:NO];
 	TGTestExpectTrue(&outcome, clear.slowModeBlocked == NO,
-			"a zero slowModeSecondsRemaining must report slowModeBlocked as false even though slow mode is enabled");
+		"a zero slowModeSecondsRemaining must report slowModeBlocked as false");
 
 	return outcome;
 }
 
-TGTestOutcome TGComposerStateTestTopicClosedReflectsThePermissionsDict(void) {
+TGTestOutcome TGComposerStateTestTopicClosedPassesThrough(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TGChatComposerState *withoutTopic = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil];
+	TGChatComposerState *withoutTopic = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:nil
+													 slowModeSecondsRemaining:0
+																	 isMember:YES
+																  topicClosed:NO];
 	TGTestExpectTrue(&outcome, withoutTopic.topicClosed == NO,
-			"with no permissions dict, topicClosed must default to false");
+		"a topic that is not closed must report topicClosed as false");
 
-	NSDictionary *closed = @{@"topicClosed" : @YES};
-	TGChatComposerState *closedState = [TGChatComposerState stateWithCanSend:NO isChannel:NO permissions:closed];
+	TGChatComposerState *closedState = [TGChatComposerState stateWithCanSend:NO isChannel:NO permissions:nil
+													slowModeSecondsRemaining:0
+																	isMember:YES
+																 topicClosed:YES];
 	TGTestExpectTrue(&outcome, closedState.topicClosed == YES,
-			"an explicit true topicClosed in the permissions dict must be honoured");
-
-	NSDictionary *open = @{@"topicClosed" : @NO};
-	TGChatComposerState *openState = [TGChatComposerState stateWithCanSend:YES isChannel:NO permissions:open];
-	TGTestExpectTrue(&outcome, openState.topicClosed == NO,
-			"an explicit false topicClosed in the permissions dict must be honoured");
+		"a closed topic must report topicClosed as true");
 
 	return outcome;
 }
 
-TGTestOutcome TGComposerStateTestNonNumberPermissionValuesDoNotCrashAndFallBack(void) {
+TGTestOutcome TGComposerStateTestIsMemberPassesThrough(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	NSDictionary *wrongTypes = @{
-		@"canSendPhotos" : @"not a bool",
-		@"slowModeSecondsRemaining" : @"not a number",
-	};
-	TGChatComposerState *state = [TGChatComposerState stateWithCanSend:YES isChannel:YES permissions:wrongTypes];
-
-	TGTestExpectTrue(&outcome, state.canSendPhotos == YES,
-			"a permissions value of the wrong type must be treated like a missing key and fall back to canSend");
-	TGTestExpectEqualInteger(&outcome, state.slowModeSecondsRemaining, 0,
-			"a permissions value of the wrong type must be treated like a missing key and default to zero");
-	TGTestExpectTrue(&outcome, state.channel == YES,
-			"the channel flag must round-trip regardless of the permissions dict contents");
-
-	return outcome;
-}
-
-TGTestOutcome TGComposerStateTestIsMemberDefaultsTrueButHonoursExplicitFalse(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	TGChatComposerState *withoutPermissions = [TGChatComposerState stateWithCanSend:NO isChannel:YES permissions:nil];
-	TGTestExpectTrue(&outcome, withoutPermissions.isMember == YES,
-			"with no permissions dict, isMember must default to true so an unrelated caller never sees a false Join affordance");
-
-	NSDictionary *notAMember = @{@"isMember" : @NO};
-	TGChatComposerState *visitor = [TGChatComposerState stateWithCanSend:NO isChannel:YES permissions:notAMember];
+	TGChatComposerState *visitor = [TGChatComposerState stateWithCanSend:NO isChannel:YES permissions:nil
+												slowModeSecondsRemaining:0
+																isMember:NO
+															 topicClosed:NO];
 	TGTestExpectTrue(&outcome, visitor.isMember == NO,
-			"an explicit false isMember in the permissions dict must be honoured");
+		"isMember false must be reported as false");
 
-	NSDictionary *aMember = @{@"isMember" : @YES};
-	TGChatComposerState *member = [TGChatComposerState stateWithCanSend:NO isChannel:YES permissions:aMember];
+	TGChatComposerState *member = [TGChatComposerState stateWithCanSend:NO isChannel:YES permissions:nil
+											   slowModeSecondsRemaining:0
+															   isMember:YES
+															topicClosed:NO];
 	TGTestExpectTrue(&outcome, member.isMember == YES,
-			"an explicit true isMember in the permissions dict must be honoured");
+		"isMember true must be reported as true");
 
 	return outcome;
 }

@@ -15,12 +15,6 @@ static TDChatAdministratorRights *TGFlattenChatManagementTestRights(NSDictionary
 	return (TDChatAdministratorRights *)[TDObject objectWithJSON:json];
 }
 
-static TDChatPermissions *TGFlattenChatManagementTestPermissions(NSDictionary *fields) {
-	NSMutableDictionary *json = [@{@"@type" : @"chatPermissions"} mutableCopy];
-	[json addEntriesFromDictionary:fields];
-	return (TDChatPermissions *)[TDObject objectWithJSON:json];
-}
-
 static TDChatMemberStatus *TGFlattenChatManagementTestStatus(NSString *type) {
 	return (TDChatMemberStatus *)[TDObject objectWithJSON:@{@"@type" : type}];
 }
@@ -110,97 +104,28 @@ TGTestOutcome TGFlattenChatManagementTestRightsPlainMemberAndMissingStatusHaveNo
 	return outcome;
 }
 
-static NSArray *TGFlattenChatManagementTestComposerKeys(void) {
-	return @[ @"canSendPhotos", @"canSendVideos", @"canSendVideoNotes", @"canSendVoiceNotes",
-		@"canSendAudios", @"canSendDocuments", @"canSendPolls", @"canSendOtherMessages" ];
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsAdminOrOwnerGrantsEverythingAndClearsSlowMode(void) {
+TGTestOutcome TGFlattenChatManagementTestAllPermissionsGrantEveryFlag(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *memberPermissionsAllFalse = TGFlattenChatManagementTestPermissions(@{
-		@"can_send_photos" : @NO,
-		@"can_send_polls" : @NO,
-	});
-	NSDictionary *flat = TGCMFlatComposerPermissions(memberPermissionsAllFalse, YES, NO, 30, 12.0);
-
-	for (NSString *key in TGFlattenChatManagementTestComposerKeys())
-		TGTestExpectTrue(&outcome, [flat[key] boolValue] == YES,
-				"an admin or owner must bypass every per-type restriction regardless of the member permissions");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeDelay"] integerValue], 0,
-			"an admin or owner must never be reported as subject to slow mode");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeSecondsRemaining"] integerValue], 0,
-			"an admin or owner must never be reported as currently blocked by slow mode");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == YES,
-			"an admin or owner must be reported as a member even when the isMember argument is false");
+	NSDictionary *flags = [TGChatAllPermissions() flagDictionary];
+	for (NSString *key in [TDChatPermissions flagNames])
+		TGTestExpectTrue(&outcome, [flags[key] boolValue] == YES,
+			"the privileged permissions object must grant every flag, so an admin or owner bypasses every restriction");
 
 	return outcome;
 }
 
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsPlainMemberReadsEachKeyFromTheRawDict(void) {
+TGTestOutcome TGFlattenChatManagementTestSlowModeSecondsLeftRoundsUpAndClamps(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
 
-	TDChatPermissions *memberPermissions = TGFlattenChatManagementTestPermissions(@{
-		@"can_send_photos" : @YES,
-		@"can_send_videos" : @NO,
-		@"can_send_video_notes" : @YES,
-		@"can_send_voice_notes" : @NO,
-		@"can_send_audios" : @YES,
-		@"can_send_documents" : @NO,
-		@"can_send_polls" : @YES,
-		@"can_send_other_messages" : @NO,
-	});
-	NSDictionary *flat = TGCMFlatComposerPermissions(memberPermissions, NO, YES, 30, 12.4);
-
-	TGTestExpectTrue(&outcome, [flat[@"canSendPhotos"] boolValue] == YES,
-			"a plain member's canSendPhotos must read can_send_photos from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVideos"] boolValue] == NO,
-			"a plain member's canSendVideos must read can_send_videos from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVideoNotes"] boolValue] == YES,
-			"a plain member's canSendVideoNotes must read can_send_video_notes from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendVoiceNotes"] boolValue] == NO,
-			"a plain member's canSendVoiceNotes must read can_send_voice_notes from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendAudios"] boolValue] == YES,
-			"a plain member's canSendAudios must read can_send_audios from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendDocuments"] boolValue] == NO,
-			"a plain member's canSendDocuments must read can_send_documents from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendPolls"] boolValue] == YES,
-			"a plain member's canSendPolls must read can_send_polls from the permissions");
-	TGTestExpectTrue(&outcome, [flat[@"canSendOtherMessages"] boolValue] == NO,
-			"a plain member's canSendOtherMessages must read can_send_other_messages from the permissions");
-	TGTestExpectEqualInteger(&outcome, [flat[@"slowModeDelay"] integerValue], 30,
-			"a plain member's slowModeDelay must round-trip the given delay");
-	TGTestExpectTrue(&outcome, [flat[@"isMember"] boolValue] == YES,
-			"a plain member's isMember must round-trip the given membership flag");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsMissingOrNilMemberPermissionsIsAllFalse(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *flatNil = TGCMFlatComposerPermissions(nil, NO, NO, 0, 0);
-	for (NSString *key in TGFlattenChatManagementTestComposerKeys())
-		TGTestExpectTrue(&outcome, [flatNil[key] boolValue] == NO,
-				"a nil member permissions object for a non-admin must flatten every per-type flag to false");
-	TGTestExpectTrue(&outcome, [flatNil[@"isMember"] boolValue] == NO,
-			"a non-admin who is not a member must flatten to isMember false");
-
-	return outcome;
-}
-
-TGTestOutcome TGFlattenChatManagementTestFlatComposerPermissionsSlowModeSecondsRemainingIsRoundedUpAndClamped(void) {
-	TGTestOutcome outcome = TGTestOutcomeZero;
-
-	NSDictionary *fractional = TGCMFlatComposerPermissions(nil, NO, YES, 30, 4.2);
-	TGTestExpectEqualInteger(&outcome, [fractional[@"slowModeSecondsRemaining"] integerValue], 5,
-			"a fractional seconds-remaining value must be rounded up so the user never sees zero while still blocked");
-
-	NSDictionary *negative = TGCMFlatComposerPermissions(nil, NO, YES, -5, -3.0);
-	TGTestExpectEqualInteger(&outcome, [negative[@"slowModeDelay"] integerValue], 0,
-			"a negative slow mode delay must be clamped to zero rather than reported as negative");
-	TGTestExpectEqualInteger(&outcome, [negative[@"slowModeSecondsRemaining"] integerValue], 0,
-			"a negative seconds-remaining value must be clamped to zero rather than reported as negative");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(4.2), 5,
+		"a fractional seconds-remaining value must be rounded up so the user never sees zero while still blocked");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(12.4), 13,
+		"any fraction must round the seconds-remaining value up");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(-3.0), 0,
+		"a negative seconds-remaining value must be clamped to zero rather than reported as negative");
+	TGTestExpectEqualInteger(&outcome, TGChatSlowModeSecondsLeft(0), 0,
+		"no seconds remaining must stay zero");
 
 	return outcome;
 }

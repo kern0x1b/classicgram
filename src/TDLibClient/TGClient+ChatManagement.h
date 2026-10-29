@@ -224,10 +224,10 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - send gate
 
 - (void)canSendInChat:(int64_t)chatId
-		   completion:(void (^ _Nullable)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *_Nullable error))completion;
+		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
 - (void)canSendInChat:(int64_t)chatId
 				topic:(int64_t)topicId
-		   completion:(void (^ _Nullable)(BOOL canSend, BOOL isChannel, NSDictionary *permissions, TDError *_Nullable error))completion;
+		   completion:(void (^_Nullable)(BOOL canSend, BOOL isChannel, TDChatPermissions *_Nullable permissions, NSInteger slowModeSecondsRemaining, BOOL isMember, BOOL topicClosed, TDError *_Nullable error))completion;
 
 #pragma mark - chat membership and history
 

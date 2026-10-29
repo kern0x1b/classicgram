@@ -3,11 +3,11 @@
 
 #import "../support/tg_test.h"
 
-TGTestOutcome TGComposerStateTestNilPermissionsFallBackToCanSendForEveryAttachmentFlag(void);
-TGTestOutcome TGComposerStateTestExplicitPermissionsOverrideTheCanSendFallback(void);
+TGTestOutcome TGComposerStateTestNilPermissionsGiveNoAttachmentFlagsEvenWhenSendingIsAllowed(void);
+TGTestOutcome TGComposerStateTestExplicitPermissionsDriveEveryAttachmentFlag(void);
+TGTestOutcome TGComposerStateTestPrivilegedPermissionsGrantEveryFlag(void);
 TGTestOutcome TGComposerStateTestSlowModeBlockedReflectsSecondsRemaining(void);
-TGTestOutcome TGComposerStateTestTopicClosedReflectsThePermissionsDict(void);
-TGTestOutcome TGComposerStateTestNonNumberPermissionValuesDoNotCrashAndFallBack(void);
-TGTestOutcome TGComposerStateTestIsMemberDefaultsTrueButHonoursExplicitFalse(void);
+TGTestOutcome TGComposerStateTestTopicClosedPassesThrough(void);
+TGTestOutcome TGComposerStateTestIsMemberPassesThrough(void);
 
 #endif
