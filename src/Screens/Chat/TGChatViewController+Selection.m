@@ -535,7 +535,7 @@
 }
 
 - (void)autosaveMessageIfNeeded:(NSDictionary *)m {
-	if ([m[@"outgoing"] boolValue])
+	if (TGMessageModel(m).isOutgoing)
 		return;
 	NSString *kind = [m[@"kind"] isKindOfClass:[NSString class]] ? m[@"kind"] : @"";
 	NSString *category = TGAutosaveCategoryForKind(kind);

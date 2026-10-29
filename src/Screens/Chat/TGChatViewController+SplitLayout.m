@@ -322,7 +322,7 @@
 	NSMutableArray *changedPaths = [NSMutableArray array];
 	for (NSIndexPath *path in visible) {
 		NSDictionary *m = [self messageAtRow:path.row];
-		if (!m || ![m[@"outgoing"] boolValue])
+		if (!m || !TGMessageModel(m).isOutgoing)
 			continue;
 		long long thisId = TGMessageModel(m).identifier;
 		if (thisId == 0 || thisId > readTo)

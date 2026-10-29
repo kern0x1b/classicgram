@@ -1,5 +1,6 @@
 #import "TGClient+ChatStore.h"
 #import "TGChatViewController.h"
+#import "TGMessageModel.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -18,7 +19,7 @@
 		for (NSDictionary *m in [self messagesAtRow:path.row]) {
 			if (![m[@"id"] isKindOfClass:NSNumber.class])
 				continue;
-			if (![m[@"outgoing"] boolValue] && ![self.readMessageIds containsObject:m[@"id"]]) {
+			if (!TGMessageModel(m).isOutgoing && ![self.readMessageIds containsObject:m[@"id"]]) {
 				[self.readMessageIds addObject:m[@"id"]];
 				[fresh addObject:m[@"id"]];
 			}
@@ -58,7 +59,7 @@
 
 	NSInteger unread = 0;
 	for (NSDictionary *m in self.messages) {
-		if ([m[@"outgoing"] boolValue] || [m[@"service"] boolValue])
+		if (TGMessageModel(m).isOutgoing || [m[@"service"] boolValue])
 			continue;
 		NSNumber *messageId = [m[@"id"] isKindOfClass:NSNumber.class] ? m[@"id"] : nil;
 		if (!messageId || [messageId longLongValue] <= self.lastReadInboxOnOpen)

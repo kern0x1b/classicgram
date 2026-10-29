@@ -494,7 +494,7 @@
 }
 
 - (void)offerModerationForMessage:(NSDictionary *)m {
-	if (!self.group || [m[@"outgoing"] boolValue])
+	if (!self.group || TGMessageModel(m).isOutgoing)
 		return;
 	int64_t senderId = TGMessageSenderUserId(m);
 	if (senderId <= 0)
@@ -846,7 +846,7 @@
 
 	NSArray *entities = [self originalEntitiesOf:m];
 	int64_t messageId = TGMessageModel(m).identifier;
-	NSString *author = [m[@"outgoing"] boolValue]
+	NSString *author = TGMessageModel(m).isOutgoing
 		? TGStr_DialogList_You()
 		: [[TGClient shared] nameForUserId:TGMessageSenderUserId(m)];
 
