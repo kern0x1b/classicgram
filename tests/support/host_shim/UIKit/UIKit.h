@@ -146,7 +146,12 @@ typedef NS_ENUM(NSInteger, UIActivityIndicatorViewStyle) {
 - (instancetype)initWithTarget:(id)target action:(SEL)action;
 @end
 
+typedef NS_ENUM(NSInteger, UIApplicationState) {
+	UIApplicationStateActive = 0
+};
+
 @interface UIApplication : NSObject
+@property (nonatomic, assign) NSInteger applicationState;
 + (UIApplication *)sharedApplication;
 - (BOOL)sendAction:(SEL)action to:(id)target from:(id)sender forEvent:(id)event;
 @end
