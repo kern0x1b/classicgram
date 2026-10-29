@@ -628,7 +628,7 @@ static CGFloat TGLargeEmojiFontSize(NSInteger count) {
 	if (![self messageBurnsOnOpening:m])
 		return nil;
 	NSString *kind = [m[@"kind"] isKindOfClass:NSString.class] ? m[@"kind"] : @"";
-	NSInteger timer = [m[@"destructTimer"] integerValue];
+	NSInteger timer = TGMessageDestructTimer(m);
 	NSString *line = TGBurnLabelLineForKind(kind, TGMessageModel(m).isOutgoing, timer);
 
 	NSString *caption = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : nil;

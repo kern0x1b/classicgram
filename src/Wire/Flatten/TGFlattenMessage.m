@@ -1643,15 +1643,7 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		? TGFlattenDictOf(m)[@"sending_state"]
 		: nil;
 
-	NSDictionary *destructType = [TGFlattenDictOf(m)[@"self_destruct_type"] isKindOfClass:NSDictionary.class]
-		? TGFlattenDictOf(m)[@"self_destruct_type"]
-		: nil;
-	TDMessageSelfDestructTypeKind destructKind = TDMessageSelfDestructTypeKindForTypeName(TGFlattenDictOf(destructType)[@"@type"]);
-	NSInteger destructTimer = destructKind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeTimer
-		? TGFlattenInteger(TGFlattenDictOf(destructType)[@"self_destruct_time"])
-		: 0;
-	NSTimeInterval destructInRaw = TGFlattenDouble(TGFlattenDictOf(m)[@"self_destruct_in"]);
-	NSTimeInterval destructAt = TGDestructDeadlineFromRemaining(destructInRaw,
+	NSTimeInterval destructAt = TGDestructDeadlineFromRemaining(typedMessage.selfDestructIn,
 		[NSDate timeIntervalSinceReferenceDate]);
 
 	BOOL hasSensitiveContent = TGFlattenBool(TGFlattenDictOf(restrictionInfo)[@"has_sensitive_content"]) &&
@@ -1674,8 +1666,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 	NSDictionary *flat = @{
 		TGMessageModelKey : typedMessage ?: (id)[NSNull null],
 		@"sendErrorMessage" : TGSendFailureMessage(sending, slowModeActiveForChat) ?: @"",
-		@"destructTimer" : @(destructTimer),
-		@"destructIn" : @(destructInRaw),
 		@"destructAt" : @(destructAt),
 		@"hasSpoiler" : @(hasSpoiler),
 		@"restrictionReason" : restrictionReason ?: @"",

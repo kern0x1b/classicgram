@@ -344,7 +344,7 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							   sendState:resolved.sendState
 								canRetry:[flat[@"canRetry"] boolValue]
 							  isViewOnce:TGMessageModel(flat).selfDestructType.kind == TDMessageSelfDestructTypeKindMessageSelfDestructTypeImmediately
-						   destructTimer:[flat[@"destructTimer"] integerValue]
+						   destructTimer:TGMessageDestructTimer(typed)
 							  destructIn:typed.selfDestructIn
 						   isSecretMedia:TGMediaContentDisappears(TGMessageModel(flat).content)
 							  hasSpoiler:[flat[@"hasSpoiler"] boolValue]

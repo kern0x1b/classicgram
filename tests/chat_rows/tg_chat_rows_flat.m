@@ -14,8 +14,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 		table = @{
 			@"typedMessage": @[TDMessage.class, NSNull.class],
 			@"sendErrorMessage": @[NSString.class],
-			@"destructTimer": @[NSNumber.class],
-			@"destructIn": @[NSNumber.class],
 			@"destructAt": @[NSNumber.class],
 			@"hasSpoiler": @[NSNumber.class],
 			@"restrictionReason": @[NSString.class],

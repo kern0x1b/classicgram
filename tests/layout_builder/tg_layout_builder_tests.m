@@ -434,8 +434,6 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 		TGMessageModelKey : [TDMessage objectWithJSON:@{@"@type" : @"message",
 			@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeImmediately"},
 			@"self_destruct_in" : @3.5}],
-		@"destructTimer" : @8,
-		@"destructIn" : @3.5,
 	};
 	TGMessageItemResolvedInputs *resolved = [[TGMessageItemResolvedInputs alloc] init];
 	resolved.pictureSize = CGSizeMake(150, 200);
@@ -447,8 +445,12 @@ TGTestOutcome TGLayoutBuilderTestItemBuilderCarriesDestructFields(void) {
 
 	TGTestExpectTrue(&outcome, item.message.viewOnce == YES,
 			"a view-once photo's viewOnce flag must survive from the flattened message into TGMessage, not be hardcoded off");
-	TGTestExpectEqualLongLong(&outcome, (long long)item.message.destructTimer, 8,
-			"the self-destruct timer duration must round-trip into TGMessage");
+	TGTestExpectEqualLongLong(&outcome, (long long)item.message.destructTimer, 0,
+			"an immediately-destructing photo carries no timer duration");
+	TDMessage *timed = [TDMessage objectWithJSON:@{@"@type" : @"message",
+		@"self_destruct_type" : @{@"@type" : @"messageSelfDestructTypeTimer", @"self_destruct_time" : @8}}];
+	TGTestExpectEqualLongLong(&outcome, TGMessageDestructTimer(timed), 8,
+			"the self-destruct timer duration must come from the typed self-destruct type");
 	TGTestExpectEqualDouble(&outcome, item.message.destructIn, 3.5, 0.01,
 			"the live self-destruct countdown must round-trip into TGMessage");
 

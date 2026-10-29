@@ -642,7 +642,7 @@
 		@"duration" : @(media.duration),
 		@"isVideo" : @(isVideo),
 		@"burns" : @([self messageBurnsOnOpening:m]),
-		@"destructTimer" : m[@"destructTimer"] ?: @0,
+		@"destructTimer" : @(TGMessageDestructTimer(m)),
 		@"destructIn" : @(remainingDestructSeconds),
 	}];
 	NSDictionary *minithumb = m[@"minithumbnail"];
