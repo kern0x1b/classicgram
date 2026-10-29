@@ -118,7 +118,7 @@ static void TGBusinessParseMarkdown(TGClient *client, NSString *text, void (^com
 
 - (void)setBusinessStartPageTitle:(NSString *)title
 						  message:(NSString *)message
-						  sticker:(NSDictionary *)sticker
+						  sticker:(TDSticker *)sticker
 					   completion:(void (^)(TDError *))completion {
 	TDSetBusinessStartPage *function = [[TDSetBusinessStartPage alloc] initWithStartPage:TGBusinessStartPageInput(title, message, sticker)];
 	[self sendFunction:function typedCompletion:^(__unused TDOk *ok, TDError *error) {

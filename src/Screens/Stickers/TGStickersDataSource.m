@@ -1,6 +1,8 @@
 #import "TGStickersDataSource.h"
 
 #import "TGStickersViewControllerInternal.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 #import "TGStickerSearchFooter.h"
 #import "TGOwnedStickerSetsViewController.h"
 #import "TGPreferenceFlags.h"
@@ -11,11 +13,8 @@
 #import "TGTableStickerTilesRowData.h"
 #import "TGTableStickerTrendRowData.h"
 
-static NSInteger TGStickersCountOfSet(NSDictionary *set) {
-	NSInteger count = [set[@"count"] integerValue];
-	if (count == 0)
-		count = (NSInteger)[set[@"stickers"] count];
-	return count;
+static NSInteger TGStickersCountOfSet(TDStickerSetInfo *set) {
+	return (NSInteger)set.size;
 }
 
 static NSString *TGStickersDetailCount(NSInteger count) {
@@ -237,7 +236,7 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	TGStickersViewController *controller = self.controller;
 	NSString *footer = controller.searching ? TGStickerSearchFooterText(controller.searchFailed, controller.sets.count) : nil;
 	TGTableSection *section = [TGTableSection sectionWithIdentifier:@"trending" header:nil footer:footer];
-	for (NSDictionary *set in controller.sets)
+	for (TDStickerSetInfo *set in controller.sets)
 		[section addRow:[self trendRowForSet:set]];
 	section.loading = !controller.loaded && controller.sets.count == 0;
 	section.hasMore = !controller.searching && !controller.exhausted;
@@ -259,12 +258,12 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 		NSMutableArray *tiles = [NSMutableArray array];
 		NSInteger last = MIN(first + columns, (NSInteger)stickers.count);
 		for (NSInteger index = first; index < last; index++) {
-			NSDictionary *sticker = stickers[index];
+			TDSticker *sticker = stickers[index];
 			TGTableStickerTileItem *item = [[TGTableStickerTileItem alloc] init];
-			item.itemId = [sticker[@"fileId"] longLongValue];
+			item.itemId = TGStickerFileId(sticker);
 			item.image = [controller imageForSource:[TGStickerCoverSource sourceForSticker:sticker] side:kTileSide]
 				?: [controller outlineForSticker:sticker side:kTileSide];
-			item.emoji = sticker[@"emoji"];
+			item.emoji = sticker.emoji;
 			long long fileId = item.itemId;
 			item.action = ^{ [weakController presentTileSheetForFileId:fileId]; };
 			[tiles addObject:item];
@@ -348,7 +347,7 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 - (TGTableSection *)setSectionWithIdentifier:(NSString *)identifier header:(NSString *)header footer:(NSString *)footer
 	sets:(NSArray *)sets button:(BOOL)button reorderable:(BOOL)reorderable removable:(BOOL)removable {
 	TGTableSection *section = [TGTableSection sectionWithIdentifier:identifier header:header footer:footer];
-	for (NSDictionary *set in sets)
+	for (TDStickerSetInfo *set in sets)
 		[section addRow:[self setRowForSet:set button:button]];
 	__weak TGStickersViewController *weakController = self.controller;
 	if (reorderable)
@@ -360,13 +359,13 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return section;
 }
 
-- (TGTableRow *)setRowForSet:(NSDictionary *)set button:(BOOL)button {
+- (TGTableRow *)setRowForSet:(TDStickerSetInfo *)set button:(BOOL)button {
 	TGStickersViewController *controller = self.controller;
-	long long identifier = [set[@"id"] longLongValue];
+	long long identifier = set.identifier;
 	TGTableStickerSetRowData *data = [[TGTableStickerSetRowData alloc] init];
 	data.setId = identifier;
 	data.cover = [controller coverForSet:set] ?: [controller initialsCoverForSet:set];
-	data.title = set[@"title"];
+	data.title = set.title;
 	data.countText = TGStr_StickerPack_StickerCount(TGStickersCountOfSet(set));
 	if (button) {
 		BOOL installed = [self isInstalled:set];
@@ -380,15 +379,15 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return [row tappedWith:[self actionOnController:^(TGStickersViewController *c) { [c openSet:set]; }]];
 }
 
-- (TGTableRow *)trendRowForSet:(NSDictionary *)set {
+- (TGTableRow *)trendRowForSet:(TDStickerSetInfo *)set {
 	TGStickersViewController *controller = self.controller;
-	long long identifier = [set[@"id"] longLongValue];
+	long long identifier = set.identifier;
 	TGTableStickerTrendRowData *data = [[TGTableStickerTrendRowData alloc] init];
 	data.setId = identifier;
-	data.title = set[@"title"];
+	data.title = set.title;
 	data.countText = TGStr_StickerPack_StickerCount(TGStickersCountOfSet(set));
 	NSMutableArray *covers = [NSMutableArray array];
-	for (NSDictionary *sticker in set[@"covers"]) {
+	for (TDSticker *sticker in set.covers) {
 		UIImage *image = [controller imageForSource:[TGStickerCoverSource sourceForSticker:sticker] side:kTrendCoverSide]
 			?: [controller outlineForSticker:sticker side:kTrendCoverSide];
 		[covers addObject:image ?: [NSNull null]];
@@ -403,8 +402,8 @@ static NSString *TGStickersDetailCount(NSInteger count) {
 	return [row tappedWith:[self actionOnController:^(TGStickersViewController *c) { [c openSet:set]; }]];
 }
 
-- (BOOL)isInstalled:(NSDictionary *)set {
-	return [set[@"installed"] boolValue] || [self.controller.pendingInstallIds containsObject:set[@"id"]];
+- (BOOL)isInstalled:(TDStickerSetInfo *)set {
+	return set.isInstalled || [self.controller.pendingInstallIds containsObject:@(set.identifier)];
 }
 
 - (NSString *)addButtonTitle {

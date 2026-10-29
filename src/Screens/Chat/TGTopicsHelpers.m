@@ -42,26 +42,6 @@ BOOL TGTopicFlag(NSDictionary *topic, NSString *key) {
 	return [value isKindOfClass:[NSNumber class]] && [value boolValue];
 }
 
-NSInteger TGTopicInteger(NSDictionary *topic, NSString *key) {
-	id value = [topic isKindOfClass:[NSDictionary class]] ? topic[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] ? [value integerValue] : 0;
-}
-
-long long TGTopicLongLong(NSDictionary *topic, NSString *key) {
-	id value = [topic isKindOfClass:[NSDictionary class]] ? topic[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] ? [value longLongValue] : 0;
-}
-
-double TGTopicDouble(NSDictionary *topic, NSString *key) {
-	id value = [topic isKindOfClass:[NSDictionary class]] ? topic[key] : nil;
-	return [value isKindOfClass:[NSNumber class]] ? [value doubleValue] : 0;
-}
-
-NSString *TGTopicString(NSDictionary *topic, NSString *key) {
-	id value = [topic isKindOfClass:[NSDictionary class]] ? topic[key] : nil;
-	return [value isKindOfClass:[NSString class]] ? value : @"";
-}
-
 NSString *TGTopicInitial(NSString *name) {
 	if (!name.length)
 		return @"?";

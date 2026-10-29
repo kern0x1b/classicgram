@@ -5,7 +5,7 @@
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
 #import "TGLocalization.h"
-#import "TGFlattenSearch.h"
+#import "TGSearchDerivation.h"
 #import "TGMessageTopic.h"
 #import "TDLib.h"
 #import "TGChatSummary.h"
@@ -76,46 +76,39 @@ static TDMessageTopic *TGSearchTopic(int64_t threadId, int64_t directMessagesTop
 	return [self chatForId:chatId].title;
 }
 
-- (NSDictionary *)tgs_rowForMessage:(NSDictionary *)m {
-	if (![m isKindOfClass:NSDictionary.class])
-		return nil;
-	NSDictionary *content = m[@"content"];
-	int64_t chatId = [m[@"chat_id"] longLongValue];
+- (NSDictionary *)tgs_rowForMessage:(TDMessage *)message {
+	TDMessageContent *content = message.content;
+	int64_t chatId = message.chatId;
 
 	int64_t senderId = 0;
 	NSString *senderName = nil;
-	NSDictionary *sender = m[@"sender_id"];
-	if ([sender isKindOfClass:NSDictionary.class] &&
-		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderUser) {
-		senderId = [sender[@"user_id"] longLongValue];
+	if ([message.senderId isKindOfClass:TDMessageSenderUser.class]) {
+		senderId = ((TDMessageSenderUser *)message.senderId).userId;
 		senderName = senderId ? [self nameForUserId:senderId] : nil;
-	} else if ([sender isKindOfClass:NSDictionary.class] &&
-		TDMessageSenderKindForTypeName(sender[@"@type"]) == TDMessageSenderKindMessageSenderChat) {
-		int64_t senderChatId = [sender[@"chat_id"] longLongValue];
+	} else if ([message.senderId isKindOfClass:TDMessageSenderChat.class]) {
+		int64_t senderChatId = ((TDMessageSenderChat *)message.senderId).chatId;
 		if (senderChatId && senderChatId != chatId)
 			senderName = [self tgs_titleForChat:senderChatId];
 	}
-	NSNumber *photoId = TGSearchPhotoIdForContent(content);
-	NSString *kind = [content isKindOfClass:NSDictionary.class] ? content[@"@type"] : nil;
 
 	return [NSDictionary dictionaryWithObjectsAndKeys:
-			m[@"id"] ?: [NSNumber numberWithInt:0], @"id",
-		[NSNumber numberWithLongLong:chatId], @"chatId",
+			@(message.identifier), @"id",
+		@(chatId), @"chatId",
 		[self tgs_titleForChat:chatId] ?: @"", @"chatTitle",
 		TGSearchTextForContent(content), @"text",
-		m[@"date"] ?: [NSNumber numberWithInt:0], @"date",
-		m[@"is_outgoing"] ?: [NSNumber numberWithBool:NO], @"outgoing",
-		[NSNumber numberWithLongLong:senderId], @"senderId",
+		@(message.date), @"date",
+		@(message.isOutgoing), @"outgoing",
+		@(senderId), @"senderId",
 		senderName ?: @"", @"senderName",
-		photoId ?: [NSNull null], @"photoId",
-		[kind isKindOfClass:NSString.class] ? kind : @"", @"kind",
+		TGSearchPhotoIdForContent(content) ?: [NSNull null], @"photoId",
+		content.typeName ?: @"", @"kind",
 		nil];
 }
 
 - (NSArray *)tgs_rowsForMessages:(NSArray<TDMessage *> *)messages {
 	NSMutableArray *out = [NSMutableArray array];
 	for (TDMessage *message in messages) {
-		NSDictionary *row = [self tgs_rowForMessage:message.rawJSON];
+		NSDictionary *row = [self tgs_rowForMessage:message];
 		if (row)
 			[out addObject:row];
 	}

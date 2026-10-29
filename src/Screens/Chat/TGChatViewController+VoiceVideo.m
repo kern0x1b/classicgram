@@ -2,6 +2,8 @@
 #import "TGChatViewControllerInternal.h"
 #import "TGClient.h"
 #import "TGClient+Messages.h"
+#import "TGStickerDerivation.h"
+#import "TDLib.h"
 #import "TGFileDownloadService.h"
 #import "TGUserDisplayNameStore.h"
 #import "TGTheme.h"
@@ -57,16 +59,16 @@
 		UIViewAutoresizingFlexibleTopMargin;
 
 	__weak typeof(self) weakSelf = self;
-	strip.onStickerPicked = ^(NSDictionary *sticker) {
+	strip.onStickerPicked = ^(TDSticker *sticker) {
 		TGChatViewController *strongSelf = weakSelf;
 		if (!strongSelf || strongSelf.postingBlocked)
 			return;
-		NSNumber *fileId = sticker[@"fileId"];
-		if (![fileId isKindOfClass:NSNumber.class])
+		long long fileId = TGStickerFileId(sticker);
+		if (fileId == 0)
 			return;
 		if ([strongSelf blockSendForSlowMode])
 			return;
-		[[TGClient shared] sendStickerWithFileId:fileId.longLongValue
+		[[TGClient shared] sendStickerWithFileId:fileId
 										  toChat:strongSelf.chatId
 										  thread:strongSelf.threadId
 									  savedTopic:strongSelf.savedTopicId

@@ -1,6 +1,8 @@
 #import <UIKit/UIKit.h>
 #import "TGTableSlot.h"
 
+@class TDForumTopic;
+
 @interface TGTopicRowData : NSObject <TGTableSlotData>
 
 @property (nonatomic, assign, readonly) int32_t topicId;
@@ -13,6 +15,6 @@
 @property (nonatomic, assign, readonly) BOOL muted;
 @property (nonatomic, strong, readonly) UIImage *avatar;
 
-+ (instancetype)dataForTopic:(NSDictionary *)topic topicId:(int32_t)topicId avatar:(UIImage *)avatar;
++ (instancetype)dataForTopic:(TDForumTopic *)topic avatar:(UIImage *)avatar;
 
 @end

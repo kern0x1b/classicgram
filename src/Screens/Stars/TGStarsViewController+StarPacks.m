@@ -9,7 +9,7 @@
 #import "TGActionSheet.h"
 #import "TGTheme.h"
 #import "TGIcons.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 @implementation TGStarsViewController (StarPacks)
 
 + (void)presentNotEnoughStarsAlertFromViewController:(UIViewController *)presenter {

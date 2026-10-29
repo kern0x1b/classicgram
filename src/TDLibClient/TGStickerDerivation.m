@@ -1,6 +1,52 @@
 #import "TGStickerDerivation.h"
 #import "TDLib.h"
-#import "TGFlattenStickers.h"
+
+TDNewSticker *TGStickerNewStickerObject(NSString *path, NSString *emoji) {
+	return [[TDNewSticker alloc] initWithSticker:[[TDInputFileLocal alloc] initWithPath:path]
+										  format:[[TDStickerFormatWebp alloc] init]
+										  emojis:emoji.length ? emoji : @"🙂"
+									maskPosition:nil
+										keywords:@[]];
+}
+
+int64_t TGStickerFileId(TDSticker *sticker) {
+	return sticker.sticker.identifier;
+}
+
+int64_t TGStickerThumbId(TDSticker *sticker) {
+	return TGStickerThumbnailFileId(sticker.thumbnail);
+}
+
+NSString *TGStickerUniqueId(TDSticker *sticker) {
+	return sticker.sticker.remote.uniqueId ?: @"";
+}
+
+NSString *TGStickerThumbUniqueId(TDSticker *sticker) {
+	return TGStickerThumbnailUniqueId(sticker.thumbnail);
+}
+
+BOOL TGStickerIsAnimated(TDSticker *sticker) {
+	return sticker.format.kind == TDStickerFormatKindStickerFormatTgs;
+}
+
+BOOL TGStickerIsVideo(TDSticker *sticker) {
+	return sticker.format.kind == TDStickerFormatKindStickerFormatWebm;
+}
+
+int64_t TGStickerCustomEmojiId(TDSticker *sticker) {
+	TDStickerFullType *fullType = sticker.fullType;
+	if (fullType.kind != TDStickerFullTypeKindStickerFullTypeCustomEmoji)
+		return 0;
+	return ((TDStickerFullTypeCustomEmoji *)fullType).customEmojiId;
+}
+
+int64_t TGStickerThumbnailFileId(TDThumbnail *thumbnail) {
+	return thumbnail.file.identifier;
+}
+
+NSString *TGStickerThumbnailUniqueId(TDThumbnail *thumbnail) {
+	return thumbnail.file.remote.uniqueId ?: @"";
+}
 
 NSArray *TGStickerOutlinePaths(TDOutline *outline) {
 	NSMutableArray *paths = [NSMutableArray array];
@@ -48,9 +94,8 @@ NSDictionary *TGStickerEmojiCategoryEntry(TDEmojiCategory *category) {
 	[entry setObject:category.name forKey:@"name"];
 	[entry setObject:@(category.isGreeting) forKey:@"isGreeting"];
 	[entry setObject:emojis forKey:@"emojis"];
-	NSDictionary *icon = TGFlattenSticker(category.icon.rawJSON);
-	if (icon)
-		[entry setObject:icon forKey:@"icon"];
+	if (category.icon)
+		[entry setObject:category.icon forKey:@"icon"];
 	return entry;
 }
 

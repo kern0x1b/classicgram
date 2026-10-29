@@ -4,7 +4,7 @@
 #import "TGClient+Payments.h"
 #import "TGClient+Private.h"
 #import "TGClient+TypedAnswer.h"
-#import "TGFlattenPayments.h"
+#import "TGPaymentsDerivation.h"
 #import "TGAccountManager.h"
 #import "TDLib.h"
 
@@ -336,7 +336,8 @@ static long long TGPayCachedStarBalance = 0;
 	[out setObject:title forKey:@"title"];
 	[out setObject:product ? TGPayPlainText(product[@"description"]) : @"" forKey:@"description"];
 
-	NSNumber *photoId = product ? TGPayPhotoFileId(product[@"photo"]) : nil;
+	TDPhoto *productPhoto = product ? [TDPhoto objectWithJSON:product[@"photo"]] : nil;
+	NSNumber *photoId = productPhoto ? TGPayPhotoFileIdOf(productPhoto) : nil;
 	if (!photoId)
 		photoId = TGPayStickerFileId(type[@"sticker"] ?: gift[@"sticker"]);
 	if (photoId)

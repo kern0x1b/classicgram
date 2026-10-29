@@ -225,11 +225,8 @@
 			return;
 
 		NSMutableSet *installedIds = [[NSMutableSet alloc] init];
-		for (NSDictionary *set in installed) {
-			NSNumber *setId = set[@"id"];
-			if (setId != nil)
-				[installedIds addObject:setId];
-		}
+		for (TDStickerSetInfo *set in installed)
+			[installedIds addObject:@(set.identifier)];
 
 		NSMutableArray *lost = [[NSMutableArray alloc] init];
 		for (NSMutableDictionary *section in strongSelf.allSections) {

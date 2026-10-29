@@ -4,6 +4,7 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatViewControllerInternal.h"
 #import "TGChatHistoryMerge.h"
+#import "TGMessageModel.h"
 #import "TGTheme.h"
 #import "TGClient.h"
 #import "TGClient+ChatState.h"
@@ -853,7 +854,7 @@ static UIImage *TGMapCardWithPin(UIImage *tile, CGSize points) {
 								  }];
 		}
 
-		NSNumber *pinnedId = [m[@"pinnedId"] isKindOfClass:NSNumber.class] ? m[@"pinnedId"] : nil;
+		NSNumber *pinnedId = TGMessagePinnedTargetId(m);
 		if (!pinnedId || ![pinnedId longLongValue] || self.quotes[pinnedId] ||
 				[self.quotesRequested containsObject:pinnedId])
 			continue;

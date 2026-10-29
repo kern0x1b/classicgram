@@ -11,7 +11,6 @@
 #import "TGAutoDownloadSettings.h"
 #import "TDLib.h"
 #import "TGAccountManager.h"
-#import "TGFlattenStory.h"
 #import "TGStoryDerivation.h"
 #import "TGStoryComposer.h"
 #import "TGLocalization.h"

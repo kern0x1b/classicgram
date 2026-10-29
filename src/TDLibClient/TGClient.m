@@ -222,7 +222,7 @@ static TGClient *gSharedInstanceOverride = nil;
 	self.available = YES;
 	self.running = YES;
 
-	[self send:@{@"@type" : @"getAuthorizationState"}];
+	[self send:[[TDGetAuthorizationState alloc] init].jsonRepresentation];
 
 	[NSThread detachNewThreadSelector:@selector(receiveLoop) toTarget:self withObject:nil];
 
@@ -249,7 +249,7 @@ static TGClient *gSharedInstanceOverride = nil;
 
 	self.suspending = YES;
 	NSLog(@"TGClient: closing TDLib to release the database");
-	[self sendUnguarded:@{@"@type" : @"close"}];
+	[self sendUnguarded:[[TDClose alloc] init].jsonRepresentation];
 
 	__weak typeof(self) weakSelf = self;
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15.0 * NSEC_PER_SEC)),
@@ -675,10 +675,7 @@ static const NSUInteger kInboxHighWater = 512;
 #pragma mark - authorization steps
 
 - (void)setTdlibLogVerbosity:(NSInteger)level {
-	[self send:@{
-		@"@type" : @"setLogVerbosityLevel",
-		@"new_verbosity_level" : @(level),
-	}];
+	[self send:[[TDSetLogVerbosityLevel alloc] initWithTdNewVerbosityLevel:(int32_t)level].jsonRepresentation];
 }
 
 - (void)sendPhoneNumber:(NSString *)phoneNumber {
@@ -696,10 +693,7 @@ static const NSUInteger kInboxHighWater = 512;
 		return;
 	NSString *number = self.pendingPhoneNumber;
 	self.pendingPhoneNumber = nil;
-	[self send:@{
-		@"@type" : @"setAuthenticationPhoneNumber",
-		@"phone_number" : number,
-	}];
+	[self send:[[TDSetAuthenticationPhoneNumber alloc] initWithPhoneNumber:number settings:nil].jsonRepresentation];
 }
 
 #pragma mark - shared notification names and flatten context

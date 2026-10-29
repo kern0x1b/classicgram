@@ -397,11 +397,8 @@ NSString *const TGReactionNotificationSoundIdKey = @"TGReactionNotificationSound
 	NSInteger max = maxNotificationId;
 	if (max > INT32_MAX || max < 0)
 		max = INT32_MAX;
-	[self send:@{
-		@"@type" : @"removeNotificationGroup",
-		@"notification_group_id" : @(groupId),
-		@"max_notification_id" : @(max),
-	}];
+	[self sendFunction:[[TDRemoveNotificationGroup alloc] initWithNotificationGroupId:(int32_t)groupId maxNotificationId:(int32_t)max]
+			completion:nil];
 }
 
 - (NSString *)previewTextForMessageContent:(NSDictionary *)content actorName:(NSString *)actorName {

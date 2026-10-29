@@ -3,6 +3,7 @@
 #import "TGStrings.h"
 #import "TGMessageItem.h"
 #import "TGMessageItemResolvedInputs.h"
+#import "TGMessageModel.h"
 #import "TGBubbleCellCatalogue.h"
 #import "TGMessage.h"
 #import "TGTextContent.h"
@@ -28,11 +29,6 @@
 static NSInteger TGFlatInteger(NSDictionary *flat, NSString *key) {
 	id value = flat[key];
 	return [value isKindOfClass:NSNumber.class] ? [value integerValue] : 0;
-}
-
-static long long TGFlatLongLong(NSDictionary *flat, NSString *key) {
-	id value = flat[key];
-	return [value isKindOfClass:NSNumber.class] ? [value longLongValue] : 0;
 }
 
 static double TGFlatDouble(NSDictionary *flat, NSString *key) {
@@ -336,8 +332,8 @@ static TGMessageContent *TGMessageItemBuilderContent(NSDictionary *flat, TGMessa
 							   isService:isService
 					  serviceNamesAuthor:[flat[@"serviceNamesAuthor"] boolValue]
 						serviceActorName:flat[@"serviceActor"] ?: @""
-				   pinnedTargetMessageId:TGFlatLongLong(flat, @"pinnedId")
-				  oldBackgroundMessageId:TGFlatLongLong(flat, @"oldBackgroundMessageId")
+				   pinnedTargetMessageId:TGMessagePinnedTargetId(flat).longLongValue
+				  oldBackgroundMessageId:TGMessageOldBackgroundId(flat).longLongValue
 									text:flat[@"text"] ?: @""
 								entities:@[]
 							 captionText:flat[@"caption"] ?: @""

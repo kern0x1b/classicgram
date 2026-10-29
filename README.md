@@ -250,8 +250,7 @@ Toolchain: a Mac with the Xcode Command Line Tools and a checkout of
 reads it from the directory that the `REVENANT_PATH` environment variable names. The variable must be set
 to a revenant checkout, the directory holding `toolchain/addon.lua` and `xmakew`; otherwise xmake stops
 with a message saying so. revenant supplies everything else as packages: the iOS SDK (`iphoneos-sdk`), the
-armv7 linker (`ld64`), `ldid`, LLVM, the C++ runtime (`libcxx`) and the checks every binary is held to. No
-Xcode, no Xcode project and no Theos are involved.
+armv7 linker (`ld64`), `ldid`, LLVM, the C++ runtime (`libcxx`) and the checks every binary is held to.
 
 Run xmake through revenant's `xmakew`, not a system xmake. The first `xmakew` run builds the pinned xmake of
 the checkout, which takes a few minutes; it reads the revenant addon from the checkout's `toolchain/`, where a
@@ -365,31 +364,52 @@ Four further pieces are optional, not part of the app binary itself, each instal
 
 ```
 telegram-classic/
-├── xmake.lua             # the entire build: dependencies, app, tweak, daemon, device helpers, checks
-├── patches/              # the patches a dependency carries, applied by its package
-├── packaging/            # the Cydia control file for the app's .deb
-├── src/                  # everything that compiles into Classicgram.app
-│   ├── App/               # application lifecycle, root view controllers, TGCoordinator (navigation seam)
-│   ├── TDLibClient/        # the TDLib wrapper (TGClient and its per-feature categories) — the only package allowed to import TDLib's own headers
-│   ├── Model/              # value objects
-│   ├── Wire/               # TDLib JSON-boundary DTOs (Wire/Types, pervasively used), plus an Encode/Decode/request layer most of the app does not actually go through
-│   ├── Stores/             # observer-pattern local caches for chat/account/user/etc. state — some screens feed and read them, most exist unfed
-│   ├── Services/           # per-feature facades in front of TDLibClient, in two unrelated shapes sharing one directory
-│   ├── Companions/         # per-screen non-UI helper objects
-│   ├── Screens/            # every UITableViewController/UIViewController, grouped by area
-│   ├── Views/              # reusable views and table cells
-│   ├── Theme/              # the single visual theme
-│   ├── Layout/             # geometry/measurement code shared across screens
-│   ├── Utilities/          # cross-cutting helpers
-│   ├── Storage/            # on-disk state: accounts, disk cache, passcode, notifications
-│   ├── Media/              # image/audio/video decode, sticker and emoji caches
-│   ├── Calls/              # the voice/video call engine's app-side glue
-│   └── Resources/          # Info.plist, entitlements, images/, Localization/, Config/
+├── .claude/                # project skills, the device guard hook and their settings
+├── .github/                # issue and pull request templates; no CI workflow
+├── components/             # Lua specs of the row components the screen generator emits
 ├── daemon/relaunch/        # optional jailbreak LaunchDaemon: relaunches the app after a force-quit/jetsam kill
-├── tweaks/                 # the SpringBoard call-UI tweak: a dylib injected into another process, shipped as .deb
-├── scripts/                # the checks `"$REVENANT_PATH/xmakew" check` runs, plus baselines/ they compare against
-├── tools/device/           # device helpers built by xmake: a SpringBoard driver and a screenshot tool
-└── tests/                  # the host-side pure-function tests and fuzz harness, declared in tests/xmake.lua
+├── packaging/              # the Cydia control file for the app's .deb
+├── patches/                # the patches a dependency carries, applied by its package (tdlib, tgcalls)
+├── registry/               # classes the screen generator leaves hand-written (custom.lua)
+├── screens/                # Lua specs of each screen, grouped by area (chat, settings, calls, ...)
+├── scripts/                # checks and helpers kept out of tools/lint, plus baselines/ they compare against
+├── src/                    # everything that compiles into Classicgram.app
+│   ├── App/                # application lifecycle, root view controllers, TGCoordinator (navigation seam)
+│   ├── Calls/              # the voice/video call engine's app-side glue
+│   ├── CallsEngine/        # the calls engine session (Objective-C++)
+│   ├── Companions/         # per-screen non-UI helper objects
+│   ├── Layout/             # geometry/measurement code shared across screens
+│   ├── Media/              # image/audio/video decode, sticker and emoji caches
+│   ├── Model/              # value objects
+│   ├── Screens/            # every UITableViewController/UIViewController, grouped by area
+│   ├── Services/           # per-feature facades in front of TDLibClient, in two unrelated shapes sharing one directory
+│   ├── Stores/             # observer-pattern local caches for chat/account/user/etc. state — some screens feed and read them, most exist unfed
+│   ├── Storage/            # on-disk state: accounts, disk cache, passcode, notifications
+│   ├── TDLibClient/        # the TDLib wrapper (TGClient and its per-feature categories) — the only package allowed to import TDLib's own headers
+│   ├── Theme/              # the single visual theme
+│   ├── Utilities/          # cross-cutting helpers
+│   ├── Views/              # reusable views and table cells
+│   ├── Wire/               # TDLib JSON-boundary DTOs (Wire/Types, pervasively used), plus an Encode/Decode/request layer most of the app does not actually go through
+│   └── Resources/          # Info.plist, entitlements.plist, AppIcon/, CustomKeys.txt, images/, Localization/, Config/
+├── tdlib/                  # the vendored TDLib schema (td_api.tl), its PIN and KNOWN
+├── tests/                  # the host-side pure-function tests and fuzz harness, declared in tests/xmake.lua
+├── tokens/                 # per-screen fidelity tokens (fidelity.lua)
+├── tools/                  # build-time generators and checks, one folder each
+│   ├── device/             # device helpers built by xmake: a SpringBoard driver, a screenshot tool, drive.lua
+│   ├── dupes/              # duplicate-code scan over src/
+│   ├── flatten/            # equivalence test for message flattening
+│   ├── lint/               # the source checks, run as `xmake lua tools/lint/lint.lua CHECK`
+│   ├── localization/       # Localizable.index generator
+│   ├── screens/            # generates screen sources from the specs in screens/ and registry/
+│   ├── strings/            # string-table tooling and the nofallback check
+│   ├── tdlib/              # generates the TDLib wrapper from tdlib/ and reports its coverage
+│   └── unused/             # unused localization key and image report
+├── tweaks/system-call/     # the SpringBoard call-UI tweak: a dylib injected into another process, shipped as .deb
+├── xmake.lua               # the entire build: dependencies, app, tweak, daemon, device helpers, checks
+├── xmake-requires.lock     # pinned package versions
+├── xmake-addons.lock       # pinned addon versions
+├── AGENTS.md, CHANGELOG.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, LICENSE, LICENSES/, NOTICE, README.md, SECURITY.md
+└── .clang-format, .editorconfig, .gitattributes, .gitignore
 ```
 
 ## Where the reasoning lives

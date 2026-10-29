@@ -7,6 +7,7 @@
 
 #import "TGClient+Stories.h"
 #import "TGClient+Files.h"
+#import "TDLib.h"
 #import "TGActionSheet.h"
 #import "TGAlertView.h"
 #import "TGTheme.h"
@@ -321,13 +322,13 @@
 	[[TGClient shared] downloadFile:[photoId longLongValue]
 							 offset:0
 							  limit:0
-						 completion:^(NSDictionary *file) {
+						 completion:^(TDFile *file) {
 							 TGStoryPage *page1 = weakPage;
 							 if (page1 == nil || ![page1.itemId isEqual:key] ||
 								 ![page1.photoFileId isEqualToNumber:photoId]) {
 								 return;
 							 }
-							 NSString *path = TGStoryString(file, @"path");
+							 NSString *path = file.local.path;
 							 if (path.length == 0) {
 								 page1.photoFileId = nil;
 								 [page1 showFailure];
@@ -380,13 +381,13 @@
 	[[TGClient shared] downloadFile:[videoId longLongValue]
 							 offset:0
 							  limit:0
-						 completion:^(NSDictionary *file) {
+						 completion:^(TDFile *file) {
 							 TGStoryPage *strongPage = weakPage;
 							 if (strongPage == nil || ![strongPage.itemId isEqual:key] ||
 								 ![strongPage.videoFileId isEqualToNumber:videoId]) {
 								 return;
 							 }
-							 NSString *path = TGStoryString(file, @"path");
+							 NSString *path = file.local.path;
 							 if (path.length == 0)
 								 return;
 							 [strongPage playVideoAtPath:path];

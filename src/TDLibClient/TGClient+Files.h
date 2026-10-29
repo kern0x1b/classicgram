@@ -1,6 +1,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import "TGClient.h"
 
+@class TDFile;
 @class TDDownloadedFileCounts;
 @class TDError;
 
@@ -18,17 +19,17 @@ extern NSString *const TGNetworkTypeOther;
 
 #pragma mark - file state
 
-- (void)fileInfo:(long long)fileId completion:(void (^ _Nullable)(NSDictionary *file))completion;
+- (void)fileInfo:(long long)fileId completion:(void (^_Nullable)(TDFile *_Nullable file))completion;
 
 - (void)resolveRemoteFileId:(NSString *)remoteId
 					   type:(NSString *)type
-				 completion:(void (^ _Nullable)(NSDictionary *file))completion;
+				 completion:(void (^_Nullable)(TDFile *_Nullable file))completion;
 
 #pragma mark - downloading
 
 - (void)startDownloadingFile:(long long)fileId
 					priority:(NSInteger)priority
-				  completion:(nullable void (^)(NSDictionary *file))completion;
+				  completion:(nullable void (^)(TDFile *file))completion;
 
 - (void)cancelDownloadOfFile:(long long)fileId onlyIfPending:(BOOL)onlyIfPending;
 
@@ -53,7 +54,7 @@ extern NSString *const TGNetworkTypeOther;
 - (void)downloadFile:(long long)fileId
 			  offset:(long long)offset
 			   limit:(long long)limit
-		  completion:(void (^ _Nullable)(NSDictionary *file))completion;
+		  completion:(void (^_Nullable)(TDFile *_Nullable file))completion;
 
 - (void)readFile:(long long)fileId
 		  offset:(long long)offset

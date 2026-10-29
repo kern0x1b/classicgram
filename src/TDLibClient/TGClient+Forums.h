@@ -1,6 +1,9 @@
 #import "TGClient.h"
 
 @class TDError;
+@class TDForumTopic;
+@class TDForumTopicInfo;
+@class TDForumTopics;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,7 +17,7 @@ NS_ASSUME_NONNULL_BEGIN
 		   offsetMessageId:(int64_t)offsetMessageId
 			 offsetTopicId:(int32_t)offsetTopicId
 					 limit:(NSInteger)limit
-				completion:(void (^ _Nullable)(NSArray *topics, NSDictionary *_Nullable nextOffset, NSInteger totalCount, TDError *_Nullable error))completion;
+				completion:(void (^_Nullable)(NSArray *topics, TDForumTopics *_Nullable page, NSInteger totalCount, TDError *_Nullable error))completion;
 
 - (void)forumTopicRowsForChat:(int64_t)chatId
 				   completion:(void (^ _Nullable)(NSArray *topics, TDError *_Nullable error))completion;
@@ -25,7 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)forumTopic:(int32_t)topicId
 			inChat:(int64_t)chatId
-		completion:(void (^ _Nullable)(NSDictionary *_Nullable topic, TDError *_Nullable error))completion;
+		completion:(void (^_Nullable)(TDForumTopic *_Nullable topic, TDError *_Nullable error))completion;
 
 - (void)forumTopicHistoryForChat:(int64_t)chatId
 						   topic:(int32_t)topicId
@@ -41,7 +44,7 @@ NS_ASSUME_NONNULL_BEGIN
 						  name:(NSString *)name
 					 iconColor:(NSInteger)iconColor
 				   iconEmojiId:(int64_t)iconEmojiId
-					completion:(void (^ _Nullable)(NSDictionary *_Nullable topic, TDError *_Nullable error))completion;
+					completion:(void (^_Nullable)(TDForumTopicInfo *_Nullable info, TDError *_Nullable error))completion;
 
 - (void)editForumTopicInChat:(int64_t)chatId
 					   topic:(int32_t)topicId

@@ -11,7 +11,7 @@
 
 @interface TGAppLanguageViewController () <TGAppLanguageScreenSource>
 
-@property (nonatomic, strong) NSArray *languages;
+@property (nonatomic, strong) NSArray<TDLanguagePackInfo *> *languages;
 @property (nonatomic, strong) NSString *currentLanguage;
 @property (nonatomic, assign) BOOL languagesLoaded;
 @property (nonatomic, assign) BOOL languagesFailed;
@@ -85,20 +85,18 @@
 - (NSArray *)languageRows {
 	__weak typeof(self) weakSelf = self;
 	NSMutableArray *rows = [NSMutableArray array];
-	for (NSDictionary *language in self.languages) {
-		if (![language isKindOfClass:[NSDictionary class]])
-			continue;
-		NSString *packId = language[@"id"];
-		if (![packId isKindOfClass:[NSString class]])
-			continue;
-		NSString *nativeName = [language[@"nativeName"] isKindOfClass:[NSString class]] ? language[@"nativeName"] : nil;
-		NSString *englishName = [language[@"name"] isKindOfClass:[NSString class]] ? language[@"name"] : nil;
-		NSString *languageName = nativeName.length ? nativeName : englishName;
+	for (TDLanguagePackInfo *language in self.languages) {
+		NSString *packId = language.identifier;
+		NSString *nativeName = language.nativeName;
+		NSString *englishName = language.name;
+		if (!nativeName.length)
+			NSLog(@"language pack %@ has no native name", packId);
+		NSString *languageName = nativeName;
 
 		NSMutableArray *parts = [NSMutableArray array];
 		if (englishName.length && ![englishName isEqualToString:languageName])
 			[parts addObject:englishName];
-		if ([language[@"installed"] boolValue])
+		if (language.isInstalled)
 			[parts addObject:TGStr_Localization_Downloaded()];
 		if (self.suggestedLanguage.length && [self.suggestedLanguage isEqualToString:packId])
 			[parts addObject:TGStr_Localization_SuggestedHere()];
@@ -125,11 +123,11 @@
 	return rows;
 }
 
-- (BOOL)canDeleteLanguagePack:(NSDictionary *)language {
-	if (![language[@"installed"] boolValue])
+- (BOOL)canDeleteLanguagePack:(TDLanguagePackInfo *)language {
+	if (!language.isInstalled)
 		return NO;
-	NSString *packId = language[@"id"];
-	if (![packId isKindOfClass:[NSString class]] || [packId isEqualToString:@"en"])
+	NSString *packId = language.identifier;
+	if ([packId isEqualToString:@"en"])
 		return NO;
 	return ![packId isEqualToString:self.currentLanguage];
 }
@@ -142,8 +140,13 @@
 	}];
 }
 
-- (void)tapLanguage:(NSDictionary *)language {
-	NSString *packId = language[@"id"];
+- (void)tapLanguage:(TDLanguagePackInfo *)language {
+	NSString *packId = language.identifier;
+	if (![packId isEqualToString:@"en"] && !language.pluralCode.length) {
+		NSLog(@"language pack %@ has no plural code", packId);
+		[self showLanguageUnavailableAlert];
+		return;
+	}
 	NSString *previousLanguage = self.currentLanguage;
 	[TGSettingsService setLanguage:packId];
 	[TGSettingsService synchronizeLanguagePack:packId];
@@ -154,8 +157,8 @@
 		[[TGLocalization shared] clearInstalledPack];
 		return;
 	}
-	NSString *pluralCode = [language[@"pluralCode"] isKindOfClass:[NSString class]] ? language[@"pluralCode"] : packId;
-	BOOL rtl = [language[@"rtl"] boolValue];
+	NSString *pluralCode = language.pluralCode;
+	BOOL rtl = language.isRtl;
 	__weak typeof(self) weakSelf = self;
 	[TGSettingsService languagePackStrings:packId keys:nil
 								completion:^(NSDictionary *strings) {
@@ -166,16 +169,20 @@
 			[TGSettingsService setLanguage:previousLanguage];
 			strongSelf.currentLanguage = previousLanguage;
 			[strongSelf refreshScreen];
-			UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
-				message:TGStr_Login_UnknownError()
-				delegate:nil
-				cancelButtonTitle:TGStr_Common_OK()
-				otherButtonTitles:nil];
-			[alert show];
+			[strongSelf showLanguageUnavailableAlert];
 			return;
 		}
 		[[TGLocalization shared] installPackId:packId strings:strings pluralCode:pluralCode rtl:rtl];
 	}];
+}
+
+- (void)showLanguageUnavailableAlert {
+	UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@""
+													message:TGStr_Login_UnknownError()
+												   delegate:nil
+										  cancelButtonTitle:TGStr_Common_OK()
+										  otherButtonTitles:nil];
+	[alert show];
 }
 
 @end
