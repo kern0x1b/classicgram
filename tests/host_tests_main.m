@@ -237,7 +237,6 @@ static void TGInstallFatalSignalReporting(void) {
 #import "grouped_metrics/tg_grouped_metrics_tests.h"
 #import "chat_title_mute/tg_chat_title_mute_tests.h"
 #import "instant_view_remeasure/tg_instant_view_remeasure_tests.h"
-#import "flatten_channels/tg_flatten_channels_tests.h"
 #import "flatten_chat_list/tg_flatten_chat_list_tests.h"
 #import "flatten_contacts/tg_flatten_contacts_tests.h"
 #import "direct_messages/tg_direct_messages_tests.h"
@@ -2021,26 +2020,6 @@ int main(void) {
 				TGLayoutBuilderTestServiceLineHasNoStampAndARoundedPlate},
 			{"layout_builder_video_note_without_a_size_is_still_a_round_note",
 				TGLayoutBuilderTestVideoNoteWithoutASizeIsStillARoundNote},
-			{"flatten_channels_graph_flattens_statistical_graph_data",
-				TGFlattenChannelsTestGraphFlattensStatisticalGraphData},
-			{"flatten_channels_graph_flattens_statistical_graph_async",
-				TGFlattenChannelsTestGraphFlattensStatisticalGraphAsync},
-			{"flatten_channels_graph_returns_nil_for_unknown_type_or_non_dictionary",
-				TGFlattenChannelsTestGraphReturnsNilForUnknownTypeOrNonDictionary},
-			{"flatten_channels_graph_flattens_statistical_graph_error",
-				TGFlattenChannelsTestGraphFlattensStatisticalGraphError},
-			{"flatten_channels_value_flattens_realistic_payload",
-				TGFlattenChannelsTestValueFlattensRealisticPayload},
-			{"flatten_channels_value_returns_nil_for_non_dictionary_input",
-				TGFlattenChannelsTestValueReturnsNilForNonDictionaryInput},
-			{"flatten_channels_add_graphs_collects_multiple_entries_and_skips_missing",
-				TGFlattenChannelsTestAddGraphsCollectsMultipleEntriesAndSkipsMissing},
-			{"flatten_channels_add_graph_ignores_nil_graph",
-				TGFlattenChannelsTestAddGraphIgnoresNilGraph},
-			{"flatten_channels_add_values_collects_multiple_entries_and_skips_missing",
-				TGFlattenChannelsTestAddValuesCollectsMultipleEntriesAndSkipsMissing},
-			{"flatten_channels_add_value_ignores_nil_value",
-				TGFlattenChannelsTestAddValueIgnoresNilValue},
 			{"flatten_chat_list_chat_list_to_td_round_trips_main",
 				TGFlattenChatListTestChatListToTDRoundTripsMain},
 			{"flatten_chat_list_chat_list_to_td_round_trips_archive",

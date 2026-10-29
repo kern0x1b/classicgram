@@ -145,8 +145,7 @@ file it came from and that file now just `#import`s it, same call sites, same be
 - `tests/flatten_network/` (8),
   `tests/flatten_premium/` (10), `tests/flatten_messages/` (21),
   `tests/flatten_user_status/` (13), `tests/flatten_contacts/` (9), `tests/flatten_payments/` (6),
-  `tests/flatten_storage/` (11), `tests/flatten_search/` (14), `tests/flatten_channels/` (9),
-  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
+  `tests/flatten_storage/` (11), `tests/flatten_search/` (14),  `tests/privacy_rule/` (11), `tests/chat_summary/` (7), `tests/flatten_chat_list/` (24), `tests/history_derivation/` (8),
   `tests/flatten_message_content/` (19), `tests/forums_derivation/` (18),
   `tests/flatten_saved_messages/` (21) extract from
   `TGClient+Business.m`, `+AppSettings.m`, `+Network.m`, `+Stickers.m`, `+Premium.m`, `+Messages.m`

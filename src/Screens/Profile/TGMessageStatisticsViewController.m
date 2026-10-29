@@ -4,7 +4,6 @@
 #import "TGDateUtils.h"
 #import "TGProfileChartView.h"
 #import "TGProfileStyle.h"
-#import "TGFlattenChannels.h"
 #import "TGClient+Channels.h"
 #import "TGLocalization.h"
 #import "TGStrings.h"
@@ -151,7 +150,7 @@
 - (void)applyJson:(NSString *)json toChart:(TGProfileChartView *)chart {
 	NSNumber *firstX = nil;
 	NSNumber *lastX = nil;
-	NSArray *points = TGChPointsFromGraphJson(json, 30, &firstX, &lastX);
+	NSArray *points = TGChannelsPointsFromGraphJson(json, 30, &firstX, &lastX);
 	if (!points.count) {
 		[self applyError:TGStr_Stats_Graph_LoadFailed() toChart:chart];
 		return;
