@@ -23,7 +23,7 @@ local host_sources = {
     "../src/TDLibClient/TGGroupsDerivation.m",
     "../src/TDLibClient/TGChannelsDerivation.m",
     "../src/TDLibClient/TGMessagesDerivation.m",
-    "../src/Wire/Flatten/TGServiceNotificationAlert.m",
+    "../src/TDLibClient/TGServiceNotificationAlert.m",
     "../src/Wire/Flatten/TGFlattenMessage.m",
     "../src/Wire/Message/TGMessageModel.m",
     "../src/Wire/Flatten/TGDisappearingMedia.m",

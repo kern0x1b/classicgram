@@ -380,7 +380,7 @@ static void TGPostNotificationUpdate(NSDictionary *obj) {
 			break;
 		}
 		case TGUpdateGroupServiceNotification: {
-			NSDictionary *alert = TGServiceNotificationAlert(obj);
+			NSDictionary *alert = TGServiceNotificationAlert([TDUpdateServiceNotification objectWithJSON:obj]);
 			if (alert)
 				[[NSNotificationCenter defaultCenter]
 					postNotificationName:TGServiceNotificationDidArriveNotification

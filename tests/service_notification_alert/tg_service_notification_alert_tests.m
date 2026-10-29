@@ -1,5 +1,10 @@
 #import "tg_service_notification_alert_tests.h"
-#import "../../src/Wire/Flatten/TGServiceNotificationAlert.h"
+#import "../../src/TDLibClient/TGServiceNotificationAlert.h"
+#import "TDLib.h"
+
+static NSDictionary *TGServiceNotificationAlertFor(NSDictionary *json) {
+	return TGServiceNotificationAlert([TDUpdateServiceNotification objectWithJSON:json]);
+}
 
 TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 	TGTestOutcome outcome = TGTestOutcomeZero;
@@ -8,9 +13,9 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 		@"@type" : @"updateServiceNotification",
 		@"type" : @"",
 		@"content" : @{@"@type" : @"messageText",
-			@"text" : @{@"text" : @"New login from an unrecognised device."}},
+			@"text" : @{@"@type" : @"formattedText", @"text" : @"New login from an unrecognised device."}},
 	};
-	NSDictionary *alert = TGServiceNotificationAlert(login);
+	NSDictionary *alert = TGServiceNotificationAlertFor(login);
 	TGTestExpectTrue(&outcome,
 			[alert[TGServiceNotificationTextKey]
 					isEqualToString:@"New login from an unrecognised device."],
@@ -21,9 +26,9 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 	NSDictionary *keyDrop = @{
 		@"@type" : @"updateServiceNotification",
 		@"type" : @"AUTH_KEY_DROP_DUPLICATE",
-		@"content" : @{@"@type" : @"messageText", @"text" : @{@"text" : @"  Session revoked.  "}},
+		@"content" : @{@"@type" : @"messageText", @"text" : @{@"@type" : @"formattedText", @"text" : @"  Session revoked.  "}},
 	};
-	NSDictionary *dropAlert = TGServiceNotificationAlert(keyDrop);
+	NSDictionary *dropAlert = TGServiceNotificationAlertFor(keyDrop);
 	TGTestExpectTrue(&outcome,
 			[dropAlert[TGServiceNotificationTextKey] isEqualToString:@"Session revoked."],
 			"surrounding whitespace is not part of the message");
@@ -33,23 +38,25 @@ TGTestOutcome TGServiceNotificationAlertTestServerNoticesReachTheUser(void) {
 	NSDictionary *photo = @{
 		@"@type" : @"updateServiceNotification",
 		@"type" : @"",
-		@"content" : @{@"@type" : @"messagePhoto", @"caption" : @{@"text" : @"Look at this"}},
+		@"content" : @{@"@type" : @"messagePhoto", @"caption" : @{@"@type" : @"formattedText", @"text" : @"Look at this"}},
 	};
 	TGTestExpectTrue(&outcome,
-			[TGServiceNotificationAlert(photo)[TGServiceNotificationTextKey]
-					isEqualToString:@"Look at this"],
-			"a notice sent as a captioned photo still reads as its caption");
+		[TGServiceNotificationAlertFor(photo)[TGServiceNotificationTextKey]
+			isEqualToString:@"Look at this"],
+		"a notice sent as a captioned photo still reads as its caption");
 
 	TGTestExpectTrue(&outcome,
-			TGServiceNotificationAlert(@{@"@type" : @"updateServiceNotification", @"type" : @"",
-				@"content" : @{@"@type" : @"messageText", @"text" : @{@"text" : @"   "}}}) == nil,
-			"a notice with nothing to say raises no alert");
+		TGServiceNotificationAlertFor(@{@"@type" : @"updateServiceNotification",
+			@"type" : @"",
+			@"content" : @{@"@type" : @"messageText", @"text" : @{@"@type" : @"formattedText", @"text" : @"   "}}}) == nil,
+		"a notice with nothing to say raises no alert");
 	TGTestExpectTrue(&outcome, TGServiceNotificationAlert(nil) == nil,
 			"no update at all raises no alert");
 	TGTestExpectTrue(&outcome,
-			TGServiceNotificationAlert(@{@"@type" : @"updateServiceNotification",
-				@"type" : @"", @"content" : @{@"@type" : @"messageContactRegistered"}}) == nil,
-			"a content kind with no text of its own raises no alert either");
+		TGServiceNotificationAlertFor(@{@"@type" : @"updateServiceNotification",
+			@"type" : @"",
+			@"content" : @{@"@type" : @"messageContactRegistered"}}) == nil,
+		"a content kind with no text of its own raises no alert either");
 
 	return outcome;
 }

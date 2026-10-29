@@ -3,7 +3,7 @@ import("tree", {rootdir = os.scriptdir()})
 local READ = [[content\[@"caption"\]|\(\s*content\s*,\s*@"caption"\s*\)]]
 local GUARDS = {"TGMediaContentDisappears", "TGMessageDisappears", "TGSavedPreview",
     "TGDisappearingMediaLabel", "TGSharedMediaShowsContent", "TGSharedMediaShowsMessage", '@"is_secret"'}
-local ALLOWED = {["src/Wire/Flatten/TGFlattenMessageContent.m"] = true, ["src/Wire/Flatten/TGServiceNotificationAlert.m"] = true}
+local ALLOWED = {["src/Wire/Flatten/TGFlattenMessageContent.m"] = true}
 
 local function offenders_in(file, text)
     if ALLOWED[file] or tree.contains_any(text, GUARDS) then return {} end
