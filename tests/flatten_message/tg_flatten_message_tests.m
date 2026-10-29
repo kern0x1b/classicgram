@@ -168,7 +168,7 @@ TGTestOutcome TGFlattenMessageTestFlattensVoiceNoteWaveform(void) {
 		"the voice note's base64 waveform must decode to the exact original bytes");
 	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
 		"a voice note carries its audio file id as its typed file id, not photoId");
-	TGTestExpectEqualInteger(&outcome, [flat[@"duration"] integerValue], 12,
+	TGTestExpectEqualInteger(&outcome, media.duration, 12,
 		"the voice note's duration in seconds must round-trip");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@""],
 		"a voice note with no caption must flatten to empty text, not a placeholder");

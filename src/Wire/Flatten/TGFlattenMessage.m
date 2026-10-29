@@ -1815,7 +1815,6 @@ NSDictionary *TGFlattenMessage(NSDictionary *m, TGFlattenContext *context) {
 		@"albumId" : TGFlattenDictOf(m)[@"media_album_id"] ?: @"",
 		@"reactionChips" : reactionChips,
 		@"reactions" : context.reactionSummary ? (context.reactionSummary(reactionChips) ?: @"") : @"",
-		@"duration" : duration ?: @0,
 		@"effectId" : TGFlattenDictOf(m)[@"effect_id"] ?: @0,
 		@"views" : TGFlattenDictOf(TGFlattenDictOf(m)[@"interaction_info"])[@"view_count"] ?: @(0),
 		@"commentCount" : @(replyInfo.replyCount),

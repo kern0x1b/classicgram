@@ -55,7 +55,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"albumId": @[NSString.class],
 			@"reactionChips": @[NSArray.class],
 			@"reactions": @[NSString.class],
-			@"duration": @[NSNumber.class],
 			@"effectId": @[NSNumber.class, NSString.class],
 			@"views": @[NSNumber.class],
 			@"commentCount": @[NSNumber.class],
@@ -208,8 +207,6 @@ static long long TGChatRowsMediaNumber(id value) {
 
 void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed) {
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
-		key:@"duration" reason:@"typed duration differs from the flat duration"];
 }
 
 #define TGChatRowsReadRect(run, layout, path) \
