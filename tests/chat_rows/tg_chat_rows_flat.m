@@ -45,10 +45,6 @@ static NSDictionary<NSString *, NSArray<Class> *> *TGChatRowsFlatExpectations(vo
 			@"giftCode": @[NSString.class],
 			@"date": @[NSNumber.class],
 			@"outgoing": @[NSNumber.class],
-			@"photoId": @[NSNumber.class, NSNull.class],
-			@"photoWidth": @[NSNumber.class, NSNull.class],
-			@"photoHeight": @[NSNumber.class, NSNull.class],
-			@"photoSizes": @[NSArray.class],
 			@"minithumbnail": @[NSDictionary.class, NSNull.class],
 			@"caption": @[NSString.class],
 			@"livePeriod": @[NSNumber.class],
@@ -212,22 +208,6 @@ static long long TGChatRowsMediaNumber(id value) {
 
 void TGChatRowsCheckMediaFacts(TGChatRowsRun *run, NSDictionary *flat, TDMessage *typed) {
 	TGMessageMedia *media = [TGMessageMedia mediaOf:typed];
-	[run expect:TGChatRowsMediaNumber(flat[@"photoId"]) == media.thumbnailFileId.longLongValue stage:@"media"
-		key:@"photoId" reason:@"typed thumbnailFileId differs from the flat photoId"];
-	[run expect:TGChatRowsMediaNumber(flat[@"photoWidth"]) == media.width.longLongValue stage:@"media"
-		key:@"photoWidth" reason:@"typed width differs from the flat photoWidth"];
-	[run expect:TGChatRowsMediaNumber(flat[@"photoHeight"]) == media.height.longLongValue stage:@"media"
-		key:@"photoHeight" reason:@"typed height differs from the flat photoHeight"];
-	NSArray *flatSizes = [flat[@"photoSizes"] isKindOfClass:NSArray.class] ? flat[@"photoSizes"] : @[];
-	NSArray<TGMessageMediaSize *> *typedSizes = media.sizes;
-	BOOL sizesMatch = flatSizes.count == typedSizes.count;
-	for (NSUInteger index = 0; sizesMatch && index < flatSizes.count; index++) {
-		NSDictionary *size = flatSizes[index];
-		sizesMatch = TGChatRowsMediaNumber(size[@"id"]) == typedSizes[index].fileId &&
-			TGChatRowsMediaNumber(size[@"w"]) == typedSizes[index].width &&
-			TGChatRowsMediaNumber(size[@"h"]) == typedSizes[index].height;
-	}
-	[run expect:sizesMatch stage:@"media" key:@"photoSizes" reason:@"typed sizes differ from the flat photoSizes"];
 	[run expect:TGChatRowsMediaNumber(flat[@"duration"]) == media.duration stage:@"media"
 		key:@"duration" reason:@"typed duration differs from the flat duration"];
 }

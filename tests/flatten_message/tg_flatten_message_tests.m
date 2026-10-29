@@ -111,12 +111,13 @@ TGTestOutcome TGFlattenMessageTestFlattensPhotoWithCaption(void) {
 		"a photo's caption must become the flattened text when present");
 	TGTestExpectTrue(&outcome, [flat[@"caption"] isEqualToString:@"look at this"],
 		"the caption must also be exposed separately under its own key");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 555,
-		"the largest photo size's file id must become the flattened photoId");
-	TGTestExpectEqualInteger(&outcome, [flat[@"photoWidth"] integerValue], 800,
-		"the largest photo size's width must be exposed as photoWidth");
-	TGTestExpectEqualInteger(&outcome, [flat[@"photoHeight"] integerValue], 600,
-		"the largest photo size's height must be exposed as photoHeight");
+	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 555,
+		"the largest photo size's file id must become the typed thumbnail file id");
+	TGTestExpectEqualInteger(&outcome, media.width.integerValue, 800,
+		"the largest photo size's width must be exposed as the typed width");
+	TGTestExpectEqualInteger(&outcome, media.height.integerValue, 600,
+		"the largest photo size's height must be exposed as the typed height");
 	TGTestExpectTrue(&outcome, flat[@"minithumbnail"] == [NSNull null],
 		"a photo with no minithumbnail key must flatten to NSNull, not crash or fabricate one");
 	TGTestExpectTrue(&outcome, [flat[@"outgoing"] boolValue] == YES,
@@ -547,8 +548,9 @@ TGTestOutcome TGFlattenMessageTestFlattensDice(void) {
 
 	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageDice"],
 		"a dice message must keep messageDice as its flattened kind");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 999,
-		"a webp dice sticker's file id must become the flattened photoId");
+	TGMessageMedia *media = [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]];
+	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 999,
+		"a webp dice sticker's file id must become the typed thumbnail file id");
 	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 123,
 		"the dice sticker's set id must round-trip");
 	TGTestExpectTrue(&outcome, [flat[@"text"] rangeOfString:@"4"].location != NSNotFound,
@@ -589,7 +591,7 @@ TGTestOutcome TGFlattenMessageTestFlattensVideoSticker(void) {
 		"a WebM sticker is marked as the playable webm kind, not left a still picture");
 	TGTestExpectEqualLongLong(&outcome, media.fileId.longLongValue, 777,
 		"the video file itself must be the document the chat downloads and plays");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 778,
+	TGTestExpectEqualLongLong(&outcome, media.thumbnailFileId.longLongValue, 778,
 		"the still thumbnail stays the picture shown until the video is ready");
 	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].stickerSetId, 321,
 		"the sticker's set id must round-trip");
@@ -650,8 +652,8 @@ TGTestOutcome TGFlattenMessageTestFlattensServiceActions(void) {
 		"a chat photo change must flatten as a service message");
 	TGTestExpectTrue(&outcome, [photoFlat[@"text"] isEqualToString:@"Alice changed group photo"],
 		"a named actor changing a non-channel's photo must read as \"<actor> changed group photo\"");
-	TGTestExpectEqualLongLong(&outcome, [photoFlat[@"photoId"] longLongValue], 333,
-		"the new chat photo's file id must carry through as the service message's photoId");
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:photoMessage]].thumbnailFileId.longLongValue, 333,
+		"the new chat photo's file id must carry through as the typed thumbnail file id");
 
 	return outcome;
 }
@@ -1108,7 +1110,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredMediaMessage(void) {
 		"an expired video is a real bubble message, not a system service line");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Video has expired"],
 		"an expired video must flatten to the fixed \"Video has expired\" placeholder text");
-	TGTestExpectTrue(&outcome, flat[@"photoId"] == [NSNull null],
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId == nil,
 		"an expired video carries no retrievable photo file id");
 	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
 		"an expired video carries no retrievable document file id");
@@ -1139,7 +1141,7 @@ TGTestOutcome TGFlattenMessageTestFlattensExpiredPhotoMessage(void) {
 		"an expired photo is a real bubble message, not a system service line");
 	TGTestExpectTrue(&outcome, [flat[@"text"] isEqualToString:@"Photo has expired"],
 		"an expired photo must flatten to the fixed \"Photo has expired\" placeholder text");
-	TGTestExpectTrue(&outcome, flat[@"photoId"] == [NSNull null],
+	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId == nil,
 		"an expired photo carries no retrievable photo file id");
 	TGTestExpectTrue(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].fileId == nil,
 		"an expired photo carries no retrievable document file id");
@@ -1351,7 +1353,7 @@ TGTestOutcome TGFlattenMessageTestFlattensSlotMachineDice(void) {
 
 	TGTestExpectTrue(&outcome, [flat[@"kind"] isEqualToString:@"messageDice"],
 		"a slot-machine dice must still flatten to the messageDice kind");
-	TGTestExpectEqualLongLong(&outcome, [flat[@"photoId"] longLongValue], 904,
+	TGTestExpectEqualLongLong(&outcome, [TGMessageMedia mediaOf:[TDMessage objectWithJSON:message]].thumbnailFileId.longLongValue, 904,
 		"a slot-machine result must show its center_reel sticker, not the background or an empty slot");
 
 	return outcome;
