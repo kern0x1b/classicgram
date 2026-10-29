@@ -840,6 +840,7 @@ static unsigned long long TGChatSnapshotDigestOf(NSData *data) {
 }
 
 static NSString *const TGFolderSnapshotName = @"folders";
+static const NSInteger TGFolderSnapshotFormat = 1;
 
 - (void)saveCachedFolders {
 	NSMutableArray *rows = [NSMutableArray array];
@@ -849,7 +850,8 @@ static NSString *const TGFolderSnapshotName = @"folders";
 		if ([folderId isKindOfClass:NSNumber.class] && [title isKindOfClass:NSString.class])
 			[rows addObject:@{@"id" : folderId, @"title" : title}];
 	}
-	NSData *data = [NSPropertyListSerialization dataWithPropertyList:rows format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
+	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:rows format:TGFolderSnapshotFormat];
+	NSData *data = [NSPropertyListSerialization dataWithPropertyList:envelope format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL];
 	[[NSUserDefaults standardUserDefaults] setBool:self.folderTagsEnabled
 											forKey:[TGAccountManager defaultsKey:@"tgFolderTagsEnabled"]];
 	[[NSUserDefaults standardUserDefaults] setInteger:self.mainChatListPosition
@@ -870,11 +872,9 @@ static NSString *const TGFolderSnapshotName = @"folders";
 		integerForKey:[TGAccountManager defaultsKey:@"tgMainChatListPosition"]];
 	if (self.folders.count)
 		return;
-	NSData *data = [NSData dataWithContentsOfFile:
-			[TGDiskCache snapshotPathForName:TGFolderSnapshotName]];
-	if (!data.length)
-		return;
-	id plist = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:NULL];
+	id plist = [TGDiskCache versionedPayloadAtPath:[TGDiskCache snapshotPathForName:TGFolderSnapshotName]
+											format:TGFolderSnapshotFormat
+											 label:@"folder list"];
 	if ([plist isKindOfClass:NSArray.class] && [(NSArray *)plist count]) {
 		self.folders = plist;
 		[self refreshFolderTagDefinitions];

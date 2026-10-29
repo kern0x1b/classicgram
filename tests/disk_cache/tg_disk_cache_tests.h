@@ -21,5 +21,8 @@ TGTestOutcome TGDiskCacheTestDifferentKeysDoNotClobberEachOther(void);
 TGTestOutcome TGDiskCacheTestKeysWithSpecialCharactersDoNotCollide(void);
 TGTestOutcome TGDiskCacheTestClearImagesRemovesStoredImage(void);
 TGTestOutcome TGDiskCacheTestImageForKeyWithCorruptFileRemovesIt(void);
+TGTestOutcome TGDiskCacheTestVersionedPayloadRoundTripsAtTheCurrentFormat(void);
+TGTestOutcome TGDiskCacheTestVersionedPayloadDiscardsAnotherFormat(void);
+TGTestOutcome TGDiskCacheTestVersionedPayloadDiscardsAnUnversionedFile(void);
 
 #endif

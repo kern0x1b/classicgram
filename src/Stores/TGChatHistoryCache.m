@@ -1,6 +1,9 @@
 #import "TGChatHistoryCache.h"
 #import "TGChatHistoryCacheFileName.h"
+#import "TGDiskCache.h"
 #import <UIKit/UIKit.h>
+
+const NSInteger TGChatHistoryCacheFormat = 1;
 
 static const NSUInteger kChatHistoryCacheChats = 3;
 
@@ -18,15 +21,15 @@ static dispatch_queue_t TGChatHistoryCacheIOQueue(void) {
 	return queue;
 }
 
-static NSArray *TGChatHistoryVolatileKeys(void) {
-	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId", @"reactionChips" ];
+static NSArray *TGChatHistoryVolatileFileIdKeys(void) {
+	return @[ @"photoId", @"docId", @"coverFileId", @"richCoverFileId" ];
 }
 
-static id TGChatHistoryMessageWithVolatileKeysStripped(id message) {
+static id TGChatHistoryMessageWithFileIdsStripped(id message) {
 	if (![message isKindOfClass:NSDictionary.class])
 		return message;
 	NSMutableDictionary *mutable = nil;
-	for (NSString *key in TGChatHistoryVolatileKeys()) {
+	for (NSString *key in TGChatHistoryVolatileFileIdKeys()) {
 		if (!((NSDictionary *)message)[key])
 			continue;
 		if (!mutable)
@@ -185,7 +188,7 @@ static id TGChatHistoryPlistSafe(id value) {
 	_loadPending = YES;
 	dispatch_group_enter(_loadGroup);
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
-		_loadedStored = [NSDictionary dictionaryWithContentsOfFile:path];
+		_loadedStored = [TGDiskCache versionedPayloadAtPath:path format:TGChatHistoryCacheFormat label:@"chat history cache"];
 		dispatch_group_leave(_loadGroup);
 	});
 }
@@ -208,7 +211,7 @@ static id TGChatHistoryPlistSafe(id value) {
 			break;
 		NSMutableArray *sanitized = [NSMutableArray arrayWithCapacity:messages.count];
 		for (id message in messages)
-			[sanitized addObject:TGChatHistoryMessageWithVolatileKeysStripped(message)];
+			[sanitized addObject:TGChatHistoryMessageWithFileIdsStripped(message)];
 		_messagesByKey[key] = sanitized;
 		[_keysByAge addObject:key];
 	}
@@ -243,8 +246,9 @@ static id TGChatHistoryPlistSafe(id value) {
 		if (messages)
 			safe[key] = messages;
 	}
+	NSDictionary *envelope = [TGDiskCache versionedEnvelopeForPayload:safe format:TGChatHistoryCacheFormat];
 	dispatch_async(TGChatHistoryCacheIOQueue(), ^{
-		if (![safe writeToFile:path atomically:YES])
+		if (![envelope writeToFile:path atomically:YES])
 			return;
 		[[NSFileManager defaultManager] setAttributes:
 				@{NSFileProtectionKey : NSFileProtectionCompleteUntilFirstUserAuthentication}
